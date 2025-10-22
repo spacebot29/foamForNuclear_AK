@@ -84,6 +84,7 @@ from foamForNuclear.turbulenceProperties import *
 from foamForNuclear.twoPhaseDragMultiplierModels import *
 
 import foamForNuclear.boundaryConditions as boundaryConditions
+from . import offbeat_lib
 import foamForNuclear.thermomechanicalMaterial as thermomechanicalMaterial
 import foamForNuclear.model as model
 import foamForNuclear.mesh as mesh

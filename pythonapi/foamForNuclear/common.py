@@ -380,8 +380,13 @@ class Table(list):
         super().__init__()
 
         if items is not None:
-            for item in items:
-                self.append(item)
+            # Skipt 'table' name if present in items
+            if (isinstance(items[0],str) and len(items)==2):
+                for item in items[1]:
+                    self.append(item)
+            else:
+                for item in items:
+                    self.append(item)
 
         self.type = type
 
