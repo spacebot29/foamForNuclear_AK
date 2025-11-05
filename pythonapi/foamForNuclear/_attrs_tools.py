@@ -6,7 +6,7 @@ from types import UnionType
 import attrs as attr
 from attrs import validators as v
 from functools import partial
-from foamForNuclear.common import List
+from foamForNuclear.common import List, Vector
 
 try:
     from typing import dataclass_transform  # Python 3.11+
@@ -72,8 +72,8 @@ def auto_type_validator(_cls, fields):
     return out
 
 def _validate_vec3(instance, attr, value):
-    if not isinstance(value, list):
-        raise TypeError(f"{attr.name} must be a list, got {type(value).__name__}")
+    if not isinstance(value, (list, List, Vector)):
+        raise TypeError(f"{attr.name} must be a list, List or ffn.Vector. Got {type(value).__name__}")
     if len(value) != 3:
         raise ValueError(f"{attr.name} must have length 3, got {len(value)}")
     for i, v in enumerate(value):
@@ -130,6 +130,33 @@ def offbeat_define(_cls=None, **kwargs):
     return wrap if _cls is None else wrap(_cls)
 
 # tiny converters
+
+def _to_Vector(x) -> Vector:
+    """Accept Vector, List, list/tuple, or numpy ndarray; return ffn Vector wrapper."""
+    if isinstance(x, Vector):
+        return x 
+    # allow List or sequences
+    if isinstance(x, (List, list, tuple)):
+        if(len(x)==3.0):
+            if all(isinstance(x_i, (float, int)) for x_i in x):
+                return Vector(x[0], x[1], x[2])
+            else:
+                raise TypeError(f"For Vector {x}, expected either Vector or List, list/tuple, or numpy.ndarray of size 3.0")
+        else:
+            raise TypeError(f"For Vector {x}, expected either Vector or List, list/tuple, or numpy.ndarray of size 3.0")
+
+    # allow plain sequences
+    if isinstance(x, (list, tuple)):
+        if(len(x)==3.0):
+            return Vector(x)
+    # # allow numpy arrays without hard-depending on numpy
+    # try:
+    #     import numpy as np  # local import: optional dependency
+    #     if isinstance(x, np.ndarray):
+    #         return List(x.tolist())
+    # except Exception:
+    #     pass
+    raise TypeError("Expected either Vector or List, list/tuple, or numpy.ndarray of size 3.0")
 
 def _to_List_any(x) -> List:
     """Accept List, list/tuple, or numpy ndarray; return ffn List wrapper."""

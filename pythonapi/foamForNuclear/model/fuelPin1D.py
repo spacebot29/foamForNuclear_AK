@@ -1,7 +1,7 @@
 import foamForNuclear.boundaryConditions as bc
-from foamForNuclear.field import Dimension, Field, GapGas
+from foamForNuclear.fields import Dimension, Field, GapGas
 from foamForNuclear.mesh.blockMesh import BlockMesh, Face
-from foamForNuclear.offbeat import OffbeatSolver
+from foamForNuclear.solvers.offbeat import OffbeatSolver
 from foamForNuclear.timeFolder import TimeFolder
 from .model import Model
 

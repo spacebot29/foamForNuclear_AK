@@ -57,8 +57,8 @@ thMesh.addBoundary(walls)
 timeFolder0 = ffn.TimeFolder(0)
 
 
-Tliquid = ffn.Field("T.liquid", region="fluidRegion")
-Tliquid.dimensions = ffn.Dimension(default='T')
+Tliquid = ffn.fields.Field("T.liquid", region="fluidRegion")
+Tliquid.dimensions = ffn.fields.Dimension(default='T')
 Tliquid.internalField = 653.15
 Tliquid.set_boundary_condition("inletP", bc.FixedValue(Tliquid.internalField))
 Tliquid.set_boundary_condition("inletS", bc.FixedValue(Tliquid.internalField))
@@ -66,14 +66,14 @@ Tliquid.set_boundary_condition("outletP", bc.ZeroGradient())
 Tliquid.set_boundary_condition("outletS", bc.ZeroGradient())
 Tliquid.set_boundary_condition("walls", bc.ZeroGradient())
 
-Tvapour = ffn.Field("T.vapour", region="fluidRegion")
-Tvapour.dimensions = ffn.Dimension(default='T')
+Tvapour = ffn.fields.Field("T.vapour", region="fluidRegion")
+Tvapour.dimensions = ffn.fields.Dimension(default='T')
 Tvapour.internalField = 653.15
 for boundary in thMesh.faces:
     Tvapour.set_boundary_condition(boundary, bc.ZeroGradient())
 
-Uliquid = ffn.Field("U.liquid", region="fluidRegion")
-Uliquid.dimensions = ffn.Dimension(default='U')
+Uliquid = ffn.fields.Field("U.liquid", region="fluidRegion")
+Uliquid.dimensions = ffn.fields.Dimension(default='U')
 Uliquid.internalField = ffn.Vector(0, 0, 2)
 Uliquid.set_boundary_condition("inletP", bc.FixedValue(Uliquid.internalField))
 Uliquid.set_boundary_condition("inletS", bc.FixedValue(Uliquid.internalField))
@@ -81,8 +81,8 @@ Uliquid.set_boundary_condition("outletP", bc.ZeroGradient())
 Uliquid.set_boundary_condition("outletS", bc.ZeroGradient())
 Uliquid.set_boundary_condition("walls", bc.Slip())
 
-Uvapour = ffn.Field("U.vapour", region="fluidRegion")
-Uvapour.dimensions = ffn.Dimension(default='U')
+Uvapour = ffn.fields.Field("U.vapour", region="fluidRegion")
+Uvapour.dimensions = ffn.fields.Dimension(default='U')
 Uvapour.internalField = ffn.Vector(0, 0, 0.01)
 Uvapour.set_boundary_condition("inletP", bc.ZeroGradient())
 Uvapour.set_boundary_condition("inletS", bc.ZeroGradient())
@@ -90,20 +90,20 @@ Uvapour.set_boundary_condition("outletP", bc.ZeroGradient())
 Uvapour.set_boundary_condition("outletS", bc.ZeroGradient())
 Uvapour.set_boundary_condition("walls", bc.Slip())
 
-alphaVapour = ffn.Field("alpha.vapour", region="fluidRegion")
-alphaVapour.dimensions = ffn.Dimension()
+alphaVapour = ffn.fields.Field("alpha.vapour", region="fluidRegion")
+alphaVapour.dimensions = ffn.fields.Dimension()
 alphaVapour.internalField = 0
 for boundary in thMesh.faces:
     alphaVapour.set_boundary_condition(boundary, bc.ZeroGradient())
 
-p = ffn.Field("p", region="fluidRegion")
-p.dimensions = ffn.Dimension(default="p")
+p = ffn.fields.Field("p", region="fluidRegion")
+p.dimensions = ffn.fields.Dimension(default="p")
 p.internalField = 1e5
 for boundary in thMesh.faces:
     p.set_boundary_condition(boundary, bc.Calculated(p.internalField))
 
-p_rgh = ffn.Field("p_rgh", region="fluidRegion")
-p_rgh.dimensions = ffn.Dimension(default="p")
+p_rgh = ffn.fields.Field("p_rgh", region="fluidRegion")
+p_rgh.dimensions = ffn.fields.Dimension(default="p")
 p_rgh.internalField = 1e5
 p_rgh.set_boundary_condition("inletP", bc.FixedFluxPressure(p_rgh.internalField))
 p_rgh.set_boundary_condition("inletS", bc.FixedFluxPressure(p_rgh.internalField))
@@ -124,7 +124,7 @@ timeFolder0.append(p_rgh)
 #==============================================================================*
 # Solvers
 
-thSolver = ffn.ThermalHydraulicsSolver(
+thSolver = ffn.solvers.ThermalHydraulicsSolver(
     region="fluidRegion",
     solver="twoPhase",
     removeBaffles=False,
@@ -139,14 +139,14 @@ phaseProperties = thSolver.phaseProperties
 phaseProperties.phaseNames = ['liquid', 'vapour']
 
 # Structure properties
-pipes = ffn.StructureProperty(
+pipes = ffn.porous_medium.StructureProperty(
     zones=["pPipe", "sPipe", "pHX", "sHX"],
     volumeFraction=0.5,
     Dh=0.005
 )
 
-heater = ffn.StructureProperty(zones=['heater'], volumeFraction=0.5, Dh=0.005)
-heater.powerModel = ffn.FixedPower(
+heater = ffn.porous_medium.StructureProperty(zones=['heater'], volumeFraction=0.5, Dh=0.005)
+heater.powerModel = ffn.porous_medium.FixedPower(
     volumetricArea=300,
     T=653.15,
     Cp=500,
@@ -167,21 +167,21 @@ phaseProperties.structureProperties.append(heater)
 phaseProperties.structureProperties.append(heatExchanger)
 
 # Fluid Properties
-liquidProperty = ffn.FluidProperty(
+liquidProperty = ffn.porous_medium.FluidProperty(
     thermoResidualAlpha=1e-5,
     stateOfMatter="liquid",
-    dispersedDiameterModel=ffn.ConstantDispersedDiameterModel(0.005)
+    dispersedDiameterModel=ffn.porous_medium.ConstantDispersedDiameterModel(0.005)
 )
-vapourProperty = ffn.FluidProperty(
+vapourProperty = ffn.porous_medium.FluidProperty(
     thermoResidualAlpha=0.01,
     stateOfMatter="gas",
-    dispersedDiameterModel=ffn.ConstantDispersedDiameterModel(0.005)
+    dispersedDiameterModel=ffn.porous_medium.ConstantDispersedDiameterModel(0.005)
 )
 phaseProperties.add_fluid_properties(liquidProperty)
 phaseProperties.add_fluid_properties(vapourProperty)
 
 # Regime map
-regimeMap = ffn.RegimeMapOneParameter(
+regimeMap = ffn.porous_medium.RegimeMapOneParameter(
     name="regimeMap01",
     interpolationMode="quadratic",
     parameter="normalized.alpha.vapour",
@@ -194,26 +194,26 @@ phaseProperties.regimeMapModels.append(regimeMap)
 
 # Drag Models
 phaseProperties.dragModels.append(
-    ffn.SchillerNaumann(zones=["liquid.vapour"]),
+    ffn.porous_medium.SchillerNaumann(zones=["liquid.vapour"]),
     interactionType="fluid-fluid"
 )
 phaseProperties.dragModels.append(
-    ffn.ReynoldsPower(coeff=0.316, exp=-0.25, zones=["pPipe", "sPipe", "pHX", "sHX", "heater"]),
+    ffn.porous_medium.ReynoldsPower(coeff=0.316, exp=-0.25, zones=["pPipe", "sPipe", "pHX", "sHX", "heater"]),
     phaseName="liquid"
 )
 
 # Heat Transfer Models
 phaseProperties.heatTransferModels.append(
-    ffn.NusseltReynoldsPrandtlPower(const=4, coeff=0.015, expRe=0.7, expPr=0.7, zones=["heater", "pHX", "sHX"]),
+    ffn.porous_medium.NusseltReynoldsPrandtlPower(const=4, coeff=0.015, expRe=0.7, expPr=0.7, zones=["heater", "pHX", "sHX"]),
     interactionType="fluid-structure",
     phaseName="liquid"
 )
 phaseProperties.heatTransferModels.append(
-    ffn.NusseltReynoldsPrandtlPowerFluidFluid(const=10, coeff=0, expRe=0, expPr=0, phaseName="liquid"),
+    ffn.porous_medium.NusseltReynoldsPrandtlPowerFluidFluid(const=10, coeff=0, expRe=0, expPr=0, phaseName="liquid"),
     interactionType="fluid-fluid"
 )
 phaseProperties.heatTransferModels.append(
-    ffn.NusseltReynoldsPrandtlPowerFluidFluid(const=10, coeff=0, expRe=0, expPr=0, phaseName="vapour"),
+    ffn.porous_medium.NusseltReynoldsPrandtlPowerFluidFluid(const=10, coeff=0, expRe=0, expPr=0, phaseName="vapour"),
     interactionType="fluid-fluid"
 )
 
@@ -222,21 +222,21 @@ phaseProperties.twoPhaseDragMultiplierModel = ffn.LottesFlinn("liquid")
 
 # Pair Geometry Models
 phaseProperties.pairGeometryModels.append(
-    ffn.PairGeometryModel(
-        dispersionModel=ffn.ByRegimeDispersionModel(
+    ffn.porous_medium.PairGeometryModel(
+        dispersionModel=ffn.porous_medium.ByRegimeDispersionModel(
             regimeMap="regimeMap01",
             regimes={
                 "regime0": ffn.OpenFOAMDict({"type": "constant", "dispersedPhase": "vapour"}),
                 "regime1": ffn.OpenFOAMDict({"type": "constant", "dispersedPhase": "liquid"}),
             }
         ),
-        interfacialAreaDensityModel=ffn.SphericalInterfacialAreaDensityModel()
+        interfacialAreaDensityModel=ffn.porous_medium.SphericalInterfacialAreaDensityModel()
     ),
     interactionType="fluid-fluid"
 )
 phaseProperties.pairGeometryModels.append(
-    ffn.PairGeometryModel(
-        contactPartitionModel=ffn.ByRegimeContactPartitionModel(
+    ffn.porous_medium.PairGeometryModel(
+        contactPartitionModel=ffn.porous_medium.ByRegimeContactPartitionModel(
             regimeMap="regimeMap01",
             regimes={
                 "regime0": ffn.OpenFOAMDict({"type": "constant", "value": 1}),
@@ -248,10 +248,10 @@ phaseProperties.pairGeometryModels.append(
 )
 
 # Phase Change Model
-phaseProperties.phaseChangeModel = ffn.HeatDriven(
+phaseProperties.phaseChangeModel = ffn.porous_medium.HeatDriven(
     mode="conductionLimited",
-    latentHeatModel=ffn.FinkLeibowitzLatentHeat(adjust=True),
-    saturationModel=ffn.BrowningPotterSaturationModel()
+    latentHeatModel=ffn.porous_medium.FinkLeibowitzLatentHeat(adjust=True),
+    saturationModel=ffn.porous_medium.BrowningPotterSaturationModel()
 )
 
 # fvSchemes
@@ -266,14 +266,14 @@ thSolver.fvSchemes.divSchemes['div(alphaRhoPhi,K)'] = "Gauss upwind"
 thSolver.fvSchemes.divSchemes['div\(alphaRhoPhi.*,(h|e).*\)'] = "Gauss upwind"
 
 # fvSolution
-thSolution = ffn.fvSolution()
-thSolution.append('"p_rgh.*"', ffn.fvSolutionSolver(
+thSolution = ffn.numerics.fvSolution()
+thSolution.append('"p_rgh.*"', ffn.numerics.fvSolutionSolver(
     solver='GAMG',
     smoother='DIC',
     tolerance=1e-6,
     relTol=0
 ))
-smoothSolver = ffn.fvSolutionSolver(
+smoothSolver = ffn.numerics.fvSolutionSolver(
     solver='smoothSolver',
     smoother='symGaussSeidel',
     tolerance=1e-6,
@@ -282,13 +282,13 @@ smoothSolver = ffn.fvSolutionSolver(
 )
 thSolution.append('"e.*"', smoothSolver)
 thSolution.append('"h.*"', smoothSolver)
-thSolution.append('alpha', ffn.fvSolutionSolver(
+thSolution.append('alpha', ffn.numerics.fvSolutionSolver(
     solver='MULES',
     adjustSubCycles=True,
     alphaMaxCo=0.25,
     solverPhase="vapour"
 ))
-thSolution.append('".*"', ffn.fvSolutionSolver(
+thSolution.append('".*"', ffn.numerics.fvSolutionSolver(
     solver='PBiCGStab',
     preconditioner='diagonal',
     tolerance=1e-6,
@@ -335,7 +335,7 @@ model = ffn.Model()
 model.solvers.append(thSolver)
 model.timeFolders = [timeFolder0]
 
-settings: ffn.ControlDict = model.settings
+settings: ffn.control.ControlDict = model.settings
 
 settings.application = 'GeN-Foam'
 settings.endTime = 15

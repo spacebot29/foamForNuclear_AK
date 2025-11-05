@@ -58,7 +58,7 @@ _PATCH_TYPES = {
     "epsilonWallFunction", "kqRWallFunction", "nutkWallFunction",
     "fixedMassFlowRate",
     # OFFBEAT
-    "fuelRodGap", "gapContact", "tractionDisplacement", "coolantPressure",
+    "resistiveGap", "fuelRodGap", "gapContact", "tractionDisplacement", "coolantPressure", 
     # FMU4FOAM
     "coupledUniformExternalValue", "coupledFlowRateInletVelocity",
     "coupledFlowRateOutletVelocity", "coupledUniformExternalValue",

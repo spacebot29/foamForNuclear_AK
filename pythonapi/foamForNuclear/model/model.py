@@ -9,13 +9,16 @@ import tqdm
 
 from foamForNuclear.checkvalue import check_type
 from foamForNuclear.common import *
+from foamForNuclear.control._control import ControlDictFfn
 from foamForNuclear.coupling import Coupling
-from foamForNuclear.externalCouplingDict import ExternalCouplingDict
-from foamForNuclear.functionObjects import FMUSimulator, FunctionObject
-from foamForNuclear.mesh.mesh import Mesh
-from foamForNuclear.solver import Solver, Solvers
-from foamForNuclear.controlDict import ControlDict
+from foamForNuclear.preprocessing.externalCouplingDict import ExternalCouplingDict
+from foamForNuclear.functions._functions import FMUSimulator, FunctionObject, FunctionObjects
+from foamForNuclear.mesh import Mesh
+from foamForNuclear.solvers import Solver, Solvers
+from foamForNuclear.control import ControlDict
 from foamForNuclear.timeFolder import TimeFolder
+from foamForNuclear.fields import Field
+from foamForNuclear.solvers.offbeat import OffbeatSolver
 
 
 class Residuals:
@@ -140,6 +143,8 @@ class Model:
     ----------
     settings : ControlDict
         Main parameters of the simulation (default `ControlDict()`)
+    functions : FunctionObjects
+        List of function objects (default `FunctionObjects()`)
     solvers : Solvers
         Collection of solvers to be used (default `Solvers()`)
     coupling : Coupling
@@ -155,13 +160,15 @@ class Model:
     def __init__(
             self,
             settings: ControlDict=None,
+            functions: FunctionObjects=None,
             solvers: Solvers=None,
             timeFolders: list[TimeFolder]=[],
             coupling: Coupling=None,
             externalCouplingDict: ExternalCouplingDict=None,
             caseFolder: str="./"
         ):
-        self.settings: ControlDict = ControlDict() if settings is None else settings
+        self.settings: ControlDict = ControlDictFfn() if settings is None else settings
+        self.functions: FunctionObjects = FunctionObjects() if functions is None else functions
         self.solvers: Solvers = Solvers() if solvers is None else solvers
         self.coupling: Coupling = coupling
         self.timeFolders: list[TimeFolder] = timeFolders
@@ -257,7 +264,7 @@ class Model:
 
     def add_function_object(self, functionObject: FunctionObject):
         check_type("functionObject", functionObject, FunctionObject)
-        self.settings.add_function_object(functionObject)
+        self.functions.append(functionObject)
 
 
     @property
@@ -274,10 +281,40 @@ class Model:
         """
         Return the first FMUSimulator functionObject.
         """
-        for functionObject in self.settings.functionObjects:
+        for functionObject in self.functions:
             if (isinstance(functionObject, FMUSimulator)):
                 return(functionObject)
         return(None)
+
+
+    def import_from_openfoam(self, path: str=None):
+        # Read case folder
+        case = foamlib.FoamCase(path)
+
+        # Read control dict
+        control_dict = ControlDict()
+        control_dict.import_from_openfoam()
+        self.settings = control_dict
+
+        # if (you find regionsDictt then throw an error):
+        #     After reading the regions in regionsDict
+        #     we need to instantiate 0/regionName as TimeDirectory and 
+        #     the same logic below applies
+        # else:
+        for time in case:
+            new_time = TimeFolder(time=time.name)
+            for field in time:
+                new_field = Field(name=field.object_)
+                new_field.import_from_openfoam(f"{time.path}/{field.object_}")
+                new_time.add_field(new_field)
+            self.add_time_folder(new_time)
+        
+        # Read solver. This includes any property/options dict in constant/
+        # as well as fvSchemes and fvSolution files
+        if case.control_dict["application"] == "offbeat":
+            solver = OffbeatSolver()
+            solver.import_from_openfoam(path)
+            self.add_solver(solver)
 
 
     def export_to_openfoam(self):
@@ -307,14 +344,23 @@ class Model:
         # External coupling dict for FMI
         if (self.externalCouplingDict is not None):
             self.externalCouplingDict.export_to_openfoam()
-        elif (self.settings.solveFMI is not None and self.settings.solveFMI):
+        elif (hasattr(self.settings, "solveFMI") and self.settings.solveFMI is not None and self.settings.solveFMI):
             self.externalCouplingDict = ExternalCouplingDict()
             self.externalCouplingDict.export_to_openfoam()
 
         if (len(self.timeFolders) == 1):
             self.solvers.set_time_folder(self.timeFolders[0])
 
+        if (self.functions is not None):
+            for function in self.functions:
+                if (isinstance(function, FMUSimulator)):
+                    self.settings.libs.append('externalComm')
+                    break
         self.settings.export_to_openfoam()
+        
+        self.functions.export_to_openfoam(self.settings)
+
+
         self.solvers.export_to_openfoam()
         for timeFolder in self.timeFolders:
             timeFolder.export_to_openfoam()

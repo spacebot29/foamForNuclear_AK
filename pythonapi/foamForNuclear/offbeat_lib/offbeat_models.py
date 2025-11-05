@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import attrs as attr
 from attrs import define, field, validators as v
-from foamForNuclear._attrs_tools import offbeat_define, _to_List_float, _to_List_str
-from foamForNuclear._attrs_tools import _to_List_tuple_float, _to_List_tuple2_float, _resolve_type
+from foamForNuclear._attrs_tools import offbeat_define, _to_List_float, _to_List_str, _is_number_when_flag
+from foamForNuclear._attrs_tools import _to_List_tuple_float, _to_List_tuple2_float, _resolve_type, _to_Vector
 from typing import ClassVar
 
 import foamForNuclear
@@ -50,14 +50,23 @@ class OffbeatDict(OpenFOAMDict):
     """
     Overload of the OpenFOAM dict (temporary)
     """
+    name: str = ''
     
     def __attrs_post_init__(self):
-        super().__init__()
+        if self.name is not None:
+            super().__init__(name=self.name)
+        else:
+            super().__init__()
+
+
         self.update_fields()
 
     def update_fields(self) -> None:
         # new values from attrs (skip None), flat only
         data = attr.asdict(self, recurse=False, filter=lambda f, v: v is not None)
+
+        # don't add 'name' in the OpenFOAM dict
+        data.pop("name", None)
 
         # inject class TYPE as 'type' (if not already an instance field)
         cls_type = getattr(type(self), "TYPE", None)
@@ -103,6 +112,9 @@ class OffbeatDict(OpenFOAMDict):
                      file_path: Optional[str] = None,
                      key_path: tuple = ()) -> "OffbeatDict":
         
+        if not(bool(section)):
+            return None
+
         # Pick concrete class by 'type' if present
         type_name = section.get("type") if isinstance(section, Mapping) else None
         concrete = _find_by_TYPE(cls, type_name)
@@ -216,6 +228,11 @@ class RadialProfileOffbeat(OffbeatDict):
 
 
 @offbeat_define
+class FlatRadialProfileOffbeat(RadialProfileOffbeat):
+    TYPE: ClassVar[str] = "flat"
+
+
+@offbeat_define
 class FromBurnupRadialProfileOffbeat(RadialProfileOffbeat):
     TYPE: ClassVar[str] = "fromBurnup"
 
@@ -231,7 +248,8 @@ class ThermoMechanicsCouplingOptions(OffbeatDict):
 @offbeat_define
 class GlobalOptions(OffbeatDict):
     TYPE: ClassVar[str] = "global"
-    pinDirection: foamForNuclear.common.Vector = field(default=foamForNuclear.common.Vector(0.0, 0.0, 1.0))
+    pinDirection: foamForNuclear.common.Vector = field(
+        default=foamForNuclear.common.Vector(0.0, 0.0, 1.0), converter=_to_Vector)
     reactorType: str = "LWR"
     angularFraction: float = 0.0
     linkedFuel: bool = False
@@ -244,7 +262,7 @@ class ThermalSolver(OffbeatDict):
     TYPE: ClassVar[str] = "fromLatestTime"
     heatFluxSummary: bool = False
     calculateEnthalpy: bool = False
-    averageFieldsForMappings: bool = True
+    averageFieldsForMappings: bool | None = None
 
 
 @offbeat_define
@@ -359,29 +377,29 @@ class FissionGasRelease(OffbeatDict):
 # Default corresponds to classic LWR settings
 @offbeat_define
 class SciantixDict(OffbeatDict):
-    iverification: int = 0
-    igrain_growth: int = 0
-    iinert_gas_behavior: int = 0
-    igas_diffusion_coefficient: int = 0
-    iintra_bubble_evolution: int = 0
-    ibubble_radius: int = 0
-    iresolution_rate: int = 0
-    itrapping_rate: int = 0
-    inucleation_rate: int = 0
-    isolver: int = 0
-    iformat_output: int = 0
-    igrain_boundary_vacancy_diffusion_coefficient: int = 0
-    igrain_boundary_behaviour: int = 0
-    igrain_boundary_micro_cracking: int = 0
-    igrain_recrystallization: int = 0
-    ifuel_reactor_type: int = 0
-    igas_effective_coefficient: int = 0
-    igas_sweeping: int = 0
-    imicro_cracking_span: int = 0    
-    sf_resolution_rate: int = 1
-    sf_trapping_rate: int = 1
-    sf_nucleation_rate: int = 1
-    sf_diffusion_rate: int = 1
+        iverification: int                                   = 0 #(0= no verification)
+        igrain_growth: int                                   = 1 #(1 = ainscough)
+        iinert_gas_behavior: int                             = 1 #(1= do IGB)
+        igas_diffusion_coefficient: int                      = 1 #(1= Turnbull et al., 1988)
+        iintra_bubble_evolution: int                         = 1 #(1=Pizzocri et al., 2018)
+        ibubble_radius: int                                  = 1 #(1= Olander&Wongy, 2006)
+        iresolution_rate: int                                = 1 #(1=Turnbull 1971)
+        itrapping_rate: int                                  = 1 #(1= Ham 1958)
+        inucleation_rate: int                                = 1 #(1= Baker 1971)
+        isolver: int                                         = 1 #(1= SDA, Pizzocri et al., 2019)
+        iformat_output: int                                  = 1 #(1 = output.txt, values separated by tabs)
+        igrain_boundary_vacancy_diffusion_coefficient: int   = 1 #(1= Reynolds and Burton, 1979)
+        igrain_boundary_behaviour: int                       = 1 #(1= do InterGranularGasBehavior - Pastore et al., 2013; Barani et al., 2017)
+        igrain_boundary_micro_cracking: int                  = 1 #(1 = Barani et al., 2017)
+        igrain_recrystallization: int                        = 0 #(0 = non active)
+        ifuel_reactor_type: int                              = 0 #(0=UO2/PWR)
+        igas_effective_coefficient: int                      = 1 #gas effective (=0) or single atom (=1)
+        igas_sweeping: int                                   = 1 #add boundary gas sweeping
+        imicro_cracking_span: int                            = 0    
+        sf_resolution_rate: int                              = 1
+        sf_trapping_rate: int                                = 1
+        sf_nucleation_rate: int                              = 1
+        sf_diffusion_rate: int                               = 1
 
 @offbeat_define
 class SciantixFissionGasRelease(FissionGasRelease):
@@ -444,7 +462,7 @@ class ByMaterialRheology(Rheology):
     TYPE: ClassVar[str] = "byMaterial"
     thermalExpansion: bool = True
     planeStress: bool = False
-    modifiedPlaneStrain: bool = True
+    modifiedPlaneStrain: bool = False
     springModulus: float | int = 3500.0
     coolantPressureList: OffbeatTimeProfile | Table | None = None    
 
@@ -467,15 +485,20 @@ class StressAnalysis(OffbeatDict):
     relT : float
     """
     
-    nCorrectors: int = 20
+    nCorrectors: int | OpenFOAMDict = 20
     maxOuterIter: int = 100
     referencePairs: list | List = field(factory=list, converter=_to_List_tuple2_float)
     D: Vector = Vector(1e-5, 0, 1e-5)
     T: float = 1e-5
     neutronFlux0: float = 1e-5
-    relD: float = 1e-5
-    relT: float = 1e-5
-    relneutronFlux0: float = 1e-5
+    useRelResD: bool = False
+    useRelResT: bool = False
+    useRelResNeutronFlux0: bool = False
+    relD: float | None = field(default=None, validator=_is_number_when_flag("useRelResD"))
+    relT: float | None = field(default=None, validator=_is_number_when_flag("useRelResT"))
+    relneutronFlux0: float | None = field(default=None, validator=_is_number_when_flag("useRelResNeutronFlux0"))
+    absErrD: float | int | None = None
+    absErrT: float | int | None = None
 
 
 #==============================================================================*

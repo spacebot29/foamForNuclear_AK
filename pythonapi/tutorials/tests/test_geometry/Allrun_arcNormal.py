@@ -83,7 +83,7 @@ else:
 # thMesh.mergePatchesWithName(name='topFuel', includeFacename=['cylinderTop_'])
 # thMesh.mergePatchesWithName(name='bottomFuel', includeFacename=['cylinderBottom_'])
 
-solver = ffn.ThermalHydraulicsSolver(region=thMesh.region, mesh=thMesh, solver='onePhase')
+solver = ffn.solvers.ThermalHydraulicsSolver(region=thMesh.region, mesh=thMesh, solver='onePhase')
 
 
 model = ffn.Model()

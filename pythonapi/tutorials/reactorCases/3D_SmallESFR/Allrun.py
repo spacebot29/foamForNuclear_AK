@@ -566,7 +566,7 @@ neutronicsSolver = ffn.NeutronicsSolver(
 # neutronicsSolver.fvSchemes.ddtSchemes['default'] = 'steadyState'
 # neutronicsSolver.fvSchemes.laplacianSchemes["div(facePhi_,angularFlux_)"] = "Gauss upwind"
 
-# neutronicsSolver.fvSolution.solvers["\"flux.*\""] = ffn.fvSolutionSolver(
+# neutronicsSolver.fvSolution.solvers["\"flux.*\""] = ffn.numerics.fvSolutionSolver(
 #     solver="PCG",
 #     preconditioner="DIC",
 #     tolerance=1e-6,
@@ -616,7 +616,7 @@ neutronicsSolver = ffn.NeutronicsSolver(
 #==============================================================================*
 # Thermal-hydraulics solver
 
-thSolver = ffn.ThermalHydraulicsSolver(
+thSolver = ffn.solvers.ThermalHydraulicsSolver(
     region="fluidRegion",
     solver="onePhase",
     removeBaffles=True,
@@ -636,7 +636,7 @@ structureZones = [
     "lowerReflector", "radialReflector", "follower", "controlRod"
 ]
 
-passiveStructures = ffn.StructureProperty(
+passiveStructures = ffn.porous_medium.StructureProperty(
     structureZones,
     volumeFraction=0.718520968,
     Dh=0.00365
@@ -645,7 +645,7 @@ passiveStructures.add_passive_structure(volumetricArea=5, rhoCp=4.8e6, T=inletTe
 thSolver.add_structure_property(passiveStructures)
 
 
-core = ffn.StructureProperty(zones=["innerCore", "outerCore"], volumeFraction=0.718520968, Dh=0.00365)
+core = ffn.porous_medium.StructureProperty(zones=["innerCore", "outerCore"], volumeFraction=0.718520968, Dh=0.00365)
 core.add_power_model(
     ffn.NuclearFuelPin(
         fuelInnerRadius=0.0012,
@@ -709,21 +709,21 @@ thSolver.fvSchemes.divSchemes['div\(alphaRhoPhi.*,epsilon.*\)'] = 'Gauss upwind'
 thSolver.fvSchemes.divSchemes['div\(alphaRhoPhi.*,(h|e).*\)'] = 'Gauss upwind'
 
 
-fvSolution = ffn.fvSolution()
+fvSolution = ffn.numerics.fvSolution()
 
-fvSolution.append("p_rgh", ffn.fvSolutionSolver(
+fvSolution.append("p_rgh", ffn.numerics.fvSolutionSolver(
     solver='GAMG', smoother='DIC', tolerance=1e-7, relTol=0
 ))
-fvSolution.append("p_rghFinal", ffn.fvSolutionSolver(
+fvSolution.append("p_rghFinal", ffn.numerics.fvSolutionSolver(
     solver='GAMG', smoother='DIC', tolerance=1e-7, relTol=0
 ))
-fvSolution.append("e", ffn.fvSolutionSolver(
+fvSolution.append("e", ffn.numerics.fvSolutionSolver(
     solver='smoothSolver', smoother='symGaussSeidel', tolerance=1e-7, relTol=0, minIter=0
 ))
-fvSolution.append("h", ffn.fvSolutionSolver(
+fvSolution.append("h", ffn.numerics.fvSolutionSolver(
     solver='smoothSolver', smoother='symGaussSeidel', tolerance=1e-7, relTol=0, minIter=0
 ))
-fvSolution.append('".*"', ffn.fvSolutionSolver(
+fvSolution.append('".*"', ffn.numerics.fvSolutionSolver(
     solver='PBiCGStab', preconditioner='diagonal', tolerance=1e-7, relTol=0.001
 ))
 thSolver.fvSolution = fvSolution

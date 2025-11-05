@@ -117,7 +117,7 @@ thMesh.mergePatchPairsByName(coreBottom.name, bottomPlenumTop.name)
 #==============================================================================*
 # Solver
 
-thSolver = ffn.ThermalHydraulicsSolver(
+thSolver = ffn.solvers.ThermalHydraulicsSolver(
     region=thMesh.region,
     mesh=thMesh,
     solver='onePhase',

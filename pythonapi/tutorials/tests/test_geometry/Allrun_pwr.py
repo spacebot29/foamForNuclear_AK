@@ -275,7 +275,7 @@ timeFolder0.append(p_rgh)
 #==============================================================================*
 # Solver
 
-thSolver = ffn.ThermalHydraulicsSolver(
+thSolver = ffn.solvers.ThermalHydraulicsSolver(
     region=primaryMesh.region,
     mesh=primaryMesh,
     solver='onePhase',
@@ -289,7 +289,7 @@ thSolver.thermophysicalProperties = thermo.WaterPolynomial()
 
 thSolver.phaseProperties.pMin = 150e5
 
-corePowerModel = ffn.StructureProperty(
+corePowerModel = ffn.porous_medium.StructureProperty(
     ['core'],
     elementDiameter=10.54e-3,
     pitch=12.85e-3,
@@ -357,20 +357,20 @@ thSolver.fvSchemes.divSchemes['default'] = "Gauss upwind" # Better than Gauss li
 thSolver.fvSchemes.divSchemes['div(alphaRhoPhiNu,U)'] = "Gauss linear"
 
 # Solver definition
-thSolver.fvSolution.solvers['"p_rgh.*"'] = ffn.fvSolutionSolver(
+thSolver.fvSolution.solvers['"p_rgh.*"'] = ffn.numerics.fvSolutionSolver(
     solver="GAMG",
     smoother="DIC",
     tolerance=1e-5,
     relTol=0
 )
-thSolver.fvSolution.solvers['"e|h"'] = ffn.fvSolutionSolver(
+thSolver.fvSolution.solvers['"e|h"'] = ffn.numerics.fvSolutionSolver(
     solver="smoothSolver",
     smoother="symGaussSeidel",
     tolerance=1e-5,
     relTol=0,
     minIter=0
 )
-thSolver.fvSolution.solvers['".*"'] = ffn.fvSolutionSolver(
+thSolver.fvSolution.solvers['".*"'] = ffn.numerics.fvSolutionSolver(
     solver="PBiCGStab",
     preconditioner="diagonal",
     tolerance=1e-5,

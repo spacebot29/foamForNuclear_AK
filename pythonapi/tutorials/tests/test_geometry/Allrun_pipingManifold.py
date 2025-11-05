@@ -141,7 +141,7 @@ timeFolder0.append(p_rgh)
 #==============================================================================*
 # Solver
 
-thSolver = ffn.ThermalHydraulicsSolver(
+thSolver = ffn.solvers.ThermalHydraulicsSolver(
     region=thMesh.region,
     mesh=thMesh,
     solver='onePhase',
@@ -152,7 +152,7 @@ thSolver.thermophysicalProperties = ffn.thermophysicalProperty.SodiumConst()
 
 thSolver.turbulenceProperties.simulationType = 'laminar'
 
-corePowerModel = ffn.StructureProperty(['core'], volumeFraction=0.5, Dh=0.01)
+corePowerModel = ffn.porous_medium.StructureProperty(['core'], volumeFraction=0.5, Dh=0.01)
 
 corePowerModel.powerModel = ffn.NuclearFuelPin(
     fuelInnerRadius=0.0012,

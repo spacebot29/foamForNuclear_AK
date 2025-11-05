@@ -3,7 +3,7 @@ import tqdm
 
 from foamForNuclear.checkvalue import check_positive, check_type, check_value
 
-from .mesh import _LATTICE_TYPES, Mesh
+from .mesh import Mesh, _LATTICE_TYPES
 from foamForNuclear.openfoamFile import OpenFOAMFile
 from foamForNuclear.common import *
 

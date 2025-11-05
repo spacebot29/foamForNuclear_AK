@@ -94,8 +94,8 @@ solidMesh.addBoundary(solidBottom)
 timeFolder0 = ffn.TimeFolder(0)
 
 
-Tfluid = ffn.Field("T", region=fluidMesh.region)
-Tfluid.dimensions = ffn.Dimension(default='T')
+Tfluid = ffn.fields.Field("T", region=fluidMesh.region)
+Tfluid.dimensions = ffn.fields.Dimension(default='T')
 Tfluid.internalField = 300
 Tfluid.set_boundary_condition(fluidInterface, bc.Mixed(value=Tfluid.internalField, refValue=Tfluid.internalField, refGradient=0, valueFraction=0))
 Tfluid.set_boundary_condition(fluidInlet, bc.FixedValue(Tfluid.internalField))
@@ -103,8 +103,8 @@ for face in [fluidOutlet, fluidTop, fluidBottom, fluidSlip_bottom]: # , outerWal
     Tfluid.set_boundary_condition(face, bc.ZeroGradient())
 Tfluid.set_boundary_condition("defaultFaces", bc.Empty())
 
-U = ffn.Field("U", region=fluidMesh.region)
-U.dimensions = ffn.Dimension(default='U')
+U = ffn.fields.Field("U", region=fluidMesh.region)
+U.dimensions = ffn.fields.Dimension(default='U')
 U.internalField = ffn.Vector(1, 0, 0)
 U.set_boundary_condition(fluidInterface, bc.FixedValue(ffn.Vector(0, 0, 0)))
 U.set_boundary_condition(fluidInlet, bc.FixedValue(U.internalField))
@@ -113,8 +113,8 @@ for face in [fluidOutlet, fluidTop, fluidSlip_bottom]:
     U.set_boundary_condition(face, bc.ZeroGradient())
 U.set_boundary_condition("defaultFaces", bc.Empty())
 
-p_rgh = ffn.Field("p_rgh", region=fluidMesh.region)
-p_rgh.dimensions = ffn.Dimension(default="p")
+p_rgh = ffn.fields.Field("p_rgh", region=fluidMesh.region)
+p_rgh.dimensions = ffn.fields.Dimension(default="p")
 p_rgh.internalField = 0
 p_rgh.set_boundary_condition(fluidOutlet, bc.FixedValue(0))
 for face in [fluidInterface, fluidInlet, fluidTop, fluidBottom, fluidSlip_bottom]:
@@ -122,8 +122,8 @@ for face in [fluidInterface, fluidInlet, fluidTop, fluidBottom, fluidSlip_bottom
 p_rgh.set_boundary_condition("defaultFaces", bc.Empty())
 
 
-Tsolid = ffn.Field("T", region=solidMesh.region)
-Tsolid.dimensions = ffn.Dimension(default='T')
+Tsolid = ffn.fields.Field("T", region=solidMesh.region)
+Tsolid.dimensions = ffn.fields.Dimension(default='T')
 Tsolid.internalField = 310
 Tsolid.set_boundary_condition(solidTop, bc.Mixed(value=Tsolid.internalField, refValue=Tsolid.internalField, refGradient=0, valueFraction=0))
 Tsolid.set_boundary_condition(solidBottom, bc.FixedValue(Tsolid.internalField))
@@ -141,7 +141,7 @@ timeFolder0.append(Tsolid)
 #==============================================================================*
 # Solvers
 
-fluidSolver = ffn.ThermalHydraulicsSolver(
+fluidSolver = ffn.solvers.ThermalHydraulicsSolver(
     region=fluidMesh.region,
     solver="onePhase",
     removeBaffles=False,
@@ -192,8 +192,8 @@ fluidSolver.fvSchemes.fluxRequired['p_rgh'] = ""
 fluidSolver.fvSchemes.interpolationSchemes['default'] = "linear"
 
 # fvSolution
-fluidSolution = ffn.fvSolution()
-fluidSolution.append('"p_rgh|p_rghFinal"', ffn.fvSolutionSolver(
+fluidSolution = ffn.numerics.fvSolution()
+fluidSolution.append('"p_rgh|p_rghFinal"', ffn.numerics.fvSolutionSolver(
     solver='GAMG',
     tolerance=1e-8,
     relTol=1e-3,
@@ -210,7 +210,7 @@ fluidSolution.append('"p_rgh|p_rghFinal"', ffn.fvSolutionSolver(
     agglomerator="faceAreaPair",
     mergeLevels=1
 ))
-fluidSolution.append('cellMotionU', ffn.fvSolutionSolver(
+fluidSolution.append('cellMotionU', ffn.numerics.fvSolutionSolver(
     solver='GAMG',
     tolerance=1e-6,
     relTol=1e-3,
@@ -227,14 +227,14 @@ fluidSolution.append('cellMotionU', ffn.fvSolutionSolver(
     agglomerator="faceAreaPair",
     mergeLevels=1
 ))
-fluidSolution.append('"U|UFinal"', ffn.fvSolutionSolver(
+fluidSolution.append('"U|UFinal"', ffn.numerics.fvSolutionSolver(
     solver='PBiCG',
     preconditioner="DILU",
     tolerance=1e-8,
     relTol=1e-3,
     minIter=1
 ))
-fluidSolution.append('"h|hFinal"', ffn.fvSolutionSolver(
+fluidSolution.append('"h|hFinal"', ffn.numerics.fvSolutionSolver(
     solver='PBiCG',
     preconditioner="DILU",
     tolerance=1e-12,
@@ -302,8 +302,8 @@ solidSolver.fvSchemes.interpolationSchemes['default'] = "linear"
 solidSolver.fvSchemes.fluxRequired['default'] = "true"
 
 # fvSolution
-solidSolution = ffn.fvSolution()
-solidSolution.append('T', ffn.fvSolutionSolver(
+solidSolution = ffn.numerics.fvSolution()
+solidSolution.append('T', ffn.numerics.fvSolutionSolver(
     solver='PCG',
     preconditioner='DIC',
     tolerance=1e-10,
@@ -348,7 +348,7 @@ model = ffn.Model(
     coupling=coupling
 )
 
-settings: ffn.ControlDict = model.settings
+settings: ffn.control.ControlDict = model.settings
 
 settings.application = 'GeN-Foam'
 settings.endTime = 8

@@ -99,7 +99,6 @@ class OpenFOAMFile:
 
             text  = openfoamHeader
             text += openfoamFileHeader(self.name)
-
             text += func(self, *args, **kwargs)
 
             text += openfoamFooterLine

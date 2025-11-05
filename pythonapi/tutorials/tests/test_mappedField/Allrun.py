@@ -200,7 +200,7 @@ timeFolder0.append(p_rgh2)
 
 # --- Region 1
 
-thSolver1 = ffn.ThermalHydraulicsSolver(
+thSolver1 = ffn.solvers.ThermalHydraulicsSolver(
     th1Mesh.region, "onePhase",
     mesh=th1Mesh,
     removeBaffles=True,
@@ -211,7 +211,7 @@ thSolver1.thermophysicalProperties = ffn.thermophysicalProperty.SodiumConst()
 
 thSolver1.turbulenceProperties.simulationType = 'laminar'
 
-core = ffn.StructureProperty(['core'], volumeFraction=0.5, Dh=0.01)
+core = ffn.porous_medium.StructureProperty(['core'], volumeFraction=0.5, Dh=0.01)
 
 core.powerModel = ffn.NuclearFuelPin(
     powerDensity=100e6,
@@ -249,22 +249,22 @@ thSolver1.add_heat_transfer_model(
 )
 
 
-thSolution = ffn.fvSolution()
+thSolution = ffn.numerics.fvSolution()
 
-thSolution.append('"p_rgh.*"', ffn.fvSolutionSolver(
+thSolution.append('"p_rgh.*"', ffn.numerics.fvSolutionSolver(
     solver='GAMG', smoother='DIC', tolerance=1e-8, relTol=0
 ))
-thSolution.append('"e.*"', ffn.fvSolutionSolver(
+thSolution.append('"e.*"', ffn.numerics.fvSolutionSolver(
     solver='smoothSolver',
     smoother='symGaussSeidel',
     tolerance=1e-8, relTol=0, minIter=0
 ))
-thSolution.append('"h.*"', ffn.fvSolutionSolver(
+thSolution.append('"h.*"', ffn.numerics.fvSolutionSolver(
     solver='smoothSolver',
     smoother='symGaussSeidel',
     tolerance=1e-8, relTol=0, minIter=0
 ))
-thSolution.append('".*"', ffn.fvSolutionSolver(
+thSolution.append('".*"', ffn.numerics.fvSolutionSolver(
     solver='PBiCGStab',
     preconditioner='diagonal',
     tolerance=1e-6, relTol=0.001
@@ -293,7 +293,7 @@ thSolver1.fvSchemes.snGradSchemes['default'] = 'uncorrected'
 
 # --- Region 2
 
-thSolver2 = ffn.ThermalHydraulicsSolver(
+thSolver2 = ffn.solvers.ThermalHydraulicsSolver(
     th2Mesh.region, "onePhase",
     mesh=th2Mesh,
     removeBaffles=True,
@@ -304,7 +304,7 @@ thSolver2.thermophysicalProperties = ffn.thermophysicalProperty.SodiumConst()
 
 thSolver2.turbulenceProperties.simulationType = 'laminar'
 
-hx = ffn.StructureProperty(['hx'], volumeFraction=0.5, Dh=0.01)
+hx = ffn.porous_medium.StructureProperty(['hx'], volumeFraction=0.5, Dh=0.01)
 
 thSolver2.add_structure_property(hx)
 

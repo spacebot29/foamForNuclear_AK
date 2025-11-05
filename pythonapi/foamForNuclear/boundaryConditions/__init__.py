@@ -38,6 +38,7 @@ from .pressureInletOutletVelocity import *
 from .prghPressure import *
 from .prghTotalHydrostaticPressure import *
 from .prghTotalPressure import *
+from .resistiveGap import *
 from .slip import *
 from .totalPressure import *
 from .tractionDisplacement import *

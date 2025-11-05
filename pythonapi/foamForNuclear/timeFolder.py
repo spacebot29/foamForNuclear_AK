@@ -1,7 +1,7 @@
 import os
 
 from foamForNuclear.checkvalue import CheckedList, check_type
-from foamForNuclear.field import Field
+from foamForNuclear.fields import Field
 from foamForNuclear.openfoamFile import OpenFOAMFile
 
 
@@ -36,17 +36,22 @@ class TimeFolder(CheckedList):
         check_type("time", time, (str, float, int))
         self._time = f"{time}"
 
-    def append(self, item):
+    def add_field(self, item: Field | list[Field]):
         """
-        Append item to list
+        Append item to list of fields
 
         Parameters
         ----------
         item : object
             Item to append
         """
-        item.folder = self.time
-        super().append(item)
+        if(isinstance(item, list)):
+            for item_i in item:
+                item_i.folder = self.time
+                super().append(item_i)
+        else:
+            item.folder = self.time
+            super().append(item)
 
 
     def export_to_openfoam(self):

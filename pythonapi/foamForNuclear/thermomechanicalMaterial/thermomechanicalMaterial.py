@@ -1,6 +1,6 @@
 from foamForNuclear.checkvalue import check_positive, check_type, check_value
 from foamForNuclear.common import OpenFOAMDict, Table
-from foamForNuclear.field import ReducedDimension
+from foamForNuclear.fields import ReducedDimension
 
 
 _OFFBEAT_MATERIAL_TYPES = {

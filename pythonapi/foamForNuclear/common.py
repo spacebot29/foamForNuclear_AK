@@ -87,6 +87,7 @@ class OpenFOAMDict(dict):
 
 class OpenFOAMListDict(CheckedList):
     def __init__(self, expected_type, name, items=None):
+        
         super().__init__(expected_type, name, items)
 
     def __repr__(self, depth = 0):
@@ -381,7 +382,8 @@ class Table(list):
 
         if items is not None:
             # Skipt 'table' name if present in items
-            if (isinstance(items[0],str) and len(items)==2):
+            if (not(isinstance(items, dict)) and
+                    isinstance(items[0],str) and len(items)==2):
                 for item in items[1]:
                     self.append(item)
             else:
@@ -539,7 +541,7 @@ def addParameter(paramName, value, indent: int=0, isAddExtraLine: bool=False, no
 
     text = f"{indent*tab}{paramName:15} {value}"
 
-    if (not isInclude):
+    if (not isInclude and not isinstance(value, dict)):
         text += ";"
     text += "\n"
 

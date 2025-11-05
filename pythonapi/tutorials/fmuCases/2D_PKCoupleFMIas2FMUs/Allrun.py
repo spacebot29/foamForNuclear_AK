@@ -99,7 +99,7 @@ def generateSteadyStateModel():
     #==============================================================================*
     # Thermal-hydraulics solver
 
-    thSolver = ffn.ThermalHydraulicsSolver(
+    thSolver = ffn.solvers.ThermalHydraulicsSolver(
         "fluidRegion", "onePhase",
         mesh=thMesh,
         removeBaffles=True,
@@ -110,7 +110,7 @@ def generateSteadyStateModel():
 
     thSolver.turbulenceProperties.simulationType = 'laminar'
 
-    core = ffn.StructureProperty(['zone0'], volumeFraction=0.5, Dh=0.01)
+    core = ffn.porous_medium.StructureProperty(['zone0'], volumeFraction=0.5, Dh=0.01)
 
     core.powerModel = ffn.NuclearFuelPin(
         fuelInnerRadius=0.0012,
@@ -151,22 +151,22 @@ def generateSteadyStateModel():
     )
 
 
-    thSolution = ffn.fvSolution()
+    thSolution = ffn.numerics.fvSolution()
 
-    thSolution.append('"p_rgh.*"', ffn.fvSolutionSolver(
+    thSolution.append('"p_rgh.*"', ffn.numerics.fvSolutionSolver(
         solver='GAMG', smoother='DIC', tolerance=1e-8, relTol=0
     ))
-    thSolution.append('"e.*"', ffn.fvSolutionSolver(
+    thSolution.append('"e.*"', ffn.numerics.fvSolutionSolver(
         solver='smoothSolver',
         smoother='symGaussSeidel',
         tolerance=1e-8, relTol=0, minIter=0
     ))
-    thSolution.append('"h.*"', ffn.fvSolutionSolver(
+    thSolution.append('"h.*"', ffn.numerics.fvSolutionSolver(
         solver='smoothSolver',
         smoother='symGaussSeidel',
         tolerance=1e-8, relTol=0, minIter=0
     ))
-    thSolution.append('".*"', ffn.fvSolutionSolver(
+    thSolution.append('".*"', ffn.numerics.fvSolutionSolver(
         solver='PBiCGStab',
         preconditioner='diagonal',
         tolerance=1e-6, relTol=0.001

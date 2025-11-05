@@ -40,28 +40,28 @@ thMesh.addBoundary(wall)
 
 timeFolder0 = ffn.TimeFolder(0)
 
-U = ffn.Field('U', region=thMesh.region)
-U.dimensions = ffn.Dimension('U')
+U = ffn.fields.Field('U', region=thMesh.region)
+U.dimensions = ffn.fields.Dimension('U')
 U.internalField = ffn.Vector(0, 0, 0)
 U.set_boundary_condition("wall", bc.MovingWallVelocity(U.internalField))
 
-T = ffn.Field('T', region=thMesh.region)
-T.dimensions = ffn.Dimension('T')
+T = ffn.fields.Field('T', region=thMesh.region)
+T.dimensions = ffn.fields.Dimension('T')
 T.internalField = 300
 T.set_boundary_condition("wall", bc.FixedValue(T.internalField))
 
-p = ffn.Field("p", region=thMesh.region)
-p.dimensions = ffn.Dimension(default='p')
+p = ffn.fields.Field("p", region=thMesh.region)
+p.dimensions = ffn.fields.Dimension(default='p')
 p.internalField = 1.1e5
 p.set_boundary_condition("wall", bc.FixedFluxPressure(p.internalField))
 
-p_rgh = ffn.Field("p_rgh", region=thMesh.region)
-p_rgh.dimensions = ffn.Dimension(default='p')
+p_rgh = ffn.fields.Field("p_rgh", region=thMesh.region)
+p_rgh.dimensions = ffn.fields.Dimension(default='p')
 p_rgh.internalField = 1.1e5
 p_rgh.set_boundary_condition("wall", bc.FixedFluxPressure(p_rgh.internalField))
 
-alpha_water = ffn.Field("alpha.water", region=thMesh.region)
-alpha_water.dimensions = ffn.Dimension()
+alpha_water = ffn.fields.Field("alpha.water", region=thMesh.region)
+alpha_water.dimensions = ffn.fields.Dimension()
 alpha_water.internalField = 0
 alpha_water.set_boundary_condition("wall", bc.ZeroGradient())
 

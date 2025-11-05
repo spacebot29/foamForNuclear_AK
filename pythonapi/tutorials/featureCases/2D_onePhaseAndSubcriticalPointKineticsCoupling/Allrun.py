@@ -50,40 +50,40 @@ thMesh.region = "fluidRegion"
 
 timeFolder0 = ffn.TimeFolder(0)
 
-defaultFlux = ffn.Field("defaultFlux", region=nMesh.region)
-defaultFlux.dimensions = ffn.Dimension(default='neutronFlux')
+defaultFlux = ffn.fields.Field("defaultFlux", region=nMesh.region)
+defaultFlux.dimensions = ffn.fields.Dimension(default='neutronFlux')
 defaultFlux.internalField = 1
 defaultFlux.set_boundary_condition(fixedWalls, bc.FixedValue(0))
 defaultFlux.set_boundary_condition(inlet, bc.FixedValue(0))
 defaultFlux.set_boundary_condition(outlet, bc.FixedValue(0))
 defaultFlux.set_boundary_condition(frontAndBack, bc.Empty())
 
-T = ffn.Field("T", region=thMesh.region)
-T.dimensions = ffn.Dimension(default='T')
+T = ffn.fields.Field("T", region=thMesh.region)
+T.dimensions = ffn.fields.Dimension(default='T')
 T.internalField = 600
 T.set_boundary_condition(fixedWalls, bc.ZeroGradient())
 T.set_boundary_condition(inlet, bc.FixedValue(600))
 T.set_boundary_condition(outlet, bc.ZeroGradient())
 T.set_boundary_condition(frontAndBack, bc.Empty())
 
-U = ffn.Field("U", region=thMesh.region)
-U.dimensions = ffn.Dimension(default='U')
+U = ffn.fields.Field("U", region=thMesh.region)
+U.dimensions = ffn.fields.Dimension(default='U')
 U.internalField = ffn.Vector(0, 0, 1)
 U.set_boundary_condition(fixedWalls, bc.Slip())
 U.set_boundary_condition(inlet, bc.FixedValue(U.internalField))
 U.set_boundary_condition(outlet, bc.ZeroGradient())
 U.set_boundary_condition(frontAndBack, bc.Empty())
 
-p = ffn.Field("p", region=thMesh.region)
-p.dimensions = ffn.Dimension(default='p')
+p = ffn.fields.Field("p", region=thMesh.region)
+p.dimensions = ffn.fields.Dimension(default='p')
 p.internalField = 1e5
 p.set_boundary_condition(fixedWalls, bc.Calculated(p.internalField))
 p.set_boundary_condition(inlet, bc.Calculated(p.internalField))
 p.set_boundary_condition(outlet, bc.Calculated(p.internalField))
 p.set_boundary_condition(frontAndBack, bc.Empty())
 
-p_rgh = ffn.Field("p_rgh", region=thMesh.region)
-p_rgh.dimensions = ffn.Dimension(default='p')
+p_rgh = ffn.fields.Field("p_rgh", region=thMesh.region)
+p_rgh.dimensions = ffn.fields.Dimension(default='p')
 p_rgh.internalField = 1e5
 p_rgh.set_boundary_condition(fixedWalls, bc.FixedFluxPressure(p_rgh.internalField))
 p_rgh.set_boundary_condition(inlet, bc.FixedFluxPressure(p_rgh.internalField))
@@ -100,7 +100,7 @@ timeFolder0.append(p_rgh)
 #==============================================================================*
 # Thermal-hydraulics solver
 
-thSolver = ffn.ThermalHydraulicsSolver(
+thSolver = ffn.solvers.ThermalHydraulicsSolver(
     "fluidRegion", "onePhase",
     mesh=thMesh,
     removeBaffles=True,
@@ -111,7 +111,7 @@ thSolver.thermophysicalProperties = ffn.thermophysicalProperty.SodiumConst()
 
 thSolver.turbulenceProperties.simulationType = 'laminar'
 
-core = ffn.StructureProperty(['zone0'], volumeFraction=0.5, Dh=0.01)
+core = ffn.porous_medium.StructureProperty(['zone0'], volumeFraction=0.5, Dh=0.01)
 
 core.powerModel = ffn.NuclearFuelPin(
     fuelInnerRadius=0.0012,
@@ -145,29 +145,29 @@ core.add_passive_structure(
 thSolver.add_structure_property(core)
 
 thSolver.add_drag_model(
-    ffn.ReynoldsPower(0.687, -0.25, zones=['zone0'])
+    ffn.porous_medium.ReynoldsPower(0.687, -0.25, zones=['zone0'])
 )
 thSolver.add_heat_transfer_model(
-    ffn.NusseltReynoldsPrandtlPower(4.82, 0.0185, 0.827, 0.827, zones=['zone0'])
+    ffn.porous_medium.NusseltReynoldsPrandtlPower(4.82, 0.0185, 0.827, 0.827, zones=['zone0'])
 )
 
 
-thSolution = ffn.fvSolution()
+thSolution = ffn.numerics.fvSolution()
 
-thSolution.add_fvSolutionSolver('p_rgh.*', ffn.fvSolutionSolver(
+thSolution.add_fvSolutionSolver('p_rgh.*', ffn.numerics.fvSolutionSolver(
     solver='GAMG', smoother='DIC', tolerance=1e-8, relTol=0
 ))
-thSolution.add_fvSolutionSolver('e.*', ffn.fvSolutionSolver(
+thSolution.add_fvSolutionSolver('e.*', ffn.numerics.fvSolutionSolver(
     solver='smoothSolver',
     smoother='symGaussSeidel',
     tolerance=1e-8, relTol=0, minIter=0
 ))
-thSolution.add_fvSolutionSolver('h.*', ffn.fvSolutionSolver(
+thSolution.add_fvSolutionSolver('h.*', ffn.numerics.fvSolutionSolver(
     solver='smoothSolver',
     smoother='symGaussSeidel',
     tolerance=1e-8, relTol=0, minIter=0
 ))
-thSolution.add_fvSolutionSolver('.*', ffn.fvSolutionSolver(
+thSolution.add_fvSolutionSolver('.*', ffn.numerics.fvSolutionSolver(
     solver='PBiCGStab',
     preconditioner='diagonal',
     tolerance=1e-6, relTol=0.001

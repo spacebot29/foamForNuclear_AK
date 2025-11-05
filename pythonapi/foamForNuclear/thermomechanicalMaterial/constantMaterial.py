@@ -1,5 +1,5 @@
 from foamForNuclear.checkvalue import check_type
-from foamForNuclear.field import ReducedDimension
+from foamForNuclear.fields import ReducedDimension
 from .thermomechanicalMaterial import BaseThermomechanicalMaterial, ConstantMechanicalLaw
 
 

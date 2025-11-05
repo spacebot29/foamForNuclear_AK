@@ -61,8 +61,8 @@ thMesh.addBoundary(walls)
 timeFolder0 = ffn.TimeFolder(0)
 
 
-T = ffn.Field("T", region="fluidRegion")
-T.dimensions = ffn.Dimension(default='T')
+T = ffn.fields.Field("T", region="fluidRegion")
+T.dimensions = ffn.fields.Dimension(default='T')
 T.internalField = 653.15
 T.set_boundary_condition("inletP", bc.FixedValue(T.internalField))
 T.set_boundary_condition("inletS", bc.FixedValue(T.internalField))
@@ -70,8 +70,8 @@ T.set_boundary_condition("outletP", bc.ZeroGradient())
 T.set_boundary_condition("outletS", bc.ZeroGradient())
 T.set_boundary_condition("walls", bc.ZeroGradient())
 
-U = ffn.Field("U", region="fluidRegion")
-U.dimensions = ffn.Dimension(default='U')
+U = ffn.fields.Field("U", region="fluidRegion")
+U.dimensions = ffn.fields.Dimension(default='U')
 U.internalField = ffn.Vector(0, 0, 2)
 U.set_boundary_condition("inletP", bc.FixedValue(U.internalField))
 U.set_boundary_condition("inletS", bc.FixedValue(U.internalField))
@@ -79,8 +79,8 @@ U.set_boundary_condition("outletP", bc.ZeroGradient())
 U.set_boundary_condition("outletS", bc.ZeroGradient())
 U.set_boundary_condition("walls", bc.Slip())
 
-p = ffn.Field("p", region="fluidRegion")
-p.dimensions = ffn.Dimension(default="p")
+p = ffn.fields.Field("p", region="fluidRegion")
+p.dimensions = ffn.fields.Dimension(default="p")
 p.internalField = 1e5
 p.set_boundary_condition("inletP", bc.Calculated(p.internalField))
 p.set_boundary_condition("inletS", bc.Calculated(p.internalField))
@@ -88,8 +88,8 @@ p.set_boundary_condition("outletP", bc.Calculated(p.internalField))
 p.set_boundary_condition("outletS", bc.Calculated(p.internalField))
 p.set_boundary_condition("walls", bc.Calculated(p.internalField))
 
-p_rgh = ffn.Field("p_rgh", region="fluidRegion")
-p_rgh.dimensions = ffn.Dimension(default="p")
+p_rgh = ffn.fields.Field("p_rgh", region="fluidRegion")
+p_rgh.dimensions = ffn.fields.Dimension(default="p")
 p_rgh.internalField = 1e5
 p_rgh.set_boundary_condition("inletP", bc.FixedFluxPressure(p_rgh.internalField))
 p_rgh.set_boundary_condition("inletS", bc.FixedFluxPressure(p_rgh.internalField))
@@ -107,7 +107,7 @@ timeFolder0.append(p_rgh)
 #==============================================================================*
 # Solvers
 
-thSolver = ffn.ThermalHydraulicsSolver(
+thSolver = ffn.solvers.ThermalHydraulicsSolver(
     region="fluidRegion",
     solver="onePhase",
     removeBaffles=False,
@@ -119,10 +119,10 @@ thSolver.turbulenceProperties.simulationType = "laminar"
 thSolver.thermophysicalProperties = ffn.thermophysicalProperty.SodiumConst()
 
 
-pipes = ffn.StructureProperty(zones=["pPipe", "sPipe", "pHX", "sHX"], volumeFraction=0.5, Dh=0.005)
+pipes = ffn.porous_medium.StructureProperty(zones=["pPipe", "sPipe", "pHX", "sHX"], volumeFraction=0.5, Dh=0.005)
 
-heater = ffn.StructureProperty(zones=['heater'], volumeFraction=0.5, Dh=0.005)
-heater.powerModel = ffn.FixedPower(
+heater = ffn.porous_medium.StructureProperty(zones=['heater'], volumeFraction=0.5, Dh=0.005)
+heater.powerModel = ffn.porous_medium.FixedPower(
     volumetricArea=300,
     T=653.15,
     Cp=500,
@@ -164,10 +164,10 @@ phaseProperties.structureProperties.append(heatExchanger)
 # phaseProperties.structureProperties.append(pump)
 
 phaseProperties.dragModels.append(
-    ffn.ReynoldsPower(coeff=0.316, exp=-0.25, zones=["pPipe", "sPipe", "pHX", "sHX", "heater"])
+    ffn.porous_medium.ReynoldsPower(coeff=0.316, exp=-0.25, zones=["pPipe", "sPipe", "pHX", "sHX", "heater"])
 )
 phaseProperties.heatTransferModels.append(
-    ffn.NusseltReynoldsPrandtlPower(const=4, coeff=0.02, expRe=0.8, expPr=0.8, zones=["heater", "pHX", "sHX"])
+    ffn.porous_medium.NusseltReynoldsPrandtlPower(const=4, coeff=0.02, expRe=0.8, expPr=0.8, zones=["heater", "pHX", "sHX"])
 )
 
 thSolver.fvSchemes.laplacianSchemes['default'] = "Gauss linear uncorrected"
@@ -180,14 +180,14 @@ thSolver.fvSchemes.divSchemes['div(alphaRhoPhiNu,U)'] = "Gauss linear"
 thSolver.fvSchemes.divSchemes['div(alphaRhoPhi,K)'] = "Gauss upwind"
 thSolver.fvSchemes.divSchemes['div\(alphaRhoPhi.*,(h|e).*\)'] = "Gauss upwind"
 
-thSolution = ffn.fvSolution()
-thSolution.append('"p_rgh.*"', ffn.fvSolutionSolver(
+thSolution = ffn.numerics.fvSolution()
+thSolution.append('"p_rgh.*"', ffn.numerics.fvSolutionSolver(
     solver='GAMG',
     smoother='DIC',
     tolerance=1e-6,
     relTol=0
 ))
-smoothSolver = ffn.fvSolutionSolver(
+smoothSolver = ffn.numerics.fvSolutionSolver(
     solver='smoothSolver',
     smoother='symGaussSeidel',
     tolerance=1e-6,
@@ -196,7 +196,7 @@ smoothSolver = ffn.fvSolutionSolver(
 )
 thSolution.append('"e.*"', smoothSolver)
 thSolution.append('"h.*"', smoothSolver)
-thSolution.append('".*"', ffn.fvSolutionSolver(
+thSolution.append('".*"', ffn.numerics.fvSolutionSolver(
     solver='PBiCGStab',
     preconditioner='diagonal',
     tolerance=1e-6,
@@ -249,7 +249,7 @@ model.timeFolders = [timeFolder0]
 model.add_function_object(massFlow)
 model.add_function_object(TBulk)
 
-settings: ffn.ControlDict = model.settings
+settings: ffn.control.ControlDict = model.settings
 
 settings.application = 'GeN-Foam'
 settings.endTime = 20
