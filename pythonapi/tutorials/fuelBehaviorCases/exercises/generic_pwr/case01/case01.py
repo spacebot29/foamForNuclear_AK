@@ -87,6 +87,8 @@ solver.heatSource = offbeat_models.TimeDependentLhgrHeatSource(
     materials=("fuel",)
 )
 
+
+
 solver.add_material([uo2, zircaloy])
 
 # %% 5) Settings, probe, export, run
@@ -113,24 +115,26 @@ settings.maxRelativePowerDecrease   = 1e9
 fuelCenterline = functions.Probes(
     name="fuelCenterline",
     fields=['T'],
-    probeLocations=[Vector(0.0, 0.0, 0.055)],  # NOTE: in meters; ensure your mesh uses SI
+    probeLocations=[Vector(0.0, 0.0, fuel_length/2)],  # NOTE: in meters;
     enabled=True
 )
 
-# radialProfile = functions.(
-#     name="fuelCenterline",
-#     fields=['T'],
-#     probeLocations=[Vector(0.0, 0.0, 0.055)],  # NOTE: in meters; ensure your mesh uses SI
-#     enabled=True
-# )
+radialProfile = functions.Graph(
+    name="radialProfile",
+    start=Vector(fuel_ri, 0.0, fuel_length/2),
+    end=Vector(fuel_ro, 0.0,  fuel_length/2),
+    fields=['T']
+)
 
-model.add_function_object(fuelCenterline)
+model.add_function_object([fuelCenterline, radialProfile])
 
 print(model)
 ffn.allclean()
 model.export_to_openfoam()
 
 ffn.run(model=model)
+
+
 
 # #==============================================================================*
 # # Post-processing

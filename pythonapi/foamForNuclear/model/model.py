@@ -262,9 +262,16 @@ class Model:
             self.timeFolders.append(timeFolder)
 
 
-    def add_function_object(self, functionObject: FunctionObject):
-        check_type("functionObject", functionObject, FunctionObject)
-        self.functions.append(functionObject)
+    def add_function_object(self, functionObject: FunctionObject | list[FunctionObject]):
+        if(isinstance(functionObject, list)):
+            for functionObject_i in functionObject:
+                check_type("functionObject", functionObject_i, FunctionObject)
+                self.functions.append(functionObject_i)
+        else:
+            check_type("functionObject", functionObject, FunctionObject)
+            self.functions.append(functionObject)
+
+
 
 
     @property
