@@ -1,6 +1,9 @@
 import pandas as pd
 from foamForNuclear.checkvalue import check_type, check_value
 from foamForNuclear.common import *
+import attrs as attr
+from attrs import define
+from foamForNuclear._attrs_tools import auto_type_validator, _to_List_str, mirror_to_dict
 
 # Duplicated from controlDict.py
 _WRITE_CONTROL_TYPES = {
@@ -13,6 +16,7 @@ _FUNCTION_OBJECT_TYPES = {
     'fieldMinMax', 'surfaceFieldValue', 'volFieldValue',
     'mag',
     'probes',
+    'sets',
     'multiply', 'subtract', 'divide', 'limitFields',
     'massFlow', 'TBulk',
     'FMUSimulator'
@@ -482,6 +486,97 @@ class Probes(FunctionObject):
                     data[time] = np.array(values)
 
         return(data, locations)
+
+@define(slots=True, on_setattr=[attr.setters.convert, attr.setters.validate],
+        field_transformer=auto_type_validator, repr=False, kw_only=True)
+class Graph(FunctionObject):
+    """
+    Graph functionObject
+    """
+    name: str
+    start: Vector
+    end: Vector
+    fields: list = attr.field(converter=_to_List_str)
+    graph_type: str = "uniform"
+    axis: str = "distance"
+    nPoints: float | int = 100
+    interpolationScheme: str = "cellPoint"
+    writeControl: str = "writeTime"
+    writeInterval: str | None = None
+    setFormat: str = "raw"
+    writeFields: bool | None = None
+    log: bool | None = None
+    region: str | None = None
+    
+    def __attrs_post_init__(self):
+        super().__init__(
+            self.name,
+            "sets",
+            "libsampling.so",
+            self.log,
+            self.writeFields,
+            self.writeControl,
+            self.writeInterval,
+            self.region,
+            regionType=None,
+            regionName=None,
+            scaleFactor=None
+        )
+
+    def __repr__(self, depth=0):        
+        setConfig = OpenFOAMDict({})
+        line = OpenFOAMDict(
+            name='line', items={'type': self.graph_type, 'axis': self.axis, 'nPoints': self.nPoints, 'start': self.start, 'end': self.end})
+        sets = OpenFOAMList(name='sets', expected_type=OpenFOAMDict,items=[line])
+
+        self.__setitem__('fields', self.fields)
+        self.__setitem__('writeControl', self.writeControl)
+        self.__setitem__('interpolationScheme',  self.interpolationScheme)
+        self.__setitem__('setFormat',  self.setFormat)
+        self.__setitem__('sets', sets)
+        
+        return super().__repr__(depth)
+
+    # def read_from_case(
+    #         self,
+    #         startTime: float,
+    #         fieldName: str,
+    #         caseFolder: str='./'
+    #     ):
+    #     """
+    #     Parameters
+    #     ----------
+    #     startTime : float
+    #         Simulation start time
+    #     fieldName : str
+    #         Name of the field
+    #     caseFolder : str
+    #         Case folder do read from (default `'./'`).
+
+    #     Return
+    #     ------
+    #     Return the probe values and the data locations
+    #     """
+    #     region = "" if self.region is None else self.region
+    #     filename = f'{caseFolder}/postProcessing/{self.name}/{region}/{startTime}/{fieldName}'
+
+    #     locations = []
+    #     data = {}
+    #     with open(filename, 'r') as f:
+    #         for line in f:
+    #             if ("# Probe " in line):
+    #                 pos = line.replace('(', '').replace(')', '').split()[-3:]
+    #                 pos = [float(val) for val in pos]
+    #                 vec = Vector(pos[0], pos[1], pos[2])
+    #                 locations.append(vec)
+    #             elif ("# Time " in line):
+    #                 continue
+    #             else:
+    #                 row = [float(val) for val in line.split()]
+    #                 time, values = row[0], row[1:]
+    #                 data[time] = np.array(values)
+
+    #     return(data, locations)
 
 
 class MassFlow(FunctionObject):
