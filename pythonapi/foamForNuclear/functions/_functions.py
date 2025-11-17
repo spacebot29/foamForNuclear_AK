@@ -507,7 +507,7 @@ class Graph(FunctionObject):
     writeFields: bool | None = None
     log: bool | None = None
     region: str | None = None
-    
+
     def __attrs_post_init__(self):
         super().__init__(
             self.name,
@@ -523,7 +523,7 @@ class Graph(FunctionObject):
             scaleFactor=None
         )
 
-    def __repr__(self, depth=0):        
+    def __repr__(self, depth=0):
         setConfig = OpenFOAMDict({})
         line = OpenFOAMDict(
             name='line', items={'type': self.graph_type, 'axis': self.axis, 'nPoints': self.nPoints, 'start': self.start, 'end': self.end})
@@ -534,7 +534,7 @@ class Graph(FunctionObject):
         self.__setitem__('interpolationScheme',  self.interpolationScheme)
         self.__setitem__('setFormat',  self.setFormat)
         self.__setitem__('sets', sets)
-        
+
         return super().__repr__(depth)
 
     # def read_from_case(

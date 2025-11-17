@@ -25,19 +25,19 @@ sPipe2 = thMesh.extrudeTop([sPipe1], "sPipe", dz=1, nz=20)
 sHX = thMesh.extrudeTop([sPipe2], "sHX", dz=1, nz=20)
 sPipe3 = thMesh.extrudeTop([sHX], "sPipe", dz=0.5, nz=10)
 
-outletP = ffn.Face("outletP")
+outletP = mesh.Face("outletP")
 outletP.addSubFace(pPipe2.topFace())
 
-outletS = ffn.Face("outletS")
+outletS = mesh.Face("outletS")
 outletS.addSubFace(sPipe3.topFace())
 
-inletP = ffn.Face("inletP")
+inletP = mesh.Face("inletP")
 inletP.addSubFace(pPipe1.bottomFace())
 
-inletS = ffn.Face("inletS")
+inletS = mesh.Face("inletS")
 inletS.addSubFace(sPipe1.bottomFace())
 
-walls = ffn.Face("walls", boundaryType="wall")
+walls = mesh.Face("walls", boundaryType="wall")
 for face in [pPipe1, heater, pHX, pPipe2, sPipe1, sPipe2, sHX, sPipe3]:
     walls.addSubFace(face.leftFace())
     walls.addSubFace(face.rightFace())
@@ -154,7 +154,7 @@ heater.powerModel = ffn.porous_medium.FixedPower(
     powerDensity=1.1e9,
 )
 
-heatExchanger = ffn.HeatExchangerModel(
+heatExchanger = ffn.porous_medium.HeatExchangerModel(
     name="HeatExchanger1",
     primary="pHX",
     secondary="sHX",
@@ -218,7 +218,7 @@ phaseProperties.heatTransferModels.append(
 )
 
 # Two Phase Drag Multiplier
-phaseProperties.twoPhaseDragMultiplierModel = ffn.LottesFlinn("liquid")
+phaseProperties.twoPhaseDragMultiplierModel = ffn.porous_medium.LottesFlinn("liquid")
 
 # Pair Geometry Models
 phaseProperties.pairGeometryModels.append(
@@ -330,10 +330,9 @@ thSolver.add_relaxation_on_field('"dmdt.*"', 0.125)
 #==============================================================================*
 # Settings
 
-model = ffn.Model()
+model = ffn.Model(timeFolders=[timeFolder0])
 
-model.solvers.append(thSolver)
-model.timeFolders = [timeFolder0]
+model.add_solver(thSolver)
 
 settings: ffn.control.ControlDict = model.settings
 
@@ -356,7 +355,7 @@ settings.includeKineticEnergy = False
 
 funcObjs = {}
 for patchName in ["inletP", "inletS", "outletP", "outletS"]:
-    funcObjs[patchName] = ffn.SurfaceFieldValue(
+    funcObjs[patchName] = ffn.functions.SurfaceFieldValue(
         name=f'{patchName}Values',
         fields=["alphaRhoPhi.liquid", "alphaRhoPhi.vapour", "T.liquid", "T.vapour"],
         operation="average",
@@ -367,7 +366,7 @@ for patchName in ["inletP", "inletS", "outletP", "outletS"]:
         writeFields=False
     )
 
-    settings.add_function_object(funcObjs[patchName])
+    model.add_function_object(funcObjs[patchName])
 
 print(model)
 

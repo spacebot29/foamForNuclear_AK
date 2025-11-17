@@ -1,5 +1,11 @@
+from __future__ import annotations
+
 from copy import copy
 import os
+
+import attrs as attr
+from attrs import define, field, validators as v
+from foamForNuclear._attrs_tools import auto_type_validator
 
 from foamForNuclear.checkvalue import check_positive, check_type, check_value
 from foamForNuclear.common import *
@@ -18,7 +24,116 @@ _NEUTRONICS_SOLVER_TYPES = {
     "pointKinetics"
 }
 
+class NeutronTransportOptions(OpenFOAMDict):
+    """
+    Neutron transport options. Handle acceleration flags and internal neutronics
+    convergence criteria.
 
+    Parameters
+    ----------
+    integralPredictor : bool
+        Integral neutron balance made at each time step to predict fluxes at
+        next step (can be unstable), (default `False`)
+    implicitPredictor : bool
+        Implicit soluion of all energy groups with explicit diffusion term
+        (default `False`)
+    ROMAcceleration : bool
+        Reduced Order Method flag (default `False`)
+    aitkenAcceleration : bool
+        Aitken acceleration flag (default `False`)
+    neutronIterationResidual : float
+        Required accuracy for the coupling of different energy groups
+        (default `1e-6`)
+    maxNeutronIterations : int
+        Up to 3-400 if no acceleration techniques (default `300`)
+    """
+
+    def __init__(
+            self,
+            integralPredictor: bool=False,
+            implicitPredictor: bool=False,
+            ROMAcceleration: bool=False,
+            aitkenAcceleration: bool=False,
+            neutronIterationResidual: float=1e-6,
+            maxNeutronIterations: int=300,
+        ):
+        super().__init__()
+        self.integralPredictor = integralPredictor
+        self.implicitPredictor = implicitPredictor
+        self.ROMAcceleration = ROMAcceleration
+        self.aitkenAcceleration = aitkenAcceleration
+        self.neutronIterationResidual = neutronIterationResidual
+        self.maxNeutronIterations = maxNeutronIterations
+
+    @property
+    def integralPredictor(self):
+        return self._integralPredictor
+
+    @integralPredictor.setter
+    def integralPredictor(self, integralPredictor) -> None:
+        check_type("integralPredictor", integralPredictor, bool)
+        self._integralPredictor = integralPredictor
+        self.__setitem__('integralPredictor', integralPredictor)
+
+    @property
+    def implicitPredictor(self):
+        return self._implicitPredictor
+
+    @implicitPredictor.setter
+    def implicitPredictor(self, implicitPredictor) -> None:
+        check_type("implicitPredictor", implicitPredictor, bool)
+        self._implicitPredictor = implicitPredictor
+        self.__setitem__('implicitPredictor', implicitPredictor)
+
+    @property
+    def ROMAcceleration(self):
+        return self._ROMAcceleration
+
+    @ROMAcceleration.setter
+    def ROMAcceleration(self, ROMAcceleration) -> None:
+        check_type("ROMAcceleration", ROMAcceleration, bool)
+        self._ROMAcceleration = ROMAcceleration
+        self.__setitem__('ROMAcceleration', ROMAcceleration)
+
+    @property
+    def aitkenAcceleration(self):
+        return self._aitkenAcceleration
+
+    @aitkenAcceleration.setter
+    def aitkenAcceleration(self, aitkenAcceleration) -> None:
+        check_type("aitkenAcceleration", aitkenAcceleration, bool)
+        self._aitkenAcceleration = aitkenAcceleration
+        self.__setitem__('aitkenAcceleration', aitkenAcceleration)
+
+    @property
+    def neutronIterationResidual(self):
+        return self._neutronIterationResidual
+
+    @neutronIterationResidual.setter
+    def neutronIterationResidual(self, neutronIterationResidual) -> None:
+        check_type("neutronIterationResidual", neutronIterationResidual, float)
+        check_positive("neutronIterationResidual", neutronIterationResidual)
+        self._neutronIterationResidual = neutronIterationResidual
+        self.__setitem__('neutronIterationResidual', neutronIterationResidual)
+
+    @property
+    def maxNeutronIterations(self):
+        return self._maxNeutronIterations
+
+    @maxNeutronIterations.setter
+    def maxNeutronIterations(self, maxNeutronIterations) -> None:
+        check_type("maxNeutronIterations", maxNeutronIterations, int)
+        check_positive("maxNeutronIterations", maxNeutronIterations)
+        self._maxNeutronIterations = maxNeutronIterations
+        self.__setitem__('maxNeutronIterations', maxNeutronIterations)
+
+
+@define(
+    slots=True,
+    on_setattr=[attr.setters.convert, attr.setters.validate],
+    field_transformer=auto_type_validator,
+    repr=False
+)
 class NeutronicsSolver(Solver):
     """
     Neutronics solver parameter object.
@@ -73,163 +188,60 @@ class NeutronicsSolver(Solver):
     externalSource : ExternalSource
     controlRodMove : ControlRodMove
     """
-    def __init__(
-            self,
-            region: str="",
-            solver: str="none",
-            eigenvalueNeutronics: bool=True,
-            externalSourceNeutronics: bool=False,
-            keff: float=1,
-            power: float=1,
-            subcriticalIndex: float=None,
-            ksrc: float=None,
-            removeBaffles: bool=False,
-            timeFolder: TimeFolder=None,
-            mesh: Mesh=None,
-            isMeshDeformation: bool=False,
-            displacementFieldName: str="disp",
-            isSetFvSolutionToDefault: bool=True,
-            isSetFvSchemesToDefault: bool=True
-        ):
+    region: str = ""
+    solver: str = field(
+        default="none",
+        validator=v.and_(v.instance_of(str), v.in_(_NEUTRONICS_SOLVER_TYPES))
+    )
+    eigenvalueNeutronics: bool = True
+    externalSourceNeutronics: bool = False
+    keff: float | int = field(
+        default=1,
+        validator=v.and_(v.instance_of((float, int)), v.ge(0.0))
+    )
+    power: float | int = field(
+        default=1,
+        validator=v.and_(v.instance_of((float, int)), v.ge(0.0))
+    )
+    subcriticalIndex: float | int | None = None
+    ksrc: float | int | None = None
+    removeBaffles: bool = False
+    timeFolder: TimeFolder | None = None
+    mesh: Mesh | None = None
+    isMeshDeformation: bool = False
+    displacementFieldName: str = "disp"
+    isSetFvSolutionToDefault: bool = True
+    isSetFvSchemesToDefault: bool = True
+
+
+    neutronTransportOptions: NeutronTransportOptions = field(factory=NeutronTransportOptions)
+    nuclearData: NuclearData = field(init=False)
+    quadratureSet: QuadratureSet = field(init=False)
+    externalSource: ExternalSource = field(init=False)
+    controlRodMove: ControlRodMove = field(init=False)
+
+
+    def __attrs_post_init__(self):
         super().__init__(
-            region, solver, removeBaffles, timeFolder, mesh, isMeshDeformation,
-            displacementFieldName
+            region=self.region,
+            solver=self.solver,
+            removeBaffles=self.removeBaffles,
+            timeFolder=self.timeFolder,
+            mesh=self.mesh,
+            isMeshDeformation=self.isMeshDeformation,
+            displacementFieldName=self.displacementFieldName
         )
 
-        self.eigenvalueNeutronics = eigenvalueNeutronics
-        self.externalSourceNeutronics = externalSourceNeutronics
-        self.keff = keff
-        self.power = power
+        self.nuclearData = NuclearData(region=self.region)
+        self.quadratureSet = QuadratureSet(region=self.region)
+        self.externalSource = ExternalSource(region=self.region)
+        self.controlRodMove = ControlRodMove(region=self.region)
 
-        self.subcriticalIndex = subcriticalIndex
-        self.ksrc = ksrc
 
-        self.neutronTransportOptions: NeutronTransportOptions = NeutronTransportOptions()
-        self.nuclearData: NuclearData = NuclearData(region=region)
-        self.quadratureSet: QuadratureSet = QuadratureSet(region=region)
-        self.externalSource: ExternalSource = ExternalSource(region=region)
-        self.controlRodMove: ControlRodMove = ControlRodMove(region=region)
-
-        if (isSetFvSolutionToDefault):
+        if self.isSetFvSolutionToDefault:
             self.set_fvSolution_default()
-        if (isSetFvSchemesToDefault):
+        if self.isSetFvSchemesToDefault:
             self.set_fvSchemes_default()
-
-
-    @property
-    def solver(self):
-        return self._solver
-
-    @solver.setter
-    def solver(self, solver) -> None:
-        check_type("solver", solver, str)
-        check_value("solver", solver, _NEUTRONICS_SOLVER_TYPES)
-        self._solver = solver
-
-    @property
-    def eigenvalueNeutronics(self):
-        return self._eigenvalueNeutronics
-
-    @eigenvalueNeutronics.setter
-    def eigenvalueNeutronics(self, eigenvalueNeutronics) -> None:
-        check_type("eigenvalueNeutronics", eigenvalueNeutronics, bool)
-        self._eigenvalueNeutronics = eigenvalueNeutronics
-
-    @property
-    def externalSourceNeutronics(self):
-        return self._externalSourceNeutronics
-
-    @externalSourceNeutronics.setter
-    def externalSourceNeutronics(self, externalSourceNeutronics) -> None:
-        check_type("externalSourceNeutronics", externalSourceNeutronics, bool)
-        self._externalSourceNeutronics = externalSourceNeutronics
-
-    @property
-    def keff(self):
-        return self._keff
-
-    @keff.setter
-    def keff(self, keff) -> None:
-        check_type("keff", keff, (float, int))
-        check_positive("keff", keff, is_strict=True)
-        self._keff = keff
-
-    @property
-    def power(self):
-        return self._power
-
-    @power.setter
-    def power(self, power) -> None:
-        check_type("power", power, (float, int))
-        check_positive("power", power)
-        self._power = power
-
-    @property
-    def ksrc(self):
-        return self._ksrc
-
-    @ksrc.setter
-    def ksrc(self, ksrc):
-        check_type("ksrc", ksrc, (int, float), none_ok=True)
-        self._ksrc = ksrc
-
-    @property
-    def subcriticalIndex(self):
-        return self._subcriticalIndex
-
-    @subcriticalIndex.setter
-    def subcriticalIndex(self, subcriticalIndex):
-        check_type("subcriticalIndex", subcriticalIndex, (int, float), none_ok=True)
-        self._subcriticalIndex = subcriticalIndex
-
-    @property
-    def neutronTransportOptions(self):
-        return self._neutronTransportOptions
-
-    @neutronTransportOptions.setter
-    def neutronTransportOptions(self, neutronTransportOptions) -> None:
-        check_type("neutronTransportOptions", neutronTransportOptions, NeutronTransportOptions)
-        self._neutronTransportOptions = neutronTransportOptions
-
-    @property
-    def nuclearData(self):
-        return self._nuclearData
-
-    @nuclearData.setter
-    def nuclearData(self, nuclearData) -> None:
-        check_type("nuclearData", nuclearData, NuclearData)
-        self._nuclearData = nuclearData
-        self._nuclearData.region = self.region
-
-    @property
-    def quadratureSet(self):
-        return self._quadratureSet
-
-    @quadratureSet.setter
-    def quadratureSet(self, quadratureSet) -> None:
-        check_type("quadratureSet", quadratureSet, QuadratureSet)
-        self._quadratureSet = quadratureSet
-        self._quadratureSet.region = self.region
-
-    @property
-    def externalSource(self):
-        return self._externalSource
-
-    @externalSource.setter
-    def externalSource(self, externalSource) -> None:
-        check_type("externalSource", externalSource, ExternalSource)
-        self._externalSource = externalSource
-        self._externalSource.region = self.region
-
-    @property
-    def controlRodMove(self):
-        return self._controlRodMove
-
-    @controlRodMove.setter
-    def controlRodMove(self, controlRodMove) -> None:
-        check_type("controlRodMove", controlRodMove, ControlRodMove)
-        self._controlRodMove = controlRodMove
-        self._controlRodMove.region = self.region
 
 
     def add_state(self, state: NuclearDataState):
@@ -384,108 +396,3 @@ class NeutronicsSolver(Solver):
         self.fvSolution.extraDict['neutronTransport'] = self.neutronTransportOptions
 
         return super().export_to_openfoam()
-
-
-
-class NeutronTransportOptions(OpenFOAMDict):
-    """
-    Neutron transport options. Handle acceleration flags and internal neutronics
-    convergence criteria.
-
-    Parameters
-    ----------
-    integralPredictor : bool
-        Integral neutron balance made at each time step to predict fluxes at
-        next step (can be unstable), (default `False`)
-    implicitPredictor : bool
-        Implicit soluion of all energy groups with explicit diffusion term
-        (default `False`)
-    ROMAcceleration : bool
-        Reduced Order Method flag (default `False`)
-    aitkenAcceleration : bool
-        Aitken acceleration flag (default `False`)
-    neutronIterationResidual : float
-        Required accuracy for the coupling of different energy groups
-        (default `1e-6`)
-    maxNeutronIterations : int
-        Up to 3-400 if no acceleration techniques (default `300`)
-    """
-
-    def __init__(
-            self,
-            integralPredictor: bool=False,
-            implicitPredictor: bool=False,
-            ROMAcceleration: bool=False,
-            aitkenAcceleration: bool=False,
-            neutronIterationResidual: float=1e-6,
-            maxNeutronIterations: int=300,
-        ):
-        super().__init__()
-        self.integralPredictor = integralPredictor
-        self.implicitPredictor = implicitPredictor
-        self.ROMAcceleration = ROMAcceleration
-        self.aitkenAcceleration = aitkenAcceleration
-        self.neutronIterationResidual = neutronIterationResidual
-        self.maxNeutronIterations = maxNeutronIterations
-
-    @property
-    def integralPredictor(self):
-        return self._integralPredictor
-
-    @integralPredictor.setter
-    def integralPredictor(self, integralPredictor) -> None:
-        check_type("integralPredictor", integralPredictor, bool)
-        self._integralPredictor = integralPredictor
-        self.__setitem__('integralPredictor', integralPredictor)
-
-    @property
-    def implicitPredictor(self):
-        return self._implicitPredictor
-
-    @implicitPredictor.setter
-    def implicitPredictor(self, implicitPredictor) -> None:
-        check_type("implicitPredictor", implicitPredictor, bool)
-        self._implicitPredictor = implicitPredictor
-        self.__setitem__('implicitPredictor', implicitPredictor)
-
-    @property
-    def ROMAcceleration(self):
-        return self._ROMAcceleration
-
-    @ROMAcceleration.setter
-    def ROMAcceleration(self, ROMAcceleration) -> None:
-        check_type("ROMAcceleration", ROMAcceleration, bool)
-        self._ROMAcceleration = ROMAcceleration
-        self.__setitem__('ROMAcceleration', ROMAcceleration)
-
-    @property
-    def aitkenAcceleration(self):
-        return self._aitkenAcceleration
-
-    @aitkenAcceleration.setter
-    def aitkenAcceleration(self, aitkenAcceleration) -> None:
-        check_type("aitkenAcceleration", aitkenAcceleration, bool)
-        self._aitkenAcceleration = aitkenAcceleration
-        self.__setitem__('aitkenAcceleration', aitkenAcceleration)
-
-    @property
-    def neutronIterationResidual(self):
-        return self._neutronIterationResidual
-
-    @neutronIterationResidual.setter
-    def neutronIterationResidual(self, neutronIterationResidual) -> None:
-        check_type("neutronIterationResidual", neutronIterationResidual, float)
-        check_positive("neutronIterationResidual", neutronIterationResidual)
-        self._neutronIterationResidual = neutronIterationResidual
-        self.__setitem__('neutronIterationResidual', neutronIterationResidual)
-
-    @property
-    def maxNeutronIterations(self):
-        return self._maxNeutronIterations
-
-    @maxNeutronIterations.setter
-    def maxNeutronIterations(self, maxNeutronIterations) -> None:
-        check_type("maxNeutronIterations", maxNeutronIterations, int)
-        check_positive("maxNeutronIterations", maxNeutronIterations)
-        self._maxNeutronIterations = maxNeutronIterations
-        self.__setitem__('maxNeutronIterations', maxNeutronIterations)

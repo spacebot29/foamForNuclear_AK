@@ -7,6 +7,9 @@
 import foamForNuclear as ffn
 import foamForNuclear.boundaryConditions as bc
 import foamForNuclear.mesh as mesh
+import foamForNuclear.fields as fields
+import foamForNuclear.solvers as ffnSolver
+import foamForNuclear.control as ffnControl
 
 #==============================================================================*
 
@@ -25,17 +28,17 @@ reflBot = nMesh.createCube('reflector', 0, 0, -lCore/2-lRefl, side, side, -lCore
 core = nMesh.extrudeTop([reflBot], 'core', lCore, 151)
 reflTop = nMesh.extrudeTop([core], 'reflector', lRefl, 150)
 
-walls = ffn.Face("walls", boundaryType="wall")
+walls = mesh.Face("walls", boundaryType="wall")
 for zone in [core, reflTop, reflBot]:
     walls.addSubFace(zone.frontFace())
     walls.addSubFace(zone.backFace())
     walls.addSubFace(zone.leftFace())
     walls.addSubFace(zone.rightFace())
 
-top = ffn.Face("top")
+top = mesh.Face("top")
 top.addSubFace(reflTop.topFace())
 
-bottom = ffn.Face("bottom")
+bottom = mesh.Face("bottom")
 bottom.addSubFace(reflBot.bottomFace())
 
 nMesh.addBoundary(walls)
@@ -48,8 +51,8 @@ nMesh.addBoundary(bottom)
 
 timeFolder0 = ffn.TimeFolder(0)
 
-defaultFlux = ffn.Field("defaultFlux", region="neutroRegion")
-defaultFlux.dimensions = ffn.Dimension(default='flux')
+defaultFlux = fields.Field("defaultFlux", region="neutroRegion")
+defaultFlux.dimensions = fields.Dimension(default='flux')
 defaultFlux.internalField = 1e21
 defaultFlux.set_boundary_condition("walls", bc.ZeroGradient())
 defaultFlux.set_boundary_condition("top", bc.FixedValue(0))
@@ -61,7 +64,7 @@ timeFolder0.append(defaultFlux)
 #==============================================================================*
 # Solvers
 
-neutronicsSolver = ffn.NeutronicsSolver(
+neutronicsSolver = ffnSolver.NeutronicsSolver(
     region="neutroRegion",
     solver="diffusionNeutronics"
 )
@@ -124,7 +127,7 @@ model = ffn.Model()
 model.solvers.append(neutronicsSolver)
 model.timeFolders = [timeFolder0]
 
-settings: ffn.ControlDict = model.settings
+settings: ffnControl.ControlDict = model.settings
 
 settings.application = 'GeN-Foam'
 settings.endTime = 1

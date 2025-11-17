@@ -9,6 +9,7 @@ from foamForNuclear.checkvalue import check_type
 import attrs as attr
 from attrs import define, field, validators as v
 from foamForNuclear._attrs_tools import auto_type_validator
+from foamForNuclear.solvers._solvers import Solvers
 
 
 _START_FROM_TYPES = {'startTime', 'firstTime', 'latestTime'}
@@ -67,8 +68,13 @@ class SimulationParametersFMI(OpenFOAMFile):
         return(text)
 
 
-@define(slots=True, on_setattr=[attr.setters.convert, attr.setters.validate],
-        field_transformer=auto_type_validator, repr=False, kw_only=True)
+@define(
+    slots=True,
+    on_setattr=[attr.setters.convert, attr.setters.validate],
+    field_transformer=auto_type_validator,
+    repr=False,
+    kw_only=True
+)
 class ControlDict(OpenFOAMFile):
     """
     The controlDict file contains the main parameter settings.
@@ -114,36 +120,57 @@ class ControlDict(OpenFOAMFile):
     application: str = ''
     # time step
     startFrom: str = field(
-        default="latestTime", validator=v.and_(v.instance_of(str), v.in_(_START_FROM_TYPES)))
+        default="latestTime",
+        validator=v.and_(v.instance_of(str), v.in_(_START_FROM_TYPES))
+    )
     startTime: float | int = 0.0
     stopAt: str = field(
-        default="endTime", validator=v.and_(v.instance_of(str), v.in_(_STOP_AT_TYPES)))
+        default="endTime",
+        validator=v.and_(v.instance_of(str), v.in_(_STOP_AT_TYPES))
+    )
     endTime: float | int = 1.0
     deltaT: float | int = field(
-        default=1.0, validator=v.and_(v.instance_of((float, int)), v.ge(0.0)))
-    
+        default=1.0,
+        validator=v.and_(v.instance_of((float, int)), v.ge(0.0))
+    )
+
     # write options
     writeControl: str = field(
-        default="timeStep", validator=v.and_(v.instance_of(str), v.in_(_WRITE_CONTROL_TYPES)))
+        default="timeStep",
+        validator=v.and_(v.instance_of(str), v.in_(_WRITE_CONTROL_TYPES))
+    )
     writeInterval: float | int = field(
-        default=1.0, validator=v.and_(v.instance_of((float, int)), v.ge(0.0)))
+        default=1.0,
+        validator=v.and_(v.instance_of((float, int)), v.ge(0.0))
+    )
     purgeWrite: float | int = field(
-        default=0.0, validator=v.and_(v.instance_of((float, int)), v.ge(0.0)))
+        default=0.0,
+        validator=v.and_(v.instance_of((float, int)), v.ge(0.0))
+    )
     writeFormat: str = field(
-        default="ascii", validator=v.and_(v.instance_of(str), v.in_(_WRITE_FORMAT_TYPES)))
+        default="ascii",
+        validator=v.and_(v.instance_of(str), v.in_(_WRITE_FORMAT_TYPES))
+    )
     writePrecision: int = field(
-        default=8, validator=v.and_(v.instance_of(int), v.ge(0.0)))
+        default=8,
+        validator=v.and_(v.instance_of(int), v.ge(0.0))
+    )
     writeCompression: bool = False
     timeFormat: str = field(
-        default="general", validator=v.and_(v.instance_of(str), v.in_(_TIME_FORMAT_TYPES)))
+        default="general",
+        validator=v.and_(v.instance_of(str), v.in_(_TIME_FORMAT_TYPES))
+    )
     timePrecision: int = field(
-        default=8, validator=v.and_(v.instance_of(int), v.ge(0.0)))
+        default=8,
+        validator=v.and_(v.instance_of(int), v.ge(0.0))
+    )
     runTimeModifiable: bool = False
-    
+
     libs: OpenFOAMList = field(factory=lambda: OpenFOAMList(str, "libs"))
+    solvers: Solvers | None = None
     fvSolutionFMI: fvSolutionFMI = field(factory=fvSolutionFMI)
     simulationParametersFMI: SimulationParametersFMI = field(factory=SimulationParametersFMI)
-                
+
     def __attrs_post_init__(self):
         super().__init__(name="controlDict", folder="system")
 
@@ -154,8 +181,9 @@ class ControlDict(OpenFOAMFile):
             text += f"{tab}Start time: {self.startTime} s ({convertTimeUnit(self.startTime)})\n"
         text += f"{tab}End time: {self.endTime} s ({convertTimeUnit(self.endTime)})\n"
 
-        return(text) 
-     
+        return(text)
+
+    @OpenFOAMFile._write_to_file
     def export_to_openfoam(self):
         text = ""
 
@@ -178,21 +206,10 @@ class ControlDict(OpenFOAMFile):
         text += addParameter('timePrecision', self.timePrecision, isAddExtraLine=True)
         text += addParameter('runTimeModifiable', self.runTimeModifiable, isAddExtraLine=True)
 
-        # if (self.coupling is not None):
-        #     text += self.coupling.write_to_controlDict()
+        if (self.solvers is not None):
+            text += self.solvers.write_to_controlDict()
 
-        # if (self.solvers is not None):
-        #     text += self.solvers.write_to_controlDict()
-
-        # if (self.functionObjects is not None):
-        #     for functionObject in self.functionObjects:
-        #         if (isinstance(functionObject, FMUSimulator)):
-        #             self.libs.append('externalComm')
-        #     if (not self.libs.is_empty):
-        #         text += f"{self.libs!r}\n"
-        #     text += f"{self.functionObjects!r}\n"
-
-        return(text)    
+        return(text)
 
     def import_from_openfoam(self):
         foamFile = super().import_from_openfoam()
@@ -202,24 +219,39 @@ class ControlDict(OpenFOAMFile):
                 setattr(self, attr, foamFile[attr])
 
 
-@define(slots=True, on_setattr=[attr.setters.convert, attr.setters.validate],
-        field_transformer=auto_type_validator, repr=False, kw_only=True)
+@define(
+    slots=True,
+    on_setattr=[attr.setters.convert, attr.setters.validate],
+    field_transformer=auto_type_validator,
+    repr=False,
+    kw_only=True
+)
 class ControlDictFfn(ControlDict):
     """
-    The controlDict file for foamForNuclear (i.e. GeN-Foam) simulations that contains the main parameter settings.
-
+    The controlDict file for foamForNuclear (i.e. GeN-Foam) simulations that
+    contains the main parameter settings.
     """
     adjustTimeStep: bool = False
     maxDeltaT: float | int = field(
-        default=1.0, validator=v.and_(v.instance_of((float, int)), v.ge(0.0)))
+        default=1.0,
+        validator=v.and_(v.instance_of((float, int)), v.ge(0.0))
+    )
     minDeltaT: float | int = field(
-        default=None, validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0))))
+        default=None,
+        validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0)))
+    )
     maxCo: float | int = field(
-        default=1.0, validator=v.and_(v.instance_of((float, int)), v.ge(0.0)))
+        default=1.0,
+        validator=v.and_(v.instance_of((float, int)), v.ge(0.0))
+    )
     maxAlphaCo: float | int = field(
-        default=None, validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0))))
+        default=None,
+        validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0)))
+    )
     maxPowerVariation: float | int = field(
-        default=0.01, validator=v.and_(v.instance_of((float, int)), v.ge(0.0)))
+        default=0.01,
+        validator=v.and_(v.instance_of((float, int)), v.ge(0.0))
+    )
     maxCoTwoPhase: float | int | None = None
 
     liquidFuel: bool = False
@@ -234,17 +266,18 @@ class ControlDictFfn(ControlDict):
 
     def __repr__(self):
         text = super().__repr__()
-        
+
         if (self.adjustTimeStep):
             text += f"{tab}Adatative time step (max ΔT: {convertTimeUnit(self.maxDeltaT)}, max Courant: {self.maxCo})\n"
         else:
             text += f"{tab}Fix time step: {self.deltaT} s ({convertTimeUnit(self.deltaT)})\n"
 
-        return(text) 
-     
+        return(text)
+
+    # @OpenFOAMFile._write_to_file
     def export_to_openfoam(self):
         text = super().export_to_openfoam()
-        
+
         text += addParameter('adjustTimeStep', self.adjustTimeStep, isAddExtraLine=True)
 
         if (self.includeKineticEnergy is not None):
@@ -285,52 +318,77 @@ class ControlDictFfn(ControlDict):
                     allrunText += f"runApplication {self.application}\n"
                     f.write(allrunText)
 
-        return(text)   
+        return(text)
 
 
-@define(slots=True, on_setattr=[attr.setters.convert, attr.setters.validate],
-        field_transformer=auto_type_validator, repr=False, kw_only=True)
+@define(
+    slots=True,
+    on_setattr=[attr.setters.convert, attr.setters.validate],
+    field_transformer=auto_type_validator,
+    repr=False,
+    kw_only=True
+)
 class ControlDictOffbeat(ControlDict):
     """
-    The controlDict file for OFFBEAT simulations that contains the main parameter settings.
-
+    The controlDict file for OFFBEAT simulations that contains the main
+    parameter settings.
     """
     userTime: str = "seconds"
     adjustableTimeStep: bool = False
     maxDeltaT: float | int = field(
-        default=None, validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0))))
+        default=None,
+        validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0)))
+    )
     minDeltaT: float | int = field(
-        default=None, validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0))))
+        default=None,
+        validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0)))
+    )
     maxRelativeDeltaTIncrease: float | int = field(
-        default=None, validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0))))
+        default=None,
+        validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0)))
+    )
     minRelativeDeltaTDecrease: float | int = field(
-        default=None, validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0))))
+        default=None,
+        validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0)))
+    )
     maxRelativePowerIncrease: float | int = field(
-        default=None, validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0))))
+        default=None,
+        validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0)))
+    )
     maxRelativePowerDecrease: float | int = field(
-        default=None, validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0))))
+        default=None,
+        validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0)))
+    )
     maxBurnupIncrease: float | int = field(
-        default=None, validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0))))
+        default=None,
+        validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0)))
+    )
     maxAverageCreep: float | int = field(
-        default=None, validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0))))
+        default=None,
+        validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0)))
+    )
     maxMaximumCreep: float | int = field(
-        default=None, validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0))))
+        default=None,
+        validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0)))
+    )
     maxFGR: float | int = field(
-        default=None, validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0))))
+        default=None,
+        validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0)))
+    )
 
     # def __attrs_post_init__(self):
     #     super().__init__()
 
     def __repr__(self):
         text = super().__repr__()
-        
+
         if (self.adjustableTimeStep):
             text += f"{tab}Adatative time step (max ΔT: {convertTimeUnit(self.maxDeltaT)}, min ΔT: {convertTimeUnit(self.minDeltaT)})\n"
         else:
             text += f"{tab}Fix time step: {self.deltaT} s ({convertTimeUnit(self.deltaT)})\n"
 
-        return(text) 
-    
+        return(text)
+
     @OpenFOAMFile._write_to_file
     def export_to_openfoam(self):
         text = super().export_to_openfoam()
@@ -338,7 +396,7 @@ class ControlDictOffbeat(ControlDict):
         if (self.userTime is not None):
             text += addParameter('userTime', OpenFOAMDict({'type': self.userTime}), isAddExtraLine=False)
         text += addParameter('adjustableTimeStep', self.adjustableTimeStep, isAddExtraLine=True)
-            
+
         if (self.maxDeltaT is not None):
             text += addParameter('maxDeltaT', self.maxDeltaT, isAddExtraLine=True)
         if (self.minDeltaT is not None):
@@ -360,5 +418,4 @@ class ControlDictOffbeat(ControlDict):
         if (self.maxFGR is not None):
             text += addParameter('maxFGR', self.maxFGR, isAddExtraLine=True)
 
-        
-        return(text) 
+        return(text)

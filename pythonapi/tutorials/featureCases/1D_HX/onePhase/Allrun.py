@@ -8,6 +8,9 @@ import foamForNuclear as ffn
 import foamForNuclear.boundaryConditions as bc
 import foamForNuclear.mesh as mesh
 import matplotlib.pyplot as plt
+import foamForNuclear.fields as fields
+import foamForNuclear.solvers as ffnSolver
+import foamForNuclear.control as ffnControl
 
 
 #==============================================================================*
@@ -29,19 +32,19 @@ sPipe2 = thMesh.extrudeTop([sPipe1], "sPipe", dz=1, nz=20)
 sHX = thMesh.extrudeTop([sPipe2], "sHX", dz=1, nz=20)
 sPipe3 = thMesh.extrudeTop([sHX], "sPipe", dz=0.5, nz=10)
 
-outletP = ffn.Face("outletP")
+outletP = mesh.Face("outletP")
 outletP.addSubFace(pPipe2.topFace())
 
-outletS = ffn.Face("outletS")
+outletS = mesh.Face("outletS")
 outletS.addSubFace(sPipe3.topFace())
 
-inletP = ffn.Face("inletP")
+inletP = mesh.Face("inletP")
 inletP.addSubFace(pPipe1.bottomFace())
 
-inletS = ffn.Face("inletS")
+inletS = mesh.Face("inletS")
 inletS.addSubFace(sPipe1.bottomFace())
 
-walls = ffn.Face("walls", boundaryType="wall")
+walls = mesh.Face("walls", boundaryType="wall")
 for face in [pPipe1, heater, pHX, pPipe2, sPipe1, sPipe2, sHX, sPipe3]:
     walls.addSubFace(face.leftFace())
     walls.addSubFace(face.rightFace())
@@ -61,8 +64,8 @@ thMesh.addBoundary(walls)
 timeFolder0 = ffn.TimeFolder(0)
 
 
-T = ffn.fields.Field("T", region="fluidRegion")
-T.dimensions = ffn.fields.Dimension(default='T')
+T = fields.Field("T", region="fluidRegion")
+T.dimensions = fields.Dimension(default='T')
 T.internalField = 653.15
 T.set_boundary_condition("inletP", bc.FixedValue(T.internalField))
 T.set_boundary_condition("inletS", bc.FixedValue(T.internalField))
@@ -70,8 +73,8 @@ T.set_boundary_condition("outletP", bc.ZeroGradient())
 T.set_boundary_condition("outletS", bc.ZeroGradient())
 T.set_boundary_condition("walls", bc.ZeroGradient())
 
-U = ffn.fields.Field("U", region="fluidRegion")
-U.dimensions = ffn.fields.Dimension(default='U')
+U = fields.Field("U", region="fluidRegion")
+U.dimensions = fields.Dimension(default='U')
 U.internalField = ffn.Vector(0, 0, 2)
 U.set_boundary_condition("inletP", bc.FixedValue(U.internalField))
 U.set_boundary_condition("inletS", bc.FixedValue(U.internalField))
@@ -79,8 +82,8 @@ U.set_boundary_condition("outletP", bc.ZeroGradient())
 U.set_boundary_condition("outletS", bc.ZeroGradient())
 U.set_boundary_condition("walls", bc.Slip())
 
-p = ffn.fields.Field("p", region="fluidRegion")
-p.dimensions = ffn.fields.Dimension(default="p")
+p = fields.Field("p", region="fluidRegion")
+p.dimensions = fields.Dimension(default="p")
 p.internalField = 1e5
 p.set_boundary_condition("inletP", bc.Calculated(p.internalField))
 p.set_boundary_condition("inletS", bc.Calculated(p.internalField))
@@ -88,8 +91,8 @@ p.set_boundary_condition("outletP", bc.Calculated(p.internalField))
 p.set_boundary_condition("outletS", bc.Calculated(p.internalField))
 p.set_boundary_condition("walls", bc.Calculated(p.internalField))
 
-p_rgh = ffn.fields.Field("p_rgh", region="fluidRegion")
-p_rgh.dimensions = ffn.fields.Dimension(default="p")
+p_rgh = fields.Field("p_rgh", region="fluidRegion")
+p_rgh.dimensions = fields.Dimension(default="p")
 p_rgh.internalField = 1e5
 p_rgh.set_boundary_condition("inletP", bc.FixedFluxPressure(p_rgh.internalField))
 p_rgh.set_boundary_condition("inletS", bc.FixedFluxPressure(p_rgh.internalField))
@@ -107,7 +110,7 @@ timeFolder0.append(p_rgh)
 #==============================================================================*
 # Solvers
 
-thSolver = ffn.solvers.ThermalHydraulicsSolver(
+thSolver = ffnSolver.ThermalHydraulicsSolver(
     region="fluidRegion",
     solver="onePhase",
     removeBaffles=False,
@@ -130,7 +133,7 @@ heater.powerModel = ffn.porous_medium.FixedPower(
     powerDensity=1.1e9,
 )
 
-heatExchanger = ffn.HeatExchangerModel(
+heatExchanger = ffn.porous_medium.HeatExchangerModel(
     name="HeatExchanger1",
     primary="pHX",
     secondary="sHX",
@@ -217,39 +220,13 @@ thSolver.add_relaxation_on_equation('".*"', 1)
 
 
 #==============================================================================*
-# Function objects
-
-massFlow = ffn.MassFlow(
-    'inletMassFlow',
-    log=True,
-    writeFields=False,
-    writeControl="adjustableRunTime",
-    writeInterval=0.01,
-    region=thMesh.region,
-    regionName='inletP'
-)
-TBulk = ffn.TBulk(
-    'outletTBulkP',
-    log=True,
-    writeFields=False,
-    writeControl="adjustableRunTime",
-    writeInterval=0.01,
-    region=thMesh.region,
-    regionName='outletP'
-)
-
-#==============================================================================*
 # Settings
 
-model = ffn.Model()
+model = ffn.Model(timeFolders=[timeFolder0])
 
-model.solvers.append(thSolver)
-model.timeFolders = [timeFolder0]
+model.add_solver(thSolver)
 
-model.add_function_object(massFlow)
-model.add_function_object(TBulk)
-
-settings: ffn.control.ControlDict = model.settings
+settings: ffn.control.ControlDictFfn = model.settings
 
 settings.application = 'GeN-Foam'
 settings.endTime = 20
@@ -262,7 +239,20 @@ settings.runTimeModifiable = True
 settings.adjustTimeStep = True
 settings.maxDeltaT = 0.01
 
-settings.functionObjects.append(ffn.FunctionObject('vOutlet', "surfaceFieldValue"))
+funcObjs = {}
+for patchName in ["inletP", "inletS", "outletP", "outletS"]:
+    funcObjs[patchName] = ffn.functions.SurfaceFieldValue(
+        name=f'{patchName}Values',
+        fields=["alphaRhoPhi", "T"],
+        operation="average",
+        region=thMesh.region,
+        regionType="patch",
+        regionName=patchName,
+        log=True,
+        writeFields=False
+    )
+
+    model.add_function_object(funcObjs[patchName])
 
 print(model)
 
@@ -279,31 +269,42 @@ ffn.run(model=model, is_preprocessing=True)
 #==============================================================================*
 # Post-processing
 
-massFlowData = massFlow.read_from_case(0)
-TBulkData = TBulk.read_from_case(0)
+for fieldName, unit in [
+    ('T', 'K'),
+]:
+    model.plot_slice(
+        region=thMesh.region,
+        time=settings.endTime,
+        fieldName=fieldName,
+        cmap='RdBu_r',
+        unit=unit
+    )
+    model.plot_animation(
+        region=thMesh,
+        fieldName=fieldName,
+        cmap='RdBu_r',
+        normal='y',
+        unit=unit
+    )
 
-fig, ax = plt.subplots()
-ax.plot(TBulkData['Time'], TBulkData['TBulk'], label="Outlet Primary")
-ax.set_xlabel('Time [s]')
-ax.set_ylabel('Temperature [K]')
+
+inletP = funcObjs['inletP'].read_from_case(startTime=0)
+inletS = funcObjs['inletS'].read_from_case(startTime=0)
+outletP = funcObjs['outletP'].read_from_case(startTime=0)
+outletS = funcObjs['outletS'].read_from_case(startTime=0)
+
+fig, ax = plt.subplots(figsize=(5, 4), dpi=200)
+
+ax.plot(inletP["Time"], inletP["average(T)"], label="Inlet Primary")
+ax.plot(inletS["Time"], inletS["average(T)"], label="Inlet Secondary")
+ax.plot(outletP["Time"], outletP["average(T)"], label="Outlet Primary")
+ax.plot(outletS["Time"], outletS["average(T)"], label="Outlet Secondary")
+ax.set_xlabel("Time [s]")
+ax.set_ylabel("Temperature [K]")
 ax.legend()
 fig.tight_layout()
-fig.savefig("fig_results_TBulk.png")
+fig.savefig("fig_results_T.png")
+plt.close()
 
-model.plot_slice(
-    region=thMesh,
-    time=20,
-    fieldName='T',
-    cmap='RdBu_r',
-    unit='K'
-)
-model.plot_animation(
-    region=thMesh,
-    fieldName='T',
-    cmap='RdBu_r',
-    unit='K',
-    fps=2,
-    normal='y'
-)
 
 #==============================================================================*

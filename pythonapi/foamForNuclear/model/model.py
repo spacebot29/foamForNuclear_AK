@@ -305,7 +305,7 @@ class Model:
 
         # if (you find regionsDictt then throw an error):
         #     After reading the regions in regionsDict
-        #     we need to instantiate 0/regionName as TimeDirectory and 
+        #     we need to instantiate 0/regionName as TimeDirectory and
         #     the same logic below applies
         # else:
         for time in case:
@@ -315,7 +315,7 @@ class Model:
                 new_field.import_from_openfoam(f"{time.path}/{field.object_}")
                 new_time.add_field(new_field)
             self.add_time_folder(new_time)
-        
+
         # Read solver. This includes any property/options dict in constant/
         # as well as fvSchemes and fvSolution files
         if case.control_dict["application"] == "offbeat":
@@ -363,8 +363,9 @@ class Model:
                 if (isinstance(function, FMUSimulator)):
                     self.settings.libs.append('externalComm')
                     break
+
         self.settings.export_to_openfoam()
-        
+
         self.functions.export_to_openfoam(self.settings)
 
 

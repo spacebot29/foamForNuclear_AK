@@ -21,23 +21,23 @@ fluidBlock2 = fluidMesh.createCube("zone0", 0, 0, 0, 1, 0.5, 0.4, nx=200, ny=41,
 fluidBlock3 = fluidMesh.extrudeRight([fluidBlock2], "zone0", dx=2, nx=51)
 fluidBlock1 = fluidMesh.extrudeLeft([fluidBlock2], "zone0", dx=0.5, nx=81, gradx=0.2)
 
-fluidInlet = ffn.Face("inlet")
+fluidInlet = mesh.Face("inlet")
 fluidInlet.addSubFace(fluidBlock1.leftFace())
 
-fluidOutlet = ffn.Face("outlet")
+fluidOutlet = mesh.Face("outlet")
 fluidOutlet.addSubFace(fluidBlock3.rightFace())
 
-fluidTop = ffn.Face("top", boundaryType="wall")
+fluidTop = mesh.Face("top", boundaryType="wall")
 for face in [fluidBlock1, fluidBlock2, fluidBlock3]:
     fluidTop.addSubFace(face.backFace())
 
-fluidBottom = ffn.Face("bottom")
+fluidBottom = mesh.Face("bottom")
 fluidBottom.addSubFace(fluidBlock3.frontFace())
 
-fluidSlip_bottom = ffn.Face("slip-bottom")
+fluidSlip_bottom = mesh.Face("slip-bottom")
 fluidSlip_bottom.addSubFace(fluidBlock1.frontFace())
 
-fluidInterface = ffn.Face(
+fluidInterface = mesh.Face(
     "interface",
     boundaryType="mappedWall",
     inGroups=["wall"],
@@ -61,13 +61,13 @@ solidMesh = mesh.BlockMesh(region="solid")
 
 solidBlock = solidMesh.createCube("solid", 0, -0.25, 0, 1, 0, 0.4, nx=200, ny=41, nz=1, gradx=5, grady=0.0625)
 
-solidLeft = ffn.Face("left", boundaryType="wall")
+solidLeft = mesh.Face("left", boundaryType="wall")
 solidLeft.addSubFace(solidBlock.leftFace())
 
-solidRight = ffn.Face("right", boundaryType="wall")
+solidRight = mesh.Face("right", boundaryType="wall")
 solidRight.addSubFace(solidBlock.rightFace())
 
-solidTop = ffn.Face(
+solidTop = mesh.Face(
     "top",
     boundaryType="mappedWall",
     inGroups=["wall"],
@@ -79,7 +79,7 @@ solidTop = ffn.Face(
 )
 solidTop.addSubFace(solidBlock.backFace())
 
-solidBottom = ffn.Face("bottom", boundaryType="wall")
+solidBottom = mesh.Face("bottom", boundaryType="wall")
 solidBottom.addSubFace(solidBlock.frontFace())
 
 solidMesh.addBoundary(solidLeft)
@@ -97,9 +97,14 @@ timeFolder0 = ffn.TimeFolder(0)
 Tfluid = ffn.fields.Field("T", region=fluidMesh.region)
 Tfluid.dimensions = ffn.fields.Dimension(default='T')
 Tfluid.internalField = 300
-Tfluid.set_boundary_condition(fluidInterface, bc.Mixed(value=Tfluid.internalField, refValue=Tfluid.internalField, refGradient=0, valueFraction=0))
+Tfluid.set_boundary_condition(fluidInterface, bc.Mixed(
+    value=Tfluid.internalField,
+    refValue=Tfluid.internalField,
+    refGradient=0,
+    valueFraction=0
+))
 Tfluid.set_boundary_condition(fluidInlet, bc.FixedValue(Tfluid.internalField))
-for face in [fluidOutlet, fluidTop, fluidBottom, fluidSlip_bottom]: # , outerWall]:
+for face in [fluidOutlet, fluidTop, fluidBottom, fluidSlip_bottom]:
     Tfluid.set_boundary_condition(face, bc.ZeroGradient())
 Tfluid.set_boundary_condition("defaultFaces", bc.Empty())
 
@@ -125,7 +130,12 @@ p_rgh.set_boundary_condition("defaultFaces", bc.Empty())
 Tsolid = ffn.fields.Field("T", region=solidMesh.region)
 Tsolid.dimensions = ffn.fields.Dimension(default='T')
 Tsolid.internalField = 310
-Tsolid.set_boundary_condition(solidTop, bc.Mixed(value=Tsolid.internalField, refValue=Tsolid.internalField, refGradient=0, valueFraction=0))
+Tsolid.set_boundary_condition(solidTop, bc.Mixed(
+    value=Tsolid.internalField,
+    refValue=Tsolid.internalField,
+    refGradient=0,
+    valueFraction=0
+))
 Tsolid.set_boundary_condition(solidBottom, bc.FixedValue(Tsolid.internalField))
 Tsolid.set_boundary_condition(solidLeft, bc.ZeroGradient())
 Tsolid.set_boundary_condition(solidRight, bc.ZeroGradient())
@@ -264,12 +274,12 @@ fluidSolver.add_relaxation_on_equation('"U|UFinal"', 0.9)
 #==============================================================================*
 # Thermal solver
 
-solidSolver = ffn.OffbeatSolver(
+solidSolver = ffn.solvers.OffbeatSolver(
     region=solidMesh.region,
     solver="extendedThermoMechanics",
     mesh=solidMesh,
-    thermalSolverOptions=ffn.SolidConductionThermalSolverOptions(),
-    mechanicsSolverOptions=ffn.MechanicsSolverOptions(),
+    thermalSolver=ffn.offbeat_lib.SolidConductionThermalSolver(),
+    mechanicsSolver=ffn.offbeat_lib.MechanicsSolver(),
     isSetFvSchemesToDefault=False,
     isSetFvSolutionToDefault=False
 )
@@ -362,7 +372,7 @@ settings.adjustTimeStep = False
 settings.maxDeltaT = 1
 settings.maxCo = 0.5
 
-probesFunctionObject = ffn.Probes(
+probesFunctionObject = ffn.functions.Probes(
     name="probes",
     fields=["T"],
     enabled=True,

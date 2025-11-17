@@ -10,6 +10,9 @@ import numpy as np
 import foamForNuclear as ffn
 import foamForNuclear.boundaryConditions as bc
 import foamForNuclear.mesh as mesh
+import foamForNuclear.fields as fields
+import foamForNuclear.solvers as ffnSolver
+import foamForNuclear.control as ffnControl
 
 #==============================================================================*
 
@@ -25,16 +28,16 @@ nz = 150
 
 zone0 = nMesh.createCube('zone0', -0.05, -0.05, 0, 0.05, 0.05, fuelLength, 1, 1, nz)
 
-walls = ffn.Face("walls", boundaryType="wall")
+walls = mesh.Face("walls", boundaryType="wall")
 walls.addSubFace(zone0.frontFace())
 walls.addSubFace(zone0.backFace())
 walls.addSubFace(zone0.leftFace())
 walls.addSubFace(zone0.rightFace())
 
-top = ffn.Face("top")
+top = mesh.Face("top")
 top.addSubFace(zone0.topFace())
 
-bottom = ffn.Face("bottom")
+bottom = mesh.Face("bottom")
 bottom.addSubFace(zone0.bottomFace())
 
 nMesh.addBoundary(walls)
@@ -48,7 +51,7 @@ nMesh.addBoundary(bottom)
 timeFolder0 = ffn.TimeFolder(0)
 
 defaultFlux = ffn.Field("defaultFlux", region="neutroRegion")
-defaultFlux.dimensions = ffn.Dimension(default='flux')
+defaultFlux.dimensions = fields.Dimension(default='flux')
 defaultFlux.internalField = 1e21
 defaultFlux.set_boundary_condition("walls", bc.ZeroGradient())
 defaultFlux.set_boundary_condition("top", bc.FixedValue(0))
@@ -60,7 +63,7 @@ timeFolder0.append(defaultFlux)
 #==============================================================================*
 # Solvers
 
-neutronicsSolver = ffn.NeutronicsSolver(
+neutronicsSolver = ffnSolver.NeutronicsSolver(
     region="neutroRegion",
     solver="diffusionNeutronics",
 )
@@ -112,7 +115,7 @@ model = ffn.Model()
 model.solvers.append(neutronicsSolver)
 model.timeFolders = [timeFolder0]
 
-settings: ffn.ControlDict = model.settings
+settings: ffnControl.ControlDictFfn = model.settings
 
 settings.application = 'GeN-Foam'
 settings.endTime = 1
