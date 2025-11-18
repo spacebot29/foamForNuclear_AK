@@ -533,7 +533,7 @@ class Graph(FunctionObject):
     interpolationScheme: str = "cellPoint"
     writeControl: str = "writeTime"
     writeInterval: str | None = None
-    setFormat: str = "raw"
+    setFormat: str = "csv"
     writeFields: bool | None = None
     log: bool | None = None
     region: str | None = None
@@ -567,46 +567,129 @@ class Graph(FunctionObject):
 
         return super().__repr__(depth)
 
-    # def read_from_case(
-    #         self,
-    #         startTime: float,
-    #         fieldName: str,
-    #         caseFolder: str='./'
-    #     ):
-    #     """
-    #     Parameters
-    #     ----------
-    #     startTime : float
-    #         Simulation start time
-    #     fieldName : str
-    #         Name of the field
-    #     caseFolder : str
-    #         Case folder do read from (default `'./'`).
+    def read_from_case(self, startTime: float, caseFolder: str = "./"):
+        """
+        Reads all fields in self.fields from line_*.csv files in
+        postProcessing/<self.name>/ for all times >= startTime.
 
-    #     Return
-    #     ------
-    #     Return the probe values and the data locations
-    #     """
-    #     region = "" if self.region is None else self.region
-    #     filename = f'{caseFolder}/postProcessing/{self.name}/{region}/{startTime}/{fieldName}'
+        Assumes:
+        - setFormat csv;
+        - one line file per time that contains *all* fields in self.fields;
+        - filename: line_..._<field>_..._<field>.csv (order arbitrary).
 
-    #     locations = []
-    #     data = {}
-    #     with open(filename, 'r') as f:
-    #         for line in f:
-    #             if ("# Probe " in line):
-    #                 pos = line.replace('(', '').replace(')', '').split()[-3:]
-    #                 pos = [float(val) for val in pos]
-    #                 vec = Vector(pos[0], pos[1], pos[2])
-    #                 locations.append(vec)
-    #             elif ("# Time " in line):
-    #                 continue
-    #             else:
-    #                 row = [float(val) for val in line.split()]
-    #                 time, values = row[0], row[1:]
-    #                 data[time] = np.array(values)
+        Returns
+        -------
+        data : dict[fieldName][time] = list or list[list]
+            scalar  -> list[float]
+            vector/tensor -> list[list[float]]
+        locations : list[float]
+            radial coordinates
+        """
 
-    #     return(data, locations)
+        base = os.path.join(caseFolder, "postProcessing", self.name)
+        if not os.path.isdir(base):
+            raise RuntimeError(f"Post-processing folder not found: {base}")
+
+        # prepare output
+        data = {fld: {} for fld in self.fields}
+        locations = None
+
+        # collect times >= startTime
+        times = []
+        for d in os.listdir(base):
+            try:
+                t = float(d)
+            except ValueError:
+                continue
+            if t >= startTime:
+                times.append((t, d))
+        times.sort()
+
+        for t, tdir in times:
+            time_path = os.path.join(base, tdir)
+
+            # --- find the unique line_*.csv that contains *all* fields in its name ---
+            candidates = []
+            for fname in os.listdir(time_path):
+                if not fname.endswith(".csv"):
+                    continue
+                if not fname.startswith("line_"):
+                    continue
+
+                base_name = fname[:-4]  # strip .csv
+                # tokens after "line_"
+                tokens = base_name.split("_")[1:]
+
+                # check: all self.fields must appear among tokens (order arbitrary)
+                ok = all(fld in tokens for fld in self.fields)
+                if ok:
+                    candidates.append(fname)
+
+            if not candidates:
+                # no matching line file for this time; just skip
+                continue
+            if len(candidates) > 1:
+                raise RuntimeError(
+                    f"More than one line file matches fields {self.fields} "
+                    f"at time {t}: {candidates}"
+                )
+
+            fname = candidates[0]
+            fpath = os.path.join(time_path, fname)
+
+            # --- read header ---
+            with open(fpath, "r") as f:
+                header_line = f.readline().strip()
+
+            header = [h.strip().strip('"') for h in header_line.split(",")]
+
+            # --- read numeric data ---
+            arr = np.loadtxt(fpath, delimiter=",", skiprows=1)
+            if arr.ndim == 1:
+                arr = arr.reshape(1, -1)
+
+            # first column = radial coordinate
+            x = arr[:, 0]
+
+            # check / set locations
+            if locations is None:
+                locations = x.tolist()
+            else:
+                if not np.allclose(locations, x):
+                    raise RuntimeError("Inconsistent radial coordinates across times")
+
+            # --- for each field, collect its columns and store data[field][t] ---
+            for field in self.fields:
+                # columns whose name is exactly field or field_#
+                cols = []
+                for i, h in enumerate(header):
+                    if i == 0:
+                        continue
+                    if h == field or h.startswith(field + "_"):
+                        cols.append(i)
+
+                if not cols:
+                    continue  # should not happen if filename logic is correct
+
+                vals = arr[:, cols]
+
+                if vals.ndim == 1 or vals.shape[1] == 1:
+                    # scalar
+                    values_list = vals.flatten().tolist()
+                else:
+                    # vector/tensor: list of [comp0, comp1, ...] per radial point
+                    values_list = [row.tolist() for row in vals]
+
+                data[field][t] = values_list
+
+        if locations is None:
+            raise RuntimeError(
+                f"No matching line files found in {base} for times >= {startTime}"
+            )
+
+        return data, locations
+
+
 
 
 class MassFlow(FunctionObject):
