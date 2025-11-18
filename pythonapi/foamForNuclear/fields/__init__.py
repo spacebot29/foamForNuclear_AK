@@ -1,7 +1,7 @@
 from ._fields import (
     Dimension, ReducedDimension, Field, 
-    GapGas, Temperature, Displacement
+    GapGas, Temperature, NeutronFlux0, Displacement
 )
 
 __all__ = ("Dimension", "ReducedDimension", "Field", "GapGas",
-           "Temperature", "Displacement")
+           "Temperature", "NeutronFlux0", "Displacement")

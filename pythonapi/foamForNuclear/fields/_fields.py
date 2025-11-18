@@ -669,6 +669,21 @@ class Temperature(Field):
         self.boundaryField = boundaryField
 
 
+class NeutronFlux0(Field):
+    def __init__(
+            self,
+            internalField: int | float =None,
+            boundaryField: OpenFOAMDict=None,
+            region: str="",
+        ):
+        super().__init__(name="neutronFlux0", region=region)
+
+        self.fieldType = None
+        self.dimensions = Dimension(default='flux')
+        self.internalField = internalField
+        self.boundaryField = boundaryField
+
+
 class Displacement(Field):
     def __init__(
             self,
