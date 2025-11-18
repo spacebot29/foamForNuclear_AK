@@ -390,23 +390,92 @@ class VolFieldValue(FunctionObject):
     def read_from_case(
             self,
             startTime: float,
-            caseFolder: str='./'
+            caseFolder: str = './'
         ):
         """
         Parameters
         ----------
         startTime : float
-            Simulation start time
+            Simulation start time (folder name under postProcessing).
         caseFolder : str
-            Case folder do read from (default `'./'`).
+            Case folder to read from (default './').
+
+        Returns
+        -------
+        times : list[float]
+            List of time values.
+        data : dict[str, list]
+            Keys are clean field names (e.g. 'D', 'Bu', 'T'):
+            - scalar  -> list[float]
+            - vector/tensor -> list[list[float]]
         """
-        filename = f'{caseFolder}/postProcessing/{self.region}/{self.name}/{startTime}/volFieldValue.dat'
+        region = "" if self.region is None else self.region
 
-        data = pd.read_csv(filename, sep='\t', skiprows=3)
-        data.columns = data.columns.str.replace('#','')
-        data.columns = data.columns.str.replace(' ','')
+        folder = os.path.join(
+            caseFolder,
+            "postProcessing",
+            region,
+            self.name,
+            str(startTime)
+        )
+        filename = os.path.join(folder, "volFieldValue.dat")
 
-        return(data)
+        times: list[float] = []
+        data: dict[str, list] = {}
+
+        def _clean_name(raw: str) -> str:
+            # e.g. "volAverage(Bu)" -> "Bu"
+            if raw.endswith(")") and "(" in raw:
+                return raw[raw.find("(") + 1 : -1]
+            return raw
+
+        with open(filename, "r") as f:
+            header_cols = None
+
+            # --- find header line ("# Time ...") ---
+            for line in f:
+                if not line.strip():
+                    continue
+                if line.startswith("# Time"):
+                    header_line = line.lstrip("#").strip()
+                    header_cols = header_line.split()
+                    # header_cols[0] = "Time", others are e.g. "volAverage(D)"
+                    raw_fields = header_cols[1:]
+                    field_names = [_clean_name(name) for name in raw_fields]
+                    data = {name: [] for name in field_names}
+                    break
+
+            if header_cols is None:
+                raise RuntimeError(f"No header line '# Time ...' found in {filename}")
+
+            # --- read data lines ---
+            for line in f:
+                if not line.strip():
+                    continue
+
+                parts = line.strip().split("\t")
+                if len(parts) < 2:
+                    continue
+
+                # time column
+                t = float(parts[0].strip())
+                times.append(t)
+
+                # other columns: one per field
+                for name, val_str in zip(field_names, parts[1:]):
+                    v = val_str.strip()
+
+                    # vector / tensor: "(x y z ...)"
+                    if v.startswith("(") and v.endswith(")"):
+                        inner = v[1:-1].strip()
+                        comps = [float(c) for c in inner.split()]
+                        data[name].append(comps)
+                    else:
+                        # scalar
+                        data[name].append(float(v))
+
+        return data, times
+
 
 
 class Probes(FunctionObject):
