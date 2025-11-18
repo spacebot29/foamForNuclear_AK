@@ -17,8 +17,10 @@ class Constant(Conductivity):
 @offbeat_define
 class UO2Matpro(Conductivity):
     TYPE: ClassVar[str] = "UO2Matpro"
-    GdContent: float | int = 0.0
-    densityFraction: float | int = 0.95
+    # Optional overrides – None means “use baseProperties / C++ default”
+    GdContent: float | int | None = None
+    densityFraction: float | int | None = None
+    #
     burnupName: str = "Bu"
     par1: float | int = 0.0452
     par2: float | int = 0.000246
@@ -46,8 +48,10 @@ class Molybdenum(Conductivity):
 @offbeat_define
 class UO2Nfir(Conductivity):
     TYPE: ClassVar[str] = "UO2Nfir"
-    GdContent: float | int = 0.0
-    densityFraction: float | int
+    # Optional overrides – None means “use baseProperties / C++ default”
+    GdContent: float | int | None = None
+    densityFraction: float | int | None = None
+    #
     burnupName: str = "Bu"
 
 
@@ -56,7 +60,8 @@ class BufferParfume(Conductivity):
     TYPE: ClassVar[str] = "BufferParfume"
     densityName: str = "rho"
     initialDensity: float | int = 1000.0
-    theoreticalDensity: float | int = 2250.0
+    # Optional override – None means “use baseProperties / C++ default”
+    theoreticalDensity: float | int | None = None
     initialConductivity: float | int = 0.5
     theoreticalConductivity: float | int = 4.0
 
@@ -108,19 +113,22 @@ class UO2Ifa601(Conductivity):
 @offbeat_define
 class UPuO2Brancheria(Conductivity):
     TYPE: ClassVar[str] = "UPuO2Brancheria"
-    densityFraction: float | int
+    # Optional override – None means “use baseProperties / C++ default”
+    densityFraction: float | int | None = None
 
 
 @offbeat_define
 class UPuO2Kato(Conductivity):
     TYPE: ClassVar[str] = "UPuO2Kato"
-    densityFraction: float | int
+    # Optional override – None means “use baseProperties / C++ default”
+    densityFraction: float | int | None = None
 
 
 @offbeat_define
 class UPuO2LanningBeyer(Conductivity):
     TYPE: ClassVar[str] = "UPuO2LanningBeyer"
-    densityFraction: float | int
+    # Optional override – None means “use baseProperties / C++ default”
+    densityFraction: float | int | None = None
     burnupName: str = "Bu"
 
 

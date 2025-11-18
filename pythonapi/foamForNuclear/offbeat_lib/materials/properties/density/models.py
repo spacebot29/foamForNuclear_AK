@@ -21,16 +21,18 @@ class MolybdenumConstant(Density):
 
 @offbeat_define
 class UO2Constant(Density):
-    TYPE: ClassVar[str] = "UO2Constant"
-    densityFraction: float | int = 0.95
-    theoreticalDensity: float | int = 10960.0
+    TYPE: ClassVar[str] = "UO2Constant"    
+    # Optional overrides – None means “use base value in material dict”
+    densityFraction: float | int | None = None
+    theoreticalDensity: float | int | None = None
 
 
 @offbeat_define
 class UPuO2Constant(Density):
-    TYPE: ClassVar[str] = "UPuO2Constant"
-    densityFraction: float | int = 0.945
-    theoreticalDensity: float | int = 10430.0
+    TYPE: ClassVar[str] = "UPuO2Constant"  
+    # Optional overrides – None means “use base value in material dict”
+    densityFraction: float | int | None = None
+    theoreticalDensity: float | int | None = None
 
 
 @offbeat_define

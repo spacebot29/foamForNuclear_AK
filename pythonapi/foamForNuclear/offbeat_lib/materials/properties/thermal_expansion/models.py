@@ -37,13 +37,15 @@ class UPuO2Lemehov(ThermalExpansion):
 class MaUPuO2Kato(ThermalExpansion):
     TYPE: ClassVar[str] = "MaUPuO2Kato"
     ratioPuMetal: float | int
-    oxygenMetalRatio: float | int =  2.0
+    # Optional override – None means “use baseProperties / C++ default”
+    oxygenMetalRatio: float | int | None = None
 
 
 @offbeat_define
 class UPuO2Martin(ThermalExpansion):
     TYPE: ClassVar[str] = "UPuO2Martin"
-    oxygenMetalRatio: float | int =  2.0
+    # Optional override – None means “use baseProperties / C++ default”
+    oxygenMetalRatio: float | int | None = None
     par1: float | int = 9.828e-6
     par2: float | int = -6.39e-10
     par3: float | int = 1.33e-12

@@ -24,7 +24,8 @@ class SteelD9Hofman(YoungModulus):
 @offbeat_define
 class UO2Matpro(YoungModulus):
     TYPE: ClassVar[str] = "UO2Matpro"
-    densityFraction: float | int = 0.95
+    # Optional override – None means “use baseProperties / C++ default”
+    densityFraction: float | int | None = None
     par1: float | int = 2.334e11
     par2: float | int = 2.752
     par3: float | int = 1.0915e-4
@@ -33,8 +34,10 @@ class UO2Matpro(YoungModulus):
 @offbeat_define
 class UPuO2Matpro(YoungModulus):
     TYPE: ClassVar[str] = "UPuO2Matpro"
-    densityFraction: float | int = 0.95
-    oxygenMetalRatio: float | int
+    # Optional override – None means “use baseProperties / C++ default”
+    densityFraction: float | int | None = None
+    oxygenMetalRatio: float | int | None = None
+    #
     par1: float | int = 2.334e11
     par2: float | int = 2.752
     par3: float | int = 1.0915e-4
@@ -115,7 +118,9 @@ class SiCParfume(YoungModulus):
 @offbeat_define
 class UPuO2SckCen(YoungModulus):
     TYPE: ClassVar[str] = "UPuO2SckCen"
-    oxygenMetalRatio: float | int = 2.0
+    # Optional override – None means “use baseProperties / C++ default”
+    oxygenMetalRatio: float | int | None = None
+    #
     E1: float | int = 428.0
     E2: float | int = 375.0
     E3: float | int = 340.0

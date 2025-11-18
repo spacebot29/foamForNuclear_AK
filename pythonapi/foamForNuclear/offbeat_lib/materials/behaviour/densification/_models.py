@@ -12,7 +12,8 @@ class Densification(OffbeatDict):
 class Empirical(Densification):
     TYPE: ClassVar[str] = "empirical"
     burnupName: str = "Bu"
-    densityFraction: float | int
+    # Optional override – None means “use baseProperties / C++ default”
+    densityFraction: float | int | None = None
     densificationDensityChange: float | int
     densificationTimeConstant: float | int
 
@@ -21,7 +22,8 @@ class Empirical(Densification):
 class UO2Frapcon(Densification):
     TYPE: ClassVar[str] = "UO2Frapcon"
     burnupName: str = "Bu"
-    densityFraction: float | int
+    # Optional override – None means “use baseProperties / C++ default”
+    densityFraction: float | int | None = None
     resinteringDensityChange: float | int
     Tsintering: float | int = 1800
     par1: float | int = 22.2
