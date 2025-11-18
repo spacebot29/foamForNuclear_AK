@@ -9,7 +9,7 @@ import tqdm
 
 from foamForNuclear.checkvalue import check_type
 from foamForNuclear.common import *
-from foamForNuclear.control._control import ControlDictFfn
+from foamForNuclear.control._control import ControlDictFfn, ControlDictOffbeat
 from foamForNuclear.coupling import Coupling
 from foamForNuclear.preprocessing.externalCouplingDict import ExternalCouplingDict
 from foamForNuclear.functions._functions import FMUSimulator, FunctionObject, FunctionObjects
@@ -529,8 +529,13 @@ class Model:
         """
         Return the list of available time step folders.
         """
-        reader = pv.POpenFOAMReader(f"./{self.caseFolder}/foam.foam")
-        return([t if '.' in f"{t:g}" else int(t) for t in reader.time_values])
+        case = foamlib.FoamCase(self.caseFolder)
+
+        time_steps = []
+        for t in case:
+            time_steps.append(t.time)
+
+        return time_steps
 
 
     def get_data_range(
@@ -785,8 +790,12 @@ class Model:
                 clim=limits
             )
 
+        time_unit = "s"
+        if (isinstance(self.settings, ControlDictOffbeat)):
+            time_unit = self.settings.userTime
+
         plotter.add_text(
-            f"{time} s",
+            f"{time} {time_unit}",
             position='upper_left',
         )
         if (isSlice):
