@@ -4,6 +4,8 @@ from foamForNuclear.common import *
 import attrs as attr
 from attrs import define
 from foamForNuclear._attrs_tools import auto_type_validator, _to_List_str, mirror_to_dict
+import os
+import numpy as np
 
 # Duplicated from controlDict.py
 _WRITE_CONTROL_TYPES = {
@@ -25,7 +27,14 @@ _FUNCTION_OBJECT_LIBS = {
     "fieldFunctionObjects", "libfieldFunctionObjects.so", "libsampling.so",
     'pyFMUSim'
 }
-_VOLUME_OPERATION_TYPES = {"volIntegrate"}
+_VOLUME_OPERATION_TYPES = {
+    "none", "min", "max", "sum", "sumMag", "average", "volAverage", 
+    "volIntegrate", "CoV", "weightedSum", "weightedAverage", 
+    "weightedVolAverage", "weightedVolIntegrate"
+}
+_VOLUME_REGION_TYPES = {
+    "cellZone", "all"
+}
 _SURFACE_OPERATION_TYPES = {
     "none", "min", "max", "sum", "sumMag", "sumDirection", "sumDirectionBalance",
     "average", "areaAverage", "areaIntegrate", "CoV", "areaNormalAverage",
@@ -311,11 +320,11 @@ class VolFieldValue(FunctionObject):
             fields: list[str],
             operation: str,
             log: bool=None,
-            writeFields: bool=None,
+            writeFields: bool=False,
             writeControl: str=None,
             writeInterval: float=None,
             region: str=None,
-            regionType: str=None,
+            regionType: str="cellZone",
             regionName: str=None,
             scaleFactor: float=1
         ):
@@ -345,6 +354,16 @@ class VolFieldValue(FunctionObject):
         check_type("fields", fields, list)
         self._fields = fields
         self.__setitem__("fields", List(fields))
+        
+    @property
+    def regionName(self):
+        return self._regionName
+
+    @regionName.setter
+    def regionName(self, regionName):
+        check_type("regionName", regionName, str)
+        self._regionName = regionName
+        self.__setitem__("name", regionName)
 
     @property
     def operation(self):
@@ -355,7 +374,18 @@ class VolFieldValue(FunctionObject):
         check_type("operation", operation, str)
         check_value("operation", operation, _VOLUME_OPERATION_TYPES)
         self._operation = operation
-        self.__setitem__("operation", operation)
+        self.__setitem__("operation", operation)    
+
+    @property
+    def regionType(self):
+        return self._regionType
+
+    @regionType.setter
+    def regionType(self, regionType):
+        check_type("regionType", regionType, str)
+        check_value("regionType", regionType, _VOLUME_REGION_TYPES)
+        self._regionType = regionType
+        self.__setitem__("regionType", regionType)
 
     def read_from_case(
             self,
