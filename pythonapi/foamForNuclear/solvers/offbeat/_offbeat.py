@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from foamForNuclear import offbeat_lib
 from foamForNuclear.offbeat_lib import *
 
 from foamForNuclear.checkvalue import check_type
@@ -16,6 +17,8 @@ from attrs import define, field
 from foamForNuclear._attrs_tools import auto_type_validator
 
 from io import StringIO
+
+import foamlib
 
 #==============================================================================*
 # OFFBEAT Main Solver
@@ -198,15 +201,15 @@ class OffbeatSolver(Solver):
         self.stressAnalysis.nCorrectors = OpenFOAMDict({"default": 1})
         self.stressAnalysis.maxOuterIter = 1000
         self.stressAnalysis.referencePairs = []
-        self.stressAnalysis.D = Vector(1e-6, 1, 1e-6)
+        self.stressAnalysis.D = List([1e-6, 1, 1e-6])
         self.stressAnalysis.T = 1e-6
         self.stressAnalysis.neutronFlux0 = 1e-6
         self.stressAnalysis.useRelResD = False
         self.stressAnalysis.useRelResT = False
         # self.stressAnalysis.relD = 1e-5
         # self.stressAnalysis.relT = 1e-5
-        self.stressAnalysis.absErrD = 1e-9
-        self.stressAnalysis.absErrT = 1e-3
+        self.stressAnalysis.absErrD = 0
+        self.stressAnalysis.absErrT = 0
 
         self.add_relaxation_on_field('D', 0.9)
         self.add_relaxation_on_field('T', 0.9)
@@ -272,7 +275,49 @@ class OffbeatSolver(Solver):
         return(self.get_required_fields() + solverSpecific + common)
 
 
+    def import_materials_from_openfoam(
+        self,
+        path: str = "./"
+    ) -> None:
+        """
+        Read materials from constant/solverDict and populate self.materials.
+
+        Parameters
+        ----------
+        caseFolder : str
+            Root case folder (where 'constant' lives).
+        solverDictName : str
+            Name of the solverDict file inside 'constant'.
+        """
+        # 1) open constant/solverDict with foamlib
+        foam_file = foamlib.FoamFile(f"{path}/constant/solverDict")
+
+        # foam_data should be dict-like: foam_data["materials"] → SubDict
+        if "materials" not in foam_file:
+            raise RuntimeError(
+                f"'materials' sub-dictionary not found in {path}/constant/solverDict"
+            )
+
+        materials_dict = foam_file["materials"]
+
+        # 2) loop over materials in the FOAM dict
+        for mat_name, mat_subdict in materials_dict.items():
+            # mat_name = e.g. "fuel", "cladding"
+            if "type" not in mat_subdict:
+                raise RuntimeError(
+                    f"Material '{mat_name}' in {path}/constant/solverDict has no 'type' entry"
+                )
+
+            # 3) instantiate material; passing name helps both Python and import_from_openfoam
+            mat_obj = offbeat_lib.materials.Material.import_from_openfoam(f"{path}/constant/solverDict", "materials", f"{mat_name}")
+            mat_obj.name = mat_name
+
+            # 4) add to solver
+            self.add_material(mat_obj)
+
+
     def import_from_openfoam(self, path: str ='./'):
+        # Import physiscs modules
         self.globalOptions = GlobalOptions.import_from_openfoam(
             f"{path}/constant/solverDict", "globalOptions")
         self.thermalSolver = ThermalSolver.import_from_openfoam(
@@ -299,6 +344,17 @@ class OffbeatSolver(Solver):
             f"{path}/constant/solverDict", "sliceMapper")
         self.rheology = Rheology.import_from_openfoam(
             f"{path}/constant/solverDict", "rheology")
+        
+        # Import materials
+        self.import_materials_from_openfoam(path)
+
+        # Import fvSchemes and fvSolution
+        self.fvSchemes.import_from_openfoam()
+        self.fvSolution.import_from_openfoam()
+
+        # Import stressAnalayis (part of fvSolution)
+        self.stressAnalysis = StressAnalysis.import_from_openfoam(
+            f"{path}/system/fvSolution", "stressAnalysis")
 
 
     def export_properties_to_openfoam(self):

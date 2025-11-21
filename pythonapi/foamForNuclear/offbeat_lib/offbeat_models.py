@@ -488,7 +488,7 @@ class StressAnalysis(OffbeatDict):
     nCorrectors: int | OpenFOAMDict = 20
     maxOuterIter: int = 100
     referencePairs: list | List = field(factory=list, converter=_to_List_tuple2_float)
-    D: Vector = Vector(1e-5, 0, 1e-5)
+    D: list | List = field(default=attr.Factory(lambda self: List([1e-5, 1e-5, 1e-5]), takes_self=True), converter=_to_List_float)
     T: float = 1e-5
     neutronFlux0: float = 1e-5
     useRelResD: bool = False
