@@ -162,7 +162,7 @@ class Model:
             settings: ControlDict=None,
             functions: FunctionObjects=None,
             solvers: Solvers=None,
-            timeFolders: list[TimeFolder]=[],
+            timeFolders: list[TimeFolder] | None = None,
             coupling: Coupling=None,
             externalCouplingDict: ExternalCouplingDict=None,
             caseFolder: str="./"
@@ -171,9 +171,13 @@ class Model:
         self.functions: FunctionObjects = FunctionObjects() if functions is None else functions
         self.solvers: Solvers = Solvers() if solvers is None else solvers
         self.coupling: Coupling = coupling
-        self.timeFolders: list[TimeFolder] = timeFolders
+        self.timeFolders: list[TimeFolder] = [] if timeFolders is None else list(timeFolders)
         self.externalCouplingDict: ExternalCouplingDict = externalCouplingDict
-        self.caseFolder: str = caseFolder
+        self.caseFolder: str = caseFolder        
+        
+        # ensure at least a time folder at t = 0 exists
+        if not self.timeFolders:
+            self.timeFolders.append(TimeFolder(0.0))
 
 
     def __repr__(self):
@@ -272,7 +276,43 @@ class Model:
             self.functions.append(functionObject)
 
 
+    def add_field(
+        self,
+        field: Field | list[Field],
+        time: float | None = None
+    ) -> None:
+        """
+        Add a field to the model.
 
+        Parameters
+        ----------
+        field : Field | list[Field]
+            The field object (or list of fields) to be added.
+        time : float, optional
+            Time value of the time folder where the field should be stored.
+            If None, the latest time folder is used (t=0 is created if needed).
+        """
+        # choose target time folder
+        if time is None:
+            # if somehow there are no time folders, create t=0
+            if not self.timeFolders:
+                self.timeFolders.append(TimeFolder(0.0))
+            tf = max(self.timeFolders, key=lambda folder: folder.time)
+
+        else:
+            # try to find existing folder at this time
+            tf = next(
+                (folder for folder in self.timeFolders if folder.time == time),
+                None,
+            )
+
+            # if none found, create it
+            if tf is None:
+                tf = TimeFolder(time)
+                self.timeFolders.append(tf)
+
+        tf.add_field(field)
+        
 
     @property
     def is_parallel(self) -> bool:
@@ -368,10 +408,19 @@ class Model:
 
         self.functions.export_to_openfoam(self.settings)
 
-
         self.solvers.export_to_openfoam()
+        
+        # build region → mesh mapping from solvers
+        region_meshes: dict[str | None, Mesh] = {}
+        for solver in self.solvers:
+            region_name = getattr(solver, "region", None)
+            mesh = getattr(solver, "mesh", None)
+            if mesh is not None:
+                region_meshes[region_name] = mesh
+
+        # export time folders, passing region_meshes
         for timeFolder in self.timeFolders:
-            timeFolder.export_to_openfoam()
+            timeFolder.export_to_openfoam(region_meshes=region_meshes)
 
         # Return to the current directory
         os.chdir(cwd)

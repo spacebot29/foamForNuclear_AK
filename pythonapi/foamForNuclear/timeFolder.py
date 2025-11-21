@@ -3,6 +3,7 @@ import os
 from foamForNuclear.checkvalue import CheckedList, check_type
 from foamForNuclear.fields import Field
 from foamForNuclear.openfoamFile import OpenFOAMFile
+from foamForNuclear.mesh import Mesh
 
 
 class TimeFolder(CheckedList):
@@ -54,18 +55,28 @@ class TimeFolder(CheckedList):
             super().append(item)
 
 
-    def export_to_openfoam(self):
-        if (not os.path.exists(f"{self.time}")):
+    def export_to_openfoam(
+        self,
+        region_meshes: dict[str | None, Mesh] | None = None,
+    ):
+        if not os.path.exists(f"{self.time}"):
             os.mkdir(f"{self.time}")
 
         for field in self:
             field.folder = self.time
 
+            # --- auto-prepare boundary field if we know the mesh ---
+            if region_meshes is not None:
+                region_name = field.region
+                mesh = region_meshes.get(region_name)
+
+                if mesh is not None:
+                    field.prepare_boundary_field(mesh)
+
             if (field.region is not None and not os.path.exists(f"{self.time}/{field.region}")):
                 os.mkdir(f"{self.time}/{field.region}")
 
             field.export_to_openfoam()
-
 
     def import_from_openfoam(self):
         for field in self:
