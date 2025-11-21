@@ -685,12 +685,24 @@ class Graph(FunctionObject):
                 if not fname.startswith("line_"):
                     continue
 
-                base_name = fname[:-4]  # strip .csv
-                # tokens after "line_"
-                tokens = base_name.split("_")[1:]
+                base_name = fname[:-4]          # strip .csv
+                name_body = base_name[5:]       # strip "line_"
 
-                # check: all self.fields must appear among tokens (order arbitrary)
-                ok = all(fld in tokens for fld in self.fields)
+                # a field is considered present if it appears as a whole token:
+                #   line_<field>_...
+                #   line_..._<field>
+                #   line_..._<field>_...
+                ok = True
+                for fld in self.fields:
+                    if not (
+                        name_body == fld
+                        or name_body.startswith(fld + "_")
+                        or name_body.endswith("_" + fld)
+                        or ("_" + fld + "_") in name_body
+                    ):
+                        ok = False
+                        break
+
                 if ok:
                     candidates.append(fname)
 
