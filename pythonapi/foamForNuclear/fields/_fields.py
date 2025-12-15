@@ -4,6 +4,7 @@ from typing import Any, Dict
 import foamlib
 import numpy as np
 
+import foamForNuclear
 from foamForNuclear.mesh.blockMesh import Face
 from foamForNuclear.boundaryConditions import *
 from foamForNuclear.boundaryConditions.empty import Empty
@@ -326,6 +327,7 @@ class Field(OpenFOAMFile):
             internalField: int | float | Vector=None,
             boundaryField: OpenFOAMDict=None,
             region: str="",
+            default_bc: Patch = ZeroGradient()
         ):
         super().__init__(name, region=region)
 
@@ -333,6 +335,7 @@ class Field(OpenFOAMFile):
         self.dimensions = dimensions
         self.internalField = internalField
         self.boundaryField = boundaryField
+        self.default_bc = default_bc
 
     @property
     def dimensions(self):
@@ -365,6 +368,15 @@ class Field(OpenFOAMFile):
             self._boundaryField = boundaryField
         else:
             self._boundaryField = OpenFOAMDict({}) # Do not put it as default in the __init__
+
+    @property
+    def default_bc(self):
+        return self._default_bc
+
+    @default_bc.setter
+    def default_bc(self, default_bc) -> None:
+        check_type("default_bc", default_bc, Patch)
+        self._default_bc = default_bc
 
     def getPatch(self, dict_):
         if (dict_['type'] == "calculated"):
@@ -399,8 +411,7 @@ class Field(OpenFOAMFile):
         mesh: BlockMesh,
        *,
         overwrite: bool = False,
-        auto_defaults: bool = True,
-        default_bc: Any | None = None
+        auto_defaults: bool = True
     ) -> list[str]:
         """
         Takes `mesh` and ensure `self.boundary_field` has one entry per patch.
@@ -415,7 +426,11 @@ class Field(OpenFOAMFile):
 
         # get patches
         # TODO: "should we have pipeWall in the constructor of blockMesh"
+        # if (len(mesh.faces) > 0):
         patches = [face for face in mesh.faces if not face.is_empty]
+        # else:
+        #     patches = 
+
 
         # ensure storage
         if not hasattr(self, "boundaryField") or self.boundaryField is None:
@@ -424,11 +439,11 @@ class Field(OpenFOAMFile):
         # helper: pick a default BC for a given patch
         def _default_for(patch: str) -> Any:
             if not auto_defaults:
-                return default_bc
+                return self.default_bc
             try:
                 kind = patch.boundaryType
             except Exception:
-                return default_bc
+                return self.default_bc
             if kind == "wedge":
                 return Wedge()
             if kind == "empty":
@@ -437,7 +452,7 @@ class Field(OpenFOAMFile):
                 return Cyclic()
             if kind == "cyclicAMI":
                 return CyclicAMI()
-            return default_bc
+            return self.default_bc
 
         # seed entries
         touched: list[str] = []
@@ -654,19 +669,23 @@ class GapGas(OpenFOAMFile):
         return(text)
 
 
+# OFFBEAT Fields
 class Temperature(Field):
     def __init__(
             self,
             internalField: int | float =None,
             boundaryField: OpenFOAMDict=None,
             region: str="",
+            default_bc: Patch = ZeroGradient()
         ):
-        super().__init__(name="T", region=region)
-
-        self.fieldType = None
-        self.dimensions = Dimension(default='T')
-        self.internalField = internalField
-        self.boundaryField = boundaryField
+        super().__init__(
+            name="T",
+            dimensions=Dimension(default="T"),
+            internalField=internalField,
+            boundaryField=boundaryField,
+            region=region,
+            default_bc=default_bc
+        )
 
 
 class NeutronFlux0(Field):
@@ -675,13 +694,33 @@ class NeutronFlux0(Field):
             internalField: int | float =None,
             boundaryField: OpenFOAMDict=None,
             region: str="",
+            default_bc: Patch = ZeroGradient()
         ):
-        super().__init__(name="neutronFlux0", region=region)
+        super().__init__(
+            name="neutronFlux0",
+            dimensions=Dimension(default="flux"),
+            internalField=internalField,
+            boundaryField=boundaryField,
+            region=region,
+            default_bc=default_bc
+        )
 
-        self.fieldType = None
-        self.dimensions = Dimension(default='flux')
-        self.internalField = internalField
-        self.boundaryField = boundaryField
+class Burnup(Field):
+    def __init__(
+            self,
+            internalField: int | float =None,
+            boundaryField: OpenFOAMDict=None,
+            region: str="",
+            default_bc: Patch = ZeroGradient()
+        ):
+        super().__init__(
+            name="Bu",
+            dimensions=Dimension(default=""),
+            internalField=internalField,
+            boundaryField=boundaryField,
+            region=region,
+            default_bc=default_bc
+        )
 
 
 class Displacement(Field):
@@ -690,10 +729,166 @@ class Displacement(Field):
             internalField: Vector=None,
             boundaryField: OpenFOAMDict=None,
             region: str="",
+            default_bc: Patch = ZeroGradient()
         ):
-        super().__init__(name="D", region=region)
+        super().__init__(
+            name="D",
+            dimensions=Dimension(default="D"),
+            internalField=internalField,
+            boundaryField=boundaryField,
+            region=region,
+            default_bc=default_bc
+        )
 
-        self.fieldType = None
-        self.dimensions = Dimension(default='D')
-        self.internalField = internalField
-        self.boundaryField = boundaryField
+
+# ffn Fields
+class Tliquid(Field):
+    def __init__(
+            self,
+            internalField: int | float =None,
+            boundaryField: OpenFOAMDict=None,
+            region: str="",
+            default_bc: Patch = ZeroGradient()
+        ):
+        super().__init__(
+            name="T.liquid",
+            dimensions=Dimension(default="T"),
+            internalField=internalField,
+            boundaryField=boundaryField,
+            region=region,
+            default_bc=default_bc
+        )
+
+class Tstructure(Field):
+    def __init__(
+            self,
+            internalField: int | float =None,
+            boundaryField: OpenFOAMDict=None,
+            region: str="",
+            default_bc: Patch = ZeroGradient()
+        ):
+        super().__init__(
+            name="T.structure",
+            dimensions=Dimension(default="T"),
+            internalField=internalField,
+            boundaryField=boundaryField,
+            region=region,
+            default_bc=default_bc
+        )
+
+class Tvapour(Field):
+    def __init__(
+            self,
+            internalField: int | float =None,
+            boundaryField: OpenFOAMDict=None,
+            region: str="",
+            default_bc: Patch = ZeroGradient()
+        ):
+        super().__init__(
+            name="T.vapour",
+            dimensions=Dimension(default="T"),
+            internalField=internalField,
+            boundaryField=boundaryField,
+            region=region,
+            default_bc=default_bc
+        )
+
+class Uliquid(Field):
+    def __init__(
+            self,
+            internalField: Vector  =None,
+            boundaryField: OpenFOAMDict=None,
+            region: str="",
+            default_bc: Patch = ZeroGradient()
+        ):
+        super().__init__(
+            name="U.liquid",
+            dimensions=Dimension(default="U"),
+            internalField=internalField,
+            boundaryField=boundaryField,
+            region=region,
+            default_bc=default_bc
+        )
+
+class Uvapour(Field):
+    def __init__(
+            self,
+            internalField: Vector =None,
+            boundaryField: OpenFOAMDict=None,
+            region: str="",
+            default_bc: Patch = ZeroGradient()
+        ):
+        super().__init__(
+            name="U.vapour",
+            dimensions=Dimension(default="U"),
+            internalField=internalField,
+            boundaryField=boundaryField,
+            region=region,
+            default_bc=default_bc
+        )
+
+class alphaLiquid(Field):
+    def __init__(
+            self,
+            internalField: int | float =None,
+            boundaryField: OpenFOAMDict=None,
+            region: str="",
+            default_bc: Patch = ZeroGradient()
+        ):
+        super().__init__(
+            name="alpha.liquid",
+            internalField=internalField,
+            boundaryField=boundaryField,
+            region=region,
+            default_bc=default_bc
+        )
+
+class alphaVapour(Field):
+    def __init__(
+            self,
+            internalField: int | float =None,
+            boundaryField: OpenFOAMDict=None,
+            region: str="",
+            default_bc: Patch = ZeroGradient()
+        ):
+        super().__init__(
+            name="alpha.vapour",
+            internalField=internalField,
+            boundaryField=boundaryField,
+            region=region,
+            default_bc=default_bc
+        )
+
+class p(Field):
+    def __init__(
+            self,
+            internalField: int | float =None,
+            boundaryField: OpenFOAMDict=None,
+            region: str="",
+            default_bc: Patch = ZeroGradient()
+        ):
+        super().__init__(
+            name="p",
+            dimensions=Dimension(default="p"),
+            internalField=internalField,
+            boundaryField=boundaryField,
+            region=region,
+            default_bc=default_bc
+        )
+
+class p_rgh(Field):
+    def __init__(
+            self,
+            internalField: int | float =None,
+            boundaryField: OpenFOAMDict=None,
+            region: str="",
+            default_bc: Patch = ZeroGradient()
+        ):
+        super().__init__(
+            name="p_rgh",
+            dimensions=Dimension(default="p"),
+            internalField=internalField,
+            boundaryField=boundaryField,
+            region=region,
+            default_bc=default_bc
+        ) 
