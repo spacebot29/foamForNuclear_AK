@@ -1,10 +1,10 @@
 from foamForNuclear.checkvalue import check_type
 from foamForNuclear.common import Vector
-from foamForNuclear.porous_medium.phaseProperties import StructureProperty
+from ._phases import Structure
 from foamForNuclear.timeProfile import TimeProfile
 
 
-class Pump(StructureProperty):
+class Pump(Structure):
     """
     Allow defining a momentum source, including options for a time
     dependent source, and a source coming from an FMU.
