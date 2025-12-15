@@ -162,3 +162,9 @@ class CheckedList(list):
         """
         check_type(self.name, item, self.expected_type)
         super().insert(index, item)
+
+    def extend(self, iterable):
+        """Extend list by appending each element."""
+        check_type('CheckedList extend operand', iterable, Iterable, self.expected_type)
+        for item in iterable:
+            self.append(item)   
