@@ -177,7 +177,7 @@ class Model:
         
         # ensure at least a time folder at t = 0 exists
         if not self.timeFolders:
-            self.timeFolders.append(TimeFolder(0.0))
+            self.timeFolders.append(TimeFolder(0))
 
 
     def __repr__(self):
@@ -385,7 +385,7 @@ class Model:
 
         if (self.coupling is not None and self.settings.application == "GeN-Foam"):
             self.coupling.export_to_openfoam()
-            self.settings.coupling = self.coupling
+            # self.settings.coupling = self.coupling
             self.settings.solvers = self.solvers
 
         # External coupling dict for FMI

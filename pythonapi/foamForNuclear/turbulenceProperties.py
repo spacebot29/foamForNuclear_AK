@@ -2,6 +2,8 @@ from foamForNuclear.checkvalue import check_type, check_value
 from foamForNuclear.common import *
 from foamForNuclear.openfoamFile import OpenFOAMFile
 
+from foamForNuclear._attrs_tools import auto_type_validator, offbeat_define
+from attrs import field, validators as v
 
 _TURBULENCE_TYPE_TYPES = {"laminar", "RAS", "LES"}
 _RAS_MODEL_TYPES = {"porousKEpsilon", "laminar", "kEpsilon"}
@@ -176,7 +178,13 @@ class PorousKEpsilonPropertiesPerZone(OpenFOAMDict):
         self.__setitem__('DhStruct', self.DhStruct)
 
 
-
+@define(
+    slots=True,
+    on_setattr=[attr.setters.convert, attr.setters.validate, ],
+    field_transformer=auto_type_validator,
+    repr=False,
+    kw_only=True
+)
 class TurbulenceProperties(OpenFOAMFile):
     """
     Turbulence properties object
@@ -186,53 +194,21 @@ class TurbulenceProperties(OpenFOAMFile):
     simulationType : str
         Type of turbulence model (`laminar`, `RAS`, `LES`)
     """
-
-    def __init__(
-            self,
-            simulationType: str='laminar',
-            RASoptions: RASoptionsObject=RASoptionsObject(),
-            porousKEpsilonProperties: OpenFOAMListDict=OpenFOAMListDict(PorousKEpsilonPropertiesPerZone, "porousKEpsilonProperties"),
-            region: str="",
-            ext: str=""
-        ):
-        super().__init__("turbulenceProperties", "constant", region=region, ext=ext)
-
-        self.simulationType = simulationType
-        self.RASoptions = RASoptions
-        self.porousKEpsilonProperties = porousKEpsilonProperties
-
-
-    @property
-    def simulationType(self):
-        return self._simulationType
-
-    @simulationType.setter
-    def simulationType(self, simulationType) -> None:
-        check_type("simulationType", simulationType, str)
-        check_value("simulationType", simulationType, _TURBULENCE_TYPE_TYPES)
-        self._simulationType = simulationType
-
-    @property
-    def RASoptions(self):
-        return self._RASoptions
-
-    @RASoptions.setter
-    def RASoptions(self, RASoptions) -> None:
-        check_type("RASoptions", RASoptions, RASoptionsObject)
-        self._RASoptions = RASoptions
-
-    @property
-    def porousKEpsilonProperties(self):
-        return self._porousKEpsilonProperties
-
-    @porousKEpsilonProperties.setter
-    def porousKEpsilonProperties(self, porousKEpsilonProperties) -> None:
-        check_type("porousKEpsilonProperties", porousKEpsilonProperties, OpenFOAMListDict)
-        self._porousKEpsilonProperties = porousKEpsilonProperties
-
+    name: str = field(default="turbulenceProperties", init=False, on_setattr=attr.setters.frozen)
+    folder: str = field(default="constant", init=False, on_setattr=attr.setters.frozen)
+    simulationType: str = field(
+        default='laminar', validator=v.and_(v.instance_of(str), v.in_(_TURBULENCE_TYPE_TYPES)))
+    RASoptions: RASoptionsObject = field(factory=RASoptionsObject)
+    porousKEpsilonProperties: OpenFOAMListDict = field(
+        default=attr.Factory(lambda self: OpenFOAMListDict(PorousKEpsilonPropertiesPerZone, "porousKEpsilonProperties"), takes_self=True))
+    
+    def __attrs_post_init__(self) -> None:
+        # keep parent logic alive if it needs solver/folder
+        super().__init__("turbulenceProperties", folder=self.folder, region=self.region, ext="")
 
     @OpenFOAMFile._write_to_file
     def export_to_openfoam(self):
+        
         text = ""
         text += addParameter("simulationType", self.simulationType, isAddExtraLine=True)
 
