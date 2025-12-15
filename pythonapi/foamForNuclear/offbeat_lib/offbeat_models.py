@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import attrs as attr
-from attrs import define, field, validators as v
+from attrs import field, validators as v
 from foamForNuclear._attrs_tools import offbeat_define, _to_List_float, _to_List_str, _is_number_when_flag
 from foamForNuclear._attrs_tools import _to_List_tuple_float, _to_List_tuple2_float, _resolve_type, _to_Vector
 from typing import ClassVar
@@ -11,189 +11,12 @@ from foamForNuclear.common import *
 import foamForNuclear.common
 from foamForNuclear.timeProfile import OffbeatTimeProfile
 
-from foamlib import FoamFile
-
-from typing import Mapping, Optional, Union, get_args, get_origin
-from types import UnionType
-import attrs
-
 
 # Interpolation types for ffn InterpolationTable
 _INTERPOLATION_METHOD_TYPES = {"linear", "step"}
 
 # Strain measures (Only for large strain solvers)
 _STRAINS_TYPES = {"linear", "EulerAlmansi", "GreenLagrange", "Hencky"}
-
-# ---------- subclass discovery (no manual registry) ----------
-def _all_subclasses(cls):
-    for sub in cls.__subclasses__():
-        yield sub
-        yield from _all_subclasses(sub)
-
-def _find_by_TYPE(base, type_name: Optional[str]):
-    want = (type_name or "").strip().lower()
-    best = None
-    for c in _all_subclasses(base):
-        typ = getattr(c, "TYPE", None)
-        if isinstance(typ, str) and typ.strip().lower() == want:
-            if best is not None:
-                raise ValueError(f"Ambiguous type '{type_name}' for {base.__name__}: "
-                                 f"{best.__name__} and {c.__name__}")
-            best = c
-    return best or base
-
-#==============================================================================*
-# OffbeatDict and other classes
-
-@define
-class OffbeatDict(OpenFOAMDict):
-    """
-    Overload of the OpenFOAM dict (temporary)
-    """
-    name: str = ''
-    
-    def __attrs_post_init__(self):
-        if self.name is not None:
-            super().__init__(name=self.name)
-        else:
-            super().__init__()
-
-
-        self.update_fields()
-
-    def update_fields(self) -> None:
-        # new values from attrs (skip None), flat only
-        data = attr.asdict(self, recurse=False, filter=lambda f, v: v is not None)
-
-        # don't add 'name' in the OpenFOAM dict
-        data.pop("name", None)
-
-        # inject class TYPE as 'type' (if not already an instance field)
-        cls_type = getattr(type(self), "TYPE", None)
-        if cls_type and "type" not in data:
-            # put it in upfront; ordering logic below will still enforce it first
-            data = {"type": cls_type, **data}
-
-        # priority = fields declared on base classes (parent first, then grandparent, etc.)
-        priority: list[str] = []
-        for cls in type(self).mro()[1:]:                  # skip the current class
-            anns = getattr(cls, "__annotations__", {})     # fields declared on that class
-            for name in anns.keys():
-                if name not in priority:
-                    priority.append(name)
-
-        # stable-sort items: parent-declared keys first (in that order),
-        #    then subclass-only keys in their original asdict order
-        items = list(data.items())
-        order_in_asdict = {k: i for i, k in enumerate(data.keys())}
-        parent_pos = {k: i for i, k in enumerate(priority)}
-        
-        def _sort_key(kv):
-            k = kv[0]
-            if k == "type":
-                return (-1, -1)                 # always first
-            if k in parent_pos:
-                return (0, parent_pos[k])       # parent-declared, preserve parent order
-            return (1, order_in_asdict[k])      # subclass-only, keep asdict order
-
-        items.sort(key=_sort_key)
-
-        # rebuild underlying dict in that order and reuse OpenFOAMDict's repr
-        super().clear()
-        super().update(items)
-    
-    def __repr__(self, depth: int=0) -> str:
-        self.update_fields()
-        return super().__repr__(depth=depth)
-    
-    # ---- Core: build from a mapping (already-extracted dict section) ----
-    @classmethod
-    def from_mapping(cls, section: Mapping[str, object],
-                     file_path: Optional[str] = None,
-                     key_path: tuple = ()) -> "OffbeatDict":
-        
-        if not(bool(section)):
-            return None
-
-        # Pick concrete class by 'type' if present
-        type_name = section.get("type") if isinstance(section, Mapping) else None
-        concrete = _find_by_TYPE(cls, type_name)
-
-        kwargs = {}
-        for f in attrs.fields(concrete):
-            if f.name in ("file_path", "key_path"):
-                continue
-            if not isinstance(section, Mapping) or f.name not in section:
-                continue
-
-            raw = section[f.name]
-
-            t = _resolve_type(f.type, cls)
-            if t is None:
-                continue
-
-            origin = get_origin(t)
-            args   = get_args(t)
-            
-            if (origin in (Union, UnionType)):    
-                # 1) OffbeatDict takes precedence            
-                offbeat_cls = next((a for a in args if issubclass(a, OffbeatDict)), None)
-                if offbeat_cls is not None:
-                    kwargs[f.name] = offbeat_cls.from_mapping(
-                        raw, file_path=file_path, key_path=key_path + (f.name,)
-                    )
-                    continue
-
-                # 2) Table second
-                if any(a is Table for a in args):
-                    if isinstance(raw, list) and raw and isinstance(raw[0], str):
-                        kwargs[f.name] = Table(raw, raw[0])
-                    else:
-                        kwargs[f.name] = Table(raw, "")
-                    continue
-
-                # 3) Fallback: try each union alternative as a converter/constructor                
-                for a in args:                    
-                    try:
-                        kwargs[f.name] = a(raw)
-                        break
-                    except:
-                        continue
-                continue
-            elif issubclass(t, OffbeatDict):                 
-                kwargs[f.name] = ((t.from_mapping(
-                    raw, file_path=file_path, key_path=key_path + (f.name,)
-                )))
-                continue 
-            elif t is OpenFOAMDict:                                     
-                kwargs[f.name] = OpenFOAMDict(raw)
-                continue             
-            elif t is Table:
-                kwargs[f.name] = Table(raw)
-                continue
-
-            # Everything else: pass through; field converters/validators will coerce
-            kwargs[f.name] = raw
-
-        return concrete(**kwargs)  # type: ignore[call-arg]
-
-    # ---- High-level: read from FoamFile and hydrate ----
-    @classmethod
-    def import_from_openfoam(cls,
-                             file_path: str,
-                             *key_path: str) -> "OffbeatDict":
-        """
-        Open 'file_path', read the nested 'key_path' section, build the
-        appropriate subclass (chosen by the 'type' entry), and return it.
-        """
-        with FoamFile(file_path) as f:
-            try:
-                # Use tuple key for nested access; cast SubDict -> dict
-                section = dict(f[tuple(key_path)])
-            except KeyError:
-                section = {}
-
-        return cls.from_mapping(section, file_path=file_path, key_path=tuple(key_path))
 
 # just a tentative change before big changes
 @offbeat_define
