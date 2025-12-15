@@ -139,15 +139,12 @@ class OffbeatSolver(Solver):
     stressAnalysis: StressAnalysis = field(factory=StressAnalysis)
     
     def __attrs_post_init__(self):
-        super().__init__(solver=self.solver, removeBaffles=self.removeBaffles, 
-                         timeFolder=self.timeFolder, mesh=self.mesh, isMeshDeformation=self.isMeshDeformation,
-                         displacementFieldName=self.displacementFieldName)
-        
         if self.isSetFvSolutionToDefault:
             self.set_fvSolution_default()
         if self.isSetFvSchemesToDefault:
             self.set_fvSchemes_default()
 
+        super().__attrs_post_init__()
 
     @property
     def is_offbeat_solver(self) -> bool:

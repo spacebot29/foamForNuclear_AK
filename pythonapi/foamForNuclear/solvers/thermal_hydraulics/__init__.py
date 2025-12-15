@@ -1,5 +1,9 @@
 from ._thermalhydraulics import (
-    ThermalHydraulicsSolver, CompressibleInterFoam, ThermalHydraulicsSolver, PimpleOptions,)
+    ThermalHydraulicsSolver, OnePhaseThermalHydraulicsSolver, TwoPhaseThermalHydraulicsSolver, 
+    # CompressibleInterFoam, 
+    PimpleOptions, Fluid, FluidStructureModels, FluidFluidModels)
 
 __all__ = (
-    "ThermalHydraulicsSolver", "CompressibleInterFoam", "PimpleOptions",)
+    "ThermalHydraulicsSolver", "OnePhaseThermalHydraulicsSolver", "TwoPhaseThermalHydraulicsSolver", 
+    # "CompressibleInterFoam", 
+    "PimpleOptions", "Fluid", "FluidStructureModels", "FluidFluidModels")
