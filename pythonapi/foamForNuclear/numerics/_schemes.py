@@ -55,8 +55,11 @@ class fvSchemes(OpenFOAMFile):
                 val_str = " ".join(str(x) for x in val)
             else:
                 val_str = str(val)
+            if( key == "default"):
+                lines.append(f'    {key}'.ljust(30) + f" {val_str};")
+            else:
+                lines.append(f'    "{key}"'.ljust(30) + f" {val_str};")
 
-            lines.append(f"    {key:<30} {val_str};")
 
         lines.append("}")
         lines.append("")  # blank line after block
