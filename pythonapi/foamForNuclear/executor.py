@@ -251,8 +251,13 @@ def run(
         run_preprocessing(model)
 
     if (not model.is_parallel):
+        app = model.settings.application
         case = foamlib.FoamCase(model.caseFolder)
-        case.run()
+        case.run(
+            cmd=f"{app} | tee log.{app}",
+            check=False,
+            log=False
+        )
     else:
         # Need to do it manually, foamLib is using mpiexec and it is not writing
         # in log file
@@ -324,17 +329,51 @@ def generateCaseAsFMU(caseName: str, pythonFileName: str):
     out, err = process.communicate(commands)
 
 
-def allclean():
+def allclean(model=None):
     """
-    Remove all OpenFOAM files and folder, and `*.png`, `*.gif`, `*_log.txt`,
-    `*.csv`, `*.json`, and `input_check.txt` files.
-    """
-    commands =  ". ${WM_PROJECT_DIR:?}/bin/tools/CleanFunctions\n"
-    commands += "cleanCase0\n"
-    commands += "rm -rf constant system processor* log.* Allrun.pre* *.png *.gif *_log.txt *.csv *.json input_check.txt\n"
+    Clean an OpenFOAM case folder.
 
-    process = subprocess.Popen('/bin/bash', stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-    out, err = process.communicate(commands)
+    If model is None:
+        Clean the current working directory.
+
+    If model is provided:
+        Clean model.caseFolder.
+        If the folder does NOT exist, exit without error.
+    """
+
+    # Determine target folder
+    folder = model.caseFolder if model is not None else os.getcwd()
+
+    # If folder does not exist, do nothing (safe)
+    if not os.path.isdir(folder):
+        return "Folder not found, nothing to clean", ""
+
+    # Prepare cleaning commands
+    commands  = ". ${WM_PROJECT_DIR:?}/bin/tools/CleanFunctions\n"
+    commands += "cleanCase0\n"
+    commands += (
+        "rm -rf constant system processor* "
+        "log.* Allrun.pre* *.png *.gif *_log.txt "
+        "*.csv *.json input_check.txt\n"
+    )
+
+    # Run inside folder
+    cwd = os.getcwd()
+    os.chdir(folder)
+
+    try:
+        process = subprocess.Popen(
+            "/bin/bash",
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        out, err = process.communicate(commands)
+    finally:
+        os.chdir(cwd)
+
+    return out, err
 
 
 def cleanCase0():

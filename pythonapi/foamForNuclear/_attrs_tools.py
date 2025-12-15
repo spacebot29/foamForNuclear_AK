@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-import sys
 from typing import get_origin, get_args, Union
 from types import UnionType
 import attrs as attr
 from attrs import validators as v
 from functools import partial
-from foamForNuclear.common import List, Vector
+from foamForNuclear.common import List, Vector, _resolve_type
+from foamForNuclear.checkvalue import CheckedList
+from collections.abc import Iterable
 
 try:
     from typing import dataclass_transform  # Python 3.11+
@@ -14,15 +15,39 @@ except ImportError:
     from typing_extensions import dataclass_transform  # pip install typing_extensions
 
 
-def _resolve_type(t, cls):
-    """Resolve string annotations (PEP 563 / future annotations) to real types."""
-    if not isinstance(t, str):
-        return t
-    modns = sys.modules[cls.__module__].__dict__
-    try:
-        return eval(t, modns, modns)
-    except Exception:
-        return None
+def _make_list_converter(elem_type, container_type):
+    """
+    Generic converter that:
+      - accepts None, container_type, list, tuple, etc.
+      - always returns container_type([...]) internally
+      - optionally enforces elem_type on entries
+    """
+    def _conv(value):
+        if value is None:
+            return container_type()
+
+        # Already the right container
+        if isinstance(value, container_type):
+            seq = list(value)
+        # Plain list/tuple/iterable
+        elif isinstance(value, Iterable) and not isinstance(value, (str, bytes)):
+            seq = list(value)
+        # Single scalar -> treat as [scalar]
+        else:
+            seq = [value]
+
+        # Type check elements if elem_type is concrete
+        if isinstance(elem_type, type):
+            for x in seq:
+                if not isinstance(x, elem_type):
+                    raise TypeError(
+                        f"Expected {elem_type.__name__} in list, got {type(x).__name__}"
+                    )
+
+        return container_type(seq)
+
+    return _conv
+
 
 def auto_type_validator(_cls, fields):
     """
@@ -34,41 +59,107 @@ def auto_type_validator(_cls, fields):
     """
     out = []
     for f in fields:
+        # Respect explicit validators
         if f.validator is not None:
-            out.append(f); continue
+            out.append(f)
+            continue
 
         t = _resolve_type(f.type, _cls)
         if t is None:
-            out.append(f); continue
+            out.append(f)
+            continue
 
         origin = get_origin(t)
         args   = get_args(t)
 
+        # --- SPECIAL CASE: List[T]  (your custom generic) ----------------
+        if origin in (list, List):  # List = your custom generic
+            elem_type = args[0] if args else object
+
+            # element validator for deep_iterable
+            member_validator = (
+                v.instance_of(elem_type) if isinstance(elem_type, type)
+                else (lambda *_: None)  # no-op if elem_type isn't a plain type
+            )
+
+            # we *store* a CheckedList, so validate that
+            iterable_validator = v.instance_of(CheckedList)
+
+            validator = v.deep_iterable(
+                member_validator=member_validator,
+                iterable_validator=iterable_validator,
+            )
+
+            def _make_checkedlist_converter(elem_t, field_name: str):
+                def conv(value):
+                    # Already a CheckedList with same elem type -> reuse
+                    if isinstance(value, CheckedList):
+                        return value
+                    # Treat None as empty list (optional, adjust if you prefer)
+                    if value is None:
+                        return CheckedList(elem_t, field_name)
+                    # List-like -> wrap
+                    if isinstance(value, (list, tuple, set)):
+                        return CheckedList(elem_t, field_name, value)
+                    # Single element of correct type -> [value]
+                    if isinstance(value, elem_t):
+                        return CheckedList(elem_t, field_name, [value])
+                    # Last resort: try to iterate
+                    try:
+                        return CheckedList(elem_t, field_name, list(value))
+                    except TypeError:
+                        raise TypeError(
+                            f"Cannot convert value {value!r} to CheckedList[{elem_t}] for field '{field_name}'"
+                        )
+                return conv
+
+            # converter: whatever user gives -> CheckedList(elem_type, f.name, ...)
+            converter = _make_checkedlist_converter(elem_type, f.name)
+
+            f = f.evolve(
+                validator=validator,
+                converter=converter if f.converter is None else f.converter,
+                # you *can* add a factory if you want default empty list:
+                # factory=(lambda: CheckedList(elem_type, f.name))
+                # but only if you really want a default; otherwise leave as-is
+            )
+            out.append(f)
+            continue
+        # -----------------------------------------------------------------
+
+        # Basic scalar types
         if t in (str, int, float, bool):
             f = f.evolve(validator=v.instance_of(t))
+
+        # Optional[...] / Union[..., None]
         elif origin in (Union, UnionType):
-            # gather all concrete non-None members
             has_None = False
             members = []
             for a in args:
-                if a is type(None):          # Optional[…]
+                if a is type(None):
                     has_None = True
                     continue
+                
                 # Optional: resolve/strip if you use forward refs / Annotated
                 # a = _strip_annotated(_resolve_type(a, _cls) or a)
                 if isinstance(a, type):
                     members.append(a)
+
             if members:
                 base = v.instance_of(tuple(members) if len(members) > 1 else members[0])
                 f = f.evolve(validator=v.optional(base) if has_None else base)
             else:
                 print(f"WARNING: No validation on field {f.name}")
-        elif isinstance(t, type):        
+
+        # Any other simple concrete type
+        elif isinstance(t, type):
             f = f.evolve(validator=v.instance_of(t))
+
         else:
             print(f"WARNING: No validation on field {f.name}")
 
         out.append(f)
+
     return out
 
 def _validate_vec3(instance, attr, value):
@@ -108,14 +199,26 @@ def _propagate_region_to(inst, value, *child_names: str) -> None:
 
 from typing_extensions import dataclass_transform  # or from typing in Py3.11+
 
-def mirror_to_dict(inst, attribute, value):
-    # Only mirror real attrs fields; this hook is only called for them anyway.
-    # Remove key if None, else set it.
-    if value is None:
-        super(type(inst), inst).pop(attribute.name, None)
-    else:
-        super(type(inst), inst).__setitem__(attribute.name, value)
-    return value  # must return the (possibly converted) value
+def mirror_to_dict(inst, attribute, value):    
+    # Skip internal attrs fields (like _of itself)
+    if attribute.metadata.get("ffn_internal", False):
+        return value
+
+    # Skip name (we don't want it in the dict)
+    if attribute.name == "name":
+        # but keep _of.name synced
+        if hasattr(inst, "_of"):
+            inst._of.name = value
+        return value
+
+    # NOTE: inst._of is an OpenFOAMDict (or wrapper) that supports pop/setitem
+    if hasattr(inst, "_of"):
+        if value is None:
+            inst._of.pop(attribute.name, None)
+        else:
+            inst._of[attribute.name] = value
+
+    return value
 
 @dataclass_transform(field_specifiers=(attr.field,))
 def offbeat_define(_cls=None, **kwargs):
