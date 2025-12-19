@@ -696,8 +696,8 @@ class TwoPhaseThermalHydraulicsSolver(ThermalHydraulicsSolver):
         buf.write(f"fluid1 {self.fluid1.name};\n")
         buf.write(f"fluid2 {self.fluid2.name};\n\n")
 
-        buf.write(f"{self.fluid1.name}Properties{self.fluid1.export_body_to_foam()}\n")
-        buf.write(f"{self.fluid2.name}Properties{self.fluid2.export_body_to_foam()}\n")
+        buf.write(f"{self.fluid1.name}Properties{self.fluid1._as_openfoam_dict().export_body_to_foam()}\n")
+        buf.write(f"{self.fluid2.name}Properties{self.fluid2._as_openfoam_dict().export_body_to_foam()}\n")
         
         structure_properties_dict = OpenFOAMListDict(
             name="structureProperties", expected_type=Structure, items=self.structures)

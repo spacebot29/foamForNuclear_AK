@@ -13,8 +13,6 @@ def build_solver(thMesh: BlockMesh):
 
     thSolver.residualKd = 10
 
-    thSolver.fluid1.fields()
-
     #==============================================================================*
     # Fluid properties (liquid)
     thSolver.fluid1 = ffn.solvers.thermal_hydraulics.Fluid(

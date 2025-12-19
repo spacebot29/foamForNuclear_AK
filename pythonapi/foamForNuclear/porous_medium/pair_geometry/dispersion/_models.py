@@ -19,9 +19,9 @@ class ByRegime(DispersionModel):
         metadata={"ffn_internal": True},
     )
 
-    def update_fields(self) -> None:
+    def _update_fields(self) -> None:
         # First let OffbeatDict build the “normal” dict
-        super().update_fields()
+        super()._update_fields()
 
         # Then append each regime as its own sub-dict
         for reg in self.regimes:
@@ -33,7 +33,7 @@ class ByRegime(DispersionModel):
             
             # OffbeatDict/OpenFOAMDict is dict-like, so this adds:
             # key { ... }
-            self[key] = reg
+            self._of[key] = reg
     
     # TODO: Check if same logic can be replicated with some form of checked-dict type
     def add_regime(

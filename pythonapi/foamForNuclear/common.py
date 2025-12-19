@@ -78,6 +78,14 @@ class OpenFOAMDict(dict):
                     text += f"{(depth+1)*tab}{key}{item.__repr__(depth=depth+1)}\n"
                 else:
                     text += f"{(depth+1)*tab}{item.__repr__(depth=depth+1)}\n"
+            elif isinstance(item, OffbeatDict):
+                # For the printed name, preference is given to dict.name.
+                # If it exists then repr function will write it before the dict body. 
+                # If it does not exist, the key (if any) will be used instead
+                if item.name is None:
+                    text += f"{(depth+1)*tab}{key}{item._as_openfoam_dict().__repr__(depth=depth+1)}\n"
+                else:
+                    text += f"{(depth+1)*tab}{item._as_openfoam_dict().__repr__(depth=depth+1)}\n"
             elif isinstance(item, (OpenFOAMList, OpenFOAMListDict)):
                 text += f"{item.__repr__(depth=depth+1)}\n"
             elif isinstance(item, Table):
