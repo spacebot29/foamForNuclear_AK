@@ -3,7 +3,8 @@ from foamForNuclear.checkvalue import check_type, check_value
 from foamForNuclear.common import *
 import attrs as attr
 from attrs import define
-from foamForNuclear._attrs_tools import auto_type_validator, _to_List_str, mirror_to_dict
+from foamForNuclear._attrs_tools import (
+    auto_type_validator, _to_List_str, mirror_to_dict, _to_Vector)
 import os
 import numpy as np
 
@@ -487,7 +488,7 @@ class Probes(FunctionObject):
             name,
             fields: list[str],
             enabled: bool,
-            probeLocations: list[Vector],
+            probeLocations: list[list[float]] | list[tuple] | list[Vector],
             log: bool=None,
             writeFields: bool=None,
             writeControl: str=None,
@@ -510,12 +511,30 @@ class Probes(FunctionObject):
         )
         self.fields = fields
         self.enabled = enabled
-        self.probeLocations = List([])
-        for probeLocation in probeLocations:
-            self.add_probe_location(probeLocation)
+
+        # User-facing container: behaves like a list, type-checked
+        self.probeLocations: list[list[float]] | list[tuple] | list[Vector] = CheckedList(
+            (list, tuple, Vector, np.ndarray), "probeLocations"
+        )
+
+        # Initialise from constructor argument via the helper (for back-compat)
+        if probeLocations is not None:
+            for pl in probeLocations:
+                self.add_probe_location(pl)
 
     def __repr__(self, depth=0):
-        self.__setitem__("probeLocations", self.probeLocations)
+        # Build a *separate* list of Vectors for OpenFOAM representation
+        vec_locs = []
+        for pl in self.probeLocations:
+            if isinstance(pl, Vector):
+                vec_locs.append(pl)
+            else:
+                # tuple / list / ndarray → Vector
+                v = Vector(pl[0], pl[1], pl[2])
+                vec_locs.append(v)
+
+        # Use your List wrapper just for the dict value
+        self.__setitem__("probeLocations", List(vec_locs))
         return super().__repr__(depth)
 
     @property
@@ -593,8 +612,8 @@ class Graph(FunctionObject):
     Graph functionObject
     """
     name: str
-    start: Vector
-    end: Vector
+    start: tuple | list | Vector = attr.field(converter=_to_Vector)
+    end: tuple | list | Vector = attr.field(converter=_to_Vector)
     fields: list = attr.field(converter=_to_List_str)
     graph_type: str = "uniform"
     axis: str = "distance"
