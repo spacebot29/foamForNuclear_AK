@@ -7,7 +7,7 @@ from foamForNuclear.common import copyFolder
 from foamForNuclear.mesh.blockMesh import BlockMesh
 from foamForNuclear.mesh.polyMesh import PolyMesh
 from foamForNuclear.mesh.unvMesh import UnvMesh
-from foamForNuclear.model import Model
+from foamForNuclear.model import Case
 
 
 def _process_CLI_arguments(
@@ -78,7 +78,7 @@ def _run(args, applicationName, output: bool=False, cwd: str='.'):
 
 
 def run_preprocessing(
-        model: Model,
+        case: Case,
         verbose: bool=False
     ):
     """
@@ -95,7 +95,7 @@ def run_preprocessing(
 
     Parameters
     ----------
-    model : Model
+    case : Case
     verbose : bool
         Add `echo` commands in `Allrun.prerun` (default `False`)
     """
@@ -104,7 +104,7 @@ def run_preprocessing(
     addVerbose = lambda text: f"echo {text}\n" if verbose else ""
 
     # Mesh generation
-    for solver in model.solvers:
+    for solver in case.solvers:
         region = solver.region
         # No region in the case
         if (region == ""):
@@ -153,20 +153,20 @@ def run_preprocessing(
             commands += f"runApplication -s {region} checkMesh -region {region}\n"
 
     # Mesh decomposition
-    if (model.is_parallel):
+    if (case.is_parallel):
         commands += "runApplication decomposePar -allRegions -copyUniform\n"
 
     # GeN-Foam initialize mapped fields
     if (
-        model.settings.application == "GeN-Foam"
-        and len(model.solvers) >= 2
+        case.settings.application == "GeN-Foam"
+        and len(case.solvers) >= 2
     ):
         commands += "GeN-Foam -initializeMappedFields > log.GeN-Foam.initializeMappedFields\n"
         commands += addVerbose("Run GeN-Foam -initializeMappedFields")
 
     # Change directory to case folder
     cwd = os.getcwd()
-    os.chdir(model.caseFolder)
+    os.chdir(case.caseFolder)
 
     # Dump commands
     with open('Allrun.prerun', 'w') as f:
@@ -186,7 +186,7 @@ def run_preprocessing(
 
 
 def run_reconstruction(
-        model: Model,
+        case: Case,
         isAllRegions: bool=True,
         isLatestTime: bool=False
     ):
@@ -195,7 +195,7 @@ def run_reconstruction(
 
     Parameters
     ----------
-    model : Model
+    case : Case
     isAllRegions : bool
         If true, add the `-allRegions` flag (default `True`)
     isLatestTime : bool
@@ -216,7 +216,7 @@ def run_reconstruction(
 
     # Change directory to case folder
     cwd = os.getcwd()
-    os.chdir(model.caseFolder)
+    os.chdir(case.caseFolder)
 
     # Dump commands
     with open('Allrun.postrun', 'w') as f:
@@ -233,7 +233,7 @@ def run_reconstruction(
 
 
 def run(
-        model: Model,
+        case: Case,
         is_preprocessing: bool=False,
     ):
     """
@@ -241,18 +241,18 @@ def run(
 
     Parameters
     ----------
-    model : Model
-        FFN Model containing the solvers, time folders, coupling objects, ...
+    case : Case
+        FFN Case containing the solvers, time folders, coupling objects, ...
     is_preprocessing : bool
         Execute preprocessing programs such as mesh generation before running
         the main simulation (default `False`).
     """
     if (is_preprocessing):
-        run_preprocessing(model)
+        run_preprocessing(case)
 
-    if (not model.is_parallel):
-        app = model.settings.application
-        case = foamlib.FoamCase(model.caseFolder)
+    if (not case.is_parallel):
+        app = case.settings.application
+        case = foamlib.FoamCase(case.caseFolder)
         case.run(
             cmd=f"{app} | tee log.{app}",
             check=False,
@@ -261,12 +261,12 @@ def run(
     else:
         # Need to do it manually, foamLib is using mpiexec and it is not writing
         # in log file
-        app = model.settings.application
-        nCores = model.get_number_processors
+        app = case.settings.application
+        nCores = case.get_number_processors
 
         # Change directory to case folder
         cwd = os.getcwd()
-        os.chdir(model.caseFolder)
+        os.chdir(case.caseFolder)
 
         # Run command
         case = foamlib.FoamCase()
@@ -281,7 +281,7 @@ def run(
 
 
 def reconstructParallelCase(
-        model: Model,
+        case: Case,
         isLatestTimeStep: bool=False
     ):
     commands = ". $WM_PROJECT_DIR/bin/tools/RunFunctions\n"
@@ -294,7 +294,7 @@ def reconstructParallelCase(
 
     # Change directory to case folder
     cwd = os.getcwd()
-    os.chdir(model.caseFolder)
+    os.chdir(case.caseFolder)
 
     p = subprocess.Popen('/bin/bash', stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
     out, err = p.communicate(commands)
@@ -329,20 +329,20 @@ def generateCaseAsFMU(caseName: str, pythonFileName: str):
     out, err = process.communicate(commands)
 
 
-def allclean(model=None):
+def allclean(case=None):
     """
     Clean an OpenFOAM case folder.
 
-    If model is None:
+    If case is None:
         Clean the current working directory.
 
-    If model is provided:
-        Clean model.caseFolder.
+    If case is provided:
+        Clean case.caseFolder.
         If the folder does NOT exist, exit without error.
     """
 
     # Determine target folder
-    folder = model.caseFolder if model is not None else os.getcwd()
+    folder = case.caseFolder if case is not None else os.getcwd()
 
     # If folder does not exist, do nothing (safe)
     if not os.path.isdir(folder):

@@ -1,7 +1,11 @@
 from __future__ import annotations
 
-from foamForNuclear import offbeat_lib
-from foamForNuclear.offbeat_lib import *
+from foamForNuclear.offbeat_lib import (
+    materials, thermal_solver, mechanics_solver, neutronics_solver, burnup,
+    fgr, gap_gas, fast_flux, heat_source, corrosion, slice_mapper,
+    ElementTransportSolver, Rheology, GlobalOptions, ThermoMechanicsCouplingOptions,
+    StressAnalysis
+)
 
 from foamForNuclear.checkvalue import check_type
 from foamForNuclear.common import *
@@ -50,8 +54,8 @@ class OffbeatSolver(Solver):
 
     elementTransportSolver : ElementTransportSolver
 
-    materialProperties : str {"byZone"}
-        Default "byZone"
+    materials : list[materials.Material]
+
     rheology : Rheology
 
     heatSource : HeatSource
@@ -110,19 +114,19 @@ class OffbeatSolver(Solver):
 
     solver: str = "offbeat"
     region: str = ""
-    thermalSolver: ThermalSolver | None = None
-    mechanicsSolver: MechanicsSolver | None = None
-    neutronicsSolver: NeutronicsSolver | None = None
+    thermalSolver: thermal_solver.ThermalSolver | None = None
+    mechanicsSolver: mechanics_solver.MechanicsSolver | None = None
+    neutronicsSolver: neutronics_solver.NeutronicsSolver | None = None
     elementTransportSolver: ElementTransportSolver | None = None
-    materialProperties: str = "byZone"
+    materials: list[materials.Material] = field(factory=list) 
     rheology: Rheology | None = None
-    heatSource: HeatSource | None = None
-    burnup: Burnup | None = None
-    fastFlux: FastFlux | None = None
-    corrosion: Corrosion | None = None
-    gapGasModel: GapGasModel | None = None
-    fissionGasRelease: FissionGasRelease | None = None
-    sliceMapper: SliceMapper | None = None
+    heatSource: heat_source.HeatSource | None = None
+    burnup: burnup.Burnup | None = None
+    fastFlux: fast_flux.FastFlux | None = None
+    corrosion: corrosion.Corrosion | None = None
+    gapGasModel: gap_gas.GapGasModel | None = None
+    fissionGasRelease: fgr.FissionGasRelease | None = None
+    sliceMapper: slice_mapper.SliceMapper | None = None
     globalOptions: GlobalOptions | None = None
     couplingOptions: ThermoMechanicsCouplingOptions | None = None
     removeBaffles: bool = False
@@ -133,8 +137,6 @@ class OffbeatSolver(Solver):
     isSetFvSolutionToDefault: bool = True
     isSetFvSchemesToDefault: bool = True
 
-    materials: OpenFOAMListDict = field(
-        default=attr.Factory(lambda self: OpenFOAMListDict(materials.Material, "materials"), takes_self=True)) 
     stressAnalysis: StressAnalysis = field(factory=StressAnalysis)
     
     def __attrs_post_init__(self):
@@ -305,7 +307,7 @@ class OffbeatSolver(Solver):
                 )
 
             # 3) instantiate material; passing name helps both Python and import_from_openfoam
-            mat_obj = offbeat_lib.materials.Material.import_from_openfoam(f"{path}/constant/solverDict", "materials", f"{mat_name}")
+            mat_obj = materials.Material.import_from_openfoam(f"{path}/constant/solverDict", "materials", f"{mat_name}")
             mat_obj.name = mat_name
 
             # 4) add to solver
@@ -316,27 +318,27 @@ class OffbeatSolver(Solver):
         # Import physiscs modules
         self.globalOptions = GlobalOptions.import_from_openfoam(
             f"{path}/constant/solverDict", "globalOptions")
-        self.thermalSolver = ThermalSolver.import_from_openfoam(
+        self.thermalSolver = thermal_solver.ThermalSolver.import_from_openfoam(
             f"{path}/constant/solverDict", "thermalSolver")
-        self.mechanicsSolver = MechanicsSolver.import_from_openfoam(
+        self.mechanicsSolver = mechanics_solver.MechanicsSolver.import_from_openfoam(
             f"{path}/constant/solverDict", "mechanicsSolver")
-        self.neutronicsSolver = NeutronicsSolver.import_from_openfoam(
+        self.neutronicsSolver = neutronics_solver.NeutronicsSolver.import_from_openfoam(
             f"{path}/constant/solverDict", "neutronicsSolver")
         self.elementTransportSolver = ElementTransportSolver.import_from_openfoam(
             f"{path}/constant/solverDict", "elementTransport")
-        self.gapGasModel = GapGasModel.import_from_openfoam(
+        self.gapGasModel = gap_gas.GapGasModel.import_from_openfoam(
             f"{path}/constant/solverDict", "gapGas")
-        self.corrosion = Corrosion.import_from_openfoam(
+        self.corrosion = corrosion.Corrosion.import_from_openfoam(
             f"{path}/constant/solverDict", "corrosion")
-        self.heatSource = HeatSource.import_from_openfoam(
+        self.heatSource = heat_source.HeatSource.import_from_openfoam(
             f"{path}/constant/solverDict", "heatSource")
-        self.fast_flux = FastFlux.import_from_openfoam(
+        self.fast_flux = fast_flux.FastFlux.import_from_openfoam(
             f"{path}/constant/solverDict", "fastFlux")
-        self.burnup = Burnup.import_from_openfoam(
+        self.burnup = burnup.Burnup.import_from_openfoam(
             f"{path}/constant/solverDict", "burnup")
-        self.fissionGasRelease = FissionGasRelease.import_from_openfoam(
+        self.fissionGasRelease = fgr.FissionGasRelease.import_from_openfoam(
             f"{path}/constant/solverDict", "fissionGasRelease")
-        self.sliceMapper = SliceMapper.import_from_openfoam(
+        self.sliceMapper = slice_mapper.SliceMapper.import_from_openfoam(
             f"{path}/constant/solverDict", "sliceMapper")
         self.rheology = Rheology.import_from_openfoam(
             f"{path}/constant/solverDict", "rheology")
@@ -397,8 +399,13 @@ class OffbeatSolver(Solver):
                 if (val is not None and not val.is_empty):
                     buf.write(f"{key}{val!r}\n")
 
-        # materials block (assuming __repr__ renders full OpenFOAM block)
-        buf.write(f"{self.materials!r}\n")
+        # materials block
+        materials_dict = OpenFOAMListDict(
+            name="materials", 
+            expected_type=materials.Material, 
+            items=self.materials
+        )
+        buf.write(f"{materials_dict.__repr__(depth=0)}\n")
 
         # footer
         buf.write(openfoamFooterLine)
