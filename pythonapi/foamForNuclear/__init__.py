@@ -63,7 +63,6 @@ from foamForNuclear.quadratureSet import *
 from . import solvers
 from foamForNuclear.timeFolder import *
 from foamForNuclear.timeProfile import *
-from foamForNuclear.transportProperties import *
-from foamForNuclear.turbulenceProperties import *
-
-import foamForNuclear.thermomechanicalMaterial as thermomechanicalMaterial
+from . import thermo
+from . import transport
+from . import turbulence

@@ -132,8 +132,8 @@ thSolver = ffn.solvers.ThermalHydraulicsSolver(
 )
 thSolver.turbulenceProperties.simulationType = "laminar"
 thSolver.turbulencePropertiesSecondFluid.simulationType = "laminar"
-thSolver.thermophysicalProperties = ffn.thermophysicalProperty.SodiumPolynomial()
-thSolver.thermophysicalPropertiesSecondFluid = ffn.thermophysicalProperty.SodiumVapourPerfectGas()
+thSolver.thermophysicalProperties = ffn.thermo.SodiumPolynomial()
+thSolver.thermophysicalPropertiesSecondFluid = ffn.thermo.SodiumVapourPerfectGas()
 
 phaseProperties = thSolver.phaseProperties
 phaseProperties.phaseNames = ['liquid', 'vapour']

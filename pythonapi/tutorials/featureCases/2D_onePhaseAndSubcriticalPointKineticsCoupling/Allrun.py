@@ -107,7 +107,7 @@ thSolver = ffn.solvers.ThermalHydraulicsSolver(
     isSetFvSolutionToDefault=False
 )
 
-thSolver.thermophysicalProperties = ffn.thermophysicalProperty.SodiumConst()
+thSolver.thermophysicalProperties = ffn.thermo.SodiumConst()
 
 thSolver.turbulenceProperties.simulationType = 'laminar'
 

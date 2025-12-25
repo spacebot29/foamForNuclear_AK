@@ -163,7 +163,7 @@ fluidSolver.g = ffn.Vector(0, 0, 0)
 
 fluidSolver.turbulenceProperties.simulationType = "laminar"
 
-thermo = ffn.thermophysicalProperty.SodiumBoussinesq()
+thermo = ffn.thermo.SodiumBoussinesq()
 thermo.description = ""
 thermo.molWeight = 1
 thermo.rho0 = 1

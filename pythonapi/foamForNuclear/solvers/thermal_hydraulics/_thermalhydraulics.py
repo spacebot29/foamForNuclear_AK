@@ -25,11 +25,11 @@ from foamForNuclear.porous_medium.pair_geometry import PairGeometryModel, Contac
 from foamForNuclear.porous_medium.heat_transfer import HeatTransferModel
 from foamForNuclear.porous_medium import Structure, Fluid
 from foamForNuclear.porous_medium.regime_map import RegimeMapModel
-from foamForNuclear.thermophysicalProperty import BaseThermophysicalProperty
+from foamForNuclear.thermo import BaseThermophysicalProperty
 from foamForNuclear.numerics import fvSolution, fvSolutionSolver
 from .._solvers import Solver
-from foamForNuclear.transportProperties import TransportProperties
-from foamForNuclear.turbulenceProperties import TurbulenceProperties
+from foamForNuclear.transport import TransportProperties
+from foamForNuclear.turbulence import TurbulenceProperties
 
 
 

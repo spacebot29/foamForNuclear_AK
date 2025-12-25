@@ -9,7 +9,6 @@ from foamForNuclear.numerics import fvSchemes
 from foamForNuclear.numerics import fvSolution, fvSolutionSolver
 from foamForNuclear.mesh import Mesh
 from .._solvers import Solver
-from foamForNuclear.thermomechanicalMaterial.thermomechanicalMaterial import BaseThermomechanicalMaterial
 from foamForNuclear.timeFolder import TimeFolder
 
 import attrs as attr

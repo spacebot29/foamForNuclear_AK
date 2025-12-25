@@ -207,7 +207,7 @@ thSolver1 = ffn.solvers.ThermalHydraulicsSolver(
     isSetFvSolutionToDefault=False
 )
 
-thSolver1.thermophysicalProperties = ffn.thermophysicalProperty.SodiumConst()
+thSolver1.thermophysicalProperties = ffn.thermo.SodiumConst()
 
 thSolver1.turbulenceProperties.simulationType = 'laminar'
 
@@ -300,7 +300,7 @@ thSolver2 = ffn.solvers.ThermalHydraulicsSolver(
     isSetFvSolutionToDefault=False
 )
 
-thSolver2.thermophysicalProperties = ffn.thermophysicalProperty.SodiumConst()
+thSolver2.thermophysicalProperties = ffn.thermo.SodiumConst()
 
 thSolver2.turbulenceProperties.simulationType = 'laminar'
 

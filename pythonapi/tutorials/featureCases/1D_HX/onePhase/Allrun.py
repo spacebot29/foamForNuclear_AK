@@ -119,7 +119,7 @@ thSolver = ffnSolver.ThermalHydraulicsSolver(
 thSolver.turbulenceProperties.simulationType = "laminar"
 # GeN-Foam crashes with Polynomial thermophysical properties
 # thSolver.thermophysicalProperties = ffn.thermophysicalProperties.SodiumPolynomial()
-thSolver.thermophysicalProperties = ffn.thermophysicalProperty.SodiumConst()
+thSolver.thermophysicalProperties = ffn.thermo.SodiumConst()
 
 
 pipes = ffn.porous_medium.StructureProperty(zones=["pPipe", "sPipe", "pHX", "sHX"], volumeFraction=0.5, Dh=0.005)

@@ -105,7 +105,7 @@ thSolver = ffn.solvers.ThermalHydraulicsSolver(
     isSetFvSolutionToDefault=False
 )
 
-thSolver.thermophysicalProperties = ffn.thermophysicalProperty.WaterPolynomial()
+thSolver.thermophysicalProperties = ffn.thermo.WaterPolynomial()
 
 thSolver.turbulenceProperties.simulationType = 'laminar'
 

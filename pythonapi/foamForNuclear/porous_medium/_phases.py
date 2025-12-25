@@ -6,8 +6,8 @@ from foamForNuclear.common import OffbeatDict, List, OpenFOAMDict, Vector
 from foamForNuclear.porous_medium.dispersed_diameter import DispersedDiameterModel
 from foamForNuclear.porous_medium.power_models import PowerModel
 
-from foamForNuclear.thermophysicalProperty import BaseThermophysicalProperty
-from foamForNuclear.turbulenceProperties import TurbulenceProperties
+from foamForNuclear.thermo import BaseThermophysicalProperty
+from foamForNuclear.turbulence import TurbulenceProperties
 
 from foamForNuclear._attrs_tools import offbeat_define
 from attrs import field, validators as v

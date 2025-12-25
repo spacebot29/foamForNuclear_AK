@@ -624,10 +624,10 @@ thSolver = ffn.solvers.ThermalHydraulicsSolver(
     isSetFvSolutionToDefault=False
 )
 
-thSolver.thermophysicalProperties = ffn.thermophysicalProperty.SodiumConst()
+thSolver.thermophysicalProperties = ffn.thermo.SodiumConst()
 thSolver.thermophysicalProperties.rho = 860
 thSolver.thermophysicalProperties.Cp = 1646.97 - 0.831583*inletTemperature + 4.31182e-4*inletTemperature**2
-# thSolver.thermophysicalProperties = ffn.thermophysicalProperty.SodiumPolynomial()
+# thSolver.thermophysicalProperties = ffn.thermo.SodiumPolynomial()
 
 thSolver.turbulenceProperties.simulationType = 'laminar'
 

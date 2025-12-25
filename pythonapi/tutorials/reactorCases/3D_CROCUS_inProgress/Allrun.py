@@ -724,10 +724,10 @@ thSolver = ffn.CompressibleInterFoam(
 
 thSolver.turbulenceProperties.simulationType = 'laminar'
 
-multiPhase = ffn.thermophysicalProperty.MultiPhase()
+multiPhase = ffn.thermo.MultiPhase()
 
-multiPhase.appendPhase(ffn.thermophysicalProperty.WaterPerfectFluid(ext='water'))
-multiPhase.appendPhase(ffn.thermophysicalProperty.AirPerfectGas(ext='air'))
+multiPhase.appendPhase(ffn.thermo.WaterPerfectFluid(ext='water'))
+multiPhase.appendPhase(ffn.thermo.AirPerfectGas(ext='air'))
 
 thSolver.thermophysicalProperties = multiPhase
 

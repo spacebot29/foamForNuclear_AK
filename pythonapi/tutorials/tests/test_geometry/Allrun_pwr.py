@@ -8,7 +8,7 @@ This model is a very simplified representation of a 3-loop PWR vessel.
 import foamForNuclear as ffn
 import foamForNuclear.mesh as mesh
 import foamForNuclear.boundaryConditions as bc
-import foamForNuclear.thermophysicalProperty as thermo
+import foamForNuclear.thermo as thermo
 
 import numpy as np
 import matplotlib.pyplot as plt

@@ -17,7 +17,7 @@ def build_solver(thMesh: BlockMesh):
     # Fluid properties (liquid)
     thSolver.fluid1 = ffn.solvers.thermal_hydraulics.Fluid(
         name = "liquid", 
-        thermophysicalProperties = ffn.thermophysicalProperty.SodiumPolynomial(),
+        thermophysicalProperties = ffn.thermo.SodiumPolynomial(),
         stateOfMatter = "liquid",
         dispersedDiameterModel = ffn.porous_medium.dispersed_diameter.Constant(value=0.01))
 
@@ -27,7 +27,7 @@ def build_solver(thMesh: BlockMesh):
     # Fluid properties (vapour)
     thSolver.fluid2 = ffn.solvers.thermal_hydraulics.Fluid(
         name = "vapour", 
-        thermophysicalProperties = ffn.thermophysicalProperty.SodiumVapourPerfectGas(),
+        thermophysicalProperties = ffn.thermo.SodiumVapourPerfectGas(),
         stateOfMatter = "gas",
         thermoResidualAlpha = 0.1,
         dispersedDiameterModel = ffn.porous_medium.dispersed_diameter.Constant(value=0.01))
