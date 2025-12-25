@@ -1,4 +1,4 @@
-from foamForNuclear.offbeat_lib import OffbeatDict
+from foamForNuclear.common import OffbeatDict
 from foamForNuclear._attrs_tools import offbeat_define
 from typing import ClassVar
 from foamForNuclear.common import Table

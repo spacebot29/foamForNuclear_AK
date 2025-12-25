@@ -1,7 +1,7 @@
 from __future__ import annotations
 from typing import Optional
 
-from foamForNuclear.offbeat_lib import OffbeatDict
+from foamForNuclear.common import OffbeatDict
 from foamForNuclear._attrs_tools import offbeat_define, _to_List_float
 from typing import ClassVar
 from attrs import field, Factory
