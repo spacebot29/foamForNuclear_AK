@@ -19,6 +19,7 @@ from foamForNuclear.control import ControlDict
 from foamForNuclear.timeFolder import TimeFolder
 from foamForNuclear.fields import Field
 from foamForNuclear.solvers.offbeat import OffbeatSolver
+from foamForNuclear import executor
 
 
 class Residuals:
@@ -132,6 +133,8 @@ class Model:
         Collection of solvers to be used.
     coupling : Coupling
         Coupling object used to couple multiple regions.
+    fields : list[Field]
+        List of fields. TODO: this must be moved to "solver" object.
     timeFolders : list[TimeFolder]
         List of time folders.
     externalCouplingDict : ExternalCouplingDict
@@ -149,6 +152,8 @@ class Model:
         Collection of solvers to be used (default `Solvers()`)
     coupling : Coupling
         Coupling object used to couple multiple regions
+    fields : list[Field]
+        List of fields. TODO: this must be moved to "solver" object.
     timeFolders : list[TimeFolder]
         List of time folders
     externalCouplingDict : ExternalCouplingDict
@@ -162,6 +167,7 @@ class Model:
             settings: ControlDict=None,
             functions: FunctionObjects=None,
             solvers: Solvers=None,
+            fields: list[Field] | None = None,
             timeFolders: list[TimeFolder] | None = None,
             coupling: Coupling=None,
             externalCouplingDict: ExternalCouplingDict=None,
@@ -171,6 +177,7 @@ class Model:
         self.functions: FunctionObjects = FunctionObjects() if functions is None else functions
         self.solvers: Solvers = Solvers() if solvers is None else solvers
         self.coupling: Coupling = coupling
+        self.fields: list[Field] = CheckedList(Field, "fields") if fields is None else CheckedList(fields)
         self.timeFolders: list[TimeFolder] = [] if timeFolders is None else list(timeFolders)
         self.externalCouplingDict: ExternalCouplingDict = externalCouplingDict
         self.caseFolder: str = caseFolder        
@@ -232,6 +239,16 @@ class Model:
     def coupling(self, coupling) -> None:
         check_type("coupling", coupling, Coupling, none_ok=True)
         self._coupling = coupling
+
+
+    @property
+    def functions(self):
+        return self._functions
+
+    @functions.setter
+    def functions(self, functions) -> None:
+        check_type("functions", functions, (FunctionObjects, list), none_ok=True)
+        self._functions = FunctionObjects(functions)
 
 
     @property
@@ -418,12 +435,67 @@ class Model:
             if mesh is not None:
                 region_meshes[region_name] = mesh
 
+        # Sync self.fields -> timeFolders (typically t=0)
+        if self.fields:
+            # make sure there is at least one folder
+            if not self.timeFolders:
+                self.timeFolders.append(TimeFolder(0.0))
+
+            # choose where to put initial fields: earliest time folder
+            t0_folder = min(self.timeFolders, key=lambda tf: tf.time)
+
+            # avoid duplicates if fields were already added via add_field
+            existing = {fld.name for fld in t0_folder}
+
+            for fld in self.fields:
+                if fld.name not in existing:
+                    # reuse your existing logic, but force time=t0
+                    self.add_field(fld, time=t0_folder.time)
+                    existing.add(fld.name)
+
         # export time folders, passing region_meshes
         for timeFolder in self.timeFolders:
             timeFolder.export_to_openfoam(region_meshes=region_meshes)
 
         # Return to the current directory
         os.chdir(cwd)
+
+
+    def clean(self):
+        """Remove existing time folders / logs for this case."""
+        # for now just call global until you specialize per-case later
+        executor.allclean(self)
+
+
+    def run(
+        self,
+        *,
+        export: bool = True,
+        preprocess: bool = True,
+        clean: bool = False,
+    ):
+        """
+        Run the simulation.
+
+        Parameters
+        ----------
+        export : bool
+            Whether to export the case to OpenFOAM files before running.
+        preprocess : bool
+            Whether to run preprocessing step before the main run.
+        clean : bool
+            Whether to clean previous results first.
+        """
+        if clean:
+            self.clean()
+
+        if export:
+            self.export_to_openfoam()
+
+        if preprocess:
+            executor.run_preprocessing(case=self)
+
+        executor.run(case=self)
 
 
     def keff(self, time: float=None) -> float:
@@ -1105,3 +1177,148 @@ class Model:
 
         # Closes and finalizes movie
         plotter.close()
+
+
+class Case(Model):
+    """User-facing name for an OpenFOAM-based case."""
+    pass
+
+# Backwards compatibility
+Model = Case
+
+
+class OffbeatCase(Case):
+    def __init__(
+        self,
+        *,
+        solver: OffbeatSolver | None = None,
+        mesh=None,
+        settings: ControlDictOffbeat | None = ControlDictOffbeat(),
+        caseFolder: str = "./",
+    ):
+        super().__init__(settings=settings, caseFolder=caseFolder)
+
+        if solver is None:
+            solver = OffbeatSolver(mesh=mesh)
+        self.add_solver(solver)
+
+        settings.application = "offbeat"
+
+    @property
+    def solver(self) -> OffbeatSolver:
+        if len(self.solvers) != 1:
+            raise RuntimeError("OffbeatCase expects exactly one solver.")
+        return self.solvers[0]
+
+    # Optional convenience forwards
+    @property
+    def burnup(self):
+        return self.solver.burnup
+
+    @burnup.setter
+    def burnup(self, value):
+        self.solver.burnup = value
+
+    @property
+    def neutronicsSolver(self):
+        return self.solver.neutronicsSolver
+
+    @neutronicsSolver.setter
+    def neutronicsSolver(self, value):
+        self.solver.neutronicsSolver = value
+
+    @property
+    def mechanicsSolver(self):
+        return self.solver.mechanicsSolver
+
+    @mechanicsSolver.setter
+    def mechanicsSolver(self, value):
+        self.solver.mechanicsSolver = value
+
+    @property
+    def thermalSolver(self):
+        return self.solver.thermalSolver
+
+    @thermalSolver.setter
+    def thermalSolver(self, value):
+        self.solver.thermalSolver = value
+
+    @property
+    def elementTransportSolver(self):
+        return self.solver.elementTransportSolver
+
+    @elementTransportSolver.setter
+    def elementTransportSolver(self, value):
+        self.solver.elementTransportSolver = value
+
+    @property
+    def fissionGasRelease(self):
+        return self.solver.fissionGasRelease
+
+    @fissionGasRelease.setter
+    def fissionGasRelease(self, value):
+        self.solver.fissionGasRelease = value
+
+    @property
+    def gapGasModel(self):
+        return self.solver.gapGasModel
+
+    @gapGasModel.setter
+    def gapGasModel(self, value):
+        self.solver.gapGasModel = value
+
+    @property
+    def fastFlux(self):
+        return self.solver.fastFlux
+
+    @fastFlux.setter
+    def fastFlux(self, value):
+        self.solver.fastFlux = value
+
+    @property
+    def heatSource(self):
+        return self.solver.heatSource
+
+    @heatSource.setter
+    def heatSource(self, value):
+        self.solver.heatSource = value
+
+    @property
+    def corrosion(self):
+        return self.solver.corrosion
+
+    @corrosion.setter
+    def corrosion(self, value):
+        self.solver.corrosion = value
+
+    @property
+    def sliceMapper(self):
+        return self.solver.sliceMapper
+
+    @sliceMapper.setter
+    def sliceMapper(self, value):
+        self.solver.sliceMapper = value
+
+    @property
+    def globalOptions(self):
+        return self.solver.globalOptions
+
+    @globalOptions.setter
+    def globalOptions(self, value):
+        self.solver.globalOptions = value
+
+    @property
+    def materials(self):
+        return self.solver.materials
+
+    @materials.setter
+    def materials(self, value):
+        self.solver.materials = value
+
+    @property
+    def stressAnalysis(self):
+        return self.solver.stressAnalysis
+
+    @stressAnalysis.setter
+    def stressAnalysis(self, value):
+        self.solver.stressAnalysis = value
