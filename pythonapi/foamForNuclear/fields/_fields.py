@@ -315,7 +315,7 @@ class Field(OpenFOAMFile):
         Dimension of the field (default to no unit)
     internalField : int | float | Vector
         Value of the internal field
-    boundaryField : OpenFOAMDict
+    boundaryField : dict | OpenFOAMDict
         Dictionary grouping all the boundary conditions attached to the field
     region : str
         Name of the region (default to `""`).
@@ -325,7 +325,7 @@ class Field(OpenFOAMFile):
             name: str,
             dimensions: Dimension=Dimension(),
             internalField: int | float | Vector=None,
-            boundaryField: OpenFOAMDict=None,
+            boundaryField: dict | OpenFOAMDict=None,
             region: str="",
             default_bc: Patch = ZeroGradient()
         ):
@@ -363,9 +363,9 @@ class Field(OpenFOAMFile):
 
     @boundaryField.setter
     def boundaryField(self, boundaryField) -> None:
-        check_type("boundaryField", boundaryField, OpenFOAMDict, none_ok=True)
+        check_type("boundaryField", boundaryField, (OpenFOAMDict, dict), none_ok=True)
         if (boundaryField is not None):
-            self._boundaryField = boundaryField
+            self._boundaryField = OpenFOAMDict(boundaryField)
         else:
             self._boundaryField = OpenFOAMDict({}) # Do not put it as default in the __init__
 
@@ -674,7 +674,7 @@ class Temperature(Field):
     def __init__(
             self,
             internalField: int | float =None,
-            boundaryField: OpenFOAMDict=None,
+            boundaryField: dict | OpenFOAMDict=None,
             region: str="",
             default_bc: Patch = ZeroGradient()
         ):
@@ -692,7 +692,7 @@ class NeutronFlux0(Field):
     def __init__(
             self,
             internalField: int | float =None,
-            boundaryField: OpenFOAMDict=None,
+            boundaryField: dict | OpenFOAMDict=None,
             region: str="",
             default_bc: Patch = ZeroGradient()
         ):
@@ -709,7 +709,7 @@ class Burnup(Field):
     def __init__(
             self,
             internalField: int | float =None,
-            boundaryField: OpenFOAMDict=None,
+            boundaryField: dict | OpenFOAMDict=None,
             region: str="",
             default_bc: Patch = ZeroGradient()
         ):
@@ -727,7 +727,7 @@ class Displacement(Field):
     def __init__(
             self,
             internalField: Vector=None,
-            boundaryField: OpenFOAMDict=None,
+            boundaryField: dict | OpenFOAMDict=None,
             region: str="",
             default_bc: Patch = ZeroGradient()
         ):
@@ -746,7 +746,7 @@ class Tliquid(Field):
     def __init__(
             self,
             internalField: int | float =None,
-            boundaryField: OpenFOAMDict=None,
+            boundaryField: dict | OpenFOAMDict=None,
             region: str="",
             default_bc: Patch = ZeroGradient()
         ):
@@ -763,7 +763,7 @@ class Tstructure(Field):
     def __init__(
             self,
             internalField: int | float =None,
-            boundaryField: OpenFOAMDict=None,
+            boundaryField: dict | OpenFOAMDict=None,
             region: str="",
             default_bc: Patch = ZeroGradient()
         ):
@@ -780,7 +780,7 @@ class Tvapour(Field):
     def __init__(
             self,
             internalField: int | float =None,
-            boundaryField: OpenFOAMDict=None,
+            boundaryField: dict | OpenFOAMDict=None,
             region: str="",
             default_bc: Patch = ZeroGradient()
         ):
@@ -797,7 +797,7 @@ class Uliquid(Field):
     def __init__(
             self,
             internalField: Vector  =None,
-            boundaryField: OpenFOAMDict=None,
+            boundaryField: dict | OpenFOAMDict=None,
             region: str="",
             default_bc: Patch = ZeroGradient()
         ):
@@ -814,7 +814,7 @@ class Uvapour(Field):
     def __init__(
             self,
             internalField: Vector =None,
-            boundaryField: OpenFOAMDict=None,
+            boundaryField: dict | OpenFOAMDict=None,
             region: str="",
             default_bc: Patch = ZeroGradient()
         ):
@@ -831,7 +831,7 @@ class alphaLiquid(Field):
     def __init__(
             self,
             internalField: int | float =None,
-            boundaryField: OpenFOAMDict=None,
+            boundaryField: dict | OpenFOAMDict=None,
             region: str="",
             default_bc: Patch = ZeroGradient()
         ):
@@ -847,7 +847,7 @@ class alphaVapour(Field):
     def __init__(
             self,
             internalField: int | float =None,
-            boundaryField: OpenFOAMDict=None,
+            boundaryField: dict | OpenFOAMDict=None,
             region: str="",
             default_bc: Patch = ZeroGradient()
         ):
@@ -863,7 +863,7 @@ class p(Field):
     def __init__(
             self,
             internalField: int | float =None,
-            boundaryField: OpenFOAMDict=None,
+            boundaryField: dict | OpenFOAMDict=None,
             region: str="",
             default_bc: Patch = ZeroGradient()
         ):
@@ -880,7 +880,7 @@ class p_rgh(Field):
     def __init__(
             self,
             internalField: int | float =None,
-            boundaryField: OpenFOAMDict=None,
+            boundaryField: dict | OpenFOAMDict=None,
             region: str="",
             default_bc: Patch = ZeroGradient()
         ):
