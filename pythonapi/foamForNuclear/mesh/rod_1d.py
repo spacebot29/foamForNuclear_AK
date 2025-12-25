@@ -1,8 +1,70 @@
 from __future__ import annotations
 
+import keyword
 from typing import Literal, Optional
 import foamForNuclear.mesh as mesh
 
+import attrs
+
+@attrs.define(init=False, slots=False, kw_only=True)
+class Rod1DBlockMesh(mesh.BlockMesh):
+    scale: float = 1.0
+    wedge_angle: float = 0.5
+    fuel_length: float
+    layout: Literal["fuel_and_clad", "fuel_only", "clad_only"] = "fuel_and_clad"
+    fuel_ri: float
+    fuel_ro: float
+    fuel_nr: float
+    fuel_gradng_nr: float = 1
+    clad_ri: float
+    clad_ro: float
+    clad_nr: int
+    plenum_length: float = 0.0
+    slices: int = 1
+    fuel_name: str = "fuel"
+    clad_name: str = "clad"
+    offset: float = 0.0
+
+    def __init__(
+        self,
+        *,
+        scale: float = 1.0,
+        wedge_angle: float = 0.5,
+        fuel_length: float,
+        fuel_ri: Optional[float] = None,
+        fuel_ro: Optional[float] = None,
+        clad_ri: Optional[float] = None,
+        clad_ro: Optional[float] = None,
+        plenum_length: float = 0.0,
+        fuel_name: str = "fuel",
+        clad_name: str = "cladding",
+        offset: float = 0.0,
+        fuel_nr: Optional[int] = None,
+        fuel_grading_nr: Optional[float] = 1,
+        clad_nr: Optional[int] = None,
+        slices: int = 1,
+        layout: Literal["fuel_and_clad", "fuel_only", "clad_only"] = "fuel_and_clad",
+    ):
+        # init BlockMesh first
+        super().__init__(scale=scale)
+
+        # then set attrs fields
+        self.layout = layout
+        self.fuel_length = fuel_length
+        self.fuel_ri = fuel_ri
+        self.fuel_ro = fuel_ro
+        self.fuel_nr = fuel_nr
+        self.fuel_grading_nr = fuel_grading_nr
+        self.clad_ri = clad_ri
+        self.clad_ro = clad_ro
+        self.clad_nr = clad_nr
+        self.plenum_length = plenum_length
+        self.slices = slices
+        self.fuel_name = fuel_name
+        self.clad_name = clad_name
+        self.offset = offset
+        self.wedge_angle = wedge_angle
+        self.scale = scale
 
 def rod_1d(
     *,
@@ -23,7 +85,7 @@ def rod_1d(
     slices: int = 1,
     neighbour_region: str = "region0",
     layout: Literal["fuel_and_clad", "fuel_only", "clad_only"] = "fuel_and_clad",
-) -> mesh.BlockMesh:
+) -> Rod1DBlockMesh:
     """
     Build a 1D wedge rod mesh with fuel and/or cladding and an optional top plenum
     extrusion.
@@ -117,7 +179,24 @@ def rod_1d(
             )
 
     # ---- mesh + primary blocks ----
-    bm = mesh.BlockMesh(scale=scale)
+    bm = Rod1DBlockMesh(
+        scale=scale,
+        wedge_angle=wedge_angle,
+        fuel_length=fuel_length,
+        fuel_ri=fuel_ri,
+        fuel_ro=fuel_ro,
+        fuel_nr=fuel_nr,
+        fuel_grading_nr=fuel_grading_nr,
+        clad_ri=clad_ri,
+        clad_ro=clad_ro,
+        clad_nr=clad_nr,
+        plenum_length=plenum_length,
+        fuel_name=fuel_name,
+        clad_name=clad_name,
+        offset=offset,
+        slices=slices,
+        layout=layout,
+    )
 
     fuel_block = None
     clad_block = None
