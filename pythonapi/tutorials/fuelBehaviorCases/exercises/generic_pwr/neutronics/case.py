@@ -1,21 +1,26 @@
 # case.py
-import foamForNuclear as ffn
+from foamForNuclear import (
+    mesh, fields, boundaryConditions as bc, offbeat_lib as offbeat, functions)
+from foamForNuclear.offbeat_lib import materials
+from foamForNuclear.model import OffbeatCase
 
+# Geometry and mesh input
 mm = 1e-3
 fuel_length = 1.0 * mm
-fuel_ri     = 0.0 * mm
-fuel_ro     = 4.65 * mm
+fuel_ri = 0.0 * mm
+fuel_ro = 4.65 * mm
 
 fuel_nr = 1000
-slices  = 1
+slices = 1
 
+# Rod history
 time_pts_days = [0, 1096]
-lhgr_W_per_m  = [60e3, 60e3]
+lhgr_W_per_m = [60e3, 60e3]
 
 
-def build_model():
+def build_case():
     # 1) Mesh
-    rod_mesh = ffn.mesh.rod_1d(
+    rod_mesh = mesh.rod_1d(
         fuel_length=fuel_length,
         fuel_ri=fuel_ri,
         fuel_ro=fuel_ro,
@@ -26,67 +31,64 @@ def build_model():
     )
 
     # 2) Fields
-    neutronFlux = ffn.fields.NeutronFlux0(internalField=0.0)
-    neutronFlux.set_boundary_condition(
-        "fuelOuter",
-        ffn.boundaryConditions.FixedValue(value=1),
+    neutron_flux = fields.NeutronFlux0(
+        internalField=0.0,
+        boundaryField={
+            "fuelOuter": bc.FixedValue(value=1),
+        },
     )
 
     # 3) Materials
-    uo2 = ffn.offbeat_lib.materials.UO2.preset_lwr(
+    uo2 = materials.UO2.preset_lwr(
         name="fuel",
         enrichment=0.046,
     )
 
-    # 4) Solver
-    solver = ffn.solvers.offbeat.OffbeatSolver(mesh=rod_mesh)
-    solver.neutronicsSolver = ffn.offbeat_lib.offbeat_models.DiffusionNeutronicsSolver()
-    solver.burnup           = ffn.offbeat_lib.offbeat_models.LassmannBurnup(convergencePrecision=1e-6)
-    solver.sliceMapper      = ffn.offbeat_lib.offbeat_models.AutoAxialSliceMapper()
+    # 4) OffbeatCase and physics setup
+    case = OffbeatCase(mesh=rod_mesh)
 
-    solver.heatSource = ffn.offbeat_lib.offbeat_models.TimeDependentLhgrHeatSource(
-        timePoints=time_pts_days,
-        lhgr=lhgr_W_per_m,
-        axialProfile=ffn.offbeat_lib.offbeat_models.FlatAxialProfileOffbeat(),
-        radialProfile=ffn.offbeat_lib.offbeat_models.FlatRadialProfileOffbeat(),
+    case.neutronicsSolver = offbeat.neutronics_solver.Diffusion()
+    case.burnup = offbeat.burnup.Lassmann(convergencePrecision=1e-6)
+    case.sliceMapper = offbeat.slice_mapper.AutoAxialSlices()
+
+    case.heatSource = offbeat.heat_source.TimeDependentLhgr(
+        timePoints=[0, 1096],
+        lhgr=[60e3, 60e3],
         materials=("fuel",),
     )
 
-    solver.add_material([uo2])
-    solver.stressAnalysis.maxOuterIter = 1
+    case.materials = [uo2]
+
+    case.fields = [neutron_flux]
 
     # 5) Settings + functions
-    model = ffn.Model(settings=ffn.control.ControlDictOffbeat())
-    model.add_solver(solver)
-    model.add_field(neutronFlux)
+    case.stressAnalysis.maxOuterIter = 1
 
-    settings = model.settings
-    settings.application   = "offbeat"
-    settings.endTime       = 600
-    settings.deltaT        = 1
-    settings.writeControl  = "timeStep"
-    settings.writeInterval = 100
-    settings.userTime      = "days"
+    case.settings.endTime       = 600
+    case.settings.deltaT        = 1
+    case.settings.writeControl  = "timeStep"
+    case.settings.writeInterval = 100
+    case.settings.userTime      = "days"
 
     # FunctionObjects
-    fuelCenterline = ffn.functions.Probes(
+    fuelCenterline = functions.Probes(
         name="fuelCenterline",
         fields=["Bu", "T"],
-        probeLocations=[ffn.Vector(0.0, 0.0, fuel_length / 2)],
+        probeLocations=[[0.0, 0.0, fuel_length / 2]],
         enabled=True,
     )
 
-    radialProfile = ffn.functions.Graph(
+    radialProfile = functions.Graph(
         name="radialProfile",
-        start=ffn.Vector(fuel_ri, 0.0, fuel_length / 2),
-        end=ffn.Vector(fuel_ro, 0.0, fuel_length / 2),
+        start=[fuel_ri, 0.0, fuel_length / 2],
+        end=[fuel_ro, 0.0, fuel_length / 2],
         fields=["D", "Bu", "T", "N_U", "N_U235", "N_U238",
                 "N_Pu238", "N_Pu239", "N_Pu240", "N_Pu241", "N_Pu242"],
         nPoints=fuel_nr,
         writeControl="timeStep",
     )
 
-    volAverage = ffn.functions.VolFieldValue(
+    volAverage = functions.VolFieldValue(
         name="volAverage",
         fields=["D", "Bu", "T", "N_U", "N_U235", "N_U238",
                 "N_Pu238", "N_Pu239", "N_Pu240", "N_Pu241", "N_Pu242"],
@@ -94,7 +96,7 @@ def build_model():
         regionName="fuel",
     )
 
-    sumFields = ffn.functions.VolFieldValue(
+    sumFields = functions.VolFieldValue(
         name="sum",
         fields=["N_U", "N_U235", "N_U238",
                 "N_Pu238", "N_Pu239", "N_Pu240", "N_Pu241", "N_Pu242"],
@@ -102,16 +104,10 @@ def build_model():
         regionName="fuel",
     )
 
-    model.add_function_object([fuelCenterline, radialProfile, volAverage, sumFields])
+    case.functions = [fuelCenterline, radialProfile, volAverage, sumFields]
     
-    return model, rod_mesh
+    return case, rod_mesh
 
 
 if __name__ == "__main__":
-    model, rod_mesh = build_model()
-
-    print(model)
-    ffn.allclean()
-    model.export_to_openfoam()
-    ffn.run_preprocessing(model=model)
-    ffn.run(model=model)
+    case, rod_mesh = build_case()

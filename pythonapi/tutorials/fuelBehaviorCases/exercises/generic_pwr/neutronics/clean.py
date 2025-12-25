@@ -1,3 +1,5 @@
+# clean.py
 import foamForNuclear as ffn
 
-ffn.allclean()
+if __name__ == "__main__":
+    ffn.allclean()

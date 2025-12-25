@@ -8,7 +8,7 @@ import numpy as np
 solver = ffn.solvers.offbeat.OffbeatSolver()
 solver.import_from_openfoam()
 
-solver.thermalSolver = ffn.offbeat_lib.offbeat_models.SolidConductionThermalSolver()
+solver.thermalSolver = ffn.offbeat_lib.misc.SolidConductionThermalSolver()
 
 solver.export_to_openfoam()
 

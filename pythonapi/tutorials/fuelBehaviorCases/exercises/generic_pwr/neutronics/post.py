@@ -1,26 +1,25 @@
 # postprocess.py
-import foamForNuclear as ffn
 import matplotlib.pyplot as plt
 import numpy as np
 
-from case import build_model  # reuse geometry + names
+from case import build_case  # reuse geometry + names
 
 if __name__ == "__main__":
-    # Rebuild a "light" model just to get paths/names
-    model, rod_mesh = build_model()
+    # Rebuild a "light" case just to get paths/names
+    case, rod_mesh = build_case()
 
     # Build a simple lookup dict: name -> function object
-    func_by_name = {f.name: f for f in model.functions}
+    func_by_name = {f.name: f for f in case.functions}
 
     fuelCenterline = func_by_name["fuelCenterline"]
     radialProfile  = func_by_name["radialProfile"]
     volAverage     = func_by_name["volAverage"]
     sumFields      = func_by_name["sum"]
 
-    lastTime = model.get_time_steps()[-1]
+    lastTime = case.get_time_steps()[-1]
 
     for fieldName in ['Bu']:
-        model.plot_mesh(
+        case.plot_mesh(
             region=rod_mesh,
             time=lastTime,
             fieldName=fieldName,
