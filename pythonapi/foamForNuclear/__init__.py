@@ -40,29 +40,51 @@ License
 
 from . import _attrs_tools
 from . import boundaryConditions
-from foamForNuclear.checkvalue import *
-from foamForNuclear.common import *
+
+# To be checked how to group
+from foamForNuclear.checkvalue import (check_value, check_positive, check_type, CheckedList)
+from . import common
+
 from . import control
-from foamForNuclear.coupling import *
-from foamForNuclear.executor import *
-from foamForNuclear.externalSource import *
+
+# To be checked how to group
+from . import coupling
+from foamForNuclear.executor import run, allclean, run_preprocessing
+from . import executor
+from foamForNuclear.externalSource import ExternalSource
+
 from . import fields
-from foamForNuclear.fmi import *
+
+# # To be checked what this import does
+# from foamForNuclear.fmi import *
+
 from . import functions
-from foamForNuclear.nuclearData import *
+
+# To be checked how to group
+from . import nuclearData
+
 from . import model
 from . import mesh
 from . import numerics
 from . import offbeat_lib
 from . import openmcTools
-from foamForNuclear.openfoamFile import *
+
+# To be checked how to group
+from foamForNuclear.openfoamFile import OpenFOAMFile
+
 from . import porous_medium
 from . import preprocessing
 from . import profiles
-from foamForNuclear.quadratureSet import *
+
+# To be checked how to group
+from . import quadratureSet
+
 from . import solvers
-from foamForNuclear.timeFolder import *
-from foamForNuclear.timeProfile import *
+
+# To be checked how to group
+from . import timeFolder
+from . import timeProfile
+
 from . import thermo
 from . import transport
 from . import turbulence
