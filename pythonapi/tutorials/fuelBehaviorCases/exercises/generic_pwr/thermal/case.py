@@ -1,6 +1,10 @@
 # case.py
-import foamForNuclear as ffn
+from foamForNuclear import (
+    mesh, fields, boundaryConditions as bc, offbeat_lib as offbeat, functions)
+from foamForNuclear.offbeat_lib import materials
+from foamForNuclear.model import OffbeatCase
 
+# Geometry and mesh input
 mm = 1e-3
 
 fuel_length = 3000 * mm
@@ -22,12 +26,11 @@ DEFAULT_HGAP = 5e3        # W/m2K
 
 time_pts_hrs = [0, 4000]
 
-
-def build_model(lhgr: float = DEFAULT_LHGR,
+def build_case(lhgr: float = DEFAULT_LHGR,
                 h_gap: float = DEFAULT_HGAP,
-                case_name: str | None = None):
+                case_name: str = "cases/baseline"):
     # 1) Mesh
-    rod_mesh = ffn.mesh.rod_1d(
+    rod_mesh = mesh.rod_1d(
         fuel_length=fuel_length,
         plenum_length=plenum_length,
         fuel_ri=fuel_ri,
@@ -41,97 +44,72 @@ def build_model(lhgr: float = DEFAULT_LHGR,
     )
 
     # 2) Fields
-    T = ffn.fields.Temperature(internalField=300)
-    T.set_boundary_condition(
-        ["fuelOuter","cladInner"], ffn.boundaryConditions.ResistiveGap(value=T.internalField, alpha=h_gap))
-    T.set_boundary_condition(
-        "cladOuter", ffn.boundaryConditions.FixedValue(value=600))
+    T = fields.Temperature(
+        internalField=300,
+        boundaryField={
+            "fuelOuter": bc.ResistiveGap(value=300, alpha=h_gap),
+            "cladInner": bc.ResistiveGap(value=300, alpha=h_gap),
+            "cladOuter": bc.FixedValue(value=600),
+        },
+    )
 
     # 3) Materials
-    # uo2 = ffn.offbeat_lib.materials.UO2.preset_lwr(
-    #     name="fuel",
-    #     enrichment=0.046,
-    # )
-    uo2 = ffn.offbeat_lib.materials.Constant.preset(
+    uo2 = materials.Constant.preset(
         name="fuel", k=3
     )
-    clad = ffn.offbeat_lib.materials.Constant.preset(
+    clad = materials.Constant.preset(
         name="cladding", k=21
     )
 
-    # 4) Solver
-    solver = ffn.solvers.offbeat.OffbeatSolver(mesh=rod_mesh)
-    solver.thermalSolver    = ffn.offbeat_lib.offbeat_models.SolidConductionThermalSolver()
-    solver.sliceMapper      = ffn.offbeat_lib.offbeat_models.AutoAxialSliceMapper()
-    solver.burnup           = ffn.offbeat_lib.offbeat_models.FromPowerBurnup()
+    # 4) OffbeatCase and physics setup
+    case = OffbeatCase(mesh=rod_mesh, caseFolder=case_name)
+    
+    case.thermalSolver    = offbeat.thermal_solver.SolidConduction()
+    case.sliceMapper      = offbeat.slice_mapper.AutoAxialSlices()
+    case.burnup           = offbeat.burnup.FromPower()
 
-    solver.heatSource = ffn.offbeat_lib.offbeat_models.TimeDependentLhgrHeatSource(
+    case.heatSource = offbeat.heat_source.TimeDependentLhgr(
         timePoints=time_pts_hrs,
         lhgr=[lhgr, lhgr],
-        axialProfile=ffn.offbeat_lib.offbeat_models.FlatAxialProfileOffbeat(),
-        radialProfile=ffn.offbeat_lib.offbeat_models.FlatRadialProfileOffbeat(),
         materials=("fuel",),
-    )
+    )    
+    
+    case.materials = [uo2, clad]
 
-    solver.add_material([uo2, clad])
-    solver.stressAnalysis.maxOuterIter = 100
+    case.fields = [T]
 
     # 5) Settings + functions
-    model = ffn.Model(settings=ffn.control.ControlDictOffbeat())
-    model.add_solver(solver)
-    model.add_field(T)
+    case.stressAnalysis.maxOuterIter = 100
 
-    settings = model.settings
-    settings.application   = "offbeat"
-    settings.endTime       = 4000
-    settings.deltaT        = 1000
-    settings.writeControl  = "timeStep"
-    settings.writeInterval = 1
-    settings.userTime      = "hours"
+    case.settings.endTime       = 4000
+    case.settings.deltaT        = 1000
+    case.settings.writeControl  = "timeStep"
+    case.settings.writeInterval = 1
+    case.settings.userTime      = "hours"
 
-    if case_name is not None:
-        model.caseFolder = case_name
 
     # FunctionObjects
-    fuelCenterline = ffn.functions.Probes(
+    fuelCenterline = functions.Probes(
         name="fuelCenterline",
         fields=["Bu", "T"],
-        probeLocations=[ffn.Vector(0.0, 0.0, fuel_length / 2)],
+        probeLocations=[ [0.0, 0.0, fuel_length / 2]],
         enabled=True,
     )
 
-    radialProfile = ffn.functions.Graph(
+    radialProfile = functions.Graph(
         name="radialProfile",
-        start=ffn.Vector(fuel_ri, 0.0, fuel_length / 2),
-        end=ffn.Vector(clad_ro, 0.0, fuel_length / 2),
+        start=[fuel_ri, 0.0, fuel_length / 2],
+        end=[clad_ro, 0.0, fuel_length / 2],
         fields=["D", "Bu", "T"],
         nPoints=100,
         writeControl="timeStep",
         interpolationScheme="cellPointFace"
     )
 
-    model.add_function_object([fuelCenterline, radialProfile])
+    case.functions = [fuelCenterline, radialProfile]
     
-    return model, rod_mesh
-
-
-def run_case(
-    lhgr: float = DEFAULT_LHGR,
-    h_gap: float = DEFAULT_HGAP,
-    case_name: str | None = None,
-):
-    """Build model with given (lhgr, h_gap, case_name), export & run it."""
-    model, rod_mesh = build_model(lhgr=lhgr, h_gap=h_gap, case_name=case_name)
-
-    print(f"Running case: P={lhgr/1e3:.0f} kW/m, hGap={h_gap:.2e}")
-    ffn.allclean(model=model)
-    model.export_to_openfoam()
-    ffn.run_preprocessing(model=model)
-    ffn.run(model=model)
-
-    return model, rod_mesh
+    return case, rod_mesh
 
 
 if __name__ == "__main__":
-    # baseline single case
-    run_case()
+    case, rod_mesh = build_case()

@@ -24,7 +24,7 @@ from foamForNuclear import (
     mesh, Model, TimeFolder, Field, Dimension, boundaryConditions as bc, Vector, Probes)
 from foamForNuclear.offbeat_lib import materials
 from foamForNuclear.offbeat_lib import properties, behaviour, damage, laws
-from foamForNuclear.offbeat_lib import offbeat_models
+from foamForNuclear.offbeat_lib import misc
 from foamForNuclear import offbeat
 
 import matplotlib.pyplot as plt
@@ -147,22 +147,22 @@ zircaloy = materials.Constant.preset(name="cladding", k=21)
 # initialize OFFBEAT solver with only solid-conduction and burnup activated
 solver = offbeat.OffbeatSolver(
     mesh=rod_mesh,
-    thermalSolver=offbeat_models.SolidConductionThermalSolver(),
-    mechanicsSolver=offbeat_models.SmallStrainMechanicsSolver(),
-    burnup=offbeat_models.FromPowerBurnup()
+    thermalSolver=misc.SolidConductionThermalSolver(),
+    mechanicsSolver=misc.SmallStrainMechanicsSolver(),
+    burnup=misc.FromPowerBurnup()
 )
 
 # add heat source model
-solver.heatSource = offbeat_models.TimeDependentLhgrHeatSource(
+solver.heatSource = misc.TimeDependentLhgrHeatSource(
     timePoints=[0, 0.04, 364, 364.04, 365],
     lhgr=[0, 400e2, 400e2, 0, 0],
-    axialProfile=offbeat_models.FlatAxialProfileOffbeat(),
-    radialProfile=offbeat_models.FlatRadialProfileOffbeat(),,
+    axialProfile=misc.FlatAxialProfileOffbeat(),
+    radialProfile=misc.FlatRadialProfileOffbeat(),,
     materials=("fuel",)
 )
 
 # add gapGas model
-solver.gapGasModel = offbeat_models.FrapconGapGasModel(
+solver.gapGasModel = misc.FrapconGapGasModel(
     gapPatches=["fuelOuter", "cladInner"],
     topFuelPatches=["fuelTop"],
     bottomFuelPatches=["fuelBottom"],

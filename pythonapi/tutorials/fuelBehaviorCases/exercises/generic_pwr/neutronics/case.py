@@ -18,7 +18,7 @@ time_pts_days = [0, 1096]
 lhgr_W_per_m = [60e3, 60e3]
 
 
-def build_case():
+def build_case(case_name: str ="case/"):
     # 1) Mesh
     rod_mesh = mesh.rod_1d(
         fuel_length=fuel_length,
@@ -45,7 +45,7 @@ def build_case():
     )
 
     # 4) OffbeatCase and physics setup
-    case = OffbeatCase(mesh=rod_mesh)
+    case = OffbeatCase(mesh=rod_mesh, caseFolder=case_name)
 
     case.neutronicsSolver = offbeat.neutronics_solver.Diffusion()
     case.burnup = offbeat.burnup.Lassmann(convergencePrecision=1e-6)

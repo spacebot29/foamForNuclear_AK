@@ -1,13 +1,16 @@
 # study.py
-import foamForNuclear as ffn
 import matplotlib.pyplot as plt
 import numpy as np
+import os
 
-from case import run_case
+from case import build_case
+from run import powers, h_gaps
+
+# make output folder
+FIGDIR = "figures"
+os.makedirs(FIGDIR, exist_ok=True)
 
 if __name__ == "__main__":
-    powers = [15e3, 40e3]         # W/m
-    h_gaps = [5e3, 25e3]          # W/m2K
 
     # store data: (P, h) -> (r_mm, T(r) at last time)
     radial_profiles = {}
@@ -16,20 +19,19 @@ if __name__ == "__main__":
         for h in h_gaps:
             case_name = f"cases/case_P{int(P/1e3)}kWpm_h{int(h/1e3)}e3"
 
-            model, rod_mesh = run_case(
+            case, rod_mesh = build_case(
                 lhgr=P,
                 h_gap=h,
                 case_name=case_name,
             )
 
             # get radialProfile function
-            func_by_name = {f.name: f for f in model.functions}
+            func_by_name = {f.name: f for f in case.functions}
             radialProfile = func_by_name["radialProfile"]
 
-            lastTime = model.get_time_steps()[-1]
+            lastTime = case.get_time_steps()[-1]
             data, locations = radialProfile.read_from_case(
-                startTime=0,
-                caseFolder=case_name)
+                startTime=0)
 
             T_radial = np.array(data["T"][lastTime])
             r_mm     = np.array([r * 1000.0 for r in locations])
@@ -50,7 +52,7 @@ if __name__ == "__main__":
     ax_all.set_title("Radial temperature profiles – all cases")
     ax_all.legend(fontsize=7)
     fig_all.tight_layout()
-    fig_all.savefig("radial_all_cases.png")
+    fig_all.savefig(f"{FIGDIR}/radial_all_cases.png")
 
     # -------------------------------------------------
     # 2) For a given power: different hGap
@@ -67,4 +69,4 @@ if __name__ == "__main__":
         ax_h.set_title(f"Radial T profiles – P={P/1e3:.0f} kW/m")
         ax_h.legend(fontsize=8)
         fig_h.tight_layout()
-        fig_h.savefig(f"radial_P{int(P/1e3)}kWpm.png")
+        fig_h.savefig(f"{FIGDIR}/radial_P{int(P/1e3)}kWpm.png")

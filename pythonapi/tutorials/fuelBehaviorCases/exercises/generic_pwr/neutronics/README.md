@@ -1,117 +1,115 @@
-# Exercise 1 — OFFBEAT (Thermal only)
+# **Exercise 1 — Neutronics: Radial Power & Fuel Composition Evolution**
 
-## Description
+## **Objective**
 
-In the next few exercises, we study a short rodlet (10 pellets) over a simplified **one-year** irradiation. We start with basics and **thermal analysis only**: no relocation, densification, or creep-down. Think of the fuel as a hot cylinder that releases heat to the Zircaloy cladding across a **fixed-width gap** with **fixed thermal contact conductance**.
+In this exercise we analyse a **1-D UO₂ fuel rod** under a constant LHGR and study how neutronics and fuel composition evolve over several hundred days of irradiation.
 
----
+You will:
 
-## Data
+* Build the case from the Python API (`case.py`)
+* Run a diffusion neutronics + burnup calculation
+* Track **radial profiles** of burnup & nuclide densities
+* Post-process via `post.py` to generate plots automatically
 
-### Geometry
-
-* No central hole
-* Fuel outer radius: **4.5 mm**
-* Gap: **60 µm = 0.06 mm**
-* Cladding radial width: **700 µm = 0.7 mm**
-* Fuel column: **10** pellets × **11 mm** = **110 mm**
-* Top plenum: **10 mm**
-* Ignore end caps
-
-### Discretization
-
-* Fuel: **30** cells radially, **1** axially
-* Cladding: **10** cells radially, **1** axially
-
-### Temperature / BCs
-
-* Initial temperature: ( T_0 = 293,\mathrm{K} )
-* Cladding outer temperature: ( T_{c0} = 573,\mathrm{K} )
-* Fixed gap conductance: ( h_{\mathrm{gap}} = 5000,\mathrm{W/(m^2,K)} )
-
-### Linear heat rate (LHGR), 1 year
-
-* Ramp-up: 0 → **40 kW/m** in **0.04 days** (~1 h)
-* Hold: **40 kW/m** until **day 364**
-* Ramp-down: **40 → 0 kW/m** in **0.04 days**
-* Cool-down to **day 365**
-
-### Materials (constant k)
-
-* Fuel conductivity: ( $k_f$ = 3 W/(mK) )
-* Clad conductivity: ( $k_c$ = 21 W/(mK) )
+This is a *neutronics-only* exercise:
+**no mechanics, gap models, creep, relocation, or thermal feedback**.
 
 ---
 
-## Tasks
+## **What the script sets up**
 
-1. **Copy the case folder.**
-   Duplicate `Case1/` into your working directory (keep `exercise01.py` and this `README.md`).
+### **Geometry & Mesh**
 
-2. **Set up geometry & mesh in Python.**
-   Open `exercise01.py` and edit the **Parameters** cell at the top (all lengths in **SI**—use `mm = 1e-3`).
-   Create the 1D rod mesh with:
+* Cylindrical 1-D fuel rod
+* Radius: **4.65 mm**
+* Axial thickness: **1 mm** (slice)
+* Radial discretization: **1000 cells**
+* Single axial slice → focus is on **radial effects only**
 
-   * `mesh.rod_1d(...)` using the values above
-   * Fuel/clad radial cell counts: 30 / 10
-   * Axial slices: 1
+Configured in `mesh.rod_1d(...)` in **`case.py`**:
 
-3. **Define fields and boundary conditions.**
 
-   * Create `TimeFolder(0)`
-   * Create Temperature `Field` with internal field **293 K**
-   * Apply BCs:
+### **Physics**
 
-     * `fuelOuter` and `cladInner`: **ResistiveGap** with ( $h_{gap}$=5000 )
-     * `cladOuter`: **FixedValue (@573 K)**
-
-4. **Assign material properties.**
-
-   * Use `materials.Constant.preset(name="fuel", k=3.0)`
-   * Use `materials.Constant.preset(name="cladding", k=21.0)`
-   * Ensure the `name` matches mesh zone names (e.g., `"fuel"`, `"cladding"`).
-
-5. **Configure the OFFBEAT thermal solver.**
-
-   * Thermal only: `SolidConductionThermalSolver()`
-   * Heat source: `TimeDependentLhgrHeatSource(...)` with **days** and **W/m** values as specified
-   * Flat axial/radial profiles; apply to **fuel** only
-
-6. **Model settings, probe, export, and run.**
-
-   * Create `Model()`, add the solver and the time folder
-   * Use **days** as `userTime`; set `endTime=365` and a reasonable starting `deltaT` (e.g., `0.01`)
-   * Add a **probe** at **(0, 0, 0.055 m)** named `fuelCenterline` for field `T`
-   * With `model.export_to_openfoam()` the API writes the case files
-   * Run with `ffn.run(model=model)`
-
-7. **Post-process (optional).**
-
-   * Read the probe data (centerline temperature vs time) via API utilities
-   * Plot/save a simple PNG (e.g., `fig_centerline_T.png`)
-   * (Optional) Sample a **radial line** at z = 0.055 m if you want a radial profile
+| Model      | Object                                   |
+| ---------- | ---------------------------------------- |
+| Neutronics | Diffusion solver                         |
+| Burnup     | Lassmann model                           |
+| Fuel       | UO₂ enriched to 4.6%                     |
+| Power      | Constant LHGR = 60 kW/m for 1096 days    |
+| Time       | End time 600 days, output every 100 days |
 
 ---
 
-## How to run
+## **Data extraction configured**
 
-### Option A — VS Code “percent” notebook
+From `case.py`:
+✔ centerline probe (Bu & T)
+✔ radial line profile with ~1000 equally spaced points
+✔ volume averages of isotopes
+✔ integral HM inventory (U + Pu)
 
-1. Open `exercise01.py`
-2. Run cell-by-cell (`# %%` separators)
 
-### Option B — CLI
+From `post.py` (automatic plots):
+
+* Burnup vs time at centerline
+* Normalized radial profiles (Bu, U-235, Pu-239)
+* Heavy-metal inventory evolution
+
+
+---
+
+## **How to run**
+
+### **1️⃣ Build and export the case**
 
 ```bash
-python exercise01.py
+python3 case.py
 ```
 
+This generates the OpenFOAM case structure and writes mesh, fields, and function objects.
+
+### **2️⃣ Run**
+
+```bash
+python3 run.py
+```
+
+### **3️⃣ Post-process**
+
+```bash
+python3 post.py
+```
+
+This will save:
+
+* `fig_center.png` → Burnup evolution at centerline
+* `fig_radial_Bu.png` → Radial burnup + isotope profiles
+* `fig_N_evolution.png` → HM isotopic inventory evolution vs burnup
+
 ---
 
-## What to submit / check
+## **What you should observe**
 
-* A **successful run** with stable temperature evolution
-* A **centerline temperature plot** over time (PNG)
-* (Optional) A **radial temperature profile** at a chosen time
+* Burnup grows smoothly at the rod centre
+* Radial burnup profile becomes **rim-peaked**
+* U-235 fraction decreases; Pu-239/240/241 builds up
+* Ratio Pu/HM increases with burnup
 
 ---
+
+## **Questions to answer**
+
+1. Why does burnup peak near the outer radius?
+2. Which Pu isotope grows fastest, and why?
+3. Does the U-235 radial profile flatten or sharpen with time?
+4. How would a **non-flat** LHGR profile modify results?
+5. If we added temperatures + Doppler, what trend would you expect?
+
+---
+
+## **What to submit**
+
+* `fig_center.png` (burnup vs time)
+* `fig_radial_Bu.png` (radial normalized profile)
+* Short paragraph answering the 5 questions above

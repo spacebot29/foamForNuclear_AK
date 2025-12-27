@@ -1,8 +1,14 @@
 # postprocess.py
 import matplotlib.pyplot as plt
 import numpy as np
+import os
 
 from case import build_case  # reuse geometry + names
+
+# Make output folder
+FIGDIR = "figures"
+os.makedirs(FIGDIR, exist_ok=True)
+
 
 if __name__ == "__main__":
     # Rebuild a "light" case just to get paths/names
@@ -25,7 +31,8 @@ if __name__ == "__main__":
             fieldName=fieldName,
             cmap="RdBu_r",
             normal='y',
-            scalingVector=[1, 1, 1]
+            scalingVector=[1, 1, 1],
+            fig_dir="figures"
         )
 
     # Extract data from probe
@@ -48,12 +55,14 @@ if __name__ == "__main__":
     fig.legend()
 
     fig.tight_layout()
-    fig.savefig("fig_center.png")
+    fig.savefig(f"{FIGDIR}/fig_center.png")
 
     # #========
 
     # Extract data radial profile
-    volAverageData, volAverageTimes = volAverage.read_from_case(startTime="0")
+    volAverageData, volAverageTimes = volAverage.read_from_case(
+        startTime="0"
+    )
     avg_bu = np.array(volAverageData["Bu"])
     avg_U_235 = volAverageData["N_U235"]
     avg_Pu_239 = volAverageData["N_Pu239"]
@@ -79,11 +88,13 @@ if __name__ == "__main__":
     fig.legend()
 
     fig.tight_layout()
-    fig.savefig("fig_radial_Bu.png")
+    fig.savefig(f"{FIGDIR}/fig_radial_Bu.png")
 
     # #========
 
-    sum_data, sum_times = sumFields.read_from_case(startTime="0")
+    sum_data, sum_times = sumFields.read_from_case(
+        startTime="0"
+    )
     n_u_over_time = [(235*0.045 + 238*0.955)*elem for elem in sum_data["N_U"]]
     n_u235_over_time = [235*elem for elem in sum_data["N_U235"]]
     n_pu238_over_time = [238*elem for elem in sum_data["N_Pu238"]]
@@ -144,5 +155,5 @@ if __name__ == "__main__":
     fig.legend()
 
     fig.tight_layout()
-    fig.savefig("fig_N_evolution.png")
+    fig.savefig(f"{FIGDIR}/fig_N_evolution.png")
 

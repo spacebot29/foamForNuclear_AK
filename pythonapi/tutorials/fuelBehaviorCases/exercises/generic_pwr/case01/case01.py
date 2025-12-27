@@ -21,7 +21,7 @@ from foamForNuclear.functions import Probes
 import foamForNuclear
 from foamForNuclear.offbeat_lib import materials
 from foamForNuclear.offbeat_lib import properties, behaviour, damage, laws
-from foamForNuclear.offbeat_lib import offbeat_models
+from foamForNuclear.offbeat_lib import misc
 from foamForNuclear.solvers import offbeat
 
 import matplotlib.pyplot as plt
@@ -76,14 +76,14 @@ zircaloy = materials.Constant.preset(name="cladding", k=21)
 # %% 4) Solver: thermal only + LHGR heat source
 solver = offbeat.OffbeatSolver(
     mesh=rod_mesh,
-    thermalSolver=offbeat_models.SolidConductionThermalSolver()
+    thermalSolver=misc.SolidConductionThermalSolver()
 )
 
-solver.heatSource = offbeat_models.TimeDependentLhgrHeatSource(
+solver.heatSource = misc.TimeDependentLhgrHeatSource(
     timePoints=time_pts_days,
     lhgr=lhgr_W_per_m,
-    axialProfile=offbeat_models.FlatAxialProfileOffbeat(),
-    radialProfile=offbeat_models.FlatRadialProfileOffbeat(),
+    axialProfile=misc.FlatAxialProfileOffbeat(),
+    radialProfile=misc.FlatRadialProfileOffbeat(),
     materials=("fuel",)
 )
 
