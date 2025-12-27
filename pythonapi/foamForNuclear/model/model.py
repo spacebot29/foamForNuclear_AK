@@ -165,7 +165,7 @@ class Model:
     def __init__(
             self,
             settings: ControlDict=None,
-            functions: FunctionObjects=None,
+            functions: FunctionObjects | list[FunctionObject] | None = None,
             solvers: Solvers=None,
             fields: list[Field] | None = None,
             timeFolders: list[TimeFolder] | None = None,
@@ -174,7 +174,7 @@ class Model:
             caseFolder: str="./"
         ):
         self.settings: ControlDict = ControlDictFfn() if settings is None else settings
-        self.functions: FunctionObjects = FunctionObjects() if functions is None else functions
+        self._functions: FunctionObjects = FunctionObjects(owner=self)
         self.solvers: Solvers = Solvers() if solvers is None else solvers
         self.coupling: Coupling = coupling
         self.fields: list[Field] = CheckedList(Field, "fields") if fields is None else CheckedList(fields)
@@ -185,6 +185,10 @@ class Model:
         # ensure at least a time folder at t = 0 exists
         if not self.timeFolders:
             self.timeFolders.append(TimeFolder(0))
+
+        # set functions if provided
+        if functions is not None:
+            self.functions = functions
 
 
     def __repr__(self):
@@ -242,13 +246,29 @@ class Model:
 
 
     @property
-    def functions(self):
+    def functions(self) -> FunctionObjects:
         return self._functions
 
     @functions.setter
     def functions(self, functions) -> None:
-        check_type("functions", functions, (FunctionObjects, list), none_ok=True)
-        self._functions = FunctionObjects(functions)
+        # allow None, FunctionObjects, or list[FunctionObject]
+        if functions is None:
+            self._functions = FunctionObjects(owner=self)
+            return
+
+        check_type("functions", functions, (FunctionObjects, list))
+
+        if isinstance(functions, FunctionObjects):
+            # ensure owner is this model
+            functions.owner = self
+            # (optional) re-bind existing items
+            for f in functions:
+                functions._bind_case_folder(f)
+            self._functions = functions
+        else:
+            # assume a plain list of FunctionObject
+            self._functions = FunctionObjects(functionObjects=functions, owner=self)
+
 
 
     @property
@@ -825,7 +845,8 @@ class Model:
             unit: str='-',
             isVerticalLegend: bool=True,
             limits: list[float]=None,
-            isSlice: bool=False
+            isSlice: bool=False,
+            fig_dir: str = ""
         ):
         """
         Plot the mesh. Apply grey color if no field is provided.
@@ -856,6 +877,8 @@ class Model:
             If true, the color bar is vertical, else it is horizontal.
         limits : list[float]
             Limit the colormap range (default `None`).
+        fig_dir : str, default ""
+            Directory where plot figure is saved
         """
         if (isinstance(region, str)):
             regionNames = [region]
@@ -951,7 +974,10 @@ class Model:
             ext = "_" + fieldName + ext
             figType = 'results'
 
-        plotter.screenshot(f"fig_{figType}_{'_'.join(regionNames)}_{time}{ext}.png")
+        if (fig_dir != ""):
+            fig_dir += "/"
+
+        plotter.screenshot(f"{fig_dir}fig_{figType}_{'_'.join(regionNames)}_{time}{ext}.png")
 
 
     def plot_boundary(

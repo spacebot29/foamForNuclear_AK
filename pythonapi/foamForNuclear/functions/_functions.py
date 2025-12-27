@@ -65,7 +65,8 @@ class FunctionObject(OpenFOAMDict):
             regionType: str=None,
             regionName: str=None,
             alphaRhoPhiName: str=None,
-            scaleFactor: float=None
+            scaleFactor: float=None,
+            caseFolder: str=None
         ):
         super().__init__(name=name)
         self.type = type
@@ -79,6 +80,7 @@ class FunctionObject(OpenFOAMDict):
         self.regionName = regionName
         self.alphaRhoPhiName = alphaRhoPhiName
         self.scaleFactor = scaleFactor
+        self.caseFolder = caseFolder
 
 
     def __repr__(self, depth = 0):
@@ -213,7 +215,19 @@ class FunctionObject(OpenFOAMDict):
         if (scaleFactor is not None):
             self.__setitem__("scaleFactor", scaleFactor)
 
-    def read_from_case(self, startTime: float, caseFolder: str='./'):
+    @property
+    def caseFolder(self):
+        return self._caseFolder
+
+    @caseFolder.setter
+    def caseFolder(self, caseFolder):
+        check_type("caseFolder", caseFolder, str, none_ok=True)
+        self._caseFolder = caseFolder
+        if (caseFolder is not None):
+            self.__setitem__("caseFolder", caseFolder)
+
+
+    def read_from_case(self, startTime: float, caseFolder: str | None =None):
         msg = "FunctionObject.read_from_case not implemented"
         raise NotImplementedError(msg)
 
@@ -292,19 +306,26 @@ class SurfaceFieldValue(FunctionObject):
         self._operation = operation
         self.__setitem__("operation", operation)
 
+
     def read_from_case(
             self,
             startTime: float,
-            caseFolder: str='./'
+            caseFolder: str | None = None
         ):
         """
         Parameters
         ----------
         startTime : float
             Simulation start time
-        caseFolder : str
-            Case folder do read from (default `'./'`).
+
+        caseFolder : str | None
+            Case folder to read from (default None; read from own caseFolder attribute).
         """
+        if caseFolder is None:
+            caseFolder = getattr(self, "caseFolder", None)
+        if caseFolder is None:
+            raise ValueError("Need caseFolder or a bound caseFolder on this functionObject.")
+        
         filename = f'{caseFolder}/postProcessing/{self.region}/{self.name}/{startTime}/surfaceFieldValue.dat'
 
         data = pd.read_csv(filename, sep='\t', skiprows=4)
@@ -391,15 +412,15 @@ class VolFieldValue(FunctionObject):
     def read_from_case(
             self,
             startTime: float,
-            caseFolder: str = './'
+            caseFolder: str | None = None
         ):
         """
         Parameters
         ----------
         startTime : float
             Simulation start time (folder name under postProcessing).
-        caseFolder : str
-            Case folder to read from (default './').
+        caseFolder : str | None
+            Case folder to read from (default None; read from own caseFolder attribute).
 
         Returns
         -------
@@ -410,6 +431,11 @@ class VolFieldValue(FunctionObject):
             - scalar  -> list[float]
             - vector/tensor -> list[list[float]]
         """
+        if caseFolder is None:
+            caseFolder = getattr(self, "caseFolder", None)
+        if caseFolder is None:
+            raise ValueError("Need caseFolder or a bound caseFolder on this functionObject.")
+        
         region = "" if self.region is None else self.region
 
         folder = os.path.join(
@@ -568,7 +594,7 @@ class Probes(FunctionObject):
             self,
             startTime: float,
             fieldName: str,
-            caseFolder: str='./'
+            caseFolder: str | None =None
         ):
         """
         Parameters
@@ -577,13 +603,18 @@ class Probes(FunctionObject):
             Simulation start time
         fieldName : str
             Name of the field
-        caseFolder : str
-            Case folder do read from (default `'./'`).
+        caseFolder : str | None
+            Case folder to read from (default None; read from own caseFolder attribute).
 
         Return
         ------
         Return the probe values and the data locations
         """
+        if caseFolder is None:
+            caseFolder = getattr(self, "caseFolder", None)
+        if caseFolder is None:
+            raise ValueError("Need caseFolder or a bound caseFolder on this functionObject.")
+        
         region = "" if self.region is None else self.region
         filename = f'{caseFolder}/postProcessing/{self.name}/{region}/{startTime}/{fieldName}'
 
@@ -655,7 +686,7 @@ class Graph(FunctionObject):
 
         return super().__repr__(depth)
 
-    def read_from_case(self, startTime: float, caseFolder: str = "./"):
+    def read_from_case(self, startTime: float, caseFolder: str | None = None):
         """
         Reads all fields in self.fields from line_*.csv files in
         postProcessing/<self.name>/ for all times >= startTime.
@@ -673,6 +704,10 @@ class Graph(FunctionObject):
         locations : list[float]
             radial coordinates
         """
+        if caseFolder is None:
+            caseFolder = getattr(self, "caseFolder", None)
+        if caseFolder is None:
+            raise ValueError("Need caseFolder or a bound caseFolder on this functionObject.")
 
         base = os.path.join(caseFolder, "postProcessing", self.name)
         if not os.path.isdir(base):
@@ -827,16 +862,21 @@ class MassFlow(FunctionObject):
     def read_from_case(
             self,
             startTime: float,
-            caseFolder: str='./'
+            caseFolder: str | None = None
         ):
         """
         Parameters
         ----------
         startTime : float
             Simulation start time
-        caseFolder : str
-            Case folder do read from (default `'./'`).
+        caseFolder : str | None
+            Case folder to read from (default None; read from own caseFolder attribute).
         """
+        if caseFolder is None:
+            caseFolder = getattr(self, "caseFolder", None)
+        if caseFolder is None:
+            raise ValueError("Need caseFolder or a bound caseFolder on this functionObject.")
+        
         filename = f'{caseFolder}/postProcessing/{self.region}/{self.name}/{startTime}/massFlow.dat'
 
         data = pd.read_csv(filename, sep=' ', skiprows=2, names=['Time', 'MassFlow'])
@@ -891,16 +931,21 @@ class TBulk(FunctionObject):
     def read_from_case(
             self,
             startTime: float,
-            caseFolder: str='./'
+            caseFolder: str | None = None
         ):
         """
         Parameters
         ----------
         startTime : float
             Simulation start time
-        caseFolder : str
-            Case folder do read from (default `'./'`).
+        caseFolder : str | None
+            Case folder to read from (default None; read from own caseFolder attribute).
         """
+        if caseFolder is None:
+            caseFolder = getattr(self, "caseFolder", None)
+        if caseFolder is None:
+            raise ValueError("Need caseFolder or a bound caseFolder on this functionObject.")
+        
         filename = f'{caseFolder}/postProcessing/{self.region}/{self.name}/{startTime}/TBulk.dat'
 
         data = pd.read_csv(filename, sep=' ', skiprows=2, names=['Time', 'TBulk'])
@@ -1075,7 +1120,6 @@ class FMUSimulator(FunctionObject):
         return(chart)
 
 
-
 class FunctionObjects(OpenFOAMListDict):
     """
     Object that stores all the functionObjects
@@ -1084,12 +1128,72 @@ class FunctionObjects(OpenFOAMListDict):
     ----------
     functionObjects: list[FunctionObject]
         List of function objects
+    owner: OffbeatCase | None
+        Parent case, used to stamp caseFolder on functions
     """
     def __init__(
             self,
-            functionObjects: list[FunctionObject]=None
+            functionObjects: list[FunctionObject] = None,
+            owner='./',
         ):
-        super().__init__(FunctionObject, "functions", functionObjects)
+        # Initialise with an *empty* list; we'll extend manually to bind owner caseFolder
+        super().__init__(FunctionObject, "functions", [])
+
+        self.owner = owner
+
+        if functionObjects:
+            self.extend(functionObjects)
+
+    # ---- internal helper to bind owner caseFolder ----
+
+    def _bind_case_folder(self, func: FunctionObject) -> None:
+        """Stamp the owner's caseFolder on the function, if available."""
+        if self.owner is None:
+            return
+        folder = getattr(self.owner, "caseFolder", None)
+        if folder is None:
+            return
+        # Just set an attribute; FunctionObject.read_from_case will use it
+        setattr(func, "caseFolder", folder)
+
+    # ---- overrides that add/replace items ----
+
+    def append(self, item: FunctionObject) -> None:
+        super().append(item)
+        # bind the last stored element, not the raw argument
+        self._bind_case_folder(self[-1])
+
+    def extend(self, iterable) -> None:
+        start = len(self)
+        super().extend(iterable)
+        # bind all *newly added* items from the container itself
+        for f in self[start:]:
+            self._bind_case_folder(f)
+
+
+    def insert(self, index: int, item: FunctionObject) -> None:
+        super().insert(index, item)
+        self._bind_case_folder(self[index])
+
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value)
+        if isinstance(key, slice):
+            # bind everything now stored in that slice
+            for f in self[key]:
+                self._bind_case_folder(f)
+        else:
+            self._bind_case_folder(self[key])
+
+
+    def __iadd__(self, other):
+        start = len(self)
+        super().__iadd__(other)
+        for f in self[start:]:
+            self._bind_case_folder(f)
+        return self
+
+
+    # ---- export ----
 
     def export_to_openfoam(self, settings):
         if not self:
@@ -1105,7 +1209,6 @@ class FunctionObjects(OpenFOAMListDict):
 
             if had_footer:
                 # Remove the footer (and trailing whitespace) before appending
-                # NOTE: use rsplit to drop only the last occurrence
                 head = stripped.rsplit(footer, 1)[0].rstrip()
             else:
                 head = stripped
