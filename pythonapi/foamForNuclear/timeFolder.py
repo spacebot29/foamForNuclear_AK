@@ -70,7 +70,7 @@ class TimeFolder(CheckedList):
                 region_name = field.region
                 mesh = region_meshes.get(region_name)
 
-                if mesh is not None:
+                if mesh is not None and hasattr(field, "prepare_boundary_field"):
                     field.prepare_boundary_field(mesh)
 
             if (field.region is not None and not os.path.exists(f"{self.time}/{field.region}")):
