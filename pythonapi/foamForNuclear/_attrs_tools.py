@@ -1,13 +1,15 @@
 from __future__ import annotations
 
-from typing import get_origin, get_args, Union
+from typing import get_origin, get_args, Union, Dict
 from types import UnionType
 import attrs as attr
 from attrs import validators as v
 from functools import partial
-from foamForNuclear.common import List, Vector, _resolve_type
-from foamForNuclear.checkvalue import CheckedList
+from foamForNuclear.common import List, Vector, _resolve_type, CheckedOpenFOAMDict, CheckedOpenFOAMList
 from collections.abc import Iterable
+
+
+# CheckedList and CheckedDict assumed imported / defined above
 
 try:
     from typing import dataclass_transform  # Python 3.11+
@@ -54,7 +56,9 @@ def auto_type_validator(_cls, fields):
     Field transformer that auto-attaches a type validator to every field:
       - str, int, float, bool                -> instance_of(...)
       - Optional[T] / T | None (PEP 604)     -> optional(instance_of(T))
-      - Any other concrete class              -> instance_of(class)
+      - List[T] / list[T]                    -> CheckedOpenFOAMList[T]
+      - Dict[K, V] / dict[K, V]              -> CheckedOpenFOAMDict[K, V]
+      - Any other concrete class             -> instance_of(class)
     Skips fields that already have a validator.
     """
     out = []
@@ -72,8 +76,64 @@ def auto_type_validator(_cls, fields):
         origin = get_origin(t)
         args   = get_args(t)
 
-        # --- SPECIAL CASE: List[T]  (your custom generic) ----------------
-        if origin in (list, List):  # List = your custom generic
+        # --- SPECIAL CASE: Dict[K, V] -> CheckedOpenFOAMDict ----------------
+        if origin in (dict, Dict):
+            key_type   = args[0] if len(args) >= 1 else object
+            value_type = args[1] if len(args) >= 2 else object
+
+            # validators for deep_mapping
+            key_validator = (
+                v.instance_of(key_type) if isinstance(key_type, type)
+                else (lambda *_: None)  # no-op if not a plain type
+            )
+            value_validator = (
+                v.instance_of(value_type) if isinstance(value_type, type)
+                else (lambda *_: None)
+            )
+
+            mapping_validator = v.instance_of(CheckedOpenFOAMDict)
+
+            validator = v.deep_mapping(
+                key_validator=key_validator,
+                value_validator=value_validator,
+                mapping_validator=mapping_validator,
+            )
+
+            def _make_checkeddict_converter(k_t, v_t, field_name: str):
+                def conv(value):
+                    # Already a CheckedDict -> reuse
+                    if isinstance(value, CheckedOpenFOAMDict):
+                        return value
+                    # Treat None as empty dict
+                    if value is None:
+                        return CheckedOpenFOAMDict(k_t, v_t, field_name)
+                    # Plain dict -> wrap
+                    if isinstance(value, dict):
+                        return CheckedOpenFOAMDict(k_t, v_t, field_name, value)
+                    # Try to coerce mapping / iterable of pairs
+                    try:
+                        return CheckedOpenFOAMDict(k_t, v_t, field_name, dict(value))
+                    except TypeError:
+                        raise TypeError(
+                            f"Cannot convert value {value!r} to "
+                            f"CheckedOpenFOAMDict[{k_t}, {v_t}] for field '{field_name}'"
+                        )
+                return conv
+
+            converter = _make_checkeddict_converter(key_type, value_type, f.name)
+
+            f = f.evolve(
+                validator=validator,
+                converter=converter if f.converter is None else f.converter,
+                # optional default:
+                # factory=(lambda: CheckedDict(key_type, value_type, f.name))
+            )
+            out.append(f)
+            continue
+        # -----------------------------------------------------------------
+
+        # --- SPECIAL CASE: list[T] | List[T]  -> CheckedOpenFOAMList ------------
+        if origin in (list, List):
             elem_type = args[0] if args else object
 
             # element validator for deep_iterable
@@ -82,8 +142,8 @@ def auto_type_validator(_cls, fields):
                 else (lambda *_: None)  # no-op if elem_type isn't a plain type
             )
 
-            # we *store* a CheckedList, so validate that
-            iterable_validator = v.instance_of(CheckedList)
+            # we *store* a CheckedOpenFOAMList, so validate that
+            iterable_validator = v.instance_of(CheckedOpenFOAMList)
 
             validator = v.deep_iterable(
                 member_validator=member_validator,
@@ -92,36 +152,35 @@ def auto_type_validator(_cls, fields):
 
             def _make_checkedlist_converter(elem_t, field_name: str):
                 def conv(value):
-                    # Already a CheckedList with same elem type -> reuse
-                    if isinstance(value, CheckedList):
+                    # Already a CheckedOpenFOAMList -> reuse
+                    if isinstance(value, CheckedOpenFOAMList):
                         return value
-                    # Treat None as empty list (optional, adjust if you prefer)
+                    # Treat None as empty list (optional)
                     if value is None:
-                        return CheckedList(elem_t, field_name)
+                        return CheckedOpenFOAMList(elem_t, field_name)
                     # List-like -> wrap
                     if isinstance(value, (list, tuple, set)):
-                        return CheckedList(elem_t, field_name, value)
+                        return CheckedOpenFOAMList(elem_t, field_name, value)
                     # Single element of correct type -> [value]
                     if isinstance(value, elem_t):
-                        return CheckedList(elem_t, field_name, [value])
+                        return CheckedOpenFOAMList(elem_t, field_name, [value])
                     # Last resort: try to iterate
                     try:
-                        return CheckedList(elem_t, field_name, list(value))
+                        return CheckedOpenFOAMList(elem_t, field_name, list(value))
                     except TypeError:
                         raise TypeError(
-                            f"Cannot convert value {value!r} to CheckedList[{elem_t}] for field '{field_name}'"
+                            f"Cannot convert value {value!r} to "
+                            f"CheckedOpenFOAMList[{elem_t}] for field '{field_name}'"
                         )
                 return conv
 
-            # converter: whatever user gives -> CheckedList(elem_type, f.name, ...)
             converter = _make_checkedlist_converter(elem_type, f.name)
 
             f = f.evolve(
                 validator=validator,
                 converter=converter if f.converter is None else f.converter,
-                # you *can* add a factory if you want default empty list:
-                # factory=(lambda: CheckedList(elem_type, f.name))
-                # but only if you really want a default; otherwise leave as-is
+                # optional default:
+                # factory=(lambda: CheckedOpenFOAMList(elem_type, f.name))
             )
             out.append(f)
             continue
@@ -139,9 +198,7 @@ def auto_type_validator(_cls, fields):
                 if a is type(None):
                     has_None = True
                     continue
-                
-                # Optional: resolve/strip if you use forward refs / Annotated
-                # a = _strip_annotated(_resolve_type(a, _cls) or a)
+
                 if isinstance(a, type):
                     members.append(a)
 
@@ -161,6 +218,7 @@ def auto_type_validator(_cls, fields):
         out.append(f)
 
     return out
+
 
 def _validate_vec3(instance, attr, value):
     if not isinstance(value, (list, List, Vector)):
