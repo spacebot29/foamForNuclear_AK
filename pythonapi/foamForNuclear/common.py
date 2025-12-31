@@ -16,7 +16,7 @@ from types import UnionType
 
 import sys
 
-from foamForNuclear.checkvalue import CheckedList, check_type
+from foamForNuclear.checkvalue import CheckedDict, CheckedList, check_type
 
 
 tab = "    "
@@ -78,7 +78,7 @@ class OpenFOAMDict(dict):
                     text += f"{(depth+1)*tab}{key}{item.__repr__(depth=depth+1)}\n"
                 else:
                     text += f"{(depth+1)*tab}{item.__repr__(depth=depth+1)}\n"
-            elif isinstance(item, OffbeatDict):
+            elif isinstance(item, (OffbeatDict, CheckedOpenFOAMDict,)):
                 # For the printed name, preference is given to dict.name.
                 # If it exists then repr function will write it before the dict body. 
                 # If it does not exist, the key (if any) will be used instead
@@ -109,6 +109,34 @@ class OpenFOAMDict(dict):
     @property
     def is_empty(self):
         return(len(list(self.keys())) == 0)
+    
+
+class CheckedOpenFOAMDict(CheckedDict):
+    """
+    CheckedDict that prints in OpenFOAM format using OpenFOAMDict underneath.
+    """
+
+    def __init__(self, expected_key_type, expected_value_type,
+                 name: str | None = None, items: dict | None = None):
+        # reuse CheckedDict logic (types + items + .name)
+        super().__init__(expected_key_type, expected_value_type, name, items)
+
+    def export_body_to_foam(self, depth: int = 0) -> str:
+        of_dict = OpenFOAMDict(self, name=self.name)
+        return of_dict.export_body_to_foam(depth=depth)
+
+    def _as_openfoam_dict(self) -> OpenFOAMDict:
+        of_dict = OpenFOAMDict(self, name=self.name)
+        return of_dict
+
+    def __repr__(self, depth: int = 0) -> str:
+        of_dict = OpenFOAMDict(self, name=self.name)
+        return of_dict.__repr__(depth=depth)
+
+    @property
+    def is_empty(self):
+        return len(self.keys()) == 0
+    
 
 # ---------- subclass discovery (no manual registry) ----------
 def _all_subclasses(cls):
@@ -513,6 +541,32 @@ class List(list):
     def is_empty(self):
         return(self.__len__() == 0)
 
+
+class CheckedOpenFOAMList(CheckedList):
+    """
+    A CheckedList that prints using the OpenFOAM-style List.__repr__.
+    """
+
+    def __init__(self, expected_type, name, items=None):
+        # use the same construction / type checking as CheckedList
+        super().__init__(expected_type, name, items)
+
+    def __repr__(
+        self,
+        depth: int = 0,
+        noBreak: bool = False,
+        nCols: int = 1,
+        isAddLength: bool = False,
+    ):
+        # Reuse the OpenFOAM List formatting on top of our checked content.
+        of_list = List(self)
+        return of_list.__repr__(
+            depth=depth,
+            noBreak=noBreak,
+            nCols=nCols,
+            isAddLength=isAddLength,
+        )
+    
 
 class NonUniformList(List):
     def __init__(self, items: list[(float | int)]):
