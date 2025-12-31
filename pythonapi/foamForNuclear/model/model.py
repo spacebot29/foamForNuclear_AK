@@ -11,9 +11,10 @@ from foamForNuclear.checkvalue import check_type
 from foamForNuclear.common import *
 from foamForNuclear.control._control import ControlDictFfn, ControlDictOffbeat
 from foamForNuclear.coupling import Coupling
+from foamForNuclear import offbeat_lib as offbeat
 from foamForNuclear.preprocessing.externalCouplingDict import ExternalCouplingDict
 from foamForNuclear.functions._functions import FMUSimulator, FunctionObject, FunctionObjects
-from foamForNuclear.mesh import Mesh
+from foamForNuclear.mesh import Mesh, Rod1DBlockMesh
 from foamForNuclear.solvers import Solver, Solvers
 from foamForNuclear.control import ControlDict
 from foamForNuclear.timeFolder import TimeFolder
@@ -1228,6 +1229,9 @@ class OffbeatCase(Case):
             solver = OffbeatSolver(mesh=mesh)
         self.add_solver(solver)
 
+        if isinstance(mesh, Rod1DBlockMesh):
+            self.sliceMapper = offbeat.slice_mapper.AutoAxialSlices()
+
         settings.application = "offbeat"
 
     @property
@@ -1340,6 +1344,14 @@ class OffbeatCase(Case):
     @materials.setter
     def materials(self, value):
         self.solver.materials = value
+
+    @property
+    def rheology(self):
+        return self.solver.rheology
+
+    @materials.setter
+    def rheology(self, value):
+        self.solver.rheology = value
 
     @property
     def stressAnalysis(self):
