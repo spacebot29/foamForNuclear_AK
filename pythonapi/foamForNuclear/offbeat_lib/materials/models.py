@@ -1,50 +1,166 @@
 from __future__ import annotations
-from typing import Optional
+from typing import Optional, Dict
 
-from foamForNuclear.common import OffbeatDict
+from foamForNuclear.common import OffbeatDict, OpenFOAMDict
 from foamForNuclear._attrs_tools import offbeat_define, _to_List_float
 from typing import ClassVar
-from attrs import field, Factory
-from foamForNuclear.common import OpenFOAMListDict, Table, List
+from attrs import field, Factory, setters
+from foamForNuclear.common import OpenFOAMListDict, Table, List, CheckedList
+from foamForNuclear.porous_medium.heat_transfer import onb
 
 from . import properties
-from .behaviour import swelling, relocation, densification, failure
+from .behaviour import swelling, relocation, densification, failure, phase_transition
+from . import laws, damage
+
+
+def _sync_Tref_and_alpha_hook(inst, attr, value):
+    """
+    on_setattr hook that keeps inst.Tref and inst.thermalExpansion.Tref in sync.
+
+    - When Tref is set: push it into the current thermalExpansion model.
+    - When thermalExpansion is set: ensure its Tref matches inst.Tref.
+    """
+    if attr.name == "Tref":
+        # value is the new Tref
+        te = getattr(inst, "thermalExpansion", None)
+        if isinstance(te, properties.thermal_expansion.ThermalExpansion):
+            te.Tref = value
+
+    elif attr.name == "thermalExpansion":
+        te = value  # post-conversion value if we pipe after setters.convert
+        if isinstance(te, properties.thermal_expansion.ThermalExpansion):
+            # align its Tref to the instance's current Tref (if already set)
+            tref = getattr(inst, "Tref", None)
+            print(te.Tref)
+            print(tref)
+            if tref is not None:
+                te.Tref = tref
+
+    # always return the value to let attrs continue
+    return value
 
 
 @offbeat_define
 class Material(OffbeatDict):
     TYPE: ClassVar[str] = "none"
     density: properties.density.Density | None = None
-    conductivity: properties.conductivity.Conductivity | None = None 
-    heatCapacity: properties.heat_capacity.HeatCapacity | None = None 
-    emissivity: properties.emissivity.Emissivity | None = None 
-    YoungModulus: properties.young_modulus.YoungModulus | None = None 
-    PoissonRatio: properties.poisson_ratio.PoissonRatio | None = None 
-    thermalExpansion: properties.thermal_expansion.ThermalExpansion | None = None 
+    conductivity: properties.conductivity.Conductivity | None = None
+    heatCapacity: properties.heat_capacity.HeatCapacity | None = None
+    emissivity: properties.emissivity.Emissivity | None = None
+    YoungModulus: properties.young_modulus.YoungModulus | None = None
+    PoissonRatio: properties.poisson_ratio.PoissonRatio | None = None    
+    thermalExpansion: properties.thermal_expansion.ThermalExpansion | None = field(
+        default=None,
+        on_setattr=setters.pipe(
+            setters.convert,      # run converter on set
+            _sync_Tref_and_alpha_hook,
+        ),
+    )     
+    Tref: float | int = field(
+        default=293.0,
+        metadata={"ffn_internal": True},
+        on_setattr=setters.pipe(
+            setters.convert,      # if decorator uses convert-on-set
+            _sync_Tref_and_alpha_hook,
+        ),
+    )
+    # Damage model
+    damage: damage.Damage | None = None
+    # Constituive law
+    constitutiveLaw: laws.ConstitutiveLaw = field(factory=laws.Elasticity)
+
+    # Force sync between Tref and thermal expansion
+    def __attrs_post_init__(self) -> None:
+        self.Tref = self.Tref 
+        super().__attrs_post_init__()
+
+
+# ------------ Constant Material and its functions  ---------
+def _to_const_density(value):
+    if isinstance(value, properties.density.Density):
+        return value
+    if isinstance(value, (int, float)):
+        return properties.density.Constant(value=value)
+    raise TypeError(f"density must be a Density model or a number, got {type(value)}")
+
+
+def _to_const_conductivity(value) -> properties.conductivity.Conductivity:
+    if isinstance(value, properties.conductivity.Conductivity):
+        return value
+    if isinstance(value, (int, float)):
+        return properties.conductivity.Constant(value=value)
+    raise TypeError(f"conductivity must be a Conductivity model or a number, got {type(value)}")
+
+
+def _to_const_heat_capacity(value):
+    if isinstance(value, properties.heat_capacity.HeatCapacity):
+        return value
+    if isinstance(value, (int, float)):
+        return properties.heat_capacity.Constant(value=value)
+    raise TypeError(f"heatCapacity must be a HeatCapacity model or a number, got {type(value)}")
+
+
+def _to_const_emissivity(value):
+    if isinstance(value, properties.emissivity.Emissivity):
+        return value
+    if isinstance(value, (int, float)):
+        return properties.emissivity.Constant(value=value)
+    raise TypeError(f"emissivity must be an Emissivity model or a number, got {type(value)}")
+
+
+def _to_const_E(value):
+    if isinstance(value, properties.young_modulus.YoungModulus):
+        return value
+    if isinstance(value, (int, float)):
+        return properties.young_modulus.Constant(value=value)
+    raise TypeError(f"YoungModulus must be a YoungModulus model or a number, got {type(value)}")
+
+
+def _to_const_nu(value):
+    if isinstance(value, properties.poisson_ratio.PoissonRatio):
+        return value
+    if isinstance(value, (int, float)):
+        return properties.poisson_ratio.Constant(value=value)
+    raise TypeError(f"PoissonRatio must be a PoissonRatio model or a number, got {type(value)}")
+
+
+def _to_const_alpha(value):
+    if isinstance(value, properties.thermal_expansion.ThermalExpansion):
+        return value
+    if isinstance(value, (int, float)):
+        # pick a default Tref; you can make this configurable later
+        return properties.thermal_expansion.Constant(value=value, Tref=293)
+    raise TypeError(
+        f"thermalExpansion must be a ThermalExpansion model or a number, got {type(value)}"
+    )
 
 
 @offbeat_define
 class Constant(Material):
-    TYPE: ClassVar[str] = "constant"    
+    TYPE: ClassVar[str] = "constant"
 
-    @classmethod
-    def preset(
-        cls,
-        *,
-        name: str, 
-        rho: float | int = 1000, k: float | int = 20, cp: float | int =200, emissivity: float | int = 0.8,
-        E: float | int = 100e9, nu: float | int = 0.3, alpha: float | int = 1e-5, Tref: float | int = 293
-    ) -> Constant:
-        return cls(
-            name=name,
-            density=properties.density.Constant(value=rho),
-            conductivity=properties.conductivity.Constant(value=k),
-            heatCapacity=properties.heat_capacity.Constant(value=cp),
-            emissivity=properties.emissivity.Constant(value=emissivity),
-            YoungModulus=properties.young_modulus.Constant(value=E),
-            PoissonRatio=properties.poisson_ratio.Constant(value=nu),
-            thermalExpansion=properties.thermal_expansion.Constant(value=alpha, Tref=Tref)
-        )
+    # override fields to add converters (types stay the same)
+    density: float | properties.density.Density = field(
+        default=1000, converter=_to_const_density)
+    conductivity: float | properties.conductivity.Conductivity = field(
+        default=20, converter=_to_const_conductivity)
+    heatCapacity: float | properties.heat_capacity.HeatCapacity = field(
+        default=200, converter=_to_const_heat_capacity)
+    emissivity: float | properties.emissivity.Emissivity = field(
+        default=0.8, converter=_to_const_emissivity)
+    YoungModulus: float | properties.young_modulus.YoungModulus = field(
+        default=100e9, converter=_to_const_E)
+    PoissonRatio: float | properties.poisson_ratio.PoissonRatio = field(
+        default=0.3, converter=_to_const_nu)
+    thermalExpansion: float | properties.thermal_expansion.ThermalExpansion = field(
+        default=1e-5,
+        converter=_to_const_alpha,
+        on_setattr=setters.pipe(
+            setters.convert,      # run converter on set
+            _sync_Tref_and_alpha_hook,
+        ),
+    )     
+
 
 
 # @offbeat_define
@@ -150,104 +266,62 @@ class Constant(Material):
 #     # swelling: swelling.Swelling = field(factory=swelling.Steel1515TiGeneralized)
 
 
+# ---- Fuel materials and related classes ----
 @offbeat_define
-class IsotopesDict(OffbeatDict):
-    ratioOverMetal: float | int = 1.0
-    massNumbers: list | List = field(factory=list, converter=_to_List_float)
-    weightFractions: list | List = field(factory=list, converter=_to_List_float)
+class ActinideDict(OffbeatDict):
+    massNumbers: list[int]
+    weightFractions: list[float]
+    ratioOverMetal: float
 
 
 @offbeat_define
 class FuelMaterial(Material):
-    TYPE: ClassVar[str] = "fuelMaterial"
-    densityFraction: float | int = 0.95
-    theoreticalDensity: float | int = 10960.0
-    GdContent: float | int = 0.0
-    oxygenMetalRatio: float | int = 2.0
-    rGrain: float | int = 10e-6
-    dishFraction: float | int = 0.0
-    isotopes: OpenFOAMListDict | None = None
+    TYPE: ClassVar[str] = "fuel"
+
+    # behavior models (off by default)
+    densification: densification.Densification | None = None
+    swelling:      swelling.Swelling         | None = None
+    relocation:    relocation.Relocation     | None = None
+    failure:       failure.Failure           | None = None
+
+    # composition/spec
+    densityFraction: float
+    theoreticalDensity: float
+    oxygenMetalRatio: float
+    rGrain: float
+    dishFraction: float
+    GdContent: float
+
+    isotopes: dict[str, ActinideDict] = field(factory=dict,)
 
 
 @offbeat_define
 class UO2(FuelMaterial):
     TYPE: ClassVar[str] = "UO2"
-    densification: densification.Densification | None = None 
-    swelling: swelling.Swelling | None = None 
-    relocation: relocation.Relocation | None = None 
-    failure: failure.Failure | None = None 
-    # # # pore_velocity: pore_velocity.PoreVelocity | None = None
-       
-    @classmethod
-    def preset_lwr(
-        cls,
-        *,
-        name: str,
-        # shared
-        enrichment: float = 0.03,
-        oxygenMetalRatio: float = 2.0,
-        densityFraction: float = 0.95,
-        theoreticalDensity: float = 10960.0,
-        GdContent: float = 0.0,
-        rGrain: float = 10e-6,
-        Tref: float = 293.0,
-        dishFraction: float = 0.0,
-        # densification
-        resinteringDensityChange: float = 0.1,
-        Tsintering: float = 1800.0,
-        # relocation knobs
-        recoveryFraction: float = 0.0,
-        relaxRecovery: float = 1.0,
-        GapCold: float = 8e-5,
-        DiamCold: float = 9e-3,
-        outerPatch: str = "fuelOuter",
-        modifiedRelocationModel: bool = True,
-    ) -> UO2:
-        """
-        Build a ready-to-run UO2 with sane defaults.
-        Tweak submodels after construction if needed (e.g., u.densification.resinteringDensityChange = 0.3).
-        """
 
-        UDict = IsotopesDict(name="U", ratioOverMetal=1.0, massNumbers=[235, 238],
-                             weightFractions=[enrichment, 1-enrichment])
+    # property models
+    density: properties.density.Density = field(
+        factory=properties.density.UO2Constant)
+    conductivity: properties.conductivity.Conductivity = field(
+        factory=properties.conductivity.UO2Matpro)
+    heatCapacity: properties.heat_capacity.HeatCapacity = field(
+        factory=properties.heat_capacity.UO2Matpro)
+    emissivity: properties.emissivity.Emissivity = field(
+        factory=properties.emissivity.UO2Relap)
+    YoungModulus: properties.young_modulus.YoungModulus = field(
+        factory=properties.young_modulus.UO2Matpro)
+    PoissonRatio: properties.poisson_ratio.PoissonRatio = field(
+        factory=properties.poisson_ratio.UO2Constant)
+    thermalExpansion: properties.thermal_expansion.ThermalExpansion = field(
+        factory=properties.thermal_expansion.UO2Relap)
 
-        return cls(
-            name=name,
-            # Material properties
-            density=properties.density.UO2Constant(
-                theoreticalDensity=theoreticalDensity,
-            ),
-            conductivity=properties.conductivity.UO2Matpro(),
-            heatCapacity=properties.heat_capacity.UO2Matpro(),
-            emissivity=properties.emissivity.UO2Relap(),
-            YoungModulus=properties.young_modulus.UO2Matpro(),
-            PoissonRatio=properties.poisson_ratio.UO2Constant(),
-            thermalExpansion=properties.thermal_expansion.UO2Relap(Tref=Tref),
-            # Base properties
-            densityFraction=densityFraction,
-            theoreticalDensity=theoreticalDensity,
-            GdContent=GdContent,
-            oxygenMetalRatio=oxygenMetalRatio,
-            rGrain=rGrain,
-            dishFraction=dishFraction,
-            # Composition            
-            isotopes=OpenFOAMListDict(IsotopesDict, "isotopes",[UDict]),
-            densification=densification.UO2Frapcon(
-                resinteringDensityChange=resinteringDensityChange,
-                Tsintering=Tsintering,
-            ),
-            # Behavioral models
-            swelling=swelling.UO2Frapcon(),
-            relocation=relocation.UO2Frapcon(
-                recoveryFraction=recoveryFraction,
-                relaxRecovery=relaxRecovery,
-                GapCold=GapCold,
-                DiamCold=DiamCold,
-                outerPatch=outerPatch,
-                modifiedRelocationModel=modifiedRelocationModel,
-            ),
-            failure=failure.Failure(),
-        ) 
+    # composition/spec
+    densityFraction: float = 0.95
+    theoreticalDensity: float = 10960.0
+    oxygenMetalRatio: float = 2.0
+    rGrain: float = 10e-6
+    dishFraction: float = 0.0
+    GdContent: float = 0.0
 
 
 # @offbeat_define
@@ -272,18 +346,27 @@ class UO2(FuelMaterial):
 #     #     OpenFOAMListDict(IsotopesDict, "isotopes",), takes_self=True))
 
 
-# @offbeat_define
-# class Zircaloy(Material):
-#     TYPE: ClassVar[str] = "zircaloy"    
-#     # density: properties.density.Density = field(factory=properties.density.ZircaloyIAEA)
-#     # conductivity: properties.conductivity.Conductivity = field(factory=properties.conductivity.ZircaloyRelap)
-#     # heatCapacity: properties.heat_capacity.HeatCapacity = field(factory=properties.heat_capacity.ZircaloyIAEA)
-#     # emissivity: properties.emissivity.Emissivity = field(factory=properties.emissivity.ZircaloyConstant)
-#     # YoungModulus: properties.young_modulus.YoungModulus = field(factory=properties.young_modulus.ZircaloyMatpro)
-#     # PoissonRatio: properties.poisson_ratio.PoissonRatio = field(factory=properties.poisson_ratio.ZircaloyConstant)
-#     # thermalExpansion: properties.thermal_expansion.ThermalExpansion = field(factory=properties.thermal_expansion.ZircaloyMatpro)
-#     # densification: densification.Densification = field(factory=densification.UO2Frapcon)
-#     # swelling: swelling.Swelling = field(factory=swelling.ZircaloyBISON)
-#     # # phase_transition: phase_transition.PhaseTransition = field(factory=phase_transition.ZircaloyDynamic)
-#     # failure: failure.Failure = field(factory=failure.Failure)
-#     # # pore_velocity: pore_velocity.PoreVelocity = field(factory=pore_velocity.PoreVelocity)
+@offbeat_define
+class Zircaloy(Material):
+    TYPE: ClassVar[str] = "Zircaloy"
+
+    # property models
+    density: properties.density.Density = field(
+        factory=properties.density.ZircaloyIaea)
+    conductivity: properties.conductivity.Conductivity = field(
+        factory=properties.conductivity.ZircaloyRelap)
+    heatCapacity: properties.heat_capacity.HeatCapacity = field(
+        factory=properties.heat_capacity.ZircaloyIaea)
+    emissivity: properties.emissivity.Emissivity = field(
+        factory=properties.emissivity.ZircaloyConstant)
+    YoungModulus: properties.young_modulus.YoungModulus = field(
+        factory=properties.young_modulus.ZircaloyMatpro)
+    PoissonRatio: properties.poisson_ratio.PoissonRatio = field(
+        factory=properties.poisson_ratio.ZircaloyConstant)
+    thermalExpansion: properties.thermal_expansion.ThermalExpansion = field(
+        factory=properties.thermal_expansion.ZircaloyMatpro)
+    
+    # Behavior
+    swelling: swelling.Swelling | None = None
+    phase_transition: phase_transition.PhaseTransition | None = None
+    failure: failure.Failure | None = None

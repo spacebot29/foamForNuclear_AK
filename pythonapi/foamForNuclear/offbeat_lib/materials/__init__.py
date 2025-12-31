@@ -4,5 +4,5 @@
 # )
 
 from .models import ( 
-    Material, Constant, FuelMaterial, UO2, 
+    Material, Constant, FuelMaterial, UO2, Zircaloy
 )
