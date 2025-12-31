@@ -6,7 +6,7 @@ from typing import ClassVar
 @offbeat_define
 class ThermalExpansion(OffbeatDict):
     TYPE: ClassVar[str] = "none"
-    Tref: float | int
+    Tref: float | int = 293
 
 
 @offbeat_define
