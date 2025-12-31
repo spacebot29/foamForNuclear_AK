@@ -16,7 +16,7 @@ class GapGasModel(OffbeatDict):
 
 @offbeat_define
 class Triso(GapGasModel):
-    TYPE: ClassVar[str] = "TRISO"
+    TYPE: ClassVar[str] = "Triso"
     gapVolumeOffset: float | int = 0.0
     gasReserveVolume: float | int = 0.0
     gasReserveTemperature: float | int = 290.0
@@ -32,7 +32,7 @@ class Triso(GapGasModel):
 
 @offbeat_define
 class Frapcon(GapGasModel):
-    TYPE: ClassVar[str] = "FRAPCON"
+    TYPE: ClassVar[str] = "Frapcon"
     gapVolumeOffset: float | int = 0.0
     gasReserveVolume: float | int = 0.0
     gasReserveTemperature: float | int = 290

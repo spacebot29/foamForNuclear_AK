@@ -44,7 +44,7 @@ class UPuO2Matpro(YoungModulus):
 
 
 @offbeat_define
-class ZircaloyMatproMatpro(YoungModulus):
+class ZircaloyMatpro(YoungModulus):
     TYPE: ClassVar[str] = "ZircaloyMatpro"
     fastFluenceName: str = "fastFluence"
     coldWork: float | int = 0.0

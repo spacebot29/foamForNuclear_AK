@@ -11,7 +11,7 @@ class Damage(OffbeatDict):
 class IsotropicCracking(Damage):
     TYPE: ClassVar[str] = "isotropicCracking"
     isotropicCrackingType: str = "Barani"
-    nCracksMax: int
+    nCracksMax: int = 12
     
 @offbeat_define
 class Mazars(Damage):
