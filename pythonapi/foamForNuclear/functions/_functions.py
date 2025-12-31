@@ -19,6 +19,7 @@ _FUNCTION_OBJECT_TYPES = {
     'fieldMinMax', 'surfaceFieldValue', 'volFieldValue',
     'mag',
     'probes',
+    'patchProbes',
     'sets',
     'multiply', 'subtract', 'divide', 'limitFields',
     'massFlow', 'TBulk',
@@ -635,6 +636,109 @@ class Probes(FunctionObject):
                     data[time] = np.array(values)
 
         return(data, locations)
+
+   
+class PatchProbes(Probes):
+    """
+    PatchProbes functionObject
+    """
+    def __init__(
+            self,
+            name,
+            fields: list[str],
+            enabled: bool,
+            probeLocations: list[list[float]] | list[tuple] | list[Vector],
+            patches: list[str],
+            log: bool=None,
+            writeFields: bool=None,
+            writeControl: str=None,
+            writeInterval: float=None,
+            region: str=None,
+        ):
+        super().__init__(
+            name,
+            fields,
+            enabled,
+            probeLocations,
+            log,
+            writeFields,
+            writeControl,
+            writeInterval,
+            region,
+        )
+        self.type = "patchProbes"
+
+        # User-facing container: behaves like a list, type-checked
+        self.patches: list[str] = CheckedList(
+            (str), "patches"
+        )
+
+        # Initialise from constructor argument via the helper (for back-compat)
+        if patches is not None:
+            for p in patches:
+                self.patches.append(p)
+
+    def __repr__(self, depth=0):
+        # Use your List wrapper just for the dict value
+        self.__setitem__("patches", List(self.patches))
+        return super().__repr__(depth)
+
+    @property
+    def patches(self):
+        return self._patches
+
+    @patches.setter
+    def patches(self, patches):
+        check_type("patches", patches, list)
+        self._patches = patches
+        self.__setitem__("patches", List(patches))
+
+    # def read_from_case(
+    #         self,
+    #         startTime: float,
+    #         fieldName: str,
+    #         caseFolder: str | None =None
+    #     ):
+    #     """
+    #     Parameters
+    #     ----------
+    #     startTime : float
+    #         Simulation start time
+    #     fieldName : str
+    #         Name of the field
+    #     caseFolder : str | None
+    #         Case folder to read from (default None; read from own caseFolder attribute).
+
+    #     Return
+    #     ------
+    #     Return the probe values and the data locations
+    #     """
+    #     if caseFolder is None:
+    #         caseFolder = getattr(self, "caseFolder", None)
+    #     if caseFolder is None:
+    #         raise ValueError("Need caseFolder or a bound caseFolder on this functionObject.")
+        
+    #     region = "" if self.region is None else self.region
+    #     filename = f'{caseFolder}/postProcessing/{self.name}/{region}/{startTime}/{fieldName}'
+
+    #     locations = []
+    #     data = {}
+    #     with open(filename, 'r') as f:
+    #         for line in f:
+    #             if ("# Probe " in line):
+    #                 pos = line.replace('(', '').replace(')', '').split()[-3:]
+    #                 pos = [float(val) for val in pos]
+    #                 vec = Vector(pos[0], pos[1], pos[2])
+    #                 locations.append(vec)
+    #             elif ("# Time " in line):
+    #                 continue
+    #             else:
+    #                 row = [float(val) for val in line.split()]
+    #                 time, values = row[0], row[1:]
+    #                 data[time] = np.array(values)
+
+    #     return(data, locations)
+
 
 @define(slots=True, on_setattr=[attr.setters.convert, attr.setters.validate],
         field_transformer=auto_type_validator, repr=False, kw_only=True)
