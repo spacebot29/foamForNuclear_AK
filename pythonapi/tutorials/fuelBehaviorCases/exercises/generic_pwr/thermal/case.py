@@ -103,7 +103,7 @@ def build_case(lhgr: float = DEFAULT_LHGR,
         fields=["D", "Bu", "T"],
         nPoints=100,
         writeControl="timeStep",
-        interpolationScheme="cellPointFace"
+        interpolationScheme="cellPatchConstrained"
     )
 
     case.functions = [fuelCenterline, radialProfile]

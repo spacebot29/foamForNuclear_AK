@@ -46,9 +46,9 @@ def build_model(
 
     # 4) Solver
     solver = ffn.solvers.offbeat.OffbeatSolver(mesh=mesh)
-    solver.thermalSolver    = ffn.offbeat_lib.offbeat_models.ThermalSolver()
-    solver.sliceMapper      = ffn.offbeat_lib.offbeat_models.AutoAxialSliceMapper()
-    solver.burnup           = ffn.offbeat_lib.offbeat_models.ConstantBurnup()
+    solver.thermalSolver    = ffn.offbeat_lib.misc.ThermalSolver()
+    solver.sliceMapper      = ffn.offbeat_lib.misc.AutoAxialSliceMapper()
+    solver.burnup           = ffn.offbeat_lib.misc.ConstantBurnup()
 
     solver.add_material(fuel)
     solver.stressAnalysis.maxOuterIter = 1000
