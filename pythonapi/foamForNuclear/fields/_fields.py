@@ -41,6 +41,7 @@ class Dimension:
         - Neutron flux : `neutronFlux` or `flux`
         - Temperature : `T` or `temperature`
         - Velocity :  `U` or `velocity`
+        - Displacement: `D` or `displacement`
         - Pressure : `p` or `pressure`
         - Surface : `S`, `A`, `surface`, or `area`
         - Volume : `V` or `volume`
@@ -113,6 +114,8 @@ class Dimension:
             self.set_to_temperature()
         elif (default in ["U", "velocity"]):
             self.set_to_velocity()
+        elif (default in ["D", "displacement"]):
+            self.set_to_displacement()
         elif (default in ["p", "pressure", "elasticModulus", "G"]):
             self.set_to_pressure()
         elif (default in ["S", "A", "surface", "area"]):
@@ -205,6 +208,10 @@ class Dimension:
         self.reset()
         self.length = 1
         self.time = -1
+
+    def set_to_displacement(self):
+        self.reset()
+        self.length = 1
 
     def set_to_pressure(self):
         self.reset()
@@ -324,7 +331,7 @@ class Field(OpenFOAMFile):
             self,
             name: str,
             dimensions: Dimension=Dimension(),
-            internalField: int | float | Vector=None,
+            internalField: int | float | list[float] | np.ndarray[float] | Vector=None,
             boundaryField: dict | OpenFOAMDict=None,
             region: str="",
             default_bc: Patch = ZeroGradient()
@@ -352,8 +359,13 @@ class Field(OpenFOAMFile):
 
     @internalField.setter
     def internalField(self, internalField) -> None:
-        check_type("internalField", internalField, (float, int, Vector), none_ok=True)
-        self._internalField = internalField
+        check_type("internalField", internalField, (float, int, list, np.ndarray, Vector), none_ok=True)
+    
+        if (isinstance(internalField, (list, np.ndarray))
+                and len(internalField) == 3):
+            self._internalField = Vector(internalField[0], internalField[1], internalField[2])
+        else:
+            self._internalField = internalField
         if (internalField is not None):
             self.setFieldType()
 
