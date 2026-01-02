@@ -1,3 +1,3 @@
-from .models import (FastFlux, TimeDependent)
+from .models import (FastFlux, TimeDependentAxialProfile)
 
-__all__ = ("FastFlux", "TimeDependent",)
+__all__ = ("FastFlux", "TimeDependentAxialProfile",)

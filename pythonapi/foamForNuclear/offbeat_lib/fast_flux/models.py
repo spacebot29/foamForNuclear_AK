@@ -5,8 +5,7 @@ from typing import ClassVar
 from foamForNuclear.common import OffbeatDict, List
 from attrs import field, validators as v
 
-from ..profiles.axial_profile import AxialProfile
-from ..profiles.radial_profile import RadialProfile
+from ..profiles import axial_profile, radial_profile
 
 # Interpolation types for ffn InterpolationTable
 _INTERPOLATION_METHOD_TYPES = {"linear", "step"}
@@ -21,12 +20,12 @@ class FastFlux(OffbeatDict):
        
 
 @offbeat_define
-class TimeDependent(FastFlux):
-    TYPE: ClassVar[str] = "timeDependentLhgr"
+class TimeDependentAxialProfile(FastFlux):
+    TYPE: ClassVar[str] = "timeDependentAxialProfile"
     materials: list | List = field(factory=list, converter=_to_List_str)
     timePoints: list | List = field(factory=list, converter=_to_List_float)
     fastFlux: list | List       = field(factory=list, converter=_to_List_float)    
     timeInterpolationMethod: str = field(
         default="linear", validator=v.and_(v.instance_of(str), v.in_(_INTERPOLATION_METHOD_TYPES)))
-    axialProfile: AxialProfile | None = None
-    radialProfile: RadialProfile | None = None
+    axialProfile: axial_profile.AxialProfile = field(factory=axial_profile.Flat)
+    radialProfile: radial_profile.RadialProfile = field(factory=radial_profile.Flat)
