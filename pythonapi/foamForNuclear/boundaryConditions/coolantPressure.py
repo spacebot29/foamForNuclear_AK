@@ -14,7 +14,7 @@ class CoolantPressure(Patch):
             value: float,
             relax: float=1,
             coolantPressure: float=None,
-            coolantPressureList: Table=None,
+            coolantPressureList: list[float] | Table=None,
             outOfBounds: str='clamp'
         ):
         super().__init__(type="coolantPressure", value=value)
@@ -60,8 +60,8 @@ class CoolantPressure(Patch):
 
     @coolantPressureList.setter
     def coolantPressureList(self, coolantPressureList) -> None:
-        check_type("coolantPressureList", coolantPressureList, Table, none_ok=True)
-        self._coolantPressureList = coolantPressureList
+        check_type("coolantPressureList", coolantPressureList, (list, Table), none_ok=True)
+        self._coolantPressureList = Table(coolantPressureList)
 
 
     @property
