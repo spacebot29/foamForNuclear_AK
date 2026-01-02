@@ -54,7 +54,7 @@ def build_model(
     solver.stressAnalysis.maxOuterIter = 1000
 
     # 5) Settings + functions
-    model = ffn.Model(settings=ffn.control.ControlDictOffbeat())
+    model = ffn.Case(settings=ffn.control.ControlDictOffbeat())
     model.add_solver(solver)
     model.add_field([T, Bu])
 
@@ -116,7 +116,7 @@ def run_case(T_value: float, Bu_value: float, case_name: str | None = None):
 
     return model, mesh
 
-def run_point(model: ffn.model.Model, T, Bu):
+def run_point(model: ffn.case.Case, T, Bu):
     case_name = Path(model.caseFolder) if hasattr(model, "caseFolder") else CASE_ROOT
 
     # clean runtime outputs, but keep mesh/dicts

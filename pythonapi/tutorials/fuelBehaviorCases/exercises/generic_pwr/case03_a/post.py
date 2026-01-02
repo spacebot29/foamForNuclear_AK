@@ -45,30 +45,42 @@ if __name__ == "__main__":
     fig, ax_temp = plt.subplots(figsize=(5, 4), dpi=200)
 
     # ---- Temperature (left axis) ----
-    ax_temp.plot(time, temp_list, label="T", color='tab:red')
+    l1, = ax_temp.plot(time, temp_list, label="T", color='tab:red')
     ax_temp.tick_params(axis='y', labelcolor='tab:red')
     ax_temp.set_ylabel('Temperature [K]', color='tab:red')
 
     # ---- Burnup (right axis #1) ----
     ax_bu = ax_temp.twinx()
-    ax_bu.plot(time, bu_list, label="Bu", color='tab:blue')
+    l2, = ax_bu.plot(time, bu_list, label="Bu", color='tab:blue')
     ax_bu.tick_params(axis='y', labelcolor='tab:blue')
     ax_bu.set_ylabel('Burnup [GWd/tU]', color='tab:blue')
 
     # ---- Gap width (right axis #2, offset) ----
     ax_gw = ax_temp.twinx()
-    ax_gw.spines['right'].set_position(('axes', 1.2))  # shift to avoid overlap
-    ax_gw.plot(time, gw_list, label="Gap width", color='tab:green')
+    ax_gw.spines['right'].set_position(('axes', 1.2))   # shift outward
+    ax_gw.spines['right'].set_visible(True)             # make sure it draws
+    l3, = ax_gw.plot(time, gw_list, label="Gap width", color='tab:green')
     ax_gw.tick_params(axis='y', labelcolor='tab:green')
     ax_gw.set_ylabel('Gap width [mm]', color='tab:green')
 
     # ---- X axis ----
     ax_temp.set_xlabel('Time [days]')
 
-    fig.legend(loc='upper left')
+    # Legend: collect handles explicitly from all axes
+    lines = [l1, l2, l3]
+    labels = [ln.get_label() for ln in lines]
+    
+    # Legend outside
+    ax_temp.legend(
+        lines, labels,
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.18),
+        ncol=3,
+    )
+    fig.subplots_adjust(bottom=0.25)
 
     # fig.tight_layout()
-    fig.savefig(f"{FIGDIR}/fig_center.png")
+    fig.savefig(f"{FIGDIR}/fig_center.png", bbox_inches="tight")
 
     #====== Plot temperature radial profiles
 

@@ -223,7 +223,7 @@ offbeatSolver.add_material(uo2)
 # #==============================================================================*
 # # Settings
 
-model = ffn.Model()
+model = ffn.Case()
 model.add_solver(offbeatSolver)
 model.add_time_folder(timeFolder0)
 

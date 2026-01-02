@@ -2,7 +2,7 @@
 from foamForNuclear import (
     mesh, fields, boundaryConditions as bc, offbeat_lib as offbeat, functions)
 from foamForNuclear.offbeat_lib import materials
-from foamForNuclear.model import OffbeatCase
+from foamForNuclear.case import OffbeatCase
 
 # Geometry and mesh input
 mm = 1e-3

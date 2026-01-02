@@ -2,9 +2,9 @@
 
 from foamForNuclear import (
     mesh, functions, fields, boundaryConditions as bc, offbeat_lib as offbeat)
-from foamForNuclear.common import Table
-from foamForNuclear.model import OffbeatCase
+from foamForNuclear.case import OffbeatCase
 from foamForNuclear.offbeat_lib import materials, behaviour
+from foamForNuclear.offbeat_lib.materials.models import ActinideDict
 
 
 # %% Parameters (edit here)
@@ -28,11 +28,14 @@ slices  = 1
 
 T0    = 293.0     # K
 Tcold = 573.0     # K
-h_gap = 5000.0    # W/(m^2 K)
 
-# Power profile (days, W/m)
+# Operating conditions
 time_pts_days = [0, 0.04, 364, 364.04, 365]
 lhgr_W_per_m  = [0, 40000, 40000, 0, 0]
+    
+coolantPressureList = [
+    (0, 1e7),
+    (365, 1e7)]
 
 def build_case():
     # %% 1) Geometry and mesh
@@ -51,47 +54,45 @@ def build_case():
     # %% 2) Field & BCs
     T = fields.Temperature(
         internalField=T0,
-        boundaryField={
-            "fuelOuter": bc.FuelRodGap(value=T0, roughness=2e-6),
-            "cladInner": bc.FuelRodGap(value=T0, roughness=0.5e-6),
-            "cladOuter": bc.FixedValue(value=Tcold),
-            }
+        boundaryField=dict(
+            fuelOuter = bc.FuelRodGap(value=T0, roughness=2e-6),
+            cladInner = bc.FuelRodGap(value=T0, roughness=0.5e-6),
+            cladOuter = bc.FixedValue(value=Tcold),
+            )
         )
-    
-    coolantPressureList = Table([
-        (0, 1e7),
-        (365, 1e7),
-    ], "")
 
     D = fields.Displacement(
         internalField=[0, 0, 0],
-        boundaryField={
-            "fuelOuter": bc.GapContact(value=[0, 0, 0], penaltyFactor=0.1, relaxInterfacePressure=0.1),
-            "cladInner": bc.GapContact(value=[0, 0, 0], penaltyFactor=0.1, relaxInterfacePressure=0.1),
-            "cladOuter": bc.CoolantPressure(value=[0, 0, 0], coolantPressureList=coolantPressureList),
-            }
+        boundaryField=dict(
+            fuelOuter = bc.GapContact(value=[0, 0, 0], penaltyFactor=0.1, relaxInterfacePressure=0.1),
+            cladInner = bc.GapContact(value=[0, 0, 0], penaltyFactor=0.1, relaxInterfacePressure=0.1),
+            cladOuter = bc.CoolantPressure(value=[0, 0, 0], coolantPressureList=coolantPressureList),
+            )
         )
     
     gapGas = fields.GapGas(gasPressure=2.0e6)
 
-    # %% 3) Materials
-    uo2 = materials.UO2.preset_lwr(
-        name="fuel", 
-        densityFraction=0.95, 
-        theoreticalDensity=10960,
-        )
+    # %% 3) Materials (constant k)
+    uo2 = materials.UO2(name="fuel")
+    uo2.isotopes = ({
+        "U": ActinideDict(
+            ratioOverMetal = 1.0,
+            massNumbers = [235, 238],
+            weightFractions = [0.05, 0.95]
+    )})
+    uo2.damage = materials.damage.IsotropicCracking()
     
     uo2.densification = behaviour.densification.Empirical(
-        densificationDensityChange=0.01,
+        densificationDensityChange=1,
         densificationTimeConstant=1000
-    )    
+    )
     uo2.relocation = behaviour.relocation.UO2Frapcon(
-        GapCold=(clad_ri-fuel_ro)*2,
-        DiamCold=fuel_ro*2,
+        GapCold=0.12e-3,
+        DiamCold=9e-3,
         outerPatch="fuelOuter"
     )
-    
-    zircaloy = materials.Constant.preset(name="cladding", k=21)
+
+    zircaloy = materials.Zircaloy(name="cladding")
 
     # %% 4) OffbeatCase and physics setup
     case = OffbeatCase(mesh=rod_mesh, caseFolder="case")
@@ -99,24 +100,26 @@ def build_case():
     case.burnup = offbeat.burnup.FromPower()
 
     case.thermalSolver = offbeat.thermal_solver.SolidConduction()
-    
-    case.heatSource = offbeat.heat_source.TimeDependentLhgr(
-        timePoints=time_pts_days,
-        lhgr=lhgr_W_per_m,
-        materials=("fuel",)
-    )
-
     case.mechanicsSolver = offbeat.mechanics_solver.SmallStrain()
-
+    case.rheology = offbeat.rheology.ModifiedPlaneStrain(
+        springModulus=3500,
+        coolantPressureList=coolantPressureList
+    )
     case.gapGasModel = offbeat.gap_gas.Frapcon(
         gapPatches=["fuelOuter", "cladInner"],
         topFuelPatches=["fuelTop"],
         bottomFuelPatches=["fuelBottom"],
     )
 
+    case.heatSource = offbeat.heat_source.TimeDependentLhgr(
+        timePoints=time_pts_days,
+        lhgr=lhgr_W_per_m,
+        materials=("fuel",)
+    )
+
     case.materials = [uo2, zircaloy]
 
-    case.fields = [T, D, gapGas]
+    case.fields = [T, gapGas, D]    
 
     # %%  5) Settings + functions
     case.stressAnalysis.maxOuterIter = 100
@@ -139,7 +142,15 @@ def build_case():
     fuelCenterline = functions.Probes(
         name="fuelCenterline",
         fields=['T', 'Bu'],
-        probeLocations=[[0.0, 0.0, fuel_length/2]],  # NOTE: in meters;
+        probeLocations=[[fuel_ri, 0.0, fuel_length/2]],
+        enabled=True
+    )
+
+    fuelOuter = functions.PatchProbes(
+        name="fuelOuter",
+        fields=['T', 'Bu', 'gapWidth'],
+        probeLocations=[[fuel_ri, 0.0, fuel_length/2]],
+        patches=["fuelOuter",],
         enabled=True
     )
 
@@ -147,10 +158,11 @@ def build_case():
         name="radialProfile",
         start=[fuel_ri, 0.0, fuel_length/2],
         end=[fuel_ro, 0.0,  fuel_length/2],
-        fields=['T']
+        fields=['T', 'sigma'],
+        interpolationScheme="cellPatchConstrained"
     )
 
-    case.functions = [fuelCenterline, radialProfile]
+    case.functions = [fuelCenterline, radialProfile, fuelOuter]
 
     return case, rod_mesh
 

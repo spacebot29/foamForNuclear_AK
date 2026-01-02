@@ -2,10 +2,9 @@
 
 from foamForNuclear import (
     mesh, functions, fields, boundaryConditions as bc, offbeat_lib as offbeat)
-from foamForNuclear.model import OffbeatCase
+from foamForNuclear.case import OffbeatCase
 from foamForNuclear.offbeat_lib import materials
 from foamForNuclear.offbeat_lib.materials.models import ActinideDict
-from foamForNuclear.common import Table
 
 
 # %% Parameters (edit here)
@@ -30,9 +29,13 @@ slices  = 1
 T0    = 293.0     # K
 Tcold = 573.0     # K
 
-# Power profile (days, W/m)
+# Operating conditions
 time_pts_days = [0, 0.04, 364, 364.04, 365]
 lhgr_W_per_m  = [0, 40000, 40000, 0, 0]
+    
+coolantPressureList = [
+    (0, 1e7),
+    (365, 1e7)]
 
 def build_case():
     # %% 1) Geometry and mesh
@@ -57,11 +60,6 @@ def build_case():
             cladOuter = bc.FixedValue(value=Tcold),
             )
         )
-    
-    coolantPressureList = Table([
-        (0, 1e7),
-        (365, 1e7),
-    ], "")
 
     D = fields.Displacement(
         internalField=[0, 0, 0],
@@ -92,6 +90,10 @@ def build_case():
 
     case.thermalSolver = offbeat.thermal_solver.SolidConduction()
     case.mechanicsSolver = offbeat.mechanics_solver.SmallStrain()
+    case.rheology = offbeat.rheology.ModifiedPlaneStrain(
+        springModulus=3500,
+        coolantPressureList=coolantPressureList
+    )
     case.gapGasModel = offbeat.gap_gas.Frapcon(
         gapPatches=["fuelOuter", "cladInner"],
         topFuelPatches=["fuelTop"],

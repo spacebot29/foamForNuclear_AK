@@ -31,7 +31,7 @@ Configured in `mesh.rod_1d(...)` in **`case.py`**:
 
 ### **Physics**
 
-| Model      | Object                                   |
+| Case      | Object                                   |
 | ---------- | ---------------------------------------- |
 | Neutronics | Diffusion solver                         |
 | Burnup     | Lassmann model                           |

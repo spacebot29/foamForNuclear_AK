@@ -77,9 +77,9 @@ In the next few exercises, we study a short rodlet (10 pellets) over a simplifie
    * Heat source: `TimeDependentLhgrHeatSource(...)` with **days** and **W/m** values as specified
    * Flat axial/radial profiles; apply to **fuel** only
 
-6. **Model settings, probe, export, and run.**
+6. **Case settings, probe, export, and run.**
 
-   * Create `Model()`, add the solver and the time folder
+   * Create `Case()`, add the solver and the time folder
    * Use **days** as `userTime`; set `endTime=365` and a reasonable starting `deltaT` (e.g., `0.01`)
    * Add a **probe** at **(0, 0, 0.055 m)** named `fuelCenterline` for field `T`
    * With `model.export_to_openfoam()` the API writes the case files

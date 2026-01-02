@@ -2,7 +2,7 @@
 
 from foamForNuclear import (
     mesh, functions, fields, boundaryConditions as bc, offbeat_lib as offbeat)
-from foamForNuclear.model import OffbeatCase
+from foamForNuclear.case import OffbeatCase
 from foamForNuclear.offbeat_lib import materials
 
 
