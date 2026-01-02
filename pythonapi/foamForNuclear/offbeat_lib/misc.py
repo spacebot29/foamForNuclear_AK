@@ -9,7 +9,6 @@ from typing import ClassVar
 import foamForNuclear
 from foamForNuclear.common import *
 import foamForNuclear.common
-from foamForNuclear.timeProfile import OffbeatTimeProfile
 
 #==============================================================================*
 
@@ -41,24 +40,7 @@ class ElementTransportSolver(OffbeatDict):
 class ByListElementTransportSolver(ElementTransportSolver):
     TYPE: ClassVar[str] = "byList"
     solvers: list | List = field(factory=list, converter=_to_List_str)
-
-
-#==============================================================================*
-# Rheology
-
-@offbeat_define
-class Rheology(OffbeatDict):
-    TYPE: ClassVar[str] = "NOT IMPLEMENTED"
-
-
-@offbeat_define
-class ByMaterialRheology(Rheology):
-    TYPE: ClassVar[str] = "byMaterial"
-    thermalExpansion: bool = True
-    planeStress: bool = False
-    modifiedPlaneStrain: bool = False
-    springModulus: float | int = 3500.0
-    coolantPressureList: OffbeatTimeProfile | Table | None = None    
+  
 
 #==============================================================================*
 # Stress Analysis

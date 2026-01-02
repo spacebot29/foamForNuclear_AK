@@ -3,7 +3,7 @@ from __future__ import annotations
 from foamForNuclear.offbeat_lib import (
     materials, thermal_solver, mechanics_solver, neutronics_solver, burnup,
     fgr, gap_gas, fast_flux, heat_source, corrosion, slice_mapper,
-    ElementTransportSolver, Rheology, GlobalOptions, ThermoMechanicsCouplingOptions,
+    ElementTransportSolver, rheology, GlobalOptions, ThermoMechanicsCouplingOptions,
     StressAnalysis
 )
 
@@ -119,7 +119,7 @@ class OffbeatSolver(Solver):
     neutronicsSolver: neutronics_solver.NeutronicsSolver | None = None
     elementTransportSolver: ElementTransportSolver | None = None
     materials: list[materials.Material] = field(factory=list) 
-    rheology: Rheology | None = None
+    rheology: rheology.Rheology | None = None
     heatSource: heat_source.HeatSource | None = None
     burnup: burnup.Burnup | None = None
     fastFlux: fast_flux.FastFlux | None = None
@@ -340,7 +340,7 @@ class OffbeatSolver(Solver):
             f"{path}/constant/solverDict", "fissionGasRelease")
         self.sliceMapper = slice_mapper.SliceMapper.import_from_openfoam(
             f"{path}/constant/solverDict", "sliceMapper")
-        self.rheology = Rheology.import_from_openfoam(
+        self.rheology = rheology.Rheology.import_from_openfoam(
             f"{path}/constant/solverDict", "rheology")
         
         # Import materials
