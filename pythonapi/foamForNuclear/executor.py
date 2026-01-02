@@ -7,7 +7,7 @@ from foamForNuclear.common import copyFolder
 from foamForNuclear.mesh.blockMesh import BlockMesh
 from foamForNuclear.mesh.polyMesh import PolyMesh
 from foamForNuclear.mesh.unvMesh import UnvMesh
-from foamForNuclear.model import Case
+from foamForNuclear.case import Case
 
 
 def _process_CLI_arguments(

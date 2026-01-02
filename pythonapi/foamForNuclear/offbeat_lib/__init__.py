@@ -1,4 +1,4 @@
-from .misc import (ThermoMechanicsCouplingOptions, GlobalOptions, ElementTransportSolver, ByListElementTransportSolver, Rheology, ByMaterialRheology, StressAnalysis)
+from .misc import (ThermoMechanicsCouplingOptions, GlobalOptions, ElementTransportSolver, ByListElementTransportSolver, StressAnalysis)
 
 from . import burnup
 from . import corrosion
@@ -11,6 +11,7 @@ from . import neutronics_solver
 from . import profiles
 from .profiles import axial_profile
 from .profiles import radial_profile
+from . import rheology
 from . import slice_mapper
 from . import thermal_solver
 

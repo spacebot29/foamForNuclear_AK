@@ -63,7 +63,7 @@ from . import functions
 # To be checked how to group
 from . import nuclearData
 
-from . import model
+from . import case
 from . import mesh
 from . import numerics
 from . import offbeat_lib

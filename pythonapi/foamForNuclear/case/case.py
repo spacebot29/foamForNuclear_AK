@@ -122,7 +122,7 @@ class Residuals:
                     )
 
 
-class Model:
+class Case:
     """
     Base class to define an OpenFOAM-based case.
 
@@ -260,7 +260,7 @@ class Model:
         check_type("functions", functions, (FunctionObjects, list))
 
         if isinstance(functions, FunctionObjects):
-            # ensure owner is this model
+            # ensure owner is this case
             functions.owner = self
             # (optional) re-bind existing items
             for f in functions:
@@ -320,7 +320,7 @@ class Model:
         time: float | None = None
     ) -> None:
         """
-        Add a field to the model.
+        Add a field to the case.
 
         Parameters
         ----------
@@ -1204,14 +1204,6 @@ class Model:
 
         # Closes and finalizes movie
         plotter.close()
-
-
-class Case(Model):
-    """User-facing name for an OpenFOAM-based case."""
-    pass
-
-# Backwards compatibility
-Model = Case
 
 
 class OffbeatCase(Case):
