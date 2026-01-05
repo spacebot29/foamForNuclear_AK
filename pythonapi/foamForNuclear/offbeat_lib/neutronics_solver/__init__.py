@@ -1,3 +1,6 @@
-from .models import (NeutronicsSolver, Diffusion,)
+# AUTO-GENERATED FILE. DO NOT EDIT BY HAND.
+from __future__ import annotations
 
-__all__ = ("NeutronicsSolver", "Diffusion")
+from .models import NeutronicsSubSolver, Diffusion
+
+__all__ = ['NeutronicsSubSolver', 'Diffusion']

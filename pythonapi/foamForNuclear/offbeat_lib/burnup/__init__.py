@@ -1,3 +1,6 @@
-from .models import (Burnup, Constant, FromPower, Lassmann)
+# AUTO-GENERATED FILE. DO NOT EDIT BY HAND.
+from __future__ import annotations
 
-__all__ = ("Burnup", "Constant", "FromPower", "Lassmann",)
+from .models import Burnup, Constant, FromPower, Lassmann, LassmannFBR
+
+__all__ = ['Burnup', 'Constant', 'FromPower', 'Lassmann', 'LassmannFBR']

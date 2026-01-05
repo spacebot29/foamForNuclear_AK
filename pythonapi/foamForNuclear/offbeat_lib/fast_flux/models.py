@@ -1,31 +1,58 @@
+# AUTO-GENERATED FILE. DO NOT EDIT BY HAND.
+# Generated from OFFBEAT/OpenFOAM YAML docs + C++ TypeName/inheritance.
+
 from __future__ import annotations
+from typing import Any, ClassVar
+from attrs import field
+from foamForNuclear._attrs_tools import offbeat_define
+from foamForNuclear.common import OffbeatDict
 
-from foamForNuclear._attrs_tools import offbeat_define, _to_List_str, _to_List_float
-from typing import ClassVar
-from foamForNuclear.common import OffbeatDict, List
-from attrs import field, validators as v
-
-from ..profiles import axial_profile, radial_profile
-
-# Interpolation types for ffn InterpolationTable
-_INTERPOLATION_METHOD_TYPES = {"linear", "step"}
+from ..profiles import axial_profile
 
 @offbeat_define
 class FastFlux(OffbeatDict):
-    """
-    Base class for fast flux options.
-
-    """
-    TYPE: ClassVar[str] = "none"
-       
+    TYPE: ClassVar[str] = 'none'
 
 @offbeat_define
-class TimeDependentAxialProfile(FastFlux):
-    TYPE: ClassVar[str] = "timeDependentAxialProfile"
-    materials: list | List = field(factory=list, converter=_to_List_str)
-    timePoints: list | List = field(factory=list, converter=_to_List_float)
-    fastFlux: list | List       = field(factory=list, converter=_to_List_float)    
-    timeInterpolationMethod: str = field(
-        default="linear", validator=v.and_(v.instance_of(str), v.in_(_INTERPOLATION_METHOD_TYPES)))
+class Constant(FastFlux):
+    TYPE: ClassVar[str] = 'constant'
+
+@offbeat_define
+class TimeDependentAxialProfile(Constant):
+    """
+    Options
+    -------
+    timePoints : list[scalar]
+        List of time points at which the rod-average fast flux values are provided.
+        The time unit depends on the `userTime` setting (seconds by default).
+        (required: True)
+
+    fastFlux : list[scalar]
+        List of rod-average fast flux values (n/cm²/s), one per entry in
+        `timePoints`.
+        (required: True)
+
+    timeInterpolationMethod : word
+        Time interpolation method used between entries in `timePoints`.
+        Typical options are `linear` or `step`.
+        (default: 'linear'; required: False)
+
+    materials : list[word]
+        List of materials or cellZones where the fast flux model is applied.
+        If omitted, the model is applied everywhere.
+        (required: False)
+
+    axialProfile : axialProfile
+        Sub-dictionary defining the axial profile model.
+
+        The profile may be time-independent (e.g. `flat`) or time-dependent
+        (e.g. `timeDependentTabulated`). Refer to the `axialProfile` class documentation
+        for available models and required parameters.
+        (required: True)
+    """
+    TYPE: ClassVar[str] = 'timeDependentAxialProfile'
+    timePoints: list[float | int]
+    fastFlux: list[float | int]
+    timeInterpolationMethod: str = 'linear'
+    materials: list[str] | None = None
     axialProfile: axial_profile.AxialProfile = field(factory=axial_profile.Flat)
-    radialProfile: radial_profile.RadialProfile = field(factory=radial_profile.Flat)

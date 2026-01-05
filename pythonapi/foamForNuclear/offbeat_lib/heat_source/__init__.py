@@ -1,3 +1,6 @@
-from .models import (HeatSource, TimeDependentLhgr, TimeDependentVhgr,)
+# AUTO-GENERATED FILE. DO NOT EDIT BY HAND.
+from __future__ import annotations
 
-__all__ = ("HeatSource", "TimeDependentLhgr", "TimeDependentVhgr")
+from .models import HeatSource, Constant, ConstantLhgr, LaserHeatSource, TimeDependentVhgr, TimeDependentLhgr
+
+__all__ = ['HeatSource', 'Constant', 'ConstantLhgr', 'LaserHeatSource', 'TimeDependentVhgr', 'TimeDependentLhgr']

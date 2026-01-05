@@ -1,48 +1,89 @@
-from __future__ import annotations
+# AUTO-GENERATED FILE. DO NOT EDIT BY HAND.
+# Generated from OFFBEAT/OpenFOAM YAML docs + C++ TypeName/inheritance.
 
-from foamForNuclear._attrs_tools import offbeat_define
-from typing import ClassVar
-from foamForNuclear.common import OffbeatDict
+from __future__ import annotations
+from typing import Any, ClassVar
 from attrs import field
+from foamForNuclear._attrs_tools import offbeat_define
+from foamForNuclear.common import OffbeatDict
+
+from foamForNuclear.common import SciantixDict
 
 @offbeat_define
 class FissionGasRelease(OffbeatDict):
-    TYPE: ClassVar[str] = "none"
-
-
-# A helper class to define Sciantix input settings
-# Default corresponds to classic LWR settings
-@offbeat_define
-class SciantixDict(OffbeatDict):
-        iverification: int                                   = 0 #(0= no verification)
-        igrain_growth: int                                   = 1 #(1 = ainscough)
-        iinert_gas_behavior: int                             = 1 #(1= do IGB)
-        igas_diffusion_coefficient: int                      = 1 #(1= Turnbull et al., 1988)
-        iintra_bubble_evolution: int                         = 1 #(1=Pizzocri et al., 2018)
-        ibubble_radius: int                                  = 1 #(1= Olander&Wongy, 2006)
-        iresolution_rate: int                                = 1 #(1=Turnbull 1971)
-        itrapping_rate: int                                  = 1 #(1= Ham 1958)
-        inucleation_rate: int                                = 1 #(1= Baker 1971)
-        isolver: int                                         = 1 #(1= SDA, Pizzocri et al., 2019)
-        iformat_output: int                                  = 1 #(1 = output.txt, values separated by tabs)
-        igrain_boundary_vacancy_diffusion_coefficient: int   = 1 #(1= Reynolds and Burton, 1979)
-        igrain_boundary_behaviour: int                       = 1 #(1= do InterGranularGasBehavior - Pastore et al., 2013; Barani et al., 2017)
-        igrain_boundary_micro_cracking: int                  = 1 #(1 = Barani et al., 2017)
-        igrain_recrystallization: int                        = 0 #(0 = non active)
-        ifuel_reactor_type: int                              = 0 #(0=UO2/PWR)
-        igas_effective_coefficient: int                      = 1 #gas effective (=0) or single atom (=1)
-        igas_sweeping: int                                   = 1 #add boundary gas sweeping
-        imicro_cracking_span: int                            = 0    
-        sf_resolution_rate: int                              = 1
-        sf_trapping_rate: int                                = 1
-        sf_nucleation_rate: int                              = 1
-        sf_diffusion_rate: int                               = 1
+    TYPE: ClassVar[str] = 'none'
 
 @offbeat_define
-class Sciantix(FissionGasRelease):
-    TYPE: ClassVar[str] = "SCIANTIX"
-    nFrequency: int = 1
+class SCIANTIX(FissionGasRelease):
+    """
+    Options
+    -------
+    relax : scalar
+        Relaxation factor applied to fission gas release and gaseous swelling
+        quantities when coupling SCIANTIX with OFFBEAT.
+        (default: 1; required: False)
+
+    nFrequency : int
+        Number of outer iterations to skip between successive SCIANTIX executions.
+        Increasing this value reduces computational cost but may affect convergence.
+        (default: 1; required: False)
+
+    addToRegistry : bool
+        If enabled, SCIANTIX variables are registered as volumetric OpenFOAM fields
+        (e.g. `volScalarField`) and written to disk, allowing visualization and
+        probing in ParaView.
+        (default: False; required: False)
+
+    SCIANTIX : dictionary
+        Sub-dictionary defining SCIANTIX input parameters.
+
+        If present, this dictionary overrides the external `input_settings.txt`
+        file. Parameters correspond directly to SCIANTIX model switches and
+        numerical options (e.g. grain growth, diffusion models, bubble evolution,
+        solver selection).
+        (required: False)
+    """
+    TYPE: ClassVar[str] = 'SCIANTIX'
     relax: float | int = 1.0
+    nFrequency: int = 1
     addToRegistry: bool = False
-    refabricatedRod: bool = False
     SCIANTIX: SciantixDict = field(factory=SciantixDict)
+
+@offbeat_define
+class SCIANTIXRIA(FissionGasRelease):
+    """
+    Options
+    -------
+    relax : scalar
+        Relaxation factor applied to released gas fractions and associated
+        swelling terms. Useful for improving numerical stability in strongly
+        coupled transient simulations.
+        (default: 1; required: False)
+
+    releaseHBS : bool
+        Activate fission gas release associated with High Burnup Structure (HBS)
+        formation.
+
+        When enabled, both burnup- and temperature-based thresholds are evaluated.
+        (default: True; required: False)
+
+    buReleaseThresholdHBS : scalar
+        Burnup threshold for HBS-related gas release, expressed in MWd/t.
+        (default: 80000; required: False)
+
+    temperatureReleaseThresholdHBS : scalar
+        Temperature threshold for HBS-related gas release, expressed in Kelvin.
+        (default: 1000; required: False)
+
+    damageReleaseThreshold : scalar
+        Damage threshold triggering inter-granular gas release.
+        The damage field is typically computed by the selected `damageModel`
+        in the constitutive law.
+        (default: 0.85; required: False)
+    """
+    TYPE: ClassVar[str] = 'SCIANTIXRIA'
+    relax: float | int = 1.0
+    releaseHBS: bool = True
+    buReleaseThresholdHBS: float | int = 80000.0
+    temperatureReleaseThresholdHBS: float | int = 1000.0
+    damageReleaseThreshold: float | int = 0.85

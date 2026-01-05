@@ -1,46 +1,210 @@
+# AUTO-GENERATED FILE. DO NOT EDIT BY HAND.
+# Generated from OFFBEAT/OpenFOAM YAML docs + C++ TypeName/inheritance.
+
 from __future__ import annotations
-
-import attrs
-
+from typing import Any, ClassVar
+from attrs import field
 from foamForNuclear._attrs_tools import offbeat_define
-from typing import ClassVar
-from foamForNuclear.common import OffbeatDict, OpenFOAMDict
-from attrs import field, validators as v
+from foamForNuclear.common import OffbeatDict
 
-# Strain measures (Only for large strain solvers)
-_STRAINS_TYPES = {"linear", "EulerAlmansi", "GreenLagrange", "Hencky"}
+from . import multi_material
 
 @offbeat_define
-class MechanicsSolver(OffbeatDict):
-    TYPE: ClassVar[str] = "fromLatestTime"
+class MechanicsSubSolver(OffbeatDict):
+    """
+    Options
+    -------
+    forceSummary : bool
+        Print a summary of boundary-forces at each iteration.
+        (default: False; required: False)
+
+    cylindricalStress : bool
+        Creates cylindrical stress, strain and displacement fields.
+        Useful for visualization and data analysis.
+        (default: False; required: False)
+
+    sphericalStress : bool
+        Creates spherical stress, strain and displacement fields.
+        Useful for visualization and data analysis.
+        (default: False; required: False)
+
+    RhieChowCorrection : bool
+        Apply a Rhie–Chow–like correction to stabilize the momentum equation.
+        (default: True; required: False)
+
+    RhieChowScaleFactor : scalar
+        Scaling factor for the Rhie–Chow correction.
+        (default: 1; required: False)
+
+    multiMaterialCorrection : dict
+        Optional sub-dictionary activating a custom discretization for
+        multi-material interfaces.
+        (required: False)
+    """
+    TYPE: ClassVar[str] = 'constant'
     forceSummary: bool = False
     cylindricalStress: bool = False
     sphericalStress: bool = False
     RhieChowCorrection: bool = True
-    multiMaterialCorrection: OpenFOAMDict = field(
-        default=attrs.Factory(lambda self: OpenFOAMDict({"type": "uniform","defaultWeights": 1}), takes_self=True)) 
+    RhieChowScaleFactor: float | int = 1.0
+    multiMaterialCorrection: multi_material.MultiMaterialInterface = field(factory=lambda: multi_material.Uniform(defaultWeights=1))
 
-
-@offbeat_define
-class SmallStrain(MechanicsSolver):
-    TYPE: ClassVar[str] = "smallStrain"
-
+Constant = MechanicsSubSolver  # alias
 
 @offbeat_define
-class SmallStrainIncrementalUpdated(MechanicsSolver):
-    TYPE: ClassVar[str] = "smallStrainIncrementalUpdated"
+class LargeStrainTotLag(Constant):
+    """
+    Options (inherited)
+    -------------------
+    forceSummary : bool
+        Print a summary of boundary-forces at each iteration.
+        (default: False; required: False)
+
+    cylindricalStress : bool
+        Creates cylindrical stress, strain and displacement fields.
+        Useful for visualization and data analysis.
+        (default: False; required: False)
+
+    sphericalStress : bool
+        Creates spherical stress, strain and displacement fields.
+        Useful for visualization and data analysis.
+        (default: False; required: False)
+
+    RhieChowCorrection : bool
+        Apply a Rhie–Chow–like correction to stabilize the momentum equation.
+        (default: True; required: False)
+
+    RhieChowScaleFactor : scalar
+        Scaling factor for the Rhie–Chow correction.
+        (default: 1; required: False)
+
+    multiMaterialCorrection : dict
+        Optional sub-dictionary activating a custom discretization for
+        multi-material interfaces.
+        (required: False)
+
+    Options
+    -------
+    strainTensor : word
+        Select strain tensor definition.
+        (default: 'EulerAlmansi'; required: False)
+    """
+    TYPE: ClassVar[str] = 'largeStrainTotLag'
+    strainTensor: str = 'EulerAlmansi'
+
+@offbeat_define
+class LargeStrainUpdLag(Constant):
+    """
+    Options (inherited)
+    -------------------
+    forceSummary : bool
+        Print a summary of boundary-forces at each iteration.
+        (default: False; required: False)
+
+    cylindricalStress : bool
+        Creates cylindrical stress, strain and displacement fields.
+        Useful for visualization and data analysis.
+        (default: False; required: False)
+
+    sphericalStress : bool
+        Creates spherical stress, strain and displacement fields.
+        Useful for visualization and data analysis.
+        (default: False; required: False)
+
+    RhieChowCorrection : bool
+        Apply a Rhie–Chow–like correction to stabilize the momentum equation.
+        (default: True; required: False)
+
+    RhieChowScaleFactor : scalar
+        Scaling factor for the Rhie–Chow correction.
+        (default: 1; required: False)
+
+    multiMaterialCorrection : dict
+        Optional sub-dictionary activating a custom discretization for
+        multi-material interfaces.
+        (required: False)
+
+    Options
+    -------
+    strainTensor : word
+        Select strain tensor definition.
+        (default: 'EulerAlmansi'; required: False)
+    """
+    TYPE: ClassVar[str] = 'largeStrainUpdLag'
+    strainTensor: str = 'EulerAlmansi'
+
+@offbeat_define
+class SmallStrain(Constant):
+    """
+    Options (inherited)
+    -------------------
+    forceSummary : bool
+        Print a summary of boundary-forces at each iteration.
+        (default: False; required: False)
+
+    cylindricalStress : bool
+        Creates cylindrical stress, strain and displacement fields.
+        Useful for visualization and data analysis.
+        (default: False; required: False)
+
+    sphericalStress : bool
+        Creates spherical stress, strain and displacement fields.
+        Useful for visualization and data analysis.
+        (default: False; required: False)
+
+    RhieChowCorrection : bool
+        Apply a Rhie–Chow–like correction to stabilize the momentum equation.
+        (default: True; required: False)
+
+    RhieChowScaleFactor : scalar
+        Scaling factor for the Rhie–Chow correction.
+        (default: 1; required: False)
+
+    multiMaterialCorrection : dict
+        Optional sub-dictionary activating a custom discretization for
+        multi-material interfaces.
+        (required: False)
+    """
+    TYPE: ClassVar[str] = 'smallStrain'
+
+@offbeat_define
+class SmallStrainIncrementalUpdated(Constant):
+    """
+    Options (inherited)
+    -------------------
+    forceSummary : bool
+        Print a summary of boundary-forces at each iteration.
+        (default: False; required: False)
+
+    cylindricalStress : bool
+        Creates cylindrical stress, strain and displacement fields.
+        Useful for visualization and data analysis.
+        (default: False; required: False)
+
+    sphericalStress : bool
+        Creates spherical stress, strain and displacement fields.
+        Useful for visualization and data analysis.
+        (default: False; required: False)
+
+    RhieChowCorrection : bool
+        Apply a Rhie–Chow–like correction to stabilize the momentum equation.
+        (default: True; required: False)
+
+    RhieChowScaleFactor : scalar
+        Scaling factor for the Rhie–Chow correction.
+        (default: 1; required: False)
+
+    multiMaterialCorrection : dict
+        Optional sub-dictionary activating a custom discretization for
+        multi-material interfaces.
+        (required: False)
+
+    Options
+    -------
+    updateMesh : bool
+        Decide whether the mesh is updated at every time step.
+        If false, the solver behaves as a small-strain incremental solver.
+        (default: True; required: False)
+    """
+    TYPE: ClassVar[str] = 'smallStrainIncrementalUpdated'
     updateMesh: bool = True
-
-
-@offbeat_define
-class LargeStrainTotLag(MechanicsSolver):
-    TYPE: ClassVar[str] = "largeStrainTotLag"
-    strainTensor: str = field(
-        default="EulerAlmansi", validator=v.and_(v.instance_of(str), v.in_(_STRAINS_TYPES)))
-
-
-@offbeat_define
-class LargeStrainUpdLag(MechanicsSolver):
-    TYPE: ClassVar[str] = "largeStrainUpdLag"
-    strainTensor: str = field(
-        default="EulerAlmansi", validator=v.and_(v.instance_of(str), v.in_(_STRAINS_TYPES)))

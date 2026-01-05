@@ -1,3 +1,6 @@
-from .models import (GapGasModel, Triso, Frapcon,)
+# AUTO-GENERATED FILE. DO NOT EDIT BY HAND.
+from __future__ import annotations
 
-__all__ = ("GapGasModel", "Triso", "Frapcon")
+from .models import GapGasModel, Frapcon, TimeTabulated, TRISO
+
+__all__ = ['GapGasModel', 'Frapcon', 'TimeTabulated', 'TRISO']

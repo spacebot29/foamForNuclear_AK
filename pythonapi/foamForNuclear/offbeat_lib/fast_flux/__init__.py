@@ -1,3 +1,6 @@
-from .models import (FastFlux, TimeDependentAxialProfile)
+# AUTO-GENERATED FILE. DO NOT EDIT BY HAND.
+from __future__ import annotations
 
-__all__ = ("FastFlux", "TimeDependentAxialProfile",)
+from .models import FastFlux, Constant, TimeDependentAxialProfile
+
+__all__ = ['FastFlux', 'Constant', 'TimeDependentAxialProfile']

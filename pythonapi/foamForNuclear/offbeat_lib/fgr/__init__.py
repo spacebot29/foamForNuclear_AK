@@ -1,3 +1,6 @@
-from .models import (FissionGasRelease, SciantixDict, Sciantix,)
+# AUTO-GENERATED FILE. DO NOT EDIT BY HAND.
+from __future__ import annotations
 
-__all__ = ("FissionGasRelease", "SciantixDict", "Sciantix")
+from .models import FissionGasRelease, SCIANTIX, SCIANTIXRIA
+
+__all__ = ['FissionGasRelease', 'SCIANTIX', 'SCIANTIXRIA']
