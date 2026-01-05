@@ -9,7 +9,7 @@ from PIL import Image as im
 import matplotlib.pyplot as plt
 
 import attrs as attr
-from attrs import define, field
+from attrs import define, field, validators as v
 from foamlib import FoamFile
 from typing import Mapping, Optional, Union, get_args, get_origin
 from types import UnionType
@@ -345,6 +345,61 @@ class OffbeatDict:
 
         return cls._from_mapping(section, file_path=file_path, key_path=tuple(key_path))
     
+
+# A helper class to define Sciantix input settings
+# Default corresponds to classic LWR settings
+@define
+class SciantixDict(OffbeatDict):
+    """
+    iverification: int (0= no verification) 
+    igrain_growth: int (1 = ainscough) 
+    iinert_gas_behavior: int (1= do IGB) 
+    igas_diffusion_coefficient: int (1= Turnbull et al., 1988) 
+    iintra_bubble_evolution: int (1=Pizzocri et al., 2018) 
+    ibubble_radius: int (1= Olander&Wongy, 2006) 
+    iresolution_rate: int (1=Turnbull 1971) 
+    itrapping_rate: int (1= Ham 1958) 
+    inucleation_rate: int (1= Baker 1971) 
+    isolver: int (1= SDA, Pizzocri et al., 2019) 
+    iformat_output: int (1 = output.txt, values separated by tabs) 
+    igrain_boundary_vacancy_diffusion_coefficient: int (1= Reynolds and Burton, 1979) 
+    igrain_boundary_behaviour: int (1= do InterGranularGasBehavior - Pastore et al., 2013; Barani et al., 2017) 
+    igrain_boundary_micro_cracking: int (1 = Barani et al., 2017) 
+    igrain_recrystallization: int (0 = non active) 
+    ifuel_reactor_type: int (0=UO2/PWR) 
+    igas_effective_coefficientgas effective: int  (=0) or single atom (=1)
+    igas_sweepingadd boundary: int  gas sweeping 
+    imicro_cracking_span: int 
+    sf_resolution_rate: int 
+    sf_trapping_rate: int 
+    sf_nucleation_rate: int 
+    sf_diffusion_rate: int 
+    
+    """
+    iverification: int = field(default=0, validator=v.instance_of(int))
+    igrain_growth: int = field(default=1, validator=v.instance_of(int))
+    iinert_gas_behavior: int = field(default=1, validator=v.instance_of(int))
+    igas_diffusion_coefficient: int = field(default=1, validator=v.instance_of(int))
+    iintra_bubble_evolution: int = field(default=1, validator=v.instance_of(int))
+    ibubble_radius: int = field(default=1, validator=v.instance_of(int))
+    iresolution_rate: int = field(default=1, validator=v.instance_of(int))
+    itrapping_rate: int = field(default=1, validator=v.instance_of(int))
+    inucleation_rate:int = field(default=1, validator=v.instance_of(int))
+    isolver:int = field(default=1, validator=v.instance_of(int))
+    iformat_output:int = field(default=1, validator=v.instance_of(int))
+    igrain_boundary_vacancy_diffusion_coefficient:int = field(default=1, validator=v.instance_of(int))
+    igrain_boundary_behaviour:int = field(default=1, validator=v.instance_of(int))
+    igrain_boundary_micro_cracking:int = field(default=1, validator=v.instance_of(int))
+    igrain_recrystallization:int = field(default=0, validator=v.instance_of(int))
+    ifuel_reactor_type:int = field(default=0, validator=v.instance_of(int))
+    igas_effective_coefficient:int = field(default=1, validator=v.instance_of(int))
+    igas_sweeping:int = field(default=1, validator=v.instance_of(int))
+    imicro_cracking_span: int = field(default=0, validator=v.instance_of(int))
+    sf_resolution_rate: int = field(default=1, validator=v.instance_of(int))
+    sf_trapping_rate: int = field(default=1, validator=v.instance_of(int))
+    sf_nucleation_rate: int = field(default=1, validator=v.instance_of(int))
+    sf_diffusion_rate: int = field(default=1, validator=v.instance_of(int))
+
 
 class OpenFOAMListDict(CheckedList):
     def __init__(self, expected_type, name, items=None):
