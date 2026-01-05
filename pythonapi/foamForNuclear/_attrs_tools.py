@@ -193,12 +193,107 @@ def auto_type_validator(_cls, fields):
         # Optional[...] / Union[..., None]
         elif origin in (Union, UnionType):
             has_None = False
-            members = []
+            non_none_args = []
             for a in args:
                 if a is type(None):
                     has_None = True
+                else:
+                    non_none_args.append(a)
+
+            # ---- Special case: Optional[list[T]] / list[T] | None ----
+            if has_None and len(non_none_args) == 1:
+                a0 = non_none_args[0]
+                a0_origin = get_origin(a0)
+                a0_args   = get_args(a0)
+
+                if a0_origin in (list, List):
+                    elem_type = a0_args[0] if a0_args else object
+
+                    member_validator = (
+                        v.instance_of(elem_type) if isinstance(elem_type, type)
+                        else (lambda *_: None)
+                    )
+                    iterable_validator = v.instance_of(CheckedOpenFOAMList)
+
+                    base_validator = v.deep_iterable(
+                        member_validator=member_validator,
+                        iterable_validator=iterable_validator,
+                    )
+
+                    validator = v.optional(base_validator)
+
+                    def conv(value):
+                        if value is None:
+                            return None
+                        if isinstance(value, CheckedOpenFOAMList):
+                            return value
+                        if isinstance(value, (list, tuple, set)):
+                            return CheckedOpenFOAMList(elem_type, f.name, value)
+                        if isinstance(elem_type, type) and isinstance(value, elem_type):
+                            return CheckedOpenFOAMList(elem_type, f.name, [value])
+                        try:
+                            return CheckedOpenFOAMList(elem_type, f.name, list(value))
+                        except TypeError:
+                            raise TypeError(
+                                f"Cannot convert value {value!r} to "
+                                f"CheckedOpenFOAMList[{elem_type}] for field '{f.name}'"
+                            )
+
+                    f = f.evolve(
+                        validator=validator,
+                        converter=conv if f.converter is None else f.converter,
+                    )
+                    out.append(f)
                     continue
 
+                # ---- Special case: Optional[dict[K,V]] / dict[K,V] | None ----
+                if a0_origin in (dict, Dict):
+                    key_type   = a0_args[0] if len(a0_args) >= 1 else object
+                    value_type = a0_args[1] if len(a0_args) >= 2 else object
+
+                    key_validator = (
+                        v.instance_of(key_type) if isinstance(key_type, type)
+                        else (lambda *_: None)
+                    )
+                    value_validator = (
+                        v.instance_of(value_type) if isinstance(value_type, type)
+                        else (lambda *_: None)
+                    )
+                    mapping_validator = v.instance_of(CheckedOpenFOAMDict)
+
+                    base_validator = v.deep_mapping(
+                        key_validator=key_validator,
+                        value_validator=value_validator,
+                        mapping_validator=mapping_validator,
+                    )
+
+                    validator = v.optional(base_validator)
+
+                    def conv(value):
+                        if value is None:
+                            return None
+                        if isinstance(value, CheckedOpenFOAMDict):
+                            return value
+                        if isinstance(value, dict):
+                            return CheckedOpenFOAMDict(key_type, value_type, f.name, value)
+                        try:
+                            return CheckedOpenFOAMDict(key_type, value_type, f.name, dict(value))
+                        except TypeError:
+                            raise TypeError(
+                                f"Cannot convert value {value!r} to "
+                                f"CheckedOpenFOAMDict[{key_type}, {value_type}] for field '{f.name}'"
+                            )
+
+                    f = f.evolve(
+                        validator=validator,
+                        converter=conv if f.converter is None else f.converter,
+                    )
+                    out.append(f)
+                    continue
+
+            # ---- Fallback: Union of plain runtime types (int|float|None etc.) ----
+            members = []
+            for a in non_none_args:
                 if isinstance(a, type):
                     members.append(a)
 
@@ -207,6 +302,7 @@ def auto_type_validator(_cls, fields):
                 f = f.evolve(validator=v.optional(base) if has_None else base)
             else:
                 print(f"WARNING: No validation on field {f.name}")
+
 
         # Any other simple concrete type
         elif isinstance(t, type):

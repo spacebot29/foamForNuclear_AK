@@ -1,4 +1,5 @@
 import copy
+from types import UnionType
 import numpy as np
 from collections.abc import Iterable, Mapping
 
@@ -67,6 +68,12 @@ def check_type(name, value, expected_type, expected_iter_type=None, *, none_ok=F
     """
     if none_ok and value is None:
         return
+    
+    # --- normalize unions for isinstance ---
+    if isinstance(expected_type, UnionType):          # int | float
+        expected_type = expected_type.__args__                        # (int, float)
+    else:
+        expected_type = expected_type
 
     if not isinstance(value, expected_type):
         if isinstance(expected_type, Iterable):
@@ -74,6 +81,7 @@ def check_type(name, value, expected_type, expected_iter_type=None, *, none_ok=F
                   'following types: "{}"'.format(name, value, ', '.join(
                       [t.__name__ for t in expected_type]))
         else:
+            print(isinstance(expected_type, UnionType))
             msg = (f'Unable to set "{name}" to "{value}" which is not of type "'
                    f'{expected_type.__name__}"')
         raise TypeError(msg)
