@@ -44,13 +44,13 @@ class Lassmann(FromPower):
 
     Options
     -------
-    convergePrecision : float
+    convergencePrecision : float
         Convergence precision for the depletion iterations in the Lassmann burnup
         calculations. The suggested default is `1e-2`.
         (default: '1e-2'; required: False)
     """
     TYPE: ClassVar[str] = 'Lassmann'
-    convergePrecision: float = 1e-2
+    convergencePrecision: float = 1e-2
 
 @offbeat_define
 class LassmannFBR(FromPower):
@@ -66,10 +66,10 @@ class LassmannFBR(FromPower):
 
     Options
     -------
-    convergePrecision : float
+    convergencePrecision : float
         Convergence precision for the depletion iterations in the Lassmann burnup
         calculations. The suggested default is `1e-2`.
         (default: '1e-2'; required: False)
     """
     TYPE: ClassVar[str] = 'LassmannFBR'
-    convergePrecision: float = 1e-2
+    convergencePrecision: float = 1e-2

@@ -285,12 +285,12 @@ class FuelMaterial(Material):
     failure:       failure.Failure           | None = None
 
     # composition/spec
-    densityFraction: float
-    theoreticalDensity: float
-    oxygenMetalRatio: float
+    densityFraction: float | int
+    theoreticalDensity: float | int
+    oxygenMetalRatio: float | int
     rGrain: float
-    dishFraction: float
-    GdContent: float
+    dishFraction: float | int
+    GdContent: float | int
 
     isotopes: dict[str, ActinideDict] = field(factory=dict,)
 
@@ -316,12 +316,12 @@ class UO2(FuelMaterial):
         factory=properties.thermal_expansion.UO2Relap)
 
     # composition/spec
-    densityFraction: float = 0.95
-    theoreticalDensity: float = 10960.0
-    oxygenMetalRatio: float = 2.0
+    densityFraction: float | int = 0.95
+    theoreticalDensity: float | int = 10960.0
+    oxygenMetalRatio: float | int = 2.0
     rGrain: float = 10e-6
-    dishFraction: float = 0.0
-    GdContent: float = 0.0
+    dishFraction: float | int = 0.0
+    GdContent: float | int = 0.0
 
 
 # @offbeat_define

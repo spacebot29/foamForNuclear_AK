@@ -26,11 +26,11 @@ class IsotropicCracking(Damage):
         Maximum number of cracks (from 0 to 12) for the Barani model.
         If the JankusWeeks model is selected, this keyword is interepreted as the
         fixed number of cracks.
-        (required: True)
+        (default: 12; required: False)
     """
     TYPE: ClassVar[str] = 'isotropicCracking'
     isotropicCrackingType: str = 'Barani'
-    nCracksMax: float | int
+    nCracksMax: float | int = 12.0
 
 @offbeat_define
 class Mazars(Damage):

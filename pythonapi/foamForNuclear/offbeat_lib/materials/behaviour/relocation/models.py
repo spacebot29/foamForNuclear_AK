@@ -42,6 +42,10 @@ class UO2Frapcon(Relocation):
         Activates the modified FRAPCON relocation formulation.
         (required: False)
 
+    outerPatch : str
+        Name of outer fuel patch.
+        (required: True)
+
     GapCold : scalar
         Cold gap width used by the model [m].
         (required: True)
@@ -57,5 +61,6 @@ class UO2Frapcon(Relocation):
     recoveryFraction: float | int = 0.0
     relaxRecovery: float | int = 1.0
     modifiedRelocationModel: bool | None = None
+    outerPatch: str
     GapCold: float | int
     DiamCold: float | int
