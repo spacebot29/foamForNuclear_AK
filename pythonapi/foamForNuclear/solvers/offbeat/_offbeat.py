@@ -233,7 +233,7 @@ class OffbeatSolver(Solver):
 
         self.fvSchemes.snGradSchemes['default'] = 'uncorrected'
 
-        self.fvSchemes.fluxRequired['default'] = False
+        self.fvSchemes.fluxRequired['default'] = 'false'
         self.fvSchemes.fluxRequired['D'] = None
         self.fvSchemes.fluxRequired['T'] = None
 

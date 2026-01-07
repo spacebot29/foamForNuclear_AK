@@ -143,9 +143,9 @@ class ControlDict(OpenFOAMFile):
         default=1.0,
         validator=v.and_(v.instance_of((float, int)), v.ge(0.0))
     )
-    purgeWrite: float | int = field(
-        default=0.0,
-        validator=v.and_(v.instance_of((float, int)), v.ge(0.0))
+    purgeWrite: int = field(
+        default=0,
+        validator=v.and_(v.instance_of(int), v.ge(0))
     )
     writeFormat: str = field(
         default="ascii",
