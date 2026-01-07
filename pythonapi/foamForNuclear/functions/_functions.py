@@ -7,6 +7,7 @@ from foamForNuclear._attrs_tools import (
     auto_type_validator, _to_List_str, mirror_to_dict, _to_Vector)
 import os
 import numpy as np
+import re
 
 # Duplicated from controlDict.py
 _WRITE_CONTROL_TYPES = {
@@ -23,11 +24,12 @@ _FUNCTION_OBJECT_TYPES = {
     'sets',
     'multiply', 'subtract', 'divide', 'limitFields',
     'massFlow', 'TBulk',
-    'FMUSimulator'
+    'FMUSimulator',
+    'fgr'
 }
 _FUNCTION_OBJECT_LIBS = {
     "fieldFunctionObjects", "libfieldFunctionObjects.so", "libsampling.so",
-    'pyFMUSim'
+    'pyFMUSim', "libOffbeatFunctionObject.so"
 }
 _VOLUME_OPERATION_TYPES = {
     "none", "min", "max", "sum", "sumMag", "average", "volAverage", 
@@ -50,7 +52,7 @@ _SURFACE_REGION_TYPES = {
 }
 _FMI_CONNECTION_DIRECTION_TYPES = {'from', 'to'}
 
-
+_PAREN_GROUP = re.compile(r"\(([^()]*)\)")
 
 class FunctionObject(OpenFOAMDict):
     def __init__(
@@ -595,47 +597,61 @@ class Probes(FunctionObject):
             self,
             startTime: float,
             fieldName: str,
-            caseFolder: str | None =None
+            caseFolder: str | None = None
         ):
-        """
-        Parameters
-        ----------
-        startTime : float
-            Simulation start time
-        fieldName : str
-            Name of the field
-        caseFolder : str | None
-            Case folder to read from (default None; read from own caseFolder attribute).
-
-        Return
-        ------
-        Return the probe values and the data locations
-        """
         if caseFolder is None:
             caseFolder = getattr(self, "caseFolder", None)
         if caseFolder is None:
             raise ValueError("Need caseFolder or a bound caseFolder on this functionObject.")
-        
+
         region = "" if self.region is None else self.region
-        filename = f'{caseFolder}/postProcessing/{self.name}/{region}/{startTime}/{fieldName}'
+        filename = f"{caseFolder}/postProcessing/{self.name}/{region}/{startTime}/{fieldName}"
 
         locations = []
         data = {}
-        with open(filename, 'r') as f:
-            for line in f:
-                if ("# Probe " in line):
-                    pos = line.replace('(', '').replace(')', '').split()[-3:]
-                    pos = [float(val) for val in pos]
-                    vec = Vector(pos[0], pos[1], pos[2])
-                    locations.append(vec)
-                elif ("# Time " in line):
-                    continue
-                else:
-                    row = [float(val) for val in line.split()]
-                    time, values = row[0], row[1:]
-                    data[time] = np.array(values)
 
-        return(data, locations)
+        with open(filename, "r") as f:
+            for line in f:
+                s = line.strip()
+                if not s:
+                    continue
+
+                if "# Probe " in s:
+                    pos = s.replace("(", "").replace(")", "").split()[-3:]
+                    x, y, z = (float(v) for v in pos)
+                    locations.append(Vector(x, y, z))
+                    continue
+
+                if s.startswith("#"):
+                    continue
+
+                # ---- data line ----
+                first, *rest = s.split(maxsplit=1)
+                time = float(first)
+                rest = rest[0] if rest else ""
+
+                groups = _PAREN_GROUP.findall(rest)
+
+                if groups:
+                    # vector / tensor
+                    vals = np.array(
+                        [[float(v) for v in g.split()] for g in groups],
+                        dtype=float
+                    )
+                else:
+                    # scalar
+                    vals = np.array(
+                        [float(v) for v in rest.split()] if rest else [],
+                        dtype=float
+                    )
+
+                # squeeze probe dimension if single probe
+                if vals.ndim > 1 and vals.shape[0] == 1:
+                    vals = vals[0]
+
+                data[time] = vals
+
+        return data, locations
 
    
 class PatchProbes(Probes):
@@ -928,6 +944,94 @@ class Graph(FunctionObject):
 
         return data, locations
 
+
+@define(
+    slots=True,
+    on_setattr=[attr.setters.convert, attr.setters.validate],
+    field_transformer=auto_type_validator,
+    repr=False,
+    kw_only=True,
+)
+class FGR(FunctionObject):
+    """
+    fgr functionObject
+
+    Example output:
+        fgr
+        {
+            type fgr;
+        }
+    """
+    name: str
+
+    # keep the usual FO “meta” options optional
+    writeControl: str | None = None
+    writeInterval: str | None = None
+    writeFields: bool | None = None
+    log: bool | None = None
+    region: str | None = None
+
+    def __attrs_post_init__(self):
+        super().__init__(
+            self.name,
+            "fgr",
+            "libOffbeatFunctionObject.so",               # no library specified (matches your minimal dict)
+            self.log,
+            self.writeFields,
+            self.writeControl,
+            self.writeInterval,
+            self.region,
+            regionType=None,
+            regionName=None,
+            scaleFactor=None,
+        )
+
+    def read_from_case(
+            self,
+            startTime: float,
+            caseFolder: str | None = None,
+            filename: str = "fgr",
+        ):
+        """
+        Read FGR time series from:
+            postProcessing/<self.name>/<region>/<startTime>/<filename>
+
+        File format:
+            # Time fgr(%)
+            t0  v0
+            t1  v1
+            ...
+
+        Returns
+        -------
+        data : dict[float, float]
+            data[time] = fgr_value
+        """
+        if caseFolder is None:
+            caseFolder = getattr(self, "caseFolder", None)
+        if caseFolder is None:
+            raise ValueError("Need caseFolder or a bound caseFolder on this functionObject.")
+
+        region = "" if self.region is None else self.region
+        fpath = f"{caseFolder}/postProcessing/{self.name}/{region}/{startTime}/{filename}.dat"
+
+        data = {}
+
+        with open(fpath, "r") as f:
+            for line in f:
+                s = line.strip()
+                if not s or s.startswith("#"):
+                    continue
+
+                parts = s.split()
+                if len(parts) < 2:
+                    continue
+
+                t = float(parts[0])
+                v = float(parts[1])
+                data[t] = v
+
+        return data
 
 
 
