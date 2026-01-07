@@ -3,6 +3,7 @@ from foamForNuclear import (
     mesh, fields, boundaryConditions as bc, offbeat_lib as offbeat, functions)
 from foamForNuclear.offbeat_lib import materials
 from foamForNuclear.case import OffbeatCase
+from foamForNuclear.offbeat_lib.materials.models import ActinideDict
 
 # Geometry and mesh input
 mm = 1e-3
@@ -19,7 +20,7 @@ lhgr_W_per_m = [60e3, 60e3]
 
 
 def build_case(case_name: str ="case/"):
-    # 1) Mesh
+    # %% 1) Mesh
     rod_mesh = mesh.rod_1d(
         fuel_length=fuel_length,
         fuel_ri=fuel_ri,
@@ -30,7 +31,7 @@ def build_case(case_name: str ="case/"):
         layout="fuel_only",
     )
 
-    # 2) Fields
+    # %% 2) Fields
     neutron_flux = fields.NeutronFlux0(
         internalField=0.0,
         boundaryField={
@@ -38,18 +39,20 @@ def build_case(case_name: str ="case/"):
         },
     )
 
-    # 3) Materials
-    uo2 = materials.UO2.preset_lwr(
-        name="fuel",
-        enrichment=0.046,
-    )
+    # %% 3) Materials
+    uo2 = materials.UO2(name="fuel")
+    uo2.isotopes = ({
+        "U": ActinideDict(
+            ratioOverMetal = 1.0,
+            massNumbers = [235, 238],
+            weightFractions = [0.046, 0.954]
+    )})
 
-    # 4) OffbeatCase and physics setup
+    # %% 4) OffbeatCase and physics setup
     case = OffbeatCase(mesh=rod_mesh, caseFolder=case_name)
 
     case.neutronicsSolver = offbeat.neutronics_solver.Diffusion()
     case.burnup = offbeat.burnup.Lassmann(convergencePrecision=1e-6)
-    case.sliceMapper = offbeat.slice_mapper.AutoAxialSlices()
 
     case.heatSource = offbeat.heat_source.TimeDependentLhgr(
         timePoints=[0, 1096],
@@ -61,7 +64,7 @@ def build_case(case_name: str ="case/"):
 
     case.fields = [neutron_flux]
 
-    # 5) Settings + functions
+    # %% 5) Settings + functions
     case.stressAnalysis.maxOuterIter = 1
 
     case.settings.endTime       = 600
@@ -70,7 +73,7 @@ def build_case(case_name: str ="case/"):
     case.settings.writeInterval = 100
     case.settings.userTime      = "days"
 
-    # FunctionObjects
+    # %% 6) FunctionObjects
     fuelCenterline = functions.Probes(
         name="fuelCenterline",
         fields=["Bu", "T"],

@@ -21,15 +21,13 @@ clad_nr = 10
 slices  = 1
 
 # default values (just for single-case runs)
-DEFAULT_LHGR = 10e3       # W/m
-DEFAULT_HGAP = 5e3        # W/m2K
+lhgr = 10e3       # W/m
+h_gap = 5e3       # W/m2K
 
 time_pts_hrs = [0, 4000]
 
-def build_case(lhgr: float = DEFAULT_LHGR,
-                h_gap: float = DEFAULT_HGAP,
-                case_name: str = "cases/baseline"):
-    # 1) Mesh
+def build_case(case_name: str = "case"):
+    # %% 1) Mesh
     rod_mesh = mesh.rod_1d(
         fuel_length=fuel_length,
         plenum_length=plenum_length,
@@ -43,25 +41,21 @@ def build_case(lhgr: float = DEFAULT_LHGR,
         slices=slices,
     )
 
-    # 2) Fields
+    # %% 2) Fields
     T = fields.Temperature(
         internalField=300,
-        boundaryField={
-            "fuelOuter": bc.ResistiveGap(value=300, alpha=h_gap),
-            "cladInner": bc.ResistiveGap(value=300, alpha=h_gap),
-            "cladOuter": bc.FixedValue(value=600),
-        },
+        boundaryField=dict(
+            fuelOuter = bc.ResistiveGap(value=300, alpha=h_gap),
+            cladInner = bc.ResistiveGap(value=300, alpha=h_gap),
+            cladOuter = bc.FixedValue(value=600),
+        ),
     )
 
-    # 3) Materials
-    uo2 = materials.Constant.preset(
-        name="fuel", k=3
-    )
-    clad = materials.Constant.preset(
-        name="cladding", k=21
-    )
+    # %% 3) Materials    
+    uo2 = materials.Constant(name="fuel", conductivity=3)
+    zircaloy = materials.Constant(name="cladding", conductivity=21)
 
-    # 4) OffbeatCase and physics setup
+    # %% 4) OffbeatCase and physics setup
     case = OffbeatCase(mesh=rod_mesh, caseFolder=case_name)
     
     case.thermalSolver    = offbeat.thermal_solver.SolidConduction()
@@ -74,11 +68,11 @@ def build_case(lhgr: float = DEFAULT_LHGR,
         materials=("fuel",),
     )    
     
-    case.materials = [uo2, clad]
+    case.materials = [uo2, zircaloy]
 
     case.fields = [T]
 
-    # 5) Settings + functions
+    # %% 5) Settings + functions
     case.stressAnalysis.maxOuterIter = 100
 
     case.settings.endTime       = 4000
@@ -88,7 +82,7 @@ def build_case(lhgr: float = DEFAULT_LHGR,
     case.settings.userTime      = "hours"
 
 
-    # FunctionObjects
+    # %% 6) FunctionObjects
     fuelCenterline = functions.Probes(
         name="fuelCenterline",
         fields=["Bu", "T"],
