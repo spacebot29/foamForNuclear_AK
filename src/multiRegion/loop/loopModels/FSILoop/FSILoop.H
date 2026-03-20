@@ -153,6 +153,7 @@ protected:
         scalar maxResidual_;
         label maxIterations_;
         bool thermalCoupling_;
+        bool oneWayCoupling_;
 
         autoPtr<volPointInterpolation> solidInterpolator_;
         autoPtr<vectorField> oldDisplacementAtFaces_;
@@ -195,8 +196,12 @@ public:
         virtual void correctPhysics();
 
         void fromSolidToFluid();
+        void fromSolidToFluidOneWay();
+
         void fromFluidToSolid();
+        void fromFluidToSolidOneWay();
         scalar calcFSIResidual();
+        scalar calcFSIResidualOneWay();
 
 };
 

@@ -169,6 +169,10 @@ void Foam::solvers::onePhase::correctPhysics()
 
         Info<< endl;
     }
+
+
+    stressTensor_ = -fluid_.turbulence().devRhoReff()()-p_*symmTensor(1,0,0,1,0,1);
+
 }
 
 void Foam::solvers::onePhase::correctTightlyCoupledPhysics()

@@ -30,6 +30,9 @@ Test-hydrogenThermophysicalProperties >> $resFile
 echo "Test radial basis functions"
 Test-radialBasisFunctions >> $resFile
 
+echo "Test homologous pump models"
+Test-pumpModels >> $resFile
+
 
 # Remove color tags
 sed -i "s/\[0m//" $resFile

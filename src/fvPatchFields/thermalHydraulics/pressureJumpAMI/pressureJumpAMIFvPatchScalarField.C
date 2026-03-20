@@ -38,6 +38,8 @@ License
 \*---------------------------------------------------------------------------*/
 
 #include "pressureJumpAMIFvPatchScalarField.H"
+#include "polynomialPumpModel.H"
+#include "homologousPumpModel.H"
 #include "addToRunTimeSelectionTable.H"
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
@@ -54,9 +56,7 @@ Foam::pressureJumpAMIFvPatchScalarField::pressureJumpAMIFvPatchScalarField
     source_(this->size(), Zero),
     sourceTable_(nullptr),
     pressureLossCoeff_(0),
-    pumpCoeffs_(1, Zero),
-    pumpVelocityTable_(nullptr),
-    nominalVelocity_(1),
+    pump_(nullptr),
     underRelaxation_(1)
 {}
 
@@ -75,9 +75,7 @@ Foam::pressureJumpAMIFvPatchScalarField::pressureJumpAMIFvPatchScalarField
     source_(ptf.source_, mapper),
     sourceTable_(ptf.sourceTable_.clone()),
     pressureLossCoeff_(ptf.pressureLossCoeff_),
-    pumpCoeffs_(ptf.pumpCoeffs_),
-    pumpVelocityTable_(ptf.pumpVelocityTable_.clone()),
-    nominalVelocity_(ptf.nominalVelocity_),
+    pump_(ptf.pump_.clone()),
     underRelaxation_(ptf.underRelaxation_)
 {}
 
@@ -95,31 +93,44 @@ Foam::pressureJumpAMIFvPatchScalarField::pressureJumpAMIFvPatchScalarField
     source_(p.size(), Zero),
     sourceTable_(nullptr),
     pressureLossCoeff_(dict.getOrDefault<scalar>("lossCoeff", 0)),
-    pumpCoeffs_(dict.getOrDefault<scalarList>("pumpCoeffs", scalarList(1, Zero))),
-    pumpVelocityTable_(nullptr),
-    nominalVelocity_(1),
+    pump_(nullptr),
     underRelaxation_(dict.getOrDefault<scalar>("underRelaxation", 1))
 {
-
     if (this->discontinuousCyclicAMIPatch().owner())
     {
         jump_.assign("jump", dict, p.size(), IOobjectOption::LAZY_READ);
     }
-    
+
     source_.assign("pSource", dict, p.size(), IOobjectOption::LAZY_READ);
 
-    if(dict.found("pumpVelocityTable"))
-    {
-        pumpVelocityTable_ = Function1<scalar>::New("pumpVelocityTable", dict, &this->db());
-        nominalVelocity_ = dict.get<scalar>("nominalVelocity");
-    }
-
-    if(dict.found("sourceTable"))
+    if (dict.found("sourceTable"))
     {
         sourceTable_ = Function1<scalar>::New("sourceTable", dict, &this->db());
     }
 
+    // Backward compatibility: old pumpCoeffs keyword -> polynomial model
+    if (dict.found("pumpCoeffs"))
+    {
+        WarningInFunction
+            << "Keyword 'pumpCoeffs' is deprecated. "
+            << "Please migrate to a 'pump { type polynomial; coeffs (...); }' sub-dict."
+            << endl;
 
+        dictionary synthDict;
+        synthDict.add("type", "polynomial");
+        synthDict.add("coeffs", dict.get<scalarList>("pumpCoeffs"));
+        if (dict.found("pumpVelocityTable"))
+        {
+            // Carry the raw entry across so Function1 can re-read it
+            synthDict.add(dict.lookupEntry("pumpVelocityTable", keyType::LITERAL));
+            synthDict.add("nominalSpeed", dict.get<scalar>("nominalVelocity"));
+        }
+        pump_ = pumpModel::New(p, synthDict);
+    }
+    else if (dict.found("pump"))
+    {
+        pump_ = pumpModel::New(p, dict.subDict("pump"));
+    }
 }
 
 
@@ -134,9 +145,7 @@ Foam::pressureJumpAMIFvPatchScalarField::pressureJumpAMIFvPatchScalarField
     source_(ptf.source_),
     sourceTable_(ptf.sourceTable_.clone()),
     pressureLossCoeff_(ptf.pressureLossCoeff_),
-    pumpCoeffs_(ptf.pumpCoeffs_),
-    pumpVelocityTable_(ptf.pumpVelocityTable_.clone()),
-    nominalVelocity_(ptf.nominalVelocity_),
+    pump_(ptf.pump_.clone()),
     underRelaxation_(ptf.underRelaxation_)
 {}
 
@@ -153,9 +162,7 @@ Foam::pressureJumpAMIFvPatchScalarField::pressureJumpAMIFvPatchScalarField
     source_(ptf.source_),
     sourceTable_(ptf.sourceTable_.clone()),
     pressureLossCoeff_(ptf.pressureLossCoeff_),
-    pumpCoeffs_(ptf.pumpCoeffs_),
-    pumpVelocityTable_(ptf.pumpVelocityTable_.clone()),
-    nominalVelocity_(ptf.nominalVelocity_),
+    pump_(ptf.pump_.clone()),
     underRelaxation_(ptf.underRelaxation_)
 {}
 
@@ -213,7 +220,7 @@ void Foam::pressureJumpAMIFvPatchScalarField::updateCoeffs()
         const scalarField& fluxOwner = 
             this->patch().lookupPatchField<surfaceScalarField, scalar>("alphaRhoPhi");
 
-        bool ownerToSlave = (fluxOwner[0]>=0);
+        bool ownerToSlave = (gSum(fluxOwner)>=0);
 
         const vectorField& vOwner  = 
             this->patch().lookupPatchField<volVectorField, vector>("U");
@@ -238,43 +245,31 @@ void Foam::pressureJumpAMIFvPatchScalarField::updateCoeffs()
 
         // Get massflow rate on master patch
 
-        scalarField pumpSource(vOwner.size(), Zero);
+        scalar pumpSourceScalar(0);
 
-        if(pumpCoeffs_.size() > 1 or pumpCoeffs_[0] != 0)
+        if (pump_.valid())
         {
+            const scalarField& volFlowField =
+                this->patch().lookupPatchField<surfaceScalarField, scalar>("alphaPhi");
+            const scalar volFlow  = gSum(volFlowField);
+            const scalar meanRho  = gAverage(rhoOwner);
 
-            scalarField massFlowOwner
-                = this->patch().lookupPatchField<surfaceScalarField, scalar>("alphaPhi");
+            uniformDimensionedVectorField g =
+                this->db().lookupObject<uniformDimensionedVectorField>("g");
 
-            scalarList correctedCoeffs (pumpCoeffs_);
+            pumpSourceScalar =
+                pump_->pumpHead(volFlow, meanRho, mag(g.value()));
 
-            if(pumpVelocityTable_ != nullptr)
-            {
-                scalar newSpeed = pumpVelocityTable_->value(this->db().time().value());
-                scalar speedRatio = newSpeed/nominalVelocity_;
+            Info<< "Pump [" << this->patch().name() << "]"
+                << "  Q = " << volFlow << " m3/s"
+                << "  head = " << pumpSourceScalar << " m"
+                << "  omega = " << pump_->omega() << " rad/s"
+                << endl;
 
-                if(speedRatio < SMALL)
-                {
-                    correctedCoeffs = scalarList(pumpCoeffs_.size(), 0);
-                }
-
-                else
-                {
-                    forAll(correctedCoeffs, coeffI)
-                    {
-                        correctedCoeffs[coeffI] = pumpCoeffs_[coeffI]*pow(speedRatio, 2-coeffI);
-                    }
-                }
-            }
-
-            uniformDimensionedVectorField g = this->db().lookupObject<uniformDimensionedVectorField>("g");
-            
-
-            forAll(correctedCoeffs, coeffI)
-            {
-                pumpSource += correctedCoeffs[coeffI] * pow(massFlowOwner, coeffI) * rhoOwner * mag(g.value());
-            }
+            pump_->correct(this->db().time().deltaTValue());
         }
+
+        scalarField pumpSource(vOwner.size(), pumpSourceScalar);
 
         scalarField correctedSource(source_);
 
@@ -340,9 +335,14 @@ void Foam::pressureJumpAMIFvPatchScalarField::write(Ostream& os) const
     {
         jump_.writeEntry("jump", os);
         source_.writeEntry("pSource", os);
-        pumpCoeffs_.writeEntry("pumpCoeffs", os);
         os.writeEntry("bernoulli", bernoulliCorrection_);
         os.writeEntry("lossCoeff", pressureLossCoeff_);
+        if (pump_.valid())
+        {
+            os.beginBlock("pump");
+            pump_->write(os);
+            os.endBlock();
+        }
     }
 
     fvPatchField<scalar>::writeValueEntry(os);

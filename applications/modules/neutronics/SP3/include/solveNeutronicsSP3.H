@@ -40,10 +40,11 @@ if
 }
 
 //- Update mapped fields
+
 if (liquidFuel_)
 {
     phiPtr_() = fvc::flux(UPtr_() * alphaPtr_());
-    diffCoeffPrecPtr_() = (alphaPtr_() + muPtr_() / xs_.ScNo()) / rhoCool_;
+    diffCoeffPrecPtr_() = (alphatPtr_() + muPtr_() / xs_.ScNo()) / rhoCool_;
 }
 
 #include "initializeNeutroSource.H"

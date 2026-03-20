@@ -52,6 +52,7 @@ License
 #include "partialSlipFvPatchFields.H"
 #include "myOps.H"
 #include "discontinuousCyclicAMIFvPatchField.H"
+#include "coupledMassFluxFvPatchVectorField.H"
 
 #include "fluidDiameterModel.H"
 
@@ -570,6 +571,7 @@ Foam::fluid::fluid
                 isA<fixedValueFvPatchVectorField>(U_.boundaryField()[i])
             ||  isA<slipFvPatchVectorField>(U_.boundaryField()[i])
             ||  isA<partialSlipFvPatchVectorField>(U_.boundaryField()[i])
+            ||  isA<coupledMassFluxFvPatchVectorField>(U_.boundaryField()[i])
             )
             {
                 phiTypes[i] = fixedValueFvsPatchScalarField::typeName;

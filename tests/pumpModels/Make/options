@@ -1,0 +1,17 @@
+EXE_INC = \
+    -I../../src/fvPatchFields/thermalHydraulics/pressureJumpAMI/pumpModels \
+    -I../../src/fvPatchFields/thermalHydraulics/pressureJumpAMI/pumpModels/homologousPumpModel \
+    -I../../src/interpolationModels/lnInclude \
+    -I$(LIB_SRC)/finiteVolume/lnInclude \
+    -I$(LIB_SRC)/meshTools/lnInclude
+
+EXE_LIBS = \
+    -L$(FOAM_USER_LIBBIN) -lFvPatchFields \
+    -L$(FOAM_USER_LIBBIN) -lInterpolationModels \
+    -lfiniteVolume \
+    -lmeshTools
+
+ifneq (,$(findstring ECI4FOAM,$(LIB_ECI4FOAM)))
+    EXE_INC += -I$(LIB_ECI4FOAM)/src/externalComm/lnInclude
+    EXE_LIBS += -lexternalComm
+endif

@@ -14,6 +14,11 @@ EXE_INC = \
     -I./thermalHydraulics/tJunctionJumpAMI \
     -I./thermalHydraulics/scaledDiscontinuousCyclicAMI \
     -I./thermalHydraulics/pressureTank \
+    -I./thermalHydraulics/pressureJumpAMI/pumpModels \
+    -I./thermalHydraulics/pressureJumpAMI/pumpModels/polynomialPumpModel \
+    -I./thermalHydraulics/pressureJumpAMI/pumpModels/homologousPumpModel \
+    -I./../interpolationModels/lnInclude \
+    -I./thermalHydraulics/pVCoupling \
     -I./neutronics/albedoSP3 \
     -I./thermoMechanics/tractionDisplacement \
     -I./../porousMediaModels/lnInclude \

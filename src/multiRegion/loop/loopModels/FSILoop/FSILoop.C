@@ -128,6 +128,7 @@ void Foam::solvers::FSILoop::createSolvers(word name)
         {
             singlePhysicsSolverNames_.append(solverNames_[nameI]);
         }
+
     }
 
     FSIProperties_ = multiPhysicsDict_.subDict("FSILoopCoeffs");
@@ -136,6 +137,7 @@ void Foam::solvers::FSILoop::createSolvers(word name)
     underRelaxation_ = FSIProperties_.get<scalar>("underRelaxationFactor");
     couplingStartTime_ = FSIProperties_.getOrDefault<scalar>("couplingStartTime",0);
     thermalCoupling_ = FSIProperties_.getOrDefault<bool>("thermalCoupling",false);
+    oneWayCoupling_ = FSIProperties_.getOrDefault<bool>("oneWayCoupling",false);
     maxResidual_ = multiPhysicsDict_.get<scalar>("maxResidual");
     maxIterations_ = multiPhysicsDict_.get<label>("maxIterations");
 
@@ -265,15 +267,30 @@ void Foam::solvers::FSILoop::correctPhysics()
         // fromSolidToFluid();
         solvers_[fluidSolverID_].correctPhysics();
         if(meshHandler_->returnMesh(solidRegionName_).time().value()>couplingStartTime_)
-            fromFluidToSolid();
+        {
+            if(oneWayCoupling_)
+                fromFluidToSolidOneWay();
+            else
+                fromFluidToSolid();
+        }
+            
         solvers_[solidSolverID_].correctPhysics();
         if(meshHandler_->returnMesh(solidRegionName_).time().value()>couplingStartTime_)
-            fromSolidToFluid();
+        {
+            if(oneWayCoupling_)
+                fromSolidToFluidOneWay();
+            else
+                fromSolidToFluid();
+        }
 
 
-        if(meshHandler_->returnMesh(solidRegionName_).time().value()>2)
-            residual = calcFSIResidual();
-
+        if(meshHandler_->returnMesh(solidRegionName_).time().value()>couplingStartTime_)
+        {
+            if(oneWayCoupling_)
+                residual = calcFSIResidualOneWay();
+            else
+               residual = calcFSIResidual();
+        }
         ++iterN;
 
         if (residual < maxResidual_)
@@ -396,7 +413,7 @@ void Foam::solvers::FSILoop::fromFluidToSolid()
         ).boundary()[Tmpp.samplePolyPatch().index()];
 
         scalarList temperatureFluid =
-        nbrPatch.lookupPatchField<volScalarField, scalar>("T");
+        nbrPatch.lookupPatchField<volScalarField, scalar>("T").patchInternalField();
 
         bool useHTC = FSIProperties_.get<bool>("useHTC");
         word fluidKappa = FSIProperties_.getOrDefault<word>("fluidKappa", "kappaEff");
@@ -433,6 +450,135 @@ void Foam::solvers::FSILoop::fromFluidToSolid()
     displacementPoints -= pointD;
 
     solidMesh.movePoints(displacementPoints);
+}
+
+void Foam::solvers::FSILoop::fromFluidToSolidOneWay()
+{
+    // Steps to do:
+        //Deform the solid mesh
+        //Pass field
+        //Undeform solid mesh
+
+    // Step 1 - Deform solid mesh
+
+    dynamicFvMesh& solidMesh = const_cast<dynamicFvMesh&>(meshHandler_->returnMesh(solidRegionName_));
+
+
+    // Step 2 - Pass info from fluid to solid
+
+    const volVectorField& D = solidMesh.lookupObject<volVectorField>("D");
+
+    const fvPatchVectorField& D_patch = D.boundaryField()[solidPatchID_];
+
+    const tractionDisplacementFvPatchVectorField& tractionPatch =
+    refCast<const tractionDisplacementFvPatchVectorField>(D_patch);
+
+    vectorField& traction = const_cast<vectorField&>(tractionPatch.traction());
+
+    // Get the coupling information from the mappedPatchBase
+
+
+    int oldTag = UPstream::msgType();
+    UPstream::msgType() = oldTag + 1;
+
+
+    const mappedPatchBase& mpp = refCast<const mappedPatchBase>
+    (
+        tractionPatch.patch().patch()
+    );
+
+    const polyMesh& nbrMesh = mpp.sampleMesh();
+    const fvPatch& nbrPatch = refCast<const fvMesh>
+    (
+        nbrMesh
+    ).boundary()[mpp.samplePolyPatch().index()];
+
+
+
+    scalarList pressureFluid =
+        nbrPatch.lookupPatchField<volScalarField, scalar>("p");
+
+    //mpp.distribute(pressureFluid);
+
+    vectorField tractionFluid =
+    (
+        (nbrPatch.lookupPatchField<volSymmTensorField, symmTensor>("stressTensor")
+        & nbrPatch.nf())
+    );
+
+    mpp.distribute(tractionFluid);
+
+
+    // pressure = pressureFluid;
+    traction = -tractionFluid ;
+
+
+    // Optional step - if thermal coupling map T and q
+    if(thermalCoupling_)
+    {
+
+        // Get patch and field
+
+        const volScalarField& Ts = solidMesh.lookupObject<volScalarField>("T");
+
+        const fvPatchScalarField& T_patch = Ts.boundaryField()[solidPatchID_];
+
+        const mixedFvPatchField<scalar>& mixedPatch =
+        refCast<const mixedFvPatchField<scalar>>(T_patch);
+
+        scalarField& refVal = const_cast<scalarField&>(mixedPatch.refValue());
+        scalarField& valueFrac = const_cast<scalarField&>(mixedPatch.valueFraction());
+        scalarField& refGrad = const_cast<scalarField&>(mixedPatch.refGrad());
+
+
+        int oldTag = UPstream::msgType();
+        UPstream::msgType() = oldTag + 1;
+
+
+        const mappedPatchBase& Tmpp = refCast<const mappedPatchBase>
+        (
+            mixedPatch.patch().patch()
+        );
+
+        const polyMesh& nbrMesh = Tmpp.sampleMesh();
+        const fvPatch& nbrPatch = refCast<const fvMesh>
+        (
+            nbrMesh
+        ).boundary()[Tmpp.samplePolyPatch().index()];
+
+        scalarList temperatureFluid =
+        nbrPatch.lookupPatchField<volScalarField, scalar>("T").patchInternalField();
+
+        bool useHTC = FSIProperties_.get<bool>("useHTC");
+        word fluidKappa = FSIProperties_.getOrDefault<word>("fluidKappa", "kappaEff");
+        word solidKappa = FSIProperties_.getOrDefault<word>("solidKappa", "k");
+
+        scalarList htcFluid =
+        (
+            useHTC
+                ? nbrPatch.lookupPatchField<volScalarField, scalar>("htc")
+                : nbrPatch.lookupPatchField<volScalarField, scalar>(fluidKappa) * nbrPatch.deltaCoeffs()
+        );
+
+        scalarField solidWeight =
+        (
+            solidMesh.boundary()[solidPatchID_].lookupPatchField<volScalarField, scalar>(solidKappa)
+            * solidMesh.boundary()[solidPatchID_].deltaCoeffs()
+        );
+
+        // Set ref value
+
+        Tmpp.distribute(temperatureFluid);
+        refVal = temperatureFluid;
+
+        // Set value fraction
+        Tmpp.distribute(htcFluid);
+        valueFrac = htcFluid / (solidWeight + htcFluid);
+
+        // Set gradient
+        refGrad = 0;
+    }
+
 }
 
 void Foam::solvers::FSILoop::fromSolidToFluid()
@@ -525,7 +671,7 @@ void Foam::solvers::FSILoop::fromSolidToFluid()
         ).boundary()[Tmpp.samplePolyPatch().index()];
 
         scalarList temperatureSolid =
-        nbrPatch.lookupPatchField<volScalarField, scalar>("T");
+        nbrPatch.lookupPatchField<volScalarField, scalar>("T").patchInternalField();
 
         bool useHTC(FSIProperties_.get<bool>("useHTC"));
         word fluidKappa = FSIProperties_.getOrDefault<word>("fluidKappa", "kappaEff");
@@ -600,6 +746,94 @@ void Foam::solvers::FSILoop::fromSolidToFluid()
     oldDisplacementAtFaces_() = displacementAtFaces;
 }
 
+void Foam::solvers::FSILoop::fromSolidToFluidOneWay()
+{
+
+    // Steps to do:
+    // Deform the solid mesh with old displacement
+    // Pass field
+    // Undeform solid mesh with old displacement
+    // Deform fluid mesh
+    // Update displacement
+
+
+    // Step 1 - Deform solid mesh with old displacement
+
+    dynamicFvMesh& solidMesh = const_cast<dynamicFvMesh&>
+    (
+        meshHandler_->returnMesh(solidRegionName_)
+    );
+
+    dynamicFvMesh& fluidMesh = const_cast<dynamicFvMesh&>
+    (
+        meshHandler_->returnMesh(fluidRegionName_)
+    );
+
+    // Optional step - if thermal coupling map T and q
+    if (thermalCoupling_)
+    {
+        // Get patch and field
+
+        const volScalarField& Tf = fluidMesh.lookupObject<volScalarField>("T");
+
+        const fvPatchScalarField& T_patch = Tf.boundaryField()[fluidPatchID_];
+
+        const mixedFvPatchField<scalar>& mixedPatch =
+        refCast<const mixedFvPatchField<scalar>>(T_patch);
+
+        scalarField& refVal = const_cast<scalarField&>(mixedPatch.refValue());
+        scalarField& valueFrac = const_cast<scalarField&>(mixedPatch.valueFraction());
+        scalarField& refGrad = const_cast<scalarField&>(mixedPatch.refGrad());
+
+
+        int oldTag = UPstream::msgType();
+        UPstream::msgType() = oldTag + 1;
+
+
+        const mappedPatchBase& Tmpp = refCast<const mappedPatchBase>
+        (
+            mixedPatch.patch().patch()
+        );
+
+        const polyMesh& nbrMesh = Tmpp.sampleMesh();
+        const fvPatch& nbrPatch = refCast<const fvMesh>
+        (
+            nbrMesh
+        ).boundary()[Tmpp.samplePolyPatch().index()];
+
+        scalarList temperatureSolid =
+        nbrPatch.lookupPatchField<volScalarField, scalar>("T").patchInternalField();
+
+        bool useHTC(FSIProperties_.get<bool>("useHTC"));
+        word fluidKappa = FSIProperties_.getOrDefault<word>("fluidKappa", "kappaEff");
+        word solidKappa = FSIProperties_.getOrDefault<word>("solidKappa", "k");
+
+        scalarList htcSolid =
+            nbrPatch.lookupPatchField<volScalarField , scalar>(solidKappa) * nbrPatch.deltaCoeffs();
+
+        scalarField fluidWeight =
+        (
+            useHTC
+                ? (fluidMesh.boundary()[fluidPatchID_].lookupPatchField<volScalarField, scalar>("htc"))
+                : (fluidMesh.boundary()[fluidPatchID_].lookupPatchField<volScalarField, scalar>(fluidKappa)
+                    * fluidMesh.boundary()[fluidPatchID_].deltaCoeffs())
+        );
+
+        // Set ref value
+
+        Tmpp.distribute(temperatureSolid);
+        refVal = temperatureSolid;
+
+        //Set value fraction
+        Tmpp.distribute(htcSolid);
+        valueFrac = htcSolid / (fluidWeight + htcSolid);
+
+        //Set gradient
+        refGrad = 0;
+    }
+
+}
+
 Foam::scalar Foam::solvers::FSILoop::calcFSIResidual()
 {
     // Steps to do:
@@ -672,6 +906,18 @@ Foam::scalar Foam::solvers::FSILoop::calcFSIResidual()
     (
         Foam::sqrt(gSum(magSqr(residual)))
     );
+}
+
+Foam::scalar Foam::solvers::FSILoop::calcFSIResidualOneWay()
+{
+    scalar residual = 0;
+
+    forAll(solvers_, solvI)
+    {
+        residual = max(residual, solvers_[solvI].getResidual());
+    }
+
+    return residual;
 }
 
 // ************************************************************************* //

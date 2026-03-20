@@ -86,6 +86,15 @@ makeLaminarModel(Stokes);
 #include "kEpsilon.H"
 makeRASModel(kEpsilon);
 
+#include "kOmega.H"
+makeRASModel(kOmega);
+
+#include "kOmegaSST.H"
+makeRASModel(kOmegaSST);
+
+#include "buoyantKEpsilon.H"
+makeRASModel(buoyantKEpsilon);
+
 #include "porousKEpsilon.H"
 makeRASModel(porousKEpsilon);
 

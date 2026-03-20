@@ -106,6 +106,7 @@ SourceFiles
 #define pressureJumpAMIFvPatchScalarField_H
 
 #include "jumpDiscontinuousCyclicAMIFvPatchField.H"
+#include "pumpModel.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -131,9 +132,7 @@ protected:
     scalarField                 source_; // user-input total source
     autoPtr<Function1<scalar>>  sourceTable_; // table to correct user-input total source
     scalar                      pressureLossCoeff_; // K in delta_P = K * 0.5 * rho * magU^2
-    scalarList                  pumpCoeffs_;  // pump characteristics coefficients 
-    autoPtr<Function1<scalar>>  pumpVelocityTable_; // pump speed table to correct characteristics
-    scalar                      nominalVelocity_;
+    autoPtr<pumpModel>          pump_;
     scalar                      underRelaxation_;
     
 
