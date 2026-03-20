@@ -59,7 +59,7 @@ class OffbeatSolver(Solver):
     rheology : Rheology
 
     heatSource : HeatSource
-
+        (default `Constant`).
     burnup : Burnup
 
     fastFlux : FastFlux
@@ -71,7 +71,7 @@ class OffbeatSolver(Solver):
     fissionGasRelease : FissionGasRelease
 
     sliceMapper : SliceMapper
-
+        (default `AutoAxialSlices`).
     globalOptions: GlobalOptions
 
     couplingOptions: ThermoMechanicsCouplingOptions
@@ -120,13 +120,13 @@ class OffbeatSolver(Solver):
     elementTransportSolver: ElementTransportSolver | None = None
     materials: list[materials.Material] = field(factory=list)
     rheology: rheology.Rheology | None = None
-    heatSource: heat_source.HeatSource | None = None
+    heatSource: heat_source.HeatSource | None = field(factory=heat_source.Constant)
     burnup: burnup.Burnup | None = None
     fastFlux: fast_flux.FastFlux | None = None
     corrosion: corrosion.Corrosion | None = None
     gapGasModel: gap_gas.GapGasModel | None = None
     fissionGasRelease: fgr.FissionGasRelease | None = None
-    sliceMapper: slice_mapper.SliceMapper | None = None
+    sliceMapper: slice_mapper.SliceMapper | None = field(factory=slice_mapper.AutoAxialSlices)
     globalOptions: GlobalOptions | None = field(factory=GlobalOptions)
     couplingOptions: ThermoMechanicsCouplingOptions | None = None
     removeBaffles: bool = False
@@ -356,50 +356,56 @@ class OffbeatSolver(Solver):
 
 
     def export_properties_to_openfoam(self):
-        # pick filename
+        # Pick filename
+        # and everything we might write, in the order we want it to appear
         if self.is_offbeat_solver:
             filename = "solverDict"
+
+            candidates = {
+                "globalOptions":     self.globalOptions,
+                "thermalSolver":     self.thermalSolver,
+                "mechanicsSolver":   self.mechanicsSolver,
+                "neutronicsSolver":  self.neutronicsSolver,
+                "elementTransport":  self.elementTransportSolver,
+                "corrosion":         self.corrosion,
+                "rheology":          self.rheology,
+                "fissionGasRelease": self.fissionGasRelease,
+                "gapGas":            self.gapGasModel,
+                "heatSource":        self.heatSource,
+                "fastFlux":          self.fastFlux,
+                "burnup":            self.burnup,
+                "sliceMapper":       self.sliceMapper,
+            }
+
         elif self.is_extended_thermomechanics_solver:
             filename = "thermoMechanicalProperties"
+
+            candidates = {
+                "couplingOptions":   self.couplingOptions,
+                "globalOptions":     self.globalOptions,
+                "thermalSolver":     self.thermalSolver,
+                "mechanicsSolver":   self.mechanicsSolver,
+                "heatSource":        self.heatSource,
+                "sliceMapper":       self.sliceMapper,
+            }
+
         else:
             raise ValueError("Unknown solver type")
 
-        # everything we might write, in the order we want it to appear
-        candidates = {
-            "globalOptions":     self.globalOptions,
-            "thermalSolver":     self.thermalSolver,
-            "mechanicsSolver":   self.mechanicsSolver,
-            "neutronicsSolver":  self.neutronicsSolver,
-            "elementTransport":  self.elementTransportSolver,
-            "corrosion":         self.corrosion,
-            "rheology":          self.rheology,
-            "fissionGasRelease": self.fissionGasRelease,
-            "gapGas":            self.gapGasModel,
-            "heatSource":        self.heatSource,
-            "fastFlux":          self.fastFlux,
-            "burnup":            self.burnup,
-            "sliceMapper":       self.sliceMapper,
-        }
 
-        # writer
+        # Writer
         buf = StringIO()
 
-        # header
+        # Header
         buf.write(openfoamHeader)
         buf.write(openfoamFileHeader(filename))
 
-        if self.is_extended_thermomechanics_solver:
-            buf.write(f"couplingOptions{self.couplingOptions!r}\n")
-            buf.write(f"globalOptions{self.globalOptions!r}\n")
-            buf.write(f"thermalSolverOptions{self.thermalSolver!r}\n")
-            buf.write(f"mechanicsSolverOptions{self.mechanicsSolver!r}\n")
-        elif self.is_offbeat_solver:
-            # dynamic blocks (skip empties, keep order)
-            for key, val in candidates.items():
-                if (val is not None and not val.is_empty):
-                    buf.write(f"{key}{val!r}\n")
+        # Dynamic blocks (skip empties, keep order)
+        for key, val in candidates.items():
+            if (val is not None and not val.is_empty):
+                buf.write(f"{key}{val!r}\n")
 
-        # materials block
+        # Materials block
         materials_dict = OpenFOAMListDict(
             name="materials",
             expected_type=materials.Material,
@@ -407,10 +413,10 @@ class OffbeatSolver(Solver):
         )
         buf.write(f"{materials_dict.__repr__(depth=0)}\n")
 
-        # footer
+        # Footer
         buf.write(openfoamFooterLine)
 
-        # write file
+        # Write file
         out_path = f"constant/{self.region}/{filename}"
         with open(out_path, "w", encoding="utf-8") as f:
             f.write(buf.getvalue())

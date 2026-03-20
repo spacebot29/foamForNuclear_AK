@@ -91,7 +91,7 @@ solidMesh.add_boundary(solidBottom)
 #==============================================================================*
 # Fields
 
-timeFolder0 = ffn.timeFolder.TimeFolder(0)
+timeFolder0 = ffn.TimeFolder(0)
 
 
 Tfluid = ffn.fields.Field("T", region=fluidMesh.region)
@@ -267,7 +267,7 @@ solidSolver = ffn.solvers.OffbeatSolver(
     solver="extendedThermoMechanics",
     mesh=solidMesh,
     thermalSolver=ffn.offbeat_lib.thermal_solver.SolidConduction(),
-    mechanicsSolver=ffn.offbeat_lib.mechanics_solver.SmallStrain(),
+    mechanicsSolver=ffn.offbeat_lib.mechanics_solver.MechanicsSubSolver(),
     couplingOptions=ffn.offbeat_lib.ThermoMechanicsCouplingOptions(
         correctTFromTH=False,
         correctDispForNeutro=False
@@ -344,7 +344,7 @@ coupling = ffn.coupling.Coupling(solvers=[chtLoop])
 #==============================================================================*
 # Settings
 
-model = ffn.case.Case(
+model = ffn.Case(
     timeFolders=[timeFolder0],
     solvers=solvers,
     coupling=coupling
@@ -477,14 +477,14 @@ lastTime = model.settings.endTime
 T_norm = (data[lastTime] - 300) / 10
 
 # Get expected values for comparison
-numerical = pd.read_csv('benchmark/expected_numerical.csv', header=None, names=['x', 'y'])
-analytical = pd.read_csv('benchmark/expected_analytical.csv', header=None, names=['x', 'y'])
+# numerical = pd.read_csv('benchmark/expected_numerical.csv', header=None, names=['x', 'y'])
+# analytical = pd.read_csv('benchmark/expected_analytical.csv', header=None, names=['x', 'y'])
 
 # Plot
 plt.figure(figsize=(8, 4))
 plt.plot(xRange, T_norm, marker='o', label='foamForNuclear')
-plt.plot(numerical['x'], numerical['y'], label='Expected Numerical', linestyle='--')
-plt.plot(analytical['x'], analytical['y'], label='Expected Analytical', linestyle='-.')
+# plt.plot(numerical['x'], numerical['y'], label='Expected Numerical', linestyle='--')
+# plt.plot(analytical['x'], analytical['y'], label='Expected Analytical', linestyle='-.')
 plt.xlabel('Probe Index')
 plt.ylabel(r'Normalized Temperature $\frac{T - 300}{T_s - 300}$')
 plt.title(f'Normalized Temperature at t = {lastTime}s')
