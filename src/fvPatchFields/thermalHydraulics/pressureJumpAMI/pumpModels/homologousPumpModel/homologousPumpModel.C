@@ -152,6 +152,8 @@ Foam::homologousPumpModel::homologousPumpModel
     omegaR_(dict.get<scalar>("omegaR")),
     omega_(dict.get<scalar>("omega0")),
     speedTable_(nullptr),
+    tripModel_(nullptr),
+    tripped_(false),
     inertia_(nullptr),
     lastQ_norm_(0)
 {
@@ -172,12 +174,28 @@ Foam::homologousPumpModel::homologousPumpModel
         parseTable(dict, segNames[s], headX_[s], headY_[s]);
     }
 
-    if (dict.found("inertia"))
+    if (dict.found("trip"))
     {
-        inertia_.reset
+        const dictionary& tripDict = dict.subDict("trip");
+
+        tripModel_ = pumpTripModel::New
         (
-            new pumpInertiaModel(dict.subDict("inertia"), omegaR_, QR_)
+            patch_.boundaryMesh().mesh(),
+            tripDict
         );
+
+        if (tripDict.found("inertia"))
+        {
+            inertia_.reset
+            (
+                new pumpInertiaModel
+                (
+                    tripDict.subDict("inertia"),
+                    omegaR_,
+                    QR_
+                )
+            );
+        }
     }
 }
 
@@ -193,6 +211,8 @@ Foam::homologousPumpModel::homologousPumpModel
     omegaR_(other.omegaR_),
     omega_(other.omega_),
     speedTable_(nullptr),   // Function1 is not copyable; re-build if needed
+    tripModel_(nullptr),
+    tripped_(other.tripped_),
     inertia_(nullptr),
     lastQ_norm_(other.lastQ_norm_)
 {
@@ -202,7 +222,11 @@ Foam::homologousPumpModel::homologousPumpModel
         headY_[s] = other.headY_[s];
     }
 
-    // Deep-copy inertia model to avoid autoPtr pointer-steal
+    if (other.tripModel_.valid())
+    {
+        tripModel_ = other.tripModel_->clone();
+    }
+
     if (other.inertia_.valid())
     {
         inertia_.reset(new pumpInertiaModel(*other.inertia_));
@@ -234,23 +258,41 @@ Foam::scalar Foam::homologousPumpModel::pumpHead
 
 void Foam::homologousPumpModel::correct(scalar dt)
 {
+    const fvMesh& mesh = patch_.boundaryMesh().mesh();
+    const scalar t = mesh.time().value();
+
     if (speedTable_.valid())
     {
-        // Prescribed speed: read from table
-        const scalar t = patch_.boundaryMesh().mesh().time().value();
         omega_ = speedTable_->value(t);
     }
-    else if (inertia_.valid())
+    else if (tripModel_.valid())
     {
-        // Dynamic speed: integrate torque balance ODE
-        const scalar t = patch_.boundaryMesh().mesh().time().value();
-        const label timeIndex =
-            patch_.boundaryMesh().mesh().time().timeIndex();
-        const scalarField& rhoField =
-            patch_.lookupPatchField<volScalarField, scalar>("thermo:rho");
-        const scalar rhoMean = gAverage(rhoField);
+        // Check trip condition — latch once fired
+        if (!tripped_)
+        {
+            tripped_ = tripModel_->isTripped(t);
+            if (tripped_)
+            {
+                Info<< "Pump tripped at t = " << t << " s" << endl;
+            }
+        }
 
-        inertia_->integrate(t, dt, omega_, lastQ_norm_, rhoMean, timeIndex);
+        if (tripped_)
+        {
+            if (inertia_.valid())
+            {
+                const label timeIndex = mesh.time().timeIndex();
+                const scalarField& rhoField =
+                    patch_.lookupPatchField<volScalarField, scalar>("thermo:rho");
+                const scalar rhoMean = gAverage(rhoField);
+
+                inertia_->integrate(dt, omega_, lastQ_norm_, rhoMean, timeIndex);
+            }
+            else
+            {
+                omega_ = 0;
+            }
+        }
     }
     // else: omega_ stays constant at omega0
 }
@@ -280,9 +322,15 @@ void Foam::homologousPumpModel::write(Ostream& os) const
         os.writeEntry(segNames[s], raw);
     }
 
-    if (inertia_.valid())
+    if (tripModel_.valid())
     {
-        inertia_->write(os);
+        os.beginBlock("trip");
+        tripModel_->write(os);
+        if (inertia_.valid())
+        {
+            inertia_->write(os);
+        }
+        os.endBlock();
     }
 }
 

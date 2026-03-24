@@ -29,29 +29,16 @@ Class
     Foam::pumpInertiaModel
 
 Description
-    Optional sub-object of homologousPumpModel that integrates the pump
-    angular velocity using a torque balance (TRACE Eq. 10-20):
+    Pump coastdown ODE integrator (TRACE Eq. 10-20):
 
         I * dOmega/dt = -(T_hy + T_f)
 
-    The hydraulic torque T_hy is obtained from four-quadrant homologous torque
-    curves (same segment dispatch as the head curves):
-
-        Segments 1 & 4 (|q/omega| <= 1): beta/omega^2 = f(q/omega)
-        Segments 2 & 3 (|q/omega| >  1): beta/q^2     = f(omega/q)
-
-    where beta = T_hy / T_R is the dimensionless hydraulic torque and
-    T_R is the rated torque.
-
-    The friction torque follows TRACE Eq. 10-21:
-
-        T_f = sign(Omega)*C0 + C1*(Omega/OmegaR)
-            + C2*(Omega*|Omega|/OmegaR^2) + C3*(Omega^3/OmegaR^3)
-
-    Integration is explicit Euler and is guarded to execute exactly once per
-    time step, even when updateCoeffs is called multiple times per step.
+    This class is purely the ODE — it has no knowledge of trip conditions.
+    Trip detection and the tripped latch live in homologousPumpModel.
+    integrate() is called only after the pump has been tripped.
 
 Usage
+    Configured from the 'inertia' sub-dict inside the 'trip' sub-dict:
     \table
         Property      | Description                              | Required
         inertia       | moment of inertia [kg·m2]                | yes
@@ -62,23 +49,7 @@ Usage
         seg3Torque    | table: (x y) pairs for segment 3        | yes
         seg4Torque    | table: (x y) pairs for segment 4        | yes
         frictionCoeffs| (C0 C1 C2 C3) [N·m]                    | yes
-        tripTime      | simulation time of pump trip [s]         | no (default 0)
     \endtable
-
-    Example (inside the homologous pump 'inertia' sub-dict):
-    \verbatim
-    inertia
-    {
-        inertia         50.0;
-        TR              200.0;
-        rhoR            700.0;
-        seg1Torque      ((-1.0 0.8)(0.0 1.0)(1.0 0.9));
-        seg2Torque      ((-1.0 0.7)(0.0 0.6)(1.0 0.5));
-        seg3Torque      ((-1.0 0.5)(0.0 0.6)(1.0 0.7));
-        seg4Torque      ((-1.0 0.9)(0.0 1.0)(1.0 0.8));
-        frictionCoeffs  (10.0 5.0 2.0 0.0);
-    }
-    \endverbatim
 
 SourceFiles
     pumpInertiaModel.C
@@ -106,23 +77,16 @@ class pumpInertiaModel
 {
     // Private data
 
-        scalar      I_;         // moment of inertia [kg·m2]
-        scalar      TR_;        // rated torque [N·m]
-        scalar      rhoR_;      // rated density [kg/m3]
-        scalar      omegaR_;    // rated speed [rad/s] (copied from parent)
-        scalar      QR_;        // rated volumetric flow [m3/s] (copied from parent)
+        scalar      I_;
+        scalar      TR_;
+        scalar      rhoR_;
+        scalar      omegaR_;
+        scalar      QR_;
 
-        // Homologous torque tables [4 segments]:
-        //   seg 1 & 4: x = q/omega, y = beta/omega^2
-        //   seg 2 & 3: x = omega/q, y = beta/q^2
         scalarField torqueX_[4];
         scalarField torqueY_[4];
 
-        // Friction torque polynomial coefficients C0..C3 [N·m]
         scalarField frictionCoeffs_;
-
-        // Trip time: ODE integrates only for t >= tripTime_ [s]
-        scalar tripTime_;
 
         // Guard: time index of last integration
         label lastTimeIndex_;
@@ -130,7 +94,6 @@ class pumpInertiaModel
 
     // Private Member Functions
 
-        //- Parse a table entry "(x0 y0)(x1 y1)..." into separate x/y fields
         static void parseTable
         (
             const dictionary& dict,
@@ -139,7 +102,6 @@ class pumpInertiaModel
             scalarField& yVals
         );
 
-        //- Interpolate a homologous curve at abscissa x (LINEAR + FIXED bounds)
         static scalar interpolateCurve
         (
             const scalarField& xVals,
@@ -147,12 +109,8 @@ class pumpInertiaModel
             scalar x
         );
 
-        //- Evaluate dimensionless torque beta for given q and omega (normalised)
-        scalar evaluateBeta
-        (
-            scalar q_norm,
-            scalar omega_norm
-        ) const;
+        scalar evaluateBeta(scalar q_norm, scalar omega_norm) const;
+
 
 public:
 
@@ -160,7 +118,7 @@ public:
 
         pumpInertiaModel
         (
-            const dictionary& dict,
+            const dictionary& inertiaDict,
             scalar omegaR,
             scalar QR
         );
@@ -168,19 +126,15 @@ public:
 
     // Member Functions
 
-        //- Clone (for autoPtr copy semantics)
         autoPtr<pumpInertiaModel> clone() const
         {
             return autoPtr<pumpInertiaModel>(new pumpInertiaModel(*this));
         }
 
-        //- Integrate ODE one step. omega is updated in-place.
-        //  t:         current simulation time [s]
-        //  timeIndex: current solver time index (used to skip re-integration
-        //  within the same time step when updateCoeffs is called multiple times)
+        //- Integrate the coastdown ODE one step. omega updated in-place.
+        //  Called only after the pump has been tripped.
         void integrate
         (
-            scalar t,
             scalar dt,
             scalar& omega,
             scalar q_norm,
@@ -188,7 +142,6 @@ public:
             label timeIndex
         );
 
-        //- Write settings to stream
         void write(Ostream& os) const;
 };
 

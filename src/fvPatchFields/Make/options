@@ -17,6 +17,10 @@ EXE_INC = \
     -I./thermalHydraulics/pressureJumpAMI/pumpModels \
     -I./thermalHydraulics/pressureJumpAMI/pumpModels/polynomialPumpModel \
     -I./thermalHydraulics/pressureJumpAMI/pumpModels/homologousPumpModel \
+    -I./thermalHydraulics/pressureJumpAMI/pumpModels/homologousPumpModel/trip \
+    -I./thermalHydraulics/pressureJumpAMI/pumpModels/homologousPumpModel/trip/time \
+    -I./thermalHydraulics/pressureJumpAMI/pumpModels/homologousPumpModel/trip/coded \
+    -I./thermalHydraulics/pressureJumpAMI/pumpModels/homologousPumpModel/trip/inertia \
     -I./../interpolationModels/lnInclude \
     -I./thermalHydraulics/pVCoupling \
     -I./neutronics/albedoSP3 \

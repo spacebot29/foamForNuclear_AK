@@ -236,6 +236,17 @@ then
     wmake -j$num_jobs ./thirdParty/SCIANTIX
     wmake -j$num_jobs ./src/offbeatLib
 
+    # Install dynamic code templates for codedPumpTripModel.
+    # findEtcFile (used by dynamicCode) searches ~/.OpenFOAM/<version>/
+    # so we install there — not to $WM_PROJECT_USER_DIR which is NOT searched.
+    PUMP_TRIP_CODED=./src/fvPatchFields/thermalHydraulics/pressureJumpAMI/pumpModels/homologousPumpModel/trip
+    TEMPLATE_DEST=$HOME/.OpenFOAM/$WM_PROJECT_VERSION/codeTemplates/dynamicCode
+    mkdir -p "$TEMPLATE_DEST"
+    cp "$PUMP_TRIP_CODED/coded/codedPumpTripModelTemplate.C" "$TEMPLATE_DEST/"
+    cp "$PUMP_TRIP_CODED/coded/codedPumpTripModelTemplate.H" "$TEMPLATE_DEST/"
+    cp "$PUMP_TRIP_CODED/pumpTripModel.H"                    "$TEMPLATE_DEST/"
+    echo "Installed codedPumpTripModel templates to $TEMPLATE_DEST"
+
     # Make src libs
     wmake -j$num_jobs ./src/interpolationModels
     wmake -j$num_jobs ./src/solutionControl

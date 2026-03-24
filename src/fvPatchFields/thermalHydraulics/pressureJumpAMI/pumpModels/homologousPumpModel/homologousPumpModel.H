@@ -66,8 +66,12 @@ Usage
         seg2Head    | table (x y) for segment 2        | yes      |
         seg3Head    | table (x y) for segment 3        | yes      |
         seg4Head    | table (x y) for segment 4        | yes      |
-        inertia     | sub-dict for coastdown ODE        | no       |
+        trip        | sub-dict for trip + coastdown     | no       |
     \endtable
+
+    The optional 'trip' sub-dict selects a pumpTripModel (type 'time' or
+    'coded') and may contain a nested 'inertia' sub-dict for the coastdown
+    ODE.  If 'inertia' is absent the pump stops instantly at trip.
 
     Example:
     \verbatim
@@ -89,8 +93,22 @@ Usage
         seg3Head    ((-1.0 -0.3)(0.0 -0.6)(1.0 -0.8));
         seg4Head    ((-1.0 0.5)(0.0 1.05)(1.0 1.2));
 
-        // Optional: pump inertia for coastdown
-        // inertia { ... }
+        // Optional trip model — time-based:
+        // trip
+        // {
+        //     type     time;
+        //     tripTime 5.0;
+        //     inertia { ... }
+        // }
+
+        // Optional trip model — coded:
+        // trip
+        // {
+        //     type coded;
+        //     name myTrip;
+        //     code #{ tripped = (max(mesh_.lookupObject<volScalarField>("T")).value() > 900); #};
+        //     inertia { ... }
+        // }
     }
     \endverbatim
 
@@ -103,6 +121,7 @@ SourceFiles
 #define homologousPumpModel_H
 
 #include "pumpModel.H"
+#include "pumpTripModel.H"
 #include "pumpInertiaModel.H"
 #include "Function1.H"
 #include "scalarField.H"
@@ -140,7 +159,13 @@ class homologousPumpModel
         scalarField headX_[4];
         scalarField headY_[4];
 
-        // Optional inertia model (pump coastdown ODE)
+        // Trip condition model (time-based or coded) — nullptr if no trip
+        autoPtr<pumpTripModel> tripModel_;
+
+        // Latch: once true the pump has been tripped and stays tripped
+        bool tripped_;
+
+        // Optional coastdown ODE — nullptr means instant stop at trip
         autoPtr<pumpInertiaModel> inertia_;
 
         // Last dimensionless flow — stored in pumpHead, used in correct()
