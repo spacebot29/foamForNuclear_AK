@@ -160,32 +160,38 @@ class Structure(FoamForNuclearDict):
     pitch: int | float | None = field(
         default=0,
         validator=v.optional(v.and_(v.instance_of((int, float)), v.ge(0),)),
-        on_setattr=_trigger_compute_hydraulic_parameters
+        on_setattr=_trigger_compute_hydraulic_parameters,
+        metadata={"ffn_internal": True}
     )
     elementDiameter: int | float | None = field(
         default=0,
         validator=v.optional(v.and_(v.instance_of((int, float)), v.ge(0),)),
-        on_setattr=_trigger_compute_hydraulic_parameters
+        on_setattr=_trigger_compute_hydraulic_parameters,
+        metadata={"ffn_internal": True}
     )
     latticeType: str | None = field(
         default="hexagon",
         validator=v.optional(v.and_(v.instance_of(str), v.in_(_LATTICE_TYPES),)),
-        on_setattr=_trigger_compute_hydraulic_parameters
+        on_setattr=_trigger_compute_hydraulic_parameters,
+        metadata={"ffn_internal": True}
     )
     spacerThickness: int | float | None = field(
         default=0,
         validator=v.optional(v.and_(v.instance_of((int, float)), v.ge(0),)),
-        on_setattr=_trigger_compute_hydraulic_parameters
+        on_setattr=_trigger_compute_hydraulic_parameters,
+        metadata={"ffn_internal": True}
     )
     gridFraction: int | float | None = field(
         default=0,
         validator=v.optional(v.and_(v.instance_of((int, float)), v.ge(0), v.le(1),)),
-        on_setattr=_trigger_compute_hydraulic_parameters
+        on_setattr=_trigger_compute_hydraulic_parameters,
+        metadata={"ffn_internal": True}
     )
     wireDiameter: int | float | None = field(
         default=0,
         validator=v.optional(v.and_(v.instance_of((int, float)), v.ge(0),)),
-        on_setattr=_trigger_compute_hydraulic_parameters
+        on_setattr=_trigger_compute_hydraulic_parameters,
+        metadata={"ffn_internal": True}
     )
     localX: Vector | None = None
     localZ: Vector | None = None

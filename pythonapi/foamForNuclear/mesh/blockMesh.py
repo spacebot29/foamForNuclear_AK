@@ -884,6 +884,10 @@ class BlockMesh(OpenFOAMFile, Mesh):
         self.pipeWallBC = Face("pipeWall", boundaryType="wall")
         self.add_boundary(self.pipeWallBC)
 
+        # Records each 1D-TH pipe connection for automated BC generation.
+        # Each entry: {outlet_patch, inlet_patch, from_pipe, from_face, to_pipe, to_face, loss_coeff}
+        self._1dth_connections: list[dict] = []
+
 
     @property
     def scale(self):
@@ -3387,7 +3391,8 @@ class BlockMesh(OpenFOAMFile, Mesh):
             originPositionOutletFaceName: str = 'top',
             isCustomNames: bool = False,
             inletCustomName: str = None,
-            outletCustomName: str = None
+            outletCustomName: str = None,
+            loss_coeff: float = 0,
         ) -> Block:
         """
         Create a 1D square pipe starting from an origin position and extending
@@ -3508,13 +3513,15 @@ class BlockMesh(OpenFOAMFile, Mesh):
                         pipe2inletFaceName='bottom',  # default same as connectPipes
                         customOutletName=outletCustomName or f"{connectingBlock.name}_outletAMI",
                         customInletName=inletCustomName or f"{name}_inletAMI",
+                        loss_coeff=loss_coeff,
                     )
                 else:
                     self.connect_pipes(
                         pipe1=connectingBlock,
                         pipe2=block,
                         elbowRadius=elbowRadius,
-                        pipe1outletFaceName=originPositionOutletFaceName
+                        pipe1outletFaceName=originPositionOutletFaceName,
+                        loss_coeff=loss_coeff,
                     )
 
         return block
@@ -3677,6 +3684,7 @@ class BlockMesh(OpenFOAMFile, Mesh):
             elbowRadius: float = 0,
             pipe1outletFaceName: str = 'top',
             pipe2inletFaceName: str = 'bottom',
+            loss_coeff: float = 0,
         ) -> None:
         """
         Connect two pipes, i.e `pipe1` outlet to `pipe2` inlet. Create a cyclic
@@ -3777,6 +3785,16 @@ class BlockMesh(OpenFOAMFile, Mesh):
 
         self.add_boundary(inlet)
         self.add_boundary(outlet)
+
+        self._1dth_connections.append({
+            'outlet_patch': inlet.name,   # pipe1 outlet (confusingly named 'inlet' in local scope)
+            'inlet_patch':  outlet.name,  # pipe2 inlet
+            'from_pipe': pipe1.name,
+            'from_face': pipe1outletFaceName,
+            'to_pipe': pipe2.name,
+            'to_face': pipe2inletFaceName,
+            'loss_coeff': loss_coeff,
+        })
 
     def createPipeBranch(
         self,
@@ -3947,7 +3965,8 @@ class BlockMesh(OpenFOAMFile, Mesh):
         pipe1outletFaceName: str = 'top',
         pipe2inletFaceName: str = 'bottom',
         customOutletName: str = None,
-        customInletName: str = None
+        customInletName: str = None,
+        loss_coeff: float = 0,
     ) -> None:
         """
         Connect two pipes with custom cyclic patch names to avoid duplication.
@@ -4031,6 +4050,15 @@ class BlockMesh(OpenFOAMFile, Mesh):
         self.add_boundary(inlet)
         self.add_boundary(outlet)
 
+        self._1dth_connections.append({
+            'outlet_patch': customOutletName,
+            'inlet_patch':  customInletName,
+            'from_pipe': pipe1.name,
+            'from_face': pipe1outletFaceName,
+            'to_pipe': pipe2.name,
+            'to_face': pipe2inletFaceName,
+            'loss_coeff': loss_coeff,
+        })
 
     def create_pipe_cylindrical_manifold_along_z(
             self,
@@ -6450,6 +6478,447 @@ class BlockMesh(OpenFOAMFile, Mesh):
         text += self.print_merge_patch_pairs()+"\n"
 
         return(text)
+
+    # =========================================================================
+    # 1D-TH automated boundary condition generation
+    # =========================================================================
+
+    def generate_pipe_network_bc(
+        self,
+        isTurbulent: bool = False,
+        inletBCs: dict | None = None,
+        outletBCs: dict | None = None,
+        outputDir: str | None = None,
+        defaultLossCoeff: float = 0.0,
+        pumpBCs: dict | None = None,
+    ) -> None:
+        """
+        Generate OpenFOAM boundary condition files for a 1D pipe network.
+
+        Analyses the connections recorded via ``connect_pipes`` /
+        ``connect_pipes_custom_names`` / ``add_pipe_1D_from_direction`` to
+        determine T-junction topology and writes the ``0/{region}/`` BC files
+        automatically.
+
+        Parameters
+        ----------
+        isTurbulent : bool
+            If ``True``, also write ``k`` and ``epsilon`` BC files.
+        inletBCs : dict | None
+            Per-patch inlet BCs.  Format::
+
+                {'patchName': {'U': (ux, uy, uz), 'T': T0, 'p_rgh': p0,
+                               'k': k0, 'epsilon': eps0}}
+
+            Use ``None`` as a field value for ``zeroGradient``.
+        outletBCs : dict | None
+            Same format as *inletBCs*.
+        outputDir : str | None
+            Directory where BC files are written.  Defaults to
+            ``0/{self.region}`` (or ``0`` when ``self.region`` is empty).
+        defaultLossCoeff : float
+            Loss coefficient applied to the regex catch-all in ``p_rgh``
+            (default 0.0).
+        """
+        import os
+        from collections import defaultdict
+
+        if inletBCs is None:
+            inletBCs = {}
+        if outletBCs is None:
+            outletBCs = {}
+
+        if outputDir is None:
+            outputDir = os.path.join("0", self.region) if self.region else "0"
+
+        os.makedirs(outputDir, exist_ok=True)
+
+        # ------------------------------------------------------------------ #
+        # Analyse connections to find T-junctions
+        # ------------------------------------------------------------------ #
+        # Group connections by upstream pipe-face (splits) and downstream
+        # pipe-face (merges).
+        splits = defaultdict(list)
+        merges = defaultdict(list)
+        for conn in self._1dth_connections:
+            splits[(conn['from_pipe'], conn['from_face'])].append(conn)
+            merges[(conn['to_pipe'],   conn['to_face'])].append(conn)
+
+        # Build per-patch metadata
+        # patch_info[name] = {connectedPatches, correctFluxAndAreas, loss_coeff, is_owner}
+        patch_info: dict[str, dict] = {}
+
+        for conn in self._1dth_connections:
+            if conn['outlet_patch'] not in patch_info:
+                patch_info[conn['outlet_patch']] = {
+                    'connectedPatches': [],
+                    'correctFluxAndAreas': False,
+                    'loss_coeff': conn['loss_coeff'],
+                    'is_owner': True,
+                }
+            if conn['inlet_patch'] not in patch_info:
+                patch_info[conn['inlet_patch']] = {
+                    'connectedPatches': [],
+                    'correctFluxAndAreas': False,
+                    'loss_coeff': 0,
+                    'is_owner': False,
+                }
+
+        # Splits: one upstream face → multiple downstream patches
+        for (_fp, _ff), conns in splits.items():
+            if len(conns) > 1:
+                all_inlets = [c['inlet_patch'] for c in conns]
+                for conn in conns:
+                    siblings = [p for p in all_inlets if p != conn['inlet_patch']]
+                    # Outlet patches (duplicated → correctFluxAndAreas)
+                    patch_info[conn['outlet_patch']]['connectedPatches'] = siblings
+                    patch_info[conn['outlet_patch']]['correctFluxAndAreas'] = True
+                    # Inlet patches list the same siblings
+                    patch_info[conn['inlet_patch']]['connectedPatches'] = siblings
+
+        # Merges: multiple upstream patches → one downstream face
+        for (_tp, _tf), conns in merges.items():
+            if len(conns) > 1:
+                all_outlets = [c['outlet_patch'] for c in conns]
+                for conn in conns:
+                    siblings = [p for p in all_outlets if p != conn['outlet_patch']]
+                    # Inlet patches (duplicated → correctFluxAndAreas)
+                    patch_info[conn['inlet_patch']]['connectedPatches'] = siblings
+                    patch_info[conn['inlet_patch']]['correctFluxAndAreas'] = True
+                    # Outlet patches list the same siblings
+                    patch_info[conn['outlet_patch']]['connectedPatches'] = siblings
+
+        # ------------------------------------------------------------------ #
+        # Attach pump data to the relevant (owner) patch entries
+        # ------------------------------------------------------------------ #
+        if pumpBCs:
+            for patch_name, pump_data in pumpBCs.items():
+                if patch_name in patch_info:
+                    patch_info[patch_name]['pump'] = pump_data
+                else:
+                    # Pump on a simple connection not yet in patch_info
+                    patch_info[patch_name] = {
+                        'connectedPatches': [],
+                        'correctFluxAndAreas': False,
+                        'loss_coeff': 0,
+                        'is_owner': True,
+                        'pump': pump_data,
+                    }
+
+        # ------------------------------------------------------------------ #
+        # Write files
+        # ------------------------------------------------------------------ #
+        _write = lambda name, text: open(os.path.join(outputDir, name), 'w').write(text)
+
+        _write('U',       self._gen_U_bc(patch_info, inletBCs, outletBCs))
+        _write('p_rgh',   self._gen_p_rgh_bc(patch_info, inletBCs, outletBCs, defaultLossCoeff))
+        _write('T',       self._gen_T_bc(patch_info, inletBCs, outletBCs))
+        if isTurbulent:
+            _write('k',       self._gen_k_bc(patch_info, inletBCs, outletBCs))
+            _write('epsilon', self._gen_epsilon_bc(patch_info, inletBCs, outletBCs))
+
+    # ---------------------------------------------------------------------- #
+    # Private BC file builders
+    # ---------------------------------------------------------------------- #
+
+    @staticmethod
+    def _of_header(class_: str, object_: str) -> str:
+        return (
+            "/*--------------------------------*- C++ -*----------------------------------*\\\n"
+            "| =========                 |                                                 |\n"
+            "| \\\\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |\n"
+            "|  \\\\    /   O peration     | Version:  v2412                                 |\n"
+            "|   \\\\  /    A nd           | Website:  www.openfoam.com                      |\n"
+            "|    \\\\/     M anipulation  |                                                 |\n"
+            "\\*---------------------------------------------------------------------------*/\n"
+            "FoamFile\n{\n"
+            "    version     2.0;\n"
+            "    format      ascii;\n"
+            f"    class       {class_};\n"
+            f"    object      {object_};\n"
+            "}\n"
+            "// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //\n\n"
+        )
+
+    @staticmethod
+    def _junction_U_entry(name: str, info: dict) -> str:
+        lines = [f"    {name}\n    {{"]
+        lines.append("        type            conditionalCyclicAMI;")
+        lines.append("        patchType       discontinuousCyclicAMI;")
+        if info['connectedPatches']:
+            cp = ' '.join(info['connectedPatches'])
+            lines.append(f"        connectedPatches ({cp});")
+        if info['correctFluxAndAreas']:
+            lines.append("        correctFluxAndAreas true;")
+        lines.append("    }")
+        return '\n'.join(lines) + '\n'
+
+    @staticmethod
+    def _pump_subdict(pump: dict) -> str:
+        """Return the indented pump { ... } block for a p_rgh patch entry."""
+        model = pump.get('model_type', 'homologous')
+        out = ["        pump", "        {"]
+        if model == 'homologous':
+            out.append(f"            type            homologous;")
+            for key in ('QR', 'HR', 'omegaR', 'omega0', 'inertia', 'TR', 'rhoR'):
+                out.append(f"            {key:<16}{pump.get(key, 0)};")
+            trip = pump.get('trip_type', 'none')
+            if trip != 'none':
+                out.append("            trip")
+                out.append("            {")
+                out.append(f"                type            {trip};")
+                if trip == 'time':
+                    out.append(f"                tripTime        {pump.get('trip_time', 5.0)};")
+                # coded trip: no extra parameters needed here
+                out.append("            }")
+        elif model == 'polynomial':
+            out.append(f"            type            polynomial;")
+            coeffs = pump.get('poly_coeffs', '1.0').strip()
+            out.append(f"            coeffs          ({coeffs});")
+            out.append(f"            nominalSpeed    {pump.get('poly_nominal_speed', 1500.0)};")
+            speed_table = pump.get('poly_speed_table', '').strip()
+            if speed_table:
+                pairs = [p.strip().split() for p in speed_table.split(';') if p.strip()]
+                tbl = ' '.join(f"({p[0]} {p[1]})" for p in pairs if len(p) >= 2)
+                out.append(f"            speedTable      table ({tbl});")
+        out.append("        }")
+        return '\n'.join(out)
+
+    @staticmethod
+    def _junction_p_rgh_entry(name: str, info: dict) -> str:
+        lines = [f"    {name}\n    {{"]
+        lines.append("        type            pressureJumpAMI;")
+        lines.append("        patchType       discontinuousCyclicAMI;")
+        lines.append("        bernoulli       off;")
+        if info['is_owner'] and info['loss_coeff'] != 0:
+            lines.append(f"        lossCoeff       {info['loss_coeff']};")
+        if info.get('connectedPatches'):
+            cp = ' '.join(info['connectedPatches'])
+            lines.append(f"        connectedPatches ({cp});")
+        if info.get('correctFluxAndAreas'):
+            lines.append("        correctFluxAndAreas true;")
+        if info.get('pump'):
+            lines.append(BlockMesh._pump_subdict(info['pump']))
+        lines.append("    }")
+        return '\n'.join(lines) + '\n'
+
+    @staticmethod
+    def _inlet_outlet_entry(field: str, name: str, value) -> str:
+        """Return a single boundaryField entry for an inlet or outlet patch.
+
+        ``value`` may be:
+          - None            → zeroGradient
+          - scalar / tuple  → fixedValue (legacy)
+          - dict with 'type' and 'params' keys → rich BC (dispatches to _rich_bc_entry)
+        """
+        if isinstance(value, dict) and 'type' in value:
+            return BlockMesh._rich_bc_entry(field, name, value['type'],
+                                            value.get('params', {}))
+        if value is None:
+            return f"    {name}\n    {{\n        type            zeroGradient;\n    }}\n"
+        if field == 'U':
+            v = value if isinstance(value, (list, tuple)) else (value, 0, 0)
+            return (f"    {name}\n    {{\n"
+                    f"        type            fixedValue;\n"
+                    f"        value           uniform ({v[0]} {v[1]} {v[2]});\n"
+                    f"    }}\n")
+        # Scalar fields
+        return (f"    {name}\n    {{\n"
+                f"        type            fixedValue;\n"
+                f"        value           uniform {value};\n"
+                f"    }}\n")
+
+    @staticmethod
+    def _rich_bc_entry(field: str, name: str, bc_type: str, params: dict) -> str:
+        """Generate an OpenFOAM boundaryField entry for a named BC type."""
+
+        def _s(v):
+            """Format a scalar value."""
+            return f"uniform {v}"
+
+        def _v(vx, vy, vz):
+            """Format a vector value."""
+            return f"uniform ({vx} {vy} {vz})"
+
+        body = f"        type            {bc_type};\n"
+
+        if bc_type == "zeroGradient":
+            pass  # no extra lines
+        elif bc_type == "fixedValue":
+            if field == "U":
+                vx = params.get('Ux', 0.0)
+                vy = params.get('Uy', 0.0)
+                vz = params.get('Uz', 1.0)
+                body += f"        value           {_v(vx, vy, vz)};\n"
+            else:
+                body += f"        value           {_s(params.get('value', 0.0))};\n"
+        elif bc_type == "calculated":
+            if field == "U":
+                vx = params.get('Ux', 0.0)
+                vy = params.get('Uy', 0.0)
+                vz = params.get('Uz', 0.0)
+                body += f"        value           {_v(vx, vy, vz)};\n"
+            else:
+                body += f"        value           {_s(params.get('value', 0.0))};\n"
+        elif bc_type == "inletOutlet":
+            if field == "U":
+                vx = params.get('inletUx', 0.0)
+                vy = params.get('inletUy', 0.0)
+                vz = params.get('inletUz', 1.0)
+                body += f"        inletValue      {_v(vx, vy, vz)};\n"
+                body += f"        value           {_v(vx, vy, vz)};\n"
+            else:
+                iv = params.get('inletValue', 0.0)
+                body += f"        inletValue      {_s(iv)};\n"
+                body += f"        value           {_s(iv)};\n"
+        elif bc_type == "slip":
+            pass
+        elif bc_type == "noSlip":
+            pass
+        elif bc_type == "symmetry":
+            pass
+        elif bc_type == "pressureInletOutletVelocity":
+            body += f"        value           {_v(0, 0, 0)};\n"
+        elif bc_type == "flowRateInletVelocity":
+            body += f"        massFlowRate    {params.get('massFlowRate', 1.0)};\n"
+            body += f"        value           {_v(0, 0, 0)};\n"
+        elif bc_type == "fixedFluxPressure":
+            body += f"        value           {_s(params.get('value', 0.0))};\n"
+        elif bc_type == "prghPressure":
+            body += f"        p               {_s(params.get('p', 1e5))};\n"
+            body += f"        value           {_s(params.get('p', 1e5))};\n"
+        elif bc_type == "prghTotalPressure":
+            body += f"        p0              {_s(params.get('p0', 1e5))};\n"
+            body += f"        value           {_s(params.get('p0', 1e5))};\n"
+        elif bc_type == "kqRWallFunction":
+            body += f"        value           {_s(params.get('value', 1e-6))};\n"
+        elif bc_type == "epsilonWallFunction":
+            body += f"        value           {_s(params.get('value', 1e-6))};\n"
+        # fall-through: unknown type → emit as-is, user may need to edit manually
+
+        return f"    {name}\n    {{\n{body}    }}\n"
+
+    def _gen_U_bc(self, patch_info, inletBCs, outletBCs) -> str:
+        junction_patches = {n: i for n, i in patch_info.items() if i['connectedPatches']}
+        text  = self._of_header("volVectorField", "U")
+        text += "dimensions      [0 1 -1 0 0 0 0];\n\n"
+        text += "internalField   uniform (0 0 0);\n\n"
+        text += "boundaryField\n{\n"
+        text += "    pipeWall\n    {\n        type            slip;\n    }\n\n"
+
+        if junction_patches:
+            text += "    // T-junction patches\n\n"
+            for name, info in junction_patches.items():
+                text += self._junction_U_entry(name, info) + "\n"
+
+        text += (
+            '    ".*_inletAMI$|.*_outletAMI$"\n    {\n'
+            '        type            conditionalCyclicAMI;\n'
+            '        patchType       discontinuousCyclicAMI;\n'
+            '    }\n\n'
+        )
+        for name, vals in inletBCs.items():
+            text += self._inlet_outlet_entry('U', name, vals.get('U')) + "\n"
+        for name, vals in outletBCs.items():
+            text += self._inlet_outlet_entry('U', name, vals.get('U')) + "\n"
+        text += "}\n\n\n// ************************************************************************* //\n"
+        return text
+
+    def _gen_p_rgh_bc(self, patch_info, inletBCs, outletBCs, defaultLossCoeff) -> str:
+        junction_patches = {n: i for n, i in patch_info.items() if i['connectedPatches']}
+        # Non-junction owner patches needing explicit entries: non-zero lossCoeff OR pump
+        owner_patches = {n: i for n, i in patch_info.items()
+                         if i['is_owner']
+                         and (i['loss_coeff'] != 0 or i.get('pump'))
+                         and n not in junction_patches}
+
+        text  = self._of_header("volScalarField", "p_rgh")
+        text += "dimensions      [1 -1 -2 0 0 0 0];\n\n"
+        text += "internalField   uniform 0;\n\n"
+        text += "boundaryField\n{\n"
+        text += "    pipeWall\n    {\n        type            zeroGradient;\n    }\n\n"
+
+        if junction_patches:
+            text += "    // T-junction patches\n\n"
+            for name, info in junction_patches.items():
+                text += self._junction_p_rgh_entry(name, info) + "\n"
+
+        if owner_patches:
+            text += "    // Connection patches with non-zero lossCoeff\n\n"
+            for name, info in owner_patches.items():
+                text += self._junction_p_rgh_entry(name, info) + "\n"
+
+        text += (
+            '    ".*_inletAMI$|.*_outletAMI$"\n    {\n'
+            '        type            pressureJumpAMI;\n'
+            '        patchType       discontinuousCyclicAMI;\n'
+            '        bernoulli       off;\n'
+            f'        lossCoeff       {defaultLossCoeff};\n'
+            '    }\n\n'
+        )
+        for name, vals in inletBCs.items():
+            text += self._inlet_outlet_entry('p_rgh', name, vals.get('p_rgh')) + "\n"
+        for name, vals in outletBCs.items():
+            text += self._inlet_outlet_entry('p_rgh', name, vals.get('p_rgh')) + "\n"
+        text += "}\n\n\n// ************************************************************************* //\n"
+        return text
+
+    def _gen_T_bc(self, patch_info, inletBCs, outletBCs) -> str:
+        text  = self._of_header("volScalarField", "T")
+        text += "dimensions      [0 0 0 1 0 0 0];\n\n"
+        text += "internalField   uniform 300;\n\n"
+        text += "boundaryField\n{\n"
+        text += "    pipeWall\n    {\n        type            zeroGradient;\n    }\n\n"
+        text += (
+            '    ".*"\n    {\n'
+            '        type            discontinuousCyclicAMI;\n'
+            '        patchType       discontinuousCyclicAMI;\n'
+            '    }\n\n'
+        )
+        for name, vals in inletBCs.items():
+            text += self._inlet_outlet_entry('T', name, vals.get('T')) + "\n"
+        for name, vals in outletBCs.items():
+            text += self._inlet_outlet_entry('T', name, vals.get('T')) + "\n"
+        text += "}\n\n\n// ************************************************************************* //\n"
+        return text
+
+    def _gen_k_bc(self, patch_info, inletBCs, outletBCs) -> str:
+        text  = self._of_header("volScalarField", "k")
+        text += "dimensions      [0 2 -2 0 0 0 0];\n\n"
+        text += "internalField   uniform 1e-6;\n\n"
+        text += "boundaryField\n{\n"
+        text += "    pipeWall\n    {\n        type            kqRWallFunction;\n        value           uniform 1e-6;\n    }\n\n"
+        text += (
+            '    ".*"\n    {\n'
+            '        type            discontinuousCyclicAMI;\n'
+            '        patchType       discontinuousCyclicAMI;\n'
+            '    }\n\n'
+        )
+        for name, vals in inletBCs.items():
+            text += self._inlet_outlet_entry('k', name, vals.get('k')) + "\n"
+        for name, vals in outletBCs.items():
+            text += self._inlet_outlet_entry('k', name, vals.get('k')) + "\n"
+        text += "}\n\n\n// ************************************************************************* //\n"
+        return text
+
+    def _gen_epsilon_bc(self, patch_info, inletBCs, outletBCs) -> str:
+        text  = self._of_header("volScalarField", "epsilon")
+        text += "dimensions      [0 2 -3 0 0 0 0];\n\n"
+        text += "internalField   uniform 1e-6;\n\n"
+        text += "boundaryField\n{\n"
+        text += "    pipeWall\n    {\n        type            epsilonWallFunction;\n        value           uniform 1e-6;\n    }\n\n"
+        text += (
+            '    ".*"\n    {\n'
+            '        type            discontinuousCyclicAMI;\n'
+            '        patchType       discontinuousCyclicAMI;\n'
+            '    }\n\n'
+        )
+        for name, vals in inletBCs.items():
+            text += self._inlet_outlet_entry('epsilon', name, vals.get('epsilon')) + "\n"
+        for name, vals in outletBCs.items():
+            text += self._inlet_outlet_entry('epsilon', name, vals.get('epsilon')) + "\n"
+        text += "}\n\n\n// ************************************************************************* //\n"
+        return text
 
 
 class BlockMeshWedge(BlockMesh):

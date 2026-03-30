@@ -230,7 +230,10 @@ def run_preprocessing(
         else:
             # Mesh generation
             if (isinstance(solver.mesh, BlockMesh)):
-                commands += f"runApplication -s {region} blockMesh -region {region} -merge-points\n"
+                if (of_version == "esi"):
+                    commands += f"runApplication -s {region} blockMesh -region {region} -merge-points\n"
+                else:
+                    commands += f"runApplication -s {region} blockMesh -region {region}\n"
             elif (isinstance(solver.mesh, UnvMesh)):
                 commands += f"runApplication -s {region} ideasUnvToFoam\n"
                 commands += f"rm -rf constant/{region}/polyMesh\n"
