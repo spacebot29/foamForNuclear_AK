@@ -112,12 +112,6 @@ SourceFiles
 #ifndef CHTLoop_H
 #define CHTLoop_H
 
-#include "volFields.H"
-#include "fvCFD.H"
-#include "meshHandler.H"
-#include "dynamicFvMesh.H"
-#include "volPointInterpolation.H"
-#include "solver.H"
 #include "loop.H"
 #include "addToRunTimeSelectionTable.H"
 
@@ -141,27 +135,45 @@ protected:
 
     // Protected data
 
-        //-
+        //- Full regionSolvers sub-dictionary for this loop, read from regionsDict
         dictionary multiPhysicsDict_;
 
-        //-
+        //- CHTLoopCoeffs sub-dictionary
         dictionary CHTProperties_;
 
+        //- Names of the fluid and solid regions as specified in regionsDict
         word fluidRegionName_;
         word solidRegionName_;
+
+        //- Indices into solvers_ for quick access to fluid and solid solvers
         label fluidSolverID_;
         label solidSolverID_;
 
-        //- List of coupled patches
+        //- Patch indices on the fluid side of the coupled interface (ordered, matches solidPatchIDs_)
         labelList fluidPatchIDs_;
+
+        //- Patch indices on the solid side of the coupled interface (ordered, matches fluidPatchIDs_)
         labelList solidPatchIDs_;
 
+        //- Coupling is skipped before this simulation time
         scalar couplingStartTime_;
+
+        //- Picard iteration stops when interface temperature residual drops below this
         scalar maxResidual_;
+
+        //- Hard cap on Picard iterations per time-step
         label maxIterations_;
+
+        //- If true, exchange heat via a heat transfer coefficient rather than direct temperature mapping
         bool useHTC_;
+
+        //- If true, only the first region drives the second (no feedback loop)
         bool oneWayCoupling_;
+
+        //- Name of the effective thermal conductivity field on the fluid side
         word fluidKappa_;
+
+        //- Name of the thermal conductivity field on the solid side
         word solidKappa_;
 
 
@@ -184,8 +196,8 @@ public:
 
     // Constructors
 
-        //- Construct from mesh
-        CHTLoop(dynamicFvMesh& mesh);
+        //- Construct from loop name and run time (no mesh required)
+        CHTLoop(const word& name, const Time& runTime);
 
     // Selectors
 
@@ -196,19 +208,19 @@ public:
 
     // Member Functions
 
-        //- Access
-        virtual void createSolvers(word name);
+        //- Read CHT-specific configuration (regions, patches, convergence params)
+        virtual void readConfig(const dictionary& loopDict);
 
-        //-
+        //- Run one time-step: Picard iteration exchanging T and heat flux at the interface
         virtual void correctPhysics();
 
-        //-
+        //- Map solid interface temperature and heat flux onto the fluid patch BCs
         void fromSolidToFluid();
 
-        //-
+        //- Map fluid interface temperature and heat flux onto the solid patch BCs
         void fromFluidToSolid();
 
-        //-
+        //- Return the L2 norm of interface temperature difference (convergence residual)
         scalar calcFSIResidual();
 
 };

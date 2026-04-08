@@ -61,11 +61,7 @@ Foam::autoPtr<Foam::solver> Foam::solver::New
             << dynamicFvMeshConstructorTablePtr_->sortedToc()
             << exit(FatalError);
     }
-    return
-        autoPtr<solver>
-        (
-            ctorPtr(mesh)
-        );
+    return ctorPtr(mesh);
 
 }
 // ************************************************************************* //

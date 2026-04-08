@@ -56,7 +56,7 @@ namespace Foam
 namespace solvers
 {
     defineTypeNameAndDebug(FSILoop, 0);
-    addToRunTimeSelectionTable(solver, FSILoop, dynamicFvMesh);
+    addToRunTimeSelectionTable(loop, FSILoop, Time);
 }
 }
 
@@ -65,164 +65,67 @@ namespace solvers
 
 Foam::solvers::FSILoop::FSILoop
 (
-    dynamicFvMesh& mesh
+    const word& name,
+    const Time& runTime
 )
 :
-    loop(mesh)
-{
-}
+    loop(name, runTime)
+{}
 
 
 // * * * * * * * * * * * * * * * * * Member Functions * * * * * * * * * * * * * * * //
-void Foam::solvers::FSILoop::createSolvers(word name)
+
+void Foam::solvers::FSILoop::readConfig(const dictionary& loopDict)
 {
-    multiPhysicsDict_ = this->subDict("regionSolvers").subDict(name);
+    FSIProperties_     = loopDict.subDict("FSILoopCoeffs");
+    fluidRegionName_   = FSIProperties_.get<word>("fluidRegionName");
+    solidRegionName_   = FSIProperties_.get<word>("solidRegionName");
+    underRelaxation_   = FSIProperties_.get<scalar>("underRelaxationFactor");
+    couplingStartTime_ = FSIProperties_.getOrDefault<scalar>("couplingStartTime", 0);
+    thermalCoupling_   = FSIProperties_.getOrDefault<bool>("thermalCoupling", false);
+    maxResidual_       = loopDict.get<scalar>("maxResidual");
+    maxIterations_     = loopDict.get<label>("maxIterations");
 
-    solverNames_ = multiPhysicsDict_.subDict("subSolvers").toc();
-    singlePhysicsSolverNames_.setSize(0);
-
-    // First create the new solvers
-
-    solvers_.setSize(solverNames_.size());
-
-    wordList energyOnlyList = multiPhysicsDict_.getOrDefault<wordList>
-    (
-        "includeFluidMechanicsInLoop",
-        wordList()
-    );
-
-    forAll(solverNames_, nameI)
-    {
-        Info<< "Creating sub-scale solver " << solverNames_[nameI] << nl
-            << endl;
-
-        word solverType
-        (
-            multiPhysicsDict_.subDict("subSolvers").get<word>(solverNames_[nameI])
-        );
-
-        // This replicates the structure of regionSolvers. This allows to create
-        // subSolvers which are multiPhysicsSolvers themselves and so on,
-        // creating a tree-like structure
-
-        static const HashSet<word> loopTypes = { "picardLoop", "picardLoopNoFluid", "FSILoop", "CHTLoop", "multiScaleLoop"};
-
-        const word& meshName = solverNames_[nameI];
-        word meshToUse = loopTypes.found(solverType) ? "dummy" : meshName;
-
-        solvers_.set
-        (
-            nameI,
-            solver::New(solverType, meshHandler_->returnMesh(meshToUse))
-        );
-
-        if (Foam::isA<Foam::solvers::loop>(solvers_[nameI]))
-        {
-            Foam::solvers::loop& loopRef =
-                Foam::refCast<Foam::solvers::loop>(solvers_[nameI]);
-
-            loopRef.getMapper(*meshHandler_);
-            loopRef.createSolvers(solverNames_[nameI]);
-        }
-        else
-        {
-            singlePhysicsSolverNames_.append(solverNames_[nameI]);
-        }
-    }
-
-    FSIProperties_ = multiPhysicsDict_.subDict("FSILoopCoeffs");
-    fluidRegionName_ = FSIProperties_.get<word>("fluidRegionName");
-    solidRegionName_ = FSIProperties_.get<word>("solidRegionName");
-    underRelaxation_ = FSIProperties_.get<scalar>("underRelaxationFactor");
-    couplingStartTime_ = FSIProperties_.getOrDefault<scalar>("couplingStartTime",0);
-    thermalCoupling_ = FSIProperties_.getOrDefault<bool>("thermalCoupling",false);
-    maxResidual_ = multiPhysicsDict_.get<scalar>("maxResidual");
-    maxIterations_ = multiPhysicsDict_.get<label>("maxIterations");
-
-
-    // Get indices of solvers
-    if (solvers_.size()!=2)
+    if (children_.size() != 2)
     {
         FatalErrorInFunction
-            << "Please select one fluid and one solid solver"
-            << nl
-            << "Valid types are: " << nl
-            << "Fluid: 2(rhoPimpleFoam, onePhase) " << nl
-            << "Solid: 2(extendedThermoMechanics, legacyThermoMechanics)" << nl
+            << "FSILoop requires exactly one fluid and one solid child"
             << exit(FatalError);
     }
-    else
+
+    forAll(children_, i)
     {
-        if (solvers_[0].regionName() == fluidRegionName_)
-        {
-            fluidSolverID_ = 0;
-        }
-        else
-        {
-            fluidSolverID_ = 1;
-        }
-        solidSolverID_ = 1 - fluidSolverID_;
-
-        word fluidSolverType =
-            multiPhysicsDict_.subDict("subSolvers").
-            get<word>(fluidRegionName_);
-
-        word solidSolverType =
-            multiPhysicsDict_.subDict("subSolvers").
-            get<word>(solidRegionName_);
-
-        if
-        (
-            (fluidSolverType != "onePhase" && fluidSolverType != "rhoPimpleFoam")
-            ||
-            (solidSolverType != "legacyThermomechanics" && solidSolverType != "extendedThermoMechanics" && solidSolverType != "fuelBehaviour")
-
-        )
-        {
-            FatalErrorInFunction
-                << "Please select one fluid and one solid solver"
-                << nl
-                << "Valid types are: " << nl
-                << "Fluid: 2(rhoPimpleFoam, onePhase) " << nl
-                << "Solid: 3(extendedThermoMechanics, legacyThermoMechanics, fuelBehaviour)" << nl
-                << exit(FatalError);
-        }
+        if (children_[i].blockName() == fluidRegionName_)
+            fluidSolverID_ = i;
+        else if (children_[i].blockName() == solidRegionName_)
+            solidSolverID_ = i;
     }
 
     word fluidSidePatchName = FSIProperties_.get<word>("fluidSidePatchName");
-    fluidPatchID_ = meshHandler_->returnMesh(fluidRegionName_).boundaryMesh().findPatchID(fluidSidePatchName);
+    fluidPatchID_ =
+        meshHandler_->returnMesh(fluidRegionName_)
+            .boundaryMesh().findPatchID(fluidSidePatchName);
+
     word solidSidePatchName = FSIProperties_.get<word>("solidSidePatchName");
-    solidPatchID_ = meshHandler_->returnMesh(solidRegionName_).boundaryMesh().findPatchID(solidSidePatchName);
+    solidPatchID_ =
+        meshHandler_->returnMesh(solidRegionName_)
+            .boundaryMesh().findPatchID(solidSidePatchName);
 
     solidInterpolator_.reset
     (
-        new volPointInterpolation
-        (
-            meshHandler_->returnMesh(solidRegionName_)
-        )
+        new volPointInterpolation(meshHandler_->returnMesh(solidRegionName_))
     );
-
-
-    // Get patch interpolator
-
-    primitivePatchInterpolation patchInterpolator
-    (
-        meshHandler_->returnMesh(fluidRegionName_).boundaryMesh()[fluidPatchID_]
-    );
-
-    // Get solid displacement field
 
     vectorField displacementAtFaces
     (
-        meshHandler_->returnMesh(solidRegionName_).lookupObject<volVectorField>("D").
-        boundaryField()[solidPatchID_]
+        meshHandler_->returnMesh(solidRegionName_)
+            .lookupObject<volVectorField>("D")
+            .boundaryField()[solidPatchID_]
     );
-
 
     int oldTag = UPstream::msgType();
     UPstream::msgType() = oldTag + 1;
 
-    // Get the coupling information from the mappedPatchBase
     const mappedPatchBase& mpp = refCast<const mappedPatchBase>
     (
         meshHandler_->returnMesh(fluidRegionName_).boundaryMesh()[fluidPatchID_]
@@ -230,11 +133,7 @@ void Foam::solvers::FSILoop::createSolvers(word name)
 
     mpp.distribute(displacementAtFaces);
 
-
-    oldDisplacementAtFaces_.reset
-    (
-        new vectorField(displacementAtFaces)
-    );
+    oldDisplacementAtFaces_.reset(new vectorField(displacementAtFaces));
 
     fluidDisplacementAtSolid_.reset
     (
@@ -256,32 +155,27 @@ void Foam::solvers::FSILoop::createSolvers(word name)
 
 void Foam::solvers::FSILoop::correctPhysics()
 {
-    // Start loop
     scalar iterN(0);
     scalar residual(0);
+    const bool coupled = runTime_.value() > couplingStartTime_;
 
     do
     {
-        // fromSolidToFluid();
-        solvers_[fluidSolverID_].correctPhysics();
-        if(meshHandler_->returnMesh(solidRegionName_).time().value()>couplingStartTime_)
-            fromFluidToSolid();
-        solvers_[solidSolverID_].correctPhysics();
-        if(meshHandler_->returnMesh(solidRegionName_).time().value()>couplingStartTime_)
-            fromSolidToFluid();
+        children_[fluidSolverID_].execute();
+        if (coupled) fromFluidToSolid();
 
+        children_[solidSolverID_].execute();
+        if (coupled) fromSolidToFluid();
 
-        if(meshHandler_->returnMesh(solidRegionName_).time().value()>2)
-            residual = calcFSIResidual();
+        if (coupled) residual = calcFSIResidual();
 
         ++iterN;
 
         if (residual < maxResidual_)
             Info<< nl
-                << "Multiphysics loop converged after " << iterN
-                << " iterations"
-                << nl
-                << endl;
+                << "FSI loop " << loopName_
+                << " converged after " << iterN << " iterations"
+                << nl << endl;
     }
     while (residual > maxResidual_ && iterN < maxIterations_);
 }

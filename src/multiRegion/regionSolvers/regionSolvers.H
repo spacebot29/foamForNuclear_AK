@@ -39,52 +39,52 @@ Class
     Foam::regionSolvers
 
 Description
-    Class to hold the lists of region meshes and solvers
+    Top-level manager for the GeN-Foam multi-region framework.
 
-    Also provides loop and iteration functionality which automatically set the
-    region Info prefix for each of the solvers returned by the '[]' operator or
-    iterator.
+    Reads system/regionsDict and builds the complete execution tree:
 
-Usage
-    Given the \c regionSolvers named solvers:
+    - The "regions" block maps region names to solver types; all solver
+      objects are created here and owned by this class.
+    - The "execution" block defines the top-level execution order.
+      Plain region names are solved loosely (once per time-step); named
+      sub-dictionaries create coupling loops (picardLoop, CHTLoop, ...) that
+      iterate their children tightly until convergence.
+
+    The main time loop simply calls execute() on each top-level physicsBlock:
+
     \verbatim
-        // Create the region meshes and solvers
-        regionSolvers solvers(runTime);
+    forAll(solvers, i)
+        solvers[i].execute();
     \endverbatim
 
-    The list of solvers can be looped over:
-    \verbatim
-        forAll(solvers, i)
-        {
-            solvers[i].momentumPredictor();
-        }
-    \endverbatim
-    where the '[]' operator sets the region Info prefix.  After the loop the
-    region Info prefix remains set to the last region prefix and so for global
-    messages, e.g. the global time-step the Info prefix must be specifically
-    reset to spaces by calling the \c setGlobalPrefix() function.
+    Example system/regionsDict:
 
-    Alternatively the list of solvers can be iterated over:
     \verbatim
-        forAllIter(regionSolvers, solvers, solver)
-        {
-            solver->momentumPredictor();
-        }
-    \endverbatim
-    where the iterator increment sets the region \c Info prefix and at the end
-    automatically resets the \c Info prefix to spaces.
+    regions
+    {
+        fluidRegion   onePhase;
+        neutroRegion  diffusionNeutronics;
+        solidRegion   thermoMechanics;
+    }
 
-    This class creates the solvers at the highest level. If a solver is a multi-
-    physics solver, more solver will be created iteratively. When setting up
-    the simulation, in controlDict the regions are specified as:
-    \verbatim
-        regionSolvers
+    execution
+    {
+        fluidRegion;                    // loose — solved once per time-step
+
+        neutroTM                        // tight — Picard loop
         {
-            regionName      solverName;
-            fluidRegion     onePhase;
-            neutroRegion    diffusionNeutronics;
-            loop1           multiPhysicsSolver;
+            type          picardLoop;
+            maxResidual   1e-5;
+            maxIterations 10;
+            sequence
+            {
+                neutroRegion;
+                solidRegion;
+            }
         }
+    }
+
+    mappings { ... }
     \endverbatim
 
 SourceFiles
@@ -95,10 +95,11 @@ SourceFiles
 #ifndef regionSolvers_H
 #define regionSolvers_H
 
+#include "physicsBlock.H"
 #include "solver.H"
+#include "loop.H"
 #include "meshHandler.H"
-#include "meshToMesh.H"
-#include "zeroGradientFvPatchFields.H"
+#include "UPtrList.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -113,33 +114,49 @@ class regionSolvers
 {
     // Private Member Data
 
-        //- Mapper
+        //- Owns all region meshes and the mesh-to-mesh field mappers
         meshHandler meshHandler_;
 
-        //- Region solvers
+        //- Owns all physics solver objects (created from the "regions" block)
         PtrList<solver> solvers_;
 
-        //- Global space padding prefix
+        //- Owns all loop objects at every nesting level (created from "execution")
+        PtrList<solvers::loop> allLoops_;
+
+        //- Non-owning ordered refs to the top-level physicsBlocks for the main loop
+        UPtrList<physicsBlock> topLevel_;
+
+        //- Info prefix used for global (non-region-specific) messages
         string prefix0_;
 
-        //- List of space padded region prefixes
+        //- Per-block Info prefixes (padded block names), set before each execute() call
         stringList prefixes_;
 
-        bool multiRegionTightCoupled_;
-        scalar multiRegionResidual_;
-        scalar maxMultiRegionIterations_;
-
+        //- Inverse RBF interpolation matrix, used for radial-basis-function field mapping
         SquareMatrix<scalar> invRBFmatrix_;
+
+
+    // Private Member Functions
+
+        //- Recursively build the execution tree from a sequence dict entry.
+        //  Leaf words look up a solver from solverMap.
+        //  Dict entries create a loop, store it in allLoops_, wire children,
+        //  and add it to the target list.
+        void buildExecutionLevel
+        (
+            const dictionary& seqDict,
+            const Time& runTime,
+            UPtrList<physicsBlock>& target,
+            wordList& names,
+            wordList& singlePhysicsNames
+        );
 
 
 public:
 
-    //Outer loop controls
-
-
     // Constructors
 
-        //- Construct from components
+        //- Construct from run time; reads system/regionsDict
         regionSolvers(const Time& runTime);
 
         //- Disallow default bitwise copy construction
@@ -152,92 +169,63 @@ public:
 
     // Member Functions
 
-        bool tightlyCoupled(){return multiRegionTightCoupled_;};
-        scalar multiRegionResidual(){return multiRegionResidual_;};
-        scalar iterMax() {return maxMultiRegionIterations_;};
-
-        //- Return the number of region solvers
+        //- Return the number of top-level physicsBlocks
         inline label size() const;
 
         //- Set the Info prefix to space padding for global messages
         void setGlobalPrefix() const;
 
-        //- Set the Info prefix to the space padded region name
+        //- Set the Info prefix to the space padded block name at index i
         void setPrefix(const label i) const;
 
         //- Reset the Info prefix to null
         void resetPrefix() const;
 
-        //void mapFields(const Time& runTime);
-
-        //void initializeMappedFields(const Time& runTime);
-
-        //void createBaffleLessMeshes(const Time& runTime);
-
-        //void createCouplingFields(const Time& runTime);
-
+        //- Access the global mesh/field mapper
         meshHandler& mapper()
         {
             return meshHandler_;
         }
 
-        //void interpolateAndMapFields(const Time& runTime);
 
-
-    // Iterator
+    // Iterator — loops over topLevel_, setting the Info prefix for each entry
 
         class iterator;
         friend class iterator;
 
-        // Iterator class to loop over the solvers, setting the prefix for each
         class iterator
         {
-            // Private Data
-
-                //- Reference to the regionSolvers
-                regionSolvers& regionSolvers_;
-
-                //- Current solver index
-                label index_;
+            regionSolvers& rs_;
+            label index_;
 
         public:
 
-            // //Access to meshes
-
             friend class regionSolvers;
 
-            // Constructors
+            inline explicit iterator(regionSolvers&);
 
-                //- Construct for the regionSolvers
-                inline explicit iterator(regionSolvers&);
+            inline bool operator==(const iterator&) const;
+            inline bool operator!=(const iterator&) const;
 
-            // Member Operators
+            inline physicsBlock& operator*();
+            inline physicsBlock& operator()();
+            inline physicsBlock* operator->() const;
 
-                inline bool operator==(const iterator&) const;
-                inline bool operator!=(const iterator&) const;
-
-                inline solver& operator*();
-                inline solver& operator()();
-                inline solver* operator->() const;
-
-                inline iterator operator++();
-                inline iterator operator++(int);
+            inline iterator operator++();
+            inline iterator operator++(int);
         };
 
-        //- Return an iterator to begin traversing the solvers
+        //- Return an iterator to begin traversing the top-level blocks
         inline iterator begin();
 
-        //- Return an iterator to end traversing the solvers
+        //- Return an iterator to end traversing the top-level blocks
         inline iterator end();
 
 
     // Member Operators
 
-        //- Cast to the list of solvers
-        inline operator PtrList<solver>&();
-
-        //- Set the region i prefix and return the corresponding solver
-        solver& operator[](const label i);
+        //- Set the prefix for block i and return the corresponding physicsBlock
+        physicsBlock& operator[](const label i);
 
         //- Disallow default bitwise assignment
         void operator=(const regionSolvers&) = delete;

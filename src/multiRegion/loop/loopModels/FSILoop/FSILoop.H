@@ -79,7 +79,7 @@ Usage
                 subSolvers
                 {
                     fluid rhoPimpleFoam;
-                    solid extendedThermoMechanics;
+                    solid thermoMechanics;
                     ...
                     arbitraryName  solverName;
                 }
@@ -108,13 +108,8 @@ SourceFiles
 #ifndef FSILoop_H
 #define FSILoop_H
 
-#include "volFields.H"
-#include "fvCFD.H"
-#include "meshHandler.H"
-#include "dynamicFvMesh.H"
-#include "volPointInterpolation.H"
-#include "solver.H"
 #include "loop.H"
+#include "volPointInterpolation.H"
 #include "addToRunTimeSelectionTable.H"
 
 
@@ -137,25 +132,48 @@ protected:
 
     // Protected data
 
-        //-
-
+        //- Full regionSolvers sub-dictionary for this loop, read from regionsDict
         dictionary multiPhysicsDict_;
+
+        //- FSILoopCoeffs sub-dictionary
         dictionary FSIProperties_;
 
+        //- Names of the fluid and solid regions as specified in regionsDict
         word fluidRegionName_;
-        label fluidPatchID_;
         word solidRegionName_;
+
+        //- Patch index on the fluid side of the FSI interface (single patch only)
+        label fluidPatchID_;
+
+        //- Patch index on the solid side of the FSI interface (single patch only)
         label solidPatchID_;
+
+        //- Indices into solvers_ for quick access to fluid and solid solvers
         label fluidSolverID_;
         label solidSolverID_;
+
+        //- Under-relaxation factor applied to solid displacement before mesh motion
         scalar underRelaxation_;
+
+        //- Coupling is skipped before this simulation time
         scalar couplingStartTime_;
+
+        //- Picard iteration stops when interface displacement residual drops below this
         scalar maxResidual_;
+
+        //- Hard cap on Picard iterations per time-step
         label maxIterations_;
+
+        //- If true, temperature and heat flux are also exchanged at the interface
         bool thermalCoupling_;
 
+        //- Vol-to-point interpolator for the solid displacement field (needed for ALE mesh motion)
         autoPtr<volPointInterpolation> solidInterpolator_;
+
+        //- Solid face-centre displacements from the previous Picard iteration (for residual computation)
         autoPtr<vectorField> oldDisplacementAtFaces_;
+
+        //- Solid displacement field interpolated onto the fluid patch (ALE motion source)
         autoPtr<volVectorField> fluidDisplacementAtSolid_;
 
 
@@ -178,8 +196,8 @@ public:
 
     // Constructors
 
-        //- Construct from mesh
-        FSILoop(dynamicFvMesh& mesh);
+        //- Construct from loop name and run time (no mesh required)
+        FSILoop(const word& name, const Time& runTime);
 
     // Selectors
 
@@ -190,12 +208,19 @@ public:
 
     // Member Functions
 
-        //- Access
-        virtual void createSolvers(word name);
+        //- Read FSI-specific configuration and set up ALE interpolators
+        virtual void readConfig(const dictionary& loopDict);
+
+        //- Run one time-step: Picard iteration exchanging displacement and traction at the interface
         virtual void correctPhysics();
 
+        //- Deform the fluid mesh using the (relaxed) solid displacement and update mesh motion BCs
         void fromSolidToFluid();
+
+        //- Map fluid traction (pressure + viscous stress) onto the solid patch BCs
         void fromFluidToSolid();
+
+        //- Return the L2 norm of interface displacement change (convergence residual)
         scalar calcFSIResidual();
 
 };

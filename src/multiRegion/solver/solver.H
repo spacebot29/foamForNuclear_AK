@@ -52,6 +52,7 @@ SourceFiles
 
 #include "dynamicFvMesh.H"
 #include "argList.H"
+#include "physicsBlock.H"
 // #include "pimpleNoLoopControl.H"
 // #include "fvModels.H"
 // #include "fvConstraints.H"
@@ -67,7 +68,8 @@ namespace Foam
 
 class solver
 :
-    public regIOobject
+    public regIOobject,
+    public physicsBlock
 {
 private:
 
@@ -90,14 +92,11 @@ protected:
         //- Time
         const Time& runTime_;
 
-        //- Switch for steady-state
-        //  Set automatically from the selected ddt scheme
-        bool steady_;
-
-        //- Switch for local time step transient operation
-        //  Set automatically from the selected ddt scheme
-        //  TODO: what is it? why is it here?
+        //- Local time-stepping flag; set automatically from the selected ddt scheme
         bool LTS_;
+
+        //- Original mesh point positions, stored at construction for ALE mesh deformation
+        pointField originalPoints_;
 
 
 public:
@@ -112,9 +111,9 @@ public:
     TypeName("solver");
 
 
-    // Declare run-time constructor selection table
+    // Declare run-time New selection table (stores New() pointers, not constructors)
 
-        declareRunTimeSelectionTable
+        declareRunTimeNewSelectionTable
         (
             autoPtr,
             solver,
@@ -152,11 +151,15 @@ public:
 
     // Member Functions
 
-        //- What is it? Why in mother class?
-        bool transient() const
+        //- Name of region (satisfies physicsBlock::blockName())
+        virtual word blockName() const
         {
-            return !steady_ && !LTS_;
+            return mesh_.name();
         }
+
+        //- Execute one time-step: deform mesh, solve physics, update baffle-less fields
+        //  Satisfies physicsBlock::execute(); concrete solvers should not need to override this
+        virtual void execute();
 
         //- Return the current maximum time-step for stable solution
         virtual scalar maxDeltaT() = 0;
@@ -170,27 +173,33 @@ public:
         //- Advance physics
         virtual void correctPhysics() = 0;
 
-        //- TODO: Add right comment here
+        //- Called during tight-coupling Picard iterations; by default delegates to correctPhysics()
+        //  Override in solvers that distinguish between a full solve and a cheaper coupled-only solve
         virtual void correctTightlyCoupledPhysics()
         {
             this->correctPhysics();
         }
 
-        //- BaffleLess mesh handling
-        virtual void correctBaffleLessFields(){};
+        //- Update baffle-less shadow meshes from the current internal field values
+        virtual void correctBaffleLessFields();
 
-        //- Deform region mesh
-        virtual void deformMesh(){};
+        //- Deform region mesh via ALE point displacement (reads regionsDict/meshDeformation)
+        virtual void deformMesh();
+
+
+    // Private helpers (used internally by correctBaffleLessFields)
+
+        //- Copy one field of Type from the main mesh to its baffle-less shadow mesh
+        template<class Type>
+        void correctBaffleLessField(const word& fieldName, fvMesh& baffleLessMesh);
 
 
     // Access Functions
 
-        //- TODO: Why use "get" instead of simply "residual()"
-        //  TODO: Add comment
+        //- Convergence residual used by coupling loops to assess inter-physics convergence
         virtual scalar getResidual()=0;
 
-        //- TODO: Why use "get" instead of simply "residual()"
-        //  TODO: Add comment
+        //- Thermal residual; defaults to getResidual(), override if thermal and overall residuals differ
         virtual scalar getThermalResidual()
         {
             return (getResidual());

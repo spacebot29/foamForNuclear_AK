@@ -149,6 +149,14 @@ public:
             dynamicFvMesh& mesh_
         );
 
+    // Selectors
+
+        //- Level-1 New(): registered directly into solver table (no family dispatch)
+        static autoPtr<solver> New(dynamicFvMesh& mesh)
+        {
+            return autoPtr<solver>(new compressibleInterFoam(mesh));
+        }
+
         //- Destructor
         virtual ~compressibleInterFoam(){}
 

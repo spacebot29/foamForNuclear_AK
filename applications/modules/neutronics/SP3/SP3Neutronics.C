@@ -52,7 +52,7 @@ namespace solvers
 
     addToRunTimeSelectionTable
     (
-        solver,
+        neutronics,
         SP3Neutronics,
         dynamicFvMesh
     );

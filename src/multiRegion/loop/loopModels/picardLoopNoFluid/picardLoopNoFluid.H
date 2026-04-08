@@ -36,77 +36,39 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::picardLoopNoFluid
+    Foam::solvers::picardLoopNoFluid
 
 Description
-    Identical to the picardLoop, but it does not solve the fluid-mechancs equations at
-    each of the iterations. Instead, it solves the fluid-mechanics equations only once
-    at the beginning of the iteration, and then solves the energy equation of the
-    thermal-hydraulics solver iteratively with the other physics.
+    Optimised Picard loop for problems involving a thermal-hydraulics solver:
+    fluid mechanics is solved only once at the start of each time-step, then
+    subsequent Picard iterations call correctTightlyCoupledPhysics() on solver
+    children (energy-equation-only solve) instead of the full execute().
+
+    This avoids redundant fluid-mechanics iterations and reduces cost when the
+    flow field is only weakly affected by the coupled physics.
 
 \par Options
 
     \table
-        Property        | Description               | Req'd | Default value
-        subSolvers      | List of subsolvers        | yes   |
-        maxIterations   | Maximum number of iterations | yes |
-        maxResidual     | Maximum residual          | yes |
-        couplingStartTime | Time after which the coupling starts | no | 0
+        Property          | Description                          | Req'd | Default
+        maxIterations     | Maximum number of Picard iterations  | yes   |
+        maxResidual       | Convergence threshold (thermal)      | yes   |
+        couplingStartTime | Delay coupling until this sim time   | no    | 0
     \endtable
-
-Usage
-    In regionsDict, the following subDict is used to create a picardLoopNoFluid
-
-    \verbatim
-        regionSolvers
-        {
-            Level_0
-            {
-                Level_1     picardLoopNoFluid;
-            }
-            Level_1
-            {
-                subSolvers // list of solvers
-                {
-                    regionName              solverName;
-                    fluidRegion             onePhase;
-                    neutroRegion            diffusionNeutronics;
-                    Level_2                 picardLoopNoFluid;
-                }
-                maxResidual 0.00005;   // residual after which the iteration is ended
-                maxIterations 3;       // maximum number of iterations before the loop is ended
-            }
-
-            Level_2
-            {
-                ...
-            }
-        }
-    \endverbatim
 
 SourceFiles
     picardLoopNoFluid.C
-
-\mainauthor Author of this file (and associated .C or included .H files):
-    Giovanni Nervi <giovanni.nervi@epfl.ch>, EPFL (Switzerland)
 
 \*---------------------------------------------------------------------------*/
 
 #ifndef picardLoopNoFluid_H
 #define picardLoopNoFluid_H
 
-#include "volFields.H"
-#include "fvCFD.H"
-#include "meshHandler.H"
-#include "dynamicFvMesh.H"
-#include "volPointInterpolation.H"
-#include "solver.H"
 #include "loop.H"
+#include "solver.H"
 #include "addToRunTimeSelectionTable.H"
 
-
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-
 
 namespace Foam
 {
@@ -114,7 +76,7 @@ namespace solvers
 {
 
 /*---------------------------------------------------------------------------*\
-                          Class picardLoopNoFluid Declaration
+                    Class picardLoopNoFluid Declaration
 \*---------------------------------------------------------------------------*/
 
 class picardLoopNoFluid
@@ -126,16 +88,14 @@ protected:
 
     // Protected data
 
-        //-
-
-        dictionary multiPhysicsDict_;
-        dictionary loopProperties_;
-
+        //- Picard iteration stops when max thermal residual drops below this
         scalar maxResidual_;
+
+        //- Hard cap on Picard iterations per time-step
         label maxIterations_;
+
+        //- Coupling is skipped before this simulation time
         scalar couplingStartTime_;
-
-
 
 
 private:
@@ -157,29 +117,28 @@ public:
 
     // Constructors
 
-        //- Construct from mesh
-        picardLoopNoFluid(dynamicFvMesh& mesh);
-
-    // Selectors
+        //- Construct from loop name and run time (no mesh required)
+        picardLoopNoFluid(const word& name, const Time& runTime);
 
 
     //- Destructor
-    	virtual ~picardLoopNoFluid(){}
+    virtual ~picardLoopNoFluid() {}
 
 
     // Member Functions
 
-        //- Access
+        //- Read convergence parameters from the loop's dict entry
+        virtual void readConfig(const dictionary& loopDict);
 
-        virtual void createSolvers(word name);
+        //- Run one time-step: full solve once, then tight-coupling iterations
         virtual void correctPhysics();
-
 };
 
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+} // End namespace solvers
 } // End namespace Foam
-}
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

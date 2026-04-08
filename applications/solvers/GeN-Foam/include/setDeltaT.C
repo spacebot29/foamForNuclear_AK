@@ -41,7 +41,7 @@ License
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-void Foam::setDeltaT(Time& runTime, PtrList<solver>& solvers)
+void Foam::setDeltaT(Time& runTime, regionSolvers& solvers)
 {
     runTime.setDeltaT
     (
@@ -54,9 +54,9 @@ void Foam::setDeltaT(Time& runTime, PtrList<solver>& solvers)
 }
 
 
-void Foam::adjustDeltaT(Time& runTime, PtrList<solver>& solvers)
+void Foam::adjustDeltaT(Time& runTime, regionSolvers& solvers)
 {
-    // Update the time-step limited by the solvers maxDeltaT
+    // Update the time-step limited by the top-level blocks' maxDeltaT
     if (runTime.controlDict().lookupOrDefault("adjustTimeStep", false))
     {
         scalar deltaT = VGREAT;

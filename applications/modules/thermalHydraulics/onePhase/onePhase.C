@@ -50,7 +50,7 @@ namespace solvers
     defineTypeNameAndDebug(onePhase, 0);
     addToRunTimeSelectionTable
     (
-        solver,
+        thermalHydraulicsModel,
         onePhase,
         dynamicFvMesh
     );

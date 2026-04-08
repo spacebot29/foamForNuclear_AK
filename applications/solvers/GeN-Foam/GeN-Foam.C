@@ -165,13 +165,10 @@ int main(int argc, char *argv[])
         if (isSolveFMI) fmu->receive();
         #endif
 
-        // Solve each physics once (loose coupling)
-
+        // Execute each top-level physics block
         forAll(solvers, i)
         {
-            solvers[i].deformMesh();
-            solvers[i].correctPhysics();
-            solvers[i].correctBaffleLessFields();
+            solvers[i].execute();
         }
 
         #ifdef isCommDataLayerIncluded

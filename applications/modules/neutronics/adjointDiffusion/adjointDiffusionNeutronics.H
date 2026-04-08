@@ -115,7 +115,7 @@ private:
 public:
 
     //- Runtime type information
-        TypeName("adjointDiffusionNeutronics");
+        TypeName("adjointDiffusion");
 
 
     // Constructors

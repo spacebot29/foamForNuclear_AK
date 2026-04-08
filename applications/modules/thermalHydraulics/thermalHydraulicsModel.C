@@ -38,6 +38,7 @@ License
 \*---------------------------------------------------------------------------*/
 
 #include "thermalHydraulicsModel.H"
+#include "addToRunTimeSelectionTable.H"
 #include "regimeMapModel.H"
 #include "mergeOrSplitBaffles.H"
 
@@ -48,7 +49,58 @@ namespace Foam
 namespace solvers
 {
     defineTypeNameAndDebug(thermalHydraulicsModel, 0);
+    defineRunTimeSelectionTable(thermalHydraulicsModel, dynamicFvMesh);
+
+    // Register this family class into the Level-1 solver table under
+    // the short user-facing name "thermalHydraulics"
+    addNamedToRunTimeSelectionTable
+    (
+        solver,
+        thermalHydraulicsModel,
+        dynamicFvMesh,
+        thermalHydraulics
+    );
 }
+}
+
+
+// * * * * * * * * * * * * * * * * Selectors  * * * * * * * * * * * * * * * //
+
+Foam::autoPtr<Foam::solver>
+Foam::solvers::thermalHydraulicsModel::New(dynamicFvMesh& mesh)
+{
+    const IOdictionary phaseProps
+    (
+        IOobject
+        (
+            "phaseProperties",
+            mesh.time().constant(),
+            mesh,
+            IOobject::MUST_READ,
+            IOobject::NO_WRITE,
+            false   // do not register — avoids conflict with thermalHydraulicsModel's own IOdictionary
+        )
+    );
+
+    const word solverType(phaseProps.get<word>("solverType"));
+
+    Info<< "Selecting thermalHydraulics solver " << solverType << endl;
+
+    auto* ctorPtr =
+        thermalHydraulicsModel::dynamicFvMeshConstructorTable(solverType);
+
+    if (!ctorPtr)
+    {
+        FatalErrorInFunction
+            << "Unknown thermalHydraulics solver type: "
+            << solverType << nl
+            << "Valid types are: "
+            << thermalHydraulicsModel::dynamicFvMeshConstructorTablePtr_
+                ->sortedToc()
+            << exit(FatalError);
+    }
+
+    return autoPtr<solver>(ctorPtr(mesh).release());
 }
 
 const Foam::Enum
@@ -258,8 +310,7 @@ Foam::solvers::thermalHydraulicsModel::thermalHydraulicsModel
         mesh_,
         dimensionedScalar("", dimPower/dimVol, 0.0),
         zeroGradientFvPatchScalarField::typeName
-    ),
-    originalPoints_(mesh_.points())
+    )
 {
     -
     setRefCell
@@ -326,124 +377,6 @@ void Foam::solvers::thermalHydraulicsModel::stop()
     FatalErrorInFunction
         << "Terminating execution"
         << exit(FatalError);
-}
-
-void Foam::solvers::thermalHydraulicsModel::correctBaffleLessFields()
-{
-    if (mesh_.time().controlDict().found("removeBaffles"))
-    {
-        const dictionary& removeBafflesDict = mesh_.time().controlDict().subDict("removeBaffles");
-        if (removeBafflesDict.getOrDefault<bool>(mesh_.name(), false))
-        {
-            const IOdictionary couplingDict
-            (
-                IOobject
-                (
-                    "regionsDict",
-                    runTime().time().system(),
-                    runTime().db(),
-                    IOobject::READ_IF_PRESENT,
-                    IOobject::NO_WRITE
-                )
-            );
-
-            // Lookup for the fields that need to be mapped FROM this mesh
-            const dictionary mappingDict(couplingDict.subDict("mappings"));
-            // Loop on every region that is not this one and look for the fields
-            // in "sourceFields"
-            const wordList regions(mappingDict.toc());
-
-            forAll(regions, regioni)
-            {
-                // Look for other regions
-                if (regions[regioni] != mesh_.name())
-                {
-                    const dictionary regionFromDict(mappingDict.subDict(regions[regioni]));
-                    const wordList regionsFrom(regionFromDict.toc());
-                    forAll(regionsFrom, regionFromi)
-                    {
-                        if (regionsFrom[regionFromi] == mesh_.name())
-                        {
-                            // List of fields to create
-                            const wordList fieldsList
-                            (
-                                regionFromDict.subDict(regionsFrom[regionFromi]).get<wordList>("sourceFields")
-                            );
-                            fvMesh& baffleLessMesh = const_cast<fvMesh&>
-                            (
-                                mesh_.time().lookupObject<fvMesh>(mesh_.name()+".baffleLess")
-                            );
-                            forAll(fieldsList, fieldi)
-                            {
-                                correctBaffleLessField<scalar>(fieldsList[fieldi], baffleLessMesh);
-                                correctBaffleLessField<vector>(fieldsList[fieldi], baffleLessMesh);
-                                correctBaffleLessField<tensor>(fieldsList[fieldi], baffleLessMesh);
-                                correctBaffleLessField<symmTensor>(fieldsList[fieldi], baffleLessMesh);
-                                correctBaffleLessField<sphericalTensor>(fieldsList[fieldi], baffleLessMesh);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-template<class Type>
-void Foam::solvers::thermalHydraulicsModel::correctBaffleLessField(word fieldName, fvMesh& baffleLessMesh)
-{
-    typedef GeometricField<Type, fvPatchField, volMesh> VolFieldType;
-
-    if (mesh_.foundObject<VolFieldType>(fieldName))
-    {
-        VolFieldType& field = baffleLessMesh.lookupObjectRef<VolFieldType>(fieldName+".baffleLess");
-        field.primitiveFieldRef() = mesh_.lookupObject<VolFieldType>(fieldName).primitiveField();
-        field.correctBoundaryConditions();
-    }
-}
-
-void Foam::solvers::thermalHydraulicsModel::deformMesh()
-{
-    // Look for the regionsDict
-    const IOdictionary couplingDict
-    (
-        IOobject
-        (
-            "regionsDict",
-            runTime().time().system(),
-            runTime().db(),
-            IOobject::READ_IF_PRESENT,
-            IOobject::NO_WRITE
-        )
-    );
-
-    if (couplingDict.found("meshDeformation"))
-    {
-
-        const dictionary deformDict(couplingDict.subDict("meshDeformation"));
-
-        const wordList regions(deformDict.toc());
-
-        forAll(regions, regioni)
-        {
-            if (regions[regioni] == mesh_.name())
-            {
-                const volPointInterpolation& meshPointInterpolation = volPointInterpolation::New(mesh_);
-
-                tmp<pointVectorField> meshPointsDisplacement = meshPointInterpolation.interpolate
-                (
-                    mesh_.lookupObject<volVectorField>
-                    (
-                        deformDict.subDict(mesh_.name()).get<word>("displacementField")
-                    )
-                );
-
-                tmp<pointField> displacedPoints = originalPoints_ + meshPointsDisplacement->internalField();
-
-                mesh_.movePoints(displacedPoints);
-            }
-        }
-    }
 }
 
 // void Foam::thermalHydraulicsModel::adjustTimeStep()

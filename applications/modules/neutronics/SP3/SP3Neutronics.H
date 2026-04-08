@@ -137,7 +137,7 @@ private:
 public:
 
     //- Runtime type information
-        TypeName("SP3Neutronics");
+        TypeName("SP3");
 
 
     // Constructors

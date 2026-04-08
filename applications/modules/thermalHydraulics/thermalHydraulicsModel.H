@@ -213,13 +213,20 @@ protected:
         //- Mapped power density to liquid from neutronics
         volScalarField powerDensityNeutronicsToLiquid_;
 
-    //- Original mesh
-    pointField originalPoints_;
-
 public:
 
     //- Runtime type information
     TypeName("thermalHydraulicsModel");
+
+    // Level-2 run-time selection table (concrete TH solvers register here)
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        thermalHydraulicsModel,
+        dynamicFvMesh,
+        (dynamicFvMesh& mesh),
+        (mesh)
+    );
 
     //- Constructors
 
@@ -232,6 +239,11 @@ public:
 
         //- Destructor
         virtual ~thermalHydraulicsModel();
+
+    //- Selectors
+
+        //- Called by Level-1 solver table; reads phaseProperties for solverType
+        static autoPtr<solver> New(dynamicFvMesh& mesh);
 
     //- Member Functions
 
@@ -258,16 +270,6 @@ public:
 
         //- Stop execution (for development purposes)
         void stop();
-
-        //-
-        virtual void correctBaffleLessFields();
-
-        //-
-        template<class Type>
-        void correctBaffleLessField(word fieldName, fvMesh& baffleLessMesh);
-
-        //-
-        virtual void deformMesh();
 
 
         // Access

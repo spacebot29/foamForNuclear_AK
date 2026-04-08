@@ -1,3 +1,4 @@
+physicsBlock/physicsBlock.C
 solver/solver.C
 solver/solverNew.C
 regionSolvers/regionSolvers.C

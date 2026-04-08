@@ -201,7 +201,7 @@ private:
 public:
 
     //- Runtime type information
-        TypeName("diffusionNeutronics");
+        TypeName("diffusion");
 
     //- Constructors
         diffusionNeutronics(dynamicFvMesh& mesh);

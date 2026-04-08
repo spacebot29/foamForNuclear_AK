@@ -36,85 +36,57 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::picardLoop
+    Foam::solvers::picardLoop
 
 Description
-    This class creates a multiphysics tightly coupled loop, made of an arbitrary
-    number of physics. The class member-functions are inherited from solver.H
-    and are the same as those of the other solvers. Each member function consists
-    of a loop where the same member function is called iteratively for all the
-    solvers included in the picardLoop. Note that another picardLoop
-    can be created within a picardLoop, hence creating a hierarchical
-    structure which might be helpful for multi-scale problems.
+    Generic tight-coupling loop: at each time-step it iterates over all
+    child physicsBlocks (calling execute() on each) until the maximum
+    inter-solver residual falls below maxResidual or maxIterations is reached.
+
+    Any physicsBlock (solver or nested loop) can appear as a child.
 
 \par Options
 
     \table
-        Property        | Description               | Req'd | Default value
-        subSolvers      | List of subsolvers        | yes   |
-        maxIterations   | Maximum number of iterations | yes |
-        maxResidual     | Maximum residual          | yes |
-        couplingStartTime | Time after which the coupling starts | no | 0
+        Property          | Description                          | Req'd | Default
+        maxIterations     | Maximum number of Picard iterations  | yes   |
+        maxResidual       | Convergence threshold                | yes   |
+        couplingStartTime | Delay coupling until this sim time   | no    | 0
     \endtable
 
 Usage
-    In regionsDict, the following subDict is used to create a picardLoop
+    In system/regionsDict:
 
     \verbatim
-        regionSolvers
+    execution
+    {
+        myLoop
         {
-            Level_0
+            type          picardLoop;
+            maxResidual   1e-5;
+            maxIterations 10;
+            sequence
             {
-                Level_1     picardLoop;
-            }
-            Level_1
-            {
-                subSolvers // list of solvers
-                {
-                    regionName              solverName;
-                    fluidRegion             onePhase;
-                    neutroRegion            diffusionNeutronics;
-                    Level_2                 picardLoop;
-                }
-                maxResidual 0.00005;   // residual after which the iteration is ended
-                maxIterations 3;       // maximum number of iterations before the loop is ended
-            }
-
-            Level_2
-            {
-                ...
+                fluidRegion;
+                neutroRegion;
+                solidRegion;
             }
         }
+    }
     \endverbatim
-
-    The picardLoop automatically solves all the equations of the solvers for each time step.
-    In some cases, it is convenient to only solve the energy equation of the
-    thermal-hydraulics solver, while the fluid-mechanics is solved only once at the
-    beginning of the iteration. This can be done by setting the picardLoopNoFluid solover instead.
 
 SourceFiles
     picardLoop.C
-
-\mainauthor Author of this file (and associated .C or included .H files):
-    Giovanni Nervi <giovanni.nervi@epfl.ch>, EPFL (Switzerland)
 
 \*---------------------------------------------------------------------------*/
 
 #ifndef picardLoop_H
 #define picardLoop_H
 
-#include "volFields.H"
-#include "fvCFD.H"
-#include "meshHandler.H"
-#include "dynamicFvMesh.H"
-#include "volPointInterpolation.H"
-#include "solver.H"
 #include "loop.H"
 #include "addToRunTimeSelectionTable.H"
 
-
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-
 
 namespace Foam
 {
@@ -122,7 +94,7 @@ namespace solvers
 {
 
 /*---------------------------------------------------------------------------*\
-                          Class picardLoop Declaration
+                        Class picardLoop Declaration
 \*---------------------------------------------------------------------------*/
 
 class picardLoop
@@ -134,19 +106,13 @@ protected:
 
     // Protected data
 
-        //-
-        dictionary multiPhysicsDict_;
-
-        //-
-        dictionary loopProperties_;
-
-        //-
+        //- Picard iteration stops when max inter-solver residual drops below this
         scalar maxResidual_;
 
-        //-
+        //- Hard cap on Picard iterations per time-step
         label maxIterations_;
 
-        //-
+        //- Coupling is skipped (solvers run independently) before this simulation time
         scalar couplingStartTime_;
 
 
@@ -169,32 +135,28 @@ public:
 
     // Constructors
 
-        //- Construct from mesh
-        picardLoop(dynamicFvMesh& mesh);
-
-    // Selectors
+        //- Construct from loop name and run time (no mesh required)
+        picardLoop(const word& name, const Time& runTime);
 
 
     //- Destructor
-    	virtual ~picardLoop(){}
+    virtual ~picardLoop() {}
 
 
     // Member Functions
 
-        // Access
+        //- Read convergence parameters from the loop's dict entry
+        virtual void readConfig(const dictionary& loopDict);
 
-        //-
-        virtual void createSolvers(word name);
-
-        //-
+        //- Run one time-step: Picard iteration over all children until convergence
         virtual void correctPhysics();
-
 };
 
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+} // End namespace solvers
 } // End namespace Foam
-}
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

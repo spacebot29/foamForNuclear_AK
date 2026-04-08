@@ -69,7 +69,7 @@ usage:
           subSolvers
           {
             fluid rhoPimpleFoam;
-            solid extendedThermoMechanics;
+            solid thermoMechanics;
           }
 
           maxIterations 100;

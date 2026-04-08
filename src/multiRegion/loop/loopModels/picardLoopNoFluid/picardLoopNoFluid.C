@@ -22,31 +22,12 @@ License
     FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
     for more details.
 
-    This offering is not approved or endorsed by the OpenFOAM Foundation nor
-    OpenCFD Limited, producer and distributor of the OpenFOAM(R)software via
-    www.openfoam.com, and owner of the OPENFOAM(R) and OpenCFD(R) trademarks.
-
-    This particular snippet of code is developed according to the developer's
-    knowledge and experience in OpenFOAM. The users should be aware that
-    there is a chance of bugs in the code, though we've thoroughly test it.
-    The source code may not be in the OpenFOAM coding style, and it might not
-    be making use of inheritance of classes to full extent.
-
     You should have received a copy of the GNU General Public License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 \*---------------------------------------------------------------------------*/
 
 #include "picardLoopNoFluid.H"
-#include "zeroGradientFvPatchFields.H"
-#include "mergeOrSplitBaffles.H"
-#include "fvmSup.H"
-#include "fixedValuePointPatchFields.H"
-#include "primitivePatchInterpolation.H"
-#include "mappedPatchBase.H"
-#include "tractionDisplacementFvPatchVectorField.H"
-
-
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
@@ -55,7 +36,7 @@ namespace Foam
 namespace solvers
 {
     defineTypeNameAndDebug(picardLoopNoFluid, 0);
-    addToRunTimeSelectionTable(solver, picardLoopNoFluid, dynamicFvMesh);
+    addToRunTimeSelectionTable(loop, picardLoopNoFluid, Time);
 }
 }
 
@@ -64,120 +45,98 @@ namespace solvers
 
 Foam::solvers::picardLoopNoFluid::picardLoopNoFluid
 (
-    dynamicFvMesh& mesh
+    const word& name,
+    const Time& runTime
 )
 :
-    loop(mesh)
+    loop(name, runTime),
+    maxResidual_(0),
+    maxIterations_(0),
+    couplingStartTime_(0)
+{}
+
+
+// * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
+
+void Foam::solvers::picardLoopNoFluid::readConfig(const dictionary& loopDict)
 {
+    maxResidual_      = loopDict.get<scalar>("maxResidual");
+    maxIterations_    = loopDict.get<label>("maxIterations");
+    couplingStartTime_ = loopDict.getOrDefault<scalar>("couplingStartTime", 0);
 }
 
-
-// * * * * * * * * * * * * * * * * * Member Functions * * * * * * * * * * * * * * * //
-
-void Foam::solvers::picardLoopNoFluid::createSolvers(word name)
-{
-    multiPhysicsDict_ = this->subDict("regionSolvers").subDict(name);
-
-    solverNames_ = multiPhysicsDict_.subDict("subSolvers").toc();
-    singlePhysicsSolverNames_.setSize(0);
-
-    // First create the new solvers
-
-    solvers_.setSize(solverNames_.size());
-
-    forAll(solverNames_, nameI)
-    {
-        Info<< "Creating sub-scale solver " << solverNames_[nameI] << nl
-            << endl;
-
-        word solverType
-        (
-            multiPhysicsDict_
-                .subDict("subSolvers")
-                .get<word>(solverNames_[nameI])
-        );
-
-        // This replicates the structure of regionSolvers. This allows to create
-        // subSolvers which are multiPhysicsSolvers themselves and so on,
-        // creating a tree-like structure
-
-        static const HashSet<word> loopTypes = { "picardLoop", "picardLoopNoFluid", "FSILoop", "CHTLoop", "multiScaleLoop"};
-
-        const word& meshName = solverNames_[nameI];
-        word meshToUse = loopTypes.found(solverType) ? "dummy" : meshName;
-
-        solvers_.set
-        (
-            nameI,
-            solver::New(solverType, meshHandler_->returnMesh(meshToUse))
-        );
-
-        if (Foam::isA<Foam::solvers::loop>(solvers_[nameI]))
-        {
-            Foam::solvers::loop& loopRef =
-                Foam::refCast<Foam::solvers::loop>(solvers_[nameI]);
-
-            loopRef.getMapper(*meshHandler_);
-            loopRef.createSolvers(solverNames_[nameI]);
-        }
-        else
-        {
-            singlePhysicsSolverNames_.append(solverNames_[nameI]);
-        }
-    }
-
-    //loopProperties_ = multiPhysicsDict_.subDict("loopProperties");
-    couplingStartTime_ = multiPhysicsDict_.getOrDefault<scalar>("couplingStartTime",0);
-    maxResidual_ = multiPhysicsDict_.get<scalar>("maxResidual");
-    maxIterations_ = multiPhysicsDict_.get<label>("maxIterations");
-        
-}
 
 void Foam::solvers::picardLoopNoFluid::correctPhysics()
 {
     scalar iterN(0);
     scalar residual(0);
 
-    const Time& runTime(meshHandler_->returnMesh(singlePhysicsSolverNames_[0]).time());
+    // Full solve on all children for the first iteration
+    if (runTime_.value() >= couplingStartTime_)
+        meshHandler_->mapTheseFields(runTime_, singlePhysicsChildNames_);
 
-    meshHandler_->mapTheseFields(runTime, singlePhysicsSolverNames_ );
-    forAll(solvers_, solvI)
+    forAll(children_, i)
     {
-        solvers_[solvI].deformMesh();
-        solvers_[solvI].correctPhysics();
-        solvers_[solvI].correctBaffleLessFields();
+        children_[i].execute();
     }
 
-    forAll(solvers_, solvI)
+    forAll(children_, i)
     {
-        residual = max(residual, solvers_[solvI].getThermalResidual());
+        // Use thermal residual if the child is a solver, overall residual otherwise
+        solver* solverPtr = dynamic_cast<solver*>(&children_[i]);
+        residual = max
+        (
+            residual,
+            solverPtr ? solverPtr->getThermalResidual() : children_[i].getResidual()
+        );
     }
 
     ++iterN;
 
-    while(residual>maxResidual_ && iterN < (maxIterations_-1))
+    // Subsequent iterations: tight-coupling only (energy, no fluid mechanics)
+    while (residual > maxResidual_ && iterN < (maxIterations_ - 1))
     {
         residual = 0;
-        meshHandler_->mapTheseFields(runTime, singlePhysicsSolverNames_ );
-        forAll(solvers_, solvI)
+
+        if (runTime_.value() >= couplingStartTime_)
+            meshHandler_->mapTheseFields(runTime_, singlePhysicsChildNames_);
+
+        forAll(children_, i)
         {
-            solvers_[solvI].deformMesh();
-            solvers_[solvI].correctTightlyCoupledPhysics();
-            solvers_[solvI].correctBaffleLessFields();
+            solver* solverPtr = dynamic_cast<solver*>(&children_[i]);
+            if (solverPtr)
+            {
+                // For plain solvers: tight-coupling solve (energy only for TH solvers)
+                solverPtr->deformMesh();
+                solverPtr->correctTightlyCoupledPhysics();
+                solverPtr->correctBaffleLessFields();
+            }
+            else
+            {
+                // For nested loops: full execute
+                children_[i].execute();
+            }
         }
 
-        forAll(solvers_, solvI)
+        forAll(children_, i)
         {
-            residual = max(residual, solvers_[solvI].getThermalResidual());
+            solver* solverPtr = dynamic_cast<solver*>(&children_[i]);
+            residual = max
+            (
+                residual,
+                solverPtr ? solverPtr->getThermalResidual() : children_[i].getResidual()
+            );
         }
 
         ++iterN;
 
-        if(residual<maxResidual_)
-            Info << nl<<"Multiphysics loop converged after " << iterN <<" iterations"<<endl<<nl;
+        if (residual < maxResidual_)
+            Info<< nl
+                << "Multiphysics loop " << loopName_
+                << " converged after " << iterN << " iterations"
+                << nl << endl;
     }
 }
-
 
 
 // ************************************************************************* //

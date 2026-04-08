@@ -55,7 +55,7 @@ namespace Foam
 namespace solvers
 {
     defineTypeNameAndDebug(CHTLoop, 0);
-    addToRunTimeSelectionTable(solver, CHTLoop, dynamicFvMesh);
+    addToRunTimeSelectionTable(loop, CHTLoop, Time);
 }
 }
 
@@ -64,232 +64,131 @@ namespace solvers
 
 Foam::solvers::CHTLoop::CHTLoop
 (
-    dynamicFvMesh& mesh
+    const word& name,
+    const Time& runTime
 )
 :
-    loop(mesh)
-{
-}
+    loop(name, runTime)
+{}
 
 
 // * * * * * * * * * * * * * * * * * Member Functions * * * * * * * * * * * * * * * //
-void Foam::solvers::CHTLoop::createSolvers(word name)
+
+void Foam::solvers::CHTLoop::readConfig(const dictionary& loopDict)
 {
-    multiPhysicsDict_ = this->subDict("regionSolvers").subDict(name);
+    CHTProperties_     = loopDict.subDict("CHTLoopCoeffs");
+    fluidRegionName_   = CHTProperties_.get<word>("fluidRegionName");
+    solidRegionName_   = CHTProperties_.get<word>("solidRegionName");
+    couplingStartTime_ = CHTProperties_.getOrDefault<scalar>("couplingStartTime", 0);
+    maxResidual_       = loopDict.get<scalar>("maxResidual");
+    maxIterations_     = loopDict.get<label>("maxIterations");
+    useHTC_            = CHTProperties_.getOrDefault<bool>("useHTC", false);
+    oneWayCoupling_    = CHTProperties_.getOrDefault<bool>("oneWayCoupling", false);
+    fluidKappa_        = CHTProperties_.getOrDefault<word>("fluidKappa", "kappaEff");
+    solidKappa_        = CHTProperties_.getOrDefault<word>("solidKappa", "k");
 
-    solverNames_ = multiPhysicsDict_.subDict("subSolvers").toc();
-    singlePhysicsSolverNames_.setSize(0);
-
-    // First create the new solvers
-
-    solvers_.setSize(solverNames_.size());
-
-    wordList energyOnlyList = multiPhysicsDict_.getOrDefault<wordList>("includeFluidMechanicsInLoop", wordList());
-
-    forAll(solverNames_, nameI)
-    {
-
-        Info<< "Creating sub-scale solver " << solverNames_[nameI] << nl
-            << endl;
-
-        word solverType
-        (
-            multiPhysicsDict_
-                .subDict("subSolvers")
-                .get<word>(solverNames_[nameI])
-        );
-
-        // This replicates the structure of regionSolvers. This allows to create
-        // subSolvers which are multiPhysicsSolvers themselves and so on,
-        // creating a tree-like structure
-
-        static const HashSet<word> loopTypes = { "picardLoop", "picardLoopNoFluid", "FSILoop", "CHTLoop", "multiScaleLoop"};
-
-        const word& meshName = solverNames_[nameI];
-        word meshToUse = loopTypes.found(solverType) ? "dummy" : meshName;
-
-        solvers_.set
-        (
-            nameI,
-            solver::New(solverType, meshHandler_->returnMesh(meshToUse))
-        );
-
-        if (Foam::isA<Foam::solvers::loop>(solvers_[nameI]))
-        {
-            Foam::solvers::loop& loopRef =
-                Foam::refCast<Foam::solvers::loop>(solvers_[nameI]);
-
-            loopRef.getMapper(*meshHandler_);
-            loopRef.createSolvers(solverNames_[nameI]);
-        }
-        else
-        {
-            singlePhysicsSolverNames_.append(solverNames_[nameI]);
-        }
-    }
-
-    CHTProperties_ = multiPhysicsDict_.subDict("CHTLoopCoeffs");
-    fluidRegionName_ = CHTProperties_.get<word>("fluidRegionName");
-    solidRegionName_ = CHTProperties_.get<word>("solidRegionName");
-    couplingStartTime_ = CHTProperties_.getOrDefault<scalar>("couplingStartTime",0);
-    maxResidual_ = multiPhysicsDict_.get<scalar>("maxResidual");
-    maxIterations_ = multiPhysicsDict_.get<label>("maxIterations");
-    useHTC_ = CHTProperties_.getOrDefault<bool>("useHTC", false);
-    oneWayCoupling_ = CHTProperties_.getOrDefault<bool>("oneWayCoupling", false);
-    fluidKappa_ = CHTProperties_.getOrDefault<word>("fluidKappa", "kappaEff");
-    solidKappa_ = CHTProperties_.getOrDefault<word>("solidKappa", "k");
-
-
-    // Get indices of solvers
-    if (solvers_.size()!=2)
+    // Identify fluid and solid child indices by blockName()
+    if (children_.size() != 2)
     {
         FatalErrorInFunction
-            << "Please select one fluid and one solid solver"
-            << nl
-            << "Valid types are: " << nl
-            << "Fluid: 2(rhoPimpleFoam, onePhase) " << nl
-            << "Solid: 2(extendedThermoMechanics, legacyThermoMechanics)" << nl
+            << "CHTLoop requires exactly one fluid and one solid child"
             << exit(FatalError);
     }
-    else
+
+    forAll(children_, i)
     {
-        if (solvers_[0].regionName() == fluidRegionName_)
-        {
-            fluidSolverID_ = 0;
-        }
-        else
-        {
-            fluidSolverID_ = 1;
-        }
-        solidSolverID_ = 1-fluidSolverID_;
-
-        word fluidSolverType =
-            multiPhysicsDict_.subDict("subSolvers").
-            get<word>(fluidRegionName_);
-
-        word solidSolverType =
-            multiPhysicsDict_.subDict("subSolvers").
-            get<word>(solidRegionName_);
-
-        if
-        (
-            (fluidSolverType != "onePhase" && fluidSolverType != "rhoPimpleFoam")
-            ||
-            (solidSolverType != "legacyThermomechanics" && solidSolverType != "extendedThermoMechanics" && solidSolverType != "fuelBehaviour")
-
-        )
-        {
-            FatalErrorInFunction
-                << "Please select one fluid and one solid solver"
-                << nl
-                << "Valid types are: " << nl
-                << "Fluid: 2(rhoPimpleFoam, onePhase) " << nl
-                << "Solid: 3(extendedThermoMechanics, legacyThermoMechanics, fuelBehaviour)"
-                << nl
-                << exit(FatalError);
-        }
+        if (children_[i].blockName() == fluidRegionName_)
+            fluidSolverID_ = i;
+        else if (children_[i].blockName() == solidRegionName_)
+            solidSolverID_ = i;
     }
 
-
-    // Get list of patches
+    // Resolve patch indices
     wordList fluidPatches = CHTProperties_.get<wordList>("fluidPatches");
     wordList solidPatches = CHTProperties_.get<wordList>("solidPatches");
-    fluidPatchIDs_.setSize(fluidPatches.size());
-    solidPatchIDs_.setSize(solidPatches.size());
 
     if (fluidPatches.size() != solidPatches.size())
     {
         FatalErrorInFunction
-            << "Number of fluid and solid patches must be equal"
-            << nl
-            << "Fluid patches: " << fluidPatches.size() << nl
-            << "Solid patches: " << solidPatches.size() << nl
+            << "Number of fluidPatches and solidPatches must be equal"
             << exit(FatalError);
     }
 
-    forAll(fluidPatches, wordI)
+    fluidPatchIDs_.setSize(fluidPatches.size());
+    solidPatchIDs_.setSize(solidPatches.size());
+
+    forAll(fluidPatches, i)
     {
-        label fluidPatchID = meshHandler_->returnMesh(fluidRegionName_).boundaryMesh().findPatchID(fluidPatches[wordI]);
-        if (fluidPatchID == -1)
-        {
-            FatalErrorInFunction
-                << "Patch " << fluidPatches[wordI] << " not found in fluid region "
-                << fluidRegionName_ << nl
-                << exit(FatalError);
-        }
-        fluidPatchIDs_[wordI]= fluidPatchID;
+        fluidPatchIDs_[i] =
+            meshHandler_->returnMesh(fluidRegionName_)
+                .boundaryMesh().findPatchID(fluidPatches[i]);
 
-        label solidPatchID = meshHandler_->returnMesh(solidRegionName_).boundaryMesh().findPatchID(solidPatches[wordI]);
-        if (solidPatchID == -1)
-        {
+        if (fluidPatchIDs_[i] == -1)
             FatalErrorInFunction
-                << "Patch " << fluidPatches[wordI] << " not found in solid region "
-                << solidRegionName_ << nl
+                << "Patch " << fluidPatches[i]
+                << " not found in fluid region " << fluidRegionName_
                 << exit(FatalError);
-        }
-        solidPatchIDs_[wordI] = solidPatchID;
+
+        solidPatchIDs_[i] =
+            meshHandler_->returnMesh(solidRegionName_)
+                .boundaryMesh().findPatchID(solidPatches[i]);
+
+        if (solidPatchIDs_[i] == -1)
+            FatalErrorInFunction
+                << "Patch " << solidPatches[i]
+                << " not found in solid region " << solidRegionName_
+                << exit(FatalError);
     }
-
-
 }
 
 void Foam::solvers::CHTLoop::correctPhysics()
 {
+    const bool coupled = runTime_.value() > couplingStartTime_;
+
     if (oneWayCoupling_)
     {
         word targetRegion = CHTProperties_.get<word>("targetRegion");
         if (targetRegion == fluidRegionName_)
         {
-            solvers_[solidSolverID_].correctPhysics();
-            if (meshHandler_->returnMesh(solidRegionName_).time().value() > couplingStartTime_)
-                fromSolidToFluid();
-            solvers_[fluidSolverID_].correctPhysics();
+            children_[solidSolverID_].execute();
+            if (coupled) fromSolidToFluid();
+            children_[fluidSolverID_].execute();
         }
         else if (targetRegion == solidRegionName_)
         {
-            solvers_[fluidSolverID_].correctPhysics();
-            if (meshHandler_->returnMesh(solidRegionName_).time().value() > couplingStartTime_)
-                fromFluidToSolid();
-            solvers_[solidSolverID_].correctPhysics();
+            children_[fluidSolverID_].execute();
+            if (coupled) fromFluidToSolid();
+            children_[solidSolverID_].execute();
         }
         else
         {
             FatalErrorInFunction
-                << "Target region must be either "
-                << fluidRegionName_
-                << " or "
-                << solidRegionName_ << nl
+                << "targetRegion must be either "
+                << fluidRegionName_ << " or " << solidRegionName_
                 << exit(FatalError);
         }
     }
-
     else
     {
-        // Start loop
-
         scalar iterN(0);
         scalar residual(0);
+
         do
         {
-            solvers_[fluidSolverID_].correctPhysics();
-            if(meshHandler_->returnMesh(solidRegionName_).time().value()>couplingStartTime_)
-                fromFluidToSolid();
+            children_[fluidSolverID_].execute();
+            if (coupled) fromFluidToSolid();
 
-            solvers_[solidSolverID_].correctPhysics();
-            if(meshHandler_->returnMesh(solidRegionName_).time().value()>couplingStartTime_)
-                fromSolidToFluid();
-
+            children_[solidSolverID_].execute();
+            if (coupled) fromSolidToFluid();
 
             residual = calcFSIResidual();
-
             ++iterN;
 
             if (residual < maxResidual_)
                 Info<< nl
-                    << "Multiphysics loop converged after " << iterN
-                    << " iterations"
-                    << nl
-                    << endl;
+                    << "CHT loop " << loopName_
+                    << " converged after " << iterN << " iterations"
+                    << nl << endl;
         }
         while (residual > maxResidual_ && iterN < maxIterations_);
     }

@@ -194,9 +194,6 @@ protected:
     //- Liquid fuel (e.g. true for MSRs)
     const bool liquidFuel_;
 
-    //-
-    pointField originalPoints_;
-
     //- External source file
     IOdictionary externalSource_;
 
@@ -217,6 +214,16 @@ public:
     //- Runtime type information
     TypeName("neutronics")
 
+    // Level-2 run-time selection table (concrete neutronics solvers register here)
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        neutronics,
+        dynamicFvMesh,
+        (dynamicFvMesh& mesh),
+        (mesh)
+    );
+
     //- Constructors
 
         //- Construct from mesh
@@ -224,12 +231,8 @@ public:
 
     //- Selectors
 
-        //- Return a reference to the selected model
-        // static autoPtr<neutronics> New
-        // (
-        //     fvMesh& mesh,
-        //     bool multiRegion = false
-        // );
+        //- Called by Level-1 solver table; reads neutronicsProperties for solverType
+        static autoPtr<solver> New(dynamicFvMesh& mesh);
 
     //- Destructor
         virtual ~neutronics(){}
@@ -244,14 +247,6 @@ public:
 
         //- Return power
         virtual scalar power() const = 0;
-
-        virtual void correctBaffleLessFields();
-
-        template<class Type>
-        void correctBaffleLessField(word fieldName, fvMesh& baffleLessMesh);
-
-        virtual void deformMesh();
-
 
         //- Required to remove "abstractedness" from IOdictionary
         virtual bool writeData(Ostream& os) const

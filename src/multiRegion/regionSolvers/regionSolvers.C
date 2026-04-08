@@ -22,28 +22,98 @@ License
     FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
     for more details.
 
-    This offering is not approved or endorsed by the OpenFOAM Foundation nor
-    OpenCFD Limited, producer and distributor of the OpenFOAM(R)software via
-    www.openfoam.com, and owner of the OPENFOAM(R) and OpenCFD(R) trademarks.
-
-    This particular snippet of code is developed according to the developer's
-    knowledge and experience in OpenFOAM. The users should be aware that
-    there is a chance of bugs in the code, though we've thoroughly test it.
-    The source code may not be in the OpenFOAM coding style, and it might not
-    be making use of inheritance of classes to full extent.
-
     You should have received a copy of the GNU General Public License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 \*---------------------------------------------------------------------------*/
 
 #include "regionSolvers.H"
-#include "solver.H"
 #include "Time.H"
-#include "interpolationCellPoint.H"
-#include "radialBasisFunctionInterpolation.H"
-#include "mergeOrSplitBaffles.H"
-#include "loop.H"
+
+// * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
+
+void Foam::regionSolvers::buildExecutionLevel
+(
+    const dictionary& seqDict,
+    const Time& runTime,
+    UPtrList<physicsBlock>& target,
+    wordList& names,
+    wordList& singlePhysicsNames
+)
+{
+    const wordList seq(seqDict.get<wordList>("sequence"));
+
+    forAll(seq, i)
+    {
+        const word& entryName = seq[i];
+
+        if (seqDict.found(entryName))
+        {
+            // Loop node — create it, wire its children, then call readConfig
+            const dictionary& loopDict = seqDict.subDict(entryName);
+            const word loopType = loopDict.get<word>("type");
+
+            Info<< "Creating loop " << entryName
+                << " of type " << loopType << nl << endl;
+
+            autoPtr<solvers::loop> loopPtr =
+                solvers::loop::New(loopType, entryName, runTime);
+
+            loopPtr->setMapper(meshHandler_);
+
+            // Recursively build children — pass loopDict directly so nested
+            // loop subDicts and the sequence list are both accessible
+            UPtrList<physicsBlock> childBlocks;
+            wordList childNames;
+            wordList childSingleNames;
+            buildExecutionLevel
+            (
+                loopDict,
+                runTime,
+                childBlocks,
+                childNames,
+                childSingleNames
+            );
+
+            loopPtr->setChildren(childBlocks, childNames, childSingleNames);
+            loopPtr->readConfig(loopDict);
+
+            // Store ownership in allLoops_, add non-owning ref to target
+            allLoops_.append(loopPtr.ptr());
+            target.append(&allLoops_[allLoops_.size()-1]);
+            names.append(entryName);
+            // loops are not "single physics" at this level
+        }
+        else
+        {
+            // Leaf solver node — find by name in the already-built solvers_ list
+            solver* solverPtr = nullptr;
+            forAll(solvers_, si)
+            {
+                if (solvers_[si].blockName() == entryName)
+                {
+                    solverPtr = &solvers_[si];
+                    break;
+                }
+            }
+
+            if (!solverPtr)
+            {
+                FatalErrorInFunction
+                    << "Region '" << entryName
+                    << "' listed in execution block not found in regions block"
+                    << exit(FatalError);
+            }
+
+            Info<< "Adding region " << entryName
+                << " to execution tree" << nl << endl;
+
+            target.append(solverPtr);
+            names.append(entryName);
+            singlePhysicsNames.append(entryName);
+        }
+    }
+}
 
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
@@ -52,27 +122,11 @@ Foam::regionSolvers::regionSolvers(const Time& runTime)
 :
     meshHandler_(runTime)
 {
-
-    List<Pair<word>> regionSolverNames;
-
-    //Read mapping dict. Will be used later
-    IOdictionary multiRegionCouplingDict
+    IOdictionary regionsDict
     (
         IOobject
         (
             "regionsDict",
-            runTime.time().system(),
-            runTime.db(),
-            IOobject::MUST_READ,
-            IOobject::NO_WRITE
-        )
-    );
-
-    IOdictionary controlDict
-    (
-        IOobject
-        (
-            "controlDict",
             runTime.system(),
             runTime.db(),
             IOobject::MUST_READ,
@@ -80,71 +134,75 @@ Foam::regionSolvers::regionSolvers(const Time& runTime)
         )
     );
 
+    // ------------------------------------------------------------------ //
+    // Step 1: Read "regions" block — create all solver objects
+    // ------------------------------------------------------------------ //
 
-    if (multiRegionCouplingDict.found("regionSolvers"))
+    if (!regionsDict.found("regions"))
     {
-        const dictionary& regionSolversDict =
-            multiRegionCouplingDict.subDict("regionSolvers").subDict("Level_0");
-
-        forAllConstIter(dictionary, regionSolversDict, iter)
-        {
-            const word regionName(iter().keyword());
-            const word solverName(iter().stream());
-
-            regionSolverNames.append(Pair<word>(regionName, solverName));
-        }
-    }
-    else //no backward compatibility for now
-    {
-        FatalIOErrorInFunction(runTime.constant())
-                        << "regionSolvers list missing from "
-                        << multiRegionCouplingDict.name()
-                        << exit(FatalIOError);
+        FatalIOErrorInFunction(regionsDict)
+            << "'regions' block missing from regionsDict"
+            << exit(FatalIOError);
     }
 
+    const dictionary& regionsBlock = regionsDict.subDict("regions");
 
-    solvers_.setSize(regionSolverNames.size());
-    prefixes_.setSize(regionSolverNames.size());
-
-    string::size_type nRegionNameChars = 0;
-
-    forAll(regionSolverNames, i)
+    forAllConstIter(dictionary, regionsBlock, iter)
     {
-        const word& regionName = regionSolverNames[i].first();
-        const word& solverName = regionSolverNames[i].second();
+        const word regionName(iter().keyword());
+        const word solverType(iter().stream());
 
-        Info << "Creating solver for region "<< regionName<<nl<<endl;
+        Info<< "Creating solver for region " << regionName
+            << " (type: " << solverType << ")" << nl << endl;
 
-        static const HashSet<word> loopTypes = { "picardLoop", "picardLoopNoFluid", "FSILoop", "CHTLoop", "multiScaleLoop"};
-
-        word meshToUse = loopTypes.found(solverName) ? "dummy" : regionName;
-
-        solvers_.set(i, solver::New(solverName, meshHandler_.returnMesh(meshToUse)));
-        
-        if (Foam::isA<Foam::solvers::loop>(solvers_[i]))
-        {
-            Foam::solvers::loop& loopRef =
-                Foam::refCast<Foam::solvers::loop>(solvers_[i]);
-
-            loopRef.getMapper(meshHandler_);
-            loopRef.createSolvers(regionName);
-        }
-
-        prefixes_[i] = regionName;
-        nRegionNameChars = max(nRegionNameChars, regionName.size());
+        autoPtr<solver> s = solver::New(solverType, meshHandler_.returnMesh(regionName));
+        solvers_.append(s.ptr());
     }
 
+    // ------------------------------------------------------------------ //
+    // Step 2: Read "execution" block — build the physicsBlock execution tree
+    // ------------------------------------------------------------------ //
 
-    nRegionNameChars++;
-
-    prefix0_.append(nRegionNameChars, ' ');
-
-    forAll(regionSolverNames, i)
+    if (!regionsDict.found("execution"))
     {
-        prefixes_[i].append(nRegionNameChars - prefixes_[i].size(), ' ');
+        FatalIOErrorInFunction(regionsDict)
+            << "'execution' block missing from regionsDict"
+            << exit(FatalIOError);
     }
 
-    // Create coupling fields
+    wordList topNames;
+    wordList topSingleNames;
+    buildExecutionLevel
+    (
+        regionsDict.subDict("execution"),
+        runTime,
+        topLevel_,
+        topNames,
+        topSingleNames
+    );
+
+    // ------------------------------------------------------------------ //
+    // Step 3: Build padded Info prefixes for each top-level block
+    // ------------------------------------------------------------------ //
+
+    prefixes_.setSize(topLevel_.size());
+    string::size_type maxLen = 0;
+
+    forAll(topNames, i)
+    {
+        prefixes_[i] = topNames[i];
+        maxLen = max(maxLen, topNames[i].size());
+    }
+
+    maxLen++;
+    prefix0_.append(maxLen, ' ');
+
+    forAll(prefixes_, i)
+        prefixes_[i].append(maxLen - prefixes_[i].size(), ' ');
+
+    // ------------------------------------------------------------------ //
+    // Step 4: Create coupling fields in the mesh handler
+    // ------------------------------------------------------------------ //
 
     meshHandler_.createCouplingFields(runTime);
 }
@@ -156,7 +214,7 @@ Foam::regionSolvers::~regionSolvers()
 {}
 
 
-// * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
+// * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
 void Foam::regionSolvers::setGlobalPrefix() const
 {
@@ -176,143 +234,12 @@ void Foam::regionSolvers::resetPrefix() const
 }
 
 
-// void Foam::regionSolvers::interpolateAndMapFields(const Time& runTime)
-// {
-
-//     const IOdictionary couplingDict
-//     (
-//         IOobject
-//         (
-//             ,
-//             runTime.time().constant(),
-//             runTime.db(),
-//             IOobject::MUST_READ,
-//             IOobject::NO_WRITE
-//         )
-//     );
-
-//     if(couplingDict.found("interpolatedMappings"))
-//     {
-//         const dictionary interpolatedMappingDict(couplingDict.subDict("interpolatedMappings"));
-
-//         forAll(regionMeshes_, regioni)
-//         {
-//             if (interpolatedMappingDict.found(regionMeshes_[regioni].name()))
-//             {
-//                 const dictionary regionToDict(interpolatedMappingDict.subDict(regionMeshes_[regioni].name()));
-
-//                 scalarList fieldValues(0);
-//                 scalarList xPos(0);
-//                 scalarList yPos(0);
-//                 scalarList zPos(0);
-
-//                 List<word> regionsFrom(regionToDict.get<List<word>>("fromWhichRegions"));
-//                 word fieldFromName(regionToDict.get<word>("fieldFromName"));
-//                 word fieldToName(regionToDict.get<word>("fieldToName"));
-//                 scalarList axialLocs(regionToDict.get<List<scalar>>("axialLocations"));
-//                 word interpolationType(regionToDict.get<word>("interpolationType"));
-//                 volScalarField& fieldToBeMapped(const_cast<volScalarField&>(regionMeshes_[regioni].lookupObject<volScalarField>(fieldToName)));
-
-
-//                 forAll(regionsFrom, regionFromi)
-//                 {
-//                     label whichMesh(0);
-
-//                     // Get mesh reference
-//                     forAll(regionMeshes_, i)
-//                     {
-//                         if(regionMeshes_[i].name()==regionsFrom[regionFromi])
-//                             whichMesh = i;
-//                     }
-
-
-//                     // - Get axial locations
-//                     zPos.append(axialLocs);
-
-//                     // - Get x and y
-//                     vector centerOfMass(gSum(regionMeshes_[whichMesh].C().field()*regionMeshes_[whichMesh].V().field())/gSum(regionMeshes_[whichMesh].V().field()));
-
-//                     for(label i = 0; i<axialLocs.size(); i++)
-//                     {
-//                         xPos.append(centerOfMass[0]);
-//                         yPos.append(centerOfMass[1]);
-//                         // - Now I have a list of (x,y,z) for one region. I need to get to associate a value to each coordinate
-
-//                         point samplePoint(centerOfMass[0], centerOfMass[1], axialLocs[i]);
-
-//                         // interpolationCellPoint<scalar> pointInterpolator(regionMeshes_[whichMesh]);
-
-//                         label celli = regionMeshes_[whichMesh].findCell(samplePoint);
-
-//                         const volScalarField& field(regionMeshes_[whichMesh].lookupObject<volScalarField>(fieldFromName));
-
-//                         fieldValues.append(field[celli]);
-
-//                     }
-//                 }
-
-//                 scalarList interpolationWeights(0);
-//                 scalar interpolatedValue(0);
-
-
-//                 if (interpolationType == "kriging")
-//                 {
-//                     Foam::radialBasisFunctionInterpolation::solveKriging
-//                     (
-//                         xPos, yPos, zPos, invRBFmatrix_
-//                     );
-
-//                     forAll(regionMeshes_[regioni].C(), centerI)
-//                     {
-//                         interpolatedValue = Foam::radialBasisFunctionInterpolation::kriging
-//                         (
-//                             xPos, yPos, zPos, fieldValues,
-//                             regionMeshes_[regioni].C()[centerI][0], regionMeshes_[regioni].C()[centerI][1],regionMeshes_[regioni].C()[centerI][2],
-//                             invRBFmatrix_
-//                         );
-
-//                         fieldToBeMapped[centerI] = interpolatedValue;
-//                     }
-
-//                     fieldToBeMapped.correctBoundaryConditions();
-//                 }
-//                 else if (interpolationType == "polyharmonicSpline")
-//                 {
-//                     interpolationWeights = Foam::radialBasisFunctionInterpolation::solvePolyharmonicSpline
-//                     (
-//                         xPos, yPos, zPos, fieldValues,  invRBFmatrix_
-//                     );
-
-//                     forAll(regionMeshes_[regioni].C(), centerI)
-//                     {
-//                         interpolatedValue = Foam::radialBasisFunctionInterpolation::polyharmonicSpline
-//                         (
-//                             interpolationWeights,
-//                             xPos, yPos, zPos,
-//                             regionMeshes_[regioni].C()[centerI][0], regionMeshes_[regioni].C()[centerI][1],regionMeshes_[regioni].C()[centerI][2]
-//                         );
-
-//                         fieldToBeMapped[centerI] = interpolatedValue;
-//                     }
-//                 }
-//                 else
-//                 {
-//                     FatalErrorInFunction
-//                         << interpolationType << " is an incorrect "
-//                         << "radial basis function method. Available methods: polyharmonicSpline, gaussian, kriging"
-//                         << exit(FatalError);
-//                 }
-//             }
-//         }
-//     }
-// }
-
 // * * * * * * * * * * * * * * * Member Operators  * * * * * * * * * * * * * //
 
-Foam::solver& Foam::regionSolvers::operator[](const label i)
+Foam::physicsBlock& Foam::regionSolvers::operator[](const label i)
 {
     setPrefix(i);
-    return solvers_[i];
+    return topLevel_[i];
 }
 
 

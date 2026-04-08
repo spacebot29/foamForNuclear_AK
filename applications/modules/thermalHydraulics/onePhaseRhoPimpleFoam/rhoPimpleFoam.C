@@ -155,7 +155,6 @@ Foam::solvers::rhoPimpleFoam::rhoPimpleFoam
     rhoUf_(nullptr),
     residual_(0),
     cumulativeContErr_(0),
-    originalPoints_(mesh.points()),
     solveEnergy_(true),
     stressTensor_
     (
@@ -364,119 +363,6 @@ scalar Foam::solvers::rhoPimpleFoam::maxDeltaT()
 
     return min(deltaTFact*mesh_.time().deltaTValue(),newDeltaT);
 
-}
-
-void Foam::solvers::rhoPimpleFoam::correctBaffleLessFields()
-{
-    if (mesh_.time().controlDict().found("removeBaffles"))
-    {
-        const dictionary& removeBafflesDict = mesh_.time().controlDict().subDict("removeBaffles");
-        if (removeBafflesDict.getOrDefault<bool>(mesh_.name(), false))
-        {
-
-            const IOdictionary couplingDict
-            (
-                IOobject
-                (
-                    "regionsDict",
-                    runTime().time().system(),
-                    runTime().db(),
-                    IOobject::READ_IF_PRESENT,
-                    IOobject::NO_WRITE
-                )
-            );
-
-            //Lookup for the fields that need to be mapped FROM this mesh
-            const dictionary mappingDict(couplingDict.subDict("mappings"));
-            //Loop on every region that is not this one and look for the fields in "sourceFields"
-            const wordList regions(mappingDict.toc());
-
-            forAll(regions, regioni)
-            {
-                if (regions[regioni] != mesh_.name()) //look for other regions
-                {
-                    const dictionary regionFromDict(mappingDict.subDict(regions[regioni]));
-                    const wordList regionsFrom(regionFromDict.toc());
-                    forAll(regionsFrom, regionFromi)
-                    {
-                        if (regionsFrom[regionFromi] == mesh_.name())
-                        {
-                            const wordList fieldsList(regionFromDict.subDict(regionsFrom[regionFromi]).get<wordList>("sourceFields")); // list of fields to create
-                            dynamicFvMesh& baffleLessMesh = const_cast<dynamicFvMesh&>(mesh_.time().lookupObject<dynamicFvMesh>(mesh_.name()+".baffleLess"));
-                            forAll(fieldsList, fieldi)
-                            {
-                                correctBaffleLessField<scalar>(fieldsList[fieldi], baffleLessMesh);
-                                correctBaffleLessField<vector>(fieldsList[fieldi], baffleLessMesh);
-                                correctBaffleLessField<tensor>(fieldsList[fieldi], baffleLessMesh);
-                                correctBaffleLessField<symmTensor>(fieldsList[fieldi], baffleLessMesh);
-                                correctBaffleLessField<sphericalTensor>(fieldsList[fieldi], baffleLessMesh);
-
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-template<class Type>
-void Foam::solvers::rhoPimpleFoam::correctBaffleLessField(word fieldName, fvMesh& baffleLessMesh)
-{
-
-    typedef GeometricField<Type, fvPatchField, volMesh> VolFieldType;
-
-    if(mesh_.foundObject<VolFieldType>(fieldName))
-    {
-        VolFieldType& field = baffleLessMesh.lookupObjectRef<VolFieldType>(fieldName+".baffleLess");
-        field.primitiveFieldRef() = mesh_.lookupObject<VolFieldType>(fieldName).primitiveField();
-        field.correctBoundaryConditions();
-    }
-}
-
-void Foam::solvers::rhoPimpleFoam::deformMesh()
-{
-    // Look for the multiRegionDict
-
-    const IOdictionary couplingDict
-    (
-        IOobject
-        (
-            "regionsDict",
-            runTime().time().system(),
-            runTime().db(),
-            IOobject::READ_IF_PRESENT,
-            IOobject::NO_WRITE
-        )
-    );
-
-    if (couplingDict.found("meshDeformation"))
-    {
-
-        const dictionary deformDict(couplingDict.subDict("meshDeformation"));
-
-        const wordList regions(deformDict.toc());
-
-        forAll(regions, regioni)
-        {
-            if (regions[regioni] == mesh_.name())
-            {
-                const volPointInterpolation& meshPointInterpolation = volPointInterpolation::New(mesh_);
-
-                tmp<pointVectorField> meshPointsDisplacement = meshPointInterpolation.interpolate
-                (
-                    mesh_.lookupObject<volVectorField>
-                    (
-                        deformDict.subDict(mesh_.name()).get<word>("displacementField")
-                    )
-                );
-
-                tmp<pointField> displacedPoints = originalPoints_ + meshPointsDisplacement->internalField();
-
-                mesh_.movePoints(displacedPoints);
-            }
-        }
-    }
 }
 
 

@@ -39,6 +39,7 @@ License
 
 #include "solver.H"
 #include "localEulerDdtScheme.H"
+#include "volPointInterpolation.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
@@ -49,7 +50,7 @@ namespace Foam
 }
 
 
-// TODO: what is this scalar?
+// Factor by which the time-step is allowed to grow each step
 Foam::scalar Foam::solver::deltaTFactor_ = 1.2;
 
 
@@ -77,8 +78,8 @@ Foam::solver::solver(dynamicFvMesh& mesh)
     ),
     mesh_(mesh),
     runTime_(mesh.time()),
-    steady_(mesh.schemes().steady()),
-    LTS_(fv::localEulerDdt::enabled(mesh))
+    LTS_(fv::localEulerDdt::enabled(mesh)),
+    originalPoints_(mesh.points())
 {}
 
 
@@ -90,6 +91,163 @@ Foam::solver::~solver()
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
+void Foam::solver::execute()
+{
+    deformMesh();
+    correctPhysics();
+    correctBaffleLessFields();
+}
+
+
+template<class Type>
+void Foam::solver::correctBaffleLessField
+(
+    const word& fieldName,
+    fvMesh& baffleLessMesh
+)
+{
+    typedef GeometricField<Type, fvPatchField, volMesh> VolFieldType;
+
+    if (mesh_.foundObject<VolFieldType>(fieldName))
+    {
+        VolFieldType& field =
+            baffleLessMesh.lookupObjectRef<VolFieldType>(fieldName+".baffleLess");
+        field.primitiveFieldRef() =
+            mesh_.lookupObject<VolFieldType>(fieldName).primitiveField();
+        field.correctBoundaryConditions();
+    }
+}
+
+
+void Foam::solver::correctBaffleLessFields()
+{
+    if (mesh_.time().controlDict().found("removeBaffles"))
+    {
+        const dictionary& removeBafflesDict =
+            mesh_.time().controlDict().subDict("removeBaffles");
+
+        if (removeBafflesDict.getOrDefault<bool>(mesh_.name(), false))
+        {
+            const IOdictionary couplingDict
+            (
+                IOobject
+                (
+                    "regionsDict",
+                    runTime_.time().system(),
+                    runTime_.db(),
+                    IOobject::READ_IF_PRESENT,
+                    IOobject::NO_WRITE
+                )
+            );
+
+            const dictionary mappingDict(couplingDict.subDict("mappings"));
+            const wordList regions(mappingDict.toc());
+
+            forAll(regions, regioni)
+            {
+                if (regions[regioni] != mesh_.name())
+                {
+                    const dictionary regionFromDict
+                    (
+                        mappingDict.subDict(regions[regioni])
+                    );
+                    const wordList regionsFrom(regionFromDict.toc());
+
+                    forAll(regionsFrom, regionFromi)
+                    {
+                        if (regionsFrom[regionFromi] == mesh_.name())
+                        {
+                            const wordList fieldsList
+                            (
+                                regionFromDict
+                                    .subDict(regionsFrom[regionFromi])
+                                    .get<wordList>("sourceFields")
+                            );
+
+                            fvMesh& baffleLessMesh = const_cast<fvMesh&>
+                            (
+                                mesh_.time().lookupObject<fvMesh>
+                                (
+                                    mesh_.name()+".baffleLess"
+                                )
+                            );
+
+                            forAll(fieldsList, fieldi)
+                            {
+                                correctBaffleLessField<scalar>
+                                (
+                                    fieldsList[fieldi], baffleLessMesh
+                                );
+                                correctBaffleLessField<vector>
+                                (
+                                    fieldsList[fieldi], baffleLessMesh
+                                );
+                                correctBaffleLessField<tensor>
+                                (
+                                    fieldsList[fieldi], baffleLessMesh
+                                );
+                                correctBaffleLessField<symmTensor>
+                                (
+                                    fieldsList[fieldi], baffleLessMesh
+                                );
+                                correctBaffleLessField<sphericalTensor>
+                                (
+                                    fieldsList[fieldi], baffleLessMesh
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+void Foam::solver::deformMesh()
+{
+    const IOdictionary couplingDict
+    (
+        IOobject
+        (
+            "regionsDict",
+            runTime_.time().system(),
+            runTime_.db(),
+            IOobject::READ_IF_PRESENT,
+            IOobject::NO_WRITE
+        )
+    );
+
+    if (couplingDict.found("meshDeformation"))
+    {
+        const dictionary deformDict(couplingDict.subDict("meshDeformation"));
+        const wordList regions(deformDict.toc());
+
+        forAll(regions, regioni)
+        {
+            if (regions[regioni] == mesh_.name())
+            {
+                const volPointInterpolation& meshPointInterpolation =
+                    volPointInterpolation::New(mesh_);
+
+                tmp<pointVectorField> meshPointsDisplacement =
+                    meshPointInterpolation.interpolate
+                    (
+                        mesh_.lookupObject<volVectorField>
+                        (
+                            deformDict.subDict(mesh_.name())
+                                .get<word>("displacementField")
+                        )
+                    );
+
+                tmp<pointField> displacedPoints =
+                    originalPoints_ + meshPointsDisplacement->internalField();
+
+                mesh_.movePoints(displacedPoints);
+            }
+        }
+    }
+}
 
 
 // ************************************************************************* //

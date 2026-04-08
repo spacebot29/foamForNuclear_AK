@@ -113,9 +113,6 @@ private:
     scalar residual_;
     scalar cumulativeContErr_;
 
-    //- Original mesh
-    pointField originalPoints_;
-
     bool solveEnergy_;
 
     volSymmTensorField stressTensor_;
@@ -132,6 +129,14 @@ public:
         (
             dynamicFvMesh& mesh
         );
+
+    // Selectors
+
+        //- Level-1 New(): registered directly into solver table (no family dispatch)
+        static autoPtr<solver> New(dynamicFvMesh& mesh)
+        {
+            return autoPtr<solver>(new rhoPimpleFoam(mesh));
+        }
 
         //- Destructor
         virtual ~rhoPimpleFoam(){}
@@ -151,13 +156,6 @@ public:
         {
             return residual_;
         };
-
-        virtual void correctBaffleLessFields();
-
-        template<class Type>
-        void correctBaffleLessField(word fieldName, fvMesh& baffleLessMesh);
-
-        void deformMesh();
 
 };
 

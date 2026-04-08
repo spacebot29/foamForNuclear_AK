@@ -41,7 +41,7 @@ along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 inline Foam::label Foam::regionSolvers::size() const
 {
-    return solvers_.size();
+    return topLevel_.size();
 }
 
 
@@ -49,7 +49,7 @@ inline Foam::label Foam::regionSolvers::size() const
 
 inline Foam::regionSolvers::iterator::iterator(regionSolvers& rs)
 :
-regionSolvers_(rs),
+rs_(rs),
 index_(0)
 {}
 
@@ -72,39 +72,39 @@ inline bool Foam::regionSolvers::iterator::operator!=
 }
 
 
-inline Foam::solver& Foam::regionSolvers::iterator::operator*()
+inline Foam::physicsBlock& Foam::regionSolvers::iterator::operator*()
 {
-    return regionSolvers_.solvers_[index_];
+    return rs_.topLevel_[index_];
 }
 
 
-inline Foam::solver& Foam::regionSolvers::iterator::operator()()
+inline Foam::physicsBlock& Foam::regionSolvers::iterator::operator()()
 {
-    return regionSolvers_.solvers_[index_];
+    return rs_.topLevel_[index_];
 }
 
 
-/*inline Foam::solver* Foam::regionSolvers::iterator::operator->() const
+inline Foam::physicsBlock* Foam::regionSolvers::iterator::operator->() const
 {
-    return regionSolvers_.solvers_(index_);
-}*/
+    return &rs_.topLevel_[index_];
+}
 
 
 inline Foam::regionSolvers::iterator
 Foam::regionSolvers::iterator::operator++()
 {
-    if (++index_ >= regionSolvers_.solvers_.size())
+    if (++index_ >= rs_.topLevel_.size())
     {
         // Set index to -1 to indicate end
         index_ = -1;
 
         // Reset the prefix to global space padding
-        regionSolvers_.setGlobalPrefix();
+        rs_.setGlobalPrefix();
     }
     else
     {
-        // Set the prefix for region corresponding to index_
-        regionSolvers_.setPrefix(index_);
+        // Set the prefix for the block corresponding to index_
+        rs_.setPrefix(index_);
     }
 
     return *this;
@@ -122,10 +122,9 @@ Foam::regionSolvers::iterator::operator++(int)
 
 inline Foam::regionSolvers::iterator Foam::regionSolvers::begin()
 {
-    // Set the prefix for region 0
+    // Set the prefix for block 0
     setPrefix(0);
 
-    // Return the iterator for region 0
     return iterator(*this);
 }
 
@@ -138,14 +137,6 @@ inline Foam::regionSolvers::iterator Foam::regionSolvers::end()
     endIter.index_ = -1;
 
     return endIter;
-}
-
-
-// * * * * * * * * * * * * * * * Member Operators  * * * * * * * * * * * * * //
-
-inline Foam::regionSolvers::operator PtrList<solver>&()
-{
-    return solvers_;
 }
 
 

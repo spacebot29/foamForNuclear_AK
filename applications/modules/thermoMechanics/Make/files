@@ -1,6 +1,5 @@
-thermoMechanics.C
 legacyThermoMechanics/legacyThermoMechanics.C
 
-extendedThermoMechanics/extendedThermoMechanics.C
+thermoMechanics/thermoMechanics.C
 
 LIB = $(FOAM_USER_LIBBIN)/libThermoMechanicsSolvers

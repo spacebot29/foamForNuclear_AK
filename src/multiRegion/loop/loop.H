@@ -36,68 +36,64 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::loop
+    Foam::solvers::loop
 
 Description
-    This class creates a multiphysics tightly coupled loop, made of an arbitrary
-    number of physics. The class member-functions are inherited from solver.H
-    and are the same as those of the other solvers. Each member function consists
-    of a loop where the same member function is called iteratively for all the
-    solvers included in the loop. Note that another loop
-    can be created within a loop, hence creating a hierarchical
-    structure which might be helpful for multi-scale problems.
+    Abstract base class for multi-physics tight-coupling loops.
+
+    A loop orchestrates an ordered set of physicsBlocks (solvers or nested
+    loops) and iterates over them using a Picard scheme until convergence.
+    Unlike solver, a loop owns no region mesh — it is a pure orchestrator.
+
+    Concrete loop types (picardLoop, CHTLoop, FSILoop, ...) derive from this
+    class and implement correctPhysics() with their specific coupling strategy.
+
+    The execution tree can be arbitrarily nested: a loop's children may
+    themselves be loops, enabling hierarchical multi-scale coupling.
 
 Usage
-    In regionsDict, the regionSolvers subDict is used to create a
-    loop
+    In system/regionsDict, define the execution tree under the "execution"
+    block.  Loops are expressed as named sub-dictionaries:
 
     \verbatim
-        regionSolvers
+    regions
+    {
+        fluidRegion     onePhase;
+        neutroRegion    diffusionNeutronics;
+        solidRegion     thermoMechanics;
+    }
+
+    execution
+    {
+        neutroTM                        // loop name
         {
-            multiPhysicsSolver1 //multiPhysicsSolverName
+            type          picardLoop;
+            maxResidual   1e-5;
+            maxIterations 10;
+            sequence
             {
-                solvers // list of solvers
-                {
-                    regionName              solverName;
-                    fluidRegion             onePhase;
-                    neutroRegion            diffusionNeutronics;
-                    multiPhysicsSolver2     loop;
-                }
-                maxResidual 0.00005;   // residual after which the iteration is ended
-                maxIterations 3;       // maximum number of iterations before the loop is ended
-                includeFluidMechanicsInLoop  false; //defaulted to false
-            }
-            multiPhysicsSolver2
-            {
-                ...
+                neutroRegion;           // leaf solver
+                solidRegion;            // leaf solver
             }
         }
-
+        fluidRegion;                    // leaf solver, solved loosely
+    }
     \endverbatim
-
-    If includeFluidMechanicsInLoop entry is set to false (default value), for the thermal-hydraulics
-    solvers only the energy is solved iteratively with the other physics, while the fluid-mechanics
-    is solved only once at the beginning of the iteration. This is done so that useless
-    fluid-mechanics iterations are solved.
 
 SourceFiles
     loop.C
-
-\mainauthor Author of this file (and associated .C or included .H files):
-    Giovanni Nervi <giovanni.nervi@epfl.ch>, EPFL (Switzerland)
 
 \*---------------------------------------------------------------------------*/
 
 #ifndef loop_H
 #define loop_H
 
-#include "volFields.H"
-#include "runTimeSelectionTables.H"
-#include "fvCFD.H"
-#include "solver.H"
+#include "physicsBlock.H"
+#include "IOdictionary.H"
+#include "UPtrList.H"
 #include "meshHandler.H"
-#include "dynamicFvMesh.H"
-#include "volPointInterpolation.H"
+#include "runTimeSelectionTables.H"
+#include "Time.H"
 
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -114,7 +110,7 @@ namespace solvers
 
 class loop
 :
-    public solver,
+    public physicsBlock,
     public IOdictionary
 {
 
@@ -122,17 +118,26 @@ protected:
 
     // Protected data
 
-        //- Reference to mesh
-        PtrList<solver> solvers_;
+        //- Name of this loop as it appears in the execution tree
+        word loopName_;
 
-        //-
+        //- Reference to run time (used for dict I/O and mapTheseFields calls)
+        const Time& runTime_;
+
+        //- Non-owning ordered list of child physicsBlocks for this loop
+        //  Ownership of solvers lives in regionSolvers; ownership of nested
+        //  loops lives in regionSolvers::allLoops_
+        UPtrList<physicsBlock> children_;
+
+        //- Names of all children in execution order
+        wordList childNames_;
+
+        //- Names of children that are plain solvers (not loops), used for mapTheseFields
+        wordList singlePhysicsChildNames_;
+
+        //- Non-owning pointer to the global mesh/field mapper, set via setMapper()
         meshHandler* meshHandler_;
 
-        //-
-        wordList solverNames_;
-
-        //-
-        wordList singlePhysicsSolverNames_;
 
 private:
 
@@ -148,57 +153,94 @@ private:
 public:
 
     //- Runtime type information
-    TypeName("loossssp")
+    TypeName("loop")
+
+    // Declare run-time constructor selection table (keyed on Time, not mesh)
+    declareRunTimeSelectionTable
+    (
+        autoPtr,
+        loop,
+        Time,
+        (const word& name, const Time& runTime),
+        (name, runTime)
+    );
+
 
     // Constructors
 
-        //- Construct from mesh
-        loop(dynamicFvMesh& mesh);
+        //- Construct from loop name and run time (no mesh required)
+        loop(const word& name, const Time& runTime);
+
 
     // Selectors
 
+        //- Create and return a loop of the given type
         static autoPtr<loop> New
         (
-            dynamicFvMesh& mesh
+            const word& loopType,
+            const word& loopName,
+            const Time& runTime
         );
 
 
     //- Destructor
-    	virtual ~loop(){}
-
+    virtual ~loop() {}
 
 
     // Member Functions
 
-        //- Needed to remove abstractedness from IOdictionary
+        //- Needed to satisfy IOdictionary pure virtual
         virtual bool writeData(Ostream& os) const
         {
             return os.good();
         }
 
-        //- Access
+        //- Name of this loop (satisfies physicsBlock::blockName())
+        virtual word blockName() const
+        {
+            return loopName_;
+        }
 
+        //- Store a reference to the global meshHandler for field mapping during iterations
+        void setMapper(meshHandler& mapper)
+        {
+            meshHandler_ = &mapper;
+        }
+
+        //- Set the ordered list of child physicsBlocks and their names
+        void setChildren
+        (
+            UPtrList<physicsBlock>& children,
+            const wordList& childNames,
+            const wordList& singlePhysicsChildNames
+        );
+
+        //- Read loop-specific configuration and convergence parameters
+        virtual void readConfig(const dictionary& loopDict) = 0;
+
+        //- Run one time-step: Picard iteration over children until convergence
+        //  Satisfies physicsBlock::execute()
+        virtual void execute()
+        {
+            correctPhysics();
+        }
+
+        //- Initialize baffle-less mesh fields on all children
         virtual void correctBaffleLessFields();
 
-        virtual void deformMesh();
-
+        //- Core Picard iteration logic — implemented by each concrete loop type
         virtual void correctPhysics() = 0;
-        virtual void correctTightlyCoupledPhysics(){};
 
-        virtual scalar maxDeltaT() ;
+        //- Maximum stable time-step: minimum over all children
+        virtual scalar maxDeltaT();
 
+        //- Convergence residual: maximum over all children
         virtual scalar getResidual();
-
-        virtual void getMapper(meshHandler& mapper)
-        {
-            meshHandler_ =&mapper;
-        };
-
-        virtual void createSolvers(word name) = 0;
 };
 
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
 } // End namespace solvers
 } // End namespace Foam
 

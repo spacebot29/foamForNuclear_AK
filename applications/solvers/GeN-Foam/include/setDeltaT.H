@@ -50,7 +50,7 @@ SourceFiles
 #ifndef setDeltaT_H
 #define setDeltaT_H
 
-#include "solver.H"
+#include "regionSolvers.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -60,10 +60,10 @@ namespace Foam
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 //- Set the initial time-step according to the solver maxDeltaT
-void setDeltaT(Time& runTime,  PtrList<solver>& solvers);
+void setDeltaT(Time& runTime, regionSolvers& solvers);
 
 //- Adjust the time-step according to the solver maxDeltaT
-void adjustDeltaT(Time& runTime,  PtrList<solver>& solvers);
+void adjustDeltaT(Time& runTime, regionSolvers& solvers);
 
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

@@ -23,7 +23,7 @@ License
 
 \*---------------------------------------------------------------------------*/
 
-#include "extendedThermoMechanics.H"
+#include "thermoMechanics.H"
 #include "addToRunTimeSelectionTable.H"
 #include "globalFieldLists.H"
 
@@ -35,11 +35,11 @@ namespace Foam
 namespace solvers
 {
 
-    defineTypeNameAndDebug(extendedThermoMechanics, 0);
+    defineTypeNameAndDebug(thermoMechanics, 0);
     addToRunTimeSelectionTable
     (
         solver, 
-        extendedThermoMechanics, 
+        thermoMechanics, 
         dynamicFvMesh
     );
 }
@@ -47,7 +47,7 @@ namespace solvers
 
 
 Foam::IOdictionary
-Foam::solvers::extendedThermoMechanics::readInputDict(const fvMesh& mesh)
+Foam::solvers::thermoMechanics::readInputDict(const fvMesh& mesh)
 {
     const Time& runTime = mesh.time();
 
@@ -110,7 +110,7 @@ Foam::solvers::extendedThermoMechanics::readInputDict(const fvMesh& mesh)
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::solvers::extendedThermoMechanics::extendedThermoMechanics
+Foam::solvers::thermoMechanics::thermoMechanics
 (
     dynamicFvMesh& mesh
 )
@@ -141,9 +141,9 @@ Foam::solvers::extendedThermoMechanics::extendedThermoMechanics
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 #ifdef isCommDataLayerIncluded
-void Foam::solvers::extendedThermoMechanics::correctPhysics(fmuControl* fmu)
+void Foam::solvers::thermoMechanics::correctPhysics(fmuControl* fmu)
 #else
-void Foam::solvers::extendedThermoMechanics::correctPhysics()
+void Foam::solvers::thermoMechanics::correctPhysics()
 #endif
 {    
     #ifdef isCommDataLayerIncluded
@@ -308,7 +308,7 @@ void Foam::solvers::extendedThermoMechanics::correctPhysics()
 }
 
 
-Foam::scalar Foam::solvers::extendedThermoMechanics::maxDeltaT()
+Foam::scalar Foam::solvers::thermoMechanics::maxDeltaT()
 {   
     scalar deltaT(GREAT);
 
@@ -360,7 +360,7 @@ Foam::scalar Foam::solvers::extendedThermoMechanics::maxDeltaT()
 }
 
 
-Foam::scalar Foam::solvers::extendedThermoMechanics::endTime()
+Foam::scalar Foam::solvers::thermoMechanics::endTime()
 {
     return heatSrc_->lastTimeMarker();
 }

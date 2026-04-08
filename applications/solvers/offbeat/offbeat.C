@@ -49,7 +49,7 @@ Description
 
 #include "timeHandling.H"
 #include "offbeatTime.H"
-#include "extendedThermoMechanics.H"
+#include "thermoMechanics.H"
 
 #if defined __has_include
 #  if __has_include(<commDataLayer.H>)
@@ -149,7 +149,7 @@ int main(int argc, char *argv[])
     timeHandling adjustableTime(mesh, runTime);
 
     // Create thermomechanics object
-    Foam::solvers::extendedThermoMechanics thermoMech(mesh);
+    Foam::solvers::thermoMechanics thermoMech(mesh);
     
     // Check user parameters
     listUserParameters();

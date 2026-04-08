@@ -22,16 +22,6 @@ License
     FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
     for more details.
 
-    This offering is not approved or endorsed by the OpenFOAM Foundation nor
-    OpenCFD Limited, producer and distributor of the OpenFOAM(R)software via
-    www.openfoam.com, and owner of the OPENFOAM(R) and OpenCFD(R) trademarks.
-
-    This particular snippet of code is developed according to the developer's
-    knowledge and experience in OpenFOAM. The users should be aware that
-    there is a chance of bugs in the code, though we've thoroughly test it.
-    The source code may not be in the OpenFOAM coding style, and it might not
-    be making use of inheritance of classes to full extent.
-
     You should have received a copy of the GNU General Public License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
@@ -39,7 +29,10 @@ Class
     Foam::legacyThermoMechanics
 
 Description
-    Derived class for linear elastic thermoMechanics.
+    Linear elastic thermo-mechanics solver native to GeN-Foam. Solves heat
+    conduction and linear elasticity directly on OpenFOAM meshes using FVM.
+    Suited for structural components (cladding, vessel, support structures)
+    where linear elastic behaviour is sufficient.
 
     Reference publications [@FIORINA201524] [@FIORINA201515226].
 
@@ -54,8 +47,17 @@ SourceFiles
 #ifndef legacyThermoMechanics_H
 #define legacyThermoMechanics_H
 
-#include "thermoMechanics.H"
-// #include "XS.H"
+#include "volFields.H"
+#include "rhoThermo.H"
+#include "fvMatrices.H"
+#include "autoPtr.H"
+#include "coordinateSystem.H"
+#include "fvCFD.H"
+#include "turbulentFluidThermoModel.H"
+#include "volPointInterpolation.H"
+#include "meshToMesh.H"
+#include "solver.H"
+#include "IOdictionary.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -66,24 +68,50 @@ namespace solvers
 {
 
 /*---------------------------------------------------------------------------*\
-                          Class legacyThermoMechanics Declaration
+                  Class legacyThermoMechanics Declaration
 \*---------------------------------------------------------------------------*/
 
 class legacyThermoMechanics
 :
-    public thermoMechanics//class inheritance
+    public solver,
+    public IOdictionary
 {
 protected:
 
-    // Protected data
+    // Protected data — coupling fields (shared with neutronics/TH regions)
 
-        //- Properties
+        //- Mesh displacement exported to neutronics
+        volVectorField meshDisp_;
+        bool correctDispForNeutroMesh_;
+        autoPtr<volScalarField> fuelDisp_;
+        autoPtr<volScalarField> CRDisp_;
+        autoPtr<volVectorField> fuelDispVector_;
+        vector fuelOrientation_;
+
+        //- Temperature coupling fields
+        volScalarField TStructFromTH_;
+        volScalarField TFuel_;
+        volScalarField TFuelRef_;
+        volScalarField alphaFuel_;
+        volScalarField TCRRef_;
+        volScalarField alphaCR_;
+
+        //- Convergence tracking
+        double initialResidual_;
+
+    // Protected data — elastic/thermal material and structural fields
+
+        //- Material switches
         Switch solveDisplacement_;
         Switch solveThermo_;
         Switch planeStress_;
         Switch linkedFuel_;
+
+        //- Materials dictionary and zone count
         dictionary TMEntries_;
         label TMZoneNumber_;
+
+        //- Material property fields
         volScalarField rho_;
         volScalarField rhoE_;
         volScalarField nu_;
@@ -97,8 +125,7 @@ protected:
         volScalarField lambda_;
         volScalarField threeK_;
 
-
-        //- Fields
+        //- Structural fields
         volVectorField disp_;
         volScalarField TStruct_;
         volScalarField TStructRef_;
@@ -109,19 +136,17 @@ protected:
         //- Mapped field
         volScalarField powerDensityNeutronics_;
 
-        //- Derived from mapped field
-        // Used to check where the TH is mapping TStructFromTH_
+        //- Derived from mapped field (flags porous cells for TH mapping)
         volScalarField isPorous_;
 
-        //- Control
+        //- Solver control
         int nCorr_;
         scalar convergenceTolerance_;
         Switch compactNormalStress_;
         scalar residual_;
 
-private:
 
-    // Private data
+private:
 
     // Private Member Functions
 
@@ -135,7 +160,7 @@ private:
 public:
 
     //- Runtime type information
-        TypeName("legacyThermoMechanics");
+    TypeName("legacyThermoMechanics");
 
 
     // Constructors
@@ -143,33 +168,37 @@ public:
         //- Construct from mesh, read data from IOdictionaries
         legacyThermoMechanics(dynamicFvMesh& mesh);
 
+    // Selectors
+
+        //- Level-1 New(): registered directly into solver table
+        static autoPtr<solver> New(dynamicFvMesh& mesh)
+        {
+            return autoPtr<solver>(new legacyThermoMechanics(mesh));
+        }
+
     //- Destructor
-        virtual ~legacyThermoMechanics();
+    virtual ~legacyThermoMechanics();
 
 
     // Member Functions
 
-        //- Substitutes the old getFields. Set local class references to global
-        //  coupling fields, to be called only once after construction. The
-        //  fields are set via lookup in the src objectRegistry (i.e.
-        //  fluidMeshNB for the current state of GeN-Foam)
-        // virtual void getCouplingFieldRefs
-        // (
-        //     const objectRegistry& srcTH,
-        //     const objectRegistry& srcN
-        // );
+        //- Needed to remove abstractedness from IOdictionary
+        virtual bool writeData(Ostream& os) const
+        {
+            return os.good();
+        }
 
-        // //- The old getFields, yet operates on the local refs without having
-        // //  the need for all the fields to be passed. This effectively bypasses
-        // //  the old limitation of getFields, i.e. if someone wanted to
-        // //  implement a new thermoMechanical model that requires more fields
-        // //  for the coupling, then they'd need to modify the getFields function
-        // //  in ALL of the other thermoMechanical models too
-        // virtual void interpolateCouplingFields
-        // (
-        //     const meshToMesh& mechToFluid,
-        //     const meshToMesh& mechToNeutro
-        // );
+        //- Return mesh displacement
+        const volVectorField& meshDisp() const
+        {
+            return meshDisp_;
+        }
+
+        //- Return initial residual
+        double initialResidual() const
+        {
+            return initialResidual_;
+        }
 
         //- Correct/update the properties
         virtual void correctPhysics();
@@ -178,7 +207,7 @@ public:
         virtual scalar getResidual()
         {
             return residual_;
-        };
+        }
 
 };
 

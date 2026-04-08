@@ -231,7 +231,7 @@ private:
 public:
 
     //- Runtime type information
-        TypeName("SNNeutronics");
+        TypeName("discreteOrdinates");
 
 
     // Constructors

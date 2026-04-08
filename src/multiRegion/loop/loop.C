@@ -22,33 +22,12 @@ License
     FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
     for more details.
 
-    This offering is not approved or endorsed by the OpenFOAM Foundation nor
-    OpenCFD Limited, producer and distributor of the OpenFOAM(R)software via
-    www.openfoam.com, and owner of the OPENFOAM(R) and OpenCFD(R) trademarks.
-
-    This particular snippet of code is developed according to the developer's
-    knowledge and experience in OpenFOAM. The users should be aware that
-    there is a chance of bugs in the code, though we've thoroughly test it.
-    The source code may not be in the OpenFOAM coding style, and it might not
-    be making use of inheritance of classes to full extent.
-
     You should have received a copy of the GNU General Public License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 \*---------------------------------------------------------------------------*/
 
 #include "loop.H"
-#include "zeroGradientFvPatchFields.H"
-#include "mergeOrSplitBaffles.H"
-#include "fvmSup.H"
-#include "addToRunTimeSelectionTable.H"
-#include "fixedValuePointPatchFields.H"
-#include "primitivePatchInterpolation.H"
-#include "mappedPatchBase.H"
-#include "tractionDisplacementFvPatchVectorField.H"
-#include "typeInfo.H"
-
-
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
@@ -57,73 +36,104 @@ namespace Foam
 namespace solvers
 {
     defineTypeNameAndDebug(loop, 0);
+    defineRunTimeSelectionTable(loop, Time);
 }
 }
+
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 Foam::solvers::loop::loop
 (
-    dynamicFvMesh& mesh
+    const word& name,
+    const Time& runTime
 )
 :
-    solver(mesh),
     IOdictionary
     (
         IOobject
         (
             "regionsDict",
-            runTime().time().system(),
-            runTime().db(),
+            runTime.system(),
+            runTime.db(),
             IOobject::MUST_READ,
             IOobject::NO_WRITE
         )
     ),
+    loopName_(name),
+    runTime_(runTime),
     meshHandler_(nullptr)
+{}
+
+
+// * * * * * * * * * * * * * * * * Selectors * * * * * * * * * * * * * * * * //
+
+Foam::autoPtr<Foam::solvers::loop> Foam::solvers::loop::New
+(
+    const word& loopType,
+    const word& loopName,
+    const Time& runTime
+)
 {
+    auto* ctorPtr = TimeConstructorTable(loopType);
+
+    if (!ctorPtr)
+    {
+        FatalErrorInFunction
+            << "Unknown loop type " << loopType
+            << nl << nl
+            << "Valid loop types are:" << nl
+            << TimeConstructorTablePtr_->sortedToc()
+            << exit(FatalError);
+    }
+
+    return autoPtr<loop>(ctorPtr(loopName, runTime));
 }
 
 
-// * * * * * * * * * * * * * * * * * Member functions * * * * * * * * * * * * * * * //
+// * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
+
+void Foam::solvers::loop::setChildren
+(
+    UPtrList<physicsBlock>& children,
+    const wordList& childNames,
+    const wordList& singlePhysicsChildNames
+)
+{
+    children_.transfer(children);
+    childNames_ = childNames;
+    singlePhysicsChildNames_ = singlePhysicsChildNames;
+}
+
 
 void Foam::solvers::loop::correctBaffleLessFields()
 {
-    forAll(solvers_, solvI)
+    forAll(children_, i)
     {
-        solvers_[solvI].correctBaffleLessFields();
+        children_[i].correctBaffleLessFields();
     }
 }
 
 
-void Foam::solvers::loop::deformMesh()
+scalar Foam::solvers::loop::maxDeltaT()
 {
-    forAll(solvers_, solvI)
+    scalar result = VGREAT;
+    forAll(children_, i)
     {
-        solvers_[solvI].deformMesh();
+        result = min(result, children_[i].maxDeltaT());
     }
+    return result;
 }
 
 
 scalar Foam::solvers::loop::getResidual()
 {
     scalar residual = 0;
-    forAll(solvers_, solvI)
+    forAll(children_, i)
     {
-        residual = max(residual, solvers_[solvI].getResidual());
+        residual = max(residual, children_[i].getResidual());
     }
-
     return residual;
-}
-
-scalar Foam::solvers::loop::maxDeltaT()
-{
-    scalar maxDeltaT= VGREAT;
-    forAll(solvers_, solvI)
-    {
-        maxDeltaT = min(maxDeltaT, solvers_[solvI].maxDeltaT());
-    }
-
-    return maxDeltaT;
 }
 
 
