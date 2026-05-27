@@ -340,31 +340,28 @@ void Foam::mechanicsSubSolver::checkWedges(fvMesh& mesh)
             // Unit face normals on processor
             const vectorField nf = mesh.boundaryMesh()[patchI].faceNormals();
 
-            if (nf.size() == 0)
+            vector refNormal = vector::zero;
+
+            if (nf.size() > 0)
+            {
+                refNormal = nf[0];
+            }
+
+            reduce(refNormal, sumOp<vector>());
+
+            if (mag(refNormal) < SMALL)
             {
                 FatalErrorIn("void Foam::mechanicsSubSolver::checkWedges() const")
-                    << "There are no faces on the wedge patch "
-                    << mesh.boundaryMesh()[patchI].name() << " on this processor:"
-                    << nl << "Every processor should have at least one face on "
-                    << "each wedge patch"
+                    << "On wedge patch " << mesh.boundaryMesh()[patchI].name()
+                    << " faces point in opposite directions - check wedge patch definition"
                     << abort(FatalError);
             }
 
-            // Check that all the wedge face normals point in the same direction
-
-            vector firstFaceNOnMasterProc = vector::zero;
-
-            if (Pstream::master())
-            {
-                firstFaceNOnMasterProc = nf[0];
-            }
-
-            // Sync in parallel so that all processors have the master vector
-            reduce(firstFaceNOnMasterProc, sumOp<vector>());
+            refNormal /= mag(refNormal);
 
             forAll(nf, faceI)
             {
-                if ((nf[faceI] & firstFaceNOnMasterProc) < 0)
+                if ((nf[faceI] & refNormal) < 0)
                 {
                     FatalErrorIn("void Foam::mechanicsSubSolver::checkWedges() const")
                         << "On wedge patch "
@@ -596,31 +593,28 @@ void Foam::mechanicsSubSolver::checkWedges() const
             // Unit face normals on processor
             const vectorField nf = mesh.boundaryMesh()[patchI].faceNormals();
 
-            if (nf.size() == 0)
+            vector refNormal = vector::zero;
+
+            if (nf.size() > 0)
+            {
+                refNormal = nf[0];
+            }
+
+            reduce(refNormal, sumOp<vector>());
+
+            if (mag(refNormal) < SMALL)
             {
                 FatalErrorIn("void Foam::mechanicsSubSolver::checkWedges() const")
-                    << "There are no faces on the wedge patch "
-                    << mesh.boundaryMesh()[patchI].name() << " on this processor:"
-                    << nl << "Every processor should have at least one face on "
-                    << "each wedge patch"
+                    << "On wedge patch " << mesh.boundaryMesh()[patchI].name()
+                    << " faces point in opposite directions - check wedge patch definition"
                     << abort(FatalError);
             }
 
-            // Check that all the wedge face normals point in the same direction
-
-            vector firstFaceNOnMasterProc = vector::zero;
-
-            if (Pstream::master())
-            {
-                firstFaceNOnMasterProc = nf[0];
-            }
-
-            // Sync in parallel so that all processors have the master vector
-            reduce(firstFaceNOnMasterProc, sumOp<vector>());
+            refNormal /= mag(refNormal);
 
             forAll(nf, faceI)
             {
-                if ((nf[faceI] & firstFaceNOnMasterProc) < 0)
+                if ((nf[faceI] & refNormal) < 0)
                 {
                     FatalErrorIn("void Foam::mechanicsSubSolver::checkWedges() const")
                         << "On wedge patch "

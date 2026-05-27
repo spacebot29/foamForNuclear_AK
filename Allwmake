@@ -216,6 +216,7 @@ then
 
     # Make OFFBEAT app
     wmake -j$num_jobs ./applications/solvers/offbeat
+    wmake -j$num_jobs ./applications/solvers/offbeatCompactTRISO
 fi
 
 if [ "$apps_flag" = "all" ] || [ "$apps_flag" = "genfoam" ]
@@ -261,6 +262,7 @@ then
     if [ "$apps_flag" = "all" ]
     then
         wmake -j$num_jobs ./applications/solvers/offbeat
+        wmake -j$num_jobs ./applications/solvers/offbeatCompactTRISO
     fi
 fi
 
@@ -334,6 +336,7 @@ then
     checkCompletionLib ./src/offbeatLib
 
     checkCompletionApplication offbeat
+    checkCompletionApplication offbeatCompactTRISO
 fi
 
 if [ "$apps_flag" = "all" ] || [ "$apps_flag" = "genfoam" ]
@@ -363,6 +366,7 @@ then
     if [ "$apps_flag" = "all" ]
     then
         checkCompletionApplication offbeat
+        checkCompletionApplication offbeatCompactTRISO
     fi
 
     echo

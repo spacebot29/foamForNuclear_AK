@@ -49,6 +49,7 @@ class MappedFixedValue(MappedPatch):
             sampleRegion: str,
             sampleMode: str,
             samplePatch: str,
+            interpolationScheme: str = 'cell',
             offsetMode: str='uniform',
             offset: Vector=Vector(0, 0, 0),
             coupleGroup: str=None,
@@ -63,3 +64,5 @@ class MappedFixedValue(MappedPatch):
             offset=offset,
             coupleGroup=coupleGroup
         )
+        if interpolationScheme is not None:
+            self['interpolationScheme'] = interpolationScheme
