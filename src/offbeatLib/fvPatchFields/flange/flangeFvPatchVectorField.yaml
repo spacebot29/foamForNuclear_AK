@@ -1,0 +1,44 @@
+description: |
+  Bolted-flange displacement BC: axial and circumferential displacement fixed,
+  radial free with zero traction.
+
+admonitions:
+  - kind: note
+    body: |
+      For flat pipe-end patches. Without `axis` / `centre` they are taken from the
+      patch face normal and the area-weighted face centroid.
+
+options:
+  - key: centre
+    type: vector
+    required: false
+    description: Ring centre. Default the area-weighted centroid of the patch faces.
+
+  - key: axis
+    type: vector
+    required: false
+    description: Pipe axis (normalised). Default the patch face normal.
+
+  - key: value
+    type: vectorField
+    required: true
+    description: Initial displacement, usually `$internalField`.
+
+usage:
+  - comment: Axis and centre from the patch.
+    snippet: |
+      pipeEnd
+      {
+          type    flange;
+          value   $internalField;
+      }
+
+  - comment: Axis and centre given.
+    snippet: |
+      pipeEnd
+      {
+          type    flange;
+          centre  (0 0 0.5);
+          axis    (0 0 1);
+          value   $internalField;
+      }
