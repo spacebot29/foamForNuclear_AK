@@ -42,6 +42,10 @@ Description
     radial free with zero traction. Without `axis` / `centre` they are taken from
     the patch face normal and the area-weighted face centroid.
 
+    \warning
+    One pipe end per patch: with both ends in one patch the auto-computed axis
+    and centre are wrong.
+
 Usage
     \verbatim
         pipeEnd

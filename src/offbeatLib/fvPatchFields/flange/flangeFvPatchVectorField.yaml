@@ -3,6 +3,11 @@ description: |
   radial free with zero traction.
 
 admonitions:
+  - kind: warning
+    body: |
+      One pipe end per patch: with both ends in one patch the auto-computed `axis`
+      and `centre` are wrong.
+
   - kind: note
     body: |
       For flat pipe-end patches. Without `axis` / `centre` they are taken from the
