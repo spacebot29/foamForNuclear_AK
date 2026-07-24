@@ -143,7 +143,8 @@ EXE_INC = \
     -I$(LIB_SRC)/dynamicFvMesh/lnInclude \
     -I./physicsModels/interfacialMomentumModels/interfacialMomentumModel \
     -I./physicsModels/interfacialMomentumModels/none \
-    -I./physicsModels/interfacialMomentumModels/constantForce
+    -I./physicsModels/interfacialMomentumModels/constantForce \
+    -I./physicsModels/interfacialMomentumModels/ShaverPodowski
 
 LIB_LIBS = \
     -L$(FOAM_USER_LIBBIN) -lProfiles \
