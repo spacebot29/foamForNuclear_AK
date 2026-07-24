@@ -66,6 +66,7 @@ SourceFiles
 #include "virtualMass.H"
 #include "FFDragFactor.H"
 #include "dispersionModel.H"
+#include "interfacialMomentumModel.H"
 #include "interfacialAreaModel.H"
 #include "FFHeatTransferCoefficientModel.H"
 #include "phaseChangeModel.H"
@@ -157,6 +158,18 @@ protected :
     //- Fluid dispersion model (controls which phase is dispersed and which is
     //  continuous)
     autoPtr<dispersionModel> dispersion1Ptr_;
+
+    // Optional explicit fluid-fluid momentum closures.
+    // They are calculated here but applied by the twoPhase
+    // momentum/pressure algorithm.
+    autoPtr<interfacialMomentumModel> liftMomentumPtr_;
+
+    autoPtr<interfacialMomentumModel>
+        turbulentDispersionMomentumPtr_;
+
+    autoPtr<interfacialMomentumModel>
+        wallLubricationMomentumPtr_;
+
 
     //- Phase change model
     autoPtr<phaseChangeModel> phaseChangePtr_;

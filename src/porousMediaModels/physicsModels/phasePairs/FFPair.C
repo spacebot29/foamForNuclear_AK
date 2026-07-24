@@ -388,6 +388,112 @@ Foam::FFPair::FFPair
             mesh_
         )
     );
+
+
+    // Optional modular interfacial-momentum closures
+    if
+    (
+        physicsModelsDict.found
+        (
+            "interfacialMomentumModels"
+        )
+    )
+    {
+        const dictionary&
+            interfacialMomentumModelsDict
+        (
+            physicsModelsDict.subDict
+            (
+                "interfacialMomentumModels"
+            )
+        );
+
+        if
+        (
+            foundUnorderedPairSubDict
+            (
+                interfacialMomentumModelsDict
+            )
+        )
+        {
+            const dictionary& pairMomentumDict
+            (
+                getUnorderedPairSubDict
+                (
+                    interfacialMomentumModelsDict
+                )
+            );
+
+            if (pairMomentumDict.found("lift"))
+            {
+                liftMomentumPtr_.reset
+                (
+                    interfacialMomentumModel::New
+                    (
+                        IOobject::groupName
+                        (
+                            "lift",
+                            this->name()
+                        ),
+                        *this,
+                        pairMomentumDict.subDict("lift")
+                    ).ptr()
+                );
+            }
+
+            if
+            (
+                pairMomentumDict.found
+                (
+                    "turbulentDispersion"
+                )
+            )
+            {
+                turbulentDispersionMomentumPtr_.reset
+                (
+                    interfacialMomentumModel::New
+                    (
+                        IOobject::groupName
+                        (
+                            "turbulentDispersion",
+                            this->name()
+                        ),
+                        *this,
+                        pairMomentumDict.subDict
+                        (
+                            "turbulentDispersion"
+                        )
+                    ).ptr()
+                );
+            }
+
+            if
+            (
+                pairMomentumDict.found
+                (
+                    "wallLubrication"
+                )
+            )
+            {
+                wallLubricationMomentumPtr_.reset
+                (
+                    interfacialMomentumModel::New
+                    (
+                        IOobject::groupName
+                        (
+                            "wallLubrication",
+                            this->name()
+                        ),
+                        *this,
+                        pairMomentumDict.subDict
+                        (
+                            "wallLubrication"
+                        )
+                    ).ptr()
+                );
+            }
+        }
+    }
     const dictionary& interfacialAreaModelDict
     (
         getUnorderedPairSubDict(pairGeometryModels).subDict
@@ -634,6 +740,31 @@ void Foam::FFPair::correct
         if (virtualMassPtr_.valid())
         {
             virtualMassPtr_->correct();
+        }
+    }
+
+
+    // Correct optional explicit interfacial momentum
+    // models. At B3 these fields are diagnostic only:
+    // no force is yet inserted into UEqns_2p/pEqn_2p.
+    if (correctFluidDynamics)
+    {
+        if (liftMomentumPtr_.valid())
+        {
+            liftMomentumPtr_->correct();
+        }
+
+        if
+        (
+            turbulentDispersionMomentumPtr_.valid()
+        )
+        {
+            turbulentDispersionMomentumPtr_->correct();
+        }
+
+        if (wallLubricationMomentumPtr_.valid())
+        {
+            wallLubricationMomentumPtr_->correct();
         }
     }
 
