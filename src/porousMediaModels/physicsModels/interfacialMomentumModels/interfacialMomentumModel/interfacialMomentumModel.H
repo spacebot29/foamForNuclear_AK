@@ -66,6 +66,15 @@ public:
         return modelName_;
     }
 
+    //- Volumetric momentum-transfer force acting on fluid1
+    //  due to fluid2. The equal-and-opposite contribution must be
+    //  applied to fluid2 by the two-phase momentum algorithm.
+    const volVectorField& forceOnFluid1() const
+    {
+        return force_;
+    }
+
+    //- Backward-compatible generic accessor.
     const volVectorField& force() const
     {
         return force_;

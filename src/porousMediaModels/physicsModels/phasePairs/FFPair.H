@@ -170,6 +170,10 @@ protected :
     autoPtr<interfacialMomentumModel>
         wallLubricationMomentumPtr_;
 
+    //- Sum of all explicit fluid-fluid momentum closures.
+    //  Positive values denote force acting on fluid1 due to fluid2.
+    volVectorField explicitInterfacialMomentumForce_;
+
 
     //- Phase change model
     autoPtr<phaseChangeModel> phaseChangePtr_;
@@ -340,6 +344,14 @@ public:
             const volScalarField& Kd() const
             {
                 return Kd_;
+            }
+
+            //- Sum of lift, turbulent-dispersion and
+            //  wall-lubrication forces acting on fluid1.
+            const volVectorField&
+            explicitInterfacialMomentumForce() const
+            {
+                return explicitInterfacialMomentumForce_;
             }
 
             //- Virtual mass coefficient

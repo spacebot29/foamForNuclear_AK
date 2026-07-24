@@ -208,6 +208,29 @@ Foam::FFPair::FFPair
         dimensionedScalar("", dimDensity/dimTime, 0),
         zeroGradientFvPatchScalarField::typeName
     ),
+    explicitInterfacialMomentumForce_
+    (
+        IOobject
+        (
+            IOobject::groupName
+            (
+                "M.total",
+                fluid1.name()+"."+fluid2.name()
+            ),
+            mesh_.time().timeName(),
+            mesh_,
+            IOobject::NO_READ,
+            IOobject::AUTO_WRITE
+        ),
+        mesh_,
+        dimensionedVector
+        (
+            "zero",
+            dimForce/dimVolume,
+            Zero
+        ),
+        zeroGradientFvPatchVectorField::typeName
+    ),
     iT_
     (
         IOobject
@@ -766,6 +789,37 @@ void Foam::FFPair::correct
         {
             wallLubricationMomentumPtr_->correct();
         }
+
+        explicitInterfacialMomentumForce_ =
+            dimensionedVector
+            (
+                "zero",
+                explicitInterfacialMomentumForce_.dimensions(),
+                Zero
+            );
+
+        if (liftMomentumPtr_.valid())
+        {
+            explicitInterfacialMomentumForce_ +=
+                liftMomentumPtr_->forceOnFluid1();
+        }
+
+        if (turbulentDispersionMomentumPtr_.valid())
+        {
+            explicitInterfacialMomentumForce_ +=
+                turbulentDispersionMomentumPtr_
+                    ->forceOnFluid1();
+        }
+
+        if (wallLubricationMomentumPtr_.valid())
+        {
+            explicitInterfacialMomentumForce_ +=
+                wallLubricationMomentumPtr_
+                    ->forceOnFluid1();
+        }
+
+        explicitInterfacialMomentumForce_
+            .correctBoundaryConditions();
     }
 
     if (correctEnergy)

@@ -34,6 +34,14 @@ fluid2_.volScalarField::operator=(fluid20);
 //- Fluid-fluid drag
 const volScalarField& Kd12(FFPair_.Kd());
 
+//- Explicit non-drag momentum transfer.
+//  By convention, M12Explicit is the force acting on fluid1
+//  due to fluid2. The opposite force acts on fluid2.
+const volVectorField& M12Explicit
+(
+    FFPair_.explicitInterfacialMomentumForce()
+);
+
 //- Drag between fluid1 and structure
 const volTensorField& Kd1s(F1SPair_.Kd());
 const volTensorField& Kd2s(F2SPair_.Kd());
@@ -81,6 +89,7 @@ const volTensorField& Kd2s(F2SPair_.Kd());
     +   fvm::Sp((1.0/3.0)*tr(Kd1s), U1) + (dev(Kd1s)&U1)
     ==
         fvOptions_(alpha1, rho1, U1)
+    +   M12Explicit
     );
     UEqn2 =
     (
@@ -121,6 +130,7 @@ const volTensorField& Kd2s(F2SPair_.Kd());
     +   fvm::Sp((1.0/3.0)*tr(Kd2s), U2) + (dev(Kd2s)&U2) 
     ==
         fvOptions_(alpha2, rho2, U2)
+    -   M12Explicit
     );
 
     //- Add mass transfer contributions

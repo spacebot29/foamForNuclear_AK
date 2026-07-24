@@ -169,5 +169,6 @@ physicsModels/templatedModels/byRegime/byRegimeModels.C
 physicsModels/interfacialMomentumModels/interfacialMomentumModel/interfacialMomentumModel.C
 physicsModels/interfacialMomentumModels/interfacialMomentumModel/newInterfacialMomentumModel.C
 physicsModels/interfacialMomentumModels/none/noneInterfacialMomentumModel.C
+physicsModels/interfacialMomentumModels/constantForce/constantForceInterfacialMomentumModel.C
 
 LIB = $(FOAM_USER_LIBBIN)/libPorousMediaModels
