@@ -133,8 +133,13 @@ protected :
     //- Fluid-fluid interfacial drag factor model
     autoPtr<FFDragFactor> KdPtr_;
 
-    //- Fluid-fluid interfacial drag factor
+    //- Fluid-fluid interfacial drag factor used by the
+    //  momentum equations, including numerical limiting.
     volScalarField Kd_;
+
+    //- Physical Cd*Re from the selected drag model, evaluated
+    //  before Kd limiting and relaxation.
+    volScalarField CdRe_;
 
     //-
     autoPtr<virtualMass> virtualMassPtr_;
@@ -344,6 +349,17 @@ public:
             const volScalarField& Kd() const
             {
                 return Kd_;
+            }
+
+            //- Physical Cd*Re from the selected drag model.
+            const volScalarField& CdRe() const
+            {
+                return CdRe_;
+            }
+
+            bool hasDragModel() const
+            {
+                return KdPtr_.valid();
             }
 
             //- Sum of lift, turbulent-dispersion and

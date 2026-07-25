@@ -92,11 +92,30 @@ void Foam::FFDragFactor::correctField(volScalarField& Kd) const
 {
     const volScalarField& a1(pair_.fluid1());
     const volScalarField& a2(pair_.fluid2());
+
     forAll(pair_.mesh().cells(), i)
     {
         Kd[i] =
-            (a1[i]+a2[i])*(0.5/Dhd_[i])*rhoc_[i]*magUr_[i]*fdPtr_->value(i);
+            (a1[i]+a2[i])
+           *(0.5/Dhd_[i])
+           *rhoc_[i]
+           *magUr_[i]
+           *fdPtr_->value(i);
     }
+}
+
+
+void Foam::FFDragFactor::correctCdReField
+(
+    volScalarField& CdRe
+) const
+{
+    forAll(pair_.mesh().cells(), i)
+    {
+        CdRe[i] = fdPtr_->CdRe(i);
+    }
+
+    CdRe.correctBoundaryConditions();
 }
 
 

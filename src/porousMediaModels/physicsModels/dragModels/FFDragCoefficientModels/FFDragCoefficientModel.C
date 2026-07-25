@@ -81,6 +81,16 @@ Foam::FFDragCoefficientModel::FFDragCoefficientModel
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
+Foam::scalar Foam::FFDragCoefficientModel::CdRe
+(
+    const label& celli
+) const
+{
+    return
+        (2.0/3.0)
+       *value(celli)
+       *Re_[celli];
+}
 
 
 // ************************************************************************* //

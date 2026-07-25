@@ -171,5 +171,6 @@ physicsModels/interfacialMomentumModels/interfacialMomentumModel/newInterfacialM
 physicsModels/interfacialMomentumModels/none/noneInterfacialMomentumModel.C
 physicsModels/interfacialMomentumModels/constantForce/constantForceInterfacialMomentumModel.C
 physicsModels/interfacialMomentumModels/ShaverPodowski/ShaverPodowskiInterfacialMomentumModel.C
+physicsModels/interfacialMomentumModels/Burns/BurnsInterfacialMomentumModel.C
 
 LIB = $(FOAM_USER_LIBBIN)/libPorousMediaModels

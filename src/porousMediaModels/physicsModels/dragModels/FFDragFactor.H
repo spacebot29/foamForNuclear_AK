@@ -116,6 +116,10 @@ public:
         //  for fluid-structure drag.
         void correctField(volScalarField& Kd) const;
 
+        //- Correct the physical Cd*Re field from the currently
+        //  selected fluid-fluid drag coefficient model.
+        void correctCdReField(volScalarField& CdRe) const;
+
 };
 
 

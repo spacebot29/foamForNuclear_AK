@@ -208,6 +208,29 @@ Foam::FFPair::FFPair
         dimensionedScalar("", dimDensity/dimTime, 0),
         zeroGradientFvPatchScalarField::typeName
     ),
+    CdRe_
+    (
+        IOobject
+        (
+            IOobject::groupName
+            (
+                "CdRe",
+                fluid1_.name()+"."+fluid2_.name()
+            ),
+            mesh_.time().timeName(),
+            mesh_,
+            IOobject::NO_READ,
+            IOobject::AUTO_WRITE
+        ),
+        mesh_,
+        dimensionedScalar
+        (
+            "zero",
+            dimless,
+            0.0
+        ),
+        zeroGradientFvPatchScalarField::typeName
+    ),
     explicitInterfacialMomentumForce_
     (
         IOobject
@@ -718,9 +741,15 @@ void Foam::FFPair::correct
         if (KdPtr_.valid())
         {
             myOps::storePrevIterIfRelax(Kd_);
+
+            // Raw physical quantities from the selected drag model.
             KdPtr_->correctField(Kd_);
+            KdPtr_->correctCdReField(CdRe_);
         }
-        //  Limit drag coefficient
+
+        //  Limit drag coefficient. CdRe_ intentionally remains
+        //  unmodified so dependent physical closures do not inherit
+        //  numerical Kd clipping or relaxation.
         scalar KdFF0
         (
             pimple_.dict().lookupOrDefault<scalar>("minKdFF", 1)

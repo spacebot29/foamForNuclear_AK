@@ -121,7 +121,13 @@ public:
 
     //- Member Functions
 
+        //- GeN-Foam fluid-fluid drag factor fd.
+        //  Existing FF drag models use fd = 3/2 Cd.
         virtual scalar value(const label& celli) const = 0;
+
+        //- Physical drag product Cd*Re used by interfacial closures.
+        //  Derived from the GeN-Foam convention fd = 3/2 Cd.
+        virtual scalar CdRe(const label& celli) const;
 };
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
