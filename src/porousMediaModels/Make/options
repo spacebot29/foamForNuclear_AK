@@ -145,7 +145,8 @@ EXE_INC = \
     -I./physicsModels/interfacialMomentumModels/none \
     -I./physicsModels/interfacialMomentumModels/constantForce \
     -I./physicsModels/interfacialMomentumModels/ShaverPodowski \
-    -I./physicsModels/interfacialMomentumModels/Burns
+    -I./physicsModels/interfacialMomentumModels/Burns \
+    -I./physicsModels/interfacialMomentumModels/STARLogarithmic
 
 LIB_LIBS = \
     -L$(FOAM_USER_LIBBIN) -lProfiles \
