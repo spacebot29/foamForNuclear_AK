@@ -174,4 +174,6 @@ physicsModels/interfacialMomentumModels/ShaverPodowski/ShaverPodowskiInterfacial
 physicsModels/interfacialMomentumModels/Burns/BurnsInterfacialMomentumModel.C
 physicsModels/interfacialMomentumModels/STARLogarithmic/STARLogarithmicInterfacialMomentumModel.C
 
+physicsModels/dragModels/FFDragCoefficientModels/TomiyamaModerate/TomiyamaModerateFFDragCoefficient.C
+
 LIB = $(FOAM_USER_LIBBIN)/libPorousMediaModels
