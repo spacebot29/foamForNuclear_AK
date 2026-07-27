@@ -146,7 +146,7 @@ EXE_INC = \
     -I./physicsModels/interfacialMomentumModels/constantForce \
     -I./physicsModels/interfacialMomentumModels/ShaverPodowski \
     -I./physicsModels/interfacialMomentumModels/Burns \
-    -I./physicsModels/interfacialMomentumModels/STARLogarithmic \
+    -I./physicsModels/interfacialMomentumModels/Logarithmic \
     -I./physicsModels/interfacialMomentumModels/Lubchenko \
     -I./physicsModels/dragModels/FFDragCoefficientModels/TomiyamaModerate
 LIB_LIBS = \

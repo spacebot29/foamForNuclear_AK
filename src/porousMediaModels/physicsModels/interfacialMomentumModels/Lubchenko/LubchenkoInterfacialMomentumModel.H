@@ -8,7 +8,7 @@ namespace Foam
 namespace interfacialMomentumModels
 {
 
-class STARLogarithmicInterfacialMomentumModel;
+class LogarithmicInterfacialMomentumModel;
 
 class LubchenkoInterfacialMomentumModel
 :
@@ -27,9 +27,9 @@ protected:
     //  coefficient.
     scalar minBubbleDiameter_;
 
-    //- STAR model supplying DTD and AD.
-    const STARLogarithmicInterfacialMomentumModel*
-        starModelPtr_;
+    //- logarithmic model supplying DTD and AD.
+    const LogarithmicInterfacialMomentumModel*
+        logarithmicModelPtr_;
 
     //- y/db.
     volScalarField yOverDb_;

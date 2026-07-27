@@ -1,4 +1,4 @@
-#include "STARLogarithmicInterfacialMomentumModel.H"
+#include "LogarithmicInterfacialMomentumModel.H"
 
 #include "FFPair.H"
 #include "addToRunTimeSelectionTable.H"
@@ -11,14 +11,14 @@ namespace interfacialMomentumModels
 {
     defineTypeNameAndDebug
     (
-        STARLogarithmicInterfacialMomentumModel,
+        LogarithmicInterfacialMomentumModel,
         0
     );
 
     addToRunTimeSelectionTable
     (
         interfacialMomentumModel,
-        STARLogarithmicInterfacialMomentumModel,
+        LogarithmicInterfacialMomentumModel,
         interfacialMomentumModels
     );
 }
@@ -27,7 +27,7 @@ namespace interfacialMomentumModels
 
 Foam::scalar
 Foam::interfacialMomentumModels::
-STARLogarithmicInterfacialMomentumModel::
+LogarithmicInterfacialMomentumModel::
 isotropicDiffusivity
 (
     const scalar calibrationConstant,
@@ -44,7 +44,7 @@ isotropicDiffusivity
 
 Foam::scalar
 Foam::interfacialMomentumModels::
-STARLogarithmicInterfacialMomentumModel::
+LogarithmicInterfacialMomentumModel::
 linearizedDragCoefficient
 (
     const scalar CdRe,
@@ -66,7 +66,7 @@ linearizedDragCoefficient
 
 Foam::vector
 Foam::interfacialMomentumModels::
-STARLogarithmicInterfacialMomentumModel::
+LogarithmicInterfacialMomentumModel::
 driftVelocity
 (
     const scalar diffusivity,
@@ -85,7 +85,7 @@ driftVelocity
 
 Foam::vector
 Foam::interfacialMomentumModels::
-STARLogarithmicInterfacialMomentumModel::
+LogarithmicInterfacialMomentumModel::
 forceOnContinuous
 (
     const scalar linearizedDragCoefficient,
@@ -99,8 +99,8 @@ forceOnContinuous
 
 
 Foam::interfacialMomentumModels::
-STARLogarithmicInterfacialMomentumModel::
-STARLogarithmicInterfacialMomentumModel
+LogarithmicInterfacialMomentumModel::
+LogarithmicInterfacialMomentumModel
 (
     const word& modelName,
     const FFPair& pair,
@@ -335,7 +335,7 @@ STARLogarithmicInterfacialMomentumModel
     if (!pair_.hasDragModel())
     {
         FatalIOErrorInFunction(dict)
-            << "STAR logarithmic turbulent dispersion "
+            << "logarithmic logarithmic turbulent dispersion "
             << "requires an active drag model for pair "
             << pair_.name()
             << exit(FatalIOError);
@@ -379,7 +379,7 @@ STARLogarithmicInterfacialMomentumModel
     {
         FatalIOErrorInFunction(dict)
             << "useVolumeFractionSmoothing=true is not yet "
-            << "implemented. STAR-CCM+ defaults this option "
+            << "implemented. commercial reference implementation defaults this option "
             << "to false."
             << exit(FatalIOError);
     }
@@ -397,7 +397,7 @@ STARLogarithmicInterfacialMomentumModel
 
 void
 Foam::interfacialMomentumModels::
-STARLogarithmicInterfacialMomentumModel::correct()
+LogarithmicInterfacialMomentumModel::correct()
 {
     const fluid& dispersed =
         *pair_.getFluidPtr(dispersedPhaseName_);
@@ -496,7 +496,7 @@ STARLogarithmicInterfacialMomentumModel::correct()
     AD_.correctBoundaryConditions();
     vTD_.correctBoundaryConditions();
 
-    // STAR convention:
+    // logarithmic convention:
     // F_TD is first constructed as the force acting on the
     // continuous phase due to the dispersed phase.
     const scalar forceOnFluid1Sign =

@@ -1,5 +1,5 @@
-#ifndef STARLogarithmicInterfacialMomentumModel_H
-#define STARLogarithmicInterfacialMomentumModel_H
+#ifndef LogarithmicInterfacialMomentumModel_H
+#define LogarithmicInterfacialMomentumModel_H
 
 #include "interfacialMomentumModel.H"
 #include "Switch.H"
@@ -9,13 +9,13 @@ namespace Foam
 namespace interfacialMomentumModels
 {
 
-class STARLogarithmicInterfacialMomentumModel
+class LogarithmicInterfacialMomentumModel
 :
     public interfacialMomentumModel
 {
 protected:
 
-    //- C0 in STAR-CCM+ Eq. (2004).
+    //- C0 in commercial reference implementation Eq. (2004).
     scalar calibrationConstant_;
 
     //- Turbulent Prandtl/Schmidt number for volume fraction.
@@ -27,7 +27,7 @@ protected:
     //- Numerical lower bound on bubble diameter [m].
     scalar minBubbleDiameter_;
 
-    //- STAR options. The default false paths are implemented here.
+    //- logarithmic options. The default false paths are implemented here.
     Switch useVolumeFractionSmoothing_;
     Switch useTensorialDiffusivity_;
 
@@ -37,7 +37,7 @@ protected:
     //- Isotropic turbulent diffusivity D_TD [m2/s].
     volScalarField DTD_;
 
-    //- STAR linearized drag coefficient A_D [kg/m3/s].
+    //- logarithmic linearized drag coefficient A_D [kg/m3/s].
     volScalarField AD_;
 
     //- Gradients of regularized logarithmic phase fractions [1/m].
@@ -51,17 +51,17 @@ public:
 
     TypeName("logarithmic");
 
-    STARLogarithmicInterfacialMomentumModel
+    LogarithmicInterfacialMomentumModel
     (
         const word& modelName,
         const FFPair& pair,
         const dictionary& dict
     );
 
-    virtual ~STARLogarithmicInterfacialMomentumModel()
+    virtual ~LogarithmicInterfacialMomentumModel()
     {}
 
-    //- STAR isotropic diffusivity kernel.
+    //- logarithmic isotropic diffusivity kernel.
     static scalar isotropicDiffusivity
     (
         const scalar calibrationConstant,
@@ -84,7 +84,7 @@ public:
         const scalar alphaDispersed
     );
 
-    //- STAR logarithmic drift velocity.
+    //- logarithmic logarithmic drift velocity.
     static vector driftVelocity
     (
         const scalar diffusivity,
@@ -99,13 +99,13 @@ public:
         const vector& driftVelocity
     );
 
-    //- Isotropic turbulent diffusivity used by STAR.
+    //- Isotropic turbulent diffusivity used by logarithmic.
     const volScalarField& turbulentDiffusivity() const
     {
         return DTD_;
     }
 
-    //- Linearized drag coefficient used by STAR.
+    //- Linearized drag coefficient used by logarithmic.
     const volScalarField&
     linearizedDragCoefficientField() const
     {

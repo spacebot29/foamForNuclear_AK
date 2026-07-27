@@ -2,7 +2,7 @@
 #include "LubchenkoKernels.H"
 
 #include "FFPair.H"
-#include "STARLogarithmicInterfacialMomentumModel.H"
+#include "LogarithmicInterfacialMomentumModel.H"
 #include "ShaverPodowskiInterfacialMomentumModel.H"
 
 #include "addToRunTimeSelectionTable.H"
@@ -139,7 +139,7 @@ LubchenkoInterfacialMomentumModel
 
     minBubbleDiameter_(SMALL),
 
-    starModelPtr_(nullptr),
+    logarithmicModelPtr_(nullptr),
 
     yOverDb_
     (
@@ -321,22 +321,22 @@ LubchenkoInterfacialMomentumModel
             << exit(FatalIOError);
     }
 
-    starModelPtr_ =
+    logarithmicModelPtr_ =
         dynamic_cast
         <
             const
-            STARLogarithmicInterfacialMomentumModel*
+            LogarithmicInterfacialMomentumModel*
         >
         (
             &
             pair_.turbulentDispersionMomentumModel()
         );
 
-    if (!starModelPtr_)
+    if (!logarithmicModelPtr_)
     {
         FatalIOErrorInFunction(dict)
             << "Lubchenko presently requires the "
-            << "logarithmic STAR turbulent-dispersion "
+            << "logarithmic logarithmic turbulent-dispersion "
             << "model"
             << exit(FatalIOError);
     }
@@ -401,10 +401,10 @@ LubchenkoInterfacialMomentumModel::correct()
         dispersed.Dh();
 
     const volScalarField& DTD =
-        starModelPtr_->turbulentDiffusivity();
+        logarithmicModelPtr_->turbulentDiffusivity();
 
     const volScalarField& AD =
-        starModelPtr_
+        logarithmicModelPtr_
             ->linearizedDragCoefficientField();
 
     const wallDist& wallDistance =
