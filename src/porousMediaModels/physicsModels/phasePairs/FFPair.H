@@ -362,6 +362,35 @@ public:
                 return KdPtr_.valid();
             }
 
+            //- Whether a modular lift model is active.
+            bool hasLiftMomentumModel() const
+            {
+                return liftMomentumPtr_.valid();
+            }
+
+            //- Selected modular lift model.
+            const interfacialMomentumModel&
+            liftMomentumModel() const
+            {
+                return liftMomentumPtr_();
+            }
+
+            //- Whether a modular turbulent-dispersion model
+            //  is active.
+            bool hasTurbulentDispersionMomentumModel() const
+            {
+                return
+                    turbulentDispersionMomentumPtr_.valid();
+            }
+
+            //- Selected modular turbulent-dispersion model.
+            const interfacialMomentumModel&
+            turbulentDispersionMomentumModel() const
+            {
+                return
+                    turbulentDispersionMomentumPtr_();
+            }
+
             //- Sum of lift, turbulent-dispersion and
             //  wall-lubrication forces acting on fluid1.
             const volVectorField&

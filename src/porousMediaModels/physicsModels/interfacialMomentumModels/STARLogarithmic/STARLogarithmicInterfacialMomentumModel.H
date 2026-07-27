@@ -99,6 +99,19 @@ public:
         const vector& driftVelocity
     );
 
+    //- Isotropic turbulent diffusivity used by STAR.
+    const volScalarField& turbulentDiffusivity() const
+    {
+        return DTD_;
+    }
+
+    //- Linearized drag coefficient used by STAR.
+    const volScalarField&
+    linearizedDragCoefficientField() const
+    {
+        return AD_;
+    }
+
     virtual void correct();
 };
 

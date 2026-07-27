@@ -147,6 +147,7 @@ EXE_INC = \
     -I./physicsModels/interfacialMomentumModels/ShaverPodowski \
     -I./physicsModels/interfacialMomentumModels/Burns \
     -I./physicsModels/interfacialMomentumModels/STARLogarithmic \
+    -I./physicsModels/interfacialMomentumModels/Lubchenko \
     -I./physicsModels/dragModels/FFDragCoefficientModels/TomiyamaModerate
 LIB_LIBS = \
     -L$(FOAM_USER_LIBBIN) -lProfiles \
