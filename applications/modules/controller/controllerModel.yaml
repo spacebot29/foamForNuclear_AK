@@ -1,0 +1,88 @@
+description: |-
+  Base class for controller models.
+
+options:
+  - key: logicBlocks
+    type: dictionary
+    required: true
+    default:
+    description: |-
+      Dictionary containing all the logic blocks to be executed. The order of
+      declaration of the logic blocks is the order of execution by the solver.
+
+usage:
+  - comment: |-
+      Example of usage::
+
+                                                    ┌───────────────┐
+                                              ┌────>│ doublingTime1 │──────▶
+                                              │     └───────────────┘
+                                              │
+         ┌───────────┐       ┌───────────┐    │     ┌──────────┐
+         │ detector0 │──────>│firstOrder1│────┘────>│   pid1   │─────▶
+         └───────────┘       └───────────┘          └──────────┘
+                                                         ▲
+         ┌───────────┐                                   │
+         │  input1   │───────────────────────────────────┘
+         └───────────┘
+
+    snippet: |-
+      logicBlocks
+      {
+          input1
+          {
+              type              timeProfile;
+              outputRegionType  uniform;
+              outputField       timeProfile_y;
+              timeProfile
+              {
+                  type            table;
+                  startTime       0;
+                  table           table
+                  (
+                      (   0    1 )
+                      (   1   10 )
+                      (  50   10 )
+                      ( 100  100 )
+                  );
+              }
+          }
+
+          firstOrder1
+          {
+              type              firstOrder;
+              inputRegionType   cellZone;
+              inputRegionName   detector0;
+              inputField        input;
+              outputRegionType  uniform;
+              outputField       firstOrder_y;
+              gain              1;
+              timeConstant      1;
+          }
+
+          pid1
+          {
+              type              pidController;
+              inputRegionType   uniform;
+              inputField        firstOrder_y;
+              outputRegionType  cellZone;
+              outputRegionName  outputZone1;
+              outputField       pid_y;
+              targetRegionType  uniform;
+              targetField       timeProfile_y;
+              gain              0.01;
+              integrationTimeConstant 10;
+              derivativeTimeConstant 0;
+              limiterMax        1.5;
+              limiterMin        0;
+          }
+
+          doublingTime1
+          {
+              type              doublingTime;
+              inputRegionType   uniform;
+              inputField        firstOrder_y;
+              outputRegionType  uniform;
+              outputField       doublingTime_y;
+          }
+      }

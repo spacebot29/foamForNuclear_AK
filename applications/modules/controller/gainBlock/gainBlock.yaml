@@ -1,0 +1,74 @@
+description: |-
+  Gain block that allows to amplify an input signal.
+
+  $$
+  y(t) = k u(t)
+  $$
+
+  And numerically solved as follow:
+
+  $$
+  y_n = k u_n
+  $$
+
+options:
+  - key: type
+    type: word
+    required: true
+    default:
+    description: Always ``gain``
+  - key: inputRegionType
+    type: word
+    required: true
+    default:
+    description: Input type. Options ``cellZone``, ``faceZone``, ``uniform``.
+  - key: inputRegionName
+    type: word
+    required: false
+    default:
+    description: Zone name when used with ``cellZone`` or ``faceZone``.
+  - key: inputField
+    type: word
+    required: true
+    default:
+    description: Field name when used with ``cellZone`` or ``faceZone``. If ``uniform`` type is used, name reference the key value.
+  - key: outputRegionType
+    type: word
+    required: true
+    default:
+    description: Output type. Options ``cellZone``, ``faceZone``, ``uniform``.
+  - key: outputRegionName
+    type: word
+    required: false
+    default:
+    description: Zone name when used only with ``cellZone`` or ``faceZone``.
+  - key: outputField
+    type: word
+    required: true
+    default:
+    description: Field name when used with ``cellZone`` or ``faceZone``. If ``uniform`` type is used, name reference the key value.
+  - key: gain
+    type: scalar
+    required: true
+    default:
+    description: Gain of the input signal.
+
+usage:
+  - comment: |-
+      Example of usage:
+    snippet: |-
+
+      logicBlocks
+      {
+          gain1
+          {
+              type              gain;
+              inputRegionType   cellZone;
+              inputRegionName   detector0;
+              inputField        input0;
+              outputRegionType  uniform;
+              outputField       gain_y;
+              gain              1.5;
+          }
+          ...
+      }

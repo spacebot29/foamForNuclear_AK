@@ -1,0 +1,18 @@
+controllerModel.C
+
+logicBlock/logicBlock.C
+logicBlock/logicBlockNew.C
+
+adderBlock/adderBlock.C
+derivativeBlock/derivativeBlock.C
+doublingTimeBlock/doublingTimeBlock.C
+firstOrderBlock/firstOrderBlock.C
+gainBlock/gainBlock.C
+integratorBlock/integratorBlock.C
+limiterBlock/limiterBlock.C
+minMaxBlock/minMaxBlock.C
+multiplierBlock/multiplierBlock.C
+pidController/pidController.C
+timeProfileBlock/timeProfileBlock.C
+
+LIB = $(FOAM_USER_LIBBIN)/libControllerSolvers

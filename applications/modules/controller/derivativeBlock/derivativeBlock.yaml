@@ -1,0 +1,74 @@
+description: |-
+  Derivative block that allows to compute the derivative of an input.
+
+  $$
+  y(t) = k \frac{d u(t)}{dt}
+  $$
+
+  And numerically solved as follow:
+
+  $$
+  y_{n} = k \frac{u_{n} - u_{n-1}}{\Delta t}
+  $$
+
+options:
+  - key: type
+    type: word
+    required: true
+    default:
+    description: Always ``derivative``
+  - key: inputRegionType
+    type: word
+    required: true
+    default:
+    description: Input type. Options ``cellZone``, ``faceZone``, ``uniform``.
+  - key: inputRegionName
+    type: word
+    required: false
+    default:
+    description: Zone name when used with ``cellZone`` or ``faceZone``.
+  - key: inputField
+    type: word
+    required: true
+    default:
+    description: Field name when used with ``cellZone`` or ``faceZone``. If ``uniform`` type is used, name reference the key value.
+  - key: outputRegionType
+    type: word
+    required: true
+    default:
+    description: Output type. Options ``cellZone``, ``faceZone``, ``uniform``.
+  - key: outputRegionName
+    type: word
+    required: false
+    default:
+    description: Zone name when used only with ``cellZone`` or ``faceZone``.
+  - key: outputField
+    type: word
+    required: true
+    default:
+    description: Field name when used with ``cellZone`` or ``faceZone``. If ``uniform`` type is used, name reference the key value.
+  - key: gain
+    type: scalar
+    required: false
+    default: 1
+    description: Gain of the derivative block.
+
+usage:
+  - comment: |-
+      Example of usage:
+    snippet: |-
+
+      logicBlocks
+      {
+          derivative1
+          {
+              type              derivative;
+              inputRegionType   cellZone;
+              inputRegionName   detector0;
+              inputField        input0;
+              outputRegionType  uniform;
+              outputField       derivative_y;
+              gain              1.5;
+          }
+          ...
+      }

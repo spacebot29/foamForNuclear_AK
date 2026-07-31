@@ -3,6 +3,7 @@
 from foamForNuclear.checkvalue import check_type, check_value
 from foamForNuclear.common import List, OpenFOAMDict, Table, Vector, addParameter, tab
 from foamForNuclear.openfoamFile import OpenFOAMFile
+from foamForNuclear.timeProfile import TimeProfile
 
 _DYNAMIC_FV_MESH_TYPES = {
     "staticFvMesh", "solidBodyMotionFvMesh", "dynamicRefineFvMesh",
@@ -21,13 +22,14 @@ _MOTION_SOLVER_TYPES = {
 _SOLID_BODY_MOTION_FUNCTION_TYPES = {
     "axisRotationMotion", "linearMotion", "multiMotion",
     "oscillatingLinearMotion", "oscillatingRotatingMotion", "rotatingMotion",
-    "SDA", "solidBodyMotionFunction", "tabulated6DoFMotion"
+    "SDA", "solidBodyMotionFunction", "tabulated6DoFMotion", "timeProfileMotion"
 }
 _DIFFUSIVITY_MOTION_TYPES = {
     "uniform", "directional", "motionDirectional", "quadratic", "file"
 }
 _QUADRATIC_MOTION_TYPES = {"inverseDistance"}
 _INTERPOLATION_SCHEME_TYPES = {"spline", "linear"}
+_MOTION_TYPE_TYPES = {'x', 'y', 'z', 'rx', 'ry', 'rz'}
 
 
 class MotionDict(OpenFOAMDict):
@@ -467,6 +469,69 @@ class Tabulated6DoFMotion(MotionDict):
         check_type("position", position, Vector)
         check_type("rotation", rotation, Vector)
         self.tableDoF.append((t, position, rotation))
+
+
+class TimeProfileMotion(MotionDict):
+    """
+
+
+    Parameters
+    ----------
+    name : str
+        Name of the motion or cellZone name if `multiSolidBodyMotionSolver`.
+    motionType : str, {x, y, z, rx, ry, rz}
+        Motion type
+    CofG : Vector
+        Center of Gravity (default: `Vector(0, 0, 0)`).
+    """
+    def __init__(
+            self,
+            name: str,
+            positionTimeProfile: TimeProfile,
+            motionType: str,
+            CofG: Vector=Vector(0, 0, 0),
+        ):
+        super().__init__(name, solidBodyMotionFunction="timeProfileMotion")
+
+        self.positionTimeProfile = positionTimeProfile
+        self.motionType = motionType
+        self.CofG = CofG
+
+    def __repr__(self, depth: int=0):
+        self.__setitem__("solidBodyMotionFunction", self.solidBodyMotionFunction)
+        self.__setitem__("positionTimeProfile", self.positionTimeProfile)
+        self.__setitem__("CofG", self.CofG)
+        self.__setitem__("motionType", self.motionType)
+
+        return super().__repr__(depth)
+
+    @property
+    def positionTimeProfile(self):
+        return self._positionTimeProfile
+
+    @positionTimeProfile.setter
+    def positionTimeProfile(self, positionTimeProfile) -> None:
+        check_type("positionTimeProfile", positionTimeProfile, TimeProfile)
+        self._positionTimeProfile = positionTimeProfile
+
+    @property
+    def motionType(self):
+        return self._motionType
+
+    @motionType.setter
+    def motionType(self, motionType) -> None:
+        check_type("motionType", motionType, str)
+        check_value("motionType", motionType, _MOTION_TYPE_TYPES)
+        self._motionType = motionType
+
+    @property
+    def CofG(self):
+        return self._CofG
+
+    @CofG.setter
+    def CofG(self, CofG) -> None:
+        check_type("CofG", CofG, Vector)
+        self._CofG = CofG
 
 
 class DiffusivityMotion:

@@ -15,6 +15,7 @@ EXE_INC = \
     -I./../../modules/thermoMechanics/lnInclude \
     -I./../../modules/fuelBehaviour/lnInclude \
     -I./../../modules/openFoamImported/lnInclude \
+    -I./../../modules/controller/lnInclude \
     -I$(LIB_SRC)/meshTools/lnInclude \
     -I$(LIB_SRC)/sampling/lnInclude \
     -I$(LIB_SRC)/finiteVolume/lnInclude \
@@ -49,6 +50,7 @@ EXE_LIBS = \
     -L$(FOAM_USER_LIBBIN) -lFuelSolvers \
     -L$(FOAM_USER_LIBBIN) -loffbeat \
     -L$(FOAM_USER_LIBBIN) -lsciantix \
+    -L$(FOAM_USER_LIBBIN) -lControllerSolvers \
     -lcompressibleTransportModels \
     -lfluidThermophysicalModels \
     -lsolidThermo \

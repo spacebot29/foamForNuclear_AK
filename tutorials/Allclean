@@ -28,6 +28,11 @@ tutorials="
     featureCases/1D_CHF/imposedTemperature
     featureCases/1D_HX/onePhase
     featureCases/1D_HX/twoPhase
+    featureCases/1D_logicBlocks/derivative
+    featureCases/1D_logicBlocks/doublingTime
+    featureCases/1D_logicBlocks/firstOrder
+    featureCases/1D_logicBlocks/integrator
+    featureCases/1D_logicBlocks/pidController
     featureCases/1D_PSBT_SC/Phase_Ex1_12223
     featureCases/1D_PSBT_SC/PhaseII_Ex1_01_5215
     featureCases/1D_PSBT_SC/PhaseII_Ex2_04_6770

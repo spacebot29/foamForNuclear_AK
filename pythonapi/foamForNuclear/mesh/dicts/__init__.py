@@ -6,7 +6,7 @@ from ._dynamicMeshDict import (
     OscillatingRotatingMotion, Tabulated6DoFMotion, DiffusivityMotion,
     UniformDiffusivityMotion, DirectionalDiffusivityMotion,
     MotionDirectionalDiffusivityMotion, QuadraticDiffusivityMotion,
-    FileDiffusivityMotion, DynamicMeshDict,
+    FileDiffusivityMotion, DynamicMeshDict, TimeProfileMotion
 )
 from ._topoSetDict import (TopoSetAction, TopoSetDict)
 
@@ -17,5 +17,6 @@ __all__ = (
     "OscillatingRotatingMotion", "Tabulated6DoFMotion", "DiffusivityMotion",
     "UniformDiffusivityMotion", "DirectionalDiffusivityMotion",
     "MotionDirectionalDiffusivityMotion", "QuadraticDiffusivityMotion",
-    "FileDiffusivityMotion", "DynamicMeshDict", "TopoSetAction", "TopoSetDict",
+    "FileDiffusivityMotion", "DynamicMeshDict", "TimeProfileMotion",
+    "TopoSetAction", "TopoSetDict",
 )

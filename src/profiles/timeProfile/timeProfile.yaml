@@ -1,7 +1,7 @@
 description: |-
   Base class for time profile functions. This object embeds the OpenFOAM
   Function1 object used to represents tables. timeProfile is also able to
-  input data from an FMI.
+  input data from an FMI or from another region via a cellZone and a field.
 
 
 options:
@@ -9,7 +9,7 @@ options:
     type: word
     required: true
     default:
-    description: Type of time profile. Options ``table`` or ``fmi``
+    description: Type of time profile. Options ``table`` or ``fmi`` or ``mesh``
   - key: startTime
     type: scalar
     required: false
@@ -30,6 +30,21 @@ options:
     required: false
     default:
     description: FMI port name if type ``fmi``
+  - key: region
+    type: word
+    required: false
+    default:
+    description: Source region name if type ``mesh``
+  - key: regionName
+    type: word
+    required: false
+    default:
+    description: CellZone name that must be in ``region`` mesh if type ``mesh``
+  - key: field
+    type: word
+    required: false
+    default:
+    description: Field name if type ``mesh``
 
 usage:
   - comment: |-
@@ -53,4 +68,14 @@ usage:
           type            fmi;
           nameFromFMU     gfExtReact;
           initialValue    0.0;
+      }
+  - comment: |-
+      Example of usage with a mesh-based input in the ``nuclearData`` file:
+    snippet: |-
+      externalReactivityTimeProfile
+      {
+          type            mesh;
+          region          fluidRegion; // Name of another region
+          regionName      cellZoneName1; // CellZone name
+          field           T; Field name
       }

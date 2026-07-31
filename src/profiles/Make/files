@@ -1,4 +1,5 @@
 timeProfile/timeProfile.C
+timeProfileMotion/timeProfileMotion.C
 
 
 LIB = $(FOAM_USER_LIBBIN)/libProfiles

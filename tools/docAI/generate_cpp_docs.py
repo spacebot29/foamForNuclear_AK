@@ -1218,6 +1218,8 @@ def main():
             ("offbeatLib/fastFlux", "Fast Flux", 1, True),
             ("offbeatLib/materials/materialModel", "Materials", 1, True),
             ("offbeatLib/gapGasModel", "Gap Gas Models", 1, True),
+            # Controller
+            ("modules/controller", "Controller", 0, True),
             # Function Objects
             ("functionObjects", "Function Objects", 0, True),
             # Boundary conditions

@@ -1,0 +1,62 @@
+description: |-
+  Multiplier block that allows to perform a multiplication between multiple inputs.
+
+  $$
+  y(t) = \prod_i u_i(t)
+  $$
+
+options:
+  - key: type
+    type: word
+    required: true
+    default:
+    description: Always ``multiplier``
+  - key: inputRegionTypes
+    type: wordList
+    required: true
+    default:
+    description: List of input types. Options ``cellZone``, ``faceZone``, ``uniform``.
+  - key: inputRegionNames
+    type: wordList
+    required: false
+    default:
+    description: List of zone names when used with ``cellZone`` or ``faceZone``. If ``uniform`` type is used, use ``none`` keyword.
+  - key: inputFields
+    type: wordList
+    required: true
+    default:
+    description: List of field names when used with ``cellZone`` or ``faceZone``. If ``uniform`` type is used, name reference the key value.
+  - key: outputRegionType
+    type: word
+    required: true
+    default:
+    description: Output type. Options ``cellZone``, ``faceZone``, ``uniform``.
+  - key: outputRegionName
+    type: word
+    required: false
+    default:
+    description: Zone name when used only with ``cellZone`` or ``faceZone``.
+  - key: outputField
+    type: word
+    required: true
+    default:
+    description: Field name when used with ``cellZone`` or ``faceZone``. If ``uniform`` type is used, name reference the key value.
+
+usage:
+  - comment: |-
+      Example of usage:
+    snippet: |-
+
+      logicBlocks
+      {
+          multiplier1
+          {
+              type              multiplier;
+              inputRegionTypes  (cellZone   uniform);
+              inputRegionNames  (detector0  none);
+              inputFields       (input0     input1);
+              outputRegionType  uniform;
+              outputField       multiplier_y;
+          }
+          ...
+      }

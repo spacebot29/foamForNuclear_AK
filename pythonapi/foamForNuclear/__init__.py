@@ -50,6 +50,7 @@ from foamForNuclear.checkvalue import (
 from . import common
 
 from . import control
+from . import control_blocks
 
 # To be checked how to group
 from . import coupling

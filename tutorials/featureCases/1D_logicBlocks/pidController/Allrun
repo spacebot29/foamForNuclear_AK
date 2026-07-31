@@ -1,0 +1,6 @@
+#!/bin/sh
+. ${WM_PROJECT_DIR:?}/bin/tools/RunFunctions
+
+runApplication -s controller blockMesh -region controller -merge-points
+
+GeN-Foam > log.GeN-Foam

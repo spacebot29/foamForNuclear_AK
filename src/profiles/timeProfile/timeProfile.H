@@ -55,6 +55,7 @@ SourceFiles
 #define timeProfile_H
 
 #include "fvCFD.H"
+#include "dynamicFvMesh.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -100,6 +101,10 @@ protected:
     //- Name of the FMI port
     word nameFromFMU_;
 
+    //-
+    labelList inputCellZone_;
+
+
 public:
 
     //- Constructors
@@ -141,7 +146,7 @@ public:
         bool valid() const;
 
         //- Get the value at a given time minus the start time offset.
-        scalar value(scalar time);
+        scalar value(scalar time) const;
 };
 
 

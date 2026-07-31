@@ -472,15 +472,15 @@ class Case:
         # Export solvers (each solver is now responsible for exporting its own fields)
         self.solvers.export_to_openfoam()
 
-        # # Legacy support: still export case-level time folders if they are used
-        # if self.timeFolders:
-        #     # build region → mesh mapping from solvers
-        #     region_meshes: dict[str | None, Mesh] = {}
-        #     for solver in self.solvers:
-        #         region_name = getattr(solver, "region", None)
-        #         mesh = getattr(solver, "mesh", None)
-        #         if mesh is not None:
-        #             region_meshes[region_name] = mesh
+        # Legacy support: still export case-level time folders if they are used
+        if self.timeFolders:
+            # build region → mesh mapping from solvers
+            region_meshes: dict[str | None, Mesh] = {}
+            for solver in self.solvers:
+                region_name = getattr(solver, "region", None)
+                mesh = getattr(solver, "mesh", None)
+                if mesh is not None:
+                    region_meshes[region_name] = mesh
 
         #     # Sync self.fields -> timeFolders (legacy path, typically t=0)
         #     if self.fields:
@@ -500,9 +500,9 @@ class Case:
         #                 self.add_field(fld, time=t0_folder.time)
         #                 existing.add(key)
 
-        #     # export legacy case-level time folders
-        #     for timeFolder in self.timeFolders:
-        #         timeFolder.export_to_openfoam(region_meshes=region_meshes)
+            # export legacy case-level time folders
+            for timeFolder in self.timeFolders:
+                timeFolder.export_to_openfoam(region_meshes=region_meshes)
 
         # Return to the current directory
         os.chdir(cwd)
@@ -590,24 +590,35 @@ class Case:
 
         with open(filename, 'r') as f:
             print(f"Read {filename} ...")
-            previousTime = 0
+            currentTime = 0
+            writeTime = 0
             for line in f:
                 for paramName, paramNameInLog, valuePosition in parameters:
                     if (paramNameInLog in line):
                         valuesTemp[paramName] = float(line.split()[valuePosition])
 
+                # Encounter new time, extract data
                 if ("Time =" == line[:6] and all([item is not None for item in valuesTemp.values()])):
-                    newTime = float(line.split()[2])
 
                     # Skip writing
-                    if (writeInterval is not None and previousTime+writeInterval > newTime):
+                    if (writeInterval is not None and writeTime+writeInterval > currentTime):
                         continue
 
-                    timeList.append(newTime)
+                    timeList.append(currentTime)
                     for key, value in valuesTemp.items():
                         values[key].append(value)
 
-                    previousTime = newTime
+                    writeTime = currentTime
+
+                # Update current time
+                if ("Time =" == line[:6]):
+                    currentTime = float(line.split()[2])
+
+                # Write last values
+                elif ("End" == line[:3]):
+                    timeList.append(currentTime)
+                    for key, value in valuesTemp.items():
+                        values[key].append(value)
 
         return({'time': timeList} | values)
 

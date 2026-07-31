@@ -1,0 +1,45 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2512                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      controllerProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+logicBlocks
+{
+    firstOrder1
+    {
+        type            firstOrder;
+        inputRegionType uniform;
+        inputField      input_u;
+        outputRegionType uniform;
+        outputField     firstOrder_y;
+        gain            10;
+        timeConstant    2;
+    }
+
+    derivative1
+    {
+        type                integrator;
+
+        inputRegionType     uniform;
+        inputField          firstOrder_y;
+
+        outputRegionType    uniform;
+        outputField         integrator_y;
+
+        gain                0.1;
+    }
+
+}
+
+// ************************************************************************* //

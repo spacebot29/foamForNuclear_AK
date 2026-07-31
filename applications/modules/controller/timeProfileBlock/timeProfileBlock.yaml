@@ -1,0 +1,57 @@
+description: |-
+  User-defined time profile input.
+
+options:
+  - key: type
+    type: word
+    required: true
+    default:
+    description: Always ``timeProfile``
+  - key: outputRegionType
+    type: word
+    required: true
+    default:
+    description: Output type. Options ``cellZone``, ``faceZone``, ``uniform``.
+  - key: outputRegionName
+    type: word
+    required: false
+    default:
+    description: Zone name when used only with ``cellZone`` or ``faceZone``.
+  - key: outputField
+    type: word
+    required: true
+    default:
+    description: Field name when used with ``cellZone`` or ``faceZone``. If ``uniform`` type is used, name reference the key value.
+  - key: timeProfile
+    type: timeProfile
+    required: true
+    default:
+    description: Time profile dictionary.
+
+usage:
+  - comment: |-
+      Example of usage:
+    snippet: |-
+
+      logicBlocks
+      {
+          timeProfile1
+          {
+              type              timeProfile;
+              outputRegionType  uniform;
+              outputField       timeProfile_y;
+              timeProfile
+              {
+                  type            table;
+                  startTime       0;
+                  table           table
+                  (
+                      (   0    1 )
+                      (   1   10 )
+                      (  50   10 )
+                      ( 100  100 )
+                  );
+              }
+          }
+          ...
+      }

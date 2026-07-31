@@ -88,7 +88,7 @@ Foam::meshHandler::meshHandler(const Time& runTime)
     wordList availableSolvers =
     (
         Foam::solver::dynamicFvMeshConstructorTablePtr_->toc()
-    );   
+    );
 
         static const HashSet<word> loopTypes = { "picardLoop", "picardLoopNoFluid", "FSILoop", "CHTLoop", "multiScaleLoop"};
 
@@ -125,7 +125,7 @@ Foam::meshHandler::meshHandler(const Time& runTime)
                     .subDict(multiRegionCouplingDict.subDict("regionSolvers").toc()[MPsolvI])
                     .subDict("subSolvers").toc()
             );
-    
+
             forAll(subSolvers, solvI) // loop over subsolvers and add them to list of meshes to create only if they are not sub-multiphysicssolvers
             {
                 if (!(loopTypes.found(multiRegionCouplingDict
@@ -146,7 +146,7 @@ Foam::meshHandler::meshHandler(const Time& runTime)
                        .found("multiScaleLoopCoeffs")
                     )
                     {
-                        dictionary mSLCDict = 
+                        dictionary mSLCDict =
                         (
                             multiRegionCouplingDict
                             .subDict("regionSolvers")
@@ -520,7 +520,7 @@ void Foam::meshHandler::createBaffleLessMeshes(const Time& runTime)
                 )
             );
 
-            
+
 
             //  Add boundary data
             baffleLessMesh().addFvPatches(pList);
@@ -607,7 +607,6 @@ void Foam::meshHandler::createBaffleLessMeshes(const Time& runTime)
 
 void Foam::meshHandler::createCouplingFields(const Time& runTime)
 {
-
     const IOdictionary couplingDict
     (
         IOobject
@@ -671,66 +670,40 @@ void Foam::meshHandler::createCouplingFields(const Time& runTime)
 
 Foam::dynamicFvMesh& Foam::meshHandler::returnMesh(word meshName)
 {
-    if (meshName == "dummy")
+    if (meshName != "dummy")
     {
-        return meshes_[0];
-    }
-    else
-    {
-        bool found(false);
-        label meshIndex(0);
         forAll(meshes_, meshI)
         {
             if (meshes_[meshI].name() == meshName)
             {
-                meshIndex = meshI;
-                found = true;
-                break;
+                return meshes_[meshI];
             }
         }
 
-        if (found)
-        {
-            return meshes_[meshIndex];
-        }
-        else
-        {
-            FatalErrorInFunction
-                << "Mesh " << meshName << " not found" << nl
-                << exit(FatalError);
-
-            return meshes_[0]; //return dummy mesh for compiler
-        }
+        FatalErrorInFunction
+            << "Mesh " << meshName << " not found" << nl
+            << exit(FatalError);
     }
+
+    return meshes_[0];
 }
 
 
 Foam::fvMesh& Foam::meshHandler::returnMappingMesh(word meshName)
 {
-    bool found(false);
-    label meshIndex(0);
-    forAll(mappingMeshes_,meshI)
+    forAll(mappingMeshes_, meshI)
     {
         if (mappingMeshes_[meshI].name() == (meshName+".baffleLess"))
         {
-            found = true;
-            meshIndex = meshI;
-            break;
+            return mappingMeshes_[meshI];
         }
     }
 
-    if (found)
-    {
-        return mappingMeshes_[meshIndex];
-    }
-    else
-    {
-        FatalErrorInFunction
-            << "Mesh " << meshName << " not found" << nl
-            << exit(FatalError);
+    FatalErrorInFunction
+        << "Mesh " << meshName << " not found" << nl
+        << exit(FatalError);
 
-        return mappingMeshes_[0]; // return dummymesh for compiler
-    }
+    return mappingMeshes_[0]; // return dummymesh for compiler
 }
 
 
@@ -802,7 +775,7 @@ void Foam::meshHandler::interpolateAndMapFields(const Time& runTime)
                     {
                         avgOpts = regionToDict.subDict("averageOptions");
                     }
-                    
+
                     word avgType = avgOpts.get<word>("type");
                     if (avgType != "volumeAverage" and avgType != "patchAverage")
                     {
@@ -831,7 +804,7 @@ void Foam::meshHandler::interpolateAndMapFields(const Time& runTime)
 
                     const vectorField& C = meshes_[whichMesh].C();
                     const scalarField& V = meshes_[whichMesh].V();
-                
+
                     label patchID = -1;
                     if (avgType == "patchAverage")
                     {
@@ -843,8 +816,8 @@ void Foam::meshHandler::interpolateAndMapFields(const Time& runTime)
                         }
                         patchID = meshes_[whichMesh].boundaryMesh().findPatchID(avgPatchName);
                     }
-                
-                
+
+
                     // --- per-axial-location loop
                     forAll(axialLocs, ai)
                     {
@@ -900,7 +873,7 @@ void Foam::meshHandler::interpolateAndMapFields(const Time& runTime)
                             const fvPatch& patch = meshes_[whichMesh].boundary()[patchID];
                             const scalarField& faceAreas   = patch.magSf(); // face areas        // face areas
 
-                            scalarField patchVals; 
+                            scalarField patchVals;
 
                             const volScalarField& vField = meshes_[whichMesh].lookupObject<volScalarField>(fieldFromName);
                             patchVals = vField.boundaryField()[patchID];
@@ -946,10 +919,10 @@ void Foam::meshHandler::interpolateAndMapFields(const Time& runTime)
                     }
 
                 }
-                                    
+
                 scalarList interpolationWeights(0);
                 scalar interpolatedValue(0);
-                 
+
 
                 if (interpolationType == "polyharmonicSpline")
                 {

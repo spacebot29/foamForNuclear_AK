@@ -1,0 +1,70 @@
+description: |-
+  Doubling time block that allows to compute the doubling time of an input.
+
+  $$
+  P(t) = P_0 \times 2^\frac{t}{T_d}
+  \rightarrow
+  T_d = \frac{\ln(2)}{\frac{d}{dt} \ln(P(t))}
+  $$
+
+  And numerically solved as follow:
+
+  $$
+  y_n = \frac{\Delta t \ln 2}{\ln u_n - \ln u_{n-1}}
+  $$
+
+options:
+  - key: type
+    type: word
+    required: true
+    default:
+    description: Always ``doublingTime``
+  - key: inputRegionType
+    type: word
+    required: true
+    default:
+    description: Input type. Options ``cellZone``, ``faceZone``, ``uniform``.
+  - key: inputRegionName
+    type: word
+    required: false
+    default:
+    description: Zone name when used with ``cellZone`` or ``faceZone``.
+  - key: inputField
+    type: word
+    required: true
+    default:
+    description: Field name when used with ``cellZone`` or ``faceZone``. If ``uniform`` type is used, name reference the key value.
+  - key: outputRegionType
+    type: word
+    required: true
+    default:
+    description: Output type. Options ``cellZone``, ``faceZone``, ``uniform``.
+  - key: outputRegionName
+    type: word
+    required: false
+    default:
+    description: Zone name when used only with ``cellZone`` or ``faceZone``.
+  - key: outputField
+    type: word
+    required: true
+    default:
+    description: Field name when used with ``cellZone`` or ``faceZone``. If ``uniform`` type is used, name reference the key value.
+
+usage:
+  - comment: |-
+      Example of usage:
+    snippet: |-
+
+      logicBlocks
+      {
+          doublingTime1
+          {
+              type              doublingTime;
+              inputRegionType   cellZone;
+              inputRegionName   detector0;
+              inputField        input0;
+              outputRegionType  uniform;
+              outputField       doublingTime_y;
+          }
+          ...
+      }

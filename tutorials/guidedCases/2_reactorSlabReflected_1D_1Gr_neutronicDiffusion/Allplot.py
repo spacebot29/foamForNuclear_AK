@@ -36,23 +36,26 @@ def getKeff(filename: str) -> float:
     return(0)
 
 
-def analyticSolution(fuelLength, reflWidth):
+def analyticSolution(reflWidth):
     DR = 0.2
     DC = 0.1275
     SigmaAR = 3
+    SigmaAC = 5.0082
+    nuSigmaFC = 5.5675
     LR = np.sqrt(DR/SigmaAR)
+    Bg = np.sqrt((nuSigmaFC - SigmaAC) / DC)
 
-    func = lambda B: np.tan(B*fuelLength/2) - DR/(DC*LR*B) / np.tanh(reflWidth/LR)
+    func = lambda fuelLength: np.tan(Bg*fuelLength/2) - DR/(DC*LR*Bg * np.tanh(reflWidth/LR))
 
-    sol = optimize.root(func, [1])
-    B = sol.x[0]
+    sol = optimize.root(func, [0], tol=1e-30)
+    fuelLength = sol.x[0]
 
     def phi(z):
         if (np.abs(z) <= fuelLength/2):
-            return(np.cos(B*z))
-        return(np.cos(B*fuelLength/2) * np.sinh((fuelLength/2 + reflWidth - np.abs(z))/LR)) / np.sinh(reflWidth/LR)
+            return(np.cos(Bg*z))
+        return(np.cos(Bg*fuelLength/2) * np.sinh((fuelLength/2 + reflWidth - np.abs(z))/LR)) / np.sinh(reflWidth/LR)
 
-    return(phi)
+    return(phi, fuelLength)
 
 
 def plotFlux(
@@ -72,7 +75,7 @@ def plotFlux(
         fieldName=fieldName
     )
 
-    fuelLength = 1.197
+    # fuelLength = 1.197
     reflWidth = 0.5
     fuelLengthNoRefl = 1.5
 
@@ -80,8 +83,10 @@ def plotFlux(
     normFlux = [flux0_ / max(flux0) for flux0_ in flux0]
 
     # Analytic solution
-    fluxTh = analyticSolution(fuelLength, reflWidth)
+    fluxTh, fuelLength = analyticSolution(reflWidth)
     fluxThNoRefl = lambda z_: np.cos(z_ * np.pi/fuelLengthNoRefl) if np.abs(z_) < fuelLengthNoRefl/2 else 0
+
+    print(f"Reactor critical at length = {fuelLength} m")
 
     # Compute the relative error between GeN-Foam and the analytic solution
     relError = [(normFlux_ / fluxTh(z_) - 1) * 100 for z_, normFlux_ in zip(z, normFlux)]
@@ -120,9 +125,9 @@ def plotFlux(
 
     fig.tight_layout()
 
-    fig.savefig("results_neutronFlux.png")
+    fig.savefig("fig_results_neutronFlux.png")
 
-    plt.show()
+    plt.close()
 
 
 #==============================================================================*

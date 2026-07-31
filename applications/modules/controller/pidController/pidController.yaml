@@ -1,0 +1,118 @@
+description: |-
+  PID controller with anti-windup. The PID controller can be written as follow:
+
+  $$
+  y(t) = K \left( e(t) + \frac{1}{T_i} \int_0^t e(t) dt + T_d \frac{d e(t)}{dt} \right)
+  $$
+
+  And numerically solved as follow by first differentiating:
+
+  $$
+  y_{n} = y_{n-1} + K \left[
+    \left( 1 + \frac{\Delta t}{T_i} + \frac{T_d}{\Delta t} \right) e_{n} +
+    \left( -1 - \frac{2 T_d}{\Delta t} \right) e_{n-1} +
+    \frac{T_d}{\Delta t} e_{n-2}
+  \right]
+  $$
+
+options:
+  - key: type
+    type: word
+    required: true
+    default:
+    description: Always ``pidController``
+  - key: inputRegionType
+    type: word
+    required: true
+    default:
+    description: Input type. Options ``cellZone``, ``faceZone``, ``uniform``.
+  - key: inputRegionName
+    type: word
+    required: false
+    default:
+    description: Zone name when used with ``cellZone`` or ``faceZone``.
+  - key: inputField
+    type: word
+    required: true
+    default:
+    description: Field name when used with ``cellZone`` or ``faceZone``. If ``uniform`` type is used, name reference the key value.
+  - key: outputRegionType
+    type: word
+    required: true
+    default:
+    description: Output type. Options ``cellZone``, ``faceZone``, ``uniform``.
+  - key: outputRegionName
+    type: word
+    required: false
+    default:
+    description: Zone name when used only with ``cellZone`` or ``faceZone``.
+  - key: outputField
+    type: word
+    required: true
+    default:
+    description: Field name when used with ``cellZone`` or ``faceZone``. If ``uniform`` type is used, name reference the key value.
+  - key: targetRegionType
+    type: word
+    required: true
+    default:
+    description: Target type. Options ``cellZone``, ``faceZone``, ``uniform``, ``value``.
+  - key: targetRegionName
+    type: word
+    required: false
+    default:
+    description: Zone name when used only with ``cellZone`` or ``faceZone``.
+  - key: targetField
+    type: word | scalar
+    required: true
+    default:
+    description: Field name when used with ``cellZone`` or ``faceZone``. If ``uniform`` type is used, name reference the key value. If ``value`` type is used, scalar value is used as the target.
+  - key: gain
+    type: scalar
+    required: true
+    default:
+    description: Global gain.
+  - key: integrationTimeConstant
+    type: scalar
+    required: false
+    default: 0
+    description: Integration time constant. If set to ``0``, no integration part is included to the total output.
+  - key: derivativeTimeConstant
+    type: scalar
+    required: false
+    default: 0
+    description: Derivative time constant. If set to ``0``, no derivative part is included to the total output.
+  - key: limiterMin
+    type: scalar
+    required: false
+    default: 0
+    description: Lower bound of the PID output. If set ``limiterMin`` and ``limiterMax`` are different, the anti-windup procedure is activated.
+  - key: limiterMax
+    type: scalar
+    required: false
+    default: 0
+    description: Upper bound of the PID output. If set ``limiterMax`` and ``limiterMax`` are different, the anti-windup procedure is activated.
+
+usage:
+  - comment: |-
+      Example of usage:
+    snippet: |-
+
+      logicBlocks
+      {
+          pid1
+          {
+              type              pidController;
+              inputRegionType   cellZone;
+              inputRegionName   detector0;
+              inputField        input0;
+              outputRegionType  uniform;
+              outputField       pid_y;
+              targetRegionType  uniform;
+              targetField       timeProfile_y;
+              gain              0.1;
+              integrationTimeConstant 10;
+              limiterMin        0;
+              limiterMax        100;
+          }
+          ...
+      }

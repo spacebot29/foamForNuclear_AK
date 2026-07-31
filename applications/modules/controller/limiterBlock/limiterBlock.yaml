@@ -1,0 +1,70 @@
+description: |-
+  Limiter block that limits the output signal into a closed range.
+
+options:
+  - key: type
+    type: word
+    required: true
+    default:
+    description: Always ``limiter``
+  - key: inputRegionType
+    type: word
+    required: true
+    default:
+    description: Input type. Options ``cellZone``, ``faceZone``, ``uniform``.
+  - key: inputRegionName
+    type: word
+    required: false
+    default:
+    description: Zone name when used with ``cellZone`` or ``faceZone``.
+  - key: inputField
+    type: word
+    required: true
+    default:
+    description: Field name when used with ``cellZone`` or ``faceZone``. If ``uniform`` type is used, name reference the key value.
+  - key: outputRegionType
+    type: word
+    required: true
+    default:
+    description: Output type. Options ``cellZone``, ``faceZone``, ``uniform``.
+  - key: outputRegionName
+    type: word
+    required: false
+    default:
+    description: Zone name when used only with ``cellZone`` or ``faceZone``.
+  - key: outputField
+    type: word
+    required: true
+    default:
+    description: Field name when used with ``cellZone`` or ``faceZone``. If ``uniform`` type is used, name reference the key value.
+  - key: max
+    type: scalar
+    required: true
+    default:
+    description: Maximum bound.
+  - key: min
+    type: scalar
+    required: true
+    default:
+    description: Minimum bound.
+
+usage:
+  - comment: |-
+      Example of usage:
+    snippet: |-
+
+      logicBlocks
+      {
+          limiter1
+          {
+              type              limiter;
+              inputRegionType   cellZone;
+              inputRegionName   detector0;
+              inputField        input0;
+              outputRegionType  uniform;
+              outputField       limiter_y;
+              max               100;
+              min               0;
+          }
+          ...
+      }

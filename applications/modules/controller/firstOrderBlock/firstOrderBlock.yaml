@@ -1,0 +1,80 @@
+description: |-
+  First-order block.
+
+  $$
+  \frac{dy(t)}{dt} = \frac{k u(t) - y}{T}
+  $$
+
+  And numerically solved as follow:
+
+  $$
+  y_n = y_{n-1} + \frac{k u_n - y_{n-1}}{T} \Delta t
+  $$
+
+options:
+  - key: type
+    type: word
+    required: true
+    default:
+    description: Always ``firstOrder``
+  - key: inputRegionType
+    type: word
+    required: true
+    default:
+    description: Input type. Options ``cellZone``, ``faceZone``, ``uniform``.
+  - key: inputRegionName
+    type: word
+    required: false
+    default:
+    description: Zone name when used with ``cellZone`` or ``faceZone``.
+  - key: inputField
+    type: word
+    required: true
+    default:
+    description: Field name when used with ``cellZone`` or ``faceZone``. If ``uniform`` type is used, name reference the key value.
+  - key: outputRegionType
+    type: word
+    required: true
+    default:
+    description: Output type. Options ``cellZone``, ``faceZone``, ``uniform``.
+  - key: outputRegionName
+    type: word
+    required: false
+    default:
+    description: Zone name when used only with ``cellZone`` or ``faceZone``.
+  - key: outputField
+    type: word
+    required: true
+    default:
+    description: Field name when used with ``cellZone`` or ``faceZone``. If ``uniform`` type is used, name reference the key value.
+  - key: gain
+    type: scalar
+    required: false
+    default: 1
+    description: Gain of the input signal.
+  - key: timeConstant
+    type: scalar
+    required: true
+    default:
+    description: Time constant.
+
+usage:
+  - comment: |-
+      Example of usage:
+    snippet: |-
+
+      logicBlocks
+      {
+          firstOrder1
+          {
+              type              firstOrder;
+              inputRegionType   cellZone;
+              inputRegionName   detector0;
+              inputField        input0;
+              outputRegionType  uniform;
+              outputField       firstOrder_y;
+              gain              1.5;
+              timeConstant      10;
+          }
+          ...
+      }

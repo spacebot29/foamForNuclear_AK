@@ -70,24 +70,10 @@ Foam::timeProfile::timeProfile
     currentValue_(0.0),
     oldValue_(currentValue_),
     functionPtr_(nullptr),
-    isfmiPortSet_(false)
+    isfmiPortSet_(false),
+    inputCellZone_(0)
 {
-    if (type_ != "fmi")
-    {
-        functionPtr_.reset
-        (
-            Function1<scalar>::New
-            (
-                type_,
-                dict_,
-                type_
-            )
-        );
-    }
-    else
-    {
-        initializeFMI();
-    }
+    #include "initializeTimeProfile.H"
 }
 
 Foam::timeProfile::timeProfile
@@ -103,7 +89,8 @@ Foam::timeProfile::timeProfile
     currentValue_(0.0),
     oldValue_(currentValue_),
     functionPtr_(nullptr),
-    isfmiPortSet_(false)
+    isfmiPortSet_(false),
+    inputCellZone_(0)
 {
     if (object.found(timeProfileName))
     {
@@ -114,22 +101,7 @@ Foam::timeProfile::timeProfile
         startTime_ = dict_.lookupOrDefault<scalar>("startTime", 0.0);
         oldTime_ = startTime_;
 
-        if (type_ != "fmi")
-        {
-            functionPtr_.reset
-            (
-                Function1<scalar>::New
-                (
-                    type_,
-                    dict_,
-                    type_
-                )
-            );
-        }
-        else
-        {
-            initializeFMI();
-        }
+        #include "initializeTimeProfile.H"
     }
 }
 
@@ -146,7 +118,8 @@ Foam::timeProfile::timeProfile
     currentValue_(0.0),
     oldValue_(currentValue_),
     functionPtr_(nullptr),
-    isfmiPortSet_(false)
+    isfmiPortSet_(false),
+    inputCellZone_(0)
 {
     if (object.found(timeProfileName))
     {
@@ -157,22 +130,7 @@ Foam::timeProfile::timeProfile
         startTime_ = dict_.lookupOrDefault<scalar>("startTime", 0.0);
         oldTime_ = startTime_;
 
-        if (type_ != "fmi")
-        {
-            functionPtr_.reset
-            (
-                Function1<scalar>::New
-                (
-                    type_,
-                    dict_,
-                    type_
-                )
-            );
-        }
-        else
-        {
-            initializeFMI();
-        }
+        #include "initializeTimeProfile.H"
     }
 }
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -215,6 +173,10 @@ void Foam::timeProfile::initializeFMI()
 
 bool Foam::timeProfile::valid() const
 {
+    if (inputCellZone_.size() >= 1)
+    {
+        return(true);
+    }
     if (isfmiPortSet_)
     {
         return(true);
@@ -226,7 +188,7 @@ bool Foam::timeProfile::valid() const
     return(functionPtr_.valid());
 }
 
-scalar Foam::timeProfile::value(scalar time)
+scalar Foam::timeProfile::value(scalar time) const
 {
 #ifdef isCommDataLayerIncluded
     if (isfmiPortSet_)
@@ -253,12 +215,37 @@ scalar Foam::timeProfile::value(scalar time)
     }
 #endif // isCommDataLayerIncluded
 
-    return
-    (
-        functionPtr_.valid()
-            ? functionPtr_->value(time - startTime_)
-            : 0.0
-    );
+    if (type_ == "table")
+    {
+        return
+        (
+            functionPtr_.valid()
+                ? functionPtr_->value(time - startTime_)
+                : 0.0
+        );
+    }
+
+    else if (type_ == "mesh")
+    {
+        const word regionName(dict_.get<word>("region"));
+        const word fieldName(dict_.get<word>("field"));
+
+        const dynamicFvMesh& sourceMesh(runTime_.db().parent().lookupObject<dynamicFvMesh>(regionName));
+
+        scalarField Vi(sourceMesh.V(), inputCellZone_);
+
+        const volScalarField& field(sourceMesh.lookupObject<volScalarField>(fieldName));
+
+        scalar total(0);
+        forAll(inputCellZone_, cellI)
+        {
+            total += field[inputCellZone_[cellI]] * Vi[cellI];
+        }
+
+        return(total / gSum(Vi));
+    }
+
+    return(0.0);
 }
 
 // ************************************************************************* //

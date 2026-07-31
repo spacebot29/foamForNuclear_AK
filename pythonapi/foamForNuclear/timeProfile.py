@@ -3,7 +3,7 @@ from foamForNuclear.checkvalue import check_type, check_value
 from foamForNuclear.common import OpenFOAMDict, Table
 
 
-_TIME_PROFILE_TYPES = {"table", "fmi"}
+_TIME_PROFILE_TYPES = {"table", "fmi", "mesh"}
 
 _OFFBEAT_TIME_PROFILE_TYPES = {"table"}
 _OFFBEAT_OUT_OF_BOUNDS_TYPES = {"clamp"}
@@ -28,11 +28,17 @@ class TimeProfile(OpenFOAMDict):
             nameFromFMU="gfExtReact",
             initialValue=0
         )
+        MeshProfile = TimeProfile(
+            'mesh',
+            region="controllerRegion",
+            regionName="cellZone1",
+            field="outField1"
+        )
 
     Parameters
     ----------
     type : str
-        Type of time profile (options: `table`, `fmi`)
+        Type of time profile (options: `table`, `fmi`, `mesh`)
     startTime : float
         Start time if use type table (default to 0).
     table : list[tuple] | Table
@@ -41,6 +47,12 @@ class TimeProfile(OpenFOAMDict):
         Name of the FMI port
     initialValue : float
         Initial value of the FMI port
+    region : str
+        Region name to sample the value, only used with `mesh` type.
+    regionName : str
+        CellZone name in the region to sample the value, only used with `mesh` type.
+    field : str
+        Field name, only used with `mesh` type.
     """
 
     def __init__(
@@ -49,14 +61,22 @@ class TimeProfile(OpenFOAMDict):
             table: list | np.ndarray | Table=None,
             startTime: float=0,
             nameFromFMU: str=None,
-            initialValue: float=0
+            initialValue: float=0,
+            region: str=None,
+            regionName: str=None,
+            field: str=None
         ):
         super().__init__()
         self.type = type
         self.startTime = startTime
         self.table = table
+
         self.nameFromFMU = nameFromFMU
         self.initialValue = initialValue
+
+        self.region = region
+        self.regionName = regionName
+        self.field = field
 
 
     def __repr__(self, depth = 0):
@@ -67,6 +87,11 @@ class TimeProfile(OpenFOAMDict):
         elif (self.type == 'fmi' and self.nameFromFMU is not None):
             self.__setitem__("nameFromFMU", self.nameFromFMU)
             self.__setitem__("initialValue", self.initialValue)
+
+        elif (self.type == 'mesh'):
+            self.__setitem__("region", self.region)
+            self.__setitem__("regionName", self.regionName)
+            self.__setitem__("field", self.field)
 
         return super().__repr__(depth)
 
@@ -120,6 +145,33 @@ class TimeProfile(OpenFOAMDict):
     def initialValue(self, initialValue):
         check_type("initialValue", initialValue, (float, int))
         self._initialValue = initialValue
+
+    @property
+    def region(self):
+        return self._region
+
+    @region.setter
+    def region(self, region):
+        check_type("region", region, str, none_ok=True)
+        self._region = region
+
+    @property
+    def regionName(self):
+        return self._regionName
+
+    @regionName.setter
+    def regionName(self, regionName):
+        check_type("regionName", regionName, str, none_ok=True)
+        self._regionName = regionName
+
+    @property
+    def field(self):
+        return self._field
+
+    @field.setter
+    def field(self, field):
+        check_type("field", field, str, none_ok=True)
+        self._field = field
 
     @property
     def is_empty(self) -> bool:

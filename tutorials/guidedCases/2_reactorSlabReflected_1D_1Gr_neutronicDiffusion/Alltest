@@ -40,6 +40,7 @@ isConverge "" "2_reactorSlabReflected_1D_1Gr_neutronicDiffusion"
 
 
 python3 Allplot.py 1 flux0 True  | tee -a $resFile
+python3 Allplot.py 1 flux0 True
 
 if [[ $? -eq 0 ]]
 then

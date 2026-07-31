@@ -18,9 +18,9 @@ FoamFile
 dx      0.1;
 dy      $dx;
 
-lCore       1.197;
+lCore       1.194990759758817;
 lRefl       0.5;
-zBotCore    ${{-$lCore/2}};
+zBotCore    ${{-$lCore/2.0}};
 zTopCore    ${{-$zBotCore}};
 zBotRefl    ${{$zBotCore - $lRefl}};
 zTopRefl    ${{-$zBotRefl}};
@@ -50,9 +50,9 @@ vertices
 
 blocks
 (
-    hex ( 0  1  2  3  4  5  6  7) reflector (1 1 150) simpleGrading (1 1 1)
-    hex ( 4  5  6  7  8  9 10 11) core      (1 1 151) simpleGrading (1 1 1)
-    hex ( 8  9 10 11 12 13 14 15) reflector (1 1 150) simpleGrading (1 1 1)
+    hex ( 0  1  2  3  4  5  6  7) reflector (1 1  900) simpleGrading (1 1 1)
+    hex ( 4  5  6  7  8  9 10 11) core      (1 1 2101) simpleGrading (1 1 1)
+    hex ( 8  9 10 11 12 13 14 15) reflector (1 1  900) simpleGrading (1 1 1)
 );
 
 edges

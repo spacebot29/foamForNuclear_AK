@@ -1,0 +1,72 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2512                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      controllerProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+logicBlocks
+{
+    input_u
+    {
+        type            timeProfile;
+        outputRegionType uniform;
+        outputField     input_u;
+        timeProfile
+        {
+            type            table;
+            startTime       0;
+            table           table
+            (
+                (  0  10)
+                ( 10  10)
+            );
+        }
+    }
+
+    firstOrder1
+    {
+        type                firstOrder;
+
+        inputRegionType     uniform;
+        inputField          input_u;
+
+        outputRegionType    uniform;
+        outputField         firstOrder_y;
+
+        gain                1;
+        timeConstant        3;
+    }
+
+    pid1
+    {
+        type                pidController;
+
+        targetRegionType    value;
+        targetField         10;
+
+        inputRegionType     uniform;
+        inputField          firstOrder_y;
+
+        outputRegionType    uniform;
+        outputField         pidController_y;
+
+        gain                2;
+        integrationTimeConstant 6;
+        derivativeTimeConstant 0.1;
+        // limiterMax          30;
+        // limiterMin          0;
+    }
+
+}
+
+// ************************************************************************* //
