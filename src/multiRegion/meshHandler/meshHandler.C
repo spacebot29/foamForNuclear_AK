@@ -46,6 +46,18 @@ License
 #include "hexCellFvMesh.H"
 #include "dynamicFvMesh.H"
 #include "staticFvMesh.H"
+#include "IOList.H"
+#include "IOmapDistribute.H"
+#include "localIOdictionary.H"
+
+namespace Foam
+{
+namespace
+{
+const label mappingCacheFormatVersion(1);
+const label mappingCacheSignaturePrecision(17);
+}
+}
 
 
 
@@ -79,6 +91,16 @@ Foam::meshHandler::meshHandler(const Time& runTime)
     );
 
     mappingDict_ = multiRegionCouplingDict.subDict("mappings");
+
+    const bool enableMappingCache
+    (
+        multiRegionCouplingDict.getOrDefault<bool>("enableMappingCache", false)
+    );
+
+    if (!enableMappingCache)
+    {
+        Info<< "Region-to-region mapping cache is disabled." << nl << endl;
+    }
 
     // First create all the meshes -> they are created and handled by meshHandler
 
@@ -233,6 +255,16 @@ Foam::meshHandler::meshHandler(const Time& runTime)
         );
     }
 
+    const label nMappings(meshes_.size()*meshes_.size());
+    cachedSrcToTgtCellAddr_.setSize(nMappings);
+    cachedSrcToTgtCellWght_.setSize(nMappings);
+    cachedSrcToTgtMaps_.setSize(nMappings);
+    cachedMappingDistributed_.setSize(nMappings, false);
+    useCachedMapping_.setSize(nMappings, false);
+    sourceCellZoneMasks_.setSize(nMappings);
+    targetCellZoneMasks_.setSize(nMappings);
+    useSourceCellZoneSelection_.setSize(nMappings, false);
+    useTargetCellZoneSelection_.setSize(nMappings, false);
 
     // Loop over all regions
     forAll(meshes_, i)
@@ -246,6 +278,11 @@ Foam::meshHandler::meshHandler(const Time& runTime)
                 // Check if i find entry in the meshHandler subDict
                 if (mappingDict_.subDict(meshes_[i].name()).found(meshes_[j].name()))
                 {
+                    const dictionary iTojRegionmappingDict
+                    (
+                        mappingDict_.subDict(meshes_[i].name()).subDict(meshes_[j].name())
+                    );
+
                     bool removeBaffles(false);
                     if(runTime.controlDict().found("removeBaffles"))
                     {
@@ -253,20 +290,196 @@ Foam::meshHandler::meshHandler(const Time& runTime)
                         subDict("removeBaffles").
                         getOrDefault<bool>(meshes_[j].name(),false);
                     }
-                    mappingList_[i].set
+
+                    const word interpolationMethodWord
                     (
-                        j,
-                        new meshToMesh
+                        iTojRegionmappingDict.getOrDefault<word>
                         (
-                            meshes_[i],
-                            removeBaffles
-                                ? mappingMeshes_[j]
-                                : meshes_[j],
-                            Foam::meshToMesh::interpolationMethod::imCellVolumeWeight, // for now hard-coded, possibly implement meshHandler type via dict
-                            Foam::meshToMesh::procMapMethod::pmAABB,
-                            false
+                            "mapMethod",
+                            iTojRegionmappingDict.getOrDefault<word>
+                            (
+                                "method",
+                                "cellVolumeWeight"
+                            )
                         )
                     );
+
+                    const meshToMesh::interpolationMethod interpolationMethod
+                    (
+                        interpolationMethodFromWord(interpolationMethodWord)
+                    );
+                    const word interpolationMethodKey
+                    (
+                        interpolationMethodName(interpolationMethod)
+                    );
+                    const label mappingStorageI(mappingStorageIndex(i, j));
+                    const fvMesh& mappingSourceMesh
+                    (
+                        removeBaffles
+                            ? mappingMeshes_[j]
+                            : meshes_[j]
+                    );
+                    const word mappingSourceMeshName
+                    (
+                        removeBaffles
+                            ? mappingSourceMesh.name()
+                            : meshes_[j].name()
+                    );
+                    const word mappingCacheName
+                    (
+                        mappingCacheBaseName
+                        (
+                            meshes_[i].name(),
+                            mappingSourceMeshName,
+                            interpolationMethodKey
+                        )
+                    );
+                    const bool cacheableMapping
+                    (
+                        interpolationMethod
+                     != meshToMesh::interpolationMethod::imCorrectedCellVolumeWeight
+                    );
+                    const wordList sourceCellZones
+                    (
+                        iTojRegionmappingDict.getOrDefault<wordList>
+                        (
+                            "sourceCellZones",
+                            wordList()
+                        )
+                    );
+                    const wordList targetCellZones
+                    (
+                        iTojRegionmappingDict.getOrDefault<wordList>
+                        (
+                            "targetCellZones",
+                            wordList()
+                        )
+                    );
+                    const bool useCellZoneSelection
+                    (
+                        sourceCellZones.size() || targetCellZones.size()
+                    );
+
+                    if
+                    (
+                        useCellZoneSelection
+                     && interpolationMethod
+                     != meshToMesh::interpolationMethod::imCellVolumeWeight
+                    )
+                    {
+                        FatalErrorInFunction
+                            << "Mapping from " << meshes_[j].name()
+                            << " to " << meshes_[i].name()
+                            << " uses cell-zone selection, which currently "
+                            << "requires mapMethod cellVolumeWeight."
+                            << exit(FatalError);
+                    }
+
+                    if (sourceCellZones.size())
+                    {
+                        sourceCellZoneMasks_[mappingStorageI] = cellZoneMask
+                        (
+                            mappingSourceMesh,
+                            sourceCellZones,
+                            "sourceCellZones"
+                        );
+                        useSourceCellZoneSelection_[mappingStorageI] = true;
+                    }
+
+                    if (targetCellZones.size())
+                    {
+                        targetCellZoneMasks_[mappingStorageI] = cellZoneMask
+                        (
+                            meshes_[i],
+                            targetCellZones,
+                            "targetCellZones"
+                        );
+                        useTargetCellZoneSelection_[mappingStorageI] = true;
+                    }
+
+                    if
+                    (
+                        enableMappingCache
+                     && cacheableMapping
+                     && readCachedMapping
+                        (
+                            runTime,
+                            i,
+                            mappingSourceMesh,
+                            mappingCacheName,
+                            interpolationMethodKey,
+                            mappingStorageI
+                        )
+                    )
+                    {
+                        useCachedMapping_[mappingStorageI] = true;
+                        Info<< "Read cached mapping " << mappingCacheName
+                            << " for " << meshes_[j].name()
+                            << " -> " << meshes_[i].name()
+                            << nl << endl;
+                    }
+                    else
+                    {
+                        if (!cacheableMapping)
+                        {
+                            Info<< "Region mapping " << mappingCacheName
+                                << " uses correctedCellVolumeWeight and will "
+                                << "be recomputed to preserve second-order "
+                                << "mapping corrections."
+                                << nl << endl;
+                        }
+
+                        mappingList_[i].set
+                        (
+                            j,
+                            new meshToMesh
+                            (
+                                meshes_[i],
+                                mappingSourceMesh,
+                                interpolationMethod,
+                                Foam::meshToMesh::procMapMethod::pmAABB,
+                                false
+                            )
+                        );
+
+                        if (enableMappingCache && cacheableMapping)
+                        {
+                            writeCachedMapping
+                            (
+                                runTime,
+                                i,
+                                mappingCacheName,
+                                interpolationMethodKey,
+                                mappingList_[i][j]
+                            );
+                        }
+
+                        // Apply selected cell-zone masks through the cached
+                        // addressing path, which also handles distributed maps.
+                        if (useCellZoneSelection)
+                        {
+                            cachedSrcToTgtCellAddr_[mappingStorageI] =
+                                mappingList_[i][j].srcToTgtCellAddr();
+                            cachedSrcToTgtCellWght_[mappingStorageI] =
+                                mappingList_[i][j].srcToTgtCellWght();
+                            cachedMappingDistributed_[mappingStorageI] =
+                                mappingList_[i][j].distributed();
+
+                            if (cachedMappingDistributed_[mappingStorageI])
+                            {
+                                cachedSrcToTgtMaps_.set
+                                (
+                                    mappingStorageI,
+                                    new mapDistribute
+                                    (
+                                        *mappingList_[i][j].hasTgtMap()
+                                    )
+                                );
+                            }
+
+                            useCachedMapping_[mappingStorageI] = true;
+                        }
+                    }
                 }
             }
         }
@@ -281,6 +494,798 @@ Foam::meshHandler::~meshHandler()
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
+
+Foam::label Foam::meshHandler::mappingStorageIndex
+(
+    const label tgtFieldLabel,
+    const label srcFieldLabel
+) const
+{
+    return (tgtFieldLabel*meshes_.size() + srcFieldLabel);
+}
+
+
+Foam::word Foam::meshHandler::mappingCacheBaseName
+(
+    const word& tgtRegionName,
+    const word& srcRegionName,
+    const word& interpolationMethodName
+) const
+{
+    return
+        "regionToRegionMap_"
+      + tgtRegionName
+      + "_from_"
+      + srcRegionName
+      + "_"
+      + interpolationMethodName;
+}
+
+
+Foam::meshToMesh::interpolationMethod
+Foam::meshHandler::interpolationMethodFromWord
+(
+    const word& interpolationMethodName
+) const
+{
+    if
+    (
+        interpolationMethodName == "cellVolumeWeight"
+     || interpolationMethodName == "volWeighted"
+     || interpolationMethodName == "volumeWeighted"
+    )
+    {
+        return meshToMesh::interpolationMethod::imCellVolumeWeight;
+    }
+    if
+    (
+        interpolationMethodName == "correctedCellVolumeWeight"
+     || interpolationMethodName == "correctedVolWeighted"
+     || interpolationMethodName == "correctedVolumeWeighted"
+    )
+    {
+        return meshToMesh::interpolationMethod::imCorrectedCellVolumeWeight;
+    }
+    if
+    (
+        interpolationMethodName == "mapNearest"
+     || interpolationMethodName == "nearest"
+    )
+    {
+        return meshToMesh::interpolationMethod::imMapNearest;
+    }
+    if (interpolationMethodName == "direct")
+    {
+        return meshToMesh::interpolationMethod::imDirect;
+    }
+
+    FatalErrorInFunction
+        << "Unknown region mapping method " << interpolationMethodName << ". "
+        << "Supported methods are: cellVolumeWeight, "
+        << "correctedCellVolumeWeight, mapNearest, direct."
+        << exit(FatalError);
+
+    return meshToMesh::interpolationMethod::imCellVolumeWeight;
+}
+
+
+Foam::word Foam::meshHandler::interpolationMethodName
+(
+    const meshToMesh::interpolationMethod interpolationMethod
+) const
+{
+    switch (interpolationMethod)
+    {
+        case meshToMesh::interpolationMethod::imCellVolumeWeight:
+            return "cellVolumeWeight";
+        case meshToMesh::interpolationMethod::imCorrectedCellVolumeWeight:
+            return "correctedCellVolumeWeight";
+        case meshToMesh::interpolationMethod::imMapNearest:
+            return "mapNearest";
+        case meshToMesh::interpolationMethod::imDirect:
+            return "direct";
+        default:
+            FatalErrorInFunction
+                << "Unsupported interpolation method enum value."
+                << exit(FatalError);
+            return "cellVolumeWeight";
+    }
+}
+
+
+Foam::boolList Foam::meshHandler::cellZoneMask
+(
+    const fvMesh& mesh,
+    const wordList& zoneNames,
+    const word& selectorName
+) const
+{
+    boolList selectedCells(mesh.nCells(), false);
+
+    forAll(zoneNames, zoneI)
+    {
+        const label zoneId(mesh.cellZones().findZoneID(zoneNames[zoneI]));
+
+        if (zoneId < 0)
+        {
+            FatalErrorInFunction
+                << selectorName << " contains cell zone " << zoneNames[zoneI]
+                << ", which does not exist on region " << mesh.name()
+                << ". Available cell zones are " << mesh.cellZones().names()
+                << exit(FatalError);
+        }
+
+        forAll(mesh.cellZones()[zoneId], zoneCellI)
+        {
+            selectedCells[mesh.cellZones()[zoneId][zoneCellI]] = true;
+        }
+    }
+
+    label nSelected(0);
+    scalar selectedVolume(0.0);
+
+    forAll(selectedCells, cellI)
+    {
+        if (selectedCells[cellI])
+        {
+            ++nSelected;
+            selectedVolume += mesh.V()[cellI];
+        }
+    }
+
+    Info<< selectorName << " on region " << mesh.name()
+        << " selects " << returnReduce(nSelected, sumOp<label>())
+        << " cells with total volume "
+        << returnReduce(selectedVolume, sumOp<scalar>()) << nl << endl;
+
+    return selectedCells;
+}
+
+
+bool Foam::meshHandler::readCachedMapping
+(
+    const Time& runTime,
+    const label tgtFieldLabel,
+    const fvMesh& srcMesh,
+    const word& mappingCacheBaseName,
+    const word& interpolationMethodName,
+    const label mappingStorageI
+)
+{
+    bool cacheValid(true);
+    const scalar targetVolumeSum(sum(meshes_[tgtFieldLabel].V().field()));
+    const scalar sourceVolumeSum(sum(srcMesh.V().field()));
+    const vector targetCellCentreSum
+    (
+        sum(meshes_[tgtFieldLabel].C().field())
+    );
+    const vector sourceCellCentreSum(sum(srcMesh.C().field()));
+    const vector targetPointSum(sum(meshes_[tgtFieldLabel].points()));
+    const vector sourcePointSum(sum(srcMesh.points()));
+
+    IOobject metadataHeader
+    (
+        mappingCacheBaseName + "_properties",
+        runTime.constant(),
+        meshes_[tgtFieldLabel],
+        IOobject::READ_IF_PRESENT,
+        IOobject::NO_WRITE
+    );
+
+    IOobject srcToTgtAddrHeader
+    (
+        mappingCacheBaseName + "_srcToTgtCellAddr",
+        runTime.constant(),
+        meshes_[tgtFieldLabel],
+        IOobject::READ_IF_PRESENT,
+        IOobject::NO_WRITE
+    );
+    IOobject srcToTgtWghtHeader
+    (
+        mappingCacheBaseName + "_srcToTgtCellWght",
+        runTime.constant(),
+        meshes_[tgtFieldLabel],
+        IOobject::READ_IF_PRESENT,
+        IOobject::NO_WRITE
+    );
+    IOobject srcToTgtMapHeader
+    (
+        mappingCacheBaseName + "_srcToTgtMap",
+        runTime.constant(),
+        meshes_[tgtFieldLabel],
+        IOobject::READ_IF_PRESENT,
+        IOobject::NO_WRITE
+    );
+
+    bool cacheFilesPresent
+    (
+        fileHandler().isFile(metadataHeader.objectPath())
+     || fileHandler().isFile(srcToTgtAddrHeader.objectPath())
+     || fileHandler().isFile(srcToTgtWghtHeader.objectPath())
+     || fileHandler().isFile(srcToTgtMapHeader.objectPath())
+    );
+
+    const bool metadataHeaderOk
+    (
+        metadataHeader.typeHeaderOk<localIOdictionary>(false)
+    );
+    const bool addressHeaderOk
+    (
+        srcToTgtAddrHeader.typeHeaderOk<IOList<labelList>>(false)
+    );
+    const bool weightHeaderOk
+    (
+        srcToTgtWghtHeader.typeHeaderOk<IOList<scalarList>>(false)
+    );
+
+    cacheValid = metadataHeaderOk && addressHeaderOk && weightHeaderOk;
+
+    if (!cacheValid && cacheFilesPresent)
+    {
+        WarningInFunction
+            << "Mapping-cache header check failed on processor "
+            << UPstream::myProcNo() << " for " << mappingCacheBaseName << nl
+            << "    properties: " << metadataHeaderOk << " ("
+            << metadataHeader.objectPath() << ")" << nl
+            << "    address: " << addressHeaderOk << " ("
+            << srcToTgtAddrHeader.objectPath() << ")" << nl
+            << "    weights: " << weightHeaderOk << " ("
+            << srcToTgtWghtHeader.objectPath() << ")" << endl;
+    }
+
+    bool mappingDistributed(false);
+    labelListList srcToTgtCellAddr;
+    scalarListList srcToTgtCellWght;
+    autoPtr<mapDistribute> srcToTgtMap;
+
+    if (cacheValid)
+    {
+        const localIOdictionary metadata(metadataHeader);
+        const bool metadataComplete
+        (
+            metadata.found("cacheVersion")
+         && metadata.found("mapMethod")
+         && metadata.found("targetRegion")
+         && metadata.found("sourceRegion")
+         && metadata.found("nProcessors")
+         && metadata.found("processor")
+         && metadata.found("distributed")
+         && metadata.found("targetCells")
+         && metadata.found("sourceCells")
+         && metadata.found("targetPoints")
+         && metadata.found("sourcePoints")
+         && metadata.found("signaturePrecision")
+         && metadata.found("targetVolumeSum")
+         && metadata.found("sourceVolumeSum")
+         && metadata.found("targetCellCentreSum")
+         && metadata.found("sourceCellCentreSum")
+         && metadata.found("targetPointSum")
+         && metadata.found("sourcePointSum")
+        );
+
+        cacheValid = metadataComplete;
+
+        if (!cacheValid)
+        {
+            WarningInFunction
+                << "Mapping-cache metadata is incomplete on processor "
+                << UPstream::myProcNo() << " for " << mappingCacheBaseName
+                << nl << "    signaturePrecision present: "
+                << metadata.found("signaturePrecision")
+                << endl;
+        }
+
+        if (cacheValid)
+        {
+            mappingDistributed = metadata.get<bool>("distributed");
+            const label cachedVersion(metadata.get<label>("cacheVersion"));
+            const word cachedMethod(metadata.get<word>("mapMethod"));
+            const word cachedTargetRegion
+            (
+                metadata.get<word>("targetRegion")
+            );
+            const word cachedSourceRegion
+            (
+                metadata.get<word>("sourceRegion")
+            );
+            const label cachedNProcessors(metadata.get<label>("nProcessors"));
+            const label cachedProcessor(metadata.get<label>("processor"));
+            const label cachedTargetCells(metadata.get<label>("targetCells"));
+            const label cachedSourceCells(metadata.get<label>("sourceCells"));
+            const label cachedTargetPoints(metadata.get<label>("targetPoints"));
+            const label cachedSourcePoints(metadata.get<label>("sourcePoints"));
+            const label cachedSignaturePrecision
+            (
+                metadata.get<label>("signaturePrecision")
+            );
+
+            cacheValid =
+                cachedVersion == mappingCacheFormatVersion
+             && cachedMethod == interpolationMethodName
+             && cachedTargetRegion == meshes_[tgtFieldLabel].name()
+             && cachedSourceRegion == srcMesh.name()
+             && cachedNProcessors == UPstream::nProcs()
+             && cachedProcessor == UPstream::myProcNo()
+             && cachedTargetCells == meshes_[tgtFieldLabel].nCells()
+             && cachedSourceCells == srcMesh.nCells()
+             && cachedTargetPoints == meshes_[tgtFieldLabel].nPoints()
+             && cachedSourcePoints == srcMesh.nPoints()
+             && cachedSignaturePrecision == mappingCacheSignaturePrecision;
+
+            if (!cacheValid)
+            {
+                WarningInFunction
+                    << "Mapping-cache identity check failed on processor "
+                    << UPstream::myProcNo() << " for "
+                    << mappingCacheBaseName << nl
+                    << "    version: cached=" << cachedVersion
+                    << ", current=" << mappingCacheFormatVersion << nl
+                    << "    method: cached=" << cachedMethod
+                    << ", current=" << interpolationMethodName << nl
+                    << "    target region: cached=" << cachedTargetRegion
+                    << ", current=" << meshes_[tgtFieldLabel].name() << nl
+                    << "    source region: cached=" << cachedSourceRegion
+                    << ", current=" << srcMesh.name() << nl
+                    << "    nProcessors: cached=" << cachedNProcessors
+                    << ", current=" << UPstream::nProcs() << nl
+                    << "    processor: cached=" << cachedProcessor
+                    << ", current=" << UPstream::myProcNo() << nl
+                    << "    target cells: cached=" << cachedTargetCells
+                    << ", current=" << meshes_[tgtFieldLabel].nCells() << nl
+                    << "    source cells: cached=" << cachedSourceCells
+                    << ", current=" << srcMesh.nCells() << nl
+                    << "    target points: cached=" << cachedTargetPoints
+                    << ", current=" << meshes_[tgtFieldLabel].nPoints() << nl
+                    << "    source points: cached=" << cachedSourcePoints
+                    << ", current=" << srcMesh.nPoints() << nl
+                    << "    signature precision: cached="
+                    << cachedSignaturePrecision << ", current="
+                    << mappingCacheSignaturePrecision << endl;
+            }
+        }
+
+        if (cacheValid)
+        {
+            const scalar signatureTolerance(1e-10);
+            const scalar cachedTargetVolume
+            (
+                metadata.get<scalar>("targetVolumeSum")
+            );
+            const scalar cachedSourceVolume
+            (
+                metadata.get<scalar>("sourceVolumeSum")
+            );
+            const vector cachedTargetCellCentre
+            (
+                metadata.get<vector>("targetCellCentreSum")
+            );
+            const vector cachedSourceCellCentre
+            (
+                metadata.get<vector>("sourceCellCentreSum")
+            );
+            const vector cachedTargetPoint
+            (
+                metadata.get<vector>("targetPointSum")
+            );
+            const vector cachedSourcePoint
+            (
+                metadata.get<vector>("sourcePointSum")
+            );
+
+            const scalar targetVolumeDifference
+            (
+                mag(cachedTargetVolume - targetVolumeSum)
+            );
+            const scalar sourceVolumeDifference
+            (
+                mag(cachedSourceVolume - sourceVolumeSum)
+            );
+            const scalar targetCellCentreDifference
+            (
+                mag(cachedTargetCellCentre - targetCellCentreSum)
+            );
+            const scalar sourceCellCentreDifference
+            (
+                mag(cachedSourceCellCentre - sourceCellCentreSum)
+            );
+            const scalar targetPointDifference
+            (
+                mag(cachedTargetPoint - targetPointSum)
+            );
+            const scalar sourcePointDifference
+            (
+                mag(cachedSourcePoint - sourcePointSum)
+            );
+
+            const scalar targetVolumeTolerance
+            (
+                signatureTolerance*max
+                (
+                    scalar(1),
+                    max(mag(cachedTargetVolume), mag(targetVolumeSum))
+                )
+            );
+            const scalar sourceVolumeTolerance
+            (
+                signatureTolerance*max
+                (
+                    scalar(1),
+                    max(mag(cachedSourceVolume), mag(sourceVolumeSum))
+                )
+            );
+            const scalar targetCellCentreTolerance
+            (
+                signatureTolerance*max
+                (
+                    scalar(1),
+                    max
+                    (
+                        mag(cachedTargetCellCentre),
+                        mag(targetCellCentreSum)
+                    )
+                )
+            );
+            const scalar sourceCellCentreTolerance
+            (
+                signatureTolerance*max
+                (
+                    scalar(1),
+                    max
+                    (
+                        mag(cachedSourceCellCentre),
+                        mag(sourceCellCentreSum)
+                    )
+                )
+            );
+            const scalar targetPointTolerance
+            (
+                signatureTolerance*max
+                (
+                    scalar(1),
+                    max(mag(cachedTargetPoint), mag(targetPointSum))
+                )
+            );
+            const scalar sourcePointTolerance
+            (
+                signatureTolerance*max
+                (
+                    scalar(1),
+                    max(mag(cachedSourcePoint), mag(sourcePointSum))
+                )
+            );
+
+            cacheValid =
+                targetVolumeDifference <= targetVolumeTolerance
+             && sourceVolumeDifference <= sourceVolumeTolerance
+             && targetCellCentreDifference <= targetCellCentreTolerance
+             && sourceCellCentreDifference <= sourceCellCentreTolerance
+             && targetPointDifference <= targetPointTolerance
+             && sourcePointDifference <= sourcePointTolerance;
+
+            if (!cacheValid)
+            {
+                WarningInFunction
+                    << "Mapping-cache geometry signature check failed on "
+                    << "processor " << UPstream::myProcNo() << " for "
+                    << mappingCacheBaseName << nl
+                    << "    target volume: cached=" << cachedTargetVolume
+                    << ", current=" << targetVolumeSum
+                    << ", difference=" << targetVolumeDifference
+                    << ", tolerance=" << targetVolumeTolerance << nl
+                    << "    source volume: cached=" << cachedSourceVolume
+                    << ", current=" << sourceVolumeSum
+                    << ", difference=" << sourceVolumeDifference
+                    << ", tolerance=" << sourceVolumeTolerance << nl
+                    << "    target cell-centre sum: cached="
+                    << cachedTargetCellCentre << ", current="
+                    << targetCellCentreSum << ", difference="
+                    << targetCellCentreDifference << ", tolerance="
+                    << targetCellCentreTolerance << nl
+                    << "    source cell-centre sum: cached="
+                    << cachedSourceCellCentre << ", current="
+                    << sourceCellCentreSum << ", difference="
+                    << sourceCellCentreDifference << ", tolerance="
+                    << sourceCellCentreTolerance << nl
+                    << "    target point sum: cached=" << cachedTargetPoint
+                    << ", current=" << targetPointSum << ", difference="
+                    << targetPointDifference << ", tolerance="
+                    << targetPointTolerance << nl
+                    << "    source point sum: cached=" << cachedSourcePoint
+                    << ", current=" << sourcePointSum << ", difference="
+                    << sourcePointDifference << ", tolerance="
+                    << sourcePointTolerance << endl;
+            }
+        }
+    }
+
+    if (cacheValid)
+    {
+        IOList<labelList> cachedAddr(srcToTgtAddrHeader);
+        IOList<scalarList> cachedWght(srcToTgtWghtHeader);
+        srcToTgtCellAddr = cachedAddr;
+        srcToTgtCellWght = cachedWght;
+
+        cacheValid =
+            srcToTgtCellAddr.size() == srcToTgtCellWght.size()
+         && srcToTgtCellAddr.size() == meshes_[tgtFieldLabel].nCells();
+
+        if (!cacheValid)
+        {
+            WarningInFunction
+                << "Mapping-cache addressing size check failed on processor "
+                << UPstream::myProcNo() << " for " << mappingCacheBaseName
+                << ": addresses=" << srcToTgtCellAddr.size()
+                << ", weights=" << srcToTgtCellWght.size()
+                << ", target cells=" << meshes_[tgtFieldLabel].nCells()
+                << endl;
+        }
+    }
+
+    if (cacheValid && mappingDistributed)
+    {
+        cacheValid = srcToTgtMapHeader.typeHeaderOk<IOmapDistribute>(false);
+        if (!cacheValid)
+        {
+            WarningInFunction
+                << "Mapping-cache distribute-map header check failed on "
+                << "processor " << UPstream::myProcNo() << " for "
+                << mappingCacheBaseName << " (" << srcToTgtMapHeader.objectPath()
+                << ")" << endl;
+        }
+
+        if (cacheValid)
+        {
+            IOmapDistribute cachedMap(srcToTgtMapHeader);
+            cacheValid =
+                cachedMap.subMap().size() == UPstream::nProcs()
+             && cachedMap.constructMap().size() == UPstream::nProcs();
+
+            if (!cacheValid)
+            {
+                WarningInFunction
+                    << "Mapping-cache distribute-map size check failed on "
+                    << "processor " << UPstream::myProcNo() << " for "
+                    << mappingCacheBaseName << ": sub-map="
+                    << cachedMap.subMap().size() << ", construct-map="
+                    << cachedMap.constructMap().size() << ", nProcessors="
+                    << UPstream::nProcs() << endl;
+            }
+
+            if (cacheValid)
+            {
+                srcToTgtMap.reset(new mapDistribute(cachedMap));
+            }
+        }
+    }
+
+    if (cacheValid)
+    {
+        const label maxSrcAddr
+        (
+            mappingDistributed
+                ? srcToTgtMap().constructSize()
+                : srcMesh.nCells()
+        );
+
+        label invalidCell(-1);
+        label invalidAddress(-1);
+        label invalidSourceCell(-1);
+        bool addressWeightSizeMismatch(false);
+
+        forAll(srcToTgtCellAddr, cellI)
+        {
+            if
+            (
+                srcToTgtCellAddr[cellI].size()
+             != srcToTgtCellWght[cellI].size()
+            )
+            {
+                cacheValid = false;
+                invalidCell = cellI;
+                addressWeightSizeMismatch = true;
+                break;
+            }
+
+            forAll(srcToTgtCellAddr[cellI], addrI)
+            {
+                const label srcCellI(srcToTgtCellAddr[cellI][addrI]);
+                if (srcCellI < 0 || srcCellI >= maxSrcAddr)
+                {
+                    cacheValid = false;
+                    invalidCell = cellI;
+                    invalidAddress = addrI;
+                    invalidSourceCell = srcCellI;
+                    break;
+                }
+            }
+
+            if (!cacheValid)
+            {
+                break;
+            }
+        }
+
+        if (!cacheValid)
+        {
+            if (addressWeightSizeMismatch)
+            {
+                WarningInFunction
+                    << "Mapping-cache addressing contents check failed on "
+                    << "processor " << UPstream::myProcNo() << " for "
+                    << mappingCacheBaseName << ": target cell=" << invalidCell
+                    << ", addresses=" << srcToTgtCellAddr[invalidCell].size()
+                    << ", weights=" << srcToTgtCellWght[invalidCell].size()
+                    << endl;
+            }
+            else
+            {
+                WarningInFunction
+                    << "Mapping-cache addressing contents check failed on "
+                    << "processor " << UPstream::myProcNo() << " for "
+                    << mappingCacheBaseName << ": target cell=" << invalidCell
+                    << ", address index=" << invalidAddress
+                    << ", source cell=" << invalidSourceCell
+                    << ", valid range=[0, " << maxSrcAddr << ')' << endl;
+            }
+        }
+    }
+
+    if (UPstream::parRun())
+    {
+        cacheValid = returnReduceAnd(cacheValid);
+        cacheFilesPresent = returnReduceOr(cacheFilesPresent);
+    }
+
+    if (!cacheValid)
+    {
+        if (cacheFilesPresent)
+        {
+            WarningInFunction
+                << "Cached mapping " << mappingCacheBaseName
+                << " is missing or incompatible. Recomputing mapping."
+                << endl;
+        }
+        return false;
+    }
+
+    cachedSrcToTgtCellAddr_[mappingStorageI] = srcToTgtCellAddr;
+    cachedSrcToTgtCellWght_[mappingStorageI] = srcToTgtCellWght;
+    cachedMappingDistributed_[mappingStorageI] = mappingDistributed;
+
+    if (mappingDistributed)
+    {
+        cachedSrcToTgtMaps_.set
+        (
+            mappingStorageI,
+            srcToTgtMap.release()
+        );
+    }
+
+    return true;
+}
+
+
+void Foam::meshHandler::writeCachedMapping
+(
+    const Time& runTime,
+    const label tgtFieldLabel,
+    const word& mappingCacheBaseName,
+    const word& interpolationMethodName,
+    const meshToMesh& mapper
+) const
+{
+    // dictionary::add serializes scalar and vector values into tokens.
+    const unsigned int previousWritePrecision
+    (
+        IOstream::defaultPrecision(mappingCacheSignaturePrecision)
+    );
+
+    dictionary metadata;
+    metadata.add("cacheVersion", mappingCacheFormatVersion);
+    metadata.add("mapMethod", interpolationMethodName);
+    metadata.add("targetRegion", mapper.srcRegion().name());
+    metadata.add("sourceRegion", mapper.tgtRegion().name());
+    metadata.add("nProcessors", UPstream::nProcs());
+    metadata.add("processor", UPstream::myProcNo());
+    metadata.add("distributed", mapper.distributed());
+    metadata.add("targetCells", mapper.srcRegion().nCells());
+    metadata.add("sourceCells", mapper.tgtRegion().nCells());
+    metadata.add("targetPoints", mapper.srcRegion().nPoints());
+    metadata.add("sourcePoints", mapper.tgtRegion().nPoints());
+    metadata.add("signaturePrecision", mappingCacheSignaturePrecision);
+    metadata.add
+    (
+        "targetVolumeSum",
+        sum(meshes_[tgtFieldLabel].V().field())
+    );
+    metadata.add("sourceVolumeSum", sum(mapper.tgtRegion().cellVolumes()));
+    metadata.add
+    (
+        "targetCellCentreSum",
+        sum(meshes_[tgtFieldLabel].C().field())
+    );
+    metadata.add("sourceCellCentreSum", sum(mapper.tgtRegion().cellCentres()));
+    metadata.add("targetPointSum", sum(meshes_[tgtFieldLabel].points()));
+    metadata.add("sourcePointSum", sum(mapper.tgtRegion().points()));
+
+    localIOdictionary cacheMetadata
+    (
+        IOobject
+        (
+            mappingCacheBaseName + "_properties",
+            runTime.constant(),
+            meshes_[tgtFieldLabel],
+            IOobject::NO_READ,
+            IOobject::NO_WRITE
+        ),
+        metadata
+    );
+    cacheMetadata.writeObject
+    (
+        IOstreamOption(IOstreamOption::ASCII),
+        true
+    );
+
+    if (mapper.distributed())
+    {
+        IOmapDistribute srcToTgtMap
+        (
+            IOobject
+            (
+                mappingCacheBaseName + "_srcToTgtMap",
+                runTime.constant(),
+                meshes_[tgtFieldLabel],
+                IOobject::NO_READ,
+                IOobject::AUTO_WRITE
+            ),
+            *mapper.hasTgtMap()
+        );
+        srcToTgtMap.writeObject
+        (
+            IOstreamOption(IOstreamOption::BINARY),
+            true
+        );
+    }
+
+    IOList<labelList> srcToTgtCellAddr
+    (
+        IOobject
+        (
+            mappingCacheBaseName + "_srcToTgtCellAddr",
+            runTime.constant(),
+            meshes_[tgtFieldLabel],
+            IOobject::NO_READ,
+            IOobject::AUTO_WRITE
+        ),
+        mapper.srcToTgtCellAddr()
+    );
+    srcToTgtCellAddr.writeObject
+    (
+        IOstreamOption(IOstreamOption::BINARY),
+        true
+    );
+
+    IOList<scalarList> srcToTgtCellWght
+    (
+        IOobject
+        (
+            mappingCacheBaseName + "_srcToTgtCellWght",
+            runTime.constant(),
+            meshes_[tgtFieldLabel],
+            IOobject::NO_READ,
+            IOobject::AUTO_WRITE
+        ),
+        mapper.srcToTgtCellWght()
+    );
+    srcToTgtCellWght.writeObject
+    (
+        IOstreamOption(IOstreamOption::BINARY),
+        true
+    );
+
+    IOstream::defaultPrecision(previousWritePrecision);
+
+}
 
 
 void Foam::meshHandler::mapAllFields(const Time& runTime)
@@ -607,7 +1612,6 @@ void Foam::meshHandler::createBaffleLessMeshes(const Time& runTime)
 
 void Foam::meshHandler::createCouplingFields(const Time& runTime)
 {
-
     const IOdictionary couplingDict
     (
         IOobject
@@ -896,7 +1900,7 @@ void Foam::meshHandler::interpolateAndMapFields(const Time& runTime)
                         {
                             // get patch geometry
                             const polyPatch& pp = meshes_[whichMesh].boundaryMesh()[patchID];
-                            const vectorField& faceCentres = pp.faceCentres(); // face centres in global coords
+                            const vectorField faceCentres = pp.faceCentres();
                             const fvPatch& patch = meshes_[whichMesh].boundary()[patchID];
                             const scalarField& faceAreas   = patch.magSf(); // face areas        // face areas
 
