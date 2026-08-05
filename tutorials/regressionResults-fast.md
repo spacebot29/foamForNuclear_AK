@@ -1,6 +1,6 @@
 # GeN-Foam regression test suite
 
-Regression test of 14-Jul-2026 - 03:59:41  
+Regression test of 04-Aug-2026 - 10:34:00  
 OpenFOAM Version: v2606  
 Tutorials successfully completed: 10/10  [![regressionTest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]()  
 
@@ -9,15 +9,15 @@ Tutorials successfully completed: 10/10  [![regressionTest](https://img.shields.
 | Tutorial | Status | Time | GeN-Foam memory usage [Gb] |
 |:---------|:------:|:-:|:-:|
 | ../tests | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:01 | 0 < 0.2 |
-| guidedCases/1_reactorSlab_1D_1Gr_neutronicDiffusion | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:01 | 0 < 0.2 |
+| guidedCases/1_reactorSlab_1D_1Gr_neutronicDiffusion | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:01 | .031 < 0.2 |
 | guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:01 | 0 < 0.2 |
-| featureCases/1D_HX/onePhase | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:14 | .090 < 0.2 |
-| featureCases/1D_PSBT_SC/Phase_Ex1_12223 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:20 | .085 < 0.2 |
-| featureCases/2D_cavityBoussinesq | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:58 | .087 < 0.2 |
-| featureCases/2D_externalSourceDiffusion | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:06 | .086 < 0.2 |
-| featureCases/2D_fullCoupling | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:17 | .089 < 0.2 |
-| featureCases/2D_onePhaseAndPointKineticsCoupling | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:58 | .089 < 0.2 |
-| reactorCases/1D_thermalMSR_pointKinetics | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:02:36 | .090 < 0.2 |
+| featureCases/1D_HX/onePhase | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:07 | .168 < 0.2 |
+| featureCases/1D_PSBT_SC/Phase_Ex1_12223 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:09 | .153 < 0.2 |
+| featureCases/2D_cavityBoussinesq | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:26 | .155 < 0.2 |
+| featureCases/2D_externalSourceDiffusion | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:02 | .164 < 0.2 |
+| featureCases/2D_fullCoupling | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:08 | .158 < 0.2 |
+| featureCases/2D_onePhaseAndPointKineticsCoupling | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:25 | .157 < 0.2 |
+| reactorCases/1D_thermalMSR_pointKinetics | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:57 | .158 < 0.2 |
 
 --------------------------------------------------------------------------------
 
@@ -57,6 +57,7 @@ Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
 ## guidedCases/1_reactorSlab_1D_1Gr_neutronicDiffusion
 
+outputAlltestguidedCases/1_reactorSlab_1D_1Gr_neutronicDiffusion
 Run tutorial 1_reactorSlab_1D_1Gr_neutronicDiffusion ...
 
 Done running tutorial 1_reactorSlab_1D_1Gr_neutronicDiffusion ...
@@ -67,7 +68,7 @@ All tests passed
 
 Time = 00:00:01
 
-Memory = 0 Gb (Passed, expected: 0.2 Gb)
+Memory = .031 Gb (Passed, expected: 0.2 Gb)
 
 --------------------------------------------------------------------------------
 
@@ -96,9 +97,9 @@ Done running tutorial 1D_HX onePhase ...
 1D_HX onePhase has converged 
 
 
-Time = 00:00:14
+Time = 00:00:07
 
-Memory = .090 Gb (Passed, expected: 0.2 Gb)
+Memory = .168 Gb (Passed, expected: 0.2 Gb)
 
 --------------------------------------------------------------------------------
 
@@ -116,9 +117,9 @@ Perfect match:
 |:-------------|:---------:|:--------:|
 | alpha vapour | 0.133727 | 0.131886 |
 
-Time = 00:00:20
+Time = 00:00:09
 
-Memory = .085 Gb (Passed, expected: 0.2 Gb)
+Memory = .153 Gb (Passed, expected: 0.2 Gb)
 
 --------------------------------------------------------------------------------
 
@@ -131,9 +132,9 @@ Done running tutorial 2D_cavityBoussinesq ...
 2D_cavityBoussinesq has converged 
 
 
-Time = 00:00:58
+Time = 00:00:26
 
-Memory = .087 Gb (Passed, expected: 0.2 Gb)
+Memory = .155 Gb (Passed, expected: 0.2 Gb)
 
 --------------------------------------------------------------------------------
 
@@ -157,9 +158,9 @@ Perfect match:
 | Source 0    | 3346.28 | 3346.28 |
 | Source 1    | 3346.28 | 3346.28 |
 
-Time = 00:00:06
+Time = 00:00:02
 
-Memory = .086 Gb (Passed, expected: 0.2 Gb)
+Memory = .164 Gb (Passed, expected: 0.2 Gb)
 
 --------------------------------------------------------------------------------
 
@@ -174,9 +175,9 @@ Steady State has converged
 Transient (no driveline) has converged 
 
 
-Time = 00:00:17
+Time = 00:00:08
 
-Memory = .089 Gb (Passed, expected: 0.2 Gb)
+Memory = .158 Gb (Passed, expected: 0.2 Gb)
 
 --------------------------------------------------------------------------------
 
@@ -195,9 +196,9 @@ Transient (with driveline) has converged
 Transient (with boron) has converged 
 
 
-Time = 00:00:58
+Time = 00:00:25
 
-Memory = .089 Gb (Passed, expected: 0.2 Gb)
+Memory = .157 Gb (Passed, expected: 0.2 Gb)
 
 --------------------------------------------------------------------------------
 
@@ -228,6 +229,6 @@ Perfect match:
 |:------|:---------:|:--------:|
 | Power | 415249000 | 415258000 |
 
-Time = 00:02:36
+Time = 00:00:57
 
-Memory = .090 Gb (Passed, expected: 0.2 Gb)
+Memory = .158 Gb (Passed, expected: 0.2 Gb)

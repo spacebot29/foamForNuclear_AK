@@ -98,6 +98,7 @@ An example of the volumetric coupling setup:
             {
                 sourceFields    ( powerDensity );
                 targetFields    ( powerDensityStructure );
+                mapMethod       cellVolumeWeight;
             }
         }
         neutroRegion
@@ -106,6 +107,7 @@ An example of the volumetric coupling setup:
             {
                 sourceFields    ( T      thermo:rho );
                 targetFields    ( TCool  rhoCool );
+                mapMethod       mapNearest;
             }
         }
     }
@@ -118,6 +120,33 @@ coupling approach can be found in any multi-physics tutorial, such as
 Moreover, tutorial `2D_fullCoupling <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/featureCases/2D_fullCoupling>`_
 has been created to allow users to play around with the volumetric couplings and understand
 their logic.
+
+The projection algorithm can be selected per mapping with the optional
+``mapMethod`` (or legacy alias ``method``) entry in
+``mappings/<targetRegion>/<sourceRegion>``. Supported values are:
+
+- ``cellVolumeWeight`` (default, quantity-preserving volumetric weighting),
+- ``correctedCellVolumeWeight``,
+- ``mapNearest``,
+- ``direct``.
+
+GeN-Foam stores the computed region-to-region addressing, weights, and any
+needed processor-distribution map as OpenFOAM IO objects, with metadata held in
+a processor-local dictionary, and tries to read them with ``READ_IF_PRESENT``
+in subsequent runs when the top-level ``regionsDict`` entry
+``enableMappingCache true;`` is set. The cache is disabled by default. When the
+mesh, selected mapping method, processor count, and decomposition are unchanged,
+this avoids recomputing the same mapping. In parallel, each processor stores and
+reads its cache in its own ``processorN/constant/<targetRegion>/`` directory.
+``correctedCellVolumeWeight`` remains selectable but is recomputed because its
+second-order correction data is not part of the cache.
+
+For ``cellVolumeWeight`` mappings, ``sourceCellZones`` and
+``targetCellZones`` optionally select a union of cell zones on the source and
+target meshes. The source and target lists are independent, so their zone names
+do not need to match. Contributions outside either selected union are excluded;
+this is useful when a neutronics mesh contains overlapping but separately zoned
+copies of fluid and solid meshes.
 
 .. note ::
     GeN-Foam can
@@ -459,5 +488,3 @@ overall displacement field used to deform the neutronics mesh. The displacement
 is decomposed into axial and radial components, collectively denoted
 :math:`d`, and passed to the neutronics module to model expansion-related
 feedback.
-
-

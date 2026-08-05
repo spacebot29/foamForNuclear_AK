@@ -21,6 +21,7 @@ if(timeIndex_ != mesh_.time().timeIndex())
 {
     timeIndex_ = mesh_.time().timeIndex();
     powerOld_ = power_;
+    fissionPowerOld_ = fissionPower_;
 }
 
 scalar dt(mesh_.time().deltaT().value());
@@ -112,6 +113,15 @@ if (initReferenceState)
 
 #include "correctReactivity.H"
 
+//- Get current simulation time
+const scalar timeOutput(mesh_.time().timeOutputValue());
+
+//- Update decayPower_, if available
+if (decayPowerTimeProfile_.valid())
+{
+    decayPower_ = decayPowerTimeProfile_.value(timeOutput);
+}
+
 
 //- Correct the diffusion coefficient and flux
 diffCoeffPrecPtr_() = (alphatPtr_()+muPtr_()/ScNo_)/rhoCool_; // exactly the same
@@ -168,7 +178,7 @@ if(initialize)
                             + dimensionedScalar("", dimless/dimTime, lambdas_[precI])*alphaPtr_(),
                             precPKStar_[precI]
                         )
-                        - isFuel_*initOneGroupFluxN_*dimensionedScalar("", dimPower, power_)*betas_[precI]/
+                        - isFuel_*initOneGroupFluxN_*dimensionedScalar("", dimPower, fissionPower_)*betas_[precI]/
                           dimensionedScalar("", dimTime, promptGenerationTime_)
                         + fvm::div(phiPtr_(), precPKStar_[precI], "div(phi_,precStar_)")
                         - fvm::laplacian(diffCoeffPrecPtr_(), precPKStar_[precI])
@@ -237,7 +247,7 @@ if(initialize)
             fvMatrix<scalar> precEq
             (
                 fvm::Sp(dimensionedScalar("", dimless/dimTime, lambdas_[precI])*alphaPtr_(), precPKStar_[precI])
-                - isFuel_*initOneGroupFluxN_*dimensionedScalar("", dimPower, power_)*betas_[precI]/
+                - isFuel_*initOneGroupFluxN_*dimensionedScalar("", dimPower, fissionPower_)*betas_[precI]/
                   dimensionedScalar("", dimTime, promptGenerationTime_)
                 + fvm::div(phiPtr_(), precPKStar_[precI], "div(phi_,precStar_)")
                 - fvm::laplacian(diffCoeffPrecPtr_(), precPKStar_[precI])
@@ -286,7 +296,7 @@ forAll(precPKStar_,precI)
     initOneGroupFluxN_*precPK_[precI]).value()/domainIntegratedInitOneGroupFluxN_ ));
 
     liquidFuelBeta_ += weightedPrec[precI] * lambdas_[precI] *
-    promptGenerationTime_ / powerOld_;
+    promptGenerationTime_ / fissionPowerOld_;
 }
 
 //Calc the precEquilibriumReactivity
@@ -324,7 +334,7 @@ do
         (
             fvm::ddt(alphaPtr_(), precPKStar_[precI])
             +   fvm::Sp(dimensionedScalar("",dimless/dimTime,lambdas_[precI])*alphaPtr_(), precPKStar_[precI])
-            -   isFuel_*initOneGroupFluxN_*dimensionedScalar("",dimPower,power_)*betas_[precI]/
+            -   isFuel_*initOneGroupFluxN_*dimensionedScalar("",dimPower,fissionPower_)*betas_[precI]/
             dimensionedScalar("",dimTime,promptGenerationTime_)
             +   fvm::div(phiPtr_(), precPKStar_[precI], "div(phi_,precStar_)")
             -   fvm::laplacian(diffCoeffPrecPtr_(), precPKStar_[precI])
@@ -353,13 +363,14 @@ do
         sumPrecLamda += weightedPrec[precI] * lambdas_[precI];
     }
 
-    power_ = (powerOld_/dt+sumPrecLamda)/
+    fissionPower_ = (fissionPowerOld_/dt+sumPrecLamda)/
     (
     1.0/dt - (totalReactivity_-beta_)/promptGenerationTime_
     );
+    power_ = fissionPower_ + decayPower_;
 
 
-    Info<<"Intermediate Power for the next iteration in the precursors equation[W] =  "<< power_ <<nl <<endl;
+    Info<<"Intermediate Fission Power for the next iteration in the precursors equation[W] =  "<< fissionPower_ <<nl <<endl;
           
     neutroIter++;
 
@@ -372,8 +383,8 @@ while((neutroResidual > neutronIterationResidual)
       &&  (neutroIter < maxNeutronIterations)
     );
 
-//- Re-scale fluxes, powerDensity
-scalar fluxScaleFactor = power_/powerOld_;
+//- Re-scale fluxes by change in fissionPower
+scalar fluxScaleFactor = fissionPower_/fissionPowerOld_;
 
 
 for (int i = 0; i < energyGroups_; i++)
@@ -385,9 +396,12 @@ for (int i = 0; i < energyGroups_; i++)
 oneGroupFlux_ *= fluxScaleFactor;
 oneGroupFlux_.correctBoundaryConditions();
 
-powerDensity_ *= fluxScaleFactor;
+//- Re-scale powerDensity by change in total power
+scalar powerDensityScaleFactor = power_/powerOld_;
+
+powerDensity_ *= powerDensityScaleFactor;
 powerDensity_.correctBoundaryConditions();
-secondaryPowerDensity_ *= fluxScaleFactor;
+secondaryPowerDensity_ *= powerDensityScaleFactor;
 secondaryPowerDensity_.correctBoundaryConditions();
 
 if(nuclearData_.found("updatePowerFields"))
@@ -400,8 +414,14 @@ if(nuclearData_.found("updatePowerFields"))
         word fieldName = subDict.get<word>(regions[regI]);
         const dynamicFvMesh& regionMesh = mesh_.time().lookupObject<dynamicFvMesh>(regions[regI]);
         volScalarField& powerField = const_cast<volScalarField&>(regionMesh.lookupObject<volScalarField>(fieldName));
-        powerField *= fluxScaleFactor;
+        powerField *= powerDensityScaleFactor;
     }
+}
+
+//- Write power to reactorState
+if (mesh_.time().write())
+{
+    reactorState_.set("power", power_);
 }
 
 

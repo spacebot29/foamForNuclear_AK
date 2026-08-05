@@ -60,7 +60,6 @@ void Foam::meshHandler::map
     typedef GeometricField<Type, fvPatchField, volMesh> VolFieldType;
     if(this->meshes_[tgtFieldLabel].foundObject<VolFieldType>(tgtFieldName))
     {
-
         if
         (
             (
@@ -77,20 +76,171 @@ void Foam::meshHandler::map
             " and " << tgtFieldName << " do not match" <<endl;
         }
 
+        const VolFieldType& srcField
+        (
+            removeBaffles
+                ? this->mappingMeshes_[srcFieldLabel].lookupObject<VolFieldType>(srcFieldName)
+                : this->meshes_[srcFieldLabel].lookupObject<VolFieldType>(srcFieldName)
+        );
+
         VolFieldType& tgtField = const_cast<VolFieldType&>
         (
             this->meshes_[tgtFieldLabel].lookupObject<VolFieldType>(tgtFieldName)
         );
 
-
-        mappingList_[tgtFieldLabel][srcFieldLabel].mapTgtToSrc
+        const label mappingStorageI
         (
-            removeBaffles
-                ? this->mappingMeshes_[srcFieldLabel].lookupObject<VolFieldType>(srcFieldName)
-                : this->meshes_[srcFieldLabel].lookupObject<VolFieldType>(srcFieldName),
-            plusEqOp<Type>(),
-            tgtField
+            this->mappingStorageIndex(tgtFieldLabel, srcFieldLabel)
         );
+
+        const bool useSourceCellZoneSelection
+        (
+            this->useSourceCellZoneSelection_[mappingStorageI]
+        );
+        const bool useTargetCellZoneSelection
+        (
+            this->useTargetCellZoneSelection_[mappingStorageI]
+        );
+
+        if (this->useCachedMapping_[mappingStorageI])
+        {
+            const labelListList& srcToTgtCellAddr
+            (
+                this->cachedSrcToTgtCellAddr_[mappingStorageI]
+            );
+            const scalarListList& srcToTgtCellWght
+            (
+                this->cachedSrcToTgtCellWght_[mappingStorageI]
+            );
+            const UList<Type>* mappedSrcFieldPtr
+            (
+                &srcField.primitiveField()
+            );
+            const boolList* sourceCellZoneMaskPtr
+            (
+                useSourceCellZoneSelection
+              ? &this->sourceCellZoneMasks_[mappingStorageI]
+              : nullptr
+            );
+            List<Type> distributedSrcField;
+            boolList distributedSourceCellZoneMask;
+
+            if (this->cachedMappingDistributed_[mappingStorageI])
+            {
+                if (!this->cachedSrcToTgtMaps_.set(mappingStorageI))
+                {
+                    FatalErrorInFunction
+                        << "Distributed cached mapping for " << srcFieldName
+                        << " to " << tgtFieldName << " has no distribution "
+                        << "map." << exit(FatalError);
+                }
+
+                distributedSrcField = srcField.primitiveField();
+                this->cachedSrcToTgtMaps_[mappingStorageI].distribute
+                (
+                    distributedSrcField
+                );
+                mappedSrcFieldPtr = &distributedSrcField;
+
+                if (useSourceCellZoneSelection)
+                {
+                    distributedSourceCellZoneMask = *sourceCellZoneMaskPtr;
+                    this->cachedSrcToTgtMaps_[mappingStorageI].distribute
+                    (
+                        distributedSourceCellZoneMask
+                    );
+                    sourceCellZoneMaskPtr = &distributedSourceCellZoneMask;
+                }
+            }
+
+            const UList<Type>& mappedSrcField(*mappedSrcFieldPtr);
+
+            forAll(tgtField, tgtCellI)
+            {
+                const labelList& srcCells(srcToTgtCellAddr[tgtCellI]);
+                const scalarList& srcWeights(srcToTgtCellWght[tgtCellI]);
+
+                if (srcCells.size() != srcWeights.size())
+                {
+                    FatalErrorInFunction
+                        << "Inconsistent cached mapping sizes for target cell "
+                        << tgtCellI << " while mapping " << srcFieldName
+                        << " to " << tgtFieldName
+                        << exit(FatalError);
+                }
+
+                if
+                (
+                    srcCells.size()
+                 &&
+                    (
+                        !useTargetCellZoneSelection
+                     || this->targetCellZoneMasks_[mappingStorageI][tgtCellI]
+                    )
+                )
+                {
+                    scalar selectedWeights(0.0);
+
+                    forAll(srcCells, srcCellI)
+                    {
+                        if
+                        (
+                            !useSourceCellZoneSelection
+                         || (*sourceCellZoneMaskPtr)[srcCells[srcCellI]]
+                        )
+                        {
+                            selectedWeights += srcWeights[srcCellI];
+                        }
+                    }
+
+                    if (selectedWeights == 0.0)
+                    {
+                        continue;
+                    }
+
+                    tgtField[tgtCellI] *= (1.0 - selectedWeights);
+
+                    forAll(srcCells, srcCellI)
+                    {
+                        if
+                        (
+                            srcCells[srcCellI] < 0
+                         || srcCells[srcCellI] >= mappedSrcField.size()
+                        )
+                        {
+                            FatalErrorInFunction
+                                << "Cached source cell index "
+                                << srcCells[srcCellI]
+                                << " is outside source field bounds while "
+                                << "mapping " << srcFieldName << " to "
+                                << tgtFieldName
+                                << exit(FatalError);
+                        }
+
+                        if
+                        (
+                            !useSourceCellZoneSelection
+                         || (*sourceCellZoneMaskPtr)[srcCells[srcCellI]]
+                        )
+                        {
+                            tgtField[tgtCellI] +=
+                                srcWeights[srcCellI]
+                               *mappedSrcField[srcCells[srcCellI]];
+                        }
+                    }
+                }
+            }
+        }
+        else
+        {
+            mappingList_[tgtFieldLabel][srcFieldLabel].mapTgtToSrc
+            (
+                srcField,
+                plusEqOp<Type>(),
+                tgtField
+            );
+        }
+
         tgtField.correctBoundaryConditions();
     }
 }
@@ -109,39 +259,21 @@ void Foam::meshHandler::mapAndWrite
     typedef GeometricField<Type, fvPatchField, volMesh> VolFieldType;
     if(this->meshes_[tgtFieldLabel].foundObject<VolFieldType>(tgtFieldName))
     {
-
-        if
+        map<Type>
         (
-            (
-                removeBaffles
-                && !(this->mappingMeshes_[srcFieldLabel].foundObject<VolFieldType>(srcFieldName))
-            ) || (
-                !removeBaffles
-                && !(this->meshes_[srcFieldLabel].foundObject<VolFieldType>(srcFieldName))
-            )
-        )
-        {
-            FatalErrorInFunction
-            << "Types of mapping fields " << srcFieldName <<
-            " and " << tgtFieldName << " do not match" <<endl;
-        }
-
-        VolFieldType& tgtField = const_cast<VolFieldType&>
-        (
-            this->meshes_[tgtFieldLabel].lookupObject<VolFieldType>(tgtFieldName)
-        );
-
-        mappingList_[tgtFieldLabel][srcFieldLabel].mapTgtToSrc
-        (
+            srcFieldName,
+            tgtFieldName,
+            tgtFieldLabel,
+            srcFieldLabel,
             removeBaffles
-                ? this->mappingMeshes_[srcFieldLabel].lookupObject<VolFieldType>(srcFieldName)
-                : this->meshes_[srcFieldLabel].lookupObject<VolFieldType>(srcFieldName),
-            plusEqOp<Type>(),
-            tgtField
         );
-        tgtField.correctBoundaryConditions();
+
         if (initializeMappedFields)
         {
+            VolFieldType& tgtField = const_cast<VolFieldType&>
+            (
+                this->meshes_[tgtFieldLabel].lookupObject<VolFieldType>(tgtFieldName)
+            );
             tgtField.write();
         }
     }
