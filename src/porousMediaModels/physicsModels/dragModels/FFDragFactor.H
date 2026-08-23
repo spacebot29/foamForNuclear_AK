@@ -91,6 +91,12 @@ protected :
     //- Slip velocity
     const volScalarField& magUr_;
 
+    //- Physical local volume fraction selected as dispersed by FFPair.
+    const volScalarField& alphaDispersed_;
+
+    //- Drag assembly convention: legacy or standardDispersed.
+    word formulation_;
+
     //- Drag coefficient for an isotropiuc drag factor
     autoPtr<FFDragCoefficientModel> fdPtr_;
 

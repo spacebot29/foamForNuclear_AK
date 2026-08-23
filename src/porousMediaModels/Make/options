@@ -34,6 +34,7 @@ EXE_INC = \
     -I./physicsModels/turbulenceModels/porousKEpsilon \
     -I./physicsModels/turbulenceModels/porousKEpsilon2PhaseCorrected \
     -I./physicsModels/turbulenceModels/LaheyKEpsilon \
+    -I./physicsModels/turbulenceModels/RNGkEpsilonSato \
     -I./physicsModels/turbulenceModels/mixtureKEpsilon \
     -I./physicsModels/regimeMapModels \
     -I./physicsModels/regimeMapModels\oneParameter \

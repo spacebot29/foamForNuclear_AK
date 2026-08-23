@@ -78,17 +78,28 @@ Foam::FFDragCoefficientModels::SchillerNaumann::SchillerNaumann
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
+Foam::scalar
+Foam::FFDragCoefficientModels::SchillerNaumann::physicalCd
+(
+    const label& celli
+) const
+{
+    const scalar Rei = max(Re_[celli], VSMALL);
+
+    return
+        (Rei < 1000)
+      ? 24.0*(1.0 + 0.15*pow(Rei, 0.687))/Rei
+      : 0.44;
+}
+
+
 Foam::scalar Foam::FFDragCoefficientModels::SchillerNaumann::value
 (
     const label& celli
 ) const
 {
-    const scalar& Rei(Re_[celli]);
-    return
-        1.5*
-        (
-            (Rei < 1000) ? 24*(1.0+0.15*pow(Rei, 0.687))/Rei : 0.44
-        );
+    // Historical GeN-Foam convention retained unchanged.
+    return 1.5*physicalCd(celli);
 }
 
 

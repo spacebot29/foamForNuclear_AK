@@ -81,6 +81,18 @@ Foam::FFDragCoefficientModel::FFDragCoefficientModel
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
+Foam::scalar Foam::FFDragCoefficientModel::physicalCd
+(
+    const label& celli
+) const
+{
+    // Default conversion preserves the historical fd = 3/2 Cd
+    // convention. standardDispersed remains disabled unless the
+    // derived model explicitly opts in.
+    return (2.0/3.0)*value(celli);
+}
+
+
 Foam::scalar Foam::FFDragCoefficientModel::CdRe
 (
     const label& celli

@@ -1,79 +1,166 @@
-# Two-phase interfacial momentum framework
+# Two-phase flow models
 
-## Objective
+This directory documents the generic Euler-Euler two-phase flow
+closures implemented in foamForNuclear.
 
-Complete the existing foamForNuclear `twoPhase` thermal-hydraulics
-module with modular fluid-fluid interfacial momentum closures.
+The implementation is intentionally application-independent. No
+reactor- or facility-specific physics is included in these models.
 
-The framework must remain general and must not contain MSRE-specific
-physics.
+## Interfacial momentum framework
 
-## Existing formulation
+For a fluid-fluid pair, the interfacial momentum transfer is decomposed as
 
-The current two-phase solver uses:
+    M12 =
+        Mdrag
+      + Mlift
+      + MturbulentDispersion
+      + MwallLubrication
+      + MvirtualMass
 
-- `fluid1`
-- `fluid2`
-- `FFPair`
-- fluid-fluid drag
-- scalar dispersion model
-- virtual mass
-- interfacial area
-- phase change
-- fluid-fluid heat transfer
+The explicit non-drag contributions are runtime selectable and are
+assembled with equal and opposite signs in the two phase momentum
+equations.
 
-## Required extension
+Available generic models include:
 
-The fluid-fluid interfacial momentum exchange is written as
+### Drag
 
-M12 = Mdrag + Mlift + MturbulentDispersion
-      + MwallLubrication + MvirtualMass
+- Schiller-Naumann
+- TomiyamaModerate
+  - implements the Tomiyama slightly-contaminated single-bubble
+    drag correlation
+- Ishii-Zuber
 
-Each contribution must:
+For models explicitly supporting a conventional drag coefficient,
+the `standardDispersed` formulation uses
 
-1. be runtime selectable;
-2. act with equal and opposite signs on the two phases;
-3. be independently writable as a vector field;
-4. default to `none` where absent;
-5. preserve existing dictionaries and cases.
+    Kd = 3/4 alpha_d rho_c Cd |Ud-Uc| / d_b
 
-## Initial models
+while the historical foamForNuclear drag convention remains available
+through the `legacy` formulation.
 
-### Verification models
+### Lift
 
-- `none`
-- `constantLift`
-- `constantTurbulentDispersion`
-- `noneWallLubrication`
+- constant lift coefficient (`constantLift`)
+- Shaver-Podowski near-wall lift correction
+- Tomiyama lift
 
-### BAMF port
+### Turbulent dispersion
 
-- Tomiyama drag
-- Shaver-Podowski lift
-- Burns turbulent dispersion
-- standard k-epsilon turbulence
+- Burns
+- logarithmic FAD formulation
+- Lopez de Bertodano
 
-### Near-wall extension
+The Burns and logarithmic implementations represent algebraically
+equivalent forms of the Favre-averaged-drag turbulent-dispersion
+closure away from volume-fraction regularization.
 
-- Lubchenko wall treatment
+### Wall treatment
 
-## Diagnostics
+- Lubchenko wall lubrication
 
-The solver must optionally write:
+The current Lubchenko implementation is coupled to the logarithmic
+turbulent-dispersion model and the Shaver-Podowski near-wall lift
+correction.
 
-- `Mdrag.<pair>`
-- `Mlift.<pair>`
-- `MturbulentDispersion.<pair>`
-- `MwallLubrication.<pair>`
-- `MinterfacialTotal.<pair>`
+### Two-phase turbulence
 
-The volume-integrated action-reaction error must also be reported.
+- RNGkEpsilonSato
+- TchenSimonin
 
-## Application sequence
+`RNGkEpsilonSato` augments the continuous-liquid RNG k-epsilon
+eddy viscosity with the Sato bubble-induced contribution.
 
-1. Code-level force and action-reaction verification.
-2. One Liu-Bankoff BAMF porting case.
-3. H1 MSRE-equivalent loop.
-4. Pump-bowl Chen refinement.
-5. Xenon transport and stripping.
-6. Full-resolution MSRE.
+`TchenSimonin` provides an algebraic dispersed-phase turbulence
+response model including finite response time and crossing-trajectory
+effects.
+
+## Numerical safeguards
+
+Some closures require numerical safeguards such as lower bounds on
+phase fraction, bubble diameter, turbulent kinetic energy, dissipation,
+or response time. These safeguards are numerical regularizations and
+must not be interpreted as extensions of the physical applicability
+of the underlying closure.
+
+## Applicability
+
+Physical assumptions, correlation domains, experimental envelopes and
+implementation-specific restrictions are summarized in:
+
+    applicability.md
+
+The distinction between
+
+- mathematical/implemented correlation domain,
+- experimental calibration or comparison range,
+- and foamForNuclear verification/validation range
+
+must be preserved when using these models.
+
+## References
+
+Primary references include:
+
+- Ishii, M. and Zuber, N. (1979),
+  "Drag coefficient and relative velocity in bubbly, droplet or
+  particulate flows", AIChE Journal 25(5), 843-855.
+  DOI: 10.1002/aic.690250513.
+
+- Tomiyama, A., Kataoka, I., Zun, I. and Sakaguchi, T. (1998),
+  "Drag Coefficients of Single Bubbles under Normal and Micro Gravity
+  Conditions", JSME International Journal Series B 41(2), 472-479.
+  DOI: 10.1299/jsmeb.41.472.
+
+- Tomiyama, A., Tamai, H., Zun, I. and Hosokawa, S. (2002),
+  "Transverse migration of single bubbles in simple shear flows",
+  Chemical Engineering Science 57(11), 1849-1858.
+  DOI: 10.1016/S0009-2509(02)00085-4.
+
+- Shaver, D.R. and Podowski, M.Z. (2015),
+  "Modeling of Interfacial Forces for Bubbly Flows in Subcooled
+  Boiling Conditions", ANS Winter Meeting.
+
+- Burns, A.D., Frank, T., Hamill, I. and Shi, J.-M. (2004),
+  "The Favre Averaged Drag Model for Turbulent Dispersion in Eulerian
+  Multi-Phase Flows".
+
+- Lopez de Bertodano, M.A. (1992),
+  "Turbulent bubbly two-phase flow in a triangular duct",
+  Ph.D. Thesis, Rensselaer Polytechnic Institute, Troy, New York.
+
+- Lopez de Bertodano, M.A. (1998),
+  "Two fluid model for two-phase turbulent jets",
+  Nuclear Engineering and Design 179(1), 65-74.
+  DOI: 10.1016/S0029-5493(97)00244-6.
+
+- Lubchenko, N., Magolan, B., Sugrue, R. and Baglietto, E. (2018),
+  "A more fundamental wall lubrication force from turbulent dispersion
+  regularization for multiphase CFD applications",
+  International Journal of Multiphase Flow 98, 36-44.
+
+- Sato, Y. and Sekoguchi, K. (1975),
+  "Liquid velocity distribution in two-phase bubble flow",
+  International Journal of Multiphase Flow 2(1), 79-95.
+  DOI: 10.1016/0301-9322(75)90030-0.
+
+- Sato, Y., Sadatomi, M. and Sekoguchi, K. (1981),
+  "Momentum and heat transfer in two-phase bubble flow - I. Theory",
+  International Journal of Multiphase Flow 7(2), 167-177.
+  DOI: 10.1016/0301-9322(81)90003-3.
+
+- Tchen, C.M. (1947),
+  "Mean Value and Correlation Problems connected with the Motion of
+  Small Particles suspended in a turbulent fluid".
+
+- Simonin, O., Deutsch, E. and Minier, J.-P. (1993),
+  "Eulerian prediction of the fluid/particle correlated motion in
+  turbulent two-phase flows",
+  Applied Scientific Research 51, 275-283.
+  DOI: 10.1007/BF01082549.
+
+- Viollet, P.L. and Simonin, O. (1994),
+  "Modelling Dispersed Two-Phase Flows: Closure, Validation and
+  Software Development",
+  Applied Mechanics Reviews 47(6S), S80-S84.
+  DOI: 10.1115/1.3124445.

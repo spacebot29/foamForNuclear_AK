@@ -1,0 +1,12 @@
+#!/bin/sh
+
+rm -rf processor*
+rm -rf postProcessing
+rm -f log.*
+
+find . -maxdepth 1 -type d \
+    -regextype posix-extended \
+    -regex './[0-9]+(\.[0-9]+)?' \
+    ! -name 0 \
+    -exec rm -rf {} +
+rm -f validation/*.png

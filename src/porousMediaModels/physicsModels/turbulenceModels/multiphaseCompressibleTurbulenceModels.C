@@ -83,6 +83,9 @@ makeBaseTurbulenceModel
 #include "Stokes.H"
 makeLaminarModel(Stokes);
 
+#include "TchenSimonin/TchenSimonin.H"
+makeLaminarModel(TchenSimonin);
+
 #include "kEpsilon.H"
 makeRASModel(kEpsilon);
 
@@ -94,6 +97,16 @@ makeRASModel(porousKEpsilon2PhaseCorrected);
 
 #include "LaheyKEpsilon.H"
 makeRASModel(LaheyKEpsilon);
+
+// Base RNG k-epsilon must be instantiated for the same
+// PhaseCompressibleTurbulenceModel specialization used by
+// RNGkEpsilonSato.  Without this, the derived model leaves
+// RNGkEpsilon<...>::typeName unresolved at runtime.
+#include "RNGkEpsilon.H"
+makeRASModel(RNGkEpsilon);
+
+#include "RNGkEpsilonSato.H"
+makeRASModel(RNGkEpsilonSato);
 
 #include "mixtureKEpsilon.H"
 makeRASModel(mixtureKEpsilon);

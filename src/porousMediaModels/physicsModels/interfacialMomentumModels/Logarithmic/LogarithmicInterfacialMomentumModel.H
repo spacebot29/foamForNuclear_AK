@@ -15,7 +15,7 @@ class LogarithmicInterfacialMomentumModel
 {
 protected:
 
-    //- C0 in commercial reference implementation Eq. (2004).
+    //- Calibration coefficient for the isotropic turbulent diffusivity.
     scalar calibrationConstant_;
 
     //- Turbulent Prandtl/Schmidt number for volume fraction.

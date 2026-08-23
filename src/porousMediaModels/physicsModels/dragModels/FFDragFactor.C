@@ -72,7 +72,16 @@ Foam::FFDragFactor::FFDragFactor
     coeffReg_(*this),
     rhoc_(pair_.rhoContinuous()),
     Dhd_(pair_.DhDispersed()),
-    magUr_(pair_.magUr())
+    magUr_(pair_.magUr()),
+    alphaDispersed_(pair_.alphaDispersed()),
+    formulation_
+    (
+        dict.lookupOrDefault<word>
+        (
+            "formulation",
+            "legacy"
+        )
+    )
 {
     fdPtr_.reset
     (
@@ -83,6 +92,39 @@ Foam::FFDragFactor::FFDragFactor
             coeffReg_
         )
     );
+
+    if
+    (
+        formulation_ != "legacy"
+     && formulation_ != "standardDispersed"
+    )
+    {
+        FatalIOErrorInFunction(dict)
+            << "Unknown fluid-fluid drag formulation "
+            << formulation_ << nl
+            << "Valid choices are legacy and standardDispersed"
+            << exit(FatalIOError);
+    }
+
+    if
+    (
+        formulation_ == "standardDispersed"
+     && !fdPtr_->supportsStandardDispersedDrag()
+    )
+    {
+        FatalIOErrorInFunction(dict)
+            << "Drag model " << dict.get<word>("type")
+            << " does not explicitly support formulation "
+            << "standardDispersed" << nl
+            << "Use formulation legacy or a model exposing physical Cd."
+            << exit(FatalIOError);
+    }
+
+    Info<< nl
+        << "Fluid-fluid drag formulation" << nl
+        << "    pair        : " << pair_.name() << nl
+        << "    formulation : " << formulation_ << nl
+        << endl;
 }
 
 
@@ -90,17 +132,43 @@ Foam::FFDragFactor::FFDragFactor
 
 void Foam::FFDragFactor::correctField(volScalarField& Kd) const
 {
-    const volScalarField& a1(pair_.fluid1());
-    const volScalarField& a2(pair_.fluid2());
-
-    forAll(pair_.mesh().cells(), i)
+    if (formulation_ == "standardDispersed")
     {
-        Kd[i] =
-            (a1[i]+a2[i])
-           *(0.5/Dhd_[i])
-           *rhoc_[i]
-           *magUr_[i]
-           *fdPtr_->value(i);
+        forAll(pair_.mesh().cells(), i)
+        {
+            const scalar alphaD =
+                max(alphaDispersed_[i], scalar(0.0));
+
+            // Standard dispersed bubbly-flow drag:
+            //
+            // Kd = 3/4 alphaD rhoC Cd |Ur| / dB
+            //
+            // The force in the phase momentum equations is
+            // Kd (Ud - Uc), with equal and opposite signs.
+            Kd[i] =
+                0.75
+               *alphaD
+               *rhoc_[i]
+               *magUr_[i]
+               *fdPtr_->physicalCd(i)
+               /Dhd_[i];
+        }
+    }
+    else
+    {
+        const volScalarField& a1(pair_.fluid1());
+        const volScalarField& a2(pair_.fluid2());
+
+        forAll(pair_.mesh().cells(), i)
+        {
+            // Historical GeN-Foam convention retained unchanged.
+            Kd[i] =
+                (a1[i]+a2[i])
+               *(0.5/Dhd_[i])
+               *rhoc_[i]
+               *magUr_[i]
+               *fdPtr_->value(i);
+        }
     }
 }
 

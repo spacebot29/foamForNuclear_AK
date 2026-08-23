@@ -420,7 +420,7 @@ TomiyamaModerate::TomiyamaModerate
 
 Foam::scalar
 Foam::FFDragCoefficientModels::
-TomiyamaModerate::value
+TomiyamaModerate::physicalCd
 (
     const label& celli
 ) const
@@ -486,7 +486,17 @@ TomiyamaModerate::value
     Cd_[celli] =
         Cd;
 
-    // Existing GeN-Foam fluid-fluid convention:
-    // value = 3/2 Cd.
-    return 1.5*Cd;
+    return Cd;
+}
+
+
+Foam::scalar
+Foam::FFDragCoefficientModels::
+TomiyamaModerate::value
+(
+    const label& celli
+) const
+{
+    // Historical GeN-Foam convention retained unchanged.
+    return 1.5*physicalCd(celli);
 }

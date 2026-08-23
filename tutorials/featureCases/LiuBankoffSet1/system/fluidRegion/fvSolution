@@ -1,0 +1,102 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2512                                  |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+FoamFile
+{
+    version         2;
+    format          ascii;
+    class           dictionary;
+    object          fvSolution;
+}
+
+solvers
+{
+    p_rgh
+    {
+        solver          GAMG;
+        smoother        DICGaussSeidel;
+        tolerance       1e-06;
+        relTol          0.05;
+        minIter         1;
+        maxIter         300;
+    }
+    p_rghFinal
+    {
+        solver          GAMG;
+        smoother        DICGaussSeidel;
+        tolerance       1e-07;
+        relTol          0;
+        minIter         1;
+        maxIter         500;
+    }
+    "e.*"
+    {
+        solver          smoothSolver;
+        smoother        symGaussSeidel;
+        tolerance       1e-07;
+        relTol          0;
+    }
+    "h.*"
+    {
+        solver          smoothSolver;
+        smoother        symGaussSeidel;
+        tolerance       1e-07;
+        relTol          0;
+    }
+    ".*"
+    {
+        solver          PBiCGStab;
+        preconditioner  diagonal;
+        tolerance       1e-07;
+        relTol          0.001;
+    }
+    alpha
+    {
+        solver          MULES;
+        adjustSubCycles false;
+        alphaMaxCo      0.25;
+        nSubCycles      1;
+        solvePhase      vapour;
+        maxSubCycles    20;
+    }
+}
+
+PIMPLE
+{
+    solveEnergy     false;
+    solveFluidMechanics true;
+    nCorrectors     1;
+    nOuterCorrectors 2;
+    nNonOrthogonalCorrectors 0;
+    correctUntilConvergence true;
+    partialEliminationMode implicit;
+    momentumMode    faceCentered;
+    oscillationLimiterFraction 0;
+    pMin            1000;
+    pRefCell        0;
+    pRefValue       101325;
+    massTransferSafetyFactor 0.5;
+    maxIter         2;
+    minIter         1;
+}
+
+relaxationFactors
+{
+    equations
+    {
+        ".*"            1;
+    }
+    fields
+    {
+        "alpha.*"       0.75;
+        "Kd.*"          0.25;
+    }
+}
+
+
+// ************************************************************************* //

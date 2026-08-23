@@ -378,9 +378,8 @@ LogarithmicInterfacialMomentumModel
     if (useVolumeFractionSmoothing_)
     {
         FatalIOErrorInFunction(dict)
-            << "useVolumeFractionSmoothing=true is not yet "
-            << "implemented. commercial reference implementation defaults this option "
-            << "to false."
+            << "useVolumeFractionSmoothing=true is not "
+            << "implemented in the present formulation."
             << exit(FatalIOError);
     }
 

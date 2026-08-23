@@ -1,0 +1,29 @@
+type sets;
+libs (sampling);
+
+writeControl timeStep;
+writeInterval 1;
+
+interpolationScheme cellPoint;
+setFormat csv;
+
+fields
+(
+    alpha.vapour
+    U.vapour
+    U.liquid
+);
+
+sets
+(
+    LD36_theta45
+    {
+        type uniform;
+        axis distance;
+
+        start (7.0710678e-7 7.0710678e-7 1.3716);
+        end   (0.01346937 0.01346937 1.3716);
+
+        nPoints 401;
+    }
+);

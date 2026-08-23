@@ -1,0 +1,167 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2512                                  |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+FoamFile
+{
+    version         2;
+    format          ascii;
+    class           dictionary;
+    object          phaseProperties;
+}
+
+fluid1          "liquid";
+
+fluid2          "vapour";
+
+liquidProperties
+{
+    stateOfMatter   liquid;
+    residualAlpha   1e-06;
+    dispersedDiameterModel
+    {
+        type            constant;
+        value           0.038;
+    }
+}
+
+vapourProperties
+{
+    stateOfMatter   gas;
+    residualAlpha   1e-06;
+    dispersedDiameterModel
+    {
+        type            constant;
+        value           0.002678;
+    }
+}
+
+structureProperties
+{
+}
+
+regimeMapModels
+{
+}
+
+physicsModels
+{
+    dragModels
+    {
+        "liquid.vapour"
+        {
+            type            TomiyamaModerate;
+            formulation     standardDispersed;
+            dispersedPhase  vapour;
+            continuousPhase liquid;
+            surfaceTension  0.0742;
+            gravityMagnitude 9.81;
+            minBubbleDiameter 1e-12;
+        }
+    }
+    twoPhaseDragMultiplierModel
+    {
+        type            constant;
+        multiplierFluid liquid;
+        value           1;
+    }
+    heatTransferModels
+    {
+        "liquid.vapour"
+        {
+            liquid
+            {
+                type            constant;
+                value           0;
+            }
+            vapour
+            {
+                type            constant;
+                value           0;
+            }
+        }
+    }
+    phaseChangeModel
+    {
+        type            forcedConstant;
+        value           0;
+        regions         ( );
+        latentHeatModel
+        {
+            type            water;
+        }
+        saturationModel
+        {
+            type            constantTemperature;
+            value           373.15;
+        }
+    }
+    pairGeometryModels
+    {
+        "liquid.vapour"
+        {
+            dispersionModel
+            {
+                type            constant;
+                dispersedPhase  vapour;
+            }
+            interfacialAreaDensityModel
+            {
+                type            spherical;
+            }
+        }
+        "liquid.structure"
+        {
+            contactPartitionModel
+            {
+                type            constant;
+                value           1;
+            }
+        }
+    }
+    interfacialMomentumModels
+    {
+        "liquid.vapour"
+        {
+            lift
+            {
+                type            ShaverPodowski;
+                dispersedPhase  vapour;
+                continuousPhase liquid;
+                Cl0             0.025;
+                minBubbleDiameter 1e-12;
+            }
+            turbulentDispersion
+            {
+                type            logarithmic;
+                dispersedPhase  vapour;
+                continuousPhase liquid;
+                calibrationConstant 1;
+                prandtlNumber   1;
+                residualAlpha   1e-06;
+                minBubbleDiameter 1e-12;
+                useVolumeFractionSmoothing false;
+                useTensorialDiffusivity false;
+            }
+            wallLubrication
+            {
+                type            none;
+            }
+        }
+    }
+}
+
+pMin            1000;
+
+pRefCell        0;
+
+pRefValue       101325;
+
+residualKd      1;
+
+
+// ************************************************************************* //

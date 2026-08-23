@@ -81,8 +81,19 @@ public:
         const scalar Eo
     );
 
-    //- GeN-Foam FF convention returns 3/2 Cd.
+    //- GeN-Foam legacy convention returns 3/2 Cd.
     virtual scalar value
+    (
+        const label& celli
+    ) const;
+
+    virtual bool supportsStandardDispersedDrag() const
+    {
+        return true;
+    }
+
+    //- Conventional dimensionless Tomiyama drag coefficient.
+    virtual scalar physicalCd
     (
         const label& celli
     ) const;

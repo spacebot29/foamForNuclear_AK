@@ -336,7 +336,7 @@ LubchenkoInterfacialMomentumModel
     {
         FatalIOErrorInFunction(dict)
             << "Lubchenko presently requires the "
-            << "logarithmic logarithmic turbulent-dispersion "
+            << "logarithmic turbulent-dispersion "
             << "model"
             << exit(FatalIOError);
     }
@@ -379,7 +379,7 @@ LubchenkoInterfacialMomentumModel
         << "    turbulent dispersion : logarithmic" << nl
         << "    lift correction      : ShaverPodowski" << nl
         << "    activation range     : y/db < 0.5" << nl
-        << "    calibration constants: none" << nl
+        << "    additional calibration constants: none" << nl
         << endl;
 }
 

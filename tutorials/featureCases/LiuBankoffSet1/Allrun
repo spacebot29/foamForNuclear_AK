@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+decomposePar -region fluidRegion | tee log.decomposePar
+
+mpirun -np 8 GeN-Foam -parallel 2>&1 | tee log.GeN-Foam
+
+reconstructPar -region fluidRegion | tee log.reconstructPar
+
+postProcess \
+    -region fluidRegion \
+    -latestTime \
+    -func LiuBankoffLD36 \
+    | tee log.sampleLD36

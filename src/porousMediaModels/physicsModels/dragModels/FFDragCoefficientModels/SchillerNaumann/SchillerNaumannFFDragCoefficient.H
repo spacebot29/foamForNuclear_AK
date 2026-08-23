@@ -91,8 +91,16 @@ public:
 
     //- Member Functions
 
-        //- Drag coefficient
+        //- Legacy GeN-Foam generalized factor fd = 3/2 Cd.
         virtual scalar value(const label& celli) const;
+
+        virtual bool supportsStandardDispersedDrag() const
+        {
+            return true;
+        }
+
+        //- Conventional dimensionless Schiller-Naumann Cd.
+        virtual scalar physicalCd(const label& celli) const;
 };
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

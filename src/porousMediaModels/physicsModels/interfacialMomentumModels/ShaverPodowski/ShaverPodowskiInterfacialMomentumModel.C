@@ -88,11 +88,7 @@ ShaverPodowskiInterfacialMomentumModel
 
     Cl0_
     (
-        dict.lookupOrDefault<scalar>
-        (
-            "Cl0",
-            0.025
-        )
+        dict.get<scalar>("Cl0")
     ),
 
     minBubbleDiameter_

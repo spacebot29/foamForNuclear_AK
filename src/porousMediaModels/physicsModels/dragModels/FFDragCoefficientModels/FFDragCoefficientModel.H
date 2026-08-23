@@ -125,6 +125,17 @@ public:
         //  Existing FF drag models use fd = 3/2 Cd.
         virtual scalar value(const label& celli) const = 0;
 
+        //- True only for models that explicitly expose a conventional
+        //  dimensionless drag coefficient Cd.
+        virtual bool supportsStandardDispersedDrag() const
+        {
+            return false;
+        }
+
+        //- Conventional dimensionless drag coefficient Cd.
+        //  Called only after supportsStandardDispersedDrag() is checked.
+        virtual scalar physicalCd(const label& celli) const;
+
         //- Physical drag product Cd*Re used by interfacial closures.
         //  Derived from the GeN-Foam convention fd = 3/2 Cd.
         virtual scalar CdRe(const label& celli) const;
