@@ -1,0 +1,4 @@
+description: |
+  Kearns (1972) hydrogen diffusion coefficient correlation for Zircaloy.
+  Uses hard-coded Arrhenius parameters from the Kearns (1972) experimental
+  fit to zirconium alloy diffusion data. No user input required.

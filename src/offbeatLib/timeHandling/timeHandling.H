@@ -25,47 +25,15 @@ Class
     Foam::timeHandling
 
 Description
-    Class that handles variation in time step during simulation.
+    Manages adaptive time-step and write-time control for OFFBEAT simulations.
+    Reads time-step limits from `controlDict` and adjusts `deltaT` each step.
+
+    \par Documentation
+        See the Time control section of the OFFBEAT users guide
+        (documentation/sphinx/usersguide/OFFBEAT/running/time_control.rst).
 
 SourceFiles
     timeHandling.C
-
-Usage
-    In controlDict:
-    \verbatim
-
-    ...
-
-    adjustableTimeStep true;
-
-    maxDeltaT         1e6;
-    minDeltaT         1e-6;
-
-    maxRelativeDeltaTIncrease 1e9;
-    minRelativeDeltaTDecrease 1e9;
-
-    maxRelativePowerIncrease  0.25;
-    maxRelativePowerDecrease  0.25;
-
-    maxBurnupIncrease 0.1;
-    maxAverageCreep   1e-4;
-    maxMaximumCreep   1e-4;
-    maxFGR            1e9;
-
-    // Allow adjustable time-step writing or not 
-    adjustableWriteTimeStep         off;
-    // writeTimeStepList
-    // (
-    //  0.0
-    //  91822464 
-    //  92822464 
-    //  100462464
-    // );
-
-    \endverbatim
-
-\todo
-    Move all adjustable time options in solverDict
 
 \mainauthor
     A. Scolaro - EPFL (ECOLE POLYTECHNIQUE FEDERALE DE LAUSANNE, Switzerland, 

@@ -1,0 +1,50 @@
+description: |
+  Imposes a time- and axially-dependent temperature profile on a patch. Both
+  the axial locations and the time steps must be provided explicitly; the
+  temperature is bilinearly interpolated in time and axial position.
+
+  .. warning::
+     Axial locations are absolute (m), not normalised.
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial temperature (K).
+
+  - key: axialProfileDict
+    type: dict
+    required: true
+    description: |
+      Sub-dictionary with:
+
+      * ``axialLocations`` — list of absolute axial positions (m).
+      * ``data`` — 2-D table of temperatures (K): each row is one time point,
+        each column one axial location.
+      * ``axialInterpolationMethod`` — ``linear`` (default) or ``step``.
+      * ``timeInterpolationMethod`` — ``linear`` (default) or ``step``.
+
+  - key: outerOxideTemperature
+    type: scalar
+    required: false
+    description: Initial outer oxide temperature (K). Defaults to ``value``.
+
+usage:
+  - snippet: |
+      fuelOuter
+      {
+          type   timeDependentAxialProfileT;
+          value  uniform 900;
+
+          axialProfileDict
+          {
+              axialLocations  ( 0.0  0.5  1.0 );
+              data
+              (
+                  ( 900  920  900 )
+                  ( 900  920  900 )
+              );
+              timeInterpolationMethod   linear;
+              axialInterpolationMethod  linear;
+          }
+      }

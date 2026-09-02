@@ -1,0 +1,50 @@
+description: |
+  Zero-current boundary condition for hydrogen transport, similar to
+  ``hydrogenTransport`` but without the heat-of-transport term. Applies a
+  hydrogen ingress flux from waterside corrosion using an explicit hydrogen
+  pick-up fraction. An optional volume correction accounts for the growing
+  oxide layer.
+
+  Apply to the outer cladding surface; use ``zeroGradient`` for ``Ctot`` /
+  ``Cpp`` fields.
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial field value on the patch.
+
+  - key: volFactor
+    type: bool
+    required: false
+    default: false
+    description: |
+      Apply a volume correction for the shrinking metal cross-section.
+      Requires ``rinner`` and ``router`` when true.
+
+  - key: rinner
+    type: scalar
+    required: false
+    description: Cladding inner radius (m). Required when ``volFactor true``.
+
+  - key: router
+    type: scalar
+    required: false
+    description: Cladding outer radius (m). Required when ``volFactor true``.
+
+  - key: pickupFraction
+    type: scalar
+    required: false
+    default: 0.15
+    description: |
+      Hydrogen pick-up fraction (dimensionless). Typical values:
+      Zircaloy-4 0.15–0.2, ZIRLO 0.25, M5 0.15.
+
+usage:
+  - snippet: |
+      cladOuter
+      {
+          type           oxidePickupFraction;
+          pickupFraction 0.15;
+          value          uniform 0;
+      }

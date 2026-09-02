@@ -1,0 +1,44 @@
+description: |
+  Mixed boundary condition for coupling a solid heat conduction region to an
+  external fluid model in a multi-scale simulation. Creates two auxiliary fields
+  on the patch — ``htc`` (mapped heat transfer coefficient) and ``Tfluid``
+  (mapped fluid temperature) — which the user populates via OFFBEAT's volumetric
+  mapping tools. The condition then enforces heat-flux continuity at the
+  solid/fluid interface.
+
+  .. note::
+     This BC is designed for loosely-coupled multi-scale setups. For directly
+     adjacent solid–fluid CHT simulations, use ``regionCoupledTemperature`` or
+     the OFFBEAT CHTLoop feature instead.
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial temperature (K) on the patch.
+
+  - key: kappa
+    type: word
+    required: false
+    default: '"k"'
+    description: Name of the solid thermal conductivity field.
+
+  - key: htc
+    type: word
+    required: false
+    default: '"mappedHtc"'
+    description: Name of the mapped HTC field created on the patch.
+
+  - key: Tfluid
+    type: word
+    required: false
+    default: '"mappedTFluid"'
+    description: Name of the mapped fluid temperature field created on the patch.
+
+usage:
+  - snippet: |
+      cladOuter
+      {
+          type    convectiveFromFluid;
+          value   uniform 600;
+      }

@@ -13,17 +13,18 @@ options:
 
 usage:
   - comment: |
-      In solverDict file: example selection of the combined failure model.
+      Example selection of the combined failure model for cladding:
     snippet: |
       materials
       {
           cladding
           {
-              failureModel    combined;
-              stopIfFailed    on;
-              failureModelOptions
+              // ...
+              failure
               {
-                  criteria        ( ZircaloyOverstressBison ZircaloyPlasticInstabilityBison )
+                  type         combined;
+                  stopIfFailed on;
+                  criteria     ( ZircaloyOverstressBison ZircaloyPlasticInstabilityBison );
               }
           }
       }

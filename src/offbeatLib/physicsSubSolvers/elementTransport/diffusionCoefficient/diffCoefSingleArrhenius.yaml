@@ -1,0 +1,21 @@
+description: |
+  Single-term Arrhenius diffusion coefficient:
+
+  .. math::
+
+     D = d_1 \exp\!\left(-\frac{q_1}{R\,T}\right)
+
+options:
+  - key: d1
+    type: scalar
+    required: true
+    description: Pre-exponential factor :math:`d_1` (m²/s).
+
+  - key: q1
+    type: scalar
+    required: true
+    description: Activation energy :math:`q_1` (J/mol).
+
+usage:
+  - snippet: |
+      Buffer { type singleArrhenius; d1 1e-8; q1 100e3; }

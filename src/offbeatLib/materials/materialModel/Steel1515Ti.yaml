@@ -74,7 +74,7 @@ usage:
       {
           cladding
           {
-              material Steel1515Ti;
+              type Steel1515Ti;
 
               // Optional overrides (defaults shown)
               densityModel            Steel1515TiSchumann;

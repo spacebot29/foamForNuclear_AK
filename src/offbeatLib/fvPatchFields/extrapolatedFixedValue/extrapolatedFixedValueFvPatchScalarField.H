@@ -25,7 +25,14 @@ Class
     Foam::extrapolatedFixedValueFvPatchScalarField
 
 Description
-    Extrapolate internal field to the boundary as a fixedValue
+    Extrapolates the internal field to the boundary and applies it as a fixed
+    (Dirichlet) value. Useful for outlet or interface patches where the field
+    value should follow the internal field without any external constraint.
+
+    Derived from the work of Philip Cardiff (UCD).
+
+    \par Documentation
+        See extrapolatedFixedValueFvPatchScalarField.yaml for full options reference.
 
 SourceFiles
     extrapolatedFixedValueFvPatchScalarField.C

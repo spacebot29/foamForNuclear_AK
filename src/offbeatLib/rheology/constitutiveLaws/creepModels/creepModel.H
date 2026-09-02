@@ -27,7 +27,8 @@ Class
 Description
     Creep model mother class.
 
-    \htmlinclude creepModel_creepModel.html
+    \par Documentation
+        See creepModel.yaml for full options reference.
 
 SourceFiles
     creepModel.C
@@ -145,6 +146,15 @@ public:
         virtual const volScalarField& DepsilonCreepEq() const
         {
             return DepsilonCreepEq_;
+        }
+
+        //- Return true if this model's internal iterative state has
+        //  converged. Default: no such state tracked, always converged.
+        //  A model with one (e.g. UO2Matpro) reads its own tolerance from
+        //  fvSolution and decides for itself.
+        virtual bool converged() const
+        {
+            return true;
         }
 
     // Member Functions    

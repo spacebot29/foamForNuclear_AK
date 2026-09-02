@@ -29,14 +29,14 @@ options:
 
 usage:
   - comment: |
-      Example selection of the `HastelloyNWatrous` thermalExpansion model.
+      Example selection of the `HastelloyNWatrous` YoungModulus model.
     snippet: |
       materials
       {
         cladding
         {
           type HastelloyN;
-          thermalExpansion
+          YoungModulus
           {
             type HastelloyNWatrous;
             // par1 9.944e-08;

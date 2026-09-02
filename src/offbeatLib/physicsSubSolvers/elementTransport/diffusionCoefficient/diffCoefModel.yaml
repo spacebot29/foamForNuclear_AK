@@ -1,0 +1,26 @@
+description: |
+  Base class for fission product diffusion coefficient models. Provides the
+  common interface used by ``fissionProductsDiffusionSolver`` to evaluate
+  the effective diffusion coefficient :math:`D` (m²/s) as a function of
+  local temperature and material zone.
+
+options:
+  - key: failureTime
+    type: scalar
+    required: false
+    default: GREAT
+    description: |
+      Simulated time (s) at which this layer is considered failed. After
+      failure the diffusion coefficient is set to a very large value,
+      effectively removing the diffusion barrier. Used to model SiC or PyC
+      layer failure in TRISO fuel particles.
+
+  - key: crackFpRelease
+    type: bool
+    required: false
+    default: false
+    description: |
+      If true, the layer is treated as permanently failed from the start of
+      the simulation (diffusion barrier fully removed). Combined with
+      ``failureTime`` via OR: the layer fails as soon as either condition
+      is met.

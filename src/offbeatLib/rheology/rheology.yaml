@@ -1,0 +1,13 @@
+description: |
+  Abstract base class for the rheology model in OFFBEAT.
+
+  Handles the evolution of rheological/constitutive law models and manages
+  shared framework-level settings (thermal expansion, plane-stress/strain
+  approximations, optional pressure-smoothing equation).
+
+  The type of rheology model is selected in the ``rheology`` sub-dictionary
+  of ``solverDict`` via the ``type`` keyword.
+
+options: []
+
+usage: []

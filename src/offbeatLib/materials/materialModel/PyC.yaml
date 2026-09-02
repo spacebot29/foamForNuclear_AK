@@ -30,9 +30,11 @@ options:
   - key: emissivityModel
     type: word
     required: false
-    default: "- missing -"
     description: |
-      Selects the emissivity model used by the `PyC` material.
+      Selects the emissivity model used by the ``PyC`` material. Only needed
+      when a radiation boundary condition (e.g. ``trisoGap``) is active on a
+      PyC surface. If omitted and radiation is enabled, a runtime error will
+      occur.
 
   - key: YoungModulusModel
     type: word
@@ -70,7 +72,7 @@ usage:
       {
           PyC
           {
-              material PyC;
+              type PyC;
 
               YoungModulusModel       PyCParfume;
               thermalExpansionModel   PyCParfume;

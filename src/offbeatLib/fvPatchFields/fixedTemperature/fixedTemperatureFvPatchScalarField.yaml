@@ -1,0 +1,36 @@
+description: |
+  Fixes the temperature on a patch to a constant value. Similar to OpenFOAM's
+  ``fixedValue`` but, when a corrosion/oxidation model is active, it accounts
+  for the additional thermal resistance of the oxide layer.
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: |
+      Temperature (K) at the metal/oxide interface when a corrosion model is
+      present, or the patch surface temperature otherwise.
+
+  - key: kappa
+    type: word
+    required: false
+    default: '"k"'
+    description: Name of the solid thermal conductivity field.
+
+  - key: outerOxideTemperature
+    type: scalar
+    required: false
+    description: |
+      Initial temperature (K) at the outer oxide surface (coolant side). Only
+      relevant when a corrosion model is active. Defaults to ``value`` if not
+      specified.
+
+usage:
+  - title: Fixed outer temperature with oxide layer
+    snippet: |
+      cladOuter
+      {
+          type                    fixedTemperature;
+          value                   uniform 600;
+          outerOxideTemperature   uniform 600;
+      }

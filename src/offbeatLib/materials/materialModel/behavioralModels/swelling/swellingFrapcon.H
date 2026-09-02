@@ -25,25 +25,10 @@ Class
     Foam::swellingFrapcon
 
 Description
-    Class modelling swelling phenomenon derived from Frapcon.
+    Swelling model for UO2 fuel derived from FRAPCON correlations.
 
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        fuel
-        {
-            material UO2;
-
-            ...
-
-            swellingModel     UO2Frapcon;
-        }
-
-        ...
-    }
-    \endverbatim
+    \par Documentation
+        See swellingFrapcon.yaml for full options reference.
 
 SourceFiles
     swellingFrapcon.C

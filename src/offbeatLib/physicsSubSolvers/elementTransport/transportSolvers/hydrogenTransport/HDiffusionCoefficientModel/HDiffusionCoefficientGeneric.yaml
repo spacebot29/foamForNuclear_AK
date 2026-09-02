@@ -1,0 +1,21 @@
+description: |
+  Generic Arrhenius hydrogen diffusion coefficient model:
+
+  .. math::
+
+     D_H = D_0 \exp\!\left(-\frac{E_d}{RT}\right)
+
+  Pre-exponential factor :math:`D_0` and activation energy :math:`E_d`
+  are specified by the user, allowing any Arrhenius-type correlation to
+  be entered without code changes.
+
+options:
+  - key: D0
+    type: scalar
+    required: true
+    description: Pre-exponential diffusion coefficient (m²/s).
+
+  - key: Ed
+    type: scalar
+    required: true
+    description: Activation energy for hydrogen diffusion (J/mol).

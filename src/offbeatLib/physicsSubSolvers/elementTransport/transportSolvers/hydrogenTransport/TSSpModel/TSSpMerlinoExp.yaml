@@ -1,0 +1,4 @@
+description: |
+  Merlino exponential TSSp correlation for hydrogen precipitation in
+  Zircaloy. Uses a single-exponential Arrhenius form with hard-coded
+  parameters from the Merlino dataset. No user input required.

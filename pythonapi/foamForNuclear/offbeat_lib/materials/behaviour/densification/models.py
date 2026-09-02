@@ -41,6 +41,7 @@ class Empirical(Densification):
 
     densityFraction : scalar
         Initial density fraction (relative density) used by the model.
+        If omitted, inherited from the parent material dict (hard fallback: 0.95).
         (required: False)
 
     densificationDensityChange : scalar
@@ -72,7 +73,8 @@ class UO2Frapcon(Densification):
 
     densityFraction : scalar
         Initial density fraction (relative density) used by the model.
-        (default: 0.95; required: False)
+        If omitted, inherited from the parent material dict (hard fallback: 0.95).
+        (required: False)
 
     Tsintering : scalar
         Sintering temperature used by the correlation [K].
@@ -108,7 +110,7 @@ class UO2Frapcon(Densification):
     """
     TYPE: ClassVar[str] = 'UO2Frapcon'
     burnupName: str = 'Bu'
-    densityFraction: float | int = 0.95
+    densityFraction: float | int | None = None
     Tsintering: float | int = 1800.0
     resinteringDensityChange: float | int
     par1: float | int = 22.2
@@ -117,3 +119,39 @@ class UO2Frapcon(Densification):
     par4: float | int = 2.0
     par5: float | int = 35.0
     par6: float | int = 3.0
+
+@ffn_define
+class UO2Escore(Densification):
+    """
+    Densification model derived from the ESCORE correlation for UO$_2$ fuel,
+    as documented in the FALCON theory manual (eq. 5-22 to 5-24). Applied
+    incrementally by re-anchoring the isotherm curve at the previous step's
+    previous step's volumetric change and stepping forward by the current step's
+    burnup increment, so that the model stays consistent even when the
+    temperature-dependent isotherm parameter C changes step to step.
+
+    Options
+    -------
+    burnupName : word
+        Name of the burnup field to read from the mesh registry.
+        (default: 'Bu'; required: False)
+
+    maxDensityChange : scalar
+        Total densification possible, deltaRhoD [%TD].
+        (required: True)
+
+    densificationBurnup : scalar
+        Burnup at which densification is complete, BuD [MWd/MTU].
+        (required: True)
+
+    temperatureDependent : bool
+        If true, uses the temperature-dependent isotherm parameter C (eq.
+        5-24, C=1.0 above 750 degC, C=7.2-4.3*(Tf-25)/500 below). If false,
+        uses the temperature-independent C=1.0 (eq. 5-23) always.
+        (default: True; required: False)
+    """
+    TYPE: ClassVar[str] = 'UO2Escore'
+    burnupName: str = 'Bu'
+    maxDensityChange: float | int
+    densificationBurnup: float | int
+    temperatureDependent: bool = True

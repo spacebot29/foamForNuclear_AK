@@ -1,0 +1,27 @@
+description: |
+  Enrichment-dependent fission product yield model. Selects between two
+  fixed yields based on whether the local ²³⁵U enrichment is below or above
+  ``enrichmentThreshold``, approximating the shift between LEU and HEU fuel
+  compositions.
+
+options:
+  - key: yieldLEU
+    type: scalar
+    required: true
+    description: Fractional yield (atoms/fission) for enrichments below ``enrichmentThreshold``.
+
+  - key: yieldHEU
+    type: scalar
+    required: true
+    description: Fractional yield (atoms/fission) for enrichments at or above ``enrichmentThreshold``.
+
+  - key: enrichmentThreshold
+    type: scalar
+    required: false
+    default: 0.175
+    description: |
+      ²³⁵U enrichment fraction that separates LEU from HEU behaviour.
+
+usage:
+  - snippet: |
+      Kernel { type enrichmentDependent; yieldLEU 0.14; yieldHEU 0.16; }

@@ -108,6 +108,7 @@ $(PoissonRatio)/PoissonRatioModel.C
 thermalExpansion = $(materialProperties)/thermalExpansion
 $(thermalExpansion)/thermalExpansionRelapUO2.C
 $(thermalExpansion)/thermalExpansionMatproUPuO2.C
+$(thermalExpansion)/thermalExpansionMatproUO2.C
 $(thermalExpansion)/thermalExpansionMartinUPuO2.C
 $(thermalExpansion)/thermalExpansionLemehovUPuO2.C
 $(thermalExpansion)/thermalExpansionMatproZircaloy.C
@@ -131,6 +132,7 @@ behavioralModels = $(materialModel)/behavioralModels
 
 densification = $(behavioralModels)/densification
 $(densification)/densificationFrapcon.C
+$(densification)/densificationEscore.C
 $(densification)/densificationEmpirical.C
 $(densification)/densificationModel.C
 
@@ -151,6 +153,7 @@ $(swelling)/swellingFBRMOX.C
 
 relocation = $(behavioralModels)/relocation
 $(relocation)/relocationFrapcon.C
+$(relocation)/relocationEscore.C
 $(relocation)/relocationModel.C
 
 phaseTransition = $(behavioralModels)/phaseTransition
@@ -406,6 +409,7 @@ fvPatchFields/regionCoupledFvPatchScalarField.C
 fvPatchFields/temperatureCoupled/temperatureCoupledFvPatchScalarField.C
 fvPatchFields/temperatureCoupled/resistiveGapFvPatchScalarField.C
 fvPatchFields/temperatureCoupled/fuelRodGapFvPatchScalarField.C
+fvPatchFields/temperatureCoupled/fuelRodGapFalconFvPatchScalarField.C
 fvPatchFields/temperatureCoupled/trisoGapFvPatchScalarField.C
 
 fvPatchFields/fixedTemperature/fixedTemperatureFvPatchScalarField.C

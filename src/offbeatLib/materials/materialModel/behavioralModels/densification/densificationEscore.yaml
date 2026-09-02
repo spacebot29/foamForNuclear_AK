@@ -1,0 +1,62 @@
+# densificationEscore.yaml
+description: |
+  Densification model derived from the ESCORE correlation for UO$_2$ fuel,
+  as documented in the FALCON theory manual (eq. 5-22 to 5-24). Applied
+  incrementally by re-anchoring the isotherm curve at the previous step's
+  volumetric change and stepping forward by the current step's
+  burnup increment, so that the model stays consistent even when the
+  temperature-dependent isotherm parameter C changes step to step.
+
+options:
+  - key: burnupName
+    type: word
+    required: false
+    default: Bu
+    description: |
+      Name of the burnup field to read from the mesh registry.
+
+  - key: maxDensityChange
+    type: scalar
+    required: true
+    description: |
+      Total densification possible, deltaRhoD [%TD].
+
+  - key: densificationBurnup
+    type: scalar
+    required: true
+    description: |
+      Burnup at which densification is complete, BuD [MWd/MTU].
+
+  - key: temperatureDependent
+    type: bool
+    required: false
+    default: true
+    description: |
+      If true, uses the temperature-dependent isotherm parameter C (eq.
+      5-24, C=1.0 above 750 degC, C=7.2-4.3*(Tf-25)/500 below). If false,
+      uses the temperature-independent C=1.0 (eq. 5-23) always.
+
+usage:
+  - comment: |
+      Example selection of the ESCORE-based densification model for UO2.
+    snippet: |
+      materials
+      {
+          fuel
+          {
+              type UO2;
+
+              densification
+              {
+                  type UO2Escore;
+
+                  // optional
+                  burnupName Bu;
+                  temperatureDependent true;
+
+                  // required
+                  maxDensityChange 0.51;
+                  densificationBurnup 2000;
+              }
+          }
+      }

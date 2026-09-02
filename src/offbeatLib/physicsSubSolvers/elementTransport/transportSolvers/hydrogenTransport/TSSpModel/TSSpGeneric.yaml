@@ -1,0 +1,20 @@
+description: |
+  Generic Arrhenius TSSp model for hydrogen precipitation in Zircaloy:
+
+  .. math::
+
+     \text{TSSp}(T) = A_p \exp\!\left(-\frac{Q_p}{RT}\right)
+
+  Pre-exponential factor and activation energy are user-specified, allowing
+  any Arrhenius-type TSS correlation to be used without code modification.
+
+options:
+  - key: TSSp0
+    type: scalar
+    required: true
+    description: Pre-exponential factor for the TSSp Arrhenius expression (wt ppm or mol/m³).
+
+  - key: Qp
+    type: scalar
+    required: true
+    description: Activation energy for hydrogen precipitation (J/mol).

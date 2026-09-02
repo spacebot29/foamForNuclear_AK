@@ -27,8 +27,8 @@ Class
 Description
     Rheology class for neo-Hookean hyperelasticity.
     
-    \htmlinclude constitutiveLaw_neoHookeanElasticity.html
-
+    \par Documentation
+        See neoHookeanMisesPlasticity.yaml for full options reference.
 
 SourceFiles
     neoHookeanMisesPlasticity.C

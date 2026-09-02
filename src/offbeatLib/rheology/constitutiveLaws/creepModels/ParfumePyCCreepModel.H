@@ -25,11 +25,16 @@ Class
     Foam::ParfumePyCCreepModel
 
 Description
-    Compute creep strain rate in the following way:
-    creep_rate = K*[s1 - vc * (s2 + s3)]*fast_neutron_flux;
-    s1, s2, s3 - Principal stress;
-    vc - Poisson ratio for creep.
+    Irradiation creep model for dense inner PyC (IPyC/OPyC) layers
+    (PARFUME approach).
 
+    Computes the creep strain rate for the inner/outer pyrocarbon (PyC)
+    layers in TRISO fuel particles using the PARFUME code approach. The
+    model structure is identical to ParfumeBufferCreepModel but targets
+    the denser PyC layer with potentially different coefficient values.
+
+    \par Documentation
+        See ParfumePyCCreepModel.yaml for full options reference.
 
 SourceFiles
     ParfumePyCCreepModel.C

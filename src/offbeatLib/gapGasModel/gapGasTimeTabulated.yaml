@@ -3,10 +3,9 @@ description: |
   composition and pressure** from externally provided data.
 
   This model is intended for coupling with external fuel performance codes
-  or for replaying precomputed gap gas histories.
-
-  A snapshot of the gap gas state at the initial time must still be provided
-  via the `gapGas` file.
+  or for replaying precomputed gap gas histories. Pressure and composition
+  are fully determined by the tabulated histories; the `gapGas` file is
+  only needed to declare the initial species names in `massFractions`.
 
 optionsLocations:
   - name: gapGasOptions
@@ -58,6 +57,7 @@ options:
       Neon mass fraction history.
 
   - key: Rn
+    location: gapGasOptions
     type: list[scalar]
     required: true
     description: |
@@ -78,6 +78,40 @@ options:
     description: |
       Time interpolation scheme between tabulated values.
 
+  - key: outOfBoundsMethod
+    location: gapGasOptions
+    type: word
+    required: false
+    default: error
+    description: |
+      Behaviour when the simulation time falls outside the `timePoints` range.
+      - `error` (default): abort with a fatal error.
+      - `clamp`: use the nearest boundary value.
+
+  - key: speciesW
+    location: gapGasOptions
+    type: dictionary[str, scalar]
+    required: false
+    description: |
+      Override the default molecular weights (g/mol) for individual gas species.
+      If not provided, built-in values are used for all species.
+
+  - key: conductivity_A
+    location: gapGasOptions
+    type: dictionary[str, scalar]
+    required: false
+    description: |
+      Override the A coefficient in the per-species thermal conductivity
+      correlation (λ = A·T^B). If not provided, built-in values are used.
+
+  - key: conductivity_B
+    location: gapGasOptions
+    type: dictionary[str, scalar]
+    required: false
+    description: |
+      Override the B exponent in the per-species thermal conductivity
+      correlation (λ = A·T^B). If not provided, built-in values are used.
+
 
 externalOptions:
   - key: massFractions
@@ -85,34 +119,43 @@ externalOptions:
     type: dictionary[str, scalar]
     required: true
     description: |
-      Initial gas mass fractions for:
-      `Ar`, `He`, `Kr`, `Ne`, `Rn`, `Xe`.
-
-  - key: gasPressure
-    path: <timeDirectory>.uniform.gapGas
-    type: scalar
-    required: false
-    description: |
-      Initial gas pressure (Pa).
+      Declares the gas species names (e.g. `Ar`, `He`, `Kr`, `Ne`, `Rn`,
+      `Xe`). The values are only used at t=0; from then on the tabulated
+      histories override them.
 
 
 usage:
   - comment: |
-      Activate time-tabulated gap gas histories.
+      In `constant/solverDict`:
     snippet: |
-      gapGas timeTabulated;
-
-      gapGasOptions
+      gapGas
       {
+          type timeTabulated;
+
           timePoints   ( 0 100 1000 );
           gapPressures ( 1e5 5e5 1e6 );
 
-          Ar ( 0 0 0 );
-          He ( 1 0.99 0.85 );
-          Kr ( 0 0.01 0.10 );
-          Ne ( 0 0 0 );
-          Rn ( 0 0 0 );
-          Xe ( 0 0.00 0.05 );
+          Ar ( 0    0    0    );
+          He ( 1    0.99 0.85 );
+          Kr ( 0    0.01 0.10 );
+          Ne ( 0    0    0    );
+          Rn ( 0    0    0    );
+          Xe ( 0    0.00 0.05 );
 
           timeInterpolationMethod linear;
       }
+
+  - comment: |
+      Required `gapGas` file in the initial time-step folder (e.g. `0/uniform/`).
+      The values are used only to declare species names; the tabulated histories
+      take over from t = 0.
+    snippet: |
+      massFractions
+      {
+          Ar 0;
+          He 1;
+          Kr 0;
+          Ne 0;
+          Rn 0;
+          Xe 0;
+      };

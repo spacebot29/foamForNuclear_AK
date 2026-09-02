@@ -25,40 +25,18 @@ Class
     Foam::hydrogenTransportFvPatchScalarField
 
 Description
-    Boundary condition to use with hydrogen transport.
+    Zero-current boundary condition for hydrogen transport, similar to
+    hydrogenTransport but without the heat-of-transport term. Applies a
+    hydrogen ingress flux from waterside corrosion using an explicit hydrogen
+    pick-up fraction. An optional volume correction accounts for the growing
+    oxide layer.
 
-    TO USE ON THE Css FIELD!. Use zeroGradient for Ctot/Cpp fields.
+    Apply to the outer cladding surface; use zeroGradient for Ctot /
+    Cpp fields.
 
-    This boundary condition applies, by default, a 0 current boundary condition.
+    \par Documentation
+        See oxidePickupFractionFvPatchScalarField.yaml for full options reference.
 
-    If the HPickUp keyword is set to true, it also applies an inward H flux corresponding
-    to the hydrogen pick up due to the waterside corrosion of the cladding.
-    In this case, if the volFactor keyword is set to true, the user must enter
-    the clad inner and outer radius (m).
-    This keyword allows the user to take into account the reduced volume of clad
-    vs the growing oxide layer and leads to a more precise H flux.
-
-Usage
-
-    boundaryField
-    {
-    ...
-        cladOuter
-        {
-            type oxidePickupFraction;
-
-            volFactor true;     //Optional. Default is false.
-            rinner 0.004565;    //Required if volFactor is set to true. Clad inner radius (m)
-            router 0.005125;    //Required if volFactor is set to true. Clad outer radius (m)
-
-            pickupFraction 0.15;// Optional. Default is 0.15. Hydrogen pick up fraction.
-                                // (NB. Current HNGD implementation is for zyr4)
-                                // Zircaloyr4 --> 0.15 -- 0.2
-                                // ZIRLO --> 0.25
-                                // Optimized ZIRLO --> 0.25
-                                // M5 --> 0.15
-        }
-    }
 SourceFiles
     hydrogenTransportFvPatchScalarField.C
 

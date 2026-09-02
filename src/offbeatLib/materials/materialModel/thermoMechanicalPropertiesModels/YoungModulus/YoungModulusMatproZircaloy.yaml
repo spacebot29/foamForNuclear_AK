@@ -72,14 +72,14 @@ options:
 
 usage:
   - comment: |
-      Example selection of the `ZircaloyMatpro` thermalExpansion model.
+      Example selection of the `ZircaloyMatpro` YoungModulus model.
     snippet: |
       materials
       {
         cladding
         {
           type Zircaloy;
-          thermalExpansion
+          YoungModulus
           {
             type ZircaloyMatpro;
             // fastFluenceName "fastFluence";

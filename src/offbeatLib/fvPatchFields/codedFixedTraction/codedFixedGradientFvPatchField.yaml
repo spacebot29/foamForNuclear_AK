@@ -1,0 +1,43 @@
+description: |
+  Generic coded fixed-gradient boundary condition that constructs a new
+  ``fixedGradientFvPatchField`` sub-class on-the-fly from user-supplied C++
+  code. The code is compiled at run time using OpenFOAM's dynamic code mechanism.
+
+  This is the scalar-field counterpart of ``codedTractionDisplacement`` and
+  can be applied to any scalar fvPatchField (temperature, pressure, etc.).
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial field value on the patch.
+
+  - key: name
+    type: word
+    required: true
+    description: Name of the dynamically generated boundary condition class.
+
+  - key: code
+    type: codeBlock
+    required: true
+    description: |
+      C++ code block evaluating the gradient. Must assign via ``operator==``.
+
+  - key: codeInclude
+    type: codeBlock
+    required: false
+    description: Optional ``#include`` directives prepended to the generated code.
+
+usage:
+  - title: Linearly ramped fixed gradient
+    snippet: |
+      myPatch
+      {
+          type    codedFixedGradient;
+          value   uniform 0;
+          name    rampedFixedGradient;
+          code
+          #{
+              operator==(min(10, 0.1*this->db().time().value()));
+          #};
+      }

@@ -168,3 +168,40 @@ class FuelRodGap(Patch):
     def roughness(self, roughness) -> None:
         check_type("roughness", roughness, (int, float))
         self._roughness = roughness
+
+
+class FuelRodGapFalcon(FuelRodGap):
+    """
+    Coupled boundary condition for modeling an **evolving thermal gap conductance**
+    between two solid bodies, using the **FALCON** gap-conductance formulation
+    (temperature-dependent Meyer hardness, FALCON-style effective gas gap
+    width and contact-pressure exponent scheme), as an alternative to the
+    FRAPCON-based `FuelRodGap`.
+
+    Options
+    -------
+    Same as `FuelRodGap`.
+    """
+
+    def __init__(
+            self,
+            value: float,
+            roughness: float,
+            coupled: bool=True,
+            patchType: str="regionCoupledOFFBEAT",
+            kappa: str="k",
+            emissivity: str="emissivity",
+            gapGasModel: str="gapGas",
+            relax: float=1
+        ):
+        super().__init__(
+            value=value,
+            roughness=roughness,
+            coupled=coupled,
+            patchType=patchType,
+            kappa=kappa,
+            emissivity=emissivity,
+            gapGasModel=gapGasModel,
+            relax=relax,
+        )
+        self.type = "fuelRodGapFalcon"

@@ -16,7 +16,7 @@ usage:
         {
             cladding
             {
-                material Zircaloy;
+                type Zircaloy;
 
                 phaseTransition
                 {

@@ -1,0 +1,39 @@
+description: |
+  Convective heat-sink boundary condition defined by a heat transfer coefficient
+  :math:`h` (W/m²/K) and a sink temperature :math:`T_0` (K):
+
+  .. math::
+
+     q'' = h \cdot (T_b - T_0) = -\kappa \nabla T
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial temperature (K) on the patch.
+
+  - key: T0
+    type: scalar
+    required: true
+    description: Coolant/sink temperature (K).
+
+  - key: h
+    type: scalar
+    required: true
+    description: Heat transfer coefficient (W/m²/K).
+
+  - key: kappa
+    type: word
+    required: false
+    default: '"k"'
+    description: Name of the thermal conductivity field.
+
+usage:
+  - snippet: |
+      cladOuter
+      {
+          type    convectiveHTC;
+          T0      uniform 600;
+          h       uniform 50000;
+          value   uniform 300;
+      }

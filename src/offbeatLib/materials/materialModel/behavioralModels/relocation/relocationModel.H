@@ -25,37 +25,17 @@ Class
     Foam::relocationModel
 
 Description
-    Parent class for relocation model. 
+    Base class for fuel relocation models.
 
-    The parent class typeName is "none". If selected in the solverDict the
-    relocation is not considered, but the relocation fields
-    'epsilonRelocation' and 'epsilonRecoveredRelocation' are created and ad0ded 
-    to registry.
+    The base model has type `none`. When selected, fuel relocation is not modeled,
+    but the relocation-related fields are still created and registered.
 
-    If the files are present in the starting time folder, the internal field and 
-    boundary conditions are set according to the file. 
+    If a relocation field is provided in the initial time folder it is read;
+    otherwise it is initialized to zero.
 
-    Otherwise, the fields are set to 0 in each cell, with zeroGradient BCs in all
-    non-empty/-wedge patches.
+    \par Documentation
+        See relocationModel.yaml for full options reference.
 
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        fuel
-        {
-            material UO2;
-
-            ...
-
-            relocationModel     none;
-        }
-
-        ...
-    }
-    \endverbatim
-    
 SourceFiles
     relocationModel.C
 

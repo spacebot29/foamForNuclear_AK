@@ -1,0 +1,30 @@
+description: |
+  Applies a concentrated point load by distributing the specified force over
+  the boundary faces nearest to a user-defined point. Useful for replicating
+  FEM point-force boundary conditions on a continuum mesh.
+
+  If the total force magnitude is zero, the simulation exits with an error.
+
+options:
+  - key: point
+    type: vector
+    required: true
+    description: Location of the point load (m).
+
+  - key: force
+    type: vector
+    required: true
+    description: |
+      Force vector (N). Distributed over the faces nearest to ``point``.
+      Must be non-zero.
+
+usage:
+  - title: Point load at pellet top centre
+    snippet: |
+      fuelTop
+      {
+          type    fixedPointLoad;
+          point   (0 0 0.01);
+          force   (0 0 -100);
+          value   uniform (0 0 0);
+      }

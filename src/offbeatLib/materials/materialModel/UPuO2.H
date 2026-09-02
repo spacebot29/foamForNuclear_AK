@@ -25,55 +25,16 @@ Class
     Foam::UPuO2
 
 Description
-    UPuO2 material class. 
+    (U,Pu)O2 (MOX) nuclear fuel material. Selects the same property and
+    behavioral model families as UO2. Where dedicated MOX correlations are
+    unavailable, UO2 models are reused (emissivity, densification, swelling,
+    relocation).
 
-    The thermomechanical properties are taken from different sources, as Bison 
-    manual, Frapcon manual or Relap manual.
-
-    The material property and behavioral models can selected with the specific
-    keywords. Otherwise, default models will be used.
-
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        //- Name of cellZone with UPuO2 material model
-        fuel
-        {
-            material UPuO2;
-
-            densityModel            UPuO2Constant;
-            heatCapacityModel       UPuO2Matpro;
-            conductivityModel       UPuO2;
-            emissivityModel         UO2Relap;
-            YoungModulusModel       UPuO2Matpro;
-            PoissonRatioModel       UPuO2Constant;
-            thermalExpansionModel   UPuO2Matpro;
-
-            densificationModel      UO2Frapcon;
-            swellingModel           UO2Frapcon;
-            relocationModel         UO2Frapcon;
-            failureModel            none;
-        }
-        ...
-
-    }
-    \endverbatim
+\par Documentation
+    See UPuO2.yaml for full options reference.
 
 SourceFiles
     UPuO2.C
-
-\todo
-
-    - No correlation for (U,Pu)O2 emissivity is available. It is therefore 
-    recommended to use the one for UO2 fuel. Source:
-    (https://www.pnnl.gov/main/publications/external/technical_reports/PNNL-19417.pdf).
-    - Based on the limited available in-reactor data for MOX, the same 
-    correlations for UO2 and UPuO2 are used for densification and swelling.
-    Source: Matprov11
-    - The same goes for the relocation, no model for MOX is available
-    and therefore the UO2 model is used.
 
 \mainauthor
     E. Brunetto - EPFL (ECOLE POLYTECHNIQUE FEDERALE DE LAUSANNE, Switzerland, 

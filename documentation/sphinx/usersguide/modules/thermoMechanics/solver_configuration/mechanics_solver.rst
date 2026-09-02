@@ -54,3 +54,14 @@ The thermo-mechanics module currently provides the following mechanics solvers:
    :glob:
 
    ../../../../../cppapi/generated/offbeatLib/physicsSubSolvers/mechanicsSubSolver/*
+
+-------------------------------------------------------------------------------
+
+The multi-material interface correction (``multiMaterialCorrection`` sub-dictionary)
+is documented separately:
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Multi-material interface correction
+
+   multi_material_correction

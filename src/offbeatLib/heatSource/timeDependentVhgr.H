@@ -25,68 +25,12 @@ Class
     Foam::timeDependentVhgr
 
 Description
-	The `timeDependentVhgr` class in OFFBEAT allows you to set a average
-	**volumetric heat generation rate (vhgr)** in unit of <code>W/m<sup>3</sup></code>. 
-    Similar	to `timeDependentVhgr`, this class allow users to provide time-dependent vhgr.
-	Since this class is mainly developed for TRISO, it currently doesn't support the
-	addition of a radial and an axial profile of vhgr (as done in the lhgr heat
-	source classes).	
-	
-________________________________________________________________________________
+    Heat source model that allows the user to set a time-dependent average
+    volumetric heat generation rate (vhgr). Mainly developed for TRISO; does
+    not currently support radial or axial profiles.
 
-\par Options	
-	The `timeDependentVhgr` heat source model requires the user to specify a few
-	additional parameters in the `heatSourceOptions` sub-dictionary located 
-	within the `solverDict`.
-    
-    Parameters in `heatSourceOptions`:
-	
-	- <b>`timePoints`</b> - A list of time values at which the vhgr is provided. 
-    The time unit depend on the userTime selected by the user (seconds by default).
-	- <b>`vhgr`</b> - A list of vhgr values in <code>W/m<sup>3</sup></code>, one 
-    value per time-point.
-	- <b>`timeInterpolationMethod`</b> - Select the time interpolation method for time
-	steps that fall in between the time points indicated in the timePoints list.
-	- <b>`materials`</b> - A list of material (or cellZones names) where the heat source
-	model applies.
-	
-________________________________________________________________________________
-	
-Usage
-	Here is a code snippet of the `solverDict` to be used for the case of a vhgr
-	that ramps to 1e9 <code>W/m<sup>3</sup></code> in 1hr time, remains constant for 
-    a year, and then ramps down to 0 in 1 hr.
-	
-	\verbatim
-        heatSource timeDependentVhgr;
-	
-        heatSourceOptions
-        {
-            //           t0  1hr    1yr       1yr+1hr
-            timePoints  ( 0   3600 31536000  31539600);
-            vhgr        ( 0   1e9  1e9       0       );
-
-            timeInterpolationMethod linear; //step;
-
-            materials ( fuel );
-        }
-	\endverbatim
-	
-	As the time point or data lists might be quite long for a realistic history,
-	making the solver dictionary less readable, the user can create separate files
-	and include them in the heatSourceOptions dictionary using the #include command.
-	E.g.:
-	
-	\verbatim
-        heatSourceOptions
-        {
-            timePoints  #include "$FOAM_CASE/constant/lists/timePoints";
-            lhgr        #include "$FOAM_CASE/constant/lists/avgPower";
-            timeInterpolationMethod linear;
-
-            ...
-        }
-	\endverbatim
+    \par Documentation
+        See timeDependentVhgr.yaml for full options reference.
 
 SourceFiles
     timeDependentVhgr.C

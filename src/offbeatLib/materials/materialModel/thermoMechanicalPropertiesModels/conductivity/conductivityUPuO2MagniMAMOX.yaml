@@ -24,7 +24,7 @@ usage:
             fuel
             {
                 type UPuO2;
-                
+
                 conductivity
                 {
                     type MaUPuO2Magni;

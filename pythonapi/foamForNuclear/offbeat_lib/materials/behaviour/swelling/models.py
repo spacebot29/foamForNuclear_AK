@@ -426,35 +426,35 @@ class BufferParfume(Swelling):
         Conversion factor applied to the flux/fluence input.
         (default: 1.0; required: False)
 
-    tempValues : scalar
+    tempValues : list[scalar]
         Model data table.
         (required: True)
 
-    BAFValues_r : scalar
+    BAFValues_r : list[scalar]
         Model data table.
         (required: True)
 
-    densityValues : scalar
+    densityValues : list[scalar]
         Model data table.
         (required: True)
 
-    strain_iso : scalar
+    strain_iso : list[scalar]
         Model option.
         (required: True)
 
-    a1_r : scalar
+    a1_r : list[scalar]
         Model data table.
         (required: True)
 
-    a2_r : scalar
+    a2_r : list[scalar]
         Model data table.
         (required: True)
 
-    a3_r : scalar
+    a3_r : list[scalar]
         Model data table.
         (required: True)
 
-    a4_r : scalar
+    a4_r : list[scalar]
         Model data table.
         (required: True)
     """
@@ -463,14 +463,14 @@ class BufferParfume(Swelling):
     fastFluenceName: str = 'fastFluence'
     fastFluxName: str = 'fastFlux'
     fluxConversionFactor: float | int = 1.0
-    tempValues: float | int
-    BAFValues_r: float | int
-    densityValues: float | int
-    strain_iso: float | int
-    a1_r: float | int
-    a2_r: float | int
-    a3_r: float | int
-    a4_r: float | int
+    tempValues: list[float]
+    BAFValues_r: list[float]
+    densityValues: list[float]
+    strain_iso: list[float]
+    a1_r: list[float]
+    a2_r: list[float]
+    a3_r: list[float]
+    a4_r: list[float]
 
 @ffn_define
 class PyCParfume(Swelling):
@@ -506,59 +506,59 @@ class PyCParfume(Swelling):
         Conversion factor applied to the flux/fluence input.
         (default: 1.0; required: False)
 
-    tempValues : scalar
+    tempValues : list[scalar]
         Model data table.
         (required: True)
 
-    BAFValues_r : scalar
+    BAFValues_r : list[scalar]
         Model data table.
         (required: True)
 
-    BAFValues_t : scalar
+    BAFValues_t : list[scalar]
         Model data table.
         (required: True)
 
-    densityValues : scalar
+    densityValues : list[scalar]
         Model data table.
         (required: True)
 
-    strain_iso : scalar
+    strain_iso : list[scalar]
         Model option.
         (required: True)
 
-    strain_r_t : scalar
+    strain_r_t : list[scalar]
         Model data table.
         (required: True)
 
-    a1_r : scalar
+    a1_r : list[scalar]
         Model data table.
         (required: True)
 
-    a2_r : scalar
+    a2_r : list[scalar]
         Model data table.
         (required: True)
 
-    a3_r : scalar
+    a3_r : list[scalar]
         Model data table.
         (required: True)
 
-    a4_r : scalar
+    a4_r : list[scalar]
         Model data table.
         (required: True)
 
-    a1_t : scalar
+    a1_t : list[scalar]
         Model data table.
         (required: True)
 
-    a2_t : scalar
+    a2_t : list[scalar]
         Model data table.
         (required: True)
 
-    a3_t : scalar
+    a3_t : list[scalar]
         Model data table.
         (required: True)
 
-    a4_t : scalar
+    a4_t : list[scalar]
         Model data table.
         (required: True)
     """
@@ -569,20 +569,20 @@ class PyCParfume(Swelling):
     asFabricatedAnisotropy: float | int = 1.0
     sphereCoordinate: bool = True
     fluxConversionFactor: float | int = 1.0
-    tempValues: float | int
-    BAFValues_r: float | int
-    BAFValues_t: float | int
-    densityValues: float | int
-    strain_iso: float | int
-    strain_r_t: float | int
-    a1_r: float | int
-    a2_r: float | int
-    a3_r: float | int
-    a4_r: float | int
-    a1_t: float | int
-    a2_t: float | int
-    a3_t: float | int
-    a4_t: float | int
+    tempValues: list[float]
+    BAFValues_r: list[float]
+    BAFValues_t: list[float]
+    densityValues: list[float]
+    strain_iso: list[float]
+    strain_r_t: list[float]
+    a1_r: list[float]
+    a2_r: list[float]
+    a3_r: list[float]
+    a4_r: list[float]
+    a1_t: list[float]
+    a2_t: list[float]
+    a3_t: list[float]
+    a4_t: list[float]
 
 @ffn_define
 class HastelloyNWrightSham(Swelling):

@@ -1,0 +1,6 @@
+description: |
+  Base class for terminal solid solubility for dissolution (TSSd) models in
+  Zircaloy cladding. Provides the temperature-dependent TSSd(T) threshold
+  above which dissolved hydrogen is supersaturated and hydrides dissolve.
+  Used by the hydrogen transport solvers to determine the solid-solution /
+  hydride partitioning during heat-up.

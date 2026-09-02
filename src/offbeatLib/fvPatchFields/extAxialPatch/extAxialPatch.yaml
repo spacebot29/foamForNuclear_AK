@@ -1,0 +1,68 @@
+description: |
+  FMI function object (implemented as a fvPatchField) that samples field
+  values along a patch in the axial (Z) direction and exports the resulting
+  axial profile to an FMI co-simulation via a named output port. The axial
+  locations are provided either as a static list or dynamically from the FMU.
+
+options:
+  - key: fieldName
+    type: word
+    required: true
+    description: Name of the volume/surface field to sample.
+
+  - key: fieldType
+    type: word
+    required: true
+    description: Type of the sampled field (e.g. ``scalar``, ``vector``).
+
+  - key: patchName
+    type: word
+    required: true
+    description: Name of the patch to sample.
+
+  - key: outputName
+    type: word
+    required: true
+    description: Name of the FMI output port to which the sampled data is written.
+
+  - key: axialLocationsNameFromFMU
+    type: word
+    required: true
+    description: Name of the FMI input port providing the axial locations.
+
+  - key: initialData
+    type: scalarList
+    required: true
+    description: Initial values of the sampled field (one per axial location).
+
+  - key: initialAxialLocations
+    type: scalarList
+    required: true
+    description: Initial axial locations (m) used before the FMU starts providing them.
+
+  - key: scale
+    type: scalar
+    required: false
+    description: Multiplicative scaling factor applied to the sampled field values.
+
+  - key: relaxationFactor
+    type: scalar
+    required: false
+    default: 1.0
+    description: Under-relaxation factor applied when updating the output.
+
+usage:
+  - snippet: |
+      surfacePowerFMI
+      {
+          type                        extAxialPatch;
+          fieldName                   gradT;
+          fieldType                   vector;
+          patchName                   cladOuter;
+          outputName                  surfacePowerAxial;
+          axialLocationsNameFromFMU   offbeatAxialLocations;
+          initialData                 21{0};
+          initialAxialLocations       ( 0 0.05 0.1 0.15 0.2 );
+          scale                       21.5;
+          relaxationFactor            0.2;
+      }

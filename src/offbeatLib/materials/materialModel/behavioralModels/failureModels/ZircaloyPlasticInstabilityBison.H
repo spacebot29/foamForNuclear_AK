@@ -25,25 +25,12 @@ Class
     Foam::ZircaloyPlasticInstabilityBison
 
 Description
-    Plastic instability criterion for Zircaloy-4 derived from Bison code.
+    Plastic instability failure criterion for Zircaloy cladding inspired by
+    BISON. The model evaluates plastic instability on specified patches and uses
+    a burst strain-rate threshold as an input parameter.
 
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        cladding
-        {
-            failureModel    ZircaloyPlasticInstabilityBison;
-            stopIfFailed    on;
-            failureModelOptions
-            {
-                patchNames      ( "cladOuter" "cladInner" );
-                //burstStrainRate 2.78e-2;
-            }
-        }
-    }
-    \endverbatim
+    \par Documentation
+        See ZircaloyPlasticInstabilityBison.yaml for full options reference.
 
 SourceFiles
     ZircaloyPlasticInstabilityBison.C

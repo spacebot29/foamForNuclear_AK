@@ -25,35 +25,16 @@ Class
     Foam::densificationModel
 
 Description
-    Parent class for densification model. 
+    Base class for densification models.
 
-    The parent class typeName is "none". If selected in the solverDict the
-    densification is not considered, but the densification field 
-    'epsilonDensification' is created and added to registry.
+    The base model has type `none`. When selected, densification is not modeled,
+    but the field `epsilonDensification` is still created and registered.
 
-    If the 'epsilonDensification' file is present in the starting time folder, 
-    the internal field and boundary conditions are set according to the file. 
+    If an `epsilonDensification` field file is provided in the starting time
+    folder, it is read and used; otherwise the field is initialized to zero.
 
-    Otherwise, the field is set to 0 in each cell, with zeroGradient BCs in all
-    non-empty/-wedge patches.
-
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        fuel
-        {
-            material UO2;
-
-            ...
-
-            densificationModel     none;
-        }
-
-        ...
-    }
-    \endverbatim
+    \par Documentation
+        See densificationModel.yaml for full options reference.
 
 SourceFiles
     densificationModel.C

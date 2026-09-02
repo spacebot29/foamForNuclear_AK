@@ -25,12 +25,16 @@ Class
     Foam::timeDependentAxialAzimuthalProfileFvPatchScalarField
  
 Description
-    Boundary condition to specify a time-dependent axial and azimuthal temperature profile.
-    Assumes the axial and azimuthal profiles are independent, i.e.
-        T(z,theta,t) = f_z*(z,t) + f_theta(theta,t)
+    Imposes a time-, axially-, and azimuthally-dependent temperature profile on
+    a patch. Temperature is interpolated from a 3-D table (time × axial location
+    × azimuthal angle).
 
-    \htmlinclude fvPatchField_timeDependentAxialAzimuthalProfileFvPatchScalarField.html
- 
+    .. warning::
+       Axial locations are absolute (m), not normalised.
+
+    \par Documentation
+        See timeDependentAxialAzimuthalProfileFvPatchScalarField.yaml for full options reference.
+
 SourceFiles
     timeDependentAxialAzimuthalProfileFvPatchScalarField.C
 

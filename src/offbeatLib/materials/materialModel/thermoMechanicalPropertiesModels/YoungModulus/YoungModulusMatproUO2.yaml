@@ -30,14 +30,14 @@ options:
 
 usage:
   - comment: |
-      Example selection of the `UO2Matpro` thermalExpansion model.
+      Example selection of the `UO2Matpro` YoungModulus model.
     snippet: |
       materials
       {
         fuel
         {
           type UO2;
-          thermalExpansion
+          YoungModulus
           {
             type UO2Matpro;
             // densityFraction 0.95;

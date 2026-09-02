@@ -25,32 +25,15 @@ Class
     Foam::swellingFBRMOX
 
 Description
-    Class modelling swelling strain for FBR MOX fuel from Dienst at al.
-    Sources : 
-    - Dienst, W., Muelle-Lyda, I., Zimmerman, H. Swelling, densification and 
-    creep of oxide and carbide fuels under irradiation, in: International 
-    conference on fast breeder reactor performance, 5-8 March 1979, Monterey, 
-    California, USA, 1979, pp. 166–175. 
-    - "Validazione e analisi dei gas di fissione in combustibili MOX ad 
-    elevato burnup", D.Rozzia, N.Forgione, A. Ardizzone, A. Del Nevo.
+    Swelling model for FBR MOX fuel based on Dienst et al. correlations.
 
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        fuel
-        {
-            material UPuO2;
+    Sources:
+    - Dienst et al., Intl. conf. on fast breeder reactor performance, 1979.
+    - Rozzia et al., "Validazione e analisi dei gas di fissione in combustibili
+      MOX ad elevato burnup".
 
-            ...
-
-            swellingModel     UPuO2Fbr;
-        }
-
-        ...
-    }
-    \endverbatim
+    \par Documentation
+        See swellingFBRMOX.yaml for full options reference.
 
 SourceFiles
     swellingFBRMOX.C

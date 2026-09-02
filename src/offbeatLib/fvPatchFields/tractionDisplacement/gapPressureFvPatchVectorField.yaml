@@ -1,0 +1,15 @@
+description: |
+  Applies the gap gas pressure (computed by the ``gapGas`` model) as a normal
+  traction on the displacement patch. Intended for inner-surface patches of the
+  gap between fuel and cladding.
+
+options: []
+
+usage:
+  - snippet: |
+      fuelInner
+      {
+          type    gapPressure;
+          relax   1.0;
+          value   uniform (0 0 0);
+      }

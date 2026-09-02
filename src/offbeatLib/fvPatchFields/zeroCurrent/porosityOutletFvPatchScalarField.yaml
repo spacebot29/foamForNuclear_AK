@@ -1,0 +1,24 @@
+description: |
+  Outlet boundary condition for porosity transport. Derived from OpenFOAM's
+  ``advective`` BC and modified for porosity outflow testing. Applies a mixed
+  boundary treatment based on the local flow velocity.
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial field value on the patch.
+
+  - key: factor
+    type: scalar
+    required: false
+    default: 1.0
+    description: Multiplicative scaling factor applied to the outlet porosity value.
+
+usage:
+  - snippet: |
+      outlet
+      {
+          type   porosityOutlet;
+          value  uniform 0;
+      }

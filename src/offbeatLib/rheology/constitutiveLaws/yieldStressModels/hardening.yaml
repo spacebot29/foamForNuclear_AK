@@ -1,0 +1,45 @@
+description: |
+  Isotropic hardening yield stress model.
+
+  The yield stress is defined as a user-supplied piecewise-linear function
+  (table) of the cumulated equivalent plastic strain
+  ``epsilonPEq``. This allows modelling strain hardening behaviour
+  measured from tensile tests.
+
+options:
+  - key: plasticStrainVsYieldStress
+    type: Table
+    required: true
+    description: |
+      Piecewise-linear table mapping cumulated equivalent plastic strain
+      (dimensionless) to yield stress (Pa). Supplied using the OpenFOAM
+      ``Table`` / ``Function1`` format.
+
+usage:
+  - comment: |
+      Inside the constitutive law dict (e.g. ``misesPlasticity``):
+    snippet: |
+      materials
+      {
+          fuel
+          {
+              // ...
+              constitutiveLaw
+              {
+                  type  misesPlasticity;
+                  // ...
+                  yieldStress
+                  {
+                      type    hardening;
+
+                      plasticStrainVsYieldStress
+                      table
+                      (
+                          ( 0.00  2.0e8 )
+                          ( 0.02  2.5e8 )
+                          ( 0.10  3.0e8 )
+                      );
+                  }
+              }
+          }
+      }

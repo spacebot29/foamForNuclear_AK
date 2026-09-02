@@ -25,31 +25,15 @@ Class
     Foam::Zircaloy_CSED_RIA_EPRI
 
 Description
-    Clad failure criterion during the PCMI phase of a RIA transient based on the strain energy density (SED).
-    The complete description of this model is available at : https://www.epri.com/research/products/1021036
-    If the average SED on an axial slice goes over a critical value, the clad is considered to have failed.
-    The SED field corresponds to the strain energy density.
-    The CFP field corresponds to the SED field over the critical value. Thus if CFP > 1, the clad is considered failed.
+    Clad failure criterion during the PCMI phase of a RIA transient, based on
+    the critical strain energy density (CSED) from the EPRI methodology
+    (see https://www.epri.com/research/products/1021036).
 
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        cladding
-        {
-            material Zircaloy;
+    Failure is declared when the average SED on an axial slice exceeds the
+    critical value (i.e. CFP = SED / SED_critical > 1).
 
-            ...
-
-            failureModel         ZircaloySed;
-            CH                   400; //hydrogen content in wpmm. The critical value is dependant on the hydrogen content.
-            stopIfFailed         false;
-        }
-
-        ...
-    }
-    \endverbatim
+    \par Documentation
+        See Zircaloy_CSED_RIA_EPRI.yaml for full options reference.
 
 SourceFiles
     Zircaloy_CSED_RIA_EPRI.C

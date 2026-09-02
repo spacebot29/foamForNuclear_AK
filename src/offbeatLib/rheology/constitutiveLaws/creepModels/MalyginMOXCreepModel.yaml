@@ -1,0 +1,113 @@
+description: |
+  Creep model for MOX fuel based on the Malygin correlation.
+
+  Accounts for both thermal creep and irradiation creep in
+  (U,Pu)O₂ mixed-oxide fuel. The correlation depends on temperature,
+  heat source, grain radius, oxygen-to-metal ratio, Young's modulus,
+  and porosity. Requires the corresponding mesh fields to be computed
+  by the material property models.
+
+options:
+  - key: PuConcentration
+    type: scalar
+    required: true
+    description: |
+      Plutonium concentration (mass fraction or atom fraction, consistent
+      with the correlation reference) used in the Malygin creep expression.
+
+  - key: heatSourceName
+    type: word
+    required: false
+    default: Q
+    description: Name of the volumetric heat source field (W/m³) in the mesh.
+
+  - key: grainRadiusName
+    type: word
+    required: false
+    default: grainRadius
+    description: Name of the grain radius field (m) in the mesh.
+
+  - key: oxygenMetalRatioName
+    type: word
+    required: false
+    default: oxygenMetalRatio
+    description: Name of the oxygen-to-metal ratio field in the mesh.
+
+  - key: youngModulusName
+    type: word
+    required: false
+    default: E
+    description: Name of the Young's modulus field (Pa) in the mesh.
+
+  - key: porosityName
+    type: word
+    required: false
+    default: porosity
+    description: Name of the porosity field in the mesh.
+
+  - key: irradiationCreep
+    type: bool
+    required: false
+    default: true
+    description: Activate the irradiation-induced creep contribution.
+
+  - key: relax
+    type: scalar
+    required: false
+    default: 1.0
+    description: Under-relaxation factor for the creep strain increment update.
+
+  - key: NewtonRaphsonMethod
+    type: bool
+    required: false
+    default: false
+    description: |
+      Use an iterative Newton–Raphson solver for the implicit creep update.
+
+  - key: NewtonRaphsonTolerance
+    type: scalar
+    required: false
+    default: 1.0e-6
+    description: |
+      Convergence tolerance for the Newton–Raphson iterations.
+      Only used when ``NewtonRaphsonMethod`` is active.
+
+  - key: creepRateLimiter
+    type: bool
+    required: false
+    default: false
+    description: |
+      Activate a ceiling on the computed creep strain rate to prevent
+      non-physical values at extreme conditions.
+
+  - key: creepRateLimit
+    type: scalar
+    required: false
+    default: 4.1e-6
+    description: |
+      Maximum allowed equivalent creep strain rate (s⁻¹).
+      Only used when ``creepRateLimiter`` is active.
+
+usage:
+  - comment: |
+      Inside the constitutive law dict (e.g. ``misesPlasticCreep``):
+    snippet: |
+      materials
+      {
+          fuel
+          {
+              // ...
+              constitutiveLaw
+              {
+                  type  misesPlasticCreep;
+                  // ...
+                  creep
+                  {
+                      type             UPuO2Malygin;
+                      PuConcentration  0.20;
+                      irradiationCreep true;
+                  }
+              }
+          }
+      }
+

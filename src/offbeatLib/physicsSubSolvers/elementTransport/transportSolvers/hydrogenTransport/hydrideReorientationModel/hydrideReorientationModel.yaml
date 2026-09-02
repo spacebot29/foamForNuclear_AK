@@ -1,0 +1,5 @@
+description: |
+  Base class for hydride reorientation models in Zircaloy cladding. Determines
+  whether hydrides precipitate in the radial (circumferential) or tangential
+  (hoop) direction based on the local stress state, thereby affecting the
+  mechanical properties of the cladding during subsequent loading.

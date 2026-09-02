@@ -25,41 +25,13 @@ Class
     Foam::fmiAxialProfileFvPatchScalarField
  
 Description
-    Boundary condition to impose a fixed axial temperature profile from an FMI.
-    If the oxideLayer is present, an additional thermal resistance corresponding
-    to the oxide is considered in order to set the patch temperature.
+    Imposes a time- and axially-dependent temperature profile received from an
+    FMI (Functional Mock-up Interface) co-simulation. Axial locations are
+    updated dynamically from the FMU at each time step.
 
-Usage
-    \verbatim
-    claddingOuterSurface
-    {
-        type            fmiAxialProfileT;
-        axialProfileDict
-        {
-            axialLocationsNameFromFMU   offbeatAxialLocations;
-            axialProfileNameFromFMU     offbeatTstructAxial;
-            axialInterpolationMethod    linear;
-            initialData                 7{300};
-            // NOTE : axial locations are NOT normalized
-            initialAxialLocations       ( 0.0 0.5 1.0 1.5 2.0 2.5 3.0 );
-        }
-        value           uniform 300;
-    }
-    // or
-    claddingOuterSurface // Imposed a uniform axial distribution
-    {
-        type            fmiAxialProfileT;
-        axialProfileDict
-        {
-            axialLocationsNameFromFMU   offbeatAxialLocations;
-            axialProfileNameFromFMU     offbeatTstructAxial;
-            axialInterpolationMethod    linear;
-            initialData                 300;
-        }
-        value           uniform 300;
-    }
-    \endverbatim
- 
+    \par Documentation
+        See fmiAxialProfileFvPatchScalarField.yaml for full options reference.
+
 SourceFiles
     fmiAxialProfileFvPatchScalarField.C
 

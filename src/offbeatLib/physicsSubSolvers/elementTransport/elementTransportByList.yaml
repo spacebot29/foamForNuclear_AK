@@ -1,0 +1,19 @@
+description: |
+  Collects and executes a user-defined list of transport solvers. Each entry
+  in the ``solvers`` list corresponds to a ``transportSolver`` sub-class that
+  is instantiated and run in sequence.
+
+options:
+  - key: solvers
+    type: wordList
+    required: true
+    description: |
+      List of transport solver type names to activate, e.g.
+      ``(FpDiffusion porosityTransport HSolver)``.
+
+usage:
+  - snippet: |
+      elementTransportOptions
+      {
+          solvers ( FpDiffusion );
+      }

@@ -25,48 +25,12 @@ Class
     Foam::HastelloyN
 
 Description
-    HastelloyN thermomechanical properties are taken from different sources.
+    Hastelloy-N structural material. Several properties default to constant
+    models and must be provided by the user as dimensioned values (``rho``,
+    ``Cp``, ``emissivity``, ``nu``).
 
-    In general, a certain material property or behavioral model can 
-    be selected with the specific keyword. Otherwise, default models will be used.
-
-    Nevertheless, for HN the default "constant" model is used for density,
-    heat capacity, emissivity and Poisson Ratio. Thus the user needs
-    to introduce their values. Typical values are shown in the example below.
-
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        //- Name of cellZone with HastelloyN material model
-        cladding
-        {
-            material                HastelloyN;
-            Tref                    Tref [ 0 0 0 1 0 ] 293;
-
-            // For the following properties the "constant" model is 
-            // selected by default, but it can be changed if needed
-            rho         rho     [1 -3 0 0 0]    8860;
-            Cp          Cp      [0 2 -2 -1 0]   420;
-            emissivity emissivity [0 0 0 0 0]   0.25;        
-            nu          nu      [0 0 0 0 0]     0.3;  
-
-            // The following models are already selected by default
-            // but can be changed if needed
-            conductivityModel SwindemanHastelloyN;
-            YoungModulusModel WatrousHastelloyN;
-            thermalExpansionModel SwindemanHastelloyN;
-            swellingModel WrightShamHastelloyN;
-            
-            rheologyModel               elasticity;   
-            
-        }
- 
-        ...
-
-    }
-    \endverbatim
+\par Documentation
+    See HastelloyN.yaml for full options reference.
 
 SourceFiles
     HastelloyN.C

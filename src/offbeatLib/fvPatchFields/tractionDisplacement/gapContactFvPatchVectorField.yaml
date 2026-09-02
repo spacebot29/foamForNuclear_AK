@@ -1,0 +1,27 @@
+description: |
+  Explicit penalty-based contact boundary condition for a pair of
+  ``regionCoupledOFFBEAT`` patches coupled via AMI. Extends
+  ``tractionDisplacement`` with gap-contact physics: normal contact pressure
+  via a penalty, optional Coulomb friction, and independent relaxation of
+  normal and frictional contributions.
+
+  See ``contact`` for the implicit variant and ``implicitGapContact`` for the
+  implicit penalty formulation.
+
+options: []
+
+usage:
+  - title: Gap-contact pair
+    snippet: |
+      "fuelOuter|cladInner"
+      {
+          type                      gapContact;
+          patchType                 regionCoupledOFFBEAT;
+          penaltyFactor             0.01;
+          penaltyFactorFriction     0.01;
+          frictionCoefficient       0.0;
+          relaxInterfacePressure    0.01;
+          relaxFriction             0.01;
+          offset                    0.0;
+          value                     $internalField;
+      }

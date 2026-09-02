@@ -28,7 +28,7 @@ usage:
       {
           structure
           {
-              material SiC;
+              type SiC;
 
               conductivity
               {

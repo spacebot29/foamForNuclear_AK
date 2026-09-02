@@ -25,15 +25,18 @@ Class
     Foam::TobbeCreepModel
 
 Description
-    Creep model from Tobbe (1975) correlation for Steel of the 15-15 Ti class.
-    
-    \htmlinclude creepModel_TobbeCreepModel.html
+    Creep model for 15-15 Ti austenitic stainless steel (standard Tobbe
+    correlation).
+
+    Based on the Tobbe (1975) correlation for 15-15 Ti steel cladding.
+    Accounts for thermal and irradiation creep as a function of temperature,
+    fast neutron flux, and cumulated fast fluence.
+
+    \par Documentation
+        See TobbeCreepModel.yaml for full options reference.
 
 SourceFiles
     TobbeCreepModel.C
-
-\todo
-    check that coding for boundary conditions is correctA. Scolaro
 
 \*---------------------------------------------------------------------------*/
 

@@ -1,0 +1,9 @@
+description: |
+  Base class for all element transport solvers. Provides the common interface
+  for dispatching species transport equations (fission product diffusion,
+  hydrogen transport, porosity redistribution, actinide redistribution) in
+  OFFBEAT thermo-mechanical simulations.
+
+  .. note::
+     ``fromLatestTime`` is a deprecated alias for the ``none`` type and is
+     retained for backward compatibility only.

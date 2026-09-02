@@ -1,0 +1,65 @@
+description: |
+  Solver for fission product (FP) transport by diffusion. Solves a transient
+  diffusion equation for each configured FP species:
+
+  .. math::
+
+     \frac{\partial C}{\partial t} - \nabla \cdot (D \nabla C) = S
+
+  Diffusion coefficients :math:`D` are provided by material-zone-specific
+  ``diffCoefModel`` sub-classes. Source terms :math:`S` (fission yields) are
+  provided by per-zone ``fpYieldModel`` sub-classes.
+
+  Configuration uses a material-first format: the ``diffusion`` and ``yield``
+  sub-dictionaries are keyed by zone name (or ``wordRe`` patterns), and
+  per-species overrides are supported via nested species sub-dictionaries.
+
+options:
+  - key: fissionProducts
+    type: wordList
+    required: true
+    description: List of FP species to transport (e.g. ``(Cs Ag Kr Sr)``).
+
+  - key: diffusion
+    type: dict
+    required: true
+    description: |
+      Zone-keyed sub-dictionary of diffusion coefficient models. Each entry
+      is a zone name (or regex pattern) mapping to a ``diffCoefModel`` sub-dictionary
+      (``type`` + model-specific parameters). Per-species overrides can be nested
+      inside the zone sub-dictionary.
+
+  - key: yield
+    type: dict
+    required: false
+    description: |
+      Zone-keyed sub-dictionary of fission yield models. Only fissile zones
+      (e.g. kernel) typically need an entry. Each entry maps a zone name to an
+      ``fpYieldModel`` sub-dictionary.
+
+usage:
+  - comment: |
+      TRISO fuel particle with Cs transport. The ``"IPyC|OPyC"`` zone pattern
+      applies the same diffusion model to both PyC layers. ``failureTime`` on
+      SiC models a failed particle scenario.
+    snippet: |
+      elementTransport
+      {
+          type byList;
+          solvers ( FpDiffusion );
+          FpDiffusionOptions
+          {
+              fissionProducts (Cs);
+              diffusion
+              {
+                  Kernel      { type UO2Arrhenius; }
+                  Buffer      { type singleArrhenius; d1 1e-8; q1 0; }
+                  "IPyC|OPyC" { type PyCArrhenius; }
+                  SiC         { type SiCArrhenius; failureTime 1e9; }
+              }
+              yield
+              {
+                  Kernel { type enrichmentDependent; yieldLEU 0.14; yieldHEU 0.16; }
+              }
+          }
+      }

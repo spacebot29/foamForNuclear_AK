@@ -25,12 +25,19 @@ Class
     Foam::calculatedTotalDisplacementFvPatchVectorField
 
 Description
-    This BC is created to be the default BC when the displacement field D is 
-    created. It is used for the incremental solver, to update the field D as:
-    \f[
-                        D = D.oldTime() + DD
-    \f]
-    at the boundary patches. 
+    Internal boundary condition used as the default patch type for the total
+    displacement field D when the incremental mechanics solver is active. At
+    each time step it updates D as:
+
+    .. math::
+
+       D = D^{n-1} + DD
+
+    where DD is the incremental displacement field. This BC is set
+    automatically by the solver and should not be assigned manually by the user.
+
+    \par Documentation
+        See calculatedTotalDisplacementFvPatchVectorField.yaml for full options reference.
 
 SourceFiles
     calculatedTotalDisplacementFvPatchVectorField.C 

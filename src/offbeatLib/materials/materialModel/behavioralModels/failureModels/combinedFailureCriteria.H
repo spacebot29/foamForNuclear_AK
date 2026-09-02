@@ -25,26 +25,11 @@ Class
     Foam::combinedFailureCriteria
 
 Description
-    Criterion used to combine multiple failure criteria. Failure is supposed to
-    occur when one of the criteria declare failure.
+    Criterion used to combine multiple failure criteria. Failure is declared
+    when any one of the listed criteria triggers failure.
 
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        cladding
-        {
-            failureModel    combined;
-            stopIfFailed    on;
-            failureModelOptions
-            {
-                patchNames      ( "cladOuter" "cladInner" );
-                criteria        ( ZircaloyOverstressBison ZircaloyPlasticInstabilityBison )
-            }
-        }
-    }
-    \endverbatim
+    \par Documentation
+        See combinedFailureCriteria.yaml for full options reference.
 
 SourceFiles
     combinedFailureCriteria.C

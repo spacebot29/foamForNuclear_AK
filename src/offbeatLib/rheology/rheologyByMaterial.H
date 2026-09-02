@@ -86,96 +86,8 @@ ________________________________________________________________________________
 
 ________________________________________________________________________________
 
-Usage
-    Here is a snippet of the `solverDict` that shows how to correctly set rheology 
-    class for a standard simulation (without planeStrain or planeStress approximation):
-
-    \verbatim
-        rheology byMaterial;
-
-        rheologyOptions
-        {
-            // thermalExapansion is on by default
-            thermalExpansion    on;
-
-            // plane stress and plane strain are off by default
-            planeStress         off;
-            modifiedPlaneStrain off;
-
-            // smoothing of pressure equation is off by default
-            solvePressureEqn off;
-        }
-
-        // List of materials, one per cellZone.
-        materials
-        {
-            fuel
-            {
-                material UO2;
-                ...
-
-                rheologyModel elasticity;
-            }
-
-            cladding
-            {
-                material zircaloy;
-                ...
-
-                rheologyModel misesPlasticity;
-
-                ...
-            }
-
-            // ... sub-dictionaries for remaining materials, if any
-        }
-    \endverbatim
-
-    Here instead is an example showing how one can set the `rheologyOptions` 
-    sub-dictionary inside the `solverDict` file to activate the modifiedPlaneStrain 
-    approximation (i.e. **for a 1.5D simulation**):
-
-    \verbatim
-        rheologyOptions
-        {
-            // thermalExapansion is on by default
-            thermalExpansion    on;
-
-            // plane stress and plane strain approximation are off by default
-            planeStress         off;
-            modifiedPlaneStrain on;
-
-            // In case of plane strain, the user might specify the following:
-            // - convergence criterion for spring force balance  
-            // - spring modulus
-            // - pre-compression (initial compression, taken as positive in [m])
-            // - the coolant pressure that acts on the top cladding cap
-            precisionSpring      1e-6;
-            springModulus        3.5e3;       
-            springPreCompression 0.0;
-
-            coolantPressureList
-            {
-                type                table;
-
-                // Instead of "file", the user can insert "values"
-                file                "$FOAM_CASE/constant/lists/topCladdingRingPressureCoolantList";
-
-                // values
-                // (
-                //     (0.0 1e5)
-                //     (100.0 1e6)
-                // );
-
-                format              foam;      // data format (optional)
-                outOfBounds         clamp;     // optional out-of-bounds handling
-                interpolationScheme linear;    // optional interpolation method
-            }
-
-            // smoothing of pressure equation is off by default
-            solvePressureEqn off;
-        }
-    \endverbatim
+    \par Documentation
+        See rheologyByMaterial.yaml for full options reference.
 
 SourceFiles
     rheologyByMaterial.C
@@ -337,6 +249,17 @@ public:
           
         //- Return maximum time according to rheology
         virtual scalar lastMacroTime();
+
+        //- Return true if converged -- ANDs the base pressure-equation
+        //  check (rheology::converged()) with lawsList_[i].converged()
+        //  across all materials. rheologyByMaterial has no knowledge of
+        //  what "converged" means for any particular law (e.g. creep) --
+        //  each law is responsible for reading its own tolerance from
+        //  fvSolution and deciding for itself; this just ANDs the
+        //  answers together, the same pattern used for the top-level
+        //  sub-solvers (mechanics/thermal/neutronics/etc.) in
+        //  extendedThermoMechanics::correctPhysics().
+        virtual bool converged();
 };
 
 

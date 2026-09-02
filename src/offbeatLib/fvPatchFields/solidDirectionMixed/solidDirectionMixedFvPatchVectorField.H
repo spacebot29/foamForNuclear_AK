@@ -26,11 +26,15 @@ Class
     Foam::solidDirectionMixedFvPatchVectorField
 
 Description
-    directionMixed with non-orthogonal correction for the diffusion term
+    Internal base class extending OpenFOAM's directionMixedFvPatchVectorField
+    with a non-orthogonal correction for the diffusion term in solid mechanics
+    problems. Used internally by fixedDisplacementZeroShear and similar BCs;
+    not intended to be selected directly by users.
 
-Author
-    Philip Cardiff, UCD. All rights reserved.
-    Zeljko Tukovic, FSB Zagreb. All rights reserved.
+    Derived from the work of Philip Cardiff (UCD) and Zeljko Tukovic (FSB Zagreb).
+
+    \par Documentation
+        See solidDirectionMixedFvPatchVectorField.yaml for full options reference.
 
 SourceFiles
     solidDirectionMixedFvPatchVectorField.C

@@ -25,76 +25,12 @@ Class
     Foam::fixedTorqueFvPatchVectorField
 
 Description
-    The `fixedTorque` boundary condition applies a fixed torque (in Nm) uniformly 
-    distributed over the boundary faces. This boundary condition is useful for 
-    simulating rotational forces acting on a boundary.
+    Applies a fixed torque (N·m) distributed uniformly over the boundary faces.
+    The torque is specified by its magnitude, the rotation axis, and an optional
+    rotation centre (auto-computed from the patch geometry if omitted).
 
-    The applied torque is defined by the user in the boundary dictionary, specifying 
-    the magnitude, axis of rotation, and optionally, the center of rotation. If no 
-    center is provided, the rotation center is automatically calculated.
-
-________________________________________________________________________________
-
-\par Options
-    The `fixedTorque` fvPatchField can be selected in the patch subdictionary 
-    inside the `boundaryField` subdictionary of the displacement field.
-
-    Parameters in the patch subdictionary for `fixedTorque`:
-
-    - <b>`torque`</b> - Magnitude of the applied torque in Nm.
-    - <b>`axis`</b> - Vector specifying the axis of rotation (e.g., `(0 0 1)` for 
-    the z-axis).
-    - <b>`centre`</b> - (Optional) Vector specifying the center of rotation in meters. 
-    If not provided, the rotation center is automatically calculated.    
-
-    Parameters in the patch subdictionary derived from `tractionDisplacement`:
-
-    - <b>`planeStrain`</b> - Activates the plane strain approximation for the 
-    normal stress at the boundary. When enabled, the normal strain is assumed 
-    constant across the last layer of cells. **Default: `false`.**
-    - <b>`fixedSpring`</b> - Activates a fixed spring-dashpot system for additional 
-    stability. **Default: `false`.**
-    - <b>`fixedSpringModulus`</b> - Spring modulus in N/m. Required when `fixedSpring` 
-    is set to `true`.
-    - <b>`dashpotModulus`</b> - Dashpot modulus in N/m. Required when `fixedSpring` 
-    is set to `true`.
-    - <b>`relax`</b> - Relaxation factor for gradient updates. **Default: `1.0`.**
-    - <b>`value`</b> - Initial displacement value (not stress).
-
-________________________________________________________________________________
-
-Usage
-    To apply the `fixedTorque` boundary condition to a given patch, you need to 
-    specify its typename in the patch definition in the boundary condition file 
-    (e.g., `0/D` or `0/DD` for simulations involving incremental mechanical 
-    solvers).
-
-    Example: Applying `fixedTorque` to the `rotatingBoundary` patch:
-
-    \verbatim
-        rotatingBoundary
-        {
-            type            fixedTorque;
-
-            // Magnitude of the applied torque in Nm
-            torque          10.0;
-
-            // Axis of rotation
-            axis            (0 0 1);
-
-            // (Optional) Center of rotation
-            centre          (0 0 0);
-
-            // Activate plane strain approximation (default is false)
-            planeStrain     false;
-
-            // Relaxation factor for the gradient update
-            relax           1.0;
-
-            // Initial displacement value
-            value           $internalField;
-        }
-    \endverbatim
+    \par Documentation
+        See fixedTorqueFvPatchVectorField.yaml for full options reference.
 
 SourceFiles
     fixedTorqueFvPatchVectorField.C

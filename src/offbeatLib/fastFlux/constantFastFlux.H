@@ -25,33 +25,15 @@ Class
     Foam::constantFastFlux
 
 Description
-	The `constant` fastFlux class in OFFBEAT allows you to set the fast flux
-	and fast fluence fields in files located the starting time folder. If the
-	`fastFlux` and `fastFluence` files are present in the starting time folder, the
-	internal field and boundary conditions are set accordingly. Otherwise, the
-	fields are set to 0 <code>n/cm<sup>2</sup>/s</code>  and 0 <code>n/cm<sup>2</sup></code> respectively
-	in each cell, with zeroGradient BCs in all non-empty/-wedge patches. Note that
-	when selecting this fast flux model, the fast flux field will remain the same as
-	it was defined in the starting time folder (or set by default).
-	
-	\note
-	Even when `constant` is selected, the fast fluence keeps being updated at
-	each time step as:
-	\f$fastFluence = fastFluence.oldTime() + fastFlux \cdot \Delta t\f$
+    Fast flux model that allows prescribing a fixed fast neutron flux field via
+    the `fastFlux` field file in the starting time folder.
 
-    \warning
-    For backward-compatibility, `constant` can be still used as the typename
-    for the `constant` fast flux model. However, its use is deprecated.
-	
-________________________________________________________________________________
+    The fast flux field remains constant throughout the simulation. The fast
+    fluence is still updated at every time step by integrating the fast flux
+    over time.
 
-Usage
-	Here is a code snippet of the `solverDict` to be used for selecting the `constant`
-    fast flux model
-	
-	\verbatim
-	    fastFlux constant;
-	\endverbatim
+    \par Documentation
+        See constantFastFlux.yaml for full options reference.
 
 SourceFiles
     constantFastFlux.C

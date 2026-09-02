@@ -1,0 +1,28 @@
+description: |
+  MOX pore migration velocity model based on vapor-pressure thermodynamics.
+  Derives the pore velocity from first principles using the partial vapor
+  pressures of U, Pu, and Am species. The isotopic composition (metal ratios)
+  is read from the ``isotopes`` sub-dictionary of the material properties.
+
+options:
+  - key: wPu
+    type: scalar
+    required: false
+    description: |
+      Pu atomic fraction over metal (Pu/(Pu+U+Am)). If not specified,
+      read from ``isotopes.Pu.ratioOverMetal`` in the material properties.
+
+  - key: wU
+    type: scalar
+    required: false
+    description: |
+      U atomic fraction over metal (U/(Pu+U+Am)). If not specified,
+      read from ``isotopes.U.ratioOverMetal`` in the material properties.
+
+  - key: wAm
+    type: scalar
+    required: false
+    description: |
+      Am atomic fraction over metal (Am/(Pu+U+Am)). If not specified,
+      read from ``isotopes.Am.ratioOverMetal`` in the material properties
+      (optional; defaults to 0 if the key is absent).

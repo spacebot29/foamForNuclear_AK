@@ -25,33 +25,13 @@ Class
     Foam::timeDependentAverageMappedFvPatchField
 
 Description
-    mappedFixedValue boundary conditions where the average is defined using
-    a time-dependent interpolation table.
+    Time-dependent, area-averaged mapped boundary condition. Reads field values
+    from a source patch on a (possibly different) mesh and applies them as a
+    fixed-value condition on the target patch. The mapped value is averaged over
+    the source patch area and can vary in time.
 
-Usage
-    \table
-        Property     | Description             | Required    | Default value
-        fieldName    | name of field to be mapped | no       | this field name
-        timePoints   | time points for interpolation table (scalarField) | yes | 
-        averagePoints | average value correspoding to each time point (Field<Type>) | yes |
-        interpolationScheme | type of interpolation scheme | no |
-    \endtable
-
-    Example of the boundary condition specification:
-    \verbatim
-    <patchName>
-    {
-        type            timeDependentAverageMapped;
-        fieldName       T;
-        interpolationScheme cell;
-        timePoints      ( 0 1 2 3 ... );
-        averagePoints   ( 1 1 1.5 ... );
-        value           uniform 0;
-    }
-    \endverbatim
-
-See also
-    Foam::timeDependentAverageMappedFvPatchField
+    \par Documentation
+        See timeDependentAverageMappedFvPatchFields.yaml for full options reference.
 
 SourceFiles
     timeDependentAverageMappedFvPatchField.C

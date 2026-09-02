@@ -25,31 +25,14 @@ Class
     Foam::phaseTransitionZircaloyDynamic
 
 Description
-    Class for the beta phase transition of Zircaloy-based claddings, dynamic approach
-    derived from "A.R. Massih, Transformation kinetics of zirconium alloys under
-    non-isothermal conditions, Journal of Nuclear Materials, Volume 384, Issue 3,
-    2009, Pages 330-335, ISSN 0022-3115, https://doi.org/10.1016/j.jnucmat.2008.11.033.
-    (https://www.sciencedirect.com/science/article/pii/S0022311508007654).
+    Dynamic beta-phase transition model for Zircaloy-based claddings, derived
+    from Massih (2009): "Transformation kinetics of zirconium alloys under
+    non-isothermal conditions", Journal of Nuclear Materials 384, 330-335.
 
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        ...
+    Evolves the `betaFraction` field based on local temperature and time history.
 
-        cladding
-        {
-            material Zircaloy;
-
-            ...
-
-            phaseTransitionModel     ZircaloyDynamic;
-        }
-
-        ...
-    }
-    \endverbatim
+    \par Documentation
+        See phaseTransitionZircaloyDynamic.yaml for full options reference.
 
 SourceFiles
     phaseTransitionZircaloyDynamic.C

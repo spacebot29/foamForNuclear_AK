@@ -21,17 +21,25 @@ usage:
       Code snippet of the `solverDict` to activate the `smallStrain`
       mechanics solver.
     snippet: |
-      mechanicsSolver smallStrain;
-
-      mechanicsOptions
+      mechanicsSolver
       {
+          type smallStrain;
           forceSummary false;
           cylindricalStress false;
           sphericalStress false;
           RhieChowCorrection true;
+      }
+  - comment: |
+      With multi-material interface correction (recommended for multi-material meshes).
+    snippet: |
+      mechanicsSolver
+      {
+          type smallStrain;
+          RhieChowCorrection false;
 
           multiMaterialCorrection
           {
-              type none;
+              type uniform;
+              defaultWeights 1.0;
           }
       }

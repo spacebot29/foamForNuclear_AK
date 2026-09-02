@@ -18,14 +18,14 @@ options:
 
 usage:
   - comment: |
-      Example selection of the `Steel1515TiTobbe` thermalExpansion model.
+      Example selection of the `Steel1515TiTobbe` PoissonRatio model.
     snippet: |
       materials
       {
         cladding
         {
           type Steel1515Ti;
-          thermalExpansion
+          PoissonRatio
           {
             type Steel1515TiTobbe;
             // par1 0.277;

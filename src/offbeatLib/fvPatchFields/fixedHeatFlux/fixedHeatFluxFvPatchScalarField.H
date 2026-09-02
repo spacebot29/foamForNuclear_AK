@@ -25,9 +25,12 @@ Class
     Foam::fixedHeatFluxFvPatchScalarField
 
 Description
-    Fixed heat flux boundary condition.
+    Applies a fixed heat flux (W/m²) to the patch as a Neumann (fixed-gradient)
+    boundary condition. The temperature gradient is computed as
+    \nabla T = -q / \kappa.
 
-    \htmlinclude fvPatchField_fixedHeatFluxFvPatchScalarField.html
+    \par Documentation
+        See fixedHeatFluxFvPatchScalarField.yaml for full options reference.
 
 SourceFiles
     fixedHeatFluxFvPatchScalarField.C

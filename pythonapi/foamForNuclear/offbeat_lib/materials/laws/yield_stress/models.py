@@ -13,13 +13,13 @@ class YieldStress(FoamForNuclearDict):
 @ffn_define
 class Hardening(YieldStress):
     TYPE: ClassVar[str] = "hardening"
-    plasticStrainVsYieldStress: Table | None = None
+    plasticStrainVsYieldStress: Table
 
 
 @ffn_define
 class Constant(YieldStress):
     TYPE: ClassVar[str] = "constant"
-    sigmaY: float | int = 1.0
+    sigmaY: float | int
 
 
 @ffn_define

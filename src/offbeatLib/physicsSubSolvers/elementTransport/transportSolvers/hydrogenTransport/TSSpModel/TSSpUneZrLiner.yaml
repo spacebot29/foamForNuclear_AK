@@ -1,0 +1,4 @@
+description: |
+  UNE Zr-liner TSSp correlation for hydrogen precipitation in Zircaloy liner
+  material. Uses hard-coded Arrhenius parameters specific to the Zr liner
+  composition. No user input required.

@@ -17,13 +17,18 @@ settings) are defined in the ``rheology`` dictionary of
 
 -------------------------------------------------------------------------------
 
-The following pages describe the available constitutive models and
-their associated submodels.
+The following pages describe the available constitutive laws and their
+associated sub-model families.
 
 .. toctree::
    :maxdepth: 1
-   :caption: Constitutive models
+   :caption: Constitutive laws
 
    laws
+
+.. toctree::
+   :maxdepth: 1
+   :caption: Sub-model families
+
    yield_stress
    creep

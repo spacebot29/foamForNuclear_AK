@@ -25,8 +25,16 @@ Class
     Foam::codedTractionDisplacementFvPatchVectorField
 
 Description
-    Fixed traction boundary condition for the standard linear elastic, fixed
-    coefficient displacement equation.
+    User-defined traction boundary condition for the displacement field, derived
+    from OpenFOAM's codedFixedGradient mechanism. The traction expression
+    is specified inline as C++ code in the code sub-dictionary and is
+    compiled on-the-fly at run time.
+
+    Used when a closed-form traction expression that does not fit any of the
+    standard tractionDisplacement variants is needed.
+
+    \par Documentation
+        See codedTractionDisplacementFvPatchVectorField.yaml for full options reference.
 
 SourceFiles
     codedTractionDisplacementFvPatchVectorField.C

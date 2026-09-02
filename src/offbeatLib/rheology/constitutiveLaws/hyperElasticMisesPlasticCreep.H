@@ -28,7 +28,8 @@ Description
     Hyperelastic-misesPlasticity-creep law.
     StVenant-Kirchoff hyper-elasto-plastic behaviour:
 
-    \htmlinclude constitutiveLaw_hyperElasticMisesPlasticCreep.html
+    \par Documentation
+        See hyperElasticMisesPlasticCreep.yaml for full options reference.
 
 SourceFiles
     hyperElasticMisesPlasticCreep.C

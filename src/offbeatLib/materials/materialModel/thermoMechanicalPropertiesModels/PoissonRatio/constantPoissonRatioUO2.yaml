@@ -11,14 +11,14 @@ options:
 
 usage:
   - comment: |
-      Example selection of the `UO2Constant` thermalExpansion model.
+      Example selection of the `UO2Constant` PoissonRatio model.
     snippet: |
       materials
       {
         fuel
         {
           type UO2;
-          thermalExpansion
+          PoissonRatio
           {
             type UO2Constant;
             // PoissonRatioValue 0.316;

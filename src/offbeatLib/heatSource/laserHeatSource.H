@@ -25,86 +25,15 @@ Class
     Foam::laserHeatSource
 
 Description
-    This heat source model is used to simulate the heating due to energy 
-    deposition from an impinging laser on one of the surfaces of the domain. The
-    model initialize a `volScalarField` for the laser intensity, called \f$I\f$.
+    Heat source model for the heating due to energy deposition from an impinging
+    laser beam.
 
-    To compute the energy deposition in the domain, the model solves the 
-    following radiation attenuation equation:
+    Solves a radiation attenuation equation to compute the spatial distribution
+    of laser intensity `I`, then derives the volumetric power density as
+    Q = I * alpha (with optional effective-alpha correction for porosity).
 
-    $$
-	\begin{aligned}
-	\nabla \cdot (I \vec{n}) + \alpha I = 0
-	\end{aligned}
-	$$
-	
-	where:
-	
-	- \f$I\f$ is the radiation intensity \f$\left(m^{-2}s^{-1}\right)\f$;
-	- \f$\vec{n}\f$ is the beam's direction unit vector;
-	- \f$\alpha\f$ is the material absorption coefficient  \f$\left(m^{-1}\right)\f$.
-	
-    Once the model computes the spatial distribution of \f$I\f$, the resulting 
-    power density distribution \f$Q\f$ as:
-
-    $$
-	\begin{aligned}
-	Q = I \cdot \alpha
-	\end{aligned}
-	$$
-
-    \f$\alpha\f$ is the absorption coefficient of the fully-dense material. 
-    However, the code allows to take into account variation in local porosity
-    of the material that can affect its absorption capabilities. This is done
-    through an effective absorption coefficient \f$\alpha_{eff}\f$ that is 
-    computed as:
-
-    $$
-	\begin{aligned}
-	\alpha_{eff} = \alpha \cdot \frac{1-p}{1+0.5p}
-	\end{aligned}
-	$$
-
-    where:
-
-	- \f$p\f$ is the fractional local porosity of the material.
-
-________________________________________________________________________________
-
-\par Options
-	The `laserHeatSource` heat source model requires the user to specify a few
-	additional parameters in the `heatSourceOptions` sub-dictionary located 
-	within the `solverDict`.
-    
-    Parameters in `heatSourceOptions`:
-	
-	- <b>`alphaAbsorption`</b> - The absorption coefficient of the material in \f$m^{-1}\f$ .
-	- <b>`beamDirection`</b> - A vector that specifies the direction of the laser beam.
-	- <b>`useEffectiveAlpha`</b> - A bool that specifies whether or not the effective 
-    absorption coefficient should be used.
-	- <b>`materials`</b> - A list of material (or cellZones names) where the heat source
-	model applies.
-	
-________________________________________________________________________________
-
-Usage
-	Here is a code snippet of the `solverDict` to be used for the `laserHeatSource`
-    heat source model:
-	
-	\verbatim
-        heatSource laserHeatSource;
-
-        heatSourceOptions
-        {
-            useEffectiveAlpha   on;
-            alphaAbsorption     1e4;
-            beamDirection       (0 0 -1);
-            
-            materials   (fuel);
-        }
-	\endverbatim
-    
-________________________________________________________________________________
+    \par Documentation
+        See laserHeatSource.yaml for full options reference.
 
 SourceFiles
     laserHeatSource.C

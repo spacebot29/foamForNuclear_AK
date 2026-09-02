@@ -72,7 +72,7 @@ usage:
       {
         fuel
         {
-          type UPuO2:
+          type UPuO2;
           thermalExpansion
           {
             type UPuO2Martin;

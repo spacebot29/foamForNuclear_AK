@@ -25,8 +25,15 @@ Class
     Foam::ZhangHastelloyCreepModel
 
 Description
-    Applies a power law time exponential to compute creep strain rate.
-    Model derived from work of Zhang.
+    Creep model for Hastelloy-N alloy.
+
+    Based on the correlation of Zhang et al. for Hastelloy-N, a nickel-based
+    alloy used in molten-salt reactor environments. Accounts for both thermal
+    and irradiation creep as a function of temperature, fast neutron flux,
+    and cumulated fast fluence.
+
+    \par Documentation
+        See ZhangHastelloyCreepModel.yaml for full options reference.
 
 SourceFiles
     ZhangHastelloyCreepModel.C

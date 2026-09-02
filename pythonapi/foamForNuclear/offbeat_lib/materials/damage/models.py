@@ -59,12 +59,12 @@ class Mazars(Damage):
         Relaxation factor applied to the damage update.
         (default: 1.0; required: False)
 
-    d_max : scalar
+    damageMax : scalar
         Maximum allowed value for damage variable.
         (default: 0.99; required: False)
 
     temperatureFragmentationThreshold : scalar
-        Temperature threshold above wwhich fragmentation starts.
+        Temperature threshold above which fragmentation starts.
         (default: 1500; required: False)
 
     equivalentStrainRateThreshold : bool
@@ -79,7 +79,7 @@ class Mazars(Damage):
     TYPE: ClassVar[str] = 'mazars'
     excludeAxialCmpt: bool = False
     relaxDamage: float | int = 1.0
-    d_max: float | int = 0.99
+    damageMax: float | int = 0.99
     temperatureFragmentationThreshold: float | int = 1500.0
     equivalentStrainRateThreshold: bool = False
     strainRateThreshold: float | int = 0.1

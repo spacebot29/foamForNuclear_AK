@@ -39,7 +39,7 @@ usage:
     ...
     sliceMapper
     {
-      type byPellet;
+      type byPellets;
     }
 
     materials

@@ -27,7 +27,8 @@ Class
 Description
     StVenant-Kirchhoff hyperElasticity mechanical behaviour.
     
-    \htmlinclude constitutiveLaw_hyperElasticity.html
+    \par Documentation
+        See hyperElasticity.yaml for full options reference.
 
 SourceFiles
     hyperElasticity.C

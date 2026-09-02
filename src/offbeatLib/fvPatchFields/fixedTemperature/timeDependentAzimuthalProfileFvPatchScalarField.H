@@ -25,10 +25,12 @@ Class
     Foam::timeDependentAzimuthalProfileFvPatchScalarField
  
 Description
-    Boundary condition to impose a time-dependent azimuthal temperature profile.
+    Imposes a time- and azimuthally-dependent temperature profile on a patch,
+    interpolated from a 2-D table (time × azimuthal angle).
 
-    \htmlinclude fvPatchField_timeDependentAzimuthalProfileFvPatchScalarField.html
- 
+    \par Documentation
+        See timeDependentAzimuthalProfileFvPatchScalarField.yaml for full options reference.
+
 SourceFiles
     timeDependentAzimuthalProfileFvPatchScalarField.C
 

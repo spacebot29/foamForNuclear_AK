@@ -25,26 +25,17 @@ Class
     Foam::gapGasModel
 
 Description
-	As the name implies, the `none` gapGas class in OFFBEAT neglects the presence
-    of the gap gas.
+    Base gap gas model class. It neglects the presence of any gap gas.
+    No gas pressure, composition, or thermal transport through the gap
+    is modeled.
 
-    \warning        
-    Some OFFBEAT custom boundary conditions for gap heat trasnfer or contact assume 
-    the presence of a gap gas model, and will prompt a Fatal Error message in case 
-    the `none` gapGas model is selected.
+    \warning
+        Some OFFBEAT boundary conditions for gap heat transfer and contact
+        assume the presence of a gap gas model. Selecting the none model
+        may result in fatal errors if such boundary conditions are used.
 
-    The class derives from regIOobject. It writes/reads a file named `gapGas`
-    at each time step.
-
-________________________________________________________________________________
-
-Usage
-	Here is a code snippet of the `solverDict` to be used for activating the
-	`none` gapGas model:
-
-    \verbatim
-        gapGas none;
-    \endverbatim
+    \par Documentation
+        See gapGasModel.yaml for full options reference.
 
 SourceFiles
     gapGasModel.C

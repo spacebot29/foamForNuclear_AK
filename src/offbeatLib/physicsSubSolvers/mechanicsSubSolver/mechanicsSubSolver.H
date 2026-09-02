@@ -25,54 +25,21 @@ Class
     Foam::mechanicsSubSolver
 
 Description
-    When using the `constant` mechanics solver class, the displacement field `D`
-    remains unchanged from its initial configuration throughout the simulation.
+    Base mechanics solver class. When set to ``constant``, the displacement field
+    ``D`` remains unchanged from its initial configuration throughout the
+    simulation.
 
     \note
-    While the `constant` solver keeps the `D` field fixed by default, it is possible
-    to alter the `D` field during the simulation by leveraging advanced OpenFOAM
-    features like `#codeStream#`, `funkySetFields`, or specific function objects.
+    While the ``constant`` solver keeps ``D`` fixed by default, it is possible to
+    alter it using advanced OpenFOAM features such as ``#codeStream#``,
+    ``funkySetFields``, or function objects.
 
     \warning
-    For backward-compatibility, `constant` can be still used as the typename
-    for the `constant` mechanics solver. However, its use is deprecated.
+    For backward-compatibility, ``fromLatestTime`` can still be used as the
+    typename for the ``constant`` mechanics solver. However, its use is deprecated.
 
-________________________________________________________________________________
-
-\par Options
-	As a `mechanicsSubSolver` class, `constant` **allows** the user to specify
-	a few additional parameters in the `mechanicsOptions` sub-dictionary located
-	within the `solverDict`.
-
-    Parameters in `mechanicsOptions`:
-
-	- <b>`forceSummary`</b> - It prints a summary of boundary-forces at each iteration.
-    **It is	set to false by default**.
-	- <b>`cylindricalStress`</b> - Creates cylindrical stress, strain and displacement field.
-    It is useful for visualization and data-analysis purposes. **It is set to false by
-    default**.
-	- <b>`sphericalStress`</b> - Creates spherical stress, strain and displacement field.
-    It is useful for visualization and data-analysis purposes. **It is set to false by
-    default**.
-
-________________________________________________________________________________
-
-Usage
-	Here is a code snippet of the `solverDict` to be used for activating the
-	`constant` mechanics solver class:
-
-    \verbatim
-        mechanicsSolver constant;
-
-        mechanicsOptions
-        {
-            // Print summary of boundary-forces at each iteration
-            forceSummary false;
-
-            // Creates cylindrical stress and displacement field (for debugging)
-            cylindricalStress false;
-        }
-    \endverbatim
+\par Documentation
+    See mechanicsSubSolver.yaml for full options reference.
 
 SourceFiles
     mechanicsSubSolver.C

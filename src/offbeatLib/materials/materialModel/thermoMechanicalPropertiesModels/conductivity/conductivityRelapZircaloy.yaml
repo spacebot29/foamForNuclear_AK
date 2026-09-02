@@ -47,7 +47,7 @@ usage:
       {
           cladding
           {
-              material Zircaloy;
+              type Zircaloy;
 
               conductivity
               {

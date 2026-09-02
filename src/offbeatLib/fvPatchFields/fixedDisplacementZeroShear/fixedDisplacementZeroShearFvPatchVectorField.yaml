@@ -1,0 +1,33 @@
+description: |
+  Fixes the displacement component **normal** to the patch while leaving the
+  shear traction at zero, allowing the material to slide freely parallel to the
+  patch. Behaviour is similar to a symmetry plane but compatible with non-planar
+  patches.
+
+  Derived from the solids4Foam library (Philip Cardiff, UCD).
+
+options:
+  - key: value
+    type: vector
+    required: false
+    default: "uniform (0 0 0)"
+    description: |
+      Displacement vector. Only the component normal to the patch is applied;
+      tangential components are ignored.
+
+  - key: displacementSeries
+    type: dict
+    required: false
+    description: |
+      Time-dependent displacement series sub-dictionary.
+      Fields: ``type``, ``values`` (list of ``(time vector)`` pairs),
+      ``outOfBounds`` (default ``clamp``), ``interpolationScheme`` (default ``linear``).
+
+usage:
+  - title: Symmetry-like sliding plane
+    snippet: |
+      fuelBottom
+      {
+          type            fixedDisplacementZeroShear;
+          value           uniform (0 0 0);
+      }

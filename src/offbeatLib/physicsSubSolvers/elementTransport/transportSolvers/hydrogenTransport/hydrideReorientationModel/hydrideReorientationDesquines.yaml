@@ -1,0 +1,5 @@
+description: |
+  Desquines hydride reorientation model for Zircaloy cladding. Implements the
+  stress-based reorientation criterion from Desquines et al., predicting the
+  fraction of radially-oriented hydrides as a function of the applied hoop
+  stress, temperature, and cooling rate during hydride precipitation.

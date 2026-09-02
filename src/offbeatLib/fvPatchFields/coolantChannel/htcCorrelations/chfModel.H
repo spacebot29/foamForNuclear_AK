@@ -33,6 +33,8 @@ Description
     - Zuber          : Zuber (1958) pool boiling limit
     - ModifiedZuber  : Zuber with subcooling correction (Frederking)
     - GE             : GE (1973) simple quality-based limit
+    - None           : No CHF limit — q''_CHF is always ROOTVGREAT, so the BC
+                        never leaves the pre-CHF regime
 
     The GroeneveldTable model requires a constant/chfTableDict file.
     Initialise the table data by calling initializeTable() after construction.
@@ -80,7 +82,8 @@ public:
         GroeneveldTable,
         Zuber,
         ModifiedZuber,
-        GE
+        GE,
+        None
     };
 
 

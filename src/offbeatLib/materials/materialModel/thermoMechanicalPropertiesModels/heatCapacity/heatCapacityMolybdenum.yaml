@@ -29,7 +29,7 @@ usage:
       {
           structure
           {
-              material Molybdenum;
+              type Molybdenum;
       
               heatCapacity
               {

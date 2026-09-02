@@ -62,7 +62,7 @@ usage:
       {
           structure
           {
-              material SiC;
+              type SiC;
 
               heatCapacityModel       SiCSnead;
               conductivityModel       SiCParfume;

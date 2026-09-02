@@ -10,14 +10,14 @@ options:
 
 usage:
   - comment: |
-      Example selection of the `constant` thermalExpansion model.
+      Example selection of the `constant` PoissonRatio model.
     snippet: |
       materials
       {
         fuel
         {
           type constant;
-          thermalExpansion
+          PoissonRatio
           {
             type constant;
             value 0.3;

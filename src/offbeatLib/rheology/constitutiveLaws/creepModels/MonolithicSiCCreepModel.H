@@ -25,41 +25,16 @@ Class
     Foam::MonolithicSiCCreepModel
 
 Description
-    Compute creep strain rate in the following way:
-    creep_rate = K*sigmaEff*fast_neutron_flux;
+    Creep model for monolithic SiC under irradiation.
 
-    K can be provided by users, otherwised it will be calculated by the correlation.
+    Computes the creep strain rate for monolithic silicon carbide (SiC)
+    as a function of fast neutron flux. If creepCoefficient is set to its
+    default value (-1), the code computes the coefficient automatically
+    from an internal empirical correlation. Otherwise, the user-supplied
+    value is used directly.
 
-Usage
-                \verbatim
-                rheology byMaterial;
-
-                ...
-
-                // List of materials, one per cellZone.
-                materials
-                {
-                    ...
-
-                    "SiC"
-                    {
-                      material SiC;
-                      ...
-                      rheologyModel  misesPlasticCreep;
-                      rheologyModelOptions
-                      {
-                          plasticStrainVsYieldStress table
-                          (
-                              (0    1e60)
-                          );
-                          relax 1;
-                          creepModel  SiCMonolithic;
-                          fluxConversionFactor       1.0;
-                      }
-
-                    ...
-                }
-                \endverbatim
+    \par Documentation
+        See MonolithicSiCCreepModel.yaml for full options reference.
 
 SourceFiles
     MonolithicSiCCreepModel.C

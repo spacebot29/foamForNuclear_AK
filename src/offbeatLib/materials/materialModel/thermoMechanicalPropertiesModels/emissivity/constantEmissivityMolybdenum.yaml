@@ -18,7 +18,7 @@ usage:
           <zoneName>
           {
               type Molybdenum;
-              
+
               emissivity
               {
                   type MolybdenumConstant;

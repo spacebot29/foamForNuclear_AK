@@ -25,26 +25,14 @@ Class
     Foam::regionCoupledFvPatchScalarField
 
 Description
-    General region-coupled patchField.
-    Conceptually similar to cyclicAMI, but does not assume continuity
-    across the interface, i.e. the fvPatch is treated as uncoupled
-    from the delta point of view. This allows for exchange of different
-    physics across the interface.
-    If the patchField is defined as coupled, the fvPatch is an interface
-    and is incorporated into the matrix implicitly.
-    If not coupled, then the patchField reverts to a simple
+    General region-coupled patch field for scalar quantities. Conceptually
+    similar to cyclicAMI but does not assume field continuity across the
+    interface. When coupled true, the interface contributes implicitly to
+    the matrix assembly; when coupled false, it reverts to
     zeroGradient.
 
-Usage
-    \verbatim
-    fuelOuter
-    {
-        type            regionCoupled;
-        patchType       regionCoupledOFFBEAT;
-        coupled         true;
-        value           $internalField;
-    } 
-    \endverbatim
+    \par Documentation
+        See regionCoupledFvPatchScalarField.yaml for full options reference.
 
 SourceFiles
     regionCoupledFvPatchScalarField.C

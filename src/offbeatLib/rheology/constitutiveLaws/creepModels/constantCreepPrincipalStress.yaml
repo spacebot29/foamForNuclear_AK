@@ -1,0 +1,68 @@
+description: |
+  Irradiation creep model based on principal stresses with a constant
+  creep coefficient.
+
+  Computes the creep strain increment from the principal stress tensor
+  components using a constant user-supplied creep coefficient
+  ``creepCoefficient`` (K). The model applies an effective Poisson ratio
+  for creep and optionally normalises the fast flux by a conversion factor.
+
+options:
+  - key: creepCoefficient
+    type: scalar
+    required: true
+    description: |
+      Constant creep coefficient K (units depend on the specific model
+      formulation; typically m²/n·Pa⁻¹·s⁻¹).
+
+  - key: relax
+    type: scalar
+    required: false
+    default: 1.0
+    description: Under-relaxation factor for the creep strain increment update.
+
+  - key: fastFluxName
+    type: word
+    required: false
+    default: fastFlux
+    description: |
+      Name of the fast neutron flux field (n/m²·s) in the mesh registry.
+
+  - key: poissonRationForCreep
+    type: scalar
+    required: false
+    default: 0.5
+    description: |
+      Effective Poisson's ratio for the creep strain calculation
+      (dimensionless). A value of 0.5 enforces incompressible creep.
+
+  - key: fluxConversionFactor
+    type: scalar
+    required: false
+    default: 1.0
+    description: |
+      Conversion factor applied to the fast flux field before use in the
+      creep correlation (e.g. to convert from n/cm²·s to n/m²·s).
+
+usage:
+  - comment: |
+      Inside the constitutive law dict (e.g. ``misesPlasticCreep``):
+    snippet: |
+      materials
+      {
+          fuel
+          {
+              // ...
+              constitutiveLaw
+              {
+                  type  misesPlasticCreep;
+                  // ...
+                  creep
+                  {
+                      type             constantPrincipalStress;
+                      creepCoefficient 1.0e-3;
+                  }
+              }
+          }
+      }
+

@@ -1,0 +1,5 @@
+description: |
+  Base class for all species transport solvers in OFFBEAT. Provides the
+  common interface (``solve()``, ``correctFields()``) used by
+  ``elementTransportByList`` to dispatch individual transport models
+  (fission product diffusion, hydrogen, porosity, actinide redistribution).

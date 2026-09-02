@@ -1,0 +1,6 @@
+description: |
+  Dynamic-mesh variant of ``porosityTransportSolver``. Couples pore migration
+  to a mesh motion solver (``displacementLaplacianFvMotionSolver``) to account
+  for the volume changes resulting from porosity redistribution.
+
+  Inherits all options from ``porosityTransportSolver``.

@@ -100,7 +100,7 @@ usage:
       {
           fuel
           {
-              material UO2;
+              type UO2;
 
               // Optional overrides (defaults shown)
               densityModel            UO2Constant;

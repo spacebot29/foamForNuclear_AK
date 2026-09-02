@@ -17,7 +17,7 @@ options:
     description: |
       Relaxation factor applied to the damage update.
 
-  - key: d_max
+  - key: damageMax
     type: scalar
     required: false
     default: 0.99
@@ -29,7 +29,7 @@ options:
     required: false
     default: 1500
     description: |
-      Temperature threshold above wwhich fragmentation starts.
+      Temperature threshold above which fragmentation starts.
 
   - key: equivalentStrainRateThreshold
     type: bool
@@ -53,7 +53,7 @@ usage:
         {
             fuel
             {
-                material UO2;
+                type UO2;
 
                 damage
                 {
@@ -63,7 +63,7 @@ usage:
                     excludeAxialCmpt false;
                     relaxDamage 1.0;
 
-                    d_max 0.99;
+                    damageMax 0.99;
                     temperatureFragmentationThreshold 1500;
                     // equivalentStrainRateThreshold false;
                     // strainRateThreshold 0.1;

@@ -29,7 +29,7 @@ usage:
       {
         cladding
         {
-          type HastlloyN;
+          type HastelloyN;
           thermalExpansion
           {
             type HastelloyNSwindeman;

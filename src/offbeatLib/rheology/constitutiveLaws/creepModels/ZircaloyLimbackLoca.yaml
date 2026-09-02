@@ -1,0 +1,98 @@
+description: |
+  Limback creep model for Zircaloy cladding extended to LOCA conditions.
+
+  Extends the Limback–Andersson correlation to Loss-of-Coolant Accident
+  (LOCA) temperature ranges using the Erbacher correlation. Allows
+  independent activation of irradiation, primary, and LOCA creep
+  contributions.
+
+options:
+  - key: relax
+    type: scalar
+    required: false
+    default: 1.0
+    description: |
+      Under-relaxation factor for the creep strain increment update.
+
+  - key: fastFluxName
+    type: word
+    required: false
+    default: fastFlux
+    description: |
+      Name of the fast neutron flux field (n/m²·s) in the mesh registry.
+
+  - key: fastFluenceName
+    type: word
+    required: false
+    default: fastFluence
+    description: |
+      Name of the cumulated fast neutron fluence field (n/m²) in the mesh
+      registry.
+
+  - key: irradiationCreep
+    type: bool
+    required: false
+    default: true
+    description: Activate the irradiation-induced creep contribution.
+
+  - key: primaryCreep
+    type: bool
+    required: false
+    default: true
+    description: Activate the primary creep contribution.
+
+  - key: LOCACreep
+    type: bool
+    required: false
+    default: true
+    description: Activate the high-temperature LOCA creep contribution.
+
+  - key: NewtonRaphsonMethod
+    type: bool
+    required: false
+    default: false
+    description: |
+      Use an iterative Newton–Raphson solver for the implicit creep update.
+      Increases accuracy at large time steps at the cost of additional
+      iterations.
+
+  - key: primaryCreepAbove700K
+    type: bool
+    required: false
+    default: true
+    description: |
+      Include the primary creep component above 700 K. Only evaluated when
+      ``primaryCreep`` is active.
+
+  - key: NewtonRaphsonTolerance
+    type: scalar
+    required: false
+    default: 1.0e-6
+    description: |
+      Convergence tolerance for the Newton–Raphson iterations.
+      Only used when ``NewtonRaphsonMethod`` is active.
+
+usage:
+  - comment: |
+      Inside the constitutive law dict (e.g. ``misesPlasticCreep``):
+    snippet: |
+      materials
+      {
+          fuel
+          {
+              // ...
+              constitutiveLaw
+              {
+                  type  misesPlasticCreep;
+                  // ...
+                  creep
+                  {
+                      type              ZircaloyLimbackLoca;
+                      irradiationCreep  true;
+                      LOCACreep         true;
+                      primaryCreep      true;
+                  }
+              }
+          }
+      }
+

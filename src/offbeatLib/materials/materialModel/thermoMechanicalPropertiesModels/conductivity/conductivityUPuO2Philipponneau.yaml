@@ -22,10 +22,10 @@ usage:
             fuel
             {
                 type UPuO2;
-                
+
                 conductivity
                 {
-                    type UPuO2Philipponneau;
+                    type UPuO2Philipponeau;
 
                     // Optional override
                     // densityFraction 0.95;

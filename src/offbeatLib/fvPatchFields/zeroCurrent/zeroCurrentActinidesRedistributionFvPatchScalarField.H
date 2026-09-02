@@ -25,9 +25,13 @@ Class
     Foam::zeroCurrentActinidesRedistributionFvPatchScalarField
 
 Description
+    Zero-flux (zero-current) boundary condition for actinide redistribution
+    transport fields. Imposes a fixed-gradient condition such that the
+    diffusive current normal to the patch is zero, modelling an impermeable
+    boundary for the actinide concentration field.
 
-
-Usage
+    \par Documentation
+        See zeroCurrentActinidesRedistributionFvPatchScalarField.yaml for full options reference.
 
 SourceFiles
     zeroCurrentActinidesRedistributionFvPatchScalarField.C

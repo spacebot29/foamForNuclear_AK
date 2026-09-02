@@ -25,73 +25,15 @@ Class
     Foam::fixedDisplacementZeroShearFvPatchVectorField
 
 Description
-    The `fixedDisplacementZeroShear` boundary condition fixes the displacement 
-    component normal to the patch, while the shear traction is set to zero. 
-    This fvPatchField is similar to a symmetry boundary condition but allows 
-    the material to slide parallel to the patch.
+    Fixes the displacement component normal to the patch while leaving the
+    shear traction at zero, allowing the material to slide freely parallel to the
+    patch. Behaviour is similar to a symmetry plane but compatible with non-planar
+    patches.
 
-    Optionally, the fixed normal displacement can be specified as a time series.
+    Derived from the solids4Foam library (Philip Cardiff, UCD).
 
-    \note
-    This fvPatchField is taken from [solids4Foam](https://www.solids4foam.com/) library.
-
-________________________________________________________________________________
-
-\par Options
-    The `fixedDisplacementZeroShear` fvPatchField can be selected in the patch subdictionary 
-    inside the `boundaryField` subdictionary of the displacement field.
-
-    Parameters in the patch subdictionary for `fixedDisplacementZeroShear`:
-
-    - <b>`displacementSeries`</b> - A subdictionary specifying the time series of 
-    displacement values.
-    - <b>`value`</b> - Only used if `displacementSeries` is not present, it sets the
-    fixed displacement value (constant in time).
-
-    Parameters in the subdictionary `displacementSeries`:
-    
-    - <b>`type`</b> - Specifies the type of the series, e.g., `table`.
-    - <b>`values`</b> - A list of time-value pairs defining the displacement series. 
-    The displacement is specified in vector form for each time point.
-    - <b>`outOfBounds`</b> - Optional keyword to handle values outside the defined
-    time range. Possible values: `clamp` or `extrapolate`. **Default: `clamp`.**
-    - <b>`interpolationScheme`</b> - Optional keyword to define the interpolation
-    method between time points. Possible values: `linear` or `step`. **Default: `linear`.**
-
-    \warning
-    Displacement values must always be provided as vectors, but only the normal
-    component (normal to the patch) will be applied.
-
-________________________________________________________________________________
-
-Usage
-    To apply the `fixedDisplacementZeroShear` boundary condition to a given patch, 
-    the following example can be used as a template:
-
-    \verbatim
-        cladOuter
-        {
-            type            fixedDisplacementZeroShear;
-
-            // For time-dependent series
-            displacementSeries
-            {
-                type    table;
-
-                values
-                (
-                    (0.0 (0 0 0))
-                    (100.0 (0 0 0.1))
-                );
-
-                outOfBounds         clamp;     // optional out-of-bounds handling
-                interpolationScheme linear;    // optional interpolation method
-            }
-
-            // // Alternatively, for a constant normal displacement
-            // value           uniform (0 0 0.1);
-        }    
-    \endverbatim       
+    \par Documentation
+        See fixedDisplacementZeroShearFvPatchVectorField.yaml for full options reference.
 
 SourceFiles
     fixedDisplacementZeroShearFvPatchVectorField.C

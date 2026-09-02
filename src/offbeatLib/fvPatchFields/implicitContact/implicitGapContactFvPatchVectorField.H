@@ -25,100 +25,14 @@ Class
     Foam::implicitGapContactFvPatchVectorField
 
 Description
-    The `implicitGapContact` boundary condition is an extension of the standard 
-    `gapContact` BC, introducing an implicit treatment for better stability 
-    and convergence. This BC was originally developed to solve complex multi-body 
-    contact problems, such as pellet-to-pellet interaction in nuclear fuel rods.
+    Implicit penalty-based contact boundary condition for a pair of
+    regionCoupledOFFBEAT patches coupled via AMI. Adds the contact
+    contribution implicitly to the system matrix, which generally improves
+    convergence compared to the explicit gapContact formulation. Optionally
+    models Coulomb friction and treats the interface as glued.
 
-    \note
-    A `gapGasModel` is required for this boundary condition to function properly.
-
-    \warning
-    This boundary condition assumes that the same boundary condition is applied 
-    to a pair of `regionCoupledOFFBEAT` patches, coupled using the AMI (Arbitrary 
-    Mesh Interface) mapping algorithm. It is strongly suggested to assign the 
-    `owner` role to the smaller surface, e.g., the `fuelOuter` surface in most cases.
-
-    The normal traction is treated implicitly. When no penetration is detected, 
-    the boundary condition behaves as a standard `tractionDisplacement` and applies
-    the gap pressure. If penetration occurs, a contact pressure proportional to 
-    the penetration depth is applied. The penalty factor is calculated similarly
-    to the `gapContact` BC, but the resulting traction vector is partly treated
-    implicitly.
-    
-    The tangential traction is treated semi-implicitly up to the maximum friction 
-    limit defined by the friction coefficient times the normal pressure. Also the
-    friction penalty factor is calculated similarly to the `gapContact` BC.
-    The resulting tangent traction vector is partly treated implicitly (scaled by the 
-    frictionToStick ratio).
-
-    <b>Augmented Lagrangian Method:</b> 
-    To minimize penetration further, an augmented Lagrangian-like approach is 
-    available. This method gradually increases the penalty factor over iterations 
-    until the penetration falls below a user-defined tolerance. This approach allows 
-    smoother convergence, but smaller initial penalty values should be used. 
-
-________________________________________________________________________________
-
-\par Options
-    The `implicitGapContact` fvPatchField can be specified in the `boundaryField` 
-    subdictionary of the displacement field.
-
-    Parameters in the patch subdictionary for `implicitGapContact`:
-
-    - <b>`patchType`</b> - Specifies the patch field type.  
-    **Must be set to** `regionCoupledOFFBEAT`.
-    - <b>`penaltyFactor`</b> - Penalty scale factor for normal pressure.  
-    **Default:** `1`. **Typical values:** `0.01` to `1`.
-    - <b>`penaltyFactorFriction`</b> - Penalty scale factor for frictional forces.  
-    **Default:** `1`. **Typical values:** `0.01` to `1`.
-    - <b>`frictionCoefficient`</b> - Coefficient of friction between surfaces.  
-    **Default:** `0`.
-    - <b>`method`</b> - Algorithm for penalty factor adjustment. Either `implicitPenalty`
-    (default penalty-based approach) or `augmentedLagrangian`.
-    - <b>`relativePenetrationTolerance`</b> - Penetration threshold for the 
-    augmented Lagrangian method, defined as a fraction of the cell depth. Set to SMALL
-    by default. Te maximum between relative and absolute tolerance is used.
-    - <b>`absolutePenetrationTolerance`</b> - Penetration threshold for the 
-    augmented Lagrangian method, defined as an absolute value in m. Set to SMALL
-    by default. Te maximum between relative and absolute tolerance is used.
-    - <b>`relax`</b> - Relaxation factor for implicit contributions.
-    **Default:** `1`. **Typical values:** `0.01` to `1`.
-    - <b>`glued`</b> - Treats patches as glued. **Default:** `off`.
-    - <b>`value`</b> - Initial displacement field value.
-
-________________________________________________________________________________
-
-Usage
-    To use the `implicitGapContact` boundary condition, define it in the 
-    patch subdictionary inside the `boundaryField` subdictionary.
-
-    Example configuration:
-
-    \verbatim
-        "fuelOuter|claddingInner"
-        {
-            type            implicitGapContact;
-            patchType       regionCoupledOFFBEAT;
-
-            glued off;
-
-            // Alternative method
-            // method augmentedLagrangian;
-            // relativePenetrationTolerance 0.001;
-            // absolutePenetrationTolerance 1e-7;
-
-            penaltyFactor           0.1;
-            penaltyFactorFriction   0.001;
-            penaltyFactorDashpot    0.0;
-
-            frictionCoefficient     0.1;
-
-            relax 0.1;
-
-            value           $internalField;
-        }
-    \endverbatim        
+    \par Documentation
+        See implicitGapContactFvPatchVectorField.yaml for full options reference.
 
 SourceFiles
     implicitGapContactFvPatchVectorField.C
@@ -229,10 +143,10 @@ protected:
         word method_;
 
         //- Relative penetration tolerance for augmentedLagrangian approach
-        scalar relTolerance_; 
+        scalar relPenetrationTolerance_; 
 
         //- Absolute penetration tolerance for augmentedLagrangian approach
-        scalar absTolerance_; 
+        scalar absPenetrationTolerance_; 
 
         //- Offset for gapWidth (a positive value increases the gap width)
         scalar offset_;

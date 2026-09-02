@@ -23,8 +23,8 @@ usage:
         {
             clad
             {
-                type FeCrAl;
-   
+                type <MaterialTypeName>;
+
                 swelling
                 {
                     type FeCrAl;

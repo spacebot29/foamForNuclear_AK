@@ -25,10 +25,15 @@ Class
     Foam::RoutbortFastMOXCreepModel 
 
 Description
-    Creep model for fast-MOX fuel.
+    Creep model for fast-reactor MOX fuel (Routbort correlation).
 
-    Routbort ref : https://doi.org/10.1016/0022-3115(72)90036-0
-    Combette ref : https://doi.org/10.1016/0022-3115(77)90039-3
+    Based on the Routbort correlation for (U,Pu)O2 mixed oxide fuel under
+    fast-reactor irradiation conditions. Accounts for thermal and
+    irradiation creep components as a function of temperature, heat source,
+    grain radius, and fast neutron flux.
+
+    \par Documentation
+        See RoutbortFastMOXCreepModel.yaml for full options reference.
 
 SourceFiles 
     RoutbortFastMOXCreepModel.C

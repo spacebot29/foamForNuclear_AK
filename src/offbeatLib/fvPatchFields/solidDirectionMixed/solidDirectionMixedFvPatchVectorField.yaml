@@ -1,0 +1,17 @@
+description: |
+  Internal base class extending OpenFOAM's ``directionMixedFvPatchVectorField``
+  with a non-orthogonal correction for the diffusion term in solid mechanics
+  problems. Used internally by ``fixedDisplacementZeroShear`` and similar BCs;
+  not intended to be selected directly by users.
+
+  Derived from the work of Philip Cardiff (UCD) and Zeljko Tukovic (FSB Zagreb).
+
+options:
+  - key: limitCoeff
+    type: scalar
+    required: false
+    default: 1.0
+    description: |
+      Limiter coefficient for the non-orthogonal correction. A value of 1
+      applies the full non-orthogonal correction; lower values reduce the
+      correction magnitude for stability.

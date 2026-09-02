@@ -1,0 +1,5 @@
+description: |
+  Base class for fission product (FP) yield models used by
+  ``fissionProductsDiffusionSolver``. A yield model computes the local
+  volumetric production rate (source term) of each FP species as a function
+  of the local power density (or fluence).

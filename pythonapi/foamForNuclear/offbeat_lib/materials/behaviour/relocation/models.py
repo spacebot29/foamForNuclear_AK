@@ -55,7 +55,7 @@ class UO2Frapcon(Relocation):
 
     modifiedRelocationModel : bool
         Activates the modified FRAPCON relocation formulation.
-        (required: False)
+        (default: True; required: False)
 
     outerPatch : str
         Name of outer fuel patch.
@@ -76,6 +76,69 @@ class UO2Frapcon(Relocation):
     recoveryFraction: float | int = 0.0
     relaxRecovery: float | int = 1.0
     modifiedRelocationModel: bool | None = None
+    outerPatch: str
+    GapCold: float | int
+    DiamCold: float | int
+
+@ffn_define
+class UO2Escore(Relocation):
+    """
+    Fuel relocation model based on the ESCORE correlation (BISON theory
+    manual, Sec. 8.4, eq. 8.24):
+
+        (dD/Do)_REL = 0.80 * Q(q') * (Gt/Do) * (0.005*Bu^0.3 - 0.20*Do + 0.3)
+
+    with Do (cold pellet diameter) and Gt (cold diametral gap) in inches,
+    Bu in MWd/MTU, and q' the pellet average linear heat rate in kW/ft
+    (converted internally from the volumetric heat source field, in W/m^3).
+
+    Unlike UO2Frapcon's ratchet-on-the-total-value approach, the relocation
+    strain here is applied incrementally: at each correction the correlation
+    is evaluated at both the current and the previous (old-time) burnup,
+    holding power/geometry fixed, and only the marginal (non-negative)
+    difference is added to the running total.
+
+
+    Options
+    -------
+    burnupName : word
+        Name of the burnup field used by the relocation model.
+        (default: 'Bu'; required: False)
+
+    heatSourceName : word
+        Name of the volumetric heat source field used by the model.
+        (default: 'Q'; required: False)
+
+    gapWidthName : word
+        Name of the gap-width field used by the model.
+        (default: 'gapWidth'; required: False)
+
+    recoveryFraction : scalar
+        Fraction controlling recovery of relocation (model parameter).
+        (default: 0.0; required: False)
+
+    relaxRecovery : scalar
+        Relaxation factor applied to the recovery contribution.
+        (default: 1.0; required: False)
+
+    outerPatch : str
+        Name of outer fuel patch.
+        (required: True)
+
+    GapCold : scalar
+        Cold gap width used by the model [m].
+        (required: True)
+
+    DiamCold : scalar
+        Cold fuel diameter used by the model [m].
+        (required: True)
+    """
+    TYPE: ClassVar[str] = 'UO2Escore'
+    burnupName: str = 'Bu'
+    heatSourceName: str = 'Q'
+    gapWidthName: str = 'gapWidth'
+    recoveryFraction: float | int = 0.0
+    relaxRecovery: float | int = 1.0
     outerPatch: str
     GapCold: float | int
     DiamCold: float | int

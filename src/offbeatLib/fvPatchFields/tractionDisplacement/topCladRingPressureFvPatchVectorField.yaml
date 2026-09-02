@@ -1,0 +1,51 @@
+description: |
+  Applies a pressure on an annular (ring) surface defined by inner and outer
+  radii, representing for example the coolant or plenum pressure acting on the
+  top cladding end-cap. The pressure may be constant (``coolantPressure``) or
+  time-dependent (``coolantPressureList``).
+
+  Extends ``tractionDisplacement``, inheriting the plane-strain approximation
+  and spring-dashpot stabiliser options.
+
+options:
+  - key: topCapOuterRadius
+    type: scalar
+    required: true
+    description: Outer radius of the annular pressure surface (m).
+
+  - key: topCapInnerRadius
+    type: scalar
+    required: true
+    description: Inner radius of the annular pressure surface (m).
+
+  - key: coolantPressure
+    type: scalar
+    required: false
+    description: Constant pressure applied on the ring (Pa). Use if not time-dependent.
+
+  - key: coolantPressureList
+    type: dict
+    required: false
+    description: |
+      Time-dependent pressure on the ring. Sub-dictionary with
+      ``coolantPressureList`` (list of ``(time pressure)`` pairs) and
+      ``outOfBounds`` (default ``clamp``).
+
+  - key: displacementName
+    type: word
+    required: false
+    default: '"D"'
+    description: Name of the displacement field.
+
+usage:
+  - title: Constant coolant pressure on cladding end-cap
+    snippet: |
+      cladTop
+      {
+          type                topCladRingPressure;
+          topCapOuterRadius   4.18e-3;
+          topCapInnerRadius   3.725e-3;
+          coolantPressure     uniform 15.5e6;
+          relax               1.0;
+          value               uniform (0 0 0);
+      }

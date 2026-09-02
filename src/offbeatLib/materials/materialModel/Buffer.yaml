@@ -72,7 +72,7 @@ usage:
       {
           buffer
           {
-              material Buffer;
+              type Buffer;
 
               conductivityModel       BufferParfume;
               YoungModulusModel       BufferParfume;

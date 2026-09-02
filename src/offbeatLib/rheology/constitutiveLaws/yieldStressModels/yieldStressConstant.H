@@ -25,9 +25,15 @@ Class
     Foam::yieldStressConstant
 
 Description
-    User defined constant yield stress.
+    Constant yield stress model.
 
-    \htmlinclude yieldStressModel_yieldStressConstant.html
+    Returns a uniform, temperature-independent yield stress equal to
+    the user-specified value sigmaY. Suitable for elastic-perfectly
+    plastic benchmarks where the yield threshold does not depend on
+    irradiation or temperature.
+
+    \par Documentation
+        See yieldStressConstant.yaml for full options reference.
 
 SourceFiles
     yieldStressConstant.C

@@ -25,15 +25,17 @@ Class
     Foam::Steel1515TiAim1Tobbe
 
 Description
-    Creep model from Tobbe (1975) correlation, for the specific Steel AIM1 of the 15-15 Ti class.
+    Creep model for 15-15 Ti austenitic stainless steel (AIM1 specification).
 
-    \htmlinclude creepModel_Steel1515TiAim1Tobbe.html
+    Based on the Tobbe (1975) correlation for the AIM1 variant of 15-15 Ti
+    steel cladding. Accounts for both thermal and irradiation creep
+    contributions as a function of temperature and fast neutron flux.
+
+    \par Documentation
+        See Steel1515TiAim1Tobbe.yaml for full options reference.
 
 SourceFiles
     Steel1515TiAim1Tobbe.C
-
-\todo
-    check that coding for boundary conditions is correctA. Scolaro
 
 \*---------------------------------------------------------------------------*/
 

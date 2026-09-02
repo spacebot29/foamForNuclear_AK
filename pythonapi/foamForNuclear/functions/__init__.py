@@ -13,6 +13,7 @@ from ._functions import (
     FunctionObjects,
     FGR,
     FpRelease,
+    RodPressure,
 )
 
 __all__ = (
@@ -30,4 +31,5 @@ __all__ = (
     "FunctionObjects",
     "FGR",
     "FpRelease",
+    "RodPressure",
 )

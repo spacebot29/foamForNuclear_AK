@@ -65,16 +65,15 @@ options:
 
 usage:
   - comment: |
-      Here is a code snippet of the `solverDict` to be used for the `laserHeatSource`
-      heat source model:
+      Example ``solverDict`` snippet for the laser heat source model:
     snippet: |
-      heatSource laserHeatSource;
-
-      heatSourceOptions
+      heatSource
       {
-          useEffectiveAlpha   on;
-          alphaAbsorption     1e4;
-          beamDirection       (0 0 -1);
+          type  laserHeatSource;
 
-          materials   (fuel);
+          useEffectiveAlpha  on;
+          alphaAbsorption    1e4;
+          beamDirection      (0 0 -1);
+
+          materials  ( fuel );
       }

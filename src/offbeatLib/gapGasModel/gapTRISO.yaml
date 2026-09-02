@@ -2,7 +2,7 @@ description: |
   Gap gas model class that computes gas composition, volume, temperature, and
   pressure for TRISO fuel configurations.
 
-  The gap gas state at the initial time (presure and composition) must 
+  The gap gas state at the initial time (pressure and composition) must
   be separately provided via the `gapGas` file.
 
   The model is similar to the `Frapcon` gap gas model in terms of assumptions
@@ -74,7 +74,7 @@ admonitions:
 
 options:
   - key: heatSourceName
-    location: solverDict
+    location: gapGasOptions
     type: word
     required: false
     default: Q
@@ -83,7 +83,7 @@ options:
       production-related quantities.
 
   - key: COProductionModel
-    location: solverDict
+    location: gapGasOptions
     type: word
     required: false
     default: Proksch
@@ -91,7 +91,7 @@ options:
       CO production model selection: `Proksch` (default) or `GA`.
 
   - key: model3D
-    location: solverDict
+    location: gapGasOptions
     type: bool
     required: false
     default: false
@@ -99,52 +99,78 @@ options:
       If true, interpret the modeled configuration as 3D.
 
   - key: bufferPorosity
-    location: solverDict
+    location: gapGasOptions
     type: scalar
     required: true
     description: |
       Porosity of the buffer layer.
 
   - key: bufferZones
-    location: solverDict
-    type: list[word]
-    required: true
+    location: gapGasOptions
+    type: word
+    required: false
+    default: Buffer
     description: |
-      Names of the cellZones corresponding to the buffer material.
+      Name of the cellZone corresponding to the buffer material.
+
+  - key: kernelZones
+    location: gapGasOptions
+    type: word
+    required: false
+    default: Kernel
+    description: |
+      Name of the cellZone corresponding to the fuel kernel material.
 
   - key: gapPatches
-    location: solverDict
+    location: gapGasOptions
     type: list[word]
     required: true
     description: |
       Patches defining the TRISO gap (e.g. `bufferOuter ipycInner`).
 
-  - key: gapVolumeOffset
-    location: solverDict
-    type: scalar
+  - key: bufferOuterPatches
+    location: gapGasOptions
+    type: word
     required: false
-    default: 0.0
+    default: bufferOuter
     description: |
-      Offset applied to the initial gap volume.
+      Name of the patch on the outer surface of the buffer layer, used to
+      compute the buffer volume via the divergence theorem.
+
+  - key: OuterPatch
+    location: gapGasOptions
+    type: word
+    required: false
+    default: outer
+    description: |
+      Name of the outer boundary patch of the TRISO particle (e.g. the outer
+      OPyC surface), used by the `Proksch` CO production model.
+
+  - key: gapVolumeOffset
+    location: gapGasOptions
+    type: scalar
+    required: true
+    description: |
+      Offset applied to the initial gap volume (m³). Set to `0.0` if no offset
+      is needed.
 
   - key: gasReserveVolume
-    location: solverDict
+    location: gapGasOptions
     type: scalar
-    required: false
-    default: 0.0
+    required: true
     description: |
-      Initial volume of reserve gas for pressure calculation.
+      Volume of any reserve gas reservoir (m³). Set to `0.0` if none.
 
   - key: gasReserveTemperature
-    location: solverDict
+    location: gapGasOptions
     type: scalar
     required: false
-    default: 290
     description: |
-      Initial temperature of reserve gas (K).
+      Temperature of the reserve gas (K). Only required when `gasReserveVolume`
+      is greater than zero and `gasReserveTemperatureList` is not provided.
 
   - key: gasReserveTemperatureList
-    location: solverDict
+    location: gapGasOptions
     type: table
     required: false
     py:
@@ -161,21 +187,29 @@ options:
       - optional `outOfBounds` (default: clamp)
       - optional `interpolationScheme` (e.g. linear)
 
-  - key: includeCentralHole
-    location: solverDict
-    type: bool
+  - key: speciesW
+    location: gapGasOptions
+    type: dictionary[str, scalar]
     required: false
-    default: true
     description: |
-      Toggle inclusion of central hole volume in the free volume calculation.
+      Override the default molecular weights (g/mol) for individual gas species.
+      If not provided, built-in values are used for all species.
 
-  - key: includeDishes
-    location: solverDict
-    type: bool
+  - key: conductivity_A
+    location: gapGasOptions
+    type: dictionary[str, scalar]
     required: false
-    default: true
     description: |
-      Toggle inclusion of dish geometry in the free volume calculation.
+      Override the A coefficient in the per-species thermal conductivity
+      correlation (λ = A·T^B). If not provided, built-in values are used.
+
+  - key: conductivity_B
+    location: gapGasOptions
+    type: dictionary[str, scalar]
+    required: false
+    description: |
+      Override the B exponent in the per-species thermal conductivity
+      correlation (λ = A·T^B). If not provided, built-in values are used.
 
 
 externalOptions:
@@ -184,8 +218,8 @@ externalOptions:
     type: dictionary[str, scalar]
     required: true
     description: |
-      Initial gas mass fractions for:
-      `Ar`, `He`, `Kr`, `Ne`, `Rn`, `Xe`.
+      Initial gas mass fractions. Required species: `Ar`, `He`, `Kr`, `Ne`,
+      `Rn`, `Xe`, and `CO` (carbon monoxide produced during irradiation).
 
   - key: gasPressureType
     path: <timeDirectory>.uniform.gapGas
@@ -219,23 +253,67 @@ externalOptions:
       - optional `outOfBounds` (default: clamp)
       - optional `interpolationScheme` (e.g. linear)
 
+  - key: gasMass
+    path: <timeDirectory>.uniform.gapGas
+    type: scalar
+    required: false
+    default: 0.0
+    description: |
+      Total gas mass (kg) at restart time. Written back by the model on output;
+      set it when restarting from a non-zero time to preserve mass conservation.
+
+  - key: totalFission
+    path: <timeDirectory>.uniform.gapGas
+    type: scalar
+    required: false
+    default: 0.0
+    description: |
+      Cumulative fission count at restart time, used to restart CO production
+      integration. Written back by the model on output.
+
+  - key: integratedTemperature
+    path: <timeDirectory>.uniform.gapGas
+    type: scalar
+    required: false
+    default: 0.0
+    description: |
+      Time-integrated particle surface temperature (K·s) at restart time, used
+      by the Proksch CO model. Written back by the model on output.
+
 
 usage:
   - comment: |
-      Activate the TRISO gap gas model.
+      In `constant/solverDict`:
     snippet: |
-      gapGas TRISO;
-
-      gapGasOptions
+      gapGas
       {
-          gapPatches ( bufferOuter ipycInner );
-          bufferPorosity 0.4054;
-          bufferZones ( Buffer );
+          type TRISO;
+
+          gapPatches    ( bufferOuter ipycInner );
+          bufferPorosity  0.4054;
+          bufferZones     Buffer;
+          kernelZones     Kernel;
 
           COProductionModel Proksch;
-          model3D false;
+          model3D           false;
 
-          gapVolumeOffset 0.0;
+          gapVolumeOffset  0.0;
           gasReserveVolume 0.0;
-          gasReserveTemperature 290;
       }
+
+  - comment: |
+      Required `gapGas` file inside the time-step folder (e.g. `0/uniform/`).
+      Include `CO` in the mass fractions alongside the noble gases.
+    snippet: |
+      massFractions
+      {
+          Ar  0;
+          He  1;
+          Kr  0;
+          Ne  0;
+          Rn  0;
+          Xe  0;
+          CO  0;
+      };
+
+      gasPressureType  fromModel;

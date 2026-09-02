@@ -46,14 +46,14 @@ options:
 
 usage:
   - comment: |
-      Example selection of the `UPuO2SckCen` thermalExpansion model.
+      Example selection of the `UPuO2SckCen` YoungModulus model.
     snippet: |
       materials
       {
         fuel
         {
           type UPuO2;
-          thermalExpansion
+          YoungModulus
           {
             type UPuO2SckCen;
             // E1 0.9796;

@@ -24,7 +24,7 @@ usage:
       {
           cladding
           {
-              material Zircaloy;
+              type Zircaloy;
 
               failureModel
               {

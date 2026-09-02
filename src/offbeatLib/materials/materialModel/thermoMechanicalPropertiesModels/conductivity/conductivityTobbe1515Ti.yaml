@@ -30,7 +30,7 @@ usage:
             cladding
             {
                 type Steel1515Ti;
-                
+
                 conductivity
                 {
                     type Steel1515TiTobbe;

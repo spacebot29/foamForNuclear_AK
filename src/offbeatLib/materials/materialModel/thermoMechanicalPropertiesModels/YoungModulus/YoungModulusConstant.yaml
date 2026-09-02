@@ -10,14 +10,14 @@ options:
 
 usage:
   - comment: |
-      Example selection of the `constant` thermalExpansion model.
+      Example selection of the `constant` YoungModulus model.
     snippet: |
       materials
       {
         fuel
         {
           type constant;
-          thermalExpansion
+          YoungModulus
           {
             type constant;
             value 200e9;

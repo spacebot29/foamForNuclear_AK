@@ -1,0 +1,33 @@
+description: |
+  Burnup-dependent fission product yield model. Computes the effective yield
+  as a power-law function of the local burnup:
+
+  .. math::
+
+     Y = y_\text{coeff} \cdot \left(\frac{B}{B_\text{conv}}\right)^{n}
+
+  where :math:`B` is the burnup in MWd/tHM, :math:`B_\text{conv}` is a
+  unit-conversion constant, and :math:`n` is the exponent.
+
+options:
+  - key: yieldCoeff
+    type: scalar
+    required: true
+    description: Pre-factor :math:`y_\text{coeff}` (atoms/fission).
+
+  - key: burnupExponent
+    type: scalar
+    required: true
+    description: Power-law exponent :math:`n`.
+
+  - key: burnupConversion
+    type: scalar
+    required: false
+    default: 8.232
+    description: |
+      Burnup unit-conversion constant :math:`B_\text{conv}` (MWd/tHM).
+      Default matches the standard OFFBEAT burnup normalisation.
+
+usage:
+  - snippet: |
+      Kernel { type burnupDependent; yieldCoeff 0.14; burnupExponent 0.5; }

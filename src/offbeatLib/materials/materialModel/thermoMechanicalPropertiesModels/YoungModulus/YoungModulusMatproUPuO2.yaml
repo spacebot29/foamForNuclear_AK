@@ -37,14 +37,14 @@ options:
 
 usage:
   - comment: |
-      	Example selection of the `UPuO2Matpro` thermalExpansion model.
+      	Example selection of the `UPuO2Matpro` YoungModulus model.
     snippet: |
       materials
       {
         fuel
         {
           type UPuO2;
-          thermalExpansion
+          YoungModulus
           {
             type UPuO2Matpro;
             // densityFraction 0.945;

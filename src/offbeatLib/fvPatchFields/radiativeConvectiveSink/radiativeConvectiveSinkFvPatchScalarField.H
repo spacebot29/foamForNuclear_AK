@@ -25,45 +25,19 @@ Class
     Foam::radiativeConvectiveSinkFvPatchScalarField
 
 Description
-    Heat sink boundary for solid temperature defined by radiative and
-    convective heat transfer coefficients.
+    Heat-sink boundary condition combining convective and radiative heat transfer
+    to a sink temperature T_0:
 
-________________________________________________________________________________
+    .. math::
 
-\par Options
-    The `radiativeConvectiveSink` fvPatchField can be selected in the patch subdictionary
-    inside the `boundaryField` subdictionary of the temperature field.
+       q'' = \alpha \cdot (T_b - T_0) + \varepsilon \sigma (T_b^4 - T_0^4)
 
-    Parameters in the patch subdictionary for `radiativeConvectiveSink`:
+    where \alpha is the convective conductance (W/m²/K),
+    \varepsilon is the surface emissivity, and \sigma is the
+    Stefan–Boltzmann constant.
 
-    - <b>`kappa`</b> - The name of the conductivity field. **By default, it is set
-    to "k", which is the field name for conductivity used by the OFFBEAT material class.**    
-    - <b>`alpha`</b> - Specifies the value of the gap conductance field in \f$W/K/m^2\f$.
-    This can either be a `nonUniformList<scalar>` with a value defined for each face,
-    or a `uniform` field with a single value applied across all faces.    
-    - <b>`emissivity`</b> - Specifies the value of the emissivity field.
-    This can either be a `nonUniformList<scalar>` with a value defined for each face,
-    or a `uniform` field with a single value applied across all faces.
-    - <b>`value`</b> - Specifies the initial value of the patch temperature field.
-
-________________________________________________________________________________
-
-Usage
-    \verbatim
-        cladOuter
-        {
-            type            radiativeConvectiveSink;
-
-            // Sink temperature
-            T0              uniform 600;
-            // Convective heat transfer coefficient
-            alpha           uniform 50000;
-            // Radiative emissivity
-            emissivity      uniform 0.5;
-
-            value           $internalField;
-        }       
-    \endverbatim    
+    \par Documentation
+        See radiativeConvectiveSinkFvPatchScalarField.yaml for full options reference.
 
 SourceFiles
     radiativeConvectiveSinkFvPatchScalarField.C

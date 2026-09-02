@@ -1,0 +1,42 @@
+description: |
+  Creep model for 15-15 Ti austenitic stainless steel (DIN 1.4970 variant).
+
+  Based on the Tobbe (1975) correlation applied to the DIN 1.4970 (15-15 Ti)
+  cladding material specification. Accounts for thermal and irradiation creep
+  as a function of temperature and fast neutron flux.
+
+options:
+  - key: fastFluxName
+    type: word
+    required: false
+    default: fastFlux
+    description: |
+      Name of the fast neutron flux field (n/m²·s) in the mesh registry.
+
+  - key: relax
+    type: scalar
+    required: false
+    default: 1.0
+    description: Under-relaxation factor for the creep strain increment update.
+
+usage:
+  - comment: |
+      Inside the constitutive law dict (e.g. ``misesPlasticCreep``):
+    snippet: |
+      materials
+      {
+          fuel
+          {
+              // ...
+              constitutiveLaw
+              {
+                  type  misesPlasticCreep;
+                  // ...
+                  creep
+                  {
+                      type  Steel1515TiDinTobbe;
+                  }
+              }
+          }
+      }
+

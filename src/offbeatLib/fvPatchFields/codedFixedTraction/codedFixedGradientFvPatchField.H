@@ -28,52 +28,15 @@ Group
     grpGenericBoundaryConditions
 
 Description
-    Constructs on-the-fly a new boundary condition (derived from
-    fixedGradientFvPatchField) which is then used to evaluate.
+    Generic coded fixed-gradient boundary condition that constructs a new
+    fixedGradientFvPatchField sub-class on-the-fly from user-supplied C++
+    code. The code is compiled at run time using OpenFOAM's dynamic code mechanism.
 
-Usage
-    Example:
-    \verbatim
-    <patchName>
-    {
-        type            codedFixedGradient;
-        value           uniform 0;
-        name    rampedFixedGradient;   // name of generated BC
+    This is the scalar-field counterpart of codedTractionDisplacement and
+    can be applied to any scalar fvPatchField (temperature, pressure, etc.).
 
-        code
-        #{
-            operator==(min(10, 0.1*this->db().time().value()));
-        #};
-
-        //codeInclude
-        //#{
-        //    #include "fvCFD.H"
-        //#};
-
-        //codeOptions
-        //#{
-        //    -I$(LIB_SRC)/finiteVolume/lnInclude
-        //#};
-    }
-    \endverbatim
-
-    A special form is if the 'code' section is not supplied. In this case
-    the code is read from a (runTimeModifiable!) dictionary system/codeDict
-    which would have a corresponding entry:
-
-    \verbatim
-    <patchName>
-    {
-        code
-        #{
-            operator==(min(10, 0.1*this->db().time().value()));
-        #};
-    }
-    \endverbatim
-
-See also
-    Foam::dynamicCode
-    Foam::functionEntries::codeStream
+    \par Documentation
+        See codedFixedGradientFvPatchField.yaml for full options reference.
 
 SourceFiles
     codedFixedGradientFvPatchField.C

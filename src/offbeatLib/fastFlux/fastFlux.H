@@ -25,27 +25,14 @@ Class
     Foam::fastFlux
 
 Description
-	As the name implies, the `none` fast flux class in OFFBEAT allows you to switch
-	off the fast flux and fast fluence models and have a simulation where these
-	fields are not considered.
-	This means that the fast flux and fast fluence fields `fastFlux` and
-	`fastFluence` are not created.
-	
-	\note
-	The abscence of the `fastFlux` and `fastFluence` fields might create conflicts
-	with other models that partially or entirely depends on them (e.g. some of the
-	material properties models). If you want to use those models bust still neglect 
-    the fast flux and fluence evolution over time, use the `constant` fastFlux model.
-	
-________________________________________________________________________________
+    Base fast flux model class (type `none`).
 
-Usage
-	Here is a code snippet of the `solverDict` to be used for selecting the `none`
-    fast flux model
-	
-	\verbatim
-	    fastFlux none;
-	\endverbatim
+    When selected, the fast flux (`fastFlux`) and fast fluence (`fastFluence`)
+    fields are not created. This is the default choice when no fast flux model
+    is explicitly selected.
+
+    \par Documentation
+        See fastFlux.yaml for full options reference.
 
 SourceFiles
     fastFlux.C

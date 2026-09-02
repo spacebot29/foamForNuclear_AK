@@ -25,41 +25,12 @@ Class
     Foam::Zircaloy
 
 Description
-    Zircaloy properties taken mostly from Matpro, Bison manual and Iaea nuclear
-    material handbook.
+    Zircaloy cladding material. Property correlations are primarily from
+    MATPRO, the BISON manual, and the IAEA nuclear materials handbook. Supports
+    selectable behavioral models for swelling, phase transition, and failure.
 
-    The thermomechanical properties are taken from different sources.
-
-    The material property and behavioral models can selected with the specific
-    keywords. Otherwise, default models will be used.
-
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        //- Name of cellZone with Zircaloy material model
-        cladding
-        {
-            material Zircaloy;
-
-            densityModel            ZircaloyIaea;
-            heatCapacityModel       ZircaloyIaea;
-            conductivityModel       ZircaloyRelap;
-            emissivityModel         ZircaloyConstant;
-            YoungModulusModel       ZircaloyMatpro;
-            PoissonRatioModel       ZircaloyMatpro;
-            thermalExpansionModel   ZircaloyMatpro;
-
-            swellingModel           ZircaloyBison;
-            phaseTransition         ZircaloyStatic;
-            failureModel            none;
-        }
- 
-        ...
-
-    }
-    \endverbatim
+\par Documentation
+    See Zircaloy.yaml for full options reference.
 
 SourceFiles
     Zircaloy.C

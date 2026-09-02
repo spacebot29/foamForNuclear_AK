@@ -1,0 +1,50 @@
+description: |
+  Class modelling thermal expansion of UO2 fuel from Matprov11. Same
+  correlation as the UO2 branch of `UPuO2Matpro`, extracted as a standalone
+  model for pure UO2 fuel.
+
+options:
+  - key: par1
+    type: scalar
+    required: false
+    default: -4.972e-4
+    description: |
+      Option read by the model.
+  - key: par2
+    type: scalar
+    required: false
+    default: 7.107e-6
+    description: |
+      Option read by the model.
+  - key: par3
+    type: scalar
+    required: false
+    default: 2.581e-9
+    description: |
+      Option read by the model.
+  - key: par4
+    type: scalar
+    required: false
+    default: 1.140e-13
+    description: |
+      Option read by the model.
+
+usage:
+  - comment: |
+      Example selection of the `UO2Matpro` thermalExpansion model.
+    snippet: |
+      materials
+      {
+        fuel
+        {
+          type UO2;
+          thermalExpansion
+          {
+            type UO2Matpro;
+            // par1 -4.972e-4;
+            // par2 7.107e-6;
+            // par3 2.581e-9;
+            // par4 1.140e-13;
+          }
+        }
+      }

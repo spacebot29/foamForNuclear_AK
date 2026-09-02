@@ -21,7 +21,7 @@ usage:
       {
           cladding
           {
-              material constant;
+              type constant;
 
               conductivity
               {
@@ -38,7 +38,7 @@ usage:
       {
           cladding
           {
-              material constant;
+              type constant;
 
               conductivityModel constant;
               k 21.5;

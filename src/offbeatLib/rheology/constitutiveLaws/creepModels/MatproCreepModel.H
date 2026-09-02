@@ -25,10 +25,16 @@ Class
     Foam::MatproCreepModel
 
 Description
-    Matpro creep model, derived from Bison manual and SCDAP/Relap5/MOD 3.3
-    Code Manual.
+    MATPRO creep model for UO2 fuel.
 
-    \htmlinclude creepModel_MatproCreepModel.html
+    Based on the MATPRO database correlation as implemented in the
+    SCDAP/RELAP5 code manual and the BISON fuel performance code.
+    Accounts for thermal creep and optionally applies the Sakai correction
+    for grain-size effects. Requires heat source, density, grain radius,
+    and oxygen-to-metal ratio fields in the mesh.
+
+    \par Documentation
+        See MatproCreepModel.yaml for full options reference.
 
 SourceFiles
     MatproCreepModel.C
@@ -128,12 +134,16 @@ public:
 
     // Member Functions
     
-        //- Update mechanical properties according to rheology model        
+        //- Update mechanical properties according to rheology model
         virtual void correctCreep
         (
             volSymmTensorField& epsilonEl,
             const labelList& addr
-        );         
+        );
+
+        //- Reads "deltaEpsilonCreepEq" and "epsilonCreepEq" from
+        //  fvSolution/stressAnalysis. Both default to GREAT.
+        virtual bool converged() const;
 };
 
 

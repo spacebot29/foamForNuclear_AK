@@ -17,14 +17,14 @@ options:
 
 usage:
   - comment: |
-      Example selection of the `Molybdenum` thermalExpansion model.
+      Example selection of the `Molybdenum` YoungModulus model.
     snippet: |
       materials
       {
         structure
         {
           type Molybdenum;
-          thermalExpansion
+          YoungModulus
           {
             type Molybdenum;
             // par1 3.349E+11;

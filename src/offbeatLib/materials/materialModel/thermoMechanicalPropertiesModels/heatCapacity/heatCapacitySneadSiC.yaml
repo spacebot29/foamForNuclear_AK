@@ -35,7 +35,7 @@ usage:
       {
           SiC
           {
-              material SiC;
+              type SiC;
       
               heatCapacity
               {

@@ -53,7 +53,7 @@ usage:
       {
           fuel
           {
-              material UPuO2;
+              type UPuO2;
       
               heatCapacity
               {

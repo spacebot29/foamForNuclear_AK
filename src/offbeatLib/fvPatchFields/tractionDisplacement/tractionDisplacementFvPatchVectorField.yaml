@@ -1,0 +1,118 @@
+description: |
+  Applies a fixed or time-dependent traction (force per unit area) and/or
+  pressure loading to the displacement field. The total boundary traction is:
+
+  .. math::
+
+     \boldsymbol{\tau} = \boldsymbol{\tau}_\text{user} - p\,\hat{n}
+
+  where :math:`\boldsymbol{\tau}_\text{user}` is the prescribed traction vector
+  and :math:`p` is the pressure (positive = compressive, acting against the
+  outward normal :math:`\hat{n}`).
+
+  Optionally a **plane-strain** or **flat-surface** approximation can be
+  activated, and a **spring-dashpot** system can be attached to the patch for
+  convergence stability.
+
+options:
+  - key: value
+    type: vector
+    required: true
+    description: Initial displacement value on the patch.
+
+  - key: traction
+    type: vector
+    required: false
+    description: Fixed traction vector (Pa). Used only if ``tractionList`` is absent.
+
+  - key: tractionList
+    type: dict
+    required: false
+    description: |
+      Time-dependent traction table. Sub-dictionary with fields ``type``,
+      ``values`` (list of ``(time vector)`` pairs), ``outOfBounds``, and
+      ``interpolationScheme``.
+
+  - key: pressure
+    type: scalar
+    required: false
+    description: Fixed pressure (Pa). Used only if ``pressureList`` is absent.
+
+  - key: pressureList
+    type: dict
+    required: false
+    description: |
+      Time-dependent pressure table. Sub-dictionary with fields ``type``,
+      ``values`` (list of ``(time scalar)`` pairs), ``outOfBounds``, and
+      ``interpolationScheme``.
+
+  - key: planeStrain
+    type: bool
+    required: false
+    default: false
+    description: |
+      Activate a plane-strain approximation: imposes the same normal strain
+      on the last cell layer across the patch. Cannot be used with ``flatSurface``.
+
+  - key: flatSurface
+    type: bool
+    required: false
+    default: false
+    description: |
+      Activate a flat-surface approximation for the normal stress. Cannot be
+      used together with ``planeStrain``.
+
+  - key: fixedSpring
+    type: bool
+    required: false
+    default: false
+    description: |
+      Attach a spring-dashpot system to the patch. Adds a restoring force
+      :math:`-K_s D_f - K_d (D_f - D_{f,\text{prev}})` per unit area.
+
+  - key: fixedSpringModulus
+    type: scalar
+    required: false
+    description: Spring stiffness :math:`K_s` (N/m). Required when ``fixedSpring`` is true.
+
+  - key: dashpotModulus
+    type: scalar
+    required: false
+    description: Dashpot coefficient :math:`K_d` (N/m). Required when ``fixedSpring`` is true.
+
+  - key: relax
+    type: scalar
+    required: false
+    default: 1.0
+    description: Under-relaxation factor for gradient updates.
+
+  - key: stressName
+    type: word
+    required: false
+    default: '"sigma"'
+    description: Name of the stress field used to compute the traction gradient.
+
+usage:
+  - title: Fixed pressure loading
+    snippet: |
+      cladOuter
+      {
+          type        tractionDisplacement;
+          traction    uniform (0 0 0);
+          pressure    uniform 15.5e6;
+          value       uniform (0 0 0);
+      }
+  - title: Time-dependent pressure
+    snippet: |
+      cladOuter
+      {
+          type            tractionDisplacement;
+          traction        uniform (0 0 0);
+          pressureList
+          {
+              type    table;
+              values  ( (0 0) (100 15.5e6) );
+              outOfBounds clamp;
+          }
+          value           uniform (0 0 0);
+      }

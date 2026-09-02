@@ -1,0 +1,26 @@
+description: |
+  Base class for hydrogen diffusion coefficient models in Zircaloy cladding.
+  Provides the interface for computing the temperature-dependent hydrogen
+  diffusivity :math:`D_H(T)` used by the hydrogen transport solvers
+  (``HSolver``, ``HSolverEq``, ``HNGD``).
+
+options:
+  - key: HDiffusionCoefficientModel
+    type: word
+    required: false
+    default: HDiffusionCoefficientBison
+    description: |
+      Selects the hydrogen diffusion coefficient correlation. Set in the top
+      level of ``HSolverOptions`` (not in a sub-dict). Concrete implementations
+      are listed in the class reference below.
+
+usage:
+  - comment: |
+      ``HDiffusionCoefficientModel`` is a bare keyword in ``HSolverOptions``,
+      not a sub-dict with ``type``.
+    snippet: |
+      HSolverOptions
+      {
+          HDiffusionCoefficientModel  Kammenzind;
+          ...
+      }

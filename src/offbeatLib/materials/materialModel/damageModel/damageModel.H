@@ -25,20 +25,24 @@ Class
     Foam::damageModel
 
 Description
-    yield stress mother class
-    To use with the vonMises rheology
+    Base class for damage models. When set to ``none``, damage is not modelled
+    and no additional fields are created.
+
+\par Documentation
+    See damageModel.yaml for full options reference.
 
 SourceFiles
-    yieldStress.C
+    damageModel.C
 
 \mainauthor
-    Matthieu Reymond - CEA/EPFL
-    Alessandro Scoalro - EPFL
+    M. Reymond - CEA/EPFL\n
+    A. Scolaro - EPFL (ECOLE POLYTECHNIQUE FEDERALE DE LAUSANNE, Switzerland,
+    Laboratory for Reactor Physics and Systems Behaviour)
 
 \contribution
 
-\date 
-    Feb. 2023
+\date
+    February 2023
 
 
 \*---------------------------------------------------------------------------*/

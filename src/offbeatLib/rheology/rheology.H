@@ -35,10 +35,6 @@ Description
 SourceFiles
     rheology.C
 
-\todo
-    Merge with materials?
-    Make sigma and epsilon members of rheology?
-
 \mainauthor
     A. Scolaro - EPFL (ECOLE POLYTECHNIQUE FEDERALE DE LAUSANNE, Switzerland, 
     Laboratory for Reactor Physics and Systems Behaviour)

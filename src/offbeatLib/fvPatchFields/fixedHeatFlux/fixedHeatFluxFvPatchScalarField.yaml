@@ -1,0 +1,30 @@
+description: |
+  Applies a fixed heat flux (W/m²) to the patch as a Neumann (fixed-gradient)
+  boundary condition. The temperature gradient is computed as
+  :math:`\nabla T = -q / \kappa`.
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial temperature (K) on the patch.
+
+  - key: heatFlux
+    type: scalar
+    required: true
+    description: Applied heat flux (W/m²). Positive = heat into the solid.
+
+  - key: kappa
+    type: word
+    required: false
+    default: '"k"'
+    description: Name of the thermal conductivity field.
+
+usage:
+  - snippet: |
+      fuelTop
+      {
+          type        fixedHeatFlux;
+          heatFlux    uniform 50000;
+          value       uniform 800;
+      }

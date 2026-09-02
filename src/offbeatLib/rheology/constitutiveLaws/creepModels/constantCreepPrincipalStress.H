@@ -25,10 +25,16 @@ Class
     Foam::constantCreepPrincipalStress
 
 Description
-    Compute creep strain rate based on the eigen values of the stress tensor.
-    This class is used to verify the OFFBEAT results with Iaea CPR-6 benchmark for TRISO fuel applications.
-    
-    \htmlinclude creepModel_constantCreepPrincipalStress.html
+    Irradiation creep model based on principal stresses with a constant
+    creep coefficient.
+
+    Computes the creep strain increment from the principal stress tensor
+    components using a constant user-supplied creep coefficient
+    creepCoefficient (K). The model applies an effective Poisson ratio
+    for creep and optionally normalises the fast flux by a conversion factor.
+
+    \par Documentation
+        See constantCreepPrincipalStress.yaml for full options reference.
 
 SourceFiles
     constantCreepPrincipalStress.C

@@ -14,7 +14,7 @@ constitutive law configuration in the ``materials`` section of
 ``solverDict``.
 
 The model is selected using the ``type`` keyword inside the
-``yieldStress`` subdictionary of the chosen constitutive law.
+``yieldStress`` sub-dictionary of the chosen constitutive law.
 
 .. code-block:: cpp
 
@@ -24,7 +24,7 @@ The model is selected using the ``type`` keyword inside the
        {
            type Zircaloy;
 
-           rheology
+           constitutiveLaw
            {
                type misesPlasticity;
 

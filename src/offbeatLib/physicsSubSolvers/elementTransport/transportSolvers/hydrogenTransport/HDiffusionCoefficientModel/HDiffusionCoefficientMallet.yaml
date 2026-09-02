@@ -1,0 +1,4 @@
+description: |
+  Mallet hydrogen diffusion coefficient correlation for Zircaloy. Uses
+  hard-coded Arrhenius parameters from the Mallet experimental dataset.
+  No user input required.

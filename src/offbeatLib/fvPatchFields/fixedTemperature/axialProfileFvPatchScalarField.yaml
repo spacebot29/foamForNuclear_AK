@@ -1,0 +1,46 @@
+description: |
+  Imposes a time-independent axial temperature profile on a patch. The profile
+  is interpolated along the axial direction from a user-supplied list of
+  absolute axial locations (in m) and corresponding temperature values (in K).
+
+  When a corrosion model is active, the oxide thermal resistance is included
+  automatically.
+
+  .. warning::
+     Axial locations are absolute (m), not normalised.
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial temperature (K) used at simulation start.
+
+  - key: axialProfileDict
+    type: dict
+    required: true
+    description: |
+      Sub-dictionary defining the axial temperature profile:
+
+      * ``axialLocations`` — list of absolute axial positions (m).
+      * ``data`` — list of temperatures (K) at each axial location.
+      * ``axialInterpolationMethod`` — interpolation between locations
+        (``linear`` or ``step``). Default: ``linear``.
+
+  - key: outerOxideTemperature
+    type: scalar
+    required: false
+    description: Initial outer oxide temperature (K). Defaults to ``value`` if absent.
+
+usage:
+  - snippet: |
+      cladOuter
+      {
+          type            axialProfileT;
+          axialProfileDict
+          {
+              axialLocations  ( 0.0 0.1 0.2 );
+              data            ( 580 590 600 );
+              axialInterpolationMethod  linear;
+          }
+          value           uniform 580;
+      }

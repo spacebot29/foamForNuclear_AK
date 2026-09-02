@@ -1,0 +1,41 @@
+description: |
+  Simplified hydrogen transport solver based on a local solid-solution /
+  hydride equilibrium. Solves for the total hydrogen concentration and
+  partitions it between dissolved hydrogen (H_ss) and hydrides (H_delta)
+  using the terminal solid solubility (TSS) model. Includes a kinetic
+  parameter to tune the rate of hydride formation/dissolution.
+
+options:
+  - key: kineticParameter
+    type: scalar
+    required: false
+    default: 0
+    description: |
+      Empirical kinetic parameter controlling the rate of hydride
+      precipitation/dissolution. A value of 0 corresponds to instantaneous
+      local equilibrium.
+
+usage:
+  - comment: |
+      Zircaloy cladding with Kammenzind TSS/diffusion models. ``kineticParameter 0``
+      selects instantaneous equilibrium (same as ``HSolverEq``).
+    snippet: |
+      elementTransport
+      {
+          type byList;
+          solvers ( HSolver );
+          HSolverOptions
+          {
+              Q*                          25500;
+              HDiffusionCoefficientModel  Kammenzind;
+              materials
+              {
+                  cladding
+                  {
+                      TSSd { type Kammenzind; }
+                      TSSp { type Kammenzind; }
+                  }
+              }
+              kineticParameter  0;
+          }
+      }

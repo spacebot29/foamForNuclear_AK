@@ -1,0 +1,16 @@
+description: |
+  Solver for americium (Am) redistribution in MOX fuel. Solves the Soret
+  (thermophoresis) driven redistribution of Am isotopes
+  (²⁴¹Am, ²⁴³Am) along the temperature gradient, tracking the evolution of
+  the radial Am profile during irradiation.
+
+  Driven by the ``gradT`` and ``poreVelocity`` fields; requires the
+  ``porosity`` field to be present.
+
+options:
+  - key: ratioOverMetal
+    type: scalar
+    required: true
+    description: |
+      Initial total Am atomic fraction over metal atoms (Am/(Pu+U+Am)).
+      Specified in the ``Am`` sub-dictionary of the solver options.

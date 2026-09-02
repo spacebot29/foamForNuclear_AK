@@ -1,0 +1,4 @@
+description: |
+  Built-in diffusion coefficient for the PyC (pyrocarbon) layer in TRISO fuel
+  particles. Coefficients are hard-coded from published TRISO literature.
+  No user parameters required.

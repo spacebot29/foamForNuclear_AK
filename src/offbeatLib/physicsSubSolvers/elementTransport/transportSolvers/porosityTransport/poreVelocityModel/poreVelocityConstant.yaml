@@ -1,0 +1,10 @@
+description: |
+  Constant pore migration velocity model. Returns a fixed, user-specified
+  pore velocity regardless of temperature. Useful for verification tests and
+  simple sensitivity studies.
+
+options:
+  - key: poreVelocity
+    type: vector
+    required: true
+    description: Fixed pore migration velocity vector (m/s).

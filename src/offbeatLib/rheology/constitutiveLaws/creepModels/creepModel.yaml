@@ -1,0 +1,15 @@
+description: |
+  Abstract base class for creep models in OFFBEAT.
+
+  Creep models compute the time-dependent inelastic strain increment at each
+  time step as a function of the local stress, temperature, irradiation
+  history, and material-specific constants. They are used within
+  creep-capable constitutive laws (e.g. ``misesPlasticCreep``) via the
+  ``creep`` sub-dictionary.
+
+  The concrete model is selected with the ``type`` keyword inside the
+  ``creep`` sub-dictionary of the constitutive law.
+
+options: []
+
+usage: []

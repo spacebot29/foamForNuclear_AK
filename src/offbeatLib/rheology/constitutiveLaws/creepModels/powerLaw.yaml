@@ -1,0 +1,65 @@
+description: |
+  Generic power-law creep model.
+
+  Computes the equivalent creep strain rate as:
+
+  .. math::
+
+     \dot{\varepsilon}^{cr} = B \left(\frac{\sigma_{eff}}{\sigma_C}\right)^n
+
+  where :math:`\sigma_{eff}` is the von Mises effective stress, and
+  :math:`B`, :math:`\sigma_C`, :math:`n` are user-supplied material constants.
+
+options:
+  - key: B
+    type: scalar
+    required: true
+    description: |
+      Pre-exponential creep coefficient (dimensionless or unit-dependent
+      on the chosen stress normalisation).
+
+  - key: sigmaC
+    type: scalar
+    required: true
+    description: |
+      Reference (normalisation) stress (MPa). The effective stress is
+      normalised by this value before applying the power law.
+
+  - key: n
+    type: scalar
+    required: true
+    description: |
+      Creep stress exponent (dimensionless).
+
+  - key: relax
+    type: scalar
+    required: false
+    default: 1.0
+    description: |
+      Under-relaxation factor applied to the creep strain increment update.
+      Values below 1.0 improve convergence in stiff cases.
+
+usage:
+  - comment: |
+      Inside the constitutive law dict (e.g. ``misesPlasticCreep``):
+    snippet: |
+      materials
+      {
+          fuel
+          {
+              // ...
+              constitutiveLaw
+              {
+                  type  misesPlasticCreep;
+                  // ...
+                  creep
+                  {
+                      type   powerLaw;
+                      B      1.0e-5;
+                      sigmaC 100.0;
+                      n      3.5;
+                  }
+              }
+          }
+      }
+

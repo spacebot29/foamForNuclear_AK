@@ -25,69 +25,15 @@ Class
      Foam::fixedDisplacementFvPatchVectorField
  
 Description
-    The `fixedDisplacement` boundary condition allows imposing a fixed displacement 
-    on a patch. The displacement can be provided as a constant value or as a 
-    time-dependent series.
+    Fixes the displacement on a patch to a constant or time-dependent vector value.
 
-    \warning
-    If applied to the incremental displacement field `DD` when using an incremental
-    mechanics solver, the imposed fixed value is intended as an increment not as 
-    total displacement.
+    When applied to the incremental displacement field DD (incremental solver),
+    the imposed value is interpreted as a displacement increment, not the total
+    displacement.
 
-________________________________________________________________________________
+    \par Documentation
+        See fixedDisplacementFvPatchVectorField.yaml for full options reference.
 
-\par Options
-    The `fixedDisplacement` fvPatchField can be selected in the patch subdictionary 
-    inside the `boundaryField` subdictionary of the displacement field.
-
-    Parameters in the patch subdictionary for `fixedDisplacement`:
-
-    - <b>`displacementSeries`</b> - A subdictionary specifying the time series of 
-    displacement values.
-    - <b>`value`</b> - Only used if `displacementSeries` is not present, it sets the
-    fixed displacement value (constant in time).
-
-    Parameters in the subdictionary `displacementSeries`:
-    
-    - <b>`type`</b> - Specifies the type of the series, e.g., `table`.
-    - <b>`values`</b> - A list of time-value pairs defining the displacement series. 
-    The displacement is specified in vector form for each time point.
-    - <b>`outOfBounds`</b> - Optional keyword to handle values outside the defined
-    time range. Possible values: `clamp` or `extrapolate`. **Default: `clamp`.**
-    - <b>`interpolationScheme`</b> - Optional keyword to define the interpolation
-    method between time points. Possible values: `linear` or `step`. **Default: `linear`.**
-
-________________________________________________________________________________
-
-Usage
-    To apply the `fixedDisplacement` boundary condition to a given patch, 
-    the following example can be used as a template:
-
-    \verbatim
-        cladOuter
-        {
-            type            fixedDisplacement;
-
-            // For a time-dependent series
-            displacementSeries
-            {
-                type                table;
-
-                values
-                (
-                    (0.0 (0 0 0))
-                    (100.0 (0.1 0 0.1))
-                );
-
-                outOfBounds         clamp;     // Optional: out-of-bounds handling
-                interpolationScheme linear;    // Optional: interpolation method
-            }
-            
-            // // Alternatively, for a fixed displacement
-            // value           uniform (0.1 0 0.1);
-        }
-    \endverbatim 
- 
 SourceFiles
     fixedDisplacementFvPatchVectorField.C
 

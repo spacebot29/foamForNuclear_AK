@@ -1,0 +1,77 @@
+description: |
+  Coolant sub-channel boundary condition for sodium-cooled fuel rods. Solves
+  the 1-D energy equation along the axial direction to compute the bulk sodium
+  temperature profile and the wall temperature via a convective HTC selected
+  from available Nusselt correlations.
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial wall temperature (K).
+
+  - key: flowArea
+    type: scalar
+    required: true
+    description: Channel cross-sectional flow area (m²).
+
+  - key: hydraulicDiameter
+    type: scalar
+    required: true
+    description: Hydraulic diameter (m).
+
+  - key: massFlowRate
+    type: scalar
+    required: true
+    description: Sodium mass flow rate (kg/s). A time-dependent list is also accepted.
+
+  - key: inletTemperature
+    type: scalar
+    required: true
+    description: Coolant inlet temperature (K). A time-dependent list is also accepted.
+
+  - key: NusseltModel
+    type: word
+    required: false
+    default: '"Lyon"'
+    description: Nusselt number correlation for the convective HTC.
+
+  - key: conductivityModel
+    type: word
+    required: false
+    description: Sodium thermal conductivity correlation.
+
+  - key: viscosityModel
+    type: word
+    required: false
+    description: Sodium kinematic viscosity correlation.
+
+  - key: heatCapacityModel
+    type: word
+    required: false
+    description: Sodium specific heat capacity correlation.
+
+  - key: relaxHTC
+    type: scalar
+    required: false
+    default: 0.15
+    description: Under-relaxation factor for the HTC update.
+
+  - key: kappa
+    type: word
+    required: false
+    default: '"k"'
+    description: Name of the solid thermal conductivity field.
+
+usage:
+  - snippet: |
+      cladOuter
+      {
+          type                NaCoolantChannel;
+          flowArea            20e-6;
+          hydraulicDiameter   4.0e-3;
+          massFlowRate        0.15;
+          inletTemperature    565;
+          relaxHTC            1.0;
+          value               uniform 565;
+      }

@@ -24,6 +24,13 @@ options: []
 
 usage:
   - comment: |
-      Disable fission gas release models.
+      Disable fission gas release models (dict-style, recommended).
     snippet: |
-      fgr none;
+      fissionGasRelease
+      {
+          type none;
+      }
+  - comment: |
+      Equivalent word-style (still valid but less explicit).
+    snippet: |
+      fissionGasRelease none;

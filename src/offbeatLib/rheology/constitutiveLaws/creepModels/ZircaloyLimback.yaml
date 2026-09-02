@@ -1,0 +1,64 @@
+description: |
+  Limback creep model for Zircaloy cladding.
+
+  Combines thermal creep, irradiation creep, and primary creep contributions
+  using the correlation of Limback and Andersson (1996) for Stress-Relief
+  Annealed (SRA) Zircaloy cladding.
+
+options:
+  - key: relax
+    type: scalar
+    required: false
+    default: 1.0
+    description: |
+      Under-relaxation factor for the creep strain increment update.
+
+  - key: fastFluxName
+    type: word
+    required: false
+    default: fastFlux
+    description: |
+      Name of the fast neutron flux field (n/m²·s) in the mesh registry.
+
+  - key: fastFluenceName
+    type: word
+    required: false
+    default: fastFluence
+    description: |
+      Name of the cumulated fast neutron fluence field (n/m²) in the mesh
+      registry.
+
+  - key: cladType
+    type: word
+    required: false
+    default: SRA
+    description: |
+      Cladding material variant. Controls the thermal creep and irradiation
+      creep correlation constants. Accepted values:
+      - ``SRA``: stress-relief annealed (Zr-2 or Zr-4)
+      - ``RXA``: recrystallisation annealed (Zr-2 or M5)
+      - ``PRA``: partially recrystallisation annealed (Zr-2)
+      - ``ZIRLO``: stress-relief annealed ZIRLO
+
+usage:
+  - comment: |
+      Inside the constitutive law dict (e.g. ``misesPlasticCreep``):
+    snippet: |
+      materials
+      {
+          fuel
+          {
+              // ...
+              constitutiveLaw
+              {
+                  type  misesPlasticCreep;
+                  // ...
+                  creep
+                  {
+                      type     ZircaloyLimback;
+                      cladType SRA;
+                  }
+              }
+          }
+      }
+

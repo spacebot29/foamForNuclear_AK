@@ -25,35 +25,16 @@ Class
     Foam::swellingModel
 
 Description
-    Parent class for swelling model. 
+    Base class for swelling models.
 
-    The parent class typeName is "none". If selected in the solverDict the
-    swelling is not considered, but the swelling field 'epsilonSwelling' is 
-    created and added to registry.
+    The base model has type `none`. When selected, swelling is not modeled,
+    but the field `epsilonSwelling` is still created and registered.
 
-    If the 'epsilonSwelling' file is present in the starting time folder, 
-    the internal field and boundary conditions are set according to the file. 
+    If an `epsilonSwelling` file is present in the starting time folder it is
+    read; otherwise the field is initialized to zero.
 
-    Otherwise, the field is set to 0 in each cell, with zeroGradient BCs in all
-    non-empty/-wedge patches.
-
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        fuel
-        {
-            material UO2;
-
-            ...
-
-            swellingModel     none;
-        }
-
-        ...
-    }
-    \endverbatim
+    \par Documentation
+        See swellingModel.yaml for full options reference.
 
 SourceFiles
     swellingModel.C

@@ -71,7 +71,7 @@ usage:
       {
           disc
           {
-              material Molybdenum;
+              type Molybdenum;
 
               densityModel            MoConstant;
               heatCapacityModel       Mo;

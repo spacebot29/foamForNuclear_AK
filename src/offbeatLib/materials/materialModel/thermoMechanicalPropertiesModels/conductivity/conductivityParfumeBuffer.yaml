@@ -56,7 +56,7 @@ usage:
       {
           buffer
           {
-              material Buffer;
+              type Buffer;
 
               // Recommended: shared material property in base/composition dict
               theoreticalDensity 2250;

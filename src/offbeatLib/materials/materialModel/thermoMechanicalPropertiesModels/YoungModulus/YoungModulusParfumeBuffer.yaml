@@ -55,14 +55,14 @@ options:
 
 usage:
   - comment: |
-      Example selection of the `BufferParfume` thermalExpansion model.
+      Example selection of the `BufferParfume` YoungModulus model.
     snippet: |
       materials
       {
         Buffer
         {
           type Buffer;
-          thermalExpansion
+          YoungModulus
           {
             type BufferParfume;
             // densityName "rho";

@@ -25,55 +25,14 @@ Class
     Foam::burnupFromPower
 
 Description
-	The `fromPower` burnup class can be used to track the evolution of the local
-	burnup in MWd/MT\f$_{oxide}\f$.
-	
-	#### Formulation
+    Burnup model that tracks the evolution of the local burnup by integrating
+    the volumetric power density field (divided by local density field) over
+    time.
 
-	At each time step, the updated burnup is calculated as:
+    The burnup is expressed in MWd/MT_oxide and is updated at each time step.
 
-	$$
-	\begin{aligned}
-	Bu = Bu^0 + \frac{Q \cdot \Delta t}{1000 \cdot \rho}
-	\end{aligned}
-	$$
-	
-	where:
-	
-	- \f$Bu^0\f$ is the old local burnup value, i.e. at the end of the previous time
-	step, in MWd/MT\f$_{oxide}\f$
-	- \f$Q\f$ is the power density in W/m\f$^3\f$
-	- \f$\rho\f$ is density in kg/m\f$^3\f$
-	- \f$\Delta t\f$ is time step in seconds.
-	
-________________________________________________________________________________
-
-\par Options
-	The `fromPower` burnup model has at the moment only a single additional
-	parameter that the user **might** specify in the `burnupOptions` sub-dictionary.
-
-    Parameters in `burnupOptions`:
-
-    - <b>`heatSourceName`</b> - The name of the heat source field. **By default this is
-    set as `Q` in OFFBEAT**. This keyword could be useful if the power density field 
-    (for instance calculted via a separate code) is provided via a different/external 
-    heat source model with a different name.
-
-________________________________________________________________________________
-
-Usage
-	Here is a code snippet of the `solverDict` to be used for activating the
-	`fromPower` burnup model
-	
-	\verbatim
-        burnup fromPower;
-
-        burnupOptions
-        {
-            // Name of the heat source field (set to "Q" by default)
-            heatSourceName  "Q";
-        }
-	\endverbatim
+    \par Documentation
+        See burnupFromPower.yaml for full options reference.
 
 SourceFiles
     burnupFromPower.C 

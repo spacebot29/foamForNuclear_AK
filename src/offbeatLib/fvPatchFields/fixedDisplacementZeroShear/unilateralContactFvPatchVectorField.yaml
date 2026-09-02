@@ -1,0 +1,76 @@
+description: |
+  Enforces a unilateral (compression-only) contact constraint on a patch using
+  an implicit penalty formulation. In the normal direction the patch cannot
+  penetrate the contact plane; if it attempts to, the normal displacement is
+  forced to zero. In the tangential directions sliding is unrestricted (zero
+  shear traction). When the patch lifts off the plane, an optional background
+  traction/pressure is applied.
+
+options:
+  - key: value
+    type: vector
+    required: true
+    description: Initial displacement value on the patch.
+
+  - key: traction
+    type: vector
+    required: false
+    description: Background traction vector (Pa) applied when the patch is not in contact.
+
+  - key: pressure
+    type: scalar
+    required: false
+    description: Background pressure (Pa) applied when the patch is not in contact.
+
+  - key: relax
+    type: scalar
+    required: false
+    default: 1.0
+    description: Relaxation factor for the contact stiffness weight updates.
+
+  - key: penaltyScaleFactor
+    type: scalar
+    required: false
+    default: 1.0
+    description: Scale factor for the contact penalty stiffness.
+
+  - key: contactRelRampWidth
+    type: scalar
+    required: false
+    description: |
+      Relative (with respect to local cell size) width of the linear ramp used
+      to progressively activate the contact stiffness. Defaults to a small value
+      if not specified.
+
+  - key: contactRelOffset
+    type: scalar
+    required: false
+    description: |
+      Relative penetration tolerance used to define the contact plane position.
+      Defaults to a small value if not specified.
+
+  - key: planeNormal
+    type: vector
+    required: false
+    description: |
+      Outward normal of the contact plane. If omitted, the outward patch
+      normal is used automatically.
+
+  - key: planePoint
+    type: vector
+    required: false
+    description: |
+      A point lying on the contact plane. If omitted, determined automatically
+      from the patch geometry.
+
+usage:
+  - title: Unilateral contact with default penalty
+    snippet: |
+      cladOuter
+      {
+          type            unilateralContact;
+          relax           1;
+          pressure        uniform 0.0;
+          traction        uniform (0 0 0);
+          value           uniform (0 0 0);
+      }

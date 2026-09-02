@@ -27,13 +27,11 @@ Class
 Description
     Linear elastic-misesPlasticity law.
 
-   \htmlinclude constitutiveLaw_misesPlasticity.html
+    \par Documentation
+        See misesPlasticity.yaml for full options reference.
 
 SourceFiles
     misesPlasticity.C
-
-\todo
-    Add a correctAxialStrain?
 
 \mainauthor
     A. Scolaro - EPFL (ECOLE POLYTECHNIQUE FEDERALE DE LAUSANNE, Switzerland, 

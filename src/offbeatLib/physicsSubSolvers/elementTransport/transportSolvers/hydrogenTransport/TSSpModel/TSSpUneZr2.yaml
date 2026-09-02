@@ -1,0 +1,4 @@
+description: |
+  UNE Zr-2 TSSp correlation for hydrogen precipitation in Zircaloy-2. Uses
+  hard-coded Arrhenius parameters calibrated for Zircaloy-2 (Zr-2) cladding.
+  No user input required.

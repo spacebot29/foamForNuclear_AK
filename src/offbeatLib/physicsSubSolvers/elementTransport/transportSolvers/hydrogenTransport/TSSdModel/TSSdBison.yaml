@@ -1,0 +1,4 @@
+description: |
+  BISON TSSd correlation for hydrogen dissolution in Zircaloy. Uses the
+  Arrhenius parameters from the BISON fuel performance code (INL). No user
+  input required.

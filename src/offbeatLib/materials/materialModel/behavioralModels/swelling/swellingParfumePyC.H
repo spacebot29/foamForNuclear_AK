@@ -25,11 +25,13 @@ Class
     Foam::swellingParfumePyC
 
 Description
-    Class handling irradiation-induced dimensional change eigenstrain phenomenon
-    for PyC derived from Parfume manual. This class is the general situation for
-    the class: swellingParfumeBuffer (BAF=1).
+    Irradiation-induced dimensional change model for TRISO PyC layers,
+    derived from the PARFUME manual. Handles anisotropic BAF (Bacon
+    Anisotropy Factor) for both radial and tangential directions. The
+    swellingParfumeBuffer class is the special case BAF = 1.
 
-    \htmlinclude swelling_swellingParfumePyC.html
+    \par Documentation
+        See swellingParfumePyC.yaml for full options reference.
 
 SourceFiles
     swellingParfumePyC.C

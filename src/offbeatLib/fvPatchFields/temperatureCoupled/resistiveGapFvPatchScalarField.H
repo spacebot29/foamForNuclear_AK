@@ -25,64 +25,15 @@ Class
     Foam::resistiveGapFvPatchScalarField
 
 Description
-    Coupled boundary condition for modeling the presence of a fixed gap (or contact)
-    resistance between two bodies.
+    Coupled temperature BC with a fixed gap conductance. The conductance
+    h is prescribed by the user and does not evolve during the
+    simulation. Suitable for cases where the gap behaviour is known a priori
+    or for simplified parametric studies.
 
-    \warning
-    This boundary condition assumes that the same boundary condition is applied to a
-    pair of `regionCoupledOFFBEAT` patches, which are  coupled using the AMI
-    (Arbitrary Mesh Interface) mapping algorithm.
+    Must be applied symmetrically to a pair of regionCoupledOFFBEAT patches.
 
-________________________________________________________________________________
-
-\par Options
-    The `resistiveGap` fvPatchField can be selected in the patch subdictionary
-    inside the `boundaryField` subdictionary of the temperature field.
-    
-    Parameters in patch subdictionary for `resistiveGap`:
-
-    - <b>`patchType`</b> - Specifies the type of underlying fvPatch and
-    must be set to `regionCoupledOFFBEAT`.
-    - <b>`kappa`</b> - The name of the conductivity field. **By default, it is set
-    to "k", which is the field name for conductivity used by the OFFBEAT material class.** 
-    - <b>`alpha`</b> - Specifies the value of the gap conductance field in \f$W/K/m^2\f$.
-    This can either be a `nonUniformList<scalar>` with a value defined for each face,
-    or a `uniform` field with a single value applied across all faces.
-    - <b>`value`</b> - Specifies the initial value of the patch temperature field.
-
-________________________________________________________________________________
-
-Usage
-    Here is a code snippet of a typical patch field dictionary:
-
-    \verbatim
-        "fuelOuter|cladInner"
-        {
-            type            resistiveGap;
-            patchType       regionCoupledOFFBEAT;
-                
-            alpha           uniform 5000;
-
-            value           $internalField;
-        }
-    \endverbatim
-
-
-
-Description
-
-
-Usage
-    \verbatim
-    fuelOuter
-    {
-        type            resistiveGap;
-        patchType       regionCoupledOFFBEAT;
-        coupled         true;
-        alpha           uniform 5000;
-        value           $internalField;
-    } 
-    \endverbatim
+    \par Documentation
+        See resistiveGapFvPatchScalarField.yaml for full options reference.
 
 SourceFiles
     resistiveGapFvPatchScalarField.C

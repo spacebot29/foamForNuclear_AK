@@ -32,7 +32,8 @@ Description
 
     The parent class is not runTime selectable.
 
-    \htmlinclude constituveLaw_constituveLaw.html
+    \par Documentation
+        See constitutiveLaw.yaml for full options reference.
 
 SourceFiles
     constitutiveLaw.C
@@ -202,6 +203,19 @@ public:
         {
             return GREAT;
         };
+
+        //- Return true if this law's internal iterative state (if any) has
+        //  converged. Default: this law has no such state, always
+        //  converged. A law with internal state (e.g. a creep model) is
+        //  responsible for reading its own tolerance from fvSolution and
+        //  deciding for itself -- rheology/rheologyByMaterial has no
+        //  knowledge of what "converged" means for any particular law,
+        //  it only ANDs this together across all materials, the same
+        //  pattern used by neutronicsSubSolver::converged() and friends.
+        virtual bool converged() const
+        {
+            return true;
+        }
 
         void updateRotationMatrix(const labelList& addr);
 };

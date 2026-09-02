@@ -1,0 +1,4 @@
+description: |
+  Built-in Arrhenius diffusion coefficient for UO₂ fuel, using the
+  standard three-term (athermal + thermal + grain-boundary) model from
+  established nuclear fuel performance literature. No user parameters required.

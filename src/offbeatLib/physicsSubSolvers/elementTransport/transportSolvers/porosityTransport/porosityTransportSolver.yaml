@@ -1,0 +1,36 @@
+description: |
+  Solver for porosity redistribution in MOX/UO₂ fuel under high-temperature
+  irradiation. Advects the porosity field along the pore migration velocity
+  (driven by the temperature gradient) and optionally includes a diffusive
+  term. The pore velocity field is computed by the selected ``poreVelocityModel``.
+
+options:
+  - key: diffusiveTerm
+    type: bool
+    required: false
+    default: false
+    description: Activate a diffusive regularisation term in the porosity transport equation.
+
+  - key: boundedAdvectionTerm
+    type: bool
+    required: false
+    default: false
+    description: |
+      Apply a bounded (limited) discretisation scheme to the advection term to
+      prevent non-physical values.
+
+  - key: poreVelocityModel
+    type: word
+    required: false
+    default: '"constant"'
+    description: |
+      Type name of the pore migration velocity model. See ``poreVelocityModel``
+      sub-classes for available options.
+
+  - key: poreDiffusionCoeff
+    type: scalar
+    required: false
+    default: 1.0e-12
+    description: |
+      Effective pore diffusion coefficient (m²/s) used when ``diffusiveTerm`` is
+      active.

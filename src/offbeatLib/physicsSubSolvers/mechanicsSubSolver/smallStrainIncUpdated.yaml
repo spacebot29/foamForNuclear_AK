@@ -27,18 +27,27 @@ usage:
       Code snippet of the `solverDict` to activate the
       `smallStrainIncrementalUpdated` mechanics solver.
     snippet: |
-      mechanicsSolver smallStrainIncrementalUpdated;
-
-      mechanicsOptions
+      mechanicsSolver
       {
+          type smallStrainIncrementalUpdated;
           forceSummary false;
           cylindricalStress false;
           sphericalStress false;
           updateMesh on;
           RhieChowCorrection true;
+      }
+  - comment: |
+      With multi-material interface correction (recommended for multi-material meshes).
+    snippet: |
+      mechanicsSolver
+      {
+          type smallStrainIncrementalUpdated;
+          updateMesh on;
+          RhieChowCorrection false;
 
           multiMaterialCorrection
           {
-              type none;
+              type uniform;
+              defaultWeights 1.0;
           }
       }

@@ -25,29 +25,19 @@ Class
     Foam::fissionGasRelease
 
 Description
-	As the name implies, the `none` fission gas release class in OFFBEAT allows you
-	to switch off the fgr models and have a simulation where fgr production, release
-	and related gaseous swelling are not considered. This means that no additional 
-  fields are created.
-	
-	\warning
-	Although with the `none` fgr class no additional fields are created for the
-	fission gases itself (e.g. concentration, release fraction etc.) the basic fgr
-	class generates the following fields:	<b>`grainRadius`</b>, <b>`oxygenMetalRatio`</b>
-	as well as <b>`interGranularSwelling`</b> and <b>`interGranularSwelling`</b>.
-  While this specific aspect might change in future version of OFFBEAT, at the
-	moment selecting `none` means that the previously mentioned fields will be
-	created and will remain constant during the simulation.
-	
-________________________________________________________________________________
+    Base fission gas release model. When set to ``none``, fission gas production,
+    release, and associated gaseous swelling are entirely disabled. No additional
+    fission-gas fields are created or evolved.
 
-Usage
-	Here is an example of (part of) the `solverDict` file to be used to activate the
-	`none` fissionGasRelease class
-	
-	\verbatim
-    fgr none;
-	\endverbatim
+    \warning
+    Even when type ``none`` is selected, the base FGR infrastructure still creates
+    the following auxiliary fields: ``grainRadius``, ``oxygenMetalRatio``,
+    ``intragranularGasSwelling``, ``intergranularGasSwelling``. These fields are
+    initialised from the material properties and remain constant throughout the
+    simulation. This behaviour may change in future OFFBEAT versions.
+
+\par Documentation
+    See fissionGasRelease.yaml for full options reference.
 
 SourceFiles
     fissionGasRelease.C

@@ -1,0 +1,27 @@
+description: |
+  Equilibrium hydrogen transport solver. Assumes instantaneous local
+  equilibrium between dissolved hydrogen (H_ss) and hydride precipitates
+  (H_delta) at every time step via the TSS model. Does not require a
+  kinetic parameter. Suitable for slow transients where the phase-transformation
+  kinetics can be assumed fast relative to diffusion.
+
+usage:
+  - snippet: |
+      elementTransport
+      {
+          type byList;
+          solvers ( HSolverEq );
+          HSolverOptions
+          {
+              Q*                          25500;
+              HDiffusionCoefficientModel  Kammenzind;
+              materials
+              {
+                  cladding
+                  {
+                      TSSd { type Kammenzind; }
+                      TSSp { type Kammenzind; }
+                  }
+              }
+          }
+      }

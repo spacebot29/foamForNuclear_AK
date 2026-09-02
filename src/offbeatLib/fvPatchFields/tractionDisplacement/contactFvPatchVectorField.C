@@ -144,8 +144,9 @@ contactFvPatchVectorField::contactFvPatchVectorField
     tractionDisplacementFvPatchVectorField(p, iF),
     regionCoupledPatch_(refCast<const regionCoupledBaseOFFBEATFvPatch>(p)),
     penaltyScaleFact_(0.1),
-    penaltyScaleFactFric_(0.1),    
-    penetrationTolerance_(0.0),
+    penaltyScaleFactFric_(0.1),
+    relPenetrationTolerance_(0.0),
+    absPenetrationTolerance_(0.0),
     frictionCoeff_(0.0),
     gapWidth_(p.size(), 0),
     interfaceP_(p.size(), 0),
@@ -173,7 +174,8 @@ contactFvPatchVectorField::contactFvPatchVectorField
     regionCoupledPatch_(refCast<const regionCoupledBaseOFFBEATFvPatch>(p)),
     penaltyScaleFact_(ptf.penaltyScaleFact_),
     penaltyScaleFactFric_(ptf.penaltyScaleFactFric_),
-    penetrationTolerance_(ptf.penetrationTolerance_),
+    relPenetrationTolerance_(ptf.relPenetrationTolerance_),
+    absPenetrationTolerance_(ptf.absPenetrationTolerance_),
     frictionCoeff_(ptf.frictionCoeff_),
     gapWidth_(ptf.gapWidth_),
     interfaceP_(ptf.interfaceP_),
@@ -200,7 +202,8 @@ contactFvPatchVectorField::contactFvPatchVectorField
     regionCoupledPatch_(refCast<const regionCoupledBaseOFFBEATFvPatch>(p)),
     penaltyScaleFact_(dict.lookupOrDefault<scalar>("penaltyFactor", 0.1)),
     penaltyScaleFactFric_(dict.lookupOrDefault<scalar>("penaltyFactorFriction", 0.1)),
-    penetrationTolerance_(dict.lookupOrDefault<scalar>("relativePenetrationTolerance", 0.0)),
+    relPenetrationTolerance_(dict.lookupOrDefault<scalar>("relativePenetrationTolerance", 0.0)),
+    absPenetrationTolerance_(dict.lookupOrDefault<scalar>("absolutePenetrationTolerance", 0.0)),
     frictionCoeff_(dict.lookupOrDefault<scalar>("frictionCoefficient", 0.0)),
     gapWidth_(p.size(), 0),
     interfaceP_(p.size(), 0),
@@ -247,7 +250,8 @@ contactFvPatchVectorField::contactFvPatchVectorField
     regionCoupledPatch_(ptf.regionCoupledPatch_),
     penaltyScaleFact_(ptf.penaltyScaleFact_),
     penaltyScaleFactFric_(ptf.penaltyScaleFactFric_),
-    penetrationTolerance_(ptf.penetrationTolerance_),
+    relPenetrationTolerance_(ptf.relPenetrationTolerance_),
+    absPenetrationTolerance_(ptf.absPenetrationTolerance_),
     frictionCoeff_(ptf.frictionCoeff_),
     gapWidth_(ptf.gapWidth_),
     interfaceP_(ptf.interfaceP_),
@@ -368,26 +372,20 @@ void contactFvPatchVectorField::updateTraction()
             patch.regionCoupledPatch().interpolate(nbrPatch.deltaCoeffs()), SMALL));
 
         //*** Calculate normal interface pressure ***//
-        forAll(gapWidth_, faceI)
-        {
-            if(gapWidth_[faceI] > 0.0)
-            {
-                // This corresponds to open gap or gap re-opening 
-                interfaceP_[faceI] = 0.0; 
-            }
-            else if(-gapWidth_[faceI]/avgDelta[faceI] > penetrationTolerance_)
-            {
-                // Calculate the interface pressure
-                interfaceP_[faceI] = max
-                (
-                    -penaltyFact[faceI]*gapWidth_[faceI] ,
-                    0.0
-                );
 
-            }
-        }
-        
-        interfaceP_ = (relaxInterP_*interfaceP_ + 
+        // Ramp the penalty factor smoothly from 0 (open) to its full value
+        // over a penetration-tolerance-wide band, instead of switching it on
+        // abruptly once -gapWidth_/avgDelta exceeds relPenetrationTolerance_.
+        // Mirrors the smoothing applied to
+        // implicitGapContactFvPatchVectorField's penaltyFact_. This also
+        // removes the previous dead zone where faces with penetration below
+        // the tolerance kept their stale interfaceP_ value unchanged.
+        scalarField penTol = max(avgDelta*relPenetrationTolerance_, absPenetrationTolerance_);
+        scalarField alpha = min(max(-gapWidth_/max(penTol, SMALL), 0.0), 1.0);
+
+        interfaceP_ = max(-alpha*penaltyFact*gapWidth_, 0.0);
+
+        interfaceP_ = (relaxInterP_*interfaceP_ +
                     (1 - relaxInterP_)*interfacePOld);
 
         const_cast<fvPatchScalarField&>
@@ -517,6 +515,8 @@ void contactFvPatchVectorField::write(Ostream& os) const
         writeEntryIfDifferent<scalar>(os, "penaltyFactor", 0.1, penaltyScaleFact_);
         writeEntryIfDifferent<scalar>(os, "penaltyFactorFriction", 0.1, penaltyScaleFactFric_);
         writeEntryIfDifferent<scalar>(os, "frictionCoefficient", 0.0, frictionCoeff_);
+        writeEntryIfDifferent<scalar>(os, "relativePenetrationTolerance", 0.0, relPenetrationTolerance_);
+        writeEntryIfDifferent<scalar>(os, "absolutePenetrationTolerance", 0.0, absPenetrationTolerance_);
         writeEntryIfDifferent<scalar>(os, "offset", 0.0, offset_);
         writeEntryIfDifferent<bool>(os, "rigidMasterNormal", false, rigidMasterNormal_);
         writeEntryIfDifferent<bool>(os, "rigidMasterFriction", false, rigidMasterFriction_);
@@ -536,6 +536,8 @@ void contactFvPatchVectorField::write(Ostream& os) const
         os.writeEntryIfDifferent<scalar>("penaltyFactor", 0.1, penaltyScaleFact_);
         os.writeEntryIfDifferent<scalar>("penaltyFactorFriction", 0.1, penaltyScaleFactFric_);
         os.writeEntryIfDifferent<scalar>("frictionCoefficient", 0.0, frictionCoeff_);
+        os.writeEntryIfDifferent<scalar>("relativePenetrationTolerance", 0.0, relPenetrationTolerance_);
+        os.writeEntryIfDifferent<scalar>("absolutePenetrationTolerance", 0.0, absPenetrationTolerance_);
         os.writeEntryIfDifferent<scalar>("offset", 0.0, offset_);
         os.writeEntryIfDifferent<bool>("rigidMasterNormal", false, rigidMasterNormal_);
         os.writeEntryIfDifferent<bool>("rigidMasterFriction", false, rigidMasterFriction_);

@@ -25,44 +25,13 @@ Class
     Foam::temperatureCoupledFvPatchScalarField
 
 Description
-    Coupled boundary condition that enforces continuity for the temperature field
-    between two regions with different material properties.
+    Coupled temperature boundary condition that enforces thermal continuity
+    between two solid (or solid–fluid) regions connected via a pair of
+    regionCoupledOFFBEAT patches mapped through AMI. The condition
+    matches the heat flux on both sides of the interface.
 
-    \warning
-    This boundary condition assumes that the same boundary condition is applied to a
-    pair of `regionCoupledOFFBEAT` patches, which are  coupled using the AMI
-    (Arbitrary Mesh Interface) mapping algorithm.
-
-________________________________________________________________________________
-
-\par Options
-    The `temperatureCoupled` fvPatchField can be selected in the patch subdictionary
-    inside the `boundaryField` subdictionary of the temperature field.
-    
-    Parameters in patch subdictionary for `temperatureCoupled`:
-
-    - <b>`patchType`</b> - Specifies the type of underlying fvPatch and  
-    must be set to `regionCoupledOFFBEAT`.
-    - <b>`kappa`</b> - The name of the conductivity field. **By default, it is set
-    to "k", which is the field name for conductivity used by the OFFBEAT material class.**
-    - <b>`value`</b> - Specifies the initial value of the patch temperature field.
-
-________________________________________________________________________________
-
-Usage
-    Here is a code snippet of a typical patch field dictionary:
-
-    \verbatim
-        "fuelOuter|cladInner"
-        {
-            type            temperatureCoupled;
-            patchType       regionCoupledOFFBEAT;
-
-            kappa           "k";
-
-            value           $internalField;
-        }
-    \endverbatim
+    \par Documentation
+        See temperatureCoupledFvPatchScalarField.yaml for full options reference.
 
 SourceFiles
     temperatureCoupledFvPatchScalarField.C

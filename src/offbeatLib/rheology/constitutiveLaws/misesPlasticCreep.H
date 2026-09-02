@@ -27,7 +27,11 @@ Class
 Description
     Linear elastic-misesPlasticity-creep law.
 
-    \htmlinclude constitutiveLaw_misesPlasticCreep.html
+    \par Documentation
+        See misesPlasticCreep.yaml for full options reference.
+
+SourceFiles
+    misesPlasticCreep.C
 
 \mainauthor
     A. Scolaro - EPFL (ECOLE POLYTECHNIQUE FEDERALE DE LAUSANNE, Switzerland, 
@@ -138,7 +142,13 @@ public:
         virtual scalar nextDeltaT
         (
             const labelList& addr
-        );         
+        );
+
+        //- Delegates to the held creep model's own converged().
+        virtual bool converged() const
+        {
+            return creepModel_->converged();
+        }
 };
 
 

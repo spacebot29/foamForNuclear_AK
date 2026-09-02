@@ -25,10 +25,11 @@ Class
     Foam::swellingParfumeBuffer
 
 Description
-    Class handling irradiation-induced dimensional change phenomenon for Buffer
-    derived from Parfume manual.
+    Irradiation-induced dimensional change model for TRISO Buffer layer,
+    derived from the PARFUME manual.
 
-    \htmlinclude swelling_swellingParfumeBuffer.html
+    \par Documentation
+        See swellingParfumeBuffer.yaml for full options reference.
 
 SourceFiles
     swellingParfumeBuffer.C

@@ -25,25 +25,12 @@ Class
     Foam::ZircaloyOverstressBison
 
 Description
-    Burst overstress criterion for Zircaloy-4 derived from Bison code. NOTE: 
-    oxidation contribution still needs to be included.
+    Burst overstress criterion for Zircaloy-4 derived from the BISON code.
 
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        cladding
-        {
-            failureModel    ZircaloyOverstressBison;
-            stopIfFailed    on;
-            failureModelOptions
-            {
-                patchNames      ( "cladOuter" "cladInner" );
-            }
-        }
-    }
-    \endverbatim
+    Note: oxidation contribution is not yet included.
+
+    \par Documentation
+        See ZircaloyOverstressBison.yaml for full options reference.
 
 SourceFiles
     ZircaloyOverstressBison.C

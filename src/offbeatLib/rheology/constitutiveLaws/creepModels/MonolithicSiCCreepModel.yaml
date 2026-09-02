@@ -1,0 +1,69 @@
+description: |
+  Creep model for monolithic SiC under irradiation.
+
+  Computes the creep strain rate for monolithic silicon carbide (SiC) as a
+  function of fast neutron flux. If ``creepCoefficient`` is set to its
+  default value (−1), the code computes the coefficient automatically from
+  an internal empirical correlation. Otherwise, the user-supplied value is
+  used directly.
+
+options:
+  - key: relax
+    type: scalar
+    required: false
+    default: 1.0
+    description: Under-relaxation factor for the creep strain increment update.
+
+  - key: fastFluxName
+    type: word
+    required: false
+    default: fastFlux
+    description: |
+      Name of the fast neutron flux field (n/m²·s) in the mesh registry.
+
+  - key: creepCoefficient
+    type: scalar
+    required: false
+    default: -1.0
+    description: |
+      Creep coefficient K. When set to the default value of −1, the
+      coefficient is computed internally from the empirical SiC correlation.
+      Supply a positive value to override the correlation.
+
+  - key: poissonRationForCreep
+    type: scalar
+    required: false
+    default: 0.5
+    description: |
+      Effective Poisson's ratio for the creep strain calculation
+      (dimensionless).
+
+  - key: fluxConversionFactor
+    type: scalar
+    required: false
+    default: 1.0
+    description: |
+      Conversion factor applied to the fast flux field before use in the
+      creep correlation.
+
+usage:
+  - comment: |
+      Inside the constitutive law dict (e.g. ``misesPlasticCreep``):
+    snippet: |
+      materials
+      {
+          fuel
+          {
+              // ...
+              constitutiveLaw
+              {
+                  type  misesPlasticCreep;
+                  // ...
+                  creep
+                  {
+                      type  SiCMonolithic;
+                  }
+              }
+          }
+      }
+

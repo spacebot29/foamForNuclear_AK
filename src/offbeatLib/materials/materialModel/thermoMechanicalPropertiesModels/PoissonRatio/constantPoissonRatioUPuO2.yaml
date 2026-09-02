@@ -12,14 +12,14 @@ options:
 
 usage:
   - comment: |
-      Example selection of the `UPuO2Constant` thermalExpansion model.
+      Example selection of the `UPuO2Constant` PoissonRatio model.
     snippet: |
       materials
       {
         fuel
         {
           type UPuO2;
-          thermalExpansion
+          PoissonRatio
           {
             type UPuO2Constant;
             // PoissonRatioValue 0.276;
