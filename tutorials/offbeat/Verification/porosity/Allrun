@@ -52,8 +52,6 @@ for case in $cases; do
 	runApplication -a offbeat
 	
 	runApplication -a postProcess -func "components(poreVelocity)" -noZero
-	
-	runApplication -a postProcess -func 
 
 	if [[ $WM_PROJECT_VERSION == *v* ]]
 	then	
@@ -64,13 +62,44 @@ for case in $cases; do
 		python3 plotProfile.py $case
 	fi	
 
-	# Collect results in a single file 
+	# Collect results in a single file
 	cat results_$case >> results
 	echo "" >> results
 	rm -f results_$case
 
 done
 
+checkSnapshot() {   # label, computed, baseline, absoluteTolerance(percentage points)
+    local diff
+    diff=$(awk -v c="$2" -v b="$3" 'BEGIN{print sqrt((c-b)*(c-b))}')
+    echo "$1: computed=$2% baseline=$3% diff=${diff}pp" >> results
+    awk -v d="$diff" -v t="$4" 'BEGIN{exit !(d<=t)}'
+}
 
+checkCeiling() {   # label, computed, ceiling(percentage points, absolute value)
+    echo "$1: computed=$2% ceiling=$3%" >> results
+    awk -v c="$2" -v m="$3" 'BEGIN{exit !(sqrt(c*c)<=m)}'
+}
+
+boundedT180=$(grep -- "- bounded Case (t=180s)" results | awk '{print $(NF-1)}')
+boundedT360=$(grep -- "- bounded Case (t=360s)" results | awk '{print $(NF-1)}')
+unboundedT180=$(grep "unbounded Case (t=180s)" results | awk '{print $(NF-1)}')
+unboundedT360=$(grep "unbounded Case (t=360s)" results | awk '{print $(NF-1)}')
+
+baselineBoundedT180=0.064061
+baselineBoundedT360=0.159954
+baselineUnboundedT180=0.064061
+baselineUnboundedT360=0.159954
+
+STATUS=0
+checkSnapshot "bounded t=180s snapshot"   "$boundedT180"   "$baselineBoundedT180"   0.001 || STATUS=1
+checkSnapshot "bounded t=360s snapshot"   "$boundedT360"   "$baselineBoundedT360"   0.001 || STATUS=1
+checkSnapshot "unbounded t=180s snapshot" "$unboundedT180" "$baselineUnboundedT180" 0.001 || STATUS=1
+checkSnapshot "unbounded t=360s snapshot" "$unboundedT360" "$baselineUnboundedT360" 0.001 || STATUS=1
+checkCeiling "bounded t=180s ceiling"   "$boundedT180"   1 || STATUS=1
+checkCeiling "bounded t=360s ceiling"   "$boundedT360"   1 || STATUS=1
+checkCeiling "unbounded t=180s ceiling" "$unboundedT180" 1 || STATUS=1
+checkCeiling "unbounded t=360s ceiling" "$unboundedT360" 1 || STATUS=1
+exit $STATUS
 
 #------------------------------------------------------------------------------

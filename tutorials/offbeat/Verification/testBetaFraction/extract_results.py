@@ -21,12 +21,13 @@ with open("results", "w") as f:
 	f.write("Relative error: {:f}\n".format(relErr))
 
 with open("results", "a") as f:
-	if ( relErr < 0.005 ):
+	if ( abs(relErr) < 0.005 ):
 		f.write("Test passed")
 		f.write("\n")
 	else:
 		f.write("Test failed")
 		f.write("\n")
+		raise SystemExit(1)
 
 plt.figure()
 

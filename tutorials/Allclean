@@ -63,6 +63,58 @@ tutorials="
     fmuCases/2D_LFRpowerPlant/GeN-FoamAndModelica
     fmuCases/2D_LFRpowerPlant/GeN-FoamAs2FMU
     fmuCases/2D_LFRpowerPlant/GeN-FoamAs3FMU
+
+    offbeat/Verification/mechanics/beamBending                   
+    offbeat/Verification/mechanics/contact/forceConservation        
+    offbeat/Verification/mechanics/contact/hertzContact              
+    offbeat/Verification/mechanics/multiMaterial/biMaterialBlock1             
+    offbeat/Verification/mechanics/multiMaterial/biMaterialBlock2             
+    offbeat/Verification/mechanics/multiMaterial/biMaterialCylinder1          
+    offbeat/Verification/mechanics/multiMaterial/biMaterialCylinder2          
+    offbeat/Verification/mechanics/multiMaterial/biMaterialSkewBlock1         
+    offbeat/Verification/mechanics/multiMaterial/biMaterialSkewBlock2         
+    offbeat/Verification/mechanics/plateHole                                  
+    offbeat/Verification/burnupFBR                                            
+    offbeat/Verification/laserHeating                                         
+    offbeat/Verification/testBetaFraction                                     
+    offbeat/Verification/testUserParameters                                   
+    offbeat/Verification/gapVolume                                            
+    offbeat/Verification/gapVolume1D                                          
+    offbeat/Verification/gapVolumeHeatedFuel                                  
+    offbeat/Verification/gapVolumeHeatedFuel1D                                
+    offbeat/Verification/heatConservation                                     
+    offbeat/Verification/trisoModulesTest/gapVolume1Dsphere                   
+    offbeat/Verification/trisoModulesTest/hollowsphere_1D                     
+    offbeat/Verification/trisoModulesTest/sphere_1D                           
+    offbeat/Verification/trisoModulesTest/sphere_vhgr                         
+    offbeat/Verification/trisoModulesTest/testBuffer_E_nu                     
+    offbeat/Verification/trisoModulesTest/testBuffer_alpha                    
+    offbeat/Verification/trisoModulesTest/testBuffer_creep                    
+    offbeat/Verification/trisoModulesTest/testBuffer_k                        
+    offbeat/Verification/trisoModulesTest/testBuffer_swelling                 
+    offbeat/Verification/trisoModulesTest/testPyC_E_nu                        
+    offbeat/Verification/trisoModulesTest/testPyC_alpha                       
+    offbeat/Verification/trisoModulesTest/testPyC_alpha_spherical             
+    offbeat/Verification/trisoModulesTest/testPyC_creep                       
+    offbeat/Verification/trisoModulesTest/testPyC_swelling                    
+    offbeat/Verification/trisoModulesTest/testSiC_creep                       
+    offbeat/Verification/trisoModulesTest/testSiC_k_Cp_E_alpha                
+    offbeat/Verification/trisoModulesTest/testSwellingMatpro                  
+    offbeat/Verification/NaCoolantChannelModel/vsAnalytical                   
+    offbeat/Verification/NaCoolantChannelModel/vsTRACE                        
+    offbeat/Verification/actinidesRedistribution                              
+    offbeat/Verification/waterCoolantChannel/Case_ABWR                        
+    offbeat/Verification/waterCoolantChannel/Case_AP1000                      
+    offbeat/Verification/waterCoolantChannel/Case_BWR4                        
+    offbeat/Verification/waterCoolantChannel/Case_VVER440                     
+    offbeat/Verification/mechanics/thickCylinderExpansion                     
+    offbeat/Verification/mechanics/volumeConservationLargeStrain              
+    offbeat/Verification/neutronics/cylindricalPellet/testDifferentEnrichments
+    offbeat/Verification/neutronics/cylindricalPellet/testDifferentRadii      
+    offbeat/Verification/neutronics/hollowPellet/testDifferentEnrichments     
+    offbeat/Verification/neutronics/hollowPellet/testDifferentRadii           
+    offbeat/Verification/porosity                                             
+    offbeat/Verification/porosityDynamicMesh                                  
 "
 
 # Clean all the tutorials

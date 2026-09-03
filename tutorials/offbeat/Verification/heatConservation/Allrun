@@ -49,3 +49,20 @@ relError=$(awk -v var1="$cladInnerHeat" \
                 'BEGIN {print (100*(var1-var2)/var2)}')
 
 echo "Relative error for cladInner: $relError%"  >> results
+
+checkTol() {   # label, computed, reference, tolerancePercent
+    local relErr
+    relErr=$(awk -v c="$2" -v r="$3" 'BEGIN{print (r==0)? (c==0?0:1e9) : 100*(c-r)/r}')
+    echo "$1: computed=$2 reference=$3 relError=${relErr}%" >> results
+    awk -v e="$relErr" -v t="$4" 'BEGIN{exit !(sqrt(e*e)<=t)}'
+}
+
+baselineFuelOuterHeat=300.008
+baselineCladInnerHeat=300.002
+
+STATUS=0
+checkTol "fuelOuter snapshot vs last known-good" "$fuelOuterHeat" "$baselineFuelOuterHeat" 0.05 || STATUS=1
+checkTol "cladInner snapshot vs last known-good" "$cladInnerHeat" "$baselineCladInnerHeat" 0.05 || STATUS=1
+checkTol "fuelOuter vs expected"                 "$fuelOuterHeat" "$expectedHeat"           0.1  || STATUS=1
+checkTol "cladInner vs expected"                 "$cladInnerHeat" "$expectedHeat"           0.1  || STATUS=1
+exit $STATUS

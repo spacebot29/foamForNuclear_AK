@@ -17,7 +17,7 @@ pMax = 2*F0/np.pi/b/L
 y = 5e-2*np.linspace(0, 1, 100)**2
 sigY = pMax/np.sqrt(1+y**2/b**2)
 
-filename = "postProcessing/xyGraph/1/base_sigma.xy"
+filename = "postProcessing/xyGraph_ESI/1/base_sigma.xy"
 data = np.loadtxt(filename).T
 y1 = data[0]
 sigma1 = data[1:]

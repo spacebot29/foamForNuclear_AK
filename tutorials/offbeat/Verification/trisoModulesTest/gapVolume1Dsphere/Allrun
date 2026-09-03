@@ -43,3 +43,26 @@ echo "Relative error for gap volume: $relErrorGapVolume%" >> results
 echo "Relative error for Buffer gas volume: $relErrorBufferGasVolume%" >> results
 echo "Relative error for CO production: $relErrorCOprod%" >> results
 echo "Relative error for gap pressure: $relErrorPressure%" >> results
+
+checkTol() {   # label, computed, reference, tolerancePercent
+    local relErr
+    relErr=$(awk -v c="$2" -v r="$3" 'BEGIN{print (r==0)? (c==0?0:1e9) : 100*(c-r)/r}')
+    echo "$1: computed=$2 reference=$3 relError=${relErr}%" >> results
+    awk -v e="$relErr" -v t="$4" 'BEGIN{exit !(sqrt(e*e)<=t)}'
+}
+
+baselineGapVolume=1.53459E-15
+baselineBufferGasVolume=4.48368E-15
+baselineCOprod=5.1225E-16
+baselinePressure=32997
+
+STATUS=0
+checkTol "Gap volume snapshot"        "$gapVolumeSimulation"        "$baselineGapVolume"        0.05 || STATUS=1
+checkTol "Buffer gas volume snapshot" "$BufferGasVolumeSimulation"  "$baselineBufferGasVolume"  0.05 || STATUS=1
+checkTol "CO production snapshot"     "$COprodSimulation"           "$baselineCOprod"           0.05 || STATUS=1
+checkTol "Gap pressure snapshot"      "$pressureSimulation"         "$baselinePressure"         0.05 || STATUS=1
+checkTol "Gap volume vs analytical"        "$gapVolumeSimulation"       "$gapVolumeExpected"       0.15 || STATUS=1
+checkTol "Buffer gas volume vs analytical" "$BufferGasVolumeSimulation" "$BufferGasVolumeExpected" 0.15 || STATUS=1
+checkTol "CO production vs analytical"     "$COprodSimulation"          "$COprodExpected"          0.15 || STATUS=1
+checkTol "Gap pressure vs analytical"      "$pressureSimulation"        "$pressureExpected"        0.05 || STATUS=1
+exit $STATUS

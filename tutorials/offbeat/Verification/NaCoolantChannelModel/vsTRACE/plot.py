@@ -37,8 +37,21 @@ rmse_T_coolant = np.sqrt(np.mean((dataTcool[:,1] - interp_Tcool_TRACE) ** 2))
 
 # Write RMSE to file
 with open("results", "w") as f:
-    f.write(f"RMSE (OFFBEAT vs TRACE) - Wall Temperature = {rmse_T_wall:.2f} K\n")
+    f.write(f"RMSE (OFFBEAT vs TRACE) - Wall Temperature = {rmse_T_wall:.6f} K\n")
 #     f.write(f"RMSE (OFFBEAT vs TRACE) - Coolant Temperature = {rmse_T_coolant:.2f} K\n")
+
+baselineRMSE = 0.943721
+maxRMSE = 5.0
+snapshotTol = 0.01  # K, absolute
+
+with open("results", "a") as f:
+    if abs(rmse_T_wall - baselineRMSE) > snapshotTol:
+        f.write(f"Snapshot check FAILED: |rmse - baseline| = {abs(rmse_T_wall - baselineRMSE):.6f} K > {snapshotTol} K\n")
+        raise SystemExit(1)
+    if rmse_T_wall > maxRMSE:
+        f.write(f"Physics ceiling check FAILED: rmse = {rmse_T_wall:.6f} K > {maxRMSE} K\n")
+        raise SystemExit(1)
+    f.write("Test passed\n")
 
 cm = 1/2.54
 fig, ax = plt.subplots(1, figsize=(8*cm, 8*cm))

@@ -44,5 +44,6 @@ with open("results", "w") as f:
         f.write(f"Test Passed")
     else:
         f.write("Test Failed")
+        raise SystemExit(1)
 
 

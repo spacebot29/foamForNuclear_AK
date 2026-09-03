@@ -32,3 +32,17 @@ var1="$E_right_Simulation" var2="$E_right_Expected"`
 
 echo "Relative error for Young's modulus under 673.15K: $relErrorE_left%" >> results
 echo "Relative error for Young's modulus under 1673.15K: $relErrorE_right%" >> results
+
+checkTol() {   # label, computed, reference, tolerancePercent
+    local relErr
+    relErr=$(awk -v c="$2" -v r="$3" 'BEGIN{print (r==0)? (c==0?0:1e9) : 100*(c-r)/r}')
+    echo "$1: computed=$2 reference=$3 relError=${relErr}%" >> results
+    awk -v e="$relErr" -v t="$4" 'BEGIN{exit !(sqrt(e*e)<=t)}'
+}
+
+STATUS=0
+checkTol "E@673.15K snapshot"        "$E_left_Simulation"  "3.31534e+10" 0.05 || STATUS=1
+checkTol "E@1673.15K snapshot"       "$E_right_Simulation" "3.77576e+10" 0.05 || STATUS=1
+checkTol "E@673.15K vs analytical"   "$E_left_Simulation"  "$E_left_Expected"  0.3 || STATUS=1
+checkTol "E@1673.15K vs analytical"  "$E_right_Simulation" "$E_right_Expected" 0.3 || STATUS=1
+exit $STATUS

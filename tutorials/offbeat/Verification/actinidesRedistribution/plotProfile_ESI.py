@@ -116,9 +116,30 @@ fig.tight_layout()
 plt.savefig("VerificationProfiles.png")
 
 with open("results","w") as f:
-	f.write(f"RMSE Pu Distribution @ 100 h : {PuRMSE*100:.2e} %")
+	f.write(f"RMSE Pu Distribution @ 100 h : {PuRMSE*100:.6e} %")
 	f.write("\n")
-	f.write(f"RMSE Am Distribution @ 100 h : {AmRMSE*100:.2e} %")
+	f.write(f"RMSE Am Distribution @ 100 h : {AmRMSE*100:.6e} %")
 	f.write("\n")
+
+baselinePuRMSE = 5.396378e-03
+baselineAmRMSE = 3.218805e-03
+maxRMSE = 0.5  # %, physically-set ceiling
+snapshotTol = 1e-3  # percentage points, absolute
+
+with open("results", "a") as f:
+	status = 0
+	if abs(PuRMSE*100 - baselinePuRMSE) > snapshotTol:
+		f.write(f"Pu snapshot check FAILED: |{PuRMSE*100:.6e} - {baselinePuRMSE}| > {snapshotTol}\n")
+		status = 1
+	if abs(AmRMSE*100 - baselineAmRMSE) > snapshotTol:
+		f.write(f"Am snapshot check FAILED: |{AmRMSE*100:.6e} - {baselineAmRMSE}| > {snapshotTol}\n")
+		status = 1
+	if PuRMSE*100 > maxRMSE or AmRMSE*100 > maxRMSE:
+		f.write(f"Physics ceiling check FAILED\n")
+		status = 1
+	if status == 0:
+		f.write("Test passed\n")
+	else:
+		raise SystemExit(1)
 
 

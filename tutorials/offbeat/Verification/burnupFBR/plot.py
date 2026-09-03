@@ -95,11 +95,12 @@ for element in elements:
 # Print in file diff in Pu between SERPENT and OFFBEAT
 with open("results","w") as f:
     error = (totPuOFFBEAT-totPuSERPENT)/totPuSERPENT
-    f.write(f"Error Tot. [Pu] OFFBEAT/SERPENT: {error:.2e} %\n")
-    if error*100 < 0.5:
+    f.write(f"Error Tot. [Pu] OFFBEAT/SERPENT: {error*100:.2e} %\n")
+    if abs(error*100) < 0.5:
         f.write(f"Test passed")
         f.write("\n")
     else:
         f.write(f"Test failed")
         f.write("\n")
+        raise SystemExit(1)
 

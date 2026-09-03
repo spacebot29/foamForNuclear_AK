@@ -64,4 +64,6 @@ decision=$(python3 -c "print('passed' if abs($relErr) < 0.005 else 'failed')")
 
 echo "Test $decision" >> ./results
 
+[ "$decision" = "passed" ] || exit 1
+
 #------------------------------------------------------------------------------

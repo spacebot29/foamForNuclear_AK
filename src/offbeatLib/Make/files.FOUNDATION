@@ -448,7 +448,6 @@ fvPatchFields/fixedDisplacementZeroShear/unilateralContactFvPatchVectorField.C
 
 #fvPatchFields/implicitContact/implicitContactFvPatchVectorField.C
 fvPatchFields/implicitContact/implicitGapContactFvPatchVectorField.C
-#fvPatchFields/implicitContact/frictionalGapContactFvPatchVectorField.C
 #fvPatchFields/calculatedTotalField/calculatedTotalDisplacementFvPatchVectorField.C
 
 #fvPatchFields/calculatedTotalField/calculatedTotalDisplacementFvPatchVectorField.C

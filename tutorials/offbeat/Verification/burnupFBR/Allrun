@@ -10,5 +10,6 @@ runApplication -o blockMesh
 runApplication -o offbeat
 
 python3 plot.py
+exit $?
 
 #------------------------------------------------------------------------------

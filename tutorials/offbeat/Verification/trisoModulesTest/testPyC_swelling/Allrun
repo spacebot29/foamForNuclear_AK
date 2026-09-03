@@ -50,3 +50,21 @@ echo "Relative error for radial swelling strain at 0.1e25 n/m2: $relError2r%" >>
 echo "Relative error for hoop swelling strain at 0.1e25 n/m2: $relError2t%" >> results
 echo "Relative error for radial swelling strain at 3.9e25 n/m2: $relError1r%" >> results
 echo "Relative error for hoop swelling strain at 3.9e25 n/m2: $relError1t%" >> results
+
+checkTol() {   # label, computed, reference, tolerancePercent
+    local relErr
+    relErr=$(awk -v c="$2" -v r="$3" 'BEGIN{print (r==0)? (c==0?0:1e9) : 100*(c-r)/r}')
+    echo "$1: computed=$2 reference=$3 relError=${relErr}%" >> results
+    awk -v e="$relErr" -v t="$4" 'BEGIN{exit !(sqrt(e*e)<=t)}'
+}
+
+STATUS=0
+checkTol "epsilon_r@0.1e25 snapshot" "$epsilon2_r_Simulation" "-0.0011411"  0.05 || STATUS=1
+checkTol "epsilon_t@0.1e25 snapshot" "$epsilon2_t_Simulation" "-0.00271224" 0.05 || STATUS=1
+checkTol "epsilon_r@3.9e25 snapshot" "$epsilon1_r_Simulation" "0.032943"    0.05 || STATUS=1
+checkTol "epsilon_t@3.9e25 snapshot" "$epsilon1_t_Simulation" "-0.0642501"  0.05 || STATUS=1
+checkTol "epsilon_r@0.1e25 vs analytical" "$epsilon2_r_Simulation" "$epsilon2_r_Expected" 8.0 || STATUS=1
+checkTol "epsilon_t@0.1e25 vs analytical" "$epsilon2_t_Simulation" "$epsilon2_t_Expected" 8.0 || STATUS=1
+checkTol "epsilon_r@3.9e25 vs analytical" "$epsilon1_r_Simulation" "$epsilon1_r_Expected" 0.5 || STATUS=1
+checkTol "epsilon_t@3.9e25 vs analytical" "$epsilon1_t_Simulation" "$epsilon1_t_Expected" 0.5 || STATUS=1
+exit $STATUS

@@ -94,4 +94,21 @@ plt.savefig('results')
 # ----------------------------------------------------------------------------------------------- #
 
 with open("results", "w") as f:
-    f.write(f"Maximum difference OFFBEAT vs TRACE: {maxTempDifference:.2f} K")
+    f.write(f"Maximum difference OFFBEAT vs TRACE: {maxTempDifference:.6f} K\n")
+
+baselineMaxTempDifference = 4.684722
+maxAllowedDifference = 10.0  # K, physically-set ceiling
+snapshotTol = 0.01  # K, absolute
+
+with open("results", "a") as f:
+    status = 0
+    if abs(maxTempDifference - baselineMaxTempDifference) > snapshotTol:
+        f.write(f"Snapshot check FAILED: |{maxTempDifference:.6f} - {baselineMaxTempDifference}| > {snapshotTol}\n")
+        status = 1
+    if maxTempDifference > maxAllowedDifference:
+        f.write(f"Physics ceiling check FAILED: {maxTempDifference:.6f} > {maxAllowedDifference}\n")
+        status = 1
+    if status == 0:
+        f.write("Test passed\n")
+    else:
+        raise SystemExit(1)

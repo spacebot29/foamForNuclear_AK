@@ -102,6 +102,6 @@ plt.savefig("VerificationProfiles_{}.pdf".format(porosityTerm))
 
 # Print PRD results in a file
 with open("./results_{}".format(porosityTerm), "w") as f:
-	f.write("\tPRD wrt analytical - {} Case (t=180s): {:.4} %\n".format(porosityTerm, PRD[0]))
-	f.write("\tPRD wrt analytical - {} Case (t=360s): {:.4} %".format(porosityTerm, PRD[1]))
+	f.write("\tPRD wrt analytical - {} Case (t=180s): {:.6f} %\n".format(porosityTerm, PRD[0]))
+	f.write("\tPRD wrt analytical - {} Case (t=360s): {:.6f} %".format(porosityTerm, PRD[1]))
 

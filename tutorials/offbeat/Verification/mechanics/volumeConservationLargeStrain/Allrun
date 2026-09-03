@@ -115,3 +115,25 @@ relErrorLS=$(awk -v var1="$finalVolLargeStrain" \
 echo "Relative error on volume conservation:" >> results
 echo "Small strain solver : $relErrorSS %" >> results
 echo "Large strain UpdLag solver : $relErrorLS %" >> results
+
+checkSnapshot() {   # label, computed, baseline, absoluteTolerance(percentage points)
+    local diff
+    diff=$(awk -v c="$2" -v b="$3" 'BEGIN{print sqrt((c-b)*(c-b))}')
+    echo "$1: computed=$2% baseline=$3% diff=${diff}pp" >> results
+    awk -v d="$diff" -v t="$4" 'BEGIN{exit !(d<=t)}'
+}
+
+checkCeiling() {   # label, computed, ceiling(percentage points, absolute value)
+    echo "$1: computed=$2% ceiling=$3%" >> results
+    awk -v c="$2" -v m="$3" 'BEGIN{exit !(sqrt(c*c)<=m)}'
+}
+
+baselineSS=-24.4529
+baselineLS=0.270131
+
+STATUS=0
+checkSnapshot "Small strain snapshot"      "$relErrorSS" "$baselineSS" 0.01 || STATUS=1
+checkSnapshot "Large strain UpdLag snapshot" "$relErrorLS" "$baselineLS" 0.01 || STATUS=1
+checkCeiling "Small strain ceiling"          "$relErrorSS" 30 || STATUS=1
+checkCeiling "Large strain UpdLag ceiling"   "$relErrorLS" 1  || STATUS=1
+exit $STATUS

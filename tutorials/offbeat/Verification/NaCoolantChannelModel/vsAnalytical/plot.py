@@ -38,7 +38,20 @@ rmse = np.sqrt(np.mean((T_Na - T_analytical) ** 2))
 
 # Write RMSE to file
 with open("results", "w") as f:
-    f.write(f"RMSE (OFFBEAT vs Analytical) = {rmse:.2f} K\n")
+    f.write(f"RMSE (OFFBEAT vs Analytical) = {rmse:.6f} K\n")
+
+baselineRMSE = 0.261760
+maxRMSE = 1.0
+snapshotTol = 0.01  # K, absolute
+
+with open("results", "a") as f:
+    if abs(rmse - baselineRMSE) > snapshotTol:
+        f.write(f"Snapshot check FAILED: |rmse - baseline| = {abs(rmse - baselineRMSE):.6f} K > {snapshotTol} K\n")
+        raise SystemExit(1)
+    if rmse > maxRMSE:
+        f.write(f"Physics ceiling check FAILED: rmse = {rmse:.6f} K > {maxRMSE} K\n")
+        raise SystemExit(1)
+    f.write("Test passed\n")
 
 # Plotting
 zeta = np.linspace(0, 1)

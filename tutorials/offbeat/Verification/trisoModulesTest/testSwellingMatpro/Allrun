@@ -24,3 +24,15 @@ var1="$epsilon_Simulation" var2="$epsilon_Expected"`
 
 
 echo "Relative error for swelling strain: $relError%" >> results
+
+checkTol() {   # label, computed, reference, tolerancePercent
+    local relErr
+    relErr=$(awk -v c="$2" -v r="$3" 'BEGIN{print (r==0)? (c==0?0:1e9) : 100*(c-r)/r}')
+    echo "$1: computed=$2 reference=$3 relError=${relErr}%" >> results
+    awk -v e="$relErr" -v t="$4" 'BEGIN{exit !(sqrt(e*e)<=t)}'
+}
+
+STATUS=0
+checkTol "Swelling strain snapshot"      "$epsilon_Simulation" "0.00319583" 0.05 || STATUS=1
+checkTol "Swelling strain vs analytical" "$epsilon_Simulation" "$epsilon_Expected" 0.2 || STATUS=1
+exit $STATUS
