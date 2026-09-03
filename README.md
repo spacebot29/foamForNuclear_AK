@@ -61,9 +61,9 @@ A practical reading strategy is to use the **AI-enhanced** version as a baseline
 
 Resources for users and developers include:
 
-- **User Guide and Theory Manual:** [![foamForNuclear User's Guide](https://img.shields.io/badge/foamForNuclear-User_Guide-blue?logo=sphinx)](https://foamfornuclear.gitlab.io/foamForNuclear/). 
-- **Online Doxygen API:** [![foamForNuclear Doxygen](https://img.shields.io/badge/foamForNuclear-Doxygen-blue?logo=doxygen)](https://foamfornuclear.gitlab.io/foamForNuclear/doxygen/index.html)
-- **Python API Documentation:** [![foamForNuclear Python](https://img.shields.io/badge/foamForNuclear-Python_API-blue?logo=python)](https://foamfornuclear.gitlab.io/foamForNuclear/standard/pythonapi/index.html)
+- **User Guide:** [![stable](https://img.shields.io/badge/docs-stable-green?logo=sphinx)](https://foamfornuclear.gitlab.io/foamForNuclear/standard/) [![latest](https://img.shields.io/badge/docs-latest-orange?logo=sphinx)](https://foamfornuclear.gitlab.io/foamForNuclear/latest/standard/)
+- **Doxygen API:** [![stable](https://img.shields.io/badge/doxygen-stable-green?logo=doxygen)](https://foamfornuclear.gitlab.io/foamForNuclear/doxygen/index.html) [![latest](https://img.shields.io/badge/doxygen-latest-orange?logo=doxygen)](https://foamfornuclear.gitlab.io/foamForNuclear/latest/doxygen/index.html)
+- **Python API:** [![stable](https://img.shields.io/badge/python_api-stable-green?logo=python)](https://foamfornuclear.gitlab.io/foamForNuclear/standard/pythonapi/index.html) [![latest](https://img.shields.io/badge/python_api-latest-orange?logo=python)](https://foamfornuclear.gitlab.io/foamForNuclear/latest/standard/pythonapi/index.html)
 - **Introductory Lectures** ([`documentation/usefulDocumentsAndPresentations/`](./documentation/usefulDocumentsAndPresentations/))
 - **Tutorial Cases** for each physics module and coupling type ([`tutorials`](./tutorials/))
 

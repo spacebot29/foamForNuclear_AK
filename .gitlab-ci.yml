@@ -16,21 +16,26 @@ image: ubuntu
 #                                    Deploy
 #==============================================================================*
 
-pages:
+# Shared build logic — inherited by both deployment jobs below.
+# 'pages' and 'pages-latest' differ only in their path_prefix and trigger rules.
+.docs-build:
   stage: deploy
   image: python:3.10.12
-  # Required in current GitLab: the `pages` keyword is what actually creates a
-  # Pages deployment. A job merely named `pages` with a `public` artifact no
-  # longer deploys on its own.
-  pages:
-    publish: public
   allow_failure: true
   timeout: 2h
+  variables:
+    SPHINX_DEPLOY_BRANCH: "stable"  # overridden to "latest" in pages-latest
 
   script:
     # Install and build doxygen doc
     - export DEBIAN_FRONTEND=noninteractive
     - apt-get update && apt-get -y install doxygen graphviz perl texlive-bibtex-extra texlive-latex-extra
+    # Stamp the Doxygen PROJECT_BRIEF with the deploy branch so the generated
+    # pages are self-identifying (mirrors the Sphinx SPHINX_DEPLOY_BRANCH banner).
+    - |
+      if [ "$SPHINX_DEPLOY_BRANCH" = "latest" ]; then
+        sed -i 's|^PROJECT_BRIEF.*|PROJECT_BRIEF = "(develop/latest branch)"|' documentation/doxygen/Doxygen/Doxyfile
+      fi
     - cd documentation/doxygen/Doxygen && doxygen && cd ../../../
 
     # Install and build Sphinx doc
@@ -47,7 +52,7 @@ pages:
     - python3 tools/docAI/generate_cpp_docs.py --ai-content-dir tools/docAI/ai_content
     - SPHINX_AI=1 sphinx-build -q -d /tmp/doctrees-ai -b html documentation/sphinx public/ai
 
-    # Root index redirects to standard docs
+    # Root landing page with links to stable and latest docs
     - cp documentation/public_root_index.html public/index.html
 
     # Move Doxygen documentation to the public directory alongside Sphinx
@@ -58,8 +63,32 @@ pages:
       - public
 
 
+# Stable docs (master) — deployed to the root of GitLab Pages.
+# URLs: /standard/   /ai/   /doxygen/
+pages:
+  extends: .docs-build
+  # Required in current GitLab: the `pages` keyword is what actually creates a
+  # Pages deployment. A job merely named `pages` with a `public` artifact no
+  # longer deploys on its own.
+  pages:
+    publish: public
+
   rules:
     - if: $CI_COMMIT_BRANCH == "master"
+
+
+# Latest docs (develop / docs branch) — deployed to /latest/ via path_prefix.
+# URLs: /latest/standard/   /latest/ai/   /latest/doxygen/
+pages-latest:
+  extends: .docs-build
+  variables:
+    SPHINX_DEPLOY_BRANCH: "latest"
+  pages:
+    publish: public
+    path_prefix: latest
+
+  rules:
+    - if: $CI_COMMIT_BRANCH == "develop"
     - if: $CI_COMMIT_BRANCH == "docs"
 
 
