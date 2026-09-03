@@ -16,78 +16,76 @@ image: ubuntu
 #                                    Deploy
 #==============================================================================*
 
-# Shared build logic — inherited by both deployment jobs below.
-# 'pages' and 'pages-latest' differ only in their path_prefix and trigger rules.
-.docs-build:
+# Deploys stable (master) and latest (develop/docs) docs without rebuilding both
+# on every push.  Each push builds only its own branch; the other branch's docs
+# are seeded from the most recent successful pages artifact via the GitLab API:
+#
+#   public/stable/standard/   public/stable/ai/   public/stable/doxygen/
+#   public/latest/standard/   public/latest/ai/   public/latest/doxygen/
+#   public/index.html          (landing page linking to both)
+#
+# On the very first push of a branch the other sub-directory is absent; both
+# become available once each branch has been pushed at least once.
+#
+pages:
   stage: deploy
   image: python:3.10.12
-  allow_failure: true
-  timeout: 2h
-  variables:
-    SPHINX_DEPLOY_BRANCH: "stable"  # overridden to "latest" in pages-latest
-
-  script:
-    # Install and build doxygen doc
-    - export DEBIAN_FRONTEND=noninteractive
-    - apt-get update && apt-get -y install doxygen graphviz perl texlive-bibtex-extra texlive-latex-extra
-    # Stamp the Doxygen PROJECT_BRIEF with the deploy branch so the generated
-    # pages are self-identifying (mirrors the Sphinx SPHINX_DEPLOY_BRANCH banner).
-    - |
-      if [ "$SPHINX_DEPLOY_BRANCH" = "latest" ]; then
-        sed -i 's|^PROJECT_BRIEF.*|PROJECT_BRIEF = "(develop/latest branch)"|' documentation/doxygen/Doxygen/Doxyfile
-      fi
-    - cd documentation/doxygen/Doxygen && doxygen && cd ../../../
-
-    # Install and build Sphinx doc
-    - pip3 install -U sphinx sphinx-rtd-theme sphinx_intl myst-parser sphinx-mermaid sphinxcontrib-bibtex
-    - cd pythonapi && pip3 install -e . && cd ..
-    - python3 tools/caseFormatting/AllcheckYamlDoc.py
-    - python3 tools/docAI/generate_tutorials_docs.py
-
-    # Standard build -> public/standard/
-    - python3 tools/docAI/generate_cpp_docs.py
-    - sphinx-build -q -d /tmp/doctrees-standard -b html documentation/sphinx public/standard
-
-    # AI-enhanced build -> public/ai/
-    - python3 tools/docAI/generate_cpp_docs.py --ai-content-dir tools/docAI/ai_content
-    - SPHINX_AI=1 sphinx-build -q -d /tmp/doctrees-ai -b html documentation/sphinx public/ai
-
-    # Root landing page with links to stable and latest docs
-    - cp documentation/public_root_index.html public/index.html
-
-    # Move Doxygen documentation to the public directory alongside Sphinx
-    - mv documentation/doxygen/Doxygen/html/ public/doxygen
-
-  artifacts:
-    paths:
-      - public
-
-
-# Stable docs (master) — deployed to the root of GitLab Pages.
-# URLs: /standard/   /ai/   /doxygen/
-pages:
-  extends: .docs-build
   # Required in current GitLab: the `pages` keyword is what actually creates a
   # Pages deployment. A job merely named `pages` with a `public` artifact no
   # longer deploys on its own.
   pages:
     publish: public
+  allow_failure: true
+  timeout: 2h
+
+  script:
+    # ── Shared system & Python deps ────────────────────────────────────────────
+    - export DEBIAN_FRONTEND=noninteractive
+    - apt-get update && apt-get -y install doxygen graphviz perl texlive-bibtex-extra texlive-latex-extra unzip curl
+    - pip3 install -U sphinx sphinx-rtd-theme sphinx_intl myst-parser sphinx-mermaid sphinxcontrib-bibtex
+    - BUILD_DOCS="$CI_PROJECT_DIR/tools/ci/build_docs.sh"
+
+    # ── Determine branch → sub-directory mapping ───────────────────────────────
+    - |
+      if [ "$CI_COMMIT_BRANCH" = "master" ]; then
+        THIS_BRANCH=stable; THIS_OUT="$CI_PROJECT_DIR/public/stable"
+        OTHER_REF=develop;  OTHER_BRANCH=latest
+      else
+        THIS_BRANCH=latest; THIS_OUT="$CI_PROJECT_DIR/public/latest"
+        OTHER_REF=master;   OTHER_BRANCH=stable
+      fi
+
+    # ── Seed the other branch's docs from the previous Pages deployment ────────
+    # Download the latest successful pages artifact from the other branch.
+    # If none exists yet (first ever push of that branch) the step is skipped
+    # gracefully; both sub-directories become available after each branch has
+    # been pushed at least once.
+    - mkdir -p public
+    - |
+      ARTIFACT_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/jobs/artifacts/${OTHER_REF}/download?job=pages"
+      HTTP_STATUS=$(curl -s -o /tmp/prev-pages.zip -w "%{http_code}" \
+        --header "JOB-TOKEN: $CI_JOB_TOKEN" "$ARTIFACT_URL")
+      if [ "$HTTP_STATUS" = "200" ]; then
+        echo ">>> Seeding ${OTHER_BRANCH} docs from previous ${OTHER_REF} deployment"
+        unzip -q /tmp/prev-pages.zip -d /tmp/prev-pages
+        cp -r /tmp/prev-pages/public/${OTHER_BRANCH} public/ 2>/dev/null || \
+          echo "    (no ${OTHER_BRANCH}/ in previous artifact — first deploy of that branch)"
+      else
+        echo ">>> No previous ${OTHER_REF} pages artifact found (HTTP ${HTTP_STATUS}), skipping seed"
+      fi
+
+    # ── Build only the current branch ─────────────────────────────────────────
+    - bash "$BUILD_DOCS" "$THIS_OUT" "$THIS_BRANCH"
+
+    # ── Root landing page ──────────────────────────────────────────────────────
+    - cp documentation/public_root_index.html public/index.html
+
+  artifacts:
+    paths:
+      - public
 
   rules:
     - if: $CI_COMMIT_BRANCH == "master"
-
-
-# Latest docs (develop / docs branch) — deployed to /latest/ via path_prefix.
-# URLs: /latest/standard/   /latest/ai/   /latest/doxygen/
-pages-latest:
-  extends: .docs-build
-  variables:
-    SPHINX_DEPLOY_BRANCH: "latest"
-  pages:
-    publish: public
-    path_prefix: latest
-
-  rules:
     - if: $CI_COMMIT_BRANCH == "develop"
     - if: $CI_COMMIT_BRANCH == "docs"
 
