@@ -17,15 +17,17 @@ image: ubuntu
 #==============================================================================*
 
 # Deploys stable (master) and latest (develop/docs) docs without rebuilding both
-# on every push.  Each push builds only its own branch; the other branch's docs
-# are seeded from the most recent successful pages artifact via the GitLab API:
+# on every push.  Each push builds only its own branch's docs; the other branch's
+# pre-built docs are retrieved from the GitLab Generic Package Registry (stored
+# there at the end of each successful run).
 #
+# Final Pages layout:
 #   public/stable/standard/   public/stable/ai/   public/stable/doxygen/
 #   public/latest/standard/   public/latest/ai/   public/latest/doxygen/
 #   public/index.html          (landing page linking to both)
 #
-# On the very first push of a branch the other sub-directory is absent; both
-# become available once each branch has been pushed at least once.
+# Bootstrap note: on the very first push of a branch, the other sub-directory
+# is absent; both become available after each branch has been pushed at least once.
 #
 pages:
   stage: deploy
@@ -41,7 +43,7 @@ pages:
   script:
     # ── Shared system & Python deps ────────────────────────────────────────────
     - export DEBIAN_FRONTEND=noninteractive
-    - apt-get update && apt-get -y install doxygen graphviz perl texlive-bibtex-extra texlive-latex-extra unzip curl
+    - apt-get update && apt-get -y install doxygen graphviz perl texlive-bibtex-extra texlive-latex-extra curl
     - pip3 install -U sphinx sphinx-rtd-theme sphinx_intl myst-parser sphinx-mermaid sphinxcontrib-bibtex
     - BUILD_DOCS="$CI_PROJECT_DIR/tools/ci/build_docs.sh"
 
@@ -49,33 +51,39 @@ pages:
     - |
       if [ "$CI_COMMIT_BRANCH" = "master" ]; then
         THIS_BRANCH=stable; THIS_OUT="$CI_PROJECT_DIR/public/stable"
-        OTHER_REF=develop;  OTHER_BRANCH=latest
+        OTHER_BRANCH=latest
       else
         THIS_BRANCH=latest; THIS_OUT="$CI_PROJECT_DIR/public/latest"
-        OTHER_REF=master;   OTHER_BRANCH=stable
+        OTHER_BRANCH=stable
       fi
+    - PKG_BASE="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/ffn-docs"
 
-    # ── Seed the other branch's docs from the previous Pages deployment ────────
-    # Download the latest successful pages artifact from the other branch.
-    # If none exists yet (first ever push of that branch) the step is skipped
-    # gracefully; both sub-directories become available after each branch has
-    # been pushed at least once.
+    # ── Seed the other branch's docs from the Package Registry ────────────────
     - mkdir -p public
     - |
-      ARTIFACT_URL="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/jobs/artifacts/${OTHER_REF}/download?job=pages"
-      HTTP_STATUS=$(curl -s -o /tmp/prev-pages.zip -w "%{http_code}" \
-        --header "JOB-TOKEN: $CI_JOB_TOKEN" "$ARTIFACT_URL")
+      PKG_URL="${PKG_BASE}/${OTHER_BRANCH}/docs.tar.gz"
+      echo ">>> Fetching ${OTHER_BRANCH} docs from: ${PKG_URL}"
+      HTTP_STATUS=$(curl -s -o /tmp/other-docs.tar.gz -w "%{http_code}" \
+        --header "JOB-TOKEN: $CI_JOB_TOKEN" "$PKG_URL")
+      echo ">>> HTTP status: ${HTTP_STATUS}"
       if [ "$HTTP_STATUS" = "200" ]; then
-        echo ">>> Seeding ${OTHER_BRANCH} docs from previous ${OTHER_REF} deployment"
-        unzip -q /tmp/prev-pages.zip -d /tmp/prev-pages
-        cp -r /tmp/prev-pages/public/${OTHER_BRANCH} public/ 2>/dev/null || \
-          echo "    (no ${OTHER_BRANCH}/ in previous artifact — first deploy of that branch)"
+        echo ">>> Seeding ${OTHER_BRANCH} docs from package registry"
+        tar -xzf /tmp/other-docs.tar.gz -C public/
       else
-        echo ">>> No previous ${OTHER_REF} pages artifact found (HTTP ${HTTP_STATUS}), skipping seed"
+        echo ">>> Response body: $(cat /tmp/other-docs.tar.gz)"
+        echo ">>> Skipping seed — first push of ${OTHER_BRANCH}, or registry upload not yet done"
       fi
 
     # ── Build only the current branch ─────────────────────────────────────────
     - bash "$BUILD_DOCS" "$THIS_OUT" "$THIS_BRANCH"
+
+    # ── Publish current branch's docs to Package Registry for future seeding ──
+    - |
+      echo ">>> Publishing ${THIS_BRANCH} docs to package registry"
+      tar -czf /tmp/current-docs.tar.gz -C public/ "${THIS_BRANCH}/"
+      curl -s --header "JOB-TOKEN: $CI_JOB_TOKEN" \
+        --upload-file /tmp/current-docs.tar.gz \
+        "${PKG_BASE}/${THIS_BRANCH}/docs.tar.gz"
 
     # ── Root landing page ──────────────────────────────────────────────────────
     - cp documentation/public_root_index.html public/index.html
