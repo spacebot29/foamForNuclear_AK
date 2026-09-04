@@ -16,3 +16,5 @@ before/after the transient.
 > but has no acceptance threshold or snapshot baseline yet — that needs to
 > be captured from a real Foundation run before this can be a hard gate
 > there; not done here since this environment is ESI-only.
+
+Tags: [![badge](https://img.shields.io/badge/OFFBEAT-gasTransport-purple.svg)]()

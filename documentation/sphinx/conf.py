@@ -104,7 +104,7 @@ html_logo = "../logo/ffn-logo-bold-italic.svg"
 html_favicon = "../logo/ffn-logo.svg"
 
 html_theme_options = {
-    "navigation_depth": 3,
+    "navigation_depth": 10,
     "collapse_navigation": True,
 }
 

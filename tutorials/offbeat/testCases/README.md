@@ -13,3 +13,4 @@ They are intended practical examples illustrating how to set up and run simulati
 > As a result, the legacy test cases that have not yet been migrated to the new format have been moved to the `deprecated/` folder.
 >
 > *Deprecated* here refers to **syntax and case structure**, not necessarily to the underlying physics models. **Many of these cases may still run as-is or require only minor adjustments**, as backward compatibility is preserved where possible. The separation is primarily meant to clarify which cases reflect the current recommended workflow.
+Tags: [![badge](https://img.shields.io/badge/OFFBEAT-tutorial-purple.svg)]()

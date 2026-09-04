@@ -44,8 +44,8 @@ tools/openmcToFoam/**/PKG-INFO
 documentation/doxygen/Doxygen/html/**
 documentation/mkdocs/docs/classes
 documentation/**/generated
-documentation/**/usersguide/tutorials
-documentation/**/usersguide/tutorials.rst
+documentation/**/usersguide/tutorials/_gen_*.rst
+documentation/**/usersguide/tutorials/*/
 documentation/**/_build
 _build
 public

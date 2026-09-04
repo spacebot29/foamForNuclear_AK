@@ -15,3 +15,5 @@ against a 0.5% tolerance.
 > normal-completion marker is printed and results are written, so it does not
 > affect this case's pass/fail — but it's a real destructor bug (likely a
 > dangling/double-freed pointer) worth fixing separately.
+
+Tags: [![badge](https://img.shields.io/badge/OFFBEAT-burnup-purple.svg)]()

@@ -11,3 +11,5 @@ centerline temperature is compared to a previously-verified reference value
 > the 1040.01 K reference, a 2.39% relative error. This predates this
 > registration into `Alltest` (first run performed while wiring this case
 > up); root cause not investigated here.
+
+Tags: [![badge](https://img.shields.io/badge/OFFBEAT-parameters-purple.svg)]()

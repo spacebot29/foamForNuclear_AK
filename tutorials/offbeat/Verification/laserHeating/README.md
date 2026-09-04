@@ -15,3 +15,5 @@ the analytical profile against a 0.5% tolerance.
 > type (e.g. `midPoint`/`midPointAndFace`/`polyLine`) chosen and verified by
 > someone who can confirm it samples equivalently — left unfixed here rather
 > than guessed.
+
+Tags: [![badge](https://img.shields.io/badge/OFFBEAT-thermalConduction-purple.svg)]()

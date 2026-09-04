@@ -10,3 +10,5 @@ See also [gapVolume1D](../gapVolume1D/README.md),
 [gapVolumeHeatedFuel](../gapVolumeHeatedFuel/README.md), and
 [gapVolumeHeatedFuel1D](../gapVolumeHeatedFuel1D/README.md) for the 1D and
 heated-fuel variants of this same check.
+
+Tags: [![badge](https://img.shields.io/badge/OFFBEAT-gapGeometry-purple.svg)]()
