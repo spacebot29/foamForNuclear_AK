@@ -19,14 +19,25 @@ python3 tools/docAI/generate_tutorials_docs.py
 
 # Standard Sphinx build → <out>/standard/
 python3 tools/docAI/generate_cpp_docs.py
+# -E forces a fresh environment. The AI build injects ai_content through a
+# source-read hook that Sphinx does not track for cache invalidation, so a
+# reused doctree cache would silently serve pre-AI pages. Ephemeral CI
+# containers make that safe today only by accident; -E makes it explicit.
+# Kept on the standard build too so both variants stay consistent.
 SPHINX_DEPLOY_BRANCH="${SPHINX_BRANCH}" \
-  sphinx-build -q -d "/tmp/doctrees-${SPHINX_BRANCH}-std" \
+  sphinx-build -q -E -d "/tmp/doctrees-${SPHINX_BRANCH}-std" \
   -b html documentation/sphinx "${OUT}/standard"
+
+# Validate the committed AI overlay before rendering it. CI never runs
+# doc_ai.py, so a stale overlay left behind by a local run reaches the published
+# site unchecked. Reported, not fatal: a dangling toctree entry should not cost
+# the whole documentation deployment.
+python3 tools/docAI/check_ai_content.py
 
 # AI-enhanced Sphinx build → <out>/ai/
 python3 tools/docAI/generate_cpp_docs.py --ai-content-dir tools/docAI/ai_content
 SPHINX_DEPLOY_BRANCH="${SPHINX_BRANCH}" SPHINX_AI=1 \
-  sphinx-build -q -d "/tmp/doctrees-${SPHINX_BRANCH}-ai" \
+  sphinx-build -q -E -d "/tmp/doctrees-${SPHINX_BRANCH}-ai" \
   -b html documentation/sphinx "${OUT}/ai"
 
 # Doxygen → <out>/doxygen/

@@ -23,7 +23,9 @@ import json
 import os
 import re
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date
 from pathlib import Path
 
@@ -65,8 +67,18 @@ FEW_SHOT_YAML_PATHS = [
 # Formulations shorter than this (chars) are candidates for extension
 FORMULATION_EXTEND_MIN_CHARS = 300
 
-# Delay between consecutive LLM API calls (generate/check)
-API_RATE_DELAY = 0.3
+# Character budget for the few-shot block. Only whole example files are included,
+# so this is an upper bound rather than a slice point.
+FEW_SHOT_BUDGET_CHARS = 6000
+
+# Completion budget per LLM call. Reasoning models spend part of this allowance
+# on hidden reasoning tokens before emitting a single visible character —
+# measured at up to 3000 on the code-analysis prompts — so a budget sized only
+# for the expected answer gets consumed entirely by reasoning and returns "".
+# This is a cap, not a reservation: a call is billed for the tokens it actually
+# generates, so a generous ceiling costs nothing on calls that finish early and
+# avoids paying for a truncated first attempt on the ones that do not.
+COMPLETION_TOKENS = 8000
 
 # Retry parameters for 429 rate-limit errors
 RETRY_MAX_ATTEMPTS = 5
@@ -166,9 +178,36 @@ def get_client() -> OpenAI:
     return OpenAI(api_key=api_key)
 
 
+def _warn(message: str) -> None:
+    """
+    Report a recovered-from failure. These paths used to swallow the exception
+    silently, which hid real defects behind output that merely looked plausible.
+    """
+    print(f"  [warn] {message}", file=sys.stderr)
+
+
+def _is_transient_error(msg: str) -> tuple[bool, str]:
+    """
+    Classify an API exception message as retryable or not.
+
+    Rate limits are retryable, and so are the server-side and connection faults
+    that would otherwise abort a multi-hour run on a single blip.
+    """
+    low = msg.lower()
+    if "429" in msg or "too many requests" in low or "rate_limit" in low:
+        return True, "rate limit"
+    if any(code in msg for code in (" 500", " 502", " 503", " 504")):
+        return True, "server error"
+    if any(w in low for w in ("timeout", "timed out", "connection", "temporarily unavailable",
+                              "overloaded", "internalservererror", "apiconnection")):
+        return True, "transient"
+    return False, ""
+
+
 def _call_with_retry(fn, *args, **kwargs):
     """
-    Call fn(*args, **kwargs) with exponential backoff on 429 rate-limit errors.
+    Call fn(*args, **kwargs) with exponential backoff on transient failures
+    (rate limits, 5xx, connection/timeout errors).
     Raises on non-retryable errors or after RETRY_MAX_ATTEMPTS exhausted.
     """
     delay = RETRY_BASE_DELAY
@@ -176,10 +215,9 @@ def _call_with_retry(fn, *args, **kwargs):
         try:
             return fn(*args, **kwargs)
         except Exception as e:
-            msg = str(e)
-            is_rate_limit = "429" in msg or "Too Many Requests" in msg or "rate_limit" in msg.lower()
-            if is_rate_limit and attempt < RETRY_MAX_ATTEMPTS:
-                print(f"  [rate limit] waiting {delay:.0f}s before retry {attempt}/{RETRY_MAX_ATTEMPTS - 1}...")
+            retryable, kind = _is_transient_error(str(e))
+            if retryable and attempt < RETRY_MAX_ATTEMPTS:
+                print(f"  [{kind}] waiting {delay:.0f}s before retry {attempt}/{RETRY_MAX_ATTEMPTS - 1}...")
                 time.sleep(delay)
                 delay *= 2
             else:
@@ -240,7 +278,7 @@ def is_incomplete(yaml_path: Path, progress_paths: frozenset = frozenset()) -> b
       - file is blank / unparseable
       - file contains the INCOMPLETE_MARKER admonition
       - file is listed in yaml_progress.md AND has no ai_provenance yet
-      - file has no usage examples AND has never been AI-processed
+      - file has never been AI-processed AND carries no substantive content
     """
     if not yaml_path.exists():
         return True
@@ -260,9 +298,21 @@ def is_incomplete(yaml_path: Path, progress_paths: frozenset = frozenset()) -> b
     # Progress file lists files that still need work; skip if AI already processed it
     if yaml_path in progress_paths and not has_provenance:
         return True
-    # No usage examples and never AI-processed → still needs generation
-    if not data.get("usage") and not has_provenance:
-        return True
+    # Never AI-processed → only incomplete if the file also lacks real content.
+    # A missing `usage` block on its own is a weak signal: only a small minority
+    # of classes are ever selected by name in tutorials, so most well-documented
+    # files legitimately have none. Treating that as "incomplete" queued a full
+    # regeneration for them, spending a call to rewrite prose that was fine.
+    if not has_provenance:
+        description = str(data.get("description") or "").strip()
+        has_substance = (
+            len(description) > 80
+            or bool(data.get("options"))
+            or bool(data.get("externalOptions"))
+            or bool(data.get("usage"))
+        )
+        if not has_substance:
+            return True
     return False
 
 
@@ -418,7 +468,7 @@ def polish_guide_file(
         user_prompt = f"Improve the following {fmt_label} file:\n\n{original}"
         improved = _call_with_retry(
             _chat, client, model, system_prompt, user_prompt, 0.2,
-            max(4096, len(original) // 3),
+            max(COMPLETION_TOKENS, len(original) // 3),
         )
         # Strip accidental fences
         if improved.startswith("```"):
@@ -544,7 +594,7 @@ def generate_index_intro(
             f"no toctree, no lists, no markup fences."
         )
         intro = _call_with_retry(
-            _chat, client, model, _SYSTEM_GUIDE_INTRO, user_prompt, 0.3, 600
+            _chat, client, model, _SYSTEM_GUIDE_INTRO, user_prompt, 0.3, COMPLETION_TOKENS
         ).strip()
         if intro.startswith("```"):
             intro = intro.split("\n", 1)[-1].rsplit("```", 1)[0].strip()
@@ -594,53 +644,64 @@ def _get_tutorial_files(repo_root: Path) -> list:
     return _tutorial_files_cache
 
 
-def find_tutorial_usage(class_name: str, repo_root: Path, max_snippets: int = 3) -> list[str]:
+def _extract_block(lines: list[str], match_line: int) -> str:
+    """Return the enclosing OpenFOAM dict block around match_line, capped at 30 lines."""
+    # Walk backwards to find the enclosing sub-dictionary opening
+    depth = 0
+    open_line = match_line
+    for j in range(match_line - 1, max(-1, match_line - 30), -1):
+        depth += lines[j].count('}') - lines[j].count('{')
+        if depth < 0:
+            open_line = max(0, j - 1)
+            break
+    # Walk forward to find the closing brace
+    depth = 0
+    close_line = match_line
+    for j in range(open_line, min(len(lines), match_line + 40)):
+        depth += lines[j].count('{') - lines[j].count('}')
+        if depth <= 0 and j > open_line:
+            close_line = j
+            break
+    block = "\n".join(lines[open_line:close_line + 1]).strip()
+    block_lines = block.splitlines()
+    if len(block_lines) > 30:
+        block = "\n".join(block_lines[:30]) + "\n    // ..."
+    return block
+
+
+# Position index over tutorials/, built once per run. Maps an identifier to the
+# places it is used. Without it every documented class re-read the entire
+# tutorials tree (~6k files, ~786 MB), which dominated runtime — hundreds of
+# full scans per run rather than one.
+_tutorial_index_cache: dict[str, list[tuple[Path, int, int]]] | None = None
+
+# Pattern 1: runtime selection  →  type saturationModel;
+_TUTORIAL_TYPE_RE = re.compile(r'\btype\s+([A-Za-z_]\w*)')
+# Pattern 2: sub-dict registry key  →  saturationModel\n{   or   saturationModel {
+# Leading [A-Za-z_] keeps bare numeric lines out of the index: tutorials carry
+# large field and mesh files whose millions of numeric lines would otherwise be
+# indexed as identifiers. A C++ class name can never start with a digit, so this
+# cannot drop a real match.
+_TUTORIAL_DICT_RE = re.compile(r'^\s*([A-Za-z_]\w*)\s*(?:\{|$)')
+
+
+def _get_tutorial_index(repo_root: Path) -> dict[str, list[tuple[Path, int, int]]]:
     """
-    Search tutorial files for actual usage of class_name.
+    Build (once) a map of identifier -> [(file, line_index, kind), ...] covering
+    every tutorial file, visited in sorted order. ``kind`` is 0 for a
+    ``type <name>;`` runtime selection and 1 for a ``<name> { ... }``
+    sub-dictionary key, so a lookup can prefer pattern 1 exactly as the original
+    per-class scan did.
 
-    Recognises two OpenFOAM patterns:
-      1. ``type ClassName;``  — concrete class selected at runtime
-      2. ``ClassName { ... }``  — abstract registry key (e.g. saturationModel)
-    Returns a list of annotated code snippets (up to max_snippets).
+    Both patterns are matched per line. A selection split across a newline
+    (``type\\n  myModel;``) is therefore not indexed; the previous whole-file
+    regex accepted that form, but it does not occur in the tutorials.
     """
-    import re
-    tutorials_dir = repo_root / "tutorials"
-    if not tutorials_dir.exists():
-        return []
+    global _tutorial_index_cache
+    if _tutorial_index_cache is not None:
+        return _tutorial_index_cache
 
-    # Pattern 1: runtime selection  →  type saturationModel;
-    type_pattern = re.compile(rf'\btype\s+{re.escape(class_name)}\b')
-    # Pattern 2: sub-dict registry key  →  saturationModel\n{   or   saturationModel {
-    dict_pattern = re.compile(rf'^\s*{re.escape(class_name)}\s*(\{{|$)', re.MULTILINE)
-
-    snippets: list[str] = []
-
-    def _extract_block(lines: list[str], match_line: int) -> str:
-        """Return the enclosing OpenFOAM dict block around match_line, capped at 30 lines."""
-        # Walk backwards to find the enclosing sub-dictionary opening
-        depth = 0
-        open_line = match_line
-        for j in range(match_line - 1, max(-1, match_line - 30), -1):
-            depth += lines[j].count('}') - lines[j].count('{')
-            if depth < 0:
-                open_line = max(0, j - 1)
-                break
-        # Walk forward to find the closing brace
-        depth = 0
-        close_line = match_line
-        for j in range(open_line, min(len(lines), match_line + 40)):
-            depth += lines[j].count('{') - lines[j].count('}')
-            if depth <= 0 and j > open_line:
-                close_line = j
-                break
-        block = "\n".join(lines[open_line:close_line + 1]).strip()
-        block_lines = block.splitlines()
-        if len(block_lines) > 30:
-            block = "\n".join(block_lines[:30]) + "\n    // ..."
-        return block
-
-    seen_blocks: set[str] = set()
-
+    index: dict[str, list[tuple[Path, int, int]]] = {}
     for f in _get_tutorial_files(repo_root):
         try:
             text = f.read_text(encoding="utf-8", errors="ignore")
@@ -651,27 +712,50 @@ def find_tutorial_usage(class_name: str, repo_root: Path, max_snippets: int = 3)
         if '\x00' in text[:512]:
             continue
 
-        lines = text.splitlines()
-        matched_line: int | None = None
+        for i, line in enumerate(text.splitlines()):
+            m = _TUTORIAL_TYPE_RE.search(line)
+            if m:
+                index.setdefault(m.group(1), []).append((f, i, 0))
+            m = _TUTORIAL_DICT_RE.match(line)
+            if m:
+                index.setdefault(m.group(1), []).append((f, i, 1))
 
-        # Check pattern 1 first
-        if type_pattern.search(text):
-            for i, line in enumerate(lines):
-                if type_pattern.search(line):
-                    matched_line = i
-                    break
+    _tutorial_index_cache = index
+    return index
 
-        # Fall back to pattern 2 (sub-dict key)
-        if matched_line is None and dict_pattern.search(text):
-            for i, line in enumerate(lines):
-                if re.match(rf'^\s*{re.escape(class_name)}\s*(\{{|$)', line):
-                    matched_line = i
-                    break
 
-        if matched_line is None:
+def find_tutorial_usage(class_name: str, repo_root: Path, max_snippets: int = 3) -> list[str]:
+    """
+    Search tutorial files for actual usage of class_name.
+
+    Recognises two OpenFOAM patterns:
+      1. ``type ClassName;``  — concrete class selected at runtime
+      2. ``ClassName { ... }``  — abstract registry key (e.g. saturationModel)
+    Returns a list of annotated code snippets (up to max_snippets).
+    """
+    entries = _get_tutorial_index(repo_root).get(class_name)
+    if not entries:
+        return []
+
+    # Keep one candidate line per file: a `type <name>;` hit outranks a
+    # sub-dictionary key, and the earliest line wins within a kind. Insertion
+    # order mirrors the sorted file order the index was built in.
+    best: dict[Path, tuple[int, int]] = {}
+    for f, line, kind in entries:
+        cur = best.get(f)
+        if cur is None or (kind, line) < cur:
+            best[f] = (kind, line)
+
+    snippets: list[str] = []
+    seen_blocks: set[str] = set()
+
+    for f, (_kind, line) in best.items():
+        try:
+            lines = f.read_text(encoding="utf-8", errors="ignore").splitlines()
+        except Exception:
             continue
 
-        block = _extract_block(lines, matched_line)
+        block = _extract_block(lines, line)
         if block in seen_blocks:
             continue
         seen_blocks.add(block)
@@ -709,22 +793,34 @@ def find_source_files(yaml_path: Path) -> dict:
 # Context building
 # =============================================================================
 
-def load_few_shot_examples(repo_root: Path) -> str:
-    """Concatenate complete yaml examples to use as style reference."""
-    parts = []
+def load_few_shot_examples(repo_root: Path, budget: int = FEW_SHOT_BUDGET_CHARS) -> str:
+    """
+    Concatenate complete yaml examples to use as style reference.
+
+    Only whole files are included: an example sliced mid-document is invalid
+    yaml, and showing the model malformed yaml under "match this format exactly"
+    teaches exactly the wrong thing. Files are added shortest-first so the budget
+    buys the largest number of complete examples, then restored to the declared
+    order for a stable (cacheable) prompt prefix.
+    """
+    available = []
     for rel in FEW_SHOT_YAML_PATHS:
         p = repo_root / rel
-        if p.exists():
-            parts.append(f"# Example: {rel}\n{p.read_text(encoding='utf-8')}")
+        if not p.exists():
+            continue
+        block = f"# Example: {rel}\n{p.read_text(encoding='utf-8')}"
+        available.append((rel, block))
+
+    chosen: set[str] = set()
+    used = 0
+    for rel, block in sorted(available, key=lambda x: len(x[1])):
+        if used + len(block) > budget:
+            continue
+        chosen.add(rel)
+        used += len(block)
+
+    parts = [block for rel, block in available if rel in chosen]
     return "\n\n---\n\n".join(parts)
-
-
-def load_sphinx_index(repo_root: Path) -> str:
-    """Load the sphinx index.rst to give the LLM project structure context."""
-    idx = repo_root / "documentation" / "sphinx" / "cppapi" / "index.rst"
-    if idx.exists():
-        return idx.read_text(encoding="utf-8")[:4000]
-    return ""
 
 
 # Dictionary-access patterns: where OpenFOAM code reads run-time options
@@ -1005,13 +1101,39 @@ def _strip_fences(text: str) -> str:
 
 def _extract_flag(raw: str) -> tuple[str | None, str]:
     """
-    If the LLM prepended 'FLAGGED: <reason>' before the yaml, extract it.
-    Returns (reason_or_None, clean_yaml_text).
+    Pull a 'FLAGGED: <reason>' line out of the response and return
+    (reason_or_None, clean_yaml_text).
+
+    The prompt asks for the marker on its own line before the yaml, but the same
+    request also asks for a yaml document, and a marker that lands anywhere other
+    than line 1 would otherwise stay embedded in the document and break the
+    parse. So the whole response is scanned and every marker line removed.
     """
-    first_line, sep, rest = raw.partition("\n")
-    if first_line.startswith("FLAGGED:"):
-        return first_line[len("FLAGGED:"):].strip(), rest.strip()
-    return None, raw
+    reason: str | None = None
+    kept: list[str] = []
+    for line in raw.splitlines():
+        stripped = line.strip()
+        if stripped.upper().startswith("FLAGGED:"):
+            if reason is None:
+                reason = stripped[len("FLAGGED:"):].strip()
+            continue
+        kept.append(line)
+    if reason is None:
+        return None, raw
+    return reason, "\n".join(kept).strip()
+
+
+def _is_sentinel(raw: str, sentinel: str) -> bool:
+    """
+    True if the response is the bare control token (e.g. CONSISTENT), tolerating
+    surrounding whitespace, code fences, trailing punctuation and case.
+
+    Temperature is not settable on reasoning models, so these paths can no longer
+    be pinned to near-deterministic output the way `temperature=0.1` intended;
+    matching has to absorb the resulting formatting variation instead.
+    """
+    text = _strip_fences(raw).strip().strip("`*_.").strip()
+    return text.upper() == sentinel.upper()
 
 
 # Which token-limit kwarg the installed openai client accepts. Newer libraries/
@@ -1019,23 +1141,48 @@ def _extract_flag(raw: str) -> tuple[str | None, str]:
 # once on the first call and reused.
 _MAX_TOKENS_PARAM: str | None = None
 
+# Reasoning models (gpt-5.6-luna and similar) reject any explicit temperature and
+# run only at the default. Flipped off the first time the API rejects one, then
+# reused so later calls omit the parameter instead of re-failing every request.
+_SUPPORTS_TEMPERATURE: bool = True
+
+
+def _is_temperature_rejection(exc: Exception) -> bool:
+    msg = str(exc)
+    return "temperature" in msg and ("does not support" in msg or "unsupported" in msg.lower())
+
 
 def _chat(client: OpenAI, model: str, system: str, user: str, temperature: float = 0.3,
-          max_tokens: int = 4096) -> str:
-    global _MAX_TOKENS_PARAM
+          max_tokens: int = COMPLETION_TOKENS) -> str:
+    global _MAX_TOKENS_PARAM, _SUPPORTS_TEMPERATURE
     messages = [
         {"role": "system", "content": system},
         {"role": "user", "content": user},
     ]
 
     def _create(param: str):
-        return _call_with_retry(
-            client.chat.completions.create,
-            model=model,
-            messages=messages,
-            temperature=temperature,
-            **{param: max_tokens},
-        )
+        global _SUPPORTS_TEMPERATURE
+        # Whether THIS request carried a temperature, captured before the call.
+        # The retry decision must not re-read the global: with concurrent workers
+        # another thread can flip it to False in between, which would make this
+        # thread mistake its own temperature rejection for an unrelated error and
+        # re-raise instead of retrying without the parameter.
+        sent_temperature = _SUPPORTS_TEMPERATURE
+        kwargs: dict = {param: max_tokens}
+        if sent_temperature:
+            kwargs["temperature"] = temperature
+        try:
+            return _call_with_retry(
+                client.chat.completions.create,
+                model=model,
+                messages=messages,
+                **kwargs,
+            )
+        except Exception as exc:
+            if not (sent_temperature and _is_temperature_rejection(exc)):
+                raise
+            _SUPPORTS_TEMPERATURE = False
+            return _create(param)
 
     if _MAX_TOKENS_PARAM is None:
         try:
@@ -1049,7 +1196,35 @@ def _chat(client: OpenAI, model: str, system: str, user: str, temperature: float
     else:
         response = _create(_MAX_TOKENS_PARAM)
 
-    return response.choices[0].message.content.strip()
+    choice = response.choices[0]
+    text = (choice.message.content or "").strip()
+
+    # Reasoning models spend part of the completion budget on hidden reasoning
+    # tokens, so an ample-looking budget can be consumed before a single visible
+    # character is emitted — the API then returns finish_reason="length" with an
+    # empty string. Callers treat "" as a valid answer and would write a yaml
+    # file stripped of all its documentation, so retry once with a larger budget
+    # and fail loudly rather than return nothing.
+    if not text or choice.finish_reason == "length":
+        retry_tokens = max(max_tokens * 3, 8000)
+        reasoning = getattr(
+            getattr(response.usage, "completion_tokens_details", None),
+            "reasoning_tokens", None,
+        )
+        print(f"  [truncated] finish_reason={choice.finish_reason}, "
+              f"reasoning_tokens={reasoning}, retrying with {retry_tokens} tokens...")
+        max_tokens = retry_tokens
+        response = _create(_MAX_TOKENS_PARAM)
+        choice = response.choices[0]
+        text = (choice.message.content or "").strip()
+        if not text:
+            raise RuntimeError(
+                f"model returned no content for a {retry_tokens}-token budget "
+                f"(finish_reason={choice.finish_reason}); refusing to overwrite "
+                f"documentation with an empty response"
+            )
+
+    return text
 
 
 # =============================================================================
@@ -1101,7 +1276,15 @@ def generate_yaml(
             tutorial_ctx = "\n\n## Tutorial usage: none found — set `usage: []` in the yaml."
 
     # --- Step 1: code analysis → structured yaml (without formulation) ---
-    user_prompt_code = f"""Generate a complete yaml documentation file for the C++ class `{class_name}`.
+    # The style examples are identical for every file, so they lead the prompt:
+    # prompt caching keys on a shared prefix, and putting the per-class material
+    # last lets all calls in a run reuse the cached head.
+    user_prompt_code = f"""## Style examples (match this format exactly):
+{few_shot}
+
+---
+
+Generate a complete yaml documentation file for the C++ class `{class_name}`.
 
 ## Source code:{src_ctx if src_ctx else "\n(No adjacent .H/.C files found — infer from class name and yaml stub.)"}
 
@@ -1109,9 +1292,6 @@ def generate_yaml(
 ```yaml
 {existing_yaml}
 ```
-
-## Style examples (match this format exactly):
-{few_shot[:3000]}
 {tutorial_ctx}
 
 Generate the yaml now. Return only the yaml content."""
@@ -1314,8 +1494,8 @@ def _merge_yaml_update(existing_yaml: str, partial_yaml: str) -> str:
         if isinstance(base, dict) and isinstance(patch, dict):
             merged = {**base, **patch}
             return _yaml_dump(merged)
-    except Exception:
-        pass
+    except Exception as exc:
+        _warn(f"yaml merge failed, using the model output unmerged: {exc}")
     return partial_yaml
 
 
@@ -1386,13 +1566,13 @@ STRICT RULES:
   human-written examples.
 - Do NOT rewrite text that is already correct merely to rephrase it."""
 
-    raw = _chat(client, model, _SYSTEM_CODE_ANALYST, user_prompt, temperature=0.1, max_tokens=3000)
+    raw = _chat(client, model, _SYSTEM_CODE_ANALYST, user_prompt, temperature=0.1, max_tokens=COMPLETION_TOKENS)
 
     flag, raw = _extract_flag(raw)
     if flag:
         cache[f"source_flag|{yaml_path}"] = flag
 
-    if raw.strip() == "CONSISTENT":
+    if _is_sentinel(raw, "CONSISTENT"):
         result = {"needs_update": False, "yaml": existing_yaml}
     else:
         corrected = _strip_fences(raw)
@@ -1410,8 +1590,8 @@ STRICT RULES:
             if fixed_desc != new_desc:
                 new_data["description"] = fixed_desc
                 corrected = _yaml_dump(new_data)
-        except Exception:
-            pass
+        except Exception as exc:
+            _warn(f"{yaml_path.name}: could not preserve description toctrees: {exc}")
         # If nothing semantically changed (only re-serialization noise),
         # report the file as consistent so no spurious provenance is added.
         if not _changed_sections(existing_yaml, corrected):
@@ -1463,9 +1643,9 @@ respond with exactly: NO_FORMULATION_NEEDED
 Return the full yaml with the new `formulation` field inserted after `description`.
 Return only the yaml content (no fences)."""
 
-    raw = _chat(client, model, _SYSTEM_THEORY_WRITER, user_prompt, temperature=0.4, max_tokens=3000)
+    raw = _chat(client, model, _SYSTEM_THEORY_WRITER, user_prompt, temperature=0.4, max_tokens=COMPLETION_TOKENS)
 
-    if raw.strip() == "NO_FORMULATION_NEEDED":
+    if _is_sentinel(raw, "NO_FORMULATION_NEEDED"):
         result = {"added": False, "yaml": existing_yaml}
     else:
         full = _merge_yaml_update(existing_yaml, _strip_fences(raw))
@@ -1525,7 +1705,7 @@ Expand it into a thorough, self-contained explanation covering:
 Return the COMPLETE yaml with the formulation field replaced by the expanded version.
 No fences, no extra explanation."""
 
-    raw = _chat(client, model, _SYSTEM_THEORY_WRITER, user_prompt, temperature=0.4, max_tokens=4000)
+    raw = _chat(client, model, _SYSTEM_THEORY_WRITER, user_prompt, temperature=0.4, max_tokens=COMPLETION_TOKENS)
     full = _merge_yaml_update(existing_yaml, _strip_fences(raw))
     result = {"extended": True, "yaml": full}
 
@@ -1766,8 +1946,8 @@ def process_yaml_file(
                         restored = True
                     if restored:
                         new_yaml = _yaml_dump(new_data)
-                except Exception:
-                    pass
+                except Exception as exc:
+                    _warn(f"{yaml_path.name}: could not restore stub content: {exc}")
             if stub_had_content:
                 changed = _changed_sections(existing_yaml, new_yaml)
                 new_yaml = _set_ai_provenance(new_yaml, model, modified_sections=changed, stub_improved=True)
@@ -1859,8 +2039,8 @@ Modes:
   all        Run generate + check + guide
 
 Examples:
-  # Full run with cheap model
-  python3 tools/docAI/doc_ai.py --mode all --model gpt-5.4-nano
+  # Full run with default model
+  python3 tools/docAI/doc_ai.py --mode all --model gpt-5.6-luna
 
   # Generate docs for incomplete files using gpt-5.4
   python3 tools/docAI/doc_ai.py --mode generate --model gpt-5.4
@@ -1890,9 +2070,9 @@ Examples:
     )
     parser.add_argument(
         "--model",
-        default="gpt-5.4-nano",
+        default="gpt-5.6-luna",
         metavar="MODEL",
-        help="OpenAI model for code analysis and yaml generation (default: gpt-5.4-nano)",
+        help="OpenAI model for code analysis and yaml generation (default: gpt-5.6-luna)",
     )
     parser.add_argument(
         "--theory-model",
@@ -1930,6 +2110,15 @@ Examples:
             "overwriting originals. Paths mirror the repo structure under DIR. "
             "Intended for building the AI documentation variant."
         ),
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=6,
+        metavar="N",
+        help="Number of concurrent LLM requests (default: 6). The work is almost "
+             "entirely network wait, so raising this shortens a full run roughly "
+             "proportionally. Use 1 for deterministic, sequential output.",
     )
     parser.add_argument(
         "--no-cache",
@@ -2010,16 +2199,33 @@ def main() -> None:
         if verbose:
             print(f"Loaded {len(cache)} cached LLM responses from {cache_path.name}")
 
+    # Serialises cache flushes and progress printing across worker threads.
+    cache_lock = threading.Lock()
+    print_lock = threading.Lock()
+
     def save_cache() -> None:
-        if not args.no_cache:
+        if args.no_cache:
+            return
+        with cache_lock:
+            # Worker threads keep inserting while this runs. Insertion is atomic
+            # under the GIL, but copying can still trip over a concurrent resize,
+            # so snapshot with a retry and let the next flush catch up.
+            for _ in range(3):
+                try:
+                    snapshot = dict(cache)
+                    break
+                except RuntimeError:
+                    continue
+            else:
+                return
             with open(cache_path, "w", encoding="utf-8") as fh:
-                json.dump(cache, fh, indent=2)
+                json.dump(snapshot, fh, indent=2)
 
     # --- Build shared context -------------------------------------------------
     few_shot = load_few_shot_examples(REPO_ROOT)
-    sphinx_index = load_sphinx_index(REPO_ROOT)
-    if verbose and sphinx_index:
-        print(f"Loaded sphinx index ({len(sphinx_index)} chars) as project context.")
+    if verbose and few_shot:
+        n_examples = few_shot.count("# Example: ")
+        print(f"Loaded {n_examples} complete few-shot examples ({len(few_shot)} chars).")
         print()
 
     progress_paths = load_progress_paths(REPO_ROOT)
@@ -2063,13 +2269,12 @@ def main() -> None:
 
         generated = updated = formulation_added = formulation_extended = errors = 0
 
-        for i, yaml_path in enumerate(to_process, 1):
-            rel = yaml_path.relative_to(REPO_ROOT)
-            if verbose:
-                # Cache status is checked inside process_yaml_file; print after
-                pass
-
-            file_result = process_yaml_file(
+        # Each file is independent — it reads its own sources and writes its own
+        # output — and the cost is almost entirely waiting on the API, so the
+        # files are processed concurrently. Completion order is nondeterministic;
+        # progress output is serialised so lines do not interleave.
+        def _process_one(yaml_path: Path) -> dict:
+            return process_yaml_file(
                 client=client,
                 yaml_path=yaml_path,
                 mode=args.mode,
@@ -2084,39 +2289,54 @@ def main() -> None:
                 progress_paths=progress_paths,
                 output_dir=output_dir,
             )
-            all_results.append(file_result)
 
-            action = file_result.get("action", "none")
-            cached_tag = " [cached]" if file_result.get("from_cache") else ""
-            if verbose:
-                print(f"[{i}/{len(to_process)}] {rel}{cached_tag}")
+        done = 0
+        with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
+            futures = {pool.submit(_process_one, p): p for p in to_process}
+            for future in as_completed(futures):
+                yaml_path = futures[future]
+                rel = yaml_path.relative_to(REPO_ROOT)
+                try:
+                    file_result = future.result()
+                except Exception as exc:
+                    file_result = {"path": str(yaml_path), "action": "none",
+                                   "error": str(exc)}
 
-            if "generated" in action:
-                generated += 1
-                if verbose:
-                    print(f"    -> generated")
-            if "consistency-updated" in action:
-                updated += 1
-                if verbose:
-                    print(f"    -> consistency fixed")
-            if "+formulation-extended" in action:
-                formulation_extended += 1
-                if verbose:
-                    print(f"    -> formulation extended")
-            elif "+formulation" in action:
-                formulation_added += 1
-                if verbose:
-                    print(f"    -> formulation added")
-            if file_result.get("error"):
-                errors += 1
+                with print_lock:
+                    all_results.append(file_result)
+                    done += 1
 
-            # Save cache periodically
-            if i % 10 == 0:
-                save_cache()
+                    action = file_result.get("action", "none")
+                    cached_tag = " [cached]" if file_result.get("from_cache") else ""
+                    if verbose:
+                        print(f"[{done}/{len(to_process)}] {rel}{cached_tag}")
 
-            # Skip rate-limit delay when result came from cache
-            if not file_result.get("from_cache"):
-                time.sleep(API_RATE_DELAY)
+                    if "generated" in action:
+                        generated += 1
+                        if verbose:
+                            print(f"    -> generated")
+                    if "consistency-updated" in action:
+                        updated += 1
+                        if verbose:
+                            print(f"    -> consistency fixed")
+                    if "+formulation-extended" in action:
+                        formulation_extended += 1
+                        if verbose:
+                            print(f"    -> formulation extended")
+                    elif "+formulation" in action:
+                        formulation_added += 1
+                        if verbose:
+                            print(f"    -> formulation added")
+                    if file_result.get("error"):
+                        errors += 1
+                        if verbose:
+                            print(f"    ERROR: {file_result['error']}")
+
+                    flush_now = done % 10 == 0
+
+                if flush_now:
+                    save_cache()
+
 
         # Collect source-content flags raised during generate/check
         source_flags = [
@@ -2182,9 +2402,8 @@ def main() -> None:
 
         guide_polished = guide_skipped = guide_errors = 0
 
-        for i, rst_path in enumerate(rst_files, 1):
-            rel = rst_path.relative_to(REPO_ROOT)
-            result = polish_guide_file(
+        def _polish_one(rst_path: Path) -> dict:
+            return polish_guide_file(
                 client=client,
                 rst_path=rst_path,
                 model=args.model,
@@ -2193,28 +2412,42 @@ def main() -> None:
                 verbose=verbose,
                 output_dir=output_dir,
             )
-            all_results.append(result)
 
-            cached_tag = " [cached]" if result.get("from_cache") else ""
-            if verbose:
-                print(f"[{i}/{len(rst_files)}] {rel}{cached_tag}")
+        guide_done = 0
+        with ThreadPoolExecutor(max_workers=max(1, args.workers)) as pool:
+            futures = {pool.submit(_polish_one, p): p for p in rst_files}
+            for future in as_completed(futures):
+                rst_path = futures[future]
+                rel = rst_path.relative_to(REPO_ROOT)
+                try:
+                    result = future.result()
+                except Exception as exc:
+                    result = {"path": str(rst_path), "action": "none",
+                              "error": str(exc)}
 
-            if result.get("error"):
-                guide_errors += 1
-                if verbose:
-                    print(f"    ERROR: {result['error']}")
-            elif result.get("action") == "polished":
-                guide_polished += 1
-                if verbose:
-                    print(f"    -> polished")
-            else:
-                guide_skipped += 1
+                with print_lock:
+                    all_results.append(result)
+                    guide_done += 1
 
-            if not result.get("from_cache"):
-                time.sleep(API_RATE_DELAY)
+                    cached_tag = " [cached]" if result.get("from_cache") else ""
+                    if verbose:
+                        print(f"[{guide_done}/{len(rst_files)}] {rel}{cached_tag}")
 
-            if i % 10 == 0:
-                save_cache()
+                    if result.get("error"):
+                        guide_errors += 1
+                        if verbose:
+                            print(f"    ERROR: {result['error']}")
+                    elif result.get("action") == "polished":
+                        guide_polished += 1
+                        if verbose:
+                            print(f"    -> polished")
+                    else:
+                        guide_skipped += 1
+
+                    flush_now = guide_done % 10 == 0
+
+                if flush_now:
+                    save_cache()
 
         # --- Introductions for skeleton index pages (title + toctree only) ----
         skeleton_indexes = find_skeleton_index_files(REPO_ROOT)
@@ -2240,8 +2473,6 @@ def main() -> None:
                 intros_added += 1
                 if verbose:
                     print("    -> intro added")
-            if not res.get("from_cache"):
-                time.sleep(API_RATE_DELAY)
             if j % 10 == 0:
                 save_cache()
 
