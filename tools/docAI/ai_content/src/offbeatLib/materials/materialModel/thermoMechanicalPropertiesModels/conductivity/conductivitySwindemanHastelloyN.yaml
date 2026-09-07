@@ -5,8 +5,11 @@ description: |
   The correlation is linear in temperature and is expressed as:
 
   $$
-  k = \mathrm{par1} + \mathrm{par2} \cdot (T - 273.15)
+  k(T) = a + b \cdot (T - 273.15)
   $$
+
+  where $a$ and $b$ are set by the ``par1`` and ``par2`` input parameters,
+  respectively.
 options:
 - key: par1
   type: scalar
@@ -39,17 +42,25 @@ usage:
         }
       }
     }
+formulation: |
+  The model represents the thermal conductivity of Hastelloy-N as a linear
+  function of absolute temperature, following the Swindeman correlation.
+
+  $$
+  k(T) = a + b\left(T - T_0\right)
+  $$
+
+  - $k(T)$ is the thermal conductivity.
+  - $T$ is the absolute temperature in K.
+  - $a$ is the constant coefficient set by ``par1``.
+  - $b$ is the temperature coefficient set by ``par2``.
+  - $T_0$ is the Celsius-to-kelvin reference temperature, equal to $273.15$ K.
+
+  The correlation is evaluated for each requested temperature and assigned to
+  the corresponding conductivity field entry. This empirical linear form is
+  consistent with standard material-property treatments described by
+  Todreas and Kazimi.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
-  modified_sections:
-  - usage
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   formulation_added: true
-formulation: "This conductivity model provides a temperature-dependent thermal conductivity\nfor Hastelloy-N using a linear\
-  \ Swindeman-type correlation (see Duderstadt &\nHamilton for general thermal property modeling in reactor analyses). The\n\
-  implementation updates the OpenFOAM conductivity field $k$ (or $sf$) locally as a\nfunction of the cell temperature $T$.\n\
-  \n$$ \nk(T) = \\mathrm{par1} + \\mathrm{par2}\\,\\bigl(T - 273.15\\bigr)\n$$\n\n- $k(T)$ is the thermal conductivity (the\
-  \ quantity written into the OpenFOAM\n  scalar field argument, typically $sf$), in W/(m·K)\n- $T$ is the local temperature\
-  \ (the input scalar field $T$), in K\n- $\\mathrm{par1}$ is the constant term of the correlation (dimension: W/(m·K))\n\
-  - $\\mathrm{par2}$ is the linear temperature coefficient (dimension: W/(m·K$^2$))\n- $273.15$ K is the reference temperature\
-  \ (0°C) used to shift the linear fit\n"

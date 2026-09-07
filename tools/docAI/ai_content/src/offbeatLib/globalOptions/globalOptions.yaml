@@ -1,74 +1,84 @@
 description: |
-  Reads and stores global simulation options from the main solver dictionary.
+  Provides global reactor and geometry options shared by multiple simulation
+  components.
 
-  The class expects a sub-dictionary named ``globalOptions`` inside the provided
-  solver dictionary. It provides access to reactor-wide configuration such as
-  ``reactorType``, the main axial direction (``pinDirection``), the main radial
-  direction (``radialDirection``), and the modeled angular fraction
-  (``angularFraction``).
+  The options are read from a sub-dictionary named `globalOptions` in the
+  solver dictionary. The class stores the reactor type, the principal axial
+  and radial directions, and the angular fraction of the modeled geometry.
 
-  The angular fraction can be either directly specified by the user or
-  computed from the geometry definition (e.g. wedge/sector modeling).
+  Direction vectors are normalized during construction. The angular fraction
+  is taken from the user input when provided; otherwise, it is calculated from
+  the mesh geometry, including wedge-based geometries.
 formulation: |
-  The class does not solve governing PDEs. It provides a geometry scaling
-  factor, the modeled angular fraction, used by other models to account for
-  reduced (wedge/sector) representations.
-
-  The angular fraction $f$ is obtained as follows:
+  The modeled angular fraction represents the portion of the full azimuthal
+  geometry included in the computational domain. When supplied by the user,
+  it is used directly; otherwise, it is inferred from the mesh geometry.
 
   $$
-  f = f_{\text{user}} \quad \text{if } f_{\text{user}} > 0
+  f_\theta =
+  \begin{cases}
+  f_{\theta,\mathrm{input}}, & f_{\theta,\mathrm{input}} > 0 \\
+  f_{\theta,\mathrm{mesh}}, & f_{\theta,\mathrm{input}} \leq 0
+  \end{cases}
   $$
 
-  where $f_{\text{user}}$ is read from ``angularFraction`` in the
-  ``globalOptions`` sub-dictionary.
+  where:
 
-  Otherwise, $f$ is computed by ``calcAngularFraction`` from the provided
-  dictionary and the mesh/patch configuration (e.g. wedge/sector patches).
+  - $f_\theta$ is the angular fraction of the modeled geometry
+  - $f_{\theta,\mathrm{input}}$ is set by ``angularFraction``
+  - $f_{\theta,\mathrm{mesh}}$ is the fraction calculated from the mesh
+    topology, such as a wedge angle
 
-  - $f$ is the modeled angular fraction of the geometry (dimensionless),
-    stored in ``angularFraction_``
-  - $f_{\text{user}}$ is the user-provided value from ``angularFraction``
+  The principal directions are normalized before use:
+
+  $$
+  \hat{\boldsymbol{d}} =
+  \frac{\boldsymbol{d}}{\left\lVert\boldsymbol{d}\right\rVert}
+  $$
+
+  where $\boldsymbol{d}$ is either the input pin or radial direction and
+  $\hat{\boldsymbol{d}}$ is the corresponding normalized direction.
 optionsLocations:
 - name: globalOptions
   in: solverDict
 options:
-- key: reactorType
-  type: word
-  required: false
-  default: LWR
-  description: |
-    Reactor type identifier (e.g. ``"LWR"`` or ``"SFR"``). Used by other parts of the
-    framework to select reactor-specific correlations and defaults.
-- key: pinDirection
-  type: vector
-  required: false
-  default: (0 0 1)
-  description: |
-    Main axial direction of the pin/rod. The vector is normalized internally.
-- key: radialDirection
-  type: vector
-  required: false
-  default: (1 0 0)
-  description: |
-    Main radial direction used to define the geometry orientation. The vector is
-    normalized internally.
 - key: angularFraction
   type: scalar
+  location: globalOptions
   required: false
   default: 0.0
   description: |
-    Modeled angular fraction of the geometry.
-
-    Typical meanings:
-    - ``0.25`` for a quarter of a pin
-    - ``2/360`` for a 2 degree wedge
-
-    If this value is positive, it is used directly. If it is not positive,
-    ``calcAngularFraction`` computes the fraction from the geometry/mesh setup.
+    Angular fraction of the modeled geometry. A positive value supplied by
+    the user is used directly. If the value is zero or negative, the angular
+    fraction is calculated from the mesh geometry.
+- key: reactorType
+  type: word
+  location: globalOptions
+  required: false
+  default: LWR
+  description: |
+    Reactor technology identifier used by the simulation models, such as
+    `LWR` or `SFR`.
+- key: pinDirection
+  type: vector
+  location: globalOptions
+  required: false
+  default: (0 0 1)
+  description: |
+    Main axial direction of the fuel pin or reactor component. The vector is
+    normalized internally before it is made available to other models.
+- key: radialDirection
+  type: vector
+  location: globalOptions
+  required: false
+  default: (1 0 0)
+  description: |
+    Main radial direction of the fuel pin or reactor component. The vector is
+    normalized internally before it is made available to other models.
 usage:
 - comment: |
-    Provide basic reactor type and geometry directions.
+    Configure the global options in a thermo-mechanical properties
+    dictionary.
   snippet: |
     globalOptions
     {
@@ -76,8 +86,7 @@ usage:
         reactorType             "LWR";
     }
 - comment: |
-    Example with additional linked-fuel flag (other keys may exist in the same
-    solver dictionary); globalOptions sets directions.
+    Configure the global options for a coupled thermo-mechanical case.
   snippet: |
     globalOptions
     {
@@ -85,7 +94,7 @@ usage:
         pinDirection    (0 0 1);
     }
 - comment: |
-    Example for an SFR case.
+    Configure the global options for an ESFR sodium-cooled fast reactor case.
   snippet: |-
     globalOptions
     {
@@ -93,6 +102,6 @@ usage:
         reactorType             "SFR";
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

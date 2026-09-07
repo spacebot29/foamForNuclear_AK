@@ -1,45 +1,51 @@
 description: |
-  Transition boiling heat transfer correlation selector that computes an
-  effective transition-boiling heat transfer coefficient between CHF and
-  the Leidenfrost point.
+  Transition boiling heat-transfer coefficient model for the regime between the
+  critical heat flux (CHF) point and the Leidenfrost point.
 
-  Supported models:
-  - McDonoughMilichKing : McDonough–Milich–King (1961)
-  - None                : Falls back to the film boiling HTC (lower bound)
+  The ``McDonoughMilichKing`` correlation computes the transition-boiling heat
+  transfer coefficient from the wall heat flux, pressure, CHF conditions, and
+  saturation temperature. The ``None`` model disables the transition-boiling
+  correlation and uses the film-boiling heat-transfer coefficient as the lower
+  bound.
+
+  In all cases, the returned coefficient is constrained to be no lower than the
+  film-boiling coefficient.
 formulation: |
-  The model computes a transition-boiling heat transfer coefficient $h_{TB}$
-  as a function of pressure, wall heat flux, and CHF-related quantities.
-  The returned value is always constrained to be no smaller than the film
-  boiling HTC $h_{FB}$.
+  The ``McDonoughMilichKing`` model evaluates a transition-boiling heat-transfer
+  coefficient using the McDonough–Milich–King correlation and the saturation
+  temperature obtained from the IF97 water and steam formulation.
 
-  For the McDonough–Milich–King correlation:
   $$
-  h_{TB} =
-  \frac{q_{wall}}
-       {\left(\frac{q_{CHF}-q_{wall}}{4150\,\exp(3.97\times 10^6/p)}\right)
-        + (T_{CHF}-T_{sat})}
-  $$
-  where $T_{sat}=T_{sat}(p)$ is the saturation temperature.
-
-  For the None model:
-  $$
-  h_{TB} = h_{FB}
+  h = \frac{q}{\dfrac{q_c-q}{4150\exp(3970000/p)} + T_c - T_s}
   $$
 
-  Final output:
+  The returned coefficient is bounded below by the film-boiling coefficient:
+
   $$
-  h = \max(h_{TB},\,h_{FB})
+  h_{\mathrm{out}} = \max(h,h_f)
   $$
 
-  - $p$ is the pressure [Pa]
-  - $q_{wall}$ is the wall heat flux magnitude [W/m$^2$]
-  - $T_{CHF}$ is the CHF wall temperature [K]
-  - $q_{CHF}$ is the critical heat flux [W/m$^2$]
-  - $h_{FB}$ is the film boiling HTC [W/(m$^2\cdot$K)]
-  - $T_{sat}$ is the saturation temperature at pressure $p$ [K]
+  where:
+
+  - $h$ is the transition-boiling heat-transfer coefficient in W/(m$^2$ K)
+  - $h_{\mathrm{out}}$ is the coefficient returned by ``compute``
+  - $q$ is the wall heat-flux magnitude, corresponding to ``qWall``, in W/m$^2$
+  - $q_c$ is the critical heat flux, corresponding to ``qCHF``, in W/m$^2$
+  - $p$ is the pressure in Pa
+  - $T_c$ is the CHF wall temperature, corresponding to ``TCHF``, in K
+  - $T_s$ is the saturation temperature at pressure $p$, computed with IF97
+  - $h_f$ is the film-boiling heat-transfer coefficient, corresponding to
+    ``hFB``, in W/(m$^2$ K)
+
+  For the ``None`` model, $h=h_f$ and the lower-bound operation leaves the
+  film-boiling coefficient unchanged. The correlation is an empirical
+  representation of transition boiling between CHF and film boiling; see
+  McDonough, Milich, and King (1961) and standard boiling heat-transfer
+  treatments such as Todreas and Kazimi.
+admonitions: []
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

@@ -1,36 +1,24 @@
 description: |
-  TSSP model for the DXD4 outer liner, based on the formulation reported by
-  Gong et al. (2019) (https://doi.org/10.1016/j.jnucmat.2019.151757).
+  DXD4 liner TSSp correlation for hydrogen precipitation. Uses hard-coded
+  Arrhenius parameters specific to DXD4 Zircaloy liner material. No user
+  input required.
+formulation: |-
+  The model calculates the hydrogen precipitation terminal solid solubility
+  (TSSp) in the DXD4 liner using an Arrhenius correlation attributed to
+  Kammenzind, as used for the substrate in Gong et al. (2019).
 
-  This model updates the hydrogen-related thermodynamic state variable
-  $TSSp$ (stored in the OpenFOAM field `TSSp_`) using an Arrhenius-type
-  expression with a chemical-potential correction.
-formulation: |
-  The liner $TSSp$ is computed from a substrate reference $TSSp$ expression
-  using a chemical potential difference, following the structure reported by
-  Gong et al. (2019).
+  $$
+  s(T)=s_0\exp\left(-\frac{Q}{R\,T}\right)
+  $$
 
-  $$ TSSp_{\mathrm{liner}}(T) =
-     \left(TSSp_0 \exp\left(-\frac{Q_p}{R\,T}\right)\right)
-     \exp\left(\frac{\mu_{H0}}{R\,T}\right) $$
-
-  where the temperature $T$ is taken from the local cell temperature field
-  `T` (and from patch boundary temperatures for boundary faces).
-
-  - $TSSp_{\mathrm{liner}}$ is the liner $TSSp$ value (dimension as defined by the
-    parent [@TSSpModel] implementation)
-  - $TSSp_0$ is the pre-exponential factor (hard-coded in this implementation)
-  - $Q_p$ is an activation energy-like parameter (hard-coded in this implementation)
-  - $\mu_{H0}$ is the chemical potential difference (hard-coded in this implementation)
-  - $R$ is the universal gas constant (8.31446 J/mol/K)
-  - $T$ is the local temperature from the OpenFOAM field `T` (K)
-
-  The update is performed for the provided cell address list `addr` and then
-  boundary values are set consistently on patches that have a non-empty
-  `TSSp_` boundary field.
-options: []
-usage: []
+  - $s(T)$ is the precipitation terminal solid solubility represented by the ``TSSp`` field.
+  - $s_0$ is the pre-exponential factor, 31000.
+  - $Q$ is the precipitation activation energy, 25239 J/mol.
+  - $R$ is the universal gas constant, 8.314 J/(mol K).
+  - $T$ is the local absolute temperature from the OpenFOAM ``T`` field.
+  - The correlation is evaluated for the cell indices supplied to ``correctTSSp``.
+  - The correlation follows the hydrogen solubility treatment discussed by Gong et al. (2019), Journal of Nuclear Materials, 151757.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

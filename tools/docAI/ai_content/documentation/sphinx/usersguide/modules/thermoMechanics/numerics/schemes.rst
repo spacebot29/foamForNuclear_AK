@@ -1,6 +1,6 @@
-Discretization Schemes (``fvSchemes``)
+Discretization schemes (``fvSchemes``)
 =======================================
 
 .. warning::
 
-   This page is a work in progress.
+   This page is still under development.

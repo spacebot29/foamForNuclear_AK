@@ -1,14 +1,26 @@
 description: |
-  Thermal conductivity correlation for MOX fuel (U-Pu-O₂) based on the
-  formulation by Kato.
+  Thermal conductivity correlation for MOX fuel (U-Pu-O₂), based on the
+  formulation reported by Novascone et al. The model evaluates the
+  temperature-, oxygen-to-metal-ratio-, minor-actinide-, and porosity-dependent
+  conductivity correction for U-Pu-O₂ fuel.
 options:
 - key: densityFraction
   type: scalar
   required: false
   default: 0.945
   description: |
-    Initial density fraction used by the correlation (read from the
-    ``densityFraction`` entry, with a default of 0.945 if not specified).
+    Fraction of theoretical density. The value is read from the model
+    dictionary, with a fallback to the base material dictionary, but is not
+    used in the conductivity calculation shown in the source.
+- key: perturb
+  type: scalar
+  location: conductivity
+  required: false
+  default: 1.0
+  description: |
+    Legacy perturbation factor read from the `conductivity` sub-dictionary,
+    retained for backward compatibility. It is not applied in the
+    conductivity calculation shown in the source.
 usage:
 - comment: |
     Example selection of the Kato conductivity correlation for MOX fuel.
@@ -20,10 +32,36 @@ usage:
         // Optional override
         // densityFraction 0.95;
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
+  - formulation
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model is a cellwise constitutive correlation for the effective thermal
+  conductivity of mixed-oxide fuel. It combines temperature, oxygen-to-metal
+  ratio, actinide composition, and porosity through the Kato correlation of
+  Novascone et al. (Journal of Nuclear Materials, 508, 2018).
+
+  $$
+  s = u+v+a+n,\qquad
+  x = \frac{v}{s},\qquad
+  y = \frac{a}{s},\qquad
+  z = \frac{n}{s}
+  $$
+
+  $$
+  k_i = \kappa\left(T_i,r_i,x_i,y_i,z_i,p_i\right),
+  \qquad i\in\mathrm{addr}
+  $$
+
+  - $s$ is the total heavy-metal number density.
+  - $u$, $v$, $a$, and $n$ are the local number densities supplied by ``N_U``, ``N_Pu``, ``N_Am``, and ``N_Np``, respectively.
+  - $x$, $y$, and $z$ are the Pu, Am, and Np atomic fractions on the heavy-metal basis.
+  - $r$ is the oxygen-to-metal ratio supplied by ``oxygenMetalRatio``.
+  - $p$ is the porosity field supplied by ``porosity``; if unavailable, the porosity correction is unity.
+  - $T$ is temperature and $k$ is the effective thermal conductivity assigned to the requested cells.
+  - $\kappa$ denotes the Kato temperature, composition, oxygen-ratio, and porosity correlation implemented by ``correct``.

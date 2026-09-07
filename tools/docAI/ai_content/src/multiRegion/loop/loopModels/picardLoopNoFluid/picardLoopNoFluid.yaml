@@ -1,17 +1,33 @@
 description: |-
-  Identical to the picardLoop, but it does not solve the fluid-mechancs equations at
-  each of the iterations. Instead, it solves the fluid-mechanics equations only once
-  at the beginning of the iteration, and then solves the energy equation of the
+  Identical to the picardLoop, but it does not solve the fluid-mechanics equations at
+  each iteration. Instead, it solves the fluid-mechanics equations only once at the
+  beginning of the iteration, and then solves the energy equation of the
   thermal-hydraulics solver iteratively with the other physics.
 options:
 - key: maxIterations
-  type: int
+  type: label
   required: true
-  description: ''
+  description: |
+    Maximum number of multiphysics iterations. The initial correction is counted
+    as the first iteration.
 - key: maxResidual
   type: scalar
   required: true
-  description: ''
+  description: |
+    Maximum thermal residual for convergence of the multiphysics iteration.
+- key: subSolvers
+  type: dictionary
+  required: true
+  description: |
+    Dictionary of sub-solvers. Each entry maps a solver or region name to its
+    solver type. Nested loop solvers can define their own `subSolvers`
+    dictionaries.
+- key: couplingStartTime
+  type: scalar
+  required: false
+  default: 0
+  description: |
+    Time after which coupling starts.
 usage:
 - comment: 'The following subDict is an example on how to create a picardLoopNoFluid in regionsDict:'
   snippet: |-
@@ -39,9 +55,9 @@ usage:
             ...
         }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - description
+  - options

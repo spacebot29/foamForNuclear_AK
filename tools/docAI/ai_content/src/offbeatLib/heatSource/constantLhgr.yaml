@@ -1,47 +1,57 @@
 description: |
-  Heat source model class that allows for a constant average **linear heat
-  generation rate (lhgr)**.
+  Heat source model class that allows for a constant average linear heat
+  generation rate (lhgr).
 
-  It is possible to apply a radial and an axial profile to the lhgr. Note
-  that even if the lhgr is constant over time, the axial and radial profile might
-  change over time, depending on the profile type chosen by the user.
+  It is possible to apply radial, azimuthal, and axial profiles to the lhgr.
+  Note that even if the lhgr is constant over time, the profiles might change
+  over time, depending on the profile type chosen by the user.
 
-  It is also possible to use the external reference dimensions option to apply the
-  lhgr of the full-length rod a small segment or rodlet.
+  It is also possible to use the external reference dimensions option to apply
+  the lhgr of the full-length rod to a small segment or rodlet.
 formulation: |
-  The final volumetric heat source is derived as a combination of lhgr, radial and
-  axial profiles, as follows:
+  The final volumetric heat source is derived as a combination of the linear
+  heat generation rate and radial, azimuthal, and axial profiles, as follows:
 
   $$
-  \begin{aligned}
-  Q(t,r,z) = Q_{avg} \cdot f(r,t) \cdot g(z,t)
-  \end{aligned}
+  Q(t,r,\theta,z) =
+  Q_{\mathrm{avg}} \, f(r,t) \, h(\theta,t) \, g(z,t)
   $$
 
   where:
 
   - $r$ is the relative radial position (0...1)
+  - $\theta$ is the azimuthal position
   - $z$ is the relative axial position (0...1)
   - $t$ is the current time
-  - $f(r,t)$ and $g(z,t)$ are the radial and axial profiles, respectively
-  - $Q_{avg}$ is the average power density in $W/m^3$.
+  - $f(r,t)$, $h(\theta,t)$, and $g(z,t)$ are the radial, azimuthal, and axial
+    profiles, respectively
+  - $Q_{\mathrm{avg}}$ is the average volumetric power density in $W/m^3$
 
-  The radial and axial profiles are expected to be normalized to 1, while the
-  average power density is obtained from:
+  The radial, azimuthal, and axial profiles are expected to be normalized to 1.
+  The average power density is obtained from:
 
   $$
-  \begin{aligned}
-  Q_{avg} = \frac{lhgr \cdot h_{ref}}{\frac{V_{model}}{\alpha}}
-  \end{aligned}
+  Q_{\mathrm{avg}} =
+  \frac{L \, h_{\mathrm{ref}} \, F_{\theta}}
+  {V_{\mathrm{model}} / \alpha}
   $$
 
   where:
 
-  - $h_{ref}$ is the height of the rod in the reference, undeformed geometry
-  - $V_{model}$ is the volume of the fuel as calculated by OpenFOAM in the model
-  - $\alpha$ is the fraction of the real geometry modeled in the simulations
-    (e.g. 0.25 if you are using symmetry BCs and you are simulating only a quarter
-    of the rod).
+  - $L$ is set by the ``lhgr`` parameter and is the constant linear heat
+    generation rate in $W/m$
+  - $h_{\mathrm{ref}}$ is the reference axial height calculated from ``zMin``
+    and ``zMax``
+  - $F_{\theta}$ is the angular fraction provided by the global options
+  - $V_{\mathrm{model}}$ is the volume of the power-producing cells in the
+    model mesh
+  - $\alpha$ is the reference volume fraction set by the ``volumeFraction``
+    parameter
+
+  When ``useExternalReferenceDimensions`` is enabled, ``zMin``, ``zMax``, and
+  ``volumeFraction`` provide the external reference dimensions and volume
+  fraction. Otherwise, the axial bounds and radial extent are calculated from
+  the power-producing cells.
 admonitions:
 - kind: warning
   body: |
@@ -57,7 +67,9 @@ options:
 - key: lhgr
   type: scalar
   required: true
-  description: The constant linear heat generation rate in W/m.
+  description: |
+    The constant linear heat generation rate in W/m. This is read when the
+    source is not configured as time-dependent.
 - key: materials
   type: list[word]
   required: true
@@ -80,58 +92,63 @@ options:
     imports:
     - from ..profiles import radial_profile
   description: A sub-dictionary that specifies the type of radial profile.
+- key: azimuthalProfile
+  type: azimuthalProfile
+  required: false
+  description: A sub-dictionary that specifies the type of azimuthal profile. If omitted, an empty sub-dictionary is used.
 - key: useExternalReferenceDimensions
   type: bool
   required: false
   default: false
-  description: Activate reading reference dimensions for axial profile (`zMin` and `zMax`) from the dictionary.
+  description: Activate reading reference dimensions for the axial profile (`zMin` and `zMax`) and the reference volume fraction
+    (`volumeFraction`) from the dictionary.
 - key: zMin
   type: scalar
   required: false
-  description: Reference axial coordinate of the bottom of the fuel region (only if `useExternalReferenceDimensions` is true).
+  description: Reference axial coordinate of the bottom of the fuel region, read only if `useExternalReferenceDimensions`
+    is true.
 - key: zMax
   type: scalar
   required: false
-  description: Reference axial coordinate of the top of the fuel region (only if `useExternalReferenceDimensions` is true).
+  description: Reference axial coordinate of the top of the fuel region, read only if `useExternalReferenceDimensions` is
+    true.
 - key: volumeFraction
   type: scalar
   required: false
-  description: Fraction of the reference rod present in the local mesh (only if `useExternalReferenceDimensions` is true).
+  description: Fraction of the reference volume present in the local mesh, read only if `useExternalReferenceDimensions` is
+    true.
 usage:
 - comment: |
-    Here is a code snippet the `solverDict` to be used for the case of a constant
-    lhgr of 10e3 W/m with flat (i.e. uniform) axial and radial profiles.
-    This particular example considers a quarter of a fuel disc.
+    Example ``solverDict`` snippet for a constant lhgr of 10 kW/m with flat
+    axial and radial profiles (quarter-disc model):
   snippet: |
-    heatSource constantLhgr;
-
     globalOptions
     {
-        angularFraction 0.25;
-        pinDirection  (0 0 1);
+        angularFraction  0.25;
+        pinDirection     (0 0 1);
     }
 
-    heatSourceOptions
+    heatSource
     {
-        lhgr        10e3;
+        type  constantLhgr;
 
+        lhgr      10e3;
         materials ( fuel );
 
-        useExternalReferenceDimensions off;
-        // // Alternatively one can use external reference dimensions
-        // useExternalReferenceDimensions on;
-        // zMin 0.0;
-        // zmax 3.0;
+        // optional – external reference dimensions
+        // useExternalReferenceDimensions  on;
+        // zMin         0.0;
+        // zMax         3.0;
         // volumeFraction 0.01;
 
         axialProfile
         {
-            type flat;
+            type  flat;
         }
 
         radialProfile
         {
-            type flat;
+            type  flat;
         }
     }
 - comment: "For a time-dependent axial profile, one can modify the `axialProfile` \nsub-dictionary as follows:\n"
@@ -172,8 +189,9 @@ usage:
 
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
+  - formulation
   - options

@@ -1,37 +1,65 @@
 description: |
-  Base class for low- and high-temperature oxidation kinetics models, templated
-  for performance.
+  Composite oxidation kinetics model that combines a low-temperature model with
+  a high-temperature model.
 
-  The model delegates oxide-layer thickness updates to two sub-models:
-  a low-temperature kinetics model and a high-temperature kinetics model,
-  and combines their results depending on the local temperature regime.
+  For each computational location, the low-temperature model is used below its
+  upper temperature limit. Above this limit, the low-temperature model is
+  evaluated at the limiting temperature and the high-temperature model is
+  evaluated at the actual temperature; the larger predicted oxide thickness is
+  retained.
+
+  The two component models are constructed from the same input dictionary and
+  are supplied through the template parameters ``LowTemperatureModel`` and
+  ``HighTemperatureModel``.
 formulation: |
-  The oxide-layer thickness $S$ is evolved by applying two kinetics models:
-  a low-temperature model and a high-temperature model. For each location,
-  the algorithm selects which model(s) to apply based on the local temperature
-  $T_i$ relative to the low-temperature model upper limit $T_{\text{low,max}}$.
+  The model combines low- and high-temperature oxidation predictions using the
+  upper temperature limit of the low-temperature correlation.
 
-  $$ S^{n+1} = \max\left(S_{\text{low}},\, S_{\text{high}}\right) \quad \text{(when } T_i \ge T_{\text{low,max}}\text{)} $$
+  For a local interface temperature below the transition limit, the low-temperature
+  model is applied directly:
 
-  where $S_{\text{low}}$ is computed by advancing the low-temperature model
-  up to $T_{\text{low,max}}$ and $S_{\text{high}}$ is computed by advancing
-  the high-temperature model using the full local temperatures.
+  $$
+  S = L(S^0,T_i,T_b,\phi,\Delta t)
+  $$
 
-  - $S$ is the oxide layer thickness field (m) updated in-place
-  - $S0$ is the oxide layer thickness at the previous time level (m)
-  - $Ti$ is the local fuel/cladding temperature used for kinetics (K)
-  - $Tb$ is the local boundary/steam temperature used for kinetics (K)
-  - $\phi$ is the local oxidant/steam-related parameter passed to the kinetics models
-  - $\Delta t$ is the time step (s)
-  - $T_{\text{low,max}}$ is the low-temperature model upper limit returned by
-    \f$ \texttt{lowTModel_.upperLimit()} \f$ (K)
+  Above the transition limit, the low-temperature prediction is evaluated at the
+  transition temperature and the high-temperature prediction is evaluated at the
+  actual interface temperature. The larger oxide thickness is selected:
 
-  The low-temperature model is applied directly when $T_i < T_{\text{low,max}}$.
-  When $T_i \ge T_{\text{low,max}}$, both models are advanced and the final
-  thickness is taken as the maximum to ensure consistency across regimes.
+  $$
+  S = \max\left[
+  L(S^0,T_u,\min(T_b,T_u),\phi,\Delta t),
+  H(S^0,T_i,T_b,\phi,\Delta t)
+  \right]
+  $$
+
+  where:
+
+  - $S$ is the updated oxide-layer thickness
+  - $S^0$ is the oxide-layer thickness at the beginning of the time step
+  - $T_i$ is the local interface temperature
+  - $T_b$ is the local bulk or boundary temperature supplied to the kinetics model
+  - $T_u$ is the upper temperature limit of the low-temperature model
+  - $\phi$ is the local auxiliary kinetics parameter, such as an oxidizing-gas condition
+  - $\Delta t$ is the time-step duration
+  - $L$ is the low-temperature oxidation correlation
+  - $H$ is the high-temperature oxidation correlation
+
+  The formulation follows the standard treatment of temperature-dependent
+  oxidation kinetics, with separate correlations applied in their respective
+  temperature ranges.
+admonitions:
+- kind: warning
+  body: |
+    The implementation performs an unconditional low-temperature correction
+    before applying the temperature-selection logic. Consequently, the
+    low-temperature model is called twice when the interface temperature is
+    below its upper limit, and its first result also contributes to the
+    intermediate state in the high-temperature branch. Verify this behavior
+    when calibrating or extending the component kinetics models.
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

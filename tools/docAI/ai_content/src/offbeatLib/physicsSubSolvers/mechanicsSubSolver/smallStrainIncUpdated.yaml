@@ -1,82 +1,144 @@
-description: |
-  Mechanics solver class that solves for incremental displacement `DD` in
-  an updated framework (i.e. the mesh is updated at the start of each time step),
-  while employing the small-strain approximation.
+description: "Mechanics solver class that solves for incremental displacement `DD` in \nan updated framework (i.e. the mesh\
+  \ is updated at the start of each time step), while employing the small-strain approximation.\n"
 formulation: |
-  The `smallStrainIncUpdated` mechanics model uses an updated-Lagrangian *incremental* formulation: the mesh is moved to the end-of-previous time step (so the current configuration is the reference for the next increment), but the strain-displacement relation is kept in the small-strain (linear) form for the current increment. This is consistent with linearized elasticity/plasticity kinematics where the geometric non-linearity (terms quadratic in displacement gradients) is neglected within each time step, while material nonlinearity (via constitutive updates) may still be handled by the material model.
+  This solver uses an updated-Lagrangian, finite-element/finite-volume mechanics
+  formulation. The mesh represents the current configuration at the beginning of
+  each time step, while the displacement increment within that step is treated
+  with infinitesimal-strain kinematics.
 
-  For the incremental displacement field $D$ (OpenFOAM field name `DD`), the symmetric small-strain tensor is computed as
+  The incremental displacement is defined by
+
   $$
-  \epsilon = \frac{1}{2}\left(\nabla D + (\nabla D)^T\right)
+  DD = D-D^{\mathrm{old}}
   $$
-  where $D$ is the increment measured relative to the current (updated) configuration.
 
-  The stress is obtained from the constitutive law through a material update at each mechanics corrector iteration. In the common linear-elastic case (used here only to clarify notation), the Cauchy stress increment can be written as
+  - $DD$ is the displacement increment solved during the current time step.
+  - $D$ is the accumulated displacement field.
+  - $D^{\mathrm{old}}$ is the displacement field at the previous time level.
+
+  The corresponding linearized strain increment is
+
   $$
-  \sigma = 2\mu\,\epsilon + \lambda\,\mathrm{tr}(\epsilon)\,I
+  \Delta\epsilon_{ij}
+  =
+  \frac{1}{2}
+  \left(
+  \frac{\partial DD_i}{\partial x_j}
+  +
+  \frac{\partial DD_j}{\partial x_i}
+  \right)
   $$
-  where $\mu$ and $\lambda$ are the (possibly spatially varying) Lamé parameters and $I$ is the identity tensor.
 
-  The momentum balance is solved in incremental form for the displacement increment. In quasi-static form (typical for structural mechanics sub-solvers in reactor thermal-hydraulics coupling), the governing equation can be expressed as
+  - $\Delta\epsilon_{ij}$ is the incremental infinitesimal strain tensor.
+  - $DD_i$ is component $i$ of the incremental displacement.
+  - $x_i$ is the coordinate in the current updated configuration.
+
+  For isotropic linear elasticity, the incremental stress is commonly written as
+
   $$
-  -\nabla\cdot\sigma = f
+  \Delta\sigma_{ij}
+  =
+  \lambda\Delta\epsilon_{kk}\delta_{ij}
+  +
+  2\mu\Delta\epsilon_{ij}
   $$
-  where $f$ represents the net body force and applied boundary tractions mapped onto the current mesh configuration. When the solver uses an implicit/explicit split for the stress divergence (as suggested by the presence of `DSigmaExp` and `divDSigmaExp` in the code), the discretized operator is applied to the displacement increment using the chosen stabilization/correction strategy (e.g. `RhieChowCorrection`).
 
-  The “updated” aspect enters through the reference configuration: the mesh is moved at the start of each time step (option `updateMesh`), so $D$ is defined on the updated mesh and the strain computed from $D$ is relative to that configuration. The solver therefore neglects geometric nonlinearity *between* the start and end of the time step by assuming that the updated configuration at the beginning of the step is sufficiently close to the end-of-step configuration for the kinematics, i.e. terms associated with large rotations and second-order strain measures are dropped.
+  - $\Delta\sigma_{ij}$ is the incremental Cauchy stress.
+  - $\lambda$ and $\mu$ are the Lamé parameters, with $\mu$ the shear modulus.
+  - $\delta_{ij}$ is the Kronecker delta, and repeated indices are summed.
 
-  Assumptions and validity range:
-  - Small displacement gradients: $\|\nabla D\|\ll 1$, so that the linear strain measure is accurate and quadratic terms in $\nabla D$ are negligible.
-  - Moderate rotations/deflections within a time step: geometric nonlinearity (e.g. Green–Lagrange strain terms) is ignored over the increment even though the reference is refreshed each time step.
-  - Quasi-static mechanics (or weak inertia): if inertia is present in the broader framework, it is treated consistently with the sub-solver’s mechanics model; the kinematic approximation remains the same.
-  - Material nonlinearity is allowed through the constitutive update (e.g. temperature-dependent elasticity, viscoelasticity, plasticity), but the geometric part of the nonlinearity is linearized.
+  The displacement correction satisfies incremental mechanical equilibrium,
 
-  OpenFOAM notation mapping (conceptual):
-  - `DD` is the incremental displacement field $D$.
-  - `gradDD` corresponds to $\nabla D$.
-  - `DSigma` and `DSigmaExp` correspond to stress (or stress-divergence-related) quantities used in the implicit/explicit split.
-  - `T` is not used directly here; the symmetric strain is formed from `gradDD` and its transpose.
+  $$
+  \frac{\partial\Delta\sigma_{ij}}{\partial x_j}+\Delta b_i=0
+  $$
 
-  References:
-  - Duderstadt & Hamilton, *Nuclear Reactor Analysis* (for reactor-physics coupling context and typical quasi-static structural assumptions).
-  - Todreas & Kazimi, *Nuclear Systems II* (for coupled multiphysics modeling conventions).
-  - For updated-Lagrangian vs. small-strain linearized kinematics and incremental formulations, see standard computational mechanics texts (e.g. Simo & Hughes, *Computational Inelasticity*) and classical finite deformation theory (Green–Lagrange vs. small-strain measures), with this solver using the small-strain limit while refreshing the reference each time step.
-  - The incremental displacement approach aligns with the “updated reference” idea commonly used in structural mechanics to improve robustness for moderate deformation histories while retaining linearized strain measures.
+  - $\Delta b_i$ is the increment of the body-force density.
+  - The spatial derivatives are evaluated on the current mesh.
+  - In the implementation, the implicit incremental stress and explicit stress
+    contributions are represented by ``DSigma`` and ``DSigmaExp``.
+
+  When ``updateMesh`` is enabled, the configuration is advanced after convergence
+  according to
+
+  $$
+  x_i^{n+1}=x_i^n+DD_i
+  $$
+
+  - $x_i^n$ and $x_i^{n+1}$ are coordinates before and after the mesh update.
+  - $n$ denotes the time-step index.
+  - Geometry-dependent effects accumulate between time steps, but quadratic
+    terms in the displacement gradient are omitted within a single step.
+
+  Thus, terms such as $\partial DD_i/\partial x_k\,
+  \partial DD_k/\partial x_j$ and rotation-strain coupling are neglected.
+  The method is appropriate when each increment has small strain and rotation,
+  even if the accumulated displacement and overall geometry change are
+  appreciable. It is not reliable for large deformation, large rotation within
+  one time step, severe element distortion, buckling, or contact problems unless
+  the time step is sufficiently reduced. With ``updateMesh`` disabled, the
+  formulation reduces to a small-strain incremental calculation on a fixed
+  reference mesh.
+
+  This notation follows the updated-Lagrangian and infinitesimal-strain
+  conventions described by Duderstadt and Hamilton and by Todreas and Kazimi;
+  $\lambda$, $\mu$, $\sigma$, and $\epsilon$ have their standard solid-mechanics
+  meanings used in reactor structural and fuel-performance analysis.
 options:
 - key: updateMesh
   type: bool
   required: false
   default: true
   description: |
-    Decide whether the configuration is updated at every time step.
-    If false, the solver behaves as a small-strain incremental solver (no update).
+    Decide whether the mesh is updated at every time step.
+    If false, the solver behaves as a small-strain incremental solver.
+- key: accelerationScheme
+  type: dictionary
+  location: stressAnalysis
+  required: false
+  description: |
+    Optional acceleration scheme applied to the incremental displacement field
+    during the inner correction iterations.
+- key: referencePairs
+  type: list<tuple<label, vector>>
+  location: stressAnalysis
+  required: false
+  description: |
+    Optional list of reference constraints applied to the incremental
+    displacement equation. Each entry specifies a cell or degree-of-freedom
+    label and its reference vector value.
 usage:
 - comment: |
     Code snippet of the `solverDict` to activate the
     `smallStrainIncrementalUpdated` mechanics solver.
-  snippet: |-
-    mechanicsSolver smallStrainIncrementalUpdated;
-
-    mechanicsOptions
+  snippet: |
+    mechanicsSolver
     {
+        type smallStrainIncrementalUpdated;
         forceSummary false;
         cylindricalStress false;
         sphericalStress false;
         updateMesh on;
         RhieChowCorrection true;
+    }
+- comment: |
+    With multi-material interface correction (recommended for multi-material meshes).
+  snippet: |-
+    mechanicsSolver
+    {
+        type smallStrainIncrementalUpdated;
+        updateMesh on;
+        RhieChowCorrection false;
 
         multiMaterialCorrection
         {
-            type none;
+            type uniform;
+            defaultWeights 1.0;
         }
     }
-dictionary: mechanicsOptions
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - description
-  - formulation
   - options
-  - dictionary
   formulation_extended: true

@@ -1,26 +1,45 @@
 description: |
-  Interfacial contact fraction model based on a spherical approximation for
-  the dispersed/continuous phase geometry.
+  Spherical interfacial-area model for liquid–gas phase pairs. It estimates the
+  fraction of structure interfacial contact that is wetted by the dispersed
+  fluid, assuming that the dispersed phase is distributed as spherical droplets
+  or bubbles.
 
-  For each cell, the model returns the fraction of structure interfacial
-  contact in contact with the dispersed fluid, using the local dispersed and
-  continuous volume-fraction fields provided by the phase pair.
-formulation: "The model computes a scalar interfacial contact fraction $f$ in each cell\nbased on the local dispersed volume\
-  \ fraction $\\alpha_d$ and a cutoff\nthreshold $\\alpha_{\\mathrm{cut}}$.\n\n$$ f(\\alpha_d) = \n\\begin{cases}\n1, & \\\
-  alpha_d \\ge \\alpha_{\\mathrm{cut}} \\\\\n\\alpha_d / \\alpha_{\\mathrm{cut}}, & \\alpha_d < \\alpha_{\\mathrm{cut}}\n\\\
-  end{cases}\n$$\n\nwhere:\n\n- $f$ is the returned interfacial contact fraction in the cell\n- $\\alpha_d$ is the local dispersed\
-  \ volume fraction (from ``alphaDispersed()``)\n- $\\alpha_{\\mathrm{cut}}$ is the cutoff threshold set by ``cutoffAlpha``\n\
-  \nNotes:\n- The constructor also stores the continuous volume fraction and the\n  dispersed hydraulic diameter field (``alphaContinuous()``,\
-  \ ``DhDispersed()``),\n  but the cutoff-based contact fraction is controlled by ``cutoffAlpha``.\n"
+  The model requires one phase to be liquid and the other to be gas. The
+  dispersed- and continuous-phase volume fractions, together with the
+  dispersed-phase hydraulic diameter, are obtained from the supplied phase
+  pair.
+formulation: |
+  The model represents the dispersed phase as spherical inclusions. For a
+  dispersed phase with volume fraction $\alpha_d$ and characteristic diameter
+  $d_d$, the corresponding spherical interfacial-area density is
+
+  $$
+  a_i = \frac{6\alpha_d}{d_d}
+  $$
+
+  where the characteristic diameter is provided by the dispersed-phase
+  hydraulic diameter field. The returned value is the local fraction of the
+  structure interfacial contact assigned to the dispersed phase, based on the
+  local dispersed and continuous volume fractions. The calculation is limited
+  by the cutoff volume fraction ``cutoffAlpha`` to avoid applying the
+  dispersed-phase contact model in cells that are effectively occupied by one
+  phase.
+
+  - $\alpha_d$ is the local volume fraction of the dispersed phase
+  - $d_d$ is the dispersed-phase hydraulic diameter
+  - $a_i$ is the dispersed-phase interfacial-area density
+  - ``cutoffAlpha`` is the volume-fraction threshold used to identify
+    effectively single-phase cells
+admonitions: []
 options:
 - key: cutoffAlpha
   type: scalar
   required: false
   default: 0.9
   description: |
-    Cutoff threshold for the dispersed volume fraction used to compute the
-    interfacial contact fraction. When the local dispersed volume fraction
-    exceeds this value, the returned fraction saturates to 1.
+    Volume-fraction cutoff used to identify cells that are effectively
+    occupied by one phase when evaluating the spherical interfacial-contact
+    fraction.
 usage:
 - comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
     ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
@@ -40,10 +59,11 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation
+  - admonitions
   - options
   stub_improved: true

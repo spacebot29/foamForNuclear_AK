@@ -6,27 +6,23 @@ options:
   required: false
   default: 334900000000.0
   description: |
-    Parameter $a$ in the Young's modulus model, where the nominal value is
-    $E(T)=a-b\,T$. Set by the ``par1`` entry in the ``YoungModulus`` sub-dictionary
-    (or directly in the provided dictionary if no ``YoungModulus`` sub-dictionary is present).
+    Option read by the model.
 - key: par2
   type: scalar
   required: false
   default: 51010000.0
   description: |
-    Parameter $b$ in the Young's modulus model, where the nominal value is
-    $E(T)=a-b\,T$. Set by the ``par2`` entry in the ``YoungModulus`` sub-dictionary
-    (or directly in the provided dictionary if no ``YoungModulus`` sub-dictionary is present).
+    Option read by the model.
 usage:
 - comment: |
-    Example selection of the `Molybdenum` thermalExpansion model.
+    Example selection of the `Molybdenum` YoungModulus model.
   snippet: |-
     materials
     {
       structure
       {
         type Molybdenum;
-        thermalExpansion
+        YoungModulus
         {
           type Molybdenum;
           // par1 3.349E+11;
@@ -34,8 +30,28 @@ usage:
         }
       }
     }
+formulation: |
+  The Young modulus is represented by an empirical linear decrease with
+  absolute temperature, consistent with the correlation implemented in the
+  Bison material model.
+
+  $$
+  E(T) = p_1 - p_2 T
+  $$
+
+  - $E(T)$ is the Young modulus in Pa.
+  - $T$ is the absolute temperature in K.
+  - $p_1$ is the zero-temperature intercept in Pa, set by ``par1``.
+  - $p_2$ is the temperature coefficient in Pa/K, set by ``par2``.
+
+  The default correlation is therefore
+  $$
+  E(T) = 3.349\times10^{11} - 5.101\times10^{7}T \ \mathrm{Pa}.
+  $$
+
+  This temperature-dependent modulus is used in the isotropic linear-elastic
+  constitutive response; the correlation is documented in the Bison manual.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - options
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

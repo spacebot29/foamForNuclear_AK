@@ -9,16 +9,70 @@ admonitions:
   body: |
     For backward-compatibility, `fromLatestTime` can still be used as the
     typename for the `none` neutronics solver. However, its use is deprecated.
-options: []
+options:
+- key: neutronicsSolver
+  type: word | dictionary
+  required: false
+  default: none
+  description: |
+    Selects the neutronics solver type. This entry may be specified as a word,
+    such as `none`, or as a sub-dictionary containing a `type` entry and
+    solver-specific options. The deprecated word `fromLatestTime` is mapped
+    to `none`.
+- key: type
+  type: word
+  location: neutronicsSolver
+  required: true
+  description: |
+    Selects the neutronics solver type when `neutronicsSolver` is specified
+    as a dictionary.
+- key: neutronicsSolverOption
+  type: dictionary
+  required: false
+  description: |
+    Provides the neutronics solver options when `neutronicsSolver` is
+    specified as a word. The sub-dictionary is passed to the selected
+    neutronics solver.
+- key: nCorrectors
+  type: int | dictionary
+  location: stressAnalysis
+  dictionary: fvSolution
+  required: false
+  default: 1
+  description: |
+    Specifies the number of inner correctors. It may be an integer applying
+    to all fields, or a dictionary containing field-specific integer entries.
+    A field-specific dictionary may also contain a `default` integer used
+    when no field-specific entry is present.
+- key: <fieldName>
+  type: int
+  location: stressAnalysis.nCorrectors
+  dictionary: fvSolution
+  required: conditional
+  description: |
+    Field-specific number of inner correctors. The key is the field name
+    passed to `nCorrectors`.
+- key: default
+  type: int
+  location: stressAnalysis.nCorrectors
+  dictionary: fvSolution
+  required: conditional
+  description: |
+    Default number of inner correctors used when no field-specific entry
+    matches.
 usage:
 - comment: |
     Code snippet of the `solverDict` to activate the `none`
     neutronics solver.
-  snippet: neutronicsSolver none;
-dictionary: neutronicsProperties
+  snippet: |
+    neutronicsSolver none;
+optionsLocations:
+- name: stressAnalysis
+  in: fvSolution
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - dictionary
+  - options
+  - optionsLocations

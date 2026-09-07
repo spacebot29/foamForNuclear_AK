@@ -1,43 +1,101 @@
 description: |
-  Mother class for hydrogen transport solvers.
+  Base hydrogen transport solver for modelling hydrogen migration, dissolution,
+  precipitation, and hydride reorientation in zirconium-based materials.
 
-  This class manages the hydrogen concentration fields in the solid
-  (terminal solid solubility for dissolution/precipitation models, hydrogen
-  diffusion coefficient model, and hydride reorientation model) and provides
-  common utilities for updating concentrations and selecting a stable time
-  step.
+  The solver tracks hydrogen in solid solution through the primary `Css` field,
+  hydrogen precipitate concentration through `Cpp`, and total hydrogen
+  concentration through `Ctot`. It also provides the hydrogen diffusion
+  coefficient `DH`, the temperature-gradient transport contribution `SoretTerm`,
+  terminal solid solubility fields `TSSd` and `TSSp`, and the hydride volume
+  fraction field `hydridevolumeFraction`.
+
+  Hydrogen transport is enabled independently in configured mesh cell zones.
+  Each enabled zone selects terminal solid-solubility models for precipitation
+  and dissolution. Diffusion-coefficient and hydride-reorientation models are
+  selected through the corresponding run-time model infrastructure.
 formulation: |
-  The hydrogen transport in the solid is modeled through coupled
-  concentration fields for hydrogen in solid solution and in hydride
-  precipitates, with source/sink terms controlled by terminal solid solubility
-  models and additional physics such as Soret-driven transport (temperature
-  gradient effects) and hydride reorientation.
+  The solver represents hydrogen redistribution between solid solution and
+  precipitated hydrides. The total hydrogen concentration is partitioned as:
 
-  The solver maintains the following primary fields:
-  - $C_{ss}$ is the hydrogen concentration in solid solution (field ``Css_``)
-  - $C_{pp}$ is the hydrogen precipitate concentration (field ``Cpp_``)
-  - $C_{tot}$ is the total hydrogen concentration (field ``Ctot_``), computed as
-    $C_{tot}=C_{ss}+C_{pp}$
+  $$
+  C_{\mathrm{tot}} = C_{\mathrm{ss}} + C_{\mathrm{pp}}
+  $$
 
-  The diffusion coefficient is computed from a selected
-  ``HDiffusionCoefficientModel`` and stored in the field ``diffH_``.
-  A temperature-gradient-driven contribution is stored in ``soretTerm_`` and
-  is consistent with the selected transport formulation.
+  Hydrogen transport is driven by concentration gradients and by the thermal
+  gradient through a Soret contribution. In general, the hydrogen flux can be
+  represented as:
 
-  Terminal solid solubility thresholds are provided per cellZone by
-  ``TSSdModel`` (dissolution) and ``TSSpModel`` (precipitation), stored in
-  ``TSSd_`` and ``TSSp_`` respectively.
+  $$
+  \boldsymbol{J} = -D\nabla C_{\mathrm{ss}} - \boldsymbol{J}_{T}
+  $$
 
-  Hydride volume fraction is computed from the local concentrations using
-  ``hydrideVolFrac(const scalar&, const scalar&, const scalar&)`` and stored
-  in ``hydrideVolFrac_``. If cylindrical coordinates are used, additional
-  radial hydride fields (``radialHydrides_`` and ``fracRHy_``) are available.
+  where the thermal-gradient term is evaluated using the configured molar heat
+  of transport and the temperature field. Terminal solid-solubility models
+  determine the precipitation and dissolution thresholds in each cell zone.
+  Hydride volume fraction and reorientation are evaluated from the local
+  hydrogen state and temperature.
 
-  The molar heat of transport $Q$ (field ``Q_``) is read from the input and can
-  be used by coupled thermal models.
-options: []
+  - $C_{\mathrm{tot}}$ is the total hydrogen concentration represented by
+    `Ctot`, in wt.ppm.
+  - $C_{\mathrm{ss}}$ is the hydrogen concentration in solid solution,
+    represented by `Css`, in wt.ppm.
+  - $C_{\mathrm{pp}}$ is the hydrogen precipitate concentration, represented by
+    `Cpp`, in wt.ppm.
+  - $\boldsymbol{J}$ is the hydrogen flux.
+  - $D$ is the hydrogen diffusion coefficient, represented by `DH`.
+  - $\boldsymbol{J}_{T}$ is the temperature-gradient transport contribution,
+    represented by `SoretTerm`.
+  - $T$ is the temperature field.
+  - $Q$ is the molar heat of hydrogen transport, set by `Q*`.
+  - `TSSd` and `TSSp` are the precipitation and dissolution terminal
+    solid-solubility thresholds.
+  - $\nabla T$ is the temperature gradient supplied by `gradT`.
+
+  The model follows the standard treatment of hydrogen diffusion and hydride
+  precipitation in zirconium alloys; see, for example, diffusion and phase
+  transformation discussions in Todreas & Kazimi.
+admonitions:
+- kind: warning
+  body: |
+    The `T` and `gradT` fields must already exist in the mesh database. The
+    solver also requires a `materials` sub-dictionary under `HSolverOptions`
+    with entries matching the hydrogen-enabled cell zones.
+optionsLocations:
+- name: HSolverOptions
+  in: elementTransportDict
+- name: materials
+  in: HSolverOptions
+options:
+- key: Q*
+  type: scalar
+  location: HSolverOptions
+  required: false
+  description: |
+    Molar heat of hydrogen transport, in J/mol. When provided, this value is
+    used to evaluate the temperature-gradient contribution to hydrogen
+    transport. If omitted, the constructor retains the internally initialized
+    value.
+- key: materials
+  type: dictionary
+  location: HSolverOptions
+  required: true
+  description: |
+    Dictionary containing the hydrogen transport configuration for each
+    enabled cell zone. Each entry must be named after a mesh cell zone and is
+    passed to the terminal solid-solubility models for precipitation and
+    dissolution.
+- key: maxConcentrationChange
+  type: scalar
+  dictionary: controlDict
+  required: false
+  default: GREAT
+  description: |
+    Maximum permitted concentration change used by the solver time-step
+    criterion. If the option is not present in `controlDict`, the default
+    OpenFOAM value `GREAT` is used.
+externalOptions: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

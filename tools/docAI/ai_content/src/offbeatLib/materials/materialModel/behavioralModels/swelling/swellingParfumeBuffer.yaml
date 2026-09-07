@@ -1,103 +1,155 @@
 description: |
-  Class handling irradiation-induced dimensional change phenomenon for Buffer
-  derived from Parfume manual.
+  Irradiation-induced dimensional change model for the TRISO Buffer layer,
+  derived from the PARFUME manual.
 options:
 - key: densityName
   type: word
   required: false
   default: rho
   description: |
-    Name of the density field.
+    Name of the density field used by the model.
 - key: fastFluenceName
   type: word
   required: false
   default: fastFluence
   description: |
-    Name of the fast fluence field.
+    Name of the fast neutron fluence field used by the model.
 - key: fastFluxName
   type: word
   required: false
   default: fastFlux
   description: |
-    Name of the fast flux field.
+    Name of the fast neutron flux field used by the model.
 - key: fluxConversionFactor
   type: scalar
   required: false
   default: 1.0
   description: |
-    Conversion factor applied to the flux/fluence input.
+    Conversion factor applied to the fast neutron flux and fluence before
+    they are used by the PARFUME correlations.
 - key: tempValues
-  type: scalar
+  type: list[scalar]
   required: true
   description: |
-    Model data table.
+    Temperature values associated with the polynomial coefficient tables.
 - key: BAFValues_r
-  type: scalar
+  type: list[scalar]
   required: true
   description: |
-    Model data table.
+    Bacon anisotropy factor values associated with the radial polynomial
+    coefficient data.
 - key: densityValues
-  type: scalar
+  type: list[scalar]
   required: true
   description: |
-    Model data table.
+    Density values used for interpolation of the isotropic strain scaling
+    table.
 - key: strain_iso
-  type: scalar
+  type: list[scalar]
   required: true
   description: |
-    Model data table.
+    Isotropic strain values corresponding to ``densityValues``.
 - key: a1_r
-  type: scalar
+  type: list[list[scalar]]
   required: true
   description: |
-    Model data table.
+    Radial first-order polynomial coefficient table, indexed by temperature
+    and Bacon anisotropy factor.
 - key: a2_r
-  type: scalar
+  type: list[list[scalar]]
   required: true
   description: |
-    Model data table.
+    Radial second-order polynomial coefficient table, indexed by temperature
+    and Bacon anisotropy factor.
 - key: a3_r
-  type: scalar
+  type: list[list[scalar]]
   required: true
   description: |
-    Model data table.
+    Radial third-order polynomial coefficient table, indexed by temperature
+    and Bacon anisotropy factor.
 - key: a4_r
-  type: scalar
+  type: list[list[scalar]]
   required: true
   description: |
-    Model data table.
+    Radial fourth-order polynomial coefficient table, indexed by temperature
+    and Bacon anisotropy factor.
 usage:
 - comment: |
-    Example selection of `BufferParfume`.
+    Example selection of the BufferParfume swelling model:
   snippet: |-
     materials
     {
         Buffer
         {
             type Buffer;
-
+            // ...
             swelling
             {
-                type BufferParfume;
-                // densityName rho;
-                // fastFluenceName fastFluence;
-                // fastFluxName fastFlux;
+                type  BufferParfume;
+
+                // optional
+                // densityName        rho;
+                // fastFluenceName    fastFluence;
+                // fastFluxName       fastFlux;
                 // fluxConversionFactor 1.0;
-                tempValues <required>;
-                BAFValues_r <required>;
-                densityValues <required>;
-                strain_iso <required>;
-                a1_r <required>;
-                a2_r <required>;
-                a3_r <required>;
-                a4_r <required>;
+
+                // required data tables
+                tempValues    ( 300  600  900  1200 );
+                BAFValues_r   ( 1.0  1.0  1.0  1.0  );
+                densityValues ( 1.0  1.0  1.0  1.0 );
+                strain_iso    ( 0.0  0.0  0.0  0.0 );
+                a1_r          ( 0.0  0.0  0.0  0.0 );
+                a2_r          ( 0.0  0.0  0.0  0.0 );
+                a3_r          ( 0.0  0.0  0.0  0.0 );
+                a4_r          ( 0.0  0.0  0.0  0.0 );
             }
         }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
+  - formulation
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model combines density-dependent isotropic strain with irradiation-induced
+  anisotropic strain. The latter is represented by a temperature- and
+  Bacon-anisotropy-factor-dependent polynomial in converted fast-neutron fluence,
+  following the PARFUME correlations.
+
+  $$
+  \phi=f\Phi,\qquad q=fF
+  $$
+
+  - $\phi$ is the converted fast-neutron fluence.
+  - $\Phi$ is the ``fastFluenceName`` field.
+  - $q$ is the converted fast-neutron flux.
+  - $F$ is the ``fastFluxName`` field.
+  - $f$ is set by ``fluxConversionFactor``.
+
+  $$
+  \epsilon_{\mathrm{p}}=\sum_{k=1}^{4}c_k(T,b)\phi^k,\qquad
+  \epsilon_{\mathrm{iso}}=I(\rho)
+  $$
+
+  - $\epsilon_{\mathrm{p}}$ is the radial PARFUME irradiation strain.
+  - $c_k$ are interpolated from the ``a1_r`` through ``a4_r`` tables.
+  - $T$ is temperature, with values set by ``tempValues``.
+  - $b$ is the Bacon anisotropy factor, with values set by ``BAFValues_r``.
+  - $I(\rho)$ is the interpolated isotropic strain from ``densityValues`` and ``strain_iso``.
+  - $\rho$ is the ``densityName`` field.
+
+  $$
+  \epsilon_r=\epsilon_{\mathrm{iso}}+\epsilon_{\mathrm{p}},\qquad
+  \epsilon_t=\epsilon_{\mathrm{iso}}+\frac{\epsilon_{\mathrm{p}}}{b}
+  $$
+
+  - $\epsilon_r$ and $\epsilon_t$ are radial and tangential principal strains.
+  - The swelling tensor is assembled from these principal strains in the local
+    radial--tangential basis and corrected using the configured swelling scale
+    and offset parameters ``F_epsilonSwelling`` and ``delta_epsilonSwelling``.
+  - This formulation follows the PARFUME buffer-dimensional-change treatment;
+    see the PARFUME manual and Duderstadt and Hamilton for irradiation-induced
+    material deformation conventions.

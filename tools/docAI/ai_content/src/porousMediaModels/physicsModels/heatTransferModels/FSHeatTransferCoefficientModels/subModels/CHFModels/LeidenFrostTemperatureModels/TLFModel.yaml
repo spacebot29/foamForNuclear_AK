@@ -1,25 +1,20 @@
 description: |
-  Model for the prediction of the Leidenfrost temperature (i.e. $T_{\min}$), defined as
-  the temperature for which the heat flux is minimal. After this temperature, the
-  flow is in the post-CHF (post critical heat flux) regime.
+  Abstract runtime-selectable base class for models that predict the Leidenfrost
+  temperature, defined here as the minimum-temperature point at which the heat
+  flux is minimal. Temperatures above this threshold correspond to the
+  post-critical-heat-flux (post-CHF) regime.
 
-  The class is an abstract runtime-selectable interface; concrete Leidenfrost
-  temperature models are provided by derived classes.
-formulation: |
-  The model provides the Leidenfrost temperature $T_{\mathrm{LF}}$ (also denoted
-  $T_{\min}$) as a local scalar value per computational cell.
-
-  $$ T_{\mathrm{LF}} = \mathrm{TLFModel.value}(celli) $$
-
-  where:
-  - $T_{\mathrm{LF}}$ is the predicted Leidenfrost temperature (K)
-  - $celli$ is the index of the computational cell
-  - $T_{\mathrm{sat}}$ is the saturation/interface temperature field
-    (OpenFOAM field name: `T.interface`)
-  - $p$ is the local pressure field (OpenFOAM field name: `p`)
-
-  The specific functional dependence $T_{\mathrm{LF}}(T_{\mathrm{sat}},p,\ldots)$
-  is implemented in derived classes.
+  The model stores references to the fluid–structure pair, the interface
+  saturation-temperature field `T.interface`, and the pressure field `p`.
+  Derived models implement the local Leidenfrost temperature through the
+  `value(celli)` function for each cell.
+admonitions:
+- kind: note
+  body: |
+    This class is an abstract runtime-selectable base class and does not
+    provide a specific Leidenfrost-temperature correlation. A derived model
+    must be selected by its runtime ``typeName`` and implement the
+    ``value(celli)`` function.
 options: []
 usage:
 - comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
@@ -39,14 +34,10 @@ usage:
         }
       }
     }
-admonitions:
-- kind: note
-  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - formulation
   - admonitions
   stub_improved: true

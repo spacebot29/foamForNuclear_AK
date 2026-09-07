@@ -12,8 +12,8 @@ options:
   type: scalar
   required: false
   description: |
-    Fraction of the correction applied to the gradient contribution.
-    By default it is set equal to `defaultWeights`.
+    Fraction of the correction applied to the explicit components of the
+    `twoMuLambda*gradD` term. By default equal to `defaultWeights`.
 usage:
 - comment: |
     Example of the `solverDict` configuration to activate the
@@ -32,7 +32,38 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - formulation
   - options
+  formulation_added: true
+formulation: |
+  The model solves the small-strain linear-elastic momentum balance while blending
+  the multi-material interface correction uniformly over all internal faces. This
+  is the finite-volume analogue of standard small-strain elasticity formulations,
+  as described, for example, by Hughes.
+
+  $$
+  \rho\frac{\partial^2\mathbf{D}}{\partial t^2}
+  =
+  \frac{1}{V}\sum_{f}
+  \left(
+  \mathbf{F}^{0}_{f}
+  +w_{\epsilon}\Delta\mathbf{F}^{\epsilon}_{f}
+  +w_{g}\Delta\mathbf{F}^{g}_{f}
+  \right)
+  +\mathbf{b}
+  $$
+
+  - $\rho$ is the material density.
+  - $\mathbf{D}$ is the displacement vector.
+  - $V$ is the cell volume.
+  - $f$ denotes an internal face.
+  - $\mathbf{F}^{0}_{f}$ is the uncorrected face contribution to the momentum balance.
+  - $\Delta\mathbf{F}^{\epsilon}_{f}$ is the additional strain-related interface correction.
+  - $\Delta\mathbf{F}^{g}_{f}$ is the explicit interface correction associated with the gradient term.
+  - $\mathbf{b}$ is the body-force density.
+  - $w_{\epsilon}$ is the uniform fraction of the full strain correction, set by ``defaultWeights``.
+  - $w_{g}$ is the uniform fraction applied to the explicit gradient correction, set by ``defaultWeightsGrad``.
+  - If ``defaultWeightsGrad`` is absent, $w_{g}=w_{\epsilon}$.

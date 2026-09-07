@@ -1,34 +1,47 @@
 description: |
-  Base class to represent a FFDragFactor with basing name access
-  functionality.
-formulation: |
-  This class provides the dispersed–continuous interphase drag coefficient
-  used in the momentum exchange term for fluid-structure (two-fluid) coupling.
-  It computes a scalar drag factor $K_d$ from the continuous-phase density,
-  slip velocity magnitude, a characteristic dispersed-phase dimension, and a
-  model-dependent drag coefficient.
+  Base class for computing the drag-factor field used in the momentum equations
+  of a dispersed-phase pair. The class stores references to the phase-pair
+  properties and delegates evaluation of the dimensionless drag coefficient to
+  an ``FFDragCoefficientModel``.
 
-  $$ K_d = (a_1 + a_2)\left(\frac{1}{2D_{hd}}\right)\rho_c\,|\mathbf{U}_r|\, f_d $$
+  The resulting field is written into the caller-provided `Kd` field and is
+  evaluated cell by cell from the phase fractions, continuous-phase density,
+  dispersed-phase characteristic dimension, slip velocity, and drag
+  coefficient model.
+formulation: |
+  The drag factor is computed locally for each cell and used as the momentum
+  exchange coefficient in the interphase drag term.
+
+  $$
+  K = (a_1 + a_2)\frac{\rho u f}{2D}
+  $$
 
   where:
 
-  - $K_d$ is the drag coefficient field used in the momentum equations
-  - $a_1$ is the volume fraction field of fluid 1 (OpenFOAM: `pair_.fluid1()`)
-  - $a_2$ is the volume fraction field of fluid 2 (OpenFOAM: `pair_.fluid2()`)
-  - $D_{hd}$ is the characteristic dimension of the dispersed phase
-    (OpenFOAM: `Dhd_`)
-  - $\rho_c$ is the continuous-phase density (OpenFOAM: `rhoc_`)
-  - $|\mathbf{U}_r|$ is the slip velocity magnitude between phases
-    (OpenFOAM: `magUr_`)
-  - $f_d$ is the drag coefficient from the selected
-    [@FFDragCoefficientModel] implementation (OpenFOAM: `fdPtr_->value(i)`)
+  - $K$ is the computed drag-factor field `Kd`
+  - $a_1$ and $a_2$ are the phase-fraction fields returned by `fluid1()` and
+    `fluid2()`
+  - $\rho$ is the continuous-phase density field `rhoc`
+  - $u$ is the magnitude of the phase slip velocity field `magUr`
+  - $D$ is the dispersed-phase characteristic dimension field `Dhd`
+  - $f$ is the local dimensionless drag coefficient returned by the selected
+    ``FFDragCoefficientModel``
 
-  The drag coefficient model is selected at runtime via the
-  [@FFDragCoefficientModel] factory and evaluated cell-wise.
+  This coefficient enters the momentum equations through a drag contribution
+  proportional to the relative velocity, consistent with standard two-fluid
+  models of interphase momentum exchange.
+admonitions:
+- kind: note
+  body: |
+    This class does not read additional dictionary entries directly. The
+    supplied dictionary is passed to the selected
+    ``FFDragCoefficientModel``, whose derived implementation may define its
+    own input options.
 options: []
 usage:
-- comment: |
-    The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``). Here is a snippet enabling the model:
+- comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
+    ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
+    Here is a snippet enabling the model:'
   snippet: |-
     phaseProperties
     {
@@ -43,12 +56,9 @@ usage:
         }
       }
     }
-admonitions:
-- kind: note
-  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation

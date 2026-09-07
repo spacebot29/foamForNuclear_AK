@@ -1,44 +1,32 @@
 description: |-
-  Abstract saturation-property model used by the phase-change framework to
-  provide saturation temperature and saturation pressure (and related
-  derivatives) as functions of the local cell index.
+  Abstract runtime-selectable base class for evaluating thermodynamic saturation
+  properties of a liquid--vapour fluid pair.
 
-  The class is a runtime-selectable base ([@saturationModel]) that maps string
-  identifiers (e.g. `TSat`, `pSat`) to member functions and fills a provided
-  `volScalarField` accordingly via [@correctField].
+  The model provides cell-wise saturation temperature, saturation pressure,
+  logarithmic saturation pressure, and the derivative of saturation pressure.
+  Derived classes implement the corresponding correlations for a specific fluid
+  or saturation-property formulation.
+
+  The ``correctField`` member function evaluates one of these properties in
+  every mesh cell and then updates the field boundary conditions. The supported
+  function names are ``TSat``, ``pSat``, ``lnPSat``, and ``pSatPrime``.
 
   .. toctree::
      :maxdepth: 1
      :glob:
 
      ./**
-formulation: |
-  This base class does not prescribe a specific thermodynamic correlation.
-  Derived implementations provide the saturation properties as functions of
-  the local state (typically through the cell index).
-
-  The field update performed by [@correctField] is:
-  $$
-  \text{field}[i] = f(i)
-  $$
-  where $f$ is one of the saturation-property functions selected by the input
-  `func` name.
-
-  - $i$ is the OpenFOAM cell index (`label celli`)
-  - $\text{field}$ is the OpenFOAM scalar field being overwritten
-  - $f(i)$ is one of:
-    - $T_\mathrm{sat}(i)$ from [@valueTSat]
-    - $p_\mathrm{sat}(i)$ from [@valuePSat]
-    - $\ln p_\mathrm{sat}(i)$ from [@valueLnPSat]
-    - $\left.\dfrac{dp_\mathrm{sat}}{dT}\right|_i$ from [@valuePSatPrime]
 admonitions:
 - kind: note
-  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
+  body: |
+    This class is an abstract base class and is not intended to be selected
+    directly. Select a concrete saturation model through the ``type`` entry
+    in the ``saturationModel`` subdictionary.
 options: []
 usage:
 - comment: |
-    Select the `waterTRACE` saturation model inside the `phaseChangeModel`
-    sub-dictionary.
+    Select the ``waterTRACE`` saturation model in a heat-driven phase-change
+    model:
   snippet: |
     phaseChangeModel
         {
@@ -55,8 +43,7 @@ usage:
             }
         }
 - comment: |
-    Select the `BrowningPotter` saturation model inside the `phaseChangeModel`
-    sub-dictionary.
+    Select the ``BrowningPotter`` saturation model in a heat-exchanger case:
   snippet: |
     phaseChangeModel
         {
@@ -73,8 +60,7 @@ usage:
             }
         }
 - comment: |
-    Select the `water` saturation model inside the `phaseChangeModel`
-    sub-dictionary.
+    Select the ``water`` saturation model:
   snippet: |-
     phaseChangeModel
         {
@@ -91,11 +77,10 @@ usage:
             }
         }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - formulation
   - admonitions
   - usage
   stub_improved: true

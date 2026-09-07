@@ -1,0 +1,145 @@
+description: |
+  Fuel relocation model based on the ESCORE correlation, as documented in the
+  BISON theory manual (Sec. 8.4, eq. 8.24):
+
+  $$ (\Delta D/D_o)_{REL} = 0.80 \, Q(q') \, (G_t/D_o) \, (0.005 \, Bu^{0.3} - 0.20 \, D_o + 0.3) $$
+
+  with $D_o$ (cold pellet diameter) and $G_t$ (cold diametral gap) in inches,
+  $Bu$ in MWd/MTUoxide, and $q'$ the pellet average linear heat rate in kW/ft.
+  The model's heat-source input is the volumetric heat source $Q$ in W/m^3;
+  the correlation evaluates the corresponding average linear heat rate:
+
+  $$ Q(q') = 0 \quad \text{for } q' \le 6\ \text{kW/ft} $$
+  $$ Q(q') = (q' - 6)^{1/3} \quad \text{for } 6 < q' \le 14\ \text{kW/ft} $$
+  $$ Q(q') = (q' - 10)/2 \quad \text{for } q' > 14\ \text{kW/ft} $$
+
+  The relocation strain is applied incrementally: at each correction the
+  correlation is evaluated at both the current and the previous (old-time)
+  burnup, holding power and geometry fixed, and only the marginal
+  (non-negative) difference is added to the running total. This mirrors the
+  BISON manual's description of the model rather than FRAPCON's
+  ratchet-on-the-total-value approach.
+options:
+- key: burnupName
+  type: word
+  required: false
+  default: Bu
+  description: |
+    Name of the burnup field used by the relocation model.
+- key: heatSourceName
+  type: word
+  required: false
+  default: Q
+  description: |
+    Name of the volumetric heat source field used by the model.
+- key: gapWidthName
+  type: word
+  required: false
+  default: gapWidth
+  description: |
+    Name of the gap-width field used by the model.
+- key: recoveryFraction
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Fraction controlling recovery of relocation (model parameter).
+- key: relaxRecovery
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Relaxation factor applied to the recovery contribution.
+- key: outerPatch
+  type: word
+  required: true
+  description: |
+    Name of outer fuel patch.
+- key: GapCold
+  type: scalar
+  required: true
+  description: |
+    Cold gap width used by the model [m].
+- key: DiamCold
+  type: scalar
+  required: true
+  description: |
+    Cold fuel diameter used by the model [m].
+usage:
+- comment: |
+    Example selection of the ESCORE relocation model.
+  snippet: |-
+    materials
+    {
+        fuel
+        {
+            type UO2;
+
+            relocation
+            {
+                type UO2Escore;
+
+                burnupName Bu;
+                heatSourceName Q;
+                gapWidthName gapWidth;
+
+                recoveryFraction 0.0;
+                relaxRecovery 1.0;
+
+                outerPatch "fuelOuter";
+
+                GapCold 0.075e-3;
+                DiamCold 4.5e-3;
+            }
+        }
+    }
+ai_provenance:
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The model evaluates the ESCORE empirical relocation strain from slice-averaged
+  power, cold gap, cold pellet diameter, and burnup. The result is accumulated
+  incrementally using the non-negative change between current and old-time burnup,
+  consistent with the BISON theory manual, Sec. 8.4, Eq. 8.24.
+
+  $$
+  \varepsilon_{\mathrm{E}}(q',G,D,B)
+  =0.80\,S(q')\,\frac{G}{D}
+  \left(0.005B^{0.3}-0.20D+0.3\right)
+  $$
+
+  - $q'$ is the slice-average pellet linear heat rate in kW/ft.
+  - $S(q')$ is the ESCORE power factor.
+  - $G$ is the cold diametral gap and $D$ is the cold pellet diameter, both in inches.
+  - $B$ is burnup in MWd/MTUoxide.
+  - $\varepsilon_{\mathrm{E}}$ is the ESCORE relocation strain.
+
+  $$
+  S(q')=
+  \begin{cases}
+  0, & q'\leq 6,\\
+  (q'-6)^{1/3}, & 6<q'\leq14,\\
+  (q'-10)/2, & q'>14.
+  \end{cases}
+  $$
+
+  - $S(q')$ is dimensionless.
+  - The heat-source field $Q$ in W/m$^3$ is converted to $q'$ using the slice geometry.
+  - The configured ``GapCold`` and ``DiamCold`` values are converted from metres to inches for the correlation.
+
+  $$
+  \varepsilon_{\mathrm{rel}}^{n}
+  =\varepsilon_{\mathrm{rel}}^{n-1}
+  +\max\left[0,\,
+  \varepsilon_{\mathrm{E}}(q',G,D,B^{n})
+  -\varepsilon_{\mathrm{E}}(q',G,D,B^{n-1})\right]
+  $$
+
+  - $n$ denotes the current correction and $n-1$ the old-time state.
+  - $\varepsilon_{\mathrm{rel}}$ is the accumulated relocation strain.
+  - $B^{n}$ and $B^{n-1}$ are current and old-time slice-averaged burnups.

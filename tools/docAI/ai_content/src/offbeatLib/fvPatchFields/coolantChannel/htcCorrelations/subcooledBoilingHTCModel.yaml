@@ -1,48 +1,61 @@
 description: |
-  Subcooled nucleate boiling heat transfer (HTC) model providing the
-  subcooled boiling contribution to the wall heat transfer coefficient.
+  Subcooled nucleate boiling heat-transfer coefficient model for forced-flow
+  thermal-hydraulics calculations.
 
-  The model supports the following empirical correlations:
-  - Chen: Chen (1966) superposition model
-  - JensLottes: Jens-Lottes (1951) empirical correlation
-  - Thom: Thom et al. (1965) empirical correlation
-  - Rohsenow: Rohsenow (1952) pool-boiling correlation
+  The model supports four correlations selected by name: `Chen`, `JensLottes`,
+  `Thom`, and `Rohsenow`. The selected correlation is evaluated using the bulk
+  coolant temperature, wall temperature, pressure, mass flux, hydraulic
+  diameter, wall heat flux, and single-phase heat-transfer coefficient.
+
+  The computed boiling contribution is limited from below by the single-phase
+  heat-transfer coefficient, ensuring that the boiling-model result does not
+  reduce the single-phase contribution.
+
+  This class does not read an OpenFOAM dictionary. The correlation name is
+  supplied programmatically when the model is constructed.
 formulation: |
-  The total wall HTC is computed as the maximum of the single-phase HTC
-  contribution and the subcooled boiling HTC contribution, ensuring that the
-  boiling term does not reduce the overall heat transfer.
+  The model evaluates a subcooled boiling heat-transfer coefficient using one of
+  the correlations of Chen, Jens-Lottes, Thom, or Rohsenow. The final result is
+  bounded below by the single-phase heat-transfer coefficient.
 
-  For each correlation, the subcooled boiling HTC $h_{SCB}$ is evaluated from
-  the bulk/surface thermodynamic state and the wall heat flux $qWall$.
-  In the Chen model, $h_{SCB}$ is obtained by superposing a convective term
-  and a nucleate boiling term:
   $$
-  h_{SCB} = F\,h_c + S\,h_{NB}
+  T_f = \frac{T_0 + T_w}{2}
   $$
-  where $F$ is a suppression factor and $S$ is a boiling suppression factor.
 
-  The final HTC returned by this model is:
   $$
-  h = \max(h_{SCB},\,h_{SP})
+  h = \max\left(h_b, h_{sp}\right)
   $$
-  where $h_{SP}$ is the provided single-phase HTC.
 
-  Variables:
-  - $T0$ is the bulk coolant temperature [K]
-  - $Tw$ is the wall temperature [K]
-  - $p$ is the pressure [Pa]
-  - $G$ is the mass flux [kg/(m$^2\cdot$s)]
-  - $DH$ is the hydraulic diameter [m]
-  - $qWall$ is the wall heat flux magnitude [W/m$^2$]
-  - $hSP$ is the single-phase HTC [W/(m$^2\cdot$K)]
-  - $h_{SCB}$ is the subcooled boiling HTC [W/(m$^2\cdot$K)]
-  - $h_{SP}$ is the single-phase HTC [W/(m$^2\cdot$K)]
-  - $h$ is the returned HTC [W/(m$^2\cdot$K)]
-  - $T_{film}$ is the film temperature $T_{film}=\tfrac{1}{2}(T0+Tw)$ [K]
-  - $T_{sat}$ is the saturation temperature at pressure $p$ [K]
+  For the Chen correlation, the boiling result is formed using a superposition
+  of forced-convection and nucleate-boiling terms:
+
+  $$
+  h_b = F h_c + S h_{nb}
+  $$
+
+  The thermophysical properties required by the correlations are obtained from
+  the IAPWS-IF97 water and steam property functions. This implementation follows
+  standard forced-convection and boiling-correlation practice described by
+  Chen, Jens and Lottes, Thom, and Rohsenow.
+
+  where:
+
+  - $T_0$ is the bulk coolant temperature in K
+  - $T_w$ is the wall temperature in K
+  - $T_f$ is the film temperature in K
+  - $p$ is the coolant pressure in Pa
+  - $G$ is the mass flux in kg/(m$^2$ s)
+  - $D$ is the hydraulic diameter, supplied by ``DH``, in m
+  - $q_w$ is the wall heat-flux magnitude, supplied by ``qWall``, in W/m$^2$
+  - $h_{sp}$ is the single-phase heat-transfer coefficient, supplied by ``hSP``,
+    in W/(m$^2$ K)
+  - $h_b$ is the coefficient predicted by the selected boiling correlation
+  - $h$ is the returned subcooled-boiling heat-transfer coefficient in
+    W/(m$^2$ K)
+admonitions: []
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

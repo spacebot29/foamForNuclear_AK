@@ -58,14 +58,49 @@ options:
 usage:
 - comment: |
     Example selection of the FRAPCON relocation model.
-  snippet: "materials\n{\n    fuel\n    {\n        material UO2;\n\n        relocation\n        {\n            type Frapcon;\n\
+  snippet: "materials\n{\n    fuel\n    {\n        type UO2;\n\n        relocation\n        {\n            type UO2Frapcon;\n\
     \n            burnupName Bu;\n            heatSourceName Q;\n            gapWidthName gapWidth;\n\n            recoveryFraction\
     \ 0.0;\n            relaxRecovery 1.0;\n            modifiedRelocationModel true;\n\n            outerPatch \"fuelOuter\"\
     ;\n            \n            GapCold 0.075e-3;\n            DiamCold 4.5e-3;\n        }\n    }\n}"
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - formulation
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model evaluates an empirical FRAPCON fuel-relocation strain for each
+  mapped axial slice using slice-averaged heat source and burnup, together
+  with the local gap width and cold fuel diameter. The resulting strain may
+  be modified by the optional recovery contribution and by the uncertainty
+  scaling parameters; this follows the FRAPCON-3.5 relocation treatment.
+
+  $$
+  Q_s=\frac{1}{V_s}\int_{V_s}Q\,\mathrm{d}V,\qquad
+  B_s=\frac{1}{V_s}\int_{V_s}B\,\mathrm{d}V
+  $$
+
+  - $Q_s$ is the slice-averaged volumetric heat source, obtained from ``heatSourceName``.
+  - $B_s$ is the slice-averaged burnup, obtained from ``burnupName``.
+  - $V_s$ is the volume of slice $s$.
+  - $Q$ is the OpenFOAM heat-source field and $B$ is the burnup field.
+
+  $$
+  \epsilon_{r,s}^{0}=\Phi(Q_s,B_s,G_s,D_s;m)
+  $$
+
+  - $\epsilon_{r,s}^{0}$ is the unscaled FRAPCON relocation strain.
+  - $\Phi$ is the empirical FRAPCON relocation correlation.
+  - $G_s$ is the slice gap width from ``gapWidthName``.
+  - $D_s$ is the effective fuel diameter, referenced to ``DiamCold``.
+  - $m$ indicates whether ``modifiedRelocationModel`` is enabled.
+
+  $$
+  \epsilon_{r,s}=F_\epsilon\epsilon_{r,s}^{0}
+  +\delta_\epsilon+\lambda r_s
+  $$
+
+  - $\epsilon_{r,s}$ is the applied relocation strain.
+  - $F_\epsilon$ and $\delta_\epsilon$ are the scaling factor and offset defined by ``F_epsilonRelocation`` and ``delta_epsilonRelocation``.
+  - $\lambda$ is ``relaxRecovery`` and $r_s$ is the recovery contribution limited by ``recoveryFraction``.

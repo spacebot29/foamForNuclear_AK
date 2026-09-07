@@ -1,103 +1,99 @@
 description: |
-  Boundary condition for hydrogen transport that prescribes the hydrogen pick-up
-  fraction at the cladding surface due to waterside corrosion/oxide growth.
+  Zero-current boundary condition for hydrogen transport, similar to
+  ``hydrogenTransport`` but without the heat-of-transport term. Applies a
+  hydrogen ingress flux from waterside corrosion using an explicit hydrogen
+  pick-up fraction. An optional volume correction accounts for the growing
+  oxide layer.
 
-  By default, this patch field applies a zero hydrogen current (no imposed
-  ingress flux). If ``HPickUp`` is enabled in the underlying hydrogen transport
-  model, an inward hydrogen flux is applied that is proportional to the oxide
-  thickness growth rate and scaled by the hydrogen pick-up fraction.
-
-  Optionally, a volumetric scaling can be enabled via ``volFactor`` to account
-  for the reduced effective cladding volume compared to the growing oxide
-  layer, using the inner/outer cladding radii.
-formulation: |
-  The boundary condition computes an inward hydrogen ingress flux from the
-  oxide thickness growth rate, and scales it by a user-specified hydrogen
-  pick-up fraction.
-
-  The oxide thickness growth rate is estimated from the time derivative of the
-  patch field ``oxideThickness`` using the patch field ``DOxideThickness``:
-
-  $$
-  g = \frac{d\delta_{\mathrm{ox}}}{dt} \approx \frac{D_{\mathrm{OxideThickness}}}{\Delta t}
-  $$
-
-  The hydrogen pick-up fraction ``pickupFraction`` sets the fraction of the
-  oxidized material that results in hydrogen ingress.
-
-  When ``volFactor`` is enabled, the ingress is further scaled using the
-  cladding inner and outer radii ($r_{\mathrm{in}}$, $r_{\mathrm{out}}$) to
-  account for the reduced effective volume available for hydrogen transport
-  compared to the oxide layer.
-
-  - $g$ is the oxide thickness growth rate (set by ``DOxideThickness`` and the
-    current time step $\Delta t$)
-  - $\Delta t$ is the simulation time step (from the OpenFOAM database)
-  - $r_{\mathrm{in}}$ is the cladding inner radius (from ``rinner``/``rInner``)
-  - $r_{\mathrm{out}}$ is the cladding outer radius (from ``router``/``rOuter``)
-  - ``pickupFraction`` is the hydrogen pick-up fraction (set by ``pickupFraction``)
-dictionary: neutronicsProperties
+  Apply to the outer cladding surface; use ``zeroGradient`` for ``Ctot`` /
+  ``Cpp`` fields.
 options:
+- key: value
+  type: scalar
+  required: true
+  description: Initial field value on the patch.
 - key: volFactor
   type: bool
   required: false
   default: false
   description: |
-    Enable volumetric scaling of the hydrogen ingress flux using the cladding
-    inner/outer radii.
-- key: rinner
-  type: scalar
-  required: false
-  description: |
-    Cladding inner radius in meters. Used only if ``volFactor`` is set to
-    true (tutorial spelling). In the implementation, the code may also accept
-    ``rInner`` depending on OpenFOAM variant.
-- key: router
-  type: scalar
-  required: false
-  description: |
-    Cladding outer radius in meters. Used only if ``volFactor`` is set to
-    true (tutorial spelling). In the implementation, the code may also accept
-    ``rOuter`` depending on OpenFOAM variant.
+    Apply a volume correction for the shrinking metal cross-section.
+    Requires ``rInner`` and ``rOuter`` when true.
 - key: rInner
   type: scalar
   required: false
-  description: |
-    Cladding inner radius in meters (implementation spelling). Used only if
-    ``volFactor`` is set to true.
+  description: Cladding inner radius (m). Required when ``volFactor`` is true.
 - key: rOuter
   type: scalar
   required: false
-  description: |
-    Cladding outer radius in meters (implementation spelling). Used only if
-    ``volFactor`` is set to true.
+  description: Cladding outer radius (m). Required when ``volFactor`` is true.
 - key: pickupFraction
   type: scalar
   required: false
   default: 0.15
   description: |
-    Hydrogen pick-up fraction used to scale the inward hydrogen flux induced
-    by oxide growth. Default is 0.15.
+    Hydrogen pick-up fraction (dimensionless). Typical values:
+    Zircaloy-4 0.15–0.2, ZIRLO 0.25, M5 0.15.
+- key: rinner
+  type: scalar
+  required: false
+  description: Cladding inner radius (m). Required when ``volFactor true``.
+- key: router
+  type: scalar
+  required: false
+  description: Cladding outer radius (m). Required when ``volFactor true``.
 usage:
-- comment: |
-    Apply the oxide pick-up fraction boundary condition on the cladding outer
-    surface.
-  snippet: |-
-    boundaryField
+- snippet: |-
+    cladOuter
     {
-        ...
-        cladOuter
-        {
-            type oxidePickupFraction;
-
-            volFactor true;     // Optional. Default is false.
-            rinner 0.004565;    // Required if volFactor is set to true. Clad inner radius (m)
-            router 0.005125;    // Required if volFactor is set to true. Clad outer radius (m)
-
-            pickupFraction 0.15;// Optional. Default is 0.15. Hydrogen pick up fraction.
-        }
+        type           oxidePickupFraction;
+        pickupFraction 0.15;
+        value          uniform 0;
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The boundary condition converts oxide growth into a hydrogen ingress flux
+  using the stoichiometry of zirconium oxidation and the prescribed hydrogen
+  pick-up fraction. The resulting Neumann condition is applied to the
+  hydrogen concentration field; an optional annular-volume factor accounts
+  for the shrinking metallic cladding cross-section, consistent with the
+  conservation treatment in Todreas & Kazimi and the oxidation model of
+  Courty and Motta et al.
+
+  $$
+  J_{\mathrm{H}} =
+  f_{\mathrm{p}}\frac{2M_{\mathrm{H}}}{M_{\mathrm{Zr}}}
+  \rho_{\mathrm{Zr}}\dot{\delta}\,F_{\mathrm{V}},
+  \qquad
+  \dot{\delta}=\frac{\Delta\delta}{\Delta t}
+  $$
+
+  - $J_{\mathrm{H}}$ is the inward hydrogen mass flux.
+  - $f_{\mathrm{p}}$ is the dimensionless hydrogen pick-up fraction set by ``pickupFraction``.
+  - $M_{\mathrm{H}}$ and $M_{\mathrm{Zr}}$ are the atomic masses of hydrogen and zirconium.
+  - $\rho_{\mathrm{Zr}}$ is the zirconium metal density.
+  - $\delta$ is the oxide thickness from ``oxideThickness``; $\Delta\delta$ is its change from ``DOxideThickness``.
+  - $F_{\mathrm{V}}$ is the optional volume correction, equal to unity when ``volFactor`` is false.
+
+  $$
+  -D_{\mathrm{H}}\frac{\partial C_{\mathrm{H}}}{\partial n}
+  =-J_{\mathrm{H}}
+  $$
+
+  - $D_{\mathrm{H}}$ is the hydrogen diffusivity.
+  - $C_{\mathrm{H}}$ is the hydrogen concentration.
+  - $n$ is the outward normal to the cladding surface.
+
+  $$
+  F_{\mathrm{V}}=
+  \frac{r_{\mathrm{O}}^{2}-r_{\mathrm{I}}^{2}}
+       {(r_{\mathrm{O}}-\delta)^{2}-r_{\mathrm{I}}^{2}}
+  $$
+
+  - $r_{\mathrm{I}}$ and $r_{\mathrm{O}}$ are the cladding inner and outer radii set by ``rInner`` and ``rOuter``.

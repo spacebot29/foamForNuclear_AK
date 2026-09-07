@@ -1,40 +1,24 @@
-description: |
-  A collection of utility functions used for under-relaxation control and
-  word/string processing.
+description: |-
+  Utility namespace providing functions for under-relaxation, field state
+  management, string and word processing, and field information reporting.
 
-  In particular, it provides helpers to query and apply OpenFOAM
-  `fvSolution.relaxationFactors` settings consistently across PIMPLE
-  iterations, including the special handling of the final iteration.
-formulation: |
-  The functions in this utility module implement a consistent selection of
-  relaxation factors between intermediate and final PIMPLE iterations.
+  The under-relaxation utilities read relaxation settings from the mesh
+  configuration associated with ``fvSolution``. They select the standard field
+  relaxation entry during intermediate PIMPLE iterations and the corresponding
+  entry with the ``Final`` suffix during the final PIMPLE iteration.
 
-  For a given field relaxation keyword base name $n$, the effective keyword
-  used by OpenFOAM is chosen as:
-  $$
-  n_{\mathrm{eff}} =
-  \begin{cases}
-  n + \text{``Final''} & \text{if } \texttt{mesh.data().isFinalIteration()} \\
-  n & \text{otherwise}
-  \end{cases}
-  $$
-
-  The boolean relaxation decision is then obtained from the presence of the
-  corresponding relaxation entry, and the relaxation factor is returned as:
-  $$
-  \alpha =
-  \begin{cases}
-  \texttt{mesh.fieldRelaxationFactor}(n_{\mathrm{eff}}) & \text{if the entry exists} \\
-  1.0 & \text{otherwise}
-  \end{cases}
-  $$
-
-  where:
-  - $n$ is the input word name passed to the helper (e.g. the field base name)
-  - $n_{\mathrm{eff}}$ is the effective keyword used to query
-    `fvSolution.relaxationFactors.fields`
-  - $\alpha$ is the scalar relaxation factor returned by
-    `relaxationFactor(mesh, name)`
+  ``relax`` reports whether a relaxation factor is configured for a named field.
+  ``relaxationFactor`` returns the configured scalar factor, or 1.0 when no
+  matching entry exists. ``storePrevIterIfRelax`` conditionally stores the
+  previous field iteration when relaxation is enabled. The ``split`` overloads
+  divide a string or word using one delimiter or a list of delimiters.
+  ``fieldInfo`` reports information about a field and may optionally include
+  its units.
+admonitions:
+- kind: note
+  body: |-
+    This utility namespace is not selected through a runtime ``typeName`` and
+    does not define model-specific dictionary options.
 options: []
 usage:
 - comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
@@ -54,14 +38,10 @@ usage:
         }
       }
     }
-admonitions:
-- kind: note
-  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - formulation
   - admonitions
   stub_improved: true

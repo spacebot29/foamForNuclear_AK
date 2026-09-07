@@ -1,38 +1,54 @@
 description: |
-  Base class for OFFBEAT region-coupled finite-volume patches, providing
-  common functionality for ``regionCoupledFvPatch``-type interfaces.
+  Base finite-volume patch interface for OFFBEAT region-coupled boundaries.
+  It provides common access to the neighbouring region, neighbouring patch,
+  AMI interpolator, patch geometry, face-cell addressing, and region-coupling
+  metadata for derived classes such as region-coupled and region-coupled wall
+  patches.
 
-  In the OFFBEAT version, this class supports updating the AMI (Arbitrary
-  Mesh Interface) addressing during the simulation, including the effect of
-  relative motion across the coupled interface.
+  The OFFBEAT implementation additionally supports updating the AMI addressing
+  during a simulation. This is required when the coupled regions move relative
+  to one another or when their interface geometry changes.
+
+  The class is an abstract interface because `faceCells()` must be implemented
+  by each derived patch type. It does not read user-configurable dictionary
+  options.
 formulation: |
-  This class does not implement a standalone physical model; it provides
-  interface-coupling utilities for region-to-region patch coupling.
+  For a moving or deforming coupled interface, the relative displacement is
+  evaluated between the local patch and the AMI-interpolated neighbouring patch.
 
-  During AMI updates, it computes the relative slip between the owner and
-  neighbour sides of the coupled interface using the displacement fields
-  and decomposes it into normal and tangential components with respect to the
-  owner patch normal.
-
-  $$ \mathbf{s} = \mathbf{u}_{src} - \mathbf{u}_{tgt} $$
-
-  $$ s_n = \mathbf{s}\cdot \mathbf{n} $$
-
-  $$ \mathbf{s}_t = \mathbf{s} - \mathbf{n}\, s_n $$
+  $$
+  \boldsymbol{s} = \boldsymbol{d}_{s} - \boldsymbol{d}_{t}
+  $$
 
   where:
 
-  - $\mathbf{u}_{src}$ is the displacement field on the source/owner patch
-  - $\mathbf{u}_{tgt}$ is the displacement field interpolated to the target
-    side of the coupled interface using ``regionCoupledPatch().interpolate``
-  - $\mathbf{s}$ is the relative slip vector across the interface
-  - $\mathbf{n}$ is the owner patch unit normal (``patch_.nf()``)
-  - $s_n$ is the scalar normal slip component
-  - $\mathbf{s}_t$ is the tangential slip vector component
-dictionary: neutronicsProperties
+  - $\boldsymbol{s}$ is the relative displacement across the interface
+  - $\boldsymbol{d}_{s}$ is the displacement on the local patch
+  - $\boldsymbol{d}_{t}$ is the neighbouring displacement interpolated onto the
+    local patch using the AMI
+
+  The relative displacement is decomposed into normal and tangential
+  contributions:
+
+  $$
+  s_{n} = \boldsymbol{s} \mathbin{\cdot} \boldsymbol{n}
+  $$
+
+  $$
+  \boldsymbol{s}_{\tau} = \boldsymbol{s} - \boldsymbol{n}s_{n}
+  $$
+
+  where:
+
+  - $s_{n}$ is the normal relative displacement
+  - $\boldsymbol{s}_{\tau}$ is the tangential relative displacement
+  - $\boldsymbol{n}$ is the local face-normal vector
+
+  These quantities provide the geometric information required when updating the
+  AMI addressing and retaining the slip reference state for moving interfaces.
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

@@ -1,34 +1,90 @@
 description: |
   Thermal conductivity correlation for MOX fuel (U-Pu-O₂) based on the
-  formulation by Philipponneau.
-
-  Note: in this correlation the MOX conductivity is independent of the Pu
-  content.
-
-  Note 2: this correlation is valid for temperatures $500\,\mathrm{K} < T < T_\mathrm{m}$,
-  where $T_\mathrm{m}$ is the melting temperature.
+  formulation by Philipponneau. The correlation uses burnup, temperature,
+  oxygen-to-metal ratio, and porosity to calculate the thermal conductivity.
 options:
 - key: densityFraction
   type: scalar
   required: false
   default: 0.95
   description: |
-    Fraction of theoretical density used by the correlation.
-
-    Note: the source code uses a porosity cutoff of $0.95$ (i.e. it applies
-    $\min(\phi, 0.95)$), but it does not read an input parameter named
-    ``densityFraction``. The correlation parameters read from the input
-    dictionary are ``burnupName`` (default ``Bu``), and optionally ``B`` and
-    ``C`` (either directly from the top-level dictionary or from the
-    sub-dictionary ``conductivity``).
+    Legacy documentation entry. This source code does not read
+    `densityFraction`; the porosity cutoff used by the correlation is fixed
+    internally at 0.95.
+- key: burnupName
+  type: word
+  required: false
+  default: Bu
+  description: |
+    Name of the burnup field used by the correlation. The field is expected
+    to contain burnup in MWd/Mton.
+- key: B
+  type: scalar
+  required: false
+  default: 0.0002885
+  description: |
+    Coefficient in the temperature-dependent conductivity expression,
+    with units of m/W. It is read from the `conductivity` dictionary when
+    that dictionary is present or when the supplied dictionary is itself
+    named `conductivity`.
+- key: C
+  type: scalar
+  required: false
+  default: 7.638e-11
+  description: |
+    Coefficient in the temperature-dependent conductivity expression,
+    with units of W/(m K^4). It is read from the `conductivity` dictionary
+    when that dictionary is present or when the supplied dictionary is itself
+    named `conductivity`.
 usage:
 - comment: |
     Example selection of the Philipponneau conductivity correlation for MOX fuel in the `solverDict`.
-  snippet: "materials\n{\n    fuel\n    {\n        type UPuO2;\n        \n        conductivity\n        {\n            type\
-    \ UPuO2Philipponneau;\n\n            // Optional override\n            // densityFraction 0.95;\n        }\n    }\n}"
+  snippet: |-
+    materials
+    {
+        fuel
+        {
+            type UPuO2;
+
+            conductivity
+            {
+                type UPuO2Philipponeau;
+
+                // Optional override
+                // densityFraction 0.95;
+            }
+        }
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
+  - formulation
   - options
+  formulation_added: true
+formulation: |
+  The model evaluates the Philipponneau effective thermal conductivity of MOX
+  fuel, including temperature, burnup, oxygen-to-metal, and porosity corrections.
+  The uncorrected conductivity is the sum of a phonon-conduction term and a
+  high-temperature radiative term, following Philipponneau (1992).
+
+  $$
+  k = \frac{1-2.5p}{1+0.05b}
+      \left(\frac{1}{BT}+CT^{3}\right)
+      \left[1+0.5(r-2)\right]
+  $$
+
+  - $k$ is the effective thermal conductivity in W/(m K).
+  - $T$ is the temperature in K.
+  - $p$ is the local porosity fraction from the ``porosity`` field.
+  - $b$ is burnup in %FIMA, calculated from the ``burnupName`` field as
+    $b=Bu\,10^{-3}/(9.5\times100)$, with ``Bu`` in MWd/Mton.
+  - $r$ is the oxygen-to-metal ratio from the ``oxygenMetalRatio`` field.
+  - $B$ is the temperature coefficient in m/W, defaulting to
+    $2.885\times10^{-4}$.
+  - $C$ is the high-temperature coefficient in W/(m K⁴), defaulting to
+    $76.38\times10^{-12}$.
+  - The correlation is intended for $500\ \mathrm{K}<T<T_{\mathrm{melt}}$;
+    see Philipponneau (1992) and the implementation notes in
+    ``conductivityUPuO2Philipponneau``.

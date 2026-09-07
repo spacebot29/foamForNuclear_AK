@@ -1,29 +1,32 @@
 description: |-
-  Base class for time profile functions. This object embeds the OpenFOAM
-  Function1 object used to represents tables. timeProfile is also able to
-  input data from an FMI.
+  Base class for time profile functions. This object uses an OpenFOAM
+  Function1 object to evaluate a time-dependent profile, or obtains values
+  from an FMI input port.
 options:
 - key: type
   type: word
   required: true
-  description: Type of time profile. Options ``table`` or ``fmi``
+  description: Function type used to evaluate the profile, such as ``table``, or ``fmi`` to obtain values from an FMI input
+    port.
 - key: startTime
   type: scalar
   required: false
-  description: Time offset used when evaluating the underlying OpenFOAM ``Function1`` (i.e. the argument is shifted by ``startTime``).
+  default: 0.0
+  description: Time offset subtracted from the requested time before evaluating the Function1 profile.
 - key: table
   type: table
   required: false
-  description: Table containing the time profile if type ``table`` is selected. List of tuples with time as first element
-    and the value as second element.
+  description: Table containing the time profile when type ``table`` is selected. Each entry is a tuple with time as the first
+    element and the value as the second element.
 - key: initialValue
   type: scalar
   required: false
-  description: Initial value used by the FMI port if type ``fmi``.
+  default: 0.0
+  description: Initial value stored for the FMI port when type ``fmi`` is selected.
 - key: nameFromFMU
   type: word
   required: false
-  description: FMI input name if type ``fmi``.
+  description: Name of the FMI input port when type ``fmi`` is selected.
 usage:
 - comment: 'Example of usage with a table in the ``nuclearData`` file:'
   snippet: |-
@@ -46,7 +49,8 @@ usage:
         initialValue    0.0;
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
   - options

@@ -9,37 +9,37 @@ options:
   required: false
   default: fastFluence
   description: |
-    Name of the fast fluence field (looked up as a `volScalarField` in the mesh).
+    Name of the fast fluence field.
 - key: par1
   type: scalar
   required: false
   default: 1.3e-05
   description: |
-    Correlation parameter. If the `swelling` sub-dictionary exists, this value is read from `swelling.par1`.
+    Correlation parameter.
 - key: par2
   type: scalar
   required: false
   default: -2.5
   description: |
-    Correlation parameter. If the `swelling` sub-dictionary exists, this value is read from `swelling.par2`.
+    Correlation parameter.
 - key: par3
   type: scalar
   required: false
   default: 490
   description: |
-    Correlation parameter. If the `swelling` sub-dictionary exists, this value is read from `swelling.par3`.
+    Correlation parameter.
 - key: par4
   type: scalar
   required: false
   default: 100
   description: |
-    Correlation parameter. If the `swelling` sub-dictionary exists, this value is read from `swelling.par4`.
+    Correlation parameter.
 - key: par5
   type: scalar
   required: false
   default: 3.9
   description: |
-    Correlation parameter. If the `swelling` sub-dictionary exists, this value is read from `swelling.par5`.
+    Correlation parameter.
 usage:
 - comment: |
     Example selection of `Steel1515TiAim1`.
@@ -62,10 +62,43 @@ usage:
             }
         }
     }
-dictionary: neutronicsProperties
+formulation: |
+  The model evaluates isotropic void-swelling strain from the local temperature
+  and fast-neutron fluence using the AIM1 15-15 Ti saturation correlation. The
+  resulting scalar strain is applied to the swelling tensor and may be scaled
+  and shifted for uncertainty quantification.
+
+  $$
+  \epsilon_{\mathrm{AIM1}}(T,F)
+  =
+  p_5\left[
+  1-\exp\left\{
+  -p_1 F
+  \exp\left[
+  p_2\left(\frac{T-p_3}{p_4}\right)^2
+  \right]
+  \right\}
+  \right]
+  $$
+
+  $$
+  \boldsymbol{\epsilon}_{\mathrm{sw}}
+  =
+  \left(F_{\epsilon}\epsilon_{\mathrm{AIM1}}+\Delta_{\epsilon}\right)
+  \mathbf{I}
+  $$
+
+  - $T$ is the local temperature supplied to ``correct``.
+  - $F$ is the local fast-neutron fluence from the field named by ``fastFluenceName``.
+  - $p_1,\ldots,p_5$ are the correlation parameters ``par1`` through ``par5``.
+  - $F_{\epsilon}$ is the swelling-strain scaling factor ``F_epsilonSwelling``.
+  - $\Delta_{\epsilon}$ is the swelling-strain offset ``delta_epsilonSwelling``.
+  - $\mathbf{I}$ is the second-order identity tensor.
+
+  The correlation follows the AIM1 formulation reported by Luzzi et al. (2014);
+  its implementation is consistent with the isotropic swelling treatment used
+  in fuel-performance models such as those described by Todreas and Kazimi.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - options
-  - dictionary
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

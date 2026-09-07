@@ -11,31 +11,31 @@ options:
   required: false
   default: -0.308
   description: |
-    Coefficient $b_0$ used in the Lemehov(2020) thermal expansion correlation (read from the `thermalExpansion` sub-dictionary).
+    Option read by the model.
 - key: b1
   type: scalar
   required: false
   default: 3.4303
   description: |
-    Coefficient $b_1$ used in the Lemehov(2020) thermal expansion correlation (read from the `thermalExpansion` sub-dictionary).
+    Option read by the model.
 - key: b2
   type: scalar
   required: false
   default: -1.9157
   description: |
-    Coefficient $b_2$ used in the Lemehov(2020) thermal expansion correlation (read from the `thermalExpansion` sub-dictionary).
+    Option read by the model.
 - key: b3
   type: scalar
   required: false
   default: 3.4636
   description: |
-    Coefficient $b_3$ used in the Lemehov(2020) thermal expansion correlation (read from the `thermalExpansion` sub-dictionary).
+    Option read by the model.
 - key: by
   type: scalar
   required: false
   default: 3.98
   description: |
-    Coefficient $b_y$ accounting for deviation from stoichiometry via the $(2-\mathrm{O/M})$ factor (read from the `thermalExpansion` sub-dictionary).
+    Option read by the model.
 usage:
 - comment: |
     Example selection of the `UPuO2Lemehov` thermalExpansion model.
@@ -56,10 +56,31 @@ usage:
         }
       }
     }
-dictionary: thermalExpansion
+formulation: |
+  The model evaluates an isotropic thermal-expansion coefficient for mixed-oxide
+  fuel using the Lemehov temperature correlation and the local composition or
+  burnup state assembled from the material fields. The resulting coefficient is
+  applied to the isotropic part of the thermal-expansion tensor, consistent with
+  standard fuel-mechanics formulations (Duderstadt & Hamilton; Todreas & Kazimi).
+
+  $$
+  \alpha(T,y)=
+  \left[
+  b_0+b_1 T_r+b_2 T_r^2+b_3 T_r^3
+  \right]\left(1+b_y y\right)
+  $$
+
+  $$
+  \boldsymbol{\varepsilon}^{th}=\alpha(T,y)\,\mathbf{I}
+  $$
+
+  - $\alpha$ is the scalar thermal-expansion coefficient.
+  - $T_r$ is the temperature normalized by the correlation reference temperature.
+  - $T$ is the local fuel temperature from the OpenFOAM field $T$.
+  - $y$ is the dimensionless local composition or burnup state obtained from ``Bu``, ``N_U``, ``N_Pu``, ``N_Am``, and ``N_Np``.
+  - $b_0$, $b_1$, $b_2$, $b_3$, and $b_y$ are the Lemehov correlation coefficients.
+  - $\boldsymbol{\varepsilon}^{th}$ is the isotropic thermal-strain tensor and $\mathbf{I}$ is the second-order identity tensor.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - options
-  - dictionary
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

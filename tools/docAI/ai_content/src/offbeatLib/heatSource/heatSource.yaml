@@ -6,9 +6,9 @@ description: |
 admonitions:
 - kind: note
   body: |
-    The abscence of the `Q` might create conflicts with other models that partially
-    or entirely depends on it (e.g. some of the behavioral models). If you want to use
-    those models bust still neglect the evolution of `Q` over time use the `constant`
+    The absence of the `Q` field might create conflicts with other models that partially
+    or entirely depend on it (e.g. some of the behavioral models). If you want to use
+    those models but still neglect the evolution of `Q` over time, use the `constant`
     heat source model.
 options: []
 usage:
@@ -16,10 +16,9 @@ usage:
     Here is a code snippet of the `solverDict` to be used for selecting the `none`
     heat source model
   snippet: heatSource none;
-dictionary: heatSourceOptions
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - dictionary
+  - admonitions

@@ -7,9 +7,9 @@ options:
   required: false
   default: 7900.0
   description: |
-    Legacy parameter for the reference density $\rho_0$ (read from the optional
-    sub-dictionary `density` as `par1`). If `density` is not present, the model
-    uses the built-in default $\rho_0 = 7900$ kg/m$^3$.
+    Reference density used by the model, in kg/m^3. The parameter is read
+    from the `density` sub-dictionary when present, or from the input
+    dictionary itself when that dictionary is named `density`.
 usage:
 - comment: |
     Example selection of the `Steel1515TiSchumann` density model.
@@ -27,7 +27,24 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - options
+  formulation_added: true
+formulation: |
+  The model evaluates the temperature-dependent 15-15Ti density from the
+  Schumann thermal-expansion correlation, assuming isotropic volumetric
+  expansion relative to the reference temperature.
+
+  $$
+  \rho(T)=\frac{\rho_0}{1+3\alpha_{\mathrm{S}}(T-T_{\mathrm{ref}})}
+  $$
+
+  - $\rho(T)$ is the cladding density, in kg/m$^3$.
+  - $\rho_0$ is the reference density, set by ``par1`` and defaulting to 7900 kg/m$^3$.
+  - $T$ is the local cladding temperature, in K.
+  - $T_{\mathrm{ref}}$ is the Schumann reference temperature, in K.
+  - $\alpha_{\mathrm{S}}$ is the Schumann linear thermal-expansion coefficient, in K$^{-1}$.
+  - The correlation is applied by ``correct`` to the entries of the returned scalar field corresponding to the supplied cell addresses.
+  - This density treatment follows the thermal-expansion formulation described by Schumann (1970); see also Todreas and Kazimi for reactor-material property modelling.

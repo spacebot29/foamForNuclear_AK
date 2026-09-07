@@ -1,185 +1,170 @@
 description: |
-  Coolant channel boundary condition for Reactivity Initiated Accident (RIA)
-  transients.
+  Coolant channel BC for Reactivity Initiated Accident (RIA) transients. Uses
+  the Bessiron (2007) boiling-crisis criterion: crisis is triggered when the
+  thickness of the vaporised water layer exceeds a threshold value
+  (``thicknessBessironRIA``), rather than when a CHF heat flux is reached.
 
-  The model applies the Bessiron (2007) criterion for boiling crisis: the
-  crisis is triggered when the vaporized water layer thickness exceeds a
-  threshold, rather than when the wall heat flux exceeds a critical value.
-
-  The bulk coolant temperature is prescribed as a time/space-dependent axial
-  profile (the ``enthalpyModel`` is always disabled for RIA scenarios).
-
-  The boiling curve is divided into four regimes driven by the vaporized
-  layer thickness:
-
-  - Pre-crisis heat conduction: vaporized thickness below threshold and
-    $T_w < T_{CHF}$; transient heat conduction in stagnant water.
-  - Vaporizing: vaporized thickness below threshold and $T_w \ge T_{CHF}$;
-    the effective wall temperature is held at $T_{CHF}$ and the vaporized
-    layer thickness is integrated until it exceeds ``thicknessBessironRIA``,
-    at which point the thickness is capped and $q_{CHF}$ is frozen.
-  - Transition boiling: vaporized thickness at threshold and $T_{sat} < T_w$;
-    Bessiron exponential formula for the heat flux.
-  - Natural convection after liquid contact: vaporized thickness at threshold
-    and $T_w \le T_{sat}$; natural convection is used and the vaporized layer
-    and conduction clock are reset only after the wall cools close to the
-    coolant temperature.
-formulation: |
-  This boundary condition couples a wall heat-transfer model to a RIA-specific
-  boiling-crisis criterion based on the growth of a vaporized water layer.
-
-  The boiling crisis is triggered when the vaporized layer thickness reaches
-  ``thicknessBessironRIA``; at that moment, the critical heat flux is frozen
-  and subsequent heat transfer follows the Bessiron transition-boiling curve
-  until liquid contact occurs.
-
-  The transition-boiling heat flux is computed using a Bessiron exponential
-  form (with parameters derived from the Sakurai curve and the user-provided
-  Bessiron temperature increments):
-
-  $$
-  q_{TB} = q_{film} + (q_{CHF}-q_{film})\exp\left(-c\,(T_w-T_{CHF})^2\right)
-  $$
-
-  where:
-
-  - $q_{TB}$ is the transition-boiling heat flux at the wall (W/m$^2$)
-  - $q_{film}$ is the film-boiling heat flux (W/m$^2$), from the selected
-    ``filmBoiling`` correlation
-  - $q_{CHF}$ is the critical heat flux frozen at boiling crisis (W/m$^2$)
-  - $T_w$ is the effective wall temperature (K)
-  - $T_{CHF}$ is the wall temperature at the onset of the crisis (K)
-  - $c$ is the Bessiron decay constant (K$^{-2}$), stored as ``kBessiron_``
-    and frozen at crisis
-
-  The four-regime logic is driven by the vaporized layer thickness and the
-  comparisons between $T_w$, $T_{CHF}$, and $T_{sat}$.
-optionsLocations:
-- name: axialProfileDict
-  in: boundaryField
-- name: correlations
-  in: boundaryField
+  The bulk coolant temperature is always prescribed as a time/axial table
+  (``enthalpyModel`` is disabled). Four boiling regimes are modelled:
+  pre-crisis heat conduction, vaporising, transition boiling (Bessiron
+  exponential), and natural convection after liquid re-contact.
 options:
+- key: value
+  type: scalar
+  required: true
+  description: Initial wall temperature (K).
+- key: hydraulicDiameter
+  type: scalar
+  required: true
+  description: Hydraulic diameter (m).
+- key: flowArea
+  type: scalar
+  required: true
+  description: Channel cross-sectional flow area (m²).
+- key: axialProfileDict
+  type: dict
+  required: true
+  description: |
+    Sub-dictionary with the prescribed bulk coolant temperature table.
+
+    * ``timePoints`` — time values (s).
+    * ``axialLocations`` — axial positions (m).
+    * ``T0Data`` — bulk temperature table (K); row-major, one row per time point.
+- key: correlations
+  type: dict
+  required: true
+  description: |
+    Sub-dictionary for selecting boiling-regime correlations (same keys as
+    ``coolantChannel``). All entries are optional within this sub-dictionary.
+
+    * ``singlePhase`` — single-phase HTC correlation (default ``"ChurchillChu"``).
+    * ``filmBoiling`` — film-boiling HTC correlation (default ``"Sakurai"``).
 - key: kappa
   type: word
   required: false
   default: k
-  description: |
-    Name of the thermal conductivity field in the solid region used to
-    compute the mixed boundary coefficient ``alpha_``.
-- key: correlations
-  type: table
-  required: true
-  description: |
-    Sub-dictionary selecting the heat-transfer correlations used by the
-    boundary condition.
-- key: correlations.singlePhase
-  type: word
-  required: false
-  default: ChurchillChu
-  description: |
-    Name of the single-phase heat transfer correlation.
-- key: correlations.filmBoiling
-  type: word
-  required: false
-  default: Sakurai
-  description: |
-    Name of the film boiling heat transfer correlation.
+  description: Name of the solid thermal conductivity field.
 - key: relax
   type: scalar
   required: false
   default: 1
-  description: |
-    Relaxation factor for updating the heat transfer coefficient.
+  description: Under-relaxation factor for the HTC.
 - key: filmBoilingRIACorrection
   type: scalar
   required: false
   default: 5.0
   description: |
-    Film boiling heat transfer coefficient multiplier at the moment of
-    boiling crisis. It linearly decreases to 1 over
-    ``filmBoilingRIACorrectionDuration`` seconds of cumulative film boiling
+    Initial multiplicative correction factor on the film-boiling HTC at the
+    moment of boiling crisis. It decays linearly to 1 over
+    ``filmBoilingRIACorrectionDuration`` seconds of cumulative film-boiling
     time.
 - key: filmBoilingRIACorrectionDuration
   type: scalar
   required: false
   default: 15.0
   description: |
-    Time over which ``filmBoilingRIACorrection`` decays from its initial
-    value to 1 (seconds).
+    Duration (s) over which ``filmBoilingRIACorrection`` decays from its
+    initial value to 1.
 - key: leidenfrostdTBessiron
   type: scalar
   required: false
   default: 450.0
   description: |
-    Temperature increment above $T_{sat}$ defining the Leidenfrost point
-    (K).
+    Temperature increment above the saturation temperature (K) defining the
+    Leidenfrost temperature in the Bessiron criterion.
+- key: thicknessBessironRIA
+  type: scalar
+  required: false
+  default: 3e-5
+  description: Vaporised-layer thickness threshold that triggers boiling crisis (m).
 - key: onbdTBessiron
   type: scalar
   required: false
   default: 20.0
   description: |
-    Temperature increment above $T_{sat}$ defining $T_{CHF}$ (K).
-- key: thicknessBessironRIA
-  type: scalar
-  required: false
-  default: 3e-5
-  description: |
-    Vaporized water layer thickness that triggers boiling crisis (m).
+    Temperature increment above the saturation temperature (K) defining the
+    critical heat-flux temperature in the Bessiron criterion.
 - key: resetDeltaTBessiron
   type: scalar
   required: false
   default: 1.0
   description: |
-    Temperature margin above the coolant temperature used to reset the
-    vaporized layer and conduction clock after liquid contact (K).
+    Temperature margin (K) above the coolant temperature used to reset the
+    Bessiron post-crisis state.
 - key: pulseStartTime
   type: scalar
   required: false
   default: 0.0
-  description: |
-    User time at which the RIA pulse starts. The transient conduction clock
-    begins advancing from this moment; before it, single-phase natural
-    convection is used (seconds).
+  description: Simulation time (s) at which the RIA pulse begins.
 - key: vaporizedThickness
-  type: scalar
+  type: scalarField
   required: false
   description: |
-    Optional restart/initial value for the vaporized water layer thickness
-    field (m). If not provided, it is initialized to 0 on the patch.
+    Restart state for the vaporised water-layer thickness on each patch face
+    (m). If absent, it is initialized to zero.
 - key: qCHF
-  type: scalar
+  type: scalarField
   required: false
   description: |
-    Optional restart/initial value for the frozen critical heat flux field
-    (W/m$^2$). If not provided, it is initialized to 0 on the patch.
+    Restart state for the critical heat flux frozen at the moment of boiling
+    crisis on each patch face (W/m²). If absent, it is initialized to zero.
 - key: qLeidenfrost
-  type: scalar
+  type: scalarField
   required: false
   description: |
-    Optional restart/initial value for the heat flux at the Leidenfrost point
-    (W/m$^2$). If not provided, it is initialized to 0 on the patch.
+    Restart state for the heat flux at the Leidenfrost point on each patch
+    face (W/m²). If absent, it is initialized to zero.
 - key: kBessiron
-  type: scalar
+  type: scalarField
   required: false
   description: |
-    Optional restart/initial value for the Bessiron decay constant
-    (K$^{-2}$). If not provided, it is initialized to 0 on the patch.
+    Restart state for the Bessiron transition-boiling decay constant on each
+    patch face (K⁻²). If absent, it is initialized to zero.
 - key: conductionTime
-  type: scalar
+  type: scalarField
   required: false
   description: |
-    Optional restart/initial value for the pre-crisis conduction time (s).
-    If not provided, it is initialized to 0 on the patch.
+    Restart state for the time spent in pre-crisis stagnant-water conduction
+    on each patch face (s). If absent, it is initialized to zero.
 - key: filmBoilingTime
-  type: scalar
+  type: scalarField
   required: false
   description: |
-    Optional restart/initial value for the cumulative post-crisis
-    film/transition boiling time (s). If not provided, it is initialized to 0
-    on the patch.
-usage: []
+    Restart state for the cumulative time spent in post-crisis film or
+    transition boiling on each patch face (s). If absent, it is initialized
+    to zero.
+usage:
+- comment: |
+    Example ``0/T`` patch entry for an RIA coolant channel:
+  snippet: |-
+    cladOuter
+    {
+        type               coolantChannelRIA;
+        value              uniform 560;
+
+        hydraulicDiameter  0.01;
+        flowArea           1e-4;
+
+        axialProfileDict
+        {
+            timePoints      ( 0    0.01   0.1  );
+            axialLocations  ( 0.0  0.5  1.0  );
+            T0Data
+            (
+                ( 560 561 562 )
+                ( 560 562 564 )
+                ( 560 561 562 )
+            );
+        }
+
+        correlations
+        {
+            singlePhase   ChurchillChu;
+            filmBoiling   Sakurai;
+        }
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - options

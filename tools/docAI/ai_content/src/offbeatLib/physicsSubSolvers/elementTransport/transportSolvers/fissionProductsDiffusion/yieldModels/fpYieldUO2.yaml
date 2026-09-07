@@ -1,49 +1,92 @@
 description: |
-  Built-in fission-product yield model for a UO2 fuel kernel.
-
-  This model dispatches internally per fission-product species using standard
-  IAEA HTGR benchmark defaults. The species is selected via the `fpName`
-  keyword, which the solver injects into the dictionary before constructing the
-  model.
-
-  Supported species and default yield forms:
-  - Cs: enrichment-dependent constant yield with a threshold
-  - Ag: burnup-dependent power-law yield
-  - Kr: constant yield
-  - Sr: constant yield
+  Built-in fission-product yield model for a UO₂ kernel. The species is selected
+  by the required ``fpName`` parameter and supports built-in yields for Cs, Ag, Kr,
+  and Sr. Cesium uses an enrichment-dependent constant yield, silver uses a
+  burnup-dependent yield, and krypton and strontium use constant yields.
 formulation: |
-  The model provides the fission-product yield $Y$ (dimensionless or in the
-  framework’s yield units) as a function of the local burnup $Bu$ and, for
-  Cs, the fuel enrichment.
-
+  For Cs, the yield is selected from two values according to the enrichment
+  threshold:
   $$Y_{\mathrm{Cs}} =
   \begin{cases}
-  \text{yieldLEU}, & \text{if } e < e_{\mathrm{th}} \\
-  \text{yieldHEU}, & \text{otherwise}
+  Y_{\mathrm{LEU}}, & e < e_{\mathrm{th}},\\
+  Y_{\mathrm{HEU}}, & e \ge e_{\mathrm{th}}.
   \end{cases}$$
+  Here, $e_{\mathrm{th}}$, $Y_{\mathrm{LEU}}$, and $Y_{\mathrm{HEU}}$ are set by
+  the ``enrichmentThreshold``, ``yieldLEU``, and ``yieldHEU`` parameters.
 
-  $$Y_{\mathrm{Ag}}(Bu) = a_{\mathrm{Ag}} \, b^{p_{\mathrm{Ag}}}, \qquad
-  b = \max\!\left(1,\frac{Bu\cdot 10^{-3}}{\text{yieldAgConv}}\right)$$
-
-  $$Y_{\mathrm{Kr}} = \text{yieldKr}, \qquad
-  Y_{\mathrm{Sr}} = \text{yieldSr}$$
-
-  where:
-  - $Y$ is the species yield field (OpenFOAM `scalarField` $Y$)
-  - $Bu$ is the local burnup field (OpenFOAM `scalarField` `Bu`)
-  - $e$ is the fuel enrichment passed to the constructor
-  - $e_{\mathrm{th}}$ is the enrichment threshold (`enrichmentThreshold`)
-  - $\text{yieldLEU}$ and $\text{yieldHEU}$ are the Cs yields for low/high enrichment
-  - $a_{\mathrm{Ag}}$ is `yieldAgCoeff`
-  - $p_{\mathrm{Ag}}$ is `yieldAgExp`
-  - $\text{yieldAgConv}$ is `yieldAgConv`, a burnup conversion factor (MWd/tUO2 → %FIMA)
-  - The $\max(1,\cdot)$ enforces a minimum argument for the power law
-options: []
-externalOptions: []
-optionsLocations: []
-admonitions: []
+  For Ag, the yield is calculated from burnup using
+  $$b = \max\left(1,\frac{10^{-3} B}{C_{\mathrm{conv}}}\right), \qquad
+  Y_{\mathrm{Ag}} = C_{\mathrm{Ag}} b^{n_{\mathrm{Ag}}},$$
+  where $B$ is the supplied burnup, and $C_{\mathrm{Ag}}$, $n_{\mathrm{Ag}}$,
+  and $C_{\mathrm{conv}}$ are set by the ``yieldAgCoeff``, ``yieldAgExp``, and
+  ``yieldAgConv`` parameters. Kr and Sr use the constant yields set by
+  ``yieldKr`` and ``yieldSr``. Other species cause a fatal error and must use an
+  explicit yield model.
+options:
+- key: fpName
+  type: word
+  required: true
+  description: |
+    Fission-product species for which the model computes the yield. The
+    built-in implementation supports ``Cs``, ``Ag``, ``Kr``, and ``Sr``.
+- key: enrichmentThreshold
+  type: scalar
+  required: false
+  default: 0.175
+  description: |
+    Enrichment threshold used to select the cesium yield. Enrichment values
+    below this threshold use ``yieldLEU``; values equal to or above it use
+    ``yieldHEU``.
+- key: yieldLEU
+  type: scalar
+  required: false
+  default: 0.135
+  description: |
+    Cesium yield selected when the enrichment is below
+    ``enrichmentThreshold``.
+- key: yieldHEU
+  type: scalar
+  required: false
+  default: 0.16
+  description: |
+    Cesium yield selected when the enrichment is equal to or above
+    ``enrichmentThreshold``.
+- key: yieldAgCoeff
+  type: scalar
+  required: false
+  default: 0.00131625
+  description: |
+    Coefficient of the burnup-dependent silver yield.
+- key: yieldAgExp
+  type: scalar
+  required: false
+  default: 0.55734
+  description: |
+    Exponent of the burnup-dependent silver yield.
+- key: yieldAgConv
+  type: scalar
+  required: false
+  default: 8.232
+  description: |
+    Burnup conversion factor used in the silver-yield correlation.
+- key: yieldKr
+  type: scalar
+  required: false
+  default: 0.297
+  description: |
+    Constant krypton yield.
+- key: yieldSr
+  type: scalar
+  required: false
+  default: 0.1
+  description: |
+    Constant strontium yield.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  - options
+  - usage

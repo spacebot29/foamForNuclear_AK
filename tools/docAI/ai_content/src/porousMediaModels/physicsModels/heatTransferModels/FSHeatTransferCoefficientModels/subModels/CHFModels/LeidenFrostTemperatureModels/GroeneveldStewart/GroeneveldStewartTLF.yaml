@@ -1,27 +1,82 @@
 description: |
-  Calculate the Leidenfrost Temperature at which the heat flux is minimal in the
-  hysteresis after the CHF using the Groeneveld–Stewart correlation (as used
-  in TRACE).
+  Leidenfrost temperature model based on the Groeneveld–Stewart correlation used
+  in TRACE. It calculates the temperature at which the heat flux reaches a
+  minimum in the post-critical-heat-flux hysteresis region.
 
-  Note: the implementation is marked as incomplete in the source comments
-  (“it lack the term due to quality”).
+  For pressures below $9$ MPa, the model evaluates the Groeneveld–Stewart
+  correlation directly. At higher pressures, it linearly ramps the result from
+  the correlation value at $9$ MPa toward the local saturation temperature at
+  the specified critical pressure.
+formulation: |
+  The Leidenfrost temperature is evaluated independently in each cell from the
+  local pressure and saturation temperature. For pressures below $9$ MPa, the
+  Groeneveld–Stewart correlation is used:
 
-  The model is implemented in the class
-  [@Foam::LeidenFrostTemperatureModels::GroeneveldStewart].
+  $$
+  T_{\mathrm{LF}} = 557.85 + 44.1\frac{p}{10^6}
+  - 3.72\left(\frac{p}{10^6}\right)^2
+  $$
+
+  For pressures at or above $9$ MPa, the result is linearly interpolated toward
+  the saturation temperature:
+
+  $$
+  T_{\mathrm{LF}} = T_{\mathrm{sat}} +
+  \frac{p_{\mathrm{c}} - p}{p_{\mathrm{c}} - 9\times10^6}
+  \left[
+  557.85 + 44.1(9) - 3.72(9)^2 - T_{\mathrm{sat}}
+  \right]
+  $$
+
+  where:
+
+  - $T_{\mathrm{LF}}$ is the Leidenfrost temperature in K
+  - $p$ is the local pressure in Pa
+  - $T_{\mathrm{sat}}$ is the local saturation temperature in K
+  - $p_{\mathrm{c}}$ is the critical pressure specified by ``criticalPressure``
+    in Pa
+
+  The low-pressure correlation does not include a term accounting for vapour
+  quality.
+admonitions:
+- kind: warning
+  body: |
+    The implemented correlation is incomplete because it does not include the
+    term associated with vapour quality. The direct Groeneveld–Stewart
+    correlation is used only below $9$ MPa; above this pressure, the model
+    applies a linear ramp toward the specified critical pressure.
 options:
 - key: criticalPressure
   type: scalar
   required: true
   description: |
-    Critical pressure of the liquid (Pa). Used to ramp the correlation up to
-    the critical point when the local pressure exceeds the nominal validity
-    limit of the correlation.
-usage: []
+    Critical pressure of the liquid in Pa. This pressure defines the upper
+    endpoint of the high-pressure linear ramp used to calculate the
+    Leidenfrost temperature.
+usage:
+- comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
+    ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
+    Here is a snippet enabling the model:'
+  snippet: |-
+    phaseProperties
+    {
+      physicsModels
+      {
+        <subModel>
+        {
+          "<zoneName>"
+          {
+            type GroeneveldStewart;
+          }
+        }
+      }
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
+  - formulation
+  - admonitions
   - options
-  - usage
   stub_improved: true

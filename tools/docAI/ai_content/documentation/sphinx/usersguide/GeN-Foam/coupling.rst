@@ -1,12 +1,12 @@
 .. _couplingGF:
 
 
-Achieving coupled solutions
+Achieving coupled solutions 
 ===========================
 
 In GeN-Foam, the number of selected regions, each with its own mesh and solver,
-is completely arbitrary and specified by the user in the *system/regionsDict*
-dictionary. An example is shown below:
+is arbitrary and specified by the user in the *system/regionsDict* dictionary.
+An example is shown below:
 
 .. code :: cpp
 
@@ -22,25 +22,27 @@ dictionary. An example is shown below:
     }
 
 If no additional coupling-specific settings are defined, the solutions for the
-selected regions are achieved independently, without exchanging information
-across them. The following sections detail methods for coupling physics.
+selected regions are obtained independently, without exchanging information
+between them. The following sections describe the methods used to couple
+different physics.
 
 .. note ::
-    Physics selected in *regionSolvers/Level_0* are solved only once per time-step.
-    Refer to the subsection about loops to see how multiple iterations per time-step
-    can be performed to achieve tight coupling.
+    The physics selected in *regionSolvers/Level_0* are solved only once per
+    time step. Refer to the subsection on loops to learn how to perform
+    multiple iterations per time step and achieve tighter coupling.
 
 
 Coupling logic
 --------------
 
 Different physics can be coupled in GeN-Foam through two main mechanisms:
-volumetric coupling, which relies on volumetric field mappings between overlapping
-domains, and boundary coupling, which enforces information exchange across a
-shared interface via boundary conditions. The choice between the two depends on
-the geometrical relationship between the regions involved and on how information
-needs to be exchanged between the corresponding solvers. Both approaches rely on
-OpenFOAM-native mapping capabilities and are fully configurable by the user.
+volumetric coupling, which relies on volumetric field mappings between
+overlapping domains, and boundary coupling, which exchanges information across
+a shared interface through boundary conditions. The choice between these
+approaches depends on the geometrical relationship between the regions and on
+how information must be exchanged between the corresponding solvers. Both
+approaches rely on OpenFOAM-native mapping capabilities and are fully
+configurable by the user.
 
 .. figure:: ../../images/HetHom.png
     :width: 500
@@ -49,32 +51,32 @@ OpenFOAM-native mapping capabilities and are fully configurable by the user.
     Example of coupled meshes with volumetric overlap and interface-based coupling.
 
 .. note ::
-    Hybrid approaches are also possible, where both volumetric and boundary
-    coupling are employed within the same simulation to exchange information
-    between different subsets of regions.
+    Hybrid approaches are also possible. Both volumetric and boundary coupling
+    can be employed in the same simulation to exchange information between
+    different subsets of regions.
 
 Volumetric coupling
 -------------------
 
-Volumetric coupling is best suited for geometrically overlapping domains. It is
-achieved by volumetrically mapping fields from one mesh to another, using
+Volumetric coupling is best suited to geometrically overlapping domains. It is
+achieved by mapping fields volumetrically from one mesh to another using
 OpenFOAM mapping algorithms. In this approach, coupling variables are projected
-from the mesh on which they are computed to the mesh on which they are required.
+from the mesh on which they are computed to the mesh on which they are needed.
 
-The details of the coupling are specified in *system/regionsDict*. Within the
-sub-dictionary ``mappings``, each region defines the fields that are mapped
-*onto* it. This is done by creating a *subDict* named after the region *from*
-which the fields are mapped.
+The coupling details are specified in *system/regionsDict*. Within the
+``mappings`` sub-dictionary, each target region defines the fields mapped
+*onto* it. This is done by creating a *subDict* named after the source region
+*from* which the fields are mapped.
 
-For example, if a field needs to be mapped into the *fluidRegion* from the
-*neutroRegion*, the corresponding mapping configuration is defined under
+For example, if a field needs to be mapped from the *neutroRegion* into the
+*fluidRegion*, the corresponding mapping configuration is defined under
 *regionsDict/mappings/fluidRegion/neutroRegion*. Within this *subDict*, the
 name of the field on the source mesh is specified in the *sourceFields* entry
-(e.g., ``powerDensity`` in the neutroRegion). The name of the field on the
-target mesh is provided in the *targetFields* entry (e.g.,
+(for example, ``powerDensity`` in the neutroRegion). The name of the field on
+the target mesh is specified in the *targetFields* entry (for example,
 ``powerDensityStructure`` in the fluidRegion).
 
-An example of the volumetric coupling setup:
+An example of a volumetric coupling setup is shown below:
 
 .. code :: cpp
 
@@ -112,64 +114,67 @@ An example of the volumetric coupling setup:
     }
 
 
-This coupling routine is templated. Therefore, the user does not need to specify
-the field type (i.e., scalar or vector). A detailed example of the usage of this
-coupling approach can be found in any multi-physics tutorial, such as
+This coupling routine is templated; therefore, the user does not need to
+specify the field type (that is, scalar or vector). A detailed example of this
+coupling approach can be found in any multiphysics tutorial, such as
 `3D_SmallESFR <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/reactorCases/3D_SmallESFR/extendedThermoMechanics/>`_.
-Moreover, tutorial `2D_fullCoupling <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/featureCases/2D_fullCoupling>`_
-has been created to allow users to experiment with volumetric couplings and
-understand their logic.
+The `2D_fullCoupling <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/featureCases/2D_fullCoupling>`_
+tutorial was created to allow users to experiment with volumetric coupling and
+understand its logic.
 
-The projection algorithm can be selected per mapping with the optional
+The projection algorithm can be selected for each mapping with the optional
 ``mapMethod`` (or legacy alias ``method``) entry in
 ``mappings/<targetRegion>/<sourceRegion>``. Supported values are:
 
-- ``cellVolumeWeight`` (default, quantity-preserving volumetric weighting),
-- ``correctedCellVolumeWeight``,
-- ``mapNearest``,
+- ``cellVolumeWeight`` (default; quantity-preserving volumetric weighting);
+- ``correctedCellVolumeWeight``;
+- ``mapNearest``;
 - ``direct``.
 
 GeN-Foam stores the computed region-to-region addressing, weights, and any
-needed processor-distribution map as OpenFOAM IO objects, with metadata held in
-a processor-local dictionary, and tries to read them with ``READ_IF_PRESENT``
-in subsequent runs when the top-level ``regionsDict`` entry
-``enableMappingCache true;`` is set. The cache is disabled by default. When the
-mesh, selected mapping method, processor count, and decomposition are unchanged,
-this avoids recomputing the same mapping. In parallel, each processor stores and
-reads its cache in its own ``processorN/constant/<targetRegion>/`` directory.
-``correctedCellVolumeWeight`` remains selectable but is recomputed because its
-second-order correction data is not part of the cache.
+required processor-distribution map as OpenFOAM IO objects. The metadata is
+stored in a processor-local dictionary. When the top-level ``regionsDict``
+entry ``enableMappingCache true;`` is set, GeN-Foam attempts to read these
+objects with ``READ_IF_PRESENT`` during subsequent runs. The cache is disabled
+by default.
+
+When the mesh, selected mapping method, processor count, and decomposition
+remain unchanged, the cache avoids recomputing the same mapping. In parallel,
+each processor stores and reads its cache in its own
+``processorN/constant/<targetRegion>/`` directory.
+``correctedCellVolumeWeight`` remains selectable, but its mapping is recomputed
+because its second-order correction data is not part of the cache.
 
 For ``cellVolumeWeight`` mappings, ``sourceCellZones`` and
-``targetCellZones`` optionally select a union of cell zones on the source and
-target meshes. The source and target lists are independent, so their zone names
-do not need to match. Contributions outside either selected union are excluded.
-This is useful when a neutronics mesh contains overlapping but separately zoned
-copies of fluid and solid meshes.
+``targetCellZones`` can optionally be used to select a union of cell zones on
+the source and target meshes. The source and target lists are independent, so
+their zone names do not need to match. Contributions outside either selected
+union are excluded. This is useful when a neutronics mesh contains overlapping
+but separately zoned copies of fluid and solid meshes.
 
 .. note ::
-    GeN-Foam can be used to map *any* scalar or vectorial field to *any* scalar
-    or vectorial field on a different mesh. This enables the simulation of
-    arbitrarily coupled multi-physics problems that leverage the currently
-    existing libraries.
+    GeN-Foam can map *any* scalar or vector field to any scalar or vector field
+    on a different mesh. This enables arbitrarily coupled multiphysics
+    simulations that use the available libraries.
 
 .. note ::
-    There is no need for all domains to be the same. GeN-Foam will project
-    fields in a "clever" way whenever there is no overlap between two domains.
+    The domains do not need to be identical. GeN-Foam projects fields in a
+    "clever" way even when there is no overlap between two domains.
 
 .. note ::
     When using the *legacyThermoMechanics* solver, the treatment of structural
-    temperatures depends on the geometrical overlap between the thermo-mechanics and
-    thermal-hydraulics regions. If an overlap with the fluid region is detected, the
-    structural temperature is taken directly from the porous-medium structure
-    calculation performed by the thermal-hydraulics solver, and no heat diffusion
-    equation is solved in the solid. If no overlap is present, the temperature field
-    is computed by solving the heat diffusion equation in the solid domain. In the
-    case of a partial overlap, the thermo-mechanics solver computes the temperature
-    only in the regions where no overlap with the thermal-hydraulics mesh exists.
+    temperatures depends on the geometrical overlap between the
+    thermo-mechanics and thermal-hydraulics regions. If an overlap with the
+    fluid region is detected, the structural temperature is taken directly from
+    the porous-medium structure calculation performed by the thermal-hydraulics
+    solver, and no heat diffusion equation is solved in the solid. If no
+    overlap is present, the temperature field is computed by solving the heat
+    diffusion equation in the solid domain. In the case of a partial overlap,
+    the thermo-mechanics solver computes the temperature only in the regions
+    where there is no overlap with the thermal-hydraulics mesh.
 
 
-Here is a list of the fields which are most commonly coupled across physics and
+The following table lists the fields most commonly coupled across physics and
 their names:
 
 .. list-table:: Common field correspondence table
@@ -230,25 +235,26 @@ their names:
       - N/A
 
 
-\* In thermo-mechanics, the heat diffusion equation is solved only in the non-porous zones, while temperature from the thermal-hydraulics is expected in
-the porous structures. Hence, the structures temperatures need to be mapped onto
-the ``TStructFromTH`` field.
+\* In thermo-mechanics, the heat diffusion equation is solved only in the
+non-porous zones, while the temperature from the thermal-hydraulics solver is
+expected in the porous structures. Therefore, the structure temperatures must
+be mapped onto the ``TStructFromTH`` field.
 
-** The thermo-mechanics solver computes the displacement using the linear elastic
-formulation. This result is stored in the field named ``disp``. In order to compute the
-neutronics deformation, the radial component of ``disp`` is combined with an axial
-component computed as the thermal deformation of fuel/control rods (if
-available). Hence, this is the field which is normally expected to be coupled to
+** The thermo-mechanics solver computes the displacement using the linear
+elastic formulation. This results in the field named ``disp``. To compute the
+neutronics deformation, the radial component of ``disp`` is combined with an
+axial component computed as the thermal deformation of the fuel or control rods,
+if available. Therefore, this is the field normally expected to be coupled to
 the neutronics field named ``disp``.
 
-*** Most of the MSR cases which involve liquid fuel (and, as a result, the need to
-map the coolant phase from TH to neutronics) are single-phase. Therefore, simply
-mapping ``alpha`` (TH) to ``alpha`` (neutronics) will work. However, in the case of a
-multi-physics liquid-fuel, the coolant fraction that needs to be mapped is the
-sum of ``alpha.liquid`` and ``alpha.vapour``. Such a field is currently not
-existing in the thermal-hydraulics solver. However, using the conventional
-OpenFOAM functions, one can create a new field and map it if needed. An
-example of such an approach is shown below.
+*** Most MSR cases involving liquid fuel, and therefore requiring the coolant
+phase to be mapped from thermal-hydraulics to neutronics, are single-phase.
+Consequently, mapping ``alpha`` from thermal-hydraulics to ``alpha`` in
+neutronics is sufficient. However, in a multiphysics liquid-fuel case, the
+coolant fraction that must be mapped is the sum of ``alpha.liquid`` and
+``alpha.vapour``. Such a field does not currently exist in the
+thermal-hydraulics solver. However, a new field can be created using standard
+OpenFOAM functions and mapped if needed. An example is shown below.
 
 In the *controlDict*, add:
 
@@ -310,21 +316,21 @@ In the *controlDict*, add:
 Boundary coupling
 -----------------
 
-Boundary coupling is used when different physics are solved on distinct,
-non-overlapping regions that share a common interface. In this case, information
-is exchanged exclusively across the interface, and the coupling is enforced by
-means of mapped boundary conditions provided by OpenFOAM.
+Boundary coupling is used when different physics are solved in distinct,
+non-overlapping regions that share a common interface. In this case,
+information is exchanged exclusively across the interface, and coupling is
+enforced through mapped boundary conditions provided by OpenFOAM.
 
-When boundary coupling is employed, the user must explicitly define the coupled
-boundaries in the *polyMesh/boundary* file. In addition, for each coupled field,
-the coupling specifications must be provided in the corresponding field files
-located in the *0* directory. These specifications can involve simple mappings
-or more advanced coupling strategies, such as conjugate heat transfer, where
-both temperature and heat flux are continuous at the interface. Many of these
-boundary condition types are readily available in OpenFOAM.
+When boundary coupling is used, the user must explicitly define the coupled
+boundaries in the *polyMesh/boundary* file. In addition, for each coupled
+field, the coupling specifications must be provided in the corresponding field
+files in the *0* directory. These specifications can involve simple mappings
+or more advanced coupling strategies, such as conjugate heat transfer, in
+which both temperature and heat flux are continuous at the interface. Many
+such boundary-condition types are readily available in OpenFOAM.
 
-Tutorial `2D_flowOverPlate <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/featureCases/2D_flowOverPlate/boundaryCoupling>`_
-shows an example of boundary coupling.
+The `2D_flowOverPlate <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/featureCases/2D_flowOverPlate/boundaryCoupling>`_
+tutorial shows an example of boundary coupling.
 
 
 .. The loops
@@ -337,32 +343,31 @@ shows an example of boundary coupling.
 The *loops*
 -----------
 
-Many multi-physics simulations require large flexibility in the
-time-loops. For instance, while some physics might be tightly coupled, others
-are only loosely coupled. This is often the case for multi-scale
-simulations, where physics are tightly coupled within a scale and loosely coupled
-across scales. To create this additional flexibility, dedicated "loops" are
-created.
+Many multiphysics simulations require considerable flexibility in their
+time-loop structure. For instance, some physics may be tightly coupled,
+whereas others may be loosely coupled. This is often the case in multiscale
+simulations, where physics are tightly coupled within a scale but loosely
+coupled across scales.
 
-For example, the ``picardLoop`` consists of a list of tightly coupled physics.
-During run-time, when the physics are corrected, if they are part of a
-``picardLoop``, the physics will be corrected iteratively until a user-input
-convergence criterion is met. At each iteration of the loop, volumetric and
-boundary field exchanges are performed to update the coupling variables between
-the involved regions.
+To provide this flexibility, dedicated "loops" can be created. For example,
+the ``picardLoop`` consists of a list of tightly coupled physics. During
+runtime, when the physics are corrected, those that are part of a
+``picardLoop`` are corrected iteratively until a user-defined convergence
+criterion is met. At each loop iteration, volumetric and boundary field
+exchanges are performed to update the coupling variables between the involved
+regions.
 
-In addition to the standard ``picardLoop``, other loop types exist that are
-designed for specific coupling strategies. They may involve additional field
-manipulations or residual evaluations tailored to the physics being coupled.
-*loops* are also defined in *system/regionsDict* in the ``regionSolvers``
-sub-dictionary. Each entry of the subDict corresponds to a different ``loop``.
-It is characterized by a list of subSolvers (i.e., the solvers that are tightly
-coupled), a minimum residual to reach before the iterations are interrupted, and
-a maximum number of iterations. It may also include additional keywords,
-depending on the type of *loop* selected.
+In addition to the standard ``picardLoop``, other loop types are available.
+These are designed for specific coupling strategies and may involve additional
+field manipulations or residual evaluations tailored to the coupled physics.
+*loops* are also defined in *system/regionsDict*, in the
+``regionSolvers`` sub-dictionary. Each entry in the sub-dictionary corresponds
+to a different ``loop``. It contains a list of subSolvers (that is, the
+solvers that are tightly coupled), a minimum residual before the iterations
+are stopped, a maximum number of iterations, and possibly additional keywords
+depending on the selected *loop* type. Loops can be nested within one another,
+possibly producing the tree-like structure shown below.
 
-Note that *loops* can be nested within one another, possibly leading to a
-tree-like structure as shown below.
 
 .. mermaid::
 
@@ -375,7 +380,7 @@ tree-like structure as shown below.
         E --> G[Solver 4]
 
 
-Which can be translated in *system/regionsDict*:
+This structure can be translated into *system/regionsDict* as follows:
 
 .. code :: cpp
 
@@ -411,11 +416,11 @@ Which can be translated in *system/regionsDict*:
     }
 
 
-Note that all the physics specified in the ``Level_0`` of the ``regionSolvers`` dict
-are loosely coupled. In contrast, only those specified within a ``picardLoop`` are
-tightly coupled.
+Note that all physics specified in ``Level_0`` of the ``regionSolvers``
+dictionary are loosely coupled. Only the physics specified within a
+``picardLoop`` are tightly coupled.
 
-The previous example corresponds to a time loop as shown below.
+The previous example corresponds to the time loop shown below.
 
 .. mermaid::
 
@@ -432,7 +437,7 @@ The previous example corresponds to a time loop as shown below.
         G -- Yes --> A
         G --> End@{ shape: framed-circle, label: "Stop" }
 
-Current loops available in *GeN-Foam* include:
+The current loops available in *GeN-Foam* include:
 
 .. toctree::
    :maxdepth: 1
@@ -443,7 +448,7 @@ Current loops available in *GeN-Foam* include:
 Typical coupling logic for a nuclear reactor
 --------------------------------------------
 
-The standard sequence used to solve multi-physics nuclear reactor problems is
+The standard sequence used to solve multiphysics nuclear reactor problems is
 summarized with reference to the figure below.
 
 .. figure:: ../../images/couplingFields.png
@@ -455,35 +460,37 @@ summarized with reference to the figure below.
 Given an input volumetric power density :math:`q`, the thermal-hydraulics
 sub-solver computes the resulting fields:
 
-- fluid temperature :math:`T`,
-- fluid density :math:`\rho`,
-- fluid velocity :math:`U`,
-- and structural temperatures :math:`T_s`.
+- fluid temperature :math:`T`;
+- fluid density :math:`\rho`;
+- fluid velocity :math:`U`; and
+- structural temperatures :math:`T_s`.
 
 For two-phase treatments, the fields :math:`T`, :math:`\rho`, and :math:`U`
-represent mass-weighted mixture values. The velocity field :math:`U` is only
-used for solver coupling in molten salt reactors (MSRs), where it is required to
-advect delayed neutron precursors.
+represent mass-weighted mixture values. The velocity field :math:`U` is used
+for solver coupling only in molten salt reactors (MSRs), where it is required
+to advect delayed neutron precursors.
 
-The power density :math:`q` may refer either to a sub-scale structure
-(e.g., a fuel rod) or to the fluid itself in liquid-fuel systems, depending on the
-reactor type. The symbol :math:`T_s` collectively denotes temperatures of solid
-structures—fuel, cladding, control rod driveline, wrapper tubes, the diagrid,
-and others—depending on which structural models are assigned to each cell zone.
+The power density :math:`q` may refer either to a sub-scale structure (for
+example, a fuel rod) or to the fluid itself in liquid-fuel systems, depending
+on the reactor type. The symbol :math:`T_s` collectively denotes the
+temperatures of solid structures, including fuel, cladding, control-rod
+drivelines, wrapper tubes, the diagrid, and other structures, depending on
+which structural models are assigned to each cell zone.
 
 The neutronics sub-solver computes the updated fuel volumetric power density
 :math:`q` based on the coupling fields. Depending on the neutronics model
-(diffusion, :math:`S_N`, or :math:`SP_3`), the solver may incorporate feedbacks
+(diffusion, :math:`S_N`, or :math:`SP_3`), the solver may incorporate feedback
 from:
 
-- coolant temperature :math:`T` and density :math:`\rho`,
-- average fuel and cladding temperatures :math:`T_s`,
-- fuel axial expansion and core radial expansion, collectively :math:`d`,
+- coolant temperature :math:`T` and density :math:`\rho`;
+- average fuel and cladding temperatures :math:`T_s`;
+- fuel axial expansion and core radial expansion, collectively denoted
+  :math:`d`; and
 - temperatures predicted by the thermal-mechanics sub-solver.
 
-Whenever macroscopic cross-sections are parameterized against these fields, the
-solver can account for the associated reactivity feedbacks. For point-kinetics,
-feedbacks follow standard coefficient-based models.
+When macroscopic cross-sections are parameterized against these fields, the
+solver can account for the associated reactivity feedbacks. For point kinetics,
+feedback follows standard coefficient-based models.
 
 The thermal-mechanics sub-solver computes temperatures in solid regions and an
 overall displacement field used to deform the neutronics mesh. The displacement

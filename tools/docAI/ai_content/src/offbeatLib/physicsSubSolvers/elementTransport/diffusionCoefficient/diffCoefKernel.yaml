@@ -1,39 +1,39 @@
 description: |
-  Diffusion coefficient model for kernel material, providing temperature-dependent
-  diffusion coefficients for Cs, Kr, Ag, and Sr.
+  Built-in diffusion coefficient for TRISO fuel kernel material, based on
+  the PARFUME manual and INL report correlations. No user parameters required;
+  the coefficients are hard-coded.
+formulation: |-
+  The model evaluates temperature-dependent fission-product diffusion
+  coefficients in the kernel using hard-coded Arrhenius correlations. For
+  species $i$, the correlation is represented as a sum of activated transport
+  contributions, consistent with the PARFUME and INL models.
 
-  The implementation uses Arrhenius-type expressions (and a piecewise temperature
-  dependence for Kr) as reported in the Parfume manual and INL report.
-formulation: |
-  The diffusion coefficient is computed locally as a function of the temperature
-  field $T$ using Arrhenius correlations of the form
-  $$ D(T) = A \exp\left(-\frac{E}{R\,T}\right) $$
-  where $R$ is the universal gas constant.
+  $$
+  D_i(T)=\sum_{j=1}^{n_i}A_{ij}
+  \exp\left(-\frac{E_{ij}}{R\,T}\right)
+  $$
 
-  For Kr, the model is piecewise in temperature:
-  $$ D_{\mathrm{Kr}}(T) =
-  \begin{cases}
-  1.3\times 10^{-12}\exp\left(-\dfrac{126\,000}{R\,T}\right), & T < 1773.15 \\
-  8.8\times 10^{-15}\exp\left(-\dfrac{54\,000}{R\,T}\right)
-  + 6.0\times 10^{-1}\exp\left(-\dfrac{480\,000}{R\,T}\right), & T \ge 1773.15
-  \end{cases} $$
-  For Cs, Ag, and Sr, the model uses the corresponding Arrhenius sums implemented
-  in the code.
+  - $D_i(T)$ is the diffusion coefficient for species $i$ in $\mathrm{m^2\,s^{-1}}$.
+  - $T$ is the local OpenFOAM temperature field in $\mathrm{K}$.
+  - $A_{ij}$ is the hard-coded pre-exponential factor for contribution $j$.
+  - $E_{ij}$ is the hard-coded activation energy for contribution $j$ in $\mathrm{J\,mol^{-1}}$.
+  - $R=8.31446\ \mathrm{J\,mol^{-1}\,K^{-1}}$ is the universal gas constant.
+  - $n_i$ is the number of Arrhenius contributions for species $i$.
 
-  The diffusion coefficient is updated for the selected cells given by $addr$,
-  and the same temperature dependence is applied on boundary patches that are
-  associated with faces of those cells.
+  For caesium, the implemented correlation is
 
-  - $D(T)$ is the diffusion coefficient (written to the OpenFOAM field $sf$)
-  - $T$ is the local temperature field ($volScalarField$)
-  - $R$ is the gas constant, taken as $8.31446$ J/(mol·K)
-  - $addr$ is the list of cell indices whose coefficients are updated
-  - $sf$ is the diffusion coefficient field to be updated
-  - $Tp$ is the boundary temperature field on a given patch
-admonitions: []
-options: []
-usage: []
+  $$
+  D_{\mathrm{Cs}}(T)=5.6\times10^{-8}
+  \exp\left(-\frac{209\times10^{3}}{R\,T}\right)
+  +5.2\times10^{-4}
+  \exp\left(-\frac{362\times10^{3}}{R\,T}\right)
+  $$
+
+  The calculated value is written to the OpenFOAM scalar field ``sf`` for the
+  cells in ``addr`` and for corresponding boundary faces. The methods
+  ``updateKrCoef``, ``updateAgCoef``, and ``updateSrCoef`` apply the analogous
+  species-specific correlations.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

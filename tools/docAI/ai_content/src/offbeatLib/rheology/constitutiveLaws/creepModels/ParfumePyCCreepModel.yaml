@@ -1,78 +1,109 @@
 description: |
-  PyC creep model based on the PARFUME formulation for irradiation-assisted creep in
-  Pyrolytic Carbon (PyC).
+  Irradiation creep model for dense inner PyC (IPyC/OPyC) layers
+  (PARFUME approach).
 
-  The creep strain rate is computed from principal stresses and the fast neutron
-  flux as:
-  ``creep_rate = K*[s1 - vc*(s2 + s3)]*fast_neutron_flux``,
-  where $s1$, $s2$, and $s3$ are the principal stresses and $vc$ is the Poisson
-  ratio for creep.
-formulation: |
-  This model computes an irradiation-assisted creep contribution using a
-  PARFUME-type linear dependence on the stress combination
-  $(s_1 - v_c (s_2+s_3))$ and on the fast neutron flux.
-
-  $$ \dot{\epsilon}_{\mathrm{creep}} = K \, \bigl(s_1 - v_c (s_2+s_3)\bigr)\, \phi_f $$
-
-  where:
-
-  - $s_1$ is the largest principal stress (computed from the local symmetric
-    stress tensor)
-  - $s_2$ is the second principal stress
-  - $s_3$ is the smallest principal stress
-  - $v_c$ is the creep Poisson ratio set by ``poissonRationForCreep``
-  - $\phi_f$ is the fast neutron flux field (read from ``fastFluxName``)
-  - $K$ is an effective creep amplification coefficient set by
-    ``creepAmplificationCoefficient`` (with additional model constants
-    ``par1``–``par5`` embedded in the implementation)
-
-  The principal stresses are computed from the local symmetric tensor; if the
-  eigenvalue computation fails, the model uses zero principal stresses and marks
-  the computation as unsolved.
-dictionary: neutronicsProperties
+  Computes the creep strain rate for the inner/outer pyrocarbon (PyC) layers
+  in TRISO fuel particles using the PARFUME code approach. The model
+  structure is identical to ``ParfumeBufferCreepModel`` but targets the
+  denser PyC layer with potentially different coefficient values.
 options:
-- key: relaxCreep
+- key: relax
   type: scalar
   required: false
   default: 1.0
-  description: |
-    Relaxation factor used when updating creep-related internal variables.
+  description: Under-relaxation factor for the creep strain increment update.
 - key: densityName
   type: word
   required: false
   default: rho
-  description: |
-    Name of the density field (a ``volScalarField``) used by the creep update.
+  description: Name of the density field (kg/m³) in the mesh registry.
 - key: fastFluxName
   type: word
   required: false
   default: fastFlux
   description: |
-    Name of the fast neutron flux field (a ``volScalarField``) used to drive
-    irradiation-assisted creep.
+    Name of the fast neutron flux field (n/m²·s) in the mesh registry.
 - key: creepAmplificationCoefficient
   type: scalar
   required: false
   default: 2.0
   description: |
-    Creep amplification coefficient used in the PARFUME creep rate expression.
+    Amplification factor applied to the base irradiation creep coefficient.
 - key: poissonRationForCreep
   type: scalar
   required: false
   default: 0.5
   description: |
-    Poisson ratio for creep, $v_c$, used to form the stress combination
-    $(s_1 - v_c (s_2+s_3))$.
+    Effective Poisson's ratio for the creep strain calculation
+    (dimensionless).
 - key: fluxConversionFactor
   type: scalar
   required: false
   default: 1.0
   description: |
-    Flux conversion factor to convert between a flux definition used by the
-    neutronics (typically $E>0.1$ MeV) and the flux definition used by the
-    creep correlation (typically $E>0.18$ MeV).
-usage: []
+    Conversion factor applied to the fast flux field before use in the
+    creep correlation.
+usage:
+- comment: |
+    Inside the constitutive law dict (e.g. ``misesPlasticCreep``):
+  snippet: |-
+    materials
+    {
+        fuel
+        {
+            // ...
+            constitutiveLaw
+            {
+                type  misesPlasticCreep;
+                // ...
+                creep
+                {
+                    type  PyCParfume;
+                }
+            }
+        }
+    }
+formulation: |
+  The model represents irradiation-induced viscous creep in dense pyrocarbon.
+  The creep increment is driven by the local stress tensor and fast-neutron
+  flux, with temperature and density dependence provided by the PARFUME
+  correlation; see the PARFUME methodology and the constitutive treatment in
+  Duderstadt and Hamilton.
+
+  $$
+  \sigma_{ij}=2\mu\epsilon^{e}_{ij}+\lambda\epsilon^{e}_{kk}\delta_{ij}
+  $$
+
+  - $\sigma_{ij}$ is the Cauchy stress tensor.
+  - $\epsilon^{e}_{ij}$ is the elastic strain tensor.
+  - $\mu$ and $\lambda$ are the Lamé fields.
+  - $\delta_{ij}$ is the Kronecker delta.
+
+  $$
+  a=C_{\rm amp}f\phi k(T,\rho),\qquad
+  \dot{\epsilon}^{c}_{ij}
+  =a\left[(1+\nu)\sigma_{ij}-\nu\sigma_{kk}\delta_{ij}\right]
+  $$
+
+  - $a$ is the irradiation-creep compliance rate.
+  - $C_{\rm amp}$ is set by ``creepAmplificationCoefficient``.
+  - $f$ is set by ``fluxConversionFactor``.
+  - $\phi$ is the fast-neutron flux field set by ``fastFluxName``.
+  - $k(T,\rho)$ is the PARFUME temperature-density coefficient using the
+    model constants and the density field set by ``densityName``.
+  - $\nu$ is set by ``poissonRationForCreep``.
+  - $\dot{\epsilon}^{c}_{ij}$ is the irradiation creep strain-rate tensor.
+
+  $$
+  \epsilon^{c,n+1}_{ij}
+  =\epsilon^{c,n}_{ij}
+  +r\Delta t\,\dot{\epsilon}^{c,n+1}_{ij}
+  $$
+
+  - $r$ is the under-relaxation factor set by ``relax``.
+  - $\Delta t$ is the irradiation time-step size.
+  - $\epsilon^{c,n}_{ij}$ is the accumulated creep strain at the previous time.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

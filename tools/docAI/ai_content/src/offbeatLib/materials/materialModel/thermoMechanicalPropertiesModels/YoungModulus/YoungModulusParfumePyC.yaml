@@ -6,95 +6,107 @@ options:
   required: false
   default: rho
   description: |
-    Name of the density field (looked up as a volScalarField).
+    Option read by the model.
 - key: fastFluenceName
   type: word
   required: false
   default: fastFluence
   description: |
-    Name of the fast fluence field (looked up as a volScalarField).
+    Option read by the model.
+- key: asFabricatedAnisotropy
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    As-fabricated anisotropy, or Bacon anisotropy factor, used by the Parfume model.
+- key: crystalliteDiameter
+  type: scalar
+  required: false
+  default: 30.0
+  description: |
+    PyC crystallite diameter in Angstroms used by the Parfume model.
 - key: par1
   type: scalar
   required: false
   default: 25.5
   description: |
-    Parfume model parameter.
-- key: par2
-  type: scalar
-  required: false
-  default: 0.384
-  description: |
-    Parfume model parameter.
-- key: par3
-  type: scalar
-  required: false
-  default: 0.000324
-  description: |
-    Parfume model parameter.
-- key: par4
-  type: scalar
-  required: false
-  default: 1.463
-  description: |
-    Parfume model parameter.
-- key: par5
-  type: scalar
-  required: false
-  default: -0.463
-  description: |
-    Parfume model parameter.
-- key: par6
-  type: scalar
-  required: false
-  default: 2.985
-  description: |
-    Parfume model parameter.
-- key: par7
-  type: scalar
-  required: false
-  default: -0.0662
-  description: |
-    Parfume model parameter.
-- key: par8
-  type: scalar
-  required: false
-  default: 0.23
-  description: |
-    Parfume model parameter.
-- key: par9
-  type: scalar
-  required: false
-  default: 0.00015
-  description: |
-    Parfume model parameter.
+    Option read by the model.
 - key: par10
   type: scalar
   required: false
   default: 20.0
   description: |
-    Parfume model parameter.
+    Option read by the model.
 - key: par11
   type: scalar
   required: false
   default: 0.481
   description: |
-    Parfume model parameter.
+    Option read by the model.
 - key: par12
   type: scalar
   required: false
   default: 0.519
   description: |
-    Parfume model parameter.
+    Option read by the model.
+- key: par2
+  type: scalar
+  required: false
+  default: 0.384
+  description: |
+    Option read by the model.
+- key: par3
+  type: scalar
+  required: false
+  default: 0.000324
+  description: |
+    Option read by the model.
+- key: par4
+  type: scalar
+  required: false
+  default: 1.463
+  description: |
+    Option read by the model.
+- key: par5
+  type: scalar
+  required: false
+  default: -0.463
+  description: |
+    Option read by the model.
+- key: par6
+  type: scalar
+  required: false
+  default: 2.985
+  description: |
+    Option read by the model.
+- key: par7
+  type: scalar
+  required: false
+  default: -0.0662
+  description: |
+    Option read by the model.
+- key: par8
+  type: scalar
+  required: false
+  default: 0.23
+  description: |
+    Option read by the model.
+- key: par9
+  type: scalar
+  required: false
+  default: 0.00015
+  description: |
+    Option read by the model.
 usage:
 - comment: |
-    Example selection of the `PyCParfume` thermalExpansion model.
+    Example selection of the `PyCParfume` YoungModulus model.
   snippet: |-
     materials
     {
       PyC
       {
         type PyC;
-        thermalExpansion
+        YoungModulus
         {
           type PyCParfume;
           // densityName "rho";
@@ -115,7 +127,26 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - formulation
   - options
+  formulation_added: true
+formulation: |
+  The model evaluates the PyC Young modulus using the empirical Parfume constitutive correlation as a function of fast-neutron fluence, material density, as-fabricated anisotropy, and crystallite diameter. The correlation coefficients are supplied by ``par1``--``par12`` and the resulting modulus is assigned to the addressed cells.
+
+  $$
+  E_i = \mathcal{P}_{\mathrm{Parfume}}\left(\Phi_i,\rho_i; BAF,L_c,p_1,\ldots,p_{12}\right),
+  \qquad
+  sf_i = E_i
+  $$
+
+  - $E_i$ is the Young modulus assigned to cell $i$.
+  - $sf_i$ is the corresponding output entry updated by ``correct``.
+  - $\Phi_i$ is the fast-neutron fluence from the field selected by ``fastFluenceName``.
+  - $\rho_i$ is the local material density from the field selected by ``densityName``.
+  - $BAF$ is the as-fabricated Bacon anisotropy factor set by ``asFabricatedAnisotropy``.
+  - $L_c$ is the PyC crystallite diameter in Angstroms set by ``crystalliteDiameter``.
+  - $p_k$ are the empirical Parfume coefficients set by ``par1``--``par12``.
+  - $\mathcal{P}_{\mathrm{Parfume}}$ denotes the calibrated Parfume correlation implemented by the model.

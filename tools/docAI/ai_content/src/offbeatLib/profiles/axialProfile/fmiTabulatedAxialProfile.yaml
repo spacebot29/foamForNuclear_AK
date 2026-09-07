@@ -1,58 +1,77 @@
 description: |
-  Axial profile defined from an FMI (Functional Mock-up Interface) state.
-  The profile is tabulated along the axial coordinate and interpolated using
-  either ``step`` or ``linear`` interpolation (see OpenFOAM
-  ``InterpolateTables``).
+  Axial profile model whose values and, optionally, axial locations are obtained
+  from an FMI state dictionary.
 
-  The supplied axial profile values are expected to be normalized to 1.
+  The FMI port names are configured through
+  ``axialLocationsNameFromFMU`` and ``axialProfileNameFromFMU``. The profile is
+  interpolated using either stepwise or linear interpolation, as provided by
+  [@InterpolateTable]. The supplied axial profile must be normalized to 1.
+
+  If no profile values are available in the FMI state, a uniform normalized
+  profile with value 1 is used.
 formulation: |
-  This class provides an axial weighting function $p(z)$ used by
-  ``axialProfile``-based models. The weighting is defined by tabulated
-  values coming from an FMI state dictionary and interpolated along the
-  axial coordinate.
+  The model represents the axial variation of a normalized quantity by
+  interpolating tabulated values along the axial coordinate.
 
-  $$ p(z) = \mathcal{I}\left(z; z_i, v_i\right) $$
+  $$
+  p(z) = \mathcal{I}\left(\{z_i,p_i\},z\right)
+  $$
 
   where:
 
-  - $z$ is the physical axial coordinate (set by the solver/model using
-    ``axialDirection``, ``zMin``, and ``zMax``)
-  - $z_i$ are the tabulated axial locations (from FMI via ``axialLocationsNameFromFMU``)
-  - $v_i$ are the tabulated normalized profile values (from FMI via ``axialProfileNameFromFMU``)
-  - $\mathcal{I}$ is the interpolation operator (set by ``axialInterpolationMethod``)
-dictionary: neutronicsProperties
+  - $p(z)$ is the normalized axial profile at axial coordinate $z$
+  - $z_i$ are the tabulated axial locations read from the FMI state
+  - $p_i$ are the tabulated profile values read from the FMI state
+  - $\mathcal{I}$ is the selected interpolation operator, either stepwise or
+    linear
+
+  The profile is expected to satisfy a normalization convention in which its
+  maximum or prescribed reference value is 1. When no tabulated profile values
+  are available, the model uses $p(z)=1$.
+admonitions:
+- kind: caution
+  body: |
+    The profile supplied through the FMI state must be normalized to 1.
+    Incorrect normalization directly scales the resulting axial distribution.
 options:
 - key: axialLocationsNameFromFMU
   type: word
-  required: false
+  required: true
   description: |
-    FMI port name (variable name) that provides the tabulated axial locations
-    array. If not found in the FMI state, the class falls back to a default
-    axial location set (and emits a warning).
+    FMI port name from which the axial locations are obtained.
 - key: axialProfileNameFromFMU
   type: word
   required: true
   description: |
-    FMI port name (variable name) that provides the tabulated normalized axial
-    profile values. The FMI state sub-dictionary is expected to contain a
-    ``values`` entry.
+    FMI port name and corresponding sub-dictionary name from which the
+    tabulated axial profile data are obtained.
 - key: axialInterpolationMethod
   type: word
   required: false
   default: linear
   description: |
-    Axial interpolation method used to evaluate the tabulated profile between
-    points. Supported values are those of OpenFOAM
-    ``interpolateTableBase::interpolationMethod`` (e.g. ``linear`` and ``step``).
-- key: initialData
+    Interpolation method used to evaluate the axial profile between tabulated
+    locations. Supported methods are ``linear`` and ``step``.
+externalOptions:
+- key: axialLocations
+  path: <timeDirectory>.uniform.fmiState.<axialProfileNameFromFMU>.axialLocations
   type: list[scalar]
   required: false
   description: |
-    Initial axial profile data used by the parent ``axialProfile`` base class
-    when FMI data are not yet available. The FMI-provided profile is written
-    back into the FMI state under ``axialProfile`` and ``values``.
+    Tabulated axial locations used by the profile interpolation. The
+    sub-dictionary is selected using the value of
+    ``axialProfileNameFromFMU``. If this entry is absent, the model generates
+    the default axial-location data used by the implementation.
+- key: values
+  path: <timeDirectory>.uniform.fmiState.<axialProfileNameFromFMU>.values
+  type: list[scalar]
+  required: false
+  description: |
+    Tabulated normalized axial profile values. The sub-dictionary is selected
+    using the value of ``axialProfileNameFromFMU``. If this entry is absent,
+    the model uses a uniform profile with value 1.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

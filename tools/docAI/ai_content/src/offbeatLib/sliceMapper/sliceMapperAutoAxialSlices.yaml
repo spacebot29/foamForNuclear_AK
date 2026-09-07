@@ -1,5 +1,5 @@
 description: |
-  Slice mapper class where slices are automaticaly created for each material.
+  Slice mapper class where slices are automatically created for each material.
 formulation: |
   First, the cell centers and IDs are saved in a HashTable according to their
   axial location (i.e. the HashTable will have as many entries as there are
@@ -12,27 +12,25 @@ options:
 - key: precision
   type: scalar
   required: false
-  default: 1e-06
+  default: 1.0e-06
   description: |
     Precision used to group cell-center axial coordinates when building slices.
-    The axial coordinate is rounded to multiples of ``precision``.
+    The axial coordinate is rounded to multiples of `precision`.
 externalOptions:
 - key: pinDirection
   path: solverDict.globalOptions
   type: vector
   required: false
+  default: (0, 0, 1)
   description: |
-    Direction of the pin central axis used to compute the axial coordinate
-    $C_z = \mathbf{C}\cdot \mathbf{p}$, where $\mathbf{p}$ is set by ``pinDirection``.
+    Direction of the pin central axis, used to determine the axial coordinate
+    for grouping cell centers into slices.
 usage:
 - comment: |
     Example of `solverDict` configuration for the `autoAxialSlices` slice mapper.
   snippet: "sliceMapper     \n{\n  type autoAxialSlices;\n}"
-dictionary: solverDict
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - options
   - externalOptions
-  - dictionary

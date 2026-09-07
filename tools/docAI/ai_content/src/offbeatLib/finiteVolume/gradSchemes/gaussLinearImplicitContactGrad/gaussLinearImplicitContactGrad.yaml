@@ -1,33 +1,52 @@
 description: |
-  Basic second-order gradient scheme using face interpolation and Gauss'
-  theorem, with boundary correction tailored for the implicit contact
-  methodology.
+  Finite-volume gradient scheme registered as
+  ``GaussLinearImplicitContact``. It evaluates field gradients using Gauss'
+  theorem and linear interpolation of the field to cell faces.
 
-  This class provides a ``fv::gradScheme`` implementation named
-  ``GaussLinearImplicitContact`` that computes cell-centered gradients from
-  a given surface field and applies patch-wise corrections.
+  The scheme additionally corrects boundary gradient values using the patch
+  ``snGrad`` functions, allowing gradient evaluation on boundaries treated with
+  the implicit contact methodology. It supports generic OpenFOAM field types
+  through the ``Type`` template parameter.
 formulation: |
-  The gradient of a volume field is computed using Gauss' theorem by
-  reconstructing the flux of the field over cell faces via a linear
-  face-interpolation scheme.
+  For a control volume, the gradient is evaluated from the surface integral
+  form of Gauss' theorem:
 
-  $$ \nabla \phi \approx \frac{1}{V}\sum_{f \in \partial V} \phi_f \, \mathbf{S}_f $$
+  $$
+  \left(\boldsymbol{\nabla}\phi\right)_P
+  =
+  \frac{1}{V_P}
+  \sum_{f\in\partial P}
+  \phi_f\boldsymbol{S}_f
+  $$
+
+  The face value $\phi_f$ is obtained using linear interpolation between the
+  neighbouring cell values. Boundary contributions are corrected so that the
+  normal gradient is consistent with the patch ``snGrad`` condition:
+
+  $$
+  \boldsymbol{n}_f\mathbin{\cdot}\boldsymbol{\nabla}\phi
+  =
+  \left(\frac{\partial\phi}{\partial n}\right)_f
+  $$
 
   where:
 
-  - $\phi$ is the input field (template parameter ``Type``)
-  - $\phi_f$ is the face-interpolated value obtained from the linear
-    interpolation scheme stored in ``tinterpScheme_``
-  - $V$ is the cell volume
-  - $\mathbf{S}_f$ is the face area vector
+  - $\phi$ is the volume field being differentiated
+  - $\phi_f$ is the linearly interpolated face value
+  - $\boldsymbol{\nabla}\phi$ is the reconstructed cell gradient
+  - $V_P$ is the volume of cell $P$
+  - $\boldsymbol{S}_f$ is the outward face-area vector
+  - $\boldsymbol{n}_f$ is the outward unit normal at face $f$
+  - $\left(\partial\phi/\partial n\right)_f$ is the boundary normal gradient
+    supplied by the patch ``snGrad`` function
 
-  After the Gauss reconstruction, boundary values of the gradient are
-  corrected using patch ``snGrad`` information via
-  ``correctBoundaryConditions`` to remain consistent with the implicit
-  contact treatment.
+  This is the standard Gauss finite-volume gradient formulation described in
+  texts such as Versteeg and Malalasekera and Moukalled, Mangani, and Darwish,
+  with a contact-aware boundary correction.
+admonitions: []
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

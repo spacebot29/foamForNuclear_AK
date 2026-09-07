@@ -1,39 +1,37 @@
 description: |
-  Generic total stress saturation (TSSd) model with yield-stress-like dependence
-  on temperature through an Arrhenius-type exponential law.
+  Generic Arrhenius model for the TSSd field:
 
-  The model updates the internal and boundary values of the OpenFOAM field
-  $TSSd$ based on the local temperature field $T$.
-formulation: |
-  The TSSd field is computed from an Arrhenius-type expression of the form
-  used for thermally activated processes (e.g., in creep/yield-stress
-  parametrizations consistent with standard rate-theory forms).
+  $$S(T) = C \exp\!\left(-\frac{Q}{R T}\right)$$
 
-  $$ TSSd(T) = TSSd_0 \exp\left(-\frac{Q_d}{R\,T}\right) $$
-
-  where:
-
-  - $TSSd(T)$ is the updated TSSd value at temperature $T$
-  - $TSSd_0$ is the pre-exponential factor (input parameter `TSSd0`)
-  - $Q_d$ is the activation energy (input parameter `Qd`)
-  - $R$ is the universal gas constant, taken as $8.31446$ J/mol/K in the code
-  - $T$ is the local temperature (OpenFOAM field `T`, in K)
-
-  Boundary values are computed consistently using the boundary temperature
-  field values and then the boundary conditions are corrected.
+  where :math:`S` denotes TSSd, :math:`C` is set by the ``TSSd0`` parameter, :math:`Q` is set by the ``Qd`` parameter, and :math:`R = 8.31446` is the gas constant used by the implementation. The temperature :math:`T` is read from the mesh temperature field. The units of ``TSSd0`` and ``Qd`` must be consistent with the intended TSSd quantity and the gas constant.
 options:
 - key: TSSd0
   type: scalar
   required: true
-  description: |
-    Pre-exponential factor $TSSd_0$ used in the Arrhenius expression for $TSSd$.
+  description: Pre-exponential factor for the TSSd Arrhenius expression.
 - key: Qd
   type: scalar
   required: true
-  description: |
-    Activation energy $Q_d$ used in the Arrhenius expression for $TSSd$.
-usage: []
+  description: Activation energy used in the TSSd Arrhenius expression. Its units must be consistent with the gas constant
+    and temperature.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options
+  formulation_added: true
+formulation: |
+  The model evaluates the TSSd field using an Arrhenius temperature dependence, with the result updated for the addressed cells from the OpenFOAM temperature field ``T``.
+
+  $$
+  s(T) = s_0 \exp\!\left(-\frac{E}{R T}\right)
+  $$
+
+  - $s(T)$ is the TSSd value at temperature $T$.
+  - $s_0$ is the pre-exponential factor set by ``TSSd0``.
+  - $E$ is the activation energy set by ``Qd``.
+  - $R$ is the universal gas constant, $8.31446\ \mathrm{J\,mol^{-1}\,K^{-1}}$.
+  - $T$ is the absolute temperature read from the ``T`` field.
+
+  This is the standard Arrhenius constitutive form used for thermally activated processes; see, for example, Duderstadt and Hamilton.

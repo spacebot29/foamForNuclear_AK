@@ -1,43 +1,50 @@
 description: |
-  Patch boundary condition that imposes a time-dependent temperature on an
-  ``fvPatchScalarField``. It is similar to OpenFOAM's
-  ``uniformFixedValue`` but uses a user-provided time series to update the
-  boundary temperature.
+  Imposes a time-dependent uniform temperature on a patch, read from a
+  ``(time, temperature)`` table. Analogous to OpenFOAM's
+  ``uniformFixedValue`` but supports the oxide-layer thermal resistance when
+  a corrosion model is present.
+options:
+- key: value
+  type: scalar
+  required: true
+  description: Initial temperature (K).
+- key: temperatureSeries
+  type: dict
+  required: true
+  description: |
+    Sub-dictionary with:
 
-  If an oxide/corrosion model is present in the coupled thermal model, an
-  additional thermal resistance associated with the oxide layer is accounted
-  for (via the outer oxide temperature).
-formulation: |
-  The boundary temperature on the patch is prescribed as a function of time
-  using a tabulated series with optional interpolation.
-
-  The imposed patch temperature $T(t)$ is obtained from the user-defined
-  time series ``temperatureSeries``:
-
-  $$
-  T(t) = T\bigl(t; \{(t_i,T_i)\}\bigr)
-  $$
-
-  where:
-
-  - $T(t)$ is the patch temperature value (K) imposed by this boundary condition
-  - $t$ is the current simulation time (s)
-  - $(t_i,T_i)$ are the tabulated time/temperature pairs provided in
-    ``temperatureSeries.values``
-  - $T_i$ are the tabulated temperatures (K)
-  - the interpolation is selected by ``temperatureSeries.interpolationScheme``
-    (default: ``linear``)
-
-  When an oxide/corrosion model is active, the initial outer oxide temperature
-  can be set with ``outerOxideTemperature``; if omitted, it is initialized from
-  ``value`` (the initial metallic/inner temperature).
-dictionary: neutronicsProperties
-options: []
-externalOptions: []
-optionsLocations: []
-admonitions: []
-usage: []
+    * ``values`` — list of ``(time temperature)`` pairs.
+    * ``interpolationScheme`` — ``linear`` (default) or ``step``.
+- key: temperatureSeriesCoeffs
+  type: dict
+  required: false
+  description: |
+    Alternative name for the ``temperatureSeries`` sub-dictionary used by
+    OpenFOAM ESI variants. If present, this sub-dictionary is used instead
+    of ``temperatureSeries``.
+- key: outerOxideTemperature
+  type: scalar
+  required: false
+  description: Initial outer oxide temperature (K). Defaults to ``value``.
+usage:
+- snippet: |-
+    cladOuter
+    {
+        type    timeDependentTemperature;
+        temperatureSeries
+        {
+            values
+            (
+                (0   550)
+                (100 620)
+            );
+            interpolationScheme linear;
+        }
+        value   uniform 550;
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - options

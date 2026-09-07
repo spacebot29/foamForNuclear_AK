@@ -1,31 +1,24 @@
-description: |
-  TSSp model that computes the temperature-dependent yield stress (TSSp) as an
-  Arrhenius-type function of the local temperature $T$.
-
-  The model updates the internal field and applies the same temperature
-  dependence on boundary patches.
-formulation: |
-  The yield-stress-like field $TSSp$ is modeled with an Arrhenius dependence
-  on temperature, consistent with thermally activated behavior often used in
-  creep/plasticity formulations (e.g., as used in phenomenological
-  correlations).
-
-  $$ TSSp(T) = TSSp_0 \exp\left(-\frac{Q_p}{R\,T}\right) $$
-
-  where:
-
-  - $TSSp(T)$ is the computed temperature-dependent yield stress field
-    (stored in OpenFOAM as $TSSp_$)
-  - $TSSp_0$ is the pre-exponential factor ($1.39\times 10^5$)
-  - $Q_p$ is the activation energy ($3.45\times 10^4$)
-  - $R$ is the universal gas constant ($8.31446$)
-  - $T$ is the local temperature field $T$ (OpenFOAM field name: `T`)
-
-  The model is evaluated pointwise on the cell internal field and on each
-  boundary face using the corresponding boundary temperature.
-options: []
-usage: []
+description: |-
+  Temperature-dependent ``TSSp`` model using an Arrhenius correlation:
+  $s_p = 1.39 \times 10^{5}\exp\left(-\frac{3.45 \times 10^{4}}{8.31446\,T}\right)$,
+  where $s_p$ denotes the local ``TSSp`` value and $T$ is the local temperature in the mesh. The model reads the temperature field named ``T`` from the mesh and requires no user-configurable dictionary options.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  formulation_added: true
+formulation: |-
+  The model represents the temperature dependence of ``TSSp`` with an empirical Arrhenius correlation, evaluated independently in each addressed mesh cell. This form is standard for thermally activated material properties in nuclear-materials constitutive modeling.
+
+  $$
+  s_p(T)=A\exp\left(-\frac{Q}{R T}\right)
+  $$
+
+  - $s_p$ is the temperature-dependent ``TSSp`` value, in Pa.
+  - $T$ is the local absolute temperature from the OpenFOAM field ``T``, in K.
+  - $A$ is the pre-exponential coefficient, $1.39\times10^{5}$ Pa.
+  - $Q$ is the activation-energy parameter, $3.45\times10^{4}$ J/mol.
+  - $R$ is the universal gas constant, $8.31446$ J/(mol K).
+  - The value is updated for the cells listed in ``addr``.

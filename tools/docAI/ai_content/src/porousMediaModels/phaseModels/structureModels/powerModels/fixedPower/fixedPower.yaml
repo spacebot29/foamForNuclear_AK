@@ -1,57 +1,61 @@
 description: |-
-  Describes a generic structure with a constant or time dependent internal
+  Describes a generic structure with constant or time-dependent internal
   power production.
   Solves an energy equation for the structure, updating the average
-  structure temperature (assumed equal to the structure surface temperature
-  for fluid heat transfer purposes).
+  structure temperature, which is assumed equal to the structure surface
+  temperature for fluid heat-transfer purposes.
 
-  If the ``powerTimeProfile`` is provided, the new power density $q'''$ at
-  position $r$ and time $t+dt$ is computed as follow with the time profile $P$:
+  If the ``powerTimeProfile`` sub-dictionary is provided, the power density
+  is updated from the profile value at the current and previous times. If
+  :math:`q'''` denotes the power density and :math:`P` denotes the
+  time-profile scaling factor, the update is
 
   $$
-  q'''(r, t+dt) = q'''(r, t) \times \frac{P(t+dt)}{P(t)}
+  q'''(r,t) = q'''(r,t-\Delta t)
+  \frac{P(t)}{P(t-\Delta t)}.
   $$
+
+  The profile :math:`P` is specified by the ``powerTimeProfile``
+  sub-dictionary. It is interpreted as a scaling factor relative to the
+  initial power density.
 options:
 - key: volumetricArea
   type: scalar
   required: true
-  default: null
-  description: Volumetric area of structure in m2/m3
+  description: Volumetric area of the structure in m2/m3.
 - key: volumeFraction
   type: scalar
   required: false
-  default: null
-  description: Volume fraction of structure
+  description: Volume fraction of the structure.
 - key: Cp
   type: scalar
-  required: true
-  default: null
-  description: Specific heat capacity in J/kg/K
+  required: false
+  description: Specific heat capacity in J/kg/K. This must be provided together with ``rho`` unless ``rhoCp`` is provided.
 - key: rho
   type: scalar
-  required: true
-  default: null
-  description: Density in kg/m3
+  required: false
+  description: Density in kg/m3. This must be provided together with ``Cp`` unless ``rhoCp`` is provided.
 - key: rhoCp
   type: scalar
   required: false
-  default: null
-  description: Product of the density and specific heat capacity in J/m3/K if Cp and rho are not provided
+  description: Volumetric heat capacity in J/m3/K. Provide this instead of both ``rho`` and ``Cp``.
 - key: powerDensity
   type: scalar
-  required: true
-  default: null
-  description: Initial power density value in W/m3 applied to the ``powerDensity`` field
+  required: false
+  default: 0.0
+  description: Optional initial power-density field value in W/m3. The field is read if present; otherwise it is initialized
+    to zero.
 - key: T
   type: scalar
-  required: true
-  default: null
-  description: Initial temperature value in K applied to the ``T`` field
+  required: false
+  default: 0.0
+  description: Optional initial structure-temperature field value in K. The field is read if present; otherwise it is initialized
+    to zero.
 - key: powerTimeProfile
   type: timeProfile
   required: false
-  default: null
-  description: Power density time profile as a table or via FMI
+  description: Optional sub-dictionary defining the power-density time profile for a region. The profile value scales the
+    power density between the current and previous time levels.
 usage:
 - comment: 'Usage using a time table:'
   snippet: |-
@@ -61,7 +65,7 @@ usage:
         volumetricArea      100;
         T                   652.15;
         Cp                  500;
-        rho                 7700;
+        rho                  7700;
         powerDensity        4.5e8;
         powerTimeProfile // Optional
         {
@@ -108,9 +112,43 @@ usage:
             }
         }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - description
+  - options
+  formulation_added: true
+formulation: |-
+  The model treats each structure region as a lumped thermal mass with
+  spatially uniform average temperature, equal to the surface temperature
+  used for fluid heat-transfer coupling. Its transient energy balance is
+
+  $$
+  \alpha \rho C_p \frac{\partial T}{\partial t}
+  = q''' - a_v q''.
+  $$
+
+  - $\alpha$ is the structure volume fraction, represented through ``volumeFraction``.
+  - $\rho$ is the structure density in kg/m3, or is implicit in ``rhoCp``.
+  - $C_p$ is the specific heat capacity in J/kg/K.
+  - $T$ is the average structure temperature, stored in ``T``.
+  - $q'''$ is the volumetric internal power density, stored in ``powerDensity``.
+  - $a_v$ is the structure heat-transfer area per unit volume, set by ``volumetricArea``.
+  - $q''$ is the net heat flux from the structure to the coupled fluid.
+
+  The volumetric heat capacity is assembled as ``alphaRhoCp`` from ``rhoCp``
+  or from ``rho`` and ``Cp``. When a time profile is supplied, the source is
+  updated according to
+
+  $$
+  q'''(t) = q'''(t-\Delta t)
+  \frac{P(t)}{P(t-\Delta t)}.
+  $$
+
+  - $P$ is the dimensionless or dimensional profile value supplied by ``powerTimeProfile``.
+  - $t$ is the current simulation time.
+  - $\Delta t$ is the simulation time-step size.
+
+  This lumped-capacitance formulation follows the standard treatment of
+  transient solid energy balances described by Todreas and Kazimi.

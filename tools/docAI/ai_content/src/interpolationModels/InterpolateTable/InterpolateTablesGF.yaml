@@ -1,34 +1,47 @@
 description: |
-  InterpolateTablesGF provides generic interpolation-table functionality
-  (1D/2D/3D via the underlying template `InterpolateTableGF`) for returning
-  scalar values or interpolated fields, with support for different
-  interpolation schemes and out-of-bounds handling.
+  Collection of interpolation-table type aliases based on
+  ``InterpolateTableGF``. The aliases support scalar-valued one-dimensional
+  tables, scalar-field-valued two-dimensional tables, and scalar-field-field-
+  valued three-dimensional tables.
 
-  In this compilation unit, the scalar-table integral is specialized for
-  1D tables.
+  The available interpolation methods are `step` and `linear`. The available
+  out-of-bounds policies are `error`, `extrapolation`, and `fixed`, as defined
+  by the underlying ``InterpolateTableBaseGF`` class.
+
+  The one-dimensional scalar specialization also provides an integral with
+  respect to a transformed independent variable. Step interpolation uses a
+  piecewise-constant integrand, while linear interpolation uses trapezoidal
+  integration.
 formulation: |
-  For a 1D interpolation table with abscissae $x_i$ and tabulated values
-  $f_i = f(x_i)$, the integral over the tabulated range is computed by
-  summing contributions over each interval $[x_{i-1}, x_i]$.
+  The interpolation classes evaluate tabulated quantities between neighboring
+  independent-variable values using either piecewise-constant or piecewise-
+  linear interpolation.
 
-  $$ I(k) = \sum_{i=1}^{N-1} \left( x_i^k - x_{i-1}^k \right)\, w_i $$
+  For the scalar one-dimensional specialization, the integral is evaluated as
 
-  where the interval weight $w_i$ depends on the interpolation method:
+  $$
+  I_k = \sum_{i=1}^{N-1} \phi_i^\ast
+  \left(x_i^k - x_{i-1}^k\right)
+  $$
 
-  - STEP (piecewise-constant):
-    $$ w_i = f_{i-1} $$
+  where $\phi_i^\ast = \phi_{i-1}$ for step interpolation and
+  $\phi_i^\ast = (\phi_{i-1}+\phi_i)/2$ for linear interpolation.
 
-  - LINEAR (piecewise-linear, trapezoidal rule):
-    $$ w_i = \frac{1}{2}\left(f_{i-1} + f_i\right) $$
+  - $I_k$ is the tabulated integral with respect to $x^k$.
+  - $x_i$ is the $i$-th independent-variable table value.
+  - $k$ is the exponent supplied to the integral operation.
+  - $\phi_i$ is the tabulated scalar value at $x_i$.
+  - $N$ is the number of tabulated points.
 
-  Variables:
-  - $x_i$ is the $i$-th tabulated abscissa (stored in `xValues_`)
-  - $f_i$ is the tabulated function value at $x_i$ (stored in `data_`)
-  - $k$ is the exponent used in the integral kernel (argument `k`)
-  - $N$ is the number of tabulated points (`xValues_.size()`)
+  Out-of-bounds evaluation follows the selected policy: an error is raised,
+  extrapolation is performed, or a fixed value is returned.
 admonitions:
 - kind: note
-  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
+  body: |
+    This header defines interpolation-table type aliases and does not read
+    any user-configurable dictionary options directly. The aliases are
+    ``scalarInterpolateTableGF``, ``scalarFieldInterpolateTableGF``, and
+    ``scalarFieldFieldInterpolateTableGF``.
 options: []
 usage:
 - comment: |
@@ -48,8 +61,8 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation

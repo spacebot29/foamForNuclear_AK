@@ -5,6 +5,10 @@ description: |
   The model reads the density field (by default `rho`) and uses an initial and a
   theoretical density, together with an initial conductivity and a conductivity
   at theoretical density.
+
+  Theoretical density can be provided as an optional override in the
+  `conductivity` sub-dictionary. If not provided there, it is read from the
+  material base/composition dictionary, with a default value of 2250.0.
 options:
 - key: densityName
   type: word
@@ -21,11 +25,13 @@ options:
 - key: theoreticalDensity
   type: scalar
   required: false
+  default: 2250.0
   description: |
     Theoretical density of the buffer material.
 
-    Optional override: if not provided in the `conductivity` sub-dictionary,
-    it is read from the material base/composition dictionary (recommended).
+    The value in the `conductivity` sub-dictionary takes precedence. If it is
+    not provided there, the model reads it from the material base/composition
+    dictionary. If it is absent there as well, the default value is 2250.0.
 - key: initialConductivity
   type: scalar
   required: false
@@ -46,7 +52,7 @@ usage:
     {
         buffer
         {
-            material Buffer;
+            type Buffer;
 
             // Recommended: shared material property in base/composition dict
             theoreticalDensity 2250;
@@ -67,24 +73,29 @@ usage:
         }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - usage
+  - description
+  - options
   formulation_added: true
 formulation: |
-  The buffer thermal conductivity is assumed to scale linearly with the buffer
-  density between an initial state and a theoretical (fully compacted) state.
-  This is a constitutive closure used in the conductivityModel framework
-  (cf. Duderstadt & Hamilton for effective transport closures; Todreas & Kazimi
-  for effective property modeling in fuel performance codes).
+  The model uses a rational interpolation between the initial and theoretical
+  thermal conductivities as the buffer density changes. The resulting
+  conductivity is supplied to the Fourier heat-conduction model, consistent
+  with standard reactor thermal-hydraulics treatments such as Todreas and
+  Kazimi.
 
-  $$ k(\rho) = k_{\text{init}} + \left(k_{\text{theo}} - k_{\text{init}}\right)
-  \frac{\rho - \rho_{\text{init}}}{\rho_{\text{theo}} - \rho_{\text{init}}} $$
+  $$
+  k(\rho)=
+  \frac{k_i k_t \rho_t(\rho_t-\rho_i)}
+  {k_t\rho_t(\rho_t-\rho)+k_i\rho(\rho-\rho_i)}
+  $$
 
-  - $k(\rho)$ is the buffer thermal conductivity (OpenFOAM field `sf`, W/m-K)
-  - $\rho$ is the local buffer density (OpenFOAM field `rho_`, kg/m^3)
-  - $\rho_{\text{init}}$ is the initial density used to anchor the model (input `initialDensity`)
-  - $\rho_{\text{theo}}$ is the theoretical/target density used to anchor the model (input `theoreticalDensity`)
-  - $k_{\text{init}}$ is the initial thermal conductivity at $\rho_{\text{init}}$ (input `initialConductivity`)
-  - $k_{\text{theo}}$ is the thermal conductivity at $\rho_{\text{theo}}$ (input `theoreticalConductivity`)
+  - $k(\rho)$ is the buffer thermal conductivity returned for density $\rho$.
+  - $\rho$ is the local buffer density from the field named by ``densityName``.
+  - $\rho_i$ is the initial buffer density set by ``initialDensity``.
+  - $\rho_t$ is the theoretical buffer density set by ``theoreticalDensity``.
+  - $k_i$ is the initial conductivity set by ``initialConductivity``.
+  - $k_t$ is the theoretical-density conductivity set by ``theoreticalConductivity``.
+  - The expression satisfies $k(\rho_i)=k_i$ and $k(\rho_t)=k_t$.

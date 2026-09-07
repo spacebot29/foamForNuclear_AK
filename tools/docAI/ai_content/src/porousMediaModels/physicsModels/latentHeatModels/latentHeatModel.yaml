@@ -1,10 +1,11 @@
 description: |-
-  Latent heat model for a two-phase fluid undergoing phase change.
+  Class used to describe the latent heat of a fluid undergoing phase change.
+  The selected latent-heat model can depend on the local thermodynamic state,
+  including system temperature and pressure.
 
-  The model provides the latent heat value as a function of the local thermodynamic
-  state, and can optionally apply an ``adjust`` correction to ensure consistency
-  between how mass-transfer enthalpy is added to the energy equations and how
-  latent heat is evaluated.
+  The model provides the latent heat value for individual cells and can
+  optionally adjust it to remain consistent with the enthalpy carried by the
+  mass-transfer term in the phase-change energy equations.
 
   .. toctree::
      :maxdepth: 1
@@ -12,99 +13,105 @@ description: |-
 
      ./**
 formulation: |
-  The latent heat of vaporization is computed from the selected implementation
-  (via the runtime-selected ``latentHeatModel`` type). When the optional
-  ``adjust`` feature is enabled, the latent heat is modified to remain consistent
-  with the enthalpy at which mass is transferred between phases.
+  The latent heat is the enthalpy difference between the saturated vapour and
+  saturated liquid states. The optional adjustment accounts for the enthalpy
+  of the phase being removed when evaporation or condensation occurs.
 
-  The adjustment follows the sign convention that the mass transfer rate field
-  ``dmdt`` represents transfer from ``fluid1`` to ``fluid2``; the latent heat
-  is decreased during evaporation and increased during condensation based on
-  the difference between the current phase enthalpy and the corresponding
-  saturation enthalpy.
+  $$
+  L = h_{v,\mathrm{sat}} - h_{l,\mathrm{sat}}
+  $$
 
-  $$ L = L(T,p) + \Delta L $$
+  For evaporation and condensation, respectively, the adjusted latent heat is:
+
+  $$
+  L_{\mathrm{adj}} = L - \left(h_l - h_{l,\mathrm{sat}}\right)
+  $$
+
+  $$
+  L_{\mathrm{adj}} = L + \left(h_v - h_{v,\mathrm{sat}}\right)
+  $$
 
   where:
 
-  - $L$ is the latent heat value returned by ``value(celli)``
-  - $\Delta L$ is the optional correction applied by ``adjust(L)``
-  - $T$ is the relevant system temperature (e.g. saturation/interfacial temperature)
-  - $p$ is the system pressure from the ``p`` field
-  - $dmdt$ is the local mass transfer rate used to determine evaporation vs condensation
+  - $L$ is the saturation latent heat of vaporization.
+  - $L_{\mathrm{adj}}$ is the latent heat used after enthalpy consistency adjustment.
+  - $h_l$ and $h_v$ are the current liquid and vapour specific enthalpies.
+  - $h_{l,\mathrm{sat}}$ and $h_{v,\mathrm{sat}}$ are the saturated liquid and vapour specific enthalpies.
+  - The saturation properties are evaluated by the selected saturation model as functions of the local thermodynamic state.
+
+  This treatment is consistent with standard two-phase-flow enthalpy accounting,
+  as described in references such as Collier and Thome, *Convective Boiling and
+  Condensation*.
 admonitions: []
-dictionary: neutronicsProperties
+dictionary: phaseProperties
 options:
 - key: adjust
   type: bool
   required: false
   default: false
   description: |
-    If ``true``, adjust the latent heat of vaporization/condensation so that it
-    is consistent with the enthalpy at which mass transfer is applied in the
-    energy equations. In particular:
-    - during evaporation, latent heat is decreased by the difference between
-      the current liquid enthalpy and the saturation liquid enthalpy;
-    - during condensation, latent heat is increased by the difference between
-      the current vapour enthalpy and the saturation vapour enthalpy.
+    Adjusts the latent heat to account for the difference between the current
+    enthalpy of the phase losing mass and its saturation enthalpy. When
+    `true`, evaporation decreases the latent heat for superheated liquid,
+    while condensation increases it for superheated vapour. The default is
+    `false`.
 usage:
 - comment: |
-    Select a water latent heat model (no adjustment) in the ``latentHeatModel``
-    sub-dictionary.
+    Select the `water` latent-heat model in a heat-driven phase-change model.
   snippet: |
     phaseChangeModel
-    {
-        type                        heatDriven;
-        mode                        conductionLimited;
-        residualInterfacialArea     1e-3;
-        latentHeatModel
         {
-            type                    water;
+            type                        heatDriven;
+            mode                        conductionLimited;
+            residualInterfacialArea     1e-3;
+            latentHeatModel
+            {
+                type                    water;
+            }
+            saturationModel
+            {
+                type                    waterTRACE;
+            }
         }
-        saturationModel
-        {
-            type                    waterTRACE;
-        }
-    }
 - comment: |
-    Select the ``FinkLeibowitz`` latent heat model and enable the enthalpy-consistent
-    correction via ``adjust true``.
+    Select the `FinkLeibowitz` latent-heat model and enable enthalpy-consistent
+    adjustment of the latent heat.
   snippet: |
     phaseChangeModel
-    {
-        type                heatDriven;
-        mode                conductionLimited;
-        latentHeatModel
         {
-            type            FinkLeibowitz;
-            adjust          true;
+            type                heatDriven;
+            mode                conductionLimited;
+            latentHeatModel
+            {
+                type            FinkLeibowitz;
+                adjust          true;
+            }
+            saturationModel
+            {
+                type            BrowningPotter;
+            }
         }
-        saturationModel
-        {
-            type            BrowningPotter;
-        }
-    }
 - comment: |
-    Select a water latent heat model in a phase-change setup where the saturation
-    model is also ``water``.
+    Select the `water` latent-heat model together with the `water` saturation
+    model.
   snippet: |-
     phaseChangeModel
-    {
-        type                        heatDriven;
-        mode                        conductionLimited;
-        residualInterfacialArea     1e-3;
-        latentHeatModel
         {
-            type                    water;
+            type                        heatDriven;
+            mode                        conductionLimited;
+            residualInterfacialArea     1e-3;
+            latentHeatModel
+            {
+                type                    water;
+            }
+            saturationModel
+            {
+                type                    water;
+            }
         }
-        saturationModel
-        {
-            type                    water;
-        }
-    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation

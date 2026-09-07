@@ -1,42 +1,111 @@
 description: |
-  Creep model for buffer/parfume material that computes the creep strain-rate from
-  principal stresses and an irradiation fast-neutron flux.
+  Irradiation creep model for PyC buffer layer (PARFUME approach).
 
-  The creep rate is evaluated as:
-  $$
-  \dot{\epsilon}_c = K \, \big[s_1 - v_c\,(s_2+s_3)\big] \, \phi_f
-  $$
-  where $s_1,s_2,s_3$ are the principal stresses and $v_c$ is the Poisson ratio for creep.
-  The model type is registered under ``BufferParfume``.
+  Computes the creep strain rate for the buffer pyrocarbon (PyC) layer in
+  TRISO fuel particles using the PARFUME code approach. The creep rate
+  depends on the fast neutron flux, local density, and a user-supplied
+  amplification coefficient.
+options:
+- key: relax
+  type: scalar
+  required: false
+  default: 1.0
+  description: Under-relaxation factor for the creep strain increment update.
+- key: densityName
+  type: word
+  required: false
+  default: rho
+  description: Name of the density field (kg/m³) in the mesh registry.
+- key: fastFluxName
+  type: word
+  required: false
+  default: fastFlux
+  description: |
+    Name of the fast neutron flux field (n/m²·s) in the mesh registry.
+- key: creepAmplificationCoefficient
+  type: scalar
+  required: false
+  default: 2.0
+  description: |
+    Amplification factor applied to the base irradiation creep coefficient.
+    Allows tuning the creep magnitude relative to the PARFUME reference.
+- key: poissonRationForCreep
+  type: scalar
+  required: false
+  default: 0.5
+  description: |
+    Effective Poisson's ratio for the creep strain calculation
+    (dimensionless).
+- key: fluxConversionFactor
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Conversion factor applied to the fast flux field before use in the
+    creep correlation.
+usage:
+- comment: |
+    Inside the constitutive law dict (e.g. ``misesPlasticCreep``):
+  snippet: |-
+    materials
+    {
+        fuel
+        {
+            // ...
+            constitutiveLaw
+            {
+                type  misesPlasticCreep;
+                // ...
+                creep
+                {
+                    type  BufferParfume;
+                }
+            }
+        }
+    }
 formulation: |
-  The model assumes that the creep strain-rate is driven by the stress state through
-  the combination of principal stresses and by an irradiation fast-neutron flux.
+  The model represents irradiation-induced creep of the PyC buffer as an
+  isotropic stress-dependent strain-rate law. The scalar PARFUME correlation
+  uses the local density, fast-neutron flux, principal stresses, and fixed
+  empirical coefficients; the resulting increment is under-relaxed before
+  updating the creep strain.
 
-  The creep strain-rate is computed in the form:
   $$
-  \dot{\epsilon}_c = K \, \big[s_1 - v_c\,(s_2+s_3)\big] \, \phi_f
+  \dot{\boldsymbol{\epsilon}}^{\,c}
+  =
+  C_{\mathrm{amp}} f_{\mathrm{cf}} \phi\,
+  \mathcal{K}_{P}(\rho,\sigma_1,\sigma_2,\sigma_3)
+  \left[
+  \mathbf{s}
+  +
+  \frac{1-2\nu_c}{1+\nu_c}\sigma_m\mathbf{I}
+  \right]
   $$
 
-  where:
+  $$
+  \boldsymbol{\epsilon}^{\,c}_{n+1}
+  =
+  \boldsymbol{\epsilon}^{\,c}_{n}
+  +
+  \operatorname{relax}\!\left(
+  \dot{\boldsymbol{\epsilon}}^{\,c}\Delta t
+  \right)
+  $$
 
-  - $s_1$ is the largest principal stress (computed by ``computePrincipalStress``)
-  - $s_2$ is the intermediate principal stress (computed by ``computePrincipalStress``)
-  - $s_3$ is the smallest principal stress (computed by ``computePrincipalStress``)
-  - $v_c$ is the Poisson ratio for creep, set by ``poissonRationForCreep``
-  - $\phi_f$ is the fast-neutron flux field used by this model, read from ``fastFluxName``
-  - $K$ is an irradiation/stress amplification coefficient, including
-    ``creepAmplificationCoefficient`` and a flux conversion factor ``fluxConversionFactor``
+  - $\dot{\boldsymbol{\epsilon}}^{\,c}$ is the irradiation creep strain-rate tensor.
+  - $C_{\mathrm{amp}}$ is set by ``creepAmplificationCoefficient``.
+  - $f_{\mathrm{cf}}$ is set by ``fluxConversionFactor``.
+  - $\phi$ is the fast-neutron flux from the field named by ``fastFluxName``.
+  - $\rho$ is the density from the field named by ``densityName``.
+  - $\sigma_1$, $\sigma_2$, and $\sigma_3$ are the ordered principal stresses.
+  - $\mathbf{s}$ is the deviatoric stress tensor and $\sigma_m$ is the mean stress.
+  - $\nu_c$ is set by ``poissonRationForCreep``.
+  - $\mathcal{K}_{P}$ is the PARFUME empirical correlation using the fixed model coefficients.
+  - $\Delta t$ is the irradiation time-step size and ``relax`` is the under-relaxation factor.
 
-  The principal stresses are obtained from the symmetric stress tensor; if they cannot
-  be solved, the model falls back to zero principal stresses and marks the solution as
-  not solved (as indicated by the ``solved`` flag in ``computePrincipalStress``).
-dictionary: neutronicsProperties
-options: []
-externalOptions: []
-optionsLocations: []
-admonitions: []
-usage: []
+  The formulation follows standard isotropic creep-strain decomposition as
+  described by Duderstadt and Hamilton and Todreas and Kazimi.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

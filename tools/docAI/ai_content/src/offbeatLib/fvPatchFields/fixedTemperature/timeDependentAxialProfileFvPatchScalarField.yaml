@@ -1,91 +1,108 @@
 description: |
-  Time-dependent axial profile boundary condition for a scalar field on an OpenFOAM
-  patch.
+  Imposes a time- and axially-dependent temperature profile on a patch. Both
+  the axial locations and the time points must be provided explicitly; the
+  temperature is linearly interpolated in time and axial position.
 
-  This boundary condition imposes a temperature (via ``fixedTemperatureFvPatchScalarField``)
-  that varies with both time and axial position. The axial dependence is provided as a
-  tabulated profile along absolute axial coordinates (in meters), and the time dependence
-  is provided as a tabulated sequence of profile rows.
+  The profile data are read from the required ``timeDependentProfile``
+  sub-dictionary. The axial locations are specified by ``axialLocations``,
+  the time coordinates by ``timePoints``, and the corresponding temperature
+  values by ``axialData``.
 
-  If an oxide layer is present (corrosion model), an additional thermal resistance
-  corresponding to the oxide is considered.
-
-  The axial locations provided to this boundary condition are **NOT normalized** but
-  absolute values expressed in $\f$m\f$.
-formulation: |
-  The boundary value is obtained by interpolating a tabulated temperature profile
-  $T(z,t)$ defined on axial locations $z_i$ and time points $t_j$.
-
-  For each boundary face, the axial coordinate $z$ is computed from the face location
-  projected onto an axis direction. The temperature is then evaluated by:
-  (i) interpolating in axial direction at the current time, and
-  (ii) interpolating in time between the two nearest tabulated time points.
-
-  $$ T(z,t) = \mathcal{I}_t\left(t;\ \mathcal{I}_z(z;\ T_{ij})\right) $$
-
-  where:
-
-  - $z$ is the axial coordinate of a boundary face (computed by ``calculateAxialLocations()``)
-  - $t$ is the current simulation time
-  - $T_{ij}$ is the tabulated temperature data from ``axialProfileDict`` entry ``data``
-    (one row per time point, one value per axial location)
-  - $\mathcal{I}_z$ is the axial interpolation operator selected by
-    ``axialInterpolationMethod`` (e.g. ``linear`` or ``step``)
-  - $\mathcal{I}_t$ is the time interpolation operator selected by
-    ``timeInterpolationMethod`` (e.g. ``linear`` or ``step``)
-  - $z$-axis direction is set by ``zAxis`` in ``axialProfileDict`` or falls back to
-    ``globalOptions`` ``pinDirection()``
-dictionary: neutronicsProperties
+  .. warning::
+     Axial locations are absolute (m), not normalised.
 options:
+- key: value
+  type: scalar
+  required: true
+  description: Initial temperature (K), read by the inherited fixed-temperature patch field.
+- key: axialProfileDict
+  type: dict
+  required: true
+  description: |
+    Sub-dictionary with:
+
+    * ``axialLocations`` — list of absolute axial positions (m).
+    * ``data`` — 2-D table of temperatures (K): each row is one time point,
+      each column one axial location.
+    * ``axialInterpolationMethod`` — ``linear`` (default) or ``step``.
+    * ``timeInterpolationMethod`` — ``linear`` (default) or ``step``.
+- key: outerOxideTemperature
+  type: scalar
+  required: false
+  description: Initial outer oxide temperature (K). Defaults to ``value``.
+- key: timeDependentProfile
+  type: dict
+  location: timeDependentProfile
+  required: true
+  description: |
+    Required profile sub-dictionary containing the axial locations, time
+    points, tabulated axial temperature data, and optional interpolation and
+    axis settings.
 - key: axialLocations
   type: list[scalar]
-  location: axialProfileDict
+  location: timeDependentProfile
   required: true
   description: |
-    Tabulated axial coordinates (absolute values in meters) at which profile values are given.
+    Absolute axial positions (m) at which the temperature profile is
+    tabulated.
 - key: timePoints
   type: list[scalar]
-  location: axialProfileDict
+  location: timeDependentProfile
   required: true
-  description: |
-    Tabulated time points corresponding to the rows of ``data``.
+  description: Time coordinates at which axial temperature profiles are provided.
 - key: axialData
   type: table
-  location: axialProfileDict
+  location: timeDependentProfile
   required: true
   description: |
-    Tabulated axial profile data used to build the interpolation table.
-    The code reads this from ``axialProfileDict`` via ``axialData`` and constructs a 2D table
-    of scalar values (one row per time point; one value per axial location).
+    Tabulated temperature data (K). Each row corresponds to a time point in
+    ``timePoints`` and contains values at the axial positions in
+    ``axialLocations``.
 - key: axialInterpolationMethod
   type: word
-  location: axialProfileDict
+  location: timeDependentProfile
   required: false
   default: linear
-  description: |
-    Axial interpolation method. Supported values include ``linear`` and ``step``.
+  description: Interpolation method in the axial direction.
 - key: timeInterpolationMethod
   type: word
-  location: axialProfileDict
+  location: timeDependentProfile
   required: false
   default: linear
-  description: |
-    Time interpolation method. Supported values include ``linear`` and ``step``.
+  description: Interpolation method in time.
 - key: zAxis
   type: vector
-  location: axialProfileDict
+  location: timeDependentProfile
   required: false
   description: |
-    Direction vector defining the axial axis used to compute the axial coordinate of each boundary face.
-    If not provided, the direction falls back to ``globalOptions`` ``pinDirection()``.
-    If neither is available, the default axis is $(0,0,1)$.
+    Vector defining the axial direction. If omitted, the pin direction from
+    ``globalOptions`` is used when available; otherwise the default direction
+    is $(0,0,1)$.
+usage:
+- snippet: |
+    fuelOuter
+    {
+        type   timeDependentAxialProfileT;
+        value  uniform 900;
+
+        axialProfileDict
+        {
+            axialLocations  ( 0.0  0.5  1.0 );
+            data
+            (
+                ( 900  920  900 )
+                ( 900  920  900 )
+            );
+            timeInterpolationMethod   linear;
+            axialInterpolationMethod  linear;
+        }
+    }
 optionsLocations:
-- name: axialProfileDict
-  in: boundaryField
-- name: axialProfileDict
-  in: patch subdictionary
-usage: []
+- name: timeDependentProfile
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options
+  - optionsLocations

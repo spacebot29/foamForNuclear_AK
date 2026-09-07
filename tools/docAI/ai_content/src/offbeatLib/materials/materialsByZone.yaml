@@ -1,39 +1,35 @@
 description: |
-  Material model selector that assigns material properties to mesh cellZones.
-  The same material model (e.g. ``UO2``, ``MOX``, ``Zircaloy``) can be used in
-  multiple cellZones, while each cellZone must be associated with exactly one
-  material model.
+  Material model that assigns one material model to each mesh `cellZone`.
 
-  Material properties are provided through a sub-dictionary named ``materials``.
-  The class checks that all cellZones are assigned with one (and only one)
-  material model.
-formulation: |
-  This class does not introduce new governing physics; it routes the
-  thermo-mechanical property calculations to the selected per-zone material
-  models.
+  Multiple cellZones may use the same material model, such as UO2, MOX, or
+  Zircaloy. The model verifies that every cellZone is assigned exactly one
+  material model and maintains the material addressing required to update
+  thermo-mechanical properties, behavioral models, failure status, thermal
+  expansion, and additional strains.
 
-  For each cellZone $z$:
-  - the material model is selected from the ``materials`` sub-dictionary using
-    the cellZone name as key,
-  - the material model computes its own fields (e.g. density ``rho_``, heat
-    capacity ``Cp_`` and thermal expansion-related quantities) based on the
-    local temperature field ``T`` (looked up from the mesh as ``T``).
-
-  The mapping from zone index to material model addressing is updated via
-  ``calcAddressing``.
-
-  Variables:
-  - $z$ is a cellZone index (from ``mesh_.cellZones()``)
-  - $T$ is the OpenFOAM temperature field ``T`` (volScalarField)
-  - $\rho$ is the material density field ``rho_`` (updated by the selected model)
-  - $C_p$ is the material heat capacity field ``Cp_`` (updated by the selected model)
-dictionary: neutronicsProperties
-options: []
-optionsLocations: []
-externalOptions: []
-admonitions: []
+  The material properties are specified in the `materials` sub-dictionary,
+  with one sub-dictionary for each cellZone.
+admonitions:
+- kind: warning
+  body: |
+    Every mesh cellZone must have exactly one corresponding sub-dictionary
+    in `materials`. Missing, duplicated, or unmatched material assignments
+    cause the zone definition check to fail.
+dictionary: solverDict
+optionsLocations:
+- name: materials
+  in: solverDict
+options:
+- key: material
+  type: word
+  location: materials/<cellZone>
+  required: true
+  description: |
+    Name of the material model assigned to the cellZone. The selected
+    material model determines the thermo-mechanical properties and behavioral
+    models used for all cells in that zone.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

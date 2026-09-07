@@ -2,7 +2,7 @@ description: |-
   Hydrogen thermophysical properties. Takes into account the dissociation of
   molecular hydrogen at high temperature.
 
-  \mainauthor of this file (and associated .C or included .H files):
+  Authors of this file (and associated .C or included .H files):
     Thomas Guilbaud <thomas.guilbaud@epfl.ch>, EPFL (Switzerland);
     Eymeric Simonnot <eymeric.simonnot@epfl.ch>, EPFL (Switzerland)
 
@@ -31,7 +31,8 @@ description: |-
       Phys. Fluids 5 (2), 155–164. https://doi.org/10.1063/1.1706590
 
   7.  NIST Chemistry WebBook, Hydrogen molecule - Gas phase thermochemestry
-      data: https://webbook.nist.gov/cgi/cbook.cgi?ID=C1333740&Mask=1
+      data:
+      https://webbook.nist.gov/cgi/cbook.cgi?ID=C1333740&Mask=1
 
   8.  Assael, M.J., Assael, J.-A.- M., Huber, M.L., Perkins, R.A.,
       Takata, Y., 2011. Correlation of the Thermal Conductivity of Normal and
@@ -82,9 +83,42 @@ usage:
     {
         H2;
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - description
+  - formulation
+  formulation_added: true
+formulation: |-
+  The model treats hydrogen as an ideal-gas mixture of molecular and atomic
+  species in chemical equilibrium. The temperature-dependent equilibrium
+  constant and collision-integral correlations provide dissociation and
+  high-temperature transport properties, following Fang et al. and Reisfeld.
+
+  $$\mathop{\rm K}\nolimits_p(T)=
+  \frac{(x p/p^\circ)^2}{(1-x)p/p^\circ}
+  =\frac{x^2}{1-x}\frac{p}{p^\circ}$$
+
+  - $T$ is the absolute temperature.
+  - $p$ is the total pressure.
+  - $p^\circ$ is the standard pressure.
+  - $\mathop{\rm K}\nolimits_p(T)$ is the dimensionless dissociation equilibrium constant.
+  - $x$ is the mole fraction of atomic hydrogen.
+
+  $$x=\frac{\sqrt{a^2+4a}-a}{2},
+  \qquad a=\mathop{\rm K}\nolimits_p(T)\frac{p^\circ}{p}$$
+
+  - $a$ is the pressure-scaled equilibrium parameter.
+  - The physical root satisfies $0\leq x\leq1$.
+
+  $$w=\frac{xW_1}{xW_1+(1-x)W_2},
+  \qquad
+  W=xW_1+(1-x)W_2$$
+
+  - $w$ is the atomic-hydrogen mass fraction.
+  - $W_1$ and $W_2$ are the molecular and atomic species molecular weights.
+  - $W$ is the equilibrium-mixture molecular weight.
+  - The resulting mixture properties are evaluated using the fitted
+    thermodynamic and Chapman--Enskog collision-integral correlations described
+    by Reisfeld and Vanderslice et al.

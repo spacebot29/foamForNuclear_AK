@@ -11,7 +11,26 @@ admonitions:
   body: |
     The keyword `relocationModel` is deprecated. Prefer a `relocation`
     dictionary with a `type` entry.
-options: []
+options:
+- key: relocation
+  type: dict
+  required: false
+  description: |
+    Sub-dictionary containing the fuel relocation model configuration.
+    When present, the selected model type is specified by its `type` entry.
+- key: type
+  type: word
+  location: relocation
+  required: true
+  description: |
+    Runtime-selection name of the relocation model used when the
+    `relocation` dictionary is present.
+- key: relocationModel
+  type: word
+  required: false
+  description: |
+    Deprecated top-level runtime-selection name for the relocation model.
+    This is used when present instead of the `relocation` dictionary.
 usage:
 - comment: |
     Recommended selection via the `relocation` dictionary.
@@ -20,7 +39,7 @@ usage:
     {
         fuel
         {
-            material UO2;
+            type UO2;
 
             relocation
             {
@@ -28,9 +47,9 @@ usage:
             }
         }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - options
+  formulation_added: true

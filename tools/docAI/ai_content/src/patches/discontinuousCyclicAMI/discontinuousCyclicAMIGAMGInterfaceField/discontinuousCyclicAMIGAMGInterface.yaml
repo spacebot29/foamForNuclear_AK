@@ -1,31 +1,18 @@
 description: |
-  GAMG agglomerated cyclic AMI interface for discontinuous cyclic boundaries.
+  GAMG agglomerated interface for a discontinuous cyclic Arbitrary Mesh
+  Interface (AMI).
 
-  This class extends the OpenFOAM ``GAMGInterface`` with the cyclic AMI
-  functionality provided by ``discontinuousCyclicAMILduInterface`` and adds
-  support for GAMG agglomeration across processors.
-formulation: |
-  This interface does not introduce a standalone physical governing equation.
-  Instead, it defines the data transfer (restriction/prolongation) and the
-  cyclic AMI mapping used by the GAMG multigrid solver.
+  The class represents the coarse-level interface generated from a fine-level
+  discontinuous cyclic AMI interface during geometric-algebraic multigrid
+  agglomeration. It stores the neighbouring patch relationship, owner
+  information, face transformation tensors, AMI interpolation data, and the
+  processor rank information required for parallel agglomeration.
 
-  The interface provides:
-  - a mapping of neighbour-side internal-field values to the owner side via
-    ``internalFieldTransfer(...)``,
-  - a cyclic AMI interpolation operator ``AMI()`` that maps quantities between
-    non-conformal patches,
-  - face transformation tensors ``forwardT()`` and ``reverseT()`` used to
-    transform vector/tensor quantities across the cyclic AMI.
-
-  Variables:
-  - $i$ is the interface index within the GAMG hierarchy
-  - $f$ is the set of face indices ``iF`` passed to ``internalFieldTransfer``
-  - $T_f$ is the forward transformation tensor ``forwardT_``
-  - $T_r$ is the reverse transformation tensor ``reverseT_``
-  - $A$ is the AMI interpolation operator ``AMI()``
+  It transfers field data across the interface and provides the cyclic AMI
+  operations required by the GAMG solver infrastructure.
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

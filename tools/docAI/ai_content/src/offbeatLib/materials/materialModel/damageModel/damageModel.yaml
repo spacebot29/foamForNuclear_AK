@@ -5,7 +5,27 @@ admonitions:
   body: |
     The keyword `damageModel` as a word is deprecated. Prefer a `damage`
     dictionary with a `type` entry.
-options: []
+options:
+- key: damageModel
+  type: word
+  required: false
+  default: none
+  description: |
+    Deprecated damage-model selection keyword. Selects the damage model
+    directly as a word from the material dictionary. Prefer the `damage`
+    dictionary with a `type` entry.
+- key: damage
+  type: dictionary
+  required: false
+  description: |
+    Dictionary containing the damage-model configuration. When present,
+    its `type` entry selects the damage model.
+- key: type
+  type: word
+  location: damage
+  required: true
+  description: |
+    Selects the damage model when configured inside the `damage` dictionary.
 usage:
 - comment: |
     Recommended selection via the `damage` dictionary.
@@ -14,7 +34,7 @@ usage:
     {
         fuel
         {
-            material UO2;
+            type UO2;
 
             damage
             {
@@ -22,9 +42,8 @@ usage:
             }
         }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - options

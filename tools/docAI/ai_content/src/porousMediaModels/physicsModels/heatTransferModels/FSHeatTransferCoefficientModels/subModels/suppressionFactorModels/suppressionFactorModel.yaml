@@ -1,69 +1,33 @@
 description: |
-  Abstract base class for *suppression factor* models used in boiling heat-transfer
-  correlations (e.g., in CHF/TRACE-CHF style multi-regime boiling frameworks).
+  Abstract runtime-selectable base class for suppression-factor models used by
+  boiling and heat-transfer submodels.
 
-  A concrete implementation provides the local suppression factor value
-  through the virtual function $f_{\mathrm{sup}}(i)$, evaluated per mesh cell.
-formulation: |
-  The suppression factor model provides a dimensionless local multiplier
-  $f_{\mathrm{sup}}$ that reduces (suppresses) the contribution of a boiling
-  mechanism in the presence of suppressing effects (commonly associated with
-  CHF-related phenomena in mechanistic boiling correlations).
+  The class stores a reference to the associated ``FSPair`` and defines the
+  common interface for evaluating a cell-wise suppression factor through
+  ``value(celli)``. Concrete models are selected at run time using the
+  ``type`` entry and implement the physical correlation in their derived
+  classes.
 
-  The model is evaluated pointwise in the computational domain:
-
-  $$
-  f_{\mathrm{sup}}(i) = \texttt{value}(i)
-  $$
-
-  where:
-
-  - $f_{\mathrm{sup}}(i)$ is the dimensionless suppression factor at cell $i$
-  - $i$ is the OpenFOAM cell index (the argument `celli`)
-
-  Specific functional forms (e.g., Chen-type or other correlations) are provided
-  by derived classes selected at runtime via the OpenFOAM run-time selection
-  mechanism.
-admonitions:
-- kind: note
-  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
+  This base class does not read any model-specific dictionary options itself;
+  available options depend on the selected derived suppression-factor model.
 options: []
 usage:
 - comment: |
-    Select a concrete suppression factor model in the `phaseProperties`
-    subdictionary for the desired zone/region.
-  snippet: |
+    Select the ``Chen`` suppression-factor model in a heated-region boiling
+    model.
+  snippet: |-
     suppressionFactorModel
-                {
-                    type    Chen;
-                }
-- comment: |
-    Select the suppression factor model inside a multi-regime boiling setup
-    for a specific zone.
-  snippet: "\"heated\"\n            {\n                type    multiRegimeBoilingTRACECHF;\n                forcedConvectionModel\n\
-    \                {\n                \ttype    NusseltReynoldsPrandtlPower;\n                \tconst   0.0;\n         \
-    \       \tcoeff   0.023;//0.023;\n                \texpRe   0.8;\n                \texpPr   0.4;\n                }\n\
-    \                poolBoilingModel\n                {\n                  type    Gorenflo;\n                }\n       \
-    \         flowEnhancementFactorModel\n                {\n                  type    RezkallahSims;\n                  exp\
-    \     0.8;\n                }\n                suppressionFactorModel\n                {\n                  type    Chen;\n\
-    \                }\n                nucleateBoilingOnsetModel\n                {\n                  type            Basu;\n\
-    \                  surfaceTension  8e-3;//8e-3;   //- In N/m\n                  contactAngle    38;     //- In degrees\n\
-    \                }\n// ...\n"
-- comment: |
-    Select the suppression factor model inside a multi-regime boiling setup
-    for a composite zone name.
-  snippet: "\"heatedcorner:heatedside:heatedcenter\"\n            {\n                type    multiRegimeBoilingTRACECHF;\n\
-    \                forcedConvectionModel\n                {\n                \ttype    NusseltReynoldsPrandtlPower;\n  \
-    \              \tconst   0.0;\n                \tcoeff   0.023;\n                \texpRe   0.8;\n                \texpPr\
-    \   0.4;\n                }\n                poolBoilingModel\n                {\n                  type    Gorenflo;\n\
-    \                }\n                flowEnhancementFactorModel\n                {\n                  type    RezkallahSims;\n\
-    \                  exp     0.8;\n                }\n                suppressionFactorModel"
+                    {
+                        type    Chen;
+                    }
+admonitions:
+- kind: note
+  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - formulation
-  - admonitions
   - usage
+  - admonitions
   stub_improved: true

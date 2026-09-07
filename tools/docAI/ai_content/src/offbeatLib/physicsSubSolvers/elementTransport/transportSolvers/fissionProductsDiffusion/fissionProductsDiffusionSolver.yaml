@@ -1,111 +1,90 @@
 description: |
-  Solver for fission product (FP) transport by diffusion.
+  Solver for fission product (FP) transport by diffusion. Solves a transient
+  diffusion equation for each configured FP species:
 
-  For each configured FP species, it solves a transient diffusion equation of
-  the form
-  \f[ \frac{\partial C}{\partial t} - \nabla \cdot (D \nabla C) = S \f].
+  $$\frac{\partial C}{\partial t} - \nabla \cdot (D \nabla C) = S$$
 
-  Diffusion coefficients are provided by material-specific ``diffCoefModel``
-  subclasses, while source terms (fission yields) are provided by per-species
-  ``fpYieldModel`` subclasses.
+  Diffusion coefficients $D$ are provided by material-zone-specific
+  ``diffCoefModel`` sub-classes. Source terms $S$ (fission yields) are
+  provided by per-zone ``fpYieldModel`` sub-classes.
 
-  The implementation follows the TRISO FP diffusion and release modeling
-  approach discussed in Jiang et al. (Journal of Nuclear Materials, 2021).
-formulation: |
-  The FP concentration field ``N_<species>`` (units: mol/m^3) is evolved by a
-  transient diffusion equation with a production/release source term.
-
-  $$ \frac{\partial N}{\partial t} - \nabla \cdot \left( D \nabla N \right) = s $$
-
-  where:
-
-  - $N$ is the FP concentration field ``N_<species>`` [mol/m$^3$]
-  - $D$ is the diffusion coefficient ``diffN_<species>`` [m$^2$/s], obtained
-    from a per-material-zone ``diffCoefModel`` (optionally overridden per
-    species inside each zone)
-  - $s$ is the source term field ``srcN_<species>`` [mol/m$^3$/s], obtained
-    from a per-species ``fpYieldModel`` (optionally using enrichment-dependent
-    yields)
-  - $t$ is time [s]
-
-  The solver also supports optional coupling to additional externally
-  registered source fields named ``extSrc_N_<species>`` by adding them to the
-  internal source term.
-dictionary: neutronicsProperties
-optionsLocations:
-- name: elementTransportOptions
-  in: solverDict
+  Configuration uses a material-first format: the ``diffusion`` and ``yield``
+  sub-dictionaries are keyed by zone name (or ``wordRe`` patterns), and
+  per-species overrides are supported via nested species sub-dictionaries.
 options:
 - key: fissionProducts
-  type: list[word]
-  location: FpDiffusionOptions
+  type: wordList
   required: true
-  description: |
-    List of FP species names (keys of the ``fissionProducts`` sub-dictionary).
-    For each entry ``X``, the solver creates fields ``N_X``, ``diffN_X``,
-    and ``srcN_X``.
+  description: List of FP species to transport (e.g. ``(Cs Ag Kr Sr)``).
 - key: diffusion
-  type: table
-  location: FpDiffusionOptions
+  type: dict
   required: true
   description: |
-    Material-zone keyed diffusion coefficient configuration.
-
-    The sub-dictionary keys are interpreted as zone patterns (``wordRe``),
-    and each matching zone provides a ``diffCoefModel`` configuration.
-
-    A per-species sub-dictionary inside a zone dictionary takes priority over
-    the zone-level ``type``. For example, within a matching zone:
-    - ``Kernel { type ...; }`` sets the diffusion model for species ``Kernel``
-    - otherwise the zone-level dictionary is used as the model configuration
+    Zone-keyed sub-dictionary of diffusion coefficient models. Each entry
+    is a zone name (or regex pattern) mapping to a ``diffCoefModel`` sub-dictionary
+    (``type`` + model-specific parameters). Per-species overrides can be nested
+    inside the zone sub-dictionary.
 - key: yield
-  type: table
-  location: FpDiffusionOptions
+  type: dict
   required: false
   description: |
-    Material-zone keyed fission yield (source) model configuration.
-
-    Only fissile zones need entries. A per-species sub-dictionary inside a
-    zone dictionary takes priority over the zone-level ``type``.
-    (The solver reads the UO2 enrichment from the UO2 material, which is used
-    by enrichment-dependent yield models.)
+    Zone-keyed sub-dictionary of fission yield models. Only fissile zones
+    (e.g. kernel) typically need an entry. Each entry maps a zone name to an
+    ``fpYieldModel`` sub-dictionary.
 usage:
 - comment: |
-    Configure the FP diffusion solver in the ``solverDict`` using the
-    ``elementTransportOptions`` structure.
+    TRISO fuel particle with Cs transport. The ``"IPyC|OPyC"`` zone pattern
+    applies the same diffusion model to both PyC layers. ``failureTime`` on
+    SiC models a failed particle scenario.
   snippet: |-
-    elementTransportOptions
+    elementTransport
     {
+        type byList;
         solvers ( FpDiffusion );
         FpDiffusionOptions
         {
-            fissionProducts (Cs Ag);     // word list of species
-
-            diffusion                    // zone-keyed; wordRe patterns accepted
+            fissionProducts (Cs);
+            diffusion
             {
                 Kernel      { type UO2Arrhenius; }
                 Buffer      { type singleArrhenius; d1 1e-8; q1 0; }
                 "IPyC|OPyC" { type PyCArrhenius; }
-                SiC         { type SiCArrhenius; }
+                SiC         { type SiCArrhenius; failureTime 1e9; }
             }
-
-            yield                        // zone-keyed; only fissile zones needed
+            yield
             {
-                Kernel { type UO2; }     // smart default: built-in Cs/Ag/Kr/Sr yields
+                Kernel { type enrichmentDependent; yieldLEU 0.14; yieldHEU 0.16; }
             }
-
-            // Per-species overrides — add a species subdict inside the zone dict:
-            // diffusion
-            // {
-            //     Kernel
-            //     {
-            //         Cs { type doubleArrhenius; d1 5.6e-8; q1 209000; d2 5.2e-4; q2 362000; }
-            //         Ag { type UO2Arrhenius; }
-            //     }
-            // }
         }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options
+  formulation_added: true
+formulation: |
+  For each transported fission-product species, the solver treats the molar
+  concentration as a conserved scalar undergoing transient diffusion with
+  material- and species-dependent production. The coefficients and sources
+  are updated from the configured models, with optional external source fields
+  included in the production term.
+
+  $$
+  \frac{\partial c_k}{\partial t}
+  - \nabla \cdot \left(d_k \nabla c_k\right)
+  = s_k
+  $$
+
+  - $c_k(\mathbf{x},t)$ is the molar concentration of species $k$, represented by ``N_<species>`` [mol/m³].
+  - $d_k(\mathbf{x},t)$ is the diffusion coefficient, represented by ``diffN_<species>`` [m²/s].
+  - $s_k(\mathbf{x},t)$ is the volumetric production rate from fission yields and external sources [mol/m³/s].
+  - $t$ is time [s].
+  - $\mathbf{x}$ is the spatial position, and $\nabla$ is the spatial gradient operator.
+  - $k$ indexes the configured fission-product species.
+
+  The model-specific $d_k$ and $s_k$ may depend on $T$, ``fastFluence``, ``Bu``,
+  and ``Q`` according to the selected material-zone models. This formulation
+  follows standard species-diffusion treatments (Todreas & Kazimi) and the
+  fission-product transport model described by Jiang et al. (2021).

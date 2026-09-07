@@ -1,42 +1,60 @@
 description: |
-  Fixed-torque boundary condition for a vector displacement/traction patch field.
-
-  The `fixedTorque` fvPatchField applies a fixed torque (in Nm) uniformly
-  distributed over the boundary faces. The torque is defined by the user via
-  its magnitude and rotation axis, and optionally the rotation centre. If the
-  centre is not provided, it is computed automatically from the centroid of the
-  boundary faces.
+  Applies a fixed torque (N·m) distributed uniformly over the boundary faces.
+  The torque is specified by its magnitude, the rotation axis, and an optional
+  rotation centre (auto-computed from the patch geometry if omitted).
+options:
+- key: torque
+  type: scalar
+  required: true
+  description: Magnitude of the applied torque (N·m).
+- key: axis
+  type: vector
+  required: true
+  description: Rotation axis direction vector (e.g. ``(0 0 1)`` for the z-axis).
+- key: centre
+  type: vector
+  required: false
+  description: Centre of rotation (m). If omitted, computed automatically from the patch.
+usage:
+- title: Torque about the z-axis
+  snippet: |-
+    cladOuter
+    {
+        type    fixedTorque;
+        torque  100;
+        axis    (0 0 1);
+        value   uniform (0 0 0);
+    }
 formulation: |
-  This boundary condition represents an externally imposed rigid-body
-  rotational action on the boundary, expressed as an equivalent traction
-  update consistent with the underlying `tractionDisplacementFvPatchVectorField`
-  formulation.
+  The boundary traction is constructed to produce the prescribed resultant
+  moment about the rotation axis. It is tangential to the circumferential
+  direction and is applied through the inherited traction boundary condition.
 
-  The imposed torque magnitude is converted into a rotational action about
-  the axis direction and applied with respect to the rotation centre.
+  $$
+  \mathbf{r}_f=\mathbf{x}_f-\mathbf{x}_0,\qquad
+  \mathbf{q}_f=\mathbf{a}\times\mathbf{r}_f,\qquad
+  k=\frac{T}{\sum_f A_f\,\mathbf{q}_f\cdot\mathbf{q}_f},\qquad
+  \boldsymbol{\tau}_f=k\mathbf{q}_f
+  $$
 
-  $$ \mathbf{T} = \tau \,\hat{\mathbf{a}} $$
+  With the rotation centre omitted, it is computed as the area-weighted patch
+  centroid:
 
-  where:
+  $$
+  \mathbf{x}_0=\frac{\sum_f A_f\mathbf{x}_f}{\sum_f A_f}
+  $$
 
-  - $\mathbf{T}$ is the torque vector (Nm)
-  - $\tau$ is the user-specified torque magnitude (set by ``torque``)
-  - $\hat{\mathbf{a}}$ is the unit axis direction (set by ``axis``)
-
-  The rotation centre $\mathbf{C}_0$ is either taken from ``centre`` or computed
-  as the centroid of the boundary faces (set by ``centre`` or by
-  ``calculateRotationCentre()`` in the implementation).
-
-  - $\mathbf{C}_0$ is the rotation centre (m)
-
-  The actual traction/displacement update is performed by the inherited
-  `tractionDisplacementFvPatchVectorField` machinery, with the rotational
-  action encoded through the internal rotation representation.
-options: []
-externalOptions: []
-optionsLocations: []
-admonitions: []
+  - $\mathbf{r}_f$ is the lever-arm vector from the rotation centre to face $f$.
+  - $\mathbf{x}_f$ is the centre position of face $f$.
+  - $\mathbf{x}_0$ is the rotation centre.
+  - $\mathbf{a}$ is the normalized rotation-axis vector specified by ``axis``.
+  - $\mathbf{q}_f$ is the circumferential direction at face $f$.
+  - $T$ is the signed torque magnitude specified by ``torque``.
+  - $A_f$ is the area of face $f$.
+  - $k$ is the traction scaling factor.
+  - $\boldsymbol{\tau}_f$ is the traction applied to face $f$.
+  - The construction satisfies $\sum_f A_f(\mathbf{r}_f\times\boldsymbol{\tau}_f)\cdot\mathbf{a}=T$.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

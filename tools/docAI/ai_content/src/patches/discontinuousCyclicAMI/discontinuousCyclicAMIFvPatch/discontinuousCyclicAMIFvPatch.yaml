@@ -1,36 +1,23 @@
 description: |
-  Cyclic finite-volume patch for Arbitrary Mesh Interface (AMI) coupling.
+  Finite-volume patch implementation for a discontinuous cyclic Arbitrary Mesh
+  Interface (AMI) coupling.
 
-  This class provides the fvPatch-side implementation of a discontinuous cyclic AMI
-  interface, including interpolation-based transfer of coupled quantities and
-  geometric correction hooks (weights and delta coefficients) used by AMI-based
-  discretizations.
-formulation: |
-  The discontinuous cyclic AMI patch couples two non-matching meshes by
-  interpolating face-adjacent quantities from the neighbour side to the local
-  side using AMI weights.
+  The patch couples two non-conformal boundary surfaces through the AMI
+  interpolator provided by [@discontinuousCyclicAMIPolyPatch]. It supplies
+  neighbour-patch access, ownership information, face and cell transformation
+  tensors, AMI interpolation, interface field transfer, and the geometric
+  quantities required by finite-volume discretisation.
 
-  In the coupled case, the patch constructs AMI interpolation weights based on
-  the geometric “delta” vectors used by the underlying fvPatch discretization.
-  When the low-weight correction is enabled, neighbour deltas are interpolated
-  using a constant fallback field to improve numerical robustness for small
-  overlap regions (see OpenFOAM AMI cyclic/discontinuous cyclic AMI infrastructure).
+  Patch coupling is enabled when the case is running in parallel or when the
+  mesh is not a processor case. The patch also supports optional low-weight
+  correction during AMI interpolation and updates its geometric coefficients
+  when mesh points move.
 
-  $$ \delta_f = \mathbf{n}_f \cdot (\mathbf{x}_N - \mathbf{x}_P) \quad \text{(conceptual)} $$
-  $$ \delta^{(N)}_f \;\leftarrow\; \mathcal{I}_{\text{AMI}}\!\left(\delta^{(N)}\right) $$
-  $$ w_f \;\leftarrow\; \text{AMI weights consistent with } \delta_f \text{ and overlap} $$
-
-  - $f$ is a patch face index on the local side
-  - $\delta_f$ is the local patch delta (face-to-neighbour distance measure) used by fvPatch
-  - $\delta^{(N)}_f$ is the neighbour-side delta mapped to the local faces via AMI
-  - $\mathcal{I}_{\text{AMI}}$ is the AMI interpolation operator defined by the AMI overlap mapping
-  - $w_f$ are the AMI-derived patch weighting factors used for coupled transfers
-
-  The actual AMI overlap mapping and interpolation are delegated to the associated
-  [@discontinuousCyclicAMIPolyPatch] and its AMI interpolator.
+  This class is a finite-volume boundary implementation and does not read
+  simulation options from a user input dictionary.
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

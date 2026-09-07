@@ -46,6 +46,90 @@ options:
   default: SiCParfume
   description: |
     Selects the thermal expansion correlation used by the `SiC` material.
+- key: F_rho
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor for the silicon carbide density.
+- key: F_Cp
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor for the silicon carbide specific heat capacity.
+- key: F_k
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor for the silicon carbide thermal conductivity.
+- key: F_emissivity
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor for the silicon carbide emissivity.
+- key: F_E
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor for the silicon carbide elastic Young's modulus.
+- key: F_nu
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor for the silicon carbide Poisson's ratio.
+- key: F_alphaT
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor for the silicon carbide thermal expansion.
+- key: delta_rho
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the silicon carbide density.
+- key: delta_Cp
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the silicon carbide specific heat capacity.
+- key: delta_k
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the silicon carbide thermal conductivity.
+- key: delta_emissivity
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the silicon carbide emissivity.
+- key: delta_E
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the silicon carbide elastic Young's modulus.
+- key: delta_nu
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the silicon carbide Poisson's ratio.
+- key: delta_alphaT
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the silicon carbide thermal expansion.
 usage:
 - comment: |
     Example of a `solverDict` materials entry using the `SiC` material model.
@@ -54,7 +138,7 @@ usage:
     {
         structure
         {
-            material SiC;
+            type SiC;
 
             heatCapacityModel       SiCSnead;
             conductivityModel       SiCParfume;
@@ -62,9 +146,44 @@ usage:
             thermalExpansionModel   SiCParfume;
         }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - options
+  - formulation
+  formulation_added: true
+formulation: |
+  The SiC model evaluates temperature-dependent thermophysical and mechanical
+  properties using selectable correlations, then applies multiplicative scaling
+  factors and additive offsets for uncertainty quantification and sensitivity
+  analysis. This follows the property-based constitutive treatment used in
+  PARFUME and reactor fuel-material models such as those described by Todreas
+  and Kazimi.
+
+  $$
+  p(T)=F_p p_0(T)+\Delta p,\qquad
+  p\in\{\rho,C_p,k,e,E,\nu\}
+  $$
+
+  - $p$ is a temperature-dependent SiC material property.
+  - $T$ is the material temperature.
+  - $F_p$ is the dimensionless scaling factor associated with property $p$.
+  - $p_0(T)$ is the value returned by the selected property correlation.
+  - $\Delta p$ is the additive offset associated with property $p$.
+  - $\rho$, $C_p$, $k$, $e$, $E$, and $\nu$ are density, specific heat,
+    thermal conductivity, emissivity, Young's modulus, and Poisson's ratio,
+    respectively.
+
+  The thermal expansion model is represented through the temperature-induced
+  strain increment:
+
+  $$
+  \varepsilon^{\mathrm{th}}(T)=F_{\alpha T}\alpha_0(T)(T-T_0)+\Delta_{\alpha T}
+  $$
+
+  - $\varepsilon^{\mathrm{th}}$ is the thermal expansion strain.
+  - $F_{\alpha T}$ is the thermal-expansion scaling factor.
+  - $\alpha_0(T)$ is the selected temperature-dependent expansion coefficient.
+  - $T_0$ is the reference temperature.
+  - $\Delta_{\alpha T}$ is the additive thermal-expansion offset.

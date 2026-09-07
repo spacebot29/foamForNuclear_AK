@@ -1,21 +1,16 @@
 description: |
-  Discontinuous cyclic AMI (Arbitrary Mesh Interface) implementation of the
-  $LduInterface$ used for coupling fields across cyclic boundaries.
+  Runtime-typed interface for discontinuous cyclic arbitrary mesh interface (AMI)
+  coupling in OpenFOAM's lower-diagonal (LDU) matrix infrastructure.
 
-  This class is a thin specialization of [@cyclicAMILduInterface], providing a
-  discontinuous variant of the cyclic AMI coupling strategy.
-formulation: |
-  This class does not implement additional physical equations; it provides
-  a discontinuous cyclic AMI coupling interface by specializing the behavior
-  inherited from [@cyclicAMILduInterface].
-
-  The governing numerical coupling is handled in the base class, which
-  constructs the AMI interpolation and applies it across the cyclic
-  boundaries for the coupled $Ldu$ fields.
-options: []
+  This class derives from [@cyclicAMILduInterface] and provides a distinct runtime
+  type, ``discontinuousCyclicAMILduInterface``, for interfaces where the cyclic
+  AMI connection is treated as discontinuous. It does not introduce additional
+  data members, configuration options, or numerical operations beyond those
+  supplied by its base interface.
 admonitions: []
+options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

@@ -1,17 +1,16 @@
 description: |
-  Base fission gas release (FGR) model class. It disables fission gas production and
-  release, and therefore also disables any FGR-related gaseous swelling.
+  Base fission gas release (FGR) model class. When the `none` model is selected,
+  fission gas production and release are disabled, and no FGR-related gaseous
+  swelling is evolved by this model.
 
-  With this selection, **no additional fission-gas fields** (e.g. concentrations,
-  release fractions) are created or evolved.
-
-  Physically, the “none” option corresponds to a zero source/release model for fission
-  gas, i.e. the incremental released moles are set to zero each time step and the
-  auxiliary swelling fields are not updated by any transport/release kinetics.
+  The base FGR infrastructure still creates auxiliary fields, including
+  `grainRadius`, `oxygenMetalRatio`, `intragranularGasSwelling`, and
+  `intergranularGasSwelling`. These fields are initialized from the material
+  properties and remain constant during the simulation.
 admonitions:
 - kind: warning
   body: |
-    Even when selecting `none`, the *base* FGR infrastructure currently still
+    Even when selecting `none`, the base FGR infrastructure currently still
     creates a set of auxiliary fields:
     `grainRadius`, `oxygenMetalRatio`, `intragranularGasSwelling`,
     `intergranularGasSwelling`.
@@ -21,37 +20,100 @@ admonitions:
 optionsLocations:
 - name: solverDict
   in: solverDict
-options: []
+- name: fissionGasRelease
+  in: solverDict
+- name: fissionGasReleaseOptions
+  in: solverDict
+- name: fgrOptions
+  in: solverDict
+options:
+- key: fissionGasRelease
+  type: word | dictionary
+  location: solverDict
+  required: false
+  default: none
+  description: |
+    Selects the fission gas release model. It may be specified as a model
+    name, such as `none`, or as a dictionary containing the `type` keyword.
+- key: type
+  type: word
+  location: fissionGasRelease
+  required: true
+  description: |
+    Selects the fission gas release model when `fissionGasRelease` is
+    specified as a dictionary.
+- key: fissionGasReleaseOptions
+  type: dictionary
+  location: solverDict
+  required: false
+  description: |
+    Options dictionary passed to the selected fission gas release model.
+- key: fgrOptions
+  type: dictionary
+  location: solverDict
+  required: false
+  description: |
+    Deprecated options dictionary used when `fissionGasRelease` is specified
+    as a word. Use `fissionGasReleaseOptions` or a `fissionGasRelease`
+    dictionary instead.
+- key: adjustableTimeStep
+  type: bool
+  dictionary: controlDict
+  required: false
+  default: false
+  description: |
+    Enables the adjustable-time-step criteria used by the fission gas release
+    model. This keyword takes precedence over `adjustTimeStep` when present.
+- key: adjustTimeStep
+  type: bool
+  dictionary: controlDict
+  required: false
+  default: false
+  description: |
+    Legacy or alternative keyword for enabling the adjustable-time-step
+    criteria. It is used only when `adjustableTimeStep` is not present.
+- key: maxFGR
+  type: scalar
+  dictionary: controlDict
+  required: false
+  description: |
+    Deprecated maximum number of moles released by the model during one time
+    step. When adjustable time stepping is enabled and this keyword is
+    present, it is used as the time-stepping criterion.
+- key: maxLocalFgrChange
+  type: scalar
+  dictionary: controlDict
+  required: false
+  default: GREAT
+  description: |
+    Maximum permitted local change in the fission gas release fraction,
+    expressed in percent, during one time step when the change-based
+    adjustable-time-step criterion is used.
+- key: maxTotalFgrChange
+  type: scalar
+  dictionary: controlDict
+  required: false
+  default: GREAT
+  description: |
+    Maximum permitted total change in the fission gas release fraction,
+    expressed in percent, during one time step when the change-based
+    adjustable-time-step criterion is used.
 usage:
 - comment: |
-    Disable fission gas release models.
-  snippet: fgr none;
+    Disable fission gas release models (dict-style, recommended).
+  snippet: |
+    fissionGasRelease
+    {
+        type none;
+    }
+- comment: |
+    Equivalent word-style (still valid but less explicit).
+  snippet: fissionGasRelease none;
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - formulation
-  - usage
-  formulation_added: true
-formulation: |
-  The “none” FGR selection is implemented as a null model: fission gas production,
-  retention/release kinetics, and associated swelling source terms are not evaluated.
-  Consequently, the released-mole increments are identically zero and the swelling
-  fields remain at their initial values (or are simply carried as constant auxiliary
-  fields created by the base infrastructure).
-
-  $$ \Delta n_{\mathrm{FGR}} = 0,\qquad \Delta n_{\mathrm{He}} = 0 $$
-
-  - $\Delta n_{\mathrm{FGR}}$ is the additional moles of Xe+Kr released during the current time step (molFGR_).
-  - $\Delta n_{\mathrm{He}}$ is the additional moles of He released during the current time step (molHe_).
-
-  The model also implies a zero evolution of the local FGR fraction:
-
-  $$ \Delta f_{\mathrm{FGR}} = 0,\qquad f_{\mathrm{FGR}}(t)=f_{\mathrm{FGR}}(t_0) $$
-
-  - $\Delta f_{\mathrm{FGR}}$ is the local change in fission gas release fraction over the current time step (fgr_ - fgr0_).
-  - $f_{\mathrm{FGR}}$ is the local FGR fraction in percent (fgr_).
-
-  Any swelling update that would normally be driven by $\Delta n_{\mathrm{FGR}}$ is therefore
-  suppressed, so the auxiliary swelling tensors are not advanced by FGR kinetics.
-  (For non-trivial FGR formulations, see Duderstadt & Hamilton and Todreas & Kazimi.)
+  - description
+  - admonitions
+  - optionsLocations
+  - options

@@ -10,35 +10,35 @@ Post-processing
 Graphical visualisation using ParaView
 --------------------------------------
 
-Several tutorials explain how to use ParaView to visualise CFD simulation
-results. This guide assumes that the reader already has a basic familiarity
-with ParaView and with post-processing OpenFOAM simulations.
+Several tutorials explain how to use ParaView to visualise CFD
+simulation results. This guide assumes that the reader is already
+familiar with ParaView and with post-processing OpenFOAM simulations.
 
 A fairly comprehensive overview is provided in the
 `OpenFOAM User Guide <https://cfd.direct/openfoam/user-guide/v9-paraview/>`_.
 
-The recommended approach for visualising the solution fields from
-OFFBEAT simulations is to use ``paraFoam``, the ParaView plugin shipped with
-OpenFOAM. Although ParaView includes its own built-in OpenFOAM reader,
-``paraFoam`` generally provides better support for cases containing
-``cellZones`` (OFFBEAT uses ``cellZones`` to define different material
-regions in the mesh).
+The recommended approach for visualising solution fields from
+OFFBEAT simulations is to use ``paraFoam``, the ParaView plugin
+shipped with OpenFOAM. Although ParaView includes its own built-in
+OpenFOAM reader, ``paraFoam`` generally provides better support for
+cases containing ``cellZones``. OFFBEAT uses ``cellZones`` to define
+different material regions in the mesh.
 
-Using ``paraFoam`` makes it possible to focus on specific materials
-(e.g. fuel or cladding), or to visualise quantities such as the gap width
-or the fuel–cladding contact pressure.
+Using ``paraFoam`` makes it possible to focus on specific materials,
+such as fuel or cladding, and to visualise quantities such as gap width
+or fuel-cladding contact pressure.
 
-The user launches ParaView from the command line as follows:
+Launch ParaView from the command line as follows:
 
 .. code-block:: bash
 
    paraFoam -case <case_directory>
 
-In some cases, ``paraFoam`` may not be available, for example when running
-simulations on a computing cluster. In that case, the ParaView built-in
-OpenFOAM reader can be used:
+In some cases, ``paraFoam`` may not be available, for example, when
+running simulations on a computing cluster. In that case, use
+ParaView's built-in OpenFOAM reader:
 
-* create an empty file named ``.foam`` in the case folder
+* create an empty file named ``.foam`` in the case folder;
 * open this file directly in ParaView.
 
 -------------------------------------------------------------------------------
@@ -46,8 +46,8 @@ OpenFOAM reader can be used:
 List of fields
 --------------
 
-The list of fields available for visualisation using ParaView is quite
-extensive. The following provides a brief overview.
+The list of fields available for visualisation in ParaView is extensive.
+The following sections provide a brief overview.
 
 Basic solution fields
 ^^^^^^^^^^^^^^^^^^^^^
@@ -60,7 +60,7 @@ Strain
 
 * total strain tensor ``epsilon`` [-]
 * creep strain ``epsilonCreep`` [-]
-* additional strain components depending on the model
+* additional strain components, depending on the model
 
 Stress
 ^^^^^^
@@ -82,7 +82,8 @@ Gap-related quantities
 * gap width ``gapWidth`` [m]
 * gap contact pressure ``interfaceP`` [Pa]
 
-These quantities are typically non-zero only on the boundaries of the gap.
+These quantities are typically non-zero only on the boundaries of the
+gap.
 
 -------------------------------------------------------------------------------
 
@@ -91,7 +92,7 @@ TUBRNP-related fields
 
 Examples include:
 
-* isotope concentrations (e.g. ``N_Am241``, ``N_Pu240``)
+* isotope concentrations, such as ``N_Am241`` and ``N_Pu240``
 * burnup in MWd/kgU (``BUkgU``)
 * radial form factor (``formFactorTUBRNP``)
 
@@ -140,12 +141,11 @@ Dealing with the high aspect ratio of fuel rod models
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 Fuel rod models typically have a very high aspect ratio
-(height ≫ radius). As a consequence, results can appear as extremely thin
-vertical structures in ParaView, and radial behaviour becomes difficult to
+(height ≫ radius). Consequently, results can appear as extremely thin
+vertical structures in ParaView, making radial behaviour difficult to
 visualise.
 
-In such cases, the **Transform** filter can be used to scale the
-z-direction.
+In such cases, use the **Transform** filter to scale the z-direction.
 
 For typical LWR fuel rods with approximately
 
@@ -161,28 +161,27 @@ a scaling of approximately
 
 generally provides a good visualisation.
 
-The option **Transform all Input Vectors** should be disabled so that
-vector and tensor fields are not distorted.
+Disable the **Transform all Input Vectors** option so that vector and
+tensor fields are not distorted.
 
-If the user wishes to visualise displacement and gap closure, the
-**Warp By Vector** filter can be applied using the displacement field
-``D`` (or ``DD``).
+To visualise displacement and gap closure, apply the **Warp By Vector**
+filter using the displacement field ``D`` (or ``DD``).
 
-* warp factor = 1 → realistic deformation
-* larger factors → enhanced visualisation of deformation
+* warp factor = 1 → realistic deformation;
+* larger factors → enhanced visualisation of deformation.
 
-This filter should be applied **before** the Transform filter to avoid
-unrealistic distortion in the axial direction.
+Apply this filter **before** the Transform filter to avoid unrealistic
+distortion in the axial direction.
 
 -------------------------------------------------------------------------------
 
 Saving ParaView states
 ----------------------
 
-ParaView state files can be used to save the full configuration of a
-visualisation pipeline.
+ParaView state files can be used to save the complete configuration of
+a visualisation pipeline.
 
-This avoids having to reopen the case and recreate filters every time
+This avoids having to reopen the case and recreate the filters each time
 ParaView is launched.
 
 See the ParaView documentation:
@@ -194,9 +193,9 @@ https://www.paraview.org/Wiki/Advanced_State_Management#Save_State_/_Load_State
 Post-processing using OpenFOAM utilities
 ----------------------------------------
 
-Graphical visualisation with ParaView is useful for qualitative analysis,
-but quantitative analysis is usually performed using OpenFOAM sampling
-utilities.
+Graphical visualisation with ParaView is useful for qualitative
+analysis, but quantitative analysis is usually performed using OpenFOAM
+sampling utilities.
 
 Descriptions of these utilities are available in the OpenFOAM User
 Guide:
@@ -204,7 +203,7 @@ Guide:
 * https://cfd.direct/openfoam/user-guide/v9-post-processing-cli
 * https://cfd.direct/openfoam/user-guide/v9-graphs-monitoring
 
-Two utilities are particularly relevant for fuel behaviour applications.
+Two utilities are particularly relevant to fuel behaviour applications.
 
 -------------------------------------------------------------------------------
 
@@ -214,11 +213,11 @@ Probing data
 Probes can be defined in ``controlDict`` to extract time-dependent
 values at specific mesh locations.
 
-These are useful in validation exercises where experimental measurements
-(e.g. thermocouples) are available.
+They are useful in validation exercises for which experimental
+measurements, such as thermocouple data, are available.
 
-Example: probing centreline temperature and burnup at three axial
-locations.
+For example, the following configuration probes centreline temperature
+and burnup at three axial locations.
 
 ``system/probes``
 
@@ -244,21 +243,22 @@ locations.
        #includeFunc probes
    }
 
-During the simulation, OFFBEAT writes ASCII tables in
+During the simulation, OFFBEAT writes ASCII tables to
 
 ``postProcessing/probes/<time>/``
 
-These files can easily be plotted using any external tool.
+These files can be plotted using any external tool.
 
 -------------------------------------------------------------------------------
 
 Line graphs
 -----------
 
-Radial and axial profiles (e.g. temperature ``T``) can be extracted using
-OpenFOAM sampling tools.
+Radial and axial profiles, such as temperature ``T``, can be extracted
+using OpenFOAM sampling tools.
 
-Example configuration in ``system/sampleLines``:
+For example, the following configuration can be saved in
+``system/sampleLines``:
 
 .. code-block:: c
 
@@ -288,7 +288,7 @@ Example configuration in ``system/sampleLines``:
 
    fields (T);
 
-After the simulation finishes:
+After the simulation finishes, run:
 
 .. code-block:: bash
 
@@ -298,4 +298,4 @@ This generates CSV files in
 
 ``postProcessing/sampleLines/<time>/``
 
-which can be plotted using standard graphing tools.
+The files can be plotted using standard graphing tools.

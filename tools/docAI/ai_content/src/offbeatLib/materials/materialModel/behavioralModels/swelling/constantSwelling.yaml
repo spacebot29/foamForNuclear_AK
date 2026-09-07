@@ -1,17 +1,17 @@
 description: |
-  Class caculating the swelling with a provided constant swelling rate.
+  Class calculating the swelling with a provided constant swelling rate.
 options:
 - key: swellingRate
   type: scalar
   required: true
   description: |
-    Constant swelling rate. Used to compute the nominal swelling from the fast neutron fluence.
+    Constant swelling rate coefficient.
 - key: fastFluenceName
   type: word
   required: false
   default: fastFluence
   description: |
-    Name of the fast neutron fluence field (looked up as a ``volScalarField``).
+    Name of the fast fluence field.
 usage:
 - comment: |
     Example selection of `constantRate`.
@@ -19,7 +19,22 @@ usage:
     \     {\n            type constantRate;\n            swellingRate 1e-6;\n            // fastFluenceName fastFluence;\n\
     \        }\n    }\n}"
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - options
+  - description
+  formulation_added: true
+formulation: |
+  The model prescribes an isotropic irradiation-swelling strain proportional to the local fast-neutron fluence. The swelling field is updated at the addressed cells during ``correct``; temperature is accepted by the interface but does not enter this constitutive law.
+
+  $$
+  \boldsymbol{\varepsilon}^{s}(\mathbf{x}) =
+  s\,\frac{\phi(\mathbf{x})}{\Phi_0}\,\mathbf{I}
+  $$
+
+  - $\boldsymbol{\varepsilon}^{s}$ is the isotropic swelling strain tensor.
+  - $s$ is the constant swelling-rate coefficient set by ``swellingRate``.
+  - $\phi$ is the local fast-neutron fluence field selected by ``fastFluenceName``.
+  - $\Phi_0=10^{25}\ \mathrm{n\,m^{-2}}$ is the fluence normalization implied by the units of ``swellingRate``.
+  - $\mathbf{I}$ is the second-order identity tensor.
+  - $\mathbf{x}$ is the spatial position.

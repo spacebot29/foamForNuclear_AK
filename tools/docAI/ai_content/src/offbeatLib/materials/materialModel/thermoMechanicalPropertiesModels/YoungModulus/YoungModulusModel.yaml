@@ -1,18 +1,37 @@
 description: |
-  Mother class for Young's Modulus models.
-formulation: |
-  This is an abstract base class that defines the interface for updating a
-  Young's modulus field based on temperature.
+  Abstract base class for Young's modulus models. It defines the common
+  interface used to update the Young's modulus field or values from temperature
+  data and provides run-time selection of concrete Young's modulus model
+  implementations.
 
-  Implementations must provide the ``correct`` method, which updates the
-  Young's modulus values in ``sf`` using the temperature field ``T`` and the
-  addressing list ``addr`` (typically mapping material regions to mesh
-  locations).
-admonitions: []
-dictionary: neutronicsProperties
-options: []
+  Models are normally selected through a `YoungModulus` sub-dictionary using
+  its `type` entry. For backward compatibility, the legacy
+  `YoungModulusModel` keyword is also supported at the parent dictionary level.
+admonitions:
+- kind: note
+  body: |
+    `YoungModulusModel` is a deprecated compatibility keyword. New cases
+    should use a `YoungModulus` dictionary with a `type` entry.
+options:
+- key: type
+  type: word
+  location: YoungModulus
+  required: false
+  description: |
+    Run-time type name of the Young's modulus model to instantiate. This
+    keyword is read from the `YoungModulus` sub-dictionary. If it is absent,
+    the model selection falls back to the default model supplied by the
+    calling code.
+- key: YoungModulusModel
+  type: word
+  required: false
+  description: |
+    Deprecated run-time type name of the Young's modulus model. When present,
+    this legacy keyword is read from the parent dictionary and takes
+    precedence over the `YoungModulus` sub-dictionary. Use `YoungModulus.type`
+    instead.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

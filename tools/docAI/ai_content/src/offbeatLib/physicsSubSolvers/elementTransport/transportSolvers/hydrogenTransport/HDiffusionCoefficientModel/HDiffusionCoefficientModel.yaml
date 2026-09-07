@@ -1,33 +1,53 @@
 description: |
-  Base class for the diffusion coefficient of hydrogen ions.
-
-  This class provides shared infrastructure for hydrogen diffusion models,
-  including access to the mesh, material properties, and a dictionary of
-  model-specific parameters. Derived classes implement the actual update of
-  the hydrogen diffusion coefficient via ``correctDH``.
-formulation: |
-  The hydrogen diffusion coefficient is represented as a cell-wise field
-  ``diffH_`` (an OpenFOAM ``volScalarField``) and is updated by derived
-  implementations of ``correctDH``.
-
-  In addition, this base class can apply an “effective” diffusion correction
-  based on the local hydride volume fraction ``hydridevolumeFraction``:
-
-  $$
-  D_\mathrm{eff} = D \left(1 - \min\left(1, f_h\right)\right)
-  $$
-
-  where:
-  - $D$ is the current hydrogen diffusion coefficient stored in ``diffH_``
-  - $D_\mathrm{eff}$ is the corrected effective diffusion coefficient
-  - $f_h$ is the hydride volume fraction field ``hydridevolumeFraction``
-
-  The correction saturates when $f_h \ge 0.99$, effectively driving the
-  diffusion coefficient towards zero in highly hydride-rich regions.
-options: []
-dictionary: neutronicsProperties
-usage: []
+  Abstract base class for hydrogen diffusion coefficient models.
+  Provides runtime selection of concrete hydrogen diffusion coefficient
+  models through the supplied options dictionary and defines the interface
+  for updating the hydrogen diffusion field ``DH``.
+options:
+- key: HDiffusionCoefficientModel
+  type: word
+  required: false
+  default: HDiffusionCoefficientBison
+  description: |
+    Selects the concrete hydrogen diffusion coefficient model. The keyword
+    is read directly from the supplied ``lawDict`` rather than from a
+    sub-dictionary. If it is absent, ``HDiffusionCoefficientBison`` is
+    selected.
+usage:
+- comment: |
+    ``HDiffusionCoefficientModel`` is a bare keyword in ``HSolverOptions``,
+    not a sub-dict with ``type``.
+  snippet: |-
+    HSolverOptions
+    {
+        HDiffusionCoefficientModel  Kammenzind;
+        ...
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The class does not prescribe the uncorrected hydrogen diffusion
+  coefficient; that quantity is supplied by a concrete model through
+  ``correctDH``. It implements a shared hydride-blocking correction in which
+  the coefficient is reduced in proportion to the non-hydride volume
+  fraction, consistent with effective transport-property treatments
+  discussed by Todreas and Kazimi.
+
+  $$
+  \mathcal{D} =
+  \begin{cases}
+  D(1-f_h), & f_h<0.99,\\
+  0, & f_h\geq 0.99.
+  \end{cases}
+  $$
+
+  - $\mathcal{D}$ is the corrected hydrogen diffusion coefficient stored in ``diffH_``.
+  - $D$ is the coefficient calculated by the selected concrete diffusion model.
+  - $f_h$ is the local hydride volume fraction read from ``hydridevolumeFraction``.
+  - The correction is applied only to the cells listed in ``addr``.

@@ -6,29 +6,29 @@ options:
   required: false
   default: 5.0
   description: |
-    Parfume parameter $p_1$ used in the thermal expansion coefficient $\alpha$.
-    Read from the ``thermalExpansion`` sub-dictionary if present; otherwise defaults to 5.0.
+    Base thermal expansion coefficient multiplier. It contributes to the
+    temperature-dependent coefficient as ``par1 * 1e-6``.
 - key: par2
   type: scalar
   required: false
   default: 0.11
   description: |
-    Parfume parameter $p_2$ used in the thermal expansion coefficient $\alpha$.
-    Read from the ``thermalExpansion`` sub-dictionary if present; otherwise defaults to 0.11.
+    Dimensionless multiplier controlling the temperature dependence of the
+    thermal expansion coefficient.
 - key: par3
   type: scalar
   required: false
   default: 400.0
   description: |
-    Parfume parameter $p_3$ used in the thermal expansion coefficient $\alpha$.
-    Read from the ``thermalExpansion`` sub-dictionary if present; otherwise defaults to 400.0.
+    Reference temperature parameter, expressed in degrees Celsius, used in
+    the temperature-dependent thermal expansion coefficient.
 - key: par4
   type: scalar
   required: false
   default: 700.0
   description: |
-    Parfume parameter $p_4$ used in the thermal expansion coefficient $\alpha$.
-    Read from the ``thermalExpansion`` sub-dictionary if present; otherwise defaults to 700.0.
+    Temperature scale parameter, expressed in degrees Celsius, used in the
+    temperature-dependent thermal expansion coefficient.
 usage:
 - comment: |
     Example selection of the `BufferParfume` thermalExpansion model.
@@ -48,19 +48,32 @@ usage:
         }
       }
     }
-formulation: |
-  The thermal expansion model computes the symmetric tensor thermal expansion
-  coefficient $\alpha$ and sets the thermal expansion strain tensor as
-  $$\boldsymbol{\varepsilon}_{th} = \alpha \, (T - T_{ref}) \, \mathbf{I},$$
-  where $T$ is the cell temperature in degrees Celsius and $T_{ref}$ is the
-  reference temperature (both converted internally from Kelvin to °C).
-  The scalar coefficient is given by
-  $$\alpha = p_1 \left(1 + p_2 \frac{(T - p_3)}{p_4}\right)\,10^{-6},$$
-  with $p_1$, $p_2$, $p_3$, $p_4$ set by the input parameters ``par1``,
-  ``par2``, ``par3``, and ``par4`` respectively.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - options
   - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The model represents isotropic thermal expansion using a temperature-dependent
+  coefficient, evaluated independently at each addressed cell. Following the
+  PARFUME buffer correlation, the expansion tensor is
+
+  $$
+  \alpha(T)=\mathrm{par1}\,10^{-6}
+  \left[1+\mathrm{par2}\frac{T-\mathrm{par3}}{\mathrm{par4}-\mathrm{par3}}\right]
+  $$
+
+  $$
+  \boldsymbol{sf}_i=\alpha(T_i)\boldsymbol{I}
+  $$
+
+  - $\alpha(T)$ is the temperature-dependent linear thermal expansion coefficient.
+  - $T$ is the local temperature in degrees Celsius.
+  - $\mathrm{par1}$ is the base coefficient multiplier.
+  - $\mathrm{par2}$ is the dimensionless temperature-dependence multiplier.
+  - $\mathrm{par3}$ is the reference temperature in degrees Celsius.
+  - $\mathrm{par4}$ is the temperature scale parameter in degrees Celsius.
+  - $\boldsymbol{sf}_i$ is the isotropic thermal-expansion tensor for addressed cell $i$.
+  - $\boldsymbol{I}$ is the second-order identity tensor.

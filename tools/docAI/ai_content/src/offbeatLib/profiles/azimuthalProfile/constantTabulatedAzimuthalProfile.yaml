@@ -1,40 +1,65 @@
 description: |
-  Azimuthal profile defined using a constant tabulated interpolation as a
-  function of the azimuthal position.
+  Time-independent azimuthal profile defined by interpolating tabulated profile
+  values as a function of normalized azimuthal position.
 
-  The tabulated profile is normalized to 1 over the azimuthal domain and is
-  interpolated using either a stepwise-constant or linear interpolation scheme
-  (see OpenFOAM `InterpolateTables`).
+  The tabulated locations must span the normalized interval from 0 to 1. The
+  profile is required to be normalized such that its integral over this interval
+  is 1, and all supplied profile values must be non-negative.
+
+  Both `step` and `linear` interpolation methods are supported through
+  ``InterpolateTable``. The resulting profile is evaluated at the azimuthal
+  locations associated with the selected mesh cells.
 formulation: |
-  The model prescribes a dimensionless azimuthal shape function
-  $f(\theta)$ by interpolating tabulated values over the normalized azimuth
-  coordinate $\theta\in[0,1]$. The resulting profile is stored as the
-  per-address values $f_i$ used by the parent [@azimuthalProfile] model.
+  The azimuthal profile is represented by an interpolation of tabulated values
+  over a normalized azimuthal coordinate:
 
-  $$ f(\theta) = \mathcal{I}\big(\theta;\{\theta_k,f_k\}\big) $$
+  $$
+  p(\theta)=I\left(\theta;\{\theta_i,p_i\},m\right), \qquad 0\leq\theta\leq1
+  $$
+
+  It is normalized by requiring:
+
+  $$
+  \int_0^1 p(\theta)\,\mathrm{d}\theta=1
+  $$
 
   where:
 
-  - $\theta$ is the normalized azimuthal position in $[0,1]$
-  - $\theta_k$ are the tabulated azimuthal locations provided by
-    `azimuthalLocations`
-  - $f_k$ are the tabulated profile values provided by `data`
-  - $\mathcal{I}$ is the interpolation operator selected by
-    `azimuthalInterpolationMethod` (step or linear)
-  - $f_i$ is the interpolated profile value assigned to each entry of the
-    internal `profile_` field for indices in `addr_`
+  - $\theta$ is the normalized azimuthal position, evaluated from the mesh geometry
+  - $\theta_i$ are the tabulated azimuthal locations supplied by ``azimuthalLocations``
+  - $p_i$ are the tabulated profile values supplied by ``data``
+  - $p(\theta)$ is the interpolated azimuthal profile
+  - $I$ is the interpolation operation
+  - $m$ is the interpolation method selected by ``azimuthalInterpolationMethod``
 
-  The input table is validated to satisfy:
-
-  $$ \int_0^1 f(\theta)\,d\theta = 1 $$
-
-  and to contain no negative values.
-options: []
-externalOptions: []
-optionsLocations: []
+  The implementation supports piecewise-constant (`step`) and piecewise-linear
+  (`linear`) interpolation. This normalized-profile approach is commonly used
+  to distribute a total source or power around an azimuthal coordinate.
 admonitions: []
+options:
+- key: azimuthalLocations
+  type: list[scalar]
+  required: true
+  description: |
+    Normalized azimuthal locations corresponding to the tabulated profile
+    values. The first value must be 0 and the last value must be 1.
+- key: data
+  type: list[scalar]
+  required: true
+  description: |
+    Profile values corresponding element-by-element to
+    ``azimuthalLocations``. The supplied profile must have an integral of 1
+    over the normalized azimuthal interval, and all values must be
+    non-negative.
+- key: azimuthalInterpolationMethod
+  type: word
+  required: true
+  description: |
+    Interpolation method used to evaluate the tabulated profile. Supported
+    values are `step` for piecewise-constant interpolation and `linear` for
+    piecewise-linear interpolation.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

@@ -1,47 +1,93 @@
 description: |
-  Pore velocity model that computes the vapor pressure of the O/MOX system
-  (MOX = mixed uranium/plutonium/americium oxide) and applies a corresponding
-  pore-velocity correction following a Sens-type approach.
-
-  The model uses the local temperature field ``T`` and its gradient ``gradT``,
-  together with the oxygen-to-metal ratio field ``oxygenMetalRatio`` to
-  evaluate oxygen partial pressure and vapor pressure, including temperature
-  derivatives.
-formulation: |
-  The model evaluates the total vapor pressure as a function of the local
-  oxygen-to-metal ratio and temperature, then uses its temperature derivative
-  to compute a pore-velocity correction.
-
-  The implementation provides helper functions for:
-  - partial oxygen pressure $p_{\mathrm{O}_2}$ as a function of oxygen-to-metal
-    ratio and temperature,
-  - a Gibbs-energy integral used in the vapor pressure evaluation,
-  - the total vapor pressure $p_{\mathrm{vap}}$ and its derivative with respect
-    to temperature.
-
-  $$ p_{\mathrm{vap}} = p_{\mathrm{vap}}(OM, T) $$
-
-  $$ \frac{\partial p_{\mathrm{vap}}}{\partial T} = \left.\frac{d p_{\mathrm{vap}}}{dT}\right|_{OM} $$
-
-  where:
-
-  - $OM$ is the local oxygen-to-metal ratio field ``oxygenMetalRatio``
-  - $T$ is the local temperature field ``T``
-  - $p_{\mathrm{vap}}$ is the total vapor pressure computed by
-    ``calcVaporPressure(OM, T)``
-  - $\partial p_{\mathrm{vap}}/\partial T$ is computed by
-    ``calcVaporPressureDerivative(OM, T)``
-
-  The model also stores MOX composition-derived molar fractions and uses
-  physical constants (Boltzmann constant, molecular diameter) to evaluate
-  the Gibbs-energy integral and related thermodynamic quantities.
-dictionary: neutronicsProperties
-options: []
-externalOptions: []
-optionsLocations: []
-admonitions: []
-usage: []
+  MOX pore migration velocity model based on vapor-pressure thermodynamics.
+  Derives the pore velocity from thermodynamic correlations for the partial
+  vapor pressures of U, Pu, and Am species. The Pu, U, and optional Am mass
+  fractions over metal are read from the corresponding sub-dictionaries
+  of the ``isotopes`` dictionary.
+options:
+- key: ratioOverMetal
+  type: scalar
+  location: isotopes.Pu
+  required: true
+  description: |
+    Pu mass fraction over metal, used internally as ``wPu`` in the vapor
+    pressure and pore velocity calculations.
+- key: ratioOverMetal
+  type: scalar
+  location: isotopes.U
+  required: true
+  description: |
+    U mass fraction over metal, used internally as ``wU`` in the vapor
+    pressure and pore velocity calculations.
+- key: ratioOverMetal
+  type: scalar
+  location: isotopes.Am
+  required: false
+  default: 0.0
+  description: |-
+    Am mass fraction over metal, used internally as ``wAm`` in the vapor
+    pressure and pore velocity calculations. If the ``Am`` sub-dictionary
+    or this key is absent, the model uses zero.
+- key: wPu
+  type: scalar
+  required: false
+  description: |
+    Pu atomic fraction over metal (Pu/(Pu+U+Am)). If not specified,
+    read from ``isotopes.Pu.ratioOverMetal`` in the material properties.
+- key: wU
+  type: scalar
+  required: false
+  description: |
+    U atomic fraction over metal (U/(Pu+U+Am)). If not specified,
+    read from ``isotopes.U.ratioOverMetal`` in the material properties.
+- key: wAm
+  type: scalar
+  required: false
+  description: |
+    Am atomic fraction over metal (Am/(Pu+U+Am)). If not specified,
+    read from ``isotopes.Am.ratioOverMetal`` in the material properties
+    (optional; defaults to 0 if the key is absent).
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The model treats pore migration as Knudsen diffusion driven by the
+  temperature gradient of the total MOX vapor pressure. The vapor pressure
+  is evaluated from the local oxygen-to-metal ratio and temperature, following
+  ideal-gas and thermodynamic transport conventions (Duderstadt & Hamilton;
+  Todreas & Kazimi).
+
+  $$
+  x_{\mathrm{Pu}}=\frac{w_{\mathrm{Pu}}/276}{w_{\mathrm{U}}/270+w_{\mathrm{Pu}}/276+w_{\mathrm{Am}}/275},
+  \qquad
+  x_{\mathrm{U}}=\frac{w_{\mathrm{U}}/270}{w_{\mathrm{U}}/270+w_{\mathrm{Pu}}/276+w_{\mathrm{Am}}/275}
+  $$
+
+  - $w_{\mathrm{Pu}}$, $w_{\mathrm{U}}$, and $w_{\mathrm{Am}}$ are the Pu, U, and Am mass fractions over metal.
+  - $x_{\mathrm{Pu}}$ and $x_{\mathrm{U}}$ are the corresponding metal-oxide molar fractions.
+
+  $$
+  p_v=p_{\mathrm{U}}+p_{\mathrm{Pu}}+p_{\mathrm{Am}},
+  \qquad
+  \nabla p_v=\frac{\partial p_v}{\partial T}\nabla T
+  $$
+
+  - $p_v$ is the total vapor pressure, obtained from the partial-pressure thermodynamic correlations.
+  - $p_{\mathrm{U}}$, $p_{\mathrm{Pu}}$, and $p_{\mathrm{Am}}$ are the species partial pressures.
+  - $T$ is the temperature and $\nabla T$ is the temperature gradient supplied by ``T`` and ``gradT``.
+  - The oxygen-to-metal ratio is supplied by ``oxygenMetalRatio`` and enters the pressure correlations.
+
+  $$
+  \boldsymbol{u}_p=-\frac{D_K}{k_bT}\frac{\partial p_v}{\partial T}\nabla T,
+  \qquad
+  D_K=n_D\frac{2d}{3}\sqrt{\frac{8k_bT}{\pi m}}
+  $$
+
+  - $\boldsymbol{u}_p$ is the pore velocity.
+  - $D_K$ is the Knudsen diffusivity, with ``nD`` as the correlation factor.
+  - $k_b$ is the Boltzmann constant, $d$ is the gas-molecule diameter, and $m$ is the molecular mass parameter.

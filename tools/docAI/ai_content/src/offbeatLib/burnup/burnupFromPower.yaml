@@ -1,22 +1,25 @@
 description: |
   Burnup model that tracks the evolution of the local burnup by integrating the
-  volumetric power density field (divided by local density field) over time.
+  volumetric power density field divided by the local density field over time.
 
   The burnup is expressed in MWd/MT$_{oxide}$ and is updated at each time step.
 formulation: |
-  At each time step, the updated burnup is computed as:
+  At each time step, the updated burnup is computed from the previous-time-step
+  value as:
 
   $$
-  Bu = Bu^0 + \frac{Q \cdot \Delta t}{1000 \cdot \rho}
+  Bu = Bu^0 + \frac{Q \, \Delta t_d}{1000 \, \rho}
   $$
 
   where:
 
   - $Bu^0$ is the local burnup value at the end of the previous time step,
     in MWd/MT$_{oxide}$
-  - $Q$ is the volumetric power density in W/m$^3$
-  - $\rho$ is the material density in kg/m$^3$
-  - $\Delta t$ is the time step in seconds
+  - $Q$ is the volumetric power density field
+  - $\rho$ is the local material density
+  - $\Delta t_d$ is the time-step duration in days; the code converts the
+    simulation time step from seconds to days before applying the update
+  - $Bu$ is the updated local burnup
 admonitions: []
 optionsLocations:
 - name: burnupOptions
@@ -27,27 +30,26 @@ options:
   required: false
   default: Q
   description: |
-    Name of the volumetric power density field used to compute burnup.
-    By default, the model expects the power density field to be named `Q`.
-    This option might be useful when the power field is provided by an external
-    neutronics solver or a custom heat source model using a different field name.
+    Name of the volumetric power density field used to compute burnup. The
+    default field name is `Q`. This option can be used when the power field
+    is provided by an external neutronics solver or a custom heat-source
+    model under a different field name.
 usage:
 - comment: |
-    Activate the `fromPower` burnup model and (optionally) specify the name of
-    the volumetric power density field in the `burnupOptions` sub-dictionary.
-  snippet: |-
-    burnup fromPower;
-
-    burnupOptions
+    Activate the ``fromPower`` burnup model; optionally override the name of
+    the volumetric power density field:
+  snippet: |
+    burnup
     {
-        // Name of the heat source field (default: "Q")
+        type  fromPower;
+
+        // optional
         heatSourceName  "Q";
     }
-dictionary: burnupOptions
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
+  - formulation
   - options
-  - dictionary

@@ -1,5 +1,5 @@
 description: |-
-  A time‑dependent fixedValue scalar patch field that interpolates between
+  A time-dependent fixedValue scalar patch field that interpolates between
   user-provided scalarFields at specified times.
 
   The boundary condition reads a table consisting of pairs:
@@ -9,22 +9,26 @@ description: |-
       ( time  fieldValues[] )
 
   Each entry provides a full ``scalarField`` to be applied at the patch for
-  that time. During the simulation, the BC linearly interpolates between the
-  two nearest fields in time, based on the simulation time from
-  ``timeOutputValue()``. For times earlier than the first entry, it applies
-  the first field; for times later than the final entry, it applies the last
-  one.
+  that time. During the simulation, the BC linearly interpolates between
+  successive fields in the table, based on the simulation time from
+  ``timeOutputValue()``. For times earlier than or equal to the first entry,
+  it applies the first field.
+
+  The implementation attempts to apply the final field for times later than
+  the final entry, but its interval search can access beyond the end of the
+  table when the time is strictly greater than the final entry. Tables should
+  therefore be used with care at times beyond their final entry.
 
   This enables driving arbitrary time-dependent scalar distributions on a
   boundary, including transient temperature, pressure, or other scalar
   profiles.
 options:
 - key: table
-  type: List<Tuple2<scalar, scalarField>>
+  type: table
   required: true
   description: A list of ``(time, scalarField)`` entries defining the value of the scalar patch field at discrete times. Each
-    entry contains ``first`` → time (scalar) and ``second`` → a full patch-sized ``scalarField``. The list must be ordered
-    in increasing time, and the first entry determines the starting time ``tStart``.
+    entry contains ``first`` → time (scalar) and ``second`` → a full patch-sized ``scalarField``. Entries are expected to
+    be ordered in increasing time, and the first entry determines the starting time ``tStart``.
 usage:
 - comment: |-
     Example: prescribing a transient temperature profile on a patch using
@@ -51,9 +55,17 @@ notes:
   Interpolation uses ``timeOutputValue()``, meaning output‑time compression/
   expansion (write intervals) affects the time coordinate used.
 - assumed: true
-dictionary: neutronicsProperties
+admonitions:
+- kind: warning
+  body: |-
+    The table is assumed to contain entries in strictly increasing time
+    order and to contain at least one entry. The implementation does not
+    sort or validate the table, and all scalarFields must have the patch
+    size.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - description
+  - options
+  - admonitions

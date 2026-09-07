@@ -1,33 +1,24 @@
 description: |
-  TSSD (thermal stress strain damage) model for the Zr-2 substrate used in inner liner claddings.
+  UNE Zr-2 TSSd correlation for hydrogen dissolution in Zircaloy-2. Uses
+  hard-coded Arrhenius parameters calibrated for Zircaloy-2 (Zr-2) cladding.
+  No user input required.
+formulation: |-
+  The model evaluates the terminal solid solubility for hydrogen dissolution
+  in Zircaloy-2 using the Arrhenius correlation of Une et al. (2009), applied
+  cellwise to the temperature field ``T`` for the supplied cell addresses.
 
-  The temperature-dependent TSSD update follows the correlation reported by Une et al. (2009)
-  (https://doi.org/10.1016/j.jnucmat.2009.01.017).
-formulation: |
-  The model updates the TSSD field $TSSd$ in each addressed cell using an Arrhenius-type
-  temperature dependence, and applies the same relation on boundary patches using the
-  local boundary temperature.
+  $$
+  S_d(T) = S_0 \exp\left(-\frac{Q_d}{R T}\right)
+  $$
 
-  $$ TSSd(T) = TSSd_0 \exp\left(-\frac{Q_d}{R\,T}\right) $$
-
-  where:
-
-  - $TSSd(T)$ is the updated TSSD value (stored in the OpenFOAM field $TSSd_$)
-  - $TSSd_0$ is the pre-exponential factor ($1.43\times 10^5$)
-  - $Q_d$ is the activation energy ($36686$)
-  - $R$ is the universal gas constant ($8.31446$)
-  - $T$ is the local temperature, taken from the OpenFOAM scalar field $T$:
-    - $T = T_i$ in the cell interior (from $T_.internalField()$)
-    - $T = T_p$ on boundary faces (from $T_.boundaryField()$)
-
-  The implementation updates only the cells listed in the input address list and then
-  calls $TSSd_.correctBoundaryConditions()$ to finalize boundary consistency.
-options: []
-externalOptions: []
-optionsLocations: []
-admonitions: []
-usage: []
+  - $S_d$ is the calculated dissolution terminal solid solubility, represented by the TSSd field.
+  - $S_0$ is the pre-exponential solubility constant, $1.43\times10^{5}$.
+  - $Q_d$ is the dissolution activation energy, $36686\ \mathrm{J\,mol^{-1}}$.
+  - $R$ is the universal gas constant, $8.314462618\ \mathrm{J\,mol^{-1}\,K^{-1}}$.
+  - $T$ is the local absolute temperature from the OpenFOAM field ``T``.
+  - The correlation is evaluated by ``correctTSSd`` for each cell in ``addr``.
+  - The correlation and parameters follow Une et al. (2009), *Journal of Nuclear Materials*, 389, 1–7.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

@@ -1,43 +1,159 @@
-description: |
-  Dummy nuclear fuel pin power model used in the ESFR regression test to verify
-  that the framework can handle multiple ``nuclear`` power models.
-
-  This class is intended to be a lightweight stand-in for ``nuclearFuelPin``
-  and focuses on reading per-region pin geometry and material properties and
-  maintaining temperature-related fields for the fuel pin regions.
-formulation: |
-  The model maintains a 1-D radial temperature profile across fuel and
-  cladding for each mesh cell, driven by the local volumetric heating
-  (provided through the framework via ``correct(HT,H)``).
-
-  The class stores region-wise geometric parameters (inner/outer radii and
-  radial mesh spacing) and region-wise effective volumetric heat capacities
-  ($\rho c_p$) and thermal conductivities ($k$), and uses them to update
-  the local temperature profile and to compute local averages and
-  min/max values.
-
-  The interfacial area density is set consistently with the pin geometry:
-  if the pin volume fraction in a cell is $\alpha$, then the pin surface
-  interfacial area density $iA$ is proportional to the inverse of the outer
-  radius.
-
-  $$ iA = \frac{2\alpha}{R_{\mathrm{out}}} $$
-
-  where:
-
-  - $\alpha$ is the pin volume fraction in the current mesh cell
-  - $R_{\mathrm{out}}$ is the pin outer radius used by ``setInterfacialArea``
-
-  The class also supports an optional gap heat transfer dependence on power
-  density via a user-provided ``Function1<scalar>`` table.
-options: []
+description: |-
+  Same as nuclearFuelPin. This is a dummy class used in the ESFR
+  regression test to verify capability to handle multiple
+  "nuclear" power models
+options:
+- key: fractionOfPowerFromNeutronics
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Fraction of the neutronics power assigned to this power-model region.
+- key: fuelInnerRadius
+  type: scalar
+  required: true
+  description: |
+    Inner radius of the fuel region.
+- key: fuelOuterRadius
+  type: scalar
+  required: true
+  description: |
+    Outer radius of the fuel region.
+- key: cladInnerRadius
+  type: scalar
+  required: true
+  description: |
+    Inner radius of the cladding region.
+- key: cladOuterRadius
+  type: scalar
+  required: true
+  description: |
+    Outer radius of the cladding region.
+- key: fuelMeshSize
+  type: label
+  required: true
+  description: |
+    Number of radial mesh cells in the fuel region.
+- key: cladMeshSize
+  type: label
+  required: true
+  description: |
+    Number of radial mesh cells in the cladding region.
+- key: fuelRho
+  type: scalar
+  required: false
+  description: |
+    Fuel density, used together with ``fuelCp`` to calculate the
+    volumetric heat capacity. Provide this and ``fuelCp``, or provide
+    ``fuelRhoCp`` instead.
+- key: fuelCp
+  type: scalar
+  required: false
+  description: |
+    Fuel specific heat capacity, used together with ``fuelRho`` to
+    calculate the volumetric heat capacity. Provide this and ``fuelRho``,
+    or provide ``fuelRhoCp`` instead.
+- key: fuelRhoCp
+  type: scalar
+  required: false
+  description: |
+    Fuel volumetric heat capacity. Provide this, or provide both
+    ``fuelRho`` and ``fuelCp``.
+- key: cladRho
+  type: scalar
+  required: false
+  description: |
+    Cladding density, used together with ``cladCp`` to calculate the
+    volumetric heat capacity. Provide this and ``cladCp``, or provide
+    ``cladRhoCp`` instead.
+- key: cladCp
+  type: scalar
+  required: false
+  description: |
+    Cladding specific heat capacity, used together with ``cladRho`` to
+    calculate the volumetric heat capacity. Provide this and ``cladRho``,
+    or provide ``cladRhoCp`` instead.
+- key: cladRhoCp
+  type: scalar
+  required: false
+  description: |
+    Cladding volumetric heat capacity. Provide this, or provide both
+    ``cladRho`` and ``cladCp``.
+- key: fuelK
+  type: scalar
+  required: true
+  description: |
+    Fuel thermal conductivity.
+- key: cladK
+  type: scalar
+  required: true
+  description: |
+    Cladding thermal conductivity.
+- key: fuelT
+  type: scalar
+  required: false
+  description: |
+    Initial fuel temperature, read when boundary temperatures and an
+    initial radial temperature field are not available.
+- key: cladT
+  type: scalar
+  required: false
+  description: |
+    Initial cladding temperature, read when boundary temperatures and an
+    initial radial temperature field are not available.
+- key: gapHPowerDensity
+  type: table
+  required: false
+  description: |
+    Optional function or table describing the dependence of the gap heat
+    transfer coefficient on volumetric power density.
+- key: gapH
+  type: scalar
+  required: false
+  description: |
+    Constant gap heat transfer coefficient, used when
+    ``gapHPowerDensity`` is not provided.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - formulation
   - options
   - usage
-  stub_improved: true
+  formulation_added: true
+formulation: |-
+  The model solves transient one-dimensional radial heat conduction in the
+  fuel and cladding, with volumetric nuclear heating in the fuel and a
+  conductance-based thermal coupling across the fuel-cladding gap. This is
+  the standard cylindrical fuel-pin formulation described by Duderstadt &
+  Hamilton and Todreas & Kazimi.
+
+  $$
+  \rho C_p\frac{\partial T}{\partial t}
+  =
+  \frac{1}{r}\frac{\partial}{\partial r}
+  \left(r k\frac{\partial T}{\partial r}\right)+Q
+  $$
+
+  In the fuel, $Q=fQ_n$; in the cladding, $Q=0$. The gap interface satisfies
+
+  $$
+  -k_f\left.\frac{\partial T_f}{\partial r}\right|_{r_{fo}}
+  =
+  H_g(Q)\left(T_f-T_c\right)
+  =
+  -k_c\left.\frac{\partial T_c}{\partial r}\right|_{r_{ci}} .
+  $$
+
+  - $T$ is the temperature field.
+  - $r$ is the radial coordinate.
+  - $t$ is time.
+  - $\rho C_p$ is the volumetric heat capacity.
+  - $k$ is the thermal conductivity.
+  - $Q$ is the volumetric heat source.
+  - $f$ is the power fraction set by ``fractionOfPowerFromNeutronics``.
+  - $Q_n$ is the neutronics-derived volumetric power density.
+  - $H_g$ is the gap heat-transfer coefficient, set by ``gapH`` or ``gapHPowerDensity``.
+  - $T_f$ and $T_c$ are fuel and cladding temperatures.
+  - $r_{fo}$ and $r_{ci}$ are the fuel outer and cladding inner radii.

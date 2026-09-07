@@ -1,35 +1,21 @@
 description: |
-  Base class for the GAMG agglomerated coupled-region interface in OFFBEAT.
-  It provides the bridge between a fine-level coupled LDU interface
-  ([regionCoupledOFFBEATLduInterface]) and the corresponding GAMG coarse-level
-  interface, including the mapping of face agglomeration data.
-formulation: |
-  This class does not introduce a new physical governing equation.
-  Instead, it defines the *algebraic* interface transfer needed by the GAMG
-  multigrid method for coupled (region-to-region) problems.
+  Base GAMG interface for agglomerated region-coupled interfaces. It connects
+  coarse multigrid levels across a coupled region boundary while retaining the
+  neighbour-patch, ownership, and neighbour-mesh information provided by the
+  fine-level [@regionCoupledOFFBEATLduInterface].
 
-  The key operation is the construction of a face agglomeration mapping from
-  the provided cell restrict addressing. For each fine-level interface face
-  (master), the code groups all fine-level faces that belong to the same
-  coarse master cell into a single coarse “face” index.
+  During construction, the fine-interface face addressing is agglomerated into
+  coarse faces. Fine faces sharing the same restricted cell are assigned to the
+  same coarse face, and the corresponding local face-to-coarse-face addressing
+  is stored for interface field transfer.
 
-  $$ \text{faceRestrictAddressing}[f] = \text{coarseFaceIndex}(\text{localRestrictAddressing}[f]) $$
-
-  where:
-  - $f$ is a fine-level interface face index
-  - $\text{localRestrictAddressing}[f]$ is the provided restrict addressing
-    from fine interface faces to coarse masters
-  - $\text{coarseFaceIndex}(\cdot)$ is the internally built mapping
-    (via `masterToCoarseFace`) from coarse master cell to coarse face index
-
-  The resulting mappings are stored in OpenFOAM members:
-  - $faceCells_$: list of coarse face “cells” (one representative fine master
-    per coarse face)
-  - $faceRestrictAddressing_$: restrict addressing from fine interface faces
-    to coarse faces
+  The class derives from [@GAMGInterface] and provides the region-coupled
+  interface operations required by the GAMG solver, including transfer of
+  interface-adjacent field values and access to the corresponding neighbour
+  interface on a specified agglomerated mesh level.
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

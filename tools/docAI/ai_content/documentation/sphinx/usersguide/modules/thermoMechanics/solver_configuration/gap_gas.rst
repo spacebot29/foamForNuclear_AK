@@ -1,7 +1,7 @@
 Gap gas
 =======
 
-The ``gapGas`` model handles the evolution of gap volume, pressure,
+The ``gapGas`` model describes the evolution of the gap volume, pressure,
 temperature, and gas composition in the thermo-mechanics module
 (OFFBEAT / GeN-Foam solid region).
 
@@ -9,9 +9,9 @@ temperature, and gas composition in the thermo-mechanics module
 
 .. rubric:: Selection in ``solverDict``
 
-The gap gas model is selected in ``solverDict`` via the ``gapGas``
-dictionary (located in ``constant/`` for OFFBEAT, or in
-``constant/<regionName>/`` for GeN-Foam):
+The gap gas model is selected in ``solverDict`` through the ``gapGas``
+dictionary, located in ``constant/`` for OFFBEAT or in
+``constant/<regionName>/`` for GeN-Foam:
 
 .. code-block:: cpp
 
@@ -21,18 +21,18 @@ dictionary (located in ``constant/`` for OFFBEAT, or in
        // additional options (if any)
    }
 
-If the ``gapGas`` dictionary is not present in ``solverDict``, the gap
-gas behaviour is neglected.
+If the ``gapGas`` dictionary is not present in ``solverDict``,
+gap gas behaviour is neglected.
 
 -------------------------------------------------------------------------------
 
 .. warning::
 
-   In the ``gapGas`` model, the gap volumes refer to the fraction of the
-   rod or particle actually represented in the mesh.
+   In the ``gapGas`` model, gap volumes refer to the fraction of the rod
+   or particle represented in the mesh.
 
-   For example, consider a rod plenum volume of ``36 cm^3``. If the rod
-   is represented using a ``2°`` wedge mesh, the plenum volume represented
+   For example, consider a rod plenum volume of ``36 cm^3``. If the rod is
+   represented using a ``2°`` wedge mesh, the plenum volume represented
    in the simulation becomes
 
    .. math::
@@ -41,9 +41,9 @@ gas behaviour is neglected.
       \frac{2}{360} \cdot \frac{36}{10^6} \, m^3
       = 2 \times 10^{-7} \, m^3
 
-   For TRISO fuels, consider a spherical gap of ``36 cm^3``. If the sphere
-   is represented using a ``2°`` wedge mesh (1D representation), the fraction
-   of the sphere represented in the model is
+   For TRISO fuel, consider a spherical gap of ``36 cm^3``. If the sphere
+   is represented using a ``2°`` wedge mesh (1D representation), the
+   fraction of the sphere represented in the model is
 
    .. math::
 

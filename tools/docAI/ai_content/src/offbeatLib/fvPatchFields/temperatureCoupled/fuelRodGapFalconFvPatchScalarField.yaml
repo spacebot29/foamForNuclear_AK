@@ -1,0 +1,72 @@
+description: |
+  Coupled temperature BC for a standard nuclear fuel-rod gap (pellet–cladding
+  gap), using the FALCON gap-conductance formulation. The total gap
+  conductance $h$ is computed dynamically as:
+
+  $$h = h_\mathrm{gas} + h_\mathrm{rad} + h_\mathrm{contact}$$
+
+  where ``h_gas`` uses FALCON-style open/closed effective gap-width limits,
+  and ``h_contact`` uses a temperature-dependent Meyer hardness (Peggs &
+  Godin / MATPROv11) with a FALCON-style contact-pressure exponent scheme,
+  as an alternative to the FRAPCON-based ``fuelRodGap`` boundary condition.
+
+  Must be applied symmetrically to a pair of ``regionCoupledOFFBEAT`` patches.
+options:
+- key: value
+  type: scalar
+  required: true
+  description: Temperature value on the patch.
+- key: patchType
+  type: word
+  required: false
+  default: regionCoupledOFFBEAT
+  description: Must be set to ``regionCoupledOFFBEAT``.
+- key: roughness
+  type: scalar
+  required: true
+  description: Surface roughness of the patch (m), used to compute the effective gap width.
+- key: kappa
+  type: word
+  required: false
+  default: k
+  description: Name of the thermal conductivity field.
+- key: emissivity
+  type: word
+  required: false
+  default: emissivity
+  description: Name of the surface emissivity field.
+- key: gapGasModel
+  type: word
+  required: false
+  default: gapGas
+  description: Name of the gap gas model object.
+- key: coupled
+  type: bool
+  required: false
+  default: true
+  description: Enable cross-patch coupling. Set to false to deactivate the gap model.
+- key: relax
+  type: scalar
+  required: false
+  default: 1.0
+  description: Under-relaxation factor for the gap conductance update.
+- key: alpha
+  type: scalar
+  required: false
+  description: Optional initial value for the inherited gap-conductance field.
+usage:
+- snippet: |-
+    "fuelOuter|cladInner"
+    {
+        type        fuelRodGapFalcon;
+        patchType   regionCoupledOFFBEAT;
+        roughness   uniform 2e-6;
+        relax       0.5;
+        value       $internalField;
+    }
+ai_provenance:
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options

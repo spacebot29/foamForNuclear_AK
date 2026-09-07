@@ -1,15 +1,14 @@
 Thermal expansion
 =================
 
-Thermal expansion defines the change in material dimensions as a function
-of temperature. It is a key thermo-mechanical property used in OFFBEAT
-and in the thermo-mechanics module within multi-physics GeN-Foam
-simulations.
+Thermal expansion describes how material dimensions change with
+temperature. It is a key thermomechanical property used by OFFBEAT and by
+the thermo-mechanics module in multi-physics GeN-Foam simulations.
 
-The thermal expansion model is defined inside the ``materials``
-subdictionary of ``solverDict``.
+The thermal expansion model is defined in the material subdictionary of the
+``materials`` section in ``solverDict``.
 
-The model is selected using the ``type`` keyword inside the
+The model is selected using the ``type`` keyword in the
 ``thermalExpansion`` property subdictionary.
 
 .. code-block:: cpp
@@ -51,8 +50,8 @@ may be specified directly without defining a property subdictionary.
        }
    }
 
-In this case, the thermal expansion coefficient is treated as constant,
-and no additional model needs to be selected.
+In this case, the thermal expansion coefficient is treated as constant, and
+no additional model needs to be selected.
 
 -------------------------------------------------------------------------------
 

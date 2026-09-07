@@ -1,35 +1,43 @@
 description: |
-  Central-differencing interpolation scheme for region-coupled meshes.
+  Surface interpolation scheme implementing central-differencing interpolation for
+  volume fields.
 
-  This class provides interpolation weights used by OpenFOAM surface
-  interpolation infrastructure, with special handling of coupled boundary
-  patches of type [@regionCoupledOFFBEATFvPatch] to reuse precomputed
-  interface weights.
+  The scheme uses the mesh-provided linear interpolation weights on ordinary
+  faces. On patches of type ``regionCoupledOFFBEATFvPatch``, it replaces the
+  boundary weights with those supplied by a compatible
+  ``regionCoupledOFFBEATFvPatchVectorField2`` associated with a registered
+  ``volVectorField``. Vector fields whose names end in ``PrevIter`` are excluded
+  from this lookup.
+
+  The class is templated on the interpolated field type and derives from
+  ``surfaceInterpolationScheme``.
 formulation: |
-  The surface interpolation of a volume field $vf$ to a face field is written
-  in terms of interpolation weights $w$ as
-  $$
-  \phi_f = w_f \, \phi_P + (1-w_f)\, \phi_N,
-  $$
-  where $\phi_P$ and $\phi_N$ are the values associated with the owner and
-  neighbour cells of face $f$, and $w_f$ is the face weight.
+  For an internal face, the interpolated value is obtained by linear
+  interpolation between the values in the two adjacent cells:
 
-  In this implementation, the base weights are obtained from
-  `mesh().surfaceInterpolation::weights()`. For coupled boundary patches
-  of type [@regionCoupledOFFBEATFvPatch], the weights on those patches may be
-  overwritten by values returned from the coupled patch field
-  `giveWeights()` (excluding fields whose name ends with `PrevIter`).
+  $$
+  \phi_f = w_f \phi_P + (1-w_f)\phi_N
+  $$
 
-  - $vf$ is the input volume field (`GeometricField<Type, fvPatchField, volMesh>`)
-  - $w_f$ is the face interpolation weight (`surfaceScalarField`)
-  - $P$ is the owner cell of face $f$
-  - $N$ is the neighbour cell of face $f$
+  where:
+
+  - $\phi_f$ is the interpolated field value at face $f$
+  - $\phi_P$ is the field value in the owner cell
+  - $\phi_N$ is the field value in the neighbour cell
+  - $w_f$ is the owner-cell interpolation weight supplied by the mesh
+
+  For ordinary faces, $w_f$ is taken from the mesh surface-interpolation scheme.
+  On region-coupled patches, the boundary weights are replaced by weights
+  returned by the matching coupled vector patch field through
+  ``giveWeights()``. This permits interpolation to respect the coupling between
+  separate computational regions while retaining linear interpolation elsewhere.
+  The formulation is the standard finite-volume central-differencing
+  interpolation described by Versteeg and Malalasekera and by
+  Moukalled, Mangani, and Darwish.
 admonitions: []
 options: []
-externalOptions: []
-optionsLocations: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

@@ -1,32 +1,100 @@
 description: |
-  Base class for a general radial profile used to distribute a quantity in the
-  radial direction.
+  Base class for radial profiles used to distribute a quantity over the radial
+  direction of a mesh region. The default `flat` profile assumes a uniform
+  radial distribution.
 
-  The base implementation assumes a uniform, flat profile. The class stores
-  a mesh reference and an addressing list, and maps the profile onto the
-  addressed locations, which can be accessed through the ``profile()`` and
-  ``radialLocations()`` functions.
-formulation: |
-  The class provides a radial weighting function defined on an addressed
-  subset of mesh locations. The profile is stored as a scalar field
-  ``profile_`` over the addressing list ``addr_`` and can be normalized with
-  respect to the addressed control-volume volumes.
+  The class maps the selected radial profile onto the addressed cells supplied
+  at construction. It also provides the corresponding radial locations,
+  normalized between 0 and 1, and supports runtime selection of derived radial
+  profile models.
 
-  $$ \int_V w(r)\, dV = 1 $$
-
-  where:
-
-  - $w(r)$ is the normalized radial weight represented by ``profile_`` on the
-    addressed locations
-  - $V$ is the addressed volume measure used by ``checkNormalization()``
-
-  The base class does not impose a time dependence; derived classes may
-  override ``correct()``, ``nextTimeMarker()``, and ``lastTimeMarker()``.
-options: []
-optionsLocations: []
+  The profile can be checked for normalization with respect to the addressed
+  volume. For time-dependent derived profiles, the next and final time markers
+  identify discontinuities and the end of the profile definition.
 admonitions: []
-usage: []
+options:
+- key: type
+  type: word
+  required: false
+  default: flat
+  description: |
+    Runtime-selected radial profile model. The default `flat` model applies a
+    uniform radial profile.
+usage:
+- comment: |
+    Configure a flat radial profile in the `heatSourceOptions` dictionary:
+  snippet: |
+    heatSourceOptions
+    {
+        timePoints  (  0.0 7199.9712 25927199.971199997  51847199.971200004  77767199.9712 );
+        lhgr        ( 0.0 27182.74  27609.12    27782.22 27782.22);
+        timeInterpolationMethod linear;
+
+        axialProfile
+        {
+            type timeDependentTabulated;
+            #include "axialProfile";
+            axialInterpolationMethod step;
+            burnupInterpolationMethod linear;
+        }
+
+        radialProfile
+        {
+            type    flat;
+        }
+
+        materials ( fissile fertile );
+    }
+- comment: |
+    Configure a flat radial profile for the completed steady-state tutorial
+    case:
+  snippet: |
+    heatSourceOptions // Data from ESFR-SIMPLE benchmark WP 3
+    {
+        timePoints  (  0.0 7199.9712 25927199.971199997  51847199.971200004  77767199.9712 );
+        lhgr        ( 0.0 27182.74  27609.12    27782.22 27782.22);
+        timeInterpolationMethod linear;
+
+        axialProfile
+        {
+            type timeDependentTabulated;
+            #include "axialProfile";
+            axialInterpolationMethod step;
+            burnupInterpolationMethod linear;
+        }
+
+        radialProfile
+        {
+            type    flat;
+        }
+
+        materials ( fissile fertile );
+    }
+- comment: |
+    Configure a flat radial profile for the transient tutorial case:
+  snippet: |-
+    heatSourceOptions
+    {
+        externalPowerUpdate yes;
+        lhgr     27782.22;
+        //timeInterpolationMethod linear;
+
+        axialProfile
+        {
+            type constantTabulated;
+            #include "axialProfile";
+            axialInterpolationMethod step;
+            burnupInterpolationMethod linear;
+        }
+
+        radialProfile
+        {
+            type    flat;
+        }
+
+        materials ( fissile fertile );
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

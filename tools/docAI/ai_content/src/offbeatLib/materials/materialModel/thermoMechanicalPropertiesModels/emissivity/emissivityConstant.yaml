@@ -1,5 +1,9 @@
 description: |
-  Model for constant emissivity. The value is read from the input dictionary.
+  Model for spatially constant emissivity. In the recommended form, the
+  dimensionless emissivity is read from the ``value`` keyword in an
+  ``emissivity`` sub-dictionary. For retro-compatibility, it can also be
+  read as a dimensioned-scalar ``emissivity`` keyword from the material
+  dictionary.
 admonitions:
 - kind: warning
   body: |
@@ -7,19 +11,42 @@ admonitions:
 options:
 - key: value
   type: scalar
-  required: true
+  required: false
   description: |
-    Constant emissivity value (read from the `emissivity` sub-dictionary as `value`).
+    Constant, dimensionless emissivity value read from the ``emissivity``
+    sub-dictionary. This keyword is required when using the recommended
+    sub-dictionary form.
+- key: emissivity
+  type: dimensionedScalar
+  required: false
+  description: |
+    Deprecated retro-compatibility form of the constant emissivity. The
+    dimensioned-scalar value is read from the material dictionary when the
+    ``emissivity`` sub-dictionary is not being used.
 usage:
 - comment: |
     Example selection of the constant emissivity model (recommended style).
   snippet: "materials\n{\n    <zoneName>\n    {\n        type <MaterialTypeName>;\n        \n        emissivity\n        {\n\
     \            type constant;\n            value 0.8;\n        }\n    }\n}"
-dictionary: emissivity
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model represents a gray surface with spatially uniform emissivity and
+  no temperature dependence. It assigns the configured value to every
+  addressed location; radiative heat-flux evaluation is performed by the
+  calling radiation model, consistent with standard gray-surface treatments
+  (e.g., Modest, *Radiative Heat Transfer*).
+
+  $$
+  \varepsilon_i = \varepsilon_0,\qquad i\in\mathcal{I}
+  $$
+
+  - $\varepsilon_i$ is the emissivity assigned at location $i$.
+  - $\varepsilon_0$ is the constant dimensionless value supplied by ``value``
+    or, in the deprecated form, by the ``emissivity`` dimensioned scalar.
+  - $\mathcal{I}$ is the set of locations indexed by ``addr``.

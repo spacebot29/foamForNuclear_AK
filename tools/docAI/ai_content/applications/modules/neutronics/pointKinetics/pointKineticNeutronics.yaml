@@ -1,234 +1,310 @@
 description: |
-  Point-kinetic based neutronics solver for foamForNuclear.
+  Run-time selectable point-kinetic neutronics solver for solid-fuel and
+  liquid-fuel reactor simulations [@RADMAN2022108891] [@HABTEMARIAM2024110237].
 
-  The solver advances core power and delayed-neutron precursor groups using
-  a point-kinetics model with optional reactivity feedback from thermal-
-  hydraulics and thermo-mechanics fields, and optional external reactivity
-  and external neutron source terms.
+  The solver evolves total reactor power and delayed-neutron precursor
+  populations. Reactivity contributions can include temperature, coolant
+  density, structural temperature, driveline expansion, boron, control-rod,
+  external, and FMU-provided effects.
 
-  For solid-fuel point kinetics, the governing equations are:
+  In liquid-fuel mode, delayed-neutron precursors are represented by spatial
+  fields and are transported with the fuel flow. The solver can initialize
+  the equilibrium precursor distribution using either a steady-state solve or
+  pseudo-time stepping.
+
+  The liquid-fuel model uses the ``oneGroupFlux`` field to weight temperature,
+  density, and precursor contributions. If spatial neutronics fluxes are not
+  available, ``oneGroupFlux`` must be supplied in the neutronics region or
+  initialized by zone using ``initialOneGroupFluxByZone`` in ``nuclearData``.
+
+  For liquid-fuel cases, the reference feedback state is persisted in
+  ``reactorState`` and the equilibrium precursor fields are written to the
+  time directory. This supports initializing the equilibrium distribution
+  once and subsequently restarting transients without repeating the expensive
+  initialization solve.
+formulation: |
+  The point-kinetics model couples reactor power to delayed-neutron precursor
+  populations through the total reactivity and an optional external source.
 
   $$
-  \begin{align}
-      \frac{dP}{dt} & = \frac{\rho_{tot} - \zeta - \beta_{tot}}{\Lambda} P
-          + \sum_{i=1}^N \lambda_i C_i + \frac{S}{\Lambda} \\
-      \frac{dC_i}{dt} & = \frac{\beta_i}{\Lambda} P
-          - \lambda_i C_i \quad \forall i \in [1; N]
-  \end{align}
+  \frac{dP}{dt} =
+  \frac{\rho-\zeta-\beta}{\Lambda}P
+  + \sum_{i=1}^{N}\lambda_i C_i
+  + \frac{S}{\Lambda}
   $$
 
-  where $\rho_{tot}$ is the total reactivity, which can be decomposed into
-  temperature/expansion feedback contributions (Doppler, fuel/clad/coolant/structure),
-  driveline and other physics contributions, plus external reactivity terms.
-
-  For liquid-fuel point kinetics, delayed-neutron precursors are transported
-  with the flowing fuel (advection-diffusion form):
-
   $$
-  \begin{align}
-      \frac{dP(t)}{dt} & = \frac{\rho_{tot} - \zeta - \beta_{tot}}{\Lambda} P(t)
-          + \sum_{i=1}^N \lambda_i \hat C_i(t) \\
-      \frac{d \tilde c_i(r,t)}{dt} + \mathbf u \cdot \nabla \tilde c_i(r,t)
-          & = \nabla \cdot D_i \nabla \tilde c_i(r,t) + \frac{\beta_i}{\Lambda} P(t)
-          - \lambda_i \tilde c_i(r,t) \quad \forall i \in [1; N]
-  \end{align}
+  \frac{dC_i}{dt} =
+  \frac{\beta_i}{\Lambda}P-\lambda_i C_i,
+  \qquad i=1,\ldots,N
   $$
 
-  The solver also supports precursor initialization for liquid fuel using either
-  a steady-state equilibrium solve or a pseudo-time-stepping loop.
-formulation: "The model is a point-kinetics system for the reactor power $P$ coupled to\ndelayed-neutron precursor groups\
-  \ $C_i$ (precursor powers are used internally).\n\nThe prompt generation time is $\\Lambda$ and the delayed neutron parameters\n\
-  are given by $\\beta_i$ and $\\lambda_i$ (read from ``nuclearData``).\n\nThe reactivity $\\rho_{tot}$ is assembled from\
-  \ intrinsic feedback coefficients\n(read from ``nuclearData``) and optional external reactivity terms, including\ntime-dependent\
-  \ profiles and FMU-provided inputs.\n\n$$ \n\\frac{dP}{dt} = \\frac{\\rho_{tot} - \\zeta - \\beta_{tot}}{\\Lambda} P\n+\
-  \ \\sum_{i=1}^N \\lambda_i C_i + \\frac{S}{\\Lambda}\n$$\n\n$$ \n\\frac{dC_i}{dt} = \\frac{\\beta_i}{\\Lambda} P - \\lambda_i\
-  \ C_i\n\\quad \\forall i \\in [1; N]\n$$\n\n- $P$ is the core power (from ``reactorState_`` field ``power``)\n- $C_i$ is\
-  \ the precursor power/contribution for delayed group $i$\n- $\\rho_{tot}$ is the total reactivity assembled from feedback\
-  \ and external terms\n- $\\zeta$ is the optional subcritical index (from ``reactorState_`` key ``subcriticalIndex``)\n-\
-  \ $\\beta_{tot}$ is the sum of delayed fractions $\\beta_i$ (from ``nuclearData`` key ``Beta``)\n- $\\beta_i$ is the delayed\
-  \ neutron fraction for group $i$ (from ``nuclearData`` key ``Beta``)\n- $\\lambda_i$ is the precursor decay constant for\
-  \ group $i$ (from ``nuclearData`` key ``lambda``)\n- $\\Lambda$ is the prompt generation time (from ``nuclearData`` key\
-  \ ``promptGenerationTime``)\n- $S$ is an optional external source power term (enabled by external source settings)\n\nFor\
-  \ liquid fuel, precursor groups are transported with the flowing fuel\nusing an advection-diffusion form; the liquid-fuel\
-  \ mode is enabled by\n``liquidFuel`` in ``neutronicsProperties`` and uses additional liquid-fuel\nprecursor initialization\
-  \ options.\n"
-admonitions: []
-dictionary: neutronicsProperties
+  - $P$ is the total reactor power.
+  - $C_i$ is the power-equivalent concentration of precursor group $i$.
+  - $\rho$ is the total reactivity.
+  - $\zeta$ is the optional subcritical index.
+  - $\beta_i$ and $\beta$ are the group and total delayed-neutron fractions.
+  - $\lambda_i$ is the decay constant of precursor group $i$.
+  - $\Lambda$ is the prompt neutron generation time.
+  - $S$ is the optional external neutron source contribution.
+
+  In liquid-fuel mode, each precursor group additionally satisfies a
+  convection-diffusion equation:
+
+  $$
+  \frac{\partial c_i}{\partial t}
+  + \boldsymbol{u}\mathbin{\cdot}\nabla c_i
+  =
+  \nabla\mathbin{\cdot}\left(D_i\nabla c_i\right)
+  + \frac{\beta_i}{\Lambda}P
+  - \lambda_i c_i
+  $$
+
+  - $c_i$ is the spatial concentration of precursor group $i$.
+  - $\boldsymbol{u}$ is the liquid-fuel velocity.
+  - $D_i$ is the precursor diffusion coefficient.
+
+  The reactivity model combines feedback coefficients with changes in fuel,
+  cladding, coolant, structural, mechanical, driveline, boron, and external
+  states. The implementation follows standard point-kinetics formulations
+  described by Duderstadt and Hamilton and circulating-fuel extensions
+  discussed by Todreas and Kazimi.
 options:
 - key: fastNeutrons
-  type: boolean
+  type: bool
   required: true
-  default: null
-  description: Flag to activate reactivity feedback for fast spectrum reactors. If true, use the ``-coeffDoppler * log(TFuel/TFuelRef)``,
-    else use ``coeffDoppler * (sqrt(TFuel) - sqrt(TFuelRef))``
-- key: initPrecursorsLiquidFuel
-  type: boolean
-  required: false
-  default: false
-  description: Flag to initialize the concentration of precursors to their equilibrium value at the beginning of the simulation.
-    Only used for liquid fuel
-- key: ScNo
-  type: boolean
-  required: false
-  default: 1.0
-  description: Schmidt number. Only used for liquid fuel
+  description: |
+    Selects the fast-spectrum form of Doppler reactivity feedback. When
+    true, the Doppler contribution is evaluated using a logarithmic
+    temperature dependence; otherwise the thermal-spectrum square-root
+    dependence is used.
 - key: promptGenerationTime
   type: scalar
+  dictionary: nuclearData
   required: true
-  default: null
-  description: Prompt generation time
+  description: |
+    Prompt neutron generation time $\Lambda$ used in the point-kinetics
+    equations.
 - key: Beta
   type: list[scalar]
+  dictionary: nuclearData
   required: true
-  default: null
-  description: Belayed neutron fraction per precursor groups
+  description: |
+    Delayed-neutron fraction $\beta_i$ for each precursor group.
 - key: lambda
   type: list[scalar]
+  dictionary: nuclearData
   required: true
-  default: null
-  description: Decay constant per precursor groups
+  description: |
+    Decay constant $\lambda_i$ for each delayed-neutron precursor group.
+- key: nuFission
+  type: scalar
+  dictionary: nuclearData
+  required: false
+  default: 0.0
+  description: |
+    Neutrons produced per fission, used by the point-kinetics power and
+    source calculations.
+- key: energyPerFission
+  type: scalar
+  dictionary: nuclearData
+  required: false
+  default: 0.0
+  description: |
+    Energy released per fission.
 - key: feedbackCoeffTFuel
   type: scalar
+  dictionary: nuclearData
   required: true
-  default: null
-  description: Fuel temperature reactivity feedback coefficient
+  description: |
+    Reactivity feedback coefficient associated with the fuel temperature.
 - key: feedbackCoeffTClad
   type: scalar
+  dictionary: nuclearData
   required: true
-  default: null
-  description: Cladding temperature reactivity feedback coefficient
+  description: |
+    Reactivity feedback coefficient associated with the cladding
+    temperature.
 - key: feedbackCoeffTCool
   type: scalar
+  dictionary: nuclearData
   required: true
-  default: null
-  description: Coolant temperature reactivity feedback coefficient
+  description: |
+    Reactivity feedback coefficient associated with the coolant temperature.
 - key: feedbackCoeffRhoCool
   type: scalar
+  dictionary: nuclearData
   required: true
-  default: null
-  description: Coolant density reactivity feedback coefficient
-- key: feedbackCoeffDoppler
-  type: scalar
-  required: true
-  default: null
-  description: Fuel Doppler reactivity feedback coefficient
+  description: |
+    Reactivity feedback coefficient associated with coolant density.
 - key: feedbackCoeffTStruct
   type: scalar
+  dictionary: nuclearData
   required: true
-  default: null
-  description: Structure temperature reactivity feedback coefficient
+  description: |
+    Reactivity feedback coefficient associated with the structural
+    temperature.
 - key: feedbackCoeffTStructMech
   type: scalar
+  dictionary: nuclearData
   required: true
-  default: null
-  description: Mechanical structure temperature reactivity feedback coefficient
+  description: |
+    Reactivity feedback coefficient associated with the mechanically
+    calculated structural temperature or displacement state.
+- key: feedbackCoeffDoppler
+  type: scalar
+  dictionary: nuclearData
+  required: true
+  description: |
+    Doppler reactivity feedback coefficient. Its temperature dependence is
+    selected by ``fastNeutrons``.
+- key: absoluteDrivelineExpansionCoeff
+  type: scalar
+  dictionary: nuclearData
+  required: true
+  description: |
+    Absolute driveline expansion coefficient used to calculate the
+    reactivity contribution from control-rod driveline expansion.
+- key: externalSourceMode
+  type: word
+  required: false
+  default: ''
+  description: |
+    Selects the treatment of the external neutron source. The source mode
+    controls how the source power and its modulation are evaluated.
+- key: subcriticalIndex
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Optional subcriticality correction $\zeta$ included in the point-kinetics
+    power equation.
+- key: ksrc
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Source multiplication factor used by the point-kinetics source
+    formulation.
+- key: modulationFactor
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    External-source power modulation factor.
+- key: powerModulationDelay
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Delay applied to external-source power modulation.
+- key: precursorPowers
+  type: list[scalar]
+  required: false
+  description: |
+    Initial power-equivalent populations of the delayed-neutron precursor
+    groups. If omitted, all precursor-group values are initialized to zero.
+- key: ScNo
+  type: scalar
+  required: false
+  description: |
+    Schmidt number used by the liquid-fuel precursor transport model.
 - key: fuelFeedbackZones
   type: list[word]
   required: true
-  default: null
-  description: List of fuel cellZone names for which the fuel reactivity feedback is applied
+  description: |
+    Names of the fuel cell zones in which fuel-temperature reactivity
+    feedback is evaluated.
 - key: coolantFeedbackZones
   type: list[word]
   required: true
-  default: null
-  description: List of coolant cellZone names for which the coolant reactivity feedback is applied
+  description: |
+    Names of the coolant cell zones in which coolant temperature and density
+    reactivity feedback is evaluated.
 - key: structFeedbackZones
   type: list[word]
   required: true
-  default: null
-  description: List of structure cellZone names for which the structure reactivity feedback is applied
+  description: |
+    Names of the structural cell zones in which structural-temperature
+    reactivity feedback is evaluated.
 - key: drivelineFeedbackZones
   type: list[word]
   required: true
-  default: null
-  description: List of driveline cellZone names for which the driveline reactivity feedback is applied
+  description: |
+    Names of the driveline cell zones in which driveline expansion
+    reactivity feedback is evaluated.
 - key: GEMSodiumLevelRef
   type: scalar
   required: false
-  default: null
-  description: <description>
+  description: |
+    Reference sodium level used for the gas expansion module reactivity
+    contribution.
 - key: GEMFlowFaceZone
   type: word
   required: false
-  default: null
-  description: <description>
+  description: |
+    Face-zone name used to evaluate the flow associated with the gas
+    expansion module.
 - key: GEMReactivityMap
   type: list[scalar, scalar]
   required: false
-  default: null
-  description: <description>
-- key: absoluteDrivelineExpansionCoeff
-  type: scalar
-  required: false
-  default: null
-  description: <description>
+  description: |
+    Tabulated mapping between the gas expansion module state and its
+    reactivity contribution.
 - key: controlRodReactivityMap
   type: list[scalar, scalar]
   required: false
-  default: null
-  description: <description>
+  description: |
+    Tabulated control-rod position-to-reactivity relationship.
 - key: liquidFuel
-  type: boolean
+  type: bool
   required: false
   default: false
-  description: |-
-    If true, enables liquid-fuel point-kinetics mode. Delayed neutron
-    precursors are advected and diffused with the flowing fuel rather than
-    being fixed in place. Must also be set in *neutronicsProperties*.
+  description: |
+    Enables liquid-fuel point-kinetics mode. Delayed-neutron precursors are
+    represented by spatial fields and are advected and diffused with the
+    flowing fuel.
 - key: initPrecursorsLiquidFuel
-  type: boolean
+  type: bool
   required: false
   default: false
-  description: |-
-    If true, the precursor spatial distribution is initialized at the first
-    time step of a transient run (i.e. when
-    `timeIndex == startTimeIndex + 1`). The initialization mode depends on
-    `pseudoTimeSteps`: if zero or absent a standard steady-state solve is
-    performed; if positive, pseudo-time-stepping is used instead.
+  description: |
+    Recomputes the liquid-fuel equilibrium precursor distribution during the
+    first time step of the run. The initialization method is selected using
+    ``pseudoTimeSteps``. This expensive operation is not required on restart
+    when the equilibrium precursor fields and reference state already exist.
 - key: fuelZones
   type: list[word]
   required: false
-  default: (all cells)
-  description: |-
-    List of cell zone names in which the fission source term for delayed
-    neutron precursors is active. Only cells inside these zones contribute
-    to precursor production. Cells outside (e.g. heat exchanger, pump,
-    piping) correctly produce no precursors. If absent, all cells are
-    treated as fuel, preserving backward compatibility with cases that do
-    not distinguish fissile and non-fissile regions.
+  description: |
+    Cell-zone names in which delayed-neutron precursor fission source terms
+    are active. If omitted, all cells are treated as fuel.
 - key: pseudoTimeSteps
   type: scalar or list[scalar]
   required: false
   default: 0
-  description: |-
-    Number of backward-Euler pseudo-time iterations used to initialize the
-    precursor spatial distribution when `initPrecursorsLiquidFuel true`.
-    A scalar applies the same count to all precursor groups; a list of
-    length N assigns a per-group count. Set to 0 (or omit) to fall back to
-    the standard steady-state solve. For convergence, the total pseudo-time
-    $N \times \Delta\tau$ should satisfy $N \Delta\tau \gg 1/\lambda_{min}$.
+  description: |
+    Number of backward-Euler pseudo-time iterations used for liquid-fuel
+    precursor initialization. A scalar applies to every precursor group; a
+    list supplies one value per group. Zero or omission selects the standard
+    steady-state initialization.
 - key: pseudoTimeStepSize
   type: scalar or list[scalar]
   required: false
-  default: null
-  description: |-
-    Pseudo-time step size $\Delta\tau$ in seconds for the precursor
-    initialization loop. A scalar applies to all groups; a list of length N
-    gives per-group values. Required when `pseudoTimeSteps > 0`.
+  description: |
+    Pseudo-time-step size used during liquid-fuel precursor initialization.
+    A scalar applies to every group; a list supplies one value per group.
+    This option is required when ``pseudoTimeSteps`` is positive.
 - key: pseudoTimeRelaxation
   type: scalar or list[scalar]
   required: false
   default: 1.0
-  description: |-
-    Under-relaxation factor applied after each pseudo-time step:
-    $C_i^{new} = \omega \, C_i^{solved} + (1-\omega) \, C_i^{old}$.
-    A scalar applies to all groups; a list of length N gives per-group
-    values. Use values less than 1 if the pseudo-time iterations oscillate.
-optionsLocations: []
+  description: |
+    Under-relaxation factor applied after each pseudo-time precursor solve.
+    A scalar applies to every group; a list supplies one value per group.
 usage:
-- comment: |
-    Example of time dependant source entries
-  snippet: |
+- comment: Example of time dependant source entries
+  snippet: |-
     //- Optional time dependant external reactivity time profile
     externalReactivityTimeProfile
     {
@@ -251,18 +327,17 @@ usage:
             (   101   1e-5   )
         );
     }
-- comment: |
+- comment: |-
     Optional external reactivity input from FMU in ``nuclearData`` file.
     The default initial value is 0.
-  snippet: |
+  snippet: |-
     externalReactivityTimeProfile
     {
         type            fmi;
         nameFromFMU     gfExtReact;
         initialValue    0.0;
     }
-- comment: |
-    Optional external neutron source file ``externalSource``
+- comment: Optional external neutron source file ``externalSource``
   snippet: |-
     //- If true, add the external source to the point-kinetics equations
     isExternalSource    true;
@@ -293,12 +368,10 @@ usage:
         );
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation
-  - admonitions
-  - dictionary
-  - optionsLocations
+  - options
   stub_improved: true

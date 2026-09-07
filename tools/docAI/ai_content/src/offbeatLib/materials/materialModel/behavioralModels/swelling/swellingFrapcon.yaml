@@ -15,6 +15,48 @@ options:
     Name of the density field.
 - key: par1
   type: scalar
+  location: swelling
+  required: false
+  default: 6000
+  description: |
+    Correlation parameter.
+- key: par2
+  type: scalar
+  location: swelling
+  required: false
+  default: 80000
+  description: |
+    Correlation parameter.
+- key: par3
+  type: scalar
+  location: swelling
+  required: false
+  default: 29740000000.0
+  description: |
+    Correlation parameter.
+- key: par4
+  type: scalar
+  location: swelling
+  required: false
+  default: 2.315e-23
+  description: |
+    Correlation parameter.
+- key: par5
+  type: scalar
+  location: swelling
+  required: false
+  default: 86.4
+  description: |
+    Correlation parameter.
+- key: par6
+  type: scalar
+  location: swelling
+  required: false
+  default: 3.211e-23
+  description: |
+    Correlation parameter.
+- key: par1
+  type: scalar
   required: false
   default: 6000
   description: |
@@ -73,9 +115,44 @@ usage:
             }
         }
     }
-dictionary: swellingFrapcon
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - options
+  formulation_added: true
+formulation: |
+  The model computes an isotropic UO2 swelling strain from the local temperature,
+  burnup, and density using the FRAPCON empirical correlation. Optional
+  intragranular and intergranular gas-swelling tensors are then added as
+  isotropic contributions.
+
+  $$
+  \Phi_F=\Phi_F(T,B,\rho;p_1,p_2,p_3,p_4,p_5,p_6)
+  $$
+
+  - $\Phi_F$ is the nominal scalar FRAPCON swelling strain.
+  - $T$ is the local fuel temperature supplied to ``correct``.
+  - $B$ is the local burnup from the field named by ``burnupName``.
+  - $\rho$ is the local fuel density from the field named by ``densityName``.
+  - $p_1,\ldots,p_6$ are the correlation parameters set by ``par1`` through ``par6``.
+
+  The resulting swelling tensor, including the optional gas-swelling fields, is
+
+  $$
+  \boldsymbol{\epsilon}^{s}
+  =
+  \left(F\Phi_F+\Delta\right)\mathbf{I}
+  +\frac{1}{3}\boldsymbol{\epsilon}^{ig}
+  +\frac{1}{3}\boldsymbol{\epsilon}^{gg}
+  $$
+
+  - $\boldsymbol{\epsilon}^{s}$ is the total swelling strain tensor stored by the swelling model.
+  - $F$ is the swelling-strain scaling factor ``F_epsilonSwelling``.
+  - $\Delta$ is the swelling-strain offset ``delta_epsilonSwelling``.
+  - $\mathbf{I}$ is the second-order identity tensor.
+  - $\boldsymbol{\epsilon}^{ig}$ is the optional intragranular gas-swelling tensor.
+  - $\boldsymbol{\epsilon}^{gg}$ is the optional intergranular gas-swelling tensor.
+
+  This isotropic strain representation is consistent with standard fuel
+  performance treatments such as FRAPCON documentation and Todreas and Kazimi.

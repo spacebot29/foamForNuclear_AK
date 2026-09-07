@@ -1,30 +1,25 @@
 description: |
-  Pore velocity model that computes the pore velocity using the correlation
-  provided by Clement and Finnis for plutonium redistribution in mixed oxide
-  (U,Pu)O$_2$ nuclear fuel elements.
-
-  The model is selected at runtime via ``poreVelocityModel MOXClementFinnis``.
+  MOX pore migration velocity model following the Clément–Finnis correlation
+  published in 1978. Computes the pore velocity from the local temperature and
+  temperature gradient for MOX fuel.
 formulation: |
-  This model evaluates the pore velocity from the local temperature and its
-  gradient using the Clement--Finnis correlation.
-
-  $$ v_p = A \\, \exp\\left(\\frac{\\alpha}{T}\\right) \\, \\frac{\\nabla T}{l} $$
-
-  where the constants and the pore length scale are read from the
-  ``neutronicsProperties`` dictionary (see options below).
-
-  - $v_p$ is the pore velocity vector field (m/s), stored/updated by this
-    model
-  - $A$ is the correlation prefactor (m/s), set by ``A``
-  - $\alpha$ is the correlation constant (K), set by ``alpha``
-  - $T$ is the local temperature field ``T`` (K)
-  - $\nabla T$ is the local temperature gradient field ``gradT`` (K/m)
-  - $l$ is the pore diameter/length scale (m), set by ``l``
-options: []
-externalOptions: []
-optionsLocations: []
-admonitions: []
+  The pore velocity is calculated as
+  $$\boldsymbol{v}_p =
+  C \exp\left(-\frac{E}{T}\right) \ell \nabla T \, s,$$
+  where $T$ is the local temperature, $\nabla T$ is the temperature gradient,
+  $C = 4220\ \mathrm{m/s}$, $E = 66490\ \mathrm{K}$, and
+  $\ell = 80\times10^{-6}\ \mathrm{m}$ are model constants. The multiplicative
+  correction factor $s$ is set by the ``alphaPoreVelocity`` parameter.
+options:
+- key: alphaPoreVelocity
+  type: scalar
+  required: false
+  default: 1.0
+  description: Multiplicative correction factor applied to the calculated pore velocity.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  - options

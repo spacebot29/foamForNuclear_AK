@@ -4,7 +4,12 @@ description: |
 
   All properties are implemented directly in the material class and do not
   rely on selectable sub-models.
-options: []
+options:
+- key: rho
+  type: scalar
+  required: true
+  description: |
+    Constant density of Inconel 600 in kg/m^3.
 usage:
 - comment: |
     Example of a `solverDict` materials entry using the `Inconel600` material
@@ -14,41 +19,56 @@ usage:
     {
         structure
         {
-            material Inconel600;
+            type Inconel600;
 
             // Constant density value
             rho rho [1 -3 0 0 0] 8470;
         }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - usage
+  - formulation
+  - options
   formulation_added: true
 formulation: |
-  This material model does not solve additional PDEs; instead it prescribes
-  temperature-dependent constitutive property correlations used by the
-  thermo-mechanical solver (e.g., for energy and stress/strain relations).
-  The implemented physics is therefore the evaluation of property functions
-  of temperature, consistent with standard engineering property-correlation
-  practice (see e.g. Duderstadt & Hamilton for coupled thermal/structural
-  modeling context, and Todreas & Kazimi for reactor materials/thermal
-  property usage).
+  The class is a local constitutive material model: it evaluates density,
+  heat capacity, thermal conductivity, emissivity, elastic modulus, Poisson's
+  ratio, and thermal expansion from the local temperature field. This is
+  consistent with the temperature-dependent material-property treatment in
+  Duderstadt & Hamilton and Todreas & Kazimi.
 
-  Density is taken constant:
-  $$ \rho(T)=\rho_0. $$
+  $$
+  \rho(T)=\rho_0
+  $$
 
-  Specific heat capacity is a cubic polynomial in temperature:
-  $$ C_p(T)= -2.80\times 10^{-7}T^3 + 6.65\times 10^{-4}T^2 - 2.81\times 10^{-1}T + 494.663. $$
+  - $\rho$ is the density returned by ``rho``.
+  - $T$ is the local temperature.
+  - $\rho_0$ is the constant density supplied by the ``rho`` dictionary entry.
 
-  Thermal conductivity, emissivity, Young’s modulus, Poisson’s ratio, and
-  thermal expansion are also implemented as explicit temperature-dependent
-  correlations in the corresponding member functions (i.e., property closure
-  relations of the form $p(T)$).
+  $$
+  c_p(T)=-2.80\times10^{-7}T^3+6.65\times10^{-4}T^2-2.81\times10^{-1}T+494.663
+  $$
 
-  Variables:
-  - $T$ is the temperature [K] (OpenFOAM field passed as `T`)
-  - $\rho(T)$ is the density [kg/m^3] (OpenFOAM field `rho`)
-  - $\rho_0$ is the constant density value [kg/m^3] stored in `rho_`
-  - $C_p(T)$ is the specific heat capacity [J/(kg·K)] (OpenFOAM field `Cp`)
+  - $c_p$ is the specific heat capacity returned by ``Cp``.
+  - $T$ is the local temperature in the correlation's temperature units.
+
+  The remaining properties are evaluated using the temperature correlations
+  implemented in the corresponding member functions:
+
+  $$
+  q(T)=\mathcal{C}_q(T),\qquad q\in\{k,\varepsilon,E,\nu\}
+  $$
+
+  - $q$ denotes thermal conductivity, emissivity, elastic modulus, or Poisson's ratio.
+  - $\mathcal{C}_q$ is the corresponding Inconel 600 correlation.
+  - $k$, $\varepsilon$, $E$, and $\nu$ are returned by ``k``, ``emissivity``, ``E``, and ``nu``.
+
+  $$
+  \boldsymbol{\alpha}_T(T)=a(T)\boldsymbol{I}
+  $$
+
+  - $\boldsymbol{\alpha}_T$ is the thermal-expansion tensor returned by ``alphaT``.
+  - $a(T)$ is the scalar temperature-dependent linear expansion correlation.
+  - $\boldsymbol{I}$ is the second-order identity tensor.

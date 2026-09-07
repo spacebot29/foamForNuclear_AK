@@ -1,39 +1,25 @@
 description: |
-  Interfacial area model that returns zero interfacial contact area between
-  the structured solid and the dispersed fluid (i.e. it disables the Kazimi
-  interfacial-area correlation).
+  Interfacial-area model implementing the `NoKazimi` correlation for a
+  pin-bundle geometry.
 
-  The model selects the vapour phase from the provided fluid pair and stores
-  geometric parameters of the pin bundle (pin diameter and pitch) for
-  consistency with other interfacial-area models.
-formulation: |
-  This implementation is a null interfacial-area model: it does not compute
-  a Kazimi-type interfacial area and instead returns zero interfacial contact
-  fraction with the dispersed fluid.
-
-  Let $f$ be the returned fraction of structure interfacial contact in
-  contact with the dispersed fluid for a given cell.
-
-  $$ f = 0 $$
-
-  - $f$ is the model output returned by ``value(celli)``
-  - the vapour phase is selected from the ``FFPair`` based on whether one of
-    the fluids is a gas (see ``vapour_`` in the constructor)
-  - geometric parameters are read from the input dictionary:
-    - $D$ is ``pinDiameter``
-    - $P$ is ``pinPitch``
+  The model identifies the gaseous phase as the vapour phase and uses the pin
+  diameter and pin pitch to calculate the geometric coefficient used to
+  evaluate the fraction of structure interfacial contact with the dispersed
+  fluid.
+admonitions: []
 options:
 - key: pinDiameter
   type: scalar
   required: true
   description: |
-    Pin diameter $D$ used by the interfacial-area model.
+    Diameter of the fuel pins, used to calculate the pin-bundle geometric
+    coefficient.
 - key: pinPitch
   type: scalar
   required: true
   description: |
-    Pin pitch $P$ used by the interfacial-area model.
-dictionary: neutronicsProperties
+    Center-to-center pitch between adjacent fuel pins, used together with
+    `pinDiameter` to calculate the pin-bundle geometric coefficient.
 usage:
 - comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
     ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
@@ -53,11 +39,10 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - formulation
+  - admonitions
   - options
-  - dictionary
   stub_improved: true

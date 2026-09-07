@@ -6,7 +6,7 @@ description: |-
 
       Nu = A + B \, Re^{C} \, Pr^{D}
 
-  **Variable definitions**
+  Variable definitions:
 
   .. list-table::
      :header-rows: 1
@@ -18,8 +18,19 @@ description: |-
        - Reynolds number (superficial in two-phase) of the fluid
      * - ``Pr``
        - Prandtl number of the fluid
-     * - ``A, B, C, D``
-       - User-selectable constants for the correlation
+     * - ``A``
+       - Constant set by the ``const`` parameter
+     * - ``B``
+       - Correlation coefficient set by the ``coeff`` parameter
+     * - ``C``
+       - Reynolds-number exponent set by the ``expRe`` parameter
+     * - ``D``
+       - Prandtl-number exponent set by the ``expPr`` parameter
+
+  When ``coeff`` is zero, the correlation reduces to :math:`Nu = A`.
+  When the ``expRe`` and ``expPr`` values are equal, the implementation
+  evaluates the power term using the Peclet-number form
+  :math:`(Re \, Pr)^C`.
 
   An additional heat transfer coefficient is introduced to account for the
   wall thermal resistance, leading to:
@@ -33,33 +44,41 @@ description: |-
       }
       +
       \frac{1}{H_{\mathrm{wall}}}
+
+  Here, :math:`\kappa` is the fluid thermal conductivity, :math:`D_h` is the
+  characteristic dimension, and :math:`H_{\mathrm{wall}}` is set by the
+  ``addH`` parameter.
 options:
 - key: addH
   type: scalar
   required: true
   description: |
-    Additional heat transfer coefficient used to account for the wall resistance
-    ($H_{\mathrm{wall}}$).
+    Additional heat transfer coefficient representing the wall resistance,
+    denoted by :math:`H_{\mathrm{wall}}`, in the combined heat transfer coefficient calculation.
 - key: coeff
   type: scalar
   required: true
   description: |
-    Correlation coefficient $B$ in $Nu = A + B\,Re^{C}\,Pr^{D}$.
+    Coefficient :math:`B` in the Nusselt correlation
+    :math:`Nu = A + B \, Re^{C} \, Pr^{D}`.
 - key: const
   type: scalar
   required: true
   description: |
-    Correlation constant $A$ in $Nu = A + B\,Re^{C}\,Pr^{D}$.
+    Constant :math:`A` in the Nusselt correlation
+    :math:`Nu = A + B \, Re^{C} \, Pr^{D}`.
 - key: expPr
   type: scalar
   required: true
   description: |
-    Exponent $D$ of the Prandtl number in $Nu = A + B\,Re^{C}\,Pr^{D}$.
+    Prandtl-number exponent :math:`D` in the Nusselt correlation
+    :math:`Nu = A + B \, Re^{C} \, Pr^{D}`.
 - key: expRe
   type: scalar
   required: true
   description: |
-    Exponent $C$ of the Reynolds number in $Nu = A + B\,Re^{C}\,Pr^{D}$.
+    Reynolds-number exponent :math:`C` in the Nusselt correlation
+    :math:`Nu = A + B \, Re^{C} \, Pr^{D}`.
 usage:
 - comment: "The NusseltAndWall heat transfer model is constructed at run-time via the\nheatTransferModels subdictionary of\
     \ the physicsModel subdictionary of the phaseProperties dictionary. "
@@ -80,34 +99,32 @@ usage:
         }
       }
     }
-formulation: |-
-  The model computes a fluid-side heat transfer coefficient $H_{\mathrm{fluid}}$ from the
-  Nusselt correlation and then combines it with a wall resistance $H_{\mathrm{wall}}$ as:
-
-  .. math::
-
-      H_{\mathrm{fluid}} = \frac{\kappa}{D_h}\, Nu
-
-  .. math::
-
-      Nu =
-      \begin{cases}
-      A + B \left(Re\,Pr\right)^{C}, & C = D \\
-      A + B \, Re^{C}\,Pr^{D}, & C \neq D
-      \end{cases}
-
-  The final heat transfer coefficient $H$ is obtained from the series resistance:
-
-  .. math::
-
-      \frac{1}{H} = \frac{1}{H_{\mathrm{fluid}}} + \frac{1}{H_{\mathrm{wall}}}
-      \quad\Longleftrightarrow\quad
-      H = \frac{H_{\mathrm{fluid}}\,H_{\mathrm{wall}}}{H_{\mathrm{fluid}} + H_{\mathrm{wall}}}
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
   - options
-  - formulation
-  - dictionary
+  formulation_added: true
+formulation: |-
+  The model evaluates a forced-convection Nusselt correlation and combines the
+  resulting fluid-side conductance with a wall-resistance conductance, following
+  standard heat-transfer correlations described by Todreas and Kazimi.
+
+  $$
+  n = a + b r^{c} p^{e}
+  $$
+
+  - $n$ is the Nusselt number.
+  - $r$ is the fluid Reynolds number, including its superficial two-phase definition.
+  - $p$ is the fluid Prandtl number.
+  - $a$, $b$, $c$, and $e$ are set by ``const``, ``coeff``, ``expRe``, and ``expPr``.
+
+  $$
+  \frac{1}{h} = \frac{1}{n k/d} + \frac{1}{w}
+  $$
+
+  - $h$ is the effective fluid-structure heat transfer coefficient.
+  - $k$ is the fluid thermal conductivity.
+  - $d$ is the characteristic dimension of the fluid-structure pair.
+  - $w$ is the wall-resistance coefficient set by ``addH``.

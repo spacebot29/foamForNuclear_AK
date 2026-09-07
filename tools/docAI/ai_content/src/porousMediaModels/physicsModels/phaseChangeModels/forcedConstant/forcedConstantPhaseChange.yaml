@@ -1,44 +1,67 @@
 description: |
-  Phase change model that assigns a *forced constant* interfacial mass-transfer
-  rate $dmdt_*$ on selected mesh cells. The model is registered in OpenFOAM
-  under the runtime type name `forcedConstant`.
+  Phase change model that imposes a spatially constant interfacial mass-transfer
+  rate in selected mesh cell zones.
 
-  Although the class name suggests a phase-change mechanism, the current
-  implementation does not compute $dmdt_*$ from interfacial heat fluxes; it
-  simply sets $dmdt_*$ to a user-provided constant value on the specified
-  regions and leaves `correctInterfacialDmdt()` empty.
+  The model reads a mass-transfer value and a list of cell-zone names. It assigns
+  the specified value to the interfacial mass-transfer field `dmdt` in every cell
+  belonging to those zones and applies the field's boundary conditions.
+
+  Despite the general phase-change description associated with this model family,
+  this implementation does not read or use `mode`, `drivingPhase`, or
+  `correctLatentHeat`. It also does not calculate mass transfer from interfacial
+  heat fluxes: `correctInterfacialDmdt()` is intentionally empty, so the
+  initialized values remain unchanged during correction.
 formulation: |
-  The model prescribes the interfacial mass transfer rate field $dmdt_*$ as a
-  constant value on a set of cells identified by the `regions` list.
+  The model prescribes the interfacial mass-transfer rate directly in selected
+  cell zones rather than deriving it from an energy or saturation relation.
 
-  $$ dmdt_*(\mathbf{x}) = value \qquad \forall \ \mathbf{x} \in \Omega_{regions} $$
+  $$
+  \dot{m}(\mathbf{x}) =
+  \begin{cases}
+  \dot{m}_0, & \mathbf{x}\in\mathcal{Z}_i,\ i\in\mathcal{R},\\
+  \text{unchanged}, & \mathbf{x}\notin\bigcup_i\mathcal{Z}_i
+  \end{cases}
+  $$
 
   where:
-  - $dmdt_*$ is the mass transfer term stored in the model field `dmdt_` (units
-    depend on the surrounding phaseChangeModel framework)
-  - $value$ is the constant mass transfer rate read from the dictionary entry
-    `value`
-  - $\Omega_{regions}$ is the union of cell zones referenced by the `regions`
-    list in the mesh
 
-  The boundary conditions for `dmdt_` are updated via
-  `dmdt_.correctBoundaryConditions()` after initialization.
+  - $\dot{m}$ is the interfacial mass-transfer field `dmdt`
+  - $\dot{m}_0$ is the prescribed value set by `value`
+  - $\mathcal{Z}_i$ is a mesh cell zone
+  - $\mathcal{R}$ is the set of cell-zone names specified by `regions`
+
+  The prescribed rate is constant in space within each selected zone and is not
+  updated by a phase-change closure. Consequently, latent heat, interfacial heat
+  fluxes, superheat, and saturation properties do not enter this model's
+  calculation.
+admonitions:
+- kind: caution
+  body: |
+    Every name in `regions` must identify an existing cell zone in the mesh.
+    Cells outside the selected zones are not assigned a value by this model.
+
+    The `value` is applied during construction and
+    `correctInterfacialDmdt()` performs no subsequent update. Ensure that the
+    prescribed mass-transfer rate is consistent with the sign convention and
+    units expected by the surrounding phase-change equations.
 options:
+- key: regions
+  type: list[word]
+  required: true
+  description: |
+    Names of the mesh cell zones in which the prescribed interfacial
+    mass-transfer rate is assigned.
 - key: value
   type: scalar
   required: true
   description: |
-    Constant value assigned to the `dmdt_` field for all cells belonging to the
-    cell zones listed in `regions`.
-- key: regions
-  type: word
-  required: true
-  description: |
-    List of mesh cell-zone names. For each named zone, all cells in that zone
-    are assigned `dmdt_[cell] = value`.
+    Constant interfacial mass-transfer rate assigned to every cell in each
+    selected cell zone. The units and sign convention are those of the
+    phase-change model's `dmdt` field.
 usage:
-- comment: |
-    The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``). Here is a snippet enabling the model:
+- comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
+    ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
+    Here is a snippet enabling the model:'
   snippet: |-
     phaseProperties
     {
@@ -54,10 +77,11 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation
+  - admonitions
   - options
   stub_improved: true

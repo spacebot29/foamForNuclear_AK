@@ -1,12 +1,16 @@
-description: |
-  byRegimeModels is a runtime-selectable wrapper that instantiates a set of
-  two-phase interfacial/drag/heat-transfer sub-models using the
-  `byRegimeModel<scalar, ...>` mechanism.
+description: |-
+  Runtime-selection registrations for the ``byRegime`` model specializations used
+  by multiphase flow and interfacial transfer models.
 
-  The class registers multiple `byRegimeModel` specializations for different
-  physical closures (dispersion, interfacial area, drag coefficients, virtual
-  mass, heat-transfer coefficients, etc.) so that the appropriate closure can
-  be selected by `type` at run time.
+  This compilation unit registers the ``byRegime`` implementation of
+  [@byRegimeModel] for models including dispersion, fluid diameter, interfacial
+  area, contact partitioning, drag coefficients, virtual mass, two-phase drag
+  multipliers, and heat-transfer coefficients. The registered runtime type is
+  ``byRegime`` within each corresponding model-selection table.
+
+  The selected model applies regime-dependent submodels according to the
+  configuration handled by [@byRegimeModel]. This class provides registrations
+  only and defines no additional input options of its own.
 admonitions:
 - kind: note
   body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
@@ -30,8 +34,8 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - admonitions

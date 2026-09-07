@@ -1,26 +1,41 @@
 description: |
-  Mother class for emissivity models.
+  Abstract base class for emissivity models. Concrete runtime-selected models
+  implement the `correct` function to update emissivity values from temperature
+  values at the specified addressing positions.
 
-  This is a run-time selectable interface used to compute (or update) an
-  emissivity field based on the local temperature.
-formulation: |
-  The emissivity model provides an implementation of the abstract update
-  method ``correct``. For a given set of mesh cells (specified by ``addr``),
-  the model updates the emissivity values in the provided scalar field.
+  The model is selected from an `emissivity` sub-dictionary using its `type`
+  entry. If no such sub-dictionary is provided, the caller-supplied default
+  model is used.
 
-  $$ \varepsilon = \varepsilon(T) $$
-
-  where:
-
-  - $\varepsilon$ is the emissivity stored in the scalar field ``sf``
-  - $T$ is the temperature field ``T`` (input to ``correct``)
-  - $\varepsilon(T)$ is the model-specific emissivity law implemented in the
-    derived class
-admonitions: []
-dictionary: neutronicsProperties
-options: []
+  For backward compatibility, the deprecated `emissivityModel` keyword can
+  still be used to select the model directly.
+admonitions:
+- kind: note
+  body: |
+    Prefer an `emissivity` dictionary with a `type` entry. The
+    `emissivityModel` keyword is deprecated and may be removed in a future
+    version.
+optionsLocations:
+- name: emissivity
+  in: material dictionary
+options:
+- key: type
+  type: word
+  location: emissivity
+  required: true
+  description: |
+    Runtime-selection name of the emissivity model to use. This entry is
+    required when the `emissivity` sub-dictionary is present.
+- key: emissivityModel
+  type: word
+  required: false
+  description: |
+    Deprecated runtime-selection name of the emissivity model. When present,
+    this keyword takes precedence over the `emissivity` sub-dictionary and
+    causes the full input dictionary to be passed to the selected model.
+    Prefer `emissivity.type` instead.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

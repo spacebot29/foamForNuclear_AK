@@ -1,20 +1,46 @@
 description: |
-  Base sliceMapper class. It defines the strategy used to map mesh cells or regions
+  Base `sliceMapper` class. It defines the strategy used to map mesh cells or regions
   into axial or logical slices.
 
   Slice mappers are used to aggregate field quantities (e.g. temperature,
   power, burnup) over geometrically or logically defined virtual slices.
 
-  The base class provides the common interface and infrastructure, but if selected
-  it deactivates the creation of virtual axial slices, i.e. no
+  The base class provides the common interface and infrastructure. When selected
+  with type `none`, it deactivates the creation of virtual axial slices; no
   virtual slices are defined.
 admonitions:
 - kind: warning
-  body: |
-    The absence of a slice mapper may cause conflicts with other models that
-    partially or entirely depend on it (e.g. some of the behavioral models
-    for fuel performance such as the relocation model).
-options: []
+  body: "The absence of a slice mapper may cause conflicts with other models that\npartially or entirely depend on it (e.g.\
+    \ some of the behavioral models \nfor fuel performance such as the relocation model).\n"
+options:
+- key: sliceMapper
+  type: word | dictionary
+  required: false
+  default: none
+  description: |
+    Selects the slice-mapper model. This may be specified as a model name,
+    such as `none`, or as a sub-dictionary containing the `type` keyword.
+    When omitted, the base `none` model is selected.
+- key: type
+  type: word
+  location: sliceMapper
+  required: true
+  description: |
+    Selects the slice-mapper model when `sliceMapper` is specified as a
+    sub-dictionary.
+- key: sliceMapperOptions
+  type: dictionary
+  required: false
+  description: |
+    Optional sub-dictionary containing options passed to the selected
+    slice-mapper model.
+- key: mapperOptions
+  type: dictionary
+  required: false
+  description: |
+    Deprecated sub-dictionary containing options passed to the selected
+    slice-mapper model when `sliceMapper` is specified as a model name.
+    Use `sliceMapperOptions` instead.
 usage:
 - comment: |
     Example of selecting a slice mapper in the `solverDict` file.
@@ -23,11 +49,9 @@ usage:
     {
       type none;
     }
-dictionary: solverDict
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - admonitions
-  - dictionary
+  - options

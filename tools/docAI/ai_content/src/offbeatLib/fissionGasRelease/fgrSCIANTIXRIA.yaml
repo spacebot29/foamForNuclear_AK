@@ -1,35 +1,33 @@
 description: |
-  Fission gas release (FGR) model that is intended for **RIA or
-  transient simulations following a base irradiation phase**.
+  Fission gas release (FGR) model that is intended for RIA or
+  transient simulations following a base irradiation phase.
 
   The expected workflow is:
   1. Run the base irradiation using the `SCIANTIX` FGR model.
   2. Restart the simulation from a written time step.
   3. Switch the FGR model to `SCIANTIXRIA`.
 formulation: |
-  In contrast to `SCIANTIX`, this model **does not actively call the SCIANTIX code**.
-  Instead, it reads the SCIANTIX internal fields (grain and grain-boundary gas
-  inventories) stored during the base irradiation and applies **instantaneous
-  release rules** based on burnup, temperature, and damage criteria.
+  In contrast to `SCIANTIX`, this model does not actively call the SCIANTIX
+  code. Instead, it reads the SCIANTIX internal fields (grain and
+  grain-boundary gas inventories) stored during the base irradiation and
+  applies instantaneous release rules based on burnup, temperature, and
+  damage criteria.
 
-  During each iteration, the model checks whether a fuel cell satisfies one of
-  the following conditions:
+  During each iteration, the model checks whether a fuel cell satisfies one
+  of the following conditions:
 
-  - **HBS-related release** (if enabled):
-    If the effective burnup $Bu_{\mathrm{eff}}$ exceeds the threshold set by
-    ``buReleaseThresholdHBS`` or if the local temperature $T$ exceeds the
-    threshold set by ``temperatureReleaseThresholdHBS``, both intra- and
+  - HBS-related release (if enabled):
+    If burnup or temperature exceeds user-defined thresholds, both intra- and
     inter-granular gases are released and the associated swelling terms are set
     to zero.
 
-  - **Damage-driven release**:
-    If the local damage $D$ exceeds the threshold set by
-    ``damageReleaseThreshold``, only inter-granular gas is released and
-    inter-granular swelling is set to zero.
+  - Damage-driven release:
+    If the local damage exceeds a threshold, only inter-granular gas is
+    released and inter-granular swelling is set to zero.
 admonitions:
 - kind: note
   body: |
-    SCIANTIX input files or dictionaries are **not required**, as the SCIANTIX
+    SCIANTIX input files or dictionaries are not required, as the SCIANTIX
     solver is not executed.
 - kind: warning
   body: |
@@ -55,6 +53,14 @@ options:
     Relaxation factor applied to released gas fractions and associated
     swelling terms. Useful for improving numerical stability in strongly
     coupled transient simulations.
+- key: addToRegistry
+  type: bool
+  required: false
+  default: false
+  description: |
+    If enabled, SCIANTIX variables are registered as volumetric OpenFOAM fields
+    (e.g. `volScalarField`) and written to disk, allowing visualization and
+    probing in ParaView.
 - key: releaseHBS
   type: bool
   required: false
@@ -86,12 +92,12 @@ options:
     in the constitutive law.
 usage:
 - comment: |
-    Activate the SCIANTIXRIA model for an RIA or restart simulation.
+    Activate the SCIANTIXRIA model for an RIA or restart simulation
+    (dict-style, recommended).
   snippet: |-
-    fgr SCIANTIXRIA;
-
-    fgrOptions
+    fissionGasRelease
     {
+        type SCIANTIXRIA;
         relax 1;
 
         releaseHBS true;
@@ -101,11 +107,10 @@ usage:
 
         damageReleaseThreshold 0.85;
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation
-  - dictionary
+  - admonitions

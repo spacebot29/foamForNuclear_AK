@@ -1,36 +1,53 @@
 description: |
-  Saturation model for water in the $0.01$–$350\,^\circ\mathrm{C}$ range based on an
-  interpolation of NIST data in the form
-  $P_\mathrm{sat} = A\,(T-B)^C$.
+  Water saturation-property model valid over approximately 0.01–350 °C.
+  It evaluates the saturation pressure from an interpolation of NIST data using
+  a power-law correlation, and provides the corresponding inverse saturation
+  temperature and logarithmic saturation pressure.
 
-  The NIST data can be found at:
+  The model uses the phase-change pair temperature field and the mesh pressure
+  field supplied by the surrounding phase-change model. It defines no
+  user-configurable dictionary options.
+
+  The NIST reference data are available at:
   https://www.nist.gov/system/files/documents/srd/NISTIR5078-Tab1.pdf
 formulation: |
-  This model provides the saturation pressure of water as a function of the
-  local temperature, using a power-law fit to NIST tabulated data. It also
-  provides the derivative of the saturation pressure with respect to
-  temperature, and the inverse relation to compute saturation temperature
-  from pressure.
+  The saturation pressure is represented by a power-law correlation in absolute
+  temperature:
 
-  $$ P_\mathrm{sat}(T) = A\,(T-B)^C $$
-
-  $$ \frac{dP_\mathrm{sat}}{dT} = (C-1)\,A\,(T-B)^{C-1} $$
-
-  $$ T_\mathrm{sat}(p) = \left(\frac{p}{A}\right)^{1/C} + B $$
+  $$
+  P = A(T-B)^C
+  $$
 
   where:
 
-  - $P_\mathrm{sat}$ is the saturation pressure (computed by `valuePSat`)
-  - $T$ is the local temperature field value (from OpenFOAM field `iT_`)
-  - $p$ is the local pressure field value (from OpenFOAM field `p`)
-  - $A$, $B$, $C$ are empirical fit coefficients (hard-coded in the constructor)
-  - $T_\mathrm{sat}$ is the saturation temperature (computed by `valueTSat`)
+  - $P$ is the water saturation pressure
+  - $T$ is the local water temperature in K
+  - $A$ is the fitted pressure coefficient
+  - $B$ is the fitted temperature offset
+  - $C$ is the fitted exponent
 
-  The logarithm of saturation pressure is also available as:
-  $$ \ln P_\mathrm{sat} = \log(P_\mathrm{sat}) $$
+  The coefficients used by the implementation are $A=2.590718143628726\times
+  10^{-4}$, $B=273.159$ K, and $C=4.247368421052632$. The inverse relation used
+  to obtain the saturation temperature from the local pressure is:
+
+  $$
+  T = \left(\frac{p}{A}\right)^{1/C}+B
+  $$
+
+  where $p$ is the local pressure field. The logarithmic saturation pressure is
+  evaluated as $\ln(P)$. The implementation's ``valuePSatPrime`` function returns
+  $(C-1)A(T-B)^{C-1}$; this is the expression implemented by the source for the
+  corresponding API quantity.
 admonitions:
 - kind: note
-  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
+  body: |
+    This model is selected solely by its runtime ``typeName`` and defines no
+    additional user-configurable options.
+- kind: caution
+  body: |
+    The correlation is intended for the stated 0.01–350 °C range. Temperatures
+    and pressures outside this range should be used only with appropriate
+    validation against the underlying NIST data.
 options: []
 usage:
 - comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
@@ -51,8 +68,8 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation

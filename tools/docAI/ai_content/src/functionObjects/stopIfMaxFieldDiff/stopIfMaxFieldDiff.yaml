@@ -1,5 +1,8 @@
 description: |-
-  Stops the simulation when $\max\!\left(\phi_1-\phi_2\right) > 0$ and prints out the simulation time. Both $\phi_1$ and $\phi_2$ are ``volScalarField`` objects selected by the ``field1`` and ``field2`` parameters, respectively.
+  Stops the simulation when the maximum value of the difference between the
+  fields named by ``field1`` and ``field2`` is greater than zero. The
+  function object prints the termination time and ends the simulation.
+  Both fields must be ``volScalarField`` objects.
 
   See also
       Foam::functionObjects::fvMeshFunctionObject
@@ -9,12 +12,12 @@ options:
   type: word
   required: true
   description: |
-    Name of the first ``volScalarField`` ($\phi_1$) to compare.
+    Name of the first ``volScalarField``.
 - key: field2
   type: word
   required: true
   description: |
-    Name of the second ``volScalarField`` ($\phi_2$) to compare.
+    Name of the second ``volScalarField``.
 usage:
 - comment: 'A functionObject is normally specified via the ``type`` entry in the ``functionObjects`` subdictionary of the
     ``controlDict`` file (located in ``system/``. Here is a snippet enabling a functionObject:'
@@ -42,8 +45,8 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - options

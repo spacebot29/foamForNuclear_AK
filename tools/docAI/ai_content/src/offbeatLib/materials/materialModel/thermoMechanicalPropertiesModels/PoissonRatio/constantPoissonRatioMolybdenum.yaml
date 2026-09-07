@@ -6,17 +6,21 @@ options:
   required: false
   default: 0.316
   description: |
-    Constant Poisson ratio value. If the input dictionary contains a sub-dictionary named ``PoissonRatio``, the value is read from there; otherwise it is read from the model dictionary itself.
+    Constant Poisson's ratio for molybdenum. The option is read from the
+    `PoissonRatio` sub-dictionary, or directly when the supplied dictionary
+    is named `PoissonRatio`. If the option is not read, the model retains
+    its built-in value of 0.31; when the option is read, its lookup default
+    is 0.316.
 usage:
 - comment: |
-    Example selection of the `MolybdenumConstant` thermalExpansion model.
+    Example selection of the `MolybdenumConstant` PoissonRatio model.
   snippet: |-
     materials
     {
       structure
       {
         type Molybdenum;
-        thermalExpansion
+        PoissonRatio
         {
           type MolybdenumConstant;
           // PoissonRatioValue 0.316;
@@ -24,7 +28,23 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - options
+  formulation_added: true
+formulation: |
+  The model treats molybdenum's Poisson ratio as spatially and
+  temperature-independent. This is the constant-property specialization of
+  isotropic linear elasticity; see, for example, Duderstadt and Hamilton.
+
+  $$
+  \nu(T,\mathbf{x})=\nu_0,\qquad
+  \frac{\partial \nu}{\partial T}=0,\qquad
+  \nabla \nu=\mathbf{0}.
+  $$
+
+  - $\nu$ is the local Poisson ratio.
+  - $\nu_0$ is the constant value set by ``PoissonRatioValue``.
+  - $T$ is temperature.
+  - $\mathbf{x}$ is spatial position.

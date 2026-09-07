@@ -1,59 +1,82 @@
 description: |
-  Creep model for the specific Steel AIM1 of the 15-15 Ti class, using the
-  Tobbe (1975) correlation.
+  Creep model for 15-15 Ti austenitic stainless steel (AIM1 specification).
 
-  The model computes irradiation creep and thermal creep strain increments
-  and updates the corresponding equivalent creep measures.
-formulation: |
-  The model provides a rheology update for the creep strain tensor
-  contributions by combining irradiation-driven and temperature-driven
-  creep mechanisms, following the Tobbe (1975) correlation as implemented
-  for Steel AIM1 (15-15 Ti).
-
-  The implementation maintains:
-  - irradiation creep strain tensor ``epsilonCreepIrr_`` and its equivalent
-    scalar measure ``epsilonCreepIrrEq_``
-  - thermal creep strain tensor ``epsilonCreepTh_`` and its equivalent scalar
-    measure ``epsilonCreepThEq_``
-  - increments ``DepsilonCreepIrrEq_`` and ``DepsilonCreepThEq_`` used to
-    advance the equivalent creep state in time.
-
-  The creep update is applied in ``correctCreep`` for the provided mechanical
-  strain field ``epsilonEl`` and addressing list ``addr``. The irradiation
-  contribution uses a fast neutron flux field (name configurable via
-  ``fastFluxName``), while the thermal contribution uses the local temperature
-  field ``T`` and the local elastic/viscoelastic state available through the
-  base ``creepModel`` interface.
-
-  The correlation parameters are fixed constants in this implementation:
-  - $p_1=3.2\times 10^{-24}$
-  - $p_2=2.30\times 10^{14}$
-  - $p_3=84600$
-  - $p_4=1.986$
-  - $p_5=39.72$
-
-  The time integration uses an internal time index ``timeIndex_`` and applies
-  a relaxation factor ``relax_`` to the updated creep quantities.
+  Based on the Tobbe (1975) correlation for the AIM1 variant of 15-15 Ti
+  steel cladding. Accounts for both thermal and irradiation creep
+  contributions as a function of temperature and fast neutron flux.
 options:
 - key: fastFluxName
   type: word
   required: false
   default: fastFlux
   description: |
-    Name of the fast neutron flux field (a ``volScalarField``) used by the
-    irradiation creep part of the model. The field is looked up from the mesh
-    object registry when ``correctCreep`` is called.
+    Name of the fast neutron flux field (n/m²·s) in the mesh registry.
 - key: relax
   type: scalar
   required: false
   default: 1.0
-  description: |
-    Relaxation factor applied to the creep update.
-dictionary: neutronicsProperties
-optionsLocations: []
-externalOptions: []
-usage: []
+  description: Under-relaxation factor for the creep strain increment update.
+usage:
+- comment: |
+    Inside the constitutive law dict (e.g. ``misesPlasticCreep``):
+  snippet: |-
+    materials
+    {
+        fuel
+        {
+            // ...
+            constitutiveLaw
+            {
+                type  misesPlasticCreep;
+                // ...
+                creep
+                {
+                    type Steel1515TiAim1Tobbe;
+                }
+            }
+        }
+    }
+formulation: |
+  The model superposes irradiation and secondary thermal creep using the Tobbe
+  correlation. Both contributions are assumed to follow the deviatoric-stress
+  direction and are integrated over the irradiation time step.
+
+  $$
+  \dot{\varepsilon}_{\mathrm{irr}}^{\mathrm{eq}}
+  = a\phi\sigma_{\mathrm{eq}},
+  \qquad
+  \dot{\varepsilon}_{\mathrm{th}}^{\mathrm{eq}}
+  = b\exp\left(-\frac{q}{rT}\right)
+  \sinh\left(\frac{c\sigma_{\mathrm{eq}}}{T}\right)
+  $$
+
+  - $a$ is the irradiation-creep coefficient, equal to ``par1``.
+  - $b$ is the thermal-creep prefactor, equal to ``par2``.
+  - $q$ is the activation energy parameter, equal to ``par3``.
+  - $r$ is the gas constant used by the correlation, equal to ``par4``.
+  - $c$ is the thermal stress coefficient, equal to ``par5``.
+  - $\phi$ is the fast neutron flux from the field named by ``fastFluxName``.
+  - $\sigma_{\mathrm{eq}}$ is the von Mises equivalent deviatoric stress.
+  - $T$ is the absolute temperature field.
+  - $\dot{\varepsilon}_{\mathrm{irr}}^{\mathrm{eq}}$ and $\dot{\varepsilon}_{\mathrm{th}}^{\mathrm{eq}}$ are equivalent irradiation and thermal creep rates.
+
+  $$
+  \Delta\boldsymbol{\varepsilon}_{k}
+  =
+  \frac{3}{2}
+  \frac{\Delta\varepsilon_{k}^{\mathrm{eq}}}{\sigma_{\mathrm{eq}}}
+  \boldsymbol{s},
+  \qquad
+  \Delta\varepsilon_{k}^{\mathrm{eq}}
+  =
+  \dot{\varepsilon}_{k}^{\mathrm{eq}}\Delta t
+  $$
+
+  - $k$ denotes irradiation or thermal creep.
+  - $\boldsymbol{s}$ is the deviatoric stress tensor.
+  - $\Delta t$ is the irradiation time step.
+  - $\Delta\boldsymbol{\varepsilon}_{k}$ is relaxed using ``relax`` before updating the corresponding OpenFOAM creep-strain fields.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

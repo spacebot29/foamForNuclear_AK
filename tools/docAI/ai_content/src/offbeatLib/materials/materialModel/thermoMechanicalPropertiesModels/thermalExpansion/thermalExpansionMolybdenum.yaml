@@ -6,13 +6,13 @@ options:
   required: false
   default: 4.985e-06
   description: |
-    Parameter $p_1$ in the thermal expansion law. Read from the ``thermalExpansion`` sub-dictionary if present; otherwise read directly from the provided dictionary.
+    Option read by the model.
 - key: par2
   type: scalar
   required: false
   default: 6.667e-10
   description: |
-    Parameter $p_2$ in the thermal expansion law. Read from the ``thermalExpansion`` sub-dictionary if present; otherwise read directly from the provided dictionary.
+    Option read by the model.
 usage:
 - comment: |
     Example selection of the `Molybdenum` thermalExpansion model.
@@ -31,13 +31,32 @@ usage:
       }
     }
 formulation: |
-  The thermal expansion model computes the symmetric tensor contribution in each addressed cell as
-  $$\boldsymbol{\varepsilon}(T) = \left(p_1 + p_2\,T\right)\left(T - T_{\mathrm{ref}}\right)\,\mathbf{I},$$
-  where $\mathbf{I}$ is the identity tensor and $T_{\mathrm{ref}} = 273.15$ K.
-  The parameters $p_1$ and $p_2$ are set by the input parameters ``par1`` and ``par2`` (optionally under the ``thermalExpansion`` sub-dictionary).
+  The model represents isotropic, temperature-dependent linear thermal expansion
+  using the MATPRO correlation for molybdenum. The resulting coefficient is
+  assigned to the isotropic thermal-expansion tensor used by the solver.
+
+  $$
+  \boldsymbol{\alpha}(T)=\left(a_1+a_2T\right)\mathbf{I}
+  $$
+
+  - $\boldsymbol{\alpha}(T)$ is the isotropic linear thermal-expansion tensor; it is assigned to the field passed to ``correct``.
+  - $T$ is the local absolute temperature in kelvin.
+  - $a_1$ is the constant expansion coefficient, set by ``par1``.
+  - $a_2$ is the temperature coefficient, set by ``par2``.
+  - $\mathbf{I}$ is the second-order identity tensor.
+
+  If thermal strain is obtained by integration from a reference temperature,
+  the corresponding isotropic strain is
+
+  $$
+  \boldsymbol{\varepsilon}_{\mathrm{th}}(T)=
+  \left[a_1\left(T-T_{\mathrm{ref}}\right)
+  +\frac{a_2}{2}\left(T^2-T_{\mathrm{ref}}^2\right)\right]\mathbf{I}.
+  $$
+
+  This correlation is consistent with the MATPRO treatment of metallic-material
+  thermal expansion; see Todreas and Kazimi for reactor-material modelling context.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - options
-  - formulation
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

@@ -1,6 +1,66 @@
 description: |
-  Class modelling thermal expansion of UO2 fuel from Matprov11.
+  Class modelling the thermal expansion of Zircaloy using a MATPRO-based correlation.
 options:
+- key: par1
+  type: scalar
+  location: thermalExpansion
+  required: false
+  default: 4.441e-06
+  description: |
+    Legacy alpha-phase axial expansion coefficient. This parameter is read
+    for backward compatibility but is not used by the active model
+    expressions.
+- key: par2
+  type: scalar
+  location: thermalExpansion
+  required: false
+  default: 0.001238
+  description: |
+    Legacy alpha-phase axial expansion offset. This parameter is read for
+    backward compatibility but is not used by the active model expressions.
+- key: par3
+  type: scalar
+  location: thermalExpansion
+  required: false
+  default: 6.721e-06
+  description: |
+    Alpha-phase thermal expansion coefficient used in the active model
+    expression $\alpha T = C_\alpha T - D_\alpha$, where $C_\alpha$ is set
+    by `par3`.
+- key: par4
+  type: scalar
+  location: thermalExpansion
+  required: false
+  default: 0.002073
+  description: |
+    Alpha-phase thermal expansion offset used in the active model
+    expression $\alpha T = C_\alpha T - D_\alpha$, where $D_\alpha$ is set
+    by `par4`.
+- key: par5
+  type: scalar
+  location: thermalExpansion
+  required: false
+  default: 9.7e-06
+  description: |
+    Beta-phase thermal expansion coefficient used in the active model
+    expression $\alpha T = C_\beta T - D_\beta$, where $C_\beta$ is set by
+    `par5`.
+- key: par6
+  type: scalar
+  location: thermalExpansion
+  required: false
+  default: 0.011
+  description: |
+    Legacy beta-phase thermal expansion offset. This parameter is read for
+    backward compatibility but is not used by the active model expressions.
+- key: par7
+  type: scalar
+  location: thermalExpansion
+  required: false
+  default: 0.00945
+  description: |
+    Beta-phase thermal expansion offset used in the active model expression
+    $\alpha T = C_\beta T - D_\beta$, where $D_\beta$ is set by `par7`.
 - key: par1
   type: scalar
   required: false
@@ -40,7 +100,7 @@ options:
 - key: par7
   type: scalar
   required: false
-  default: 0.0094
+  default: 0.00945
   description: |
     Option read by the model.
 usage:
@@ -65,28 +125,28 @@ usage:
         }
       }
     }
-ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
-  modified_sections:
-  - options
-  - usage
-  formulation_added: true
 formulation: |
-  The model provides the temperature-dependent linear thermal expansion tensor for Zircaloy using a Matpro11-type correlation for the coefficient of thermal expansion, $\alpha(T)$, and returns the symmetric tensor $\alpha(T)\,T$ used by the mechanical/strain coupling. The implementation is encapsulated in $\\alpha(T)$ and then mapped to the OpenFOAM symmetric tensor field via $\\boldsymbol{\\alpha T}=\\alpha(T)\\,\\mathbf{I}$ (isotropic assumption), consistent with the standard usage of thermal expansion models in OpenFOAM (see also Duderstadt & Hamilton for fuel/cladding thermo-mechanics context).
+  The model evaluates the temperature-dependent product of the thermal expansion
+  coefficient and temperature, $\alpha T$, and returns the thermal strain
+  relative to the reference temperature $T_\mathrm{ref}$:
+  $$\boldsymbol{\varepsilon}(T) =
+  \boldsymbol{\alpha T}(T) - \boldsymbol{\alpha T}(T_\mathrm{ref}).$$
 
-  $$ \\boldsymbol{\\alpha T}(T_i)=\\alpha(T_i)\\,\\mathbf{I} $$
+  For temperatures below $1073$ K, the isotropic expansion is calculated as
+  $\alpha T = C_\alpha T - D_\alpha$, where $C_\alpha$ and $D_\alpha$ are
+  set by `par3` and `par4`. Between $1073$ K and $1273$ K, the alpha- and
+  beta-phase values are linearly interpolated. Above $1273$ K, the isotropic
+  expansion is calculated as $\alpha T = C_\beta T - D_\beta$, where
+  $C_\beta$ and $D_\beta$ are set by `par5` and `par7`.
 
-  $$ \\alpha(T)=\\frac{d\\varepsilon_{th}}{dT} $$
-
-  $$ \\varepsilon_{th}(T)=\\int_{T_{ref}}^{T} \\alpha(T')\\,dT' $$
-
-  The Matpro11 correlation is parameterized by seven fitted constants ($par1$–$par7$) read from the input dictionary; the code evaluates $\\alpha(T)$ from these parameters and the local temperature $T_i$ inside `setAlphaT(const scalar& Ti)`. The returned tensor is then used by `correct(symmTensorField& sf, const scalarField& T, const labelList& addr)` to update the thermal strain/expansion contribution at the addressed cells.
-
-  - $\\boldsymbol{\\alpha T}(T_i)$ is the symmetric tensor field contribution corresponding to $\\alpha(T_i)\\,T_i$ (OpenFOAM `symmTensor`).
-  - $\\alpha(T)$ is the (temperature-dependent) isotropic coefficient of linear thermal expansion (1/K).
-  - $T_i$ is the local temperature at which the tensor is evaluated (K), i.e. the argument `Ti` in `setAlphaT`.
-  - $\\mathbf{I}$ is the identity tensor.
-  - $\\varepsilon_{th}(T)$ is the thermal strain (dimensionless).
-  - $T_{ref}$ is a reference temperature used in the definition of thermal strain (the code may embed this implicitly in the correlation).
-  - $par1$–$par7$ are the Matpro11 fitted correlation parameters controlling $\\alpha(T)$.
+  The model applies the same expansion in the axial and radial directions.
+  Temperatures outside the nominal range $273 < T < 1800$ K produce a warning.
+  The parameters `par1`, `par2`, and `par6` are read for backward
+  compatibility but are not used by the active expressions.
+ai_provenance:
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options
+  - formulation

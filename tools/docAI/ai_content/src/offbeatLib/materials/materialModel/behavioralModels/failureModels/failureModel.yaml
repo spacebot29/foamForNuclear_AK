@@ -1,8 +1,30 @@
 description: |
-  Mother class for materials failure criteria.
+  Base class for material failure criteria.
 
   The base model has type `none`. When selected, failure is not modeled.
 options:
+- key: failureModel
+  type: word
+  required: false
+  description: |
+    Deprecated keyword selecting the failure model type directly. Use the
+    `failure` sub-dictionary with its `type` keyword instead.
+- key: type
+  type: word
+  location: failure
+  required: false
+  description: |
+    Name of the failure model type selected in the `failure` sub-dictionary.
+    This keyword is required when the `failure` sub-dictionary is present.
+- key: stopIfFailed
+  type: bool
+  location: failure
+  required: false
+  default: false
+  description: |
+    If true, the simulation is stopped when the failure criterion is met.
+    With the deprecated `failureModel` configuration, this option is read
+    from the `failureModelOptions` sub-dictionary.
 - key: stopIfFailed
   type: bool
   required: false
@@ -11,28 +33,24 @@ options:
     If true, the simulation is stopped when the failure criterion is met.
 usage:
 - comment: |
-    Generic example of enabling a failure model for a material.
+    Generic example of enabling a failure model for a material:
   snippet: |-
     materials
     {
         cladding
         {
-            ...
-
-            failureModel         <modelTypeName>;
-
-            // optional (can be in failureModelOptions depending on how the dict is structured)
-            stopIfFailed         false;
-
-            failureModelOptions
+            // ...
+            failure
             {
-                ...
+                type         <modelTypeName>;
+                stopIfFailed false;      // optional
+                // ... model-specific options
             }
         }
     }
-dictionary: failureModelOptions
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - description
+  - options

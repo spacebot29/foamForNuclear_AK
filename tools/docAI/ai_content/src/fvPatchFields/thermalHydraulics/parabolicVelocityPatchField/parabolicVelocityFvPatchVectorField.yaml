@@ -1,45 +1,72 @@
 description: |-
-  Boundary condition specifies a parabolic velocity inlet profile
-  (fixed value), given maximum velocity value (peak of the parabola),
-  flow direction n and direction of the parabolic coordinate y
+  Boundary condition prescribing a parabolic fixedValue velocity profile on
+  a patch, with a smooth temporal ramp-up controlled by ``transitionPeriod``.
+
+  The patch field defines the velocity as:
+
+  $$
+  \mathbf{U}(\xi,t) = \mathbf{n}\,U(t)\left(1-\xi^2\right),
+  $$
+
+  where
+
+  * $\mathbf{n}$ is the unit direction of the imposed velocity,
+  * $\xi$ is a local non-dimensional coordinate in the direction
+    $\mathbf{y}$ across the patch face centres, defined from
+    ``boundBoxMin`` and ``boundBoxMax``,
+  * $U(t)$ is the time-dependent maximum velocity magnitude. It is set by
+    ``maxValue`` and ramped smoothly from zero to that value over
+    ``transitionPeriod`` using a half-cosine function.
+
+  The parabolic profile is defined such that $\xi = 0$ at the centre of the
+  bounding box and $\xi = \pm 1$ at the two ends in the direction of ``y``.
 options:
 - key: maxValue
   type: scalar
   required: true
   description: |-
-    Peak velocity magnitude (``maxValue_``). The instantaneous maximum
-    value is ramped from 0 to ``maxValue`` over ``transitionPeriod``.
+    Target maximum velocity magnitude at the patch centre, reached after
+    ``transitionPeriod``. During ramp-up, the instantaneous maximum value
+    is given by $U(t)=U_0\,0.5\left(1-\cos(\pi t/T)\right)$ for $t<T$ and
+    $U(t)=U_0$ for $t\geq T$, where $U_0$ is set by ``maxValue`` and $T$ is
+    set by ``transitionPeriod``.
 - key: n
   type: vector
   required: true
-  description: Fluid direction vector. It is normalised internally.
+  description: |-
+    Direction of the imposed velocity; it is normalised internally. The
+    final velocity is aligned with this vector.
 - key: y
   type: vector
   required: true
   description: |-
-    Direction of the parabolic coordinate (used to construct the local
-    1-D coordinate $\xi$ from patch face-centres). It is normalised
-    internally.
+    Direction used to construct the local one-dimensional coordinate for
+    the parabolic profile; it is normalised internally. The coordinate is
+    measured along this direction across the patch, based on the bounding
+    box defined by ``boundBoxMin`` and ``boundBoxMax``.
 - key: transitionPeriod
   type: scalar
   required: true
   description: |-
-    Transition period $T$ for the temporal ramp-up. If a non-positive
-    value is provided, it is internally reset to ``SMALL``.
+    Time interval over which the maximum velocity is ramped smoothly from
+    zero to ``maxValue`` using a half-cosine function. If a non-positive
+    value is provided, it is internally reset to a small positive value
+    (``SMALL``).
 - key: boundBoxMin
   type: vector
   required: true
   description: |-
-    Minimum corner of the axis-aligned bounding box used to define the
-    centre and span for the local coordinate $\xi$ (must be specified
-    due to a parallel-run bug).
+    Minimum corner of the bounding box used to define the spatial extent
+    of the parabolic profile in combination with ``boundBoxMax``. It is
+    used to calculate the bounding-box centre and the coordinate span in
+    the direction specified by ``y``.
 - key: boundBoxMax
   type: vector
   required: true
   description: |-
-    Maximum corner of the axis-aligned bounding box used to define the
-    centre and span for the local coordinate $\xi$ (must be specified
-    due to a parallel-run bug).
+    Maximum corner of the bounding box used to define the spatial extent
+    of the parabolic profile. Together with ``boundBoxMin``, it defines
+    the centre and span in the ``y`` direction.
 usage:
 - comment: Example of usage
   snippet: |-
@@ -62,34 +89,9 @@ notes:
 - |-
   The directions ``n`` and ``y`` must both be non-zero; otherwise, a
   FatalError is raised in the dictionary constructor.
-formulation: |-
-  The imposed patch velocity is a fixedValue field of the form
-  $$
-  \mathbf{U}(\mathbf{x},t)=\mathbf{n}\,U_{\max}(t)\left(1-\xi^2\right),
-  $$
-  where $\mathbf{n}$ is the (unit) flow direction and $\xi$ is a local
-  1-D coordinate constructed from the face-centre positions $\mathbf{c}$
-  along the direction $\mathbf{y}$:
-  $$
-  \xi = \frac{2\left((\mathbf{c}-\mathbf{c}_\mathrm{ctr})\cdot \mathbf{\hat y}\right)}
-  {\left((\mathbf{b}_\mathrm{max}-\mathbf{b}_\mathrm{min})\cdot \mathbf{\hat y}\right)},
-  \qquad
-  \mathbf{c}_\mathrm{ctr}=\frac{\mathbf{b}_\mathrm{max}+\mathbf{b}_\mathrm{min}}{2}.
-  $$
-  The maximum value is ramped in time using a half-cosine function for
-  $t<T$:
-  $$
-  U_{\max}(t)=U_{\max}\,\frac{1}{2}\left(1-\cos\left(\pi t/T\right)\right),
-  \qquad t<T,
-  $$
-  and $U_{\max}(t)=U_{\max}$ for $t\ge T$, where $T$ is
-  ``transitionPeriod``.
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - options
-  - formulation
-  - dictionary

@@ -7,6 +7,20 @@ description: |
 options:
 - key: par1
   type: scalar
+  location: conductivity
+  required: false
+  default: 13.95
+  description: |
+    Constant term in the thermal-conductivity correlation.
+- key: par2
+  type: scalar
+  location: conductivity
+  required: false
+  default: 0.01163
+  description: |
+    Linear temperature coefficient in the thermal-conductivity correlation.
+- key: par1
+  type: scalar
   required: false
   default: 13.95
   description: |
@@ -21,36 +35,78 @@ usage:
 - comment: |
     Example selection of the Tobbe conductivity correlation for 15-15Ti steel
     in the `solverDict`.
-  snippet: "materials\n{\n    cladding\n    {\n        type Steel1515Ti;\n        \n        conductivity\n        {\n    \
-    \        type Steel1515TiTobbe;\n\n            // Optional overrides\n            // par1 13.95;\n            // par2\
-    \ 1.163e-2;\n        }\n    }\n}"
+  snippet: |-
+    materials
+    {
+        cladding
+        {
+            type Steel1515Ti;
+
+            conductivity
+            {
+                type Steel1515TiTobbe;
+
+                // Optional overrides
+                // par1 13.95;
+                // par2 1.163e-2;
+            }
+        }
+    }
+formulation: |-
+  The model represents the isotropic thermal conductivity of austenitic 15-15Ti
+  steel with the linear Tobbe correlation attributed to Tobbe (1975). On each
+  call to ``correct``, the conductivity field ``sf`` is updated from the local
+  temperature field ``T`` at the addressed cells.
+
+  $$
+  k(T) = a + b\theta
+  $$
+
+  - $k$ is the thermal conductivity, in $\mathrm{W\,m^{-1}\,K^{-1}}$.
+  - $a$ is the correlation intercept and is set by ``par1``; its default is
+    $13.95\,\mathrm{W\,m^{-1}\,K^{-1}}$.
+  - $b$ is the temperature coefficient and is set by ``par2``; its default is
+    $0.01163\,\mathrm{W\,m^{-1}\,K^{-2}}$.
+  - $\theta$ is the temperature in degrees Celsius, obtained numerically from
+    the OpenFOAM temperature $T$ in kelvin.
+
+  The Celsius conversion is applied explicitly through the temperature
+  difference
+
+  $$
+  \theta = T - T_0
+  $$
+
+  - $\theta$ is the Celsius temperature used by the correlation; temperature
+    differences in Celsius and kelvin have the same numerical magnitude.
+  - $T$ is the local absolute temperature, in K, represented by the OpenFOAM
+    field ``T``.
+  - $T_0$ is the Celsius-to-kelvin offset, $273.15\,\mathrm{K}$.
+
+  In the heat-conduction equation, this property enters the Fourier constitutive
+  relation commonly used in reactor thermal analysis (Duderstadt and Hamilton;
+  Todreas and Kazimi):
+
+  $$
+  \boldsymbol{q} = -k(T)\nabla T
+  $$
+
+  - $\boldsymbol{q}$ is the conductive heat-flux vector, in
+    $\mathrm{W\,m^{-2}}$.
+  - $\nabla T$ is the spatial temperature gradient.
+  - $k(T)$ is the scalar, locally evaluated conductivity.
+
+  The model assumes homogeneous and isotropic material behavior, local thermal
+  equilibrium, and a linear dependence on temperature. It contains no explicit
+  dependence on burnup, neutron fluence, irradiation damage, porosity, phase
+  state, fabrication history, or crystallographic direction. The source code
+  performs no bounds checking or extrapolation control; therefore ``par1`` and
+  ``par2`` should be used only over the temperature and material conditions for
+  which the Tobbe (1975) 15-15Ti correlation was established.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - usage
-  formulation_added: true
-formulation: |
-  The model computes the effective thermal conductivity of 15-15Ti steel as a
-  temperature-dependent correlation of Tobbe (1975), implemented in the
-  `correct()` method by updating the OpenFOAM field `sf` from the local
-  temperature field `T`. The correlation is expressed as a linear function of
-  temperature with user-tunable coefficients `par1` and `par2`.
-
-  $$ k(T) = \texttt{par1} + \texttt{par2}\,T $$
-
-  where the conductivity is assumed to be homogeneous within each control
-  volume and depends only on the local temperature (no explicit dependence on
-  strain, porosity, or burnup is included in this class).
-
-  - $k(T)$ is the thermal conductivity (assigned to `sf`, units consistent with
-    the solver’s material model),
-  - $T$ is the temperature (the input scalar field `T`, i.e., `T[cell]`),
-  - $\texttt{par1}$ is the correlation constant term (default 13.95),
-  - $\texttt{par2}$ is the linear temperature coefficient (default $1.163\times10^{-2}$).
-
-  This is a standard engineering material-property closure used in reactor
-  thermal-hydraulics and conjugate heat transfer; see e.g. Duderstadt &
-  Hamilton and Todreas & Kazimi for the role of temperature-dependent
-  conductivity in energy conservation, while the specific Tobbe correlation is
-  given in Tobbe (1975).
+  - options
+  - formulation
+  formulation_extended: true

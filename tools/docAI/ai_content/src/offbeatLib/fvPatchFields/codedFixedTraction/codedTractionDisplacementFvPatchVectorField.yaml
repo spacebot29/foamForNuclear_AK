@@ -1,52 +1,57 @@
 description: |
-  Fixed traction boundary condition for the standard linear elastic,
-  fixed-coefficient displacement equation.
+  User-defined traction boundary condition for the displacement field, derived
+  from OpenFOAM's ``codedFixedGradient`` mechanism. The traction expression
+  is specified inline as C++ code in the ``code`` sub-dictionary and is
+  compiled on-the-fly at run time.
 
-  This coded patch field computes and applies a traction vector on a
-  boundary by using the current displacement/gradient information and the
-  local linear-elastic material parameters.
-formulation: |
-  The boundary condition enforces a traction vector $\mathbf{t}$ consistent
-  with linear elasticity, using the local Lamé parameters and the stress
-  field name provided by the user.
-
-  In the implementation, the traction is updated from the on-the-fly coded
-  fixed-gradient boundary condition (via the inherited ``codedFixedGradientFvPatchVectorField``)
-  and then used to set the patch field coefficients.
-
-  The traction vector is stored as ``traction_`` and can be accessed through
-  ``traction()``.
-
-  - $\mathbf{t}$ is the surface traction vector on the patch (stored in
-    ``traction_``)
-  - $\mu$ is the shear modulus field on the patch (looked up as ``mu``)
-  - $\lambda$ is the first Lamé parameter field on the patch (looked up as ``lambda``)
-  - $\sigma$ is the stress tensor field used by name (looked up as ``stressName_``)
-admonitions: []
-dictionary: neutronicsProperties
+  Used when a closed-form traction expression that does not fit any of the
+  standard ``tractionDisplacement`` variants is needed.
 options:
+- key: value
+  type: vector
+  required: false
+  description: Initial displacement value on the patch. If omitted, the patch internal field is used.
+- key: name
+  type: word
+  required: true
+  description: Name of the dynamically generated boundary condition class.
+- key: code
+  type: codeBlock
+  required: true
+  description: |
+    C++ code block (between ``#{`` and ``#}``) implementing the traction
+    condition. The expression must assign to ``operator==``.
+- key: codeInclude
+  type: codeBlock
+  required: false
+  description: Optional ``#include`` directives prepended to the generated code.
 - key: relax
   type: scalar
   required: false
   default: 1
   description: |
-    Relaxation factor used when updating the patch coefficients/traction.
+    Relaxation factor applied to the difference between the prescribed
+    traction and the traction computed from the stress field.
 - key: stressName
   type: word
   required: false
   default: sigma
-  description: |
-    Name of the stress field to be looked up on the patch. The code looks
-    for a ``volSymmTensorField`` with this name.
-- key: value
-  type: vectorField
-  required: false
-  description: |
-    Optional initial/explicit patch value. If present, the patch field is
-    initialized from ``value``; otherwise it is initialized from the
-    internal field.
-usage: []
+  description: Name of the symmetric stress field used to compute the traction contribution.
+usage:
+- title: Linearly ramped traction
+  snippet: |-
+    cladOuter
+    {
+        type    codedTractionDisplacement;
+        value   uniform (0 0 0);
+        name    rampedTraction;
+        code
+        #{
+            operator==(min(1e6, 1e4*this->db().time().value()) * this->patch().nf());
+        #};
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - options

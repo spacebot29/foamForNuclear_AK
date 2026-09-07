@@ -1,16 +1,20 @@
 description: |
-  Base file for list conversion.
+  Utility namespace providing conversion functions for OpenFOAM lists.
 
-  Provides utility functions to convert OpenFOAM lists into string
-  representations.
+  The `stringify` function converts each element of a `List<Type>` to text,
+  concatenates the converted elements in their original order, and separates
+  them with a single space. The returned `word` includes a trailing space after
+  the final element.
 
-  \mainauthor
-      Thomas Guilbaud (thomas.guilbaud@epfl.ch)
+  The function is templated and is available in the `Foam::listConversion`
+  namespace.
+admonitions: []
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
+  - admonitions
   stub_improved: true

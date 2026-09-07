@@ -1,82 +1,70 @@
 description: |
-  MATPRO 11 low-temperature oxidation model based on the CORROS subcode.
+  MATPRO 11 low-temperature zirconium-alloy oxidation model based on the
+  CORROS subcode described in NUREG/CR-0497, *A Handbook of Materials
+  Properties for Use in the Analysis of Light Water Reactor Fuel Rod
+  Behavior*.
 
-  This class provides the correlation used to update the oxide layer thickness
-  $S$ (m) as a function of temperature history, using the MATPRO 11
-  handbook correlations for light-water reactor fuel rod behavior
-  (NUREG/CR-0497, Duderstadt & Hamilton; MATPRO 11, February 1979).
+  The implementation provides separate correlations for PWR and BWR
+  conditions through the ``MATPRO_CORROS_PWR`` and ``MATPRO_CORROS_BWR``
+  classes. Each correlation updates the oxide-layer thickness using the
+  initial oxide thickness, inner and outer temperatures, and elapsed time.
 
-  Two variants are implemented:
-  - [@MATPRO_CORROS_PWR] for PWR conditions
-  - [@MATPRO_CORROS_BWR] for BWR conditions
+  Both correlations are applicable between 523.15 K and 673.15 K. The
+  constructor accepts a dictionary for interface consistency, but the source
+  code does not read any dictionary entries.
 formulation: |
-  The oxide thickness evolution is computed with a two-regime correlation:
-  a pre-transition regime where the oxide growth rate follows a cubic-law
-  in thickness, and a post-transition regime where the thickness increases
-  approximately linearly with time.
+  The CORROS model treats oxide growth as a two-regime process. Before a
+  temperature-dependent transition thickness is reached, the cube of the
+  oxide thickness grows linearly with time; after transition, the thickness
+  grows linearly with time.
 
-  The transition thickness is
   $$
-  S_{\mathrm{trans}} = 7.749\times 10^{-6}\exp\left(-\frac{790}{T_i}\right)
-  $$
-  where $T_i$ is the oxide growth temperature (K).
-
-  Let $S_0$ be the oxide thickness at the start of the time step and
-  $\Delta t$ the time step in seconds (converted internally to days).
-  If $S_0 < S_{\mathrm{trans}}$, the time to reach transition is
-  $$
-  \Delta t_{\mathrm{trans}} =
-  \frac{S_{\mathrm{trans}}^3 - S_0^3}{C_1\exp\left(-\frac{Q_{1R}}{T_i}\right)}
-  $$
-  and:
-  - if $\Delta t_{\mathrm{trans}} > \Delta t$ (pre-transition):
-    $$
-    S = \left(C_1\exp\left(-\frac{Q_{1R}}{T_i}\right)\Delta t
-    + S_0^3\right)^{1/3}
-    $$
-  - else (transition/post-transition):
-    $$
-    S = S_{\mathrm{trans}} + C_2\exp\left(-\frac{Q_{2R}}{T_i}\right)\Delta t_{\mathrm{post}}
-    $$
-    with $\Delta t_{\mathrm{post}}=\Delta t-\Delta t_{\mathrm{trans}}$.
-
-  If $S_0 \ge S_{\mathrm{trans}}$ (post-transition from the start):
-  $$
-  S = S_0 + C_2\exp\left(-\frac{Q_{2R}}{T_i}\right)\Delta t
+  S_{\mathrm{tr}} = 7.749 \times 10^{-6}\exp\left(-\frac{790}{T_i}\right)
   $$
 
-  The correlation constants depend on the coolant/steam-side temperature
-  $T_b$ through an Arrhenius-like factor $A(T_b)$:
-  - PWR: $A = 1.203\times 10^2\exp(-7.118\times 10^{-3}T_b)$
-  - BWR: $A = 4.84\times 10^5\exp(-1.945\times 10^{-2}T_b)$
+  $$
+  \Delta t_{\mathrm{tr}} =
+  \frac{S_{\mathrm{tr}}^3-S_0^3}
+  {C_1\exp\left(-Q_1/T_i\right)}
+  $$
 
-  Then:
-  - $C_1 = 4.976\times 10^{-9}A$ (m$^3$/day)
-  - $C_2 = 82.88A$ (PWR, m/day) or $C_2 = 8.288\times 10^1A$ (BWR, m/day)
-  - $Q_{1R}=15660$ (1/K), $Q_{2R}=14080$ (1/K)
+  $$
+  S =
+  \begin{cases}
+  \left[S_0^3+C_1\exp\left(-Q_1/T_i\right)\Delta t\right]^{1/3},
+  & \Delta t < \Delta t_{\mathrm{tr}},\\
+  S_{\mathrm{tr}}+
+  C_2\exp\left(-Q_2/T_i\right)
+  \left(\Delta t-\Delta t_{\mathrm{tr}}\right),
+  & \Delta t \geq \Delta t_{\mathrm{tr}},\ S_0<S_{\mathrm{tr}},\\
+  S_0+C_2\exp\left(-Q_2/T_i\right)\Delta t,
+  & S_0\geq S_{\mathrm{tr}}.
+  \end{cases}
+  $$
 
-  Notes:
-  - The input parameter $\phi$ is accepted by the API but is not used in the
-    implemented correlation.
-  - The model is intended for low-temperature oxidation and uses the MATPRO
-    11/CORROS correlation form.
+  - $S$ is the updated oxide-layer thickness in m.
+  - $S_0$ is the oxide-layer thickness at the beginning of the time step in m.
+  - $S_{\mathrm{tr}}$ is the transition oxide thickness in m.
+  - $T_i$ is the inner fuel-cladding interface temperature in K.
+  - $T_b$ is the bulk or outer temperature used in the correlation coefficient.
+  - $\Delta t$ is the time step in days, obtained by converting the input
+    time step from seconds.
+  - $\Delta t_{\mathrm{tr}}$ is the time required to reach the transition
+    thickness in days.
+  - $C_1$ and $C_2$ are regime-specific oxide-growth coefficients.
+  - $Q_1$ and $Q_2$ are activation parameters in K.
+  - The coefficient $A$ is correlation-specific: the PWR and BWR classes use
+    different functions of $T_b$ to define $C_1$ and $C_2$.
+  - The ``phi`` argument is accepted by the interface but is not used by the
+    implemented correlations.
 
-  Variables:
-  - $S$ is the updated oxide layer thickness (m) at the end of the time step
-  - $S_0$ is the oxide layer thickness (m) at the beginning of the time step
-  - $T_i$ is the oxide growth temperature (K) used in the exponential terms
-  - $T_b$ is the boundary/coolant-side temperature (K) used to compute $A(T_b)$
-  - $\phi$ is an additional input parameter (dimensionless/unused in this implementation)
-  - $\Delta t$ is the time step duration (s), converted internally to days
-  - $S_{\mathrm{trans}}$ is the transition oxide thickness (m)
-  - $\Delta t_{\mathrm{trans}}$ is the time required to reach $S_{\mathrm{trans}}$ (days)
-  - $\Delta t_{\mathrm{post}}$ is the remaining time after transition (days)
-  - $A$ is the temperature-dependent correlation factor
-  - $C_1$, $C_2$ are correlation coefficients
-  - $Q_{1R}$, $Q_{2R}$ are activation-energy-like constants (1/K)
+  The model follows the empirical MATPRO/CORROS treatment documented in
+  NUREG/CR-0497 and is intended for low-temperature oxidation of light-water
+  reactor fuel cladding.
+admonitions: []
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

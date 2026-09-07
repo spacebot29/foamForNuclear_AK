@@ -1,7 +1,109 @@
-description: "UPuO2 material class. \n\nThe thermomechanical properties are taken from different sources, as Bison \nmanual,\
-  \ Frapcon manual or Relap manual.\n\nThe material property and behavioral models can selected with the specific\nkeywords.\
-  \ Otherwise, default models will be used.\n"
+description: |
+  The `UPuO2` material model represents (U,Pu)O$_2$ (MOX-like) nuclear fuel.
+
+  The class selects thermophysical and mechanical property models as well as
+  fuel behavioral models (densification, swelling, relocation, failure, and
+  pore velocity). If not specified in the material dictionary, default models
+  are used.
 options:
+- key: ratioOverMetal
+  type: scalar
+  location: Pu
+  required: true
+  description: |
+    Initial plutonium-to-heavy-metal ratio. This value is read from the
+    `Pu` sub-dictionary of the isotopes dictionary.
+- key: ratioOverMetal
+  type: scalar
+  location: U
+  required: true
+  description: |
+    Initial uranium-to-heavy-metal ratio. This value is read from the `U`
+    sub-dictionary of the isotopes dictionary.
+- key: F_rho
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the fuel density.
+- key: F_Cp
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the fuel specific heat.
+- key: F_k
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the fuel thermal conductivity.
+- key: F_emissivity
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the fuel emissivity.
+- key: F_E
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the fuel elastic Young's modulus.
+- key: F_nu
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the fuel Poisson's ratio.
+- key: F_alphaT
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the fuel thermal expansion contribution.
+- key: delta_rho
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the fuel density.
+- key: delta_Cp
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the fuel specific heat.
+- key: delta_k
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the fuel thermal conductivity.
+- key: delta_emissivity
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the fuel emissivity.
+- key: delta_E
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the fuel elastic Young's modulus.
+- key: delta_nu
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the fuel Poisson's ratio.
+- key: delta_alphaT
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the fuel thermal expansion contribution.
 - key: densityModel
   type: word
   required: false
@@ -83,7 +185,7 @@ usage:
     {
         fuel
         {
-            material UPuO2;
+            type UPuO2;
 
             // Optional overrides (defaults shown)
             densityModel            UPuO2Constant;
@@ -102,24 +204,49 @@ usage:
         }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - description
-  - formulation
-  - usage
+  - options
   formulation_added: true
 formulation: |
-  The UPuO2 class provides temperature-dependent thermophysical and thermomechanical properties through selectable sub-models (density, heat capacity, conductivity, emissivity, elastic moduli, thermal expansion) and supports uncertainty quantification/SA via multiplicative scaling and additive offsets. The non-trivial physics is therefore the evaluation of property correlations as functions of temperature (and possibly other state variables) with optional densification/swelling/relocation/failure sub-models, as in standard fuel performance frameworks (e.g., BISON/FRAPCON/RELAP; see also Duderstadt & Hamilton for coupled thermal-mechanics concepts).
+  The model treats (U,Pu)O$_2$ as an isotropic thermo-mechanical fuel
+  continuum. Constitutive correlations are selected for each property; where
+  dedicated MOX correlations are unavailable, the corresponding UO$_2$
+  correlation family is reused.
 
-  For any base correlation $\phi_{\mathrm{base}}(T)$ (e.g., $\rho$, $c_p$, $k$, $E$, $\nu$, $\alpha\Delta T$, $\epsilon$), the implemented UQ/SA form is a scaled-and-shifted property:
-  $$ \phi(T) = F_\phi\,\phi_{\mathrm{base}}(T) + \Delta\phi $$
-  where the scaling factor $F_\phi$ and offset $\Delta\phi$ are user parameters defined by the class.
+  $$
+  \rho=F_\rho\rho_0+\delta_\rho,\qquad
+  C_p=F_{C_p}C_{p,0}+\delta_{C_p},\qquad
+  k=F_k k_0+\delta_k
+  $$
 
-  In OpenFOAM field-name conventions, the temperature is $T$ (typically stored as a volScalarField named `T`), and the resulting material properties are used by the solver to assemble constitutive relations (e.g., Fourier heat conduction using $k(T)$ and radiative heat transfer using $\epsilon(T)$) and mechanical response (e.g., $E(T)$, $\nu(T)$, and thermal strain via $\alpha(T)\Delta T$).
+  $$
+  E=F_EE_0+\delta_E,\qquad
+  \nu=F_\nu\nu_0+\delta_\nu
+  $$
 
-  - $T$ is the local material temperature (OpenFOAM field `T`).
-  - $\phi(T)$ is a generic UPuO2 material property evaluated at temperature $T$ (e.g., $\rho$, $c_p$, $k$, $\epsilon$, $E$, $\nu$, $\alpha\Delta T$).
-  - $\phi_{\mathrm{base}}(T)$ is the value returned by the selected correlation model (e.g., `UPuO2Constant`, `UPuO2Matpro`, `MaUPuO2Magni`, `UO2Relap`).
-  - $F_\phi$ is the dimensionless scaling parameter (e.g., `F_rho_`, `F_Cp_`, `F_k_`, `F_emissivity_`, `F_E_`, `F_nu_`, `F_alphaT_`).
-  - $\Delta\phi$ is the additive offset parameter (e.g., `delta_rho_`, `delta_Cp_`, `delta_k_`, `delta_emissivity_`, `delta_E_`, `delta_nu_`, `delta_alphaT_`).
+  $$
+  \boldsymbol{\varepsilon}^{\mathrm{th}}
+  =\left(F_{\alpha T}\alpha_0\Delta T+\delta_{\alpha T}\right)\mathbf{I}
+  $$
+
+  $$
+  \boldsymbol{\varepsilon}^{\mathrm{add}}
+  =\boldsymbol{\varepsilon}^{\mathrm{dens}}
+  +\boldsymbol{\varepsilon}^{\mathrm{swell}}
+  +\boldsymbol{\varepsilon}^{\mathrm{reloc}}
+  $$
+
+  - $\rho$, $C_p$, and $k$ are the fuel density, specific heat, and thermal conductivity.
+  - $E$ and $\nu$ are Young's modulus and Poisson's ratio.
+  - $\rho_0$, $C_{p,0}$, $k_0$, $E_0$, $\nu_0$, and $\alpha_0\Delta T$ are values returned by the selected property models.
+  - $F_\rho$, $F_{C_p}$, $F_k$, $F_E$, $F_\nu$, and $F_{\alpha T}$ are multiplicative uncertainty scaling factors.
+  - $\delta_\rho$, $\delta_{C_p}$, $\delta_k$, $\delta_E$, $\delta_\nu$, and $\delta_{\alpha T}$ are additive offsets.
+  - $\boldsymbol{\varepsilon}^{\mathrm{th}}$ and $\boldsymbol{\varepsilon}^{\mathrm{add}}$ are thermal and behavioral strain tensors; $\mathbf{I}$ is the identity tensor.
+  - $\boldsymbol{\varepsilon}^{\mathrm{dens}}$, $\boldsymbol{\varepsilon}^{\mathrm{swell}}$, and $\boldsymbol{\varepsilon}^{\mathrm{reloc}}$ are strains from the selected densification, swelling, and relocation models.
+  - $\Delta T$ is the temperature change used by the thermal-expansion model, and $T$ is the OpenFOAM temperature field.
+
+  This additive constitutive structure follows standard fuel-performance treatments
+  such as Duderstadt and Hamilton and Todreas and Kazimi; the detailed
+  correlations are supplied by the selected material sub-models.

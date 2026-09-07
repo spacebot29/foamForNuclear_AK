@@ -4,11 +4,11 @@ Code Installation
 Requirements
 ------------
 
-OFFBEAT has been developed and tested using Ubuntu and Red Hat Enterprise Linux
+OFFBEAT has been developed and tested on Ubuntu and Red Hat Enterprise Linux
 distributions. It should compile and run without problems on any Linux system
 supported by OpenFOAM.
 
-The code supports compilation on both the OpenFOAM Foundation version
+The code supports compilation with both the OpenFOAM Foundation version
 (``.org``) and the ESI version (``.com``) of OpenFOAM. Specifically, it is
 compatible with:
 
@@ -16,23 +16,25 @@ compatible with:
 - `OpenFOAM-v2512 <https://www.openfoam.com/news/main-news/openfoam-v2512>`_
   from the ESI Group
 
-The OFFBEAT compilation script automatically identifies which OpenFOAM
-environment version is currently sourced.
+The OFFBEAT compilation script automatically identifies the OpenFOAM version
+whose environment is currently sourced.
+
 
 Installation
 ------------
 
-Ensure that OpenFOAM is installed and that the environment is properly
+Ensure that OpenFOAM is installed and that its environment is properly
 configured for compiling OpenFOAM applications. See the
 `OpenFOAM User Guide <https://cfd.direct/openfoam/user-guide/v9-compiling-applications>`_
 for more information.
 
-To clone the OFFBEAT repository and install the *master* branch version of the
-code, create a folder to contain the source files. Typically, this is inside::
+To clone the OFFBEAT repository and install the *master* branch, create a
+directory to contain the source files. Typically, this directory is located
+inside::
 
   OpenFOAM/userName-v2512/applications/solvers
 
-(where ``userName`` must be adapted accordingly).
+where ``userName`` must be adapted accordingly.
 
 Then execute the following commands:
 
@@ -42,8 +44,8 @@ Then execute the following commands:
    cd offbeat
    git checkout master
 
-Use the ``git checkout`` command to change branches. For example, to switch
-to the ``develop`` branch:
+Use the ``git checkout`` command to change branches. For example, to switch to
+the ``develop`` branch, run:
 
 .. code-block:: bash
 
@@ -53,22 +55,23 @@ to the ``develop`` branch:
 Compilation
 -----------
 
-Compile OFFBEAT with either:
+Compile OFFBEAT using either of the following commands:
 
 .. code-block:: bash
 
    make
 
-for serial compilation, or:
+This performs a serial compilation. Alternatively, use:
 
 .. code-block:: bash
 
    make -j <n>
 
-for parallel compilation, where ``n`` is the number of CPU cores to use.
+This performs a parallel compilation, where ``n`` is the number of CPU cores to
+use.
 
 By default, OFFBEAT is compiled and installed in the OpenFOAM user applications
-directory ``$FOAM_USER_APPBIN``. Once compilation is complete, OFFBEAT should
+directory, ``$FOAM_USER_APPBIN``. Once compilation is complete, OFFBEAT should
 be available from the command line:
 
 .. code-block:: bash
@@ -79,8 +82,8 @@ be available from the command line:
 Verification
 ------------
 
-If OFFBEAT is installed correctly, you should see the typical OpenFOAM splash
-screen when launching the solver, for example:
+If OFFBEAT is installed correctly, launching the solver should display the
+typical OpenFOAM splash screen. For example:
 
 .. code-block:: none
 
@@ -105,6 +108,6 @@ screen when launching the solver, for example:
                               (fileModificationSkew 10)
    allowSystemOperations : Allowing user-supplied system call operations
 
-   // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+   // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
    Create time
    ...

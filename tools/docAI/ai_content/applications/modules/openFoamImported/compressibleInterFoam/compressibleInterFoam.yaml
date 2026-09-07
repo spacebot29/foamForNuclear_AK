@@ -1,60 +1,105 @@
 description: |
-  Compressible, two-phase (VOF) Eulerian solver with non-isothermal flow
-  capabilities and a user-defined regime-map based physics modelling workflow.
+  Compressible, non-isothermal, immiscible two-phase Eulerian solver using a
+  volume-of-fluid (VOF) phase-fraction formulation to capture the interface
+  between two fluids.
 
-  The solver advances a single momentum equation for a two-phase mixture
-  (volume-fraction fields ``alpha1``/``alpha2`` with mixture properties), and
-  couples fluid mechanics with energy correction steps. It also supports
-  stationary structure handling via an Eulerian formulation (see
-  ``correctEnergy()``, ``correctFluidMechanics()``, and the tightly coupled
-  correction hooks).
+  The solver advances a single mixture momentum equation. Fluid properties such
+  as density and compressibility are obtained from the phase fractions and the
+  thermodynamic models of the two phases. Pressure is represented using the
+  hydrostatic-pressure variable `p_rgh`, with gravity and the reference
+  elevation included explicitly.
 
-  The class is implemented as ``Foam::solvers::compressibleInterFoam`` and
-  derives from ``solver``.
+  Interphase transport and turbulence are provided by a selectable
+  `compressibleInterPhaseTransportModel`. The solver supports laminar, RAS, and
+  LES descriptions according to the configured transport model.
+
+  The class also provides PIMPLE-based pressure–velocity coupling, adaptive
+  time-step control based on the flow and phase-fraction Courant numbers,
+  continuity-error monitoring, and optional rotating-frame corrections through
+  `IOMRFZoneList`.
 formulation: |
-  The solver is based on a compressible, two-phase VOF formulation in which
-  a single set of flow fields is evolved for the mixture, while phase
-  fractions determine local material properties.
+  The solver models two compressible immiscible phases with a shared velocity
+  field and a transported phase fraction. The phase fraction satisfies a
+  conservative VOF advection equation, while the mixture obeys compressible
+  mass, momentum, and energy conservation.
 
-  The mixture density is constructed from the phase densities as:
   $$
-  \rho = \alpha_1 \rho_1 + \alpha_2 \rho_2
+  \frac{\partial \alpha_1}{\partial t}
+  + \nabla \cdot (\alpha_1 \mathbf{U}) = 0,
+  \qquad \alpha_2 = 1-\alpha_1
   $$
-  where:
 
-  - $\alpha_1$ is the volume fraction of phase 1 (field ``alpha1``)
-  - $\alpha_2$ is the volume fraction of phase 2 (field ``alpha2``)
-  - $\rho_1$ is the density of phase 1 (from ``mixture_.thermo1().rho()``)
-  - $\rho_2$ is the density of phase 2 (from ``mixture_.thermo2().rho()``)
+  $$
+  \frac{\partial \rho}{\partial t}
+  + \nabla \cdot (\rho \mathbf{U}) = 0
+  $$
 
-  The pressure-velocity coupling uses a pressure-like variable ``p_rgh`` and
-  a velocity field ``U`` (with flux ``phi``). Gravity is included through
-  the standard OpenFOAM ``gh``/``ghf`` construction using ``g`` and ``hRef``.
+  $$
+  \frac{\partial (\rho\mathbf{U})}{\partial t}
+  + \nabla \cdot (\rho\mathbf{U}\otimes\mathbf{U})
+  = -\nabla p + \nabla\cdot\boldsymbol{\tau}
+  + \rho\mathbf{g} + \mathbf{F}_\sigma
+  $$
 
-  The solver provides separate correction stages to update energy and fluid
-  mechanics, with optional tight coupling:
-  - ``correctEnergy()`` updates temperatures without updating the regime map
-  - ``correctFluidMechanics()`` updates pressure/velocity without updating the
-    regime map
-  - ``correctTightlyCoupledPhysics()`` performs a coupled update
-admonitions: []
-dictionary: neutronicsProperties
+  - $\alpha_1$ and $\alpha_2$ are the volume fractions of phases 1 and 2.
+  - $\mathbf{U}$ is the shared mixture velocity field.
+  - $\rho$ is the local mixture density obtained from the phase properties.
+  - $p$ is the thermodynamic pressure and `p_rgh` is its hydrostatic-pressure
+    form.
+  - $\boldsymbol{\tau}$ is the viscous and turbulent stress tensor.
+  - $\mathbf{g}$ is the gravitational acceleration.
+  - $\mathbf{F}_\sigma$ represents interfacial surface-tension forces when
+    enabled by the interphase transport model.
+
+  The formulation follows the compressible two-phase VOF approach used in
+  OpenFOAM and is consistent with the conservation principles described by
+  Ferziger and Perić and by Todreas and Kazimi for multiphase thermal-fluid
+  systems.
+dictionary: controlDict
 options:
+- key: deltaT
+  type: scalar
+  required: true
+  description: |
+    Initial or current simulation time-step size used by the solver's
+    time-integration controls. The solver reads this value from `controlDict`
+    and uses it when evaluating whether adaptive time-step calculations
+    should be performed.
+- key: maxDeltaT
+  type: scalar
+  required: false
+  default: GREAT
+  description: |
+    Maximum permitted simulation time-step size for adaptive time-step
+    control. If omitted, the solver uses `GREAT`, effectively imposing no
+    finite upper limit through this option.
+- key: maxCo
+  type: scalar
+  required: false
+  default: 1
+  description: |
+    Maximum allowable flow Courant number used when computing an adaptive
+    time step.
+- key: maxAlphaCo
+  type: scalar
+  required: true
+  description: |
+    Maximum allowable phase-fraction Courant number used to constrain the
+    adaptive time step for VOF interface transport.
 - key: <parameter>
   type: word
   required: true
   default: null
   description: <description>
-optionsLocations: []
-usage: []
+usage:
+- comment: Usage
+  snippet: <usage>
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation
-  - admonitions
   - dictionary
-  - optionsLocations
-  - usage
+  - options
   stub_improved: true

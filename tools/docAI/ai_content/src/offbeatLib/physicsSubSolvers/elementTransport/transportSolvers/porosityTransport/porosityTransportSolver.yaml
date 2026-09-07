@@ -1,27 +1,8 @@
 description: |
-  Transport solver for the redistribution of fuel porosity.
-
-  This solver evolves the OpenFOAM scalar field ``porosity`` using an advection–diffusion model whose coefficients and switches are controlled through the ``porosityOptions`` sub-dictionary.
-formulation: |
-  The porosity transport is modeled as an advection–diffusion equation for the scalar field ``porosity``.
-  The diffusion coefficient is set from the material model property ``poreDiffusionCoeff`` and the advection velocity is provided by the pore velocity field ``poreVelocity``.
-
-  $$ \frac{\partial \phi}{\partial t} + \nabla \cdot \left( \mathbf{u}_p \, \phi \right) - \nabla \cdot \left( D \nabla \phi \right) = 0 $$
-
-  where:
-
-  - $\phi$ is the porosity field ``porosity`` (set in the case as a ``volScalarField``)
-  - $\mathbf{u}_p$ is the pore velocity field ``poreVelocity`` (``volVectorField``)
-  - $D$ is the pore diffusion coefficient field ``poreDiffusionCoeff`` (``volScalarField``)
-  - $t$ is time
-  - $\nabla$ is the spatial gradient operator
-
-  The diffusion term is enabled/disabled with ``diffusiveTerm`` and the advection discretization is controlled with ``boundedAdvectionTerm``.
-  The time step may be limited using a Courant criterion when ``adjustableTimeStep``/``adjustTimeStep`` is enabled in ``controlDict``.
-dictionary: neutronicsProperties
-optionsLocations:
-- name: porosityOptions
-  in: solverDict
+  Solver for the redistribution of porosity. It transports the porosity field
+  using the pore velocity field and can optionally include a diffusive term.
+  The solver can also apply a bounded advection correction and limit the time
+  step according to a maximum porosity Courant number.
 options:
 - key: diffusiveTerm
   type: bool
@@ -29,17 +10,100 @@ options:
   required: false
   default: false
   description: |
-    Switch to include the diffusive contribution ``-∇·(D∇porosity)`` in the porosity transport equation.
+    Include the pore diffusion term in the porosity transport equation.
 - key: boundedAdvectionTerm
   type: bool
   location: porosityOptions
   required: false
   default: false
   description: |
-    Switch to use a bounded advection term formulation for the ``∇·(poreVelocity*porosity)`` contribution.
-admonitions: []
-usage: []
+    Add an explicit correction based on the divergence of the pore flux
+    multiplied by the square of the porosity, thereby modifying the
+    advection term to help bound the porosity.
+- key: poreVelocityModel
+  type: word
+  required: false
+  default: constant
+  description: |
+    Type name of the pore migration velocity model. See ``poreVelocityModel``
+    sub-classes for available options.
+- key: poreDiffusionCoeff
+  type: scalar
+  location: materialModelDict
+  required: false
+  default: 1.0e-12
+  description: |
+    Pore diffusion coefficient in m²/s assigned to fuel-material cells. It
+    contributes to the transport equation when ``diffusiveTerm`` is enabled.
+- key: adjustableTimeStep
+  type: bool
+  dictionary: controlDict
+  required: false
+  default: false
+  description: |
+    Enable adjustable time stepping based on the porosity Courant-number
+    criterion.
+- key: adjustTimeStep
+  type: bool
+  dictionary: controlDict
+  required: false
+  default: false
+  description: |
+    Alternative time-stepping switch used when ``adjustableTimeStep`` is not
+    present.
+- key: maxCourantNoPorosity
+  type: scalar
+  dictionary: controlDict
+  required: false
+  default: GREAT
+  description: |-
+    Maximum allowed porosity Courant number used to calculate the next time
+    step when adjustable time stepping is enabled.
+- key: diffusiveTerm
+  type: bool
+  required: false
+  default: false
+  description: Activate a diffusive regularisation term in the porosity transport equation.
+- key: boundedAdvectionTerm
+  type: bool
+  required: false
+  default: false
+  description: |
+    Apply a bounded (limited) discretisation scheme to the advection term to
+    prevent non-physical values.
+- key: poreDiffusionCoeff
+  type: scalar
+  required: false
+  default: 1.0e-12
+  description: |
+    Effective pore diffusion coefficient (m²/s) used when ``diffusiveTerm`` is
+    active.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options
+  formulation_added: true
+formulation: |
+  The solver advances the porosity as a transported scalar with pore migration
+  advection, optional pore diffusion, and an optional explicit boundedness
+  correction. This finite-volume conservation model follows the standard scalar
+  transport formulation described by Patankar and OpenFOAM transport-equation
+  practice.
+
+  $$
+  \frac{\partial \varepsilon}{\partial t}
+  + \nabla\cdot\left(\varepsilon\boldsymbol{u}_p\right)
+  + b\,\varepsilon^2\nabla\cdot\boldsymbol{u}_p
+  =
+  \chi\,\nabla\cdot\left(D\nabla\varepsilon\right)
+  $$
+
+  - $\varepsilon$ is the porosity field, stored as ``porosity``.
+  - $t$ is time.
+  - $\boldsymbol{u}_p$ is the pore migration velocity, stored as ``poreVelocity``.
+  - $D$ is the pore diffusion coefficient, stored as ``poreDiffusionCoeff``.
+  - $b$ is the bounded-advection switch, set by ``boundedAdvectionTerm``.
+  - $\chi$ is the diffusion switch, set by ``diffusiveTerm``.
+  - $\nabla$ is the spatial gradient operator.

@@ -7,23 +7,23 @@ options:
   required: false
   default: 2.01e5
   description: |
-    Parameter used in the Hofman correlation for the Young's modulus.
+    Option read by the model.
 - key: par2
   type: scalar
   required: false
   default: 79.29
   description: |
-    Parameter used in the Hofman correlation for the Young's modulus.
+    Option read by the model.
 usage:
 - comment: |
-    Example selection of the `SteelD9Hofman` thermalExpansion model.
+    Example selection of the `SteelD9Hofman` YoungModulus model.
   snippet: |-
     materials
     {
       cladding
       {
         type Steel1515Ti;
-        thermalExpansion
+        YoungModulus
         {
           type SteelD9Hofman;
           // par1 2.01e5;
@@ -31,10 +31,24 @@ usage:
         }
       }
     }
-dictionary: neutronicsProperties
+formulation: |
+  The Young's modulus of D9 steel is evaluated as a linear function of the
+  absolute temperature using the Hofman correlation, as implemented in the
+  MATPRO material-property correlations.
+
+  $$
+  E(T)=a-bT
+  $$
+
+  - $E$ is the Young's modulus, corresponding to the output field ``sf``, in MPa.
+  - $T$ is the absolute temperature supplied to ``correct``, in K.
+  - $a$ is the intercept, set by ``par1``; its default value is $2.01\times10^{5}$ MPa.
+  - $b$ is the temperature coefficient, set by ``par2``; its default value is $79.29$ MPa/K.
+
+  This correlation is commonly used for temperature-dependent metallic
+  properties in reactor fuel and cladding analyses; see standard MATPRO
+  material-property formulations and Todreas & Kazimi.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - options
-  - dictionary
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

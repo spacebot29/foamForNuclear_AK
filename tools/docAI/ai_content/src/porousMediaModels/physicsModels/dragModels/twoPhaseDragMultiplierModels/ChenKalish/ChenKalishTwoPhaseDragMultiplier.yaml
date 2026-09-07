@@ -1,15 +1,22 @@
 description: |-
-  Model by Chen and Kalish for the multiplier, specifically for
-  potassium two-phase flows:
+  Chen–Kalish model for the two-phase drag multiplier, developed specifically
+  for potassium two-phase flows.
 
-  $$\phi_2 = \exp\!\left(2\left(0.0867\,(\ln X)^2 - 0.518\,\ln X + 1.59\right)\right)$$
+  For two-phase cells, the multiplier is
+  $\phi^2 = \exp\left[2\left(0.0867\,(\ln X)^2 - 0.518\,\ln X + 1.59\right)\right]$,
+  where $X = \min(\max(X_{LM}, 0.07), 30)$ and $X_{LM}$ is the
+  Lockhart–Martinelli parameter supplied by the fluid model. The logarithm is
+  natural. For one-phase cells, the multiplier is 1.
 
-  Here, $\ln$ denotes the natural logarithm and $X$ is the Lockhart-Martinelli
-  parameter (computed internally as ``mFluidPtr_->XLM()``).
+  The Lockhart–Martinelli parameter is defined as
+  $X_{LM} = (\mu_I/\mu_O)^{0.2}
+  (q_I/q_O)^{1.8}\rho_O/\rho_I$, where $\mu$ denotes viscosity, $q$ denotes
+  flow quality, and $\rho$ denotes density. The subscripts $I$ and $O$ denote
+  the inner and outer phases, respectively.
 
   Chen, J.C., Kalish, S., 1970. "An experimental investigation of two-phase
   pressure drop for potassium with and without net vaporization." In: 4th
-  Int. Heat transfer Conf, Vol. 6.
+  Int. Heat transfer Conf., Vol. 6.
 usage:
 - comment: |
     The two-phase drag multiplier model is specified via the ``type`` entry in the ``physicsModels/twoPhaseDragMultiplierModel/<zoneName>`` subdictionary of the ``phaseProperties`` file.
@@ -27,7 +34,35 @@ usage:
         }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
+  formulation_added: true
+formulation: |-
+  The Chen–Kalish model is an empirical correlation for the two-phase drag multiplier in potassium flows. It maps the bounded Lockhart–Martinelli parameter to the multiplier used to scale the single-phase drag relation.
+
+  $$
+  \phi^2=\exp\left\{2\left[0.0867(\ln X)^2-0.518\ln X+1.59\right]\right\}
+  $$
+
+  - $\phi$ is the two-phase drag multiplier.
+  - $X$ is the bounded Lockhart–Martinelli parameter.
+  - $\ln$ denotes the natural logarithm.
+
+  $$
+  X=\min\left(\max\left(X_{LM},0.07\right),30\right)
+  $$
+
+  - $X_{LM}$ is the unbounded Lockhart–Martinelli parameter supplied by the fluid model.
+  - The bounds $0.07$ and $30$ delimit the correlation range.
+
+  $$
+  X_{LM}=\left(\frac{\mu_I}{\mu_O}\right)^{0.2}
+  \left(\frac{q_I}{q_O}\right)^{1.8}\frac{\rho_O}{\rho_I}
+  $$
+
+  - $\mu_I$ and $\mu_O$ are the inner- and outer-phase dynamic viscosities.
+  - $q_I$ and $q_O$ are the inner- and outer-phase flow qualities.
+  - $\rho_I$ and $\rho_O$ are the inner- and outer-phase densities.
+  - For one-phase cells, $\phi^2=1$.

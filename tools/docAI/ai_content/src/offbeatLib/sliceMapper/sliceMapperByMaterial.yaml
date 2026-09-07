@@ -1,16 +1,20 @@
 description: |
   Slice mapper class where slices are created material by material.
-  The number and height of the slices are provided by the user in the materials
-  subdictionary (by default the slice number in a material is 1).
+  The number and height of the slices are provided by the user in the
+  materials subdictionary. By default, each material is divided into one
+  slice.
 admonitions:
 - kind: warning
   body: |
-    Note that the number of axial slices cannot exceed the number of axial cells
-    in the mesh, as this would likely result in a Fatal Error during the simulation.
+    The number of slices specified by `nSlices` should not exceed the
+    number of axial cells in the corresponding material region. Otherwise,
+    one or more slices may contain no cells and the simulation will stop
+    with a fatal error.
 - kind: warning
   body: |
-    If specifying the slice heights manually, ensure that the total height of all
-    slices matches the actual height of the mesh exactly.
+    If slice heights are specified manually, their sum must match the
+    calculated height of the corresponding material region within the
+    implementation tolerance.
 options: []
 externalOptions:
 - key: pinDirection
@@ -19,22 +23,26 @@ externalOptions:
   required: false
   default: (0, 0, 1)
   description: |
-    Axial direction of the pin.
+    Axial direction of the pin used to calculate material heights and assign
+    cells to slices.
 - key: nSlices
   path: solverDict.materials.<material>
   type: label
-  required: true
+  required: false
+  default: 1
   description: |
-    Number of axial slices per material.
-    Required when using TimeDependentLhgr with sliceMapper byMaterial.
+    Number of axial slices for each material. Defaults to 1 if not specified.
 - key: heightSlices
   path: solverDict.materials.<material>
   type: list[scalar]
   required: false
   description: |
-    List of scalar values indicating the height of each slice, from bottom to top.
-    If `heightSlices` is not specified, the material is split into `nSlices` uniform slices.
-    NOTE: This keyword must be placed within the respective material sub-dict in solverDict.materials.<materialName>
+    List of slice heights, ordered from bottom to top. The list must contain
+    exactly `nSlices` values, and their sum must equal the calculated height
+    of the material region. If `heightSlices` is not specified, the material
+    is divided into `nSlices` uniform slices. This keyword must be placed
+    within the respective material subdictionary in
+    `solverDict.materials.<materialName>`.
 usage:
 - comment: |
     Example of `solverDict` configuration for the `byMaterial` slice mapper.
@@ -49,7 +57,7 @@ usage:
     {
         fuel
         {
-            material   UO2;
+            type   UO2;
 
             ...
 
@@ -64,11 +72,10 @@ usage:
             ...
         }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
+  - admonitions
   - externalOptions
-  - dictionary

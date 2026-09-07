@@ -1,12 +1,131 @@
 description: |-
-  This class encapsulates a two‑fluid + 1 stationary‑structure Eulerian solver.
-  The pressure field being solves for is *p_rgh* (pressure minus the gravitational head).
-  U (or U.(name of fluid)) are the real velocities, not the Darcy velocities. In a porous structure, they
-  represent the actual velocity of the fluid, and not the velocity multiplied by
-  the fluid fraction. For instance, U will increase when transiting from a high-
-  to a low-porosity region.
-  Note that the solver makes use of the :doc:`customPimpleControl <../../../solutionControl/customPimpleControl/customPimpleControl>`, and is further with the options below.
+  This class encapsulates a two-fluid and one stationary-structure Eulerian solver.
+  The pressure field solved for is ``p_rgh`` (pressure minus the gravitational head).
+  ``U`` and ``U.<fluidName>`` are the actual velocities, not Darcy velocities. In
+  a porous structure, they represent the actual fluid velocity rather than the
+  velocity multiplied by the fluid fraction. For instance, ``U`` increases when
+  flow transits from a high-porosity region to a low-porosity region.
+  The solver uses ``customPimpleControl`` and the options below.
 options:
+- key: partialEliminationMode
+  type: word
+  location: PIMPLE
+  required: false
+  default: none
+  description: |
+    Partial elimination strategy for momentum–pressure coupling. Modes: `none` (disabled), `legacy`, `implicit` (partial elimination), and `implicitWithDmdt` (partial elimination including the mass-transfer rate).
+- key: momentumMode
+  type: word
+  location: PIMPLE
+  required: false
+  default: faceCentered
+  description: |
+    Controls the assembly of pressure-equation fluxes from momentum terms. Modes: `cellCentered` (traditional, prone to oscillations with porous jumps); `faceCentered` (recommended; face-based assembly, reduces oscillations); `cellCenteredFaceReconstruction` (mixed method; experimental; discouraged).
+- key: oscillationLimiterFraction
+  type: scalar
+  location: PIMPLE
+  required: false
+  default: 0
+  description: |
+    Active only when `momentumMode=faceCentered`. Blends two velocity-reconstruction strategies: `1` fully accounts for porosity jumps (eliminates oscillations but may induce cross-flow oscillations with highly variable drag); `0` disables the limiter; values between 0 and 1 give blended behavior.
+- key: solveEnergy
+  type: bool
+  location: PIMPLE
+  required: true
+  description: Solve the energy equation.
+- key: solveFluidMechanics
+  type: bool
+  location: PIMPLE
+  required: true
+  description: Solve the pressure–velocity (fluid-mechanics) equations.
+- key: correctUntilConvergence
+  type: bool
+  location: PIMPLE
+  required: false
+  default: false
+  description: |
+    Perform iterative correction until convergence (see customPimpleControl documentation).
+- key: massTransferSafetyFactor
+  type: scalar
+  location: PIMPLE
+  required: false
+  default: 1.0
+  description: |
+    Safety factor for explicit mass-transfer limiting to keep phase fractions bounded. `1.0` is standard limiting; values below `1.0` are more conservative; values above `1.0` should be used only for well-behaved models.
+- key: maxTInterfaceDdt
+  type: scalar
+  location: PIMPLE
+  required: false
+  description: |
+    Maximum allowed absolute temperature rate for the interfacial temperature ``T.interface``, in K/s, limiting the per-step temperature variation to avoid unstable jumps during phase-change coupling.
+- key: enthalpyStabilizationMode
+  type: word
+  location: PIMPLE
+  required: false
+  default: cutoff
+  description: |
+    Stabilization strategy for enthalpy ``he`` when ``alpha < thermoResidualAlpha``. Modes: `source` (smooth relaxation toward ``he_interface``) and `cutoff` (post-solve clamping to ``he_interface``).
+- key: alpha
+  type: word
+  location: solvers
+  required: true
+  description: |
+    Solver used for the alpha equations. Supported values are `MULES` and `implicitUpwind`.
+- key: UContinuityErrorCompensationMode
+  type: word
+  location: PIMPLE
+  required: false
+  description: |
+    Continuity-error compensation mode for the velocity equations. Supported values are `none`, `Su`, `Sp`, and `SuSp`. If this key is absent, the value of `continuityErrorCompensationMode` is used.
+- key: heContinuityErrorCompensationMode
+  type: word
+  location: PIMPLE
+  required: false
+  description: |
+    Continuity-error compensation mode for the enthalpy equations. Supported values are `none`, `Su`, `Sp`, and `SuSp`. If this key is absent, the value of `continuityErrorCompensationMode` is used.
+- key: continuityErrorCompensationMode
+  type: word
+  location: PIMPLE
+  required: false
+  default: SuSp
+  description: |
+    Default continuity-error compensation mode used for both velocity and enthalpy equations unless an equation-specific mode is provided. Supported values are `none`, `Su`, `Sp`, and `SuSp`.
+- key: maxDeltaT
+  type: scalar
+  dictionary: controlDict
+  required: false
+  description: Maximum allowed time-step size.
+- key: minDeltaT
+  type: scalar
+  dictionary: controlDict
+  required: false
+  default: 1e-69
+  description: Minimum allowed time-step size.
+- key: maxCo
+  type: scalar
+  dictionary: controlDict
+  required: false
+  default: 1.0
+  description: Maximum Courant number used for time-step control.
+- key: maxCoTwoPhase
+  type: scalar
+  dictionary: controlDict
+  required: false
+  description: |
+    Maximum Courant number used when both fluid phases are present.
+- key: marginToPhaseChange
+  type: scalar
+  dictionary: controlDict
+  required: false
+  description: |
+    Temperature margin used when determining time-step constraints near phase change.
+- key: maxDeltaTMaxRelInc
+  type: scalar
+  dictionary: controlDict
+  required: false
+  default: 0.1
+  description: |
+    Maximum relative increase factor used in the adaptive time-step calculation.
 - key: partialEliminationMode
   type: word
   required: false
@@ -21,18 +140,18 @@ options:
     Controls the assembly of pressure-equation fluxes from momentum terms. Modes: `cellCentered` (traditional, prone to oscillations with porous jumps); `faceCentered` (recommended; face-based assembly, reduces oscillations); `cellCenteredFaceReconstruction` (mixed method; experimental; discouraged).
 - key: oscillationLimiterFraction
   type: scalar
-  required: false
-  default: 0.0
+  required: true
+  default: 0
   description: |
     Active only when `momentumMode=faceCentered`. Blends two velocity‑reconstruction strategies: `1` fully accounts for porosity jumps (eliminates oscillations but may induce cross‑flow oscillations with highly variable drag); `0` disables the limiter; values between 0 and 1 give blended behavior.
 - key: solveEnergy
   type: bool
-  required: false
+  required: true
   default: false
   description: Solve the energy equation.
 - key: solveFluidMechanics
   type: bool
-  required: false
+  required: true
   default: true
   description: Solve pressure–velocity (fluid-mechanics) equations.
 - key: correctUntilConvergence
@@ -50,12 +169,13 @@ options:
 - key: maxTInterfaceDdt
   type: scalar
   required: false
+  default: null
   description: |
     Maximum allowed |dT/dt| for interfacial temperature `T.interface` (K/s), limiting per‑step temperature variation to avoid unstable jumps during phase‑change coupling.
 - key: enthalpyStabilizationMode
   type: word
   required: false
-  default: cutoff
+  default: source
   description: |
     Stabilization strategy for enthalpy `he` when `alpha < thermoResidualAlpha`. Modes: `source` (smooth relaxation toward `he_interface`; recommended); `cutoff` (post‑solve clamping to `he_interface`; robust but non‑smooth).
 usage:
@@ -72,10 +192,10 @@ usage:
     \  0;\n            useFirstPISOInitialResidual true;\n        }\n        h.liquid\n        {\n            tolerance  \
     \     1e-05;\n            relTol          0;\n        }\n    }\n    solveEnergy         true;\n    solveFluidMechanics\
     \ true;\n    nOuterCorrectors    24;\n}"
-dictionary: neutronicsProperties
+dictionary: fvSolution
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - options

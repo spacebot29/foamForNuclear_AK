@@ -84,10 +84,62 @@ usage:
 
       // other materials subdict
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - options
-  - dictionary
+  - formulation
+  formulation_added: true
+formulation: |
+  The model combines isotropic small-strain elasticity with orthotropic,
+  rate-dependent viscoplastic flow. Irradiation, temperature, hydrogen
+  concentration, and axial position modify the strength and hardening functions;
+  the implementation uses Newton–Raphson integration controlled by ``error``,
+  ``max_iter``, ``relax``, and ``theta``. This formulation follows the GPLS
+  model of Le Saux et al. (Journal of Nuclear Materials 378, 2008), with
+  elastic notation consistent with Duderstadt & Hamilton and Todreas & Kazimi.
+
+  $$
+  \boldsymbol{\varepsilon}^{e}
+  =
+  \boldsymbol{\varepsilon}
+  -
+  \boldsymbol{\varepsilon}^{p},
+  \qquad
+  \boldsymbol{\sigma}
+  =
+  2\mu\boldsymbol{\varepsilon}^{e}
+  +
+  \lambda\,\operatorname{tr}(\boldsymbol{\varepsilon}^{e})\mathbf{I}
+  $$
+
+  - $\boldsymbol{\varepsilon}$ is the total small-strain tensor.
+  - $\boldsymbol{\varepsilon}^{p}$ is the plastic-strain tensor stored in `epsilonP`.
+  - $\boldsymbol{\varepsilon}^{e}$ is the elastic-strain tensor.
+  - $\boldsymbol{\sigma}$ is the Cauchy stress tensor.
+  - $\mu$ and $\lambda$ are the Lamé fields `mu` and `lambda`.
+  - $\mathbf{I}$ is the second-order identity tensor.
+
+  $$
+  \sigma_{H}
+  =
+  \left(\boldsymbol{\sigma}:\mathsf{H}:\boldsymbol{\sigma}\right)^{1/2},
+  \qquad
+  \mathbf{N}
+  =
+  \frac{\partial\sigma_{H}}{\partial\boldsymbol{\sigma}},
+  \qquad
+  \dot{\boldsymbol{\varepsilon}}^{p}
+  =
+  \dot{\varepsilon}^{p}_{q}\mathbf{N}
+  $$
+
+  - $\sigma_{H}$ is the Hill equivalent stress stored in `sigmaEqH`.
+  - $\mathsf{H}$ is the fourth-order Hill anisotropy tensor.
+  - $\mathbf{N}$ is the plastic-flow direction stored in `plasticN`.
+  - $\dot{\varepsilon}^{p}_{q}$ is the equivalent plastic-strain rate.
+  - A scalar rate relation of the GPLS form, $\dot{\varepsilon}^{p}_{q}=(\sigma_{H}/K)^{1/m}$, determines the viscoplastic magnitude.
+  - $K$ is the strength coefficient, modified by $T$, `phi`, `zeta`, hydrogen concentration, and plastic hardening.
+  - $m$ is the strain-rate sensitivity exponent stored in `m`; $L$ is the hardening coefficient stored in `L`, with viscosity $\eta=L K$.
+  - $\dot{\boldsymbol{\varepsilon}}^{p}$ is integrated to update `DEpsilonP`, `epsilonPEq`, and `DEpsilonPEq`; `activeYield` identifies active viscoplastic flow.

@@ -1,33 +1,26 @@
-description: |
-  Hydrogen diffusion coefficient model based on the Kearns correlation, with an
-  Arrhenius-type temperature dependence.
-
-  The model updates the hydrogen diffusion coefficient field $D_H$ in the
-  addressed cells and synchronizes boundary values consistently with the local
-  temperature field $T$.
-formulation: |
-  The hydrogen diffusion coefficient is modeled with an Arrhenius law
-  (Kearns-type correlation):
-
-  $$ D_H(T) = D_0 \exp\left(-\frac{E_d}{R\,T}\right) $$
-
-  where:
-
-  - $D_H$ is the hydrogen diffusion coefficient (field $diffH_$)
-  - $T$ is the local temperature in the cell (OpenFOAM field `T`)
-  - $D_0$ is the pre-exponential factor
-  - $E_d$ is the activation energy
-  - $R$ is the universal gas constant (8.31446 J/mol/K)
-
-  The implementation evaluates $D_H$ using the internal-field temperature
-  $T_i$ for each addressed cell, and applies the same correlation on boundary
-  faces using the boundary temperature $T_p$.
-options: []
-externalOptions: []
-optionsLocations: []
-admonitions: []
-usage: []
+description: |-
+  Hydrogen diffusion coefficient model using a hard-coded Arrhenius correlation:
+  $D_H = 7.9 \times 10^{-7}\exp\left(-\frac{4.49 \times 10^{4}}{8.31446\,T}\right)$.
+  The temperature $T$ is read from the mesh field ``T``. No user input is required.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  formulation_added: true
+formulation: |-
+  The model represents thermally activated hydrogen diffusion in the material using
+  an Arrhenius temperature dependence, evaluated locally from the OpenFOAM field
+  ``T``. This is the standard activated-diffusion form used in transport models.
+
+  $$
+  D = A\exp\left(-\frac{E}{R T}\right)
+  $$
+
+  - $D$ is the hydrogen diffusion coefficient, in $\mathrm{m^2\,s^{-1}}$.
+  - $A$ is the pre-exponential factor, $7.9\times10^{-7}\ \mathrm{m^2\,s^{-1}}$.
+  - $E$ is the activation energy, $4.49\times10^{4}\ \mathrm{J\,mol^{-1}}$.
+  - $R$ is the universal gas constant, $8.31446\ \mathrm{J\,mol^{-1}\,K^{-1}}$.
+  - $T$ is the absolute temperature in kelvin, taken from the mesh field ``T``.
+  - The coefficient is updated for the cells listed by ``addr`` during ``correctDH``.

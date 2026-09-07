@@ -6,8 +6,9 @@ Author: 2022/03/28, Thomas Guilbaud, EPFL/Transmutex SA
 
 ---
 
-This solver extends the existing GeN-Foam Point-Kinetics solver by adding an external source. Its purpose is to simulate an Accelerator-Driven System with a powerful spallation source of a few MW.
-
+This solver extends and implements the existing GeN-Foam point-kinetics solver
+by adding an external source. It is intended to simulate an accelerator-driven
+system with a powerful spallation source of a few MW.
 
 ## Executable and Scripts
 
@@ -17,7 +18,9 @@ This solver extends the existing GeN-Foam Point-Kinetics solver by adding an ext
 ./Allrun_rampReactivity
 ```
 
-To compare with other methods (make sure that the physics parameters are the same in the Python script and the GeN-Foam inputs):
+To compare the results with other methods, ensure that the physics parameters
+are the same in the Python script and the GeN-Foam inputs:
+
 ```bash
 python3 Allplot_rampSource.py transient/log.GeN-Foam
 # or
@@ -25,17 +28,21 @@ python3 Allplot_rampReactivity.py transient/log.GeN-Foam
 ```
 
 To process the files for plotting:
+
 ```bash
 ./parseFoam.sh transient/log.GeN-Foam
 ```
 
 The script outputs:
-- `file.mod`: external source modulation
-- `file.power`: fission, decay, and external source power
-- `file.reactivity`: all reactivities
-- `file.temperature`: integrated temperature of the fuel, cladding, and coolant
+
+- `file.mod`: the external-source modulation.
+- `file.power`: the fission, decay, and external-source power.
+- `file.reactivity`: all reactivities.
+- `file.temperature`: the integrated temperatures of the fuel, cladding, and
+  coolant.
 
 To plot other transient parameters:
+
 ```bash
 # Power
 gnuplot -e "file='transient/log.GeN-Foam.power'" plottingTools/powerPlot.r - &> /dev/null &
@@ -47,10 +54,10 @@ gnuplot -e "file='transient/log.GeN-Foam.reactivity'" plottingTools/reactivityPl
 
 ## Results
 
-### Comparison of GeN-Foam for a source ramp variation
+### Comparison of GeN-Foam for a source-ramp variation
 
 ![](images/2D_onePhaseAndSubcriticalPointKineticsCoupling_2023-06-01_figRampSource.png)
-*Fig 1: Power evolution for a source ramp variation.*
+*Figure 1. Power evolution for a source-ramp variation.*
 
 | Method              | Value [W]    | Error [%]    |
 |:--------------------|:------------:|:------------:|
@@ -62,10 +69,11 @@ gnuplot -e "file='transient/log.GeN-Foam.reactivity'" plottingTools/reactivityPl
 |  Matrix Exponential | 1.996342e+07 | 3.625729e-05 |
 
 
-### Comparison of GeN-Foam for a reactivity ramp insertion
+### Comparison of GeN-Foam for a reactivity-ramp insertion
 
 ![](images/2D_onePhaseAndSubcriticalPointKineticsCoupling_2023-06-01_figRampReactivity.png)
-*Fig 2: Power evolution for a reactivity ramp variation.*
+*Figure 2. Power evolution for a reactivity-ramp variation.*
+
 
 | Method              | Value [W]    | Error [%]    |
 |:--------------------|:------------:|:------------:|

@@ -1,37 +1,58 @@
 description: |
-  Water-side corrosion model for Zircaloy cladding.
+  Water-side corrosion model for Zircaloy cladding. The model updates the
+  oxide-layer thickness on a cladding patch and computes the corresponding
+  change in metallic cladding thickness.
 
-  This model provides the outer (water-side) oxidation and associated oxide/metal thickness changes
-  using a kinetics sub-model. The implementation is currently hardcoded to support the
-  EPRI/KWU/C-E low-temperature oxidation model and the Cathcart-Pawel high-temperature oxidation model,
-  with model constants taken from Dunbar et al. (2024).
+  Oxidation kinetics are delegated to the selected `oxidationKineticsModel`.
+  The implementation supports the EPRI/KWU/C-E low-temperature oxidation model
+  and the Cathcart-Pawel high-temperature oxidation model, with model constants
+  taken from Dunbar et al. (2024).
 
-  See also [@corrosionModel] and the general corrosion-by-patch workflow (see Foam::corrosionByPatch).
+  The corrosion calculation uses the cladding temperature field `T`, the fast
+  neutron flux field `fastFlux`, and the thermal conductivity field `k` on the
+  selected patch. A Pilling-Bedworth ratio of 1.56 is used for zirconium oxide.
 formulation: |
-  The model updates the oxide thickness on a given patch by solving oxidation kinetics through an
-  underlying ``oxidationKineticsModel``. The corrosion rate is evaluated using local thermal and
-  transport quantities on the patch (e.g. metal/oxide interface temperature, fast flux, and thermal
-  conductivity), and the oxide growth is converted into changes in oxide and metal thickness.
+  The oxide layer is advanced using the selected oxidation-kinetics correlation,
+  which accounts for the local cladding temperature and fast neutron flux:
 
-  The oxide thickness update is performed in ``correct(...)`` and the corresponding metal thickness
-  change is computed in ``updateDMetalThickness(...)``.
+  $$
+  \Delta \delta_{\mathrm{ox}} =
+  \mathcal{K}(T,\phi_{\mathrm{f}},\ldots)\,\Delta t
+  $$
 
-  The implementation uses a Pilling–Bedworth ratio for zirconium, $R_{pb}=1.56$, to relate oxide
-  growth to metal consumption.
+  where:
 
-  - $R_{pb}$ is the Pilling–Bedworth ratio for Zr (hardcoded as 1.56 in the implementation)
-dictionary: neutronicsProperties
+  - $\Delta \delta_{\mathrm{ox}}$ is the increment in oxide thickness
+  - $\mathcal{K}$ is the oxidation-rate correlation supplied by
+    `oxidationKineticsModel`
+  - $T$ is the metal/oxide interface temperature from the `T` field
+  - $\phi_{\mathrm{f}}$ is the fast neutron flux from the `fastFlux` field
+  - $\Delta t$ is the simulation time step
+
+  The associated metal consumption is related to oxide growth through the
+  Pilling-Bedworth ratio:
+
+  $$
+  \Delta \delta_{\mathrm{m}} =
+  -\frac{\Delta \delta_{\mathrm{ox}}}{R_{\mathrm{PB}}}
+  $$
+
+  where $\Delta \delta_{\mathrm{m}}$ is the change in metallic cladding
+  thickness and $R_{\mathrm{PB}}=1.56$ is the zirconium Pilling-Bedworth ratio.
+  This treatment follows standard Zircaloy oxidation modelling practice; see
+  Dunbar et al. (2024) and the oxidation correlations of Cathcart-Pawel.
+admonitions: []
 options:
 - key: oxidationKineticsModel
   type: word
   required: true
   description: |
-    Name of the oxidation kinetics sub-model to use. The model is instantiated via
-    ``oxidationKineticsModel::New(word(dict.lookup("oxidationKineticsModel")), dict)``.
-    The sub-model selection also determines which oxidation regime/correlation is applied
-    (e.g. EPRI/KWU/C-E low-temperature and Cathcart-Pawel high-temperature models).
+    Runtime-selectable oxidation kinetics model used to calculate the
+    Zircaloy oxide-growth rate. The implementation supports the
+    EPRI/KWU/C-E low-temperature oxidation model and the Cathcart-Pawel
+    high-temperature oxidation model.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

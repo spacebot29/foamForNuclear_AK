@@ -1,9 +1,73 @@
 description: |-
-  This class encapsulates a single fluid + 1 stationary structure (Eulerian solver).
-  The pressure field being solves for is *p_rgh* (pressure minus the gravitational head).
-  U (or U.(name of fluid)) are the real velocities, not the Darcy velocities. In a porous structure, they represent the actual velocity of the fluid, and not the velocity multiplied by the fluid fraction. For instance, U will increase when transiting from a high- to a low-porosity region.
-  Note that the solver makes use of the :doc:`customPimpleControl <../../../solutionControl/customPimpleControl/customPimpleControl>`, and is further with the options below.
+  This class encapsulates a single-fluid Eulerian solver coupled to one stationary
+  structure. The pressure field being solved for is ``p_rgh`` (pressure minus the
+  gravitational head). ``U`` (or ``U.<fluidName>``) represents the real fluid
+  velocity, not the Darcy velocity. In a porous structure, it is the actual fluid
+  velocity rather than the velocity multiplied by the fluid fraction; for example,
+  ``U`` increases when transitioning from a high-porosity region to a low-porosity
+  region.
+  The solver uses [@customPimpleControl] and is configured with the options below.
 options:
+- key: momentumMode
+  type: word
+  location: PIMPLE
+  required: false
+  description: |-
+    Influences computation of pressure-equation momentum fluxes and affects all
+    partial-elimination modes. Available modes are ``cellCentered`` (traditional,
+    but may cause oscillations with sharp porosity gradients),
+    ``faceCentered`` (recommended; face-based evaluation with an Euler-forward
+    derivative, slightly more diffusive but reducing oscillations depending on
+    ``oscillationLimiterFraction``), and ``cellCenteredFaceReconstruction``
+    (hybrid, experimental, and not recommended).
+- key: solveEnergy
+  type: bool
+  location: PIMPLE
+  required: true
+  description: Solve the energy equation.
+- key: solveFluidMechanics
+  type: bool
+  location: PIMPLE
+  required: true
+  description: Solve the fluid-mechanics equations for pressure and velocity.
+- key: oscillationLimiterFraction
+  type: scalar
+  location: PIMPLE
+  required: false
+  description: |-
+    Weight controlling the removal of velocity oscillations or smearing in the
+    main flow direction for face-momentum-based algorithms. Large values may
+    induce perpendicular oscillations for large porosity or drag-tensor
+    gradients. A value of 0 gives the traditional face-momentum reconstruction.
+- key: pMin
+  type: scalar
+  location: PIMPLE
+  required: false
+  description: Lower limit for pressure.
+- key: pRefCell
+  type: label
+  location: PIMPLE
+  required: true
+  description: |-
+    Index of the cell where pressure is fixed in closed domains. Required only
+    for closed domains.
+- key: pRefValue
+  type: scalar
+  location: PIMPLE
+  required: true
+  description: Pressure value imposed at ``pRefCell``. Required only for closed domains.
+- key: maxDeltaT
+  type: scalar
+  dictionary: controlDict
+  required: false
+  default: GREAT
+  description: Upper limit for the time-step size used by the adaptive time-step calculation.
+- key: maxCo
+  type: scalar
+  dictionary: controlDict
+  required: false
+  default: 1.0
+  description: Maximum Courant number used by the adaptive time-step calculation.
 - key: momentumMode
   type: word
   required: false
@@ -13,17 +77,17 @@ options:
     with Euler-forward derivative, slightly more diffusive but reduces       oscillations depending on oscillationLimiterFraction);
     cellCenteredFaceReconstruction (hybrid,       experimental, not recommended).'
 - key: solveEnergy
-  type: bool
+  type: word
   required: true
   default: null
-  description: Solve energy equation. Read from the ``PIMPLE`` sub-dictionary in ``fvSolution``.
+  description: Solve energy equation.
 - key: solveFluidMechanics
-  type: bool
+  type: word
   required: true
   default: null
-  description: Solve for fluid mechanics (pressure and velocity). Read from the ``PIMPLE`` sub-dictionary in ``fvSolution``.
+  description: Solve for fluid mechanics (pressure and velocity).
 - key: oscillationLimiterFraction
-  type: scalar
+  type: word
   required: false
   default: null
   description: Weight controlling removal of velocity oscillations or smearing in main flow direction for face-momentum-based
@@ -35,7 +99,7 @@ options:
   default: null
   description: Lower limit for pressure
 - key: pRefCell
-  type: label
+  type: scalar
   required: true
   default: null
   description: Index of the cell where pressure is fixed in closes domains. Required only for closed domains.
@@ -43,7 +107,7 @@ options:
   type: scalar
   required: true
   default: null
-  description: Pressure value at the pRefCell. Required only for closed domains.
+  description: Pressure value at the pRefCell.  Required only for closed domains.
 usage:
 - comment: |-
     ``customPimpleControl`` is used internally by a PIMPLE-based solver in
@@ -66,8 +130,8 @@ usage:
     }
 dictionary: fvSolution
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - options

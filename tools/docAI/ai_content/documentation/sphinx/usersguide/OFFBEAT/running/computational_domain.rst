@@ -2,25 +2,25 @@ Computational domain, mesh, and boundary definitions
 ====================================================
 
 OFFBEAT, like OpenFOAM, operates within a cell-centred finite-volume framework. The
-computational domain is discretized into *cells*, while *patches* (i.e. boundaries) are
+computational domain is discretized into *cells*, while *patches* (i.e., boundaries) are
 defined as collections of *faces*. Although OpenFOAM supports arbitrary unstructured
 polyhedral meshes, hexahedral meshes are commonly used in OFFBEAT for one- and
-two-dimensional r–z simulations (including discrete pellet models). This choice reflects
+two-dimensional r–z simulations, including discrete pellet models. This choice reflects
 the relatively simple geometry of nuclear fuel rods and the high accuracy achievable with
 structured meshes in these configurations.
 
-This part of the User’s Guide provides essential information on computational domains,
+This part of the User’s Guide provides essential information about computational domains,
 meshes, and boundary definitions in OFFBEAT. It does not attempt to cover all aspects of
 mesh generation. Users are strongly encouraged to become familiar with OpenFOAM
-fundamentals, in particular mesh generation and discretization principles.
+fundamentals, particularly mesh generation and discretization principles.
 
-Mesh generation is often one of the most challenging aspects when first using OpenFOAM.
-To facilitate this step, OFFBEAT provides dedicated tools to quickly define standard
-nuclear fuel geometries. Further information is available in the Tools section of this
-User’s Guide.
+Mesh generation is often one of the most challenging aspects of using OpenFOAM for the
+first time. To facilitate this process, OFFBEAT provides dedicated tools for quickly
+defining standard nuclear fuel geometries. Further information is available in the Tools
+section of this User’s Guide.
 
-For fully three-dimensional simulations, it is generally advisable to rely on more
-advanced meshing software, such as Cubit or Salome, which are not covered here.
+For fully three-dimensional simulations, it is generally advisable to use more advanced
+meshing software, such as Cubit or Salome, which are not covered here.
 
 .. warning::
 
@@ -33,7 +33,7 @@ Overview of a typical computational domain
 ------------------------------------------
 
 The following figure illustrates a representative computational domain, mesh, and boundary
-definitions for a light water reactor (LWR) fuel rod using a two-dimensional axisymmetric
+definitions for a light water reactor (LWR) fuel rod in a two-dimensional axisymmetric
 configuration. In this example, the fuel is modeled as a smeared column, and individual
 pellets are not explicitly resolved.
 
@@ -51,8 +51,8 @@ The ``blockMesh`` utility is a core OpenFOAM tool for generating structured mesh
 instructions from a dictionary file, typically named ``blockMeshDict``, which is usually
 located in the ``system/`` folder of a case.
 
-Although this section is not a comprehensive guide to ``blockMesh``, the main components
-of a typical ``blockMeshDict`` are outlined below.
+Although this section is not a comprehensive guide to ``blockMesh``, it outlines the main
+components of a typical ``blockMeshDict``.
 
 The dictionary is organized into four main sections:
 
@@ -60,21 +60,21 @@ The dictionary is organized into four main sections:
   Define the coordinates of the mesh vertices in three-dimensional space.
 
 * **Blocks**:
-  Define the mesh blocks connecting the vertices. This section controls the number of
+  Define the mesh blocks that connect the vertices. This section controls the number of
   cells, mesh grading, and overall geometry.
 
 * **Edges**:
-  Used to define curved edges between vertices. This section is often empty for one- and
-  two-dimensional smeared-column simulations, but it can be used to represent curved pellet
-  surfaces in two-dimensional r–z discrete pellet models.
+  Define curved edges between vertices. This section is often empty for one- and
+  two-dimensional smeared-column simulations, but it can be used to represent curved
+  pellet surfaces in two-dimensional r–z discrete pellet models.
 
 * **Boundary**:
-  Defines the boundary patches and their types (e.g. ``wall``, ``empty``, ``wedge``,
+  Define the boundary patches and their types (e.g., ``wall``, ``empty``, ``wedge``,
   ``symmetry``). Each patch corresponds to a region of the domain that interacts with
-  external conditions or with another region.
+  external conditions or another region.
 
 A simplified and annotated example of a ``blockMeshDict`` is shown below. For full details,
-users are referred to the official OpenFOAM documentation.
+users should consult the official OpenFOAM documentation.
 
 .. code-block:: c++
 
@@ -117,14 +117,14 @@ users are referred to the official OpenFOAM documentation.
         }
     );
 
-The use of variables and simple arithmetic operations in ``blockMeshDict`` allows mesh
-definitions to be easily modified and extended. Cell grading options, such as
-``simpleGrading``, enable localized mesh refinement without increasing the overall mesh
-size.
+Using variables and simple arithmetic operations in ``blockMeshDict`` makes it easy to
+modify and extend mesh definitions. Cell grading options, such as ``simpleGrading``, enable
+localized mesh refinement without increasing the overall mesh size.
 
-While ``blockMesh`` is well suited for structured geometries up to two-dimensional r–z
-discrete pellet simulations, it cannot generate fully unstructured meshes. For more
-complex geometries, advanced tools such as Cubit or Salome should be used.
+Although ``blockMesh`` is well suited to structured geometries, including
+two-dimensional r–z discrete pellet simulations, it cannot generate fully unstructured
+meshes. For more complex geometries, advanced tools such as Cubit or Salome should be
+used.
 
 .. figure:: ../images/complex_meshes.svg
    :width: 400
@@ -152,7 +152,7 @@ problems can be modeled efficiently by applying appropriate boundary conditions.
     .. warning::
 
         The wedge angle is typically chosen between one and two degrees. For highly refined
-        radial meshes, OpenFOAM may issue warnings related to wedge face planarity. Reducing
+        radial meshes, OpenFOAM may issue warnings related to wedge-face planarity. Reducing
         the wedge angle can help mitigate these warnings, particularly when the
         ``multiMaterial`` correction is active.
 
@@ -162,7 +162,7 @@ problems can be modeled efficiently by applying appropriate boundary conditions.
 
         Boundary conditions for a 2D axisymmetric simulation.
 
-* Two-dimensional r–\ :math:`\theta` problems
+* Two-dimensional r–\ :math:`\theta` problems  
     ``empty`` boundary conditions are applied at the top and bottom boundaries, with a
     single cell in the axial direction. ``symmetry`` or ``cyclic`` patches can be used to
     reduce the domain size.
@@ -175,7 +175,7 @@ problems can be modeled efficiently by applying appropriate boundary conditions.
     .. note::
 
         OpenFOAM does not require explicit ``empty`` boundary definitions for all fields,
-        although their inclusion is recommended for clarity.
+        although including them is recommended for clarity.
 
     .. warning::
 
@@ -190,8 +190,8 @@ problems can be modeled efficiently by applying appropriate boundary conditions.
         Boundary conditions for a 2D disc simulation.
 
 * One-dimensional axisymmetric problems
-    Applying ``empty`` boundaries to the axial faces of a 2D axisymmetric ``wedge`` model
-    effectively reduces the problem to one dimension.
+    Applying ``empty`` boundaries to the axial faces of a two-dimensional axisymmetric
+    ``wedge`` model effectively reduces the problem to one dimension.
 
     .. warning::
 
@@ -211,11 +211,11 @@ Coupled boundaries for contact and heat exchange
 
 Coupled boundaries are required to model contact, heat transfer, and information exchange
 between regions. OFFBEAT provides the ``regionCoupledOFFBEAT`` patch type for this purpose.
-It can be defined directly in ``blockMeshDict`` or applied later using
-``changeDictionary`` or ``foamDictionary``.
+It can be defined directly in ``blockMeshDict`` or applied later using ``changeDictionary``
+or ``foamDictionary``.
 
 This patch type is typically used for the ``fuelOuter`` and ``cladInner`` interfaces, but
-it can also be applied to other coupled surfaces, such as pellet–pellet contact.
+it can also be applied to other coupled surfaces, such as pellet–pellet contacts.
 
 .. warning::
 
@@ -223,20 +223,20 @@ it can also be applied to other coupled surfaces, such as pellet–pellet contac
     fields such as ``fuelRodGap`` or ``gapContact``.
 
 For coupled patches, the neighboring patch and region must be specified, together with
-options controlling the Arbitrary Mesh Interface (AMI):
+options that control the Arbitrary Mesh Interface (AMI):
 
 * **Owner**:
-  The smaller patch (typically the fuel side) should be selected as the owner to ensure
+  The smaller patch, typically the fuel side, should be selected as the owner to ensure
   correct AMI behaviour.
 
 * **updateAMI**:
   When enabled, the mapping between patches is updated at each iteration to account for
-  relative motion between regions. This is important when fuel and cladding move axially
-  with respect to each other.
+  relative motion between regions. This is important when the fuel and cladding move
+  axially relative to each other.
 
 * **AMIMethod**:
   By default, ``faceAreaWeightAMI`` is used and is recommended for most applications.
-  Alternative methods (e.g. ``directAMI`` or ``nearestFace``) are available if required.
+  Alternative methods, such as ``directAMI`` or ``nearestFace``, are available if required.
 
 .. code-block:: c++
 
@@ -273,8 +273,8 @@ The method used to define ``cellZones`` depends on the meshing tool:
 
 * With ``blockMesh``, each block can be assigned a name corresponding to a material zone.
 
-* External meshers, such as Gmsh or Salome, provide alternative mechanisms for defining zones,
-  but the underlying concept remains the same.
+* External meshers, such as Gmsh or Salome, provide alternative mechanisms for defining
+  zones, but the underlying concept remains the same.
 
 .. note::
 
@@ -285,7 +285,7 @@ The method used to define ``cellZones`` depends on the meshing tool:
 Mesh refinement recommendations
 -------------------------------
 
-General guidelines for mesh resolution in fuel rod simulations are as follows:
+The following general guidelines apply to mesh resolution in fuel rod simulations:
 
 * **Radial direction**:
   Approximately 30 radial cells in the fuel and 10–20 in the cladding provide a reasonable
@@ -294,5 +294,5 @@ General guidelines for mesh resolution in fuel rod simulations are as follows:
 * **Axial direction**:
   One cell per axial power node is typically sufficient for one-dimensional simulations.
   Two-dimensional smeared-column models often use 30–100 axial cells over the full rod
-  length, while discrete pellet simulations benefit from at least 20–30 axial cells per
+  length, whereas discrete pellet simulations benefit from at least 20–30 axial cells per
   pellet. The optimal resolution depends on the required accuracy and available resources.

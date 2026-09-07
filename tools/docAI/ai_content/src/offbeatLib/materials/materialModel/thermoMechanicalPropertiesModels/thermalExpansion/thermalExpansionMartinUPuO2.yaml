@@ -9,66 +9,127 @@ options:
 - key: oxygenMetalRatio
   type: scalar
   required: false
+  default: 2.0
   description: |
-    Oxygen to metal ratio. Used to compute the deviation from stoichiometry
-    $x = 2 - \mathrm{oxygenMetalRatio}$. If not provided, it is read from
-    the material base dictionary (with a default of 2.0).
+    Oxygen-to-metal ratio. The model first reads this parameter from the
+    supplied dictionary. If it is absent, it uses the value from the base
+    dictionary; if it is absent there as well, the default is 2.0. The
+    deviation from stoichiometry is computed as
+    $x = 2 - r$, where $r$ is set by ``oxygenMetalRatio``.
+- key: par1
+  type: scalar
+  required: false
+  default: 9.828e-06
+  location: thermalExpansion
+  description: |
+    First coefficient of the low-temperature thermal-expansion correlation.
+    The low-temperature polynomial is
+    $\alpha_\mathrm{low}(T) =
+    a_0 + a_1T + a_2T^2 + a_3T^3$, where
+    $a_0$ is set by ``par1``, $a_1$ by ``par2``, $a_2$ by ``par3``, and
+    $a_3$ by ``par4``.
+- key: par2
+  type: scalar
+  required: false
+  default: -6.39e-10
+  location: thermalExpansion
+  description: |
+    Second coefficient of the low-temperature thermal-expansion correlation.
+- key: par3
+  type: scalar
+  required: false
+  default: 1.33e-12
+  location: thermalExpansion
+  description: |
+    Third coefficient of the low-temperature thermal-expansion correlation.
+- key: par4
+  type: scalar
+  required: false
+  default: -1.757e-17
+  location: thermalExpansion
+  description: |
+    Fourth coefficient of the low-temperature thermal-expansion correlation.
+- key: par5
+  type: scalar
+  required: false
+  default: 1.1833e-05
+  location: thermalExpansion
+  description: |
+    First coefficient of the high-temperature thermal-expansion correlation.
+    The high-temperature polynomial is
+    $\alpha_\mathrm{high}(T) =
+    b_0 + b_1T + b_2T^2 + b_3T^3$, where
+    $b_0$ is set by ``par5``, $b_1$ by ``par6``, $b_2$ by ``par7``, and
+    $b_3$ by ``par8``.
+- key: par6
+  type: scalar
+  required: false
+  default: -5.013e-09
+  location: thermalExpansion
+  description: |
+    Second coefficient of the high-temperature thermal-expansion correlation.
+- key: par7
+  type: scalar
+  required: false
+  default: 3.756e-12
+  location: thermalExpansion
+  description: |
+    Third coefficient of the high-temperature thermal-expansion correlation.
+- key: par8
+  type: scalar
+  required: false
+  default: -6.125e-17
+  location: thermalExpansion
+  description: |
+    Fourth coefficient of the high-temperature thermal-expansion correlation.
 - key: par1
   type: scalar
   required: false
   default: 9.828e-06
   description: |
-    Martin correlation parameter. Used in the low-temperature polynomial
-    for $\alpha(T)$ (for $T \le 923$ K).
+    Option read by the model.
 - key: par2
   type: scalar
   required: false
   default: -6.39e-10
   description: |
-    Martin correlation parameter. Used in the low-temperature polynomial
-    for $\alpha(T)$ (for $T \le 923$ K).
+    Option read by the model.
 - key: par3
   type: scalar
   required: false
   default: 1.33e-12
   description: |
-    Martin correlation parameter. Used in the low-temperature polynomial
-    for $\alpha(T)$ (for $T \le 923$ K).
+    Option read by the model.
 - key: par4
   type: scalar
   required: false
   default: -1.757e-17
   description: |
-    Martin correlation parameter. Used in the low-temperature polynomial
-    for $\alpha(T)$ (for $T \le 923$ K).
+    Option read by the model.
 - key: par5
   type: scalar
   required: false
   default: 1.1833e-05
   description: |
-    Martin correlation parameter. Used in the high-temperature polynomial
-    for $\alpha(T)$ (for $T > 923$ K).
+    Option read by the model.
 - key: par6
   type: scalar
   required: false
   default: -5.013e-09
   description: |
-    Martin correlation parameter. Used in the high-temperature polynomial
-    for $\alpha(T)$ (for $T > 923$ K).
+    Option read by the model.
 - key: par7
   type: scalar
   required: false
   default: 3.756e-12
   description: |
-    Martin correlation parameter. Used in the high-temperature polynomial
-    for $\alpha(T)$ (for $T > 923$ K).
+    Option read by the model.
 - key: par8
   type: scalar
   required: false
   default: -6.125e-17
   description: |
-    Martin correlation parameter. Used in the high-temperature polynomial
-    for $\alpha(T)$ (for $T > 923$ K).
+    Option read by the model.
 usage:
 - comment: |
     Example selection of the `UPuO2Martin` thermalExpansion model.
@@ -77,7 +138,7 @@ usage:
     {
       fuel
       {
-        type UPuO2:
+        type UPuO2;
         thermalExpansion
         {
           type UPuO2Martin;
@@ -93,10 +154,37 @@ usage:
         }
       }
     }
-dictionary: thermalExpansion
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model represents the isotropic thermal-expansion coefficient of
+  (U,Pu)O2 fuel by a temperature-dependent piecewise cubic correlation.
+  The resulting coefficient is assigned to the diagonal components of the
+  OpenFOAM thermal-expansion tensor. This formulation follows Martin's
+  correlation for UO2 and mixed-oxide fuel [D.G. Martin, 1988].
+
+  $$
+  \alpha(T)=
+  \begin{cases}
+  a_0+a_1T+a_2T^2+a_3T^3, & T<T_c,\\
+  b_0+b_1T+b_2T^2+b_3T^3, & T\geq T_c,
+  \end{cases}
+  $$
+
+  $$
+  \boldsymbol{S}=\alpha(T)\boldsymbol{I}.
+  $$
+
+  - $\alpha(T)$ is the scalar thermal-expansion coefficient.
+  - $T$ is the local temperature field supplied through ``T``.
+  - $T_c$ is the correlation transition temperature, taken as $923\ \mathrm{K}$.
+  - $a_0,\ldots,a_3$ are set by ``par1`` through ``par4``.
+  - $b_0,\ldots,b_3$ are set by ``par5`` through ``par8``.
+  - $\boldsymbol{S}$ is the isotropic thermal-expansion tensor written to ``sf``.
+  - $\boldsymbol{I}$ is the second-order identity tensor.
+  - $x=2-\mathrm{OM}$ is the deviation from stoichiometry, where
+    ``oxygenMetalRatio`` supplies $\mathrm{OM}$.

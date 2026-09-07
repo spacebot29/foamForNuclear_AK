@@ -1,41 +1,71 @@
 description: |
-  Flow sub-solver based on the PIMPLE algorithm for compressible,
-  density-based flow. It couples momentum, pressure correction, and an
-  energy equation using OpenFOAM thermophysical models.
+  Compressible flow subsolver using the PIMPLE algorithm for pressure–velocity
+  coupling. The solver manages the thermophysical, turbulence, momentum,
+  pressure, and energy equations for a single-phase fluid.
 
-  The solver is intended to be used as a sub-component within the
-  foamForNuclear multi-physics framework.
+  The computational mesh is selected from the parent flow-subsolver dictionary.
+  The solver provides access to finite-volume models and constraints and performs
+  initialization, PIMPLE corrections, finalization, convergence checks, and
+  adaptive time-step queries.
 formulation: |
-  The solver advances a compressible flow system using a PIMPLE
-  (merged PISO-SIMPLE) strategy. The thermophysical model provides the
-  pressure $p$ and compressibility $\psi$ (so that density is updated via
-  $\rho=\rho(p,T)$ through the selected ``fluidThermophysicalTransportModel`` /
-  ``fluidThermo``).
+  The solver advances the compressible Navier–Stokes and energy equations with
+  pressure–velocity coupling based on the PIMPLE algorithm, combining SIMPLE
+  iterations with PISO-like pressure corrections.
 
-  $$ \frac{\partial \rho}{\partial t} + \nabla\cdot(\rho \mathbf{U}) = 0 $$
+  $$
+  \frac{\partial \rho}{\partial t} + \nabla \cdot (\rho \boldsymbol{u}) = 0
+  $$
 
-  $$ \frac{\partial (\rho \mathbf{U})}{\partial t} + \nabla\cdot(\rho \mathbf{U}\otimes \mathbf{U})
-     = -\nabla p + \nabla\cdot\boldsymbol{\tau} + \mathbf{S}_U $$
+  $$
+  \frac{\partial (\rho \boldsymbol{u})}{\partial t}
+  + \nabla \cdot (\rho \boldsymbol{u}\boldsymbol{u})
+  = -\nabla p + \nabla \cdot \boldsymbol{\tau} + \rho \boldsymbol{g}
+  + \boldsymbol{S}_u
+  $$
 
-  $$ \frac{\partial (\rho h)}{\partial t} + \nabla\cdot(\rho \mathbf{U} h)
-     = \nabla\cdot(\kappa \nabla T) + S_h $$
+  $$
+  \frac{\partial (\rho h)}{\partial t}
+  + \nabla \cdot (\rho \boldsymbol{u}h)
+  = \frac{D p}{D t} + \nabla \cdot (k_{\mathrm{eff}}\nabla T)
+  + S_h
+  $$
 
-  where the pressure correction step enforces continuity in the PIMPLE loop.
+  where:
 
-  - $p$ is the pressure field (Pa), from ``thermo_->p()``
-  - $\psi$ is the fluid compressibility field (1/Pa), from ``thermo_->psi()``
-  - $\rho$ is the density field (kg/m$^3$), from ``thermo_->rho()``
-  - $\mathbf{U}$ is the velocity field (m/s)
-  - $\phi$ is the surface mass flux field (used in pressure correction)
-  - $h$ is the specific enthalpy
-  - $T$ is the temperature
-  - $\boldsymbol{\tau}$ is the viscous/turbulent stress contribution
-  - $\kappa$ is the effective thermal conductivity
-  - $\mathbf{S}_U$ and $S_h$ are source terms assembled from the selected models
-dictionary: neutronicsProperties
-options: []
+  - $\rho$ is the fluid density represented by the `rho` field.
+  - $\boldsymbol{u}$ is the velocity represented by the `U` field.
+  - $p$ is the thermodynamic pressure represented by the `p` field.
+  - $\boldsymbol{\tau}$ is the viscous and turbulent stress tensor.
+  - $\boldsymbol{g}$ is the gravitational acceleration.
+  - $\boldsymbol{S}_u$ and $S_h$ are momentum and enthalpy sources supplied by
+    finite-volume models.
+  - $h$ is the specific enthalpy, $T$ is temperature, and
+    $k_{\mathrm{eff}}$ is the effective thermal conductivity.
+  - $\phi$ is the surface mass flux used for finite-volume convection.
+  - $\psi$ is the fluid compressibility, $\psi = \partial \rho/\partial p$.
+
+  The thermophysical and turbulence closures are supplied by OpenFOAM fluid
+  models. The formulation follows the compressible-flow treatment described by
+  Ferziger and Perić and the PIMPLE pressure-correction methodology used in
+  OpenFOAM.
+options:
+- key: region
+  type: word
+  required: true
+  description: |
+    Name of the mesh region on which the flow subsolver operates. If a mesh
+    with this name already exists, it is reused; otherwise, the solver
+    constructs the region mesh.
+- key: maxCo
+  type: scalar
+  required: false
+  description: |
+    Maximum Courant-number control read from the PIMPLE control dictionary.
+    When present, the subsolver recognizes the requested limit for time-step
+    control; the current implementation does not provide the corresponding
+    adaptive `deltaT` calculation and reports it as not implemented.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

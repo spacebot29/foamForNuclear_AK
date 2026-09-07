@@ -1,27 +1,54 @@
 description: |
-  User-defined constant yield stress model.
+  Constant yield stress model.
 
-  When selected, the yield stress field is set to a single constant value
-  everywhere in the domain (internal cells and boundary faces).
-formulation: |
-  The model assumes a spatially uniform, time-independent yield stress
-  $\sigma_Y$:
-  $$
-  \sigma_Y(\mathbf{x}) = \sigmaYValue
-  $$
-  where the constant is applied to all addressed cells and boundary faces.
-
-  - $\sigma_Y(\mathbf{x})$ is the yield stress (Pa) at position $\mathbf{x}$
-  - $\sigmaYValue$ is the constant yield stress value read from the input
-    dictionary (Pa)
+  Returns a uniform, temperature-independent yield stress equal to
+  the user-specified value ``sigmaY``. Suitable for simple
+  elastic-perfectly plastic benchmarks where the yield threshold
+  does not depend on irradiation or temperature.
 options:
 - key: sigmaY
   type: scalar
   required: true
   description: |
-    Constant yield stress value $\sigmaYValue$ in Pa.
-usage: []
+    Yield stress value (Pa).
+usage:
+- comment: |
+    Inside the constitutive law dict (e.g. ``misesPlasticity``):
+  snippet: |-
+    materials
+    {
+        fuel
+        {
+            // ...
+            constitutiveLaw
+            {
+                type  misesPlasticity;
+                // ...
+                yieldStress
+                {
+                    type    constant;
+                    sigmaY  2.5e8;
+                }
+            }
+        }
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  formulation_added: true
+formulation: |
+  The model prescribes a spatially uniform and temperature-independent
+  yield stress. In an elastic-perfectly plastic constitutive law, this
+  stress defines the threshold at which plastic yielding is activated.
+
+  $$
+  \sigma_y = \sigma_0
+  $$
+
+  - $\sigma_y$ is the local yield stress [Pa].
+  - $\sigma_0$ is the constant yield-stress magnitude [Pa], set by ``sigmaY``.
+
+  This idealization is commonly used in elastic-perfectly plastic models;
+  see Duderstadt and Hamilton and standard continuum plasticity treatments.

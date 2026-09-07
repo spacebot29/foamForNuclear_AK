@@ -1,44 +1,66 @@
 description: |
-  Conservative AMI (Arbitrary Mesh Interface) interpolation between two
-  primitive patches with an arbitrary mesh interface.
+  Conservative arbitrary mesh interface (AMI) interpolation between two
+  primitive patches.
 
-  The class implements interpolation based on local Galerkin projection
-  (Farrell & Maddison, 2011) and provides OFFBEAT-specific modifications.
+  The class supports transfer of field data between non-conformal source and
+  target patches using direct, nearest-face, face-area-weighted,
+  partial-face-area-weighted, or swept-face-area-weighted interpolation
+  methods. It stores the source-to-target and target-to-source face addressing
+  and interpolation weights required for both transfer directions.
 
-  The interpolation requires that the two patches have opposite orientations
-  (opposite normals). If the patches are co-directional, the
-  `reverseTarget` flag can be used to reverse the target patch orientation.
+  The implementation supports distributed patches in parallel runs, including
+  processor mapping, patch distribution, overlap detection, and merging of
+  distributed patch geometry. Patch face magnitudes can be computed using the
+  selected face triangulation mode through `patchMagSf`.
+
+  Interpolation methods are represented by the `interpolationMethod`
+  enumeration and converted to or from the corresponding dictionary-style
+  names: `directAMI`, `mapNearestAMI`, `faceAreaWeightAMI`,
+  `partialFaceAreaWeightAMI`, and `sweptFaceAreaWeightAMI`.
+
+  The algorithm is based on conservative interpolation using local Galerkin
+  projection, as described by Farrell and Maddison, *Comput. Methods Appl.
+  Mech. Engrg.*, 200 (2011), 89–100.
 formulation: |
-  The AMI interpolation constructs a conservative mapping between a source
-  patch and a target patch by projecting source face contributions onto
-  target faces through local overlap geometry.
+  AMI interpolation transfers a quantity from source patch faces to target
+  patch faces using geometric overlap or the selected alternative mapping
+  strategy. For a target face, the interpolated value is formed from the
+  addressed source faces and normalized interpolation weights:
 
-  Let $S_f$ denote a source face and $T_g$ a target face. For each source
-  face, the algorithm determines the set of overlapping target faces and
-  computes geometric weights (depending on the selected interpolation
-  method) from the intersected face areas.
-
-  The mapped quantity on the target patch is then assembled as a weighted
-  sum of source-face values, with weights normalized by the total overlap
-  weight per face to ensure conservation.
-
-  $$ \phi_{T_g} = \sum_{S_f \in \mathcal{N}(T_g)} w_{g f}\, \phi_{S_f} $$
-  $$ \sum_{S_f \in \mathcal{N}(T_g)} w_{g f} \approx 1 $$
+  $$
+  \phi_t = \frac{\sum_{s \in \mathcal{A}_t} w_{ts}\phi_s}
+  {\sum_{s \in \mathcal{A}_t} w_{ts}}
+  $$
 
   where:
-  - $\phi_{S_f}$ is the source-face quantity to be interpolated
-  - $\phi_{T_g}$ is the resulting target-face quantity
-  - $w_{g f}$ is the interpolation weight derived from AMI overlap geometry
-  - $\mathcal{N}(T_g)$ is the set of source faces that overlap target face $T_g$
 
-  The implementation supports multiple weight definitions via the
-  `interpolationMethod` enumeration, including direct mapping, nearest
-  mapping, and several face-area-weighted variants (including partial and
-  swept area weighting). For parallel runs, the class builds the required
-  processor-to-processor distribution and merges patch overlap information.
+  - $\phi_t$ is the interpolated quantity on a target face
+  - $\phi_s$ is the quantity on source face $s$
+  - $\mathcal{A}_t$ is the set of source faces addressed by target face $t$
+  - $w_{ts}$ is the geometric or mapping weight from source face $s$ to target
+    face $t$
+
+  The corresponding source-face weight sums are used to assess interpolation
+  quality and to apply low-weight corrections where configured by the class
+  implementation. For area-based methods, the weights are derived from face
+  intersections and therefore approximate conservation across the interface.
+  Patch face areas and normals are computed from the selected triangulation
+  mode. This follows the conservative AMI framework of Farrell and Maddison
+  and the standard finite-volume treatment of non-conformal interfaces.
+
+  The source and target patches should have opposite orientations. If both
+  patches are co-directional, the target orientation must be reversed using
+  the implementation's `reverseTarget` setting.
+admonitions:
+- kind: caution
+  body: |
+    The source and target patches are expected to have opposite orientations.
+    For co-directional patches, reverse the target orientation using the
+    `reverseTarget` setting; otherwise the geometric overlap and transferred
+    data may be incorrect.
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

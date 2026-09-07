@@ -1,26 +1,40 @@
 description: |
-  Mother class for density models.
+  Abstract mother class for density models. It provides the run-time selection
+  mechanism used to instantiate a concrete density model and defines the common
+  interface for updating density values.
 
-  This is an abstract base class that provides the run-time selection
-  mechanism for concrete density models. Derived classes implement the
-  density update in the `correct()` method.
-formulation: |
-  Density models in foamForNuclear are responsible for updating a scalar
-  density field based on the local temperature field.
+  Concrete implementations must provide the `correct` operation, which updates
+  the supplied density values from temperature values at the specified cell
+  addresses.
 
-  The specific constitutive relation is model-dependent and is implemented
-  in derived classes via the pure virtual method:
-  $$
-  \rho = \rho(T)
-  $$
-  where the mapping $\rho(T)$ is provided by the selected density model.
+  Density models are selected from a `density` sub-dictionary using its `type`
+  entry. The legacy `densityModel` keyword is also supported for backward
+  compatibility but is deprecated.
+admonitions:
+- kind: note
+  body: |
+    Use a `density` sub-dictionary with a `type` entry for new cases. The
+    top-level `densityModel` keyword is retained only for backward
+    compatibility and is deprecated.
+options:
+- key: densityModel
+  type: word
+  required: false
+  description: |
+    Deprecated top-level keyword selecting the density model type. When
+    specified, the complete input dictionary is passed to the selected model
+    as its model dictionary.
 
-  - $\rho$ is the material density (the scalar field being updated)
-  - $T$ is the local temperature field provided to `correct()`
-admonitions: []
-options: []
+    Prefer the `density` sub-dictionary and its `type` entry.
+- key: type
+  type: word
+  location: density
+  required: true
+  description: |
+    Runtime type name of the density model to instantiate. This keyword is
+    required when the `density` sub-dictionary is present.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

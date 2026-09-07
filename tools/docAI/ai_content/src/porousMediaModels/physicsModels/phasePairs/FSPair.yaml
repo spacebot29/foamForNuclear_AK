@@ -1,55 +1,56 @@
 description: |
-  Class to handle dimensionless numbers that characterise the system, e.g.
-  Reynolds, etc. While some can (rightfully) think that some of these numbers
-  should be directly members of other classes (e.g., Reynolds of fluids
-  should be in the fluid class), in general these numbers depend on a
-  multitude of parameters. You cannot define a Reynolds for a fluid by
-  itself: it needs to be geometrically constrained in a certain domain
-  (so that a hydraulic diameter can be defined), so it is not properly
-  "just" of the fluid. While this logic can of course be debate, the goal is
-  to keep it simple and avoid dispersing dimensionless numbers randomly
-  around the code.
+  Pair-level fluid–structure interaction object that manages dimensionless and
+  transfer quantities for a fluid and a structure. It provides the Reynolds
+  number, its local directional components, the total drag factor, the heat
+  transfer coefficient, and the fluid–structure contact fraction.
 
-  The class couples a ``fluid`` and a ``structure`` and computes:
-  - a (possibly local-frame) Reynolds number field,
-  - a drag-factor tensor field,
-  - a heat-transfer coefficient field,
-  - and a fluid-structure contact fraction via a ``contactPartitionModel``.
+  These quantities are associated with the fluid–structure pair rather than with
+  either phase independently, because their values depend on the geometry,
+  relative phase configuration, and the coupled fluid and structure
+  properties. The class also constructs and applies the configured drag-factor,
+  heat-transfer-coefficient, and contact-partition models.
 
-  Author:
-    Stefan Radman (stefan.radman@epfl.ch / stefanradman92@gmail.com)
+  Pair subdictionaries can be addressed using either the fluid–structure name
+  or the reversed structure–fluid name.
 formulation: |
-  This class provides the closure quantities used by fluid-structure
-  interaction (FSI) models: Reynolds number, drag factors, and heat-transfer
-  coefficients, all as OpenFOAM fields.
+  The pair Reynolds number characterises the relative fluid motion using the
+  local fluid properties and a characteristic length. In a local frame, its
+  directional components are represented by the vector field $lRe$.
 
-  The exact correlations are delegated to the selected sub-models:
-  ``FSDragFactor`` and ``FSHeatTransferCoefficientModel``. The class also
-  supports a ``contactPartitionModel`` to compute the fluid-structure
-  contact fraction.
+  The class also assembles closure fields for drag and heat transfer, denoted by
+  $K_d$ and $h$, and a contact fraction $f$ used to partition fluid–structure
+  interactions.
 
-  The computed fields are stored as:
-  - $Re$ as a volume scalar field ``Re_``,
-  - local-frame Reynolds components ``lRe_``,
-  - drag-factor tensor ``Kd_``,
-  - heat-transfer coefficient ``htc_``,
-  - and contact fraction ``f`` (via ``fPtr_``).
+  $$
+  Re = \frac{\rho U L}{\mu}
+  $$
 
-  Variables:
-  - $Re$ is the Reynolds number field ``Re_`` (dimensionless)
-  - $lRe$ is the Reynolds number components in the local reference frame ``lRe_``
-  - $K_d$ is the total drag-factor tensor ``Kd_``
-  - $h$ is the total heat-transfer coefficient ``htc_``
-  - $f$ is the fluid-structure contact fraction ``fPtr_()``
+  where:
+
+  - $Re$ is the pair Reynolds number, represented by the ``Re`` field
+  - $\rho$ is the fluid density
+  - $U$ is a characteristic relative velocity
+  - $L$ is a characteristic geometric length
+  - $\mu$ is the dynamic viscosity
+  - $K_d$ is the assembled drag-factor tensor, represented by the ``Kd`` field
+  - $h$ is the heat-transfer coefficient, represented by the ``htc`` field
+  - $f$ is the fluid–structure contact fraction, represented by the ``f`` field
+
+  The exact closure correlations for $K_d$ and $h$ are supplied by the selected
+  drag and heat-transfer model classes. The treatment follows standard
+  fluid–structure and convective heat-transfer modelling practice; see Todreas
+  & Kazimi for reactor thermal-hydraulics correlations.
 admonitions: []
-dictionary: neutronicsProperties
+dictionary: phaseProperties
 options:
 - key: minKdFS
   type: scalar
   required: false
   default: '0'
-  description: ''
-optionsLocations: []
+  description: |
+    Minimum allowable fluid–structure drag factor. Values below this
+    threshold are limited to the specified value when the total drag factor
+    is assembled.
 usage:
 - comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
     ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
@@ -69,12 +70,12 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation
   - admonitions
   - dictionary
-  - optionsLocations
+  - options
   stub_improved: true

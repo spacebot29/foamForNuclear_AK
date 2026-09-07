@@ -8,9 +8,23 @@ description: |
 options:
 - key: value
   type: scalar
+  location: conductivity
   required: true
   description: |
-    Constant thermal conductivity value [J/m.K].
+    Constant thermal conductivity value [W/m/K].
+- key: k
+  type: dimensionedScalar
+  required: false
+  description: |
+    Legacy constant thermal conductivity value read from the material
+    dictionary when the enclosing dictionary is not named `conductivity`.
+    This keyword is deprecated; use `value` in the `conductivity`
+    sub-dictionary instead.
+- key: value
+  type: scalar
+  required: true
+  description: |
+    Constant thermal conductivity value [W/m/K].
 usage:
 - comment: |
     Preferred syntax using a `conductivity` sub-dictionary in the `solverDict`.
@@ -19,7 +33,7 @@ usage:
     {
         cladding
         {
-            material constant;
+            type constant;
 
             conductivity
             {
@@ -35,16 +49,30 @@ usage:
     {
         cladding
         {
-            material constant;
+            type constant;
 
             conductivityModel constant;
             k 21.5;
         }
     }
-dictionary: conductivity
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model represents isotropic Fourier conduction with a thermal conductivity
+  independent of temperature and position. The conductivity returned by
+  ``correct`` is therefore constant for every addressed cell, consistent with
+  the treatment in Todreas and Kazimi and Duderstadt and Hamilton.
+
+  $$
+  k(T)=k_0,\qquad \boldsymbol{q}=-k_0\nabla T
+  $$
+
+  - $k(T)$ is the local thermal conductivity.
+  - $k_0$ is the constant conductivity specified by `value`, or by the legacy `k` entry.
+  - $\boldsymbol{q}$ is the conductive heat-flux vector.
+  - $T$ is the temperature field.
+  - $\nabla T$ is the spatial temperature gradient.

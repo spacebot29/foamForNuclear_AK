@@ -1,38 +1,63 @@
 description: |
-  Patch field that extrapolates the internal scalar field to the boundary and
-  applies it as a fixedValue boundary condition.
+  Extrapolates the internal field to the boundary and applies it as a fixed
+  (Dirichlet) value. Useful for outlet or interface patches where the field
+  value should follow the internal field without any external constraint.
 
-  The extrapolated value is optionally under-relaxed using the relaxation
-  factor ``relax``.
-formulation: |
-  This boundary condition sets the patch scalar field ``phi`` by extrapolating
-  the adjacent cell-centre value to the patch face using the patch geometry.
-  The resulting fixedValue is then under-relaxed.
-
-  $$ \phi_p = (1-r)\,\phi_p^{\text{old}} + r\,\phi_p^{\text{ext}} $$
-
-  where:
-
-  - $r$ is the under-relaxation factor set by ``relax``
-  - $\phi_p^{\text{ext}}$ is the extrapolated boundary value obtained from the
-    internal field
-  - $\phi_p^{\text{old}}$ is the previous patch value (used for relaxation)
-  - $\phi_p$ is the updated patch value applied as a fixedValue
-
-  The class also provides patch-normal gradient evaluation and corresponding
-  boundary matrix coefficients, including support for non-orthogonal
-  correction when an appropriate gradient field is available in the object
-  registry.
+  Derived from the work of Philip Cardiff (UCD).
 options:
 - key: relax
   type: scalar
   required: true
   description: |
-    Under-relaxation factor used to blend the newly extrapolated patch value
-    with the previous patch value.
-dictionary: neutronicsProperties
-usage: []
+    Under-relaxation factor blending the extrapolated boundary value with the
+    old value. A value of 1 applies the full extrapolated value with no
+    under-relaxation.
+usage:
+- snippet: |-
+    outlet
+    {
+        type   extrapolatedFixedValue;
+        relax  1.0;
+        value  uniform 0;
+    }
+formulation: |
+  The boundary value is reconstructed by a linear extrapolation from the
+  adjacent cell centre to the face centre and then under-relaxed. When an
+  available cell-gradient field is used, the normal gradient includes the
+  standard non-orthogonal correction used in finite-volume discretisation
+  (see Jasak and Weller; Versteeg and Malalasekera).
+
+  $$
+  q^* = q^i + \nabla q^i \mathbin{\cdot} \mathbf{d}
+  $$
+
+  - $q^*$ is the unrelaxed extrapolated face value.
+  - $q^i$ is the scalar value in the adjacent internal cell.
+  - $\nabla q^i$ is the cell-centred gradient of the scalar field.
+  - $\mathbf{d}$ is the vector from the adjacent cell centre to the face centre.
+
+  $$
+  q^b = r q^* + (1-r)q^{b,0}
+  $$
+
+  - $q^b$ is the relaxed fixed boundary value.
+  - $r$ is the under-relaxation factor specified by ``relax``.
+  - $q^{b,0}$ is the boundary value from the previous iteration.
+
+  $$
+  g_n =
+  \frac{q^b-q^i}{\ell}
+  + \mathbf{n}\mathbin{\cdot}\nabla q^i
+  - \frac{\mathbf{d}}{\ell}\mathbin{\cdot}\nabla q^i,
+  \qquad
+  \ell = \lvert\mathbf{d}\rvert
+  $$
+
+  - $g_n$ is the corrected patch-normal gradient.
+  - $\mathbf{n}$ is the outward unit face normal.
+  - $\ell$ is the centre-to-face distance.
+  - $q^i$, $q^b$, $\mathbf{d}$, and $\nabla q^i$ are defined above.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

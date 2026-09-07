@@ -4,7 +4,7 @@
 Solution Control
 ================
 
-Solution control is mostly achieved using the ``controlDict``, which is an extended version of the one normally used in other OpenFOAM solvers.
+Solution control is primarily configured through the ``controlDict`` file. In GeN-Foam, this file is an extended version of the ``controlDict`` used by standard OpenFOAM solvers.
 
 The *controlDict* dictionary
 ----------------------------
@@ -17,9 +17,9 @@ Purpose
 
 The ``controlDict`` governs:
 
-- **Simulation time control**: Start and end times, time-step size, and write intervals.
-- **Output management**: How often results are written to disk and in which format.
-- **Function objects**: Post-processing utilities executed during the run (see :ref:`postProcessing <postProcessing>`).
+- **Simulation time control:** Start and end times, time-step size, and write intervals.
+- **Output management:** How often results are written to disk and in which format.
+- **Function objects:** Post-processing utilities executed during the run (see :ref:`postProcessing <postProcessing>`).
 
 
 Typical Entries
@@ -46,19 +46,19 @@ A standard ``controlDict`` includes the following keys:
    * - ``deltaT``
      - Time-step size.
    * - ``writeControl``
-     - Controls output frequency: ``timeStep``, ``runTime``, or ``adjustableRunTime``.
+     - Controls the output frequency: ``timeStep``, ``runTime``, or ``adjustableRunTime``.
    * - ``writeInterval``
-     - Interval for writing results.
+     - Interval at which results are written.
    * - ``purgeWrite``
      - Number of old time directories to keep.
    * - ``functions``
-     - Subdictionary for function objects (e.g., probes, field sampling).
+     - Subdictionary for function objects, such as probes and field sampling.
 
 
 The *controlDict* extensions
 ----------------------------
 
-Compared to a standard OpenFOAM ``controlDict``, it includes several specialized keywords, including:
+Compared with a standard OpenFOAM ``controlDict``, the GeN-Foam version includes several specialized keywords:
 
 .. list-table::
    :header-rows: 1
@@ -67,7 +67,7 @@ Compared to a standard OpenFOAM ``controlDict``, it includes several specialized
    * - Entry
      - Description
    * - ``adjustTimeStep``
-     - Whether or not to adjust the time step based on the conditions below.
+     - Whether to adjust the time step based on the conditions specified below.
    * - ``maxDeltaT``
      - Maximum temperature increment in a time step.
    * - ``maxCo``
@@ -77,9 +77,9 @@ Compared to a standard OpenFOAM ``controlDict``, it includes several specialized
    * - ``maxCoTwoPhase``
      - Maximum Courant number for two-phase flow solvers.
    * - ``marginToPhaseChange``
-     - Temperature margin before triggering phase change.
+     - Temperature margin before triggering a phase change.
 
-An additional option for mesh manipulation called ``removeBaffles`` is available. It allows you to select the physics that require the creation of a ghost mesh without baffles. This ghost mesh enables better mesh-to-mesh projections between different physics.
+An additional option for mesh manipulation is ``removeBaffles``. This option selects the physics that require the creation of a ghost mesh without baffles. The ghost mesh enables improved mesh-to-mesh projections between different physics.
 
 Example:
 
@@ -93,20 +93,20 @@ Example:
     }
 
 .. warning ::
-    The parallel execution of the ``removeBaffles`` option is not fully tested. The user is encouraged to verify the correctness of the projection process.
+    Parallel execution of the ``removeBaffles`` option has not been fully tested. Users are encouraged to verify the correctness of the projection process.
 
 
 Example controlDict
 ~~~~~~~~~~~~~~~~~~~
 
-Relatively complete examples of *controlDict* for single-phase flow can be found in
+Relatively complete examples of *controlDict* files for single-phase flow can be found in
 `2D_FFTF <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/reactorCases/2D_FFTF/rootCase/system/controlDict>`_
 and
 `3D_SmallESFR <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/reactorCases/3D_SmallESFR/extendedThermoMechanics/system/controlDict>`_,
 while an explanation of the two-phase flow options can be found in
 `1D_boiling <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/featureCases/1D_boiling/system/controlDict>`_.
 
-The example for the 2D_FFTF tutorial is reported below with a reduced number of function objects.
+The example for the 2D_FFTF tutorial is shown below with a reduced number of function objects.
 
 .. code-block:: foam
 
@@ -143,7 +143,7 @@ The example for the 2D_FFTF tutorial is reported below with a reduced number of 
     runTimeModifiable   true;
 
 
-    // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+    // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
     //- Solution control
 
@@ -155,13 +155,13 @@ The example for the 2D_FFTF tutorial is reported below with a reduced number of 
 
     maxPowerVariation   0.025;
 
-    // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+    // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
     //- Mesh control
 
     // removeBaffles   true;
 
-    // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+    // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
     //- Field write options
 

@@ -2,8 +2,8 @@ description: |
   The `Steel1515Ti` material model represents the austenitic Steel 15-15 Ti
   cladding material.
 
-  The class selects a set of thermophysical/mechanical property models and a
-  swelling (irradiation-induced) model. If not specified in the material
+  The class selects a set of thermophysical and mechanical property models and
+  a swelling (irradiation-induced) model. If not specified in the material
   dictionary, default models are used.
 options:
 - key: densityModel
@@ -36,13 +36,15 @@ options:
   required: false
   default: Steel1515TiTobbe
   description: |
-    Selects the Young's modulus correlation used by the `Steel1515Ti` material.
+    Selects the Young's modulus correlation used by the `Steel1515Ti`
+    material.
 - key: PoissonRatioModel
   type: word
   required: false
   default: Steel1515TiTobbe
   description: |
-    Selects the Poisson's ratio correlation used by the `Steel1515Ti` material.
+    Selects the Poisson's ratio correlation used by the `Steel1515Ti`
+    material.
 - key: thermalExpansionModel
   type: word
   required: false
@@ -57,6 +59,90 @@ options:
   description: |
     Selects the swelling (irradiation-induced strain) model used by the
     `Steel1515Ti` material.
+- key: F_rho
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the density model.
+- key: F_Cp
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the specific heat model.
+- key: F_k
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the thermal conductivity model.
+- key: F_emissivity
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the emissivity model.
+- key: F_E
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the elastic Young's modulus model.
+- key: F_nu
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the Poisson's ratio model.
+- key: F_alphaT
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the thermal expansion model.
+- key: delta_rho
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the density model.
+- key: delta_Cp
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the specific heat model.
+- key: delta_k
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the thermal conductivity model.
+- key: delta_emissivity
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the emissivity model.
+- key: delta_E
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the elastic Young's modulus model.
+- key: delta_nu
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the Poisson's ratio model.
+- key: delta_alphaT
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the thermal expansion model.
 usage:
 - comment: |
     Example of a `solverDict` materials entry using the `Steel1515Ti` material
@@ -66,7 +152,7 @@ usage:
     {
         cladding
         {
-            material Steel1515Ti;
+            type Steel1515Ti;
 
             // Optional overrides (defaults shown)
             densityModel            Steel1515TiSchumann;
@@ -81,54 +167,54 @@ usage:
         }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - usage
+  - description
+  - formulation
+  - options
   formulation_added: true
 formulation: |
-  This class is a composite material model that delegates the actual
-  thermophysical correlations (e.g., density, $c_p$, $k$, emissivity, $E$, $\nu$,
-  and thermal expansion) and the irradiation swelling law to sub-models
-  selected at runtime. The only non-trivial physics implemented directly in
-  `Steel1515Ti` is the coupling to an irradiation swelling model via the
-  `additionalStrains()` interface; the governing constitutive relations are
-  therefore those provided by the selected sub-models (see OpenFOAM
-  `materialModel`/`swellingModel` patterns and typical formulations in
-  Duderstadt & Hamilton and Todreas & Kazimi for irradiation effects).
+  Steel 15-15 Ti is represented as a temperature-dependent thermo-mechanical
+  solid with irradiation-induced additional strain. The selected correlations
+  provide the base properties, while multiplicative factors and additive
+  offsets implement uncertainty scaling; this formulation follows standard
+  continuum thermoelasticity as described by Duderstadt and Hamilton and
+  Todreas and Kazimi.
 
-  The total additional (inelastic) strain tensor is assembled as
-  $$ \boldsymbol{\varepsilon}^{\text{add}}(t) = \boldsymbol{\varepsilon}^{\text{swelling}}(t), $$
-  where the swelling contribution is computed by the selected
-  `swellingModel` using the local temperature history $T$ and irradiation
-  state variables (e.g., fluence/flux) as required by that sub-model.
+  $$
+  \begin{aligned}
+  \rho &= F_\rho\rho_0(T)+\Delta\rho, &
+  c_p &= F_{c_p}c_{p,0}(T)+\Delta c_p, &
+  k &= F_k k_0(T)+\Delta k, \\
+  E &= F_E E_0(T)+\Delta E, &
+  \nu &= F_\nu\nu_0(T)+\Delta\nu, &
+  \alpha_T &= F_{\alpha_T}\alpha_{T,0}(T)+\Delta\alpha_T
+  \end{aligned}
+  $$
 
-  In the thermal-mechanical coupling, the material properties returned by
-  the selected sub-models are typically expressed as parametric functions
-  of temperature, e.g.
-  $$ \rho(T) = F_{\rho}\,\rho_0(T) + \Delta\rho, \qquad
-     c_p(T) = F_{c_p}\,c_{p,0}(T) + \Delta c_p, \qquad
-     k(T) = F_k\,k_0(T) + \Delta k, $$
-  $$ E(T) = F_E\,E_0(T) + \Delta E, \qquad
-     \nu(T) = F_{\nu}\,\nu_0(T) + \Delta \nu, \qquad
-     \alpha(T) = F_{\alpha T}\,\alpha_0(T) + \Delta(\alpha T), $$
-  with emissivity $\epsilon(T)$ similarly scaled by $F_{\epsilon}$ and
-  $\Delta\epsilon$.
+  - $\rho$, $c_p$, $k$, $E$, $\nu$, and $\alpha_T$ are the effective density, specific heat, thermal conductivity, Young's modulus, Poisson's ratio, and accumulated thermal expansion strain.
+  - $\rho_0$, $c_{p,0}$, $k_0$, $E_0$, $\nu_0$, and $\alpha_{T,0}$ are supplied by the selected material correlations.
+  - $F_\rho$, $F_{c_p}$, $F_k$, $F_E$, $F_\nu$, and $F_{\alpha_T}$ are multiplicative scaling parameters; the corresponding $\Delta$ terms are additive offsets set by the dictionary entries.
 
-  - $t$ is time.
-  - $\boldsymbol{\varepsilon}^{\text{add}}$ is the additional strain tensor
-    returned through `additionalStrains(symmTensorField&)`.
-  - $\boldsymbol{\varepsilon}^{\text{swelling}}$ is the irradiation-induced
-    swelling strain tensor computed by `swellingModel`.
-  - $T$ is the local temperature field passed to `correctBehavioralModels(T)`.
-  - $\rho$ is density (`rho`-like property used by the solver).
-  - $c_p$ is specific heat capacity.
-  - $k$ is thermal conductivity.
-  - $E$ is Young’s modulus.
-  - $\nu$ is Poisson’s ratio.
-  - $\alpha$ is thermal expansion coefficient (or $\alpha T$-based form,
-    depending on the underlying `thermalExpansionModel`).
-  - $F_{\rho},F_{c_p},F_k,F_E,F_{\nu},F_{\alpha T},F_{\epsilon}$ are the
-    dimensionless scaling factors defined in this class.
-  - $\Delta\rho,\Delta c_p,\Delta k,\Delta E,\Delta\nu,\Delta(\alpha T),\Delta\epsilon$
-    are the corresponding offsets defined in this class.
+  The temperature field satisfies the OpenFOAM energy balance
+
+  $$
+  \rho c_p\frac{\partial T}{\partial t}=\nabla\mathbin{\cdot}(k\nabla T)+Q
+  $$
+
+  - $T$ is temperature, $t$ is time, and $Q$ is the volumetric heat source.
+  - $\nabla$ is the spatial gradient operator; $\rho$, $c_p$, and $k$ are the effective properties above.
+
+  The total strain is decomposed into elastic, thermal, and irradiation-induced parts,
+
+  $$
+  \boldsymbol{\varepsilon}=\boldsymbol{\varepsilon}^{e}+\boldsymbol{\varepsilon}^{th}+\boldsymbol{\varepsilon}^{sw},
+  \qquad
+  \boldsymbol{\sigma}=2\mu\boldsymbol{\varepsilon}^{e}
+  +\lambda\operatorname{tr}(\boldsymbol{\varepsilon}^{e})\mathbf{I}
+  $$
+
+  - $\boldsymbol{\varepsilon}$, $\boldsymbol{\varepsilon}^{e}$, $\boldsymbol{\varepsilon}^{th}$, and $\boldsymbol{\varepsilon}^{sw}$ are total, elastic, thermal, and swelling strain tensors.
+  - $\boldsymbol{\sigma}$ is the Cauchy stress, $\mathbf{I}$ is the identity tensor, and $\lambda=E\nu/[(1+\nu)(1-2\nu)]$, $\mu=E/[2(1+\nu)]$ are Lamé parameters.
+  - $\boldsymbol{\varepsilon}^{th}$ is supplied by the selected thermal-expansion model, while $\boldsymbol{\varepsilon}^{sw}=\mathcal{S}(T,\Phi)$ is supplied by the selected swelling model; $\Phi$ is the irradiation history variable.

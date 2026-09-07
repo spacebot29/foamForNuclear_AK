@@ -1,23 +1,24 @@
 .. _modules_thermalHydraulics_porousMedium_physicsModelsTwoPhase:
 
 The *physicsModels* sub-dictionary for two-phase flows
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-The *physicsModels* sub-dictionary is used in two-phase simulations to define the models that describe the interaction between fluid1 and structure, fluid2 and structure, and between fluid1 and fluid2. Several types of models can be defined:
+The *physicsModels* sub-dictionary is used in two-phase simulations to define models that describe the interactions between fluid1 and the structure, fluid2 and the structure, and fluid1 and fluid2. Several types of models can be defined:
 
-- Fluid-structure and fluid-fluid drag models via the ``dragModels`` sub-dictionary.
-- Fluid-structure and fluid-fluid heat transfer models via the ``heatTransferModels`` sub-dictionary.
-- Two-phase drag multiplier models via the ``twoPhaseDragMultiplierModel`` sub-dictionary.
-- Virtual mass coefficient models via the ``virtualMassCoefficientModel`` sub-dictionary.
-- Pair geometry models via the ``pairGeometryModels`` sub-dictionary, which in turn includes:
-   - Dispersion models for fluid-fluid pairs via the ``dispersionModel`` sub-dictionary.
-   - Interfacial area density models for fluid-fluid pairs via the ``interfacialAreaDensityModel`` sub-dictionary.
-   - Contact partition models for fluid-structure pairs via the ``contactPartitionModel`` sub-dictionary.
-- Phase change models via the ``phaseChangeModel`` sub-dictionary, which in turn includes:
-   - Latent heat models for fluid-fluid pairs via the ``latentHeatModel`` sub-dictionary.
-   - Saturation models for fluid-structure pairs via the ``saturationModel`` sub-dictionary.
+- Fluid–structure and fluid–fluid drag models via the ``dragModels`` sub-dictionary;
+- Fluid–structure and fluid–fluid heat-transfer models via the ``heatTransferModels`` sub-dictionary;
+- Two-phase drag multiplier models via the ``twoPhaseDragMultiplierModel`` sub-dictionary;
+- Virtual mass coefficient models via the ``virtualMassCoefficientModel`` sub-dictionary;
+- Pair geometry models via the ``pairGeometryModels`` sub-dictionary, which includes:
+   - Dispersion models for fluid–fluid pairs via the ``dispersionModel`` sub-dictionary;
+   - Interfacial area density models for fluid–fluid pairs via the ``interfacialAreaDensityModel`` sub-dictionary;
+   - Contact partition models for fluid–structure pairs via the ``contactPartitionModel`` sub-dictionary;
+- Phase-change models via the ``phaseChangeModel`` sub-dictionary, which includes:
+   - Latent heat models for fluid–fluid pairs via the ``latentHeatModel`` sub-dictionary;
+   - Saturation models for fluid–structure pairs via the ``saturationModel`` sub-dictionary.
 
-Available runtime selectable models include:
+
+Available runtime-selectable models include:
 
 .. toctree::
    :maxdepth: 1
@@ -40,13 +41,15 @@ Available runtime selectable models include:
    <div style="margin-top: 1.5em;"></div>
 
 
-Each of these sub-dictionaries consists of a series of other sub-dictionaries. Their properties are applied to the cell zones whose names are given in the sub-dictionary keys. Three options exist:
+Each of these sub-dictionaries consists of a series of additional sub-dictionaries. Their properties are applied to the cell zones whose names are used as keys in the sub-dictionary. Three options exist:
 
-- Use ``constant`` as the ``type`` and provide a constant value using the keyword ``value``.
-- Use a single model as the ``type``, chosen among those available.
-- Use ``byRegime`` as the ``type``, and then choose one of the available models for each regime. This requires setting a :ref:`regime map <modules_thermalHydraulics_porousMedium_regimeMapModels>`.
+- Use ``constant`` as the type and provide a constant value using the ``value`` keyword.
+- Use a single available model as the type.
+- Use ``byRegime`` as the type, and then select one of the available models for each regime. This option requires a :ref:`regime map <modules_thermalHydraulics_porousMedium_regimeMapModels>` to be defined.
 
-An example of a dictionary is reported below.
+
+
+An example dictionary is shown below.
 
 .. code :: cpp
 
@@ -203,4 +206,4 @@ An example of a dictionary is reported below.
 
 .. note::
 
-    Anisotropic pressure drops can be set using three different correlations for the three different local axes (see :ref:`the physicsModels sub-dictionary <modules_thermalHydraulics_porousMedium_physicsModels>`). In addition, it is possible to use an anisotropic hydraulic diameter (see :ref:`the structureProperties sub-dictionary <modules_thermalHydraulics_porousMedium_structureProperties>`). The anisotropy of the hydraulic diameter can be set using the keyword *localDhAnisotropy* and assigned a vector of three scaling factors, one for each local direction.
+    Anisotropic pressure drops can be set using three different correlations for the three local axes (see :ref:`the physicsModels sub-dictionary <modules_thermalHydraulics_porousMedium_physicsModels>`). In addition, an anisotropic hydraulic diameter can be used (see :ref:`the structureProperties sub-dictionary <modules_thermalHydraulics_porousMedium_structureProperties>`). The anisotropy of the hydraulic diameter can be set using the keyword *localDhAnisotropy*, which is assigned a vector of three scaling factors, one for each local direction.

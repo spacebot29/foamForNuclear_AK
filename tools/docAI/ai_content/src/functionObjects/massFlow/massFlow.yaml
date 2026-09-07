@@ -3,19 +3,22 @@ options:
 - key: alphaRhoPhiName
   type: word
   required: true
+  default: null
   description: name of the alphaRhoPhi field in the solver
 - key: regionName
   type: word
   required: true
+  default: null
   description: name of the patch, faceSet or faceZone
 - key: regionType
   type: word
   required: true
+  default: null
   description: patch, faceSet or faceZone
 - key: scaleFactor
   type: scalar
   required: false
-  default: 1.0
+  default: '1.0'
   description: scale the flow rate with the provided factor
 usage:
 - comment: 'A functionObject is normally specified via the ``type`` entry in the ``functionObjects`` subdictionary of the
@@ -44,8 +47,29 @@ usage:
           alphaRhoPhiName   "alphaRhoPhi.liquid"
       }
     }
+formulation: |-
+  The function object evaluates the oriented finite-volume mass-flow integral across
+  the selected faces; it does not solve an additional transport equation. For a
+  surface $\Gamma$, the continuous mass flow rate is
+  $$
+  \dot{m} = \int_{\Gamma} \rho\,\mathbf{u}\cdot\mathbf{n}\,\mathrm{d}A
+  \simeq \sum_{f\in\Gamma} q_f,
+  $$
+  where the discrete face flux is supplied by the selected ``alphaRhoPhiName``
+  surface field. The reported value is optionally rescaled as
+  $$
+  \dot{m}_{\mathrm{out}} = c\,\sum_{f\in\Gamma} q_f.
+  $$
+  - $\dot{m}$ is the signed mass flow rate through the selected surface, in kg/s.
+  - $\rho$ is the fluid density.
+  - $\mathbf{u}$ is the fluid velocity.
+  - $\mathbf{n}$ is the outward face-normal direction.
+  - $\Gamma$ is the selected patch, faceSet, or faceZone.
+  - $q_f$ is the oriented mass flux through face $f$, represented by the ``alphaRhoPhiName`` field.
+  - $c$ is the dimensionless scaling factor set by ``scaleFactor``.
+  This surface integration follows the finite-volume mass-conservation formulation
+  described by Ferziger and Perić and by standard OpenFOAM discretization practice.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - options
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

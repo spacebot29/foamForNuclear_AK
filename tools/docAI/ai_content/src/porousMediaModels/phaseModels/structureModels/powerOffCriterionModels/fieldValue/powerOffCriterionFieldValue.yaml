@@ -1,27 +1,31 @@
-description: Turns power off if the field value maximum exceeds a provided value.
+description: |-
+  Turns power off when the selected operation on a volScalarField satisfies the
+  specified threshold criterion. The field operation can be its minimum or
+  maximum, and the criterion can require the value to be above or below the
+  threshold.
 options:
 - key: fieldName
   type: word
   required: true
-  description: Name of the volScalarField used for the criterion evaluation
+  description: Name of the volScalarField used for the criterion evaluation.
 - key: fieldOperation
   type: word
   required: true
-  description: Field operation performed to obtain the value for comparison against the threshold. Allowed values are `max`
-    and `min`.
+  description: Field operation performed to obtain the value for comparison against a threshold. Available operations are
+    min and max.
 - key: criterion
   type: word
   required: true
-  description: Criterion to be applied. Allowed values are `valueAboveThreshold` and `valueBelowThreshold`.
+  description: Criterion to be applied. Available criteria are valueAboveThreshold and valueBelowThreshold.
 - key: threshold
   type: scalar
   required: true
-  description: Threshold value used for the comparison.
+  description: Threshold value used by the selected criterion.
 - key: timeDelay
   type: scalar
   required: false
-  default: 0.0
-  description: Time delay between satisfaction of the criterion and the moment power is actually turned off.
+  default: '0.0'
+  description: Time delay between the satisfaction of the criterion and the moment power is actually turned off.
 usage:
 - comment: 'Example of usage:'
   snippet: |-
@@ -37,7 +41,52 @@ usage:
 
     timeDelay       0.0;
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
   - options
+  - formulation
+  formulation_added: true
+formulation: |-
+  The model evaluates a spatial extremum of the selected ``volScalarField`` and
+  issues a power-off request when the configured threshold condition remains
+  satisfied for the specified delay.
+
+  $$
+  M(t)=
+  \begin{cases}
+  \displaystyle\max_{\mathbf{x}\in\Omega}\phi(\mathbf{x},t), & o=\max \\
+  \displaystyle\min_{\mathbf{x}\in\Omega}\phi(\mathbf{x},t), & o=\min
+  \end{cases}
+  $$
+
+  $$
+  C(t)=
+  \begin{cases}
+  M(t)>\theta, & c=+1 \\
+  M(t)<\theta, & c=-1
+  \end{cases}
+  $$
+
+  $$
+  r(t)=1\quad\Longleftrightarrow\quad C(t)\land\left[t-t_0>d\right]
+  $$
+
+  The onset time $t_0$ is reset whenever $C(t)$ is false; thus, the criterion
+  must remain continuously satisfied for the delay before power is turned off.
+  This threshold logic is consistent with event and trip criteria commonly used
+  in reactor protection systems (see Duderstadt and Hamilton).
+
+  - $M(t)$ is the selected spatial minimum or maximum of the field.
+  - $\phi(\mathbf{x},t)$ is the ``volScalarField`` selected by ``fieldName``.
+  - $\mathbf{x}$ is a spatial position within the computational domain $\Omega$.
+  - $\Omega$ is the domain over which the field extremum is evaluated.
+  - $t$ is the simulation time.
+  - $o$ is the field operation selected by ``fieldOperation``.
+  - $C(t)$ is the Boolean threshold condition.
+  - $c=+1$ denotes the above-threshold criterion and $c=-1$ denotes the below-threshold criterion.
+  - $\theta$ is the threshold set by ``threshold``.
+  - $t_0$ is the time at which the current uninterrupted satisfaction began.
+  - $d$ is the delay set by ``timeDelay``.
+  - $r(t)$ is the Boolean power-off request.

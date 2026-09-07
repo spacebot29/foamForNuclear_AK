@@ -1,74 +1,163 @@
 description: |
-  Contact boundary condition for vector displacement fields that enforces
-  contact between two coupled surfaces of type ``regionCoupledOFFBEAT`` using
-  a penalty method.
+  Penalty-based contact boundary condition for a pair of
+  ``regionCoupledOFFBEAT`` patches coupled via AMI (Arbitrary Mesh Interface).
+  Enforces non-penetration in the normal direction and optional Coulomb
+  friction in the tangential directions.
 
-  The model computes both normal contact pressure (including a penalty term
-  proportional to penetration) and tangential frictional traction using a
-  Coulomb-like limit. It is intended to be applied to a coupled patch pair
-  mapped via AMI, typically assigning the ``owner`` role to the smaller
-  surface.
+  When no penetration is detected the gap pressure is applied; when penetration
+  occurs an additional contact pressure proportional to the penetration depth is
+  added. Both normal and friction contributions can be under-relaxed
+  independently.
 
-  This fvPatchField is originally partly based on the ``solids4Foam`` library.
-formulation: |
-  The contact traction is computed from the current gap width and the
-  relative tangential slip between the two coupled surfaces. Normal contact
-  uses a penalty stiffness based on the minimum bulk modulus between master
-  and slave faces, while tangential traction uses a Coulomb friction law
-  limited by the normal interface pressure.
-
-  For the normal component, the interface normal pressure is:
-  $$
-  ip = -f \cdot K \cdot g
-  $$
-  where $g$ is the gap width (negative when penetration occurs), $K$ is the
-  minimum effective normal stiffness between the two sides, and $f$ is the
-  penalty scale factor.
-
-  The effective stiffness is computed internally from face and cell
-  geometry as $K = K_m \cdot A/V$, where $K_m$ is the bulk modulus, $A$ is the
-  face area, and $V$ is the volume of the associated cell.
-
-  For the tangential (friction) component, a Coulomb model is used:
-  $$
-  |\tau| = \min(\alpha \cdot ip,\ |f_{fr} \cdot \mu \cdot \mathbf{s}|)
-  $$
-  where $\alpha$ is the friction coefficient, $\mu$ is the minimum effective
-  shear stiffness between the two sides (computed internally as
-  $\mu = \mu_m \cdot A/V$ with $\mu_m$ the shear modulus), $f_{fr}$ is the
-  friction penalty scale factor, and $\mathbf{s}$ is the cumulative slip
-  vector between the surfaces.
-
-  The friction traction vector is oriented opposite to the slip direction
-  and combined with the normal pressure component to form the total surface
-  traction.
-
-  Notes:
-  - The gap width calculation accounts for face-center displacements and
-    supports both total and incremental mechanics solvers (``D`` vs ``DD``),
-    including correct behavior with ``smallStrain`` mechanics.
-  - An optional ``offset`` can be added to the gap width for sensitivity
-    studies.
-
-  - $ip$ is the interface normal pressure (set by ``penaltyFactor`` and the
-    effective stiffness)
-  - $g$ is the gap width / penetration measure (set by the coupled
-    displacement fields; optionally shifted by ``offset``)
-  - $K$ is the minimum effective normal stiffness between master and slave
-    faces (computed internally from bulk modulus and $A/V$)
-  - $f$ is the normal penalty scale factor (set by ``penaltyFactor``)
-  - $\tau$ is the frictional traction vector magnitude
-  - $\alpha$ is the friction coefficient (set by ``frictionCoefficient``)
-  - $\mu$ is the minimum effective shear stiffness between slave and master
-    faces (computed internally from shear modulus and $A/V$)
-  - $f_{fr}$ is the friction penalty scale factor (set by ``penaltyFactorFriction``)
-  - $\mathbf{s}$ is the cumulative tangential slip vector between surfaces
-    (tracked internally via ``slip``/``slip0_``)
-options: []
-optionsLocations: []
-externalOptions: []
-usage: []
+  It is recommended to assign the ``owner`` role to the smaller of the two
+  coupled surfaces (e.g. ``fuelOuter`` in a fuel-rod model).
+options:
+- key: patchType
+  type: word
+  required: false
+  default: regionCoupledOFFBEAT
+  description: Must be set to ``regionCoupledOFFBEAT``.
+- key: penaltyFactor
+  type: scalar
+  required: false
+  default: 0.1
+  description: |
+    Penalty scale factor for the normal contact pressure. Larger values
+    reduce penetration but may slow convergence. Typical range: 0.01–1.
+- key: penaltyFactorFriction
+  type: scalar
+  required: false
+  default: 0.1
+  description: Penalty scale factor for the frictional (tangential) forces.
+- key: frictionCoefficient
+  type: scalar
+  required: false
+  default: 0.0
+  description: Coulomb friction coefficient.
+- key: relaxInterfacePressure
+  type: scalar
+  required: false
+  default: 1.0
+  description: Under-relaxation factor for the normal pressure update.
+- key: relaxFriction
+  type: scalar
+  required: false
+  default: 1.0
+  description: Under-relaxation factor for the frictional force update.
+- key: offset
+  type: scalar
+  required: false
+  default: 0.0
+  description: Offset added to the gap width. A positive value increases the gap.
+- key: rigidMasterNormal
+  type: bool
+  required: false
+  default: false
+  description: If true, apply the normal component only on the slave side (rigid-master mode).
+- key: rigidMasterFriction
+  type: bool
+  required: false
+  default: false
+  description: If true, apply friction only on the slave side (rigid-master mode).
+- key: relativePenetrationTolerance
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Relative penetration tolerance as a fraction of the local cell depth.
+    Together with ``absolutePenetrationTolerance``, this sets the width of
+    the band over which the penalty factor is smoothly ramped to its full
+    value instead of switching on abruptly.
+- key: absolutePenetrationTolerance
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Absolute penetration tolerance (m). Together with
+    ``relativePenetrationTolerance``, this sets the width of the band over
+    which the penalty factor is smoothly ramped to its full value instead of
+    switching on abruptly.
+- key: interfaceP
+  type: scalarField
+  required: false
+  description: Initial interface pressure field.
+- key: pressure
+  type: scalarField
+  required: false
+  description: Initial pressure field.
+- key: slip
+  type: vectorField
+  required: false
+  description: Initial slip field between the contact patches.
+- key: frictionTraction
+  type: vectorField
+  required: false
+  description: Initial frictional traction field.
+usage:
+- title: Gap-contact pair
+  snippet: |-
+    "fuelOuter|cladInner"
+    {
+        type                      contact;
+        patchType                 regionCoupledOFFBEAT;
+        penaltyFactor             0.01;
+        penaltyFactorFriction     0.01;
+        frictionCoefficient       0.1;
+        relaxInterfacePressure    0.01;
+        relaxFriction             0.01;
+        offset                    0.0;
+        rigidMasterNormal         false;
+        rigidMasterFriction       false;
+        planeStrain               false;
+        relax                     1.0;
+        value                     $internalField;
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - options
+  - formulation
+  formulation_added: true
+formulation: |
+  The contact model uses a penalty regularization of the unilateral
+  non-penetration constraint, with an optional Coulomb friction limit. The
+  formulation follows standard computational contact mechanics; see Wriggers,
+  *Computational Contact Mechanics*.
+
+  $$
+  g = g_a + o,\qquad
+  \delta = \max(0,-g),\qquad
+  w = \max(rh,a)
+  $$
+
+  $$
+  p^\ast = p_g + k_n\delta R,\qquad
+  k_n=\lambda_n K_n,\qquad
+  R=\min\left(1,\frac{\delta}{w}\right)
+  $$
+
+  $$
+  \mathbf{t}_n^\ast=-p^\ast\mathbf{n},\qquad
+  \mathbf{t}_t^\ast
+  =-\min\left(k_t\lVert\mathbf{s}\rVert,\mu p^\ast\right)
+  \frac{\mathbf{s}}{\lVert\mathbf{s}\rVert},\qquad
+  k_t=\lambda_t K_t
+  $$
+
+  $$
+  p=(1-\omega_p)p^0+\omega_p p^\ast,\qquad
+  \mathbf{t}_t=(1-\omega_f)\mathbf{t}_t^0+\omega_f\mathbf{t}_t^\ast
+  $$
+
+  - $g$ is the signed deformed gap, positive when the surfaces are separated.
+  - $g_a$ is the AMI-evaluated signed separation; $o$ is set by ``offset``.
+  - $\delta$ is the penetration depth; $h$ is the local cell depth.
+  - $r$ and $a$ are set by ``relativePenetrationTolerance`` and ``absolutePenetrationTolerance``.
+  - $p_g$ is the gap or interface pressure supplied by the gap-gas model.
+  - $p$ is the relaxed contact pressure; $\lambda_n$ is set by ``penaltyFactor``.
+  - $K_n$ and $K_t$ are the boundary normal and shear stiffnesses.
+  - $\mathbf{n}$ is the outward patch normal; $\mathbf{s}$ is tangential slip.
+  - $\mu$ is set by ``frictionCoefficient``; $\mathbf{t}_n$ and $\mathbf{t}_t$ are normal and frictional tractions.
+  - $\lambda_t$ is set by ``penaltyFactorFriction``; $\omega_p$ and $\omega_f$ are the two relaxation factors.
+  - $p^0$ and $\mathbf{t}_t^0$ are the previous interface pressure and friction traction.

@@ -1,96 +1,192 @@
 description: |
-  Transport solver for porosity redistribution on a moving (dynamic) mesh.
-  This class is a derived implementation of ``transportSolver`` that advances
-  the porosity field and, when enabled, updates the mesh geometry to represent
-  the evolution of a central hole (inner void) driven by pore transport and
-  coalescence.
-formulation: |
-  The solver advances a porosity transport equation with optional diffusive
-  and bounded-advection contributions, and can couple the porosity evolution
-  to a dynamic mesh motion (central hole expansion/coalescence).
-
-  $$ \frac{\partial \phi}{\partial t} + \nabla \cdot \left( \mathbf{u}_p \, \phi \right)
-     = \nabla \cdot \left( d \, \nabla \phi \right) $$
-
-  where:
-
-  - $\phi$ is the porosity field ``porosity_``
-  - $\mathbf{u}_p$ is the pore velocity field ``poreVelocity_`` (optionally used with a
-    direction convention controlled by ``useDirectionPV``)
-  - $d$ is the pore diffusion coefficient ``d_`` (set from material model dictionaries)
-  - $t$ is time
-
-  The diffusion coefficient $d$ is obtained from the material model dictionary
-  of the fuel material(s) via the key ``poreDiffusionCoeff`` (default
-  $1\times 10^{-12}$).
-
-  When ``updateMesh`` is enabled, the solver can move/expand a central hole
-  by using patch information from ``porosityOptions.patches`` and by computing
-  a coalescence velocity from parameters in ``vCoalescenceParameters``.
-dictionary: neutronicsProperties
+  Dynamic-mesh solver for porosity redistribution. It solves the porosity
+  transport equation and can couple porosity evolution to mesh motion through
+  a displacement-based motion solver. The solver reads its porosity-specific
+  settings from the ``porosityOptions`` sub-dictionary. Additional parameters
+  are read from fuel-material model dictionaries, the run-time control
+  dictionary, and the solution dictionary.
 optionsLocations:
 - name: porosityOptions
-  in: solverDict
+  in: elementTransportDict
+- name: vCoalescenceParameters
+  in: porosityOptions
+- name: stressAnalysis
+  in: solutionDict
 options:
+- key: poreDiffusionCoeff
+  type: scalar
+  required: false
+  default: 1e-12
+  description: |
+    Pore diffusion coefficient read from each fuel material's material-model
+    dictionary. It initializes the ``poreDiffusionCoeff`` field.
 - key: diffusiveTerm
   type: bool
+  location: porosityOptions
   required: false
   default: true
   description: |
-    Enable/disable the diffusive contribution in the porosity transport equation.
+    Enables the diffusive term in the porosity transport equation.
 - key: boundedAdvectionTerm
   type: bool
+  location: porosityOptions
   required: false
   default: false
   description: |
-    Enable/disable a bounded advection treatment for the porosity transport.
+    Selects the bounded formulation of the advective term in the porosity
+    transport equation.
 - key: updateMesh
   type: bool
+  location: porosityOptions
   required: false
   default: true
   description: |
-    If true, enable coupling to dynamic mesh updates for the central hole
-    representation.
+    Enables mesh updates associated with porosity redistribution and central
+    hole motion.
+- key: patches
+  type: list[word]
+  location: porosityOptions
+  required: false
+  description: |
+    Names of the mesh boundary patches defining the central hole. This entry
+    is required when ``updateMesh`` is enabled.
 - key: moveHole
   type: bool
+  location: porosityOptions
   required: false
   default: true
   description: |
-    If true, allow the initialized central hole to move/expand during the run.
+    Enables motion of the initially defined central hole.
 - key: holePosition
   type: vector
+  location: porosityOptions
   required: false
   default: (0 0 0)
   description: |
-    Initial position of the central hole center.
+    Initial position of the central hole.
 - key: useRiCorrection
   type: bool
+  location: porosityOptions
   required: false
   default: true
   description: |
-    Enable correction for the increasing inner radius in lower-scale models.
+    Enables the correction associated with the increasing inner radius in the
+    lower-scale model.
 - key: useDirectionPV
+  type: bool
+  location: porosityOptions
+  required: false
+  default: false
+  description: |
+    Uses the inverse direction of the pore velocity when determining central
+    hole expansion.
+- key: vCoalescenceParameters
+  type: dictionary
+  location: porosityOptions
+  required: false
+  description: |
+    Sub-dictionary containing the coalescence-velocity parameters. This
+    sub-dictionary is required when ``updateMesh`` is enabled.
+- key: a
+  type: scalar
+  location: vCoalescenceParameters
+  required: true
+  description: |
+    Coalescence-velocity parameter ``a``.
+- key: b
+  type: scalar
+  location: vCoalescenceParameters
+  required: true
+  description: |
+    Coalescence-velocity parameter ``b``.
+- key: c
+  type: scalar
+  location: vCoalescenceParameters
+  required: true
+  description: |
+    Coalescence-velocity parameter ``c``.
+- key: d
+  type: scalar
+  location: vCoalescenceParameters
+  required: true
+  description: |
+    Coalescence-velocity parameter ``d``.
+- key: k
+  type: scalar
+  location: vCoalescenceParameters
+  required: true
+  description: |
+    Coalescence-velocity parameter ``k``.
+- key: adjustableTimeStep
   type: bool
   required: false
   default: false
   description: |
-    If true, use the pore velocity direction (inverse convention) for the
-    expansion of the central hole.
-- key: patches
-  type: list[word]
+    Controls whether the solver uses adjustable time stepping. This entry is
+    checked in the run-time control dictionary when present.
+- key: adjustTimeStep
+  type: bool
+  required: false
+  default: false
+  description: |
+    Alternative run-time control-dictionary name for enabling adjustable time
+    stepping when ``adjustableTimeStep`` is not present.
+- key: maxCourantNoPorosity
+  type: scalar
   required: false
   description: |
-    List of patch names corresponding to inner hole patches. Used to build
-    ``holePatchIDs_`` when ``updateMesh`` is activated.
-- key: vCoalescenceParameters
-  type: table
+    Maximum allowed porosity Courant number used for adjustable time-step
+    control. This entry is required when adjustable time stepping is enabled.
+- key: nCorrectors
+  type: int
+  location: stressAnalysis
   required: false
+  default: 1
   description: |
-    Sub-dictionary containing coalescence velocity parameters. The code expects
-    keys ``a``, ``b``, ``c``, ``d``, and ``k`` inside the ``vCoalescenceParameters``
-    sub-dictionary. This is required when ``updateMesh`` is activated.
+    Number of stress-analysis correction iterations performed by the solver.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  - optionsLocations
+  - options
+  - usage
+  formulation_added: true
+formulation: |
+  The solver models porosity as an advected and optionally diffused scalar,
+  transported by the pore velocity. When enabled, porosity-dependent boundary
+  motion is coupled to a Laplacian displacement model for the dynamic mesh,
+  consistent with finite-volume formulations described by
+  Duderstadt and Hamilton and Todreas and Kazimi.
+
+  $$
+  \frac{\partial \varepsilon}{\partial t}
+  + \nabla \cdot \left(\varepsilon \boldsymbol{u}_p\right)
+  =
+  \nabla \cdot \left(D \nabla \varepsilon\right)
+  $$
+
+  - $\varepsilon$ is the porosity field ``porosity``.
+  - $t$ is time.
+  - $\boldsymbol{u}_p$ is the pore-velocity field ``poreVelocity``.
+  - $D$ is the pore-diffusion coefficient field ``poreDiffusionCoeff``.
+  - The diffusive term is included only when ``diffusiveTerm`` is enabled.
+  - The advective discretisation is selected by ``boundedAdvectionTerm``.
+
+  For mesh motion, the displacement $\boldsymbol{s}$ is obtained from a
+  diffusion-based elliptic equation, with hole-patch motion prescribed by the
+  coalescence velocity model.
+
+  $$
+  \nabla \cdot \left(\gamma \nabla \boldsymbol{s}\right) = \boldsymbol{0}
+  $$
+
+  - $\boldsymbol{s}$ is the mesh-displacement field.
+  - $\gamma$ is the displacement-diffusion coefficient.
+  - $\boldsymbol{0}$ is the zero vector.
+  - The hole-boundary velocity is determined from ``vCoalescenceParameters``,
+    ``holePosition``, the temperature field $T$, and, where enabled, the
+    direction of $\boldsymbol{u}_p$.

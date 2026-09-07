@@ -1,92 +1,83 @@
 description: |
-  Heat source model that provides a linear heat generation rate (LHGR) as an
-  additional field, driven by an FMI (Functional Mock-up Interface) port.
+  Heat source model that receives either the linear heat generation rate (LHGR)
+  or the average volumetric power density from an FMI Functional Mock-up Unit
+  (FMU) through the communication data layer.
 
-  This class is the parent implementation for LHGR-based heat source models
-  that obtain their LHGR (or, alternatively, an average power density) from an
-  external FMI component.
+  The FMU input is selected by specifying either `lhgrNameFromFMU` or
+  `QavgNameFromFMU`. The received quantity is used to update the heat source
+  distribution through the inherited `constantLhgr` model.
+
+  The model also stores the previous LHGR and average power density values in
+  the `fmiState` restart state, allowing them to be used as initial values and
+  for implicit coupling.
 formulation: |
-  The model supports two mutually exclusive inputs coming from an FMI port:
-  either the linear heat generation rate (LHGR) directly, or an average power
-  density $Q_{avg}$ from which the LHGR distribution is inferred via a
-  proportionality (relation) factor.
+  The model obtains a spatially averaged heat-generation quantity from an FMU
+  and uses the configured relation factor to connect the received quantity to
+  the LHGR-based heat-source representation.
 
-  $$ \bar{L} = \bar{L}_0 $$
-  $$ \bar{Q} = \bar{Q}_0 $$
-  $$ \bar{L} = \alpha \, \bar{Q} $$
+  $$
+  Q_{\mathrm{avg}} = \alpha\,L
+  $$
 
   where:
 
-  - $\bar{L}$ is the average LHGR value used as the initial/previous value
-    (set from ``lhgrAvg`` in the ``uniform/fmiState`` file, or defaulted to 0)
-  - $\bar{Q}$ is the average power density used as the initial/previous value
-    (set from ``Qavg`` in the ``uniform/fmiState`` file, or defaulted to 0)
-  - $\alpha$ is the relation factor between LHGR and average power density,
-    set by ``relationFactor`` in the ``heatSourceOptions`` dictionary
-  - $L$ and $Q$ are communicated to/from the FMI port using the names
-    ``lhgrNameFromFMU`` and/or ``QavgNameFromFMU``
+  - $Q_{\mathrm{avg}}$ is the average volumetric power density represented by
+    the heat-source model
+  - $L$ is the linear heat generation rate supplied by the FMU
+  - $\alpha$ is the relation factor set by `relationFactor`
 
-  The actual spatial distribution update is performed in ``correct()``,
-  building on the base ``constantLhgr`` heat source functionality.
-optionsLocations:
-- name: heatSourceOptions
-  in: solverDict
+  Depending on the selected FMU input, either $L$ or $Q_{\mathrm{avg}}$ is
+  received directly. The spatial distribution is then evaluated by the
+  inherited constant-LHGR heat-source formulation. The relation is an
+  engineering coupling between the average volumetric power density and LHGR;
+  its numerical value depends on the reactor geometry and normalization used
+  by the coupled FMU.
+admonitions:
+- kind: warning
+  body: |
+    Specify either `lhgrNameFromFMU` or `QavgNameFromFMU`. If both are
+    specified, the LHGR input is selected because it is tested first by the
+    model.
 options:
-- key: lhgrNameFromFMU
-  type: word
-  required: false
-  description: |
-    FMI port name for the LHGR input. If present, the model uses LHGR from
-    the FMI port (and does not require ``QavgNameFromFMU``).
-- key: initialLhgr
-  type: scalar
-  required: false
-  default: 0.0
-  description: |
-    Initial LHGR value. (Documented in the class header usage example; the
-    implementation uses ``uniform/fmiState`` keys ``lhgrAvg`` and ``Qavg`` as
-    initial/previous values.)
-- key: initialQavg
-  type: scalar
-  required: false
-  default: 0.0
-  description: |
-    Initial average power density value. (Documented in the class header
-    usage example; the implementation uses ``uniform/fmiState`` keys ``Qavg``
-    and ``lhgrAvg`` as initial/previous values.)
 - key: relationFactor
   type: scalar
   required: false
   default: 1.0
   description: |
-    Relation factor $\alpha$ between LHGR and average power density.
+    Relation factor used to connect the FMU-provided LHGR and average
+    volumetric power density representations.
+- key: lhgrNameFromFMU
+  type: word
+  required: false
+  description: |
+    Name of the FMU input variable providing the linear heat generation rate.
+    When this option is present, the model registers the corresponding
+    variable as an FMI input and uses it to update the heat source.
 - key: QavgNameFromFMU
   type: word
   required: false
   description: |
-    FMI port name for the average power density input. If present (and
-    ``lhgrNameFromFMU`` is not provided), the model uses $Q_{avg}$ from the
-    FMI port.
-admonitions: []
-usage:
-- comment: |
-    Select the FMI-driven LHGR heat source model and provide the FMI port name
-    for LHGR. Optionally set the initial values and the LHGR/Qavg relation
-    factor.
-  snippet: |-
-    heatSource fmiLhgr;
-
-    heatSourceOptions
-    {
-        lhgrNameFromFMU     offbeatLhgr;
-        initialLhgr         230e2;
-        // or
-        initialQavg         0.0;
-
-        // Optional
-        alpha               1.0;
-    }
+    Name of the FMU input variable providing the average volumetric power
+    density. This option is used when `lhgrNameFromFMU` is not specified.
+externalOptions:
+- key: lhgrAvg
+  path: <timeDirectory>.uniform.fmiState.lhgr
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Stored average LHGR value used to initialize the FMI coupling state and
+    as the previous value for implicit coupling.
+- key: Qavg
+  path: <timeDirectory>.uniform.fmiState.lhgr
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Stored average volumetric power density used to initialize the FMI
+    coupling state and as the previous value for implicit coupling.
+usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

@@ -4,8 +4,8 @@ description: |
 
   The model depends on the local temperature and burnup field. It also accounts
   for porosity effects using the `densityFraction` read from the base material
-  dictionary (and may additionally correct for porosity evolution if a `porosity`
-  field is present), as well as for the presence of Gadolinium.
+  dictionary (and may additionally correct for porosity evolution if a
+  `porosity` field is present), as well as for the presence of Gadolinium.
 options:
 - key: burnupName
   type: word
@@ -16,17 +16,18 @@ options:
 - key: GdContent
   type: scalar
   required: false
+  default: 0.0
   description: |
     Initial gadolinium content used by the correlation.
     Optional override. If not provided here, the value is read from the
-    material base dictionary (preferred).
+    material base dictionary, defaulting to 0.0.
 - key: densityFraction
   type: scalar
   required: false
   description: |
     Fraction of theoretical density.
     Optional override. If not provided here, the value is read from the
-    material base dictionary (preferred).
+    material base dictionary, where it is required.
 - key: par1
   type: scalar
   required: false
@@ -108,9 +109,9 @@ options:
 usage:
 - comment: |
     Typical selection in a fuel material dictionary in the `solverDict`.
-  snippet: "materials\n{\n    fuel\n    {\n        material UO2;\n\n        // Typically required by the model (read from\
-    \ base dictionary)\n        densityFraction 0.95;\n        GdContent  0.0;\n\n        conductivity\n        {\n      \
-    \      type UO2Matpro;\n\n            // Optional\n            burnupName Bu;\n            \n            // Optional override\
+  snippet: "materials\n{\n    fuel\n    {\n        type UO2;\n\n        // Typically required by the model (read from base\
+    \ dictionary)\n        densityFraction 0.95;\n        GdContent  0.0;\n\n        conductivity\n        {\n           \
+    \ type UO2Matpro;\n\n            // Optional\n            burnupName Bu;\n            \n            // Optional override\
     \ of base values\n            densityFraction 0.95;\n            GdContent  0.0;\n        }\n    }\n}\n"
 - comment: |
     Legacy selection (deprecated).
@@ -119,17 +120,48 @@ usage:
     {
         fuel
         {
-            material UO2;
+            type UO2;
 
             densityFraction 0.95;
 
             conductivityModel UO2Matpro;
         }
     }
-dictionary: conductivityMatproUO2
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - formulation
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model evaluates the MATPRO empirical conductivity of UO$_2$ as a
+  temperature- and burnup-dependent correlation, followed by corrections for
+  reduced density, gadolinium content, and evolving fuel volume. This type of
+  correlation is described in MATPRO v11 and summarized in standard fuel
+  performance texts such as Todreas and Kazimi.
+
+  $$
+  k_{\mathrm{MATPRO}} =
+  \frac{1}{a_1+a_2T+a_3B}
+  +a_4\exp\left(-\frac{a_{13}}{T}\right)
+  $$
+
+  $$
+  k = C_{\rho}(1-P)\,k_{\mathrm{MATPRO}}\,C_{\mathrm{Gd}},
+  \qquad
+  P=1-\rho_f
+  $$
+
+  $$
+  \rho_f=\frac{\rho_{\mathrm{th}}}{\rho_{\mathrm{th},0}}
+  \frac{1}{1+3\epsilon_{\mathrm{sw}}+3\epsilon_{\mathrm{dens}}}
+  $$
+
+  - $k$ is the effective fuel thermal conductivity returned by ``correct``.
+  - $T$ is the local fuel temperature in K.
+  - $B$ is the local burnup field named by ``burnupName``.
+  - $a_i$ are the correlation parameters ``par1`` through ``par13``.
+  - $P$ is the effective porosity and $\rho_f$ is the density fraction.
+  - $C_{\rho}$ and $C_{\mathrm{Gd}}$ are the MATPRO density and gadolinium correction factors.
+  - $\epsilon_{\mathrm{sw}}$ and $\epsilon_{\mathrm{dens}}$ are swelling and densification strains obtained from available OpenFOAM fields.

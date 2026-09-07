@@ -1,50 +1,187 @@
 description: |
-  Coolant channel state model used by the ``coolantChannel`` boundary condition.
+  Coolant channel state model used by the `coolantChannel` boundary condition.
 
-  The class stores channel properties, coolant boundary inputs, and derived
-  coolant thermodynamic state. Patch-specific geometry quantities (e.g. face
-  heights and axial face locations) are supplied by the boundary condition
-  during the ``updateBulkState`` call.
+  The model stores the coolant-channel geometry, boundary inputs, prescribed
+  inlet or axial temperature data, and derived thermodynamic state. It supports
+  steady-state and transient bulk-state updates, including enthalpy-based
+  integration and time-dependent coolant pressure, mass-flow-rate, and inlet
+  temperature inputs.
+
+  Patch-specific geometry and heat-transfer quantities, such as axial face
+  locations, face radii, face heights, and heat flux, are supplied by the
+  boundary condition when the bulk state is updated.
 formulation: |
-  This model advances a 1D coolant channel bulk state along the axial
-  direction and derives secondary thermodynamic quantities from the bulk
-  state and the wall temperature.
+  The model computes the bulk coolant state from the supplied wall heat flux
+  and channel geometry. When the enthalpy model is enabled, the coolant
+  enthalpy is integrated along the flow direction and converted to temperature
+  and mixture properties using the coolant thermodynamic model.
 
-  The bulk coolant temperature and enthalpy are updated using an enthalpy
-  integration approach when enabled (``enthalpyModel``). The update is
-  performed over the OpenFOAM time step size $\Delta t$ (argument ``deltaT``).
+  In differential form, the one-dimensional bulk energy balance is represented
+  schematically by:
 
-  The derived state includes:
-  - steam quality $q$ (field ``Q_``) based on enthalpy,
-  - void fraction estimate $\alpha$ (field ``X_``),
-  - Reynolds number $\mathrm{Re}$ (field ``Re_``),
-  - Prandtl number $\mathrm{Pr}$ (field ``Pr_``),
-  - film temperature $T_f$ (field ``Tfilm_``),
-  - coolant thermal conductivity $k$ (field ``coolantk_``) and specific heat
-    $c_p$ (field ``coolantCp_``),
-  - mixture density $\rho$ (field ``rho_``) and velocity $u$ (field ``velocity_``).
+  $$
+  \dot{m}\frac{\mathrm{d}h}{\mathrm{d}z}=q''P_h
+  $$
 
-  Variables:
-  - $A$ is the coolant flow area set by ``flowArea``
-  - $D_h$ is the hydraulic diameter set by ``hydraulicDiameter``
-  - $\dot{m}$ is the mass flow rate (field ``massFlowRate_``), possibly time-dependent
-  - $T_{in}$ is the inlet coolant temperature (``inletTemperature`` or ``inletTemperatureList``)
-  - $z$ is the axial coordinate (``axialLocations``)
-  - $\Delta t$ is the time step size passed to ``updateBulkState`` (defaults to ``GREAT`` for steady-state limit)
-  - $T_w$ is the wall temperature passed to ``updateDerivedState`` (argument ``Twall``)
+  where:
 
-  Notes:
-  - The axial inlet/temperature profile used for bulk-state initialization is
-    prescribed via ``axialProfileDict`` and interpolated in space and time
-    using ``axialInterpolationMethod`` and ``timeInterpolationMethod``.
-  - The model can enforce that all mass flow rate values are positive when
-    ``positiveMassFlowRequired`` is enabled.
-dictionary: neutronicsProperties
-options: []
-externalOptions: []
-optionsLocations: []
+  - $\dot{m}$ is the coolant mass flow rate, represented by ``massFlowRate``
+  - $h$ is the bulk coolant specific enthalpy
+  - $z$ is the axial coordinate along the coolant channel
+  - $q''$ is the supplied wall heat flux
+  - $P_h$ is the heated or wetted perimeter inferred from the supplied channel geometry
+
+  The local coolant velocity is obtained from the mass flux and mixture density:
+
+  $$
+  u=\frac{\dot{m}}{\rho A}
+  $$
+
+  where:
+
+  - $u$ is the coolant velocity
+  - $\rho$ is the local mixture density
+  - $A$ is the channel flow area set by ``flowArea``
+
+  The hydraulic diameter ``hydraulicDiameter`` is used in the calculation of
+  dimensionless flow and heat-transfer quantities, including Reynolds and
+  Prandtl numbers. The implementation can also retain the previous enthalpy and
+  density states for transient updates. This formulation follows standard
+  one-dimensional coolant-channel and subchannel modeling practice; see
+  Todreas and Kazimi, *Nuclear Systems*.
+admonitions:
+- kind: note
+  body: |
+    Either `coolantPressure` or `coolantPressureList` must be provided.
+    Likewise, either `massFlowRate` or `massFlowRateList` must be provided.
+    The list variants define time-dependent inputs.
+- kind: note
+  body: |
+    An inlet temperature is required when `enthalpyModel` is enabled or when
+    the consuming boundary-condition model requests it. Provide either
+    `inletTemperature` or `inletTemperatureList` in that case.
+optionsLocations:
+- name: axialProfileDict
+  in: coolantChannelModel dictionary
+options:
+- key: flowArea
+  type: scalar
+  required: true
+  description: |
+    Coolant flow area $A$ of the channel.
+- key: flowDirection
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Direction of coolant flow along the pin axis. Use `1` for flow in the
+    positive axial direction and `-1` for flow in the negative axial
+    direction.
+- key: hydraulicDiameter
+  type: scalar
+  required: true
+  description: |
+    Hydraulic diameter $D_H$ of the coolant channel. It is used in the
+    calculation of flow and heat-transfer quantities such as the Reynolds and
+    Prandtl numbers.
+- key: coolantPressure
+  type: scalar
+  required: false
+  description: |
+    Coolant pressure input. The value is expanded to the channel faces and
+    is used when a time-dependent `coolantPressureList` is not provided.
+- key: coolantPressureList
+  type: table
+  required: false
+  description: |
+    Time-dependent coolant pressure table. This option is mutually exclusive
+    with `coolantPressure`; when present, it supplies the pressure as a
+    function of user time.
+- key: massFlowRate
+  type: scalar
+  required: false
+  description: |
+    Coolant mass flow rate input. The value is expanded to the channel faces
+    and is used when a time-dependent `massFlowRateList` is not provided.
+- key: massFlowRateList
+  type: table
+  required: false
+  description: |
+    Time-dependent coolant mass flow-rate table. This option is mutually
+    exclusive with `massFlowRate`; when present, it supplies the mass flow
+    rate as a function of user time.
+- key: inletTemperature
+  type: scalar
+  required: false
+  description: |
+    Inlet coolant temperature. This option is required when enthalpy
+    integration is enabled or when the boundary-condition model requires an
+    inlet temperature, unless `inletTemperatureList` is provided.
+- key: inletTemperatureList
+  type: table
+  required: false
+  description: |
+    Time-dependent inlet coolant temperature table. This option supplies the
+    inlet temperature as a function of user time and is an alternative to
+    `inletTemperature`.
+- key: enthalpyModel
+  type: bool
+  required: false
+  description: |
+    Selects enthalpy-based integration of the bulk coolant state. If enabled,
+    the model requires an inlet temperature and updates coolant enthalpy along
+    the channel.
+- key: maxPicardIter
+  type: label
+  required: false
+  default: 10
+  description: |
+    Maximum number of Picard iterations performed per cell during each bulk
+    state update.
+- key: picardTol
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Convergence tolerance for the Picard iteration on coolant enthalpy, in
+    J/kg.
+- key: T0Data
+  type: list[scalar]
+  location: axialProfileDict
+  required: true
+  description: |
+    Temperature-profile data for the prescribed axial temperature profile.
+    The data are stored as scalar fields associated with the axial and time
+    coordinates specified by `axialLocations` and `timePoints`.
+- key: axialInterpolationMethod
+  type: word
+  location: axialProfileDict
+  required: false
+  default: linear
+  description: |
+    Interpolation method used in the axial direction for the prescribed
+    temperature profile.
+- key: timeInterpolationMethod
+  type: word
+  location: axialProfileDict
+  required: false
+  default: linear
+  description: |
+    Interpolation method used in time for the prescribed temperature profile.
+- key: axialLocations
+  type: list[scalar]
+  location: axialProfileDict
+  required: true
+  description: |
+    Axial coordinates associated with the prescribed temperature-profile data.
+- key: timePoints
+  type: list[scalar]
+  location: axialProfileDict
+  required: true
+  description: |
+    Time coordinates associated with the prescribed temperature-profile data.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

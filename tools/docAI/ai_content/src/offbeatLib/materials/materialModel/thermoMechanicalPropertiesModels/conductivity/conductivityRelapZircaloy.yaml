@@ -11,6 +11,34 @@ admonitions:
 options:
 - key: par1
   type: scalar
+  location: conductivity
+  required: false
+  default: 7.51
+  description: |
+    Constant coefficient $p_1$ in the thermal-conductivity correlation.
+- key: par2
+  type: scalar
+  location: conductivity
+  required: false
+  default: 0.0209
+  description: |
+    Coefficient $p_2$ of the linear temperature term in the thermal-conductivity correlation.
+- key: par3
+  type: scalar
+  location: conductivity
+  required: false
+  default: 1.45e-05
+  description: |
+    Coefficient $p_3$ of the quadratic temperature term in the thermal-conductivity correlation.
+- key: par4
+  type: scalar
+  location: conductivity
+  required: false
+  default: 7.67e-09
+  description: |
+    Coefficient $p_4$ of the cubic temperature term in the thermal-conductivity correlation.
+- key: par1
+  type: scalar
   required: false
   default: 7.51
   description: |
@@ -41,7 +69,7 @@ usage:
     {
         cladding
         {
-            material Zircaloy;
+            type Zircaloy;
 
             conductivity
             {
@@ -55,9 +83,18 @@ usage:
             }
         }
     }
-dictionary: conductivity
+formulation: |
+  The thermal conductivity is calculated as a cubic polynomial in temperature:
+
+  $$k(T) = p_1 + p_2 T - p_3 T^2 + p_4 T^3$$
+
+  where $T$ is the temperature in K and the coefficients $p_1$, $p_2$, $p_3$,
+  and $p_4$ are set by the ``par1``, ``par2``, ``par3``, and ``par4``
+  parameters, respectively. The model issues a warning when the temperature
+  is outside its nominal range of approximately 290–1800 K.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - options
+  - formulation

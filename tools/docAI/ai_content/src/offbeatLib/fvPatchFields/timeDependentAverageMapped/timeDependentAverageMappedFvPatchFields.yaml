@@ -1,0 +1,67 @@
+description: |
+  Time-dependent, area-averaged mapped boundary condition. Reads field values
+  from a source patch on a (possibly different) mesh and applies them as a
+  fixed-value condition on the target patch. The mapped value is averaged over
+  the source patch area and can vary in time.
+options:
+- key: timePoints
+  type: list[scalar]
+  required: true
+  description: List of time values (s) corresponding to the entries in ``averageValues``.
+- key: averageValues
+  type: list[scalar]
+  required: true
+  description: |
+    List of area-averaged values applied at each time point in ``timePoints``.
+    Interpolated in time between points.
+- key: timeInterpolationMethod
+  type: word
+  required: false
+  default: linear
+  description: Interpolation method in time (e.g. ``"linear"``, ``"step"``).
+usage:
+- snippet: |-
+    inlet
+    {
+        type          timeDependentAverageMapped;
+        timePoints    ( 0 3600 31536000 );
+        averageValues ( 0 1e3 1e3 );
+        value         uniform 0;
+    }
+ai_provenance:
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The boundary condition computes an area-weighted average of the source-patch
+  field and imposes that scalar value uniformly on the target patch. The
+  resulting average is evaluated at arbitrary time by interpolation between
+  prescribed time-value pairs.
+
+  $$
+  \overline{\phi}(t)=\frac{1}{A}\int_{\Gamma_s}\phi(\boldsymbol{x},t)\,\mathrm{d}A,
+  \qquad
+  A=\int_{\Gamma_s}\mathrm{d}A
+  $$
+
+  - $\overline{\phi}(t)$ is the area-averaged value at time $t$.
+  - $\phi(\boldsymbol{x},t)$ is the source-patch field value at position $\boldsymbol{x}$ and time $t$.
+  - $\Gamma_s$ is the source patch.
+  - $A$ is the source-patch area.
+  - $\mathrm{d}A$ is an elemental source-patch area.
+
+  Between adjacent prescribed times, the default linear interpolation is
+
+  $$
+  \phi_b(t)=(1-\lambda)\overline{\phi}_n+\lambda\overline{\phi}_{n+1},
+  \qquad
+  \lambda=\frac{t-t_n}{t_{n+1}-t_n}
+  $$
+
+  - $\phi_b(t)$ is the uniform target-patch boundary value.
+  - $\overline{\phi}_n$ and $\overline{\phi}_{n+1}$ are consecutive area-averaged values.
+  - $t_n$ and $t_{n+1}$ are consecutive entries in ``timePoints``.
+  - $\lambda$ is the interpolation fraction; ``timeInterpolationMethod`` may replace this with step interpolation.

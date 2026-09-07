@@ -1,39 +1,32 @@
 description: |
-  TSSd model for the DXD4 outer liner, based on the substrate expression
-  reported by Gong et al. (2019) (https://doi.org/10.1016/j.jnucmat.2019.151757).
-formulation: |
-  The model updates the TSSd field (surface/solid-state diffusion-related
-  quantity in the TSSd framework) using a Kammenzind-type substrate
-  temperature dependence with an Arrhenius form.
+  DXD4 liner TSSd correlation for hydrogen dissolution. Uses hard-coded
+  Arrhenius parameters specific to DXD4 Zircaloy liner material. No user
+  input required.
+formulation: |-
+  The model evaluates the terminal solid solubility for hydrogen dissolution
+  in the DXD4 liner using a Kammenzind-type Arrhenius correlation, with an
+  empirical chemical-potential correction derived from Wong et al. The
+  resulting temperature-dependent value is assigned to the addressed liner
+  cells by ``correctTSSd``.
 
-  The internal-field value is computed as:
   $$
-  \mathrm{TSSd}(T) = \mathrm{TSSd}_0 \exp\!\left(-\frac{Q_d}{R\,T}\right)
-  \exp\!\left(\frac{\mu_{H0}}{R\,T}\right)
-  $$
-  where the implementation uses $R=8.31446$ J/mol/K and $T$ is taken from the
-  OpenFOAM temperature field $T$.
-
-  Boundary-field values are computed analogously using the boundary
-  temperature $T_p$ on each patch face:
-  $$
-  \mathrm{TSSd}_p(T_p) =
-  \mathrm{TSSd}_0 \exp\!\left(-\frac{Q_d}{R\,T_p}\right)
-  \exp\!\left(\frac{\mu_{H0}}{R\,T_p}\right)
+  C_{\mathrm{TSSd}}(T)
+  =
+  C_0\exp\left(-\frac{Q_d}{R T}\right)
+  \exp\left(-\frac{\Delta\mu_{\mathrm{DXD4}}(T)}{R T}\right)
   $$
 
-  Constants used by this implementation:
-  - $\mathrm{TSSd}_0$ is the pre-exponential factor (66000)
-  - $Q_d$ is the activation energy-like parameter (32144)
-  - $\mu_{H0}$ is the chemical potential difference parameter from Wong et al.
-    (−656 J/mol, with reported uncertainty ~42%)
-  - $R$ is the universal gas constant (8.31446 J/mol/K)
-  - $T$ is the cell temperature from the OpenFOAM volScalarField named `T`
-  - $T_p$ is the patch-face temperature from the boundary field of `T`
-  - $\mathrm{TSSd}$ is the updated TSSd field (internal and boundary)
-options: []
-usage: []
+  - $C_{\mathrm{TSSd}}$ is the hydrogen concentration at the terminal solid solubility for dissolution.
+  - $C_0$ is the pre-exponential factor, hard-coded as 66000.
+  - $Q_d$ is the dissolution activation energy, hard-coded as 32144.
+  - $R$ is the universal gas constant.
+  - $T$ is the local absolute temperature obtained from the OpenFOAM field ``T``.
+  - $\Delta\mu_{\mathrm{DXD4}}(T)$ is the empirical DXD4 chemical-potential difference obtained from Wong et al.
+
+  This formulation follows the Arrhenius treatment of zirconium-alloy hydrogen
+  solubility described by Kammenzind et al. and the DXD4 liner correction
+  reported by Gong et al. (2019).
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

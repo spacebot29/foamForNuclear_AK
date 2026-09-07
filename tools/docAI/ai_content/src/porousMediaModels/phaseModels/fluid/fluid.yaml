@@ -1,47 +1,115 @@
-description: |
-  Generic fluid phase class.
-
-  The class mainly serves as a container for the phase state and derived
-  fields (velocity, fluxes, continuity error, thermophysical properties,
-  turbulence, etc.), while delegating most physics to the associated
-  sub-models (thermo, turbulence, diameter model, and others).
-formulation: |
-  The class provides the bookkeeping fields required by the compressible
-  two-phase framework, including the continuity “dilation” term used to
-  express the compressible continuity equation in terms of the phase
-  fraction.
-
-  The continuity error field ``contErr`` is defined from the phase
-  continuity residual:
-  $$
-  \mathrm{contErr} = \frac{\partial \alpha}{\partial t} + \nabla\cdot(\alpha \rho \mathbf{U})
-  $$
-  where the terms are assembled using OpenFOAM operators consistent with
-  ``fvc::ddt(alpha, rho)`` and ``fvc::div(alphaRhoPhi)``.
-
-  - $\alpha$ is the phase fraction (field ``alpha`` in the solver context)
-  - $\rho$ is the phase density (provided by ``thermo_`` / ``rhoThermo``)
-  - $\mathbf{U}$ is the phase velocity (field ``U_``)
-  - $\alpha\rho\mathbf{U}$ is the phase mass flux on faces (field ``alphaRhoPhi_``)
-  - $\mathrm{contErr}$ is the continuity error (field ``contErr_``)
-
-  The class also stores the dilation term ``dgdt_`` (see the header comment)
-  which represents the compressible contribution to the phase continuity
-  equation, including possible mass sources/sinks.
-options: []
-externalOptions: []
-optionsLocations: []
-admonitions: []
+description: |-
+  Class to model a generic fluid phase. It mainly acts as a variable
+  placeholder, as little functionality is deferred to the class itself.
+optionsLocations:
+- name: initialPowerDensity
+- name: initialAlpha
+- name: dispersedDiameterModel
+options:
+- key: stateOfMatter
+  type: word
+  required: false
+  default: undetermined
+  description: |
+    State of matter of the fluid. Supported values are `undetermined`,
+    `liquid`, and `gas`.
+- key: minXLM
+  type: scalar
+  required: false
+  default: 0.0001
+  description: |
+    Minimum allowable value of the Lockhart–Martinelli parameter.
+- key: maxXLM
+  type: scalar
+  required: false
+  default: 10000.0
+  description: |
+    Maximum allowable value of the Lockhart–Martinelli parameter. If this
+    option is omitted, its default is the reciprocal of `minXLM`.
+- key: initialPowerDensity
+  type: dictionary
+  location: initialPowerDensity
+  required: false
+  description: |
+    Optional mapping of cell-zone names to initial power-density values.
+    The values are applied to the corresponding cell zones when no
+    power-density field is already available in the time directory.
+- key: initialAlpha
+  type: dictionary
+  location: initialAlpha
+  required: false
+  description: |
+    Optional mapping of cell-zone names to initial phase-fraction values.
+- key: dispersedDiameterModel
+  type: dictionary
+  location: dispersedDiameterModel
+  required: false
+  description: |
+    Configuration dictionary for the fluid diameter model used in
+    two-phase simulations.
+- key: writeRestartFields
+  type: bool
+  dictionary: controlDict
+  required: false
+  default: true
+  description: |
+    Controls whether restart fields such as `alphaPhi`, `alphaRhoPhi`,
+    `alphaRhoMagU`, and related fields are written automatically.
+- key: writeContinuityErrors
+  type: bool
+  dictionary: controlDict
+  required: false
+  default: false
+  description: |
+    Controls whether the phase continuity-error field is written.
+- key: writeAllFields
+  type: bool
+  dictionary: controlDict
+  required: false
+  default: false
+  description: |
+    Controls whether auxiliary two-phase fields such as `flowQuality` and
+    `XLM` are written automatically.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation
-  - options
-  - externalOptions
   - optionsLocations
-  - admonitions
+  - options
   - usage
-  stub_improved: true
+  formulation_added: true
+formulation: |-
+  The class represents a phase with density $\rho$, velocity $U$, and phase
+  fraction $\alpha$. Its mass conservation is expressed in conservative form,
+  with interphase mass transfer and other mass sources collected in $s$.
+
+  $$
+  \frac{\partial(\alpha\rho)}{\partial t}
+  +\nabla\cdot(\alpha\rho U)=s
+  $$
+
+  - $\alpha$ is the phase fraction represented by the normalized phase field.
+  - $\rho$ is the phase density supplied by `rhoThermo`.
+  - $U$ is the phase velocity field `U`.
+  - $s$ is the volumetric phase mass source or sink.
+
+  Expanding the conservative equation gives the phase-fraction transport form
+  used to construct the dilation field `dgdt`:
+
+  $$
+  \frac{\partial\alpha}{\partial t}
+  +\nabla\cdot(\alpha U)
+  =g
+  =\frac{s-\alpha\left(\frac{\partial\rho}{\partial t}
+  +U\cdot\nabla\rho\right)}{\rho}
+  $$
+
+  - $g$ is the phase dilation rate stored in `dgdt`.
+  - $\alpha U$ and $\alpha\rho U$ correspond to the volumetric and mass fluxes
+    represented by `alphaPhi` and `alphaRhoPhi`.
+
+  This formulation follows the standard Eulerian multiphase-continuum
+  treatment described by Ishii and Hibiki and by Todreas and Kazimi.

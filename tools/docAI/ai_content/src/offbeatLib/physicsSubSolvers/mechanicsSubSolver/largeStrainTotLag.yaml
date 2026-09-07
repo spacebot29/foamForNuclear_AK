@@ -1,53 +1,81 @@
-description: |
-  Mechanics solver class that solves for total displacement `D` in a total
-  Lagrangian framework (i.e. the mesh is NOT updated), employing a finite-strain
-  mechanics approximation.
+description: "Mechanics solver class that solves for total displacement `D` in a total\nLagrangian framework (i.e. the mesh\
+  \ is NOT updated), employing a finite-strain \nmechanics approximation.\n"
 formulation: |
   Geometric non-linearity is accounted for by multiplying the Cauchy stress tensor
-  by $J \, F^{-1}$, where $F$ is the deformation gradient and $J$ its determinant.
+  by $J \mathbf{F}^{-1}$, where $F$ is the deformation gradient and $J$ its determinant.
 
-  By default, the strain tensor includes second-order terms:
+  The strain measure is selected by the ``strainTensor`` option and defaults to
+  the Euler--Almansi strain. The available strain measures are linear,
+  Euler--Almansi, Hencky, and Green--Lagrange.
+
+  For the Green--Lagrange strain, the second-order expression is
 
   $$
   E = \frac{1}{2}
-  \left(\nabla D + \nabla^T D + \nabla D \cdot \nabla^T D\right)
+  (\nabla D + \nabla^T D + \nabla D \cdot \nabla^T D).
   $$
-
-  A linear strain tensor can be enforced if requested via the ``linear`` option.
 options:
 - key: strainTensor
   type: word
   required: false
   default: EulerAlmansi
   description: |
-    Select strain tensor definition. Supported values are ``linear``, ``EulerAlmansi``,
-    ``Hencky``, and ``GreenLagrange``.
+    Select the strain tensor definition. Supported values are `linear`,
+    `EulerAlmansi`, `Hencky`, and `GreenLagrange`.
+- key: accelerationScheme
+  type: dictionary
+  location: stressAnalysis
+  dictionary: fvSolution
+  required: false
+  description: |
+    Optional vector acceleration scheme used during the inner displacement
+    iterations. Its sub-dictionary is passed to
+    `vectorAccelerationScheme::New`.
+- key: referencePairs
+  type: list
+  location: stressAnalysis
+  dictionary: fvSolution
+  required: false
+  description: |
+    Optional list of reference constraints applied to the displacement
+    equation. Each entry contains a cell or degree-of-freedom label and a
+    reference vector value.
 usage:
 - comment: |
     Code snippet of the `solverDict` to activate the
     `largeStrainTotLag` mechanics solver.
-  snippet: |-
-    mechanicsSolver largeStrainTotLag;
-
-    mechanicsOptions
+  snippet: |
+    mechanicsSolver
     {
+        type largeStrainTotLag;
         forceSummary false;
         cylindricalStress false;
         sphericalStress false;
         strainTensor Hencky;
         RhieChowCorrection true;
+    }
+- comment: |
+    With multi-material interface correction (recommended for multi-material meshes).
+  snippet: |-
+    mechanicsSolver
+    {
+        type largeStrainTotLag;
+        strainTensor Hencky;
+        RhieChowCorrection false;
 
         multiMaterialCorrection
         {
-            type none;
+            type uniform;
+            defaultWeights 1.0;
         }
     }
-dictionary: mechanicsOptions
+optionsLocations:
+- name: stressAnalysis
+  in: fvSolution
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - description
   - formulation
   - options
-  - dictionary
+  - optionsLocations

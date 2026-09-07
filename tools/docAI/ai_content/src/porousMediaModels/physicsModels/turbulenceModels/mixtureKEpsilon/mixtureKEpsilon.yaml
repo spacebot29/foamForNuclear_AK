@@ -37,7 +37,50 @@ options:
 - key: mixtureKEpsilonCoeffs
   type: dictionary
   required: false
+  default: Cmu 0.09; C1 1.44; C2 1.92; C3 C2; Cp 0.25; sigmak 1.0; sigmaEps 1.3;
   description: Coefficient sub-dictionary for the mixture k–ε model containing Cmu, C1, C2, C3, Cp, sigmak and sigmaEps.
+- key: Cmu
+  type: scalar
+  location: mixtureKEpsilonCoeffs
+  required: false
+  default: 0.09
+  description: Model coefficient Cmu.
+- key: C1
+  type: scalar
+  location: mixtureKEpsilonCoeffs
+  required: false
+  default: 1.44
+  description: Model coefficient C1.
+- key: C2
+  type: scalar
+  location: mixtureKEpsilonCoeffs
+  required: false
+  default: 1.92
+  description: Model coefficient C2.
+- key: C3
+  type: scalar
+  location: mixtureKEpsilonCoeffs
+  required: false
+  default: C2
+  description: Model coefficient C3.
+- key: Cp
+  type: scalar
+  location: mixtureKEpsilonCoeffs
+  required: false
+  default: 0.25
+  description: Coefficient scaling the bubble-induced turbulence source terms.
+- key: sigmak
+  type: scalar
+  location: mixtureKEpsilonCoeffs
+  required: false
+  default: 1.0
+  description: Turbulent kinetic-energy diffusion coefficient.
+- key: sigmaEps
+  type: scalar
+  location: mixtureKEpsilonCoeffs
+  required: false
+  default: 1.3
+  description: Turbulent dissipation-rate diffusion coefficient.
 usage:
 - comment: |-
     The model is selected in the RAS section of the``turbulenceProperties`` dictionary for the gas and
@@ -72,7 +115,30 @@ usage:
     // Example: phaseProperties.gasProperties
     stateOfMatter  gas;
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - formulation
   - options
+  formulation_added: true
+formulation: |-
+  The model solves mixture-averaged transport equations for turbulent kinetic
+  energy and its dissipation rate, with additional bubble-induced source terms.
+  The closure is a two-equation RANS model consistent with Duderstadt and
+  Hamilton and with the multiphase extensions of Behzadi et al. and Lahey.
+
+  $$\frac{\partial(\rho_m k)}{\partial t}+\nabla\cdot(\rho_m\boldsymbol{U}_m k)=\nabla\cdot\left(\frac{\rho_m\nu_t}{\sigma_k}\nabla k\right)+P_s+P_b-\rho_m\epsilon+S_k^b$$
+
+  $$\frac{\partial(\rho_m\epsilon)}{\partial t}+\nabla\cdot(\rho_m\boldsymbol{U}_m\epsilon)=\nabla\cdot\left(\frac{\rho_m\nu_t}{\sigma_\epsilon}\nabla\epsilon\right)+\left(C_1P_s+C_3P_b\right)\frac{\epsilon}{k}-C_2\rho_m\frac{\epsilon^2}{k}+S_\epsilon^b$$
+
+  $$\nu_t=C_\mu\frac{k^2}{\epsilon},\qquad S_k^b=C_p\widehat{S}_k^b,\qquad S_\epsilon^b=C_p\widehat{S}_\epsilon^b$$
+
+  - $\rho_m$ is the effective mixture density used by the averaging procedure.
+  - $\boldsymbol{U}_m$ is the mixture velocity.
+  - $k$ is the mixture turbulent kinetic energy.
+  - $\epsilon$ is the turbulent dissipation rate.
+  - $\nu_t$ is the turbulent kinematic viscosity.
+  - $P_s$ and $P_b$ are shear and bubble-induced production terms.
+  - $S_k^b$ and $S_\epsilon^b$ are bubble-generated turbulence source terms.
+  - $C_\mu$, $C_1$, $C_2$, $C_3$, $C_p$, $\sigma_k$ and $\sigma_\epsilon$ are set by the corresponding entries in ``mixtureKEpsilonCoeffs``.
+  - $\widehat{S}_k^b$ and $\widehat{S}_\epsilon^b$ are the unscaled bubble-source closures implemented by the model.

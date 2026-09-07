@@ -202,7 +202,7 @@ usage:
         }
     );
 - comment: 'The basic structure if a ``nuclearData`` file is as follow:'
-  snippet: |-
+  snippet: |
     nuclearData
     {
         adjustDiscFactors       <bool>;
@@ -249,9 +249,7 @@ usage:
             ...
         );
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - dictionary
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

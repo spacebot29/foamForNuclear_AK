@@ -1,40 +1,57 @@
 description: |
-  Class handling irradiation-induced dimensional change eigenstrain phenomenon
-  for PyC with the correlation below for both radial and tangential directions.
+  Class handling irradiation-induced dimensional change eigenstrain for PyC
+  using a polynomial correlation for both radial and tangential directions.
+  The resulting swelling strain can be scaled and offset for sensitivity
+  analysis.
 options:
 - key: fastFluenceName
   type: word
   required: false
   default: fastFluence
   description: |
-    Name of the fast neutron fluence field to be used by the swelling correlation.
+    Name of the fast fluence field.
 - key: sphereCoordinate
   type: bool
   required: false
   default: true
   description: |
-    If true, apply the eigenstrain directly in spherical coordinates (radial and tangential components).
-    If false, compute the spherical-coordinate eigenstrain and convert it to the mesh coordinate system.
+    If true, retain the calculated radial and tangential strains in spherical
+    coordinates. If false, transform the strain tensor to Cartesian
+    coordinates using the cell-centre position.
 - key: fluxConversionFactor
   type: scalar
   required: false
   default: 1.0
   description: |
-    Flux conversion factor applied to the input fast fluence.
+    Conversion factor applied to the fast fluence. The model converts the
+    input field from the assumed units and applies this factor before
+    evaluating the correlation.
 - key: radialCoefficients
   type: list[scalar]
   required: true
   description: |
-    Radial polynomial coefficients $A_r$ used to compute the radial swelling strain as a function of the (converted) fast fluence.
-    The code uses 6 coefficients: $\\epsilon_r = A_r[0] \\phi + \\frac{A_r[1]}{2} \\phi^2 + \\frac{A_r[2]}{3} \\phi^3 + \\frac{A_r[3]}{4} \\phi^4 + \\frac{A_r[4]}{5} \\phi^5 + \\frac{A_r[5]}{6} \\phi^6$,
-    where $\\phi$ is the converted fast fluence.
+    Six coefficients for the radial swelling correlation, evaluated as a
+    polynomial in the normalized fast fluence.
 - key: tangentialCoefficients
   type: list[scalar]
   required: true
   description: |
-    Tangential polynomial coefficients $A_t$ used to compute the tangential swelling strain as a function of the (converted) fast fluence.
-    The code uses 6 coefficients: $\\epsilon_t = A_t[0] \\phi + \\frac{A_t[1]}{2} \\phi^2 + \\frac{A_t[2]}{3} \\phi^3 + \\frac{A_t[3]}{4} \\phi^4 + \\frac{A_t[4]}{5} \\phi^5 + \\frac{A_t[5]}{6} \\phi^6$,
-    where $\\phi$ is the converted fast fluence.
+    Six coefficients for the tangential swelling correlation, evaluated as a
+    polynomial in the normalized fast fluence.
+- key: F_epsilonSwelling
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Multiplicative scaling factor applied to the calculated swelling strain
+    for uncertainty quantification or sensitivity analysis.
+- key: delta_epsilonSwelling
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive swelling-strain offset applied to each tensor component for
+    uncertainty quantification or sensitivity analysis.
 usage:
 - comment: |
     Example selection of `PyCCorrelation`.
@@ -56,10 +73,52 @@ usage:
             }
         }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
+  - formulation
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model represents irradiation-induced PyC dimensional change as an
+  anisotropic swelling eigenstrain based on the local fast-neutron fluence.
+  The radial and tangential correlations are sixth-order coefficient
+  polynomials, with the eigenstrain optionally transformed from spherical to
+  Cartesian coordinates. This eigenstrain treatment is consistent with
+  continuum fuel-mechanics formulations discussed by Todreas & Kazimi.
+
+  $$
+  x=f\phi,\qquad
+  \varepsilon_r=\sum_{i=0}^{5}a_i x^i,\qquad
+  \varepsilon_t=\sum_{i=0}^{5}b_i x^i
+  $$
+
+  - $x$ is the converted normalized fast fluence.
+  - $f$ is set by ``fluxConversionFactor``.
+  - $\phi$ is the fast-fluence field selected by ``fastFluenceName``.
+  - $a_i$ and $b_i$ are the radial and tangential coefficients set by
+    ``radialCoefficients`` and ``tangentialCoefficients``.
+
+  $$
+  \boldsymbol{\varepsilon}^{s}
+  =
+  F
+  \mathbf{R}
+  \begin{bmatrix}
+  \varepsilon_r&0&0\\
+  0&\varepsilon_t&0\\
+  0&0&\varepsilon_t
+  \end{bmatrix}
+  \mathbf{R}^{T}
+  +
+  \delta\mathbf{I}
+  $$
+
+  - $\boldsymbol{\varepsilon}^{s}$ is the swelling eigenstrain tensor.
+  - $F$ is set by ``F_epsilonSwelling``.
+  - $\delta$ is set by ``delta_epsilonSwelling``.
+  - $\mathbf{R}$ maps the local spherical basis to the Cartesian basis and is
+    applied only when ``sphereCoordinate`` is false.
+  - $\mathbf{I}$ is the second-order identity tensor.

@@ -1,36 +1,110 @@
 description: |
-  Creep model that computes the creep strain rate from the eigenvalues of the
-  stress tensor, using a user-provided correlation for the creep coefficient.
+  Irradiation creep model based on principal stresses with a user-provided
+  correlation for the creep coefficient.
 
-  This class is intended for thermo-mechanical verification workflows (e.g.
-  OFFBEAT results against the IAEA CPR-6 benchmark for TRISO fuel applications).
-formulation: |
-  The model evaluates the principal stresses of the symmetric stress tensor and
-  uses them to compute a creep coefficient via a user-provided correlation.
-  The creep strain-rate tensor is then updated in ``correctCreep`` based on the
-  computed coefficient and the current irradiation/thermal state.
-
-  The principal stresses are ordered such that
-  $s_1 \ge s_2 \ge s_3$, where $s_i$ are the eigenvalues of the symmetric stress
-  tensor ``s`` passed to ``computePrincipalStress``.
-
-  $$ s_1, s_2, s_3 = \mathrm{eig}(\mathbf{s}) $$
-
-  where:
-
-  - $s_1$ is the largest principal stress (``stressPrinciple1``)
-  - $s_2$ is the intermediate principal stress (``stressPrinciple2``)
-  - $s_3$ is the smallest principal stress (``stressPrinciple3``)
-  - $\mathbf{s}$ is the symmetric stress tensor (argument ``symmTensor s``)
-
-  If the principal stresses cannot be computed, the model falls back to
-  $0.0$ for the principal stresses and marks the computation as not solved
-  (``solved = false``).
-options: []
-externalOptions: []
-optionsLocations: []
-usage: []
+  Extends ``constantCreepPrincipalStress`` by computing the creep coefficient
+  from a user-supplied polynomial correlation defined by the list
+  ``coefficientList``.
+options:
+- key: coefficientList
+  type: list[scalar]
+  required: true
+  description: |
+    List of scalar polynomial coefficients defining the user-provided
+    correlation for the creep coefficient K. The number and interpretation
+    of coefficients depend on the correlation formulation implemented in
+    this model.
+- key: relax
+  type: scalar
+  required: false
+  default: 1.0
+  description: Under-relaxation factor for the creep strain increment update.
+- key: fastFluxName
+  type: word
+  required: false
+  default: fastFlux
+  description: |
+    Name of the fast neutron flux field (n/m²·s) in the mesh registry.
+- key: poissonRationForCreep
+  type: scalar
+  required: false
+  default: 0.5
+  description: |
+    Effective Poisson's ratio for the creep strain calculation
+    (dimensionless).
+- key: fluxConversionFactor
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Conversion factor applied to the fast flux field before use in the
+    creep correlation.
+usage:
+- comment: |
+    Inside the constitutive law dict. ``coefficientList`` sets the
+    polynomial K(T) = A0 + A1·T + A2·T²:
+  snippet: |-
+    materials
+    {
+        fuel
+        {
+            // ...
+            constitutiveLaw
+            {
+                type  misesPlasticCreep;
+                // ...
+                creep
+                {
+                    type            correlationPrincipalStress;
+                    coefficientList ( 1.0e-3  2.0e-6  0 );
+                }
+            }
+        }
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - options
+  formulation_added: true
+formulation: |
+  The model represents irradiation-induced creep as a stress-directed strain
+  rate proportional to the fast-neutron flux. The creep coefficient is
+  evaluated from the local temperature and the supplied polynomial
+  correlation, following the principal-stress form commonly used for
+  irradiation creep (see Todreas & Kazimi).
+
+  $$
+  \boldsymbol{\sigma}=2\mu\boldsymbol{\varepsilon}^{e}
+  +\lambda\,\operatorname{tr}(\boldsymbol{\varepsilon}^{e})\mathbf{I}
+  $$
+
+  - $\boldsymbol{\sigma}$ is the Cauchy stress tensor.
+  - $\boldsymbol{\varepsilon}^{e}$ is the elastic strain tensor represented by ``epsilonEl``.
+  - $\mu$ and $\lambda$ are the Lamé fields.
+  - $\mathbf{I}$ is the second-order identity tensor.
+
+  $$
+  K(T)=\sum_{n=0}^{N}A_nT^n,\qquad
+  \dot{\varepsilon}^{c}_i
+  =K(T)\,f\,\phi\left[\sigma_i-v_c(\sigma_j+\sigma_k)\right],
+  \quad i\ne j\ne k
+  $$
+
+  - $K(T)$ is the irradiation-creep coefficient defined by ``coefficientList``.
+  - $A_n$ is the $n$th coefficient in ``coefficientList``.
+  - $T$ is the temperature field ``T``.
+  - $\phi$ is the fast-neutron flux field named by ``fastFluxName``.
+  - $f$ is the flux conversion factor ``fluxConversionFactor``.
+  - $\sigma_i$ are the ordered principal stresses of $\boldsymbol{\sigma}$.
+  - $v_c$ is the creep Poisson ratio ``poissonRationForCreep``.
+  - $\dot{\varepsilon}^{c}_i$ is the creep strain-rate component in principal direction $i$.
+
+  $$
+  \Delta\varepsilon^{c}_i
+  =r\,\Delta t\,\dot{\varepsilon}^{c}_i
+  $$
+
+  - $\Delta\varepsilon^{c}_i$ is the creep strain increment.
+  - $\Delta t$ is the irradiation time-step duration.
+  - $r$ is the under-relaxation factor ``relax``.

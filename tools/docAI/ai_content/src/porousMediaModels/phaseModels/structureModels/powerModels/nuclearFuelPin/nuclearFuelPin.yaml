@@ -11,106 +11,92 @@ options:
 - key: powerDensity
   type: scalar
   required: true
-  default: null
   description: Initial power density value in W/m3 applied to the ``powerDensity`` field. Put to 0 if provided by the neutronics
     solver.
 - key: fuelInnerRadius
   type: scalar
   required: true
-  default: null
   description: Fuel inner radius in m
 - key: fuelOuterRadius
   type: scalar
   required: true
-  default: null
   description: Fuel outer radius in m
 - key: cladInnerRadius
   type: scalar
   required: true
-  default: null
   description: Cladding inner radius in m
 - key: cladOuterRadius
   type: scalar
   required: true
-  default: null
   description: Cladding outer radius in m
 - key: fuelMeshSize
-  type: int
+  type: label
   required: true
-  default: null
   description: Number of cells for the fuel sub-mesh.
 - key: cladMeshSize
-  type: int
+  type: label
   required: true
-  default: null
   description: Number of cells for the cladding sub-mesh.
 - key: fuelCp
   type: scalar
-  required: true
-  default: null
-  description: Specific heat capacity of the fuel in J/kg/K
+  required: false
+  description: Specific heat capacity of the fuel in J/kg/K. Required together with ``fuelRho`` when ``fuelRhoCp`` is not
+    provided.
 - key: cladCp
   type: scalar
-  required: true
-  default: null
-  description: Specific heat capacity of the cladding in J/kg/K
+  required: false
+  description: Specific heat capacity of the cladding in J/kg/K. Required together with ``cladRho`` when ``cladRhoCp`` is
+    not provided.
 - key: fuelK
   type: scalar
   required: true
-  default: null
   description: Thermal conductivity of the fuel in W/m/K
 - key: cladK
   type: scalar
   required: true
-  default: null
   description: Thermal conductivity of the cladding in W/m/K
 - key: fuelRho
   type: scalar
-  required: true
-  default: null
-  description: Density of the fuel in kg/m3
+  required: false
+  description: Density of the fuel in kg/m3. Required together with ``fuelCp`` when ``fuelRhoCp`` is not provided.
 - key: cladRho
   type: scalar
-  required: true
-  default: null
-  description: Density of the cladding in kg/m3
+  required: false
+  description: Density of the cladding in kg/m3. Required together with ``cladCp`` when ``cladRhoCp`` is not provided.
 - key: fuelRhoCp
   type: scalar
   required: false
-  default: null
   description: Product of the density and specific heat capacity in J/m3/K of the fuel if ``fuelCp`` and ``fuelRho`` are not
     provided
 - key: cladRhoCp
   type: scalar
   required: false
-  default: null
   description: Product of the density and specific heat capacity in J/m3/K of the cladding if ``cladCp`` and ``cladRho`` are
     not provided
 - key: fuelT
   type: scalar
-  required: true
-  default: null
-  description: Initial fuel temperature in K
+  required: false
+  description: Initial fuel temperature in K, used when initial boundary temperatures and a stored radial temperature field
+    are not available.
 - key: cladT
   type: scalar
-  required: true
-  default: null
-  description: Initial cladding temperature in K
+  required: false
+  description: Initial cladding temperature in K, used when initial boundary temperatures and a stored radial temperature
+    field are not available.
 - key: fractionOfPowerFromNeutronics
   type: scalar
   required: false
-  default: '1.0'
+  default: 1.0
   description: Fraction of the power coming from neutronics
 - key: gapH
   type: scalar
-  required: true
-  default: null
-  description: Gap gas heat transfer coefficient
+  required: false
+  description: Constant gap gas heat transfer coefficient. It is optional when ``gapHPowerDensity`` is provided.
 - key: gapHPowerDensity
   type: table
   required: false
-  default: null
-  description: Power-dependent gap gas heat transfer coefficient. Replace ``gapH``
+  description: Power-dependent gap gas heat transfer coefficient. When provided, it is used instead of the constant ``gapH``
+    value.
 usage:
 - comment: 'Example of usage:'
   snippet: |-
@@ -194,9 +180,52 @@ usage:
             }
         }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - options
+  - formulation
+  formulation_added: true
+formulation: |-
+  The model solves transient, one-dimensional radial heat conduction in cylindrical fuel and cladding regions, with volumetric fission heating in the fuel and a thermal-resistance condition across the gas gap. This is the standard radial fuel-pin model described by Duderstadt and Hamilton and by Todreas and Kazimi.
+
+  $$
+  C_i\frac{\partial T_i}{\partial t}
+  =
+  \frac{1}{r}\frac{\partial}{\partial r}
+  \left(r k_i\frac{\partial T_i}{\partial r}\right)+q_i,
+  \qquad i\in\{f,c\}
+  $$
+
+  - $T_i$ is the temperature in region $i$.
+  - $C_i$ is the volumetric heat capacity of region $i$.
+  - $k_i$ is the thermal conductivity of region $i$.
+  - $r$ is the radial coordinate and $t$ is time.
+  - $q_f$ is the fuel volumetric power source and $q_c=0$ in the cladding.
+  - $q_f$ is set by the ``powerDensity`` field and the configured ``fractionOfPowerFromNeutronics``.
+
+  At the fuel-cladding interface, heat crosses the gap according to
+
+  $$
+  -k_f\frac{\partial T_f}{\partial r}
+  =
+  h_g\left(T_{f,o}-T_{c,i}\right)
+  =
+  -k_c\frac{\partial T_c}{\partial r}
+  $$
+
+  - $T_{f,o}$ and $T_{c,i}$ are the fuel-side and cladding-side interface temperatures.
+  - $h_g$ is the gap conductance, supplied by ``gapH`` or interpolated from ``gapHPowerDensity``.
+  - $k_f$ and $k_c$ are the fuel and cladding conductivities.
+
+  The reported feedback temperatures are volume-weighted radial averages,
+
+  $$
+  \bar{T}_j=\frac{\int_{R_{j,1}}^{R_{j,2}}T_j(r)\,r\,dr}
+  {\int_{R_{j,1}}^{R_{j,2}}r\,dr},
+  \qquad j\in\{f,c\}
+  $$
+
+  - $\bar{T}_j$ is the average temperature of region $j$.
+  - $R_{j,1}$ and $R_{j,2}$ are the inner and outer radii of region $j$.

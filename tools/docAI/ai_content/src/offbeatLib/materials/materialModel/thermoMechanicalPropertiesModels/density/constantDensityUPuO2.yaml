@@ -1,18 +1,25 @@
 description: |
-  Class modelling the constant density of (U,Pu)O2 MOX fuel.
+  Class modelling the density of (U,Pu)O2 MOX fuel from a theoretical density
+  and a density fraction. The initial density fraction is used to define a
+  fallback porosity. If a `porosity` field exists, the density is updated from
+  the local current porosity.
 options:
 - key: densityFraction
   type: scalar
   required: false
   default: 0.945
   description: |
-    Fraction of theoretical density. If not provided in this model dictionary, it is read from the material base dictionary (``baseDict``) and defaults to 0.945.
+    Fraction of theoretical density used when no local `porosity` field is
+    available. The value is read from the model dictionary first, then from
+    the material base dictionary, and defaults to 0.945 if absent from both.
 - key: theoreticalDensity
   type: scalar
   required: false
   default: 10430.0
   description: |
-    Theoretical density. If not provided in this model dictionary, it is read from the material base dictionary (``baseDict``) and defaults to 10430.0.
+    Theoretical density of the MOX fuel. The value is read from the model
+    dictionary first, then from the material base dictionary, and defaults to
+    10430.0 if absent from both.
 usage:
 - comment: |
     Example selection of the `UPuO2Constant` density model.
@@ -30,10 +37,28 @@ usage:
         }
       }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
+  - formulation
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model uses an algebraic density–porosity relation for homogeneous MOX
+  fuel, with the local `porosity` field taking precedence over the initial
+  fallback value. This closure is consistent with standard fuel-performance
+  treatments, such as those discussed by Todreas and Kazimi.
+
+  $$
+  p_0 = 1-f,\qquad \rho_i = d(1-p_i)
+  $$
+
+  - $p_0$ is the fallback initial porosity.
+  - $f$ is the density fraction specified by `densityFraction`.
+  - $\rho_i$ is the fuel density in addressed cell $i$.
+  - $d$ is the theoretical density specified by `theoreticalDensity`.
+  - $p_i$ is the local porosity in cell $i$, taken from `porosity` when that
+    field exists and otherwise set to $p_0$.
+  - $i$ is the addressed cell index.

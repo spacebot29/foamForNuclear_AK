@@ -1,35 +1,44 @@
 description: |
-  Two-term Arrhenius diffusion coefficient model.
+  Two-term Arrhenius diffusion coefficient:
 
-  The diffusion coefficient is computed as:
-  \f[ D = d_1 \exp\!\left(-\frac{q_1}{RT}\right)
-        + d_2 \exp\!\left(-\frac{q_2}{RT}\right) \f]
-
-  This model is registered under the runtime selection type name ``doubleArrhenius``
-  (see ``TypeName("doubleArrhenius")``).
-formulation: |
-  The model assumes a two-term Arrhenius temperature dependence for the
-  diffusion coefficient, evaluated cell-wise and also on boundary faces.
-
-  $$ D(T) = d_1 \exp\!\left(-\frac{q_1}{R\,T}\right) + d_2 \exp\!\left(-\frac{q_2}{R\,T}\right) $$
-
-  where:
-
-  - $D$ is the diffusion coefficient (stored in the field ``sf``)
-  - $T$ is the local temperature (stored in the field ``T``)
-  - $d_1$ is the pre-exponential factor set by ``d1``
-  - $q_1$ is the activation energy set by ``q1``
-  - $d_2$ is the second pre-exponential factor set by ``d2``
-  - $q_2$ is the second activation energy set by ``q2``
-  - $R$ is the universal gas constant, taken as 8.31446 J/(mol·K) in the code
-
-  The update is performed for each cell in ``addr`` and for boundary faces that
-  belong to patches with a non-empty boundary field.
-options: []
-dictionary: neutronicsProperties
-admonitions: []
-usage: []
+  $$D = d_1 \exp\!\left(-\frac{q_1}{RT}\right)
+    + d_2 \exp\!\left(-\frac{q_2}{RT}\right)$$
+options:
+- key: d1
+  type: scalar
+  required: true
+  description: Pre-exponential factor of the first term (m²/s).
+- key: q1
+  type: scalar
+  required: true
+  description: Activation energy of the first term (J/mol).
+- key: d2
+  type: scalar
+  required: true
+  description: Pre-exponential factor of the second term (m²/s).
+- key: q2
+  type: scalar
+  required: true
+  description: Activation energy of the second term (J/mol).
+usage:
+- snippet: Kernel { type doubleArrhenius; d1 5.6e-8; q1 209e3; d2 5.2e-4; q2 362e3; }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  formulation_added: true
+formulation: |
+  The model represents a temperature-dependent diffusion coefficient as the sum of two independent Arrhenius contributions. The same constitutive relation is evaluated at addressed cell centres and corresponding boundary faces; this is a standard transport-property closure consistent with diffusion modelling discussed by Duderstadt and Hamilton.
+
+  $$
+  D(T) = d_1\exp\!\left(-\frac{q_1}{RT}\right)
+       + d_2\exp\!\left(-\frac{q_2}{RT}\right)
+  $$
+
+  - $D(T)$ is the diffusion coefficient, stored in the OpenFOAM field ``sf``.
+  - $T$ is the local absolute temperature, supplied by the OpenFOAM field ``T``.
+  - $d_1$ and $d_2$ are pre-exponential factors set by ``d1`` and ``d2``.
+  - $q_1$ and $q_2$ are activation energies set by ``q1`` and ``q2``.
+  - $R=8.31446\ \mathrm{J\,mol^{-1}\,K^{-1}}$ is the universal gas constant.

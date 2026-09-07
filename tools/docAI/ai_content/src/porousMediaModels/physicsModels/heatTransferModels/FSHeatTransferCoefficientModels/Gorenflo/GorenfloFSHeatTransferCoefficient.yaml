@@ -1,79 +1,85 @@
 description: |-
   Heat transfer coefficient for pool boiling scenarios calculated via the
-  correlation devised by D. Gorenflo, *Pool Boiling*, VDI-Heat Atlas,
+  correlation devised by D. Gorenflo, "Pool Boiling," VDI-Heat Atlas,
   Sect. Ha, VDI-Verlag, Düsseldorf, 1993. Obtained from secondary reference:
-  J. G. Collier and J. R. Thome, *Convective Boiling and Condensation*,
+  J. G. Collier and J. R. Thome, "Convective Boiling and Condensation,"
   3rd Edition, pp. 155–158, Oxford University Press, Oxford, 1994.
 
-  **IMPLEMENTATION NOTES**
+  Implementation notes
 
-  The original pool boiling heat transfer coefficient by Gorenflo is provided
-  in the form:
+  The original pool boiling heat transfer coefficient by Gorenflo is given by:
 
-  .. math::
+  $$
+  h = h_0 F \left(\frac{q}{q_0}\right)^n
+      \left(\frac{R}{R_0}\right)^{0.133}
+  $$
 
-      htc_{PB}
-      = h_0\, F \left(\frac{q}{q_0}\right)^{n}
-        \left(\frac{R}{R_0}\right)^{0.133}
+  where $F$ is a function of the reduced pressure $p/p_c$. Here, $h$ is the
+  pool-boiling heat transfer coefficient, $q$ is the heat flux, $R$ is the
+  absolute surface roughness, and $h_0$, $q_0$, and $R_0$ are fixed reference
+  values. The critical pressure $p_c$ is fixed to the value for water in the
+  implementation.
 
-  where :math:`F` is a function of the reduced pressure :math:`p/p_{c,\mathrm{tri}}`.
-  This form is not directly suitable for numerical implementation, because
-  :math:`htc_{PB}` depends on :math:`q`, while :math:`q` is defined in terms of
-  the total heat transfer coefficient. In general, the pool boiling heat flux is:
+  This form is not directly suitable for numerical implementation because $h$
+  depends on $q$, while the heat flux is defined in terms of the total heat
+  transfer coefficient. In general, the pool-boiling heat flux is:
 
-  .. math::
+  $$
+  q = h_{\mathrm{tot}} (T_w - T_s)
+  $$
 
-      q = htc\, (T_{\mathrm{wall}} - T_{\mathrm{sat}})
+  where $h_{\mathrm{tot}}$ is the total wall–fluid heat transfer coefficient,
+  $T_w$ is the wall temperature, and $T_s$ is the saturation temperature.
 
-  where :math:`htc` is the total wall–fluid heat transfer coefficient,
-  :math:`T_{\mathrm{wall}}` the wall temperature, and :math:`T_{\mathrm{sat}}`
-  the saturation temperature.
+  By assuming $h_{\mathrm{tot}} \approx h$, one obtains:
 
-  By assuming :math:`htc \approx htc_{PB}` — a common simplification in many
-  numerical codes (e.g. TRACE) — one can write:
+  $$
+  h = h_0 F
+      \left(
+        \frac{h (T_w - T_s)}{q_0}
+      \right)^n
+      \left(\frac{R}{R_0}\right)^{0.133}
+  $$
 
-  .. math::
+  which can be rearranged to isolate $h$:
 
-      htc_{PB}
-      = h_0\, F
-        \left(
-          \frac{
-            htc_{PB}\,(T_{\mathrm{wall}} - T_{\mathrm{sat}})
-          }{
-            q_0
-          }
-        \right)^{n}
-        \left(\frac{R}{R_0}\right)^{0.133}
+  $$
+  h =
+  \left[
+    \frac{
+      h_0 F (T_w - T_s)^n (R/R_0)^{0.133}
+    }{
+      q_0^n
+    }
+  \right]^{\frac{1}{1-n}}
+  $$
 
-  which can be rearranged to isolate :math:`htc_{PB}`:
-
-  .. math::
-
-      htc_{PB}
-      =
-      \left[
-        \frac{
-          h_0\, F\,
-          (T_{\mathrm{wall}} - T_{\mathrm{sat}})^{n}\,
-          (R/R_0)^{0.133}
-        }{
-          q_0^{\,n}
-        }
-      \right]^{\frac{1}{1-n}}
-
-  This rearranged form is the one implemented here. While the assumption
-  :math:`htc \approx htc_{PB}` is admittedly crude, it is widely employed to
-  obtain a feasible numerical implementation in several established thermal–
-  hydraulics codes.
+  This rearranged form is implemented when `useExplicitHeatFlux` is false.
+  In that mode, the wall temperature and saturation temperature are obtained
+  from the structure and interface temperature fields, respectively. When
+  `useExplicitHeatFlux` is true, the heat flux is obtained from the
+  `heatFlux.structure` field and the original correlation is evaluated
+  directly. The coefficient is zero for non-positive temperature differences
+  or heat fluxes.
 options:
 - key: useExplicitHeatFlux
   type: bool
   required: false
   default: false
-  description: |-
-    If true, use the explicit structure heat flux field ``heatFlux.structure`` as the pool-boiling heat flux ``q``.
-    If false, compute the heat transfer coefficient from the wall and saturation temperatures using
-    ``Twall`` (``pair.structureRef().Twall()``) and ``T.interface`` (saturation temperature).
+  description: |
+    Selects how the heat flux is evaluated. If false, the model uses the
+    structure wall temperature and interface saturation temperature to
+    compute the heat flux implicitly through the rearranged Gorenflo
+    correlation. If true, the model uses the `heatFlux.structure` field and
+    evaluates the original correlation directly.
+- key: absoluteSurfaceRoughness
+  type: scalar
+  required: false
+  default: 4e-7
+  description: |
+    Absolute surface roughness $R$ in metres. It appears in the correlation
+    through the factor $(R/R_0)^{0.133}$, where the fixed reference roughness
+    is $R_0 = 4 \times 10^{-7}$ m.
 usage:
 - comment: "The Gorenflo heat transfer model is constructed at run-time via the\nheatTransferModels subdictionary of the physicsModel\
     \ subdictionary of the phaseProperties dictionary. "
@@ -91,10 +97,51 @@ usage:
         }
       }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
+  - formulation
   - options
-  - dictionary
+  formulation_added: true
+formulation: |-
+  The model evaluates the Gorenflo pool-boiling correlation of Gorenflo
+  (VDI-Heat Atlas, 1993; Collier and Thome, 1994), with pressure-dependent
+  scaling and an empirical heat-flux exponent.
+
+  $$
+  p_r=\frac{p}{p_c},\qquad
+  F=1.2p_r^{0.27}+
+    \left(2.5+\frac{1}{1-p_r}\right)p_r^2,\qquad
+  n=0.9-0.3p_r^{0.15}
+  $$
+
+  - $p_r$ is the reduced pressure.
+  - $p$ is the local OpenFOAM pressure field ``p``.
+  - $p_c$ is the critical pressure, fixed to $2.209\times10^7$ Pa for water.
+  - $F$ is the reduced-pressure correction factor.
+  - $n$ is the pressure-dependent heat-flux exponent.
+
+  For a prescribed heat flux, the coefficient is calculated directly:
+
+  $$
+  h=h_0F\left(\frac{q}{q_0}\right)^n
+    \left(\frac{R}{R_0}\right)^{0.133}
+  $$
+
+  - $h$ is the pool-boiling heat transfer coefficient.
+  - $q$ is the heat flux from ``heatFlux.structure`` when ``useExplicitHeatFlux`` is true.
+  - $h_0=5600$ W m$^{-2}$ K$^{-1}$ and $q_0=20000$ W m$^{-2}$ are reference values.
+  - $R$ is set by ``absoluteSurfaceRoughness`` and $R_0=4\times10^{-7}$ m.
+
+  Otherwise, using $q=h(T_w-T_s)$ and assuming pool boiling dominates:
+
+  $$
+  h=\left[
+    \frac{h_0F(T_w-T_s)^n(R/R_0)^{0.133}}{q_0^n}
+    \right]^{1/(1-n)}
+  $$
+
+  - $T_w$ is the structure wall temperature and $T_s$ is the interface saturation temperature.
+  - The model returns zero when $q\leq0$ or $T_w-T_s\leq0$.

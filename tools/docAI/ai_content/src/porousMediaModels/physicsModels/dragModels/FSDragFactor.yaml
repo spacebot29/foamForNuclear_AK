@@ -1,138 +1,180 @@
-description: |
-  Base class to represent a FSDragFactor with basing name access
-  functionality.
+description: |-
+  Base class for fluid–structure drag-factor models. It provides common access to
+  the interacting fluid–structure pair, the relevant fluid fields, and the
+  drag-coefficient model or models used to assemble the drag tensor.
 
-  This class computes the fluid-structure drag coefficient tensor ``Kd``
-  used in the momentum equations for fluid-structure interaction.
-formulation: |
-  The model provides a drag coefficient tensor ``Kd`` such that the
-  fluid-structure interaction term in the momentum equation can be written
-  in the form of a linear drag proportional to the fluid velocity.
-
-  For an isotropic drag factor, the tensor is diagonal and identical in all
-  directions; for an anisotropic drag factor, the diagonal components are
-  computed independently from sub-models.
-
-  The implementation uses a normalized fluid phase fraction ``alphaN_``,
-  the fluid density ``rho_``, the magnitude of the fluid velocity ``magU_``,
-  and the hydraulic diameter/characteristic dimension ``Dh_`` to form an
-  intermediate factor (stored internally as ``halfAlphaRhoMagUByDh_``), which is
-  then multiplied by a direction-dependent drag coefficient model.
-
-  The momentum source term is conceptually of the form:
+  The drag factor may be isotropic, using one drag-coefficient model for all
+  directions, or anisotropic, using separate models in the `localX`, `localY`,
+  and `localZ` directions. The selected drag coefficient models are implemented
+  by [@FSDragCoefficientModel].
+formulation: |-
+  The model supplies the drag coefficient used in the fluid momentum equation
+  for fluid–structure interaction:
 
   $$
-  \mathbf{S}_d = -\mathbf{K}_d \cdot \mathbf{U}
+  \frac{\partial(\alpha_i\rho_i\boldsymbol{U}_i)}{\partial t}+\nabla\cdot(\alpha_i\rho_i\boldsymbol{U}_i\boldsymbol{U}_i)+\cdots=-\boldsymbol{K}_d\boldsymbol{U}_i
   $$
 
-  where:
+  For a hydraulic-diameter-based drag correlation, the drag-factor magnitude is
+  formed from the normalized fluid fraction, density, velocity magnitude, and
+  characteristic dimension:
 
-  - $\mathbf{S}_d$ is the drag contribution to the momentum equation
-  - $\mathbf{K}_d$ is the drag coefficient tensor assembled by ``correctField``
-  - $\mathbf{U}$ is the fluid velocity field ``U_``
+  $$
+  K_d = C_D\frac{\alpha_N\rho|\boldsymbol{U}|}{2D_h}
+  $$
 
-  The diagonal structure of ``Kd`` is controlled by ``isotropic_`` and by the
-  presence of ``localX``, ``localY``, and/or ``localZ`` sub-dictionaries.
+  For anisotropic models, the scalar drag factor is applied component-wise to
+  construct the corresponding diagonal tensor components.
+
+  - $\alpha_i$ is the phase fraction of the momentum equation phase.
+  - $\rho_i$ is the density of that phase.
+  - $\boldsymbol{U}_i$ is the phase velocity.
+  - $\boldsymbol{K}_d$ is the fluid–structure drag-factor tensor.
+  - $C_D$ is the drag coefficient supplied by [@FSDragCoefficientModel].
+  - $\alpha_N$ is the normalized fluid phase fraction.
+  - $\rho$ is the fluid density.
+  - $\boldsymbol{U}$ is the fluid velocity.
+  - $D_h$ is the hydraulic diameter or fluid characteristic dimension.
+
+  This formulation is consistent with standard porous-media and interphase-drag
+  closures; see Todreas & Kazimi for reactor thermal-hydraulics applications.
 admonitions:
 - kind: note
-  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
-dictionary: neutronicsProperties
-options: []
+  body: |-
+    An isotropic model is selected when the parent dictionary contains a
+    `type` entry. If `type` is absent, the model searches for the optional
+    `localX`, `localY`, and `localZ` sub-dictionaries and constructs an
+    anisotropic drag-factor tensor from the directions that are present.
+dictionary: phaseProperties
+optionsLocations:
+- name: physicsModels
+  in: phaseProperties
+- name: dragModels
+  in: physicsModels
+- name: <zoneName>
+  in: dragModels
+options:
+- key: type
+  type: word
+  required: false
+  location: <zoneName>
+  description: |-
+    Runtime-selected drag-coefficient model used for an isotropic drag factor.
+    When this entry is present, its value is passed to
+    [@FSDragCoefficientModel] for construction.
+- key: localX
+  type: dictionary
+  required: false
+  location: <zoneName>
+  description: |-
+    Optional sub-dictionary defining the drag-coefficient model for the local
+    X direction. The selected model is assigned to tensor component 0.
+- key: localY
+  type: dictionary
+  required: false
+  location: <zoneName>
+  description: |-
+    Optional sub-dictionary defining the drag-coefficient model for the local
+    Y direction. The selected model is assigned to tensor component 1.
+- key: localZ
+  type: dictionary
+  required: false
+  location: <zoneName>
+  description: |-
+    Optional sub-dictionary defining the drag-coefficient model for the local
+    Z direction. The selected model is assigned to tensor component 2.
+- key: minMagU
+  type: scalar
+  required: false
+  default: 0
+  location: PIMPLE
+  dictionary: fvSolution
+  description: |-
+    Minimum fluid-velocity magnitude used when correcting the drag field.
+    The value is read from the `PIMPLE` sub-dictionary of `fvSolution` and
+    defaults to zero.
 usage:
-- comment: |
-    The following sub-dictionary should be included as a powerModel
-    in phaseProperties.
-
-    Example for isotropic:
-    \verbatim
-    physicsModels
-    {
-        dragModels
-        {
-            [nameOfCellZone]
-            {
-            type    ReynoldsPower;
-            coeff   1.84;
-            exp     -0.2;
-            }
-        }
-    }
-
-    \endverbatim
-
-    Example for anisotropic:
-    \verbatim
-    physicsModels
-    {
-        dragModels
-        {
-            [nameOfCellZone]
-            {
-                localX
-                {
-                    type    ReynoldsPower;
-                    coeff   1.84;
-                    exp     -0.2;
-                }
-                localY
-                {
-                    type    ReynoldsPower;
-                    coeff   1.84;
-                    exp     -0.2;
-                }
-                localZ
-                {
-                    type    ReynoldsPower;
-                    coeff   0.184;
-                    exp     -0.2;
-                }
-            }
-        }
-    }
-    \endverbatim
-- comment: |
-    The model is selected via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>``
-    subdictionary of the ``phaseProperties`` file (typically under ``constant/``,
-    or ``constant/<regionName>`` for multi-region cases). The drag coefficient
-    is provided by a runtime-selected ``FSDragCoefficientModel`` implementation
-    (e.g. ``ReynoldsPower``), either isotropically or per direction.
-
-    Example enabling an isotropic drag model:
+- comment: 'Usage already present in Header (verbatim):'
   snippet: |-
-    physicsModels
-    {
-      dragModels
-      {
-        <zoneName>
+    The following sub-dictionary should be included as a powerModel
+        in phaseProperties.
+
+        Example for isotropic:
+        \verbatim
+        physicsModels
         {
-          localX
+            dragModels
+            {
+                [nameOfCellZone]
+                {
+                type    ReynoldsPower;
+                coeff   1.84; //
+                exp     -0.2;
+                }
+            }
+        }
+
+        \endverbatim
+
+        Example for anisotropic:
+        \verbatim
+        physicsModels
+        {
+            dragModels
+            {
+                [nameOfCellZone]
+                {
+                    localX
+                    {
+                        type    ReynoldsPower;
+                        coeff   1.84; //
+                        exp     -0.2;
+                    }
+                    localY
+                    {
+                        type    ReynoldsPower;
+                        coeff   1.84; //
+                        exp     -0.2;
+                    }
+                    localZ
+                    {
+                        type    ReynoldsPower;
+                        coeff   0.184; //
+                        exp     -0.2;
+                    }
+
+                }
+            }
+        }
+        \endverbatim
+
+    \mainauthor
+        Stefan Radman (stefan.radman@epfl.ch / stefanradman92@gmail.com)
+- comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
+    ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
+    Here is a snippet enabling the model:'
+  snippet: |-
+    phaseProperties
+    {
+      physicsModels
+      {
+        <subModel>
+        {
+          "<zoneName>"
           {
-            type  ReynoldsPower;
-            coeff 1.84;
-            exp   -0.2;
-          }
-          localY
-          {
-            type  ReynoldsPower;
-            coeff 1.84;
-            exp   -0.2;
-          }
-          localZ
-          {
-            type  ReynoldsPower;
-            coeff 0.184;
-            exp   -0.2;
+            type FSDragFactor;
           }
         }
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation
   - admonitions
   - dictionary
-  - usage
+  - optionsLocations
+  - options
   stub_improved: true

@@ -1,5 +1,5 @@
 description: |
-  Cconstitutive law for the `fastNeutron`-GPLS model (Guisson–Poussard–Le Saux)
+  Constitutive law for the `fastNeutronGPLS` model (Guisson–Poussard–Le Saux)
   for Zircaloy-4 under RIA loading conditions (also used in ALCYONE; not intended
   for base irradiation).
 
@@ -19,8 +19,7 @@ options:
     Fast neutron fluence in units of 1e25 n·m⁻² (use 1 for 1e25).
 - key: zeta
   type: scalar
-  required: false
-  default: 0.5
+  required: true
   description: |
     Non-physical normalised axial position along the full rod (0 bottom, 1 top).
 - key: error
@@ -30,7 +29,7 @@ options:
   description: |
     Newton–Raphson tolerance.
 - key: max_iter
-  type: label
+  type: scalar
   required: false
   default: 2500
   description: |
@@ -48,6 +47,37 @@ options:
   description: |
     Integration scheme parameter (0..1):
     0 explicit (Forward Euler), 1 implicit (Backward Euler), 0.5 midpoint / Crank–Nicolson.
+- key: adjustableTimeStep
+  type: bool
+  dictionary: controlDict
+  required: false
+  default: false
+  description: |
+    Enables the adaptive time-step limits for the average and maximum equivalent
+    plastic strain increments. When present, this setting takes precedence over
+    `adjustTimeStep`.
+- key: adjustTimeStep
+  type: bool
+  dictionary: controlDict
+  required: false
+  default: false
+  description: |
+    Enables the adaptive time-step limits when `adjustableTimeStep` is not
+    present.
+- key: maxAverageEpsilonPEq
+  type: scalar
+  dictionary: controlDict
+  required: false
+  description: |
+    Maximum allowed increase of the average equivalent plastic strain per time
+    step. Required when adaptive time stepping is enabled.
+- key: maxMaximumEpsilonPEq
+  type: scalar
+  dictionary: controlDict
+  required: false
+  description: |
+    Maximum allowed increase of the maximum equivalent plastic strain per time
+    step. Required when adaptive time stepping is enabled.
 usage:
 - comment: |
     Example of the `solverDict` configuration to activate the
@@ -78,11 +108,48 @@ usage:
 
       // other materials subdict
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
+  - formulation
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model combines isotropic linear elasticity with anisotropic viscoplastic
+  flow for Zircaloy-4. Irradiation fluence, temperature, axial position, strain
+  hardening, and strain-rate sensitivity enter the material functions K, L, and m;
+  the implementation integrates the evolution equations with the configured
+  semi-implicit parameter `theta` and solves the local update by Newton–Raphson.
+
+  $$\boldsymbol{\sigma}=\lambda\,\mathrm{tr}(\boldsymbol{\varepsilon}^{e})\boldsymbol{I}+2\mu\boldsymbol{\varepsilon}^{e},\qquad \boldsymbol{\varepsilon}^{e}=\boldsymbol{\varepsilon}-\boldsymbol{\varepsilon}^{p}$$
+
+  - $\boldsymbol{\sigma}$ is the Cauchy stress tensor.
+  - $\boldsymbol{\varepsilon}$ is the total strain tensor.
+  - $\boldsymbol{\varepsilon}^{e}$ is the elastic strain tensor.
+  - $\boldsymbol{\varepsilon}^{p}$ is the plastic strain tensor.
+  - $\lambda$ and $\mu$ are the OpenFOAM fields `lambda` and `mu`.
+  - $\boldsymbol{I}$ is the second-order identity tensor.
+
+  $$\sigma_H=\left(\boldsymbol{s}:\mathsf{H}:\boldsymbol{s}\right)^{1/2},\qquad \boldsymbol{s}=\boldsymbol{\sigma}-\frac{1}{3}\mathrm{tr}(\boldsymbol{\sigma})\boldsymbol{I},\qquad \boldsymbol{n}=\frac{\partial\sigma_H}{\partial\boldsymbol{\sigma}}$$
+
+  - $\sigma_H$ is the Hill equivalent stress, stored in `sigmaEqH`.
+  - $\boldsymbol{s}$ is the deviatoric stress tensor.
+  - $\mathsf{H}$ is the Hill orthotropy tensor for Zircaloy-4.
+  - $\boldsymbol{n}$ is the associated plastic flow direction, stored in `plasticN`.
+
+  $$\dot{\bar{\varepsilon}}^{p}=\left[\frac{\sigma_H}{K+L\bar{\varepsilon}^{p}}\right]^{1/m},\qquad \dot{\boldsymbol{\varepsilon}}^{p}=\dot{\bar{\varepsilon}}^{p}\boldsymbol{n}$$
+
+  - $\bar{\varepsilon}^{p}$ is the equivalent plastic strain, stored in `epsilonPEq`.
+  - $K$ is the irradiation-, temperature-, and axial-position-dependent strength coefficient, stored in `K`.
+  - $L$ is the strain-hardening coefficient, stored in `L`.
+  - $m$ is the strain-rate sensitivity exponent, stored in `m`.
+  - $\dot{\bar{\varepsilon}}^{p}$ is the equivalent plastic strain rate.
+  - $\dot{\boldsymbol{\varepsilon}}^{p}$ is the plastic strain-rate tensor.
+  - $\phi$ is the normalized fast-neutron fluence and $\zeta$ is the normalized axial position.
+  - $T$ is temperature; `phi`, `zeta`, and the creep submodel determine the material functions.
+
+  This formulation follows the GPLS model of Le Saux et al. (2008), with the
+  isotropic elasticity and inelastic update conventions described by Duderstadt
+  and Hamilton and Todreas and Kazimi.

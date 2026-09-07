@@ -1,18 +1,14 @@
 description: |
-  Cyclic AMI point patch placeholder.
+  Point-patch representation of a region-coupled OFFBEAT interface.
 
-  This class is a thin wrapper around OpenFOAM's `facePointPatch` and is
-  registered in the runtime selection table under the patch type name of
-  `regionCoupledOFFBEATPolyPatch`.
-formulation: |
-  This class does not implement any physical model or numerical coupling.
-  It exists as a placeholder point-patch type for use with region-coupled
-  OFFBEAT patch infrastructure.
-
-  No governing equations are defined here.
+  This class is a runtime-selectable `facePointPatch` implementation associated
+  with [@regionCoupledOFFBEATPolyPatch]. It provides the point-patch counterpart
+  of the region-coupled polygon patch and currently acts as a placeholder without
+  adding additional point-coupling behaviour.
+admonitions: []
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

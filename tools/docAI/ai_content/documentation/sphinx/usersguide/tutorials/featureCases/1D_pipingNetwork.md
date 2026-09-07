@@ -1,3 +1,3 @@
 # 1D_pipingNetwork
 
-**This tutorial does not have a description yet.**
+**This tutorial does not yet have a description.**

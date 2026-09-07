@@ -1,9 +1,9 @@
 description: |
-  Bestion Model for interfacial friction implementation test
+  Bestion fluid–fluid drag coefficient model for liquid–gas systems.
 admonitions:
 - kind: warning
   body: |
-    Applicable **only** to liquid–gas systems. Ensure ``stateOfMatter`` is set
+    Applicable only to liquid–gas systems. Ensure ``stateOfMatter`` is set
     correctly in ``phaseProperties.<phaseName>Properties`` to distinguish gas and liquid.
 - kind: note
   body: |
@@ -37,16 +37,34 @@ usage:
 
     // ... other subdictionaries
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - description
   - formulation
-  - usage
+  - admonitions
   formulation_added: true
 formulation: |
-  The Bestion drag-coefficient model is implemented as a constitutive closure that returns a local interfacial friction/drag coefficient as a function of the cell index. In this codebase, the model is described as a “test” and the YAML indicates it has no additional options; therefore, the governing relation is not specified here beyond the fact that the model provides a scalar closure via ``value(celli)`` for use in the interfacial momentum exchange (see OpenFOAM-style constitutive models and the general approach in two-fluid/mixture formulations as in Duderstadt & Hamilton and Todreas & Kazimi).
-  $$ K_{ij} = \text{Bestion}\big(\texttt{celli}\big) $$
-  - $K_{ij}$ is the interfacial drag/friction coefficient used by the solver (units depend on the momentum-exchange formulation)
-  - $\texttt{celli}$ is the OpenFOAM cell index
-  - $\text{Bestion}(\cdot)$ is the Bestion model closure implemented in ``BestionFFDragCoefficient.C`` through ``value(const label& celli)``
+  The model represents interfacial momentum transfer for dispersed vapour in a continuous liquid through a Reynolds-number-dependent drag coefficient. The Reynolds number uses the liquid density and viscosity, the vapour–liquid relative velocity, and the characteristic interfacial length scale, consistent with standard dispersed-flow closures discussed by Todreas and Kazimi.
+
+  $$
+  U = \left|\boldsymbol{U}_{v}-\boldsymbol{U}_{l}\right|,
+  \qquad
+  r = \frac{\rho_{l} d U}{\mu_{l}}
+  $$
+
+  $$
+  C =
+  \begin{cases}
+  \dfrac{24}{r}, & r \leq 1,\\[6pt]
+  \dfrac{24}{r}\left(1+0.15r^{0.687}\right), & 1 < r \leq 1000,\\[6pt]
+  0.44, & r > 1000.
+  \end{cases}
+  $$
+
+  - $C$ is the dimensionless Bestion drag coefficient returned by ``value``.
+  - $r$ is the particle or bubble Reynolds number.
+  - $U$ is the magnitude of the vapour–liquid relative velocity.
+  - $\boldsymbol{U}_{v}$ and $\boldsymbol{U}_{l}$ are the vapour and liquid velocity vectors.
+  - $\rho_{l}$ is the liquid density.
+  - $\mu_{l}$ is the liquid dynamic viscosity.
+  - $d$ is the characteristic dispersed-phase diameter or interfacial length scale.

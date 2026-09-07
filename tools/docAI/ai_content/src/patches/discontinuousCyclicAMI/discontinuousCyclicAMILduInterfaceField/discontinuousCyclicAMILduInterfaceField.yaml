@@ -1,21 +1,15 @@
 description: |
-  Discontinuous cyclic AMI (Arbitrary Mesh Interface) coupled interface field.
+  Runtime-selectable interface-field class for discontinuous cyclic arbitrary mesh
+  interface (AMI) coupling.
 
-  This class is a thin specialization of [@Foam::cyclicAMILduInterfaceField], providing a runtime type named
-  `discontinuousCyclicAMILduInterfaceField` for use in OpenFOAM AMI interface coupling setups.
-formulation: |
-  This class does not implement additional physical equations. It provides a specific interface-field type
-  for cyclic AMI coupling, delegating the actual coupling behavior to the base class
-  [@Foam::cyclicAMILduInterfaceField].
-
-  The discontinuous/cyclic AMI coupling mechanism is handled in the underlying implementation of
-  `cyclicAMILduInterfaceField` (see its source for the detailed mapping and interpolation logic).
+  This class derives from [@cyclicAMILduInterfaceField] and provides the
+  `discontinuousCyclicAMILduInterfaceField` runtime type used by OpenFOAM's
+  coupled LDU interface-field infrastructure. It does not define additional
+  configuration options or physical-model parameters.
 admonitions: []
 options: []
-externalOptions: []
-optionsLocations: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

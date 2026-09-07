@@ -1,125 +1,95 @@
 description: |
-  Unilateral contact boundary condition for a vector displacement field.
-  It restricts normal penetration at a patch while allowing tangential
-  sliding without shear forces.
-
-  In the normal direction, the patch displacement is prevented from becoming
-  positive relative to the patch normal (i.e. no penetration through the
-  contact plane). If a positive normal displacement is attempted, it is
-  forced to zero in the normal direction. A relaxation factor can be used to
-  improve convergence, and the spring constraint is enforced implicitly.
-
-  When the patch detaches inward (negative normal displacement relative to
-  the patch normal), a prescribed traction/pressure is applied. The
-  traction/pressure can be provided via the patch dictionary; otherwise it is
-  assumed to be zero.
-formulation: |
-  The boundary condition enforces a unilateral (one-sided) spring constraint
-  on the patch displacement. Tangential components are left unconstrained
-  (sliding allowed), while the normal component is constrained to be
-  non-penetrating.
-
-  Let $u_n$ be the normal component of the patch displacement relative to
-  the contact plane, and let $u_t$ denote the tangential components. The
-  unilateral constraint is enforced as:
-
-  $$
-  u_n \le 0
-  $$
-
-  When $u_n < 0$ (detached/in contact opening inward), the patch traction
-  is applied as a sum of a fixed pressure and a fixed traction vector:
-
-  $$
-  \mathbf{t} = -p\,\mathbf{n} + \boldsymbol{\tau}
-  $$
-
-  where:
-  - $p$ is the fixed pressure set by ``pressure`` (or overwritten by the
-    ``gapGas`` model pressure if present)
-  - $\boldsymbol{\tau}$ is the fixed traction vector set by ``traction``
-  - $\mathbf{n}$ is the patch normal direction (either provided by
-    ``planeNormal`` or computed from the patch geometry)
-
-  The normal spring constraint is applied implicitly with a penalty-like
-  stiffness controlled by ``penaltyScaleFactor`` and the ramp parameters
-  ``contactRelRampWidth`` and ``contactRelOffset`` (used to regularize the
-  contact stiffness near the constraint boundary). The update is relaxed by
-  ``relax``.
-dictionary: neutronicsProperties
+  Enforces a unilateral (compression-only) contact constraint on a patch using
+  an implicit penalty formulation. In the normal direction the patch cannot
+  penetrate the contact plane; if it attempts to, the normal displacement is
+  forced to zero. In the tangential directions sliding is unrestricted (zero
+  shear traction). When the patch lifts off the plane, an optional background
+  traction/pressure is applied.
 options:
+- key: value
+  type: vector
+  required: true
+  description: Initial displacement value on the patch.
+- key: refValue
+  type: vector
+  required: false
+  description: Reference displacement value used by the mixed boundary condition.
+- key: refGradient
+  type: vector
+  required: false
+  description: Reference displacement gradient used by the mixed boundary condition. Defaults to zero when omitted.
 - key: traction
   type: vector
   required: false
-  default: (0 0 0)
-  description: |
-    Fixed surface traction vector $\boldsymbol{\tau}$ in Pa applied when the
-    contact condition indicates detachment/inward opening. Zero by default.
+  description: Background traction vector (Pa) applied when the patch is not in contact.
 - key: pressure
   type: scalar
   required: false
-  default: 0
-  description: |
-    Fixed surface pressure $p$ in Pa applied when the contact condition
-    indicates detachment/inward opening. Zero by default. If a ``gapGas``
-    model object is found in the boundary mesh, this value is overwritten by
-    ``gapGas.p()``.
+  description: Background pressure (Pa) applied when the patch is not in contact.
+- key: totalTraction
+  type: vector
+  required: false
+  description: Initial total traction vector, including traction and pressure contributions.
 - key: relax
   type: scalar
   required: false
-  default: 1
-  description: |
-    Relaxation factor for the contact contribution update to aid convergence.
-- key: planeNormal
-  type: vector
+  default: 1.0
+  description: Relaxation factor for the contact stiffness weight updates.
+- key: penaltyScaleFactor
+  type: scalar
   required: false
-  description: |
-    Unit (or non-unit) vector defining the normal direction of the contact
-    plane. If not provided, the patch normal is computed from patch geometry.
-- key: planePoint
-  type: vector
-  required: false
-  default: (0 0 0)
-  description: |
-    Point through which the contact plane passes. If not provided, the
-    implementation derives a plane position from patch geometry.
+  default: 1.0
+  description: Scale factor for the contact penalty stiffness.
 - key: contactRelRampWidth
   type: scalar
   required: false
   description: |
-    Relative (to cell size) width for the linear ramp of contact stiffness.
-    If not provided, it defaults to ``relTolerance`` or ``SMALL``.
+    Relative (with respect to local cell size) width of the linear ramp used
+    to progressively activate the contact stiffness. If omitted,
+    ``relTolerance`` is used when specified; otherwise the value defaults to
+    a small value.
+- key: relTolerance
+  type: scalar
+  required: false
+  description: |
+    Fallback relative tolerance used for the contact stiffness ramp width
+    when ``contactRelRampWidth`` is not specified. If neither parameter is
+    specified, a small value is used.
 - key: contactRelOffset
   type: scalar
   required: false
-  default: SMALL
   description: |
-    Relative (to cell size) penetration tolerance for the contact plane.
-    Defaults to ``SMALL``.
-- key: penaltyScaleFactor
+    Relative penetration tolerance used to define the contact plane position.
+    Defaults to a small value if not specified.
+- key: planeNormal
+  type: vector
+  required: false
+  description: |
+    Outward normal of the contact plane. If omitted, the outward patch
+    normal is used automatically.
+- key: planePoint
+  type: vector
+  required: false
+  description: |
+    A point lying on the contact plane. If omitted, determined automatically
+    from the patch geometry.
+- key: weights
   type: scalar
   required: false
-  default: 1
-  description: |
-    Penalty scale factor for the contact stiffness.
+  description: Patch weights used by the contact formulation.
 usage:
-- comment: |
-    Apply the `unilateralContact` boundary condition to a given patch.
+- title: Unilateral contact with default penalty
   snippet: |-
     cladOuter
     {
         type            unilateralContact;
-
-        // Relaxation factor for the contact contribution
         relax           1;
-
-        // Pressure for the part of the boundary not in contact (zero by default)
-        pressure uniform 0.0;
-
-        // Traction for the part of the boundary not in contact (zero by default)
-        traction uniform (0 0 0);
+        pressure        uniform 0.0;
+        traction        uniform (0 0 0);
+        value           uniform (0 0 0);
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - options

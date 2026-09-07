@@ -1,8 +1,9 @@
 description: |-
-  Power models are used to simulate the behavior  of sub-scale structures that produce power. Main entries are repoted below.
-  In the code, this is a run-time selectable class to handle the thermal description (i.e. energy   source/sinks) of a structure.
-  It returns a heat source term to the main solver be used in the energy   equations.
-  Available power models include:
+  Power models are used to simulate the behavior of sub-scale structures that
+  produce power. This run-time selectable class handles the thermal description
+  (that is, energy sources and sinks) of a structure. It returns a heat-source
+  term to the main solver for use in the energy equations. Available power
+  models include:
 
   .. toctree::
      :maxdepth: 1
@@ -23,20 +24,28 @@ options:
 - key: type
   type: word
   required: true
-  description: Run-time selectable power model type.
+  description: |
+    Run-time selectable power-model type.
 - key: volumetricArea
   type: scalar
   required: true
-  description: Interfacial area per unit volume, $i_A$ (set by the ``volumetricArea`` entry in each region sub-dictionary).
+  description: |
+    Interfacial area per unit volume of the structure. This entry is read
+    when ``setInterfacialArea()`` is called. It may not be required by
+    derived power models that compute the interfacial area from other
+    geometric properties, such as a volume fraction and a pin radius.
 - key: volumeFraction
   type: scalar
   required: false
   description: |
-    Power-model volume fraction, $\alpha$ (set by the ``volumeFraction`` entry in each region sub-dictionary). If not provided, the structure region volume fraction is used.
+    Volume fraction assigned to the power-model region. If omitted, the
+    power model uses the corresponding structure volume-fraction field.
 - key: powerOffCriterionModel
-  type: word
+  type: dictionary
   required: false
-  description: See :doc:`../powerOffCriterionModels/powerOffCriterionModel`
+  description: |
+    Optional sub-dictionary configuring the power-off criterion model. See
+    [@powerOffCriterionModel].
 usage:
 - comment: 'The model is specified via the ``type`` entry in the ``powerModel`` subdictionary, within the ``structureProperties``
     subdictionary  of the ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region
@@ -47,11 +56,10 @@ usage:
     \     0.004865;\n      cladOuterRadius     0.005365;\n      fuelMeshSize        30;\n      cladMeshSize        5;\n  \
     \    fuelRho             10480;\n      fuelCp              250;\n      cladRho             7500;\n      cladCp       \
     \       500;\n      gapH                3000;\n      fuelK               3;\n      cladK               20;\n      fuelT\
-    \               668;\n      cladT               668;\n\n    }\n  }\n}"
-dictionary: neutronicsProperties
+    \               668;\n      cladT               668;\n\n    }\n  }\n}\n"
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
   - options
-  - dictionary

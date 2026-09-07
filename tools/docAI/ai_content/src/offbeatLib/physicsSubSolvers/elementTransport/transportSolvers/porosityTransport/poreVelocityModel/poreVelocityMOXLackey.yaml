@@ -1,30 +1,40 @@
 description: |
-  Pore velocity model for MOX fuel based on the correlation by Lackey et al.
-  It computes and applies a pore velocity field using local temperature,
-  temperature gradient, and oxygen-to-metal ratio.
-
-  Ref: W. J. Lackey, F. J. Homan & A. R. Olsen (1972) Porosity and Actinide
-  Redistribution During Irradiation of (U, Pu)O2, Nuclear Technology, 16:1,
-  120-142, DOI: 10.13182/NT72-A31181.
+  MOX pore migration velocity model following the Lackey correlation. Computes the
+  pore velocity from the local temperature, temperature gradient, and
+  oxygen-to-metal ratio field using the empirical correlation reported by
+  Lackey et al. (1972) for irradiated MOX fuel.
 formulation: |
-  This model evaluates the pore velocity correlation for MOX fuel using local
-  thermochemical state. The implementation uses the local temperature field
-  ``T``, its gradient ``gradT``, and the oxygen-to-metal ratio field
-  ``oxygenMetalRatio`` to compute the pore velocity.
-
-  $$ \mathbf{v}_p = f\!\left(T,\nabla T,\mathrm{OM}\right) $$
-
-  where:
-
-  - $\mathbf{v}_p$ is the pore velocity vector field computed by this model
-  - $T$ is the local temperature field (OpenFOAM field name ``T``)
-  - $\nabla T$ is the local temperature gradient field (OpenFOAM field name ``gradT``)
-  - $\mathrm{OM}$ is the local oxygen-to-metal ratio (OpenFOAM field name ``oxygenMetalRatio``)
-  - $f(\cdot)$ is the Lackey et al. correlation implemented in ``correct(...)``
-  - $K$ is the correlation factor read from the model dictionary (see options)
-options: []
-usage: []
+  The model evaluates the pore velocity as
+  $$
+  \mathbf{v}_p =
+  \alpha \, \frac{K \exp(L)}{p\,T^{3/2}} \, \nabla T,
+  \qquad p = \frac{T}{2000},
+  $$
+  with the unit conversions implemented by the model to obtain $\mathbf{v}_p$ in
+  m/s. Here, $T$ is the local temperature, $\nabla T$ is the temperature
+  gradient, and $O$ is the oxygen-to-metal ratio from the
+  ``oxygenMetalRatio`` field. The correlation exponent is
+  $$
+  L = -212.275 + 65.842\,O + 8.9453 \times 10^{-2}\,T
+      - 2.55399 \times 10^{-2}\,O\,T
+      + 2.956\,O^2 - 5.6541 \times 10^{-6}\,T^2.
+  $$
+  The fixed correlation factor is $K = 3.364$. The multiplier $\alpha$ is set
+  by the ``alphaPoreVelocity`` parameter.
+dictionary: solverDict
+options:
+- key: alphaPoreVelocity
+  type: scalar
+  required: false
+  description: |-
+    Multiplicative factor applied to the calculated pore velocity. It sets
+    $\alpha$ in the pore-velocity formulation. The default behavior is the
+    unscaled correlation when this factor is one.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  - dictionary
+  - options

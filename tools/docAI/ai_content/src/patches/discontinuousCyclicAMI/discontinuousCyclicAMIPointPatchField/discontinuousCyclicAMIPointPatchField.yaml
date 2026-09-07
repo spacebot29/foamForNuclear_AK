@@ -1,37 +1,19 @@
 description: |
-  Point patch field for *discontinuous* cyclic AMI (Arbitrary Mesh Interface)
-  coupling on the front/back planes.
+  Point-patch field for discontinuous cyclic arbitrary mesh interface (AMI)
+  boundaries.
 
-  This class is a thin wrapper around [@cyclicAMIPointPatchField], using the
-  discontinuous cyclic AMI patch type. It disables constraints by returning
-  a null constraint type.
-formulation: |
-  This boundary condition provides a mapping of point values across a cyclic
-  AMI interface using the interpolation machinery implemented in
-  [@cyclicAMIPointPatchField] and the discontinuous cyclic AMI patch
-  definition.
+  This class derives from ``cyclicAMIPointPatchField`` and retains the cyclic
+  AMI interpolation and mapping behaviour of the base class while disabling the
+  constraint type. Its ``constraintType()`` function returns an empty value,
+  allowing the point-field values to remain discontinuous across the AMI
+  interface.
 
-  The discontinuous nature implies that the interface is treated without
-  enforcing a single shared constraint equation across the coupled patches;
-  instead, values are transferred via the AMI interpolation.
-
-  Let:
-
-  - $f$ be the OpenFOAM point field associated with the patch
-  - $f_{\mathrm{nbr}}$ be the mapped value on the opposing cyclic patch
-  - $\mathcal{I}$ be the AMI interpolation operator (including any geometric
-    transform)
-
-  Then the patch field values are obtained as:
-  $$ f = \mathcal{I}\!\left(f_{\mathrm{nbr}}\right) $$
-  where $\mathcal{I}$ is provided by the underlying cyclic AMI point patch
-  field implementation.
+  The field is templated on ``Type`` and can therefore be used with scalar,
+  vector, tensor, and other supported OpenFOAM field types.
 admonitions: []
 options: []
-externalOptions: []
-optionsLocations: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

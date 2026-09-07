@@ -1,36 +1,43 @@
 description: |
-  Eigen-decomposition for symmetric $3\times 3$ real matrices.
+  Utility class for computing the eigen-decomposition of real symmetric
+  $3 \times 3$ matrices.
 
-  This class provides routines (adapted from the public-domain JAMA Java
-  library) to compute eigenvalues and eigenvectors of a symmetric matrix,
-  using a reduction to tridiagonal form followed by an iterative method.
+  The class provides static routines for Householder reduction to tridiagonal
+  form and subsequent diagonalisation using a symmetric tridiagonal
+  eigenvalue algorithm. Eigenvalues and eigenvectors can be returned using
+  OpenFOAM `vector`, `tensor`, and `diagTensor` types.
+
+  The eigenvectors are stored as columns of the output `tensor`, with each
+  column corresponding to the eigenvalue at the same component of the output
+  `vector` or `diagTensor`.
 formulation: |
-  For a symmetric matrix $A\in\mathbb{R}^{3\times 3}$, the eigen-decomposition
-  seeks orthonormal eigenvectors and real eigenvalues such that:
+  For a real symmetric matrix, the class computes an orthogonal eigenvector
+  matrix and a diagonal matrix of real eigenvalues such that
+
   $$
-  A = V \, \mathrm{diag}(d)\, V^T,
+  A = V \Lambda V^{T}
   $$
-  where $V$ contains the eigenvectors in its columns and $d$ contains the
-  corresponding eigenvalues.
 
-  The implementation follows the standard approach used in EISPACK/JAMA:
-  (i) reduce $A$ to a tridiagonal matrix via Householder similarity
-  transformations, then (ii) compute eigenvalues/eigenvectors from the
-  tridiagonal form.
+  where:
 
-  - $A$ is the input symmetric matrix (OpenFOAM: `tensor`/`symmTensor`)
-  - $V$ is the eigenvector matrix with eigenvectors stored in columns
-    (OpenFOAM: `tensor`)
-  - $d$ is the vector of eigenvalues (OpenFOAM: `vector` or `diagTensor`)
-  - $e$ is the auxiliary off-diagonal vector during tridiagonal reduction
-    (OpenFOAM: `vector`)
+  - $A$ is the input real symmetric $3 \times 3$ matrix, supplied as a
+    `tensor` or `symmTensor`
+  - $V$ is the orthogonal eigenvector matrix, with eigenvectors in its columns
+  - $\Lambda$ is the diagonal matrix containing the eigenvalues
+  - $V^{T}$ is the transpose of $V$
 
-  References: Duderstadt & Hamilton (for eigenvalue problems in reactor
-  physics context), and the classic EISPACK/JAMA algorithms for symmetric
-  eigen-decomposition.
+  The implementation first applies Householder transformations to reduce the
+  matrix to symmetric tridiagonal form, then solves the tridiagonal
+  eigenproblem using an implicit-shift QL iteration. For symmetric matrices,
+  the eigenvalues are real and the eigenvectors can be chosen orthonormal,
+  subject to the usual sign and ordering indeterminacy of eigenvectors.
+  This is the standard symmetric eigensolver approach described by
+  Duderstadt and Hamilton and by numerical linear algebra references for the
+  EISPACK/JAMA algorithms.
+admonitions: []
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

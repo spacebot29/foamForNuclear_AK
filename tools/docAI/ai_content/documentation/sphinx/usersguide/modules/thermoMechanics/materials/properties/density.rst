@@ -1,15 +1,15 @@
 Density
 =======
 
-Density defines the mass per unit volume of a material. It is a
-fundamental thermo-mechanical property used in OFFBEAT and in the
-thermo-mechanics module within multi-physics GeN-Foam simulations.
+Density is the mass per unit volume of a material. It is a
+fundamental thermomechanical property used in OFFBEAT and in the
+thermomechanics module of multiphysics GeN-Foam simulations.
 
-The density model is defined inside the ``materials`` subdictionary
-of ``solverDict``.
+The density model is defined in the material subdictionary within the
+``materials`` section of ``solverDict``.
 
-The model is selected using the ``type`` keyword inside the
-``density`` property subdictionary.
+The model is selected with the ``type`` keyword in the ``density``
+property subdictionary.
 
 .. code-block:: cpp
 
@@ -17,7 +17,7 @@ The model is selected using the ``type`` keyword inside the
    {
        fuel
        {
-           type UO2Constant;
+           type UO2;
 
            density
            {
@@ -26,14 +26,14 @@ The model is selected using the ``type`` keyword inside the
        }
    }
 
-Depending on the selected model, density may be treated as constant
+Depending on the selected model, the density may be treated as constant
 or computed using empirical correlations.
 
 -------------------------------------------------------------------------------
 
 .. rubric:: Constant property shortcut
 
-For materials with constant properties, the density may be specified
+For materials with constant properties, the density can be specified
 directly without defining a property subdictionary.
 
 .. code-block:: cpp
@@ -53,7 +53,7 @@ model needs to be selected.
 
 -------------------------------------------------------------------------------
 
-The thermo-mechanics module currently provides the following density
+The thermomechanics module currently provides the following density
 models:
 
 .. toctree::

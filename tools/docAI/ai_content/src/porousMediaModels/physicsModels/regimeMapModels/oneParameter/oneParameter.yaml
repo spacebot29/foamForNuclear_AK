@@ -8,8 +8,8 @@ description: |2-
   (lower, upper) for that regime.
 
   Bounds may be specified in arbitrary order; the constructor sorts them into
-  ascending order of their lower threshold. If a regime is specified with
-  an inverted range (upper < lower), the endpoints are automatically swapped.
+  ascending order of their lower threshold. If a regime is specified with an
+  inverted range (upper < lower), the endpoints are automatically swapped.
   When the upper bound of regime *i* does not coincide with the lower bound
   of regime *i+1*, the model inserts an implicit interpolation interval between
   the two regimes.
@@ -54,9 +54,36 @@ usage:
             }
         }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - description
+  - formulation
+  formulation_added: true
+formulation: |2-
+
+  The model is an algebraic regime classifier: a scalar field $p$ is mapped independently in each cell to one regime or to a weighted combination of two adjoining regimes. It introduces no conservation equation; the formulation is a piecewise interpolation rule of the type commonly used in multiphysics regime maps.
+
+  For regime $i$, let the sorted bounds be $[a_i,b_i]$. Inside the regime,
+
+  $$
+  w_i(p)=1,\qquad a_i\leq p\leq b_i .
+  $$
+
+  For a gap between regimes $i$ and $i+1$, define
+
+  $$
+  r=\frac{p-b_i}{a_{i+1}-b_i},\qquad
+  w_i(p)=1-g(r),\qquad
+  w_{i+1}(p)=g(r),\qquad 0\leq r\leq1 .
+  $$
+
+  The interpolation function is $g(r)=r$ for ``linear`` interpolation and is the quadratic transition prescribed by ``quadratic`` interpolation. All other regime weights are zero; therefore $\sum_i w_i=1$ in a classified cell.
+
+  - $p$ is the local value of the ``volScalarField`` selected by ``parameter``.
+  - $a_i$ and $b_i$ are the lower and upper thresholds of regime $i$ after endpoint correction and sorting.
+  - $r$ is the normalized coordinate within an implicit gap.
+  - $w_i$ is the coefficient associated with regime $i$ in ``regimeLabelCoeffs_``.
+  - $g$ is the selected interpolation function.
+  - $i$ is the ordered regime index.

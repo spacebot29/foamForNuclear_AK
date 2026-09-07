@@ -1,40 +1,52 @@
 description: |
-  Discontinuous cyclic AMI (Arbitrary Mesh Interface) patch field for surface
-  fields in OpenFOAM.
+  Surface-field boundary condition for a discontinuous cyclic arbitrary mesh
+  interface (AMI). It extends the coupled surface-field patch-field
+  infrastructure and requires the associated patch to be of type
+  ``discontinuousCyclicAMIFvPatch``.
 
-  This boundary condition is a modification of OpenFOAM's
-  `cyclicAMIFvPatchField`: it switches between a `zeroGradient`-type behavior
-  and a jump cyclic behavior depending on whether the patch field is created
-  from the dictionary (i.e. read from file) or created during the simulation.
+  The boundary condition switches between two behaviors depending on how the
+  patch field is constructed. When initialized from a dictionary, it behaves
+  as a zero-gradient boundary condition, allowing a discontinuity in the
+  field across the AMI. When constructed during the simulation, it uses the
+  cyclic AMI coupling and applies the corresponding jump-coupled behavior.
 
-  The two modes allow introducing discontinuities in fields that are not
-  physically continuous across an AMI interface (e.g. porosity or hydraulic
-  diameter), while still coupling other fields (e.g. velocity, pressure).
+  This is intended for quantities that are not physically continuous across
+  an AMI interface, such as porosity or hydraulic diameter, while retaining
+  AMI coupling for fields such as velocity or pressure.
 
-  The `value` entry is required (`MUST_READ`).
+  The patch-field dictionary must contain a ``value`` entry.
 formulation: |
-  This class provides a patch-field coupling strategy across a cyclic AMI
-  interface that can be discontinuous for selected quantities.
+  For dictionary initialization, the discontinuous side of the interface is
+  represented by a zero-normal-gradient condition:
 
-  In practice, the boundary condition behavior is selected based on the
-  construction context:
-  - when the patch field is read from the case dictionary, it uses a
-    discontinuous “jump cyclic” mapping across the AMI;
-  - when the patch field is created during the simulation, it uses a
-    `zeroGradient`-type behavior on the patch.
+  $$
+  \frac{\partial \phi}{\partial n}=0
+  $$
 
-  Let $\\phi$ denote the coupled patch field value (e.g. $\\phi = U$ for
-  velocity, or $\\phi = p$ for pressure, or a material property such as
-  porosity). The discontinuity is introduced by the AMI mapping in the
-  “jump cyclic” mode, while the “zeroGradient” mode enforces a vanishing
-  normal gradient on the patch.
+  During simulation-time construction, the field is treated as a cyclic AMI
+  quantity and its opposing-side value is obtained through the AMI mapping,
+  allowing the interface to impose the required coupled jump rather than
+  enforcing pointwise continuity.
 
-  - $\\phi$ is the patch field (OpenFOAM field of template type `Type`)
-  - $\\nabla_n \\phi$ is the normal gradient of $\\phi$ at the patch
-  - AMI is the arbitrary mesh interface mapping between the two cyclic sides
-options: []
+  where:
+
+  - $\phi$ is the surface field represented by this patch field
+  - $n$ is the outward unit normal to the patch
+  - The AMI interpolation and face correspondence are provided by the
+    associated ``discontinuousCyclicAMIFvPatch``
+
+  This treatment follows the general finite-volume cyclic-AMI concept used in
+  OpenFOAM for non-conformal coupled interfaces.
+admonitions: []
+options:
+- key: value
+  type: field
+  required: true
+  description: |
+    Initial patch-field values. This entry is mandatory when the patch field
+    is constructed from a dictionary.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

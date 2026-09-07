@@ -1,52 +1,116 @@
 description: |
-  Heat transfer coefficient model covering multiple boiling regimes, from
-  single-phase convection, two-phase convection, sub-cooled and nucleate
-  boiling, up to the critical heat flux (CHF) point, including the transition
-  and post-CHF film boiling models. The correlations are based on TRACE.
+  TRACE-based multi-regime wall heat-transfer coefficient model for fluid–structure
+  pairs. It covers forced single-phase convection, pool and nucleate boiling,
+  subcooled boiling, critical heat flux (CHF), transition boiling, film boiling,
+  inverted annular flow, and film condensation when the corresponding submodels
+  are configured.
 
-  Stefan Radman (sradman@pm.me / stefan.radman@epfl.ch)
-  Gauthier Lazare (gauthier.lazare@gmail.com)
+  The model combines dedicated submodels for flow enhancement, boiling suppression,
+  subcooled boiling, onset of nucleate boiling, CHF, Leidenfrost temperature, and
+  the optional post-CHF regimes. It also maintains auxiliary fields for the CHF
+  regime and transition-boiling weighting.
+
+  The correlations are based on the TRACE thermal-hydraulics model.
 formulation: |
-  The total wall heat transfer coefficient is assembled from multiple
-  sub-models representing forced convection, pool boiling, film condensation,
-  and (optionally) annular-flow contributions, with additional multiplicative
-  factors to account for flow enhancement and boiling suppression. CHF and
-  Leidenfrost effects are used to switch between pre-CHF, transition, and
-  post-CHF regimes, following TRACE-based modeling.
+  The wall heat-transfer coefficient is evaluated from the local wall and fluid
+  temperatures while selecting or blending the appropriate boiling regime. The
+  associated wall heat flux is represented by
 
-  $$ h = h_{FC} + S \, h_{PB} + h_{Cnd} + h_{AF} $$
+  $$
+  q'' = h(T_w - T_f)
+  $$
 
-  where the pool-boiling contribution is suppressed near/after CHF by a
-  suppression factor $S$, and the forced-convection contribution is modified by
-  a flow enhancement factor $F$:
+  where:
 
-  $$ h_{FC} = F \, h_{FC}^{base} $$
+  - $q''$ is the wall heat flux
+  - $h$ is the effective wall heat-transfer coefficient returned by the model
+  - $T_w$ is the wall temperature from the structure region
+  - $T_f$ is the fluid temperature from the fluid thermodynamic model
 
-  The CHF-related regime selection introduces a transition weighting and a
-  Leidenfrost temperature for vapour, which are computed by the corresponding
-  TRACE sub-models.
-
-  - $h$ is the effective wall heat transfer coefficient (returned by ``value``)
-  - $h_{FC}$ is the forced-convection heat transfer coefficient
-  - $h_{PB}$ is the pool-boiling heat transfer coefficient
-  - $S$ is the suppression factor model output (turns off pool boiling as
-    boiling transitions to film boiling)
-  - $h_{Cnd}$ is the film condensation heat transfer coefficient (optional)
-  - $h_{AF}$ is the annular-flow heat transfer coefficient (optional)
-  - $F$ is the flow enhancement factor model output
-  - $h_{FC}^{base}$ is the base forced-convection coefficient before enhancement
-  - CHF-related regime switching uses ``CHFModel`` and ``TLFModel`` outputs
+  The model distinguishes pre-CHF, transition-boiling, and post-CHF states using
+  the CHF and Leidenfrost-temperature submodels. In transition boiling, the
+  heat-transfer contribution is blended using a locally evaluated weighting
+  fraction. Forced-convection enhancement and suppression factors modify the
+  boiling contributions according to the TRACE correlations. The formulation is
+  consistent with the regime-based boiling treatment described in TRACE thermal-
+  hydraulics documentation and standard references such as Todreas and Kazimi.
+admonitions:
+- kind: note
+  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
 options:
+- key: forcedConvectionModel
+  type: dictionary
+  required: true
+  description: |
+    Subdictionary selecting and configuring the forced-convection heat-transfer
+    coefficient model.
+- key: poolBoilingModel
+  type: dictionary
+  required: true
+  description: |
+    Subdictionary selecting and configuring the pool-boiling heat-transfer
+    coefficient model.
+- key: flowEnhancementFactorModel
+  type: dictionary
+  required: true
+  description: |
+    Subdictionary selecting and configuring the flow-enhancement factor model.
+    The factor accounts for enhanced convective heat transfer associated with
+    bubble turbulence and the increase in flow velocity caused by vapor
+    generation.
+- key: suppressionFactorModel
+  type: dictionary
+  required: true
+  description: |
+    Subdictionary selecting and configuring the suppression-factor model. The
+    suppression factor reduces the pool-boiling contribution as the boiling
+    process approaches transition to film boiling.
+- key: filmCondensationModel
+  type: dictionary
+  required: false
+  description: |
+    Optional subdictionary selecting and configuring the film-condensation
+    heat-transfer coefficient model.
+- key: subCooledBoilingFractionModel
+  type: dictionary
+  required: false
+  description: |
+    Optional subdictionary selecting and configuring the model for the fraction
+    of subcooled heat transfer that produces vapor generation.
+- key: nucleateBoilingOnsetModel
+  type: dictionary
+  required: false
+  description: |
+    Optional subdictionary selecting and configuring the model for the onset
+    temperature of nucleate boiling.
+- key: leidenfrostModel
+  type: dictionary
+  required: false
+  description: |
+    Optional subdictionary selecting and configuring the Leidenfrost-temperature
+    model used to identify the transition toward film boiling.
+- key: annularFlowModel
+  type: dictionary
+  required: false
+  description: |
+    Optional subdictionary selecting and configuring the inverted-annular-flow
+    heat-transfer coefficient model.
+- key: criticalHeatFluxModel
+  type: dictionary
+  required: false
+  description: |
+    Optional subdictionary selecting and configuring the critical heat-flux
+    model used to determine the CHF limit and boiling-regime transitions.
 - key: absoluteSurfaceRoughness
   type: scalar
   required: false
   default: 4e-7
   description: |
-    Absolute surface roughness used by the TRACE-based CHF/boiling-related
-    correlations (default: $4\times 10^{-7}$ m).
+    Absolute surface roughness used by the model, in metres.
 usage:
-- comment: |
-    The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``). Here is a snippet enabling the model:
+- comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
+    ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
+    Here is a snippet enabling the model:'
   snippet: |-
     phaseProperties
     {
@@ -61,15 +125,12 @@ usage:
         }
       }
     }
-admonitions:
-- kind: note
-  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation
-  - options
   - admonitions
+  - options
   stub_improved: true

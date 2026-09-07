@@ -7,31 +7,45 @@ options:
   required: false
   default: fastFluence
   description: |
-    Name of the fast fluence field (looked up as a `volScalarField` in the mesh).
+    Name of the fast fluence field.
 - key: par1
   type: scalar
   required: false
   default: 0.9845
   description: |
-    Wright-Sham correlation parameter used in the fast-fluence term.
+    Correlation parameter.
 - key: par2
   type: scalar
   required: false
   default: 0.4385
   description: |
-    Wright-Sham correlation parameter used as the exponent of the fast-fluence term.
+    Correlation parameter.
 - key: par3
   type: scalar
   required: false
   default: -0.981
   description: |
-    Wright-Sham correlation parameter used as the constant offset in the fast-fluence term.
+    Correlation parameter.
 - key: par4
   type: scalar
   required: false
   default: 490.0
   description: |
-    Wright-Sham correlation parameter used in the temperature-dependent term.
+    Correlation parameter.
+- key: F_epsilonSwelling
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the calculated swelling strain increment for
+    uncertainty quantification and sensitivity analysis.
+- key: delta_epsilonSwelling
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the calculated swelling strain increment for
+    uncertainty quantification and sensitivity analysis.
 usage:
 - comment: |
     Example selection of `HastelloyNWrightSham`.
@@ -51,9 +65,52 @@ usage:
                 // par3 -9.81e-1;
                 // par4 490.;
             }
+        }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - formulation
   - options
+  formulation_added: true
+formulation: |
+  The model evaluates an empirical isotropic swelling strain from the local
+  fast-neutron fluence and temperature using the Wright–Sham correlation. The
+  resulting strain increment is applied to the swelling strain tensor, with
+  multiplicative and additive scaling available for uncertainty quantification.
+
+  $$
+  \epsilon_{\mathrm{corr}}(T,\Phi)
+  =
+  a\,\Phi^{b}
+  \exp\left[
+    c\left(\frac{T-d}{d}\right)^{2}
+  \right]
+  $$
+
+  $$
+  \Delta\epsilon
+  =
+  F\left[
+    \epsilon_{\mathrm{corr}}(T,\Phi)
+    -
+    \epsilon_{\mathrm{old}}
+  \right]
+  +
+  \delta,
+  \qquad
+  \Delta\boldsymbol{\epsilon}_{\mathrm{sw}}
+  =
+  \frac{\Delta\epsilon}{3}\boldsymbol{I}
+  $$
+
+  - $T$ is the local temperature supplied to ``correct``.
+  - $\Phi$ is the local fast-neutron fluence from the field named by ``fastFluenceName``.
+  - $a$, $b$, $c$, and $d$ are set by ``par1``, ``par2``, ``par3``, and ``par4``, respectively.
+  - $\epsilon_{\mathrm{corr}}$ is the correlated scalar swelling strain.
+  - $\epsilon_{\mathrm{old}}$ is the previously stored swelling strain.
+  - $F$ is the ``F_epsilonSwelling`` scaling factor.
+  - $\delta$ is the ``delta_epsilonSwelling`` additive offset.
+  - $\boldsymbol{I}$ is the second-order identity tensor.
+  - The isotropic strain representation follows standard thermo-mechanical constitutive practice; see Wright and Sham and Todreas & Kazimi.

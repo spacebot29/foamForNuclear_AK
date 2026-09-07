@@ -71,13 +71,13 @@ usage:
             //  described at page 201 (225 of the PDF) in
             //  https://www.nrc.gov/docs/ML1200/ML120060218.pdf
             //  It is an approximation as there is no possibility do define
-            //  as explicit interpolation region between alpha 0.5 and alpha
-            //  0.75, as interpolation regions are automatically built across
-            //  all regime boundaries and have a thickness (in the normalized
-            //  regime map wherein both parameter1 and parameter2 vary in the
-            //  [0-1] range) of interpolationWidth specified above. Thus, in
-            //  in this regime map, the explicit interpolation area has been
-            //  split in and divided between the three regimes. This map
+            //  as explicit interpolation region between alpha 0.5 and
+            //  alpha 0.75, as interpolation regions are automatically built
+            //  across all regime boundaries and have a thickness (in the
+            //  normalized regime map wherein both parameter1 and parameter2
+            //  vary in the [0-1] range) of interpolationWidth specified above.
+            //  Thus, in this regime map, the explicit interpolation area has
+            //  been split in and divided between the three regimes. This map
             //  thus looks like the following
             /*
                 ^ parameter2 (massFlux)
@@ -96,6 +96,7 @@ usage:
                 |        7         |            |
                 |        |         |            |
                 |        |capSlugBu|            |
+                |        |         |            |
                 0--------1---------2------------3--------> parameter1 (void)
             */
             //- Nonetheless, consider that the TRACE map is an approixmation
@@ -122,57 +123,38 @@ usage:
             }
         }
     }
-ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
-  modified_sections:
-  - usage
-  formulation_added: true
 formulation: |-
-  The model is a purely algebraic 2‑D regime classifier: it maps a local pair of
-  scalar parameters to a regime-dependent quantity via polygon membership and
-  optional smooth blending across shared internal boundaries (Duderstadt & Hamilton
-  for regime-map philosophy; Todreas & Kazimi for the use of empirical regime
-  maps in thermal-hydraulics).
+  The model is a geometric two-parameter regime map. Each cell is classified by
+  the polygon containing its normalized parameter pair; near shared polygon
+  boundaries, neighbouring regime values may be blended over a prescribed width.
 
-  Let the local values of the two OpenFOAM fields be $p_1$ and $p_2$ (from
-  ``parameter1`` and ``parameter2``). They are normalized to the unit square using
-  the global bounding box of the regime-map domain:
-  $$ x = \frac{p_1 - p_{1,\min}}{p_{1,\max}-p_{1,\min}}, \qquad
-     y = \frac{p_2 - p_{2,\min}}{p_{2,\max}-p_{2,\min}} $$
+  $$
+  \hat{x}_i=\frac{x_i-x_{\min}}{x_{\max}-x_{\min}},
+  \qquad
+  \hat{y}_i=\frac{y_i-y_{\min}}{y_{\max}-y_{\min}}
+  $$
 
-  - $x$ is the normalized coordinate corresponding to ``parameter1``
-  - $y$ is the normalized coordinate corresponding to ``parameter2``
-  - $p_1$ is the local value of the first volScalarField (``parameter1``)
-  - $p_2$ is the local value of the second volScalarField (``parameter2``)
-  - $p_{1,\min}$ is the minimum ``parameter1`` value over the map domain
-  - $p_{1,\max}$ is the maximum ``parameter1`` value over the map domain
-  - $p_{2,\min}$ is the minimum ``parameter2`` value over the map domain
-  - $p_{2,\max}$ is the maximum ``parameter2`` value over the map domain
+  - $\hat{x}_i$ and $\hat{y}_i$ are the normalized coordinates of cell $i$.
+  - $x_i$ and $y_i$ are the cell values of the fields selected by ``parameter1`` and ``parameter2``.
+  - $x_{\min}$, $x_{\max}$, $y_{\min}$, and $y_{\max}$ are the global extrema of the two fields.
 
-  The normalized point $(x,y)$ is tested for inclusion in each polygonal
-  regime domain defined by the ordered point lists in ``regimes``/``regimePoints``.
-  If $(x,y)$ lies strictly inside a polygon, that regime is selected.
+  For regime polygon $P_k$, the cell classification is
 
-  If $(x,y)$ lies within an interpolation band of relative thickness
-  ``interpolationWidth`` around a shared internal boundary between two neighbouring
-  regimes $A$ and $B$, the regime-dependent transfer coefficient (or other
-  regime-mapped output) is blended using a scalar weight $w\in[0,1]$:
-  $$ \phi = (1-w)\,\phi_A + w\,\phi_B $$
+  $$
+  k_i=\operatorname*{arg\,max}_{k}\,
+  \mathbf{1}\!\left[(\hat{x}_i,\hat{y}_i)\in P_k\right]
+  $$
 
-  - $\phi$ is the blended regime-map output (e.g., transfer coefficient)
-  - $\phi_A$ is the output associated with regime $A$
-  - $\phi_B$ is the output associated with regime $B$
-  - $w$ is the interpolation weight across the internal boundary
+  - $P_k$ is the polygon constructed from the ordered points listed for regime $k$.
+  - $\mathbf{1}[\cdot]$ is one when the point lies inside a polygon and zero otherwise.
+  - $k_i$ is the regime label assigned to cell $i$.
 
-  For ``interpolationMode linear``, $w$ varies linearly with the normalized
-  distance $s$ from the boundary centerline within the band:
-  $$ w = \mathrm{clip}\!\left(\frac{s}{\delta},\,0,\,1\right) $$
-
-  - $s$ is the signed normalized distance to the internal boundary (within the band)
-  - $\delta$ is the band thickness in normalized 2‑D space (set by ``interpolationWidth``)
-  - $\mathrm{clip}(\cdot,0,1)$ is saturation to $[0,1]$
-
-  For ``interpolationMode quadratic``, the weight is replaced by a quadratic
-  blending function (still constrained to $[0,1]$), i.e. $w=f_2(s/\delta)$
-  with $f_2$ monotone and smooth at the band edges.
+  For an internal boundary, the blend weight is a function of normalized
+  distance $d_i$ to that boundary and width $h$; linear and quadratic profiles
+  are selected by ``interpolationMode``. This polygonal classification and
+  interpolation approach is consistent with standard computational regime-map
+  treatments; see Todreas and Kazimi for nuclear thermal-hydraulics context.
+ai_provenance:
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

@@ -1,21 +1,21 @@
 Creep models
 ============
 
-Creep models provide the creep strain rate (or an equivalent creep
-contribution) used by constitutive laws that include time-dependent
+Creep models provide the creep strain rate, or an equivalent creep
+contribution, for constitutive laws that account for time-dependent
 inelastic deformation.
 
-Creep represents the gradual accumulation of deformation under sustained
-stress, typically driven by temperature and irradiation. In nuclear fuel
-and structural materials, creep can play a major role in long-term
-deformation and stress redistribution.
+Creep is the gradual accumulation of deformation under sustained
+stress. It is typically driven by temperature and irradiation. In
+nuclear fuel and structural materials, creep can significantly affect
+long-term deformation and stress redistribution.
 
-In OFFBEAT and in the thermo-mechanics module used within multi-physics
-GeN-Foam simulations, creep models are defined inside the constitutive
+In OFFBEAT and in the thermo-mechanics module used in multiphysics
+GeN-Foam simulations, creep models are defined within the constitutive
 law configuration in the ``materials`` section of ``solverDict``.
 
-The model is selected using the ``type`` keyword inside the
-``creep`` subdictionary of the chosen constitutive law.
+The model is selected using the ``type`` keyword in the ``creep``
+subdictionary of the selected constitutive law.
 
 .. code-block:: cpp
 

@@ -1,35 +1,26 @@
 description: |
-  Region-coupled finite-volume patch implementing OFFBEAT-specific interface
-  transfer for coupled regions.
+  Finite-volume patch implementation providing the common functionality for
+  region-coupled interfaces in OFFBEAT. The patch combines ``fvPatch`` with
+  ``regionCoupledBaseOFFBEATFvPatch`` and exposes the coupling information
+  supplied by the associated ``regionCoupledOFFBEATPolyPatch``.
 
-  This class provides common functionality for OFFBEAT-style coupled patches
-  (used by [@regionCoupledFvPatch] and [@regionCoupledWallFvPatch]) by
-  delegating interface coupling behavior to the underlying
-  `regionCoupledOFFBEATPolyPatch` and the base `regionCoupledBaseOFFBEATFvPatch`.
-formulation: |
-  This class does not implement a standalone physical model. Instead, it
-  defines how discrete interface data are transferred between coupled regions
-  for the OpenFOAM `lduInterface` infrastructure.
+  The patch is registered for runtime selection and reports whether it is
+  coupled through the underlying region-coupled poly-patch. It provides face
+  cell addressing, interpolation weights, and interface transfer operations
+  for data exchanged with the neighbouring finite-volume patch.
 
-  For a given internal-data vector `internalData` adjacent to the patch,
-  the interface field is obtained by applying the patch-local mapping:
-  $$ \phi_{\Gamma} = \texttt{patchInternalField}(internalData) $$
-  where $\phi_{\Gamma}$ is the label field returned by `interfaceInternalField`.
-
-  For neighbour transfer, the implementation distinguishes whether the
-  neighbouring patch belongs to the same region:
-  $$ \phi_{\Gamma}^{(n)} =
-  \begin{cases}
-    \texttt{neighbFvPatch().patchInternalField}(iF), & \text{if sameRegion}\\
-    0, & \text{otherwise}
-  \end{cases} $$
-  where:
-  - $\phi_{\Gamma}$ is the interface-adjacent internal label field
-  - $iF$ is the face-addressing list (`labelUList`) used for transfer
-  - $\phi_{\Gamma}^{(n)}$ is the neighbour interface-adjacent internal label field
+  For interfaces between patches in the same region, ``internalFieldTransfer``
+  obtains the neighbouring patch values. For interfaces connecting different
+  regions, it returns a field of zeros.
+admonitions:
+- kind: note
+  body: |
+    This is an infrastructure class used by region-coupled boundary
+    conditions and interface field-transfer mechanisms. It does not read
+    user-configurable dictionary options.
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

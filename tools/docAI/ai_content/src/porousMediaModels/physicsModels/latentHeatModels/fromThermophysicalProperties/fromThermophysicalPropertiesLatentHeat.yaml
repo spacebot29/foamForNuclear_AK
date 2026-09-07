@@ -1,27 +1,29 @@
-description: |
-  Class that computes latent heat based on the specified enthalpies of
-  formation of the fluids. These are specified under the `Hf` keyword
-  in the thermophysical properties of the two fluids. The latent heat is thus
-  computed as $Hf_{vapour} - Hf_{liquid}$.
-formulation: |
-  This latent-heat model derives the latent heat field $L$ directly from the
-  difference between the specific enthalpies of the vapour and liquid phases
-  as provided by their thermophysical models (using the `hc()` quantity).
+description: |-
+  Latent-heat model that computes the latent heat from the thermophysical
+  properties of the vapour and liquid phases. It evaluates the difference
+  between the phase enthalpies returned by their thermodynamic models and
+  applies the configured latent-heat sign convention.
 
-  $$ L = LSign \left( h_c^{vapour} - h_c^{liquid} \right) $$
+  The resulting field is corrected through the inherited latent-heat model
+  adjustment procedure.
+formulation: |-
+  The latent heat is computed from the difference between the thermodynamic
+  enthalpies of the vapour and liquid phases:
+
+  $$
+  L = s\left(h_{\mathrm{vapour}} - h_{\mathrm{liquid}}\right)
+  $$
 
   where:
 
-  - $L$ is the OpenFOAM latent heat scalar field (passed as `volScalarField& L`)
-  - $LSign$ is the sign factor stored in the base class (`LSign_`)
-  - $h_c^{vapour}$ is the vapour-phase thermophysical enthalpy quantity
-    returned by `vapour_.thermo().hc()`
-  - $h_c^{liquid}$ is the liquid-phase thermophysical enthalpy quantity
-    returned by `liquid_.thermo().hc()`
+  - $L$ is the latent-heat field
+  - $s$ is the latent-heat sign factor set internally by ``LSign_``
+  - $h_{\mathrm{vapour}}$ is the enthalpy returned by the vapour thermodynamic model
+  - $h_{\mathrm{liquid}}$ is the enthalpy returned by the liquid thermodynamic model
 
-  After computing $L$, the model calls the base-class adjustment routine
-  (`this->adjust(L)`), which may enforce consistency constraints defined by
-  the `latentHeatModel` interface.
+  The phase enthalpies are obtained from the ``hc()`` thermophysical-property
+  functions associated with the vapour and liquid phases. The computed field is
+  subsequently processed by the inherited adjustment mechanism.
 admonitions:
 - kind: note
   body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
@@ -45,8 +47,8 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation

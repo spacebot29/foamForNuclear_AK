@@ -1,5 +1,10 @@
-description: "Conductivity correlation for MOX fuel Pu=0.25, U=0.75 from Brancheria et al.\nRef : \"Calibration of a fuel-to-cladding\
-  \ gap conductance model for fast \nreactor fuel pins\", Hanford Engineering Development Laboratory \nurl : https://www.osti.gov/servlets/purl/6863540\n"
+description: |
+  Thermal conductivity correlation for MOX fuel (U-Pu-O₂) based on the
+  formulation by Brancheria et al.
+
+  The model accounts for porosity effects. If a porosity field is available,
+  it is used directly; otherwise an initial porosity is derived from the
+  density fraction.
 options:
 - key: densityFraction
   type: scalar
@@ -8,6 +13,19 @@ options:
   description: |
     Initial fraction of theoretical density used to derive porosity when no
     porosity field is available.
+
+    If not provided in the model dictionary, the value is read from the base
+    dictionary.
+- key: perturb
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Multiplicative perturbation factor applied to the calculated thermal
+    conductivity. When a ``conductivity`` subdictionary is present, this
+    option is read from that subdictionary. For backward compatibility, it
+    may also be read directly when the supplied dictionary is itself named
+    ``conductivity``.
 usage:
 - comment: |
     Example selection of the Brancheria conductivity correlation for MOX fuel.
@@ -20,31 +38,43 @@ usage:
         // densityFraction 0.945;
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - description
   - formulation
   - options
-  - usage
   formulation_added: true
 formulation: |
-  The model provides an effective thermal conductivity for (U,Pu)O2 fuel as a function of temperature and fuel density/porosity, using the Brancheria et al. correlation (as implemented in the `correct()` method of this conductivity model). The correlation is applied pointwise on the scalar temperature field `T` and updates the conductivity field `sf` for the cells given by `addr`, consistent with standard fuel conductivity treatments (e.g., Duderstadt & Hamilton; Todreas & Kazimi).
+  The model evaluates the effective thermal conductivity of 25% PuO₂–75% UO₂
+  MOX fuel using a temperature-dependent dense-fuel correlation and a
+  multiplicative porosity correction, following Brancheria et al. and the
+  cited Hanford report.
 
-  In OpenFOAM form, the update can be represented generically as
-  $$ k_{\mathrm{eff}}(T,\rho) = k_{\mathrm{solid}}(T)\, f(\rho) $$
-  where the density dependence is expressed through a porosity/relative density factor derived from either an available porosity field (`p_`) or an initial density fraction (`densityFrac_`).
+  When no porosity field is available, the porosity is computed as
 
-  $$ f(\rho) = f\!\left(\varepsilon(\rho)\right), \qquad \varepsilon = 1-\frac{\rho}{\rho_{\mathrm{th}}} $$
-  with the porosity $\varepsilon$ computed from the local porosity field if present, otherwise inferred from `densityFraction` as the initial relative density.
+  $$
+  p=1-d
+  $$
 
-  Variables (OpenFOAM naming):
-  - $k_{\mathrm{eff}}$ is the effective thermal conductivity (updated in `sf`)
-  - $T$ is the temperature field (input `T`)
-  - $\rho$ is the local fuel density (implicit via porosity/relative density)
-  - $\rho_{\mathrm{th}}$ is the theoretical density of UO2/PuO2 mixture (correlation constant)
-  - $\varepsilon$ is the porosity (from `p_` if available, otherwise inferred using `densityFraction`)
-  - $f(\rho)$ is the density/porosity reduction factor for conductivity
-  - $k_{\mathrm{solid}}(T)$ is the temperature-dependent conductivity of the solid phase per Brancheria et al.
+  - $p$ is the local fuel porosity.
+  - $d$ is the initial fraction of theoretical density specified by
+    ``densityFraction``.
 
-  The specific functional forms and fitted coefficients are those reported by Brancheria et al. for MOX with Pu=0.25, U=0.75 and are evaluated in the implementation of `correct()`.
+  The conductivity assigned to the OpenFOAM scalar field ``sf`` is
+
+  $$
+  k(T,p)=c\,\frac{1-p}{1+2p}
+  \left[
+  0.0375+2.165\times10^{-4}T+
+  \frac{4.715\times10^{9}}{T^2}
+  \exp\left(-\frac{16361}{T}\right)
+  \right]^{-1}
+  $$
+
+  - $k$ is the effective thermal conductivity in W m⁻¹ K⁻¹.
+  - $T$ is the local fuel temperature in K.
+  - $p$ is the porosity; an available ``porosity`` field takes precedence over
+    the value derived from $d$.
+  - $c$ is the dimensionless perturbation factor set by ``perturb``.
+  - The correlation is based on Brancheria et al., “Calibration of a
+    fuel-to-cladding gap conductance model for fast reactor fuel pins.”

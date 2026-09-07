@@ -1,64 +1,106 @@
 description: |
-  Class modelling Young Modulus of Bufffer from Parfume.
+  Class modelling the Young's modulus of a buffer using the Parfume model.
 options:
 - key: densityName
   type: word
   required: false
   default: rho
   description: |
-    Name of the density field to be looked up from the mesh.
+    Name of the density field used by the model.
 - key: fastFluenceName
   type: word
   required: false
   default: fastFluence
   description: |
-    Name of the fast fluence field to be looked up from the mesh.
+    Name of the fast neutron fluence field used by the model.
+- key: par1
+  type: scalar
+  location: YoungModulus
+  required: false
+  default: 25.5
+  description: |
+    First parameter of the Parfume buffer Young's modulus correlation.
+- key: par2
+  type: scalar
+  location: YoungModulus
+  required: false
+  default: 0.384
+  description: |
+    Second parameter of the Parfume buffer Young's modulus correlation.
+- key: par3
+  type: scalar
+  location: YoungModulus
+  required: false
+  default: 0.000324
+  description: |
+    Third parameter of the Parfume buffer Young's modulus correlation.
+- key: par4
+  type: scalar
+  location: YoungModulus
+  required: false
+  default: 0.23
+  description: |
+    Fourth parameter of the Parfume buffer Young's modulus correlation.
+- key: par5
+  type: scalar
+  location: YoungModulus
+  required: false
+  default: 0.00015
+  description: |
+    Fifth parameter of the Parfume buffer Young's modulus correlation.
+- key: par6
+  type: scalar
+  location: YoungModulus
+  required: false
+  default: 20.0
+  description: |
+    Sixth parameter of the Parfume buffer Young's modulus correlation.
 - key: par1
   type: scalar
   required: false
   default: 25.5
   description: |
-    Parfume model parameter $p_1$.
+    Option read by the model.
 - key: par2
   type: scalar
   required: false
   default: 0.384
   description: |
-    Parfume model parameter $p_2$.
+    Option read by the model.
 - key: par3
   type: scalar
   required: false
   default: 0.000324
   description: |
-    Parfume model parameter $p_3$.
+    Option read by the model.
 - key: par4
   type: scalar
   required: false
   default: 0.23
   description: |
-    Parfume model parameter $p_4$.
+    Option read by the model.
 - key: par5
   type: scalar
   required: false
   default: 0.00015
   description: |
-    Parfume model parameter $p_5$.
+    Option read by the model.
 - key: par6
   type: scalar
   required: false
   default: 20.0
   description: |
-    Parfume model parameter $p_6$.
+    Option read by the model.
 usage:
 - comment: |
-    Example selection of the `BufferParfume` thermalExpansion model.
+    Example selection of the `BufferParfume` YoungModulus model.
   snippet: |-
     materials
     {
       Buffer
       {
         type Buffer;
-        thermalExpansion
+        YoungModulus
         {
           type BufferParfume;
           // densityName "rho";
@@ -72,8 +114,32 @@ usage:
         }
       }
     }
+optionsLocations:
+- name: YoungModulus
+  in: model dictionary
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
   - options
+  - optionsLocations
+  formulation_added: true
+formulation: |
+  The model evaluates the buffer Young's modulus pointwise from the local temperature,
+  density, and fast-neutron fluence using the calibrated Parfume algebraic correlation.
+  It is a constitutive closure, not an additional transport equation.
+
+  $$
+  E_i=\mathcal{P}\left(T_i,\rho_i,\Phi_i;p_1,p_2,p_3,p_4,p_5,p_6\right),
+  \qquad
+  sf_i=E_i
+  $$
+
+  - $E_i$ is the Young's modulus assigned to cell $i$ through the output field `sf`.
+  - $\mathcal{P}$ is the Parfume buffer correlation implemented by the model.
+  - $T_i$ is the local temperature supplied to `correct`.
+  - $\rho_i$ is the local density from the field selected by ``densityName``.
+  - $\Phi_i$ is the local fast-neutron fluence from the field selected by ``fastFluenceName``.
+  - $p_1,\ldots,p_6$ are the coefficients ``par1`` through ``par6``.
+  - The relation is an empirical material-property closure of the type used in PARFUME analyses; see Todreas and Kazimi for the role of irradiation-dependent constitutive laws in fuel performance modelling.

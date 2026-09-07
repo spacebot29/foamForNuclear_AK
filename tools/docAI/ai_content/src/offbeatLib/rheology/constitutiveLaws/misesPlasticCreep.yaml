@@ -29,6 +29,39 @@ options:
     Creep model controlling time-dependent inelastic deformation.
     This entry selects a run-time-selectable `creep` class and provides
     its associated parameters.
+- key: adjustableTimeStep
+  type: bool
+  dictionary: controlDict
+  required: false
+  default: false
+  description: |
+    Enables adjustment of the time step based on the average and maximum
+    total inelastic strain rates. When present, this option takes
+    precedence over `adjustTimeStep`.
+- key: adjustTimeStep
+  type: bool
+  dictionary: controlDict
+  required: false
+  default: false
+  description: |
+    Enables adjustment of the time step based on the average and maximum
+    total inelastic strain rates when `adjustableTimeStep` is not present.
+- key: maxAverageCreep
+  type: scalar
+  dictionary: controlDict
+  required: false
+  default: GREAT
+  description: |
+    Maximum allowed average total inelastic strain increment per time
+    step when adjustable time stepping is enabled.
+- key: maxMaximumCreep
+  type: scalar
+  dictionary: controlDict
+  required: false
+  default: GREAT
+  description: |
+    Maximum allowed maximum total inelastic strain increment per time step
+    when adjustable time stepping is enabled.
 usage:
 - comment: |
     Example of the `solverDict` configuration to activate the
@@ -62,9 +95,59 @@ usage:
 
       // other materials subdict
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - formulation
+  formulation_added: true
+formulation: |
+  The model combines isotropic linear elasticity with associative von Mises
+  plasticity and a run-time-selectable creep strain-rate model. The
+  infinitesimal strain is decomposed into elastic, plastic, and creep parts,
+  consistent with standard J2 constitutive theory (see Simo and Hughes).
+
+  $$
+  \boldsymbol{\varepsilon}
+  =
+  \boldsymbol{\varepsilon}^{e}
+  +
+  \boldsymbol{\varepsilon}^{p}
+  +
+  \boldsymbol{\varepsilon}^{c},
+  \qquad
+  \boldsymbol{\sigma}
+  =
+  K\,\mathrm{tr}(\boldsymbol{\varepsilon}^{e})\boldsymbol{I}
+  +
+  2G\,\mathrm{dev}(\boldsymbol{\varepsilon}^{e})
+  $$
+
+  - $\boldsymbol{\varepsilon}$ is the total strain tensor.
+  - $\boldsymbol{\varepsilon}^{e}$, $\boldsymbol{\varepsilon}^{p}$, and $\boldsymbol{\varepsilon}^{c}$ are the elastic, plastic, and creep strain tensors.
+  - $\boldsymbol{\sigma}$ is the Cauchy stress tensor.
+  - $K$ and $G$ are the bulk and shear moduli.
+  - $\boldsymbol{I}$ is the second-order identity tensor.
+
+  The von Mises yield function and associated plastic flow are
+
+  $$
+  q=\sqrt{\frac{3}{2}\boldsymbol{s}:\boldsymbol{s}},
+  \qquad
+  f=q-\sigma_{y}\leq0,
+  \qquad
+  \dot{\boldsymbol{\varepsilon}}^{p}
+  =
+  \dot{\lambda}\frac{3\boldsymbol{s}}{2q},
+  \qquad
+  \dot{\boldsymbol{\varepsilon}}^{c}
+  =
+  \mathcal{C}(\boldsymbol{\sigma},T,t)
+  $$
+
+  - $\boldsymbol{s}=\mathrm{dev}(\boldsymbol{\sigma})$ is the deviatoric stress tensor.
+  - $q$ is the von Mises equivalent stress.
+  - $f$ is the yield function and $\sigma_{y}$ is supplied by ``yieldStress``.
+  - $\dot{\lambda}$ is the non-negative plastic multiplier.
+  - $\mathcal{C}$ is the creep strain-rate relation supplied by ``creep``.
+  - $T$ is temperature and $t$ is time.

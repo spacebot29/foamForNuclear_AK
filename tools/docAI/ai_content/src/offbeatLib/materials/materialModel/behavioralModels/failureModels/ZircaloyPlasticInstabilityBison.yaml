@@ -23,7 +23,7 @@ usage:
     {
         cladding
         {
-            material Zircaloy;
+            type Zircaloy;
 
             failureModel
             {
@@ -37,9 +37,52 @@ usage:
             }
         }
     }
-dictionary: neutronicsProperties
+formulation: |
+  The model computes the effective plastic strain rate from the sum of the
+  creep and plastic strain increments over the current time step. Failure is
+  reported on selected patches when this J2-equivalent strain rate reaches the
+  prescribed burst threshold, consistent with standard continuum plasticity
+  treatments.
+
+  $$
+  \dot{\boldsymbol{\varepsilon}}^{*}
+  =
+  \frac{\Delta\boldsymbol{\varepsilon}^{c}
+  +\Delta\boldsymbol{\varepsilon}^{p}}{\Delta t}
+  $$
+
+  - $\dot{\boldsymbol{\varepsilon}}^{*}$ is the total inelastic strain-rate tensor.
+  - $\Delta\boldsymbol{\varepsilon}^{c}$ is the creep strain increment from ``DepsilonCreep``.
+  - $\Delta\boldsymbol{\varepsilon}^{p}$ is the plastic strain increment from ``DEpsilonP``.
+  - $\Delta t$ is the current time-step duration.
+
+  $$
+  \dot{\varepsilon}_{e}
+  =
+  \sqrt{\frac{2}{3}\,
+  \operatorname{dev}\!\left(\dot{\boldsymbol{\varepsilon}}^{*}\right)
+  :
+  \operatorname{dev}\!\left(\dot{\boldsymbol{\varepsilon}}^{*}\right)}
+  $$
+
+  - $\dot{\varepsilon}_{e}$ is the effective plastic strain rate.
+  - $\operatorname{dev}(\cdot)$ is the deviatoric part of a tensor.
+  - $:$ denotes the tensor double contraction.
+
+  $$
+  \mathcal{F} =
+  \begin{cases}
+  1, & \dot{\varepsilon}_{e}\geq\dot{\varepsilon}_{b},\\
+  0, & \dot{\varepsilon}_{e}<\dot{\varepsilon}_{b},
+  \end{cases}
+  \qquad \boldsymbol{x}\in\mathcal{P}
+  $$
+
+  - $\mathcal{F}$ is the failure indicator returned by ``isFailed``.
+  - $\dot{\varepsilon}_{b}$ is the burst strain-rate threshold set by ``burstStrainRate``.
+  - $\boldsymbol{x}$ is a material location on an evaluated patch.
+  - $\mathcal{P}$ is the set of patches specified by ``patchNames``.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - dictionary
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

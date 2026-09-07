@@ -1,36 +1,51 @@
 description: |
-  fvPatchScalarField that applies a thermal “resistive layer” correction to a
-  boundary value by accounting for a thin resistive layer (e.g. oxide or
-  crud) on the outer surface.
+  Applies a thin-layer thermal-resistance correction to a boundary
+  conductivity field, such as the conductivity of a solid wall with an oxide
+  scale or crud deposit. The boundary field must have thermal-conductivity
+  dimensions.
 
-  This boundary condition is intended to be used for temperature-related
-  fields where the effective boundary heat transfer is modified by an
-  additional surface resistance.
-formulation: |
-  The resistive layer modifies the effective boundary heat transfer by
-  introducing a surface heat transfer coefficient ``alpha`` (W/m$^2$K).
-  The boundary value is treated as a fixed-value condition, while the
-  patch update applies the correction associated with the resistive layer.
+  On each update, the boundary conductivity is converted to a bulk heat
+  transfer coefficient using the patch-normal distance. The effective
+  coefficient is then calculated as
 
-  $$ q'' = \alpha \left(T_{\mathrm{wall}} - T_{\mathrm{ext}}\right) $$
+  $$\alpha_\mathrm{eff} =
+  \frac{\alpha_\mathrm{bulk}}
+  {1 + \alpha_\mathrm{bulk}/\max(\alpha, \epsilon)}$$
 
-  where:
-
-  - $q''$ is the surface heat flux (W/m$^2$)
-  - $T_{\mathrm{wall}}$ is the temperature at the patch (field value)
-  - $T_{\mathrm{ext}}$ is the external/adjacent temperature used by the
-    underlying fixed-value formulation
-  - $\alpha$ is the outer layer heat transfer coefficient set by ``alpha``
-
-  The implementation stores ``alpha`` as a per-face scalar field ``alpha_`` and
-  applies the correction during ``updateCoeffs()``.
-dictionary: neutronicsProperties
-options: []
-optionsLocations: []
-externalOptions: []
-admonitions: []
-usage: []
+  and converted back to an effective boundary conductivity. Here,
+  $\alpha_\mathrm{bulk}$ is the bulk heat transfer coefficient, $\alpha$ is
+  the thin-layer heat transfer coefficient set by the ``alpha`` input
+  parameter, and $\epsilon$ is the OpenFOAM ``SMALL`` constant. If ``alpha``
+  is absent, it defaults internally to ``GREAT``, so the correction is
+  effectively inactive.
+options:
+- key: value
+  type: scalar
+  required: false
+  description: |
+    Initial boundary conductivity value in W/m/K. The boundary field must
+    have thermal-conductivity dimensions. The value is overwritten when the
+    boundary coefficients are updated.
+- key: alpha
+  type: scalar
+  required: false
+  default: GREAT
+  description: |
+    Thin-layer heat transfer coefficient in W/m²/K. A scalar or a
+    per-face scalar field may be supplied. The default OpenFOAM value
+    ``GREAT`` makes the resistive correction effectively inactive. A value
+    near zero represents a very large thermal resistance.
+usage:
+- snippet: |-
+    cladOuter
+    {
+        type    resistiveLayer;
+        alpha   uniform 1e6;
+        value   uniform 300;
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options

@@ -1,53 +1,57 @@
 description: |
   Heat source model class that, similarly to the `constantLhgr` heatSource class,
-  allows the user to set a average **linear heat generation rate (lhgr)**.
+  allows the user to set an average linear heat generation rate (LHGR).
 
-  The main difference is that the lhgr provided by the user can vary over time.
+  The main difference is that the LHGR provided by the user can vary over time.
 
-  It is possible to apply a radial and an axial profile to the lhgr. Note
-  that even if the lhgr is constant over time, the axial and radial profile might
-  change over time, depending on the profile type chosen by the user.
+  It is possible to apply radial, azimuthal, and axial profiles to the LHGR. Note
+  that even if the LHGR is constant over time, these profiles might change over
+  time, depending on the profile type chosen by the user.
 
   It is also possible to use the external reference dimensions option to apply the
-  lhgr of the full-lenght rod a small segment or rodlet.
+  LHGR of a full-length rod to a small segment or rodlet.
 formulation: |
-  The final volumetric heat source is derived as a combination of lhgr, radial and
-  axial profiles, as follows:
+  The volumetric heat source is derived from the time-dependent LHGR and the
+  radial, azimuthal, and axial profiles as follows:
 
   $$
-  \begin{aligned}
-  Q(t,r,z) = Q_{avg}(t) \cdot f(r,t) \cdot g(z,t)
-  \end{aligned}
+  Q(t,r,z,\theta) =
+  \overline{q}(t)\,f(r,t)\,h(\theta,t)\,g(z,t)\,s(z,t)
   $$
 
   where:
 
-  - $r$ is the relative radial position (0...1)
-  - $z$ is the relative axial position (0...1)
+  - $r$, $z$, and $\theta$ are the relative radial, axial, and azimuthal
+    positions, respectively
   - $t$ is the current time
-  - $f(r,t)$ and $g(z,t)$ are the radial and axial profiles, respectively
-  - $Q_{avg}$ is the average power density in $W/m^3$.
+  - $f$, $h$, and $g$ are the radial, azimuthal, and axial profiles,
+    respectively
+  - $s$ is the axial scaling-factor profile
+  - $\overline{q}$ is the average volumetric heat source in $W/m^3$
 
-  The radial and axial profiles are expected to be normalized to 1, while the
-  average power density is obtained from:
+  The profiles are expected to be normalized to 1. The average volumetric heat
+  source is calculated as:
 
   $$
-  \begin{aligned}
-  Q_{avg}(t) = \frac{lhgr(t) \cdot h_{ref}}{\frac{V_{model}}{\alpha}}
-  \end{aligned}
+  \overline{q}(t) =
+  \frac{L(t)\,H\,\beta}{V/\alpha}
   $$
 
   where:
 
-  - $h_{ref}$ is the height of the rod in the reference, undeformed geometry
-  - $V_{model}$ is the volume of the fuel as calculated by OpenFOAM in the model
-  - $\alpha$ is the fraction of the real geometry modeled in the simulations
-    (e.g. 0.25 if you are using symmetry BCs and you are simulating only a quarter
-    of the rod).
+  - $L(t)$ is the time-dependent LHGR set by the `lhgr` input
+  - $H$ is the reference axial length between `zMin` and `zMax`
+  - $\beta$ is the angular fraction obtained from `angularFraction`
+  - $V$ is the volume of the fuel calculated by OpenFOAM in the model
+  - $\alpha$ is the reference volume fraction set by `volumeFraction`
+
+  If the resulting integrated power does not correspond to the prescribed LHGR,
+  the heat source is rescaled to preserve the total power.
 admonitions:
 - kind: warning
   body: |
-    This class requires the `pinDirection` keyword to be set in the `globalOptions` sub-dictionary. The `angularFraction` keyword might also be necessary (see next warning).
+    This class requires the `pinDirection` keyword to be set in the `globalOptions` sub-dictionary. The `angularFraction` keyword might also be necessary (see
+    next warning).
 - kind: warning
   body: |
     Remove the `angularFraction` keyword for axisymmetric r-z models, as the
@@ -67,7 +71,7 @@ options:
   description: A list of lhgr values in W/m, one value per time-point.
 - key: timeInterpolationMethod
   type: word
-  required: true
+  required: false
   default: linear
   description: Select the time interpolation method for time steps that fall in between the time points in `timePoints`.
 - key: materials
@@ -100,57 +104,64 @@ options:
 - key: zMin
   type: scalar
   required: false
-  description: Reference axial coordinate of the bottom of the fuel region (only if `useReferenceDimensions` is true).
+  description: Reference axial coordinate of the bottom of the fuel region (only if `useExternalReferenceDimensions` is true).
 - key: zMax
   type: scalar
   required: false
-  description: Reference axial coordinate of the top of the fuel region (only if `useReferenceDimensions` is true).
+  description: Reference axial coordinate of the top of the fuel region (only if `useExternalReferenceDimensions` is true).
 - key: volumeFraction
   type: scalar
   required: false
-  description: Fraction of the reference rod present in the local mesh (only if `useReferenceDimensions` is true).
+  description: Fraction of the reference rod present in the local mesh (only if `useExternalReferenceDimensions` is true).
+- key: adjustableTimeStep
+  type: bool
+  dictionary: controlDict
+  required: false
+  default: false
+  description: Enable limiting the adjustable time step based on the absolute LHGR increase.
+- key: adjustTimeStep
+  type: bool
+  dictionary: controlDict
+  required: false
+  default: false
+  description: Alternative controlDict keyword used to enable limiting the adjustable time step based on the absolute LHGR
+    increase when `adjustableTimeStep` is not present.
+- key: maxAbsoluteLhgrIncrease
+  type: scalar
+  dictionary: controlDict
+  required: false
+  default: GREAT
+  description: Maximum allowed absolute LHGR increase per time step when adjustable time stepping is enabled, in W/m.
 usage:
 - comment: |
-    Here is a code snippet of the `solverDict` to be used for the case of a lhgr
-    that ramps to 10 kW/m in 1hr time, remains constant for a year, and then ramps
-    down to 0 in 1 hr.
-    This particular example considers flat (i.e. uniform) axial and radial
-    profiles, and a quarter of a fuel disc model.
+    Example ``solverDict`` snippet for a lhgr that ramps to 10 kW/m in 1 hr,
+    stays constant for a year, then ramps down to 0 (quarter-disc model):
   snippet: |
-    heatSource timeDependentLhgr;
-
     globalOptions
     {
-        angularFraction 0.25;
-        pinDirection  (0 0 1);
+        angularFraction  0.25;
+        pinDirection     (0 0 1);
     }
 
-    heatSourceOptions
+    heatSource
     {
-        //           t0  1hr    1yr       1yr+1hr
-        timePoints  ( 0   3600   31536000  31539600);
-        lhgr        ( 0   100e2  100e2     0       );
+        type  timeDependentLhgr;
 
-        timeInterpolationMethod linear; //step;
+        //           t0   1hr    1yr       1yr+1hr
+        timePoints  ( 0    3600   31536000  31539600 );
+        lhgr        ( 0    100e2  100e2     0        );
 
+        timeInterpolationMethod  linear;
         materials ( fuel );
 
-        useExternalReferenceDimensions off;
-        // // Alternatively one can use external reference dimensions
-        // useExternalReferenceDimensions on;
-        // zMin 0.0;
-        // zmax 3.0;
+        // optional – external reference dimensions
+        // useExternalReferenceDimensions  on;
+        // zMin         0.0;
+        // zMax         3.0;
         // volumeFraction 0.01;
 
-        axialProfile
-        {
-            type flat;
-        }
-
-        radialProfile
-        {
-            type flat;
-        }
+        axialProfile  { type  flat; }
+        radialProfile { type  flat; }
     }
 - comment: |
     For a time-dependent axial profile, one can modify the `axialProfile` sub-
@@ -204,11 +215,10 @@ usage:
 
         ...
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - admonitions
-  - dictionary
+  - formulation
+  - options

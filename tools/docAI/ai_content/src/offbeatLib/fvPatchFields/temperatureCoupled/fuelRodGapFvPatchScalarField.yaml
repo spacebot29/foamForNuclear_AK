@@ -1,117 +1,70 @@
 description: |
-  Coupled fvPatchScalarField for modeling fuel-rod gap conductance between two
-  AMI-coupled regions (typically pellet-to-cladding or cladding-to-cladding
-  contact surfaces).
+  Coupled temperature BC for a standard nuclear fuel-rod gap (pellet–cladding
+  gap). The total gap conductance $h$ is computed dynamically:
 
-  The boundary condition computes an evolving interface gap conductance
-  $h$ as the sum of gas, radiation, and contact contributions, and applies the
-  resulting thermal coupling across a pair of `regionCoupledOFFBEAT` patches.
+  $$h = h_\mathrm{gas} + h_\mathrm{rad} + h_\mathrm{contact}$$
 
-  This class is based primarily on the FRAPCON 4.0 gap conductance correlations
-  and is intended for standard fuel rods (fuel pellet + cladding).
-formulation: |
-  The total gap conductance is modeled as:
-  $$
-  h = h_{\mathrm{gas}} + h_{\mathrm{rad}} + h_{\mathrm{contact}}
-  $$
-  where each term depends on the local gap geometry, surface roughness,
-  temperatures, and (for the gas term) the gap gas state provided by a
-  `gapGasModel`.
+  where each contribution depends on gap width, surface roughness, gas
+  properties from the ``gapGasModel``, emissivities, and contact pressure.
+  The FRAPCON-4.0 correlation set is used by default.
 
-  The patch temperature field is coupled to the neighbour patch through an
-  effective resistive interface conductance, consistent with the
-  `resistiveGapFvPatchScalarField` framework.
-
-  Variables and inputs:
-  - $h$ is the total interface gap conductance (W/m$^2$), computed by this BC
-  - $h_{\mathrm{gas}}$ is the gas conductance contribution (W/m$^2$)
-  - $h_{\mathrm{rad}}$ is the radiative heat transfer contribution (W/m$^2$)
-  - $h_{\mathrm{contact}}$ is the contact conductance contribution (W/m$^2$)
-  - $R$ is the surface roughness field (m), provided by ``roughness``
-  - $\epsilon$ is the emissivity field (dimensionless), provided by ``emissivity``
-  - $T$ is the patch temperature (K), i.e. the scalar field value on the patch
-  - $T_n$ is the neighbour patch temperature (K), obtained via AMI interpolation
-  - $k$ is the conductivity field (W/m/K), provided by ``kappa``
-  - The gap gas state is obtained from the ``gapGasModel`` object
-
-  The implementation also supports optional relaxation of the computed
-  conductance via ``relax`` to improve nonlinear convergence.
-admonitions:
-- kind: warning
-  body: |
-    This boundary condition assumes that the same boundary condition is applied
-    to a pair of `regionCoupledOFFBEAT` patches, which are coupled using the AMI
-    (Arbitrary Mesh Interface) mapping algorithm.
-- kind: warning
-  body: |
-    This boundary condition requires the presence of a `gapGasModel` in the
-    simulation.
-dictionary: neutronicsProperties
+  Must be applied symmetrically to a pair of ``regionCoupledOFFBEAT`` patches.
 options:
+- key: value
+  type: scalar
+  required: true
+  description: Initial temperature (K) on the patch.
 - key: patchType
   type: word
+  required: false
+  default: regionCoupledOFFBEAT
+  description: Must be set to ``regionCoupledOFFBEAT``.
+- key: roughness
+  type: scalar
   required: true
-  description: |
-    Underlying fvPatch type. Must be set to `regionCoupledOFFBEAT`.
+  description: Surface roughness of the patch (m), used to compute the effective gap width.
 - key: kappa
   type: word
   required: false
   default: k
-  description: |
-    Name of the conductivity field used by the underlying resistive-gap
-    formulation. By default, it is set to `k` (OFFBEAT material conductivity field name).
+  description: Name of the thermal conductivity field.
 - key: emissivity
   type: word
   required: false
   default: emissivity
-  description: |
-    Name of the emissivity field used for the radiative contribution.
+  description: Name of the surface emissivity field.
 - key: gapGasModel
   type: word
   required: false
   default: gapGas
-  description: |
-    Name of the `gapGasModel` object to query for the gap gas state.
-- key: alpha
-  type: scalar
+  description: Name of the gap gas model object.
+- key: coupled
+  type: bool
   required: false
-  description: |
-    Initial value for the gap conductance (used as the initial condition for
-    the computed interface conductance). If not provided, the conductance
-    starts from the default behavior of the underlying implementation.
-- key: roughness
-  type: scalar
-  required: true
-  description: |
-    Roughness field used to calculate the effective gap width and contact
-    conductance.
+  default: true
+  description: Enable cross-patch coupling. Set to false to deactivate the gap model.
 - key: relax
   type: scalar
   required: false
   default: 1.0
-  description: |
-    Relaxation factor for the gap conductance. Values as low as 0.1 are often
-    useful to improve (and sometimes accelerate) convergence.
-- key: value
+  description: Under-relaxation factor for the gap conductance update.
+- key: alpha
   type: scalar
-  required: true
-  description: |
-    Initial value of the patch temperature field.
+  required: false
+  description: Optional patch-sized field used to initialize the gap model's alpha field.
 usage:
-- comment: |
-    Typical patch-field dictionary for the coupled fuel-rod gap conductance BC.
-  snippet: |-
-    fuelOuter
+- snippet: |-
+    "fuelOuter|cladInner"
     {
-        type            fuelRodGap;
-        patchType       regionCoupledOFFBEAT;
-
-        roughness       uniform 1e-6;
-        relax           0.1;
-
-        value           $internalField;
+        type        fuelRodGap;
+        patchType   regionCoupledOFFBEAT;
+        roughness   uniform 2e-6;
+        relax       0.5;
+        value       $internalField;
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options

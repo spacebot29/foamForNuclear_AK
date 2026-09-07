@@ -6,25 +6,25 @@ options:
   required: false
   default: 925.65
   description: |
-    Correlation parameter $p_1$ (set via ``heatCapacity/par1``).
+    Model parameter.
 - key: par2
   type: scalar
   required: false
   default: 0.3772
   description: |
-    Correlation parameter $p_2$ (set via ``heatCapacity/par2``).
+    Model parameter.
 - key: par3
   type: scalar
   required: false
   default: -7.9259e-05
   description: |
-    Correlation parameter $p_3$ (set via ``heatCapacity/par3``).
+    Model parameter.
 - key: par4
   type: scalar
   required: false
   default: -3.19446e7
   description: |
-    Correlation parameter $p_4$ (set via ``heatCapacity/par4``).
+    Model parameter.
 usage:
 - comment: |
     Example selection of the `SiCSnead` heat capacity model.
@@ -33,7 +33,7 @@ usage:
     {
         SiC
         {
-            material SiC;
+            type SiC;
 
             heatCapacity
             {
@@ -41,12 +41,28 @@ usage:
                 // par1 925.65;
                 // par2 0.3772;
                 // par3 -7.9259e-5;
-                // par4 -3.19446e7;
+                // par4 -3.1946e7;
             }
         }
     }
+formulation: |
+  The model evaluates the temperature-dependent specific heat capacity of SiC using the polynomial-plus-inverse-square correlation of Snead et al. (2007). For each addressed cell, the returned heat-capacity value is computed from the local temperature $T$.
+
+  $$
+  c_p(T)=a_1+a_2T+a_3T^2+\frac{a_4}{T^2}
+  $$
+
+  $$
+  sf_i=c_p(T_i)
+  $$
+
+  - $c_p$ is the SiC specific heat capacity in J kg$^{-1}$ K$^{-1}$.
+  - $T$ is the absolute temperature in K.
+  - $a_1$, $a_2$, $a_3$, and $a_4$ are the correlation parameters set by ``par1``, ``par2``, ``par3``, and ``par4``, respectively.
+  - $sf_i$ is the heat-capacity value assigned to addressed cell $i$.
+  - $T_i$ is the temperature of addressed cell $i$.
+  - $i$ is the cell index in the addressed field.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - options
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

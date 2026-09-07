@@ -1,90 +1,111 @@
 description: |
-  Fixed heat-flux boundary condition that prescribes an axial (z-dependent)
-  heat-flux profile on a patch, with optional time dependence via
-  interpolation tables.
+  Applies a time- and axially-dependent heat flux profile on a patch. The
+  profile is provided as a two-dimensional table of axial profile factors
+  indexed by time and axial location, together with time-dependent average
+  heat-flux data, in the ``timeDependentProfile`` sub-dictionary.
 
-  The boundary heat flux is computed by interpolating:
-  (1) time-dependent average heat flux, and
-  (2) an axial shape profile defined over axial locations,
-  then combining them consistently to obtain the final patch heat flux.
-formulation: |
-  The model prescribes a boundary heat flux $q''(z,t)$ as the product of a
-  time-dependent average heat flux and an axial shape function.
-
-  $$
-  q''(z,t) = \bar{q}''(t)\, s(z)
-  $$
-
-  where:
-
-  - $q''(z,t)$ is the prescribed patch heat flux at axial location $z$ and time $t$
-  - $\bar{q}''(t)$ is the time-dependent average heat flux from ``averageData`` and ``timePoints``
-  - $s(z)$ is the axial shape function from ``axialData`` and ``axialLocations``
-  - $t$ is time, interpolated using ``timeInterpolationMethod`` (default: ``linear``)
-  - $z$ is the axial coordinate of each boundary face, computed using the pin direction ``zAxis`` (or ``globalOptions``)
-
-  Axial coordinates are computed for each patch face by projecting the face
-  location onto the specified axis direction, using the reference mesh patch
-  if available.
-dictionary: neutronicsProperties
+  Extends ``fixedHeatFlux``.
 options:
+- key: value
+  type: scalar
+  required: true
+  description: Initial temperature (K) on the patch.
+- key: timeDependentProfile
+  type: dict
+  required: true
+  description: |
+    Sub-dictionary containing the time-dependent average heat flux and
+    axial profile data.
 - key: timePoints
   type: list[scalar]
+  location: timeDependentProfile
   required: true
   description: |
-    List of time points defining the interpolation grid for the time-dependent
-    average heat flux and the time-dependent axial profile data.
+    Time values corresponding to the entries in ``averageData`` and
+    ``axialData``, expressed in the case user-time units.
 - key: axialLocations
   type: list[scalar]
+  location: timeDependentProfile
   required: true
   description: |
-    List of axial locations defining the interpolation grid for the axial
-    shape/profile.
+    Normalized axial locations corresponding to the columns of
+    ``axialData``. The patch-face axial coordinates are normalized to the
+    range 0 to 1 before interpolation.
 - key: averageData
   type: list[scalar]
+  location: timeDependentProfile
   required: true
   description: |
-    Average heat-flux values corresponding to ``timePoints``. These values
-    are interpolated in time using ``timeInterpolationMethod``.
+    Average heat-flux values corresponding to ``timePoints``, in W/m².
 - key: axialData
-  type: table
+  type: list[list[scalar]]
+  location: timeDependentProfile
   required: true
   description: |
-    Axial profile data corresponding to ``axialLocations`` and ``timePoints``.
-    The implementation stores this as a list of scalar fields (one per time
-    point), and interpolates it in time and along the axial coordinate using
-    ``timeInterpolationMethod`` and ``axialInterpolationMethod``.
+    Two-dimensional table of axial profile factors. Each row corresponds to
+    a time point and each column corresponds to an entry in
+    ``axialLocations``. The interpolated profile factor is multiplied by
+    the interpolated average heat flux.
 - key: timeInterpolationMethod
   type: word
+  location: timeDependentProfile
   required: false
   default: linear
-  description: |
-    Interpolation method used in time for both the average heat flux and the
-    axial profile data. Supported values are those available in
-    ``interpolateTableBase::interpolationMethodNames_``.
+  description: Interpolation method used in time for ``averageData`` and ``axialData``.
 - key: axialInterpolationMethod
   type: word
+  location: timeDependentProfile
   required: false
   default: linear
-  description: |
-    Interpolation method used along the axial coordinate for the axial profile
-    shape. Supported values are those available in
-    ``interpolateTableBase::interpolationMethodNames_``.
+  description: Interpolation method used in the axial direction for the profile data.
 - key: zAxis
   type: vector
+  location: timeDependentProfile
   required: false
   description: |
-    Direction vector defining the pin/axial axis used to compute the axial
-    coordinate of each boundary face. If not provided, the implementation
-    falls back to ``globalOptions`` (``pinDirection``) when available.
-optionsLocations:
-- name: timeDependentProfile
-  in: boundaryField
-- name: timeDependentProfile
-  in: patchField
-admonitions: []
-usage: []
+    Direction vector defining the axial direction. If omitted, the pin
+    direction from the ``globalOptions`` object is used when available;
+    otherwise the default direction is (0 0 1).
+- key: kappa
+  type: word
+  required: false
+  default: k
+  description: Name of the thermal conductivity field.
+- key: axialProfileDict
+  type: dict
+  required: true
+  description: |
+    Sub-dictionary with:
+
+    * ``timePoints`` — list of time values (s or user-time unit).
+    * ``axialLocations`` — list of absolute axial positions (m).
+    * ``averageData`` — average heat flux value at each time point (W/m²).
+    * ``axialData`` — 2-D heat flux table (W/m²): one row per time point.
+    * ``timeInterpolationMethod`` — ``linear`` (default) or ``step``.
+    * ``axialInterpolationMethod`` — ``linear`` (default) or ``step``.
+    * ``zAxis`` — (optional) axial direction vector; read from ``globalOptions`` if absent.
+usage:
+- snippet: |
+    cladOuter
+    {
+        type   axialProfileHeatFlux;
+        value  $internalField;
+
+        axialProfileDict
+        {
+            timePoints      ( 0  3600 );
+            axialLocations  ( 0.0  0.5  1.0 );
+            averageData     ( 1e5   1e5 );
+            axialData
+            (
+                ( 0.9  1.0  1.1 )
+                ( 0.9  1.0  1.1 )
+            );
+        }
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options

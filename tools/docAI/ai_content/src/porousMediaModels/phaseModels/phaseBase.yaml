@@ -1,28 +1,40 @@
 description: |
-  Base class for phase-related models (e.g., fluid and structure phases) in foamForNuclear/GeN-Foam.
+  Base abstract class for fluid and structure phases.
 
-  It provides a shared storage for the phase volume fraction field $\alpha$ (a `volScalarField`) and common phase metadata read from a user dictionary, including a small stabilization value used when $\alpha \to 0$.
+  The class derives from `volScalarField` and provides a phase-fraction field
+  named `alpha.<phaseName>`, together with access to the phase dictionary, mesh,
+  phase name, and residual phase-fraction value used to stabilize phase
+  momentum calculations as the phase fraction approaches zero.
 formulation: |
-  This class does not implement a standalone physical transport model; instead, it defines the common phase-fraction field and a stabilization parameter used by derived phase momentum/transport models.
+  The phase fraction $\alpha$ is a dimensionless volumetric fraction associated
+  with the phase. A residual value is provided to regularize calculations in
+  regions where $\alpha$ becomes very small.
 
-  The phase volume fraction field is represented in OpenFOAM as a dimensionless scalar field:
   $$
-  \alpha(\mathbf{x},t) \in [0,1]
+  \alpha_{\mathrm{eff}} = \max(\alpha,\alpha_r)
   $$
-  and is stored as a `volScalarField` named `alpha` under the phase group `alpha/<phaseName>`.
 
-  Derived classes are expected to use the residual stabilization value to avoid numerical issues when $\alpha$ becomes very small (e.g., in phase momentum terms that involve division by $\alpha$).
+  where:
 
-  - $\alpha$ is the phase volume fraction field (dimensionless), stored as `alpha` for the given phase name
-  - $\mathbf{x}$ is the spatial coordinate
-  - $t$ is time
-  - $\alpha_{\mathrm{res}}$ is the residual phase-fraction used for stabilization when $\alpha \to 0$ (dimensionless)
-options: []
-externalOptions: []
-optionsLocations: []
+  - $\alpha$ is the phase-fraction field stored by the class as `alpha.<phaseName>`
+  - $\alpha_r$ is the residual phase fraction set by `residualAlpha`
+  - $\alpha_{\mathrm{eff}}$ is the regularized phase fraction used by derived
+    phase models when stabilizing phase momentum terms
+
+  The base class does not itself solve an evolution equation for $\alpha$;
+  derived fluid or structure models use the provided field and residual value
+  within their governing equations.
 admonitions: []
+options:
+- key: residualAlpha
+  type: scalar
+  required: false
+  default: 1e-6
+  description: |
+    Residual dimensionless phase fraction used to stabilize phase momentum
+    calculations when the phase fraction approaches zero.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

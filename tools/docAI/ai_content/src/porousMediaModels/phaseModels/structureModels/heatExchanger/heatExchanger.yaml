@@ -3,131 +3,147 @@ description: |-
   the primary and secondary sides of a heat exchanger (HX). The two regions may
   contain either single-phase or two-phase mixtures.
 
-  The two fluid regions are separated by a wall with thermal conductance ``Hw``,
-  provided by the user. For a planar metal sheet or thin-walled tube,
-  ``Hw = k_wall / delta_wall``. The wall is assumed to have negligible thermal
-  inertia and is characterised by two surface temperatures:
+  The two fluid regions are separated by a wall with thermal conductance ``wallConductance``,
+  denoted mathematically by $H_w$. For a planar metal sheet or thin-walled tube,
+  $H_w = k_\mathrm{wall} / \delta_\mathrm{wall}$. The wall is assumed to have negligible
+  thermal inertia and is characterised by two surface temperatures:
 
     * ``Tp`` – wall temperature on the primary side
     * ``Ts`` – wall temperature on the secondary side
 
-  The field ``THX`` stores the HX wall-surface temperature, such that:
+  The field ``THX`` stores the HX wall-surface temperature in the cells updated by
+  this object. For an object whose ``primary`` cellZone is the primary side,
+  ``THX = Tp`` in that cellZone. A second heat-exchanger object with the primary
+  and secondary zones exchanged can be used to update the opposite side.
 
-    * ``THX = Tp`` in the primary ``cellZone``
-    * ``THX = Ts`` in the secondary ``cellZone``
-
-  The core objective is to compute ``Tp`` and ``Ts`` such that heat flux across
+  The core objective is to compute the wall temperature such that heat flux across
   the wall is conserved.
 
   The heat flux from the secondary side toward the primary through the wall is:
 
-  .. math::
-     Q_{s \rightarrow p} = H_w (T_s - T_p) \qquad (1)
+  $$
+  Q_{s \rightarrow p} = H_w (T_s - T_p)
+  $$
 
   The heat flux from the wall surface into the primary-side two-phase mixture is:
 
-  .. math::
-     Q_{p \rightarrow \text{mix}} =
-     f_{1p} H_{1p}(T_p - T_{1p}) +
-     f_{2p} H_{2p}(T_p - T_{2p}) \qquad (2)
+  $$
+  Q_{p \rightarrow \mathrm{mix}} =
+  f_{1p} H_{1p}(T_p - T_{1p}) +
+  f_{2p} H_{2p}(T_p - T_{2p})
+  $$
 
   Here, the subscript ``p`` indicates quantities evaluated using fields from the
   primary side. Phase fractions, phase transfer coefficients, and phase
   temperatures follow the usual definitions of the ``fluidPartitionModel`` and
   the powerModels/passiveStructure source terms.
 
-  Enforcing flux equality ``Q_{s→p} = Q_{p→mix}`` yields an equation relating
-  ``Ts`` to ``Tp``. Performing the same analysis on the secondary side leads to
-  the following coupled system:
+  Enforcing flux equality $Q_{s \rightarrow p} = Q_{p \rightarrow \mathrm{mix}}$
+  yields an equation relating $T_s$ to $T_p$. Performing the same analysis on
+  the secondary side leads to the following coupled system:
 
-  .. math::
-     T_s = \left(\frac{H_w + f_{1p}H_{1p} + f_{2p}H_{2p}}{H_w}\right) T_p
-           - \frac{f_{1p}H_{1p}T_{1p} + f_{2p}H_{2p}T_{2p}}{H_w} \qquad (3)
+  $$
+  T_s =
+  \left(\frac{H_w + f_{1p}H_{1p} + f_{2p}H_{2p}}{H_w}\right) T_p
+  - \frac{f_{1p}H_{1p}T_{1p} + f_{2p}H_{2p}T_{2p}}{H_w}
+  $$
 
-  .. math::
-     T_p = \left(\frac{H_w + f_{1s}H_{1s} + f_{2s}H_{2s}}{H_w}\right) T_s
-           - \frac{f_{1s}H_{1s}T_{1s} + f_{2s}H_{2s}T_{2s}}{H_w}
+  $$
+  T_p =
+  \left(\frac{H_w + f_{1s}H_{1s} + f_{2s}H_{2s}}{H_w}\right) T_s
+  - \frac{f_{1s}H_{1s}T_{1s} + f_{2s}H_{2s}T_{2s}}{H_w}
+  $$
 
   Solving the above yields closed-form expressions for ``Tp`` and ``Ts``:
 
-  .. math::
-     T_p = \frac{B_p A_s + B_s}{A_p A_s - 1} \qquad (4)
+  $$
+  T_p = \frac{B_p A_s + B_s}{A_p A_s - 1}
+  $$
 
-  .. math::
-     T_s = \frac{B_s A_p + B_p}{A_p A_s - 1}
+  $$
+  T_s = \frac{B_s A_p + B_p}{A_p A_s - 1}
+  $$
 
   with:
 
-  .. math::
-     A_i = \frac{H_w + (f_{1i}H_{1i} + f_{2i}H_{2i})}{H_w}
+  $$
+  A_i = \frac{H_w + (f_{1i}H_{1i} + f_{2i}H_{2i})}{H_w}
+  $$
 
-  .. math::
-     B_i = \frac{f_{1i}H_{1i}T_{1i} + f_{2i}H_{2i}T_{2i}}{H_w}
+  $$
+  B_i = \frac{f_{1i}H_{1i}T_{1i} + f_{2i}H_{2i}T_{2i}}{H_w}
+  $$
 
-  where ``i ∈ {p, s}``.
+  where $i \in \{p, s\}$.
 
   In the one-phase solver, the fields passed into the corrector are:
 
     * ``HT = H * T``
-    * ``H  = H``
+    * ``H = H``
 
   where ``H`` is the fluid–structure heat-transfer coefficient.
 
   In the two-phase solver:
 
     * ``HT = f1 * H1 * T1 + f2 * H2 * T2``
-    * ``H  = f1 * H1 + f2 * H2``
+    * ``H = f1 * H1 + f2 * H2``
 
   Thus the framework applies to both one-phase and two-phase formulations
-  without modification. For clarity, the corrector function receives the
-  arguments as ``sumH`` (representing ``H``) and ``sumHT`` (representing
-  ``HT``). Then:
+  without modification. The corrector receives ``H`` and ``HT`` directly. In the
+  mathematical formulation, let $S_i$ denote the value supplied by ``H`` on side $i$, and let $R_i$ denote the value supplied by ``HT`` on side $i$.
+  These quantities are set by the ``H`` and ``HT`` arguments, respectively:
 
-  .. math::
-     A_i = \frac{H_w + \text{sumH}_i}{H_w} \qquad (5)
+  $$
+  A_i = \frac{H_w + S_i}{H_w}
+  $$
 
-  .. math::
-     B_i = \frac{\text{sumHT}_i}{H_w}
+  $$
+  B_i = \frac{R_i}{H_w}
+  $$
 
-  The subscript ``i`` denotes which side of the HX interface a quantity is taken
+  The subscript $i$ denotes which side of the HX interface a quantity is taken
   from.
 
-  When computing ``Tp`` inside a given primary-side cell ``celli``, the fields
-  ``sumHT[celli]`` and ``sumH[celli]`` correspond to ``sumHT_p`` and ``sumH_p``.
-  To access the corresponding secondary-side values, mesh-to-mesh mapping is
-  used. For example, if primary cell ``cellip`` corresponds to secondary cell
-  ``cellis``:
+  When computing the wall temperature in a primary-side cell ``celli``, the
+  fields ``H[celli]`` and ``HT[celli]`` provide the primary-side values.
+  The corresponding secondary-side values are obtained using mesh-to-mesh mapping. For example, if primary cell ``cellip`` corresponds to secondary cell ``cellis``:
 
-    * ``HTsOp[cellip]`` returns ``HT[cellis]`` (secondary-over-primary)
-    * ``HTpOs[cellis]`` returns ``HT[cellip]`` (primary-over-secondary)
+    * ``HTsOp[cellip]`` returns the mapped secondary-side ``HT`` value
+    * ``HTpOs[cellis]`` returns the mapped primary-side ``HT`` value
 
-  Mesh-to-mesh interpolation is required because the two cellZones may be
-  non-conformal, so a direct index-level correspondence cannot be assumed.
+  The implementation uses mesh-to-mesh interpolation because the two cellZones
+  may be non-conformal, so a direct index-level correspondence cannot be assumed.
 
-  The ``THX`` field is finally updated using a double-loop procedure:
-
-    * primary-region cells are assigned ``Tp``
-    * secondary-region cells are assigned ``Ts``
-
-  The structure of the update directly reflects the solved system for
-  ``(Tp, Ts)`` and ensures consistent temperature coupling across the HX wall.
+  The ``correct`` function updates ``THX`` in the ``primary`` cellZone using the
+  coupled wall-temperature expression. To update the opposite side, a second
+  heat-exchanger object can be declared with the two cellZones exchanged.
 options:
 - key: primary
   type: word
   required: true
-  description: Name of the source cellZone
+  description: Name of the primary cellZone.
 - key: secondary
   type: word
   required: true
-  description: Name of the target cellZone
+  description: Name of the secondary cellZone.
 - key: volumetricArea
   type: scalar
   required: true
-  description: Volumetric area of structure
+  description: Volumetric heat-exchanger area assigned to the primary cellZone.
 - key: wallConductance
   type: scalar
   required: true
-  description: Wall conductance between the primary and the secondary
+  description: Wall thermal conductance between the primary and secondary sides.
+- key: secondaryRegion
+  type: word
+  required: false
+  default: mesh.name
+  description: Name of the secondary mesh region. If omitted, the name of the current mesh is used.
+- key: interpolationMethod
+  type: label
+  required: false
+  default: 2
+  description: Interpolation method passed to the mesh-to-mesh mapping.
 usage:
 - comment: |-
     Here below is an example of input where the celZones representing the primary and
@@ -158,16 +174,39 @@ usage:
                 {
                     primary             "IHXSecondary";
                     secondary           "IHXPrimary";
-                    volumetricArea      106.6673;
+                    volumetricArea     106.6673;
                     wallConductance     16736.4017;
                 }
             }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - options
-  - dictionary
+  formulation_added: true
+formulation: |-
+  The model is a steady, zero-inertia wall energy balance coupling heat transfer from the primary and secondary fluid regions. It supports single-phase and two-phase fluids through the effective heat-transfer coefficient and temperature-weighted coefficient fields, consistent with Todreas and Kazimi.
+
+  $$
+  H_w(T_s-T_p)=S_pT_p-R_p,\qquad
+  H_w(T_p-T_s)=S_sT_s-R_s
+  $$
+
+  $$
+  A_i=\frac{H_w+S_i}{H_w},\qquad
+  B_i=\frac{R_i}{H_w},\qquad
+  T_p=\frac{A_sB_p+B_s}{A_pA_s-1},\qquad
+  T_s=\frac{A_pB_s+B_p}{A_pA_s-1}
+  $$
+
+  - $T_p$ is the primary-side wall temperature stored in ``THX``.
+  - $T_s$ is the secondary-side wall temperature.
+  - $H_w$ is the wall conductance set by ``wallConductance``.
+  - $S_i$ is the effective fluid-to-wall heat-transfer coefficient supplied by ``H`` on side $i$.
+  - $R_i$ is the heat-transfer coefficient weighted temperature supplied by ``HT`` on side $i$.
+  - $A_i$ and $B_i$ are auxiliary coefficients for side $i$, where $i$ is $p$ or $s$.
+  - $H$ and $HT$ are mapped between non-conformal cellZones using mesh-to-mesh interpolation.
+  - For two-phase flow, ``H`` represents the phase-fraction-weighted sum of phase coefficients and ``HT`` the corresponding weighted sum of coefficient-temperature products.
+  - ``volumetricArea`` scales the interfacial exchange source over the primary cellZone.

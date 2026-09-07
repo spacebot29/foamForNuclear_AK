@@ -1,53 +1,51 @@
 description: |
-  OFFBEAT time controller that manages the simulation time unit in
-  days/hours/seconds as selected by the user in ``controlDict``.
+  Extension of the OpenFOAM `Time` class that allows the user to select the
+  time unit used by the simulation.
 
-  The user must ensure that the chosen time unit is used consistently across
-  all time-dependent inputs (e.g. time tables in ``solverDict`` and
-  time-dependent boundary conditions). All such tables must be provided in
-  the same unit selected via ``controlDict``.
+  Supported user time units are `seconds`, `hours`, and `days`. The selected unit
+  is used for the reported simulation time and must also be used consistently in
+  time-dependent input tables and time-step criteria.
+
+  The default unit is `seconds`.
 formulation: |
-  This class provides a unit conversion layer between the OpenFOAM internal
-  time (real time in seconds) and a user-defined time unit.
-
-  Let $u$ be the user-selected time unit, and let $f(u)$ be the conversion
-  factor from user time to seconds. Then the mapping is:
+  `offbeatTime` converts between the user-selected simulation time and OpenFOAM's
+  internal SI time, which is expressed in seconds.
 
   $$
-  t_{\mathrm{s}} = f(u)\, t_{\mathrm{user}}
-  $$
-
-  and the inverse mapping is:
-
-  $$
-  t_{\mathrm{user}} = \frac{t_{\mathrm{s}}}{f(u)}
+  t_s = c_u t_u
   $$
 
   where:
 
-  - $t_{\mathrm{s}}$ is the real simulation time in seconds (OpenFOAM time)
-  - $t_{\mathrm{user}}$ is the current time expressed in the user unit
-  - $u$ is the selected unit (set by ``controlDict`` entry ``userTime/type``)
-  - $f(u)$ is the conversion factor (seconds per user unit), with
-    $f(\mathrm{seconds})=1$, $f(\mathrm{hours})=3600$, and
-    $f(\mathrm{days})=86400$
+  - $t_s$ is the internal time in seconds
+  - $t_u$ is the user-selected simulation time
+  - $c_u$ is the conversion factor associated with the selected ``type``
 
-  The class also exposes the ratio between real-time and user-time as
-  $t_{\mathrm{s}}/t_{\mathrm{user}} = f(u)$.
-options: []
-optionsLocations: []
+  The supported conversion factors are $c_u=1$ for seconds, $c_u=3600$ for
+  hours, and $c_u=86400$ for days. The inverse conversion is used when reporting
+  the current time to the user:
+
+  $$
+  t_u = \frac{t_s}{c_u}
+  $$
+
+  All time-dependent input data must use the selected user time unit.
 admonitions: []
-usage:
-- comment: |
-    Select the OFFBEAT user time unit in ``controlDict`` via the ``userTime``
-    sub-dictionary. The default is seconds.
-  snippet: |-
-    userTime
-    {
-        // type is seconds by default
-        type seconds;//hours;//days;
-    }
+optionsLocations:
+- name: userTime
+  in: controlDict
+options:
+- key: type
+  type: word
+  location: userTime
+  required: false
+  default: seconds
+  description: |
+    User-selected time unit. Valid values are `seconds`, `hours`, and `days`.
+    The selected unit determines the conversion between user time and
+    OpenFOAM's internal time in seconds.
+usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

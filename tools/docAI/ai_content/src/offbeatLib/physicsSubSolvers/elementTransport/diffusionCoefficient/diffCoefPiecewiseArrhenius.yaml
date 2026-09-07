@@ -1,44 +1,52 @@
 description: |
-  Piecewise Arrhenius diffusion coefficient model.
-
-  The diffusion coefficient $D$ follows an Arrhenius law with one parameter set
-  below a switching temperature $T_\text{switch}$ and a second set at or above
-  $T_\text{switch}$:
-  \f[
-    D = \begin{cases}
-      d_1 \exp\!\left(-\dfrac{q_1}{RT}\right) & T < T_\text{switch} \\
-      d_2 \exp\!\left(-\dfrac{q_2}{RT}\right) & T \ge T_\text{switch}
-    \end{cases}
-  \f]
-
-  Typical use is in the UO$_2$ kernel for the diffusion of Kr, with
-  $T_\text{switch}=1773.15$ K.
+  Piecewise Arrhenius diffusion coefficient: uses the Arrhenius
+  expression $d_1 \exp\!\left(-q_1/(RT)\right)$ below the switch temperature
+  $T_\mathrm{switch}$, and $d_2 \exp\!\left(-q_2/(RT)\right)$ at or above it.
+options:
+- key: d1
+  type: scalar
+  required: true
+  description: Pre-exponential factor for the low-temperature regime (m²/s).
+- key: q1
+  type: scalar
+  required: true
+  description: Activation energy for the low-temperature regime (J/mol).
+- key: d2
+  type: scalar
+  required: true
+  description: Pre-exponential factor for the high-temperature regime (m²/s).
+- key: q2
+  type: scalar
+  required: true
+  description: Activation energy for the high-temperature regime (J/mol).
+- key: Tswitch
+  type: scalar
+  required: true
+  description: Temperature (K) at which the model switches between the two Arrhenius expressions.
+ai_provenance:
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  formulation_added: true
 formulation: |
-  The model computes a diffusion coefficient field $D$ from the local
-  temperature field $T$ using a piecewise Arrhenius expression (see e.g.
-  Duderstadt & Hamilton for Arrhenius-type temperature dependencies).
+  The model represents temperature-dependent diffusion using two Arrhenius
+  branches, with a prescribed transition at the switch temperature. This is
+  the standard Arrhenius form used for solid-state diffusion (see Todreas &
+  Kazimi).
 
-  $$ D(T) =
+  $$
+  D(T)=
   \begin{cases}
-    d_1 \exp\!\left(-\dfrac{q_1}{RT}\right) & T < T_\text{switch} \\
-    d_2 \exp\!\left(-\dfrac{q_2}{RT}\right) & T \ge T_\text{switch}
+  d_1\exp\!\left(-\dfrac{q_1}{RT}\right), & T<T_s,\\[4pt]
+  d_2\exp\!\left(-\dfrac{q_2}{RT}\right), & T\geq T_s.
   \end{cases}
   $$
 
-  - $D$ is the diffusion coefficient (written to the OpenFOAM field `sf`)
-  - $T$ is the local temperature (OpenFOAM field `T`)
-  - $d_1$, $d_2$ are pre-exponential factors
-  - $q_1$, $q_2$ are activation energies
-  - $T_\text{switch}$ is the switching temperature separating the two regimes
-  - $R$ is the universal gas constant, taken as $R=8.31446$ J/(mol·K)
-
-  The implementation updates both internal-cell values and boundary-face
-  values of `sf` using the same piecewise law.
-options: []
-externalOptions: []
-optionsLocations: []
-usage: []
-ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  - $D$ is the diffusion coefficient (m²/s).
+  - $T$ is the local absolute temperature (K), represented by the OpenFOAM field `$T$`.
+  - $d_1$ and $d_2$ are pre-exponential factors (m²/s), set by ``d1`` and ``d2``.
+  - $q_1$ and $q_2$ are activation energies (J/mol), set by ``q1`` and ``q2``.
+  - $T_s$ is the transition temperature (K), set by ``Tswitch``.
+  - $R$ is the universal gas constant, $8.314462618$ J/(mol·K).

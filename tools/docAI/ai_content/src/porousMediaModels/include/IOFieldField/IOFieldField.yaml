@@ -1,30 +1,24 @@
-description: |
-  A primitive ``FieldField`` of type ``<T>`` with automated input and output.
-  It provides storage of an old-time value to support time-dependent
-  simulations and (optionally) sub-cycling.
+description: |-
+  A templated ``regIOobject`` that combines OpenFOAM input/output handling with
+  a ``FieldField`` of the specified field template and value type. It supports
+  construction from an ``IOobject``, initialization from existing field-field
+  data, and serialized field output.
 
-  The class is a template wrapper around ``FieldField<Field,Type>`` that
-  inherits from ``regIOobject`` to integrate with OpenFOAM I/O.
-formulation: |
-  This class does not introduce a new physical model. It manages the
-  time-history storage of a ``FieldField`` instance for use by other
-  physics models.
-
-  - $f(t)$ is the current ``FieldField<Field,Type>`` value stored in the
-    object
-  - $f^0$ is the old-time value stored by ``storeOldTime()`` and returned by
-    ``oldTime()``
-  - $\Delta t$ is the simulation time step, implicitly used by the OpenFOAM
-    time index (``timeIndex_``) to decide when old-time data should be
-    updated
+  The class also provides time-history storage through ``oldTime()`` and
+  ``storeOldTime()``, enabling use in time-dependent simulations and
+  sub-cycling. Assignment from another ``IOFieldField`` or a
+  ``FieldField`` is supported.
 admonitions:
 - kind: note
-  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
-dictionary: neutronicsProperties
+  body: |-
+    ``IOFieldField`` does not support automatic rereading when constructed
+    with ``IOobject::MUST_READ_IF_MODIFIED``. Changes made to the on-disk
+    field are therefore not automatically loaded during the simulation.
 options: []
 usage:
-- comment: |
-    The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``). Here is a snippet enabling the model:
+- comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
+    ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
+    Here is a snippet enabling the model:'
   snippet: |-
     phaseProperties
     {
@@ -40,11 +34,9 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - formulation
   - admonitions
-  - dictionary
   stub_improved: true

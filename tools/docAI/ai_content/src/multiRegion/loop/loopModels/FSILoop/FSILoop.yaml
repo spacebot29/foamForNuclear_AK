@@ -11,73 +11,139 @@ description: |-
   displacement. The loop assumes that the solid region is not deformed, using
   a non-updated approach for the displacement solution.
 options:
-- key: fluidRegionName
-  type: word
+- key: subSolvers
+  type: dictionary
   required: true
   description: |
-    Name of the fluid region.
-- key: fluidSidePatchName
-  type: word
-  required: true
+    Dictionary of the fluid and solid subsolvers managed by the FSI loop.
+    The solver names used here must correspond to ``fluidRegionName`` and
+    ``solidRegionName``.
+- key: includeFluidMechanicsInLoop
+  type: list[word]
+  required: false
+  default: []
   description: |
-    Name of the coupled patch on the fluid side.
+    Optional list of solver names for which fluid mechanics are included in
+    the loop.
 - key: maxIterations
   type: label
   required: true
   description: |
-    Maximum number of FSI coupling iterations per time step.
+    Maximum number of FSI coupling iterations performed per time step.
+- key: minIterations
+  type: label
+  required: false
+  default: 1
+  description: |
+    Minimum number of FSI coupling iterations performed per time step.
 - key: maxResidual
   type: scalar
   required: true
   description: |
-    Maximum FSI coupling residual used as a convergence criterion.
+    Convergence threshold for the FSI coupling residual.
+- key: FSILoopCoeffs
+  type: dictionary
+  required: true
+  description: |
+    Sub-dictionary containing the FSI coupling and interface parameters.
+- key: fluidRegionName
+  type: word
+  location: FSILoopCoeffs
+  required: true
+  description: |
+    Name of the fluid region and corresponding fluid subsolver.
 - key: solidRegionName
   type: word
+  location: FSILoopCoeffs
   required: true
   description: |
-    Name of the solid region.
+    Name of the solid region and corresponding solid subsolver.
 - key: solidSidePatchName
   type: word
+  location: FSILoopCoeffs
   required: true
   description: |
-    Name of the coupled patch on the solid side.
+    Name of the coupled interface patch on the solid side.
+- key: fluidSidePatchName
+  type: word
+  location: FSILoopCoeffs
+  required: true
+  description: |
+    Name of the coupled interface patch on the fluid side.
 - key: underRelaxationFactor
   type: scalar
+  location: FSILoopCoeffs
   required: true
   description: |
-    Under-relaxation factor for the FSI coupling.
-- key: useHTC
-  type: bool
-  required: false
-  default: false
-  description: |
-    If true, use the heat-transfer coefficient field ``htc`` on the coupled patch.
-    If false, compute the effective heat transfer using the thermal conductivity
-    field (``fluidKappa``/``solidKappa``) multiplied by patch ``deltaCoeffs()``.
+    Under-relaxation factor applied to the FSI coupling updates.
 - key: couplingStartTime
   type: scalar
+  location: FSILoopCoeffs
   required: false
   default: 0
   description: |
-    Time after which the FSI thermal coupling (and/or coupling iterations) starts.
+    Simulation time after which FSI coupling starts.
 - key: thermalCoupling
   type: bool
+  location: FSILoopCoeffs
   required: false
   default: false
   description: |
-    Enable optional thermal coupling between fluid and solid across the coupled patch.
+    Enables thermal coupling between the fluid and solid interface patches.
+- key: useHTC
+  type: bool
+  location: FSILoopCoeffs
+  required: true
+  description: |
+    Selects whether the heat-transfer coefficient field ``htc`` is used for
+    thermal coupling instead of calculating interface conductance from the
+    conductivity fields and patch distance coefficients.
 - key: fluidKappa
   type: word
+  location: FSILoopCoeffs
   required: false
   default: kappaEff
   description: |
-    Name of the fluid thermal conductivity field used when ``useHTC`` is false.
+    Name of the fluid thermal conductivity or effective conductivity field
+    used for thermal coupling when ``useHTC`` is false.
 - key: solidKappa
   type: word
+  location: FSILoopCoeffs
   required: false
   default: k
   description: |
-    Name of the solid thermal conductivity field used when ``useHTC`` is false.
+    Name of the solid thermal conductivity field used for thermal coupling
+    when ``useHTC`` is false.
+- key: fluidRegionName
+  type: word
+  required: true
+  default: null
+  description: ''
+- key: fluidSidePatchName
+  type: word
+  required: true
+  default: null
+  description: ''
+- key: solidRegionName
+  type: word
+  required: true
+  default: null
+  description: ''
+- key: solidSidePatchName
+  type: word
+  required: true
+  default: null
+  description: ''
+- key: underRelaxationFactor
+  type: scalar
+  required: true
+  default: null
+  description: ''
+- key: useHTC
+  type: bool
+  required: true
+  default: null
+  description: ''
 usage:
 - comment: 'The following subDict is an example on how to create an FSILoop in regionsDict:'
   snippet: |-
@@ -112,10 +178,8 @@ usage:
 
       }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - options
-  - dictionary

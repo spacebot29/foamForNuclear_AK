@@ -1,15 +1,15 @@
-Young modulus
-=============
+Young's modulus
+===============
 
-The Young modulus defines the elastic stiffness of a material. It is a key
+Young's modulus defines the elastic stiffness of a material. It is a key
 mechanical property used by the mechanical solver in OFFBEAT and by the
-thermo-mechanics module used in multi-physics GeN-Foam simulations.
+thermo-mechanics module in multi-physics GeN-Foam simulations.
 
-The Young modulus model is defined in the ``materials`` subdictionary of
-``solverDict``.
+The Young's modulus model is defined within the material subdictionary in the
+``materials`` section of ``solverDict``.
 
-The model is selected using the ``type`` keyword inside the
-``YoungModulus`` property subdictionary.
+The model is selected using the ``type`` keyword in the ``YoungModulus``
+property subdictionary.
 
 .. code-block:: cpp
 
@@ -26,14 +26,14 @@ The model is selected using the ``type`` keyword inside the
        }
    }
 
-The selected model provides the temperature-dependent elastic modulus
-used by the mechanical solver.
+The selected model provides the temperature-dependent elastic modulus used by
+the mechanical solver.
 
 -------------------------------------------------------------------------------
 
-.. rubric:: Constant property shortcut
+.. rubric:: Constant-property shortcut
 
-For materials with constant properties, the Young modulus may be specified
+For materials with constant properties, the Young's modulus may be specified
 directly without defining a property subdictionary.
 
 .. code-block:: cpp
@@ -48,12 +48,12 @@ directly without defining a property subdictionary.
        }
    }
 
-In this case, the Young modulus is treated as constant, and no additional
+In this case, the Young's modulus is treated as constant, and no additional
 model needs to be selected.
 
 -------------------------------------------------------------------------------
 
-The thermo-mechanics module currently provides the following Young modulus
+The thermo-mechanics module currently provides the following Young's modulus
 models:
 
 .. toctree::

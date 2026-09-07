@@ -1,7 +1,8 @@
 description: |
-  Class handling irradiation-induced dimensional change eigenstrain phenomenon
-  for PyC derived from Parfume manual. This class is the general situation for
-  the class: swellingParfumeBuffer (BAF=1).
+  Irradiation-induced dimensional-change model for TRISO PyC layers based on
+  the PARFUME manual. The model supports anisotropic Bacon Anisotropy Factors
+  (BAF) for radial and tangential directions. The
+  [@swellingParfumeBuffer] model is the special case with BAF equal to 1.
 options:
 - key: densityName
   type: word
@@ -14,139 +15,182 @@ options:
   required: false
   default: fastFluence
   description: |
-    Name of the fast fluence field.
+    Name of the fast-neutron fluence field.
 - key: fastFluxName
   type: word
   required: false
   default: fastFlux
   description: |
-    Name of the fast flux field.
+    Name of the fast-neutron flux field.
 - key: asFabricatedAnisotropy
   type: scalar
   required: false
   default: 1.0
   description: |
-    As-fabricated anisotropy (BAF) value.
+    As-fabricated Bacon Anisotropy Factor (BAF).
 - key: sphereCoordinate
   type: bool
   required: false
   default: true
   description: |
-    If true, interpret coordinates as spherical.
+    Whether to use spherical coordinates.
 - key: fluxConversionFactor
   type: scalar
   required: false
   default: 1.0
   description: |
-    Conversion factor applied to the flux/fluence input.
+    Conversion factor for the fast-neutron flux used by the model.
 - key: tempValues
-  type: scalar
+  type: list[scalar]
   required: true
   description: |
-    Model data table.
+    Temperature values for the model tables.
 - key: BAFValues_r
-  type: scalar
+  type: list[scalar]
   required: true
   description: |
-    Model data table.
+    Radial BAF values.
 - key: BAFValues_t
-  type: scalar
+  type: list[scalar]
   required: true
   description: |
-    Model data table.
+    Tangential BAF values.
 - key: densityValues
-  type: scalar
+  type: list[scalar]
   required: true
   description: |
-    Model data table.
+    Density values for the strain tables.
 - key: strain_iso
-  type: scalar
+  type: list[scalar]
   required: true
   description: |
-    Model option.
+    Isotropic strain values as a function of density.
 - key: strain_r_t
-  type: scalar
+  type: list[scalar]
   required: true
   description: |
-    Model data table.
+    Difference between radial and tangential strain values as a function of
+    density.
 - key: a1_r
-  type: scalar
+  type: list[list[scalar]]
   required: true
   description: |
-    Model data table.
+    Radial polynomial coefficient table for the first coefficient.
 - key: a2_r
-  type: scalar
+  type: list[list[scalar]]
   required: true
   description: |
-    Model data table.
+    Radial polynomial coefficient table for the second coefficient.
 - key: a3_r
-  type: scalar
+  type: list[list[scalar]]
   required: true
   description: |
-    Model data table.
+    Radial polynomial coefficient table for the third coefficient.
 - key: a4_r
-  type: scalar
+  type: list[list[scalar]]
   required: true
   description: |
-    Model data table.
+    Radial polynomial coefficient table for the fourth coefficient.
 - key: a1_t
-  type: scalar
+  type: list[list[scalar]]
   required: true
   description: |
-    Model data table.
+    Tangential polynomial coefficient table for the first coefficient.
 - key: a2_t
-  type: scalar
+  type: list[list[scalar]]
   required: true
   description: |
-    Model data table.
+    Tangential polynomial coefficient table for the second coefficient.
 - key: a3_t
-  type: scalar
+  type: list[list[scalar]]
   required: true
   description: |
-    Model data table.
+    Tangential polynomial coefficient table for the third coefficient.
 - key: a4_t
-  type: scalar
+  type: list[list[scalar]]
   required: true
   description: |
-    Model data table.
+    Tangential polynomial coefficient table for the fourth coefficient.
 usage:
 - comment: |
-    Example selection of `PyCParfume`.
+    Example selection of the PyCParfume swelling model:
   snippet: |-
     materials
     {
         PyC
         {
             type PyC;
-
+            // ...
             swelling
             {
-                type PyCParfume;
-                // densityName rho;
-                // fastFluenceName fastFluence;
-                // fastFluxName fastFlux;
+                type  PyCParfume;
+
+                // optional
+                // densityName          rho;
+                // fastFluenceName      fastFluence;
+                // fastFluxName         fastFlux;
                 // asFabricatedAnisotropy 1.0;
-                // sphereCoordinate true;
+                // sphereCoordinate     true;
                 // fluxConversionFactor 1.0;
-                tempValues <required>;
-                BAFValues_r <required>;
-                BAFValues_t <required>;
-                densityValues <required>;
-                strain_iso <required>;
-                strain_r_t <required>;
-                a1_r <required>;
-                a2_r <required>;
-                a3_r <required>;
-                a4_r <required>;
-                a1_t <required>;
-                a2_t <required>;
-                a3_t <required>;
-                a4_t <required>;
+
+                // required data tables
+                tempValues    ( 300  600  900  1200 );
+                BAFValues_r   ( 1.0  1.0  1.0  1.0  );
+                BAFValues_t   ( 1.0  1.0  1.0  1.0  );
+                densityValues ( 1.0  1.0  1.0  1.0  );
+                strain_iso    ( 0.0  0.0  0.0  0.0  );
+                strain_r_t    ( 0.0  0.0  0.0  0.0  );
+                a1_r          ( 0.0  0.0  0.0  0.0  );
+                a2_r          ( 0.0  0.0  0.0  0.0  );
+                a3_r          ( 0.0  0.0  0.0  0.0  );
+                a4_r          ( 0.0  0.0  0.0  0.0  );
+                a1_t          ( 0.0  0.0  0.0  0.0  );
+                a2_t          ( 0.0  0.0  0.0  0.0  );
+                a3_t          ( 0.0  0.0  0.0  0.0  );
+                a4_t          ( 0.0  0.0  0.0  0.0  );
             }
         }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
+  - formulation
   - options
+  formulation_added: true
+formulation: |
+  The model represents irradiation-induced PyC strain as a temperature- and
+  BAF-dependent polynomial in fast-neutron fluence, supplemented by density-
+  dependent isotropic and anisotropic strain contributions. Radial and
+  tangential responses are evaluated independently using interpolated PARFUME
+  tables, following the constitutive treatment described in the PARFUME manual.
+
+  $$
+  \phi=f\Phi,\qquad
+  P_i(T,\phi)=\sum_{k=1}^{4}a_{k,i}(T,\mathrm{BAF}_i)\phi^k
+  $$
+
+  - $\phi$ is the converted fast-neutron fluence.
+  - $f$ is the flux conversion factor set by ``fluxConversionFactor``.
+  - $\Phi$ is the fast-neutron fluence from the field set by ``fastFluenceName``.
+  - $T$ is the local temperature field.
+  - $P_i$ is the fluence-dependent irradiation strain in direction $i$.
+  - $a_{k,i}$ are interpolated polynomial coefficients for direction $i$.
+  - $\mathrm{BAF}_i$ is the radial or tangential Bacon Anisotropy Factor.
+
+  $$
+  \epsilon_{\mathrm{iso}}=I(\rho),\qquad
+  \Delta\epsilon=D(\rho),\qquad
+  \epsilon_r=P_r+\epsilon_{\mathrm{iso}}+\frac{2}{3}\Delta\epsilon,\qquad
+  \epsilon_t=P_t+\epsilon_{\mathrm{iso}}-\frac{1}{3}\Delta\epsilon
+  $$
+
+  - $\rho$ is the density field set by ``densityName``.
+  - $I(\rho)$ and $D(\rho)$ are interpolations of ``strain_iso`` and ``strain_r_t``.
+  - $\epsilon_r$ and $\epsilon_t$ are the radial and tangential irradiation strains.
+  - $P_r$ and $P_t$ use the tables ``a1_r``–``a4_r`` and ``a1_t``–``a4_t``.
+  - The final strain is scaled and shifted by ``F_epsilonSwelling`` and ``delta_epsilonSwelling``.
+
+  This tabulated constitutive formulation is consistent with standard fuel-
+  performance treatments in Duderstadt and Hamilton and Todreas and Kazimi.

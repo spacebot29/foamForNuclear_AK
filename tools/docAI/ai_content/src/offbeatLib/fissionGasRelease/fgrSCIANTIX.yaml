@@ -1,12 +1,14 @@
 description: |
   Fission gas release (FGR) model that couples OFFBEAT with the 0-D
-  SCIANTIX code developed at Politecnico di Milano.
+  SCIANTIX code developed at Politecnico di Milano. At each outer iteration,
+  OFFBEAT provides local thermo-mechanical history to SCIANTIX, which returns
+  updated fission gas release and gaseous swelling quantities.
 formulation: |
   SCIANTIX is executed locally in each fuel cell and evolves fission gas
   production, diffusion, trapping, bubble evolution, and release using
   physics-based models. OFFBEAT provides the local thermo-mechanical history
-  (temperature, stress, burnup, fission rate), while SCIANTIX returns updated
-  fission gas release and gaseous swelling quantities.
+  (temperature, stress, burnup, and fission rate), while SCIANTIX returns
+  updated fission gas release and gaseous swelling quantities.
 
   The coupling proceeds iteratively:
 
@@ -14,34 +16,29 @@ formulation: |
      previous SCIANTIX variables to the SCIANTIX solver.
   2. SCIANTIX advances its internal state using these values as initial
      conditions.
-  3. Updated quantities (e.g. FGR fraction, gaseous swelling) are passed back
-     to OFFBEAT.
+  3. Updated quantities, including the FGR fraction and gaseous swelling, are
+     passed back to OFFBEAT.
   4. At the end of the time step, updated SCIANTIX variables are stored and
      synchronized with OFFBEAT fields.
 admonitions:
 - kind: note
   body: |
-    SCIANTIX input parameters can be provided in two ways, either
-    via an external `input_settings.txt` file located in the case directory, or
-    provided directly as input to this class via a `SCIANTIX` sub-dictionary.
-    The latter, if present, **takes priority** over the external input file.
+    SCIANTIX input parameters can be provided in two ways: via an external
+    `input_settings.txt` file located in the case directory, or directly
+    through the `SCIANTIX` sub-dictionary. The latter, if present, takes
+    priority over the external input file. An `input_check.txt` file is
+    written for validation.
 - kind: warning
   body: |
-    When using an external `input_settings.txt` file, SCIANTIX assumes the file
-    is located in the execution directory. If OFFBEAT is launched with the
-    `-case` option from another directory, the file may not be found.
-
-    To avoid ambiguity, it is recommended to define SCIANTIX inputs directly
-    in the `fgrOptions` dictionary.
+    When using an external `input_settings.txt` file, ensure that SCIANTIX
+    can locate the file from the execution environment. Defining SCIANTIX
+    inputs directly in the `SCIANTIX` sub-dictionary avoids ambiguity.
 - kind: note
   body: |
-    By default, SCIANTIX internal variables are stored as standard fields
-    (`scalarField`, `vectorField`) to minimize memory usage. These fields are
-    written to a dedicated `SCIANTIXfields` dictionary at each write time stored
-    in the `uniform` folder.
-
-    Optional registration of volumetric fields can be enabled for visualization
-    or post-processing such as mapping.
+    By default, SCIANTIX internal variables are stored as `scalarField`
+    objects and written to a `SCIANTIX_Fields` regIOobject to minimize memory
+    usage. Setting `addToRegistry true` registers them as `volScalarField`
+    objects for visualization or mesh-to-mesh mapping.
 optionsLocations:
 - name: fgrOptions
   in: solverDict
@@ -49,133 +46,278 @@ options:
 - key: relax
   type: scalar
   required: false
-  default: 1.0
+  default: 1
   description: |
-    Relaxation factor applied to fission gas release and gaseous swelling
-    quantities when coupling SCIANTIX with OFFBEAT.
+    Relaxation factor applied when coupling SCIANTIX quantities back to
+    OFFBEAT.
 - key: nFrequency
   type: int
   required: false
   default: 1
   description: |
-    Number of outer iterations to skip between successive SCIANTIX executions.
-    Increasing this value reduces computational cost but may affect convergence.
+    Number of outer iterations between successive SCIANTIX executions.
+    Increasing this value reduces computational cost but may affect
+    convergence.
 - key: addToRegistry
   type: bool
   required: false
   default: false
   description: |
-    If enabled, SCIANTIX variables are registered as volumetric OpenFOAM fields
-    (e.g. `volScalarField`) and written to disk, allowing visualization and
-    probing in ParaView.
+    If enabled, SCIANTIX variables are registered as volumetric OpenFOAM
+    fields, such as `volScalarField` objects, and written to disk for
+    visualization or mesh-to-mesh mapping.
+- key: refabricatedRod
+  type: bool
+  required: false
+  default: false
+  description: |
+    If enabled, the fission gas release fraction is calculated relative to
+    the gas inventory at the start of the transient. Use this when simulating
+    a refabricated rod whose initial gas state comes from a previous
+    base-irradiation calculation.
 - key: SCIANTIX
   type: dictionary
   required: false
+  py:
+    type: SciantixDict
+    factory: SciantixDict
+    imports:
+    - from foamForNuclear.common import SciantixDict
   description: |
-    Sub-dictionary defining SCIANTIX input parameters.
-
-    If present, this dictionary overrides the external `input_settings.txt`
-    file. Parameters correspond directly to SCIANTIX model switches and
-    numerical options (e.g. grain growth, diffusion models, bubble evolution,
-    solver selection).
+    Sub-dictionary defining SCIANTIX input parameters. Values in this
+    sub-dictionary override corresponding values supplied through the
+    external `input_settings.txt` file.
+- key: iverification
+  type: int
+  location: SCIANTIX
+  required: false
+  default: 0
+  description: |
+    SCIANTIX verification option.
+- key: igrain_growth
+  type: int
+  location: SCIANTIX
+  required: false
+  default: 0
+  description: |
+    Selects the SCIANTIX grain-growth model.
+- key: iinert_gas_behavior
+  type: int
+  location: SCIANTIX
+  required: false
+  default: 0
+  description: |
+    Selects the SCIANTIX inert-gas behavior model.
+- key: igas_diffusion_coefficient
+  type: int
+  location: SCIANTIX
+  required: false
+  default: 0
+  description: |
+    Selects the SCIANTIX gas diffusion-coefficient model.
+- key: iintra_bubble_evolution
+  type: int
+  location: SCIANTIX
+  required: false
+  default: 0
+  description: |
+    Selects the SCIANTIX intragranular bubble-evolution model.
+- key: ibubble_radius
+  type: int
+  location: SCIANTIX
+  required: false
+  default: 0
+  description: |
+    Selects the SCIANTIX bubble-radius model.
+- key: iresolution_rate
+  type: int
+  location: SCIANTIX
+  required: false
+  default: 0
+  description: |
+    Selects the SCIANTIX resolution-rate model.
+- key: itrapping_rate
+  type: int
+  location: SCIANTIX
+  required: false
+  default: 0
+  description: |
+    Selects the SCIANTIX trapping-rate model.
+- key: inucleation_rate
+  type: int
+  location: SCIANTIX
+  required: false
+  default: 0
+  description: |
+    Selects the SCIANTIX nucleation-rate model.
+- key: isolver
+  type: int
+  location: SCIANTIX
+  required: false
+  default: 0
+  description: |
+    Selects the SCIANTIX solver.
+- key: iformat_output
+  type: int
+  location: SCIANTIX
+  required: false
+  default: 0
+  description: |
+    Selects the SCIANTIX output format.
+- key: igrain_boundary_vacancy_diffusion_coefficient
+  type: int
+  location: SCIANTIX
+  required: false
+  default: 0
+  description: |
+    Selects the SCIANTIX grain-boundary vacancy diffusion-coefficient model.
+- key: igrain_boundary_behaviour
+  type: int
+  location: SCIANTIX
+  required: false
+  default: 0
+  description: |
+    Selects the SCIANTIX grain-boundary behavior model.
+- key: igrain_boundary_micro_cracking
+  type: int
+  location: SCIANTIX
+  required: false
+  default: 0
+  description: |
+    Selects the SCIANTIX grain-boundary micro-cracking model.
+- key: igrain_recrystallization
+  type: int
+  location: SCIANTIX
+  required: false
+  default: 0
+  description: |
+    Selects the SCIANTIX grain-recrystallization model.
+- key: ifuel_reactor_type
+  type: int
+  location: SCIANTIX
+  required: false
+  default: 0
+  description: |
+    Selects the SCIANTIX fuel and reactor type.
+- key: igas_effective_coefficient
+  type: int
+  location: SCIANTIX
+  required: false
+  default: 0
+  description: |
+    Selects the SCIANTIX gas effective diffusion-coefficient treatment.
+- key: igas_sweeping
+  type: int
+  location: SCIANTIX
+  required: false
+  default: 0
+  description: |
+    Selects the SCIANTIX gas-sweeping treatment.
+- key: imicro_cracking_span
+  type: int
+  location: SCIANTIX
+  required: false
+  default: 0
+  description: |
+    Sets the SCIANTIX micro-cracking model span parameter.
+- key: sf_resolution_rate
+  type: scalar
+  location: SCIANTIX
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the SCIANTIX resolution rate.
+- key: sf_trapping_rate
+  type: scalar
+  location: SCIANTIX
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the SCIANTIX trapping rate.
+- key: sf_nucleation_rate
+  type: scalar
+  location: SCIANTIX
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the SCIANTIX nucleation rate.
+- key: sf_diffusion_rate
+  type: scalar
+  location: SCIANTIX
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the SCIANTIX diffusion rate.
 usage:
 - comment: |
-    Here is a snippet of the `solverDict`that can be used to activate the SCIANTIX fgr model.
+    Activate SCIANTIX with default options (dict-style, recommended).
   snippet: |
-    fgr     SCIANTIX;
-
-    fgrOptions
+    fissionGasRelease
     {
-      //- relax is 1 by default
-      relax  1;
-
-      //- nFrequency is 1 by default
-      nFrequency  1;
-
-      //- addToRegistry is off by default
-      addToRegistry  off;
-    }
-
-    //... other physics subdictionaries
-
-    materials
-    {
-      fuel
-      {
-        type UO2;
-
-        //... other material specific options
-
-        rGrain 5e-6;
-
-      }
-      //... remaining material subdictionaries
+        type SCIANTIX;
+        relax       1;
+        nFrequency  1;
     }
 - comment: |
-    Example defining SCIANTIX input parameters directly inside `solverDict`.
-    This approach takes priority over an external `input_settings.txt` file.
+    Activate SCIANTIX with SCIANTIX input parameters defined directly in the
+    dict. This takes priority over an external ``input_settings.txt`` file.
   snippet: |
-    fgr SCIANTIX;
-
-    fgrOptions
+    fissionGasRelease
     {
+        type        SCIANTIX;
         relax       1;
         nFrequency  1;
 
         SCIANTIX
         {
-            iverification                             0;
-            igrain_growth                             1;
-            iinert_gas_behavior                       1;
-            igas_diffusion_coefficient                1;
-            iintra_bubble_evolution                   1;
-            ibubble_radius                            1;
-            iresolution_rate                          1;
-            itrapping_rate                            1;
-            inucleation_rate                          1;
-            isolver                                   1;
-            iformat_output                            1;
+            iverification                                 0;
+            igrain_growth                                 1;
+            iinert_gas_behavior                           1;
+            igas_diffusion_coefficient                    1;
+            iintra_bubble_evolution                       1;
+            ibubble_radius                                1;
+            iresolution_rate                              1;
+            itrapping_rate                                1;
+            inucleation_rate                              1;
+            isolver                                       1;
+            iformat_output                                1;
             igrain_boundary_vacancy_diffusion_coefficient 1;
-            igrain_boundary_behaviour                 1;
-            igrain_boundary_micro_cracking            0;
-            igrain_recrystallization                  0;
-            ifuel_reactor_type                        0;
-            igas_effective_coefficient                1;
-            igas_sweeping                             0;
+            igrain_boundary_behaviour                     1;
+            igrain_boundary_micro_cracking                0;
+            igrain_recrystallization                      0;
+            ifuel_reactor_type                            0;
+            igas_effective_coefficient                    1;
+            igas_sweeping                                 0;
         }
     }
-- comment: "Alternatively, the SCIANTIX parameters can be set in the `input_settings.txt` file \nto be placed in the main\
-    \ case fodler (see SCIANTIX documentation for more details):\n"
+- comment: |
+    Alternatively, SCIANTIX parameters can be set in an ``input_settings.txt``
+    file placed in the main case folder (see SCIANTIX documentation).
   snippet: |-
     0 #  verification (0 = no verification)
     1 #  grain growth (0 = none; 1 = ainscough)
     1 #  inert gas behavior (0 = none; 1 = do IGB)
-    1 #  gas diff coeff (0 = 0 coeff (trial); 1 = Turnbull, 2 = Matzke (with small
-    OFFBEAT custom addition) )
-    1 #  intra bbl evo (1 = Pizzocri et al., 2018; 2 = White, Tucker 1983)
-    1 #  intra bubble_radius (1 = Olander&Wongy, 2006, 2= Ronchi 1972; 3 = Dollings
-    1977; 4 = Losonen 2002; 5 = Spino 2005; )
-    1 #  re-solution (1 = Turnbull 1971; 2 = Oldanter 1976)
+    1 #  gas diff coeff (1 = Turnbull et al.)
+    1 #  intra bbl evo (1 = Pizzocri et al., 2018)
+    1 #  intra bubble_radius (1 = Olander & Wongy, 2006)
+    1 #  re-solution (1 = Turnbull 1971)
     1 #  trapping (1 = Ham 1958)
     1 #  nucleation (1 = Baker 1971)
-    1 #  DiffSolver (1 = SDA, Pizzocri, 2 = FORMAS)
-    1 #  format_out (1 = output.txt, values separated by tabs)
-    1 #  gb vac diff coeff (1 = Reynolds and Burton, 1979; 2 = Pastore 2015)
+    1 #  DiffSolver (1 = SDA, Pizzocri)
+    1 #  format_out (1 = output.txt)
+    1 #  gb vac diff coeff (1 = Reynolds and Burton, 1979)
     1 #  gb behavior (1 = Pastore et al., 2013; Barani et al., 2017)
-    0 #  gb micro-cracking (0 = none; 1 = Barani et al., 2017)
+    0 #  gb micro-cracking (0 = none)
     0 #  hbs formation (0 = non active)
-    0 #  fuel/reactor couple for burnup calculations (0 = UO2/PWR)
-    1 #  gas effective (=0) or single atom (=1) diffusion coefficient - OFFBEAT
-    custom addition
-    0 #  add boundary gas sweeping (1=on) - OFFBEAT custom addition
-    0 #  micro cracking model span parameter (0 = default value of 10; 1 = original
-    value SCIANTIX of 10; 2 = Value from MOOSE of 5)
-dictionary: neutronicsProperties
+    0 #  fuel/reactor couple (0 = UO2/PWR)
+    1 #  gas effective (=0) or single atom (=1) diffusion coefficient
+    0 #  add boundary gas sweeping (1=on)
+    0 #  micro cracking model span parameter (0 = default)
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
+  - formulation
   - admonitions
   - options
-  - dictionary

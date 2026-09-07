@@ -1,31 +1,35 @@
 description: |
-  Slice mapper class where slices are created with a similar algorithm as in the
-  `byMaterial` mapper class. For fuel materials (e.g. UO2) the slice height
-  coincide with the pellet size, introduced by the user in the material subdictionary.
-  For non-fuel materials, all cells are agglomerated into 1 slice.
+  Slice mapper that creates axial slices independently for each material zone.
+  For fuel materials, the material height is divided into the number of pellets
+  specified by the `nPellets` parameter. For non-fuel materials, all cells in
+  the material zone are assigned to a single slice.
 
-  The algorithm tries to create one slice per pellet, which for 2D or 3D discrete
-  pellet simulations is probably the most logical approximation for phenomena such
-  as relocation or cracking (e.g. no variation of number of cracks along a pellet)
+  If the mesh has fewer axial cell divisions than the requested number of
+  pellets, empty pellet slices are omitted and only slices containing cells are
+  retained. The slice boundaries therefore adapt to the axial cell
+  discretization.
 
-  For coarser simulations (e.g. in 1D or 2D smeared), the cells will be taller
-  than the pellet size. The slice division algorithm will adapt following the
-  mesh axial discretization. For extruded meshes, this will create one slice
-  per axial layer of cells.
+  The mapping direction is obtained from the global `pinDirection` setting.
+  This approach can provide approximately one slice per pellet in sufficiently
+  resolved 2D or 3D pellet simulations, while coarser meshes produce slices
+  consistent with their available axial cell layers.
 admonitions:
 - kind: warning
   body: |
-    This slice mapper class might duplicate functionalities that can be already
+    This slice mapper class probably duplicates functionalities that can be already
     achieved using the standard `byMaterial` class, so it might be eliminated
     in the future.
-options: []
-externalOptions:
+options:
 - key: nPellets
-  path: materials.<material>.nPellets
   type: label
+  location: materials.<material>
   required: true
   description: |
-    Number of pellets in this material zone (fuel-type materials only).
+    Number of pellets used to divide a fuel material zone into axial slices.
+    The material height is divided into this many nominally equal pellet
+    intervals. This parameter is read only for fuel materials; non-fuel
+    materials always use one slice.
+externalOptions:
 - key: nPellets
   path: solverDict.materials.<material>
   type: label
@@ -39,7 +43,7 @@ usage:
     ...
     sliceMapper
     {
-      type byPellet;
+      type byPellets;
     }
 
     materials
@@ -57,10 +61,9 @@ usage:
     }
 dictionary: solverDict
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - admonitions
-  - externalOptions
+  - options
   - dictionary

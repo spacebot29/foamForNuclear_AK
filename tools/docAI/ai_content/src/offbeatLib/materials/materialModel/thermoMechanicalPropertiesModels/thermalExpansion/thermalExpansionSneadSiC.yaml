@@ -1,54 +1,62 @@
 description: |
-  Class modelling the thermal expansion of SiC with a value from Snead. the mean
-  thermal expansion coefficient is calculated and the The method of Niffenegger and Reichlin (2012)
-  is employed to convert the mean thermal expansion values into instantaneous values.
+  Class modelling the thermal expansion of SiC using the Snead model. The mean
+  thermal expansion coefficient is calculated from a temperature-dependent
+  polynomial below 1273.15 K and is set to a constant value above that
+  temperature. The method of Niffenegger and Reichlin (2012) is employed to
+  convert the mean thermal expansion values into instantaneous values.
 
-  Snead model was used for UN TRIOS by Collin(2014).
+  The Snead model was used for UN TRISO by Collin (2014).
 
-  -M. Niffenegger and K. Reichlin. The proper use of thermal expansion coefficients
-  in finite element calculations. Nuclear Engineering and Design, 243:356–359, 2012.
-  -L. L. Snead, T. Nozawa, Y. Katoh, T.-S. Byun, S. Kondo, and D. A. Petti.
-  Handbook of sic properties for fuel performance modeling. Journal of Nuclear Materials,
-  371:329–377, 2007.
-  -Blaise P. Collin. Modeling and analysis of UN TRISO fuel for LWR application
-  using the Parfume code. Journal of Nuclear Materials, 451(1):65–77, 2014.
+  - M. Niffenegger and K. Reichlin. The proper use of thermal expansion coefficients
+    in finite element calculations. Nuclear Engineering and Design, 243:356–359, 2012.
+  - L. L. Snead, T. Nozawa, Y. Katoh, T.-S. Byun, S. Kondo, and D. A. Petti.
+    Handbook of SiC properties for fuel performance modeling. Journal of Nuclear Materials,
+    371:329–377, 2007.
+  - Blaise P. Collin. Modeling and analysis of UN TRISO fuel for LWR application
+    using the Parfume code. Journal of Nuclear Materials, 451(1):65–77, 2014.
 options:
 - key: Treference
   type: scalar
   required: false
   default: 298.15
   description: |
-    Reference temperature $T_{\mathrm{ref}}$ used to determine the mean thermal expansion coefficient.
+    Reference temperature, in K, used when converting the mean thermal
+    expansion coefficient into the nominal thermal expansion.
 - key: par1
   type: scalar
   required: false
   default: -1.8276
   description: |
-    Snead polynomial coefficient $p_1$ used in the mean thermal expansion model.
+    Constant coefficient of the temperature-dependent polynomial for the
+    mean thermal expansion coefficient below 1273.15 K.
 - key: par2
   type: scalar
   required: false
   default: 0.0178
   description: |
-    Snead polynomial coefficient $p_2$ used in the mean thermal expansion model.
+    Linear-temperature coefficient of the polynomial for the mean thermal
+    expansion coefficient below 1273.15 K.
 - key: par3
   type: scalar
   required: false
   default: -1.5544e-05
   description: |
-    Snead polynomial coefficient $p_3$ used in the mean thermal expansion model.
+    Quadratic-temperature coefficient of the polynomial for the mean thermal
+    expansion coefficient below 1273.15 K.
 - key: par4
   type: scalar
   required: false
   default: 4.5246e-09
   description: |
-    Snead polynomial coefficient $p_4$ used in the mean thermal expansion model.
+    Cubic-temperature coefficient of the polynomial for the mean thermal
+    expansion coefficient below 1273.15 K.
 - key: par5
   type: scalar
   required: false
   default: 5e-6
   description: |
-    High-temperature constant mean thermal expansion coefficient $p_5$ (used for $T \ge 1273.15\,\mathrm{K}$).
+    Constant mean thermal expansion coefficient used at temperatures of
+    1273.15 K and above.
 usage:
 - comment: |
     Example selection of the `SiCSnead` thermalExpansion model.
@@ -70,10 +78,45 @@ usage:
         }
       }
     }
-dictionary: thermalExpansion
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model represents isotropic SiC thermal expansion. A temperature-dependent
+  mean coefficient is converted to an instantaneous coefficient following
+  Niffenegger and Reichlin (2012), and returned as an isotropic tensor.
+
+  $$
+  \bar{\alpha}(T)=
+  \begin{cases}
+  k\left(p_1+p_2T+p_3T^2+p_4T^3\right), & T<T_c,\\
+  p_5, & T\geq T_c,
+  \end{cases}
+  $$
+
+  - $\bar{\alpha}$ is the mean thermal expansion coefficient.
+  - $T$ is the local temperature.
+  - $p_1$, $p_2$, $p_3$, and $p_4$ are the polynomial coefficients set by ``par1`` through ``par4``.
+  - $p_5$ is the high-temperature coefficient set by ``par5``.
+  - $k$ is the conversion factor $10^{-6}$.
+  - $T_c$ is the transition temperature, $1273.15$ K.
+
+  $$
+  \alpha(T)=
+  \begin{cases}
+  k\left[p_1+p_2T+p_3T^2+p_4T^3
+  +(T-T_r)(p_2+2p_3T+3p_4T^2)\right], & T<T_c,\\
+  p_5, & T\geq T_c,
+  \end{cases}
+  \qquad
+  \boldsymbol{sf}=\alpha(T)\boldsymbol{I}.
+  $$
+
+  - $\alpha$ is the instantaneous thermal expansion coefficient.
+  - $T_r$ is the reference temperature set by ``Treference``.
+  - $\boldsymbol{sf}$ is the isotropic thermal-expansion tensor returned by ``correct``.
+  - $\boldsymbol{I}$ is the second-order identity tensor.

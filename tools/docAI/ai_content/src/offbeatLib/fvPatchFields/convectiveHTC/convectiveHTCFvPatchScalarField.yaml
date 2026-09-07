@@ -1,52 +1,39 @@
 description: |
-  Convective heat transfer coefficient (HTC) boundary condition for a scalar
-  temperature field.
+  Convective heat-sink boundary condition defined by a heat transfer coefficient
+  :math:`h` (W/m²/K) and a sink temperature :math:`T_0` (K):
 
-  This `convectiveHTC` fvPatchField computes the patch temperature $T_b$
-  such that the imposed convective heat flux $q"$ balances the conductive
-  heat flux through the boundary.
+  .. math::
 
-  The convective heat flux is modeled as:
-  $$
-  q" = h\cdot(T_b-T_0)
-  $$
-  and the conductive heat flux is computed from Fourier's law:
-  $$
-  q" = -k\cdot \nabla T
-  $$
-  where $h$ is the heat transfer coefficient, $T_0$ is the sink/environment
-  temperature, and $k$ is the thermal conductivity.
-formulation: |
-  The boundary condition enforces a mixed (Robin-type) relation between the
-  boundary temperature and the normal conductive heat flux by introducing a
-  working coefficient $\alpha$ that blends the conductive contribution from the
-  conductivity field with the convective sink contribution.
-
-  The working coefficient $\alpha$ is computed on the patch as:
-  $$
-  \alpha = \frac{\alpha_P}{\alpha_P+\alpha_N}
-  $$
-  where $\alpha_P$ is the conductive contribution and $\alpha_N$ is the
-  convective contribution.
-
-  - $\alpha$ is the boundary heat transfer factor (working variable) stored in ``alpha_``
-  - $\alpha_P$ is the conductive contribution computed from ``kappa`` and ``deltaCoeffs``
-  - $\alpha_N$ is the convective contribution equal to ``h``
-  - $h$ is the convective heat transfer coefficient (input ``h``)
-  - $T_0$ is the sink/environment temperature (input ``T0``)
-  - $k$ is the thermal conductivity field referenced by ``kappa`` (default name ``k``)
-  - $\deltaCoeffs$ is the OpenFOAM patch coefficient ``patch.deltaCoeffs()``
-  - $n$ is the patch outward unit normal, computed as ``patch.Sf()/patch.magSf()``
-
-  If the conductivity field referenced by ``kappa`` is a tensor field, the
-  normal conductivity is taken as the projection $n\cdot k \cdot n$; if it is a
-  scalar field, it is used directly.
-dictionary: neutronicsProperties
-options: []
-optionsLocations: []
-externalOptions: []
-usage: []
+     q'' = h \cdot (T_b - T_0) = -\kappa \nabla T
+options:
+- key: value
+  type: scalar
+  required: false
+  description: Initial temperature (K) on the patch.
+- key: T0
+  type: scalar
+  required: true
+  description: Coolant/sink temperature (K).
+- key: h
+  type: scalar
+  required: true
+  description: Heat transfer coefficient (W/m²/K).
+- key: kappa
+  type: word
+  required: false
+  default: k
+  description: Name of the thermal conductivity field.
+usage:
+- snippet: |-
+    cladOuter
+    {
+        type    convectiveHTC;
+        T0      uniform 600;
+        h       uniform 50000;
+        value   uniform 300;
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - options

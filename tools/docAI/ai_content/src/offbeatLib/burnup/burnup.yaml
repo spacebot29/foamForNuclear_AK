@@ -1,8 +1,8 @@
 description: |
   Base burnup model class. It disables burnup tracking entirely, i.e. when this
-  model is selected, the burnup field `Bu` is **not created** and is not
-  present in the simulation. No burnup evolution or burnup-dependent quantities
-  are computed.
+  model is selected, the burnup field `Bu` is not created and is not present in
+  the simulation. No burnup evolution or burnup-dependent quantities are
+  computed.
 
   This is the default choice when no burnup model is explicitly selected.
 
@@ -16,17 +16,39 @@ admonitions:
     models).
 
     If such models are required in your simulation while neglecting burnup
-    *evolution* over time, use the `constant` burnup model instead. The
+    evolution over time, use the `constant` burnup model instead. The
     burnup field will be automatically set to 0.
-options: []
+options:
+- key: burnup
+  type: word | dictionary
+  required: false
+  default: none
+  description: |
+    Selects the burnup model. If specified as a word, the word is used as the
+    model type and the optional `burnupOptions` sub-dictionary is passed to
+    the selected model. If specified as a dictionary, its `type` entry selects
+    the model and the complete dictionary is passed to it.
+- key: type
+  type: word
+  location: burnup
+  required: true
+  description: |
+    Selects the burnup model when `burnup` is specified as a dictionary.
 usage:
 - comment: |
     Activate the `none` burnup model by selecting it explicitly in the
     `solverDict`.
   snippet: burnup none;
+optionsLocations:
+- name: burnupOptions
+  in: solverDict
+- name: burnup
+  in: solverDict
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - admonitions
+  - options
+  - optionsLocations

@@ -1,0 +1,66 @@
+description: |
+  Outlet boundary condition for porosity transport. Derived from OpenFOAM's
+  ``advective`` BC and modified for porosity outflow testing. Applies a mixed
+  boundary treatment based on the outward component of the ``vCoalescence``
+  velocity field when that field is available; otherwise, the advection speed
+  is zero.
+options:
+- key: value
+  type: scalar
+  required: false
+  description: |
+    Optional initial field value on the patch. If omitted, the patch field
+    is initialized from the internal field.
+- key: factor
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Optional factor read by the boundary condition. It is retained for
+    compatibility but is not applied by the active advection-speed
+    calculation.
+usage:
+- snippet: |-
+    outlet
+    {
+        type   porosityOutlet;
+        value  uniform 0;
+    }
+ai_provenance:
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The boundary condition models one-dimensional convection of the transported
+  porosity field through an outlet, using a first-order temporal and normal
+  spatial discretization. The outward advective velocity is obtained from
+  ``vCoalescence`` and incoming flow is suppressed.
+
+  $$
+  \frac{\phi_b^{n+1}-\phi_b^n}{\Delta t}
+  +u_n^+\frac{\phi_b^{n+1}-\phi_i^{n+1}}{\Delta n}=0
+  $$
+
+  $$
+  \phi_b^{n+1}
+  =
+  \frac{\phi_b^n+\mathrm{Co}\,\phi_i^{n+1}}{1+\mathrm{Co}},
+  \qquad
+  \mathrm{Co}=\frac{u_n^+\Delta t}{\Delta n}
+  $$
+
+  $$
+  u_n^+=\max\left(\boldsymbol{v}_{c}\mathbin{\cdot}\boldsymbol{n},0\right)
+  $$
+
+  - $\phi_b^{n+1}$ is the updated boundary porosity value.
+  - $\phi_b^n$ is the previous-time boundary porosity value.
+  - $\phi_i^{n+1}$ is the adjacent internal-cell porosity value.
+  - $u_n^+$ is the outward advective speed; it is obtained from ``vCoalescence``.
+  - $\boldsymbol{v}_{c}$ is the coalescence velocity and $\boldsymbol{n}$ is the outward patch normal.
+  - $\Delta t$ is the current time-step size and $\Delta n$ is the normal cell-to-patch distance.
+  - $\mathrm{Co}$ is the local boundary Courant number.

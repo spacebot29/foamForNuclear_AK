@@ -1,30 +1,39 @@
 description: |
-  Class modelling the irradiation growth phenomenon derived from Moose documentation.
+  Class modelling irradiation growth in Zircaloy cladding, based on the MOOSE/BISON documentation. The model computes the incremental swelling strain from fast fluence and applies the resulting axial and transverse strain components. The cladding correlation is selected with the ``cladType`` parameter.
 options:
 - key: fastFluenceName
   type: word
   required: false
   default: fastFluence
   description: |
-    Name of the fast fluence field.
+    Name of the fast fluence field used by the model.
 - key: A
   type: scalar
   required: false
   default: 3e-20
   description: |
-    Correlation parameter in the fast-fluence model $A \, \phi^{\,n}$, where $A$ is set by the ``A`` entry in ``swellingModelOptions`` (or by ``swelling.A`` for retro-compatibility).
+    Legacy correlation coefficient in the fast-fluence relation
+    :math:`\epsilon = A \, \phi^{\,n}`. This parameter is read from the legacy ``swelling`` dictionary when that dictionary is present, or when the supplied dictionary itself is named ``swelling``. Its value can be overridden by the selected ``cladType`` correlation.
 - key: n
   type: scalar
   required: false
   default: 0.794
   description: |
-    Correlation exponent in the fast-fluence model $A \, \phi^{\,n}$, where $n$ is set by the ``n`` entry in ``swellingModelOptions`` (or by ``swelling.n`` for retro-compatibility).
+    Legacy fast-fluence correlation exponent in the relation
+    :math:`\epsilon = A \, \phi^{\,n}`. This parameter is read from the legacy ``swelling`` dictionary when that dictionary is present, or when the supplied dictionary itself is named ``swelling``. Its value can be overridden by the selected ``cladType`` correlation.
+- key: cladType
+  type: word
+  location: swellingModelOptions
+  required: false
+  default: ESCORE
+  description: |
+    Cladding correlation selector. Supported values are ``SRA``, ``RXA``, ``PRA``, ``ZIRLO``, ``ESCORE``, and ``M5``. The selected correlation sets the fast-fluence coefficient and exponent; ``ESCORE`` is the default.
 - key: cladType
   type: word
   required: false
   default: ESCORE
   description: |
-    Cladding type selector used by the model. If ``cladType`` is set, the model overrides $A$ and $n$ according to the selected correlation.
+    Cladding type selector used by the model.
 usage:
 - comment: |
     Example selection of `ZircaloyBison`.
@@ -45,10 +54,46 @@ usage:
             }
         }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model represents irradiation growth as a power-law function of fast fluence, with correlation coefficients selected by the cladding type. The resulting incremental strain is applied as axial growth with compensating transverse contraction, following the BISON Zircaloy formulation.
+
+  $$
+  g(\phi)=A\phi^{n}
+  $$
+
+  - $g$ is the scalar irradiation-growth strain correlation.
+  - $\phi$ is the local fast fluence from the field selected by ``fastFluenceName``.
+  - $A$ is the correlation coefficient.
+  - $n$ is the correlation exponent.
+
+  $$
+  e(\phi)=F g(\phi)+d,\qquad
+  \Delta e=e(\phi)-e(\phi_0)
+  $$
+
+  - $e$ is the scaled and offset scalar growth strain.
+  - $F$ is the swelling-strain scaling factor set by ``F_epsilonSwelling``.
+  - $d$ is the swelling-strain offset set by ``delta_epsilonSwelling``.
+  - $\phi_0$ is the fast fluence at the previous time level.
+  - $\Delta e$ is the strain increment applied during ``correct``.
+
+  $$
+  \Delta\boldsymbol{\epsilon}
+  =
+  \begin{bmatrix}
+  \Delta e & 0 & 0\\
+  0 & -\Delta e/2 & 0\\
+  0 & 0 & -\Delta e/2
+  \end{bmatrix}
+  $$
+
+  - $\Delta\boldsymbol{\epsilon}$ is the irradiation-growth increment in the axial/transverse material basis.
+  - The first component is axial growth; the two remaining components are equal transverse contractions.
+  - The selected ``cladType`` supplies the corresponding $A$ and $n$ values, consistent with the MOOSE/BISON Zircaloy growth correlation.

@@ -1,10 +1,10 @@
-description: Turns power off once the simulation time reaches or exceeds a provided threshold.
+description: Turns power off if the time reaches or exceeds a provided value.
 options:
 - key: time
   type: scalar
   required: true
   description: |
-    Time threshold $t_0$ (in seconds) read from the input dictionary. Power-off is triggered when the current simulation time $t$ satisfies $t \ge t_0$.
+    Simulation time threshold at which the power-off criterion is met.
 usage:
 - comment: 'Example of usage:'
   snippet: |-
@@ -13,11 +13,26 @@ usage:
         type            timeThreshold;
         time            12.475;
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model defines a deterministic time-threshold event using the OpenFOAM
+  simulation time. It does not evolve a physical field; the power-off state is
+  activated when the current time reaches the prescribed threshold.
+
+  $$
+  C(t)=
+  \begin{cases}
+  1, & t \geq t_0,\\
+  0, & t < t_0.
+  \end{cases}
+  $$
+
+  - $C(t)$ is the Boolean power-off criterion.
+  - $t$ is the current simulation time.
+  - $t_0$ is the power-off time threshold, set by the ``time`` input parameter.

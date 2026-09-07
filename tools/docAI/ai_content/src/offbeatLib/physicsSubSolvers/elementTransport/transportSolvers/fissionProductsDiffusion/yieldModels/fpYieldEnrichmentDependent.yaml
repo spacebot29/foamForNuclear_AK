@@ -1,43 +1,54 @@
 description: |
-  Enrichment-dependent fission-product yield model (e.g. Cs-137).
-
-  The model selects a constant yield value based on the fuel enrichment:
-  it uses `yieldLEU` when enrichment is below `enrichmentThreshold`, and
-  `yieldHEU` otherwise.
-
-  Example configuration:
-  \verbatim
-  yield
-  {
-      type                 enrichmentDependent;
-      yieldLEU             0.14;
-      yieldHEU             0.16;
-      enrichmentThreshold  0.175;   // optional, default 0.175
-  }
-  \endverbatim
-formulation: |
-  This model provides an enrichment-dependent but burnup-independent
-  fission-product yield. The yield is resolved once at construction from the
-  scalar `enrichment` and then assigned uniformly to the yield field `Y`.
-
-  $$ Y = y_{\mathrm{LEU}} \quad \text{if } e < e_{\mathrm{th}}, \qquad
-     Y = y_{\mathrm{HEU}} \quad \text{otherwise} $$
-
-  where:
-
-  - $Y$ is the fission-product yield field (OpenFOAM: `scalarField& Y`)
-  - $e$ is the fuel enrichment passed to the constructor (OpenFOAM: `enrichment`)
-  - $e_{\mathrm{th}}$ is the enrichment threshold (OpenFOAM: `enrichmentThreshold`)
-  - $y_{\mathrm{LEU}}$ is the yield for low enrichment (OpenFOAM: `yieldLEU`)
-  - $y_{\mathrm{HEU}}$ is the yield for high enrichment (OpenFOAM: `yieldHEU`)
-
-  The burnup input `Bu` is not used in `updateYield()` for this model.
-options: []
-externalOptions: []
-optionsLocations: []
-admonitions: []
-usage: []
+  Enrichment-dependent fission-product yield model. At construction, selects
+  between two fixed yields based on whether the supplied enrichment is below
+  or at or above ``enrichmentThreshold``, representing LEU and HEU fuel
+  compositions.
+options:
+- key: yieldLEU
+  type: scalar
+  required: true
+  description: Fractional yield (atoms/fission) for enrichments below ``enrichmentThreshold``.
+- key: yieldHEU
+  type: scalar
+  required: true
+  description: Fractional yield (atoms/fission) for enrichments at or above ``enrichmentThreshold``.
+- key: enrichmentThreshold
+  type: scalar
+  required: false
+  default: 0.175
+  description: |
+    Enrichment fraction that separates LEU from HEU behaviour.
+usage:
+- snippet: Kernel { type enrichmentDependent; yieldLEU 0.14; yieldHEU 0.16; }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The model represents the fission-product yield as a piecewise-constant
+  function of the supplied fuel enrichment. The selected yield is resolved
+  during construction and assigned uniformly to every entry of the yield field;
+  burnup does not affect the result.
+
+  $$
+  y(e) =
+  \begin{cases}
+  y_L, & e < e_c,\\
+  y_H, & e \geq e_c,
+  \end{cases}
+  $$
+
+  $$
+  Y_i = y(e), \qquad i=1,\ldots,N.
+  $$
+
+  - $e$ is the supplied enrichment fraction.
+  - $e_c$ is the enrichment threshold set by ``enrichmentThreshold``.
+  - $y_L$ is the LEU yield set by ``yieldLEU``.
+  - $y_H$ is the HEU yield set by ``yieldHEU``.
+  - $Y_i$ is the fission-product yield in field entry $i$.
+  - $N$ is the number of entries in the yield field.

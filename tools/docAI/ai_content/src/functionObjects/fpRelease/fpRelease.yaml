@@ -1,36 +1,37 @@
 description: |
-  Function object that writes fission product release fractions versus time.
+  Function object that records fission-product release fractions as a function of
+  simulation time.
 
-  Each fission-product species solved by ``fissionProductsDiffusionSolver`` registers a
-  ``uniformDimensionedScalarField`` in the mesh registry named ``fpRelease_<species>``.
-  This function object auto-detects all such fields and writes a single CSV file:
+  On its first execution, the function object auto-detects species represented by
+  registered uniform dimensioned scalar fields named
+  ``fpRelease_<species>``. It writes the detected species and their release
+  fractions to a single data file at
+  ``postProcessing/fpRelease/<startTime>/fpRelease.dat``.
 
-  \verbatim
-  postProcessing/fpRelease/<startTime>/fpRelease.dat
-  \endverbatim
-formulation: |
-  This function object performs post-processing only: it detects the registered
-  release-fraction fields ``fpRelease_<species>`` and writes their current values
-  at each execution time.
+  Each detected release field is written as a value for the current time. If a
+  previously detected species field is not available during a later write, the
+  corresponding value is written as `-1`.
 
-  For each detected species $s$, the written value is the field value:
-
-  $$
-  r_s(t) = \mathrm{value}\left(\texttt{fpRelease\_} + s\right)
-  $$
-
-  where:
-
-  - $r_s(t)$ is the fission product release fraction for species $s$ at time $t$
-  - $s$ is the species name detected from the mesh registry
-  - $t$ is the current simulation time when ``execute()`` is called
-admonitions: []
-dictionary: neutronicsProperties
-options: []
-optionsLocations: []
-externalOptions: []
+  The release fields are produced by [@fissionProductsDiffusionSolver]. This
+  function object only collects and writes their values; it does not calculate
+  fission-product transport or release fractions.
+admonitions:
+- kind: note
+  body: |
+    The species list is populated during the first execution. All
+    ``fpRelease_<species>`` fields that should be recorded must therefore be
+    registered in the mesh database before the first execution of this
+    function object.
+options:
+- key: region
+  type: word
+  required: false
+  description: |
+    Name of the mesh region from which the
+    ``fpRelease_<species>`` fields are retrieved. If omitted, the default
+    OpenFOAM mesh region is used.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

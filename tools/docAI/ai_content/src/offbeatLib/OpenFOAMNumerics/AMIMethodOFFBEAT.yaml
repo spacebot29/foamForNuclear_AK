@@ -1,39 +1,55 @@
 description: |
-  Base class for Arbitrary Mesh Interface (AMI) methods in OpenFOAM.
+  Abstract base class for Arbitrary Mesh Interface (AMI) coupling methods in
+  OFFBEAT. It provides the common geometry-processing infrastructure used to
+  determine overlap relationships between a source patch and a target patch.
 
-  An AMI method establishes the geometric coupling between a *source* patch and
-  a *target* patch by computing face-to-face overlap information (addressing
-  and interpolation weights). This class provides common infrastructure such
-  as patch checks, octree-based search support, and triangulation settings,
-  while the actual overlap-to-weights algorithm is implemented in derived
-  classes via the pure virtual `calculate()` method.
+  The class stores source and target patch geometry, face areas, orientation and
+  matching requirements, and uses an octree to accelerate target-face searches.
+  Derived classes implement the specific AMI algorithm through
+  ``calculate()``, which generates face addressing and interpolation weights
+  for both patches.
+
+  The class supports runtime selection of concrete AMI methods through the
+  ``components`` runtime selection table. It also provides checks for patch
+  validity and conformality, detection of non-overlapping source faces, and
+  optional face triangulation for intersection calculations.
 formulation: |
-  AMI coupling computes interpolation weights based on the geometric overlap
-  between source and target faces. For each source face $f_s$, the method
-  identifies the set of target faces $\{f_t\}$ that overlap it and determines
-  weights proportional to the overlap area.
+  AMI interpolation is based on the geometrical intersection area between faces
+  on opposing patches. For a source face $i$ and an overlapping target face
+  $j$, the source-side interpolation weight is formed from the intersection
+  area normalized by the source-face area:
 
-  $$ w_{f_s \to f_t} = \frac{A_{f_s \cap f_t}}{A_{f_s}} $$
+  $$
+  w_{ij}^{s} = \frac{A_{ij}}{A_i^{s}}
+  $$
+
+  The corresponding target-side weight is normalized by the target-face area:
+
+  $$
+  w_{ji}^{t} = \frac{A_{ij}}{A_j^{t}}
+  $$
 
   where:
 
-  - $w_{f_s \to f_t}$ is the interpolation weight from source face $f_s$ to
-    target face $f_t$
-  - $A_{f_s \cap f_t}$ is the overlap area between the two faces
-  - $A_{f_s}$ is the source face area (provided as `srcMagSf_`)
-  - $f_s$ is a face index on the source patch (`srcPatch_`)
-  - $f_t$ is a face index on the target patch (`tgtPatch_`)
+  - $A_{ij}$ is the area of overlap between source face $i$ and target face $j$
+  - $A_i^{s}$ is the area of source face $i$
+  - $A_j^{t}$ is the area of target face $j$
+  - $w_{ij}^{s}$ is the contribution of target face $j$ to source face $i$
+  - $w_{ji}^{t}$ is the contribution of source face $i$ to target face $j$
 
-  The overlap search is accelerated using an octree (`treePtr_`) and the
-  face intersection is performed using a configurable triangulation mode
-  (`triMode_`). Conformal patch checks can be applied to validate that the
-  source and target bounding boxes are sufficiently similar.
+  The resulting addressing lists identify all overlapping face pairs, while the
+  corresponding weight lists provide conservative area-based interpolation
+  coefficients. An octree reduces the cost of finding candidate target faces,
+  after which polygon intersections are evaluated using the selected
+  triangulation mode. Patch orientation may be reversed when required, and
+  matching can be enforced when the ``requireMatch`` flag is enabled. This
+  geometrical construction follows standard AMI and non-conformal mesh
+  interpolation methods described in OpenFOAM documentation and in the
+  non-conformal coupling literature.
 admonitions: []
 options: []
-optionsLocations: []
-externalOptions: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

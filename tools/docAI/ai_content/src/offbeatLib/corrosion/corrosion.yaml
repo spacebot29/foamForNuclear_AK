@@ -1,50 +1,63 @@
 description: |
-  Base corrosion model class. It provides the infrastructure for corrosion-related
-  fields and (optionally) mesh updates driven by oxide-layer growth.
+  Base class for handling corrosion models. The default runtime type is
+  ``constant``, which does not evolve the corrosion state during the simulation.
 
-  The user selects the corrosion model by specifying the keyword ``corrosion`` in
-  the solver dictionary (``solverDict``). The default runtime type is ``constant``,
-  for which corrosion does not evolve in time, but the oxide fields are still
-  created and written.
+  The model creates and registers the ``oxideThickness`` and
+  ``DOxideThickness`` surface fields and writes them at the end of the time
+  step. If corresponding fields are present in the starting time directory,
+  their internal values and boundary conditions are read from those files.
+  Otherwise, the fields are initialized to zero length with zero-gradient
+  boundary conditions on non-empty and non-wedge patches.
 
-  If initial-time field files are present, the internal field and boundary
-  conditions are read from disk. Otherwise, the oxide thickness fields are set
-  to 0 m everywhere, with ``zeroGradient`` boundary conditions on all non-empty
-  (non-wedge) patches.
+  The ``updateMesh`` option controls whether the mesh is updated according to
+  the oxide-layer thickness.
+
+  The deprecated ``fromLatestTime`` type is mapped internally to
+  ``constant`` for backward compatibility.
 formulation: |
-  For the ``constant`` corrosion model, no time evolution is applied by the
-  corrosion model itself (``correct()`` is a no-op). The oxide-layer thickness
-  fields are therefore treated as prescribed/constant in time.
+  The base ``constant`` corrosion model contains no corrosion kinetics and
+  therefore leaves the oxide-layer state unchanged during correction.
 
-  The model still maintains and writes the following surface fields:
-  - ``oxideThickness``: oxide-layer thickness (m)
-  - ``DOxideThickness``: increment in oxide-layer thickness over the last step (m)
-  - ``DMetalThickness``: change in base metal thickness (m), allocated but not
-    written by this base class
+  $$
+  \Delta h = 0
+  $$
 
-  The optional mesh motion is controlled by ``updateMesh``. When enabled, the
-  mesh update is triggered via ``updateMesh()`` (implementation details depend
-  on derived/overridden behavior).
+  where:
 
-  Variables:
-  - $h_{\mathrm{ox}}$ is the oxide layer thickness field ``oxideThickness`` (m)
-  - $\Delta h_{\mathrm{ox}}$ is the oxide thickness increment field ``DOxideThickness`` (m)
-  - $\Delta h_{\mathrm{m}}$ is the metal thickness change field ``DMetalThickness`` (m)
-  - $t$ is the simulation time (from ``mesh.time().timeName()``)
+  - $h$ is the oxide-layer thickness represented by ``oxideThickness``
+  - $\Delta h$ is the increment represented by ``DOxideThickness``
+  - The zero increment expresses the absence of a corrosion evolution law in
+    this base model.
+
+  If mesh updating is enabled, the mesh motion uses the existing oxide-layer
+  thickness rather than computing a new thickness from a corrosion model.
+admonitions:
+- kind: warning
+  body: |
+    ``fromLatestTime`` is deprecated and is retained only for backward
+    compatibility. Use the ``constant`` corrosion type instead.
 optionsLocations:
 - name: corrosionOptions
   in: solverDict
 options:
+- key: corrosion
+  type: word
+  required: false
+  default: constant
+  description: |
+    Selects the corrosion model type. The default ``constant`` model does
+    not evolve the corrosion fields. The deprecated ``fromLatestTime`` value
+    is mapped to ``constant``.
 - key: updateMesh
   type: bool
+  location: corrosionOptions
   required: false
   default: false
   description: |
-    Switch controlling whether the corrosion model should activate mesh updates
-    driven by oxide-layer thickness. The value is read from the
-    ``corrosionOptions`` sub-dictionary.
+    Controls whether the mesh is updated according to the oxide-layer
+    thickness.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

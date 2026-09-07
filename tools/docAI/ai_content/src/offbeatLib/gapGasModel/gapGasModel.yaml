@@ -10,17 +10,35 @@ admonitions:
     Selecting `none` may result in fatal errors if such boundary conditions
     are used.
 optionsLocations:
-- name: solverDict
+- name: gapGasOptions
   in: solverDict
-options: []
+- name: gapGas
+  in: solverDict
+options:
+- key: gapGas
+  type: word | dictionary
+  required: false
+  default: none
+  description: |
+    Selects the gap gas model. When specified as a word, this is the model
+    type. When specified as a dictionary, the dictionary must contain the
+    `type` entry and may contain model-specific options. If omitted, the
+    default model type is `none`.
+- key: type
+  type: word
+  location: gapGas
+  required: true
+  description: |
+    Selects the gap gas model type when `gapGas` is specified as a
+    dictionary.
 usage:
 - comment: |
     Disable gap gas modeling.
   snippet: gapGas none;
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - admonitions
-  - dictionary
+  - optionsLocations
+  - options

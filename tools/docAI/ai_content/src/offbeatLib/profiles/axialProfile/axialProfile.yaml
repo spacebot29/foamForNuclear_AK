@@ -1,59 +1,104 @@
 description: |
-  Base class for a general axial profile model. The base implementation
-  assumes a uniform, flat profile in the axial direction.
+  Base class for a general axial profile. The default `flat` implementation
+  represents a uniform axial distribution.
 
-  The class stores an axial profile defined over an addressed list of cells
-  (given by ``addr``) and provides access to the mapped profile via the
-  ``profile()`` and ``scalingFactorProfile()`` accessors.
+  The class stores the profile on the addressed mesh locations supplied by the
+  caller. It also provides the corresponding normalized axial locations,
+  access to the profile and its scaling-factor profile, and interfaces for
+  profile correction, time markers, and volume-normalization checks.
+
+  Specialized axial-profile models are selected at run time through the
+  `type` entry in the supplied dictionary.
 formulation: |
-  The axial profile is represented as a scalar distribution over the addressed
-  set of mesh entities (cells) and is later mapped to the corresponding
-  field locations used by the heat source / fuel behaviour models.
+  An axial profile assigns a scalar value to the addressed locations along a
+  specified axial direction. The axial coordinate is normalized between the
+  supplied minimum and maximum axial locations:
 
-  The base class corresponds to a uniform “flat” distribution, i.e. the
-  profile shape is constant along the axial coordinate and is only scaled
-  through the normalization/checking mechanism.
+  $$
+  \xi = \frac{z-z_{\min}}{z_{\max}-z_{\min}}
+  $$
 
-  $$ p(z) = 1 $$
-  where $p(z)$ is the normalized axial shape function (set by the selected
-  run-time profile type, e.g. ``flat``).
+  where:
 
-  - $p(z)$ is the normalized axial profile shape evaluated on the addressed
-    locations (stored in ``profile_``)
-  - $z$ is the axial coordinate along ``axialDirection_`` between ``zMin_`` and
-    ``zMax_``
+  - $\xi$ is the normalized axial location returned by `axialLocations()`
+  - $z$ is the coordinate of an addressed mesh location projected onto the axial direction
+  - $z_{\min}$ is the minimum axial location supplied to the model
+  - $z_{\max}$ is the maximum axial location supplied to the model
 
-  The class also provides a scaling-factor profile ``scalingFactorProfile_``
-  that can be used by derived heat-source models to convert the normalized
-  shape into an absolute distribution.
-dictionary: neutronicsProperties
-options: []
-optionsLocations: []
+  For profiles used as normalized spatial distributions, the volume-weighted
+  mean is checked against unity:
+
+  $$
+  \frac{\int_V p(\xi)\,\mathrm{d}V}{\int_V \mathrm{d}V}=1
+  $$
+
+  where:
+
+  - $p(\xi)$ is the axial profile value
+  - $V$ is the reference mesh volume
+
+  The base `flat` model assumes $p(\xi)=1$ throughout the addressed region.
 admonitions: []
+options:
+- key: type
+  type: word
+  required: false
+  default: flat
+  description: |
+    Runtime-selected axial-profile model. If omitted, the base `flat`
+    profile is selected.
 usage:
 - comment: |
-    Select a time-dependent tabulated axial profile and include the axial
-    profile definition file.
+    Configure a time-dependent tabulated axial profile in the fuel behaviour
+    options.
   snippet: |
-    axialProfile
+    heatSourceOptions
     {
-        type timeDependentTabulated;
-        #include "axialProfile";
-        axialInterpolationMethod step;
-        burnupInterpolationMethod linear;
+        timePoints  (  0.0 7199.9712 25927199.971199997  51847199.971200004  77767199.9712 );
+        lhgr        ( 0.0 27182.74  27609.12    27782.22 27782.22);
+        timeInterpolationMethod linear;
+
+        axialProfile
+        {
+            type timeDependentTabulated;
+            #include "axialProfile";
+            axialInterpolationMethod step;
+            burnupInterpolationMethod linear;
+        }
+
+        radialProfile
+        {
+            type    flat;
+        }
+
+        materials ( fissile fertile );
     }
 - comment: |
-    Select a constant tabulated axial profile and include the axial profile
-    definition file.
+    Configure a constant tabulated axial profile for a transient fuel
+    behaviour calculation.
   snippet: |-
-    axialProfile
+    heatSourceOptions
     {
-        type constantTabulated;
-        #include "axialProfile";
-        axialInterpolationMethod step;
-        burnupInterpolationMethod linear;
+        externalPowerUpdate yes;
+        lhgr     27782.22;
+        //timeInterpolationMethod linear;
+
+        axialProfile
+        {
+            type constantTabulated;
+            #include "axialProfile";
+            axialInterpolationMethod step;
+            burnupInterpolationMethod linear;
+        }
+
+        radialProfile
+        {
+            type    flat;
+        }
+
+        materials ( fissile fertile );
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

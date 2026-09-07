@@ -62,9 +62,37 @@ usage:
             }
         }
     }
-dictionary: neutronicsProperties
+formulation: |
+  The model evaluates an isotropic void-swelling strain from the local absolute
+  temperature and fast-neutron fluence. The generalized 15-15 Ti correlation
+  combines fluence saturation with a generalized temperature envelope, following
+  Luzzi et al. (2014).
+
+  $$
+  \varepsilon_{\mathrm{corr}}(\Phi,T)
+  =
+  p_1\left[1-\exp\left(p_2\Phi\right)\right]
+  \exp\left[-\left|\frac{T-p_3}{p_4}\right|^{p_5}\right]
+  $$
+
+  - $\varepsilon_{\mathrm{corr}}$ is the unscaled swelling strain.
+  - $\Phi$ is the local fast-neutron fluence from the field selected by ``fastFluenceName``.
+  - $T$ is the local absolute temperature.
+  - $p_1$, $p_2$, $p_3$, $p_4$, and $p_5$ are the correlation parameters ``par1`` through ``par5``.
+  - $p_3$ is the temperature corresponding to the maximum swelling envelope, and $p_4$ controls its width.
+  - $p_5$ controls the shape of the temperature envelope; $p_2<0$ produces fluence saturation.
+
+  $$
+  \varepsilon_{\mathrm{swelling}}
+  =
+  F\,\varepsilon_{\mathrm{corr}}+\delta
+  $$
+
+  - $\varepsilon_{\mathrm{swelling}}$ is the calibrated swelling strain stored by the model.
+  - $F$ is the scaling factor set by ``F_epsilonSwelling``.
+  - $\delta$ is the offset set by ``delta_epsilonSwelling``.
+  - The correction updates the swelling strain field using the change from its previous-time value.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - dictionary
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

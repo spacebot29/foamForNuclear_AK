@@ -8,20 +8,31 @@ usage:
   snippet: "materials\n{\n  fuel\n  {\n    type UO2;\n    \n    // other material options/models\n    \n    constitutiveLaw\n\
     \    {\n      type elasticity;\n    }\n  }\n\n  // other materials subdict\n}"
 formulation: |
-  Implements the linear Hooke-type constitutive relations in terms of the
-  bulk modulus $K$ and shear modulus $\mu$:
-  \f[
-    \sigma_\mathrm{hyd} = K \, \mathrm{tr}(\varepsilon), \qquad
-    \sigma_\mathrm{dev} = 2 \mu \, \mathrm{dev}(\varepsilon),
-  \f]
-  where $\varepsilon$ is the elastic strain tensor, $\mathrm{tr}(\cdot)$ is
-  the trace, and $\mathrm{dev}(\cdot)$ is the deviatoric part.
-  The bulk modulus is computed from the field ``threeK`` as
-  $K = \tfrac{1}{3}\,\texttt{threeK}$.
-dictionary: neutronicsProperties
+  The model implements isotropic, infinitesimal-strain Hooke elasticity. The supplied elastic strain is decomposed into volumetric and deviatoric parts, with the corresponding hydrostatic stress trace and deviatoric stress returned by the constitutive update, following the formulation in Duderstadt & Hamilton and Todreas & Kazimi.
+
+  $$
+  \boldsymbol{\varepsilon}
+  = \frac{1}{2}\left(\nabla\mathbf{u}+(\nabla\mathbf{u})^{T}\right),
+  \qquad
+  \boldsymbol{\sigma}
+  = \frac{\sigma_h}{3}\mathbf{I}+\boldsymbol{\sigma}_d,
+  \qquad
+  \sigma_h=3K\operatorname{tr}(\boldsymbol{\varepsilon}),
+  \qquad
+  \boldsymbol{\sigma}_d
+  =2\mu\left(\boldsymbol{\varepsilon}
+  -\frac{1}{3}\operatorname{tr}(\boldsymbol{\varepsilon})\mathbf{I}\right)
+  $$
+
+  - $\boldsymbol{\varepsilon}$ is the elastic infinitesimal strain tensor supplied to ``correct`` as ``epsEl``.
+  - $\mathbf{u}$ is the displacement vector.
+  - $\boldsymbol{\sigma}$ is the Cauchy stress tensor.
+  - $\sigma_h$ is the trace of the Cauchy stress, returned through ``sigmaHyd``.
+  - $\boldsymbol{\sigma}_d$ is the deviatoric stress tensor, returned through ``sigmaDev``.
+  - $K$ is the bulk modulus, with ``threeK`` representing $3K$.
+  - $\mu$ is the shear modulus, supplied through the ``mu`` field.
+  - $\mathbf{I}$ is the second-order identity tensor.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - formulation
-  - dictionary
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

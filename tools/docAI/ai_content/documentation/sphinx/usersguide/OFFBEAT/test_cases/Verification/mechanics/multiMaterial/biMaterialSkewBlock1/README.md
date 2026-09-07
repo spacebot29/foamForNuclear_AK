@@ -7,7 +7,7 @@ This case is identical to the bi-material block 1 case, except that the domain i
 <figcaption>Bi-material block case layout</figcaption>
 </figure></div>
 
-For this case, the normal stress \( \sigma_{xx} \) is constant across the interface, while the orthogonal stress \( \sigma_{yy} \) is discontinuous.
+In this case, the normal stress \( \sigma_{xx} \) is constant across the interface, while the orthogonal stress \( \sigma_{yy} \) is discontinuous.
 
 <div style="text-align: center;"><figure>
 <img src="sigma.png" alt="run test to generate figure" width="75%">

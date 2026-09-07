@@ -1,19 +1,136 @@
-description: "Gap gas model that computes gap gas composition, pressure, temperature,\nand volume using correlations derived\
-  \ from the FRAPCON 4.0 manual.\n\nThe gap gas state at the initial time (presure and composition) must \nbe separately provided\
-  \ via the `gapGas` file.\n\nThe model assumes:\n- ideal gas behavior,\n- multiple free-volume regions (gap, plena, central\
-  \ hole, cracks),\n- instantaneous pressure equalization over the entire free volume.\n"
-formulation: "The gas pressure is going to be calculated as:\n\n$$\n\\begin{aligned}\np = \\frac{nR}{\\sum_i(V_i/T_i)}\n\\\
-  end{aligned}\n$$\n                  \nwhere the i might stand for the gap, plena, central hole or cracks.\nThe calculation\
-  \ of the various V/T terms is done separately for the various\nsections of the free volume. \n\nThe calculation of the gap\
-  \ and plena volumes is done applying the \ngauss-green theorem applied to the bounding surfaces:\n\n$$\n\\begin{aligned}\n\
-  V &= \\int_V dV = \\frac{1}{3} \\int_V \\nabla\\cdot(\\vec{r})\\, dV\n   = \\frac{1}{3} \\oint_S (\\vec{r}_s \\cdot n)\\\
-  , dS\n\\end{aligned}\n$$   \n"
+description: |
+  Gap gas model that computes gap gas composition, pressure, temperature,
+  and volume using correlations derived from the FRAPCON 4.0 manual.
+
+  The gap gas state at the initial time (pressure and composition) must
+  be separately provided via the `gapGas` file.
+
+  The model assumes:
+  - ideal gas behavior,
+  - multiple free-volume regions (gap, plena, central hole, cracks),
+  - instantaneous pressure equalization over the entire free volume.
+formulation: |
+  The gas pressure is calculated from the ideal-gas law:
+
+  $$
+  p = \frac{nR}{\displaystyle\sum_i V_i/T_i}
+  $$
+
+  where $i$ denotes a free-volume region, such as the gap, plena, central
+  hole, or cracks. The volume-to-temperature terms for the various regions
+  are calculated separately.
+
+  The gap and plenum volumes are calculated by applying the
+  Gauss--Green theorem to their bounding surfaces:
+
+  $$
+  V = \int_V dV
+    = \frac{1}{3}\int_V \nabla \cdot \vec{r}\,dV
+    = \frac{1}{3}\oint_S (\vec{r}\cdot\vec{n})\,dS
+  $$
 admonitions:
 - kind: warning
   body: |
     Gap patches must use the `regionCoupledOFFBEAT` boundary condition.
     This is required for correct AMI-based volume and temperature evaluation.
+- kind: note
+  body: |
+    The cladding inner surface is generally larger than the fuel outer surface,
+    and the mesh is not necessarily conformal across the gap. A scaling factor
+    is therefore introduced to separate the plenum from the gap volume.
+
+    The scaling factor on an owner face is 1 if the face is entirely covered by
+    the opposing surface, 0 if it sees no portion of the opposing surface, and a
+    fraction of 1 if it is only partly covered. By definition the correction
+    factor for the fuel is always 1. For the cladding it is 1 for the central
+    section facing the fuel, 0 for faces facing the plena, and a fractional value
+    for faces that are partially facing the fuel and partially facing the plenum.
+
+    The scaling factors are computed by intersecting cutting planes with the
+    edges of cladding-inner-patch faces and constructing the overlapping areas manually,
+    rather than using the AMI `weightSum` directly (which does not differentiate
+    between axially offset faces and faces separated by a true gap).
 options:
+- key: gapPatches
+  type: list[word]
+  required: true
+  description: |
+    Patches defining the fuel–cladding gap (e.g. `fuelOuter cladInner`).
+- key: holePatches
+  type: list[word]
+  required: false
+  default: []
+  description: |
+    Patches defining internal fuel holes.
+- key: topFuelPatches
+  type: list[word]
+  required: false
+  description: |
+    Patches at the top of the fuel stack.
+- key: bottomFuelPatches
+  type: list[word]
+  required: false
+  description: |
+    Patches at the bottom of the fuel stack.
+- key: gapVolumeOffset
+  type: scalar
+  required: true
+  description: |
+    Offset applied to the initial gap volume (m³). Set to `0.0` if no offset
+    is needed.
+- key: gasReserveVolume
+  type: scalar
+  required: true
+  description: |
+    Volume of any reserve gas reservoir (m³) connected to the fuel-cladding
+    gap. Set to `0.0` if no reserve volume exists.
+- key: gasReserveTemperature
+  type: scalar
+  required: false
+  description: |
+    Temperature of the reserve gas (K). Only required when `gasReserveVolume`
+    is greater than zero and `gasReserveTemperatureList` is not provided.
+- key: gasReserveTemperatureList
+  type: table
+  required: false
+  py:
+    type: OffbeatTimeProfile
+    imports:
+    - from foamForNuclear.timeProfile import OffbeatTimeProfile
+  description: |
+    Time-dependent table for reserve gas temperature.
+    If present, it overrides `gasReserveTemperature`.
+- key: includeCentralHole
+  type: bool
+  required: false
+  default: true
+  description: |
+    Include fuel central hole volume in the free volume calculation.
+- key: relocationName
+  type: word
+  required: false
+  default: epsilonRelocation
+  description: |
+    Name of the volumetric strain field used to account for fuel relocation
+    when computing the effective gap volume.
+- key: speciesW
+  type: dictionary[str, scalar]
+  required: false
+  description: |
+    Override the default molecular weights (g/mol) for individual gas species.
+    If not provided, built-in values are used for all species.
+- key: conductivity_A
+  type: dictionary[str, scalar]
+  required: false
+  description: |
+    Override the A coefficient in the per-species thermal conductivity
+    correlation ($\lambda = A\,T^B$). If not provided, built-in values are used.
+- key: conductivity_B
+  type: dictionary[str, scalar]
+  required: false
+  description: |
+    Override the B exponent in the per-species thermal conductivity
+    correlation ($\lambda = A\,T^B$). If not provided, built-in values are used.
 - key: gapPatches
   location: gapGasOptions
   type: list[word]
@@ -42,24 +159,24 @@ options:
 - key: gapVolumeOffset
   location: gapGasOptions
   type: scalar
-  required: false
-  default: 0.0
+  required: true
   description: |
-    Offset applied to the initial gap volume.
+    Offset applied to the initial gap volume (m³). Set to `0.0` if no offset
+    is needed.
 - key: gasReserveVolume
   location: gapGasOptions
   type: scalar
-  required: false
-  default: 0.0
+  required: true
   description: |
-    Additional reserve gas volume used in pressure calculation.
+    Volume of any reserve gas reservoir (m³) connected to the fuel-cladding
+    gap. Set to `0.0` if no reserve volume exists.
 - key: gasReserveTemperature
   location: gapGasOptions
   type: scalar
   required: false
-  default: 290
   description: |
-    Temperature of the reserve gas (K).
+    Temperature of the reserve gas (K). Only required when `gasReserveVolume`
+    is greater than zero and `gasReserveTemperatureList` is not provided.
 - key: gasReserveTemperatureList
   location: gapGasOptions
   type: table
@@ -78,13 +195,35 @@ options:
   default: true
   description: |
     Include fuel central hole volume in the free volume calculation.
-- key: includeDishes
+- key: relocationName
   location: gapGasOptions
-  type: bool
+  type: word
   required: false
-  default: true
+  default: epsilonRelocation
   description: |
-    Include dish geometry in the free volume calculation.
+    Name of the volumetric strain field used to account for fuel relocation
+    when computing the effective gap volume.
+- key: speciesW
+  location: gapGasOptions
+  type: dictionary[str, scalar]
+  required: false
+  description: |
+    Override the default molecular weights (g/mol) for individual gas species.
+    If not provided, built-in values are used for all species.
+- key: conductivity_A
+  location: gapGasOptions
+  type: dictionary[str, scalar]
+  required: false
+  description: |
+    Override the A coefficient in the per-species thermal conductivity
+    correlation (λ = A·T^B). If not provided, built-in values are used.
+- key: conductivity_B
+  location: gapGasOptions
+  type: dictionary[str, scalar]
+  required: false
+  description: |
+    Override the B exponent in the per-species thermal conductivity
+    correlation (λ = A·T^B). If not provided, built-in values are used.
 externalOptions:
 - key: massFractions
   path: <timeDirectory>.uniform.gapGas
@@ -106,15 +245,17 @@ externalOptions:
 - key: gasPressure
   path: <timeDirectory>.uniform.gapGas
   type: scalar
-  required: false
+  required: true
   description: |
-    Fixed gas pressure (Pa), only used when `gasPressureType` is `fixed`.
+    Gas pressure (Pa). Required when `gasPressureType` is `fromModel` or
+    `fixed`. For `fromModel`, it provides the initial pressure used by the
+    model; for `fixed`, it is retained as the prescribed pressure.
 - key: gapPressureList
   path: <timeDirectory>.uniform.gapGas
   type: table
   required: false
   description: |
-    Time-dependent table for gap pressure (Pa), only used when
+    Time-dependent table for gap pressure (Pa), required when
     `gasPressureType` is `fromList`.
 
     Expected structure:
@@ -122,36 +263,53 @@ externalOptions:
     - `values`: list of (time, pressure)
     - optional `outOfBounds` (default: clamp)
     - optional `interpolationScheme` (e.g. linear)
+- key: gasMass
+  path: <timeDirectory>.uniform.gapGas
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Total gas mass (kg) at restart time. Written back by the model on output;
+    set it when restarting from a non-zero time to preserve mass conservation.
 usage:
 - comment: |
-    Snippet of `solverDict` to activate the FRAPCON-based gap gas model.
+    In `constant/solverDict`:
   snippet: |
-    gapGas Frapcon;
-
-    gapGasOptions
+    gapGas
     {
-        gapPatches ( fuelOuter cladInner );
-        holePatches ( fuelInner );
-        topFuelPatches ( fuelTop );
+        type Frapcon;
+
+        gapPatches      ( fuelOuter cladInner );
+        holePatches     ( fuelInner );
+        topFuelPatches  ( fuelTop );
         bottomFuelPatches ( fuelBottom );
 
-        gapVolumeOffset 0.0;
+        gapVolumeOffset  0.0;
         gasReserveVolume 0.0;
-        gasReserveTemperature 290;
 
         includeCentralHole on;
-        includeDishes on;
     }
-- comment: "At the same time the user **must** set the `gapGas` file inside the time \nstep folder (e.g. `0/uniform/`):\n"
-  snippet: "massFractions\n{\n    Ar 0;\n    He 1;\n    Kr 0;\n    Ne 0;\n    Rn 0;\n    Xe 0;\n};\n\ngasPressureType    \
-    \             fromModel;// fixed;// fromList;\ngasPressure                     2.25e6;\n    \n//  gapPressureList\n//\
-    \  {\n//  type    table;\n//  \n//      values\n//      (\n//          (0.0    1e5)\n//          (100.0  1e6)\n//    \
-    \  );\n\n//      outOfBounds         clamp;     // optional out-of-bounds handling\n//      interpolationScheme linear;\
-    \    // optional interpolation method\n//  }"
-dictionary: gapGasProperties
+- comment: |
+    Required `gapGas` file inside the time-step folder (e.g. `0/uniform/`).
+    This sets the initial gas composition and pressure mode.
+  snippet: "massFractions\n{\n    Ar 0;\n    He 1;\n    Kr 0;\n    Ne 0;\n    Rn 0;\n    Xe 0;\n};\n\ngasPressureType  fromModel;\
+    \  // alternatives: fixed, fromList\ngasPressure      2.25e6;     // used only when gasPressureType is fixed\n    \n//\
+    \  gapPressureList\n//  {\n//  type    table;\n//  \n//      values\n//      (\n//          (0.0    1e5)\n//         \
+    \ (100.0  1e6)\n//      );\n\n//      outOfBounds         clamp;     // optional out-of-bounds handling\n//      interpolationScheme\
+    \ linear;    // optional interpolation method\n//  }\n"
+- key: gasMass
+  path: <timeDirectory>.uniform.gapGas
+  type: scalar
+  required: false
+  default: 0.0
+  description: |-
+    Total gas mass (kg) at restart time. Written back by the model on output;
+    set it when restarting from a non-zero time to preserve mass conservation.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - formulation
-  - dictionary
+  - admonitions
+  - options
+  - externalOptions

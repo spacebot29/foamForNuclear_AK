@@ -1,38 +1,90 @@
 description: |
-  Boundary condition that specifies a time-dependent axial and azimuthal
-  scalar profile on an `fvPatch`.
+  Imposes a time-, axial-, and azimuthal-dependent temperature profile on a
+  patch. At each time, the imposed temperature is calculated as the sum of an
+  interpolated axial contribution and an interpolated azimuthal contribution.
+  The axial locations are absolute distances in metres, while the azimuthal
+  locations are specified in degrees.
 
-  The axial and azimuthal components are assumed independent, i.e.
-  $T(z,\theta,t)=f_z(z,t)+f_\theta(\theta,t)$, where the azimuthal dependence
-  is tabulated/interpolated as a function of the angle $\theta$.
-formulation: |
-  This boundary condition evaluates a time-dependent axial profile and
-  superimposes an azimuthal (angular) contribution.
+  .. warning::
+     Axial locations are absolute (m), not normalised.
+options:
+- key: value
+  type: scalar
+  required: true
+  description: Initial temperature (K).
+- key: axialProfileDict
+  type: dict
+  required: true
+  description: |
+    Sub-dictionary defining the time-dependent axial and azimuthal profile
+    data. The axial profile is inherited from the base class. This class
+    additionally reads ``thetaLocations``, ``thetaData``,
+    ``thetaInterpolationMethod``, and optionally ``rAxis`` from this
+    sub-dictionary.
+- key: outerOxideTemperature
+  type: scalar
+  required: false
+  description: Initial outer oxide temperature (K). Defaults to ``value``.
+- key: thetaLocations
+  type: list[scalar]
+  required: true
+  location: axialProfileDict
+  description: |
+    Azimuthal tabulation locations in degrees. Values must lie in the range
+    from 0 to 360 degrees.
+- key: thetaData
+  type: table
+  required: true
+  location: axialProfileDict
+  description: |
+    Time-dependent azimuthal profile data tabulated at the
+    ``thetaLocations`` positions.
+- key: thetaInterpolationMethod
+  type: word
+  required: false
+  location: axialProfileDict
+  default: linear
+  description: |
+    Interpolation method used for the azimuthal profile.
+- key: rAxis
+  type: vector
+  required: false
+  location: axialProfileDict
+  default: (1 0 0)
+  description: |
+    Radial reference axis used to calculate the azimuthal angle at each
+    boundary face. If omitted, the radial direction from the ``globalOptions``
+    object is used when that object is available.
+usage:
+- snippet: |
+    fuelOuter
+    {
+        type   timeDependentAxialAzimuthalProfileT;
+        value  uniform 900;
 
-  The azimuthal angle $\theta$ for each boundary face is computed from the
-  face position relative to a radial axis direction, then used to obtain an
-  azimuthal value by interpolation of tabulated data.
-
-  $$ \theta = \theta(\mathbf{r}) $$
-
-  $$ f_\theta(\theta,t) = \mathcal{I}_\theta\!\left(\theta; \{(\theta_i,\,g_i(t))\}\right) $$
-
-  $$ T(z,\theta,t) = f_z(z,t) + f_\theta(\theta,t) $$
-
-  where:
-
-  - $T$ is the patch scalar value (e.g. temperature) imposed by this boundary condition
-  - $z$ is the axial coordinate (handled by the base ``timeDependentAxialProfileFvPatchScalarField``)
-  - $\theta$ is the azimuthal angle at each boundary face (computed internally)
-  - $\mathcal{I}_\theta$ is the interpolation operator defined by ``thetaInterpolationMethod``
-  - $g_i(t)$ are the time-dependent tabulated azimuthal data entries from ``thetaData``
-dictionary: neutronicsProperties
-options: []
-optionsLocations: []
-externalOptions: []
-admonitions: []
-usage: []
+        axialProfileDict
+        {
+            timePoints         ( 0  3600 );
+            axialLocations     ( 0.0  0.5  1.0 );
+            azimuthalLocations ( 0  90  180  270 );
+            data
+            (
+                (
+                    ( 900 910 900 910 )
+                    ( 920 930 920 930 )
+                    ( 900 910 900 910 )
+                )
+                (
+                    ( 900 910 900 910 )
+                    ( 920 930 920 930 )
+                    ( 900 910 900 910 )
+                )
+            );
+        }
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options

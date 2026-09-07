@@ -1,42 +1,39 @@
 description: |
-  Generic hydrogen diffusion coefficient model for fuel thermo-mechanics/creep
-  calculations. It computes the (effective) diffusion coefficient as an Arrhenius
-  function of temperature for both internal cells and boundary patches, and
-  optionally applies an additional effective-diffusivity correction.
-formulation: |
-  The hydrogen diffusion coefficient is modeled with an Arrhenius dependence on
-  the local temperature, consistent with standard diffusion kinetics
-  (e.g., Duderstadt & Hamilton for thermally activated transport concepts).
+  Generic Arrhenius hydrogen diffusion coefficient model:
 
-  $$ D_H(T) = D_0 \exp\left(-\frac{E_d}{R\,T}\right) $$
+  .. math::
 
-  where:
+     D_H = D_0 \exp\!\left(-\frac{E_d}{RT}\right)
 
-  - $D_H(T)$ is the hydrogen diffusion coefficient (field `diffH_`)
-  - $D_0$ is the pre-exponential factor (dictionary entry `D0`)
-  - $E_d$ is the activation energy (dictionary entry `Ed`)
-  - $R$ is the universal gas constant, taken as $8.31446$ (J/mol/K)
-  - $T$ is the local temperature (OpenFOAM field `T`), in K
-
-  The model updates `diffH_` for the provided cell addresses `addr` and sets
-  boundary values using the corresponding boundary temperature field values.
-  If `effectiveDiffCoeff_` is enabled in the base class, the model further calls
-  `correctEffectiveDiffusionCoefficient(addr)` to apply an additional correction.
+  Pre-exponential factor :math:`D_0` and activation energy :math:`E_d`
+  are specified by the user, allowing any Arrhenius-type correlation to
+  be entered without code changes.
 options:
 - key: D0
   type: scalar
   required: true
-  description: |
-    Arrhenius pre-exponential factor $D_0$ used to compute the hydrogen diffusion
-    coefficient.
+  description: Pre-exponential diffusion coefficient (m²/s).
 - key: Ed
   type: scalar
   required: true
-  description: |
-    Arrhenius activation energy $E_d$ used to compute the hydrogen diffusion
-    coefficient.
-usage: []
+  description: Activation energy for hydrogen diffusion (J/mol).
+formulation: |
+  The model evaluates the hydrogen diffusion coefficient using an Arrhenius
+  temperature dependence, with the local OpenFOAM temperature field ``T``.
+  This representation is standard for thermally activated mass transport.
+
+  $$
+  D(T) = D_0 \exp\left(-\frac{E_d}{R T}\right)
+  $$
+
+  - $D(T)$ is the hydrogen diffusion coefficient at temperature $T$.
+  - $D_0$ is the pre-exponential diffusion coefficient, set by ``D0``.
+  - $E_d$ is the molar activation energy, set by ``Ed``.
+  - $R$ is the universal gas constant.
+  - $T$ is the local absolute temperature from the OpenFOAM field ``T``.
+  - The correlation follows the standard Arrhenius treatment of diffusion
+    described in transport and reactor-materials texts such as Todreas and Kazimi.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

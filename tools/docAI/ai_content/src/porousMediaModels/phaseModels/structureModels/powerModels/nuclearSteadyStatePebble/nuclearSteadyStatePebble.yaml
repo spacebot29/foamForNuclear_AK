@@ -1,117 +1,119 @@
-description: Describes triso and pebble of a pebble-bed reactor. Steady-state only.
+description: Describes steady-state thermal behavior of TRISO fuel particles and graphite pebbles in a pebble-bed reactor.
+  The model reads pebble geometry, TRISO geometry, thermal-conductivity polynomial coefficients, density polynomial coefficients,
+  coolant density coefficients, and the number of TRISO particles per pebble for each configured region.
 options:
 - key: coolantDensityCoeffs
   type: Polynomial<8>
   required: true
   description: |
-    Polynomial coefficients for the coolant density $\rho_c(T)$.
+    Coefficients of the eighth-order polynomial used to calculate coolant density as a function of temperature.
 - key: fractionOfPowerFromNeutronics
   type: scalar
   required: false
   default: 1.0
   description: |
-    Fraction of neutronics power that is deposited in this power model (e.g. accounting for power going to the moderator).
+    Fraction of the neutronics power assigned to this power model. This accounts for power fractions assigned to other components, such as the moderator.
 - key: nTRISO
   type: label
   required: true
   description: |
-    Number of TRISO particles per pebble.
+    Number of TRISO fuel particles contained in each pebble.
 - key: pebbleCoreRadius
   type: scalar
   required: true
   description: |
-    Pebble inner graphite core radius.
+    Radius of the inner graphite core of the pebble.
 - key: pebbleGraphiteDensityCoeffs
   type: Polynomial<8>
   required: true
   description: |
-    Polynomial coefficients for the pebble graphite density $\rho_g(T)$.
+    Coefficients of the eighth-order polynomial used to calculate pebble graphite density as a function of temperature.
 - key: pebbleGraphiteKCoeffs
   type: Polynomial<8>
   required: true
   description: |
-    Polynomial coefficients for the pebble graphite thermal conductivity $k_g(T)$.
+    Coefficients of the eighth-order polynomial used to calculate pebble graphite thermal conductivity as a function of temperature.
 - key: pebbleMatrixRadius
   type: scalar
   required: true
   description: |
-    Pebble matrix (graphite) radius.
+    Radius of the pebble fuel-matrix region.
 - key: pebbleShellRadius
   type: scalar
   required: true
   description: |
-    Pebble outer graphite shell radius.
+    Outer radius of the graphite shell surrounding the pebble matrix.
 - key: pebbleSurfaceTemperatureGuess
   type: scalar
   required: false
   default: 900
   description: |
-    First guess for the pebble surface temperature to avoid initializing temperatures to 0 K.
+    Initial guess for the pebble surface temperature, used to avoid initializing temperatures to zero.
 - key: trisoBufferDensityCoeffs
   type: Polynomial<8>
   required: true
   description: |
-    Polynomial coefficients for the TRISO buffer density $\rho_b(T)$.
+    Coefficients of the eighth-order polynomial used to calculate TRISO buffer-layer density as a function of temperature.
 - key: trisoBufferKCoeffs
   type: Polynomial<8>
   required: true
   description: |
-    Polynomial coefficients for the TRISO buffer thermal conductivity $k_b(T)$.
+    Coefficients of the eighth-order polynomial used to calculate TRISO buffer-layer thermal conductivity as a function of temperature.
 - key: trisoBufferRadius
   type: scalar
   required: true
   description: |
-    TRISO buffer layer radius.
+    Outer radius of the TRISO buffer layer.
 - key: trisoFuelDensityCoeffs
   type: Polynomial<8>
   required: true
   description: |
-    Polynomial coefficients for the TRISO fuel kernel density $\rho_f(T)$.
+    Coefficients of the eighth-order polynomial used to calculate TRISO fuel-kernel density as a function of temperature.
 - key: trisoFuelKCoeffs
   type: Polynomial<8>
   required: true
   description: |
-    Polynomial coefficients for the TRISO fuel kernel thermal conductivity $k_f(T)$.
+    Coefficients of the eighth-order polynomial used to calculate TRISO fuel-kernel thermal conductivity as a function of temperature.
 - key: trisoFuelRadius
   type: scalar
   required: true
   description: |
-    TRISO fuel kernel radius.
+    Radius of the TRISO fuel kernel.
 - key: trisoInnerPyCRadius
   type: scalar
   required: true
   description: |
-    TRISO inner PyC layer radius.
+    Outer radius of the inner pyrocarbon layer in a TRISO particle.
 - key: trisoOuterPyCRadius
   type: scalar
   required: true
   description: |
-    TRISO outer PyC layer radius.
+    Outer radius of the outer pyrocarbon layer in a TRISO particle.
 - key: trisoPyCDensityCoeffs
   type: Polynomial<8>
   required: true
   description: |
-    Polynomial coefficients for the TRISO PyC density $\rho_{p}(T)$.
+    Coefficients of the eighth-order polynomial used to calculate pyrocarbon-layer density as a function of temperature.
 - key: trisoPyCKCoeffs
   type: Polynomial<8>
   required: true
   description: |
-    Polynomial coefficients for the TRISO PyC thermal conductivity $k_{p}(T)$.
+    Coefficients of the eighth-order polynomial used to calculate pyrocarbon-layer thermal conductivity as a function of temperature.
 - key: trisoSiCDensityCoeffs
   type: Polynomial<8>
   required: true
   description: |
-    Polynomial coefficients for the TRISO SiC density $\rho_{s}(T)$.
+    Coefficients of the eighth-order polynomial used to calculate silicon-carbide-layer density as a function of temperature.
 - key: trisoSiCKCoeffs
   type: Polynomial<8>
   required: true
   description: |
-    Polynomial coefficients for the TRISO SiC thermal conductivity $k_{s}(T)$.
+    Coefficients of the eighth-order polynomial used to calculate silicon-carbide-layer thermal conductivity as a function of temperature.
 - key: trisoSiCRadius
   type: scalar
   required: true
   description: |
-    TRISO SiC layer radius.
+    Outer radius of the silicon-carbide layer in a TRISO particle.
 usage:
 - comment: 'Example of usage:'
   snippet: |-
@@ -139,8 +141,8 @@ usage:
 
         trisoFuelKCoeffs        (3.3073 0 0 0 0 0 0 0);
         trisoBufferKCoeffs      (0.50 0 0 0 0 0 0 0);
-        trisoPyCKCoeffs         (4.00 0 0 0 0 0 0 0);
-        trisoSiCKCoeffs         (90.3 0 0 0 0 0 0 0);
+        trisoPyCKCoeffs          (4.00 0 0 0 0 0 0 0);
+        trisoSiCKCoeffs          (90.3 0 0 0 0 0 0 0);
         pebbleGraphiteKCoeffs   (41.68 0 0 0 0 0 0 0);
 
         trisoFuelDensityCoeffs      (11031.432 -0.17907428 -9.1359257e-05 2.2133072e-09 0 0 0 0); thesis
@@ -167,10 +169,38 @@ usage:
             }
         }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model represents steady spherical heat conduction through the TRISO fuel kernel and successive coating layers,
+  embedded in a homogenized graphite pebble, with the local heat source scaled from the neutronics power density.
+  Temperature-dependent conductivity and density are evaluated from the supplied eighth-order polynomials, consistent
+  with the spherical conduction treatment described by Duderstadt and Hamilton and Todreas and Kazimi.
+
+  $$
+  \frac{1}{r^{2}}\frac{\mathrm{d}}{\mathrm{d}r}
+  \left(r^{2} k_j(T)\frac{\mathrm{d}T}{\mathrm{d}r}\right)+q_j=0
+  $$
+
+  - $r$ is the radial coordinate within material layer $j$.
+  - $T$ is the local temperature.
+  - $k_j(T)$ is the thermal conductivity of layer $j$, set by the corresponding ``*KCoeffs`` entry.
+  - $q_j$ is the volumetric heat source in layer $j$, nonzero in the fuel kernel and zero in non-fuel layers.
+  - $j$ identifies the fuel, buffer, pyrocarbon, silicon-carbide, matrix, or graphite layer.
+  - Continuity of temperature and heat flux is imposed at each spherical material interface, with the pebble surface temperature initialized from ``pebbleSurfaceTemperatureGuess``.
+
+  $$
+  q=fP,\qquad
+  p(T)=\sum_{n=0}^{8}c_nT^n,\qquad p\in\{k_j,\rho_j\}
+  $$
+
+  - $P$ is the local neutronics power density.
+  - $f$ is the power fraction set by ``fractionOfPowerFromNeutronics``.
+  - $p(T)$ is a temperature-dependent conductivity or density correlation.
+  - $c_n$ is the polynomial coefficient supplied by the relevant dictionary entry.
+  - $\rho_j$ is the material density; coolant density is evaluated from ``coolantDensityCoeffs``.

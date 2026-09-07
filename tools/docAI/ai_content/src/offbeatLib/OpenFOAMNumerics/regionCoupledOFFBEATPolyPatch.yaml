@@ -1,29 +1,20 @@
 description: |
-  Region-coupled OpenFOAM polyPatch implementation for the foamForNuclear
-  OFFBEAT framework.
+  OpenFOAM boundary patch class for the ``regionCoupledOFFBEAT`` runtime patch
+  type. It extends ``polyPatch`` with ``regionCoupledBaseOFFBEAT`` support and
+  provides the geometry, point-motion, and mesh-topology update hooks required
+  by the OpenFOAM mesh lifecycle.
 
-  This class extends OpenFOAM's `polyPatch` and the OFFBEAT coupling base
-  (`regionCoupledBaseOFFBEAT`) to support region-to-region patch handling
-  (including geometry/topology updates during mesh motion).
-formulation: |
-  This class does not implement a standalone physical governing equation.
-  Instead, it provides the patch-level infrastructure required by OFFBEAT
-  coupled-region simulations, delegating geometry and mesh-motion operations
-  to the underlying OpenFOAM `polyPatch` implementation and OFFBEAT coupling
-  utilities.
+  The class is registered for runtime selection from both patch type names and
+  patch dictionaries. It supports construction, copying, cloning, and
+  serialization of the patch while preserving the associated
+  ``regionCoupledBaseOFFBEAT`` state.
 
-  The key operations are:
-
-  $$ \text{initGeometry} \rightarrow \text{patch geometric quantities} $$
-  $$ \text{initMovePoints, movePoints} \rightarrow \text{patch update under mesh motion} $$
-  $$ \text{initUpdateMesh, updateMesh} \rightarrow \text{patch topology update} $$
-
-  - $p$ is the OpenFOAM `pointField` containing mesh point coordinates
-  - $pBufs$ is the OpenFOAM `PstreamBuffers` used for parallel communication
-  - $T$ is not used directly by this class (no thermal model is implemented here)
+  Despite its name and base-class functionality, ``coupled()`` explicitly
+  returns `false` for this patch type.
+admonitions: []
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

@@ -1,117 +1,160 @@
 description: |
-  Creep model for MOX fuel based on the Malygin formulation, accounting for
-  irradiation creep and thermal creep contributions.
+  Creep model for MOX fuel based on the Malygin correlation.
 
-  The model maintains and updates the irradiation and thermal creep strain
-  tensors as well as their equivalent scalar measures, and adds the resulting
-  creep strain increment to the mechanical strain state.
-formulation: |
-  The total creep strain increment is composed of an irradiation creep part
-  and a thermal creep part. Each contribution is evaluated through a
-  temperature- and stress-dependent rate law, then accumulated in the creep
-  strain fields.
-
-  $$ \Delta \varepsilon^{eq}_{irr} = \dot{\varepsilon}^{eq}_{irr}\,\Delta t $$
-  $$ \Delta \varepsilon^{eq}_{th}  = \dot{\varepsilon}^{eq}_{th}\,\Delta t $$
-  $$ \Delta \boldsymbol{\varepsilon}_{cr} = \Delta \varepsilon^{eq}_{irr}\,\mathbf{n}_{irr}
-     + \Delta \varepsilon^{eq}_{th}\,\mathbf{n}_{th} $$
-
-  where:
-
-  - $\Delta t$ is the time step (set internally from the OpenFOAM time control)
-  - $\Delta \varepsilon^{eq}_{irr}$ is the increment of equivalent irradiation
-    creep strain (field ``DepsilonCreepIrrEq``)
-  - $\Delta \varepsilon^{eq}_{th}$ is the increment of equivalent secondary thermal
-    creep strain (field ``DepsilonCreepThEq``)
-  - $\Delta \boldsymbol{\varepsilon}_{cr}$ is the creep strain increment added to the
-    mechanical strain update (via ``correctCreep``)
-  - $\mathbf{n}_{irr}$ and $\mathbf{n}_{th}$ are direction tensors mapping the
-    equivalent scalar creep increments to the symmetric tensor creep strain
-    fields (fields ``epsilonCreepIrr`` and ``epsilonCreepTh``)
-
-  The model uses MOX-specific material/chemistry inputs (e.g. plutonium
-  concentration) and temperature-dependent activation terms consistent with
-  the cited Malygin MOX creep correlations.
-admonitions: []
-dictionary: neutronicsProperties
-optionsLocations: []
+  Accounts for both thermal creep and irradiation creep in
+  (U,Pu)O₂ mixed-oxide fuel. The correlation depends on temperature,
+  heat source, grain radius, oxygen-to-metal ratio, Young's modulus,
+  and porosity. Requires the corresponding mesh fields to be computed
+  by the material property models.
 options:
-- key: heatSourceName
-  type: word
-  required: false
-  default: Q
-  description: |
-    Name of the volumetric heat source field used by the creep correlations.
-    The field is looked up from the mesh using this name.
-- key: grainRadiusName
-  type: word
-  required: false
-  default: grainRadius
-  description: |
-    Name of the grain radius field used by the thermal/secondary creep
-    correlations.
-- key: oxygenMetalRatioName
-  type: word
-  required: false
-  default: oxygenMetalRatio
-  description: |
-    Name of the oxygen-to-metal ratio field used by the MOX creep model.
-- key: youngModulusName
-  type: word
-  required: false
-  default: E
-  description: |
-    Name of the Young's modulus field used by the creep correlations.
-- key: porosityName
-  type: word
-  required: false
-  default: porosity
-  description: |
-    Name of the porosity field used by the creep correlations.
 - key: PuConcentration
   type: scalar
   required: true
   description: |
-    Plutonium concentration used by the MOX creep correlations.
+    Plutonium concentration (mass fraction or atom fraction, consistent
+    with the correlation reference) used in the Malygin creep expression.
+- key: heatSourceName
+  type: word
+  required: false
+  default: Q
+  description: Name of the volumetric heat source field (W/m³) in the mesh.
+- key: grainRadiusName
+  type: word
+  required: false
+  default: grainRadius
+  description: Name of the grain radius field (m) in the mesh.
+- key: oxygenMetalRatioName
+  type: word
+  required: false
+  default: oxygenMetalRatio
+  description: Name of the oxygen-to-metal ratio field in the mesh.
+- key: youngModulusName
+  type: word
+  required: false
+  default: E
+  description: Name of the Young's modulus field (Pa) in the mesh.
+- key: porosityName
+  type: word
+  required: false
+  default: porosity
+  description: Name of the porosity field in the mesh.
 - key: irradiationCreep
   type: bool
   required: false
   default: true
-  description: |
-    Switch to enable/disable irradiation creep contribution.
+  description: Activate the irradiation-induced creep contribution.
 - key: relax
   type: scalar
   required: false
   default: 1.0
-  description: |
-    Relaxation factor applied to the creep update.
+  description: Under-relaxation factor for the creep strain increment update.
 - key: NewtonRaphsonMethod
   type: bool
   required: false
   default: false
   description: |
-    Activate the Newton-Raphson method for inner convergence of the creep
-    rate update.
+    Use an iterative Newton–Raphson solver for the implicit creep update.
 - key: NewtonRaphsonTolerance
   type: scalar
   required: false
+  default: 1.0e-06
   description: |
-    Inner convergence tolerance for the Newton-Raphson method. This option
-    is only used when ``NewtonRaphsonMethod`` is enabled.
+    Convergence tolerance for the Newton–Raphson iterations.
+    Only used when ``NewtonRaphsonMethod`` is active.
 - key: creepRateLimiter
   type: bool
   required: false
   default: false
   description: |
-    Enable a limiter on the computed creep rate.
+    Activate a ceiling on the computed creep strain rate to prevent
+    non-physical values at extreme conditions.
 - key: creepRateLimit
   type: scalar
   required: false
   default: 4.1e-06
   description: |
-    Maximum allowed creep rate when ``creepRateLimiter`` is enabled.
-usage: []
+    Maximum allowed equivalent creep strain rate (s⁻¹).
+    Only used when ``creepRateLimiter`` is active.
+usage:
+- comment: |
+    Inside the constitutive law dict (e.g. ``misesPlasticCreep``):
+  snippet: |-
+    materials
+    {
+        fuel
+        {
+            // ...
+            constitutiveLaw
+            {
+                type  misesPlasticCreep;
+                // ...
+                creep
+                {
+                    type             UPuO2Malygin;
+                    PuConcentration  0.20;
+                    irradiationCreep true;
+                }
+            }
+        }
+    }
+formulation: |
+  The model uses an additive deviatoric creep law for thermal and irradiation
+  contributions, with the Malygin correlations evaluated locally from the
+  fuel state and equivalent stress. The implementation updates the creep
+  strain fields using an implicit or relaxed time integration, consistent
+  with standard incremental constitutive formulations (Duderstadt &
+  Hamilton; Todreas & Kazimi).
+
+  $$
+  \dot{\varepsilon}_{\mathrm{eq}}
+  =
+  \dot{\varepsilon}_{\mathrm{eq}}^{\mathrm{th}}
+  +
+  \chi_{\mathrm{irr}}\dot{\varepsilon}_{\mathrm{eq}}^{\mathrm{irr}},
+  \qquad
+  \dot{\boldsymbol{\varepsilon}}^{\mathrm{cr}}
+  =
+  \frac{3}{2}
+  \frac{\dot{\varepsilon}_{\mathrm{eq}}}{\sigma_{\mathrm{eq}}}
+  \boldsymbol{s}
+  $$
+
+  $$
+  \dot{\varepsilon}_{\mathrm{eq}}^{\mathrm{th}}
+  =
+  \Phi_{\mathrm{th}}(T,q,r,x,E,\phi,c),
+  \qquad
+  \dot{\varepsilon}_{\mathrm{eq}}^{\mathrm{irr}}
+  =
+  \Phi_{\mathrm{irr}}(T,q,r,x,E,\phi,c,\sigma_{\mathrm{eq}})
+  $$
+
+  $$
+  \boldsymbol{s}
+  =
+  \boldsymbol{\sigma}
+  -
+  \frac{1}{3}\operatorname{tr}(\boldsymbol{\sigma})\boldsymbol{I},
+  \qquad
+  \sigma_{\mathrm{eq}}
+  =
+  \sqrt{\frac{3}{2}\boldsymbol{s}:\boldsymbol{s}},
+  \qquad
+  \Delta\boldsymbol{\varepsilon}^{\mathrm{cr}}
+  =
+  \omega\Delta t\,\dot{\boldsymbol{\varepsilon}}^{\mathrm{cr}}
+  $$
+
+  - $\boldsymbol{\varepsilon}^{\mathrm{cr}}$ is the total creep strain tensor.
+  - $\dot{\varepsilon}_{\mathrm{eq}}^{\mathrm{th}}$ and $\dot{\varepsilon}_{\mathrm{eq}}^{\mathrm{irr}}$ are the Malygin equivalent thermal and irradiation creep rates.
+  - $\Phi_{\mathrm{th}}$ and $\Phi_{\mathrm{irr}}$ are the implemented Malygin correlation functions.
+  - $T$ is the temperature field; $q$ is the field set by ``heatSourceName``.
+  - $r$ is the grain-radius field, $x$ is the oxygen-to-metal ratio, $E$ is Young's modulus, and $\phi$ is porosity.
+  - $c$ is the plutonium concentration set by ``PuConcentration``.
+  - $\chi_{\mathrm{irr}}$ is one when ``irradiationCreep`` is active and zero otherwise.
+  - $\boldsymbol{\sigma}$ is the Cauchy stress, $\boldsymbol{s}$ is its deviatoric part, and $\sigma_{\mathrm{eq}}$ is the von Mises equivalent stress.
+  - $\Delta t$ is the time-step size and $\omega$ is the ``relax`` factor; optional Newton–Raphson iterations solve the implicit rate update.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

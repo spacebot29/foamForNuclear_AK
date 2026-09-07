@@ -1,29 +1,30 @@
-description: |
-  TSSP (temperature-dependent stress/strain parameter) model for the pure
-  Zirconium inner liner based on Une et al. (2004)
-  (https://doi.org/10.1080/18811248.2004.9715569).
-formulation: |
-  This model updates the field $TSSp$ using an Arrhenius-type dependence on
-  the local temperature, applied both to internal cells and to boundary
-  patches.
-
-  $$ TSSp(T) = TSSp0 \\, \exp\left(-\frac{Qp}{R\,T}\right) $$
-
-  where:
-
-  - $TSSp(T)$ is the updated TSSp value at temperature $T$
-  - $T$ is the local temperature field (OpenFOAM field name: `T`)
-  - $TSSp0$ is the pre-exponential factor (constant in this implementation)
-  - $Qp$ is the activation energy parameter (constant in this implementation)
-  - $R$ is the universal gas constant (8.31446 J/mol/K)
-
-  The implementation evaluates $TSSp$ for each cell in the provided address
-  list and then mirrors the same relation on boundary faces using the
-  boundary temperature values from `T`, followed by
-  `TSSp_.correctBoundaryConditions()`.
-options: []
-usage: []
+description: |-
+  UNE correlation for the temperature-dependent TSSp property of a pure
+  zirconium liner. The model uses hard-coded Arrhenius parameters specific to
+  the Zr liner composition and requires no user-configurable model parameters.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  formulation_added: true
+formulation: |-
+  The model evaluates the terminal solid solubility for hydrogen precipitation
+  in the pure-zirconium liner using the UNE correlation of Une et al. (2004).
+  The resulting value is assigned for each cell in ``addr`` from the local
+  OpenFOAM temperature field ``T``.
+
+  $$
+  \mathit{TSSp}(T)=\mathit{TSSp}_0
+  \exp\left(-\frac{Q_p}{T}\right)
+  $$
+
+  - $\mathit{TSSp}(T)$ is the terminal solid solubility for precipitation.
+  - $\mathit{TSSp}_0=3.39\times10^{4}$ is the fitted pre-exponential factor.
+  - $Q_p=27291\ \mathrm{K}$ is the fitted temperature-scaled activation parameter.
+  - $T$ is the local absolute temperature from the ``T`` field, in K.
+
+  This empirical Arrhenius form follows the zirconium-hydrogen correlations
+  reported by Une et al. (2004), consistent with the treatment of terminal
+  solid solubility in fuel-cladding analysis (see also Todreas & Kazimi).

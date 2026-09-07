@@ -2,7 +2,8 @@ description: |-
   Similar to OpenFOAM's flowRateInletVelocity, but renormalizes the
   velocity to account for the porosity at the patch.
 
-  The ``flowRate`` entry is a ``Function1`` of time, see Foam::Function1Types.
+  The ``volumetricFlowRate`` or ``massFlowRate`` entry is a ``Function1``
+  of time, see Foam::Function1Types.
 admonitions:
 - kind: note
   body: |-
@@ -14,33 +15,36 @@ options:
 - key: type
   type: word
   required: true
-  default: null
-  description: 'Type name: ``flowRateInletVelocity``'
+  description: 'Type name: ``fixedMassFlowRate``.'
 - key: volumetricFlowRate
   type: Function1<scalar>
-  required: choice
-  default: null
-  description: Volumetric flow rate
+  required: false
+  description: |-
+    Volumetric flow rate. Either ``volumetricFlowRate`` or
+    ``massFlowRate`` must be specified.
 - key: massFlowRate
   type: Function1<scalar>
-  required: choice
-  default: null
-  description: Mass flow rate
+  required: false
+  description: |-
+    Mass flow rate. Either ``massFlowRate`` or ``volumetricFlowRate`` must
+    be specified.
 - key: rho
   type: word
   required: false
   default: rho
-  description: Name of density field
+  description: Name of the density field used to normalize the mass flux.
 - key: rhoInlet
   type: scalar
   required: false
   default: -VGREAT
-  description: Inlet density value used when the density field is not available
+  description: |-
+    Constant inlet density used when the density field named by ``rho`` is
+    not available.
 - key: extrapolateProfile
   type: bool
   required: false
   default: false
-  description: Flag to extrapolate the velocity profile from the interior
+  description: Flag to extrapolate the velocity profile from the interior.
 usage:
 - comment: 'Example of the boundary condition specification for a volumetric flow rate:'
   snippet: |-
@@ -62,10 +66,9 @@ usage:
         rhoInlet            1.0;
         value               uniform (0 0 0);
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
   - options
-  - dictionary

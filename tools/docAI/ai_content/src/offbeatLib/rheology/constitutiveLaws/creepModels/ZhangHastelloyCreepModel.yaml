@@ -1,75 +1,102 @@
 description: |
-  ZhangHastelloyCreepModel computes the creep strain-rate for Hastelloy using a
-  power-law time exponential model derived from the work of Zhang.
+  Creep model for Hastelloy-N alloy.
 
-  The model is implemented as a ``creepModel`` and updates the creep contribution
-  to the mechanical strain-rate field via ``correctCreep``.
-formulation: |
-  The creep strain-rate is computed from a temperature- and irradiation-dependent
-  constitutive law. The irradiation dependence is expressed through a dpa
-  (displacements per atom) scaling, while the temperature dependence follows an
-  Arrhenius-type activation with activation energy $Q_c$.
-
-  The model applies a power-law time exponential form to obtain the creep strain
-  rate, and it can optionally use a Newton-Raphson inner iteration for improved
-  convergence.
-
-  $$ \dot{\epsilon}_c = f(T, \mathrm{dpa}, t; A, Q_c, a, b, n_0) $$
-
-  where the exact functional form is implemented in ``correctCreep`` and uses
-  the material constants set by the model.
-
-  - $\dot{\epsilon}_c$ is the creep strain-rate (updated in ``epsilonEl``)
-  - $T$ is the material temperature field (read from the ``T`` volScalarField)
-  - $\mathrm{dpa}$ is the irradiation damage measure built from the fast
-    fluence/flux fields (names set by ``fastFluenceName`` and ``fastFluxName``)
-  - $t$ is the irradiation time (tracked internally via ``timeIndex_``)
-  - $A$ is the material constant ``A_``
-  - $Q_c$ is the activation energy ``Qc_``
-  - $a$ is the multiplier for dpa ``a_``
-  - $b$ is the exponent for dpa ``b_``
-  - $n_0$ is the creep dpa dependence constant ``n0_``
-dictionary: neutronicsProperties
+  Based on the correlation of Zhang et al. for Hastelloy-N, a nickel-based
+  alloy used in molten-salt reactor environments. Accounts for both thermal
+  and irradiation creep as a function of temperature, fast neutron flux, and
+  cumulated fast fluence.
 options:
-- key: fastFluenceName
-  type: word
-  required: false
-  default: fastFluence
-  description: |
-    Name of the ``volScalarField`` containing the fast fluence used by the
-    creep model. The field must exist in the object registry.
 - key: fastFluxName
   type: word
   required: false
   default: fastFlux
   description: |
-    Name of the ``volScalarField`` containing the fast flux used by the
-    creep model. The field must exist in the object registry.
+    Name of the fast neutron flux field (n/m²·s) in the mesh registry.
+- key: fastFluenceName
+  type: word
+  required: false
+  default: fastFluence
+  description: |
+    Name of the cumulated fast neutron fluence field (n/m²) in the mesh
+    registry.
 - key: relax
   type: scalar
   required: false
   default: 1.0
-  description: |
-    Relaxation factor applied during the creep update.
+  description: Under-relaxation factor for the creep strain increment update.
 - key: NewtonRaphsonMethod
   type: bool
   required: false
   default: false
   description: |
-    If ``true``, activate the Newton-Raphson method for the inner convergence
-    loop used during the creep update.
+    Use an iterative Newton–Raphson solver for the implicit creep update.
 - key: NewtonRaphsonTolerance
   type: scalar
   required: false
-  default: 1e-6
+  default: 1.0e-06
   description: |
-    Tolerance for the inner convergence loop of the Newton-Raphson method.
-    Only used when ``NewtonRaphsonMethod`` is enabled.
-admonitions: []
-optionsLocations: []
-externalOptions: []
-usage: []
+    Convergence tolerance for the Newton–Raphson iterations.
+    Only used when ``NewtonRaphsonMethod`` is active.
+usage:
+- comment: |
+    Inside the constitutive law dict (e.g. ``misesPlasticCreep``):
+  snippet: |-
+    materials
+    {
+        fuel
+        {
+            // ...
+            constitutiveLaw
+            {
+                type  misesPlasticCreep;
+                // ...
+                creep
+                {
+                    type  HastelloyZhang;
+                }
+            }
+        }
+    }
+formulation: |
+  The model uses an isotropic, stress-directed power-law creep correlation in
+  which the stress exponent increases with accumulated irradiation damage.
+  Temperature dependence follows an Arrhenius law; the fast-fluence and
+  fast-flux fields provide the accumulated damage and its evolution.
+
+  $$
+  n(D)=n_0+aD^b
+  $$
+
+  $$
+  \dot{\varepsilon}_{c}=A\exp\left(-\frac{Q_c}{RT}\right)
+  \sigma_{\mathrm{eq}}^{\,n(D)},\qquad
+  \dot{\boldsymbol{\varepsilon}}_{c}
+  =\frac{3}{2}\dot{\varepsilon}_{c}
+  \frac{\boldsymbol{s}}{\sigma_{\mathrm{eq}}}
+  $$
+
+  $$
+  \boldsymbol{\sigma}
+  =2\mu\boldsymbol{\varepsilon}_{e}
+  +\lambda\left(\boldsymbol{\varepsilon}_{e}:\boldsymbol{I}\right)
+  \boldsymbol{I},\qquad
+  \sigma_{\mathrm{eq}}
+  =\sqrt{\frac{3}{2}\boldsymbol{s}:\boldsymbol{s}}
+  $$
+
+  - $D$ is the accumulated irradiation damage, evaluated from the fast-fluence field and updated using the fast-flux field.
+  - $n(D)$ is the irradiation-dependent stress exponent.
+  - $n_0$ is the reference creep exponent; $a$ and $b$ are the damage-correlation constants.
+  - $A$ is the material prefactor, $Q_c$ is the activation energy, and $R$ is the universal gas constant.
+  - $T$ is the OpenFOAM temperature field ``T``.
+  - $\boldsymbol{\varepsilon}_{e}$ is the elastic strain tensor and $\boldsymbol{\sigma}$ is the Cauchy stress tensor.
+  - $\lambda$ and $\mu$ are the Lamé fields; $\boldsymbol{s}$ is the deviatoric stress and $\sigma_{\mathrm{eq}}$ is the von Mises equivalent stress.
+  - The creep increment is under-relaxed using ``relax`` and may be solved implicitly with ``NewtonRaphsonMethod`` and ``NewtonRaphsonTolerance``.
+
+  This formulation follows the isotropic power-law creep framework described by
+  Duderstadt and Hamilton and Todreas and Kazimi, with the material correlation
+  attributed to Zhang et al.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

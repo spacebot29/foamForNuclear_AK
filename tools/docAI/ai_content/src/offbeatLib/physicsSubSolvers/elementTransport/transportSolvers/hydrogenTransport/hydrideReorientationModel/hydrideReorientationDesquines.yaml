@@ -1,38 +1,51 @@
-description: |
-  Hydride reorientation model using the approach of Desquines et al. [1].
-
-  The model computes a stress-driven transition of hydrides toward a radial
-  orientation and updates the associated fractional hydride change based on
-  the local hoop stress and temperature history.
-
-  [1] J. Desquines et al., “Influence of temperature and hydrogen content on stress-induced radial hydride precipitation in Zircaloy-4 cladding”, *Journal of Nuclear Materials*, 453(1), 2014.
-formulation: |
-  The model uses a stress threshold formulation to determine the fraction of
-  hydrides that reorient radially as the local hoop stress increases, while
-  accounting for hydride dissolution during heatup through a temperature
-  criterion.
-
-  The reorientation is driven by the local hoop stress field ``sigmaHoop_`` and
-  is bounded between a threshold stress ``sigma0_`` and a higher stress
-  ``sigma100_`` corresponding to full radial reorientation.
-
-  $$ f(\sigma) = \mathrm{clamp}\left(\frac{\sigma - \sigma_0}{\sigma_{100} - \sigma_0},\,0,\,1\right) $$
-
-  The fractional hydride change ``fractionalHydridesChange_`` is then modulated
-  by the temperature required to dissolve the total hydride content ``T_tssd_``.
-  (The exact functional form is implemented in ``correctReorientation``.)
-
-  - $\sigma$ is the local hoop stress, taken as the ``YY`` component of the
-    symmetric tensor field ``sigmaCyl`` (i.e. ``sigmaCyl.component(symmTensor::YY)``)
-  - $\sigma_0$ is the stress threshold for the onset of radial reorientation (field ``sigma0``)
-  - $\sigma_{100}$ is the stress level corresponding to 100% radial hydrides (field ``sigma100``)
-  - $f(\sigma)$ is the stress-driven reorientation fraction (dimensionless)
-  - $T_\mathrm{tssd}$ is the temperature required to dissolve ``Ctot`` during heatup (field ``T_tssd``)
-  - ``fractionalHydridesChange_`` is the computed fractional change in hydrides (field ``fractionalHydridesChange``)
-dictionary: neutronicsProperties
-options: []
-usage: []
+description: |-
+  Desquines hydride reorientation model for Zircaloy cladding. Implements a
+  stress- and temperature-dependent reorientation criterion that updates the
+  fraction of radially oriented hydrides using the hoop stress, temperature,
+  total hydrogen concentration, and hydride concentration change.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  formulation_added: true
+formulation: |-
+  The model represents stress-assisted radial reorientation of newly precipitated
+  hydrides. The temperature-dependent terminal solid solubility is obtained from
+  the total hydrogen concentration, while the radial fraction is determined by
+  linearly interpolating between the ``sigma0`` and ``sigma100`` stress levels,
+  with the result bounded between zero and unity, following Desquines et al. (2014).
+
+  $$
+  T_s=\frac{Q_H}{R\ln(A_H/C)}
+  $$
+
+  - $T_s$ is the terminal solid-solubility temperature, stored as ``T_tssd``.
+  - $Q_H$ is the hydrogen-solubility activation parameter.
+  - $R$ is the universal gas constant.
+  - $A_H$ is the solubility prefactor.
+  - $C$ is the total hydrogen concentration, read from ``Ctot``.
+
+  $$
+  f_R=\min\left(1,\max\left(0,\frac{\sigma_h-\sigma_0}{\sigma_1-\sigma_0}\right)\right)
+  $$
+
+  - $f_R$ is the stress-induced fraction of radial hydrides.
+  - $\sigma_h$ is the local hoop stress extracted from ``sigmaCyl``.
+  - $\sigma_0$ is the threshold stress for radial reorientation, stored as ``sigma0``.
+  - $\sigma_1$ is the stress corresponding to complete radial orientation, stored as ``sigma100``.
+
+  $$
+  C_R^{n+1}=C_R^n+f_R\max\left(0,\Delta C_p\right),
+  \qquad
+  \Delta C_p=C_p^{n+1}-C_p^n
+  $$
+
+  - $C_R$ is the concentration of radially oriented hydrides, represented by ``radialHydrides``.
+  - $C_p$ is the precipitated hydride concentration, represented by ``Cpp``.
+  - $\Delta C_p$ is the hydride concentration change, represented by ``hydrideChange``.
+  - $n$ and $n+1$ denote the old and current time levels.
+  - ``fractionalHydridesChange`` records the corresponding local fractional update.
+  This constitutive treatment follows the stress-assisted hydride-reorientation
+  framework of Desquines et al. (2014), rather than a separate transport equation.

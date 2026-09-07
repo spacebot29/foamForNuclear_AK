@@ -1,74 +1,118 @@
 description: |-
-  Class to handle the description of a mesh-unresolved structure. It is
-  derived from phaseBase, to represent the volume fraction of the structure.
-  The key member for the understanding of this class is cellFields_.
-  The structure can be in fact though of as being composed by different
-  regions, with properties defined only on certain cells of the mesh.
-  However, as these region are meant NOT to spatially overlap, the
-  overall structure can be described by a single set of fields (Dh_, iApow_,
-  etc.) that are initialized/set/modified on a cell-by-cell basis.
-  The cellFields_ member is thus a HashTable of scalarFields indexed by
-  region name. These scalarFields are = 1.0 where the given
-  region exists, and 0 elsewhere. What the region names are, that
-  is set by the actual run-time-selected instance of the structure
+  Class to handle a mesh-unresolved structure. It is derived from
+  ``phaseBase`` and represents the volume fraction of the structure.
+  The key member for understanding this class is ``cellFields_``.
+  The structure can be composed of different regions, with properties
+  defined only in certain cells of the mesh. Because these regions are
+  intended not to spatially overlap, the overall structure can be
+  described by a single set of fields (``Dh_``, ``iApas_``, etc.) that
+  are initialized, set, and modified on a cell-by-cell basis.
+  The ``cellFields_`` member is therefore a ``HashTable`` of
+  ``scalarField`` objects indexed by region name. These scalar fields
+  are equal to 1.0 where the given region exists and 0 elsewhere. The
+  region names are defined by the run-time-selected instance of the
+  structure.
 options:
 - key: Dh
   type: scalar
   required: true
-  description: Hydraulic diameter in m
+  description: Hydraulic diameter in m for the structure region.
 - key: volumeFraction
   type: scalar
-  required: true
-  description: Volume fraction of structure
+  required: false
+  description: Volume fraction of the structure region. It is required when the structure volume-fraction field is not read
+    from disk.
 - key: powerModel
   type: dict
   required: false
-  description: Dictionary containing the power model
+  description: Dictionary containing the power model for the structure region.
 - key: passiveProperties
   type: dict
   required: false
-  description: Dictionary containing the passive structure properties
+  description: Dictionary containing the passive substructure properties.
+- key: volumetricArea
+  type: scalar
+  location: passiveProperties
+  required: true
+  description: Volumetric interfacial area of the passive structure in m2/m3.
+- key: Cp
+  type: scalar
+  location: passiveProperties
+  required: false
+  description: Specific heat capacity of the passive structure in J/kg/K. It must be specified together with ``rho`` when
+    ``rhoCp`` is not provided.
+- key: rho
+  type: scalar
+  location: passiveProperties
+  required: false
+  description: Density of the passive structure in kg/m3. It must be specified together with ``Cp`` when ``rhoCp`` is not
+    provided.
+- key: rhoCp
+  type: scalar
+  location: passiveProperties
+  required: false
+  description: Volumetric heat capacity of the passive structure in J/m3/K. Specify this instead of both ``rho`` and ``Cp``.
+- key: T
+  type: scalar
+  location: passiveProperties
+  required: false
+  description: Initial temperature in K applied to the ``T.passiveStructure`` field when that field is not read from disk.
+- key: localTortuosity
+  type: vector
+  required: false
+  description: Diagonal tortuosity components in the local coordinate system.
+- key: localX
+  type: vector
+  required: false
+  default: (1 0 0)
+  description: Local x-direction used to define the local coordinate system.
+- key: localZ
+  type: vector
+  required: false
+  default: (0 0 1)
+  description: Local z-direction used to define the local coordinate system.
+- key: localDhAnisotropy
+  type: vector
+  required: false
+  default: (1 1 1)
+  description: Multipliers applied to the hydraulic diameter components in the local coordinate system.
+- key: type
+  type: word
+  required: true
+  description: Run-time selection type of the structure model.
+- key: pump
+  type: dict
+  required: false
+  description: Dictionary defining a momentum source pump for the structure region.
+- key: heatExchangers
+  type: dict
+  required: false
+  description: Dictionary containing heat-exchanger definitions.
 - key: volumetricArea
   type: scalar
   required: true
+  default: null
   description: Volumetric area of the passive structure in m2/m3
 - key: Cp
   type: scalar
   required: true
+  default: null
   description: Specific heat capacity in J/kg/K of the passive structure
 - key: rho
   type: scalar
   required: true
+  default: null
   description: Density in kg/m3 of the passive structure
 - key: rhoCp
   type: scalar
   required: false
+  default: null
   description: Product of the density and specific heat capacity in J/m3/K of the passive structure
 - key: T
   type: scalar
   required: true
+  default: null
   description: Initial temperature value in K applied to the ``T.passiveStructure`` field of the passive structure
-- key: localTortuosity
-  type: vector
-  required: false
-  description: |
-    Local tortuosity vector components used to construct the tortuosity tensor in the global frame.
-- key: localX
-  type: vector
-  required: false
-  default: '[1 0 0]'
-  description: |
-    Local X direction vector used to construct the local-to-global rotation matrix. If not provided, defaults to $(1,0,0)$.
-- key: localZ
-  type: vector
-  required: false
-  default: '[0 0 1]'
-  description: |
-    Local Z direction vector used to construct the local-to-global rotation matrix. If not provided, defaults to $(0,0,1)$.
-- key: type
-  type: word
-  required: true
-  description: Structure type (run-time selected)
 usage:
 - comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
     ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
@@ -99,10 +143,47 @@ usage:
             }
         }
     }
-dictionary: structureProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
+  - formulation
   - options
-  - dictionary
+  formulation_added: true
+formulation: |-
+  The mesh-unresolved structure is represented by a volume fraction and
+  exchanges energy with the resolved fluid through a volumetric
+  interfacial area. Passive-structure properties provide the volumetric
+  heat capacity, while hydraulic diameter, tortuosity, pumps, and
+  heat-exchanger models parameterize momentum and heat-transfer closure
+  relations, following porous-media treatments in Todreas & Kazimi.
+
+  $$
+  \alpha_s=\frac{V_s}{V},\qquad
+  c_s=\rho_s C_{p,s}
+  $$
+
+  - $\alpha_s$ is the structure volume fraction represented by the
+    ``alpha.structure`` field.
+  - $V_s$ is the unresolved structure volume within a computational
+    cell.
+  - $V$ is the computational-cell volume.
+  - $c_s$ is the passive-structure volumetric heat capacity represented by
+    ``rhoCp`` or by ``rho`` multiplied by ``Cp``.
+  - $\rho_s$ is the passive-structure density.
+  - $C_{p,s}$ is the passive-structure specific heat capacity.
+
+  $$
+  c_s\frac{\partial T_s}{\partial t}
+  =h a\left(T_f-T_s\right)+Q
+  $$
+
+  - $T_s$ is the passive-structure temperature in ``T.passiveStructure``.
+  - $T_f$ is the resolved fluid temperature.
+  - $h$ is the interfacial heat-transfer coefficient.
+  - $a$ is the volumetric interfacial area specified by ``volumetricArea``.
+  - $Q$ is the volumetric power deposited in the structure by the selected
+    power model or external heat source.
+  - The corresponding fluid energy source is the negative of the
+    interfacial term, $-h a(T_f-T_s)$, ensuring conservative exchange.

@@ -1,108 +1,111 @@
 description: |
-  Base class with common functionality for OFFBEAT ``regionCoupled`` polyPatch
-  coupling, including AMI (Arbitrary Mesh Interface) interpolation support.
+  Base class providing common functionality for region-coupled OpenFOAM
+  boundary patches. It manages the relationship between paired patches,
+  including neighbour-region lookup, patch ownership, optional geometric
+  projection surfaces, and Arbitrary Mesh Interface (AMI) interpolation.
 
-  The class stores the coupled neighbour patch/region information and provides
-  interpolation utilities between the two sides, optionally using an AMI
-  interpolator with update triggers based on slip tolerances.
+  Derived classes implement the specific region-coupling type through
+  ``regionCoupleType()``. The class also provides interpolation utilities for
+  scalar, vector, and general field types across the coupled interface.
 formulation: |
-  This class provides infrastructure for coupled-region patch interpolation
-  rather than a standalone physical model. It supports transferring field
-  values across non-conformal meshes using AMI interpolation.
+  Field values are transferred between coupled patches using AMI interpolation.
+  For a target face, the interpolated value is computed as a weighted sum of
+  values on overlapping faces of the neighbouring patch:
 
-  When AMI is enabled, the interpolation weights can be updated when the
-  relative motion (or geometric mismatch) between the coupled patches exceeds
-  user-defined tolerances.
+  $$
+  \phi_i = \sum_j w_{ij}\phi_j
+  $$
 
-  The AMI interpolation method is selected via ``AMIMethod`` (default:
-  ``faceAreaWeightAMI``), and the AMI interpolator can optionally reverse
-  normals via ``flipNormals`` to ensure consistent orientation.
+  where:
 
-  - $f$ is the coupled-field value interpolated from the neighbour patch to
-    the current patch using the AMI interpolator ``AMIPtr_``.
-  - $w$ is the AMI interpolation weight set, updated when the slip exceeds
-    ``updateAMINormalTol`` and/or ``updateAMITangentialTol`` (if ``updateAMI``
-    is enabled).
-  - $m$ is the AMI method selected by ``AMIMethod``.
-dictionary: neutronicsProperties
+  - $\phi_i$ is the interpolated field value on target face $i$
+  - $\phi_j$ is the field value on source face $j$
+  - $w_{ij}$ is the AMI overlap weight between target face $i$ and source face $j$
+
+  The AMI weights account for the geometric overlap of the two interface
+  discretisations and can be rebuilt when prescribed normal or tangential
+  relative-motion tolerances are exceeded. An optional searchable projection
+  surface can be constructed on the owning side for geometric operations.
+  This approach follows the conservative interpolation principles used for
+  non-conformal finite-volume interfaces.
+admonitions:
+- kind: caution
+  body: |
+    The ``neighbourPatch`` and ``neighbourRegion`` entries must identify the
+    corresponding coupled patch and region. Inconsistent pairing or ownership
+    settings can prevent neighbour lookup or produce incorrect interface
+    interpolation.
 options:
 - key: owner
   type: bool
   required: false
   default: false
   description: |
-    Whether this side owns the coupled patch. This affects which side
-    constructs and caches the AMI/interpolation data (e.g. projection surface).
+    Indicates whether this patch is the owning side of the coupled interface.
 - key: neighbourPatch
   type: word
   required: true
   description: |
-    Name of the neighbour patch in the neighbour region.
+    Name of the corresponding patch in the neighbouring region or on the
+    opposite side of the same region.
 - key: neighbourRegion
   type: word
   required: true
   description: |
-    Name of the neighbour region (used to locate the neighbour mesh and its
-    boundary patches).
+    Name of the region containing ``neighbourPatch``.
 - key: flipNormals
   type: bool
   required: false
   default: false
   description: |
-    If true, indicates that the slave patch should be reversed for AMI to
-    ensure consistent normal orientation.
-- key: surface
-  type: table
-  required: false
-  description: |
-    Sub-dictionary controlling optional construction of a projection
-    surface used by the coupling. The sub-dictionary is read from
-    ``surface`` via ``surfDict_``.
-- key: surface.type
-  type: word
-  required: false
-  default: none
-  description: |
-    Type of the projection surface. If set to ``none``, no projection
-    surface is constructed.
-- key: surface.name
-  type: word
-  required: false
-  default: patch name
-  description: |
-    Name of the projection surface. Defaults to the current patch name.
+    Reverses the slave-patch orientation when constructing the AMI
+    interpolation. Enable this when the interface patch orientations require
+    reversal for consistent geometric matching.
 - key: updateAMI
   type: bool
   required: false
   default: false
   description: |
-    If true, update AMI weights during the simulation based on slip
-    tolerances.
+    Controls whether AMI weights are updated in response to relative interface
+    motion.
 - key: updateAMINormalTol
   type: scalar
   required: false
   default: 1e-6
   description: |
-    Normal slip tolerance used as a trigger for AMI weight updates when
+    Normal-slip tolerance used to trigger an AMI-weight update when
     ``updateAMI`` is enabled.
 - key: updateAMITangentialTol
   type: scalar
   required: false
   default: 1e-6
   description: |
-    Tangential slip tolerance used as a trigger for AMI weight updates when
+    Tangential-slip tolerance used to trigger an AMI-weight update when
     ``updateAMI`` is enabled.
 - key: AMIMethod
   type: word
   required: false
   default: faceAreaWeightAMI
   description: |
-    AMI interpolation method name. Default is ``faceAreaWeightAMI``.
-optionsLocations:
-- name: surface
-  in: solverDict
+    Name of the AMI interpolation method used to calculate the interface
+    weights.
+- key: type
+  type: word
+  location: surface
+  required: false
+  default: none
+  description: |
+    Type of searchable projection surface to construct for the owning patch.
+    The default value ``none`` disables projection-surface construction.
+- key: name
+  type: word
+  location: surface
+  required: false
+  description: |
+    Name of the searchable projection surface. If omitted, the coupled patch
+    name is used.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

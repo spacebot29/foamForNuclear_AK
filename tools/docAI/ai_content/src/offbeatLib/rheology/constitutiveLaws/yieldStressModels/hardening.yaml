@@ -1,32 +1,70 @@
 description: |
-  User-defined constant yield stress as a function of the equivalent plastic
-  strain.
+  Isotropic hardening yield stress model.
 
-  This model provides a post-yield stress evolution law through a tabulated
-  relationship between plastic strain and yield stress.
-formulation: |
-  The yield stress is updated from a user-supplied post-yield law expressed
-  as a function of the equivalent plastic strain.
+  The yield stress is defined as a user-supplied piecewise-linear function
+  (table) of the cumulated equivalent plastic strain
+  ``epsilonPEq``. This allows modelling strain hardening behaviour
+  measured from tensile tests.
+options:
+- key: plasticStrainVsYieldStress
+  type: table
+  required: true
+  description: |
+    Piecewise-linear table mapping cumulated equivalent plastic strain
+    (dimensionless) to yield stress (Pa). Supplied using the OpenFOAM
+    ``Table`` / ``Function1`` format.
+usage:
+- comment: |
+    Inside the constitutive law dict (e.g. ``misesPlasticity``):
+  snippet: |-
+    materials
+    {
+        fuel
+        {
+            // ...
+            constitutiveLaw
+            {
+                type  misesPlasticity;
+                // ...
+                yieldStress
+                {
+                    type    hardening;
 
-  For each cell addressed by ``addr``, the model reads the equivalent plastic
-  strain field ``epsilonPEq`` and evaluates the tabulated stress–plastic
-  strain relationship to obtain the updated yield stress.
-
-  $$ \sigma_y = f(\epsilon_p^{eq}) $$
-
-  where:
-
-  - $\sigma_y$ is the updated yield stress (set by this model)
-  - $f(\cdot)$ is the tabulated post-yield stress function provided via
-    ``stressPlasticStrainSeries_``
-  - $\epsilon_p^{eq}$ is the equivalent plastic strain field ``epsilonPEq``
-  - $\epsilon_p^{eq,old}$ is the previous-time value ``epsilonPEq_.oldTime()``
-    (used internally for incremental/consistent updates, depending on the
-    implementation details in ``hardening.C``)
-dictionary: neutronicsProperties
-options: []
-usage: []
+                    plasticStrainVsYieldStress
+                    table
+                    (
+                        ( 0.00  2.0e8 )
+                        ( 0.02  2.5e8 )
+                        ( 0.10  3.0e8 )
+                    );
+                }
+            }
+        }
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - options
+  formulation_added: true
+formulation: |
+  The model represents isotropic hardening by prescribing the scalar yield
+  stress as a piecewise-linear function of the accumulated equivalent plastic
+  strain. During ``correctYieldStress``, the tabulated relation is evaluated
+  for the cells listed by ``addr`` using the current ``epsilonPEq`` field.
+
+  $$
+  s(p)=s_i+\frac{s_{i+1}-s_i}{p_{i+1}-p_i}(p-p_i),
+  \qquad p_i\leq p\leq p_{i+1}
+  $$
+
+  - $s$ is the isotropic yield stress, corresponding to the OpenFOAM yield-stress field.
+  - $p$ is the cumulated equivalent plastic strain, supplied by ``epsilonPEq``.
+  - $p_i$ and $p_{i+1}$ are adjacent tabulated plastic-strain values.
+  - $s_i$ and $s_{i+1}$ are the corresponding tabulated yield stresses.
+  - ``plasticStrainVsYieldStress`` supplies the pairs $(p_i,s_i)$.
+  - Values outside the tabulated range follow the ``Table`` / ``Function1`` extrapolation policy.
+
+  This is the standard scalar isotropic hardening representation used in
+  metal plasticity; see Simo and Hughes, *Computational Inelasticity*, and
+  analogous constitutive formulations in Duderstadt and Hamilton.

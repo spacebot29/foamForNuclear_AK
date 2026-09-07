@@ -1,67 +1,44 @@
 description: |
-  Fixed-temperature fvPatchField that imposes a prescribed temperature on a
-  patch.
-
-  It behaves similarly to OpenFOAM's standard ``fixedValue`` fvPatchField,
-  but when an oxide layer is present it accounts for an additional thermal
-  resistance associated with the oxide.
-formulation: |
-  The boundary condition enforces a temperature on the patch faces while
-  optionally including an oxide thermal resistance between the material
-  interface and the outer oxide surface.
-
-  The implementation updates an internal patch temperature field ``T_`` via
-  ``updateSurfaceTemperature()``, using the local patch temperature, the
-  oxide thickness field ``oxideThickness``, and the material conductivity
-  field identified by ``kappa``. The oxide conductivity is computed from the
-  current patch temperature using the MatPro-style correlation:
-
-  $$
-  k_{ox} = 0.835 + 1.81\times 10^{-4}\, T_p
-  $$
-
-  where:
-
-  - $T_p$ is the current patch temperature (from the patch field being
-    evaluated)
-  - $k_{ox}$ is the effective oxide thermal conductivity (W/m/K)
-  - ``oxideThickness`` is the oxide thickness field on the patch
-  - ``kappa`` is the name of the material conductivity field on the patch
-
-  The final imposed temperature ``T_`` corresponds to the requested
-  temperature location (oxide outer surface or metal-oxide interface),
-  depending on whether ``materialOxideInterfaceTemperature`` (or the
-  equivalent ``outerOxideTemperature`` input) is provided.
+  Fixes the temperature on a patch to a constant value. Similar to OpenFOAM's
+  ``fixedValue`` but, when a corrosion/oxidation model is active, it accounts
+  for the additional thermal resistance of the oxide layer.
 options:
 - key: value
   type: scalar
   required: true
   description: |
-    Initial temperature value.
-
-    - If an oxide/corrosion model is present, ``value`` is the initial
-      metal-oxide interface temperature (i.e. the temperature at the
-      interface between metal and oxide).
-    - If the oxide/corrosion model is not present, ``value`` is the initial
-      outer temperature.
+    Temperature (K) at the metal/oxide interface when a corrosion model is
+    present, or the patch surface temperature otherwise.
+- key: kappa
+  type: word
+  required: false
+  default: k
+  description: Name of the solid thermal conductivity field.
 - key: outerOxideTemperature
   type: scalar
   required: false
   description: |
-    Initial outer oxide temperature (i.e. the temperature outside the oxide
-    layer).
-
-    If this keyword is not present, the initial oxide outer temperature is
-    set equal to ``value``.
-optionsLocations: []
-dictionary: neutronicsProperties
+    This option is not read by the shown implementation. The implementation
+    instead reads ``materialOxideInterfaceTemperature`` for the corresponding
+    optional patch temperature.
+- key: materialOxideInterfaceTemperature
+  type: scalar
+  required: false
+  description: |
+    Optional temperature (K) assigned to the patch field when an oxide layer
+    is present. If omitted, the initial patch temperature is set from
+    ``value``.
 usage:
-- comment: |
-    Apply the ``fixedTemperature`` boundary condition to a patch.
-  snippet: "claddingOuterSurface\n{\n    type            fixedTemperature;\n\n    // \"value\" is:\n    // - the initial metal-oxide\
-    \ interface temperature, if the corrosion\n    // model is present\n    // - the initial outer temperature, if the corrosion\
-    \ is not present\n    value           uniform 300;\n        \n    outerOxideTemperature           uniform 300;\n}"
+- title: Fixed outer temperature with oxide layer
+  snippet: |-
+    cladOuter
+    {
+        type                    fixedTemperature;
+        value                   uniform 600;
+        outerOxideTemperature   uniform 600;
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - options

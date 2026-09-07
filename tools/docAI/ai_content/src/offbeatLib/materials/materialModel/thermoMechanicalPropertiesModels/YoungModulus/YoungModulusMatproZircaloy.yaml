@@ -6,89 +6,89 @@ options:
   required: false
   default: fastFluence
   description: |
-    Name of the fast fluence field to read from the mesh (volScalarField).
+    Name of the fast-neutron fluence field used by the model. The field value is converted from the model's field units to n/m² by multiplying by $10^4$.
 - key: coldWork
   type: scalar
   required: false
   default: 0.0
   description: |
-    Cold work parameter $c_W$ used in the Matpro model.
+    Cold-work fraction used to calculate the cold-work contribution to Young's modulus.
 - key: oxyCon
   type: scalar
   required: false
   default: 0.0
   description: |
-    Oxygen concentration parameter $x_{O}$ (oxygen concentration minus as-received concentration) used in the Matpro model.
+    Average oxygen concentration minus the as-received concentration, in kg O₂ per kg of Zircaloy.
 - key: par1
   type: scalar
   required: false
   default: 6.61e11
   description: |
-    Matpro model parameter $p_1$ (used in the oxygen concentration effect).
-- key: par2
-  type: scalar
-  required: false
-  default: 5.912e8
-  description: |
-    Matpro model parameter $p_2$ (used in the oxygen concentration effect).
-- key: par3
-  type: scalar
-  required: false
-  default: 2.6e10
-  description: |
-    Matpro model parameter $p_3$ (used in the cold work effect).
-- key: par4
-  type: scalar
-  required: false
-  default: 0.88
-  description: |
-    Matpro model parameter $p_4$ (used in the fast neutron fluence effect).
-- key: par5
-  type: scalar
-  required: false
-  default: 0.12
-  description: |
-    Matpro model parameter $p_5$ (used in the fast neutron fluence effect).
-- key: par6
-  type: scalar
-  required: false
-  default: 1e25
-  description: |
-    Matpro model parameter $p_6$ (used in the fast neutron fluence effect).
-- key: par7
-  type: scalar
-  required: false
-  default: 1.088e11
-  description: |
-    Matpro model parameter $p_7$ (alpha-phase value).
-- key: par8
-  type: scalar
-  required: false
-  default: 5.475e7
-  description: |
-    Matpro model parameter $p_8$ (alpha-phase temperature coefficient).
-- key: par9
-  type: scalar
-  required: false
-  default: 9.21e10
-  description: |
-    Matpro model parameter $p_9$ (beta-phase value).
+    Matpro model parameter used in the oxygen-concentration contribution.
 - key: par10
   type: scalar
   required: false
   default: 4.05e7
   description: |
-    Matpro model parameter $p_{10}$ (beta-phase temperature coefficient).
+    Matpro model parameter used in the beta-phase Young's modulus correlation.
+- key: par2
+  type: scalar
+  required: false
+  default: 5.912e8
+  description: |
+    Matpro model parameter used in the oxygen-concentration contribution.
+- key: par3
+  type: scalar
+  required: false
+  default: 2.6e10
+  description: |
+    Matpro model parameter used in the cold-work contribution.
+- key: par4
+  type: scalar
+  required: false
+  default: 0.88
+  description: |
+    Matpro model parameter used in the fast-neutron fluence contribution.
+- key: par5
+  type: scalar
+  required: false
+  default: 0.12
+  description: |
+    Matpro model parameter used in the fast-neutron fluence contribution.
+- key: par6
+  type: scalar
+  required: false
+  default: 1e25
+  description: |
+    Matpro model parameter defining the characteristic fast-neutron fluence scale.
+- key: par7
+  type: scalar
+  required: false
+  default: 1.088e11
+  description: |
+    Matpro model parameter used in the alpha-phase Young's modulus correlation.
+- key: par8
+  type: scalar
+  required: false
+  default: 5.475e7
+  description: |
+    Matpro model parameter used in the alpha-phase Young's modulus correlation.
+- key: par9
+  type: scalar
+  required: false
+  default: 9.21e10
+  description: |
+    Matpro model parameter used in the beta-phase Young's modulus correlation.
 usage:
 - comment: |
-    Example selection of the `ZircaloyMatpro` thermalExpansion model.
+    Example selection of the `ZircaloyMatpro` YoungModulus model.
   snippet: |-
     materials
     {
       cladding
       {
         type Zircaloy;
-        thermalExpansion
+        YoungModulus
         {
           type ZircaloyMatpro;
           // fastFluenceName "fastFluence";
@@ -105,10 +105,37 @@ usage:
         }
       }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model evaluates Young's modulus from the temperature-dependent alpha- or beta-phase
+  correlation, with additive oxygen and cold-work contributions and a fast-neutron fluence
+  correction. This is the MATPRO-11 Zircaloy correlation.
+
+  $$
+  E_{\mathrm{a}}=p_7-p_8T,\qquad E_{\mathrm{b}}=p_9-p_{10}T
+  $$
+
+  $$
+  E_0=
+  \begin{cases}
+  E_{\mathrm{a}}, & T<1253\ \mathrm{K},\\
+  E_{\mathrm{b}}, & T\geq1253\ \mathrm{K},
+  \end{cases}
+  \qquad
+  E=\left[p_4+p_5\exp\left(-\frac{\Phi}{p_6}\right)\right]
+  \left[E_0+(p_1-p_2T)c_{\mathrm{O}}+p_3c_{\mathrm{W}}\right]
+  $$
+
+  - $E$ is the Young's modulus returned by the model.
+  - $E_{\mathrm{a}}$ and $E_{\mathrm{b}}$ are the alpha- and beta-phase moduli.
+  - $E_0$ is the unmodified phase-dependent modulus.
+  - $T$ is the temperature in K.
+  - $\Phi$ is the fast-neutron fluence in n/m², with the field value converted by $\Phi=10^4\phi$.
+  - $\phi$ is the field named by ``fastFluenceName``.
+  - $c_{\mathrm{O}}$ is ``oxyCon`` and $c_{\mathrm{W}}$ is ``coldWork``.
+  - $p_i$ is the corresponding parameter ``par1`` through ``par10``.

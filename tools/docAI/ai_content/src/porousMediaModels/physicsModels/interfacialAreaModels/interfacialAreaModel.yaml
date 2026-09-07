@@ -1,30 +1,22 @@
 description: |-
-  Class to handle fluid-fluid interfacial area.
+  Abstract runtime-selectable base class for models that compute the
+  interfacial area associated with a fluid-fluid pair.
 
-  This is an abstract base class that provides a common interface for models
-  computing the fraction of interfacial area (e.g. between a structure and a
-  fluid) that is in contact with a given fluid phase.
+  The model stores references to the computational mesh, the selected
+  ``FFPair``, and its two participating fluids. Derived classes implement
+  ``value(celli)`` to return the interfacial-area fraction for an individual
+  cell. The ``correctField`` member function applies this model throughout the
+  mesh and then updates the boundary conditions of the supplied ``volScalarField``.
+
+  This class defines no model-specific dictionary options. A concrete
+  interfacial-area model must be selected through OpenFOAM's runtime selection
+  mechanism using its registered ``typeName``.
 
   .. toctree::
      :maxdepth: 1
      :glob:
 
      ./**
-formulation: |
-  The model provides a local interfacial-area fraction field by evaluating a
-  scalar function at each mesh cell.
-
-  $$ iA(\text{cell}) = \text{value}(\text{cell}) $$
-
-  where:
-
-  - $iA$ is the interfacial-area fraction stored in a `volScalarField`
-  - $\text{cell}$ is a mesh cell index (`label celli`)
-  - $\text{value}(\text{cell})$ is the model-specific interfacial-area
-    fraction returned by the virtual function `value(celli)`
-
-  After updating the internal field, boundary conditions are enforced via
-  `iA.correctBoundaryConditions()`.
 admonitions:
 - kind: note
   body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
@@ -48,10 +40,9 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - formulation
   - admonitions
   stub_improved: true

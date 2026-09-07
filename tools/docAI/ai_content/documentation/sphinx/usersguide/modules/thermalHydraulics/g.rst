@@ -3,8 +3,8 @@
 The *g* dictionary
 ------------------
 
-The *g* dictionary can be found under *constant/(nameOfFluidRegion)/*. It is a standard
-OpenFOAM dictionary that allows you to specify the gravitational acceleration.
+The *g* dictionary is located in *constant/(nameOfFluidRegion)/*. It is a standard
+OpenFOAM dictionary used to specify the gravitational acceleration.
 
 Example:
 

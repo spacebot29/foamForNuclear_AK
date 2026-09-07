@@ -1,81 +1,89 @@
 description: |-
-  Heat transfer coefficient for pool boiling scenarios calculated via the
+  Heat transfer coefficient for pool-boiling scenarios calculated using the
   correlation devised by Shah, primarily for liquid metals such as sodium or
   Na–K alloys.
 
-  **IMPLEMENTATION NOTES**
+  Implementation notes
 
   The original Shah pool-boiling heat transfer coefficient is given by:
 
-  .. math::
+  $$
+  h = C \, q^{n} \, p_{R}^{m}
+  $$
 
-      htc_{PB} = C \, q^{n} \, p_{R}^{m}
+  where $C$, $n$, and $m$ are correlation constants, $p_{R}$ is the reduced
+  pressure (the ratio of fluid pressure to critical pressure), $q$ is the
+  wall–fluid heat flux, and $h$ denotes the pool-boiling heat transfer
+  coefficient. This form is not directly usable numerically because $h$
+  depends on $q$, while $q$ depends on $h$. In general:
 
-  where :math:`C`, :math:`n`, and :math:`m` are constants, :math:`p_{R}` is the
-  reduced pressure (ratio of fluid pressure to critical pressure), and :math:`q`
-  is the wall–fluid heat flux. This form is not directly usable numerically
-  because :math:`htc_{PB}` depends on :math:`q`, while :math:`q` depends on
-  :math:`htc`. In general:
+  $$
+  q = h \, (T_{w} - T_{f})
+  $$
 
-  .. math::
+  where $T_{w}$ is the wall temperature and $T_{f}$ is the fluid temperature.
 
-      q = htc \, (T_{\mathrm{wall}} - T_{f})
+  When ``useExplicitHeatFlux`` is false, the model assumes that the total heat
+  transfer coefficient is approximately equal to the pool-boiling coefficient,
+  giving:
 
-  where :math:`htc` is the total heat transfer coefficient, :math:`T_{\mathrm{wall}}`
-  the wall temperature, and :math:`T_f` the fluid temperature.
+  $$
+  h
+  =
+  C \,
+  \left[
+    h \, (T_{w} - T_{f})
+  \right]^{n}
+  p_{R}^{m}
+  $$
 
-  By assuming :math:`htc \approx htc_{PB}` — a common approximation used in
-  other codes as well — one obtains:
+  The resulting expression is:
 
-  .. math::
+  $$
+  h
+  =
+  \left[
+    C \,
+    (T_{w} - T_{f})^{n}
+    \, p_{R}^{m}
+  \right]^{\frac{1}{1-n}}
+  $$
 
-      htc_{PB}
-      = C \,
-        \left(
-          htc_{PB} \, (T_{\mathrm{wall}} - T_f)
-        \right)^{n}
-        p_{R}^{m}
+  This rearranged form is used when the wall and fluid temperatures are used
+  to calculate the heat flux. The model returns zero when the wall-to-fluid
+  temperature difference is not positive.
 
-  which can be rearranged to isolate :math:`htc_{PB}`:
+  When ``useExplicitHeatFlux`` is true, the model reads the structure heat flux
+  field ``heatFlux.structure`` and directly evaluates:
 
-  .. math::
+  $$
+  h = C \, q^{n} \, p_{R}^{m}
+  $$
 
-      htc_{PB}
-      =
-      \left[
-        C \,
-        (T_{\mathrm{wall}} - T_f)^{n}
-        \, p_{R}^{m}
-      \right]^{\frac{1}{1-n}}
-
-  This rearranged form is used in the implementation. Although the assumption
-  :math:`htc \approx htc_{PB}` is crude, it is widely employed in practice to
-  obtain a numerically feasible formulation. For example, the TRACE code uses a
-  similar strategy (though with the Gorenflo correlation rather than Shah’s),
-  where :math:`htc_{PB}` depends on wall heat flux.
-
-  **On parameters :math:`C`, :math:`m`, and :math:`n`**
+  The model returns zero when the explicit heat flux is not positive.
 
   Shah provided the following values:
 
-  - :math:`C = 13.7`, :math:`m = 0.22` for :math:`p_R < 10^{-3}`
-  - :math:`C = 6.9`,  :math:`m = 0.12` for :math:`p_R > 10^{-3}`
-  - :math:`n = 0.7` always
+  - $C = 13.7$ and $m = 0.22$ for $p_{R} < 10^{-3}$
+  - $C = 6.9$ and $m = 0.12$ for $p_{R} > 10^{-3}$
+  - $n = 0.7$
 
-  The discontinuity at :math:`p_R = 10^{-3}` is undesirable numerically.
-  Therefore, the implementation linearly interpolates :math:`C` and :math:`m`
-  in the interval :math:`(pR0, \, pR0 + \Delta p_R)`, where currently
-  :math:`pR0 = 5\times10^{-4}` and :math:`\Delta p_R = 10^{-3}`. These values
-  are somewhat arbitrary and may (should) be revised in the future.
+  The discontinuity at $p_{R} = 10^{-3}$ is undesirable numerically.
+  Therefore, the implementation linearly interpolates $C$ and $m$ over the
+  interval from $p_{R0}$ to $p_{R0} + \Delta p_{R}$, with fixed implementation
+  values $p_{R0} = 5 \times 10^{-4}$ and $\Delta p_{R} = 10^{-3}$. The critical
+  pressure is fixed at $p_{\mathrm{crit}} = 3.5 \times 10^{7}\,\mathrm{Pa}$
+  for sodium.
 options:
 - key: useExplicitHeatFlux
   type: bool
   required: false
   default: false
   description: |
-    If true, use the explicit wall heat flux field ``heatFlux.structure``.
-    If false, compute the heat-flux contribution implicitly from the wall and
-    fluid temperatures using ``Twall`` and ``Tf`` from the fluid-structure pair.
+    Selects how the heat flux is obtained. When false, the model uses the
+    structure wall temperature and fluid temperature to calculate the
+    temperature-difference form of the Shah correlation. When true, it uses
+    the ``heatFlux.structure`` field from the mesh as the explicit heat flux.
 usage:
 - comment: "The Shah heat transfer model is constructed at run-time via the\nheatTransferModels subdictionary of the physicsModel\
     \ subdictionary of the phaseProperties dictionary. "
@@ -94,7 +102,49 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
   - options
+  formulation_added: true
+formulation: |-
+  The model uses the Shah pool-boiling correlation for the wall-to-fluid heat
+  transfer coefficient, with pressure-dependent coefficients and either an
+  explicit heat flux or an implicitly reconstructed heat flux.
+
+  $$
+  p_{R} = \frac{p}{p_{\mathrm{crit}}}, \qquad
+  h = C\,q^{n}\,p_{R}^{m}
+  $$
+
+  - $p_{R}$ is the reduced pressure.
+  - $p$ is the fluid pressure from the OpenFOAM field ``p``.
+  - $p_{\mathrm{crit}}$ is the critical pressure, fixed to $3.5\times10^{7}\,\mathrm{Pa}$ for sodium.
+  - $h$ is the pool-boiling heat transfer coefficient.
+  - $q$ is the wall heat flux.
+  - $C$, $m$, and $n$ are Shah correlation coefficients.
+
+  For ``useExplicitHeatFlux`` equal to false, the heat flux is reconstructed from
+  the temperature difference and the correlation is solved algebraically:
+
+  $$
+  h =
+  \left[
+    C\,(T_{w}-T_{f})^{n}\,p_{R}^{m}
+  \right]^{1/(1-n)}
+  $$
+
+  - $T_{w}$ is the structure wall temperature.
+  - $T_{f}$ is the fluid temperature from the OpenFOAM field ``T``.
+  - The expression is evaluated only for $T_{w}-T_{f}>0$; otherwise $h=0$.
+
+  For ``useExplicitHeatFlux`` equal to true, $q$ is read from
+  ``heatFlux.structure`` and the first correlation is evaluated directly; $h=0$
+  when $q\leq0$. The coefficients are linearly interpolated between
+  $(C,m)=(13.7,0.22)$ and $(6.9,0.12)$ over
+  $p_{R0}\leq p_{R}\leq p_{R0}+\Delta p_{R}$, where
+  $p_{R0}=5\times10^{-4}$ and $\Delta p_{R}=10^{-3}$.
+  This is the Shah correlation with the algebraic closure commonly used for
+  numerical implementations of pool-boiling models; see Todreas and Kazimi
+  for related boiling heat-transfer correlations.

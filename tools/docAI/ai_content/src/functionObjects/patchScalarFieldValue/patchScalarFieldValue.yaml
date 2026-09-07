@@ -1,5 +1,5 @@
 description: |-
-  Writes the values of an fvPatchScalarField.
+  Writes the values of a fvPatchScalarField
 
   See also
       Foam::functionObjects::fvMeshFunctionObject
@@ -54,8 +54,7 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - description
   - options

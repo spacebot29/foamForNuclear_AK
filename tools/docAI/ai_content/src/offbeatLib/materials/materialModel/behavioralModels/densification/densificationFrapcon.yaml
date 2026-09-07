@@ -10,9 +10,10 @@ options:
 - key: densityFraction
   type: scalar
   required: false
-  default: 0.95
   description: |
     Initial density fraction (relative density) used by the model.
+    If not specified here, the value is inherited from the parent material
+    dict. Falls back to ``0.95`` if absent from both.
 - key: Tsintering
   type: scalar
   required: false
@@ -60,6 +61,20 @@ options:
   default: 3.0
   description: |
     Correlation parameter.
+- key: F_epsilonDensification
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Multiplicative scaling factor applied to the calculated densification
+    strain for uncertainty quantification and sensitivity analysis.
+- key: delta_epsilonDensification
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the calculated densification strain for
+    uncertainty quantification and sensitivity analysis.
 usage:
 - comment: |
     Example selection of the FRAPCON-based densification model for UO2.
@@ -68,7 +83,7 @@ usage:
     {
         fuel
         {
-            material UO2;
+            type UO2;
 
             densification
             {
@@ -92,9 +107,41 @@ usage:
             }
         }
     }
-dictionary: densificationFrapcon
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The model evaluates an empirical FRAPCON densification correlation from the
+  local fuel temperature and burnup, then applies user-configurable scaling and
+  offset terms for uncertainty quantification. The resulting densification
+  strain changes the fuel relative density; the implementation also accounts
+  for re-sintering using the configured temperature threshold and density
+  change.
+
+  $$
+  \epsilon_D^{\mathrm{corr}} =
+  \mathcal{D}\left(T,B;p_1,p_2,p_3,p_4,p_5,p_6,D_0,T_s\right)
+  $$
+
+  - $\epsilon_D^{\mathrm{corr}}$ is the unscaled densification strain predicted by the FRAPCON correlation.
+  - $\mathcal{D}$ is the six-parameter FRAPCON empirical densification function implemented by the class.
+  - $T$ is the local fuel temperature.
+  - $B$ is the local burnup read from the field configured by ``burnupName``.
+  - $p_1,\ldots,p_6$ are the correlation parameters ``par1`` through ``par6``.
+  - $D_0$ is the initial fuel density fraction set by ``densityFraction``.
+  - $T_s$ is the sintering temperature set by ``Tsintering``.
+
+  $$
+  \epsilon_D =
+  F_D\epsilon_D^{\mathrm{corr}}+\delta_D+\Delta\epsilon_R
+  $$
+
+  - $\epsilon_D$ is the applied densification strain.
+  - $F_D$ is the multiplicative factor ``F_epsilonDensification``.
+  - $\delta_D$ is the additive offset ``delta_epsilonDensification``.
+  - $\Delta\epsilon_R$ is the re-sintering contribution associated with ``resinteringDensityChange`` when the model's re-sintering condition is met.
+  - The correlation and re-sintering treatment follow the FRAPCON fuel-performance methodology described in standard references such as Todreas and Kazimi.

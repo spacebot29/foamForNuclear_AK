@@ -1,9 +1,19 @@
 description: |-
-  Runtime-selection wrapper for multiphase compressible turbulence models.
+  Runtime-selection registrations for phase-compressible turbulence models in
+  multiphase simulations.
 
-  This class provides the factory/registration mechanism for phase-based compressible turbulence
-  models (laminar, RAS, and LES) built on top of the underlying
-  `PhaseCompressibleTurbulenceModel` infrastructure.
+  This compilation unit provides the `multiphaseCompressibleTurbulenceModels`
+  model family for compressible, phase-based turbulence modeling. It registers
+  the following implementations:
+
+  - `Stokes` as a laminar model
+  - `kEpsilon`, `porousKEpsilon`, `porousKEpsilon2PhaseCorrected`,
+    `LaheyKEpsilon`, and `mixtureKEpsilon` as RAS models
+
+  The selected turbulence model is constructed through OpenFOAM's runtime
+  selection mechanism. This class defines no additional user-configurable
+  dictionary options of its own; configuration options, if any, belong to the
+  selected turbulence-model implementation.
 
   .. toctree::
      :maxdepth: 1
@@ -12,11 +22,13 @@ description: |-
      ./**
 admonitions:
 - kind: note
-  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
+  body: |
+    This model is selected solely by its runtime ``typeName`` and defines no additional options.
 options: []
 usage:
-- comment: |
-    The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``). Here is a snippet enabling the model:
+- comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
+    ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
+    Here is a snippet enabling the model:'
   snippet: |-
     phaseProperties
     {
@@ -32,8 +44,8 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - admonitions

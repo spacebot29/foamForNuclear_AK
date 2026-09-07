@@ -1,40 +1,70 @@
 description: |
-  Base constitutive law interface for thermo-mechanical behaviour.
+  Abstract base class for constitutive laws governing the mechanical behaviour of
+  solid materials. Runtime-selectable derived models, such as elasticity,
+  plasticity, and creep laws, update the stress and strain fields through the
+  constitutive-law interface.
 
-  A `constitutiveLaw` instance updates the stress tensor by combining a
-  hydrostatic part and a deviatoric part, and (optionally) updates elastic
-  strain and additional strain contributions according to the selected
-  rheology model.
+  The selected model is configured through a ``constitutiveLaw`` sub-dictionary.
+  If this sub-dictionary is absent, the class defaults to the ``elasticity``
+  constitutive law.
 
-  Concrete constitutive laws (e.g. elasticity, plasticity, creep) are
-  implemented as derived classes selected at run time via the `type` entry.
+  For backward compatibility, the deprecated top-level ``rheologyModel`` and
+  ``rheologyModelOptions`` entries are also supported.
 formulation: |
-  The constitutive law provides the evolution of stress components by
-  separating the Cauchy stress into hydrostatic and deviatoric parts.
+  The constitutive law represents the material relationship between strain,
+  stress, and internal variables. The stress tensor is decomposed into
+  hydrostatic and deviatoric components, which are updated by the selected
+  constitutive model.
 
-  $$ \sigma = \sigma_{\mathrm{hyd}} + \sigma_{\mathrm{dev}} $$
+  $$
+  \boldsymbol{\sigma} = \sigma_\mathrm{h}\boldsymbol{I}
+  + \boldsymbol{\sigma}_\mathrm{d}
+  $$
 
   where:
 
-  - $\sigma$ is the total stress tensor field (OpenFOAM: ``sigma``)
-  - $\sigma_{\mathrm{hyd}}$ is the hydrostatic stress contribution
-    (OpenFOAM: ``sigmaHyd``)
-  - $\sigma_{\mathrm{dev}}$ is the deviatoric stress contribution
-    (OpenFOAM: ``sigmaDev``)
+  - $\boldsymbol{\sigma}$ is the total Cauchy stress tensor
+  - $\sigma_\mathrm{h}$ is the hydrostatic stress scalar
+  - $\boldsymbol{\sigma}_\mathrm{d}$ is the deviatoric stress tensor
+  - $\boldsymbol{I}$ is the second-order identity tensor
 
-  Derived classes implement the model-specific update of
-  ``sigmaHyd``, ``sigmaDev``, and elastic strain ``epsEl`` through the
-  pure-virtual method ``correct(...)``. The base class provides
-  ``updateStress(...)`` to recombine hydrostatic and deviatoric components.
-admonitions: []
-dictionary: neutronicsProperties
-optionsLocations: []
-options: []
-externalOptions: []
+  Elastic, plastic, and creep models may additionally update the elastic strain,
+  total strain, internal variables, and allowable time-step or macro-time
+  limits. The specific stress--strain and evolution equations are supplied by
+  the selected derived constitutive law, following standard continuum
+  mechanics formulations such as those described by Simo and Hughes.
+admonitions:
+- kind: warning
+  body: |
+    The ``rheologyModel`` and ``rheologyModelOptions`` entries are deprecated.
+    Use the ``constitutiveLaw`` sub-dictionary with a ``type`` entry instead.
+options:
+- key: type
+  type: word
+  location: constitutiveLaw
+  required: false
+  default: elasticity
+  description: |
+    Runtime-selectable constitutive-law type. This entry identifies the
+    derived constitutive-law model to instantiate. If ``constitutiveLaw`` is
+    absent, or if no type is specified, ``elasticity`` is selected.
+- key: rheologyModel
+  type: word
+  required: false
+  description: |
+    Deprecated top-level name of the constitutive-law model. When present, it
+    overrides the default model selection and is used together with
+    ``rheologyModelOptions``.
+- key: rheologyModelOptions
+  type: dictionary
+  required: false
+  description: |
+    Deprecated top-level sub-dictionary containing the options for the model
+    selected by ``rheologyModel``. Use the ``constitutiveLaw`` sub-dictionary
+    instead, with the model name specified by its ``type`` entry.
 usage:
 - comment: |
-    Select an elastic constitutive law for a solid material by specifying the
-    `type` inside the `constitutiveLaw` sub-dictionary.
+    Select the elasticity constitutive law for a solid material.
   snippet: |
     solid
         {
@@ -55,9 +85,8 @@ usage:
             }
         }
 - comment: |
-    Select a plasticity/creep constitutive law (``misesPlasticCreep``) and
-    provide its rheology-specific options under the `constitutiveLaw`
-    dictionary.
+    Select a Mises plasticity and creep constitutive law and configure its
+    yield-stress and creep sub-models.
   snippet: |
     cladding
         {
@@ -86,8 +115,8 @@ usage:
             }
         }
 - comment: |
-    Example of selecting a `misesPlasticCreep` constitutive law in a legacy
-    test case configuration.
+    Legacy configuration using the deprecated constitutive-law selection
+    entries.
   snippet: |-
     cladding
         {
@@ -119,7 +148,8 @@ usage:
                 type misesPlasticCreep;
 
                 yieldStress
+    // ...
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

@@ -1,36 +1,63 @@
 description: |
-  Radial profile defined using a tabulated constant interpolation table as a
-  function of the radial position.
+  Time-independent radial profile model using a tabulated interpolation of the
+  profile value as a function of normalized radial position.
 
-  The profile values are interpolated over a normalized radial coordinate
-  $r \in [0,1]$ using either "step" or "linear" interpolation (see
-  [@InterpolateTable] / OpenFOAM `InterpolateTables`).
+  The model is selected with the runtime type `constantTabulated`. It
+  interpolates the supplied `data` values at the radial locations used by the
+  mesh. Both `step` and `linear` interpolation methods are supported.
 
-  The supplied tabulated profile must be normalized to 1 in cylindrical
-  coordinates (i.e. the radial integral used by the underlying table
-  integration must equal unity).
+  The radial locations must span the normalized interval from 0 to 1, and the
+  supplied profile must be normalized to unity using cylindrical radial
+  weighting. The profile data must not be negative.
 formulation: |
-  The model provides a radial shape function $f(r)$ defined on a normalized
-  radius $r \in [0,1]$ by interpolating tabulated values.
+  The radial profile is obtained by interpolating tabulated values as a
+  function of normalized radius. For a normalized radial coordinate $r$, the
+  profile $f(r)$ is evaluated from the supplied interpolation table.
 
-  The tabulated function is required to satisfy the cylindrical-coordinate
-  normalization used by the underlying table integration:
   $$
-  \int_0^1 f(r)\, r^2 \, dr = 1
+  f(r) = \mathcal{I}\left(\{r_i, f_i\}, r\right), \qquad 0 \leq r \leq 1
   $$
-  (the exact weighting corresponds to the `integral(2)` call in the
-  implementation, i.e. a cylindrical/spherical-style moment of order 2).
 
-  The interpolated profile is then evaluated at the mesh radial locations
-  stored in the base class and written into the internal `profile_` array.
+  The profile is normalized over the circular cross-section using cylindrical
+  weighting:
 
-  - $r$ is the normalized radial coordinate ($0 \le r \le 1$)
-  - $f(r)$ is the tabulated/interpolated radial profile value
-  - $r^2$ is the cylindrical-coordinate weighting implied by the
-    `integral(2)` normalization check
-options: []
+  $$
+  2\int_0^1 f(r)\,r\,\mathrm{d}r = 1
+  $$
+
+  where:
+
+  - $r$ is the normalized radial position, with $r=0$ at the axis and $r=1$
+    at the outer radius
+  - $f(r)$ is the dimensionless radial profile
+  - $r_i$ are the normalized tabulated radial locations from
+    ``radialLocations``
+  - $f_i$ are the tabulated profile values from ``data``
+  - $\mathcal{I}$ is the stepwise or linear interpolation specified by
+    ``radialInterpolationMethod``
+options:
+- key: radialLocations
+  type: list[scalar]
+  required: true
+  description: |
+    Normalized radial coordinates for the tabulated profile. The first value
+    must be 0 and the last value must be 1. The values define the radial
+    positions associated with the entries in `data`.
+- key: data
+  type: list[scalar]
+  required: true
+  description: |
+    Profile values corresponding element-by-element to `radialLocations`.
+    The values must define a non-negative profile whose cylindrical radial
+    integral is normalized to 1.
+- key: radialInterpolationMethod
+  type: word
+  required: true
+  description: |
+    Interpolation method used to evaluate the radial profile between
+    tabulated locations. Supported values are `step` and `linear`.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

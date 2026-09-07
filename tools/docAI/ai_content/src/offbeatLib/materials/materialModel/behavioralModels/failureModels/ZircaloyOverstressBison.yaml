@@ -1,6 +1,5 @@
-description: |
-  Burst overstress criterion for Zircaloy-4 derived from Bison code. NOTE:
-  oxidation contribution still needs to be included.
+description: "Burst overstress criterion for Zircaloy-4 derived from Bison code. NOTE: \noxidation contribution still needs\
+  \ to be included.\n"
 admonitions:
 - kind: note
   body: |
@@ -11,8 +10,7 @@ options:
   type: list[word]
   required: true
   description: |
-    List of patch names where the criterion applies. The model looks up the boundary
-    hoop stress from `sigmaCyl` and the temperature from `T` on these patches.
+    List of patch names where the criterion applies.
 usage:
 - comment: |
     Example of overstress-based failure criterion (BISON-like) for Zircaloy.
@@ -21,7 +19,7 @@ usage:
     {
         cladding
         {
-            material Zircaloy;
+            type Zircaloy;
 
             failureModel
             {
@@ -30,11 +28,39 @@ usage:
             }
         }
     }
-dictionary: failureModelDict
+formulation: |
+  The model treats cladding failure as an empirical burst-overstress condition. Failure
+  occurs when the hoop component of the cylindrical stress exceeds the BISON burst
+  stress correlation evaluated from temperature and the local beta-phase fraction;
+  oxidation strengthening or weakening is not included.
+
+  $$
+  \sigma_{\mathrm{B}} = F_{\mathrm{B}}(T,\beta)
+  $$
+
+  $$
+  \mathcal{F}_{p,f} =
+  \begin{cases}
+  1, & \sigma_{\theta,p,f} > \sigma_{\mathrm{B},p,f},\\
+  0, & \sigma_{\theta,p,f} \leq \sigma_{\mathrm{B},p,f}.
+  \end{cases}
+  $$
+
+  $$
+  \mathrm{failed} =
+  \bigvee_{p\in\mathcal{P}}\ \bigvee_{f\in p}\mathcal{F}_{p,f}
+  $$
+
+  - $\sigma_{\theta}$ is the hoop stress obtained from the `sigmaCyl` field.
+  - $\sigma_{\mathrm{B}}$ is the BISON empirical burst-stress limit.
+  - $F_{\mathrm{B}}$ is the temperature- and phase-fraction-dependent correlation implemented by the model.
+  - $T$ is the absolute temperature from the OpenFOAM `T` field.
+  - $\beta$ is the beta-phase fraction from the `betaFraction` field.
+  - $\mathcal{P}$ is the set of patches listed by ``patchNames``.
+  - $p$ and $f$ denote an applicable patch and its boundary face, respectively.
+  - $\mathcal{F}_{p,f}$ is the face-level failure indicator.
+  - The stress interpretation is consistent with standard cladding mechanics treatments such as Todreas and Kazimi; the burst correlation is BISON-specific.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - description
-  - options
-  - dictionary
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

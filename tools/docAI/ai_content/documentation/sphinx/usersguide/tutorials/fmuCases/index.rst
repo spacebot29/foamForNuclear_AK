@@ -1,7 +1,7 @@
 Fmu Cases Tutorials
 ===================
 
-This section provides tutorial-style case studies showing how foamForNuclear can be coupled to an external FMU-based balance of plant and how control logic can be incorporated into the coupled simulation workflow. The first subsection demonstrates a 2D-wedge ALFRED model with an FMU representing the balance of plant, establishing the baseline coupling between reactor physics and external system dynamics. The second subsection extends this idea by coupling a 2D point-kinetics model to an FMU, illustrating a reduced-order reactor model within the same FMU interaction pattern. The final subsection then focuses on a power–temperature–momentum controller, showing how feedback control can be layered on top of the coupled reactor–FMU setup to regulate system behavior.
+This section presents tutorials on coupling foamForNuclear models with Functional Mock-up Units (FMUs). It covers a 2D-wedge ALFRED model coupled to an FMU balance of plant, 2D point-kinetics coupling with an FMU, and a power–temperature–momentum controller, illustrating system coupling and control from reactor modelling to coordinated plant behaviour.
 
 .. toctree::
     :maxdepth: 1

@@ -1,62 +1,68 @@
 description: |
   Correlation for Zircaloy heat capacity from Iaea.
   <a href="https://www-pub.iaea.org/MTCD/publications/PDF/te_1496_web.pdf">Click here</a>
-  for the related Iaea publication.
+   for the related Iaea publication.
 options:
 - key: par1
   type: scalar
   required: false
   default: 255.66
   description: |
-    Model parameter $p_1$.
+    Constant coefficient $p_1$ in the low- and intermediate-temperature
+    linear heat-capacity correlation.
 - key: par2
   type: scalar
   required: false
   default: 0.1024
   description: |
-    Model parameter $p_2$.
+    Temperature coefficient $p_2$ in the low- and intermediate-temperature
+    linear heat-capacity correlation.
 - key: par3
   type: scalar
   required: false
   default: 597.1
   description: |
-    Model parameter $p_3$.
+    Constant coefficient $p_3$ in the high-temperature quadratic
+    heat-capacity correlation.
 - key: par4
   type: scalar
   required: false
   default: 0.4088
   description: |
-    Model parameter $p_4$.
+    Linear temperature coefficient $p_4$ in the high-temperature quadratic
+    heat-capacity correlation.
 - key: par5
   type: scalar
   required: false
   default: 0.0001565
   description: |
-    Model parameter $p_5$.
+    Quadratic temperature coefficient $p_5$ in the high-temperature
+    heat-capacity correlation.
 - key: par6
   type: scalar
   required: false
   default: 1058.4
   description: |
-    Model parameter $p_6$.
+    Amplitude coefficient $p_6$ of the exponential contribution.
 - key: par7
   type: scalar
   required: false
   default: 1213.8
   description: |
-    Model parameter $p_7$.
+    Temperature-shift coefficient $p_7$ in the exponential contribution.
 - key: par8
   type: scalar
   required: false
   default: 2.0
   description: |
-    Model parameter $p_8$ (exponent in $(T-p_7)^{p_8}$).
+    Exponent $p_8$ applied to the temperature difference in the exponential
+    contribution.
 - key: par9
   type: scalar
   required: false
   default: 719.61
   description: |
-    Model parameter $p_9$.
+    Denominator coefficient $p_9$ in the exponential contribution.
 usage:
 - comment: |
     Example selection of the `ZircaloyIaea` heat capacity model.
@@ -82,29 +88,39 @@ usage:
         }
     }
 formulation: |
-  The model computes the heat capacity $C_p$ as a piecewise function of temperature $T$:
-  \n
-  $$C_{p,1} = p_1 + p_2 \, T$$
-  $$C_{p,2} = p_3 - p_4 \, T + p_5 \, T^2$$
-  $$f = p_6 \, \exp\!\left(-\frac{(T - p_7)^{p_8}}{p_9}\right)$$
-  \n
-  with
-  $$C_p(T) =
+  The model evaluates the heat capacity as a piecewise function of temperature
+  $T$:
+
+  $$
+  C_1(T) = p_1 + p_2 T
+  $$
+
+  $$
+  C_2(T) = p_3 - p_4 T + p_5 T^2
+  $$
+
+  $$
+  f(T) = p_6 \exp\left(-\frac{(T-p_7)^{p_8}}{p_9}\right)
+  $$
+
+  where the coefficients $p_1$ through $p_9$ are set by the corresponding
+  ``par1`` through ``par9`` input parameters. The resulting heat capacity is
+
+  $$
+  C_p(T) =
   \begin{cases}
-  C_{p,1}, & T < 1100 \\
-  C_{p,1} + f, & 1100 \le T < 1213.8 \\
-  C_{p,2} + f, & 1213.8 \le T < 1320 \\
-  C_{p,2}, & T \ge 1320
-  \end{cases}$$
-  \n
-  where the parameters $p_1$--$p_9$ are set by the input dictionary entries ``par1``--``par9``.
-  A warning is issued if $T$ is outside the range $273 < T < 2000$ K.
-dictionary: heatCapacity
+  C_1(T), & T < 1100\ \mathrm{K}, \\
+  C_1(T) + f(T), & 1100\ \mathrm{K} \leq T < 1213.8\ \mathrm{K}, \\
+  C_2(T) + f(T), & 1213.8\ \mathrm{K} \leq T < 1320\ \mathrm{K}, \\
+  C_2(T), & T \geq 1320\ \mathrm{K}.
+  \end{cases}
+  $$
+
+  A warning is issued when the supplied temperature is outside the range
+  $273\ \mathrm{K} < T < 2000\ \mathrm{K}$; the correlation is still evaluated.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - description
   - options
   - formulation
-  - dictionary

@@ -1,81 +1,86 @@
 description: |
-  Hydrogen transport solver for cladding solid solution diffusion and
-  precipitation/dissolution of hydrogen into solid hydrides.
-
-  The solver advances three hydrogen-related fields:
-  - solid-solution hydrogen concentration ``Css`` (wt.ppm)
-  - precipitate hydrogen concentration ``Cpp`` (wt.ppm)
-  - total hydrogen concentration ``Ctot`` (wt.ppm)
-
-  The user must provide the initial ``Css`` and ``Cpp`` fields (with
-  ``Css`` using the ``hydrogenFvPatchField`` boundary condition).
-
-  The model enforces hydrogen supersolubility and solubility limits in
-  zirconium alloys (TSSp and TSSd), yielding precipitation, dissolution, or
-  phase-equilibrium behavior. Precipitation kinetics can be enabled or
-  disabled (diffusion-driven cases may neglect kinetics).
-formulation: |
-  The model couples hydrogen diffusion in the solid solution with
-  precipitation/dissolution kinetics, constrained by the temperature-dependent
-  solubility limits in zirconium alloys.
-
-  The solver updates diffusion coefficients and the temperature-dependent
-  solubility/supersolubility limits in ``updateCoefficients()``, then updates
-  the precipitation/dissolution source terms in ``updateConcentration()``.
-
-  $$ \text{(conceptual)} \quad \frac{\partial C}{\partial t}
-  = \nabla \cdot \left(D \nabla C\right) + S_{\text{prec/diss}} $$
-
-  where the precipitation/dissolution source term is activated depending on
-  whether the local hydrogen concentration is above or below the relevant
-  limit (TSSp/TSSd), and may include a kinetic parameter based on
-  Kammenzind et al. (optionally switchable off).
-
-  - $C$ is the hydrogen concentration in the relevant phase (``Css`` or ``Cpp``)
-  - $D$ is the hydrogen diffusion coefficient updated by ``updateCoefficients()``
-  - $S_{\text{prec/diss}}$ is the precipitation/dissolution rate updated by ``updateConcentration()``
-  - TSSp and TSSd are the supersolubility and solubility limits for hydrogen in zirconium alloy
-  - $\Delta C$ is represented internally by ``deltaConcentration_``
-optionsLocations:
-- name: HSolverOptions
-  in: solverDict
-options:
-- key: precipitationKinetic
-  type: bool
-  required: false
-  default: true
-  description: |
-    Switch to enable/disable precipitation kinetics.
-    When set to ``off``, precipitation kinetics are neglected for
-    diffusion-driven simulations.
-- key: hardCodedInitialProfile
-  type: bool
-  required: false
-  default: false
-  description: |
-    Advanced option to hard-code the initial ``Css``/``Cpp`` profiles.
-    When enabled, the initial profiles are expected to be provided via
-    codeStream in ``/0/Css`` and ``/0/Cpp`` for custom initialization.
+  Hydrogen transport solver for dissolved hydrogen and hydride precipitates in Zircaloy.
+  The solver updates the hydrogen diffusion coefficient and the precipitation and dissolution
+  solubility limits through the configured material models. It solves the dissolved-hydrogen
+  concentration equation, including diffusion and the Soret effect, then computes the total
+  hydrogen concentration and adjusts the dissolved and precipitated concentrations when the
+  supersolubility or solubility limits are crossed. No active kinetic parameter is read by
+  this class in the provided source.
 usage:
-- comment: |
-    Select the hydrogen redistribution element transport solver and configure
-    precipitation kinetics and (optionally) hard-coded initial profiles.
-  snippet: |-
-    elementTransportOptions
+- snippet: |-
+    elementTransport
     {
-        solvers
-        (
-            HRedistribution
-        );
-        HSolverEqOptions
+        type byList;
+        solvers ( HSolverEq );
+        HSolverOptions
         {
-            precipitationKinetic off; //- switch off the kinetic of precipitation for diffusion driven problems
-                                      //- set to on by default
-            hardCodedInitialProfile on;  //- advanced users. possibility to hard code the initial profiles (Css/Cpp). Set to off by default.
-                                      //- in the solver. The use of codeStream in the /0/Css and /0/Cpp is recommanded for custom initial profiles
+            Q*                          25500;
+            HDiffusionCoefficientModel  Kammenzind;
+            materials
+            {
+                cladding
+                {
+                    TSSd { type Kammenzind; }
+                    TSSp { type Kammenzind; }
+                }
+            }
         }
     }
+options:
+- key: nCorrectors
+  type: int
+  location: stressAnalysis
+  dictionary: fvSolution
+  required: false
+  default: 1
+  description: |
+    Maximum number of inner correction iterations used to solve the dissolved-hydrogen
+    concentration equation during each correction. It is read from the `stressAnalysis`
+    sub-dictionary.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The class models hydrogen redistribution in cladding as diffusion of dissolved hydrogen
+  with a thermal-gradient contribution, coupled to algebraic precipitation and dissolution.
+  The conservation form follows standard multicomponent diffusion treatments; the solubility
+  limits are supplied by the configured Zircaloy material correlations.
+
+  $$
+  \frac{\partial c}{\partial t}
+  =
+  \nabla\cdot\left(
+  D\nabla c+
+  \frac{D Q c}{R T^2}\nabla T
+  \right)
+  $$
+
+  - $c$ is the dissolved-hydrogen concentration, corresponding to ``Css``.
+  - $D$ is the hydrogen diffusion coefficient from ``HDiffusionCoefficientModel``.
+  - $Q$ is the heat-of-transport parameter supplied by ``Q*``.
+  - $R$ is the universal gas constant.
+  - $T$ is the temperature field.
+  - $t$ is time and $\nabla$ is the spatial gradient operator.
+
+  $$
+  h=c+p
+  $$
+
+  $$
+  (c,p)\leftarrow
+  \begin{cases}
+  \left(S_p(T),h-S_p(T)\right), & c>S_p(T),\\
+  \left(\min\left(h,S_d(T)\right),\max\left(0,h-S_d(T)\right)\right), & c<S_d(T),\\
+  (c,p), & S_d(T)\leq c\leq S_p(T).
+  \end{cases}
+  $$
+
+  - $h$ is the total hydrogen concentration, corresponding to ``Ctot``.
+  - $p$ is the precipitated-hydrogen concentration, corresponding to ``Cpp``.
+  - $S_p(T)$ and $S_d(T)$ are the supersolubility and solubility limits from the configured TSSp and TSSd models.
+  - The switching rule represents precipitation above $S_p$ and dissolution below $S_d$; no independent precipitation kinetic parameter is active in this implementation.

@@ -3,22 +3,43 @@ description: |
 options:
 - key: par1
   type: scalar
+  location: heatCapacity
   required: false
   default: 431
   description: |
-    Correlation parameter $p_1$ (set by ``par1`` in the ``heatCapacity`` sub-dictionary).
+    Model parameter.
+- key: par2
+  type: scalar
+  location: heatCapacity
+  required: false
+  default: 0.177
+  description: |
+    Model parameter.
+- key: par3
+  type: scalar
+  location: heatCapacity
+  required: false
+  default: 8.72e-05
+  description: |
+    Model parameter.
+- key: par1
+  type: scalar
+  required: false
+  default: 431
+  description: |
+    Model parameter.
 - key: par2
   type: scalar
   required: false
   default: 0.177
   description: |
-    Correlation parameter $p_2$ (set by ``par2`` in the ``heatCapacity`` sub-dictionary).
+    Model parameter.
 - key: par3
   type: scalar
   required: false
   default: 8.72e-05
   description: |
-    Correlation parameter $p_3$ (set by ``par3`` in the ``heatCapacity`` sub-dictionary).
+    Model parameter.
 usage:
 - comment: |
     Example selection of the `Steel1515TiBanerjee` heat capacity model.
@@ -38,10 +59,24 @@ usage:
             }
         }
     }
-dictionary: heatCapacity
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The 15-15 Ti steel heat capacity is represented by a quadratic
+  temperature correlation, evaluated at the temperatures supplied to
+  ``correct``. The coefficient values are based on Banerjee et al. (2007).
+
+  $$
+  c(T)=a_0+a_1T-a_2T^2
+  $$
+
+  - $c$ is the specific heat capacity in J kg⁻¹ K⁻¹.
+  - $T$ is the absolute temperature in K.
+  - $a_0$ is set by ``par1`` and has units of J kg⁻¹ K⁻¹.
+  - $a_1$ is set by ``par2`` and has units of J kg⁻¹ K⁻².
+  - $a_2$ is set by ``par3`` and has units of J kg⁻¹ K⁻³.
+  - The resulting values are assigned to the heat-capacity field ``sf`` at the addressed entries.

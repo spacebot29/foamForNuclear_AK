@@ -1,44 +1,67 @@
 description: |
-  Class to handle virtual mass coupling between two immiscible/phase fluids in a
-  dispersed-interface framework.
+  Interfacial virtual-mass model for a fluid--fluid pair. The class evaluates
+  the virtual-mass coefficient field and assembles the corresponding
+  interfacial momentum contributions for the two phase velocities.
 
-  It computes a virtual-mass scalar field ``Vm`` and stores the corresponding
-  interfacial force contributions as ``fvVectorMatrix`` objects, accessible
-  via ``force(UName)``.
-
-  The virtual-mass coefficient model is selected at runtime via ``typeName`` and
-  instantiated through ``virtualMassCoefficientModel``.
+  The virtual-mass coefficient is provided by a runtime-selectable
+  ``virtualMassCoefficientModel``. The resulting coefficient field is stored
+  as `Vm`, while the assembled momentum contributions can be accessed for each
+  phase velocity through the corresponding force entry.
 formulation: |
-  The virtual-mass model provides a scalar coefficient field ``Vm`` that is used
-  to build an effective interfacial contribution to the dispersed-phase momentum
-  equation.
+  The virtual-mass model represents the additional interfacial inertia generated
+  when the dispersed and continuous phases undergo relative acceleration. The
+  associated force is proportional to the material acceleration difference
+  between the phases and is applied with opposite signs to preserve momentum
+  conservation.
 
-  In the implementation, the coefficient field is corrected through the selected
-  ``virtualMassCoefficientModel`` and then combined with the dispersed-phase
-  volume fraction ``alphaDispersed`` to form a mixture-like coefficient
-  ``alphaRhoVm`` (optionally using mixture density).
-
-  $$ \mathrm{Vm} = \mathrm{Vm}(\text{model parameters}, \text{flow fields}) $$
-
-  $$ \alpha\rho \mathrm{Vm} = \mathrm{Vm}\,\alpha_{\mathrm{dispersed}} $$
+  $$
+  \boldsymbol{F}_{\mathrm{vm},1}
+  =
+  -\boldsymbol{F}_{\mathrm{vm},2}
+  =
+  C_{\mathrm{vm}} \, \rho_{\mathrm{ref}} \, \alpha_{\mathrm{d}}
+  \left(
+  \frac{D\boldsymbol{U}_{2}}{Dt}
+  -
+  \frac{D\boldsymbol{U}_{1}}{Dt}
+  \right)
+  $$
 
   where:
 
-  - ``Vm`` is the virtual-mass scalar field stored in ``Vm_``
-  - ``alphaDispersed`` is the dispersed-phase volume fraction from ``FFPair``
-  - ``alphaRhoVm`` is the effective coefficient used to update the virtual-mass
-    contribution to the momentum system
-  - the optional density treatment is controlled by the boolean
-    ``virtualMassUsesMixtureDensity``
+  - $C_{\mathrm{vm}}$ is the virtual-mass coefficient represented by the `Vm`
+    field and supplied by the selected ``virtualMassCoefficientModel``
+  - $\rho_{\mathrm{ref}}$ is the reference phase or mixture density used in
+    the virtual-mass force
+  - $\alpha_{\mathrm{d}}$ is the dispersed-phase volume fraction
+  - $\boldsymbol{U}_{1}$ and $\boldsymbol{U}_{2}$ are the phase velocity fields
+  - $D/Dt$ denotes the material acceleration of the corresponding phase
+  - $\boldsymbol{F}_{\mathrm{vm},1}$ and $\boldsymbol{F}_{\mathrm{vm},2}$ are the
+    interfacial momentum sources for the two phases
+
+  When enabled, ``virtualMassUsesMixtureDensity`` selects the mixture density
+  for $\rho_{\mathrm{ref}}$; otherwise the default reference-density treatment
+  is used. This formulation follows standard two-fluid interfacial momentum
+  modelling, as described by Ishii and Hibiki and by Todreas and Kazimi.
 admonitions:
 - kind: note
-  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
-options: []
-externalOptions: []
-optionsLocations: []
+  body: |
+    The virtual-mass coefficient is provided by the selected
+    ``virtualMassCoefficientModel``. The available coefficient-model options
+    must be documented separately by the corresponding coefficient model.
+options:
+- key: virtualMassUsesMixtureDensity
+  type: bool
+  required: false
+  default: false
+  description: |
+    Use the mixture density when constructing the virtual-mass momentum
+    coupling. If `false`, the model uses its default reference-density
+    treatment.
 usage:
-- comment: |
-    The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``). Here is a snippet enabling the model:
+- comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
+    ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
+    Here is a snippet enabling the model:'
   snippet: |-
     phaseProperties
     {
@@ -54,12 +77,11 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation
   - admonitions
-  - externalOptions
-  - optionsLocations
+  - options
   stub_improved: true

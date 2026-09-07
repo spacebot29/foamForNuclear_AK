@@ -1,10 +1,116 @@
 description: |-
-  This class implements a loop for the conjugate heat transfer (CHT) problems.
-  It is designed to handle the coupling between fluid and solid regions in a
-  multi-region simulation. It iteratively solves the energy equations for both
-  fluid and solid regions, allowing for the exchange of thermal information
-  between them, in particular assuring temperature and heat flux continuity.
+  This class implements a loop for conjugate heat transfer (CHT) problems.
+  It couples fluid and solid region solvers in a multi-region simulation and
+  iteratively exchanges temperature and heat-flux information between the
+  regions. The loop can optionally include fluid mechanics in the iterative
+  coupling and supports one-way coupling.
 options:
+- key: subSolvers
+  type: dictionary
+  required: true
+  location: null
+  description: |
+    Sub-dictionary containing the solvers participating in the CHT loop.
+    The solver names identify the fluid and solid solvers through
+    ``fluidRegionName`` and ``solidRegionName``.
+- key: CHTLoopCoeffs
+  type: dictionary
+  required: true
+  description: |
+    Sub-dictionary containing the CHT coupling settings.
+- key: fluidPatches
+  type: list[word]
+  required: true
+  location: CHTLoopCoeffs
+  description: |
+    List of coupled patch names on the fluid-region side.
+- key: fluidRegionName
+  type: word
+  required: true
+  location: CHTLoopCoeffs
+  description: |
+    Name of the fluid-region solver in ``subSolvers``.
+- key: maxIterations
+  type: label
+  required: true
+  description: |
+    Maximum number of coupling iterations performed by the loop.
+- key: maxResidual
+  type: scalar
+  required: true
+  description: |
+    Residual threshold at which the coupling iteration is considered
+    converged.
+- key: solidPatches
+  type: list[word]
+  required: true
+  location: CHTLoopCoeffs
+  description: |
+    List of coupled patch names on the solid-region side. The list must
+    have the same size as ``fluidPatches``.
+- key: solidRegionName
+  type: word
+  required: true
+  location: CHTLoopCoeffs
+  description: |
+    Name of the solid-region solver in ``subSolvers``.
+- key: targetRegion
+  type: word
+  required: false
+  location: CHTLoopCoeffs
+  description: |
+    Target region for one-way coupling. This entry is read when
+    ``oneWayCoupling`` is enabled and must identify either the fluid or
+    solid region.
+- key: useHTC
+  type: bool
+  required: false
+  default: false
+  location: CHTLoopCoeffs
+  description: |
+    Selects whether the ``htc`` field is used for heat-transfer weighting.
+    If false, the configured conductivity fields and patch distance
+    coefficients are used instead.
+- key: couplingStartTime
+  type: scalar
+  required: false
+  default: 0
+  location: CHTLoopCoeffs
+  description: |
+    Simulation time after which coupling between the fluid and solid
+    regions starts.
+- key: oneWayCoupling
+  type: bool
+  required: false
+  default: false
+  location: CHTLoopCoeffs
+  description: |
+    Enables one-way coupling, with heat-transfer information passed toward
+    the region specified by ``targetRegion``.
+- key: fluidKappa
+  type: word
+  required: false
+  default: kappaEff
+  location: CHTLoopCoeffs
+  description: |
+    Name of the fluid-region conductivity or effective-conductivity field
+    used when ``useHTC`` is false.
+- key: solidKappa
+  type: word
+  required: false
+  default: k
+  location: CHTLoopCoeffs
+  description: |
+    Name of the solid-region conductivity field used when ``useHTC`` is
+    false.
+- key: includeFluidMechanicsInLoop
+  type: list[word]
+  required: false
+  default: []
+  description: |
+    List of fluid solver names for which fluid mechanics is included in the
+    iterative loop. An empty list leaves fluid mechanics outside the
+    iterative coupling loop.
 - key: fluidPatches
   type: word
   required: true
@@ -12,16 +118,6 @@ options:
   description: ''
 - key: fluidRegionName
   type: word
-  required: true
-  default: null
-  description: ''
-- key: maxIterations
-  type: int
-  required: true
-  default: null
-  description: ''
-- key: maxResidual
-  type: scalar
   required: true
   default: null
   description: ''
@@ -78,9 +174,9 @@ usage:
     solvers only the energy is solved iteratively with the other physics, while the fluid-mechanics
     is solved only once at the beginning of the iteration. This is done so that useless
     fluid-mechanics iterations are solved.
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - description
+  - options
