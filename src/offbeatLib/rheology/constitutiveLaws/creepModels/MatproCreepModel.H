@@ -40,14 +40,14 @@ SourceFiles
     MatproCreepModel.C
 
 \mainauthor
-    A. Scolaro - EPFL (ECOLE POLYTECHNIQUE FEDERALE DE LAUSANNE, Switzerland, 
+    A. Scolaro - EPFL (ECOLE POLYTECHNIQUE FEDERALE DE LAUSANNE, Switzerland,
     Laboratory for Reactor Physics and Systems Behaviour)
 
 \contribution
     E. Brunetto, C. Fiorina - EPFL\n
     I. Clifford - PSI (Paul Scherrer Institut, Switzerland)\n
 
-\date 
+\date
     November 2021
 
 \*---------------------------------------------------------------------------*/
@@ -71,12 +71,12 @@ class MatproCreepModel
 :
     public creepModel
 {
-    // Private Member Functions    
-    
+    // Private Member Functions
+
         //- Names for density, grain radius, heatSource and oxygen metal ratio fields
         const word heatSourceName_;
-        const word densityName_;        
-        const word grainRadiusName_;        
+        const word densityName_;
+        const word grainRadiusName_;
         const word oxygenMetalRatioName_;
 
         //- Apply correction from Sakai (present also in Bison)
@@ -96,7 +96,7 @@ class MatproCreepModel
         scalar timeIndex_;
 
         scalar relax_;
-        
+
         // Activate Newton-Raphson method for convergence
         Switch NewtonRaphsonMethod_;
 
@@ -105,7 +105,7 @@ class MatproCreepModel
 
         // Maximum iterations for the Newton-Raphson loop
         label NewtonRaphsonMaxIter_;
-        
+
         //- Disallow default bitwise copy construct
         MatproCreepModel(const MatproCreepModel&);
 
@@ -113,7 +113,7 @@ class MatproCreepModel
         void operator=(const MatproCreepModel&);
 
 public:
- 
+
     //- Runtime type information
     TypeName("UO2Matpro");
 
@@ -133,7 +133,7 @@ public:
 
 
     // Member Functions
-    
+
         //- Update mechanical properties according to rheology model
         virtual void correctCreep
         (
@@ -143,7 +143,7 @@ public:
 
         //- Reads "deltaEpsilonCreepEq" and "epsilonCreepEq" from
         //  fvSolution/stressAnalysis. Both default to GREAT.
-        virtual bool converged() const;
+        // virtual bool converged() const;
 };
 
 

@@ -33,6 +33,7 @@ wclean libso ./applications/modules/neutronics
 wclean libso ./applications/modules/thermoMechanics
 wclean libso ./applications/modules/fuelBehaviour
 wclean libso ./applications/modules/openFoamImported
+wclean libso ./applications/modules/controller
 
 # clean apps
 wclean ./applications/solvers/GeN-Foam
