@@ -19,6 +19,7 @@ runApplication -o blockMesh
 runApplication -o offbeat 
 runApplication -o postProcess -func patchSurface -time 10
 python3 plot.py
+exit $?
 
 
 #------------------------------------------------------------------------------

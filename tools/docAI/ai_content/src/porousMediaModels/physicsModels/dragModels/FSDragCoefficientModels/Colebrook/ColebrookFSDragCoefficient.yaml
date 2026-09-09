@@ -1,25 +1,35 @@
 description: |-
-  Colebrook drag coefficient in the form $f_d = ( A \log_{10}(Re) + B )^C$
+  Colebrook drag coefficient model. The returned coefficient is
 
-  $$f_d = \left( C \, \log_{10}(Re) + D \right)^{E}$$
+  $$
+  f_d = \left(C \log_{10}(Re) + B\right)^p
+  $$
 
-  $$K_d = 0.5 \, f_d \, \frac{\alpha \rho |U|}{D_h}$$
+  where $C$, $B$, and $p$ are set by the ``coeff``, ``const``, and ``exp``
+  parameters, respectively. $Re$ is the Reynolds number supplied by the
+  fluid–structure pair, and is superficial in two-phase flow.
+
+  The resulting coefficient is used in the drag relation
+
+  $$
+  K_d = 0.5 f_d \frac{\alpha \rho |U|}{D_h}
+  $$
 options:
 - key: coeff
   type: scalar
   required: true
   description: |
-    Value of the coefficient multiplying $\log_{10}(Re)$ in the drag correlation.
+    Coefficient $C$ multiplying $\log_{10}(Re)$ in the correlation.
 - key: const
   type: scalar
   required: true
   description: |
-    Value of the additive constant inside the drag correlation.
+    Additive constant $B$ in the correlation.
 - key: exp
   type: scalar
   required: true
   description: |
-    Exponent applied to the drag correlation.
+    Exponent $p$ applied to the correlation.
 usage:
 - comment: |
     The drag model is specified via the ``type`` entry in the ``physicsModels/dragModels/<zoneName>`` subdictionary of the ``phaseProperties`` file.
@@ -51,8 +61,36 @@ usage:
 
     // ... other subdictionaries
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
+  - formulation
   - options
+  formulation_added: true
+formulation: |-
+  This model uses an empirical power-law correlation for the fluid–structure
+  drag coefficient and applies it to the corresponding momentum-transfer
+  relation.
+
+  $$
+  f = \left(C \log_{10}(R) + B\right)^p
+  $$
+
+  $$
+  K = \frac{1}{2} f \frac{\alpha \rho |U|}{D}
+  $$
+
+  - $f$ is the dimensionless drag coefficient.
+  - $C$ is set by ``coeff``.
+  - $B$ is set by ``const``.
+  - $p$ is set by ``exp``.
+  - $R$ is the Reynolds number supplied by the fluid–structure pair; it is superficial in two-phase flow.
+  - $K$ is the resulting drag-transfer coefficient.
+  - $\alpha$ is the fluid volume fraction.
+  - $\rho$ is the fluid density.
+  - $U$ is the fluid velocity.
+  - $D$ is the hydraulic diameter.
+
+  The correlation follows the standard friction-factor treatment described
+  in nuclear thermal-hydraulics texts such as Todreas and Kazimi.

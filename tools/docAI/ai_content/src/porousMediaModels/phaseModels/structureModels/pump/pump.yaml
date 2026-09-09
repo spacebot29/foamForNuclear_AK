@@ -4,11 +4,23 @@ description: |-
 options:
 - key: momentumSource
   type: vector
+  location: pump
   required: true
   description: Momentum source vector
 - key: momentumSourceTimeProfile
   type: timeTable
+  location: pump
   required: false
+  description: Momentum source scaling factor as a time table or FMI port.
+- key: momentumSource
+  type: vector
+  required: true
+  default: null
+  description: Momentum source vector
+- key: momentumSourceTimeProfile
+  type: timeTable
+  required: false
+  default: null
   description: Momentum source scaling factor as a time table or FMI port.
 usage:
 - comment: 'Example of usage:'
@@ -39,7 +51,7 @@ usage:
         initialValue    1.0;
     }
 - comment: 'The model is specified via the ``momentumSource`` entry in the ``structureModels/<zoneName>`` subdictionary of
-    the ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g ``constant/fluidRegion``).
+    the ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
     Here is a snippet enabling the model:'
   snippet: |-
     phaseProperties
@@ -64,46 +76,25 @@ usage:
         }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - options
-  - usage
   formulation_added: true
 formulation: |-
-  This class prescribes a volumetric momentum source term in the momentum
-  equation by applying a user-defined constant vector, optionally scaled in
-  time by a tabulated profile (or an FMI-provided multiplier). The governing
-  momentum source is therefore an explicit source term with no additional
-  differential equations solved inside the pump model.
+  The class represents a prescribed momentum forcing applied uniformly in
+  the selected cells, rather than a pump characteristic or pressure-rise
+  model. The forcing is optionally scaled by a time-table or FMI signal,
+  consistent with volumetric source-term treatment in Duderstadt & Hamilton
+  and Todreas & Kazimi.
 
-  The momentum equation in OpenFOAM form can be written generically as
-  $$ \frac{\partial (\rho \mathbf{U})}{\partial t} + \nabla \cdot (\rho \mathbf{U}\otimes \mathbf{U})
-     = \cdots + \mathbf{S}_M, $$
-  where the pump contributes $\mathbf{S}_M$ only in the specified cells.
+  $$
+  \mathbf{S}(\mathbf{x},t)=\chi_C(\mathbf{x})\,\alpha(t)\,\mathbf{s}_0
+  $$
 
-  The pump model sets the cell-wise momentum source vector as
-  $$ \mathbf{S}_M(\mathbf{x},t) = \chi_{\text{pump}}(\mathbf{x})\; \mathbf{pumpValue}\; f(t), $$
-  with $\chi_{\text{pump}}(\mathbf{x})=1$ in the cells listed by \texttt{cellList_} and
-  $\chi_{\text{pump}}(\mathbf{x})=0$ elsewhere.
-
-  The time scaling factor $f(t)$ is either unity (if no time profile is provided)
-  or obtained from \texttt{momentumSourceTimeProfile_}:
-  $$ f(t)=
-     \begin{cases}
-       1, & \text{if } \texttt{momentumSourceTimeProfile\_.valid()}=\texttt{false},\\
-       \texttt{momentumSourceTimeProfile\_.value}(t), & \text{otherwise.}
-     \end{cases} $$
-
-  Variables:
-  - $ \mathbf{S}_M(\mathbf{x},t) $ is the pump momentum source term (vector) added to the momentum equation
-  - $ \chi_{\text{pump}}(\mathbf{x}) $ is an indicator function equal to 1 in \texttt{cellList_} and 0 elsewhere
-  - $ \mathbf{pumpValue} $ is the constant momentum source vector read from \texttt{momentumSource}
-  - $ f(t) $ is the dimensionless (or user-consistent) time scaling factor from \texttt{momentumSourceTimeProfile}
-  - $ t $ is simulation time
-
-  Implementation-wise, \texttt{correct(volVectorField& pumpField)} updates the OpenFOAM
-  vector field (e.g. \texttt{pumpField}) directly using the above explicit expression.
-  For the general momentum-equation structure and source-term treatment, see
-  Duderstadt & Hamilton and Todreas & Kazimi for reactor-fluid context, and
-  standard OpenFOAM finite-volume source-term conventions.
+  - $\mathbf{S}$ is the momentum-source field supplied to the flow equations.
+  - $\mathbf{x}$ is the spatial position.
+  - $t$ is time.
+  - $\chi_C(\mathbf{x})$ is one inside the selected cell set $C$ and zero elsewhere.
+  - $\alpha(t)$ is the dimensionless source-scaling factor defined by ``momentumSourceTimeProfile``.
+  - $\mathbf{s}_0$ is the constant vector specified by ``momentumSource``.

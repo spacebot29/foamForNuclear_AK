@@ -1,89 +1,107 @@
 description: |
-  Base class for thermo-mechanical models.
+  Base class for thermo-mechanical models in GeN-Foam. The class owns the
+  displacement field, thermal coupling fields, material-zone data, and mesh
+  deformation support used by derived thermo-mechanical implementations.
 
-  This class provides common infrastructure for coupling thermal and structural
-  fields, including mesh displacement handling and storage of material- and
-  zone-dependent reference properties.
+  Thermo-mechanical properties are read from
+  ``thermoMechanicalProperties``. Thermal fields can be coupled to the
+  thermal-hydraulics and neutronics regions, including optional displacement
+  correction for the neutronics mesh.
 
   Reference publications [@FIORINA201524] [@FIORINA201515226].
 formulation: |
-  This base class does not implement a specific constitutive law or governing
-  PDE system. It defines the common data required by derived
-  thermo-mechanical models and exposes the abstract update hook
-  ``correct(scalar& residual)``.
+  The class provides the field infrastructure for thermo-mechanical models
+  that represent thermal expansion through temperature-dependent material
+  properties and displacement of the computational mesh. The constitutive
+  equations and mechanical solution are implemented by derived models.
 
-  The main coupling quantity handled by this base class is the mesh
-  displacement field ``meshDisp_`` (and, when enabled, additional displacement
-  fields for neutronics coupling). Derived classes are expected to:
-  - update temperature-related fields (e.g. ``TFuel_``, ``TCRRef_`` and
-    ``alphaFuel_``/``alphaCR_``),
-  - compute structural response and/or material property evolution,
-  - set the residual passed to ``correct(scalar& residual)``.
+  A common isotropic thermal-strain contribution is
 
-  Variables (OpenFOAM field names as used by this base class):
-  - $\\mathbf{u}$ is the mesh displacement field ``meshDisp_``
-  - $T$ is the structural/thermal temperature field ``TStructFromTH_`` and
-    fuel-related temperatures ``TFuel_``, ``TFuelRef_`` (where applicable)
-  - $\\alpha$ is the material property field ``alphaFuel_`` and ``alphaCR_``
-  - $T_{\\mathrm{ref}}$ is the reference temperature field ``TCRRef_`` (and
-    per-zone ``TFuelRef`` read from ``materials``)
+  $$
+  \boldsymbol{\varepsilon}_{\mathrm{th}} =
+  \alpha \left(T - T_{\mathrm{ref}}\right)\mathbf{I}
+  $$
+
+  where:
+
+  - $\boldsymbol{\varepsilon}_{\mathrm{th}}$ is the thermal strain tensor.
+  - $\alpha$ is the thermal expansion coefficient, provided by the
+    ``alphaFuel`` or ``alphaCR`` material option.
+  - $T$ is the local temperature, represented by the coupled thermal fields.
+  - $T_{\mathrm{ref}}$ is the reference temperature, provided by the
+    ``TFuelRef`` or ``TCRRef`` material option.
+  - $\mathbf{I}$ is the second-order identity tensor.
+
+  The mesh displacement field is represented by ``meshDisp`` and is used to
+  update the deformed mesh and, when enabled, correct the neutronics mesh.
+  The formulation follows standard thermoelasticity; see, for example,
+  Todreas and Kazimi and the references cited in the class description.
 admonitions: []
 dictionary: thermoMechanicalProperties
 optionsLocations:
 - name: couplingOptions
-  in: solverDict
+  in: thermoMechanicalProperties
 - name: globalOptions
-  in: solverDict
+  in: thermoMechanicalProperties
 - name: materials
-  in: solverDict
+  in: thermoMechanicalProperties
+- name: removeBaffles
+  in: controlDict
 options:
 - key: correctDispForNeutro
   type: bool
+  location: couplingOptions
   required: false
   default: false
-  location: couplingOptions
   description: |
-    If true, allocate and update the additional displacement fields used for
-    coupling with the neutronics mesh (see ``fuelDisp_`` and ``CRDisp_``).
+    Controls whether displacement fields are created and used to correct the
+    neutronics mesh for thermo-mechanical deformation.
 - key: pinDirection
   type: vector
-  required: true
   location: globalOptions
+  required: true
   description: |
-    Global pin direction vector used to define the fuel orientation
-    (stored in ``fuelOrientation_``).
+    Direction vector defining the fuel-pin orientation used by the
+    thermo-mechanical model.
 - key: TFuelRef
-  type: scalar
+  type: dimensionedScalar
+  location: materials.<zoneName>
   required: false
   default: 0.0
-  location: materials
   description: |
-    Per-zone reference fuel temperature used to initialize ``TFuelRef_``.
-    The value is read from each entry of the ``materials`` sub-dictionary.
+    Reference fuel temperature for the material zone. The value is used as
+    the reference temperature for fuel thermal expansion.
 - key: alphaFuel
-  type: scalar
+  type: dimensionedScalar
+  location: materials.<zoneName>
   required: false
   default: 0.0
-  location: materials
   description: |
-    Per-zone reference value for the fuel property ``alphaFuel_`` read from
-    each entry of the ``materials`` sub-dictionary.
+    Fuel thermal expansion coefficient for the material zone.
 - key: TCRRef
-  type: scalar
+  type: dimensionedScalar
+  location: materials.<zoneName>
   required: false
   default: 0.0
-  location: materials
   description: |
-    Per-zone reference value for the control-rod property ``TCRRef_`` read
-    from each entry of the ``materials`` sub-dictionary.
+    Reference control-rod temperature for the material zone. The value is
+    used as the reference temperature for control-rod thermal expansion.
 - key: alphaCR
-  type: scalar
+  type: dimensionedScalar
+  location: materials.<zoneName>
   required: false
   default: 0.0
-  location: materials
   description: |
-    Per-zone reference value for the control-rod property ``alphaCR_`` read
-    from each entry of the ``materials`` sub-dictionary.
+    Control-rod thermal expansion coefficient for the material zone.
+- key: <regionName>
+  type: bool
+  location: removeBaffles
+  dictionary: controlDict
+  required: false
+  description: |
+    Enables baffle-less field correction for the named region. The key is
+    the name of the current mesh region and is evaluated only when the
+    ``removeBaffles`` sub-dictionary is present in ``controlDict``.
 - key: <parameter>
   type: word
   required: true
@@ -91,8 +109,8 @@ options:
   description: <description>
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation

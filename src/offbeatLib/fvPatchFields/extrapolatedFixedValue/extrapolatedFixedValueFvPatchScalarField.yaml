@@ -1,0 +1,24 @@
+description: |
+  Extrapolates the internal field to the boundary and applies it as a fixed
+  (Dirichlet) value. Useful for outlet or interface patches where the field
+  value should follow the internal field without any external constraint.
+
+  Derived from the work of Philip Cardiff (UCD).
+
+options:
+  - key: relax
+    type: scalar
+    required: true
+    description: |
+      Under-relaxation factor blending the extrapolated boundary value with the
+      old value. A value of 1 applies the full extrapolated value with no
+      under-relaxation.
+
+usage:
+  - snippet: |
+      outlet
+      {
+          type   extrapolatedFixedValue;
+          relax  1.0;
+          value  uniform 0;
+      }

@@ -26,7 +26,7 @@ NC='\033[0m'
 
 # Function to display help
 usage() {
-    echo "Usage: $0 [-j N|--jobs N] [--fmi] [--fast] [--help]"
+    echo "Usage: $0 [-j N|--jobs N] [--fmi] [--fast] [--offbeat] [--help]"
     exit 1
 }
 
@@ -48,10 +48,11 @@ echoCmd()
 num_jobs=1
 fmi_flag=false
 fast_flag=false
+offbeat_flag=false
 quiet_flag=false
 
 # Parse options using getopt
-PARSED_OPTIONS=$(getopt -n "$0" -o j:h --long jobs:,fmi,fast,quiet,help -- "$@")
+PARSED_OPTIONS=$(getopt -n "$0" -o j:h --long jobs:,fmi,fast,offbeat,quiet,help -- "$@")
 if [ $? -ne 0 ]; then
     usage
 fi
@@ -74,6 +75,10 @@ while true; do
             fast_flag=true
             shift
             ;;
+        --offbeat)
+            offbeat_flag=true
+            shift
+            ;;
         --quiet)
             quiet_flag=true
             shift
@@ -91,6 +96,12 @@ while true; do
     esac
 done
 
+if [ $fast_flag = 'true' ] && [ $offbeat_flag = 'true' ]
+then
+    echo "--fast and --offbeat cannot be combined: the --fast subset contains no offbeat/Verification cases"
+    usage
+fi
+
 # Script logic
 echo "FMI flag: $fmi_flag"
 
@@ -102,6 +113,7 @@ then
 fi
 
 echo "Quiet flag: $quiet_flag"
+echo "Offbeat-only flag: $offbeat_flag"
 
 echoCmd "Run all cases\n" "Run fast cases only\n" $fast_flag
 
@@ -148,6 +160,59 @@ tutorials=(
     "reactorCases/3D_NTPfuelAssembly                                0.2"
     "reactorCases/3D_SmallESFR                                      1.0"
     "reactorCases/Godiva_SN                                         1.5"
+
+    # offbeat/Verification (OFFBEAT fuel-performance verification suite)
+    "offbeat/Verification/mechanics/beamBending                     0.2"
+    "offbeat/Verification/mechanics/contact/forceConservation        0.2"
+    "offbeat/Verification/mechanics/contact/hertzContact              0.2"
+    "offbeat/Verification/mechanics/multiMaterial/biMaterialBlock1                       0.2"
+    "offbeat/Verification/mechanics/multiMaterial/biMaterialBlock2                       0.2"
+    "offbeat/Verification/mechanics/multiMaterial/biMaterialCylinder1                    0.2"
+    "offbeat/Verification/mechanics/multiMaterial/biMaterialCylinder2                    0.2"
+    "offbeat/Verification/mechanics/multiMaterial/biMaterialSkewBlock1                   0.2"
+    "offbeat/Verification/mechanics/multiMaterial/biMaterialSkewBlock2                   0.2"
+    "offbeat/Verification/mechanics/plateHole                                            0.2"
+    "offbeat/Verification/burnupFBR                                                      0.2"
+    "offbeat/Verification/laserHeating                                                   0.2"
+    "offbeat/Verification/testBetaFraction                                               0.2"
+    "offbeat/Verification/testUserParameters                                             0.2"
+    "offbeat/Verification/gapVolume                                                      0.2"
+    "offbeat/Verification/gapVolume1D                                                    0.2"
+    "offbeat/Verification/gapVolumeHeatedFuel                                            0.2"
+    "offbeat/Verification/gapVolumeHeatedFuel1D                                          0.2"
+    "offbeat/Verification/heatConservation                                               0.2"
+    "offbeat/Verification/trisoModulesTest/gapVolume1Dsphere                             0.2"
+    "offbeat/Verification/trisoModulesTest/hollowsphere_1D                               0.2"
+    "offbeat/Verification/trisoModulesTest/sphere_1D                                     0.2"
+    "offbeat/Verification/trisoModulesTest/sphere_vhgr                                   0.2"
+    "offbeat/Verification/trisoModulesTest/testBuffer_E_nu                               0.2"
+    "offbeat/Verification/trisoModulesTest/testBuffer_alpha                              0.2"
+    "offbeat/Verification/trisoModulesTest/testBuffer_creep                              0.2"
+    "offbeat/Verification/trisoModulesTest/testBuffer_k                                  0.2"
+    "offbeat/Verification/trisoModulesTest/testBuffer_swelling                           0.2"
+    "offbeat/Verification/trisoModulesTest/testPyC_E_nu                                  0.2"
+    "offbeat/Verification/trisoModulesTest/testPyC_alpha                                 0.2"
+    "offbeat/Verification/trisoModulesTest/testPyC_alpha_spherical                       0.2"
+    "offbeat/Verification/trisoModulesTest/testPyC_creep                                 0.2"
+    "offbeat/Verification/trisoModulesTest/testPyC_swelling                              0.2"
+    "offbeat/Verification/trisoModulesTest/testSiC_creep                                 0.2"
+    "offbeat/Verification/trisoModulesTest/testSiC_k_Cp_E_alpha                          0.2"
+    "offbeat/Verification/trisoModulesTest/testSwellingMatpro                            0.2"
+    "offbeat/Verification/NaCoolantChannelModel/vsAnalytical                             0.2"
+    "offbeat/Verification/NaCoolantChannelModel/vsTRACE                                  0.2"
+    "offbeat/Verification/actinidesRedistribution                                        0.2"
+    "offbeat/Verification/waterCoolantChannel/Case_ABWR                                  0.2"
+    "offbeat/Verification/waterCoolantChannel/Case_AP1000                                0.2"
+    "offbeat/Verification/waterCoolantChannel/Case_BWR4                                  0.2"
+    "offbeat/Verification/waterCoolantChannel/Case_VVER440                               0.2"
+    "offbeat/Verification/mechanics/thickCylinderExpansion                               0.2"
+    "offbeat/Verification/mechanics/volumeConservationLargeStrain                        0.2"
+    "offbeat/Verification/neutronics/cylindricalPellet/testDifferentEnrichments          0.2"
+    "offbeat/Verification/neutronics/cylindricalPellet/testDifferentRadii                0.2"
+    "offbeat/Verification/neutronics/hollowPellet/testDifferentEnrichments               0.2"
+    "offbeat/Verification/neutronics/hollowPellet/testDifferentRadii                     0.2"
+    "offbeat/Verification/porosity                                                       0.2"
+    "offbeat/Verification/porosityDynamicMesh                                            0.2"
 )
 
 # Add FMU tutorials only if GeN-Foam has been built with FMU4FOAM
@@ -191,6 +256,21 @@ then
     )
 fi
 
+# Restrict tutorial list to just the offbeat/Verification cases
+if [ $offbeat_flag = 'true' ]
+then
+    offbeatTutorials=()
+    for tutorial_i in "${tutorials[@]}"
+    do
+        tutorialObj=($tutorial_i)
+        if [[ "${tutorialObj[0]}" == offbeat/Verification/* ]]
+        then
+            offbeatTutorials+=("$tutorial_i")
+        fi
+    done
+    tutorials=("${offbeatTutorials[@]}")
+fi
+
 #------------------------------------------------------------------------------
 
 # Declare badges
@@ -208,6 +288,11 @@ resFile="./regressionResults.md"
 if [ $fast_flag = 'true' ]
 then
     resFile="./regressionResults-fast.md"
+fi
+
+if [ $offbeat_flag = 'true' ]
+then
+    resFile="./regressionResults-offbeat.md"
 fi
 
 # Counting variables

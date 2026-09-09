@@ -1,14 +1,17 @@
 description: |-
-  Power model that interpolates heat flux and computes fuel-pin surface
-  temperature based on region-specific fuel outer radius and
-  interfacial-area density.  Provides region-wise mapping for fuel-pin substructures.
+  Power model that uses an interpolated heat-flux field to compute fuel-pin
+  power density and surface temperature. The interfacial-area density is
+  determined from the region-specific fuel outer radius, with region-wise
+  mappings for fuel-pin substructures.
 options:
 - key: fuelOuterRadius
   type: scalar
   required: true
   description: |
-    Fuel outer radius $r_{fo}$ for each region. Used to compute the
-    interfacial-area density $iA = 2\alpha/r_{fo}$.
+    Outer radius of the fuel pin for the region. It is used to calculate
+    the interfacial-area density as $i_A = 2\alpha/r_\mathrm{fo}$, where
+    $\alpha$ is the local pin volume fraction and $r_\mathrm{fo}$ is set by
+    ``fuelOuterRadius``.
 usage:
 - comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
     ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
@@ -27,24 +30,47 @@ usage:
             }
         }
     }
-formulation: |-
-  The pin interfacial-area density is set consistently with the pin geometry:
-  $$ iA = \frac{2 \, \alpha}{r_{fo}}, $$
-  where $\alpha$ is the local pin volume fraction (from the base class),
-  and $r_{fo}$ is the fuel outer radius read per region from ``fuelOuterRadius``.
-
-  The interpolated power density is computed from the interpolated heat flux:
-  $$ \dot{q} = \frac{HT \, iA}{\alpha}, $$
-  where $HT$ is the interpolated heat flux (stored as ``interpolatedHeatFlux``).
-
-  The pin surface temperature is then computed cell-wise as:
-  $$ T = \frac{HT + HTSum}{HSum}, $$
-  where ``HTSum`` and ``HSum`` are the arguments passed to ``correct()``.
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - options
+  - description
   - formulation
-  - dictionary
+  - options
+  formulation_added: true
+formulation: |-
+  The model represents heat transfer from cylindrical fuel-pin surfaces to the
+  surrounding thermal-hydraulic field. The interpolated surface heat flux is
+  converted to a volumetric power density using the pin interfacial-area
+  density, following the volume-averaged treatment described by Todreas and
+  Kazimi.
+
+  $$
+  a = \frac{2\alpha}{r_f}
+  $$
+
+  - $a$ is the pin surface interfacial-area density.
+  - $\alpha$ is the local fuel-pin volume fraction.
+  - $r_f$ is the region-specific fuel outer radius set by ``fuelOuterRadius``.
+
+  $$
+  Q = a q
+  $$
+
+  - $Q$ is the volumetric fuel-pin power density represented by ``interpolatedPowerDensity``.
+  - $q$ is the interpolated pin-surface heat flux represented by ``interpolatedHeatFlux``.
+
+  Assuming local heat-transfer balance, the outer fuel-pin surface temperature is
+
+  $$
+  T_s = \frac{u+Q}{h}
+  $$
+
+  - $T_s$ is the pin surface temperature returned by ``correctT``.
+  - $u$ is the heat-transfer-weighted fluid temperature field represented by ``HT``.
+  - $h$ is the volumetric heat-transfer coefficient represented by ``H``.
+  - $Q$ is the volumetric heat source transferred through the pin interface.
+
+  In two-phase calculations, $u$ and $h$ include the phase-fraction-weighted
+  contributions of both phases; in single-phase calculations, they reduce to
+  the corresponding fluid temperature and heat-transfer coefficient.

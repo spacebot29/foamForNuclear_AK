@@ -1,37 +1,63 @@
 description: |
-  Flow solver based on the PIMPLE algorithm. This sub-solver provides the
-  coupled solution of the incompressible momentum equation and a pressure
-  correction step, including continuity error reporting.
+  Incompressible flow sub-solver using the PIMPLE algorithm for pressure–velocity
+  coupling. The solver manages the mesh, pressure field `p`, velocity field `U`,
+  surface mass flux `phi`, laminar transport, momentum transport, pressure
+  referencing, continuity errors, finite-volume models, and finite-volume
+  constraints.
 
-  The solver is implemented as a ``flowSubSolver`` specialization with
-  on-demand creation of ``fvModels`` and ``fvConstraints`` objects.
+  The solver advances the flow through the `init`, `correct`, and `finalise`
+  stages. Momentum and pressure-correction equations are solved during the
+  PIMPLE iterations, and convergence is reported through `converged()`.
+
+  This implementation is selected at run time with the type name `pimple`.
 formulation: |
-  The PIMPLE algorithm combines outer iterations (PISO-like) with inner
-  pressure-velocity coupling iterations to improve robustness for
-  transient flows.
+  The solver applies the incompressible Navier–Stokes equations with pressure–
+  velocity coupling handled by the PIMPLE algorithm. Laminar and turbulent
+  momentum transport are represented through an effective viscosity, while
+  finite-volume models and constraints may contribute additional terms.
 
-  The momentum predictor solves a discretized form of the incompressible
-  momentum equation for the velocity field ``U_`` and then applies a pressure
-  correction to enforce continuity for the pressure field ``p_`` and the
-  surface flux ``phi_``.
+  $$
+  \nabla \mathbin{\cdot} \boldsymbol{U} = 0
+  $$
 
-  $$ \frac{\partial \mathbf{U}}{\partial t} + \nabla \cdot (\mathbf{U}\mathbf{U}) - \nabla \cdot (\nu_{\mathrm{eff}} \nabla \mathbf{U}) = -\nabla p + \mathbf{S} $$
-  $$ \nabla \cdot \phi = 0 $$
+  $$
+  \rho\left(\frac{\partial \boldsymbol{U}}{\partial t}
+  + \boldsymbol{U}\mathbin{\cdot}\nabla\boldsymbol{U}\right)
+  =
+  -\nabla p
+  + \nabla\mathbin{\cdot}
+  \left[
+  \mu_{\mathrm{eff}}
+  \left(\nabla\boldsymbol{U}
+  + \nabla\boldsymbol{U}^{T}\right)
+  \right]
+  + \boldsymbol{S}
+  $$
 
   where:
 
-  - $\mathbf{U}$ is the velocity field (OpenFOAM field ``U_``)
-  - $p$ is the pressure field (OpenFOAM field ``p_``)
-  - $\phi$ is the surface mass flux (OpenFOAM field ``phi_``)
-  - $\nu_{\mathrm{eff}}$ is the effective kinematic viscosity from the selected
-    transport/turbulence models (``laminarTransport_`` and ``turbulence_``)
-  - $\mathbf{S}$ is the collection of source terms assembled by the framework
-    (e.g. from ``fvModels`` / ``fvConstraints``)
+  - $\boldsymbol{U}$ is the velocity field represented by `U`
+  - $p$ is the pressure field represented by `p`
+  - $\rho$ is the fluid density
+  - $\mu_{\mathrm{eff}}$ is the effective dynamic viscosity from laminar and momentum-transport models
+  - $\boldsymbol{S}$ is the momentum source contribution from finite-volume models and constraints
+  - $t$ is time
 
-  Continuity errors are accumulated and reported via ``continuityErrors()``.
-options: []
+  PIMPLE combines PISO-like pressure corrections with SIMPLE-like outer
+  iterations, allowing the pressure and momentum equations to be iterated within
+  each time step. The formulation follows standard incompressible CFD practice
+  described by Ferziger and Perić and by OpenFOAM finite-volume methods.
+admonitions: []
+options:
+- key: region
+  type: word
+  required: true
+  description: |
+    Name of the mesh region on which the flow equations are solved. The solver
+    uses this value to locate an existing `fvMesh` or construct the region mesh
+    when necessary.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

@@ -1,0 +1,5 @@
+description: |
+  UO₂ fission product yield model. Uses built-in, hard-coded per-fission
+  yields for ²³⁵U and ²³⁸U (fast-fission) to compute the local FP
+  production rate from the cell-averaged power density. Intended for standard
+  LWR UO₂ fuel applications.

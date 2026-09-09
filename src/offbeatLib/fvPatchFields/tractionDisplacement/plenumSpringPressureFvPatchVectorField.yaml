@@ -1,0 +1,50 @@
+description: |
+  Models a plenum spring acting axially between the top of the fuel column and
+  the top cap (or upper cladding surface). The spring force is distributed over
+  the patches specified by ``fuelTopPatches`` and ``topCapInnerPatches``, and
+  is defined by a spring stiffness and a pre-compression offset.
+
+  Extends ``tractionDisplacement``, so an external traction or pressure can
+  additionally be superposed.
+
+options:
+  - key: springModulus
+    type: scalar
+    required: true
+    description: Spring stiffness (N/m).
+
+  - key: springPreCompression
+    type: scalar
+    required: true
+    description: Initial pre-loading / pre-compression of the spring (m).
+
+  - key: fuelTopPatches
+    type: wordList
+    required: true
+    description: Patches at the bottom end of the spring (top of the fuel column).
+
+  - key: topCapInnerPatches
+    type: wordList
+    required: true
+    description: Patches at the top end of the spring (inner top-cap or upper cladding).
+
+  - key: displacementName
+    type: word
+    required: false
+    default: '"D"'
+    description: Name of the displacement field.
+
+usage:
+  - title: Plenum spring between fuel top and cladding top
+    snippet: |
+      fuelTop
+      {
+          type                   plenumSpringPressure;
+          springModulus          3500;
+          springPreCompression   0.0;
+          fuelTopPatches         (fuelTop);
+          topCapInnerPatches     (cladTop);
+          traction               uniform (0 0 0);
+          pressure               uniform 0;
+          value                  uniform (0 0 0);
+      }

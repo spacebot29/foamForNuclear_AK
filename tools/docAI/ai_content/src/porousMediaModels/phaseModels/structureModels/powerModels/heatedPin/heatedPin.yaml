@@ -1,80 +1,101 @@
 description: |
-  Model for representing a heated pin with constant material properties that
-  is coupled to the fluid(s) via a convective boundary condition. The
-  pin temperature profile is computed using a finite-volume discretization
-  in the radial direction with constant $\rho$, $C_p$, and $k$.
-formulation: |
-  The heated pin is modeled as a 1-D radial conduction problem across a
-  cylindrical solid (fuel/cladding regions) with volumetric heat generation
-  provided by the coupled neutronics/heat source through the local power
-  density. The resulting outer surface temperature is then used to impose
-  a convective boundary condition to the surrounding fluid.
+  Model for representing a heated pin with constant material properties,
+  discretized with a one-dimensional radial finite-volume mesh. The pin may be
+  solid or hollow and is coupled to the surrounding fluid through a convective
+  boundary condition.
 
-  For each computational cell, the radial temperature profile is updated by
-  solving the steady conduction equation with constant properties:
+  The model stores radial temperature profiles in ``Trad.heatedPin`` and
+  provides inner, outer, and average pin temperatures through the ``Ti``,
+  ``To``, and ``Tav`` fields. The outer pin temperature is returned as the
+  surface temperature for coupling with the fluid energy equation.
+formulation: |
+  The pin temperature is computed from transient radial heat conduction with
+  volumetric heat generation and convection at the outer surface:
 
   $$
-  \frac{1}{r}\frac{d}{dr}\left(r k \frac{dT}{dr}\right) + q''' = 0
+  \rho c_p \frac{\partial T}{\partial t}
+  =
+  \frac{1}{r}\frac{\partial}{\partial r}
+  \left(r k \frac{\partial T}{\partial r}\right)
+  + q'''
+  $$
+
+  At the outer surface, heat transfer to the fluid is represented by:
+
+  $$
+  -k\frac{\partial T}{\partial r}=h(T-T_f)
   $$
 
   where:
 
-  - $r$ is the radial coordinate across the pin (set by ``innerRadius``, ``outerRadius``, and ``meshSize``)
-  - $T$ is the local pin temperature (stored in ``Trad_`` and region temperatures ``Ti_``/``To_``)
-  - $k$ is the pin thermal conductivity (set by ``k``)
-  - $q'''$ is the volumetric heat generation rate (provided via the coupled ``powerDensity_`` field)
-  - $\rho C_p$ is the volumetric heat capacity (set by either ``rho`` and ``Cp`` or directly by ``rhoCp``)
+  - $T$ is the pin temperature, represented by the radial field ``Trad``
+  - $r$ is the radial coordinate
+  - $\rho c_p$ is the volumetric heat capacity, set by ``rhoCp`` or by
+    ``rho`` and ``Cp``
+  - $k$ is the pin thermal conductivity
+  - $q'''$ is the volumetric power density represented by ``powerDensity``
+  - $h$ is the effective convective heat-transfer coefficient supplied by the
+    fluid coupling
+  - $T_f$ is the effective fluid temperature supplied through ``HT`` and ``H``
 
-  The model also computes a cell-averaged temperature ``Tav_`` and tracks
-  local min/max temperatures (``Tmin_``, ``Tmax_``) for consistency checks.
-dictionary: neutronicsProperties
+  For two-phase flow, the effective fluid temperature and heat-transfer
+  coefficient are formed from the phase fractions and phase-specific
+  coefficients. The radial equation is discretized using the finite-volume
+  method, following the standard treatment of cylindrical heat conduction
+  described by Todreas and Kazimi.
+admonitions: []
 options:
-- key: Cp
-  type: scalar
-  required: true
-  default: null
-  description: ''
-- key: T
-  type: scalar
-  required: true
-  default: null
-  description: ''
 - key: innerRadius
   type: scalar
   required: true
-  default: null
-  description: ''
-- key: k
-  type: scalar
-  required: true
-  default: null
-  description: ''
-- key: meshSize
-  type: int
-  required: true
-  default: null
-  description: ''
+  description: |
+    Inner radius of the pin in metres. Set this to zero for a solid pin; a
+    positive value represents a hollow pin.
 - key: outerRadius
   type: scalar
   required: true
-  default: null
-  description: ''
+  description: |
+    Outer radius of the pin in metres.
+- key: meshSize
+  type: label
+  required: true
+  description: |
+    Number of cells in the one-dimensional radial mesh used to resolve the
+    pin temperature profile.
 - key: rho
   type: scalar
-  required: true
-  default: null
-  description: ''
+  required: false
+  description: |
+    Pin material density in kg/m$^3$. This value must be provided together
+    with ``Cp`` when ``rhoCp`` is not specified.
+- key: Cp
+  type: scalar
+  required: false
+  description: |
+    Pin specific heat capacity in J/(kg K). This value must be provided
+    together with ``rho`` when ``rhoCp`` is not specified.
 - key: rhoCp
   type: scalar
+  required: false
+  description: |
+    Pin volumetric heat capacity in J/(m$^3$ K). Use this option instead of
+    specifying both ``rho`` and ``Cp``.
+- key: k
+  type: scalar
   required: true
-  default: null
-  description: ''
-optionsLocations: []
-admonitions: []
+  description: |
+    Pin thermal conductivity in W/(m K).
+- key: T
+  type: scalar
+  required: false
+  description: |
+    Initial pin temperature in K. This value is read when no initial
+    boundary-temperature field and no initial radial temperature profile are
+    available.
 usage:
 - comment: |
-    Example configuration of the ``heatedPin`` power model (single region)
-    in ``constant/<fluidRegion>/phaseProperties``.
+    Configure the ``heatedPin`` power model in the ``powerModel`` subdictionary
+    of the pin or structure region:
   snippet: |-
     powerModel
             {
@@ -94,13 +115,12 @@ usage:
                 }
             }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation
-  - dictionary
-  - optionsLocations
   - admonitions
+  - options
   - usage
   stub_improved: true

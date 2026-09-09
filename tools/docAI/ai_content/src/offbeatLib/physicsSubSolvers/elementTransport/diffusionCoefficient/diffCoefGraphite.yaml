@@ -1,34 +1,28 @@
 description: |
-  Diffusion coefficient model for PyC (pyrolytic carbon) material in graphite,
-  based on correlations reported in the Parfume manual and an INL report.
-
-  The model provides temperature-dependent diffusion coefficients for
-  multiple nuclide species through the methods:
-  `updateCsCoef`, `updateKrCoef`, `updateAgCoef`, and `updateSrCoef`.
-formulation: |
-  The diffusion coefficient is computed locally as a function of the
-  temperature field $T$ (OpenFOAM field name: `T`) and assigned to the target
-  diffusion coefficient field $sf$ (species-dependent).
-
-  For Cs, the model uses an Arrhenius-type correlation:
-  $$
-  D_{Cs}(T) = 3.6\times 10^{-3}\,\exp\left(-\frac{189\times 10^{3}}{R\,T}\right)
-  $$
-  where $R = 8.31446$ J/mol/K.
-
-  For Kr, Ag, and Sr, the implementation uses constant values (independent
-  of $T$) for the requested species.
-
-  - $D_{Cs}(T)$ is the Cs diffusion coefficient (assigned to `sf`)
-  - $T$ is the local temperature in K (from the `T` volScalarField)
-  - $R$ is the universal gas constant, 8.31446 J/mol/K
-  - $sf$ is the diffusion coefficient field being updated
-  - $addr$ is the list of cell indices to update
-  - Boundary values are also updated consistently on patches that are
-    associated with the cells in `addr`
-options: []
-usage: []
+  Built-in Arrhenius diffusion-coefficient model for PyC/graphite.
+  The default correlations are hard-coded from the Parfume manual and an INL
+  report. It provides correlations for Cs, Ag, and Sr, a constant coefficient
+  for Kr, and a common fallback coefficient for cracked material. User-provided
+  species-specific coefficients take precedence over these built-in
+  correlations; their input parameters are handled by the base diffusion
+  coefficient model.
+formulation: |-
+  For the built-in Cs, Ag, and Sr models, the diffusion coefficient is
+  calculated using an Arrhenius correlation,
+  $$D(T) = D_0 \exp\left(-\frac{Q}{R T}\right),$$
+  where $D_0$ is the pre-exponential factor, $Q$ is the activation energy,
+  $R = 8.31446\ \mathrm{J\,mol^{-1}\,K^{-1}}$, and $T$ is the local
+  temperature. The built-in parameters are $D_0=3.6\times10^{-3}$ and
+  $Q=189\ \mathrm{kJ\,mol^{-1}}$ for Cs, $D_0=1.6$ and
+  $Q=258\ \mathrm{kJ\,mol^{-1}}$ for Ag, and $D_0=10^{-2}$ and
+  $Q=303\ \mathrm{kJ\,mol^{-1}}$ for Sr. The Kr coefficient is constant at
+  $6.0\times10^{-6}$. When the material is cracked, the coefficient for every
+  species is set to $1.0\times10^{-6}$. User-provided species-specific
+  coefficients use a sum of two Arrhenius terms and override the built-in
+  correlations.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation

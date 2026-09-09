@@ -25,25 +25,10 @@ Class
     Foam::swellingMatpro
 
 Description
-    Class modelling swelling phenomenon derived from Frapcon.
+    Swelling model for UO2 fuel derived from MATPRO correlations.
 
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        fuel
-        {
-            material UO2;
-
-            ...
-
-            swellingModel     UO2Matpro;
-        }
-
-        ...
-    }
-    \endverbatim
+    \par Documentation
+        See swellingMatpro.yaml for full options reference.
 
 SourceFiles
     swellingMatpro.C

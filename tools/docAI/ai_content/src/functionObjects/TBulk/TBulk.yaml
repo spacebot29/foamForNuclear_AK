@@ -1,10 +1,24 @@
 description: |-
-  Calculates TBulk at a faceSet, faceZone or  patch.
+  Calculates TBulk at a faceSet, faceZone or patch.
 
   See also
       Foam::functionObjects::fvMeshFunctionObject
       Foam::functionObjects::writeFile
 options:
+- key: type
+  type: word
+  required: true
+  description: type name, which must be TBulk
+- key: writeToFile
+  type: bool
+  required: false
+  default: true
+  description: write TBulk data to the output file
+- key: log
+  type: bool
+  required: false
+  default: true
+  description: write TBulk data to standard output
 - key: alphaRhoPhiName
   type: word
   required: true
@@ -20,7 +34,7 @@ options:
 - key: thermoName
   type: word
   required: true
-  description: name of the thermo model (usually thermophysicalProperties)
+  description: name of the thermo model, usually thermophysicalProperties
 usage:
 - comment: 'A functionObject is normally specified via the ``type`` entry in the ``functionObjects`` subdictionary of the
     ``controlDict`` file (located in ``system/``. Here is a snippet enabling a functionObject:'
@@ -49,9 +63,9 @@ usage:
           alphaRhoPhiName "alphaRhoPhi";
       }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - description
+  - options

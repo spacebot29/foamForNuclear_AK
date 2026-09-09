@@ -1,49 +1,54 @@
-description: |
-  Neutronics driver/solver wrapper for foamForNuclear.
+description: |-
+  Neutronics solver class providing the common infrastructure for reactor
+  neutronics calculations. The class reads neutronics model-selection options
+  from `neutronicsProperties` and stores the effective multiplication factor
+  and target reactor power in the `reactorState` dictionary.
 
-  This class reads reactor state parameters (e.g. $k_{eff}$ and target power) from the
-  ``reactorState`` dictionary and manages neutronics-related fields such as
-  ``powerDensity`` and optional secondary power density. It also supports
-  coupling workflows such as baffle-less field correction and external source
-  modulation.
-formulation: |
-  This class primarily orchestrates neutronics inputs/outputs and coupling
-  rather than implementing a single closed-form physical model.
+  The class supports eigenvalue neutronics, external-source neutronics, and
+  liquid-fuel configurations. It also manages reactor-state data, power
+  density fields, external source data, mesh deformation, and field
+  corrections associated with baffle-less meshes.
 
-  It reads the effective multiplication factor $k_{eff}$ and a target total
-  power from the ``reactorState`` dictionary, and uses them to drive the
-  neutronics power normalization and related source terms.
-
-  - $k_{eff}$ is the effective neutron multiplication factor read from
-    ``reactorState`` (key ``keff``)
-  - $P_{target}$ is the target total power read from ``reactorState`` (key ``power``)
-  - $q$ is the volumetric power density field (OpenFOAM field ``powerDensity``)
-  - $q_2$ is an optional secondary volumetric power density field
-    (OpenFOAM field ``secondaryPowerDensity``)
-dictionary: neutronicsProperties
+  Reference publications [@FIORINA201524] [@FIORINA201515226].
 options:
 - key: eigenvalueNeutronics
   type: bool
   required: false
   default: false
-  description: |
-    Enable eigenvalue neutronics mode. When set to ``true``, the neutronics
-    workflow is configured to treat the problem as an eigenvalue calculation
-    (as opposed to a fixed-source/normalization workflow).
+  description: |-
+    Enables eigenvalue neutronics calculations when set to `true`.
+    The option is read from `neutronicsProperties`.
 - key: externalSourceNeutronics
   type: bool
   required: false
   default: false
-  description: |
-    Enable external-source-driven neutronics mode. When set to ``true``,
-    the solver expects and uses an external source definition.
+  description: |-
+    Enables external-source neutronics calculations when set to `true`.
+    The option is read from `neutronicsProperties`.
 - key: liquidFuel
   type: bool
   required: false
   default: false
-  description: |
-    Enable liquid-fuel-specific neutronics handling (e.g. coupling/field
-    treatment appropriate for liquid fuel configurations).
+  description: |-
+    Enables liquid-fuel neutronics treatment when set to `true`.
+    The option is read from `neutronicsProperties`.
+- key: keff
+  type: scalar
+  dictionary: reactorState
+  required: false
+  default: 1.0
+  description: |-
+    Initial effective multiplication factor, $k_{\mathrm{eff}}$, read from
+    the `reactorState` dictionary. It defaults to 1.0 when the entry is not
+    present.
+- key: power
+  type: scalar
+  dictionary: reactorState
+  required: false
+  default: 1.0
+  description: |-
+    Target reactor power, read from the `reactorState` dictionary. It
+    defaults to 1.0 when the entry is not present.
 - key: mu
   type: dimensionedScalar
   required: false
@@ -60,14 +65,13 @@ options:
     so `mu` can often be set to zero. Provide a non-zero value when
     laminar or transitional flows are modelled. Looked up from
     *nuclearData* in the point-kinetics liquid-fuel solver.
-usage: []
+usage:
+- comment: Usage
+  snippet: <usage>
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - formulation
-  - dictionary
   - options
-  - usage
   stub_improved: true

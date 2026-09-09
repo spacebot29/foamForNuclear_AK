@@ -43,23 +43,75 @@ options:
   description: |
     Convergence precision for the depletion iterations in the Lassmann burnup
     calculations. The suggested default is `1e-2`.
+- key: enrichments
+  type: list[scalar]
+  dictionary: XSdata
+  required: true
+  description: |
+    U-235 enrichment values used to parameterize the microscopic fission and
+    capture cross sections for `LWR` calculations.
+- key: PuValues
+  type: list[scalar]
+  dictionary: XSdata
+  required: true
+  description: |
+    Plutonium weight-fraction values used to parameterize the microscopic
+    fission and capture cross sections for `FBR` calculations.
+- key: fissionXS
+  type: list[list[scalar]]
+  dictionary: XSdata
+  required: true
+  description: |
+    Tabulated microscopic fission cross sections. The data are stored as a
+    field of scalar fields and are interpolated using the reactor-dependent
+    parameter values.
+- key: captureXS
+  type: list[list[scalar]]
+  dictionary: XSdata
+  required: true
+  description: |
+    Tabulated microscopic capture cross sections. The data are stored as a
+    field of scalar fields and are interpolated using the reactor-dependent
+    parameter values.
+- key: n2nU238
+  type: list[scalar]
+  dictionary: XSdata
+  required: true
+  description: |
+    Tabulated microscopic cross-section data for the U-238 (n,2n) reaction.
+- key: n3nU238
+  type: list[scalar]
+  dictionary: XSdata
+  required: true
+  description: |
+    Tabulated microscopic cross-section data for the U-238 (n,3n) reaction.
+- key: nAlphaO16
+  type: list[scalar]
+  dictionary: XSdata
+  required: true
+  description: |
+    Tabulated microscopic cross-section data for the O-16 (n,alpha)
+    reaction.
 usage:
 - comment: |
-    Example `solverDict` snippet enabling the `LassmannFBR` burnup model for a
-    fast-reactor application. The model requires a `neutronicsSolver`, the
-    specification of `reactorType` in `globalOptions`, and additional material
-    data for fuel materials.
-  snippet: |-
+    Example ``solverDict`` snippet enabling the ``LassmannFBR`` burnup model for a
+    fast-reactor application:
+  snippet: |
     globalOptions
     {
-        pinDirection    (0 0 1);
-        reactorType     "FBR";
+        pinDirection  (0 0 1);
+        reactorType   "FBR";
     }
 
-    burnup LassmannFBR;
-    neutronicsSolver diffusion;
+    neutronicsSolver { type diffusion; }
 
-    // ...
+    burnup
+    {
+        type  LassmannFBR;
+
+        // optional
+        convergencePrecision  1e-2;
+    }
 
     materials
     {
@@ -73,16 +125,12 @@ usage:
             {
                 U
                 {
-                    ratioOverMetal 0.80;
-                    weightFractions
-                    (
-                        235 0.007
-                        238 0.993
-                    );
+                    ratioOverMetal  0.80;
+                    weightFractions ( 235 0.007  238 0.993 );
                 }
                 Pu
                 {
-                    ratioOverMetal 0.20;
+                    ratioOverMetal  0.20;
                     weightFractions
                     (
                         238 2.332e-2
@@ -94,13 +142,9 @@ usage:
                 }
             }
         }
-
-        // ... Rest of materials
     }
-dictionary: burnupLassmannFBR
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - options
-  - dictionary

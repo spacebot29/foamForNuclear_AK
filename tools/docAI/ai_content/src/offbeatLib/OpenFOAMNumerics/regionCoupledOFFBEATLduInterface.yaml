@@ -1,22 +1,15 @@
 description: |
-  Abstract base class for region-coupled OFFBEAT LDU interfaces.
+  Abstract base class defining the interface for coupling two OpenFOAM mesh
+  regions through a region-coupled LDU interface.
 
-  This interface provides the minimal connectivity information required by
-  coupled region solvers: identification of the neighbour patch, ownership
-  status, access to the neighbour interface, and access to the neighbouring
-  mesh.
-formulation: |
-  This class does not implement a physical model. It defines an abstract
-  interface used to couple discretizations across region boundaries.
-
-  The coupled solver is expected to use the following connectivity data:
-  - $p_n$ is the neighbour patch index (returned by `nbrPatchID()`)
-  - $\Omega_n$ is the neighbouring region mesh (returned by `nbrMesh()`)
-  - $\Gamma$ is the coupled interface (implied by the neighbour patch and
-    the LDU coupling mechanism)
+  Implementations provide access to the neighbouring patch, identify whether the
+  current interface is the owner side, and return the neighbouring region mesh.
+  The interface is intended to support coupled discretisation and data exchange
+  between separate computational regions.
+admonitions: []
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

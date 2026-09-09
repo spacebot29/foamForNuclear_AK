@@ -1,41 +1,63 @@
 description: |
-  Base mechanics solver class. It keeps the displacement field `D` unchanged
-  from its initial configuration throughout the simulation.
+  Base mechanics solver class. The `constant` solver type leaves the displacement
+  field `D` unchanged from its initial configuration throughout the simulation.
 
-  While the `constant` solver keeps the `D` field fixed by default, it is possible
-  to alter the `D` field during the simulation by leveraging advanced OpenFOAM
-  features like `#codeStream#`, `funkySetFields`, or specific function objects.
+  Mechanics solver settings can be supplied through the `mechanicsSolverOptions`
+  sub-dictionary, or through a dictionary-valued `mechanicsSolver` entry. If no
+  solver type is specified, `constant` is used. The deprecated
+  `fromLatestTime` type is mapped to `constant`.
 admonitions:
 - kind: warning
   body: |
-    For backward-compatibility, `fromLatestTime` can be still used as the typename
-    for the `constant` mechanics solver. However, its use is deprecated.
+    For backward compatibility, `fromLatestTime` can still be used as the type
+    name for the `constant` mechanics solver. However, its use is deprecated.
 options:
+- key: mechanicsSolver
+  type: word | dict
+  required: false
+  default: constant
+  description: |
+    Selects the mechanics solver type. It may be specified as a word, or as a
+    dictionary containing the solver `type` and its options.
+- key: mechanicsSolverOptions
+  type: dict
+  required: false
+  description: |
+    Sub-dictionary containing options for the mechanics solver when
+    `mechanicsSolver` is specified as a word or is omitted.
+- key: type
+  type: word
+  location: mechanicsSolver
+  required: false
+  default: constant
+  description: |
+    Mechanics solver implementation selected when `mechanicsSolver` is a
+    dictionary.
 - key: forceSummary
   type: bool
   required: false
   default: false
-  description: Print a summary of boundary-forces at each iteration.
+  description: Print a summary of boundary forces at each iteration.
 - key: cylindricalStress
   type: bool
   required: false
   default: false
   description: |
-    Creates cylindrical stress, strain and displacement fields.
-    Useful for visualization and data analysis.
+    Creates cylindrical stress, strain, and displacement fields for
+    visualization and data analysis.
 - key: sphericalStress
   type: bool
   required: false
   default: false
   description: |
-    Creates spherical stress, strain and displacement fields.
-    Useful for visualization and data analysis.
+    Creates spherical stress, strain, and displacement fields for
+    visualization and data analysis.
 - key: RhieChowCorrection
   type: bool
   required: false
   default: true
   description: |
-    Apply a Rhie–Chow–like correction to stabilize the momentum equation.
+    Applies a Rhie–Chow-like correction to stabilize the momentum equation.
 - key: RhieChowScaleFactor
   type: scalar
   required: false
@@ -47,6 +69,45 @@ options:
   description: |
     Optional sub-dictionary activating a custom discretization for
     multi-material interfaces.
+- key: nCorrectors
+  type: integer | dict
+  location: stressAnalysis
+  required: false
+  default: 1
+  description: |
+    Number of inner stress-analysis correctors. It may be an integer or a
+    sub-dictionary containing a field-specific entry and/or a `default` entry.
+- key: useRelResD
+  type: bool
+  location: stressAnalysis
+  required: false
+  default: true
+  description: |
+    Controls whether the relative residual criterion is used when checking
+    displacement convergence.
+- key: absErrD
+  type: scalar
+  location: stressAnalysis
+  required: false
+  default: 0.0
+  description: Absolute displacement error tolerance.
+- key: relD
+  type: scalar
+  location: stressAnalysis
+  required: false
+  description: |
+    Relative displacement residual tolerance. This value is read when
+    `useRelResD` is enabled.
+- key: D
+  type: vector
+  location: stressAnalysis
+  required: false
+  default:
+  - 1.0e-06
+  - 1.0e-06
+  - 1.0e-06
+  description: |
+    Field-specific displacement convergence tolerance for the `D` field.
 usage:
 - comment: |
     Code snippet of the `solverDict` to activate the `constant`
@@ -58,11 +119,44 @@ usage:
       forceSummary false;
       cylindricalStress false;
     }
-dictionary: mechanicsSolverOptions
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
+  - formulation
+  - admonitions
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The mechanics model is quasi-static small-strain solid mechanics. For an
+  active mechanics solver, displacement equilibrium is coupled to a constitutive
+  stress relation; the `constant` type instead imposes a kinematic hold on `D`.
+
+  $$
+  \nabla\mathbin{\cdot}\boldsymbol{\sigma}+\rho\boldsymbol{b}=\boldsymbol{0}
+  $$
+
+  $$
+  \boldsymbol{\epsilon}=\frac{1}{2}\left(\nabla D+(\nabla D)^{T}\right),
+  \qquad
+  \boldsymbol{\sigma}=\lambda\,\operatorname{tr}(\boldsymbol{\epsilon})I
+  +2\mu\boldsymbol{\epsilon}
+  $$
+
+  $$
+  D(\boldsymbol{x},t)=D(\boldsymbol{x},t_{0})\qquad\text{for the constant solver}
+  $$
+
+  - $D$ is the displacement field.
+  - $\boldsymbol{\sigma}$ is the Cauchy stress tensor.
+  - $\boldsymbol{\epsilon}$ is the infinitesimal strain tensor.
+  - $\rho$ is the material density.
+  - $\boldsymbol{b}$ is the body-force acceleration.
+  - $\lambda$ and $\mu$ are Lamé elastic constants.
+  - $I$ is the second-order identity tensor.
+  - $\boldsymbol{x}$ is the spatial position, while $t$ and $t_{0}$ are the current and initial times.
+
+  This formulation follows the standard small-strain treatment in Duderstadt and
+  Hamilton and Todreas and Kazimi; contact and material-specific corrections
+  modify the discrete equilibrium system.

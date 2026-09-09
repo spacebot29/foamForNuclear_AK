@@ -1,0 +1,34 @@
+description: |
+  Time-dependent, area-averaged mapped boundary condition. Reads field values
+  from a source patch on a (possibly different) mesh and applies them as a
+  fixed-value condition on the target patch. The mapped value is averaged over
+  the source patch area and can vary in time.
+
+options:
+  - key: timePoints
+    type: list[scalar]
+    required: true
+    description: List of time values (s) corresponding to the entries in ``averageValues``.
+
+  - key: averageValues
+    type: list[scalar]
+    required: true
+    description: |
+      List of area-averaged values applied at each time point in ``timePoints``.
+      Interpolated in time between points.
+
+  - key: timeInterpolationMethod
+    type: str
+    required: false
+    default: '"linear"'
+    description: Interpolation method in time (e.g. ``"linear"``, ``"step"``).
+
+usage:
+  - snippet: |
+      inlet
+      {
+          type          timeDependentAverageMapped;
+          timePoints    ( 0  3600  31536000 );
+          averageValues ( 0  1e3   1e3      );
+          value         uniform 0;
+      }

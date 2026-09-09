@@ -1,37 +1,42 @@
 description: |
-  Base class for a *jump* (offset) cyclic boundary condition implemented with a
-  discontinuous cyclic AMI (arbitrary mesh interface) coupling.
+  Abstract coupled finite-volume patch-field base class for discontinuous cyclic
+  arbitrary mesh interface (AMI) patches with a prescribed jump, or offset,
+  between the two coupled patch sides.
 
-  It enforces a cyclic condition between a pair of patches, where the
-  communicated field values are shifted by a prescribed “jump” across the
-  interface. Communication is performed using AMI interpolation.
+  The class combines the discontinuous cyclic AMI communication and interpolation
+  provided by [@discontinuousCyclicAMIFvPatchField] with a derived-class
+  implementation of the `jump()` function. It reports itself at run time as
+  ``jumpdiscontinuousCyclicAMI`` and is coupled to the neighbouring patch through
+  AMI interpolation.
 
-  Identical to [@jumpCyclicAMIFvPatchField] but for discontinuous cyclic AMI
-  patches.
+  Derived classes must provide the jump field and may use the inherited
+  evaluation and interface-matrix update functionality to apply the jump during
+  field evaluation and linear-system assembly.
 formulation: |
-  This class provides the interface machinery for a discontinuous cyclic AMI
-  coupling with an additional jump/offset. The detailed jump definition is
-  delegated to derived classes via the pure virtual function `jump()`.
+  The coupled patch relation is represented generically as an AMI-interpolated
+  neighbour value plus a prescribed jump:
 
-  In general, the coupled (neighbor) patch field is obtained by:
   $$
-  \phi_{\text{nbr}} = \mathcal{I}_{\text{AMI}}\left(\phi_{\text{src}}\right) + \Delta\phi_{\text{jump}}
+  \phi_a = \mathcal{I}_{\mathrm{AMI}}(\phi_b) + j
   $$
-  where $\mathcal{I}_{\text{AMI}}$ denotes the AMI interpolation operator and
-  $\Delta\phi_{\text{jump}}$ is the jump field returned by `jump()`.
 
-  - $\phi_{\text{src}}$ is the source patch field on the coupled side
-  - $\phi_{\text{nbr}}$ is the neighbor patch field used for coupling
-  - $\mathcal{I}_{\text{AMI}}$ is the AMI interpolation mapping between
-    non-conformal patch meshes
-  - $\Delta\phi_{\text{jump}}$ is the jump/offset across the cyclic interface
-    (type-dependent), provided by derived classes
+  where:
 
-  The actual evaluation and interface-matrix update are handled through the
-  OpenFOAM coupled boundary condition infrastructure.
+  - $\phi_a$ is the field value on the local patch side
+  - $\phi_b$ is the field value on the coupled neighbouring patch side
+  - $\mathcal{I}_{\mathrm{AMI}}$ is the arbitrary mesh interface interpolation
+    operator
+  - $j$ is the jump field returned by the derived implementation of `jump()`
+  - The sign and orientation of $j$ follow the convention used by the derived
+    patch field and the cyclic patch pairing
+
+  For vector and tensor fields, the neighbour contribution may additionally be
+  transformed according to the relative orientation of the coupled patches.
+  The resulting relation is used both for patch-field evaluation and for
+  coupling contributions to the finite-volume matrix.
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

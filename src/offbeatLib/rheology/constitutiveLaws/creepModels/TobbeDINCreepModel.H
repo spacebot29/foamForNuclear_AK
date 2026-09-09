@@ -25,14 +25,17 @@ Class
     Foam::TobbeDINCreepModel
 
 Description
-    Creep model from Tobbe (1975) correlation, for the specific Steel DIN 1.4970m of the 15-15 Ti class.
-    \htmlinclude creepModel_TobbeDINCreepModel.html
+    Creep model for 15-15 Ti austenitic stainless steel (DIN 1.4970 variant).
+
+    Based on the Tobbe (1975) correlation applied to the DIN 1.4970 (15-15 Ti)
+    cladding material specification. Accounts for thermal and irradiation creep
+    as a function of temperature and fast neutron flux.
+
+    \par Documentation
+        See TobbeDINCreepModel.yaml for full options reference.
 
 SourceFiles
     TobbeDINCreepModel.C
-
-\todo
-    check that coding for boundary conditions is correctA. Scolaro
 
 \*---------------------------------------------------------------------------*/
 

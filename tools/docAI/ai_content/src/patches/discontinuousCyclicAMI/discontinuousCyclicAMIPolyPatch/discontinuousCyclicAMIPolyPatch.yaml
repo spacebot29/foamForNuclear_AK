@@ -1,31 +1,50 @@
 description: |
-  Cyclic patch for Arbitrary Mesh Interface (AMI) that supports discontinuous
-  1-to-1 face matching across the interface by updating the patch topology.
+  Cyclic Arbitrary Mesh Interface (AMI) patch that supports discontinuous
+  interfaces between non-conformal mesh regions.
 
-  This patch extends ``cyclicAMIPolyPatch`` and provides an option to duplicate
-  the patch data to enforce consistent AMI addressing/topology during
-  non-conformal interface handling.
+  The patch derives from [@cyclicAMIPolyPatch] and provides runtime type
+  ``discontinuousCyclicAMI``. AMI interpolation transfers field values and
+  fluxes between opposing patch faces whose face layouts do not match.
+
+  In addition to the standard cyclic AMI configuration, this class provides a
+  ``duplicate`` state that can be enabled when the patch is treated as a
+  duplicate interface. The patch topology can also be manipulated to enforce
+  a one-to-one face match across the interface when supported by the AMI
+  handling.
 formulation: |
-  This class does not implement a physical transport model. Instead, it
-  provides mesh-interface handling for AMI-based cyclic boundary conditions.
+  For a non-conformal interface, a field value on a target face is obtained
+  from the geometrically overlapping source faces using normalized AMI
+  weights:
 
-  The key behavior is controlled by the ``duplicate`` switch, which affects
-  how the patch is represented/duplicated internally to support conservative
-  non-conformal interface treatment (see the reference in the class header).
+  $$
+  \phi_t = \frac{\sum_{s} A_{ts}\phi_s}{\sum_{s} A_{ts}}
+  $$
 
-  - $d$ is the boolean flag set by ``duplicate`` (mesh/interface duplication
-    behavior)
+  where:
+
+  - $\phi_t$ is the interpolated value on target face $t$
+  - $\phi_s$ is the value on source face $s$
+  - $A_{ts}$ is the overlap area between target face $t$ and source face $s$
+
+  The overlap weighting preserves the geometric contribution of each source
+  face and supports conservative transfer of integrated quantities across
+  non-conformal cyclic interfaces. The discontinuous patch additionally
+  supports topology operations that create a one-to-one face correspondence
+  where required. The treatment follows the conservative arbitrary-interface
+  methodology of Aguerre et al. (2017), building on standard AMI methods
+  described in OpenFOAM documentation.
+admonitions: []
 options:
 - key: duplicate
   type: bool
   required: false
   default: false
   description: |
-    If ``true``, duplicate the patch representation to support consistent
-    AMI face matching/topology enforcement across the cyclic interface.
-dictionary: neutronicsProperties
-admonitions: []
+    Controls whether the patch is marked as a duplicate interface. When
+    enabled, the patch stores its duplicate state for use by the associated
+    cyclic AMI topology and coupling operations.
+usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

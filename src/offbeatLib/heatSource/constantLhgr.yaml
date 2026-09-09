@@ -105,39 +105,36 @@ options:
 
 usage: 
   - comment: |
-      Here is a code snippet the `solverDict` to be used for the case of a constant
-      lhgr of 10e3 W/m with flat (i.e. uniform) axial and radial profiles.
-      This particular example considers a quarter of a fuel disc.
+      Example ``solverDict`` snippet for a constant lhgr of 10 kW/m with flat
+      axial and radial profiles (quarter-disc model):
     snippet: |
-      heatSource constantLhgr;
-
       globalOptions
       {
-          angularFraction 0.25;
-          pinDirection  (0 0 1);
+          angularFraction  0.25;
+          pinDirection     (0 0 1);
       }
 
-      heatSourceOptions
+      heatSource
       {
-          lhgr        10e3;
+          type  constantLhgr;
 
+          lhgr      10e3;
           materials ( fuel );
 
-          useExternalReferenceDimensions off;
-          // // Alternatively one can use external reference dimensions
-          // useExternalReferenceDimensions on;
-          // zMin 0.0;
-          // zmax 3.0;
+          // optional – external reference dimensions
+          // useExternalReferenceDimensions  on;
+          // zMin         0.0;
+          // zMax         3.0;
           // volumeFraction 0.01;
 
           axialProfile
           {
-              type flat;
+              type  flat;
           }
 
           radialProfile
           {
-              type flat;
+              type  flat;
           }
       }
 

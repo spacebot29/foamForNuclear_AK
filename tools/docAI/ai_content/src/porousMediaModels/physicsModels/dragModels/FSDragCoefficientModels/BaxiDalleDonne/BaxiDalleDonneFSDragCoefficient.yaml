@@ -1,0 +1,85 @@
+description: Baxi-Dalle Donne correlation for pressure drop.
+options:
+- key: pinDiameter
+  type: scalar
+  required: true
+  description: |
+    Pin diameter used in the correlation. The source comments indicate that this
+    geometric quantity is provided in metres.
+- key: wireDiameter
+  type: scalar
+  required: true
+  description: |
+    Wire diameter used to calculate the pin pitch and the pressure-drop
+    correlation. The source comments indicate that this geometric quantity is
+    provided in metres.
+- key: wireLeadLen
+  type: scalar
+  required: true
+  description: |
+    Wire lead length used in the pressure-drop correlation. The source comments
+    indicate that this quantity is provided in metres.
+usage:
+- comment: |
+    The drag model is specified via the ``type`` entry in the ``physicsModels/dragModels/<zoneName>`` subdictionary of the ``phaseProperties`` file.
+    (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g.
+    ``constant/fluidRegion``).
+
+    Here is a snippet of a ``phaseProperties`` file enabling the BaxiDalleDonne fluid–structure drag model:
+  snippet: |-
+    // ... other phaseProperties subdictionaries
+
+    physicsModels
+    {
+      dragModels
+      {
+        "<zoneName>"
+        {
+          type BaxiDalleDonne;
+          wireDiameter    0.012;  // example value [m]
+          pinDiameter 0.009;  // example value [m]
+          wireLeadLen  0.1;  // example value [m]
+        }
+
+        // ... other zone subdictionaries
+
+      }
+
+      // ... other physicsModels subdictionaries
+
+    // ... other subdictionaries
+ai_provenance:
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - options
+  formulation_added: true
+formulation: |
+  The model evaluates the local wire-wrap pressure-drop drag coefficient using the
+  Baxi-Dalle Donne empirical correlation. The coefficient is expressed as a
+  Reynolds-number-dependent sum of a distributed-friction term and a wire-wrap
+  contribution.
+
+  $$
+  c(R)=\frac{A}{R^{B}}+\frac{C}{R^{2}}
+  $$
+
+  - $c$ is the local drag coefficient returned by the model.
+  - $R$ is the local Reynolds number used by the fluid–structure pair model.
+  - $A$, $B$, and $C$ are geometry-dependent correlation coefficients.
+
+  $$
+  p=d_p+1.0444d_w,\qquad
+  A=\frac{80}{\sqrt{100h}}\left(\frac{p}{d_p}\right)^{1.5}
+  $$
+
+  $$
+  B=\frac{1.034}{(p/d_p)^{0.124}},\qquad
+  C=\frac{29.7(p/d_p)^{6.9}}
+  {\left[h/(d_p+d_w)\right]^{2.239}}
+  $$
+
+  - $p$ is the effective pin pitch.
+  - $d_p$ is the pin diameter set by ``pinDiameter``.
+  - $d_w$ is the wire diameter set by ``wireDiameter``.
+  - $h$ is the wire lead length in metres set by ``wireLeadLen``; the factor $100$ converts it to centimetres in $A$.

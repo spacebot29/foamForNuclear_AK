@@ -1,43 +1,63 @@
-description: |
-  Subcooled boiling fraction model that computes the liquid superheat
-  fraction (as a dimensionless value between 0 and 1) based on the onset of
-  nucleate boiling correlation by N. SahaZuber, G.R. Warrier, and V.K. Dhir,
+description: |-
+  Subcooled boiling fraction model implementing the Saha–Zuber correlation for
+  subcooled flow boiling. The model estimates the liquid temperature threshold
+  for bubble detachment and returns a bounded local boiling fraction based on
+  the fluid temperature relative to the saturation and detachment temperatures.
+
+  The correlation was presented by N. Saha, G. R. Warrier, and V. K. Dhir in
   "Onset of Nucleate Boiling and Active Nucleation Site Density During
-  Subcooled Flow Boiling," J. Heat Transfer, 124, 717-728, 2002.
+  Subcooled Flow Boiling", Journal of Heat Transfer, 124, 717–728, 2002.
 
-  This model should only be used in the following parameter range:
-  *   $p = 0.1 - 13.8$ MPa
-  *   massFlux = 95 - 2760 kg/m$^2$/s (i.e. $\sim$ 0.1 - 2.7 m/s for water at
-      $\sim$ 1000 kg/m$^3$)
-  *   heatFlux = 0.28 - 1.89 MW/m$^2$
-formulation: |
-  The model evaluates a minimum liquid temperature for bubble detachment
-  $T_{ldi}$ from the saturation temperature $T_{sat}$ and a detachment
-  criterion that depends on the local heat flux parameter $q_i$ and the
-  flow Reynolds/Prandtl numbers. The returned subcooled boiling fraction is
-  then computed as a normalized superheat between $T_{ldi}$ and $T_{sat}$,
-  and is clipped to the range $[0,1]$.
-
-  $$T_{ldi}=\max\left(T_{sat}-\frac{q_i\,D_h}{0.0065\;\max(Re\,Pr,\,7\times10^4)},\,0\right)$$
-
-  $$f_{scb}=\min\left(\max\left(\frac{T-T_{ldi}}{\max(T_{sat}-T_{ldi},\,10^{-3})},\,0\right),\,1\right)$$
-
-  where:
-
-  - $T_{sat}$ is the saturation temperature from the FFPair field $iT$
-  - $T$ is the local liquid temperature from the fluid thermo model
-  - $q_i$ is the model input scalar (passed as `qi`)
-  - $D_h$ is the local hydraulic diameter from `pair_.structureRef().Dh()`
-  - $Re$ is the local Reynolds number from `pair_.Re()`
-  - $Pr$ is the local Prandtl number from `pair_.fluidRef().Pr()$
-  - $f_{scb}$ is the returned subcooled boiling fraction (dimensionless)
+  The reported applicability range is 0.1–13.8 MPa pressure,
+  95–2760 kg/m$^2$/s mass flux, and 0.28–1.89 MW/m$^2$ heat flux.
 admonitions:
 - kind: note
   body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
+formulation: |-
+  The model estimates a minimum liquid temperature for bubble detachment and
+  converts the local fluid superheat relative to this threshold into a bounded
+  subcooled boiling fraction.
+
+  $$
+  T_{\mathrm{ld}} =
+  \max\left(
+  T_{\mathrm{sat}} -
+  \frac{q D_{\mathrm{h}}}
+  {0.0065\max\left(\mathrm{Re}\,\mathrm{Pr},\,7\times10^4\right)},
+  0
+  \right)
+  $$
+
+  $$
+  \alpha_{\mathrm{scb}} =
+  \min\left[
+  \max\left(
+  \frac{T-T_{\mathrm{ld}}}
+  {\max\left(T_{\mathrm{sat}}-T_{\mathrm{ld}},\,10^{-3}\right)},
+  0
+  \right),
+  1
+  \right]
+  $$
+
+  where:
+
+  - $T_{\mathrm{ld}}$ is the minimum liquid temperature for bubble detachment,
+    corresponding to the code variable ``Tldi``
+  - $T_{\mathrm{sat}}$ is the local saturation temperature, obtained from
+    ``FFPairPtr_->iT()``
+  - $q$ is the local heat-flux argument ``qi``
+  - $D_{\mathrm{h}}$ is the hydraulic diameter from ``pair_.structureRef().Dh()``
+  - $\mathrm{Re}$ is the local Reynolds number from ``pair_.Re()``
+  - $\mathrm{Pr}$ is the local fluid Prandtl number from ``pair_.fluidRef().Pr()``
+  - $T$ is the local fluid temperature from ``pair_.fluidRef().thermo().T()``
+  - $\alpha_{\mathrm{scb}}$ is the returned subcooled boiling fraction, bounded
+    between zero and one
 options: []
 usage:
-- comment: |
-    The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``). Here is a snippet enabling the model:
+- comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
+    ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
+    Here is a snippet enabling the model:'
   snippet: |-
     phaseProperties
     {
@@ -53,10 +73,10 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - formulation
   - admonitions
+  - formulation
   stub_improved: true

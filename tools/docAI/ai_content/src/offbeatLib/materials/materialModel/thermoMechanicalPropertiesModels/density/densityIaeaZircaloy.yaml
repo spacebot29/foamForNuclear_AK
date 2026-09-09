@@ -6,25 +6,25 @@ options:
   required: false
   default: 6595.2
   description: |
-    IAEA density parameter used in the linear relation $\rho_1 = \mathrm{par1} - \mathrm{par2}\,T$ for $T < 1083\,\mathrm{K}$.
+    Option read by the model.
 - key: par2
   type: scalar
   required: false
   default: 0.1477
   description: |
-    IAEA density parameter used in the linear relation $\rho_1 = \mathrm{par1} - \mathrm{par2}\,T$ for $T < 1083\,\mathrm{K}$.
+    Option read by the model.
 - key: par3
   type: scalar
   required: false
   default: 6690.0
   description: |
-    IAEA density parameter used in the linear relation $\rho_2 = \mathrm{par3} - \mathrm{par4}\,T$ for $T \ge 1144\,\mathrm{K}$.
+    Option read by the model.
 - key: par4
   type: scalar
   required: false
   default: 0.1855
   description: |
-    IAEA density parameter used in the linear relation $\rho_2 = \mathrm{par3} - \mathrm{par4}\,T$ for $T \ge 1144\,\mathrm{K}$.
+    Option read by the model.
 usage:
 - comment: |
     Example selection of the `ZircaloyIaea` density model.
@@ -44,8 +44,28 @@ usage:
         }
       }
     }
+formulation: |
+  The model uses the IAEA piecewise-linear correlation for the density of
+  Zircaloy as a function of temperature, with separate fits below and above
+  the model's branch-transition temperature. The resulting density is
+  assigned to the addressed entries of the OpenFOAM field ``sf``; this
+  correlation is consistent with standard reactor-material property
+  formulations reported by the IAEA.
+
+  $$
+  \rho(T)=
+  \begin{cases}
+  p_1-p_2T, & T<T_b,\\
+  p_3-p_4T, & T\geq T_b.
+  \end{cases}
+  $$
+
+  - $\rho$ is the Zircaloy density represented by ``sf``.
+  - $T$ is the material temperature represented by ``T``.
+  - $p_1$ and $p_2$ are the low-temperature correlation coefficients set by ``par1`` and ``par2``.
+  - $p_3$ and $p_4$ are the high-temperature correlation coefficients set by ``par3`` and ``par4``.
+  - $T_b$ is the fixed branch-transition temperature used by the implementation.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - options
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

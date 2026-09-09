@@ -1,22 +1,54 @@
 description: |
-  Class to set UO2 Poisson's Ratio to a constant input value.
+  Class that sets the UO2 Poisson's ratio to a constant value. The value is
+  read from ``PoissonRatioValue`` and defaults to 0.316. For backward
+  compatibility, the parameter may be provided directly in the model
+  dictionary or inside a ``PoissonRatio`` sub-dictionary.
+
+  The deprecated isotropic-cracking mode can be enabled with
+  ``isotropicCracking``. In that mode, the number of cracks is limited by
+  ``nCracksMax`` and the selected crack model is controlled by
+  ``isotropicCrackingType``.
 options:
 - key: PoissonRatioValue
   type: scalar
   required: false
   default: 0.316
   description: |
-    Constant Poisson's ratio value used when isotropic cracking is disabled, or as the base value when isotropic cracking is enabled.
+    Constant UO2 Poisson's ratio. For backward compatibility, this option is
+    read from the ``PoissonRatio`` sub-dictionary when that sub-dictionary is
+    present; otherwise it is read from the current model dictionary.
+- key: isotropicCracking
+  type: bool
+  required: false
+  default: false
+  description: |
+    Enables the deprecated isotropic-cracking model. When enabled, the
+    Poisson's ratio is modified according to the calculated or prescribed
+    number of cracks. This option is ignored when the dictionary contains a
+    ``damageModel`` entry.
+- key: nCracksMax
+  type: scalar
+  required: true
+  description: |
+    Maximum number of cracks used by the deprecated isotropic-cracking model.
+    This option is required when ``isotropicCracking`` is enabled.
+- key: isotropicCrackingType
+  type: word
+  required: false
+  default: Barani
+  description: |
+    Isotropic-cracking model to use. Valid values are ``Barani`` and
+    ``JankusWeeks``. The default is ``Barani``.
 usage:
 - comment: |
-    Example selection of the `UO2Constant` thermalExpansion model.
-  snippet: |
+    Example selection of the `UO2Constant` PoissonRatio model.
+  snippet: |-
     materials
     {
       fuel
       {
         type UO2;
-        thermalExpansion
+        PoissonRatio
         {
           type UO2Constant;
           // PoissonRatioValue 0.316;
@@ -24,7 +56,40 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
+  - formulation
   - options
+  formulation_added: true
+formulation: |
+  The model supplies an isotropic, temperature-independent Poisson ratio for
+  UO2. In the default mode, the value passed to the mechanical constitutive
+  model is constant; this is the standard constant-property approximation for
+  isotropic elasticity (see Duderstadt & Hamilton and Todreas & Kazimi).
+
+  $$
+  \nu(T)=\nu_0
+  $$
+
+  - $\nu(T)$ is the Poisson ratio returned by the model at temperature $T$.
+  - $\nu_0$ is set by ``PoissonRatioValue`` and defaults to $0.316$.
+  - $T$ is the local temperature supplied to ``correct``; it does not affect
+    $\nu$ in the constant model.
+
+  When deprecated ``isotropicCracking`` is enabled, the model additionally
+  evaluates a crack-dependent effective value using the selected empirical
+  ``Barani`` or ``JankusWeeks`` closure:
+
+  $$
+  \nu_{\mathrm{eff}}=\mathcal{F}\left(\nu_0,N,N_{\max},m\right)
+  $$
+
+  - $\nu_{\mathrm{eff}}$ is the effective Poisson ratio after isotropic
+    cracking.
+  - $N$ is the local number of cracks represented by ``nCracks``.
+  - $N_{\max}$ is the crack limit from ``nCracksMax``.
+  - $m$ is the selected cracking closure from ``isotropicCrackingType``.
+  - $\mathcal{F}$ is the empirical crack-modification mapping implemented by
+    the selected closure.

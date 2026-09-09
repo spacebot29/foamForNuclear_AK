@@ -25,64 +25,15 @@ Class
     Foam::convectiveHTCFvPatchScalarField
 
 Description
-    The `convectiveHTC` boundary condition allows to simulate an heat sink boundary
-    defined by a convective heat transfer coefficient \f$h\f$ and a sink temperature
-    \f$T_0\f$. 
-    
-    This fvPatchField computes the temperature \f$T_b\f$ to be applied to the
-    patch using the following expression for heat flux \f$q"\f$:
-    
-    $$
-    \begin{aligned}
-    q" = h\cdot(T_b-T_0)
-    \end{aligned}
-    $$
-    
-    where \f$T_b\f$ is the boundary temperature and \f$q"\f$ is computed from 
-    the Fourier's Law as:
-    
-    $$
-    \begin{aligned}
-    q" = -k\cdot \nabla T
-    \end{aligned}
-    $$
-    
-    with \f$k\f$ as the thermal conductivity.
+    Convective heat-sink boundary condition defined by a heat transfer coefficient
+    h (W/m²/K) and a sink temperature T_0 (K):
 
-________________________________________________________________________________
+    .. math::
 
-\par Options
-    The `convectiveHTC` fvPatchField can be selected in the patch subdictionary
-    inside the `boundaryField` subdictionary of the temperature field.
+       q'' = h \cdot (T_b - T_0) = -\kappa \nabla T
 
-    Parameters in the patch subdictionary for `convectiveHTC`:
-
-    - <b>`T0`</b> - Fixed sink temperature in K.
-    - <b>`h`</b> - Fixed heat conductance in W/m\f$^2\f$/K.
-    - <b>`kappa`</b> - The name of the conductivity field. **By default, it is set
-    to "k", which is the field name for conductivity used by the OFFBEAT material class.**
-    - <b>`value`</b> - Specifies the initial value of the patch temperature field.
-    
-________________________________________________________________________________
-
-Usage
-    To apply the `convectiveHTC` boundary condition to a given patch, the following
-    example can be used as a template:
-    
-    \verbatim
-        cladOuter
-        {
-            type            convectiveHTC;
-
-            // Sink temperature in K
-            T0              uniform 600;
-
-            // Heat transfer coefficient in W/m^2/K
-            h               uniform 50000;
-
-            value           uniform 300;
-        }
-    \endverbatim	    
+    \par Documentation
+        See convectiveHTCFvPatchScalarField.yaml for full options reference.
 
 SourceFiles
     convectiveHTCFvPatchScalarField.C

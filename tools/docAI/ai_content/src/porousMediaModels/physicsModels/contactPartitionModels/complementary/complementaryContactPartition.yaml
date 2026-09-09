@@ -40,9 +40,26 @@ usage:
             }
         }
     }
-dictionary: neutronicsProperties
+formulation: |-
+  The model enforces complementary partitioning of the structure-fluid
+  interfacial contact fraction: the two contact fractions sum to unity in
+  every cell. The complementary model is selected from the other registered
+  contactPartitionModel instance on the mesh.
+
+  $$
+  c_i = 1 - c_i^{(o)}
+  $$
+
+  $$
+  f_i \leftarrow 1 - c_i^{(o)}
+  $$
+
+  - $c_i$ is the contact fraction returned by this model in cell $i$.
+  - $c_i^{(o)}$ is the contact fraction returned by the complementary model in cell $i$.
+  - $f_i$ is the corrected scalar field value in cell $i$.
+  - $i$ is the cell index.
+  - The complementary model is the other registered ``contactPartitionModel`` instance.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - dictionary
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

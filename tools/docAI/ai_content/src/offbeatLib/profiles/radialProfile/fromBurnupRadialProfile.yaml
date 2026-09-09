@@ -1,52 +1,38 @@
 description: |
-  Radial heat-source profile prescribed from the burnup module output.
+  Radial profile model that prescribes the profile from the neutronics
+  `formFactor` field.
 
-  This model updates the internal radial profile values by copying the
-  neutronics-derived power form factor field (`formFactor`) at the cell
-  addresses provided to the constructor.
+  During each correction, the model copies the internal values of the
+  `formFactor` field at the cells indexed by the radial-profile addressing into
+  the radial profile. The profile is therefore supplied by the active
+  neutronics calculation rather than by a user-defined radial table.
 formulation: |
-  The model assumes that the burnup module (or a coupled neutronics
-  sub-solver) provides a scalar *power form factor* field, stored in the
-  OpenFOAM volume scalar field `formFactor`. The radial profile is then
-  obtained by sampling this field at the locations corresponding to the
-  profile addresses.
+  The radial profile is obtained directly from the neutronics power
+  form-factor field:
 
-  $$ \text{profile}[i] = \text{formFactor}[\,\text{addr}[i]\,] $$
+  $$
+  p_i = F_i
+  $$
 
   where:
-  - $i$ is the profile index over the addressed cells
-  - $\text{profile}[i]$ is the $i$-th value of the radial profile stored by
-    this object
-  - $\text{formFactor}$ is the OpenFOAM field `formFactor` (volScalarField)
-  - $\text{addr}[i]$ is the $i$-th label in the provided `addr` list mapping
-    profile entries to mesh cell indices
-admonitions: []
+
+  - $p_i$ is the radial profile value assigned to the $i$-th addressed cell
+  - $F_i$ is the corresponding value of the `formFactor` field
+  - $i$ denotes the entries selected by the radial-profile cell addressing
+
+  No interpolation, normalization, or independent radial-shape calculation is
+  performed by this model. The resulting profile follows the form factor
+  produced by the coupled neutronics model.
+admonitions:
+- kind: caution
+  body: |
+    A `formFactor` field must be present in the mesh database before this
+    profile is corrected. If it is missing, the simulation terminates with a
+    fatal error. Enable a neutronics subsolver that creates this field before
+    using the `fromBurnup` radial profile.
 options: []
-externalOptions: []
-optionsLocations: []
-usage:
-- comment: |
-    Example configuration of a heat source with a radial profile driven by the
-    burnup module.
-  snippet: |-
-    heatSourceOptions
-    {
-        #include "$FOAM_CASE/constant/lists/lhgr"
-        timeInterpolationMethod linear;
-
-        axialProfile
-        {
-            type flat;
-        }
-
-        radialProfile
-        {
-            type    fromBurnup;
-        }
-
-        materials ( fuel );
-    }
+usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

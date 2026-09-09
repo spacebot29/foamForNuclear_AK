@@ -72,7 +72,10 @@ class COBRA_TF
 {
 protected:
 
-    //- Encapsulation sucks, doesn'it?
+    //- The other fluid of the pair, cached on first use.
+    //  Resolved by looking the fluid up in the object registry rather than at
+    //  construction, and mutable so that the lookup can happen inside the const
+    //  value() member function.
     mutable const fluid* otherFluidPtr_;
 
 public:

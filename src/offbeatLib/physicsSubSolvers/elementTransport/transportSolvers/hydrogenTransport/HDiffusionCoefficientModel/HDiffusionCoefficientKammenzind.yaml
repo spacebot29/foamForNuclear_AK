@@ -1,0 +1,4 @@
+description: |
+  Kammenzind hydrogen diffusion coefficient correlation for Zircaloy.
+  Uses hard-coded Arrhenius parameters from the Kammenzind (1996) correlation.
+  No user input required.

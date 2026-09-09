@@ -26,9 +26,11 @@ options:
 - key: emissivityModel
   type: word
   required: false
-  default: '- missing -'
   description: |
-    Selects the emissivity model used by the `PyC` material.
+    Selects the emissivity model used by the ``PyC`` material. Only needed
+    when a radiation boundary condition (e.g. ``trisoGap``) is active on a
+    PyC surface. If omitted and radiation is enabled, a runtime error will
+    occur.
 - key: YoungModulusModel
   type: word
   required: false
@@ -53,6 +55,90 @@ options:
   default: none
   description: |
     Selects the irradiation-induced swelling model used by the `PyC` material.
+- key: F_rho
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the PyC density.
+- key: F_Cp
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the PyC specific heat capacity.
+- key: F_k
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the PyC thermal conductivity.
+- key: F_emissivity
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the PyC emissivity.
+- key: F_E
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the PyC elastic Young's modulus.
+- key: F_nu
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the PyC Poisson's ratio.
+- key: F_alphaT
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the PyC thermal expansion contribution.
+- key: delta_rho
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the PyC density, in kg/m^3.
+- key: delta_Cp
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the PyC specific heat capacity, in J/(kg K).
+- key: delta_k
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the PyC thermal conductivity, in W/(m K).
+- key: delta_emissivity
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the PyC emissivity.
+- key: delta_E
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the PyC elastic Young's modulus, in Pa.
+- key: delta_nu
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the PyC Poisson's ratio.
+- key: delta_alphaT
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the PyC thermal expansion contribution.
 usage:
 - comment: |
     Example of a `solverDict` materials entry using the `PyC` material model.
@@ -61,16 +147,51 @@ usage:
     {
         PyC
         {
-            material PyC;
+            type PyC;
 
             YoungModulusModel       PyCParfume;
             thermalExpansionModel   PyCParfume;
             swellingModel           PyCParfume;
         }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - options
+  - formulation
+  formulation_added: true
+formulation: |
+  The model supplies temperature-dependent thermophysical and mechanical
+  properties, applies user-defined scaling and offsets, and adds irradiation
+  swelling to the thermoelastic strain. The selected correlations provide the
+  baseline quantities; this class combines them for coupled heat-transfer and
+  solid-mechanics calculations, following standard treatments in Duderstadt &
+  Hamilton and Todreas & Kazimi.
+
+  $$
+  \rho=F_\rho\rho_0(T)+\delta_\rho,\qquad
+  C_p=F_{C_p}C_{p,0}(T)+\delta_{C_p},\qquad
+  k=F_k k_0(T)+\delta_k
+  $$
+
+  - $\rho$ is the effective density.
+  - $C_p$ is the effective specific heat capacity.
+  - $k$ is the effective thermal conductivity.
+  - $T$ is the OpenFOAM temperature field.
+  - $\rho_0$, $C_{p,0}$, and $k_0$ are values returned by the selected property models.
+  - $F_\rho$, $F_{C_p}$, and $F_k$ are the corresponding scaling parameters.
+  - $\delta_\rho$, $\delta_{C_p}$, and $\delta_k$ are the corresponding additive offsets.
+
+  $$
+  \boldsymbol{\varepsilon}^{\,*}
+  =F_{\alpha T}\boldsymbol{\varepsilon}^{\,th}_0(T)
+  +\delta_{\alpha T}\boldsymbol{I}
+  +\boldsymbol{\varepsilon}^{\,sw}
+  $$
+
+  - $\boldsymbol{\varepsilon}^{\,*}$ is the stress-free strain contribution.
+  - $\boldsymbol{\varepsilon}^{\,th}_0$ is the baseline thermal strain from the selected thermal-expansion model.
+  - $\boldsymbol{\varepsilon}^{\,sw}$ is the irradiation-induced swelling strain returned by the selected swelling model.
+  - $F_{\alpha T}$ and $\delta_{\alpha T}$ are the thermal-expansion scaling factor and offset.
+  - $\boldsymbol{I}$ is the second-order identity tensor.

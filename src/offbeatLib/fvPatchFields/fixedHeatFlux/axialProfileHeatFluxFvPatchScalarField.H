@@ -25,9 +25,14 @@ Class
     Foam::axialProfileHeatFluxFvPatchScalarField
 
 Description
-    Fixed heat flux boundary condition.
+    Applies a time- and axially-dependent heat flux profile on a patch. The
+    profile is provided as a 2-D table (time × axial location) in the
+    axialProfileDict sub-dictionary.
 
-    \htmlinclude fvPatchField_axialProfileHeatFluxFvPatchScalarField.html
+    Extends fixedHeatFlux.
+
+    \par Documentation
+        See axialProfileHeatFluxFvPatchScalarField.yaml for full options reference.
 
 SourceFiles
     axialProfileHeatFluxFvPatchScalarField.C

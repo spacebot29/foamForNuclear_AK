@@ -1,10 +1,6 @@
 description: |
   Schiller-Neumann model for interfacial friction.
 admonitions:
-- kind: warning
-  body: |
-    Applicable **only** to liquid–gas systems. Ensure ``stateOfMatter`` is set
-    correctly in ``phaseProperties.<phaseName>Properties`` to distinguish gas and liquid.
 - kind: note
   body: |
     This model is selected solely by its runtime ``typeName`` and defines no additional options.
@@ -37,22 +33,38 @@ usage:
 
     // ... other subdictionaries
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - usage
+  - formulation
+  - admonitions
   formulation_added: true
 formulation: |
-  The Schiller–Naumann correlation provides an empirical drag coefficient for dispersed flow, expressed through a particle Reynolds number and a Schiller–Naumann correction factor (see Duderstadt & Hamilton; also common in two-phase flow literature). In this implementation, the model returns a local interfacial friction/drag coefficient used by the fluid–fluid force closure.
+  The model evaluates the spherical-particle drag coefficient as a function of the
+  relative-phase Reynolds number. This coefficient is subsequently used by the
+  interfacial momentum-transfer closure; the correlation is standard in multiphase
+  flow treatments such as Clift, Grace, and Weber.
 
-  $$Re_p = \frac{\rho\, d_p\, |\mathbf{u}_{rel}|}{\mu}$$
-  $$C_D = \frac{24}{Re_p}\left(1+0.15\,Re_p^{0.687}\right)\qquad (Re_p \lesssim 1000)$$
-  $$\beta = \frac{3}{4}\,\frac{C_D\,\rho\,|\mathbf{u}_{rel}|}{d_p}$$
+  $$
+  C_D(R)=
+  \begin{cases}
+  \dfrac{24}{R}\left(1+0.15R^{0.687}\right), & R\leq 1000,\\
+  0.44, & R>1000.
+  \end{cases}
+  $$
 
-  - $Re_p$ is the particle (or characteristic) Reynolds number.
-  - $C_D$ is the drag coefficient from the Schiller–Naumann correlation.
-  - $\beta$ is the interfacial drag/friction coefficient returned by the model (used in the momentum exchange term).
-  - $\rho$ is the carrier-phase density (OpenFOAM field $\rho$).
-  - $d_p$ is the characteristic length/particle diameter (or equivalent interfacial length scale).
-  - $\mu$ is the dynamic viscosity (OpenFOAM field $\mu$).
-  - $\mathbf{u}_{rel}$ is the relative velocity between phases; $|\mathbf{u}_{rel}|$ is its magnitude.
+  where
+
+  - $C_D$ is the dimensionless interfacial drag coefficient.
+  - $R$ is the relative-phase Reynolds number.
+  - $\rho$ is the continuous-phase density.
+  - $\boldsymbol{U}_f$ and $\boldsymbol{U}_s$ are the phase velocities.
+  - $d$ is the characteristic dispersed-phase diameter.
+  - $\mu$ is the continuous-phase dynamic viscosity.
+
+  $$
+  R=\frac{\rho d\left|\boldsymbol{U}_f-\boldsymbol{U}_s\right|}{\mu}.
+  $$
+
+  The class returns $C_D$ for the requested cell; phase properties and local
+  velocities are supplied by the associated ``FFPair``.

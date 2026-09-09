@@ -25,53 +25,24 @@ Class
     Foam::mazarsDamageModel
 
 Description
-    Damage model for UO2.
-    This model describes the loss of stiffness of the material by reducing the elastic modulus
-    as the damage increases: E = (1-D)*E.
+    Mazars scalar damage model for UO2. Describes the progressive loss of
+    stiffness as \f$E_\mathrm{eff} = (1-D)\,E\f$, where \f$D \in [0,1]\f$ is a
+    scalar damage variable driven by an equivalent strain measure.
 
-    The model itself is the so called u-model, based on the work of J. Mazars et al.
+    The model follows the Mazars u-model, parametrised by M. Reymond et al.
+    for laser-heating experiments on UO2 representative of RIA conditions. The
+    resulting damage field can also drive transient fission gas release (see
+    ``fgrSCIANTIXRIA``).
 
-    The present model is a parametrization of this model proposed by M. Reymond et al
-    to simulate laser heating experiments conducted on UO2. The thermo-mechanical state
-    of the ceramic reached during these experiments are close to the ones encountered during a RIA.
+    \note
+    The numerical implementation is inspired by the MFront implementation by
+    F. Hamon (EdF R&D) and T. Helfer (CEA).
 
-    This model is implemented in OFFBEAT for RIA simulations in order to simulate fuel cracking
-    and fragmentation during the transient.
-    The calculated damage value can also be used to drive the transient fission gas release.
-
-    We thank F. Hamon (EdF R&D) and T. Helfer (CEA) for the numerical implementation available 
-    in the MFront software from which the OFFBEAT implementation is largely based on.
-
-Usage
-    \verbatim
-    rheology byMaterial;
-    
-    ...
-
-    // List of materials, one per cellZone.
-    materials
-    {
-        ...
-
-        cladding
-        {
-            material Zircaloy;
-            ...
-
-            rheologyModel mazarsDamageModel;
-
-            rheologyModelOptions
-            {
-
-            }
-        }
-
-        ...
-    }
-    \endverbatim
+\par Documentation
+    See mazarsDamageModel.yaml for full options reference.
 
 SourceFiles
-    mazarsDamageModel.c
+    mazarsDamageModel.C
 
 \todo 
 

@@ -1,22 +1,37 @@
 description: |
-  Base thermal solver class. It keeps the temperature field `T` unchanged from its
-  initial configuration throughout the simulation.
+  Base thermal solver class. The `constant` implementation keeps the temperature
+  field `T` unchanged from its initial configuration throughout the simulation.
 
   While the `constant` solver keeps the `T` field fixed by default, it is possible
   to alter the `T` field during the simulation by leveraging advanced OpenFOAM
-  features like `#codeStream#`, `funkySetFields`, or specific function objects.
+  features like ``#codeStream``, `funkySetFields`, or specific function objects.
 
-  At the moment, the `constant` class is one of two possible choices to couple
-  OFFBEAT to an external solver that provides the `T` field directly at every
-  time-step. At every coupled iteration, simply substitute the `T` file generated
-  with the external solver in the starting time folder and (re)start the OFFBEAT
-  simulation.
+  The `constant` class can be used to couple OFFBEAT to an external solver that
+  provides the `T` field directly at every time-step. At every coupled iteration,
+  simply substitute the `T` file generated with the external solver in the
+  starting time folder and (re)start the OFFBEAT simulation.
 admonitions:
 - kind: warning
   body: |
     For backward-compatibility, `fromLatestTime` can be still used as the typename
     for the `constant` thermal solver. However, its use is deprecated.
 options:
+- key: thermalSolver
+  type: word | dictionary
+  required: false
+  default: constant
+  location: solverDict
+  description: |
+    Selects the thermal solver type. This entry may be specified as a solver
+    type word, such as `constant`, or as a dictionary containing a `type` entry
+    and solver-specific options.
+- key: type
+  type: word
+  location: thermalSolver
+  required: true
+  description: |
+    Selects the thermal solver type when `thermalSolver` is specified as a
+    dictionary.
 - key: heatFluxSummary
   type: bool
   required: false
@@ -31,6 +46,63 @@ options:
   description: |
     Activates the calculation of the enthalpy deposited in the fuel materials
     (useful for RIA cases).
+- key: nCorrectors
+  type: integer | dictionary
+  location: stressAnalysis
+  dictionary: fvSolution
+  required: false
+  default: 1
+  description: |
+    Specifies the number of inner correctors. It may be an integer applying to
+    all fields, or a sub-dictionary containing a field-specific entry or a
+    `default` entry.
+- key: useRelResT
+  type: bool
+  location: stressAnalysis
+  dictionary: fvSolution
+  required: false
+  default: true
+  description: |
+    Selects whether the relative temperature residual is used in the convergence
+    check.
+- key: T
+  type: scalar
+  location: stressAnalysis
+  dictionary: fvSolution
+  required: false
+  default: 1e-6
+  description: |
+    Absolute residual convergence tolerance for the temperature field.
+- key: absErrT
+  type: scalar
+  location: stressAnalysis
+  dictionary: fvSolution
+  required: false
+  default: 0.0
+  description: |
+    Tolerance for the absolute temperature change between iterations.
+- key: relT
+  type: scalar
+  location: stressAnalysis
+  dictionary: fvSolution
+  required: false
+  description: |
+    Relative temperature residual convergence tolerance. This entry is read
+    when `useRelResT` is enabled.
+- key: maxRelativeTemperatureIncrease
+  type: scalar
+  dictionary: controlDict
+  required: false
+  default: GREAT
+  description: |
+    Maximum allowed relative temperature increase used to limit the time step.
+- key: maxRelativeTemperatureDecrease
+  type: scalar
+  dictionary: controlDict
+  required: false
+  default: GREAT
+  description: |
+    Maximum allowed relative temperature decrease used to limit the time step.
 usage:
 - comment: |
     Code snippet of the `solverDict` to activate the `constant` thermal solver.
@@ -45,10 +117,45 @@ usage:
       // Activate calculation of enthalpy - false by default
       calculateEnthalpy false;
     }
-dictionary: neutronicsProperties
+optionsLocations:
+- name: thermalSolverOptions
+  in: solverDict
+- name: thermalSolver
+  in: solverDict
+- name: stressAnalysis
+  in: fvSolution
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - dictionary
+  - options
+  - optionsLocations
+  formulation_added: true
+formulation: |
+  The solver does not advance a thermal energy equation; it imposes a stationary
+  temperature field while providing diagnostic conductive heat flux and enthalpy
+  quantities. The model follows the standard Fourier-law and enthalpy definitions
+  described by Duderstadt & Hamilton and Todreas & Kazimi.
+
+  $$
+  \frac{\partial T}{\partial t}=0,\qquad \boldsymbol{q}=-k\nabla T
+  $$
+
+  - $T$ is the temperature field.
+  - $t$ is time.
+  - $\boldsymbol{q}$ is the conductive heat-flux vector.
+  - $k$ is the thermal-conductivity field, read from ``k``.
+  - $\nabla T$ is the spatial temperature gradient.
+
+  $$
+  h(T)=h_0+\int_{T_0}^{T}c(\vartheta)\,d\vartheta,\qquad H=\rho\left[h(T)-h(T_0)\right]
+  $$
+
+  - $h$ is the specific enthalpy.
+  - $h_0$ is the reference specific enthalpy.
+  - $T_0$ is the reference temperature.
+  - $c$ is the specific heat capacity.
+  - $\vartheta$ is the integration temperature.
+  - $H$ is the volumetric enthalpy increment.
+  - $\rho$ is the material density.

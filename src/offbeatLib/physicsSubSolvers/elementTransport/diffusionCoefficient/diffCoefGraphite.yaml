@@ -1,0 +1,4 @@
+description: |
+  Built-in Arrhenius diffusion coefficient for graphite (matrix/reflector
+  material in TRISO-based designs). Coefficients are hard-coded from published
+  literature. No user parameters required.

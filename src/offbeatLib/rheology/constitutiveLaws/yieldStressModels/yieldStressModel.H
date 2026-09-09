@@ -25,10 +25,15 @@ Class
     Foam::yieldStressModel
 
 Description
-	The `yieldStressModel` class is the mother class for all the types of yield
-	stresses implemented in OFFBEAT.
-	It is intended to be used with the 'misesPlasticity' constitutive mechanical
-	behaviour law.
+    Abstract base class for yield stress models.
+
+    Yield stress models provide the current yield stress as a function
+    of temperature, irradiation history, and/or cumulated plastic strain.
+    Used within plasticity-based constitutive laws (e.g. misesPlasticity,
+    misesPlasticCreep) via the yieldStress sub-dictionary.
+
+    \par Documentation
+        See yieldStressModel.yaml for full options reference.
 
 SourceFiles
     yieldStress.C

@@ -57,52 +57,11 @@ Description
     Nuclear Technology, vol 157.3, 215-229, 2007
     https://doi.org/10.13182/NT07-A3814
 
-Usage
-    \verbatim
-    rheology byMaterial;
-    
-    ...
-
-    // List of materials, one per cellZone.
-    materials
-    {
-        ...
-
-        cladding
-        {
-            material Zircaloy;
-            ...
-
-            rheologyModel hydrogenGPLS;
-
-            rheologyModelOptions
-            {
-                phi      1;
-                zeta    0.5;
-
-                error 1e-6; //- Optionnal. Tolerance for exiting the newton-rahpson iterations (default is 1e-6)
-                max_iter 10000; //- Optional. Max number of newton-rahpson iterations (default is 10 000)
-                relax 0.01; //- Optional. Relaxation factor for newton raphson iterations (default is 0.01)
-                theta 1; //- Optional. Theta value (between 0 and 1) for the integration scheme. 0 --> fully explicit (Forward Euler). 
-                                                                                                 1 --> fully implicit (Backard Euler)
-                                                                                                 0.5 --> semi-implicit (mid point rule / Cranck-Nicholson)
-                Fully explicit is not advised. Use 1 or 0.5. The latter is the most efficient and robust scheme.
-                More infos at https://tfel.sourceforge.net/documents/mfront/behaviours.pdf (french).
-            }
-        }
-
-        ...
-    }
-    \endverbatim
+    \par Documentation
+        See GPLS_Hydrogen.yaml for full options reference.
 
 SourceFiles
     hydrogenGPLS.c
-
-\todo Clean variables and parameters as some are not useful anymore
-      Add warning for out of bounds values.
-      Modify the sigmaEq calculation in the mechanical subSolver to output the Hill's Equivalent Strain and not the Von Mises Equivalent Strain.
-      It's part of a most larger task consisting in moving stuff like sigma and so on in the rheology class
-      Tangent matrix operator? Solve on both dp and dEpsEl? Check if it is sensible to do so. (Jacobian and jacobian inversion, mainly)
 
 \mainauthor
     Matthieu Reymond (LRS -- EPFL)

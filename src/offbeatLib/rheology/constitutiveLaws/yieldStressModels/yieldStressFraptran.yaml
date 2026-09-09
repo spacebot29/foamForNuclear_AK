@@ -1,0 +1,45 @@
+description: |
+  Yield stress model from the FRAPTRAN fuel code / MATPRO database.
+
+  Developed for the OECD-NEA RIA fuel-codes benchmark Phase II
+  (WGFS specifications). The yield stress depends on temperature, fast
+  neutron fluence, cold-work fraction, and strain rate according to the
+  FRAPTRAN/MATPRO correlation.
+
+options:
+  - key: phi
+    type: scalar
+    required: true
+    description: |
+      Fast neutron fluence (n/m²). Used to account for irradiation
+      hardening.
+
+  - key: CW
+    type: scalar
+    required: true
+    description: |
+      Cold-work fraction (dimensionless, between 0 and 1). Represents the
+      degree of cold-working in the cladding material.
+
+usage:
+  - comment: |
+      Inside the constitutive law dict for an irradiated Zircaloy cladding:
+    snippet: |
+      materials
+      {
+          clad
+          {
+              // ...
+              constitutiveLaw
+              {
+                  type  misesPlasticity;
+                  // ...
+                  yieldStress
+                  {
+                      type  Fraptran;
+                      phi   1.0e25;
+                      CW    0.0;
+                  }
+              }
+          }
+      }

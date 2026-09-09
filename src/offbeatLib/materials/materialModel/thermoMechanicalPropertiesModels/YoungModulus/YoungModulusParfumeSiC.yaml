@@ -53,14 +53,14 @@ options:
 
 usage:
   - comment: |
-      Example selection of the `SiCParfume` thermalExpansion model.
+      Example selection of the `SiCParfume` YoungModulus model.
     snippet: |
       materials
       {
         SiC
         {
           type SiC;
-          thermalExpansion
+          YoungModulus
           {
             type SiCParfume;
             // E1 428.0;

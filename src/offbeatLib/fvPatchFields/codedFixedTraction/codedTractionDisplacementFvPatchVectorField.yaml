@@ -1,0 +1,45 @@
+description: |
+  User-defined traction boundary condition for the displacement field, derived
+  from OpenFOAM's ``codedFixedGradient`` mechanism. The traction expression
+  is specified inline as C++ code in the ``code`` sub-dictionary and is
+  compiled on-the-fly at run time.
+
+  Used when a closed-form traction expression that does not fit any of the
+  standard ``tractionDisplacement`` variants is needed.
+
+options:
+  - key: value
+    type: vector
+    required: true
+    description: Initial displacement value on the patch.
+
+  - key: name
+    type: word
+    required: true
+    description: Name of the dynamically generated boundary condition class.
+
+  - key: code
+    type: codeBlock
+    required: true
+    description: |
+      C++ code block (between ``#{`` and ``#}``) implementing the traction
+      gradient. The expression must assign to ``operator==``.
+
+  - key: codeInclude
+    type: codeBlock
+    required: false
+    description: Optional ``#include`` directives prepended to the generated code.
+
+usage:
+  - title: Linearly ramped traction
+    snippet: |
+      cladOuter
+      {
+          type    codedTractionDisplacement;
+          value   uniform (0 0 0);
+          name    rampedTraction;
+          code
+          #{
+              operator==(min(1e6, 1e4*this->db().time().value()) * this->patch().nf());
+          #};
+      }

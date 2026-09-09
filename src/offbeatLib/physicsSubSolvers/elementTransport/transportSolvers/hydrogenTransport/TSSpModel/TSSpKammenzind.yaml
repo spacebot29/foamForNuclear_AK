@@ -1,0 +1,4 @@
+description: |
+  Kammenzind (1996) TSSp correlation for hydrogen precipitation in Zircaloy.
+  Uses hard-coded Arrhenius parameters from the Kammenzind experimental
+  dataset. No user input required.

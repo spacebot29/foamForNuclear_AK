@@ -21,9 +21,38 @@ usage:
     Example selection of the UPuO2 melting-temperature failure model.
   snippet: "materials\n{\n    fuel\n    {\n        ...\n\n        failureModel \n        {\n            type UPuO2Magni2020;\n\
     \            \n            burnupName Bu;\n            Tmelt      3147;\n        }\n    }\n}"
-dictionary: neutronicsProperties
+formulation: |
+  The model evaluates a composition- and burnup-dependent melting temperature
+  for mixed-oxide fuel and flags a cell as failed when its temperature $T$
+  reaches or exceeds this limit. The correlation follows Magni et al. (2020).
+
+  $$
+  n_{\mathrm{HM}}=n_{\mathrm{U}}+n_{\mathrm{Pu}}+n_{\mathrm{Am}}+n_{\mathrm{Np}},
+  \qquad
+  x_{\mathrm{Pu}}=100\frac{n_{\mathrm{Pu}}}{n_{\mathrm{HM}}},
+  \qquad
+  x=2-r
+  $$
+
+  $$
+  T_0=T_{\mathrm{melt}}-\gamma_{\mathrm{Pu}}x_{\mathrm{Pu}}-\gamma_X x
+  $$
+
+  $$
+  T_m=T_{\infty}+\left(T_0-T_{\infty}\right)
+  \exp\left(-\frac{B}{\delta}\right),
+  \qquad
+  \mathrm{failure}\ \Longleftrightarrow\ T\geq T_m
+  $$
+
+  - $n_{\mathrm{U}}$, $n_{\mathrm{Pu}}$, $n_{\mathrm{Am}}$, and $n_{\mathrm{Np}}$ are the heavy-metal number densities from ``N_U``, ``N_Pu``, ``N_Am``, and ``N_Np``.
+  - $n_{\mathrm{HM}}$ is the total heavy-metal number density.
+  - $x_{\mathrm{Pu}}$ is the plutonium concentration in atomic percent.
+  - $r$ is the oxygen-to-metal ratio from ``oxygenMetalRatio``.
+  - $B$ is the burnup field selected by ``burnupName``.
+  - $T_{\mathrm{melt}}$, $\gamma_{\mathrm{Pu}}$, $\gamma_X$, $T_{\infty}$, and $\delta$ are the correlation parameters.
+  - $T$ is the OpenFOAM temperature field. The formulation is based on Magni et al. (2020); see also Duderstadt and Hamilton for fuel-performance modelling conventions.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - dictionary
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

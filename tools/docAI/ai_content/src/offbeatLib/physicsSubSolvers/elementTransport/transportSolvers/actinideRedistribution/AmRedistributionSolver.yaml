@@ -1,47 +1,70 @@
 description: |
-  Solver for the redistribution of americium (Am) isotopes in fuel material,
-  implemented as a specialization of ``transportSolver``. It computes an
-  Am form-factor field and updates the Am diffusion coefficient, optionally
-  including pore-migration effects.
-formulation: |
-  The solver redistributes Am isotopes by applying a temperature-dependent
-  form factor to the local Am concentration fields, and by updating the
-  effective diffusion coefficient. When enabled, a pore-migration term
-  contributes an additional flux driven by temperature gradients.
+  Solver for americium (Am) redistribution in MOX fuel. Solves the Soret
+  (thermophoresis) driven redistribution of Am isotopes
+  (²⁴¹Am, ²⁴³Am) along the temperature gradient, tracking the evolution of
+  the radial Am profile during irradiation.
 
-  The effective diffusion coefficient is updated from a base diffusion model
-  and the pore migration switch; the pore migration flux is proportional to
-  porosity, diffusion, and a migration coefficient.
-
-  $$ \mathbf{J}_{pm} \propto \phi \, \frac{D}{d_p}\, A \, d_t \, \nabla T $$
-
-  where:
-  - $\mathbf{J}_{pm}$ is the pore-migration contribution to the Am flux
-  - $\phi$ is the porosity field ``porosity``
-  - $D$ is the effective Am diffusion coefficient ``diffAm``
-  - $d_p$ is the pore diameter ``poreDiameter``
-  - $A$ is the pore migration coefficient ``A``
-  - $d_t$ is the pore thickness ``poreThickness``
-  - $\nabla T$ is the temperature gradient field ``gradT``
-
-  The Am form factor is computed from the transport parameters and the local
-  temperature field ``T`` (see implementation in ``AmRedistributionSolver.C``).
-optionsLocations:
-- name: AmRedistributionOptions
-  in: elementTransportDict
+  Driven by the ``gradT`` field and, when pore migration is enabled, the
+  ``poreVelocity`` field; requires the ``porosity`` field to be present.
 options:
+- key: ratioOverMetal
+  type: scalar
+  location: Am
+  required: true
+  description: |
+    Initial total Am atomic fraction over metal atoms (Am/(Pu+U+Am)).
+    Read from the ``Am`` sub-dictionary of the fuel material's isotope
+    dictionary.
 - key: poreMigration
   type: bool
   location: AmRedistributionOptions
-  dictionary: neutronicsProperties
   required: false
   default: false
+  description: |-
+    Enables the pore-migration contribution to Am redistribution. When
+    enabled, the solver reads the ``poreVelocity`` field and includes the
+    pore-migration term.
+- key: ratioOverMetal
+  type: scalar
+  required: true
   description: |
-    Enable or disable pore migration for Am redistribution. When set to
-    ``true``, the solver adds a pore-migration flux term based on porosity,
-    diffusion, and temperature gradients.
-usage: []
+    Initial total Am atomic fraction over metal atoms (Am/(Pu+U+Am)).
+    Specified in the ``Am`` sub-dictionary of the solver options.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The solver models americium conservation with Fickian diffusion, a Soret
+  thermodiffusion flux, and an optional advective flux caused by migrating
+  pores. This is the standard continuum form of coupled mass and thermal
+  diffusion described in reactor-fuel transport treatments such as Todreas &
+  Kazimi.
+
+  $$
+  \frac{\partial N}{\partial t}+\nabla\cdot\boldsymbol{J}=0
+  $$
+
+  $$
+  \boldsymbol{J}
+  =-D\nabla N
+  -D\,N\frac{Q}{R\,T^{2}}\nabla T
+  +N\boldsymbol{u}
+  $$
+
+  - $N$ is the total Am number-density field represented by ``N_Am``.
+  - $\boldsymbol{J}$ is the Am number flux.
+  - $D$ is the effective Am diffusion coefficient represented by ``diffAm``.
+  - $Q$ is the molar heat of transport.
+  - $R$ is the universal gas constant.
+  - $T$ is the temperature field represented by ``T``.
+  - $\boldsymbol{u}$ is the pore-migration velocity, obtained from the pore
+    model and used only when ``poreMigration`` is enabled.
+  - $\nabla T$ is the temperature-gradient field represented by ``gradT``.
+  - $t$ is time; $\nabla$ is the spatial gradient and divergence operator.
+  - The isotope fields ``N_Am241`` and ``N_Am243`` are redistributed using the
+    computed ``AmFormFactor`` while conserving the total Am inventory.

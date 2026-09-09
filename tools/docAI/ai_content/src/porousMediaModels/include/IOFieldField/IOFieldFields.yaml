@@ -1,17 +1,20 @@
-description: |
-  IOFieldFields is a runtime-selectable alias for an OpenFOAM `IOFieldField` holding
-  scalar values, i.e. it corresponds to the `scalarFieldField` type name.
+description: |-
+  Defines the `scalarIOFieldField` OpenFOAM field type as an alias of
+  `IOFieldField<Field, Foam::scalar>`.
 
-  In practice, this class provides the `typeName`/debug registration for the
-  `scalarIOFieldField` template instantiation and does not introduce additional
-  physical modeling or numerical options.
+  The corresponding runtime type name is `scalarFieldField`. This type supports
+  input/output of fields whose elements are scalar fields and is registered for
+  runtime type identification.
 admonitions:
 - kind: note
-  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
+  body: |-
+    This type is a compile-time alias and runtime type registration; it does
+    not read model dictionaries or define user-configurable options.
 options: []
 usage:
-- comment: |
-    The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``). Here is a snippet enabling the model:
+- comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
+    ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
+    Here is a snippet enabling the model:'
   snippet: |-
     phaseProperties
     {
@@ -27,8 +30,8 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - admonitions

@@ -1,11 +1,12 @@
 Offbeat Tutorials
-==================
+=================
 
-This section collects “offbeat” tutorials that complement the main workflow by focusing on practical validation, robustness, and reproducibility in foamForNuclear simulations. The Verification subsection explains how to check that model outputs are consistent with expected behavior, while the restart subsection covers how to continue or recover runs without losing the integrity of the underlying physics setup. Finally, Test Cases and Tutorials provides concrete, end-to-end examples that tie verification and restart practices together, so graduate students can both test their configurations and rerun studies efficiently.
+This section presents tutorials for modelling a generic PWR fuel rod using progressively different spatial representations. It begins with a 1D treatment, continues with 2D \(r\)–\(\theta\) and \(r\)–\(z\) cases, and concludes with a 2D \(r\)–\(z\) case containing three pellets.
 
 .. toctree::
     :maxdepth: 1
 
-    Verification
-    restart
-    testCases
+    testCases/generic_pwr_1D
+    testCases/generic_pwr_2D_rTheta
+    testCases/generic_pwr_2D_rz
+    testCases/generic_pwr_2D_rz_3pellets

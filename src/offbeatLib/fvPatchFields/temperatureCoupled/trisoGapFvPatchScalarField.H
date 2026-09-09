@@ -25,75 +25,20 @@ Class
     Foam::trisoGapFvPatchScalarField
 
 Description
-    Region coupled patchField for temperature fields in solid heat conduction in
-    a spherical gap.
+    Coupled temperature BC for the spherical gap between TRISO particle layers.
+    Computes the total gap conductance as:
 
-    The total gap conductance (\( h \)) is calculated as the sum of:
-    - \( h_{\text{gas}} \): Gas conductance, which depends on the gap width and the
-      properties of the gas in the spherical gap.
-    - \( h_{\text{rad}} \): Radiative heat transfer, modeled based on the emissivity of the surfaces
-      and the temperature difference.
-    - \( h_{\text{contact}} \): Contact conductance, which is influenced by the surface roughness
-      and deformation of the bodies.
+    .. math::
 
-________________________________________________________________________________
+       h = h_\text{gas} + h_\text{rad} + h_\text{contact}
 
-\par Options  
-    The `trisoGap` fvPatchField can be selected in the patch subdictionary
-    inside the `boundaryField` subdictionary of the temperature field.
+    where all three components account for the spherical geometry and use
+    the gap gas properties from the gapGasModel.
 
-    Parameters in the patch subdictionary for `trisoGap`:
+    Must be applied symmetrically to a pair of regionCoupledOFFBEAT patches.
 
-    - <b>`patchType`</b> - Specifies the type of underlying fvPatch and
-    must be set to `regionCoupledOFFBEAT`.
-    - <b>`kappa`</b> - The name of the conductivity field. **By default, it is set
-    to "k", which is the field name for conductivity used by the OFFBEAT material class.**
-    - <b>`emissivity`</b> - The name of the emissivity field. **By default, it is set
-    to "emissivity", which is the field name for emissivity used by the OFFBEAT material class.**
-    - <b>`gapGasModel`</b> - The name of the gapGasModel class. **By default, it is set
-    to "gapGas", which is the name for the OFFBEAT gap gas model class.**
-    - <b>`alpha`</b> - Since this class is a gap-conductance model itself, it is not
-    necessary to specify the gap conductance as it is calculated by the code.
-    If `alpha` is specified, it will be used as the initial condition for the gap conductance.
-    - <b>`roughness`</b> - Specifies the roughness field for the surface, used to calculate 
-    the effective gap width.
-    - <b>`jumpDistance`</b> - Jump distance between the surfaces in the gap. 
-    If the jumpDistance is provided, it must be provided for both patches. If not provided,
-    it is calculated internally by the code.
-    - <b>`relax`</b> - Relaxation factor for the gap conductance. 
-    **It is set to 1.0 by default.**
-    - <b>`value`</b> - Specifies the initial value of the patch temperature field.
-
-________________________________________________________________________________
-
-Usage
-    Here is a code snippet of a typical patch field dictionary:
-
-    \verbatim
-        bufferOuter
-        {
-            type            trisoGap;
-            patchType       regionCoupledOFFBEAT;
-
-            roughness       uniform 1e-6;
-            jumpDistance    uniform 0.0;
-
-            value           $internalField;
-            relax           1;
-        }
-
-        ipycInner
-        {
-            type            trisoGap;
-            patchType       regionCoupledOFFBEAT;
-            
-            roughness       uniform 1e-6;
-            jumpDistance    uniform 0.0;
-            
-            value           $internalField;
-            relax           1;
-        }
-    \endverbatim
+    \par Documentation
+        See trisoGapFvPatchScalarField.yaml for full options reference.
 
 SourceFiles
     trisoGapFvPatchScalarField.C

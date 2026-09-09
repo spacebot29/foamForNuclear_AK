@@ -25,38 +25,17 @@ Class
     Foam::phaseTransitionModel
 
 Description
-    Parent class for phase transition model. 
+    Base class for phase transition models.
 
-    The parent class typeName is "none". If selected in the solverDict the
-    phase change is not considered, but the field 'betaFraction' is created and 
-    added to registry.
+    The base model has type `none`. When selected, phase transition is not
+    modeled, but the field `betaFraction` is still created and registered.
 
-    If the 'betaFraction' file is present in the starting time folder, 
-    the internal field and boundary conditions are set according to the file. 
+    If a `betaFraction` file is present in the starting time folder it is read;
+    otherwise the field is initialized to zero.
 
-    Otherwise, the field is set to 0 in each cell, with zeroGradient BCs in all
-    non-empty/-wedge patches.
+    \par Documentation
+        See phaseTransitionModel.yaml for full options reference.
 
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        ...
-
-        cladding
-        {
-            material Zircaloy;
-
-            ...
-
-            phaseTransitionModel     none;
-        }
-
-        ...
-    }
-    \endverbatim
-    
 SourceFiles
     phaseTransitionModel.C
 

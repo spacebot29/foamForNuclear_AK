@@ -25,36 +25,15 @@ Class
     Foam::constantBurnup
 
 Description
-	The `constant` burnup class in OFFBEAT allows you to set the burnup field
-	in a file located in the starting time folder. If the `Bu` file is present in the
-	starting time folder, the internal field and boundary conditions are set
-	accordingly. If the `Bu`file is not present, the burnup field is set by degault to 
-    0 MWd/MT\f$_{oxide}\f$ in each cell, with zeroGradient BCs in all non-empty/-wedge
-	patches. oNte that.
-    
-    When selecting this burnup model, the burnup field will not evolve over time and
-    will remain as defined in the starting time folder (or as set by default by OFFBEAT).
-	
-	\note
-	At the moment, the `constant` model is the correct burnup model to use if
-	you are coupling OFFBEAT to an external solver that provides the `Bu` field
-	directly. At every coupled iteration, simply substitute the `Bu` file generated
-	with the external solver in the starting time folder and (re)start the OFFBEAT
-	simulation.
+    Burnup model that allows the burnup field to be prescribed explicitly from a
+    `Bu` field file located in the starting time folder.
 
-    \warning
-    For backward-compatibility, `fromLatestTime` can be still used as the typename
-    for the `constant` burnup model. However, its use is deprecated.
-	
-________________________________________________________________________________
+    When this model is selected, the burnup field does not evolve over time and
+    remains as defined in the starting time folder (or initialized to zero if the
+    file is absent).
 
-Usage
-	Here is a code snippet of the `solverDict` to be used for activating the
-	`constant` burnup model
-	
-	\verbatim
-	    burnup constant;
-	\endverbatim
+    \par Documentation
+        See constantBurnup.yaml for full options reference.
 
 SourceFiles
     constantBurnup.C 

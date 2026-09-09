@@ -1,0 +1,4 @@
+description: |
+  Kammenzind (1996) TSSd correlation for hydrogen dissolution in Zircaloy.
+  Uses hard-coded Arrhenius parameters from the Kammenzind experimental
+  dataset. No user input required.

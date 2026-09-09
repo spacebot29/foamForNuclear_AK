@@ -59,10 +59,11 @@ chfModel::parse(const word& name)
     if (name == "Zuber")          return Model::Zuber;
     if (name == "ModifiedZuber")  return Model::ModifiedZuber;
     if (name == "GE")             return Model::GE;
+    if (name == "None")           return Model::None;
 
     FatalErrorInFunction
         << "Unknown CHF correlation \"" << name << "\"." << nl
-        << "Valid options: EPRI, GroeneveldTable, Zuber, ModifiedZuber, GE"
+        << "Valid options: EPRI, GroeneveldTable, Zuber, ModifiedZuber, GE, None"
         << abort(FatalError);
 
     return Model::EPRI;
@@ -512,6 +513,11 @@ scalar chfModel::compute
 
                 return (800000.0 - 1000000.0*Q) * unitConv;
             }
+        }
+
+        case Model::None:
+        {
+            return ROOTVGREAT;
         }
     }
 

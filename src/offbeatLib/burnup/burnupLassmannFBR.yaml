@@ -49,21 +49,24 @@ options:
 
 usage:
   - comment: |
-      Example `solverDict` snippet enabling the `LassmannFBR` burnup model for a
-      fast-reactor application. The model requires a `neutronicsSolver`, the
-      specification of `reactorType` in `globalOptions`, and additional material
-      data for fuel materials.
+      Example ``solverDict`` snippet enabling the ``LassmannFBR`` burnup model for a
+      fast-reactor application:
     snippet: |
       globalOptions
       {
-          pinDirection    (0 0 1);
-          reactorType     "FBR";
+          pinDirection  (0 0 1);
+          reactorType   "FBR";
       }
 
-      burnup LassmannFBR;
-      neutronicsSolver diffusion;
+      neutronicsSolver { type diffusion; }
 
-      // ...
+      burnup
+      {
+          type  LassmannFBR;
+
+          // optional
+          convergencePrecision  1e-2;
+      }
 
       materials
       {
@@ -77,16 +80,12 @@ usage:
               {
                   U
                   {
-                      ratioOverMetal 0.80;
-                      weightFractions
-                      (
-                          235 0.007
-                          238 0.993
-                      );
+                      ratioOverMetal  0.80;
+                      weightFractions ( 235 0.007  238 0.993 );
                   }
                   Pu
                   {
-                      ratioOverMetal 0.20;
+                      ratioOverMetal  0.20;
                       weightFractions
                       (
                           238 2.332e-2
@@ -98,6 +97,4 @@ usage:
                   }
               }
           }
-
-          // ... Rest of materials
       }

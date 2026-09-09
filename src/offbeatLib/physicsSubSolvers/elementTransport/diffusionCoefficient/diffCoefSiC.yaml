@@ -1,0 +1,4 @@
+description: |
+  Built-in diffusion coefficient for the SiC layer in TRISO fuel particles.
+  The model accounts for radiation-enhanced diffusion using the ``fastFluence``
+  field. No user parameters are required; coefficients are hard-coded.

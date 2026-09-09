@@ -1,0 +1,4 @@
+description: |
+  McMinn (2000) TSSp correlation for hydrogen precipitation in Zircaloy.
+  Uses hard-coded Arrhenius parameters from the McMinn (2000) experimental
+  study. No user input required.

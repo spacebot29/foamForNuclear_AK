@@ -1,41 +1,41 @@
 description: |
-  Utility class that manages variation of the simulation time-step size during
-  a transient run, and optionally controls when time directories are written.
+  Manages adaptive time-step selection and write-time control for OFFBEAT
+  simulations. The class reads time-control settings from `controlDict`,
+  converts user time units to seconds where required, and updates the simulation
+  time-step size through the associated `offbeatTime` object.
 
-  It reads time-step and writing controls from the OpenFOAM `controlDict` and
-  applies them to the associated `offbeatTime` instance.
+  Time-step adaptation can be enabled with `adjustTimeStep`. The time step is
+  bounded by `minDeltaT` and `maxDeltaT`, and its relative increase can be
+  limited with `maxRelativeDeltaTIncrease`.
+
+  When `adjustWriteTimeStep` is enabled, output times are controlled using the
+  scalar list specified by `writeTimeStepList`. The `write()` member function
+  reports whether a write is pending.
 formulation: |
-  This class provides adaptive time-step bounds and (optionally) adaptive
-  write-time scheduling. It does not define a physical conservation law by
-  itself; instead, it constrains the numerical time integration by enforcing
-  user-specified limits on the time increment.
+  The time step is controlled within user-specified bounds and may be limited
+  in its relative increase between consecutive time steps. In abstract form,
+  the selected time step satisfies
 
-  The key controls are:
+  $$
+  \Delta t_{\min} \leq \Delta t \leq \Delta t_{\max}
+  $$
 
-  - Maximum and minimum time-step sizes:
-    $$
-    \Delta t_{\max} = f_{\text{user}\to\text{sec}}(\texttt{maxDeltaT}), \quad
-    \Delta t_{\min} = f_{\text{user}\to\text{sec}}(\texttt{minDeltaT})
-    $$
+  and, when a relative increase limit is active,
 
-  - Maximum relative increase of the time step:
-    $$
-    \Delta t_{n+1} \le \Delta t_n \cdot \texttt{maxRelativeDeltaTIncrease}
-    $$
+  $$
+  \Delta t^{n+1} \leq \Delta t^n \, r_{\max}
+  $$
 
-  - Optional write scheduling based on a user-provided list of times:
-    $$
-    t_{\text{write}} \in \texttt{writeTimeStepList}
-    $$
-    where the list is converted to absolute time (seconds) using
-    ``offbeatTime::userTimeToTime``.
+  where:
 
-  - $f_{\text{user}\to\text{sec}}$ is the conversion from user time units to seconds
-    as implemented by ``offbeatTime::userTimeToTime``.
-  - $\Delta t_{\max}$ is the maximum allowed time-step size (seconds).
-  - $\Delta t_{\min}$ is the minimum allowed time-step size (seconds).
-  - $\Delta t_n$ is the current time-step size.
-  - $t_{\text{write}}$ are the absolute times (seconds) at which output is written.
+  - $\Delta t$ is the simulation time-step size
+  - $\Delta t_{\min}$ is set by `minDeltaT`
+  - $\Delta t_{\max}$ is set by `maxDeltaT`
+  - $\Delta t^n$ and $\Delta t^{n+1}$ are consecutive time-step sizes
+  - $r_{\max}$ is set by `maxRelativeDeltaTIncrease`
+
+  The precise adaptive policy is implemented by the OFFBEAT time-management
+  layer and is intended to maintain stable and efficient transient integration.
 dictionary: controlDict
 options:
 - key: adjustableTimeStep
@@ -43,86 +43,62 @@ options:
   required: false
   default: false
   description: |
-    Deprecated keyword. If present, enables adjustable time-step control.
-    Prefer ``adjustTimeStep`` instead.
+    Deprecated alias for `adjustTimeStep`. Enables adaptive adjustment of
+    the simulation time-step size when set to `true`. Use `adjustTimeStep`
+    in new cases.
 - key: adjustTimeStep
   type: bool
   required: false
   default: false
   description: |
-    Enables adjustable time-step control.
+    Enables adaptive adjustment of the simulation time-step size.
 - key: maxDeltaT
   type: scalar
   required: false
-  default: 1e300
+  default: GREAT
   description: |
-    Maximum time increment. The value is interpreted in user time units and
-    converted to seconds via ``offbeatTime::userTimeToTime``.
-    If not specified, a very large value is used (``GREAT``).
+    Maximum allowable simulation time-step size. The value is converted from
+    the user time unit to seconds by `offbeatTime`.
 - key: minDeltaT
   type: scalar
   required: false
   default: 1
   description: |
-    Minimum time increment. The value is interpreted in user time units and
-    converted to seconds via ``offbeatTime::userTimeToTime``.
-    If not specified, defaults to 1 (in user time units).
+    Minimum allowable simulation time-step size. The value is converted from
+    the user time unit to seconds by `offbeatTime`.
 - key: maxRelativeDeltaTIncrease
   type: scalar
   required: false
-  default: 1e300
+  default: GREAT
   description: |
-    Maximum relative factor for increasing the time step between consecutive
-    iterations/time steps. The default is ``GREAT`` (effectively unbounded).
+    Maximum factor by which the time-step size may increase between
+    consecutive time steps. The default `GREAT` effectively disables this
+    additional upper limitation.
 - key: adjustableWriteTimeStep
   type: bool
   required: false
   default: false
   description: |
-    Deprecated keyword. If present, enables adjustable output writing based on
-    a list of write times. Prefer ``adjustWriteTimeStep`` instead.
+    Deprecated alias for `adjustWriteTimeStep`. Enables control of output
+    times using `writeTimeStepList`. Use `adjustWriteTimeStep` in new cases.
 - key: adjustWriteTimeStep
   type: bool
   required: false
   default: false
   description: |
-    Enables adjustable output writing based on a list of write times.
+    Enables adjustable write-time control. When enabled,
+    `writeTimeStepList` must provide the list of output time intervals or
+    write times expected by the time-management implementation.
 - key: writeTimeStepList
   type: list[scalar]
   required: false
   description: |
-    List of times at which output should be written. The list is read from
-    ``controlDict`` and converted to absolute time (seconds) using
-    ``offbeatTime::userTimeToTime``. This option is used only when
-    ``adjustWriteTimeStep`` is enabled.
-admonitions: []
-optionsLocations: []
-externalOptions: []
-usage:
-- comment: |
-    Enable adjustable time-step control and specify bounds and relative
-    increase limits in `controlDict`.
-  snippet: |
-    adjustableTimeStep true;
-
-    maxDeltaT         1e6;
-    minDeltaT         1e-6;
-
-    maxRelativeDeltaTIncrease 1e9;
-    minRelativeDeltaTDecrease 1e9;
-
-    maxRelativePowerIncrease  0.25;
-    maxRelativePowerDecrease  0.25;
-
-    maxBurnupIncrease 0.1;
-    maxAverageCreep   1e-4;
-    maxMaximumCreep   1e-4;
-    maxFGR            1e9;
-- comment: |
-    Enable adjustable output writing and provide the list of write times.
-  snippet: "// Allow adjustable time-step writing or not \nadjustableWriteTimeStep         off;\n// writeTimeStepList\n//\
-    \ (\n//  0.0\n//  91822464 \n//  92822464 \n//  100462464\n// );"
+    List of scalar write-time values used when `adjustWriteTimeStep` is
+    enabled. The values are converted to absolute time in seconds before
+    being used. This entry is required when adjustable write-time control is
+    enabled.
+usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

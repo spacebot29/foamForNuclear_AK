@@ -25,32 +25,15 @@ Class
     Foam::sliceMapper
 
 Description
-    As the name implies, the `none` axial slice mapper class in OFFBEAT allows you to 
-    neglect this aspect of the code, i.e. no virtual slices are defined.
+    Base run-time selectable class for mapping mesh cells to axial slices.
+    The base implementation (`type none`) deactivates slice creation; no virtual
+    slices are defined.
 
-    \note
-	The abscence of a mapper might create conflicts with other models that partially
-	or entirely depends on it (e.g. some of the behavioral models such as the relocation
-	model).
-	
-________________________________________________________________________________
-
-Usage
-	Here is a code snippet of the `solverDict` to be used for selecting the `none`
-    mapper class
-
-    In solverDict file:
-
-    \verbatim
-        sliceMapper  none;
-    \endverbatim
+    \par Documentation
+        See sliceMapper.yaml for full options reference.
 
 SourceFiles
     sliceMapper.C
-
-\todo
-    Remove isFuel?
-    Allow different materials inside one slice?
 
 \mainauthor
     A. Scolaro - EPFL (ECOLE POLYTECHNIQUE FEDERALE DE LAUSANNE, Switzerland, 

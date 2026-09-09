@@ -1,71 +1,161 @@
 description: |
   Parent class that handles the evolution of material properties and behavioral
-  models in foamForNuclear/OpenFOAM-based thermo-mechanical simulations.
+  models.
 
-  The class manages the creation and updating of common thermomechanical fields
-  (e.g. density, heat capacity, conductivity, viscosity, elastic/thermal
-  parameters) and delegates material-specific behavior to a selected
-  ``materialModel`` implementation.
-formulation: |
-  This base class provides the infrastructure for evolving material properties
-  and related fields. The specific constitutive behavior is implemented by
-  derived material models (via the ``materialModel`` interface).
+  The class constructs and manages material-property fields including density
+  (`rho`), heat capacity (`Cp`), thermal conductivity (`k`), emissivity
+  (`emissivity`), Young's modulus (`E`), Poisson's ratio (`nu`), dynamic
+  viscosity (`mu`), Lamé's second parameter (`lambda`), and three times the
+  bulk modulus (`threeK`).
 
-  In general, the material properties are stored as OpenFOAM volume fields
-  (e.g. ``rho``, ``Cp``, ``k``, ``mu``, ``nu``, ``lambda``) and may be updated
-  each time step based on the selected model and the current state.
-
-  When a ``referenceMesh`` is present, density can be updated from reference
-  volumes on a per-cell-zone basis.
-
-  - $V_{\mathrm{ref}}$ is the reference cell volume field (from ``referenceMesh.V()``)
-  - $\rho$ is the material density field (stored in ``rho``)
-  - $\Delta t$ is the time step (used indirectly when time-step control is enabled)
+  Concrete material models are selected through the `materialProperties` entry
+  and receive the `materials` sub-dictionary for their material-specific
+  configuration. The class can optionally write the material-property fields
+  and supports material-property convergence control when adjustable time
+  stepping is enabled.
 admonitions: []
-dictionary: neutronicsProperties
-optionsLocations: []
+optionsLocations:
+- name: materials
+  in: solverDict
 options:
 - key: materialProperties
   type: word
+  location: root
+  dictionary: solverDict
   required: false
   default: byZone
   description: |
-    Selects the material model type to instantiate via the internal
-    ``dictionaryConstructorTable``. The chosen type determines how material
-    properties are created and updated.
+    Name of the material model implementation to instantiate. The selected
+    model is constructed using the `materials` sub-dictionary.
 - key: writeMaterialProperties
   type: bool
+  location: materials
+  dictionary: solverDict
   required: false
   default: false
   description: |
-    If true, forces automatic writing of the thermomechanical property fields
-    (e.g. ``rho``, ``Cp``, ``k``, ``emissivity``, ``E``, ``nu``, ``mu``, ``lambda``,
-    ``threeK``) by setting their ``writeOpt`` to ``IOobject::AUTO_WRITE``.
+    Controls whether the material-property fields are written during the
+    simulation. When enabled, the material fields managed by this class are
+    configured for automatic writing.
+- key: adjustableTimeStep
+  type: bool
+  location: root
+  dictionary: controlDict
+  required: false
+  default: false
+  description: |
+    Enables the adjustable-time-step path used by the material-property
+    update logic. When this option is present and true, `maxDeltaMatTol` is
+    read from `controlDict`.
+- key: adjustTimeStep
+  type: bool
+  location: root
+  dictionary: controlDict
+  required: false
+  default: false
+  description: |
+    Alternative time-step adjustment switch checked when `adjustableTimeStep`
+    is not present. When true, the material-property update logic reads
+    `maxDeltaMatTol`.
 - key: maxDeltaMatTol
   type: scalar
+  location: root
+  dictionary: controlDict
   required: false
+  default: GREAT
   description: |
-    Maximum allowed material-property update tolerance used when an adjustable
-    time step is enabled for material evolution. The value is read from
-    ``controlDict`` only when ``adjustableTimeStep`` (or ``adjustTimeStep``) is true.
-externalOptions: []
+    Maximum permitted material-property change used by the adjustable
+    time-step control logic. This value is read only when either
+    `adjustableTimeStep` or `adjustTimeStep` enables the adjustable-time-step
+    path.
 usage:
 - comment: |
-    Select a material model type under the ``materials`` sub-dictionary in the
-    solver dictionary.
+    Define material properties for a constant rubber material in the
+    `materials` section.
   snippet: |
     materials
     {
-        materialProperties byZone;
+
+
+        rubber
+        {
+            material        constant;
+            Cp          Cp      [0 2 -2 -1 0]   600;
+            k           k       [1 1 3 -1 0]    15;
+            emissivity emissivity [0 0 0 0 0]   0.0;
+            rho     rho [1 -3 0 0 0 0 0] 1000;
+            E       E [1 -1 -2 0 0 0 0] 5.6e6;
+            nu      nu [0 0 0 0 0 0 0] 0.4;
+            //G           G       [1 -1 -2 0 0]   0.0;
+            alpha       alpha   [0 0 0 0 0]     0;
+            Tref        Tref    [0 0 0 1 0]     648.156;
+
+            rheologyModel hyperElasticity;
+        }
+
     }
 - comment: |
-    Enable writing of material property fields.
+    Define constant thermal and mechanical properties for a solid material.
+  snippet: |
+    materials
+    {
+
+        solid
+        {
+            //for structures
+            material        constant;
+            rho             rho     [1 -3 0 0 0]        1; //density
+            E               E       [1 -1 -2 0 0]       2e+11;  // Young modulus
+            nu              nu      [0 0 0 0 0]         0.3; // Poisson ratio
+            Cp              Cp      [0 2 -2 -1 0]       100; // cp
+            k               k       [1 1 3 -1 0]        100; // conductivity
+            alpha           alpha   [0 0 0 0 0]         1e-5; // linear expansion coeff (1/K)
+            Tref            Tref    [0 0 0 0 0]         0;
+            emissivity      emissivity [0 0 0 0 0]      0.0; // emissivity
+
+            constitutiveLaw
+            {
+                type elasticity;
+            }
+        }
+
+    };
+- comment: |
+    Define material properties for multiple regions, including optional fuel
+    reference properties.
   snippet: |-
     materials
     {
-        writeMaterialProperties true;
-    }
+        THN
+        {
+            //for structures
+            rho         rho     [1 -3 0 0 0]    1000;
+            E           E       [1 -1 -2 0 0]   1e9;
+            nu          nu      [0 0 0 0 0]     0.3;
+            Cp          Cp      [0 2 -2 -1 0]   20;
+            k           k       [1 1 3 -1 0]    5000;
+            alpha       alpha   [0 0 0 0 0]     1.8e-5;
+            Tref        Tref    [0 0 0 1 0]     300;
+            // for fuel (only if there is fuel)
+            TFuelRef    TFuelRef    [0 0 0 1 0]     668;
+            alphaFuel   alphaFuel   [0 0 0 0 0]     1.1e-5;
+        }
+
+        N
+        {
+            rho         rho     [1 -3 0 0 0]    1000;
+            E           E       [1 -1 -2 0 0]   1e9;
+            nu          nu      [0 0 0 0 0]     0.3;
+            Cp          Cp      [0 2 -2 -1 0]   20;
+            k           k       [1 1 3 -1 0]    5000;
+            alpha       alpha   [0 0 0 0 0]     1.8e-5;
+            Tref        Tref    [0 0 0 1 0]     300;
+        }
+
+        alone
+        {
+        // ...
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

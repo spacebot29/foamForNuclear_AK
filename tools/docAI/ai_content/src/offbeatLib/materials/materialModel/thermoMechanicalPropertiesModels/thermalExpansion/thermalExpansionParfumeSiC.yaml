@@ -1,12 +1,12 @@
 description: |
-  Class modelling the thermal expansion of SiC with a constant value $4.9\times10^{-6}\,\mathrm{K}^{-1}$ from Parfume.
+  Class modelling the thermal expansion of SiC using a constant thermal expansion coefficient. The coefficient defaults to $4.9 \times 10^{-6}\,\mathrm{K}^{-1}$, based on Parfume, and can be set with the ``thermalExpansionCoefficient`` parameter.
 options:
 - key: thermalExpansionCoefficient
   type: scalar
   required: false
   default: 4.9e-06
   description: |
-    Constant thermal expansion coefficient $\alpha$ (1/K).
+    Constant thermal expansion coefficient in inverse kelvin.
 usage:
 - comment: |
     Example selection of the `SiCParfume` thermalExpansion model.
@@ -23,8 +23,20 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - options
+  formulation_added: true
+formulation: |
+  The model computes isotropic thermal strain from the local temperature change using a constant SiC expansion coefficient. The resulting tensor is assigned to the addressed entries of ``sf``, consistent with the standard isotropic thermoelastic relation described by Todreas and Kazimi.
+
+  $$
+  \boldsymbol{\varepsilon} = \alpha T \mathbf{I}
+  $$
+
+  - $\boldsymbol{\varepsilon}$ is the isotropic thermal expansion strain tensor.
+  - $\alpha$ is the thermal expansion coefficient, set by ``thermalExpansionCoefficient`` and defaulting to $4.9 \times 10^{-6}\,\mathrm{K}^{-1}$.
+  - $T$ is the local temperature change relative to the thermal reference state.
+  - $\mathbf{I}$ is the second-order identity tensor.

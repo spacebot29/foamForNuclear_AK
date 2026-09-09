@@ -1,0 +1,71 @@
+description: |
+  Hydrogen transport solver using the Non-equilibrium Grain Boundary
+  Diffusion (NGBD/HNGD) model. Resolves the partitioning of hydrogen between
+  solid solution (H_ss) and hydride precipitates (H_delta) in Zircaloy cladding,
+  including thermally-driven diffusion and the kinetics of hydride
+  dissolution/precipitation at grain boundaries.
+
+  Optionally includes stress-driven diffusion (Soret effect with a chemical
+  potential term proportional to the hydrostatic stress gradient) when
+  ``stressDrivenDiffusion`` is enabled.
+
+options:
+  - key: stressDrivenDiffusion
+    type: bool
+    required: false
+    default: false
+    description: |
+      Activate stress-driven hydrogen diffusion (Soret/chemical-potential term
+      proportional to the hydrostatic stress gradient). Requires the
+      ``sigmaH`` field (hydrostatic stress) to be available.
+
+  - key: V_H
+    type: scalar
+    required: false
+    description: |
+      Partial molar volume of hydrogen in Zircaloy (m³/mol). Used in the
+      stress-driven diffusion term. Only read when ``stressDrivenDiffusion``
+      is ``true``.
+
+usage:
+  - comment: Baseline HNGD without stress-driven diffusion.
+    snippet: |
+      elementTransport
+      {
+          type byList;
+          solvers ( HNGD );
+          HSolverOptions
+          {
+              Q*                          25500;
+              HDiffusionCoefficientModel  Kammenzind;
+              materials
+              {
+                  cladding
+                  {
+                      TSSd { type Kammenzind; }
+                  }
+              }
+          }
+      }
+
+  - comment: HNGD with stress-driven diffusion enabled (requires sigmaHyd field).
+    snippet: |
+      elementTransport
+      {
+          type byList;
+          solvers ( HNGD );
+          HSolverOptions
+          {
+              Q*                          25500;
+              HDiffusionCoefficientModel  Kammenzind;
+              materials
+              {
+                  cladding
+                  {
+                      TSSd { type Kammenzind; }
+                  }
+              }
+              stressDrivenDiffusion  true;
+              V_H                    1.67e-6;
+          }
+      }

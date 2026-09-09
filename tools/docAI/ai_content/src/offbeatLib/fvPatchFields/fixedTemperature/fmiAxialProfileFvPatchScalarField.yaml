@@ -1,72 +1,85 @@
 description: |
-  Boundary condition that imposes a fixed axial temperature profile on a patch
-  using an FMI-provided axial profile.
-
-  The profile is interpolated along the axial coordinate using the
-  ``axialInterpolationMethod`` specified in ``axialProfileDict``. If an oxide
-  layer is present in the coupled thermal model, an additional thermal
-  resistance corresponding to the oxide can be accounted for when computing
-  the patch temperature (handled in the implementation).
-formulation: |
-  This boundary condition prescribes a temperature $T(z)$ on the patch faces
-  by interpolating an FMI-provided axial profile along the axial coordinate.
-
-  The axial coordinate is computed from the face-centre locations projected onto
-  the main pin direction (set by ``globalOptions``). The interpolated profile
-  value is then used as the target patch temperature (with any additional
-  oxide-related thermal resistance handled by the implementation).
-
-  $$
-  T(z) = T_{\mathrm{FMI}}(z)
-  $$
-
-  where:
-
-  - $z$ is the axial coordinate of a patch face (computed from face centres
-    projected onto the pin direction from ``globalOptions``)
-  - $T_{\mathrm{FMI}}(z)$ is the axial temperature profile obtained from the
-    FMI ports ``axialLocationsNameFromFMU`` and ``axialProfileNameFromFMU``
-  - $T(z)$ is the resulting patch temperature imposed by this
-    ``fmiAxialProfileFvPatchScalarField``
-dictionary: neutronicsProperties
+  Imposes a time- and axially-dependent temperature profile received from an
+  FMI (Functional Mock-up Interface) co-simulation. Axial locations are
+  updated dynamically from the FMU at each time step.
 options:
+- key: value
+  type: scalar
+  required: true
+  description: Initial temperature value for the fixed-temperature patch field (K).
+- key: axialProfileDict
+  type: dict
+  required: true
+  description: |
+    Sub-dictionary containing the FMI port names and initial profile data.
+
+    * ``axialLocationsNameFromFMU`` — name of the FMU data object providing
+      the axial location array (required).
+    * ``axialProfileNameFromFMU`` — name of the FMU data object providing
+      the temperature profile array (required).
+    * ``initialData`` — initial temperature profile values in K (required).
+    * ``initialAxialLocations`` — initial axial locations corresponding to
+      the profile array (optional). If omitted, the code uses a single
+      axial location at zero; this results in a uniform initial value equal
+      to the first entry of ``initialData``.
+    * ``axialInterpolationMethod`` — interpolation method along the axial
+      axis (optional; default ``"linear"``).
 - key: axialLocationsNameFromFMU
   type: word
-  required: true
   location: axialProfileDict
+  required: true
   description: |
-    FMI port name providing the axial locations used to define the profile.
+    Name of the FMU data object used for the axial locations received during
+    the co-simulation.
 - key: axialProfileNameFromFMU
   type: word
-  required: true
   location: axialProfileDict
+  required: true
   description: |
-    FMI port name providing the axial temperature profile values.
+    Name of the FMU data object used for the temperature profile received
+    during the co-simulation.
+- key: initialData
+  type: scalarField
+  location: axialProfileDict
+  required: true
+  description: |
+    Initial temperature profile values in K. When at least two axial
+    locations are provided, the values are interpolated along the patch;
+    otherwise, the first value is applied uniformly.
+- key: initialAxialLocations
+  type: scalarField
+  location: axialProfileDict
+  required: false
+  description: |
+    Initial axial locations corresponding to ``initialData``. If omitted,
+    the code uses a single location at zero and applies the first initial
+    temperature value uniformly.
 - key: axialInterpolationMethod
   type: word
+  location: axialProfileDict
   required: false
   default: linear
-  location: axialProfileDict
   description: |
-    Interpolation method used to evaluate the axial profile at the patch
-    face axial coordinates.
-- key: initialData
-  type: list[scalar]
-  required: false
-  location: axialProfileDict
-  description: |
-    Initial axial profile data used before FMI data are available. If
-    ``initialAxialLocations`` is not provided, the implementation constructs
-    a default set of axial locations.
-- key: initialAxialLocations
-  type: list[scalar]
-  required: false
-  location: axialProfileDict
-  description: |
-    Initial axial locations corresponding to ``initialData``. Note that axial
-    locations are not normalized.
-usage: []
+    Interpolation method used for the axial temperature profile.
+usage:
+- comment: |
+    Example ``0/T`` patch entry for FMI-driven axial temperature profile:
+  snippet: |-
+    fuelSurface
+    {
+        type   fmiAxialProfileT;
+        value  uniform 900;
+
+        axialProfileDict
+        {
+            axialLocationsNameFromFMU  "axialLoc";
+            axialProfileNameFromFMU    "tempProfile";
+
+            initialData  ( 900 900 );
+        }
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - options

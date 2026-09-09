@@ -26,10 +26,10 @@ Class
 
 Description
     Model to check failure of UO2 based on a limit melting temperature from
-    Matprov11.
+    Matpro v11.
 
-Usage
-
+    \par Documentation
+        See UO2meltingMatpro.yaml for full options reference.
 
 SourceFiles
     UO2meltingMatpro.C

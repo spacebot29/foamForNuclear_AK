@@ -25,25 +25,13 @@ Class
     Foam::heatSource
 
 Description
-	As the name implies, the `none` heat source class in OFFBEAT allows you to switch
-	off the heat source entirely and have a simulation where the heat source field
-    is not at all considered. This means that the `Q` field is not created.
+    Base heat source model class (type `none`).
 
-	\note
-	The abscence of the `Q` might create conflicts with other models that partially
-    or entirely depends on it (e.g. some of the behavioral models). If you want to use
-    those models bust still neglect the evolution of `Q` over time use the `constant`
-    heat source model.
+    When selected, the heat source field `Q` is not created. This is the
+    default choice when no heat source model is explicitly selected.
 
-________________________________________________________________________________
-
-Usage
-	Here is a code snippet of the `solverDict` to be used for selecting the `none`
-    heat source model
-
-	\verbatim
-        heatSource none;
-	\endverbatim
+    \par Documentation
+        See heatSource.yaml for full options reference.
 
 SourceFiles
     heatSource.C

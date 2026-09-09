@@ -1,76 +1,248 @@
 description: |-
-  Model for representing a nuclear fuel from an external FMU. The current
-  model relies on the exchange of three axially sampled information:
+  Model for coupling a nuclear-fuel model implemented as an external FMU to
+  OpenFOAM. It exchanges axially sampled fuel, cladding, fluid, power-density,
+  heat-flux, and volumetric-heat-capacity-rate information through FMI ports.
 
-  - Surface temperature of the cladding (GeN-Foam FMI output)
-  - Power density in the fuel (GeN-Foam FMI output)
-  - Heat flux between the structure and the fluid (GeN-Foam FMI input)
+  The model supports one or more FMUs and one or more fuel regions. Sampling
+  positions may be specified explicitly with ``xPos`` and ``yPos`` or generated
+  from an ``xyPosLattice`` sub-dictionary. Axial sample locations are supplied
+  with ``axialLocations``.
 
-  The axial sampling can be shared with the FMUs.
+  Radial interpolation uses the method selected by
+  ``radialBasisFunctionMethod``. Gaussian interpolation uses ``epsilon``;
+  kriging interpolation additionally uses the ``krigingOptions`` sub-dictionary
+  and, when fuel or cladding temperature fields are received from the FMU,
+  the corresponding ``krigingOptionsFuel`` and ``krigingOptionsClad``
+  sub-dictionaries.
 
-  It is possible to sample between 1 and N points along a lines by
-  providing x, y, and z coordinates. These samples are extracted in
-  the mesh via the Tsurface.nuclearFuelFMU and powerDensityNeutronics fields.
-
-  foamForNuclear receives from the FMU the surface power uniformly sampled at the
-  boundary between the structure (e.g cladding) and the fluid. Then it is
-  possible to reconstruct the Tsurface.nuclearFuelFMU field by interpolating
-  these samples. The interpolation between the heat flux samples is
-  performed using the Radial Basis Function interpolation algorithm
-  (https://en.wikipedia.org/wiki/Radial_basis_function_interpolation). In case
-  the model contains a single pin, it is possible to set a uniform XY heat
-  flux distribution by setting the epsilon parameter to `(0 0 nz)`.
-
-  An interesting property of this powerModel is that the external fuel models
-  can be in 1 or N FMUs, and coupled to 1 or M powerModels.
+  The model initializes power density, structure temperature, and, when
+  enabled, heat flux or :math:`\rho c_p \mathrm{d}T/\mathrm{d}t` from the
+  corresponding ``init*`` parameters. The axial interpolation method is
+  selected with ``axialPowerInterpolationMethod``.
 options:
 - key: TCladNameFromFMU
-  type: word
-  required: true
-  default: null
-  description: ''
+  type: list[word]
+  required: false
+  description: |
+    Names of the cladding-temperature FMI inputs received from the FMU.
+    Required when ``TCladNameFromFMU`` is enabled for a region.
 - key: TFuelNameFromFMU
-  type: word
-  required: true
-  default: null
-  description: ''
+  type: list[word]
+  required: false
+  description: |
+    Names of the fuel-temperature FMI inputs received from the FMU.
+    Required when ``TFuelNameFromFMU`` is enabled for a region.
 - key: TfluidNameToFMU
-  type: word
-  required: true
-  default: null
-  description: ''
+  type: list[word]
+  required: false
+  default: []
+  description: |
+    Names of the fluid-temperature FMI outputs sent to the FMU.
 - key: TstructNameToFMU
-  type: word
-  required: true
-  default: null
-  description: ''
+  type: list[word]
+  required: false
+  default: []
+  description: |
+    Names of the structure-temperature FMI outputs sent to the FMU.
 - key: a
   type: scalar
+  location: krigingOptions
   required: true
-  default: null
-  description: ''
+  description: |
+    Kriging correlation-length parameter ``a``.
 - key: avgPowerDensityNameToFMU
-  type: word
+  type: list[word]
   required: true
-  default: null
-  description: ''
+  description: |
+    Names of the average power-density FMI outputs sent to the FMU.
 - key: axialLocations
-  type: scalar
+  type: list[scalar]
   required: true
-  default: null
-  description: ''
+  description: |
+    Axial coordinates of the sampling points.
 - key: axialLocationsNameToFMU
   type: word
   required: true
-  default: null
-  description: ''
+  description: |
+    Name of the axial-location FMI output sent to the FMU.
 - key: axialPowerInterpolationMethod
   type: word
   required: false
-  default: '"linear"'
-  description: ''
+  default: linear
+  description: |
+    Interpolation method used for the axial power profile. The default is
+    ``linear``.
 - key: axialProfilePowerDensityNameToFMU
+  type: list[word]
+  required: true
+  description: |
+    Names of the axial power-density-profile FMI outputs sent to the FMU.
+- key: c
+  type: scalar
+  location: krigingOptions
+  required: true
+  description: |
+    Kriging covariance parameter ``c``.
+- key: c0
+  type: scalar
+  location: krigingOptions
+  required: true
+  description: |
+    Kriging nugget or zero-distance covariance parameter ``c0``.
+- key: epsilon
+  type: list[scalar]
+  required: true
+  description: |
+    RBF shape parameters used by the Gaussian interpolation method.
+- key: fractionOfPowerFromNeutronics
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Fraction of the power supplied by neutronics that is used by the fuel
+    model.
+- key: fuelFraction
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Fuel fraction used by the model.
+- key: fuelLength
+  type: scalar
+  required: false
+  description: |
+    Fuel length. If omitted, it is calculated as the difference between the
+    last and first entries of ``axialLocations``.
+- key: heatFluxNameFromFMU
+  type: list[word]
+  required: false
+  description: |
+    Names of the heat-flux FMI inputs received from the FMU. When present,
+    ``initHeatFlux`` is also required.
+- key: htcNameToFMU
+  type: list[word]
+  required: false
+  default: []
+  description: |
+    Names of the heat-transfer-coefficient FMI outputs sent to the FMU.
+- key: initHeatFlux
+  type: scalar
+  required: false
+  description: |
+    Initial heat flux used when ``heatFluxNameFromFMU`` is enabled.
+- key: initPowerDensity
+  type: scalar
+  required: true
+  description: |
+    Initial power density used to initialize the coupling data.
+- key: initRhoCpdTdt
+  type: scalar
+  required: false
+  description: |
+    Initial value of :math:`\rho c_p \mathrm{d}T/\mathrm{d}t` used when
+    ``rhoCpdTdtNameFromFMU`` is enabled.
+- key: initTstruct
+  type: scalar
+  required: true
+  description: |
+    Initial structure temperature used to initialize the coupling data.
+- key: radialBasisFunctionMethod
   type: word
+  required: true
+  description: |
+    Radial interpolation method. The source handles ``gaussian`` and
+    ``kriging`` explicitly.
+- key: relaxationFactorHtc
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Relaxation factor for the heat-transfer-coefficient coupling.
+- key: relaxationFactorPowerDensity
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Relaxation factor for the power-density coupling.
+- key: relaxationFactorTfluid
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Relaxation factor for the fluid-temperature coupling.
+- key: relaxationFactorTstruct
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Relaxation factor for the structure-temperature coupling.
+- key: rhoCpdTdtNameFromFMU
+  type: list[word]
+  required: false
+  description: |
+    Names of the :math:`\rho c_p \mathrm{d}T/\mathrm{d}t` FMI inputs received
+    from the FMU. When present, ``initRhoCpdTdt`` is also required.
+- key: type
+  type: word
+  location: krigingOptions
+  required: true
+  description: |
+    Kriging covariance model type. The source supports ``spherical``,
+    ``gaussian``, and ``exponential``.
+- key: volumeFraction
+  type: scalar
+  required: true
+  description: |
+    Volume fraction used by the enclosing fuel or structure model.
+- key: volumetricArea
+  type: scalar
+  required: true
+  description: |
+    Volumetric area used by the enclosing fuel or structure model.
+- key: xPos
+  type: list[scalar]
+  required: false
+  description: |
+    Explicit x-coordinates of the sampling positions. This must be provided
+    together with ``yPos`` unless ``xyPosLattice`` is used.
+- key: yPos
+  type: list[scalar]
+  required: false
+  description: |
+    Explicit y-coordinates of the sampling positions. This must be provided
+    together with ``xPos`` unless ``xyPosLattice`` is used.
+- key: xyPosLattice
+  type: dictionary
+  required: false
+  description: |
+    Lattice sub-dictionary used to generate the x- and y-coordinates of the
+    sampling positions when explicit ``xPos`` and ``yPos`` lists are not
+    supplied.
+- key: krigingOptions
+  type: dictionary
+  required: false
+  description: |
+    Kriging interpolation options. Required when
+    ``radialBasisFunctionMethod`` is ``kriging``. This sub-dictionary
+    contains ``type``, ``a``, ``c``, and ``c0``.
+- key: krigingOptionsFuel
+  type: dictionary
+  required: false
+  description: |
+    Kriging interpolation options for fuel-temperature samples. Required
+    when ``radialBasisFunctionMethod`` is ``kriging`` and
+    ``TFuelNameFromFMU`` is enabled. This sub-dictionary contains ``type``,
+    ``a``, ``c``, and ``c0``.
+- key: krigingOptionsClad
+  type: dictionary
+  required: false
+  description: |
+    Kriging interpolation options for cladding-temperature samples. Required
+    when ``radialBasisFunctionMethod`` is ``kriging`` and
+    ``TCladNameFromFMU`` is enabled. This sub-dictionary contains ``type``,
+    ``a``, ``c``, and ``c0``.
+- key: a
+  type: scalar
   required: true
   default: null
   description: ''
@@ -84,108 +256,8 @@ options:
   required: true
   default: null
   description: ''
-- key: epsilon
-  type: scalar
-  required: true
-  default: null
-  description: ''
-- key: fractionOfPowerFromNeutronics
-  type: scalar
-  required: false
-  default: '1.0'
-  description: ''
-- key: fuelFraction
-  type: scalar
-  required: false
-  default: '1.0'
-  description: ''
-- key: fuelLength
-  type: scalar
-  required: true
-  default: null
-  description: ''
-- key: heatFluxNameFromFMU
-  type: word
-  required: true
-  default: null
-  description: ''
-- key: htcNameToFMU
-  type: word
-  required: true
-  default: null
-  description: ''
-- key: initHeatFlux
-  type: scalar
-  required: true
-  default: null
-  description: ''
-- key: initPowerDensity
-  type: scalar
-  required: true
-  default: null
-  description: ''
-- key: initRhoCpdTdt
-  type: scalar
-  required: true
-  default: null
-  description: ''
-- key: initTstruct
-  type: scalar
-  required: true
-  default: null
-  description: ''
-- key: radialBasisFunctionMethod
-  type: word
-  required: true
-  default: null
-  description: ''
-- key: relaxationFactorHtc
-  type: scalar
-  required: false
-  default: '1.0'
-  description: ''
-- key: relaxationFactorPowerDensity
-  type: scalar
-  required: false
-  default: '1.0'
-  description: ''
-- key: relaxationFactorTfluid
-  type: scalar
-  required: false
-  default: '1.0'
-  description: ''
-- key: relaxationFactorTstruct
-  type: scalar
-  required: false
-  default: '1.0'
-  description: ''
-- key: rhoCpdTdtNameFromFMU
-  type: word
-  required: true
-  default: null
-  description: ''
 - key: type
   type: word
-  required: true
-  default: null
-  description: ''
-- key: volumeFraction
-  type: scalar
-  required: true
-  default: null
-  description: ''
-- key: volumetricArea
-  type: scalar
-  required: true
-  default: null
-  description: ''
-- key: xPos
-  type: scalar
-  required: true
-  default: null
-  description: ''
-- key: yPos
-  type: scalar
   required: true
   default: null
   description: ''
@@ -209,7 +281,7 @@ usage:
 
         // Radial Basis Function interpolation for heat flux reconstruction
         radialBasisFunctionMethod   gaussian; // gaussian or polyharmonicSpline or kriging
-        epsilon                     (10 0 100); // Used only for Gaussian Radial Basis Functions interpolation
+        epsilon                     (10 0 100); // Used only for Gaussian Radial Functions interpolation
 
         // FMI ports
         avgPowerDensityNameToFMU
@@ -322,16 +394,42 @@ usage:
             }
         }
     }
-formulation: |-
-  For each sampling line (defined by $x$ and $y$ positions) and each axial location $z$,
-  the model reconstructs the surface heat-flux field using a radial basis function (RBF)
-  interpolation method. The RBF parameters are selected via
-  ``radialBasisFunctionMethod`` and the method-specific coefficients (e.g. ``epsilon`` for
-  the Gaussian method, or ``krigingOptions`` for kriging).
-dictionary: neutronicsProperties
+optionsLocations:
+- name: krigingOptions
+  in: phaseProperties
+- name: krigingOptionsFuel
+  in: phaseProperties
+- name: krigingOptionsClad
+  in: phaseProperties
+- name: xyPosLattice
+  in: phaseProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - formulation
-  - dictionary
+  - description
+  - options
+  - optionsLocations
+  formulation_added: true
+formulation: |-
+  The model reconstructs three-dimensional fuel-region coupling fields from axially sampled FMU data. Radial interpolation uses RBF or kriging weights, while axial values are interpolated using the selected axial interpolation method; the class exchanges these quantities rather than solving a separate fuel heat-conduction equation.
+
+  $$Q(x,y,z)=\sum_{i=1}^{N}w_i(x,y)Q_i(z),\qquad \sum_{i=1}^{N}w_i(x,y)=1$$
+
+  - $Q$ is the reconstructed volumetric power-density field.
+  - $Q_i$ is the power-density signal at radial sample $i$.
+  - $w_i$ is the radial interpolation weight.
+  - $x$, $y$, and $z$ are spatial coordinates.
+  - $N$ is the number of radial sampling positions.
+
+  For the Gaussian option, the radial basis is $K(r)=\exp[-(\epsilon r)^2]$; kriging uses the configured covariance model and its parameters.
+
+  $$Y^{n}=\alpha Y_{\mathrm{FMU}}^{n}+(1-\alpha)Y^{n-1}$$
+
+  - $Y$ is a coupled field or sampled quantity such as $Q$, $T$, $q''$, or $\rho c_p\mathrm{d}T/\mathrm{d}t$.
+  - $\alpha$ is the corresponding relaxation factor, set by the ``relaxationFactor*`` entries.
+  - $n$ is the current coupling iteration.
+  - $q''$ is the exchanged surface heat flux.
+  - $\rho$ is density, $c_p$ is specific heat capacity, and $T$ is temperature.
+
+  This interpolation and relaxation treatment follows standard coupled thermal-field practice described by Todreas and Kazimi and by Duderstadt and Hamilton.

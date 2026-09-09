@@ -36,9 +36,47 @@ usage:
           faceSetName "interfaceFaceSet";
       }
     }
-dictionary: mechanicsOptions
+formulation: |
+  This model applies a face-local finite-volume correction with one weight
+  on ordinary internal faces and another on faces belonging to the specified
+  interface `faceSet`. It modifies the inherited multi-material correction
+  without introducing a new constitutive law.
+
+  $$
+  w_f=(1-\chi_f)w_d+\chi_f w_i
+  $$
+
+  - $w_f$ is the effective correction weight on face $f$.
+  - $\chi_f$ is one if face $f$ belongs to the selected `faceSet`, and zero otherwise.
+  - $w_d$ is set by ``defaultWeights``.
+  - $w_i$ is set by ``interfaceWeights``.
+  - $f$ denotes an internal mesh face.
+
+  The corrected face quantity is represented generically as
+
+  $$
+  q_f=q_f^{0}+w_f c_f
+  $$
+
+  - $q_f$ is the corrected face flux, traction, or interpolated quantity.
+  - $q_f^{0}$ is its uncorrected finite-volume value.
+  - $c_f$ is the inherited multi-material interface correction.
+  - The same face weighting is applied by ``correct()`` to the relevant OpenFOAM fields.
+
+  When enabled by the inherited formulation, a gradient correction can be written as
+
+  $$
+  g_f=g_f^{0}+w_g d_f
+  $$
+
+  - $g_f$ is the corrected face gradient.
+  - $g_f^{0}$ is the uncorrected face gradient.
+  - $d_f$ is the inherited gradient correction.
+  - $w_g$ is set by ``defaultWeightsGrad``.
+  This face-weighting treatment is consistent with finite-volume correction
+  procedures described for OpenFOAM discretizations and by Jasak and
+  Weller's formulation of finite-volume operators.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - dictionary
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

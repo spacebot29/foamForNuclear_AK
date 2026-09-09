@@ -46,7 +46,7 @@ usage:
         {
             type uniformDirectional;
 
-            rotate true;
+            rotated true;
 
             rotation
             {
@@ -55,7 +55,7 @@ usage:
                 e2 (0 1 0);
             }
 
-            defaultWeightEps  (1 0.5 0.5);
-            defaultWeightGrad (1 0.5 0.5);
+            defaultWeights     (1 0.5 0.5);
+            defaultWeightsGrad (1 0.5 0.5);
         }
       }

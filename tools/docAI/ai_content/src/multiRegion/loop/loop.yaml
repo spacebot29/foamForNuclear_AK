@@ -1,46 +1,23 @@
 description: |-
-  Many multi-physics simulations require flexible control over the time
-  advancement procedure. While some physics must be tightly coupled, others
-  interact only weakly. This situation is common in multi-scale simulations:
-  physics are strongly coupled within a single scale but only loosely coupled
-  across scales.
+  This class implements a tightly coupled multiphysics loop containing an
+  arbitrary number of solvers. Each loop member function is applied
+  iteratively to all solvers included in the loop.
 
-  To provide this flexibility, dedicated *loops* are introduced. A loop defines
-  a set of solvers that are iterated together using a prescribed convergence
-  strategy. For example, the ``picardLoop`` contains a list of solvers that
-  must be tightly coupled. During run-time, when any of the involved physics is
-  corrected, all solvers in the ``picardLoop`` are iteratively updated until a
-  user-specified convergence criterion is satisfied. At each iteration, both
-  volumetric and boundary field exchanges are performed to update the coupling
-  variables between regions.
+  Loops can be nested, allowing hierarchical coupling structures for
+  multiscale problems. The loop computes the maximum residual reported by
+  its constituent solvers and limits the allowable time step to the minimum
+  value returned by those solvers.
 
-  In addition to the standard ``picardLoop``, other loop types exist, each
-  designed for specific coupling strategies. These may include additional field
-  manipulations, residual evaluations, or specialized update sequences tailored
-  to the physics being solved.
-
-  All *loops* are defined in the ``system/regionsDict`` file, within the
-  ``regionSolvers`` sub-dictionary. Each loop entry specifies:
-
-  - the list of sub-solvers that are tightly coupled,
-  - the convergence residual threshold,
-  - the maximum number of iterations, and
-  - any optional parameters associated with the chosen loop type.
-
-  Loops may also be nested, resulting in hierarchical or tree-like coupling
-  structures, as illustrated in the usage below.
-
-  Current loops available in *GeN-Foam* include:
+  Loop definitions are read from the ``regionSolvers`` sub-dictionary in
+  ``system/regionsDict``. A loop entry may contain a set of solver entries,
+  a residual convergence threshold, a maximum iteration count, and options
+  controlling which physics participate in the iteration.
 
   .. toctree::
     :maxdepth: 1
     :glob:
 
     ./**
-
-  .. raw:: html
-
-   <br><br>
 options:
 - key: fluidRegionName
   type: word
@@ -67,6 +44,31 @@ options:
   required: true
   default: null
   description: ''
+- key: solvers
+  type: dictionary
+  required: true
+  description: |
+    Dictionary of solver entries participating in the loop. Each entry
+    associates a region or solver name with a solver type. A loop may be
+    included as one of the entries, enabling nested loops.
+- key: maxResidual
+  type: scalar
+  required: true
+  description: |
+    Maximum residual at which the loop iteration is considered converged.
+- key: maxIterations
+  type: label
+  required: true
+  description: |
+    Maximum number of loop iterations performed before the loop terminates.
+- key: includeFluidMechanicsInLoop
+  type: bool
+  required: false
+  default: false
+  description: |
+    Controls whether fluid-mechanics equations are included in every loop
+    iteration. When false, fluid mechanics is solved only once at the
+    beginning of the iteration for thermal-hydraulics solvers.
 usage:
 - comment: 'General usage is as follow  '
 - snippet: |-
@@ -112,30 +114,11 @@ usage:
     solvers only the energy is solved iteratively with the other physics, while the fluid-mechanics
     is solved only once at the beginning of the iteration. This is done so that useless
     fluid-mechanics iterations are solved.
+dictionary: regionsDict
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
   - options
-  formulation_added: true
-formulation: "This class implements a numerical coupling *iteration controller* that repeatedly calls the ``correct()``-like\
-  \ member functions of a user-provided set of sub-solvers until a convergence criterion is met. It does not itself discretize\
-  \ or solve any governing PDEs; the physical models (e.g., neutron diffusion, energy equation, momentum equations) are implemented\
-  \ in the underlying sub-solvers.\n\nLet the coupled physics state be represented abstractly by a vector of region/field\
-  \ unknowns $\\mathbf{u}$, partitioned by sub-solver blocks $\\mathbf{u}_i$. A loop iteration performs sequential (or hierarchical)\
-  \ updates of these blocks via the sub-solvers’ correction operators $\\mathcal{F}_i$:\n\n$$ \\mathbf{u}^{(k+1)} = \\mathcal{G}\\\
-  !\\left(\\mathbf{u}^{(k)}\\right), \\qquad \n   \\mathcal{G} = \\mathcal{F}_N \\circ \\cdots \\circ \\mathcal{F}_2 \\circ\
-  \ \\mathcal{F}_1, $$\n\nwhere the composition order corresponds to the order in which solvers are stored and called inside\
-  \ the loop. The iteration is terminated when a user-defined residual metric $r^{(k)}$ (computed by the loop via the sub-solvers’\
-  \ residual accessors) satisfies:\n\n$$ r^{(k)} \\le r_{\\text{max}}, \\qquad k \\le k_{\\text{max}}. $$\n\nVariables:\n\
-  - $k$ is the loop iteration index.\n- $\\mathbf{u}^{(k)}$ is the coupled state (all fields exchanged among regions) at iteration\
-  \ $k$.\n- $\\mathbf{u}_i$ is the subset of unknowns advanced by sub-solver $i$.\n- $\\mathcal{F}_i$ is the correction/update\
-  \ operator implemented by sub-solver $i$ (e.g., solving discretized PDEs for that physics).\n- $\\mathcal{G}$ is the overall\
-  \ loop update operator (composition of sub-solver updates).\n- $r^{(k)}$ is the loop residual measure evaluated at iteration\
-  \ $k$ (as returned/aggregated by the involved solvers).\n- $r_{\\text{max}}$ is the user-specified ``maxResidual`` threshold.\n\
-  - $k_{\\text{max}}$ is the user-specified ``maxIterations`` limit.\n\nThe “tightly coupled” vs “loosely coupled” behavior\
-  \ (e.g., optional inclusion of fluid-mechanics iterations) is realized by choosing which sub-solvers participate in the\
-  \ iterative fixed-point update $\\mathcal{G}$ versus being updated once per outer time step. This is consistent with standard\
-  \ fixed-point/Picard-style coupling strategies described in texts such as Duderstadt & Hamilton and Todreas & Kazimi (for\
-  \ coupled neutronics–thermal-hydraulics concepts), though the specific residual definition and exchange operators are delegated\
-  \ to the sub-solvers and coupling infrastructure rather than formulated here."
+  - dictionary

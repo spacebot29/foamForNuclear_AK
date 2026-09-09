@@ -1,0 +1,84 @@
+description: |
+  Class modelling thermal expansion of UO2 fuel from Matprov11. Same
+  correlation as the UO2 branch of `thermalExpansionMatproUPuO2`, extracted
+  as a standalone model for pure UO2 fuel.
+options:
+- key: par1
+  type: scalar
+  required: false
+  default: -0.0004972
+  description: |
+    Option read by the model.
+- key: par2
+  type: scalar
+  required: false
+  default: 7.107e-06
+  description: |
+    Option read by the model.
+- key: par3
+  type: scalar
+  required: false
+  default: 2.581e-09
+  description: |
+    Option read by the model.
+- key: par4
+  type: scalar
+  required: false
+  default: 1.14e-13
+  description: |
+    Option read by the model.
+usage:
+- comment: |
+    Example selection of the `UO2Matpro` thermalExpansion model.
+  snippet: |-
+    materials
+    {
+      fuel
+      {
+        type UO2;
+        thermalExpansion
+        {
+          type UO2Matpro;
+          // par1 -4.972e-4;
+          // par2 7.107e-6;
+          // par3 2.581e-9;
+          // par4 1.140e-13;
+        }
+      }
+    }
+ai_provenance:
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  formulation_added: true
+formulation: |
+  The model evaluates the isotropic thermal strain of UO2 using the MATPRO-11
+  polynomial correlation. The resulting strain is assigned to the diagonal
+  components of the symmetric strain tensor for each addressed cell.
+
+  $$
+  \varepsilon_{\mathrm{th}}(T)
+  =
+  a_1+a_2T+a_3T^2+a_4T^3
+  $$
+
+  $$
+  \boldsymbol{\varepsilon}_{\mathrm{th}}
+  =
+  \varepsilon_{\mathrm{th}}(T)\boldsymbol{I}
+  $$
+
+  - $T$ is the local fuel temperature in K.
+  - $\varepsilon_{\mathrm{th}}$ is the isotropic linear thermal strain.
+  - $\boldsymbol{\varepsilon}_{\mathrm{th}}$ is the thermal strain tensor.
+  - $\boldsymbol{I}$ is the second-order identity tensor.
+  - $a_1$, $a_2$, $a_3$, and $a_4$ are the coefficients set by ``par1``,
+    ``par2``, ``par3``, and ``par4``, respectively.
+  - The default coefficients are $a_1=-4.972\times10^{-4}$,
+    $a_2=7.107\times10^{-6}$, $a_3=2.581\times10^{-9}$, and
+    $a_4=1.140\times10^{-13}$.
+
+  This polynomial representation follows the UO2 thermal-expansion
+  correlation documented in the MATPRO-11 fuel-property models.

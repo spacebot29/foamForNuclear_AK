@@ -1,42 +1,101 @@
 description: |
-  Creep model implementing the Tobbe (1975) correlation for steel of the
-  15-15 Ti class.
+  Creep model for 15-15 Ti austenitic stainless steel (standard Tobbe
+  correlation).
 
-  The model computes irradiation creep and thermal creep strain increments
-  and updates the total creep strain fields through the ``correctCreep`` call.
+  Based on the Tobbe (1975) correlation for 15-15 Ti steel cladding.
+  Accounts for thermal and irradiation creep as a function of temperature,
+  fast neutron flux, and cumulated fast fluence.
+options:
+- key: fastFluxName
+  type: word
+  required: false
+  default: fastFlux
+  description: |
+    Name of the fast neutron flux field (n/m²·s) in the mesh registry.
+- key: fastFluenceName
+  type: word
+  required: false
+  default: fastFluence
+  description: |
+    Name of the cumulated fast neutron fluence field (n/m²) in the mesh
+    registry.
+- key: relax
+  type: scalar
+  required: false
+  default: 1.0
+  description: Under-relaxation factor for the creep strain increment update.
+usage:
+- comment: |
+    Inside the constitutive law dict (e.g. ``misesPlasticCreep``):
+  snippet: |-
+    materials
+    {
+        fuel
+        {
+            // ...
+            constitutiveLaw
+            {
+                type  misesPlasticCreep;
+                // ...
+                creep
+                {
+                    type  Steel1515TiTobbe;
+                }
+            }
+        }
+    }
 formulation: |
-  The Tobbe correlation is used to compute irradiation creep and thermal creep
-  contributions to the creep strain rate, which are then integrated over the
-  irradiation/thermal time increments and relaxed before being applied to the
-  mechanical strain state.
+  The model uses an additive decomposition of creep strain into irradiation
+  and secondary thermal components. The two equivalent creep-rate components
+  are evaluated from the Tobbe correlation using temperature, equivalent
+  stress, fast neutron flux, and fast fluence, and are accumulated over the
+  irradiation time step.
 
-  The implementation maintains separate equivalent strain measures for
-  irradiation and thermal creep, and updates the corresponding increment
-  fields each call to ``correctCreep``.
+  $$
+  \boldsymbol{\epsilon}^{c}
+  =
+  \boldsymbol{\epsilon}^{c,I}
+  +
+  \boldsymbol{\epsilon}^{c,th}
+  $$
 
-  $$ \Delta \varepsilon^{eq}_{irr} = f_{irr}(\Phi, T, \Delta t) $$
-  $$ \Delta \varepsilon^{eq}_{th}  = f_{th}(T, \Delta t) $$
-  $$ \Delta \varepsilon^{irr} = \mathcal{R}_{irr}(\varepsilon^{eq}_{irr}) \, \Delta \varepsilon^{eq}_{irr} $$
-  $$ \Delta \varepsilon^{th}  = \mathcal{R}_{th}(\varepsilon^{eq}_{th}) \, \Delta \varepsilon^{eq}_{th} $$
+  $$
+  \dot{\boldsymbol{\epsilon}}^{c,k}
+  =
+  \frac{3}{2}\dot{\epsilon}_{eq}^{c,k}
+  \frac{\boldsymbol{s}}{\sigma_{eq}},
+  \qquad
+  k\in\{I,th\}
+  $$
 
-  where the functional forms $f_{irr}$ and $f_{th}$ follow the Tobbe (1975)
-  correlation for 15-15 Ti steel, and $\mathcal{R}_{irr}$, $\mathcal{R}_{th}$
-  denote the tensorial mapping from equivalent creep to the symmetric creep
-  strain tensor used by the solver.
+  $$
+  \dot{\epsilon}_{eq}^{c,I}
+  =
+  \mathcal{I}\!\left(T,\phi,F,\sigma_{eq};p_1,p_2,p_3,p_4,p_5\right),
+  \qquad
+  \dot{\epsilon}_{eq}^{c,th}
+  =
+  \mathcal{H}\!\left(T,\sigma_{eq};p_1,p_2,p_3,p_4,p_5\right)
+  $$
 
-  - $\Delta \varepsilon^{eq}_{irr}$ is the increment of equivalent irradiation creep strain (field ``DepsilonCreepIrrEq_``)
-  - $\Delta \varepsilon^{eq}_{th}$ is the increment of equivalent secondary thermal creep strain (field ``DepsilonCreepThEq_``)
-  - $\varepsilon^{irr}$ is the irradiation creep strain tensor (field ``epsilonCreepIrr_``)
-  - $\varepsilon^{th}$ is the thermal creep strain tensor (field ``epsilonCreepTh_``)
-  - $\Phi$ is the fast fluence/flux information taken from the mesh fields named by ``fastFluenceName`` and ``fastFluxName``
-  - $T$ is the temperature field (mesh field ``T``)
-  - $\Delta t$ is the time increment used by the model (derived internally in ``correctCreep``)
-  - $f_{irr}$ and $f_{th}$ are Tobbe (1975) correlation functions parameterized by the constants ``par1``–``par5``
-options: []
-externalOptions: []
-optionsLocations: []
-usage: []
+  $$
+  \Delta\boldsymbol{\epsilon}^{c,k}
+  =
+  \Delta t\,\dot{\boldsymbol{\epsilon}}^{c,k},
+  \qquad
+  \Delta t_{\mathrm{used}}=
+  \mathrm{relax}\,\Delta t
+  $$
+
+  - $\boldsymbol{\epsilon}^{c}$ is the total creep-strain tensor.
+  - $\boldsymbol{\epsilon}^{c,I}$ and $\boldsymbol{\epsilon}^{c,th}$ are the irradiation and thermal creep-strain tensors.
+  - $\dot{\epsilon}_{eq}^{c,I}$ and $\dot{\epsilon}_{eq}^{c,th}$ are the Tobbe equivalent creep rates.
+  - $\boldsymbol{s}$ is the deviatoric stress tensor and $\sigma_{eq}$ is the von Mises equivalent stress.
+  - $T$ is the temperature field, $\phi$ is the fast neutron flux field, and $F$ is the cumulated fast fluence field.
+  - $\mathcal{I}$ and $\mathcal{H}$ are the irradiation and thermal Tobbe correlation functions; $p_1,\ldots,p_5$ are the built-in correlation constants.
+  - $\Delta t$ is the irradiation time step and ``relax`` is the under-relaxation factor.
+  - This formulation follows the empirical constitutive treatment of Tobbe (1975); see also Duderstadt and Hamilton for standard equivalent-strain creep notation.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

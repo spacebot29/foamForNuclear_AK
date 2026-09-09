@@ -1,0 +1,43 @@
+description: |
+  Applies coolant pressure as a displacement-field traction. A simplified
+  interface over ``tractionDisplacement`` that accepts the pressure directly as
+  ``coolantPressure`` (constant) or ``coolantPressureList`` (time-dependent),
+  without needing to split it into traction and pressure components.
+
+options:
+  - key: coolantPressure
+    type: scalar
+    required: false
+    description: Constant coolant pressure (Pa). Use when the pressure does not vary in time.
+
+  - key: coolantPressureList
+    type: dict
+    required: false
+    description: |
+      Time-dependent coolant pressure. Sub-dictionary with fields:
+      ``coolantPressureList`` (list of ``(time pressure)`` pairs) and
+      ``outOfBounds`` (default ``clamp``).
+
+usage:
+  - title: Constant coolant pressure
+    snippet: |
+      cladOuter
+      {
+          type             coolantPressure;
+          coolantPressure  uniform 15.5e6;
+          relax            1.0;
+          value            uniform (0 0 0);
+      }
+  - title: Time-dependent coolant pressure
+    snippet: |
+      cladOuter
+      {
+          type             coolantPressure;
+          coolantPressureList
+          {
+              coolantPressureList ( (0 0) (100 15.5e6) );
+              outOfBounds clamp;
+          }
+          relax            1.0;
+          value            uniform (0 0 0);
+      }

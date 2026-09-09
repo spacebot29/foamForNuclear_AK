@@ -5,16 +5,13 @@ Tags: [![badge](https://img.shields.io/badge/ThermalHydraulics-onePhase-blue.svg
 
 ## Description
 
-This is a very simple 2-D case that you can use to test and explore physics coupling. It consists of a steady-state diffusion calculation and a transient point-kinetics calculation.
+This is a simple 2-D case that can be used to test and explore physics coupling. It consists of a steady-state calculation based on diffusion and a transient calculation based on point kinetics.
 
-Each physics is simulated on a 2-D rectangular domain in the x-z plane:
+Each physics domain is simulated on a 2-D rectangular domain in the x-z plane:
 
-- The N (neutronics) domain has one `cellZone` and spans from `x=0` to `x=0.75`.
-- The TH (thermal-hydraulics) domain has one `cellZone` and spans from `x=0.25` to `x=0.5`.
-- The TM (thermal-mechanics) domain has three `cellZones`:
-  - one from `x=0.25` to `x=0.5`
-  - one from `x=0.5` to `x=0.75`
-  - one from `x=0.75` to `x=1`
+- The N (neutronics) domain has one cellZone and extends from x=0 to x=0.75.
+- The TH (thermal-hydraulics) domain has one cellZone and extends from x=0.25 to x=0.5.
+- The TM (thermal-mechanics) domain has three cellZones: one from x=0.25 to x=0.5, one from x=0.5 to x=0.75, and one from x=0.75 to x=1.
 
 ```
 |---|---|---|---|
@@ -25,20 +22,20 @@ Each physics is simulated on a 2-D rectangular domain in the x-z plane:
 
 This combination provides the TM domain with:
 
-- a zone overlapped with both N and TH, where it can obtain the temperature from TH
-- a region overlapped only with N, where it can obtain the `powerDensity` from N and compute its own temperature
-- a region not overlapped with anything, where it computes `T` without sources
+- A zone overlapping both N and TH, where it can obtain the temperature from TH.
+- A region overlapping only with N, where it can obtain the powerDensity from N and calculate its own temperature.
+- A region that does not overlap with any other domain, where it calculates the temperature without sources.
 
-Similarly, the N domain will have:
+Similarly, the N domain has:
 
-- a region not overlapped with anything, where it uses default values of `XS`
-- a region overlapped with both TM and TH, where it receives fields from both
-- a region overlapped only with TM
+- A region that does not overlap with any other domain, where it uses the default cross-section values.
+- A region overlapping both TM and TH, where it obtains fields from both.
+- A region overlapping only with TM.
 
-In TH, coolant (properties ~ sodium) flows from the bottom of the domain to the top (along `z`).
+In TH, a coolant with properties similar to sodium flows from the bottom of the domain to the top, along z.
 
-In N, cross-sections have been arbitrarily chosen to obtain a critical system in two groups. They are used in an initial steady-state diffusion calculation to obtain the power shape used in the point-kinetics transient calculations.
+In N, the cross-sections have been chosen arbitrarily to obtain a critical system with two groups. They are used in an initial steady-state diffusion calculation to obtain the power shape for the point-kinetics transient calculations.
 
-The TM case features a fixed boundary on the right side.
+The TM domain features a fixed boundary on the right side.
 
 If an initial diffusion calculation is not performed, the point-kinetics solver assumes a spatially uniform power.

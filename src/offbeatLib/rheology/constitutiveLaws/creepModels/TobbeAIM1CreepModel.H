@@ -27,13 +27,11 @@ Class
 Description
     Creep model from Tobbe (1975) correlation, for the specific Steel AIM1 of the 15-15 Ti class.
 
-    \htmlinclude creepModel_Steel1515TiAim1Tobbe.html
+    \par Documentation
+        See Steel1515TiAim1Tobbe.yaml for full options reference.
 
 SourceFiles
     Steel1515TiAim1Tobbe.C
-
-\todo
-    check that coding for boundary conditions is correctA. Scolaro
 
 \*---------------------------------------------------------------------------*/
 

@@ -66,16 +66,100 @@ options:
   default: none
   description: |
     Selects the failure model used by the `Zircaloy` material.
+- key: F_rho
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the Zircaloy density.
+- key: F_Cp
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the Zircaloy specific heat.
+- key: F_k
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the Zircaloy thermal conductivity.
+- key: F_emissivity
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the Zircaloy emissivity.
+- key: F_E
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the Zircaloy elastic Young's modulus.
+- key: F_nu
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the Zircaloy Poisson's ratio.
+- key: F_alphaT
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor applied to the Zircaloy thermal expansion.
+- key: delta_rho
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the Zircaloy density.
+- key: delta_Cp
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the Zircaloy specific heat.
+- key: delta_k
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the Zircaloy thermal conductivity.
+- key: delta_emissivity
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the Zircaloy emissivity.
+- key: delta_E
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the Zircaloy elastic Young's modulus.
+- key: delta_nu
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the Zircaloy Poisson's ratio.
+- key: delta_alphaT
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the Zircaloy thermal expansion.
 usage:
 - comment: |
     Example of a `solverDict` materials entry using the `Zircaloy` material
     model with its default sub-model selections.
-  snippet: |-
+  snippet: |
     materials
     {
         cladding
         {
-            material Zircaloy;
+            type Zircaloy;
 
             // Optional overrides (defaults shown)
             densityModel            ZircaloyIaea;
@@ -92,43 +176,54 @@ usage:
         }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - usage
+  - formulation
+  - options
   formulation_added: true
 formulation: |
-  The `Zircaloy` model is a composite material model: it does not solve new PDEs itself, but it provides temperature-dependent constitutive properties and irradiation/thermomechanical state updates through sub-models (swelling, phase transition, failure). The governing relations are therefore expressed as constitutive closures for the OpenFOAM fields (e.g., $T$, and derived properties such as $\rho(T)$, $c_p(T)$, $k(T)$, $\epsilon(T)$, $E(T)$, $\nu(T)$, and $\alpha(T)$) and as evolution laws for irradiation-induced strain/state variables handled by the selected sub-models (see Duderstadt & Hamilton; Todreas & Kazimi for irradiation/thermomechanics context, and the specific Matpro/Bison/IAEA correlations used by the sub-models).
+  The model combines selectable MATPRO, BISON, RELAP, and IAEA correlations
+  for temperature-dependent material properties, with multiplicative scaling
+  factors and additive uncertainty offsets. Behavioral sub-models provide
+  irradiation swelling and phase-transition strains; failure is evaluated
+  separately. This formulation follows standard constitutive treatments in
+  Duderstadt and Hamilton and Todreas and Kazimi.
 
-  Property scaling/offsets implemented by this class (applied to the selected sub-model outputs):
-  $$ \rho(T) = F_{\rho}\,\rho_{\text{base}}(T) + \Delta\rho, $$
-  $$ c_p(T) = F_{c_p}\,c_{p,\text{base}}(T) + \Delta c_p, $$
-  $$ k(T) = F_{k}\,k_{\text{base}}(T) + \Delta k, $$
-  $$ \epsilon(T) = F_{\epsilon}\,\epsilon_{\text{base}}(T) + \Delta\epsilon, $$
-  $$ E(T) = F_{E}\,E_{\text{base}}(T) + \Delta E, $$
-  $$ \nu(T) = F_{\nu}\,\nu_{\text{base}}(T) + \Delta\nu, $$
-  $$ \alpha(T) = \alpha_{\text{base}}(T) + \Delta\alpha \quad \text{with} \quad \Delta\alpha \equiv F_{\alpha T}\,\alpha_{\text{base}}(T)\ \text{(as configured)}. $$
+  $$
+  \rho = f_\rho \rho_0(T) + \Delta\rho,\qquad
+  C = f_C C_0(T) + \Delta C,\qquad
+  k = f_k k_0(T) + \Delta k
+  $$
 
-  Irradiation swelling and phase-transition/failure are delegated to the selected sub-models, which typically follow state evolution of the form:
-  $$ \frac{d\eta}{dt} = \mathcal{S}\!\left(T,\ \phi,\ t,\ \ldots\right), \qquad \eta \in \{\text{swelling strain},\ \text{transformation fraction},\ \text{damage}\}, $$
-  where the source term $\mathcal{S}$ is provided by the chosen `swellingModel`, `phaseTransitionModel`, and `failureModel` implementations (e.g., Bison/IAEA-inspired kinetics). The `correctBehavioralModels(T)` hook updates these state variables consistently with the current temperature field $T$.
+  - $\rho$ is the effective density, and $\rho_0(T)$ is the selected base correlation.
+  - $C$ is the effective specific heat, and $C_0(T)$ is the selected base correlation.
+  - $k$ is the effective thermal conductivity, and $k_0(T)$ is the selected base correlation.
+  - $T$ is temperature.
+  - $f_\rho$, $f_C$, and $f_k$ are the scaling factors set by ``F_rho``, ``F_Cp``, and ``F_k``.
+  - $\Delta\rho$, $\Delta C$, and $\Delta k$ are the additive offsets set by ``delta_rho``, ``delta_Cp``, and ``delta_k``.
 
-  - $T$ is the temperature field (OpenFOAM scalar field passed to `correctBehavioralModels`).
-  - $\rho(T)$ is the Zircaloy density used by the solver.
-  - $\rho_{\text{base}}(T)$ is the density from the selected `densityModel` correlation.
-  - $c_p(T)$ is the specific heat capacity.
-  - $c_{p,\text{base}}(T)$ is the specific heat from the selected `heatCapacityModel`.
-  - $k(T)$ is the thermal conductivity.
-  - $k_{\text{base}}(T)$ is the thermal conductivity from the selected `conductivityModel`.
-  - $\epsilon(T)$ is the emissivity.
-  - $\epsilon_{\text{base}}(T)$ is the emissivity from the selected `emissivityModel`.
-  - $E(T)$ is Young’s modulus.
-  - $E_{\text{base}}(T)$ is Young’s modulus from the selected `YoungModulusModel`.
-  - $\nu(T)$ is Poisson’s ratio.
-  - $\nu_{\text{base}}(T)$ is Poisson’s ratio from the selected `PoissonRatioModel`.
-  - $\alpha(T)$ is the thermal expansion coefficient (or the effective $\alpha\Delta T$ contribution as configured).
-  - $\alpha_{\text{base}}(T)$ is the thermal expansion from the selected `thermalExpansionModel`.
-  - $F_{\rho},F_{c_p},F_k,F_{\epsilon},F_E,F_{\nu},F_{\alpha T}$ are the dimensionless scaling parameters declared in this class.
-  - $\Delta\rho,\Delta c_p,\Delta k,\Delta\epsilon,\Delta E,\Delta\nu,\Delta\alpha$ are the offsets declared in this class.
-  - $\eta$ is a generic internal state variable (swelling strain, transformation fraction, or damage) updated by sub-models.
-  - $\phi$ is the neutron flux (used by irradiation-based sub-models; exact definition depends on the sub-model interface).
+  $$
+  E = f_E E_0(T) + \Delta E,\qquad
+  \nu = f_\nu \nu_0(T) + \Delta\nu,\qquad
+  \alpha T = f_{\alpha T}(\alpha T)_0(T) + \Delta(\alpha T)
+  $$
+
+  - $E$ is Young's modulus, and $\nu$ is Poisson's ratio.
+  - $\alpha T$ is the selected thermal-expansion measure used by the model.
+  - The subscript $0$ denotes the selected base correlation.
+  - $f_E$, $f_\nu$, and $f_{\alpha T}$ are set by ``F_E``, ``F_nu``, and ``F_alphaT``.
+  - $\Delta E$, $\Delta\nu$, and $\Delta(\alpha T)$ are set by ``delta_E``, ``delta_nu``, and ``delta_alphaT``.
+
+  $$
+  \boldsymbol{\varepsilon}_{\mathrm{add}}
+  =
+  \boldsymbol{\varepsilon}_{\mathrm{sw}}
+  +
+  \boldsymbol{\varepsilon}_{\mathrm{pt}}
+  $$
+
+  - $\boldsymbol{\varepsilon}_{\mathrm{add}}$ is the additional strain returned to the mechanics solver.
+  - $\boldsymbol{\varepsilon}_{\mathrm{sw}}$ is the irradiation-swelling strain.
+  - $\boldsymbol{\varepsilon}_{\mathrm{pt}}$ is the phase-transition strain.
+  - Failure behavior is checked through the selected ``failureModel`` and does not define an additional constitutive equation here.

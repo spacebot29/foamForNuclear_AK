@@ -1,7 +1,7 @@
 description: |
   Heat source model class used to simulate the heating due to energy
   deposition from an impinging laser on one of the surfaces of the domain. The
-  model initializes a `volScalarField` for the laser intensity, called \f$I\f$.
+  model initializes a `volScalarField` for the laser intensity, called I.
 formulation: |
   To compute the energy deposition in the domain, the model solves the
   following radiation attenuation equation:
@@ -14,12 +14,12 @@ formulation: |
 
   where:
 
-  - \f$I\f$ is the radiation intensity \f$\left(m^{-2}s^{-1}\right)\f$;
-  - \f$\vec{n}\f$ is the beam's direction unit vector;
-  - \f$\alpha\f$ is the material absorption coefficient \f$\left(m^{-1}\right)\f$.
+  - $I$ is the radiation intensity $(m^{-2}s^{-1})$;
+  - $\vec{n}$ is the beam's direction unit vector;
+  - $\alpha$ is the material absorption coefficient $(m^{-1})$.
 
-  Once the model computes the spatial distribution of \f$I\f$, the resulting
-  power density distribution \f$Q\f$ as:
+  Once the model computes the spatial distribution of $I$, the resulting power
+  density distribution is:
 
   $$
   \begin{aligned}
@@ -27,10 +27,10 @@ formulation: |
   \end{aligned}
   $$
 
-  \f$\alpha\f$ is the absorption coefficient of the fully-dense material.
+  $\alpha$ is the absorption coefficient of the fully-dense material.
   However, the code allows to take into account variation in local porosity
   of the material that can affect its absorption capabilities. This is done
-  through an effective absorption coefficient \f$\alpha_{eff}\f$ that is
+  through an effective absorption coefficient $\alpha_{eff}$ that is
   computed as:
 
   $$
@@ -41,12 +41,12 @@ formulation: |
 
   where:
 
-  - \f$p\f$ is the fractional local porosity of the material.
+  - $p$ is the fractional local porosity of the material.
 options:
 - key: alphaAbsorption
   type: scalar
   required: true
-  description: The absorption coefficient of the material in \f$m^{-1}\f$.
+  description: The absorption coefficient of the material in $m^{-1}$.
 - key: beamDirection
   type: vector
   required: true
@@ -61,25 +61,20 @@ options:
   description: A list of material (or cellZones names) where the heat source model applies.
 usage:
 - comment: |
-    Here is a code snippet of the `solverDict` to be used for the `laserHeatSource`
-    heat source model:
+    Example ``solverDict`` snippet for the laser heat source model:
   snippet: |-
-    heatSource laserHeatSource;
-
-    heatSourceOptions
+    heatSource
     {
-        useEffectiveAlpha   on;
-        alphaAbsorption     1e4;
-        beamDirection       (0 0 -1);
+        type  laserHeatSource;
 
-        materials   (fuel);
+        useEffectiveAlpha  on;
+        alphaAbsorption    1e4;
+        beamDirection      (0 0 -1);
+
+        materials  ( fuel );
     }
-dictionary: heatSourceOptions
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - description
   - formulation
-  - options
-  - dictionary

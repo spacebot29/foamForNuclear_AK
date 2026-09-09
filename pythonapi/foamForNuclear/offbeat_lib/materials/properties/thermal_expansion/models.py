@@ -479,6 +479,43 @@ class UO2Relap(ThermalExpansion):
     k: float | int = 1.38e-23
 
 @ffn_define
+class UO2Matpro(ThermalExpansion):
+    """
+    Class modelling thermal expansion of UO2 fuel from Matprov11. Same
+    correlation as the UO2 branch of UPuO2Matpro, extracted as a standalone
+    model for pure UO2 fuel.
+
+    Options (inherited)
+    -------------------
+    Tref : scalar
+        Reference temperature for thermal strain.
+        (default: 293.0; required: False)
+
+    Options
+    -------
+    par1 : scalar
+        Option read by the model.
+        (default: -0.0004972; required: False)
+
+    par2 : scalar
+        Option read by the model.
+        (default: 7.107e-06; required: False)
+
+    par3 : scalar
+        Option read by the model.
+        (default: 2.581e-09; required: False)
+
+    par4 : scalar
+        Option read by the model.
+        (default: 1.14e-13; required: False)
+    """
+    TYPE: ClassVar[str] = 'UO2Matpro'
+    par1: float | int = -0.0004972
+    par2: float | int = 7.107e-06
+    par3: float | int = 2.581e-09
+    par4: float | int = 1.14e-13
+
+@ffn_define
 class SiCSnead(ThermalExpansion):
     """
     Class modelling the thermal expansion of SiC with a value from Snead. the mean

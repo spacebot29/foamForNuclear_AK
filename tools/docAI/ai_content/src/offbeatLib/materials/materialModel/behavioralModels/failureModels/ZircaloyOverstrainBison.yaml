@@ -1,22 +1,22 @@
 description: |
-  Burst overstrain criterion for Zircaloy-4 derived from Bison code.
+  Failure criterion based on a hoop creep-strain limit for Zircaloy cladding,
+  inspired by the implementation used in BISON.
 
-  Failure is triggered when the hoop creep strain on the selected cladding patches
-  exceeds a critical limit.
+  Failure is triggered when the circumferential component of the
+  ``epsilonCreep`` strain field, transformed into cylindrical coordinates,
+  reaches or exceeds the configured limit on any specified patch.
 options:
 - key: patchNames
   type: list[word]
   required: true
   description: |
-    List of patch names where the hoop creep strain criterion is evaluated.
+    List of patch names on which the criterion is evaluated.
 - key: hoopStrainLimit
   type: scalar
   required: false
   default: 0.4
   description: |
-    Hoop strain limit for failure. If the hoop component of the creep strain
-    tensor in cylindrical coordinates reaches or exceeds this value, the
-    material is marked as failed.
+    Critical hoop creep strain above which the cladding is considered failed.
 usage:
 - comment: |
     Example of Zircaloy overstrain-based failure criterion.
@@ -25,7 +25,7 @@ usage:
     {
         cladding
         {
-            material Zircaloy;
+            type Zircaloy;
 
             failureModel
             {
@@ -39,20 +39,44 @@ usage:
             }
         }
     }
-formulation: |
-  The criterion evaluates the hoop component of the creep strain tensor,
-  transformed to cylindrical coordinates, on each face of the configured patches.
-  Failure occurs when
-  :math:`\varepsilon^{\mathrm{cyl}}_{\theta} \ge \varepsilon_{\theta,\mathrm{lim}}$,
-  where :math:`\varepsilon^{\mathrm{cyl}}_{\theta}` is taken from the
-  ``epsilonCreep`` field (component ``symmTensor::YY`` after transformation) and
-  :math:`\varepsilon_{\theta,\mathrm{lim}}` is set by the ``hoopStrainLimit`` parameter.
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - options
   - formulation
-  - dictionary
+  - options
+  formulation_added: true
+formulation: |
+  The model represents local Zircaloy cladding failure by limiting the
+  circumferential component of the creep-strain tensor. The tensor field
+  ``epsilonCreep`` is projected onto the local cylindrical hoop direction.
+
+  $$
+  \varepsilon_h(\mathbf{x}) =
+  \mathbf{e}_\theta(\mathbf{x})\cdot
+  \boldsymbol{\varepsilon}_c(\mathbf{x})\cdot
+  \mathbf{e}_\theta(\mathbf{x}),\qquad
+  \mathbf{e}_\theta=(-\sin\theta,\cos\theta,0)
+  $$
+
+  - $\varepsilon_h$ is the local hoop creep strain.
+  - $\mathbf{x}$ is the spatial location.
+  - $\mathbf{e}_\theta$ is the circumferential unit vector in the cylindrical coordinate system.
+  - $\boldsymbol{\varepsilon}_c$ is the creep-strain tensor supplied by ``epsilonCreep``.
+  - $\theta$ is the azimuthal coordinate about the cladding axis.
+
+  The maximum hoop strain over the configured patches is compared with the
+  critical limit:
+
+  $$
+  F=\max_{\mathbf{x}\in\mathcal{P}}\varepsilon_h(\mathbf{x})
+  $$
+
+  - $F$ is the maximum evaluated hoop creep strain.
+  - $\mathcal{P}$ is the set of locations belonging to the patches specified by ``patchNames``.
+  - $\varepsilon_L$ is the critical hoop strain set by ``hoopStrainLimit``.
+
+  Failure is declared when $F\ge\varepsilon_L$. This is a local strain-limit
+  criterion and does not introduce an additional evolution equation; the
+  required creep evolution is provided by the active creep model.

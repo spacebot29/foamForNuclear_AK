@@ -25,26 +25,16 @@ Class
     Foam::burnup
 
 Description
-	As the name implies, the `none` burnup class in OFFBEAT allows you to switch off
-	the burnup model and have a simulation where burnup is not at all considered.
-	This means that the burnup field `Bu` is not created nor present in the simulation.
-	
-	\warning
-	The abscence of the `Bu` field might create conflicts with other models that
-	partially or entirely depends on the burnup (e.g. some fuel conductivity models).
-	If you want to use those models bust still neglect the burnup evolution over time, 
-    use the `constant` burnup.
-	
-________________________________________________________________________________
+    Base burnup model class (type `none`).
 
-Usage
-	Here is a code snippet of the `solverDict` to be used for activating the
-	`none` burnup model
-	
-	\verbatim
-	    burnup none;
-	\endverbatim
-	
+    When selected, the burnup field `Bu` is not created and is not present in
+    the simulation. No burnup evolution or burnup-dependent quantities are
+    computed. This is the default choice when no burnup model is explicitly
+    selected.
+
+    \par Documentation
+        See burnup.yaml for full options reference.
+
 SourceFiles
     burnup.C
 

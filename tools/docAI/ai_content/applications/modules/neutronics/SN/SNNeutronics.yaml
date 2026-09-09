@@ -1,121 +1,110 @@
 description: |
-  Discrete-ordinates (SN) neutronics solver for steady and/or transient
-  neutron transport with multigroup energy and angular quadrature.
+  Discrete-ordinates neutron transport solver for multigroup neutronics.
+  The solver reads the angular quadrature from the `quadratureSet` file and
+  constructs one angular flux field for each discrete direction and energy
+  group. It supports isotropic and anisotropic scattering through the
+  Legendre moments supplied by the cross-section model, together with prompt
+  and delayed neutron source contributions.
 
-  The solver supports anisotropic scattering via a Legendre expansion of
-  the scattering kernel and includes delayed neutron precursors.
+  The number of discrete directions is determined from the quadrature
+  definition and is equal to eight times `discreteDirectionsOct`.
 
-  The implementation follows the standard SN formulation for multigroup
-  transport and delayed-neutron kinetics (e.g. Duderstadt & Hamilton;
-  Todreas & Kazimi).
+  The solver also limits the time step using the total-power variation and
+  maximum time-step controls stored in `controlDict`.
 formulation: |
-  For each energy group $i$ and discrete direction $j$, the multigroup
-  transport equation in SN form is written as:
+  The multigroup discrete-ordinates approximation solves the time-dependent
+  neutron transport equation along a finite set of angular directions:
 
   $$
-  \frac{1}{v_i}\frac{\partial \psi_{i,j}}{\partial t}
-  + \nabla \cdot \left(\Omega_j \psi_{i,j}\right)
-  + \Sigma_{t,i}\psi_{i,j}
-  = S_{i,j}^I + S_{i,j}^A + S_i^D
+  \frac{1}{v_g}\frac{\partial \psi_{g,m}}{\partial t}
+  + \boldsymbol{\Omega}_m \cdot \nabla \psi_{g,m}
+  + \Sigma_{t,g}\psi_{g,m}
+  =
+  S_{g,m}
   $$
 
-  where the isotropic source, anisotropic scattering source (Legendre
-  expansion), and delayed-neutron source are:
+  The source contains fission, scattering, and delayed-neutron contributions.
+  Scattering anisotropy is represented using a Legendre expansion of the
+  scattering kernel. The angular flux is coupled to scalar reaction rates by
+  quadrature integration:
 
   $$
-  S_{i,j}^I
-  = \sum_{i'=1}^{G}\sum_{j'=1}^{M}\omega_{j'}\psi_{i',j'}
-  \left(\frac{1}{k_{eff}}\nu\Sigma_{f,i'}\chi_{p,i}
-  + \Sigma_{s,i'\rightarrow i}\right)
+  \phi_g = \sum_m w_m\psi_{g,m}
   $$
 
-  $$
-  S_{i,j}^A
-  = \sum_{i'=1}^{G}\sum_{j'=1}^{M}\omega_{j'}\psi_{i',j'}
-  \Sigma_{s,i'\rightarrow i}
-  \left(\sum_{l=1}^{p}s_{i'\rightarrow i}^l\frac{2l+1}{2}
-  P_l(\Omega_j\cdot\Omega_{j'})\right)
-  $$
+  where:
 
-  $$
-  S_i^D = \chi_{d,i}\sum_{k=1}^{N}\lambda_k C_k
-  $$
+  - $\psi_{g,m}$ is the angular neutron flux in energy group $g$ and direction
+    $m$
+  - $\phi_g$ is the scalar neutron flux in energy group $g$
+  - $v_g$ is the average neutron speed in energy group $g$
+  - $\boldsymbol{\Omega}_m$ is the unit vector for discrete direction $m$
+  - $w_m$ is the quadrature weight for direction $m$
+  - $\Sigma_{t,g}$ is the total macroscopic cross section for energy group $g$
+  - $S_{g,m}$ is the total neutron source for group $g$ and direction $m$
+  - $g$ is an energy-group index
+  - $m$ is a discrete-direction index
 
-  Delayed-neutron precursor groups satisfy:
-
-  $$
-  \frac{\partial C_k}{\partial t}
-  + \nabla\cdot(\mathbf{u}C_k)
-  = \frac{\beta_k}{k_{eff}}\sum_{i'=1}^{G}\nu\Sigma_{f,i'}\psi_{i'}
-  - \lambda_k C_k
-  $$
-
-  - $\psi_{i,j}$ is the angular flux for energy group $i$ and direction $j$
-  - $C_k$ is the precursor concentration for precursor group $k$
-  - $S_{i,j}^I$ is the isotropic contribution to the right-hand-side source
-  - $S_{i,j}^A$ is the anisotropic scattering contribution (Legendre terms)
-  - $S_i^D$ is the delayed-neutron source for energy group $i$
-  - $\Sigma_{t,i}$ is the total macroscopic cross-section for group $i$
-  - $\nu\Sigma_{f,i'}$ is the fission production cross-section for group $i'$
-  - $\Sigma_{s,i'\rightarrow i}$ is the scattering macroscopic cross-section
-    from group $i'$ to group $i$
-  - $k_{eff}$ is the effective multiplication factor (eigenvalue mode)
-  - $\chi_{p,i}$ is the prompt fission spectrum for group $i$
-  - $\chi_{d,i}$ is the delayed fission spectrum for group $i$
-  - $\lambda_k$ is the precursor decay constant for group $k$
-  - $\beta_k$ is the delayed neutron fraction for precursor group $k$
-  - $\omega_{j'}$ is the quadrature weight for direction $j'$
-  - $s_{i'\rightarrow i}^l$ is the $l$-th Legendre coefficient of the
-    scattering kernel
-  - $P_l$ is the $l$-th Legendre polynomial
-  - $\Omega_j$ is the unit vector of discrete direction $j$
-  - $\mathbf{u}$ is the precursor advection velocity (e.g. fuel velocity)
-  - $v_i$ is the average neutron speed in group $i$
-dictionary: neutronicsProperties
+  In eigenvalue calculations, the fission source is scaled by the effective
+  multiplication factor $k_{\mathrm{eff}}$. This formulation follows the
+  standard discrete-ordinates treatment described by Duderstadt and Hamilton.
 options:
-- key: eigenvalueNeutronics
-  type: bool
-  required: true
+- key: discreteDirectionsOct
+  type: int
+  required: false
+  default: 1
   description: |
-    If enabled, solve the neutronics in eigenvalue mode (i.e. compute the
-    effective multiplication factor $k_{eff}$ consistently with the SN
-    transport and delayed-neutron kinetics).
-  default: false
+    Number of discrete ordinate directions per octant. The total number of
+    discrete directions used by `SNNeutronics` is eight times this value.
+- key: maxDeltaT
+  type: scalar
+  dictionary: controlDict
+  required: false
+  description: |
+    Upper bound on the time-step size used by the solver. If this option is
+    absent, the default is the OpenFOAM value `GREAT`.
+- key: maxPowerVariation
+  type: scalar
+  dictionary: controlDict
+  required: false
+  default: 0.025
+  description: |
+    Maximum permitted relative variation in total power used when limiting
+    the time step. The default value is 0.025, corresponding to a 2.5%
+    relative power variation.
+- key: eigenvalueNeutronics
+  type: boolean
+  required: true
+  default: null
+  description: Solve the diffusion equations in eigenvalue mode.
 - key: energyGroups
   type: label
   required: true
-  description: |
-    Number of neutron energy groups $G$ used for the multigroup SN
-    discretization.
+  default: null
+  description: <description>
 - key: precGroups
   type: label
   required: true
-  description: |
-    Number of delayed-neutron precursor groups $N$.
+  default: null
+  description: <description>
 - key: legendreMoments
   type: label
   required: true
-  description: |
-    Number of Legendre moments $p$ used to represent anisotropic scattering
-    in the scattering kernel expansion.
+  default: null
+  description: <description>
 - key: isLowMemory
-  type: bool
+  type: boolean
   required: false
-  description: |
-    Enable a lower-memory execution mode (implementation-dependent).
-  default: false
-optionsLocations: []
+  default: null
+  description: <description>
 usage:
-- comment: |
-    Usage
+- comment: Usage
   snippet: <usage>
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation
-  - dictionary
   - options
-  - optionsLocations
   stub_improved: true

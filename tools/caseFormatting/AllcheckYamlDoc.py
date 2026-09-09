@@ -13,7 +13,11 @@ import sys
 
 verbose: int = 1
 
-folders_to_exclude = ['thirdParty', 'documentation']
+# Must stay in sync with EXCLUDE_YAML_PARTS in tools/docAI/doc_ai.py: 'tools'
+# keeps the AI-enhanced copies under tools/docAI/ai_content/ out of the count,
+# since doc_ai strips the warning flag from every one of them and they would
+# otherwise all register as completed files.
+folders_to_exclude = ['thirdParty', 'documentation', 'tools']
 
 files_to_exclude = ['.gitlab-ci.yml']
 
@@ -43,10 +47,14 @@ for root, dirs, files in os.walk(folder):
     for filename in files:
         filepath = os.path.join(root, filename)
 
-        # Exclude current script and thirdParty package
+        # Exclude current script and thirdParty package. Match on path
+        # components relative to the repo root, not as a substring of the
+        # absolute path: the latter also excludes every file whenever the repo
+        # itself sits under a directory named e.g. 'tools' or 'documentation'.
+        rel_parts = os.path.relpath(filepath, folder).split(os.sep)
         if (
             filename in files_to_exclude
-            or any([folder_to_exclude in filepath for folder_to_exclude in folders_to_exclude])
+            or any(part in folders_to_exclude for part in rel_parts)
         ):
             continue
 

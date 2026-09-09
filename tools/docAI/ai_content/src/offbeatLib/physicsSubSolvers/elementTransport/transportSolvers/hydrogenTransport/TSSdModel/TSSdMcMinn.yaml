@@ -1,28 +1,18 @@
 description: |
-  TSSd model with a temperature-activated yield-stress/creep parameter that varies
-  with the local temperature field $T$.
-
-  The model computes the field `TSSd` using an Arrhenius-type dependence and
-  updates both internal cells and boundary patches.
-formulation: |
-  The model assumes an Arrhenius-type temperature dependence for the
-  temperature-shifted stress/strain-rate parameter `TSSd`:
-  $$ TSSd(T) = TSSd_0 \exp\left(-\frac{Q_d}{R\,T}\right) $$
-  where the temperature $T$ is taken from the OpenFOAM field `T` (cell-centered
-  for internal values and patch values for boundary values).
-
-  - $TSSd_0$ is the pre-exponential factor (constant, here $1.06\times 10^5$)
-  - $Q_d$ is the activation energy (constant, here $35990$)
-  - $R$ is the universal gas constant (here $8.31446$)
-  - $T$ is the local temperature from the OpenFOAM field `T` (K)
-  - $TSSd$ is the computed model output field `TSSd`
-
-  The implementation updates `TSSd` for the provided cell addresses `addr`
-  and applies the same relation on boundary faces using the patch temperature
-  values from `T`.
-options: []
-usage: []
+  McMinn (2000) TSSd correlation for hydrogen dissolution in Zircaloy.
+  The model computes the temperature-dependent terminal solid solubility
+  density (TSSd) using hard-coded Arrhenius constants. No user input is
+  required.
+formulation: |-
+  For each selected cell, the terminal solid solubility density is computed
+  from the temperature field ``T`` as
+  $$\mathrm{TSSd} = TSSd_0 \exp\left(-\frac{Q_d}{R\,T}\right).$$
+  Here, :math:`TSSd_0 = 1.06\times10^5`, :math:`Q_d = 35990`, and
+  :math:`R = 8.31446`. The same correlation is applied to the corresponding
+  boundary temperatures.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation

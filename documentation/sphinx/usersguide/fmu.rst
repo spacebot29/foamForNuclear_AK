@@ -158,7 +158,7 @@ Outputs to FMUs
       - Description
     * - FMU4FOAM
       - External sensor
-    * - :ref:`fieldIntegralToFMU <fieldIntegralToFMU>`
+    * - ``fieldIntegralToFMU``
       - Field integral over a cellZone
 
 

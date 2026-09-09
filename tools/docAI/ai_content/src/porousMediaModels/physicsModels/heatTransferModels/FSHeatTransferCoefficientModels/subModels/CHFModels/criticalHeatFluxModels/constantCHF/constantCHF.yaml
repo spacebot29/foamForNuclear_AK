@@ -1,50 +1,74 @@
 description: |
-  Constant critical heat flux (CHF) model.
+  Critical heat flux model that assigns the same constant critical heat flux to
+  every cell in the selected phase or region.
 
-  The CHF value is read once from the phase properties dictionary and returned
-  uniformly for all cells.
+  The constant value is read from the `criticalHeatFluxModel` subdictionary in
+  `phaseProperties`. The model does not depend on local flow, temperature,
+  pressure, or cell position.
 formulation: |
-  This model prescribes a constant CHF independent of local flow or thermal
-  state. The critical heat flux returned by the model is therefore
+  The critical heat flux is prescribed as a spatially uniform scalar:
 
-  $$ \mathrm{CHF}(i) = \mathrm{value} $$
+  $$
+  q''_{\mathrm{CHF},i} = q''_{\mathrm{CHF}}
+  $$
 
   where:
 
-  - $i$ is the cell index (OpenFOAM `celli`)
-  - $\mathrm{CHF}(i)$ is the critical heat flux returned by the model in cell $i$
-  - $\mathrm{value}$ is the user-specified constant CHF (OpenFOAM `value_`)
+  - $q''_{\mathrm{CHF},i}$ is the critical heat flux returned for cell $i$
+  - $q''_{\mathrm{CHF}}$ is the constant value specified by `value`, with units
+    of heat flux
+  - $i$ is the cell index
+
+  This model is a prescribed closure rather than a mechanistic critical heat
+  flux correlation. It is appropriate when the CHF is known a priori or when a
+  constant threshold is required for testing and sensitivity studies.
+admonitions: []
+dictionary: phaseProperties
+optionsLocations:
+- name: criticalHeatFluxModel
+  in: phaseProperties
 options:
 - key: value
   type: scalar
+  location: criticalHeatFluxModel
   required: true
   description: |
-    Constant critical heat flux value returned by the model.
+    Constant critical heat flux applied to every cell in the selected phase
+    or region. The value should be provided in units consistent with the heat
+    flux quantities used by the simulation.
+- key: value
+  type: scalar
+  required: true
+  default: null
+  description: ''
 usage:
 - comment: |
-    Select the constantCHF model and provide a constant CHF value in the
-    phaseProperties file.
+    Configure the constant critical heat flux model in the `criticalHeatFluxModel`
+    subdictionary of `phaseProperties`:
   snippet: |
     criticalHeatFluxModel
-                {
-                    type constantCHF;
-                    value 1.66e6;//1e9;5e8;
-                }
+                    {
+                        type constantCHF;
+                        value 1.66e6;//1e9;5e8;
+                    }
 - comment: |
-    Select the constantCHF model and provide a constant CHF value in the
-    phaseProperties file.
+    Configure the constant critical heat flux model for an imposed-temperature
+    CHF case:
   snippet: |-
     criticalHeatFluxModel
-                {
-                    type constantCHF;
-                    value 1.66e6;//1.6e6;//1e9;5e8;
-                }
+                    {
+                        type constantCHF;
+                        value 1.66e6;//1.6e6;//1e9;5e8;
+                    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation
+  - admonitions
+  - dictionary
+  - optionsLocations
   - options
   - usage
   stub_improved: true

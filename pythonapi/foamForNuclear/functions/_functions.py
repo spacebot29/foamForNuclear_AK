@@ -28,6 +28,7 @@ _FUNCTION_OBJECT_TYPES = {
     'FMUSimulator',
     'fgr',
     'fpRelease',
+    'rodPressure',
 }
 _FUNCTION_OBJECT_LIBS = {
     "fieldFunctionObjects", "libfieldFunctionObjects.so", "libsampling.so",
@@ -1236,6 +1237,96 @@ class FGR(FunctionObject):
 
         return data
 
+
+@define(
+    slots=True,
+    on_setattr=[attr.setters.convert, attr.setters.validate],
+    field_transformer=auto_type_validator,
+    repr=False,
+    kw_only=True,
+)
+class RodPressure(FunctionObject):
+    """
+    rodPressure functionObject — prints the rod inner (fill-gas) pressure vs
+    time, from the registered `gapGasModel`.
+
+    Example output:
+        rodPressure
+        {
+            type rodPressure;
+        }
+    """
+    name: str
+
+    writeControl: str | None = None
+    writeInterval: float | int | None = None
+    writeFields: bool | None = None
+    log: bool | None = None
+    region: str | None = None
+
+    def __attrs_post_init__(self):
+        super().__init__(
+            self.name,
+            "rodPressure",
+            "libFFNFunctionObjects.so",
+            self.log,
+            self.writeFields,
+            self.writeControl,
+            self.writeInterval,
+            self.region,
+            regionType=None,
+            regionName=None,
+            scaleFactor=None,
+        )
+
+    def read_from_case(
+            self,
+            startTime: float,
+            caseFolder: str | None = None,
+        ):
+        """
+        Read rod pressure time series from:
+            postProcessing/rodPressure/<startTime>/<self.name>.dat
+
+        Note: the C++ functionObject always writes under a fixed
+        "postProcessing/rodPressure" directory (the type name), regardless of
+        this instance's own name — only the .dat filename uses self.name.
+
+        File format:
+            # Time rodPressure(Pa)
+            t0  v0
+            t1  v1
+            ...
+
+        Returns
+        -------
+        data : dict[float, float]
+            data[time] = pressure_value
+        """
+        if caseFolder is None:
+            caseFolder = getattr(self, "caseFolder", None)
+        if caseFolder is None:
+            raise ValueError("Need caseFolder or a bound caseFolder on this functionObject.")
+
+        fpath = f"{caseFolder}/postProcessing/rodPressure/{startTime}/{self.name}.dat"
+
+        data = {}
+
+        with open(fpath, "r") as f:
+            for line in f:
+                s = line.strip()
+                if not s or s.startswith("#"):
+                    continue
+
+                parts = s.split()
+                if len(parts) < 2:
+                    continue
+
+                t = float(parts[0])
+                v = float(parts[1])
+                data[t] = v
+
+        return data
 
 
 @define(

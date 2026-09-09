@@ -1,0 +1,4 @@
+description: |
+  DXD4 liner TSSd correlation for hydrogen dissolution. Uses hard-coded
+  Arrhenius parameters specific to DXD4 Zircaloy liner material. No user
+  input required.

@@ -130,7 +130,7 @@ usage:
       {
           fuel
           {
-              material UO2;
+              type UO2;
 
               // Typically required by the model (read from base dictionary)
               densityFraction 0.95;
@@ -157,7 +157,7 @@ usage:
       {
           fuel
           {
-              material UO2;
+              type UO2;
 
               densityFraction 0.95;
 

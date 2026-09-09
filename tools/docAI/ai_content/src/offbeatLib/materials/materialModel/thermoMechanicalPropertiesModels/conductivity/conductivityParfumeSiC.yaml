@@ -10,13 +10,15 @@ options:
   required: false
   default: 17885.0
   description: |
-    PARFUME correlation parameter used in the form $k(T)=\frac{par1}{T}+par2$, where $T$ is the temperature in Kelvin.
+    Inverse-temperature correlation coefficient. It sets the coefficient
+    $a$ in $k(T) = a/T + b$.
 - key: par2
   type: scalar
   required: false
   default: 2.0
   description: |
-    PARFUME correlation parameter used in the form $k(T)=\frac{par1}{T}+par2$, where $T$ is the temperature in Kelvin.
+    Constant correlation term. It sets the term $b$ in
+    $k(T) = a/T + b$.
 usage:
 - comment: |
     Example selection using a `conductivity` sub-dictionary in the `solverDict`.
@@ -25,7 +27,7 @@ usage:
     {
         structure
         {
-            material SiC;
+            type SiC;
 
             conductivity
             {
@@ -37,8 +39,50 @@ usage:
             }
         }
     }
+formulation: |
+  The model is a local, isotropic constitutive correlation for the effective
+  thermal conductivity of SiC. For every cell index supplied to ``correct``,
+  the conductivity is evaluated from the local absolute temperature; no
+  spatial derivatives, history variables, irradiation variables, or density
+  corrections are used.
+
+  $$
+  k(T) = \frac{a}{T} + b
+  $$
+
+  - $k$ is the thermal conductivity, conventionally in $\mathrm{W\,m^{-1}\,K^{-1}}$.
+  - $T$ is the absolute temperature in kelvin.
+  - $a$ is the inverse-temperature coefficient, set by ``par1``.
+  - $b$ is the temperature-independent conductivity contribution, set by ``par2``.
+
+  In the heat-conduction equation, this correlation enters Fourier's law and
+  the corresponding finite-volume diffusion operator:
+
+  $$
+  \boldsymbol{q} = -k(T)\nabla T
+  $$
+
+  - $\boldsymbol{q}$ is the conductive heat-flux vector in $\mathrm{W\,m^{-2}}$.
+  - $\nabla T$ is the temperature gradient.
+  - The minus sign indicates heat flow toward decreasing temperature.
+
+  Dimensional consistency requires $a$ to have units of
+  $\mathrm{W\,m^{-1}}$ when $T$ is in kelvin, while $b$ has units of
+  $\mathrm{W\,m^{-1}\,K^{-1}}$. The embedded defaults are $a=17885.0$ and
+  $b=2.0$ in the corresponding unit system.
+
+  The correlation assumes a homogeneous, isotropic material and represents
+  conductivity solely as a function of temperature. It should therefore be
+  applied only within the temperature, composition, density, porosity, and
+  irradiation conditions for which the PARFUME correlation was calibrated.
+  The source code does not enforce a temperature range or positivity limit;
+  users must ensure $T>0$ and physically meaningful parameter values. This
+  use of $k(T)$ follows standard reactor heat-transfer notation described by
+  Todreas and Kazimi and by Duderstadt and Hamilton.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - options
+  - formulation
+  formulation_extended: true

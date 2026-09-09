@@ -16,6 +16,19 @@ image: ubuntu
 #                                    Deploy
 #==============================================================================*
 
+# Deploys stable (master) and latest (develop/docs) docs without rebuilding both
+# on every push.  Each push builds only its own branch's docs; the other branch's
+# pre-built docs are retrieved from the GitLab Generic Package Registry (stored
+# there at the end of each successful run).
+#
+# Final Pages layout:
+#   public/stable/standard/   public/stable/ai/   public/stable/doxygen/
+#   public/latest/standard/   public/latest/ai/   public/latest/doxygen/
+#   public/index.html          (landing page linking to both)
+#
+# Bootstrap note: on the very first push of a branch, the other sub-directory
+# is absent; both become available after each branch has been pushed at least once.
+#
 pages:
   stage: deploy
   image: python:3.10.12
@@ -28,38 +41,60 @@ pages:
   timeout: 2h
 
   script:
-    # Install and build doxygen doc
+    # ── Shared system & Python deps ────────────────────────────────────────────
     - export DEBIAN_FRONTEND=noninteractive
-    - apt-get update && apt-get -y install doxygen graphviz perl texlive-bibtex-extra texlive-latex-extra
-    - cd documentation/doxygen/Doxygen && doxygen && cd ../../../
-
-    # Install and build Sphinx doc
+    - apt-get update && apt-get -y install doxygen graphviz perl texlive-bibtex-extra texlive-latex-extra curl
     - pip3 install -U sphinx sphinx-rtd-theme sphinx_intl myst-parser sphinx-mermaid sphinxcontrib-bibtex
-    - cd pythonapi && pip3 install -e . && cd ..
-    - python3 tools/caseFormatting/AllcheckYamlDoc.py
-    - python3 tools/docAI/generate_tutorials_docs.py
+    - BUILD_DOCS="$CI_PROJECT_DIR/tools/ci/build_docs.sh"
 
-    # Standard build -> public/standard/
-    - python3 tools/docAI/generate_cpp_docs.py
-    - sphinx-build -q -d /tmp/doctrees-standard -b html documentation/sphinx public/standard
+    # ── Determine branch → sub-directory mapping ───────────────────────────────
+    - |
+      if [ "$CI_COMMIT_BRANCH" = "master" ]; then
+        THIS_BRANCH=stable; THIS_OUT="$CI_PROJECT_DIR/public/stable"
+        OTHER_BRANCH=latest
+      else
+        THIS_BRANCH=latest; THIS_OUT="$CI_PROJECT_DIR/public/latest"
+        OTHER_BRANCH=stable
+      fi
+    - PKG_BASE="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}/packages/generic/ffn-docs"
 
-    # AI-enhanced build -> public/ai/
-    - python3 tools/docAI/generate_cpp_docs.py --ai-content-dir tools/docAI/ai_content
-    - SPHINX_AI=1 sphinx-build -q -d /tmp/doctrees-ai -b html documentation/sphinx public/ai
+    # ── Seed the other branch's docs from the Package Registry ────────────────
+    - mkdir -p public
+    - |
+      PKG_URL="${PKG_BASE}/${OTHER_BRANCH}/docs.tar.gz"
+      echo ">>> Fetching ${OTHER_BRANCH} docs from: ${PKG_URL}"
+      HTTP_STATUS=$(curl -s -o /tmp/other-docs.tar.gz -w "%{http_code}" \
+        --header "JOB-TOKEN: $CI_JOB_TOKEN" "$PKG_URL")
+      echo ">>> HTTP status: ${HTTP_STATUS}"
+      if [ "$HTTP_STATUS" = "200" ]; then
+        echo ">>> Seeding ${OTHER_BRANCH} docs from package registry"
+        tar -xzf /tmp/other-docs.tar.gz -C public/
+      else
+        echo ">>> Response body: $(cat /tmp/other-docs.tar.gz)"
+        echo ">>> Skipping seed — first push of ${OTHER_BRANCH}, or registry upload not yet done"
+      fi
 
-    # Root index redirects to standard docs
+    # ── Build only the current branch ─────────────────────────────────────────
+    - bash "$BUILD_DOCS" "$THIS_OUT" "$THIS_BRANCH"
+
+    # ── Publish current branch's docs to Package Registry for future seeding ──
+    - |
+      echo ">>> Publishing ${THIS_BRANCH} docs to package registry"
+      tar -czf /tmp/current-docs.tar.gz -C public/ "${THIS_BRANCH}/"
+      curl -s --header "JOB-TOKEN: $CI_JOB_TOKEN" \
+        --upload-file /tmp/current-docs.tar.gz \
+        "${PKG_BASE}/${THIS_BRANCH}/docs.tar.gz"
+
+    # ── Root landing page ──────────────────────────────────────────────────────
     - cp documentation/public_root_index.html public/index.html
-
-    # Move Doxygen documentation to the public directory alongside Sphinx
-    - mv documentation/doxygen/Doxygen/html/ public/doxygen
 
   artifacts:
     paths:
       - public
 
-
   rules:
     - if: $CI_COMMIT_BRANCH == "master"
+    - if: $CI_COMMIT_BRANCH == "develop"
     - if: $CI_COMMIT_BRANCH == "docs"
 
 

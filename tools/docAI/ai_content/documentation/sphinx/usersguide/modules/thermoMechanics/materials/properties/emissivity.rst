@@ -1,15 +1,15 @@
 Emissivity
 ==========
 
-Emissivity defines the efficiency of a material surface in emitting
-thermal radiation. It is used by radiative heat transfer models in
-OFFBEAT and in the thermo-mechanics module used within multi-physics
-GeN-Foam simulations.
+Emissivity describes the ability of a material surface to emit thermal
+radiation. It is used by radiative heat-transfer models in OFFBEAT and
+by the thermo-mechanics module used in multiphysics GeN-Foam
+simulations.
 
-The emissivity model is defined inside the ``materials`` subdictionary
-of ``solverDict``.
+The emissivity model is defined within the material subdictionary in
+the ``materials`` section of ``solverDict``.
 
-The model is selected using the ``type`` keyword inside the
+The model is selected using the ``type`` keyword within the
 ``emissivity`` property subdictionary.
 
 .. code-block:: cpp
@@ -27,16 +27,16 @@ The model is selected using the ``type`` keyword inside the
        }
    }
 
-Depending on the selected model, emissivity may be treated as constant
-or computed using empirical correlations, depending on temperature and
-material type.
+Depending on the selected model, emissivity may be treated as a
+constant or calculated using empirical correlations based on
+temperature and material type.
 
 -------------------------------------------------------------------------------
 
 .. rubric:: Constant property shortcut
 
 For materials with constant properties, emissivity may be specified
-directly, without defining a property subdictionary.
+directly without defining a property subdictionary.
 
 .. code-block:: cpp
 

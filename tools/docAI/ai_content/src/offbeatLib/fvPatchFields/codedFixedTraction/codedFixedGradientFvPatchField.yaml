@@ -1,73 +1,68 @@
 description: |
-  Coded fixed-gradient boundary condition for OpenFOAM patch fields.
+  Generic coded fixed-gradient boundary condition that constructs a new
+  ``fvPatchField`` sub-class on-the-fly from user-supplied C++ code. The code
+  is compiled at run time using OpenFOAM's dynamic code mechanism.
 
-  This boundary condition constructs, at run time, a derived
-  ``fixedGradientFvPatchField`` whose gradient is evaluated from user-supplied
-  code (OpenFOAM ``dynamicCode``/``codedBase`` mechanism). The generated
-  boundary condition is then used to evaluate the patch field.
-formulation: |
-  The underlying behavior is that of ``fixedGradientFvPatchField``:
-  the patch field gradient is prescribed and the patch value is obtained
-  consistently with the finite-volume discretization.
-
-  In this coded variant, the prescribed gradient (and any related logic)
-  is computed by executing user code, either provided inline via the
-  ``code`` entry or loaded from the run-time modifiable ``system/codeDict``
-  dictionary.
-
-  The exact gradient expression is defined by the generated code and may
-  depend on the current simulation state (e.g. time, fields, patch geometry).
-
-  Variables and context are made available to the code through the
-  ``dynamicCodeContext`` prepared by ``codedBase``.
-
-  - $n$ is the patch normal direction used by the underlying
-    ``fixedGradientFvPatchField`` implementation
-  - $\nabla \phi$ is the prescribed gradient computed by the generated code
-    (for the patch field variable $\phi$)
-dictionary: neutronicsProperties
-options: []
-optionsLocations: []
-externalOptions: []
-admonitions: []
+  The generated boundary condition is redirected through the dynamically
+  compiled implementation and can be applied to supported field types.
+options:
+- key: value
+  type: scalar
+  required: true
+  description: Initial field value on the patch.
+- key: name
+  type: word
+  required: false
+  description: |
+    Name of the dynamically generated boundary condition class. This entry
+    is used when ``redirectType`` is not specified.
+- key: redirectType
+  type: word
+  required: false
+  description: |
+    Name of the boundary condition class to which this field is redirected.
+    When present, it takes precedence over ``name``.
+- key: code
+  type: codeBlock
+  required: false
+  description: |
+    C++ code block used to define the dynamically compiled boundary
+    condition. It is read from the inline boundary-condition dictionary when
+    present; otherwise the named sub-dictionary is read from ``codeDict``.
+- key: codeInclude
+  type: codeBlock
+  required: false
+  description: Optional ``#include`` directives prepended to the generated code.
+- key: localCode
+  type: codeBlock
+  required: false
+  description: Local C++ code included in the generated boundary condition.
+- key: codeOptions
+  type: codeBlock
+  required: false
+  description: Additional compiler options for the generated boundary condition.
+- key: codeLibs
+  type: codeBlock
+  required: false
+  description: Additional libraries to link with the generated boundary condition.
 usage:
-- comment: |
-    Define a coded fixed-gradient boundary condition inline and generate a
-    boundary condition named ``rampedFixedGradient``.
-  snippet: |
-    <patchName>
-    {
-        type            codedFixedGradient;
-        value           uniform 0;
-        name    rampedFixedGradient;   // name of generated BC
-
-        code
-        #{
-            operator==(min(10, 0.1*this->db().time().value()));
-        #};
-
-        //codeInclude
-        //#{
-        //    #include "fvCFD.H"
-        //#};
-
-        //codeOptions
-        //#{
-        //    -I$(LIB_SRC)/finiteVolume/lnInclude
-        //#};
-    }
-- comment: |
-    Alternative form: omit the inline ``code`` section and provide the code
-    in the run-time modifiable ``system/codeDict`` under the patch name.
+- title: Linearly ramped fixed gradient
   snippet: |-
-    <patchName>
+    myPatch
     {
+        type    codedFixedGradient;
+        value   uniform 0;
+        name    rampedFixedGradient;
         code
         #{
             operator==(min(10, 0.1*this->db().time().value()));
         #};
     }
+dictionary: codeDict
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options
+  - dictionary

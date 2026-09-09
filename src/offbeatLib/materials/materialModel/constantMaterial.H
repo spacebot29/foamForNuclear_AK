@@ -25,44 +25,15 @@ Class
     Foam::constantMaterial
 
 Description
-    Class for the user manual input of the thermomechanical properties of the 
-    simulated materials.
+    Material with user-prescribed constant thermomechanical properties. All
+    property models are fixed to ``constant``; the user supplies dimensioned
+    values directly in the material dictionary.
 
-    All thermoMechanical property models are set to "constant".
+\par Documentation
+    See constantMaterial.yaml for full options reference.
 
 SourceFiles
     constantMaterial.C
-
-Usage
-    In solverDict file:
-    \verbatim
-    materialProperties byZone;
-
-    // List of materials, one per cellZone.
-    materials
-    {
-        ...
-
-        cladding
-        {
-            material constant;
-
-            rho         rho     [1 -3 0 0 0]    6560;
-            Cp          Cp      [0 2 -2 -1 0]   285;
-            k           k       [1 1 3 -1 0]    21.5;
-            emissivity emissivity [0 0 0 0 0]   0.808642;
-            E           E       [1 -1 -2 0 0]   9.93e10;
-            nu          nu      [0 0 0 0 0]     0.37;
-            G           G       [1 -1 -2 0 0]   3.6241e+10;
-            alpha       alpha   [0 0 0 0 0]     6e-6;
-            Tref        Tref    [0 0 0 1 0]     300;
-
-            ...
-        }
-
-        ....
-    }
-    \endverbatim
 
 \mainauthor
     A. Scolaro - EPFL (ECOLE POLYTECHNIQUE FEDERALE DE LAUSANNE, Switzerland, 

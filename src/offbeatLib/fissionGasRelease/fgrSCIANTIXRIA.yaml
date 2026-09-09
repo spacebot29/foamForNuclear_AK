@@ -59,6 +59,15 @@ options:
       swelling terms. Useful for improving numerical stability in strongly
       coupled transient simulations.
 
+  - key: addToRegistry
+    type: bool
+    required: false
+    default: false
+    description: |
+      If enabled, SCIANTIX variables are registered as volumetric OpenFOAM fields
+      (e.g. `volScalarField`) and written to disk, allowing visualization and
+      probing in ParaView.
+
   - key: releaseHBS
     type: bool
     required: false
@@ -94,12 +103,12 @@ options:
 
 usage:
   - comment: |
-      Activate the SCIANTIXRIA model for an RIA or restart simulation.
+      Activate the SCIANTIXRIA model for an RIA or restart simulation
+      (dict-style, recommended).
     snippet: |
-      fgr SCIANTIXRIA;
-
-      fgrOptions
+      fissionGasRelease
       {
+          type SCIANTIXRIA;
           relax 1;
 
           releaseHBS true;

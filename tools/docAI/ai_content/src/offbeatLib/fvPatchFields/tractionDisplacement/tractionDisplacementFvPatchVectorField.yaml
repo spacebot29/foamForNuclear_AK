@@ -1,42 +1,170 @@
 description: |
-  OpenFOAM traction-displacement boundary condition for solid mechanics.
-
-  Applies a fixed or time-dependent traction vector and an additional pressure
-  acting against the patch normal. Optionally, it can enforce a plane strain
-  approximation (uniform normal strain on the patch) or a flat-surface
-  approximation (uniform normal displacement on the patch). A spring-dashpot
-  stabilization option can be enabled to improve convergence.
-formulation: |
-  The boundary condition prescribes the traction and pressure acting on the
-  patch and (optionally) adds an iterative spring-dashpot force to stabilize
-  the displacement solve.
-
-  The spring-dashpot system produces a force per unit area on a patch face
-  such that the total traction contribution satisfies:
+  Applies a fixed or time-dependent traction (force per unit area) and/or
+  pressure loading to the displacement field. The total boundary traction is:
 
   $$
-  \tau_{sd}\,A_f = -K_s\,D_f - K_d\,(D_f - D_{f,prev})
+  \boldsymbol{\tau} = \boldsymbol{q} - p\,\hat{n}
   $$
 
-  where:
+  where $\boldsymbol{q}$ is the prescribed traction vector and $p$ is the
+  pressure (positive = compressive, acting against the outward normal
+  $\hat{n}$).
 
-  - $\tau_{sd}$ is the spring-dashpot force on a patch face
-  - $A_f$ is the face area
-  - $K_s$ is the spring modulus (set by ``fixedSpringModulus``)
-  - $K_d$ is the dashpot modulus (set by ``dashpotModulus``)
-  - $D_f$ is the current face displacement vector
-  - $D_{f,prev}$ is the face displacement vector at the previous iteration
-
-  At convergence, the dashpot term vanishes because $D_f - D_{f,prev}=0$,
-  so the dashpot acts only during iterations, while the spring contribution
-  persists in the equilibrium state.
-dictionary: neutronicsProperties
-options: []
-externalOptions: []
-optionsLocations: []
-admonitions: []
-usage: []
+  Optionally a plane-strain or flat-surface approximation can be
+  activated, and a spring-dashpot system can be attached to the patch for
+  convergence stability.
+options:
+- key: value
+  type: vector
+  required: true
+  description: Initial displacement value on the patch.
+- key: traction
+  type: vector
+  required: false
+  description: Fixed traction vector (Pa). Used only if ``tractionList`` is absent.
+- key: tractionList
+  type: dict
+  required: false
+  description: |
+    Time-dependent traction table. Sub-dictionary with fields ``type``,
+    ``values`` (list of ``(time vector)`` pairs), ``outOfBounds``, and
+    ``interpolationScheme``.
+- key: tractionListCoeffs
+  type: dict
+  required: false
+  description: |
+    Alternative traction-table sub-dictionary name supported by the
+    OPENFOAMESI implementation when ``tractionList`` is present.
+- key: pressure
+  type: scalar
+  required: false
+  description: Fixed pressure (Pa). Used only if ``pressureList`` is absent.
+- key: pressureList
+  type: dict
+  required: false
+  description: |
+    Time-dependent pressure table. Sub-dictionary with fields ``type``,
+    ``values`` (list of ``(time scalar)`` pairs), ``outOfBounds``, and
+    ``interpolationScheme``.
+- key: pressureListCoeffs
+  type: dict
+  required: false
+  description: |
+    Alternative pressure-table sub-dictionary name recognized by the
+    OPENFOAMESI implementation when ``pressureList`` is present.
+- key: planeStrain
+  type: bool
+  required: false
+  default: false
+  description: |
+    Activate a plane-strain approximation: imposes the same normal strain
+    on the last cell layer across the patch. Cannot be used with ``flatSurface``.
+- key: flatSurface
+  type: bool
+  required: false
+  default: false
+  description: |
+    Activate a flat-surface approximation for the normal stress. Cannot be
+    used together with ``planeStrain``.
+- key: fixedSpring
+  type: bool
+  required: false
+  default: false
+  description: |
+    Attach a spring-dashpot system to the patch. Adds a restoring force
+    $-k u-c(u-u^0)$ per unit area.
+- key: fixedSpringModulus
+  type: scalar
+  required: false
+  description: Spring stiffness $k$ (N/m). Required when ``fixedSpring`` is true.
+- key: dashpotModulus
+  type: scalar
+  required: false
+  description: Dashpot coefficient $c$ (N/m). Required when ``fixedSpring`` is true.
+- key: relax
+  type: scalar
+  required: false
+  default: 1.0
+  description: Under-relaxation factor for gradient updates.
+- key: stressName
+  type: word
+  required: false
+  default: sigma
+  description: Name of the stress field used to compute the traction gradient.
+- key: refGradient
+  type: vector
+  required: false
+  description: Optional reference gradient of displacement on the patch.
+- key: weights
+  type: scalar
+  required: false
+  description: |
+    Patch weights for the spring-dashpot system. Read only when
+    ``fixedSpring`` is true.
+- key: totalTraction
+  type: vector
+  required: false
+  description: Optional initial total traction field on the patch.
+usage:
+- title: Fixed pressure loading
+  snippet: |
+    cladOuter
+    {
+        type        tractionDisplacement;
+        traction    uniform (0 0 0);
+        pressure    uniform 15.5e6;
+        value       uniform (0 0 0);
+    }
+- title: Time-dependent pressure
+  snippet: |-
+    cladOuter
+    {
+        type            tractionDisplacement;
+        traction        uniform (0 0 0);
+        pressureList
+        {
+            type    table;
+            values  ( (0 0) (100 15.5e6) );
+            outOfBounds clamp;
+        }
+        value           uniform (0 0 0);
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The boundary condition imposes the Cauchy traction associated with the
+  displacement field, augmented by prescribed traction, pressure, and an
+  optional spring-dashpot restoring load. This is the standard traction
+  boundary condition used in finite-volume solid mechanics.
+
+  $$
+  \boldsymbol{\sigma}\boldsymbol{n}
+  =
+  \boldsymbol{q}
+  -p\boldsymbol{n}
+  -k\boldsymbol{u}
+  -c\left(\boldsymbol{u}-\boldsymbol{u}^{0}\right)
+  \equiv \boldsymbol{t}
+  $$
+
+  - $\boldsymbol{\sigma}$ is the Cauchy stress tensor from the solid-mechanics stress field.
+  - $\boldsymbol{n}$ is the outward unit normal of the boundary patch.
+  - $\boldsymbol{q}$ is the prescribed surface traction, set by ``traction`` or ``tractionList``.
+  - $p$ is the prescribed pressure, set by ``pressure`` or ``pressureList``.
+  - $\boldsymbol{u}$ is the current patch displacement.
+  - $\boldsymbol{u}^{0}$ is the previous patch displacement used by the dashpot term.
+  - $k$ is the spring modulus set by ``fixedSpringModulus``.
+  - $c$ is the dashpot modulus set by ``dashpotModulus``.
+  - $\boldsymbol{t}$ is the resulting total boundary traction.
+
+  When ``planeStrain`` is enabled, the normal displacement gradient is made
+  uniform over the patch. When ``flatSurface`` is enabled, the normal
+  displacement is made uniform instead; these mutually exclusive
+  approximations modify the normal component of the mixed displacement
+  condition.

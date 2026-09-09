@@ -4,4 +4,4 @@
 Installation
 ============
 
-foamForNuclear is automatically installed as an application when you :ref:`install foamForNuclear <installation>`.
+GeN-Foam is installed automatically as an application when you :ref:`install foamForNuclear <installation>`.

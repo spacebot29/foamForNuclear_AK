@@ -1,0 +1,5 @@
+description: |
+  UO₂ sensitivity pore migration velocity model. Implements a temperature-
+  and gradient-driven pore velocity expression calibrated for UO₂ fuel,
+  intended for sensitivity studies on the effect of pore migration on
+  porosity redistribution and central void formation.

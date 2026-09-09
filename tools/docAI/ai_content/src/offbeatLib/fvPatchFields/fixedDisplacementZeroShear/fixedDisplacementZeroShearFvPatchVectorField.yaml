@@ -1,44 +1,42 @@
 description: |
-  Fixed displacement, zero-shear traction fvPatchVectorField.
+  Fixes the displacement component normal to the patch while leaving the
+  shear traction at zero, allowing the material to slide freely parallel to the
+  patch. Behaviour is similar to a symmetry plane but compatible with non-planar
+  patches.
 
-  This boundary condition fixes the displacement component normal to the patch
-  while enforcing zero shear traction on the patch, allowing tangential
-  sliding (unlike a fully fixed displacement condition).
-
-  Optionally, the fixed normal displacement can be prescribed as a time series.
-formulation: |
-  The patch field prescribes a displacement vector $\mathbf{u}$ such that the
-  normal component matches a prescribed value, while the tangential traction
-  is set to zero through a compatible normal gradient.
-
-  The prescribed displacement is applied as the patch reference value:
-  $$
-  \mathbf{u}|_{\Gamma} = \mathbf{u}_{n}(t)
-  $$
-  where $\mathbf{u}_{n}(t)$ is provided by ``displacementSeries`` or ``value``.
-  Only the component normal to the patch is physically enforced; tangential
-  components are allowed to slide.
-
-  Zero shear traction is enforced by setting the patch reference gradient
-  so that the tangential part of the (small-strain) stress contribution vanishes:
-  $$
-  \nabla \mathbf{u}\cdot \mathbf{n}
-  = -\frac{\mathbf{n}\cdot \boldsymbol{\sigma}_{\mathrm{exp}}}{2\mu+\lambda}
-  $$
-  where:
-  - $\mathbf{u}$ is the displacement vector field on the patch
-  - $\mathbf{u}_{n}(t)$ is the prescribed displacement vector from ``displacementSeries`` or ``value``
-  - $\mathbf{n}$ is the patch unit normal (from ``patch().nf()``)
-  - $\boldsymbol{\sigma}_{\mathrm{exp}}$ is the eigenstrain-related stress tensor field
-    (``sigmaExp`` or ``DSigmaExp`` depending on ``smallStrainIncUpdated``)
-  - $\mu$ is the shear modulus field ``mu`` on the patch
-  - $\lambda$ is the first Lamé parameter field ``lambda`` on the patch
-dictionary: neutronicsProperties
-options: []
-externalOptions: []
-optionsLocations: []
-usage: []
+  Derived from the solids4Foam library (Philip Cardiff, UCD).
+options:
+- key: value
+  type: vector
+  required: false
+  description: |
+    Displacement vector. Only the component normal to the patch is applied;
+    tangential components are ignored.
+- key: displacementSeries
+  type: dict
+  required: false
+  description: |
+    Time-dependent displacement series sub-dictionary passed to the
+    Function1 table implementation.
+- key: refGradient
+  type: vector
+  required: false
+  default: uniform (0 0 0)
+  description: |
+    Reference displacement gradient. If omitted, it is initialized to zero.
+    During coefficient updates, the gradient is set from the stress field to
+    enforce zero shear traction.
+usage:
+- title: Symmetry-like sliding plane
+  snippet: |-
+    fuelBottom
+    {
+        type            fixedDisplacementZeroShear;
+        value           uniform (0 0 0);
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options

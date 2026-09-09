@@ -1,75 +1,66 @@
 description: |
-  Gap-contact boundary condition using a penalty method to handle contact
-  between two coupled surfaces of type `regionCoupledOFFBEAT`.
+  Explicit penalty-based contact boundary condition for a pair of
+  ``regionCoupledOFFBEAT`` patches coupled via AMI. Extends
+  ``tractionDisplacement`` with gap-contact physics: normal contact pressure
+  via a penalty, optional Coulomb friction, and independent relaxation of
+  normal and frictional contributions.
 
-  It computes both normal contact pressure (including a penalty-based
-  stiffness proportional to penetration) and tangential frictional traction
-  using a Coulomb friction model with slip-dependent limiting.
-
-  This fvPatchField is originally partly based on the [solids4Foam](
-  https://www.solids4foam.com/) library.
-
-  The implementation also adds the current gap-gas pressure from the
-  `gapGas` object to the interface normal pressure.
-formulation: |
-  The boundary condition enforces contact through a penalty formulation.
-  For the normal component, the interface normal pressure is augmented by a
-  penalty term proportional to the penetration (gap width), and for the
-  tangential component a Coulomb friction law limits the friction traction.
-
-  Normal contact pressure:
-  $$
-  ip = - f \, K \, g
-  $$
-  where:
-  - $ip$ is the interface normal pressure (normal traction component)
-  - $g$ is the penetration or `gapWidth` (negative if penetration occurs)
-  - $K$ is the minimum surface stiffness between master and slave faces
-  - $f$ is the penalty scale factor for the normal pressure
-
-  The stiffness is computed internally as:
-  - $K = K_m \, A/V$, where $K_m$ is the bulk modulus, $A$ is the face area,
-    and $V$ is the adjacent cell volume.
-
-  Tangential (friction) traction:
-  $$
-  |\tau| = \min(\alpha \, ip,\; |f_{fr}\,\mu\,\mathbf{s}|)
-  $$
-  where:
-  - $\tau$ is the frictional traction vector (tangential component)
-  - $\alpha$ is the friction coefficient
-  - $\mu$ is the minimum shear stiffness between slave and master faces
-  - $f_{fr}$ is the penalty scale factor for friction
-  - $\mathbf{s}$ is the slip vector (cumulative tangential displacement)
-
-  The shear stiffness is computed internally as:
-  - $\mu = \mu_m \, A/V$, where $\mu_m$ is the shear modulus.
-
-  The friction vector is oriented opposite to the slip direction and added
-  to the normal pressure component to form the total surface traction vector.
-
-  Gap-gas pressure contribution:
-  - The implementation updates the normal pressure by adding the gap-gas
-    pressure $p_{gap}$ from the `gapGas` object:
-    - $ip \leftarrow ip + p_{gap}$.
-admonitions:
-- kind: warning
-  body: |
-    A `gapGasModel` is required for this boundary condition to function
-    properly, since the implementation looks up an object named `gapGas` and
-    adds its pressure to the interface normal pressure.
-- kind: warning
-  body: |
-    This boundary condition assumes that the same boundary condition is applied
-    to a pair of `regionCoupledOFFBEAT` patches, coupled using the AMI
-    (Arbitrary Mesh Interface) mapping algorithm. It is strongly suggested to
-    assign the `owner` role to the smallest surface (e.g. `fuelOuter` in
-    typical fuel-cladding configurations).
+  See ``contact`` for the implicit variant and ``implicitGapContact`` for
+  the implicit penalty formulation.
 options: []
-optionsLocations: []
-externalOptions: []
-usage: []
+usage:
+- title: Gap-contact pair
+  snippet: |-
+    "fuelOuter|cladInner"
+    {
+        type                      gapContact;
+        patchType                 regionCoupledOFFBEAT;
+        penaltyFactor             0.01;
+        penaltyFactorFriction     0.01;
+        frictionCoefficient       0.0;
+        relaxInterfacePressure    0.01;
+        relaxFriction             0.01;
+        offset                    0.0;
+        value                     $internalField;
+    }
+formulation: |
+  The boundary condition uses an explicit penalty law for interpenetration,
+  adds the gap-gas pressure to the normal contact pressure, and limits the
+  tangential traction according to Coulomb friction. The normal and
+  frictional responses may be relaxed independently between updates.
+
+  $$
+  p_{\mathrm{c}} = k_{\mathrm{n}}\max(0,-g), \qquad
+  p = p_{\mathrm{c}} + p_{\mathrm{g}}
+  $$
+
+  - $g$ is the signed normal gap, with $g<0$ denoting penetration.
+  - $k_{\mathrm{n}}$ is the normal penalty stiffness set by
+    ``penaltyFactor``.
+  - $p_{\mathrm{c}}$ is the penalty contact pressure.
+  - $p_{\mathrm{g}}$ is the gap-gas pressure supplied by ``gapGas``.
+  - $p$ is the total normal pressure applied at the interface.
+
+  $$
+  \boldsymbol{\tau}
+  =
+  \min\left(k_{\mathrm{t}}\left\lvert\boldsymbol{\delta}_{\mathrm{t}}\right\rvert,
+  \mu p_{\mathrm{c}}\right)
+  \frac{\boldsymbol{\delta}_{\mathrm{t}}}
+  {\left\lvert\boldsymbol{\delta}_{\mathrm{t}}\right\rvert}
+  $$
+
+  - $k_{\mathrm{t}}$ is the tangential penalty stiffness set by
+    ``penaltyFactorFriction``.
+  - $\boldsymbol{\delta}_{\mathrm{t}}$ is the tangential relative displacement.
+  - $\boldsymbol{\tau}$ is the frictional traction.
+  - $\mu$ is the Coulomb friction coefficient set by ``frictionCoefficient``.
+
+  The computed normal and frictional contributions are independently
+  relaxed using ``relaxInterfacePressure`` and ``relaxFriction``. This is
+  the explicit penalty treatment described in standard computational contact
+  formulations; see, for example, Bathe, *Finite Element Procedures*.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

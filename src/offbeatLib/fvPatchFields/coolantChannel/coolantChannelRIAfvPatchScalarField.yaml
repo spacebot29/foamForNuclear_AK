@@ -1,0 +1,131 @@
+description: |
+  Coolant channel BC for Reactivity Initiated Accident (RIA) transients. Uses
+  the Bessiron (2007) boiling-crisis criterion: crisis is triggered when the
+  thickness of the vaporised water layer exceeds a threshold value
+  (``thicknessBessironRIA``), rather than when a CHF heat flux is reached.
+
+  The bulk coolant temperature is always prescribed as a time/axial table
+  (``enthalpyModel`` is disabled). Four boiling regimes are modelled:
+  pre-crisis heat conduction, vaporising, transition boiling (Bessiron
+  exponential), and natural convection after liquid re-contact.
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial wall temperature (K).
+
+  - key: hydraulicDiameter
+    type: scalar
+    required: true
+    description: Hydraulic diameter (m).
+
+  - key: flowArea
+    type: scalar
+    required: true
+    description: Channel cross-sectional flow area (m²).
+
+  - key: axialProfileDict
+    type: dict
+    required: true
+    description: |
+      Sub-dictionary with the prescribed bulk coolant temperature table.
+
+      * ``timePoints`` — time values (s).
+      * ``axialLocations`` — axial positions (m).
+      * ``T0Data`` — bulk temperature table (K); row-major, one row per time point.
+
+  - key: correlations
+    type: dict
+    required: true
+    description: |
+      Sub-dictionary for selecting boiling-regime correlations (same keys as
+      ``coolantChannel``). All entries are optional within this sub-dictionary.
+
+      * ``singlePhase`` — single-phase HTC correlation (default ``"ChurchillChu"``).
+      * ``filmBoiling`` — film-boiling HTC correlation (default ``"Sakurai"``).
+
+  - key: kappa
+    type: word
+    required: false
+    default: '"k"'
+    description: Name of the solid thermal conductivity field.
+
+  - key: relax
+    type: scalar
+    required: false
+    default: 1
+    description: Under-relaxation factor for the HTC.
+
+  - key: filmBoilingRIACorrection
+    type: scalar
+    required: false
+    default: 5.0
+    description: Multiplicative correction factor on the film-boiling HTC.
+
+  - key: filmBoilingRIACorrectionDuration
+    type: scalar
+    required: false
+    default: 15.0
+    description: Duration (s) over which the film-boiling correction is applied.
+
+  - key: leidenfrostdTBessiron
+    type: scalar
+    required: false
+    default: 450.0
+    description: Temperature difference above Leidenfrost used in the Bessiron criterion (K).
+
+  - key: thicknessBessironRIA
+    type: scalar
+    required: false
+    default: 3e-5
+    description: Vaporised-layer thickness threshold that triggers boiling crisis (m).
+
+  - key: onbdTBessiron
+    type: scalar
+    required: false
+    default: 20.0
+    description: Temperature difference above ONB used in the Bessiron criterion (K).
+
+  - key: resetDeltaTBessiron
+    type: scalar
+    required: false
+    default: 1.0
+    description: Time interval (s) used to reset the Bessiron vaporised-layer thickness.
+
+  - key: pulseStartTime
+    type: scalar
+    required: false
+    default: 0.0
+    description: Simulation time (s) at which the RIA pulse begins.
+
+usage:
+  - comment: |
+      Example ``0/T`` patch entry for an RIA coolant channel:
+    snippet: |
+      cladOuter
+      {
+          type               coolantChannelRIA;
+          value              uniform 560;
+
+          hydraulicDiameter  0.01;
+          flowArea           1e-4;
+
+          axialProfileDict
+          {
+              timePoints      ( 0    0.01   0.1  );
+              axialLocations  ( 0.0  0.5  1.0  );
+              T0Data
+              (
+                  ( 560 561 562 )
+                  ( 560 562 564 )
+                  ( 560 561 562 )
+              );
+          }
+
+          correlations
+          {
+              singlePhase   ChurchillChu;
+              filmBoiling   Sakurai;
+          }
+      }

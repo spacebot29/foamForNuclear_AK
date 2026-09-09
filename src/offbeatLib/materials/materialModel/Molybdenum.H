@@ -25,34 +25,11 @@ Class
     Foam::Molybdenum
 
 Description
-    Properties for Molybdenum, taken mostly from Bison manual.
+    Molybdenum structural material. Property correlations are primarily from
+    the BISON manual.
 
-    The material property and behavioral models can selected with the specific
-    keywords. Otherwise, default models will be used.
-
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        //- Name of cellZone with Molybdenum material model
-        MolybdenumDisc
-        {
-            material Molybdenum;
-
-            densityModel            MoConstant;
-            heatCapacityModel       Mo;
-            conductivityModel       Mo;
-            emissivityModel         MoConstant;
-            YoungModulusModel       Mo;
-            PoissonRatioModel       MoConstant;
-            thermalExpansionModel   Mo;
-            
-            // Lacking better models we use FeCrAl model from Bison manual.
-            swellingModel           FeCrAl;
-        }
-    }
-    \endverbatim
+\par Documentation
+    See Molybdenum.yaml for full options reference.
 
 SourceFiles
     Molybdenum.C

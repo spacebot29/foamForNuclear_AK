@@ -25,27 +25,11 @@ Class
     Foam::swellingWrightShamHastelloyN
 
 Description
-    Class modelling the void swelling phenomenon for HastelloyN cladding
-    material according to Wright and Sham correlations.
+    Void swelling model for Hastelloy N cladding based on Wright and Sham
+    correlations.
 
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        fuel
-        {
-            material HastelloyN;
-
-            ...
-
-            // WrightSham is already selected by default for HastelloyN material
-            swellingModel     HastelloyNWrightSham;
-        }
-
-        ...
-    }
-    \endverbatim
+    \par Documentation
+        See swellingWrightShamHastelloyN.yaml for full options reference.
 
 SourceFiles
     swellingWrightShamHastelloyN.C

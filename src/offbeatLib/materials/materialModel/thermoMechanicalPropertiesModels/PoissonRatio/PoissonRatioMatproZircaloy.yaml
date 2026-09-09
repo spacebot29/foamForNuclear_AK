@@ -79,14 +79,14 @@ options:
 
 usage:
   - comment: |
-      Example selection of the `ZircaloyMatpro` thermalExpansion model.
+      Example selection of the `ZircaloyMatpro` PoissonRatio model.
     snippet: |
       materials
       {
         cladding
         {
           type Zircaloy;
-          thermalExpansion
+          PoissonRatio
           {
             type ZircaloyMatpro;
             // YoungModulusName "E";

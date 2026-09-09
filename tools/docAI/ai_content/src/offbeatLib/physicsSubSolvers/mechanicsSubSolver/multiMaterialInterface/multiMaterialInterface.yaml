@@ -1,33 +1,27 @@
 description: |
-  Base class for defining the set of faces that constitute the interfaces
-  between different materials, and for providing face-based correction
-  weights used by derived multi-material correction models.
+  Base class for runtime-selectable multi-material interface correction models.
+  It stores a reference to the finite-volume mesh and provides two dimensionless
+  face-based weighting fields used by derived models to modify multi-material
+  interface discretisation.
 
-  The class stores two face-weight fields:
-  - weightsEps_ for the in-elastic strain part of $\sigma^{exp}$
-  - weightsGrad_ for the gradient part of $\sigma^{exp}$
-formulation: |
-  This base class does not implement a specific physical correction.
-  It provides the interface-weight fields used by derived models to split
-  (or blend) contributions across material interfaces.
+  The fields `multiMaterialWeightsEps` and `multiMaterialWeightsGrad` are created
+  for the current time directory and initialized to zero. Derived interface
+  models can update these fields through `correct()` and indicate whether the
+  correction is enabled through `active()`.
 
-  Derived classes are expected to override:
-  - active(): to indicate whether a multi-material correction is applied
-  - correct(): to update the interface weights on the mesh faces
-
-  The stored face fields are:
-  - $w_{\varepsilon}$ is the face correction weight for the in-elastic strain
-    part of $\sigma^{exp}$
-  - $w_{\nabla}$ is the face correction weight for the gradient part of
-    $\sigma^{exp}$
-
-  In OpenFOAM terms, these correspond to:
-  - weightsEps_ : surfaceScalarField
-  - weightsGrad_ : surfaceScalarField
+  Instances are selected at runtime using the `type` entry in the supplied
+  dictionary.
 admonitions: []
-options: []
+options:
+- key: type
+  type: word
+  required: true
+  description: |
+    Runtime selection name of the multi-material interface correction model.
+    The selected name must correspond to a class registered in the
+    `multiMaterialInterface` runtime-selection table.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

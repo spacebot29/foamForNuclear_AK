@@ -1,43 +1,113 @@
 description: |
-  Monolithic SiC creep model that computes creep strain rate from the
-  effective stress and fast neutron flux using a coefficient $K$:
+  Creep model for monolithic SiC under irradiation.
 
-  $$
-  \dot{\epsilon}_{\mathrm{creep}} = K \, \sigma_{\mathrm{eff}} \, \phi_{\mathrm{fast}}
-  $$
-
-  If $K$ is not provided by the user, it is calculated from an internal
-  correlation (see implementation in ``MonolithicSiCCreepModel.C``).
-formulation: |
-  This model updates the creep strain tensor by relating the creep strain
-  rate to the effective mechanical stress and the fast neutron flux.
-
-  The creep strain rate is expressed in the form:
-
-  $$
-  \dot{\epsilon}_{\mathrm{creep}} = K \, \sigma_{\mathrm{eff}} \, \phi_{\mathrm{fast}}
-  $$
-
-  where:
-
-  - $\dot{\epsilon}_{\mathrm{creep}}$ is the creep strain rate (updated by
-    ``correctCreep`` into the provided ``epsilonEl`` field)
-  - $K$ is the creep coefficient set by ``creepCoefficient`` (or computed by
-    correlation when not provided/disabled in the implementation)
-  - $\sigma_{\mathrm{eff}}$ is an effective stress measure computed from the
-    mechanical state (implementation details in ``MonolithicSiCCreepModel.C``)
-  - $\phi_{\mathrm{fast}}$ is the fast neutron flux field used by the model,
-    read from the mesh object named by ``fastFluxName``
-
-  The model includes a Poisson-ratio parameter for creep, ``poissonRationForCreep``,
-  and a flux conversion factor ``fluxConversionFactor`` to convert between
-  different fast-neutron energy thresholds.
-options: []
-externalOptions: []
-optionsLocations: []
-admonitions: []
-usage: []
+  Computes the creep strain rate for monolithic silicon carbide (SiC) as a
+  function of fast neutron flux. If ``creepCoefficient`` is set to its
+  default value (−1), the code computes the coefficient automatically from
+  an internal empirical correlation. Otherwise, the user-supplied value is
+  used directly.
+options:
+- key: relax
+  type: scalar
+  required: false
+  default: 1.0
+  description: Under-relaxation factor for the creep strain increment update.
+- key: fastFluxName
+  type: word
+  required: false
+  default: fastFlux
+  description: |
+    Name of the fast neutron flux field (n/m²·s) in the mesh registry.
+- key: creepCoefficient
+  type: scalar
+  required: false
+  default: -1.0
+  description: |
+    Creep coefficient K. When set to the default value of −1, the
+    coefficient is computed internally from the empirical SiC correlation.
+    Supply a value to override the correlation.
+- key: poissonRationForCreep
+  type: scalar
+  required: false
+  default: 0.5
+  description: |
+    Effective Poisson's ratio for the creep strain calculation
+    (dimensionless).
+- key: fluxConversionFactor
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Conversion factor applied to the fast flux field before use in the
+    creep correlation.
+usage:
+- comment: |
+    Inside the constitutive law dict (e.g. ``misesPlasticCreep``):
+  snippet: |-
+    materials
+    {
+        fuel
+        {
+            // ...
+            constitutiveLaw
+            {
+                type  misesPlasticCreep;
+                // ...
+                creep
+                {
+                    type  SiCMonolithic;
+                }
+            }
+        }
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The model treats irradiation creep as an isotropic, stress-assisted
+  constitutive strain rate driven by the fast-neutron flux. The stress is
+  reconstructed from the elastic strain using the Lamé fields, and the
+  resulting creep increment is accumulated and under-relaxed.
+
+  $$
+  \boldsymbol{\sigma}=2\mu\boldsymbol{\varepsilon}^{e}
+  +\lambda\operatorname{tr}(\boldsymbol{\varepsilon}^{e})\mathbf{I}
+  $$
+
+  - $\boldsymbol{\sigma}$ is the Cauchy stress tensor.
+  - $\boldsymbol{\varepsilon}^{e}$ is the elastic strain tensor.
+  - $\mu$ and $\lambda$ are the OpenFOAM shear and first Lamé fields, ``mu`` and ``lambda``.
+  - $\mathbf{I}$ is the second-order identity tensor.
+
+  $$
+  \boldsymbol{\dot{\varepsilon}}^{c}
+  =K_{\mathrm{eff}}\Phi
+  \left[(1+\nu_c)\boldsymbol{\sigma}
+  -\nu_c\operatorname{tr}(\boldsymbol{\sigma})\mathbf{I}\right],
+  \qquad
+  \Phi=f_c\phi
+  $$
+
+  - $\boldsymbol{\dot{\varepsilon}}^{c}$ is the irradiation-creep strain-rate tensor.
+  - $K_{\mathrm{eff}}$ is the supplied creep coefficient or the internal empirical SiC correlation using ``par1``–``par5``.
+  - $\Phi$ is the converted fast-neutron flux and $\phi$ is the field named by ``fastFluxName``.
+  - $f_c$ is the conversion factor set by ``fluxConversionFactor``.
+  - $\nu_c$ is the effective creep Poisson ratio set by ``poissonRationForCreep``.
+
+  $$
+  \Delta\boldsymbol{\varepsilon}^{c}_{\mathrm{used}}
+  =r\,\boldsymbol{\dot{\varepsilon}}^{c}\Delta t,
+  \qquad
+  \boldsymbol{\varepsilon}^{e}_{n+1}
+  =\boldsymbol{\varepsilon}^{e}_{n}
+  -\Delta\boldsymbol{\varepsilon}^{c}_{\mathrm{used}}
+  $$
+
+  - $\Delta\boldsymbol{\varepsilon}^{c}_{\mathrm{used}}$ is the under-relaxed creep increment.
+  - $r$ is the relaxation factor set by ``relax``.
+  - $\Delta t$ is the irradiation time-step size.
+  - $\boldsymbol{\varepsilon}^{e}_{n}$ and $\boldsymbol{\varepsilon}^{e}_{n+1}$ are the old and updated elastic strains.

@@ -22,3 +22,15 @@ relErrorCenterTemp=`echo - | awk '{print 100*(var1-var2)/var2}' \
 var1="$centerTempSimulation" var2="$centerTempExpected"`
 
 echo "Relative error for center temperature: $relErrorCenterTemp%" >> results
+
+checkTol() {   # label, computed, reference, tolerancePercent
+    local relErr
+    relErr=$(awk -v c="$2" -v r="$3" 'BEGIN{print (r==0)? (c==0?0:1e9) : 100*(c-r)/r}')
+    echo "$1: computed=$2 reference=$3 relError=${relErr}%" >> results
+    awk -v e="$relErr" -v t="$4" 'BEGIN{exit !(sqrt(e*e)<=t)}'
+}
+
+STATUS=0
+checkTol "Center temperature snapshot"       "$centerTempSimulation" "458.835"       0.05 || STATUS=1
+checkTol "Center temperature vs analytical"  "$centerTempSimulation" "$centerTempExpected" 0.5 || STATUS=1
+exit $STATUS

@@ -1,33 +1,80 @@
 description: |
-  Mother (base) class for fission-product diffusion coefficient models.
-
-  Concrete implementations provide the physics for updating the diffusion
-  coefficient field(s) used in fission-product transport, potentially
-  accounting for fuel cracking release effects.
-formulation: |
-  This class defines the interface for diffusion-coefficient models used in
-  fission-product transport. It does not prescribe a specific constitutive
-  law; derived classes implement the update of the diffusion coefficient
-  according to their chosen physical model.
-
-  The only model-specific logic provided here is the cracking/release state,
-  which is treated as a boolean condition that can be used by derived models
-  when computing diffusion coefficients.
-
-  $$ \text{isCracked} = \text{crackFp\_} \;\; \lor \;\; \left(t \ge t_\text{failure}\right) $$
-
-  where:
-
-  - $t$ is the current simulation time ($\texttt{mesh\_.time().value()}$)
-  - $t_\text{failure}$ is the configured failure time ($\texttt{failureTime\_}$)
-  - $\text{crackFp\_}$ is the configured flag enabling crack release
-    ($\texttt{crackFpRelease}$)
-admonitions: []
-options: []
-externalOptions: []
-optionsLocations: []
-usage: []
+  Base class for fission product diffusion-coefficient models. Provides the
+  common runtime-selectable interface for derived models to update a diffusion
+  coefficient field from temperature, cell addressing, and fission-product
+  name. Its protected crack-state logic reports whether the specified failure
+  conditions have been met.
+options:
+- key: diffCoefModel
+  type: word
+  required: false
+  description: |
+    Runtime-selected diffusion-coefficient model name. If omitted, the
+    `defaultModel` argument supplied to the constructor or selector is used.
+- key: failureTime
+  type: scalar
+  required: false
+  default: GREAT
+  description: |
+    Simulation time (s) at which the model is considered failed. The
+    protected crack-state logic reports failure when the current simulation
+    time is greater than or equal to this value. The base class does not
+    itself set the diffusion coefficient after failure; derived models use
+    this state when implementing their release behaviour.
+- key: crackFpRelease
+  type: bool
+  required: false
+  default: false
+  description: |
+    If true, the model is considered failed from the start of the
+    simulation. The protected crack-state logic combines this condition with
+    `failureTime` using a logical OR.
+- key: fissionProductsName
+  type: list[word]
+  location: fissionProductsTransport
+  required: true
+  description: |
+    Names of the fission products for which diffusion-coefficient parameters
+    are provided. This entry is read only when the
+    `fissionProductsTransport` sub-dictionary is present.
+- key: d1
+  type: scalar
+  location: fissionProductsTransport/<fissionProductName>
+  required: false
+  default: 0
+  description: |
+    First diffusion-coefficient parameter for the specified fission product.
+- key: q1
+  type: scalar
+  location: fissionProductsTransport/<fissionProductName>
+  required: false
+  default: 0
+  description: |
+    First activation-energy or temperature-dependence parameter for the
+    specified fission product.
+- key: d2
+  type: scalar
+  location: fissionProductsTransport/<fissionProductName>
+  required: false
+  default: 0
+  description: |
+    Second diffusion-coefficient parameter for the specified fission
+    product.
+- key: q2
+  type: scalar
+  location: fissionProductsTransport/<fissionProductName>
+  required: false
+  default: 0
+  description: |-
+    Second activation-energy or temperature-dependence parameter for the
+    specified fission product.
+optionsLocations:
+- name: fissionProductsTransport
+  in: <parent dictionary>
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options
+  - optionsLocations

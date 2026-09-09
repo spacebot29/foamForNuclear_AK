@@ -1,37 +1,75 @@
 description: |
-  Heat transfer coefficient model that superposes a forced-convection heat
-  transfer coefficient and a pool-boiling heat transfer coefficient, with
-  additional modulation through a flow enhancement factor and a suppression
-  factor.
+  Heat transfer coefficient model for fluid-structure pairs in which single-phase
+  forced convection transitions directly into nucleate boiling, without an
+  intermediate subcooled boiling region.
 
-  The intent is to represent scenarios where single-phase convection evolves
-  into nucleate boiling, without an intermediate sub-cooled boiling region.
+  The model combines a forced-convection heat-transfer coefficient with a
+  pool-boiling heat-transfer coefficient. Flow enhancement and boiling
+  suppression are supplied by dedicated submodels.
 formulation: |
-  The effective front-side heat transfer coefficient is computed by
-  combining a forced-convection contribution and a pool-boiling contribution,
-  then modulating the result with a flow enhancement factor and a suppression
-  factor.
+  The model represents the total fluid-structure heat-transfer coefficient as a
+  superposition of forced-convection and pool-boiling contributions:
 
-  $$ h = F \, S \, \left(h_{FC} + h_{PB}\right) $$
+  $$
+  h = F h_{\mathrm{fc}} + S h_{\mathrm{pb}}
+  $$
 
   where:
 
-  - $h$ is the effective heat transfer coefficient returned by ``value``
-  - $h_{FC}$ is the forced-convection heat transfer coefficient from the model
-    selected in the ``forcedConvection`` sub-dictionary
-  - $h_{PB}$ is the pool-boiling heat transfer coefficient from the model
-    selected in the ``poolBoiling`` sub-dictionary
-  - $F$ is the flow enhancement factor from the model selected in the
-    ``flowEnhancementFactor`` sub-dictionary
-  - $S$ is the suppression factor from the model selected in the
-    ``suppressionFactor`` sub-dictionary
+  - $h$ is the resulting fluid-structure heat-transfer coefficient
+  - $h_{\mathrm{fc}}$ is the forced-convection heat-transfer coefficient provided
+    by the ``forcedConvection`` submodel
+  - $h_{\mathrm{pb}}$ is the pool-boiling heat-transfer coefficient provided by
+    the ``poolBoiling`` submodel
+  - $F$ is the flow-enhancement factor provided by the
+    ``flowEnhancementFactor`` submodel
+  - $S$ is the nucleate-boiling suppression factor provided by the
+    ``suppressionFactor`` submodel
+
+  This formulation is consistent with superposition approaches for nucleate
+  boiling heat transfer, as discussed in standard thermal-hydraulics references
+  such as Todreas and Kazimi. The model assumes a direct transition from
+  single-phase forced convection to nucleate boiling and does not introduce a
+  separate subcooled-boiling contribution.
 admonitions:
 - kind: note
-  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
-dictionary: neutronicsProperties
-optionsLocations: []
-options: []
-externalOptions: []
+  body: |
+    The four component models are selected and configured through the
+    corresponding nested subdictionaries.
+optionsLocations:
+- name: forcedConvection
+  in: parent dictionary
+- name: poolBoiling
+  in: parent dictionary
+- name: flowEnhancementFactor
+  in: parent dictionary
+- name: suppressionFactor
+  in: parent dictionary
+options:
+- key: forcedConvection
+  type: dictionary
+  required: true
+  description: |
+    Nested dictionary defining the forced-convection heat-transfer coefficient
+    submodel and its options.
+- key: poolBoiling
+  type: dictionary
+  required: true
+  description: |
+    Nested dictionary defining the pool-boiling heat-transfer coefficient
+    submodel and its options.
+- key: flowEnhancementFactor
+  type: dictionary
+  required: true
+  description: |
+    Nested dictionary defining the flow-enhancement-factor submodel and its
+    options.
+- key: suppressionFactor
+  type: dictionary
+  required: true
+  description: |
+    Nested dictionary defining the nucleate-boiling suppression-factor
+    submodel and its options.
 usage:
 - comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
     ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
@@ -51,13 +89,12 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation
   - admonitions
-  - dictionary
   - optionsLocations
-  - externalOptions
+  - options
   stub_improved: true

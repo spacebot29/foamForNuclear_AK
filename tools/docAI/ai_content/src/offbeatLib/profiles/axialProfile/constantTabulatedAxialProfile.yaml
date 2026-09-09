@@ -1,41 +1,78 @@
 description: |
-  Axial profile defined using a constant interpolation table as a function of
-  the axial position.
+  Axial profile model defined by tabulated data over a normalised axial
+  coordinate. The profile is interpolated using either stepwise-constant or
+  linear interpolation and is required to have an integral of one over the
+  normalised axial domain.
 
-  Supports both "step" and "linear" interpolation methods (via
-  Foam::InterpolateTable). The supplied profile must be normalised to 1.
+  Optional axial scaling factors are tabulated on the same locations and are
+  interpolated using the selected interpolation method. The resulting profile
+  and scaling factor are evaluated at the axial locations associated with the
+  supplied mesh addressing.
+
+  This model is selected through the runtime type name ``constantTabulated``.
 formulation: |
-  This model provides an axial shape function $f(z)$ (stored in the
-  OpenFOAM field `profile_`) and an optional axial scaling factor
-  $s(z)$ (stored in `scalingFactorProfile_`) by interpolating tabulated
-  data over the normalized axial coordinate $z \in [0,1]$.
+  The model represents a non-negative, normalised axial distribution and an
+  optional non-negative axial scaling function. Both functions are evaluated
+  from tabulated values using the selected interpolation method.
 
-  The tabulated values are interpolated using the selected interpolation
-  method (step or linear) to obtain:
   $$
-  f(z) = \mathcal{I}\big(z;\; z_i,\; f_i\big), \qquad
-  s(z) = \mathcal{I}\big(z;\; z_i,\; s_i\big)
+  p(\xi) = \mathcal{I}\left(\{\xi_i,p_i\},\xi\right),
+  \qquad
+  s(\xi) = \mathcal{I}\left(\{\xi_i,s_i\},\xi\right)
   $$
-  where $\mathcal{I}$ denotes the interpolation operator.
 
-  - $z$ is the normalized axial coordinate, $z \in [0,1]$
-  - $z_i$ are the tabulated axial locations read from `axialLocations`
-  - $f_i$ are the tabulated profile values read from `data`
-  - $s_i$ are the tabulated scaling factor values read from `axialScalingFactors`
-  - $f(z)$ is the axial profile shape function (must satisfy $\int_0^1 f(z)\,dz = 1$)
-  - $s(z)$ is the axial scaling factor function (must be non-negative)
+  where:
 
-  The implementation enforces:
-  - `axialLocations` are normalized such that $z_0=0$ and $z_{N-1}=1$
-  - the supplied profile is normalized to 1 (within a tolerance of $10^{-4}$)
-  - the profile values are non-negative
-  - the scaling factor values are non-negative
+  - $\xi$ is the normalised axial coordinate in the interval $[0,1]$
+  - $\xi_i$ is a tabulated axial location
+  - $p_i$ is the supplied axial profile value at $\xi_i$
+  - $s_i$ is the supplied axial scaling factor at $\xi_i$
+  - $\mathcal{I}$ is either stepwise-constant or linear interpolation, as set
+    by ``axialInterpolationMethod``
+  - $p(\xi)$ is the interpolated axial profile
+  - $s(\xi)$ is the interpolated axial scaling factor
+
+  The supplied profile must satisfy
+
+  $$
+  \int_0^1 p(\xi)\,\mathrm{d}\xi = 1
+  $$
+
+  and both the profile data and scaling-factor data must be non-negative.
+  These requirements are consistent with the normalisation of an axial power
+  or source distribution commonly used in reactor physics.
 admonitions: []
-options: []
-externalOptions: []
-optionsLocations: []
+options:
+- key: axialLocations
+  type: list[scalar]
+  required: true
+  description: |
+    Normalised axial locations at which the profile and optional scaling
+    factor data are specified. The first location must be 0 and the last
+    location must be 1.
+- key: data
+  type: list[scalar]
+  required: true
+  description: |
+    Axial profile values corresponding to ``axialLocations``. The resulting
+    tabulated profile must be non-negative and must have an integral of one
+    over the normalised axial domain.
+- key: axialScalingFactors
+  type: list[scalar]
+  required: false
+  default: 1.0 at every axial location
+  description: |
+    Optional axial scaling-factor values corresponding to
+    ``axialLocations``. If omitted, a scaling factor of one is assigned at
+    every tabulated location. The supplied values must be non-negative.
+- key: axialInterpolationMethod
+  type: word
+  required: true
+  description: |
+    Interpolation method used for both the axial profile and the axial
+    scaling factors. Supported methods are ``step`` and ``linear``.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

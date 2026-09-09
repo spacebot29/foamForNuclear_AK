@@ -2,10 +2,10 @@
 
 
 Discretization and solution
-----------------------------
+---------------------------
 
-Details for the discretization and solution of the equations are handled in a
-standard OpenFOAM way, i.e., through the *fvSolution* and *fvSchemes*
-dictionaries in *system/[nameOfTheFluidRegion]*. Note that certain additions
-may have been included depending on the specific
+The discretization and solution of the equations follow standard OpenFOAM
+conventions. They are specified in the *fvSolution* and *fvSchemes*
+dictionaries located in *system/[nameOfTheFluidRegion]*. Note that additional
+entries may be required depending on the specific
 (:ref:`solver <userguide_thermalhydraulics_subsolvers>`).

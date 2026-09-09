@@ -1,0 +1,15 @@
+description: |
+  Abstract base class for yield stress models.
+
+  Yield stress models provide the current yield stress value as a function
+  of temperature, irradiation history, and/or cumulated plastic strain.
+  They are used within plasticity-based constitutive laws (e.g.
+  ``misesPlasticity``, ``misesPlasticCreep``) via the ``yieldStress``
+  sub-dictionary.
+
+  The concrete model is selected with the ``type`` keyword inside the
+  ``yieldStress`` sub-dictionary of the constitutive law.
+
+options: []
+
+usage: []

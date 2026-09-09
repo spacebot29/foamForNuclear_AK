@@ -14,22 +14,18 @@ options:
 
 usage:
   - comment: |
-      Generic example of enabling a failure model for a material.
+      Generic example of enabling a failure model for a material:
     snippet: |
       materials
       {
           cladding
           {
-              ...
-
-              failureModel         <modelTypeName>;
-
-              // optional (can be in failureModelOptions depending on how the dict is structured)
-              stopIfFailed         false;
-
-              failureModelOptions
+              // ...
+              failure
               {
-                  ...
+                  type         <modelTypeName>;
+                  stopIfFailed false;      // optional
+                  // ... model-specific options
               }
           }
       }

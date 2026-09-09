@@ -1,0 +1,49 @@
+description: |
+  Heat-sink boundary condition combining convective and radiative heat transfer
+  to a sink temperature :math:`T_0`:
+
+  .. math::
+
+     q'' = \alpha \cdot (T_b - T_0) + \varepsilon \sigma (T_b^4 - T_0^4)
+
+  where :math:`\alpha` is the convective conductance (W/m²/K),
+  :math:`\varepsilon` is the surface emissivity, and :math:`\sigma` is the
+  Stefan–Boltzmann constant.
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial temperature (K) on the patch.
+
+  - key: T0
+    type: scalar
+    required: true
+    description: Sink temperature (K).
+
+  - key: alpha
+    type: scalar
+    required: true
+    description: Convective gap conductance (W/m²/K). Accepts ``uniform`` or ``nonUniformList``.
+
+  - key: emissivity
+    type: scalar
+    required: true
+    description: Surface emissivity (0–1). Accepts ``uniform`` or ``nonUniformList``.
+
+  - key: kappa
+    type: word
+    required: false
+    default: '"k"'
+    description: Name of the thermal conductivity field.
+
+usage:
+  - snippet: |
+      cladOuter
+      {
+          type        radiativeConvectiveSink;
+          T0          uniform 600;
+          alpha       uniform 50000;
+          emissivity  uniform 0.5;
+          value       $internalField;
+      }

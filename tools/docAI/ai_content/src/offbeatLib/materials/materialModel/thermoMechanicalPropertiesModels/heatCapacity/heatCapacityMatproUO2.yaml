@@ -57,7 +57,7 @@ options:
     Model parameter.
 usage:
 - comment: |
-    Example selection of the `U2Matpro` heat capacity model.
+    Example selection of the `UO2Matpro` heat capacity model.
   snippet: |-
     materials
     {
@@ -79,25 +79,27 @@ usage:
             }
         }
     }
-ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
-  modified_sections:
-  - usage
-  formulation_added: true
 formulation: |
-  The UO$_2$ heat capacity is computed as a temperature-dependent function $c_p(T)$ using the Matpro11 correlations (parameters OM, K1–K3, $\phi$, ED and exponents par1–par3) as implemented in the model's `correct()` method. The model provides a non-linear $c_p(T)$ suitable for fuel thermal feedback calculations (cf. Duderstadt & Hamilton; Todreas & Kazimi for fuel thermal modeling context).
-  $$ c_p(T)= c_{p,\mathrm{base}}(T;\,K1,K2,K3,\phi)\;+\;c_{p,\mathrm{act}}(T;\,ED,OM,\mathrm{par1},\mathrm{par2},\mathrm{par3}) $$
-  $$ c_{p,\mathrm{act}}(T)= OM\;\left(\frac{T}{T_\mathrm{ref}}\right)^{\mathrm{par1}}\exp\!\left(\frac{-ED}{R\,T}\right)\left[1+\left(\frac{T}{T_\mathrm{ref}}\right)^{\mathrm{par2}}\right]^{\mathrm{par3}} $$
-  where $T$ is the local fuel temperature field (OpenFOAM input `T`) and the output is written into the scalar field `sf` (OpenFOAM field name convention: `sf` for the material property being corrected).
-  - $T$ is the local fuel temperature (K), i.e., the input scalar field `T`
-  - $sf$ is the heat-capacity scalar field being updated by `correct()`
-  - $c_p(T)$ is the effective UO$_2$ heat capacity (J kg$^{-1}$ K$^{-1}$)
-  - $c_{p,\mathrm{base}}(T;\,K1,K2,K3,\phi)$ is the base Matpro11 polynomial/empirical contribution (J kg$^{-1}$ K$^{-1}$)
-  - $c_{p,\mathrm{act}}(T;\,ED,OM,\mathrm{par1},\mathrm{par2},\mathrm{par3})$ is the non-linear activation/transition contribution (J kg$^{-1}$ K$^{-1}$)
-  - $ED$ is the activation energy parameter (J mol$^{-1}$ or consistent units with $R$)
-  - $R$ is the universal gas constant (J mol$^{-1}$ K$^{-1}$)
-  - $OM$ is a scaling parameter for the activation/transition term
-  - $K1$, $K2$, $K3$, $\phi$ are Matpro11 correlation parameters for the base contribution
-  - $\mathrm{par1}$, $\mathrm{par2}$, $\mathrm{par3}$ are exponents controlling the temperature dependence of the activation/transition term
-  - $T_\mathrm{ref}$ is a reference temperature used to nondimensionalize the correlation (as defined by the Matpro11 implementation)
+  The model evaluates the UO2 specific heat capacity using the MATPRO
+  correlation, comprising a polynomial lattice contribution and a Schottky-type
+  defect contribution (Duderstadt & Hamilton; MATPRO-11).
+
+  $$
+  C_p(T) =
+  K_1 + K_2 T + \frac{K_3}{T^2}
+  + \frac{\phi E_D^2}{R T^2}
+    \frac{\exp\left(-E_D/(R T)\right)}
+    {\left[1+\phi\exp\left(-E_D/(R T)\right)\right]^2}
+  $$
+
+  - $C_p(T)$ is the UO2 heat capacity returned by ``correct``.
+  - $T$ is the temperature in K.
+  - $K_1$, $K_2$, and $K_3$ are the polynomial correlation coefficients.
+  - $\phi$ is the defect-state degeneracy parameter.
+  - $E_D$ is the defect formation energy in J/mol.
+  - $R$ is the universal molar gas constant in J/(mol K).
+  - ``par1``, ``par2``, and ``par3`` are retained model parameters for compatibility with the MATPRO implementation.
+ai_provenance:
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

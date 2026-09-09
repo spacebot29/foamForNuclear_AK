@@ -91,3 +91,34 @@ echo "Relative error for outer radial stress: $relErrorouterRadialStress%" >> re
 echo "Relative error for outer hoop strain: $relErrorouterHoopStrain%" >> results
 echo "Relative error for outer radial strain: $relErrorouterRadialStrain%" >> results
 echo "Relative error for outer displacement: $relErrorouterDisp%" >> results
+
+checkTol() {   # label, computed, reference, tolerancePercent
+    local relErr
+    relErr=$(awk -v c="$2" -v r="$3" 'BEGIN{print (r==0)? (c==0?0:1e9) : 100*(c-r)/r}')
+    echo "$1: computed=$2 reference=$3 relError=${relErr}%" >> results
+    awk -v e="$relErr" -v t="$4" 'BEGIN{exit !(sqrt(e*e)<=t)}'
+}
+
+STATUS=0
+checkTol "Inner hoop stress snapshot"    "$innerHoopStressSimulation"   "-3.0836e+08"  0.05 || STATUS=1
+checkTol "Inner radial stress snapshot"  "$innerRadialStressSimulation" "-1e+08"       0.05 || STATUS=1
+checkTol "Inner hoop strain snapshot"    "$innerHoopStrainSimulation"   "-0.0185852"   0.05 || STATUS=1
+checkTol "Inner radial strain snapshot"  "$innerRadialStrainSimulation" "0.00850157"   0.05 || STATUS=1
+checkTol "Inner displacement snapshot"   "$innerDispSimulation"         "-3.7852e-06"  0.05 || STATUS=1
+checkTol "Outer hoop stress snapshot"    "$outerHoopStressSimulation"   "-2.64175e+08" 0.05 || STATUS=1
+checkTol "Outer radial stress snapshot"  "$outerRadialStressSimulation" "-2e+08"       0.05 || STATUS=1
+checkTol "Outer hoop strain snapshot"    "$outerHoopStrainSimulation"   "-0.0124922"   0.05 || STATUS=1
+checkTol "Outer radial strain snapshot"  "$outerRadialStrainSimulation" "-0.00414951"  0.05 || STATUS=1
+checkTol "Outer displacement snapshot"   "$outerDispSimulation"         "-3.72682e-06" 0.05 || STATUS=1
+
+checkTol "Inner hoop stress vs analytical"    "$innerHoopStressSimulation"   "$innerHoopStressExpected"   5.0 || STATUS=1
+checkTol "Inner radial stress vs analytical"  "$innerRadialStressSimulation" "$innerRadialStressExpected" 0.5 || STATUS=1
+checkTol "Inner hoop strain vs analytical"    "$innerHoopStrainSimulation"   "$innerHoopStrainExpected"   5.0 || STATUS=1
+checkTol "Inner radial strain vs analytical"  "$innerRadialStrainSimulation" "$innerRadialStrainExpected" 5.0 || STATUS=1
+checkTol "Inner displacement vs analytical"   "$innerDispSimulation"         "$innerDispExpected"         0.5 || STATUS=1
+checkTol "Outer hoop stress vs analytical"    "$outerHoopStressSimulation"   "$outerHoopStressExpected"   2.0 || STATUS=1
+checkTol "Outer radial stress vs analytical"  "$outerRadialStressSimulation" "$outerRadialStressExpected" 0.5 || STATUS=1
+checkTol "Outer hoop strain vs analytical"    "$outerHoopStrainSimulation"   "$outerHoopStrainExpected"   2.0 || STATUS=1
+checkTol "Outer radial strain vs analytical"  "$outerRadialStrainSimulation" "$outerRadialStrainExpected" 5.0 || STATUS=1
+checkTol "Outer displacement vs analytical"   "$outerDispSimulation"         "$outerDispExpected"         0.5 || STATUS=1
+exit $STATUS

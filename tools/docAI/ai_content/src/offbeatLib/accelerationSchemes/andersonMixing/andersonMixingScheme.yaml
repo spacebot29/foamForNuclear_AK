@@ -1,72 +1,66 @@
 description: |
-  Solution acceleration using restarted Anderson mixing.
+  Restarted Anderson mixing scheme for accelerating the convergence of
+  iterative field updates. The method stores a finite history of solution
+  snapshots and combines them to construct an accelerated update.
 
-  This acceleration scheme forms a linear combination of a limited history of
-  solution snapshots to reduce nonlinear iteration count, based on the
-  restarted Anderson mixing approach.
+  The acceleration history is restarted after reaching the configured order.
+  This scheme is selected with the runtime type name `andersonMixing`.
 formulation: |
-  Anderson mixing accelerates fixed-point iterations by combining the current
-  iterate with a weighted sum of previous iterates (snapshots). The method
-  uses a projection step whose main diagonal can be scaled to improve
-  diagonal dominance.
+  Anderson mixing accelerates a fixed-point iteration by combining recent
+  solution and residual changes through a small constrained least-squares
+  projection. For an iteration with solution $x_k$ and residual $r_k$, the
+  accelerated solution can be represented as:
 
-  Let $x_k$ be the solution snapshot at iteration $k$ and let $f_k$ denote
-  the corresponding residual-like quantity used by the underlying
-  accelerationScheme implementation. The scheme computes coefficients by
-  solving a small projected system, then updates the next iterate as a
-  blended combination of the stored snapshots.
+  $$
+  x_{k+1}^{\mathrm{acc}} = x_k - \alpha \sum_{j=0}^{m-1} \gamma_j \Delta x_j
+  $$
 
-  The stored history length is controlled by the acceleration ``order'':
-  the number of snapshots is $m = \texttt{order} + 1$.
+  where the coefficients are obtained by minimizing the projected residual:
 
-  The update uses a blending factor $\alpha$ (``alpha'') and applies a
-  diagonal scaling factor $\beta$ (``diagonalFactor'') to the projection
-  matrix to promote diagonal dominance.
+  $$
+  \underset{\gamma}{\operatorname{minimize}}\;
+  \left\|r_k-\sum_{j=0}^{m-1}\gamma_j\Delta r_j\right\|^2
+  $$
 
-  - $m$ is the number of stored snapshots, set by ``order`` as $m=\texttt{order}+1$
-  - $\alpha$ is the blending factor, set by ``alpha``
-  - $\beta$ is the diagonal scaling factor, set by ``diagonalFactor``
-dictionary: neutronicsProperties
+  The projection system is regularized by increasing its diagonal by a
+  factor controlled by `diagonalFactor`, improving numerical robustness and
+  diagonal dominance. The history contains at most `order` updates beyond the
+  current snapshot and is restarted when the configured history is exhausted.
+
+  - $x_k$ is the current solution field
+  - $r_k$ is the fixed-point residual
+  - $\Delta x_j$ is a stored solution difference
+  - $\Delta r_j$ is a stored residual difference
+  - $\gamma_j$ is a projection coefficient
+  - $m$ is the number of available history differences
+  - $\alpha$ is the blending coefficient set by `alpha`
+admonitions: []
 options:
 - key: order
   type: label
   required: true
   description: |
-    Order of acceleration (number of snapshots minus 1), i.e. the number of
-    stored snapshots is ``order + 1``.
+    Acceleration order, defined as the number of stored solution snapshots
+    minus one. A larger value provides a longer history for the Anderson
+    projection but increases the size of the auxiliary projection system.
 - key: alpha
   type: scalar
   required: false
   default: 1.0
   description: |
-    Blending coefficient for the Anderson-mixed update.
+    Blending coefficient applied to the Anderson-accelerated update. A value
+    of `1` applies the full accelerated correction, while smaller values
+    under-relax the correction.
 - key: diagonalFactor
   type: scalar
   required: false
   default: 1e-4
   description: |
-    Factor multiplying the main diagonal of the projection matrix to ensure
-    diagonal dominance.
-usage:
-- comment: |
-    Activate the `andersonMixing` acceleration scheme and configure its
-    parameters.
-  snippet: |-
-    accelerationScheme
-    {
-        type        andersonMixing;
-
-        // Order of acceleration (number of snapshots minus 1)
-        order       5;
-
-        // Blending coefficient (default 1)
-        alpha       1;
-
-        // Increase the main diagonal of the projection matrix by this
-        // factor to ensure diagonal dominance (default 1e-4)
-        diagonalFactor 1e-4;
-    }
+    Factor used to increase the main diagonal of the projection matrix.
+    This regularizes the projection problem and helps ensure diagonal
+    dominance.
+usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

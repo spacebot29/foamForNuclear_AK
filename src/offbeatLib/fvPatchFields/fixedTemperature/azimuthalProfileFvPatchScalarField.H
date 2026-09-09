@@ -25,10 +25,13 @@ Class
     Foam::azimuthalProfileFvPatchScalarField
  
 Description
-    Boundary condition to impose a temperature axial profile (constant in time).
+    Imposes a time-independent azimuthal temperature profile on a patch,
+    interpolated from a user-supplied table of azimuthal angles (degrees) and
+    temperatures (K).
 
-    \htmlinclude fvPatchField_azimuthalProfileFvPatchScalarField.html
- 
+    \par Documentation
+        See azimuthalProfileFvPatchScalarField.yaml for full options reference.
+
 SourceFiles
     azimuthalProfileFvPatchScalarField.C
 

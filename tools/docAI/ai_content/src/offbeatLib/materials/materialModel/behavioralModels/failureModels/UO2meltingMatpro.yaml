@@ -7,33 +7,39 @@ options:
   required: false
   default: 3113.0
   description: |
-    Melting temperature threshold [K]. If the local fuel temperature exceeds
-    this value, the material is considered failed.
+    Melting temperature threshold [K]. If the local fuel temperature reaches
+    or exceeds this value, the material is considered failed.
 usage:
 - comment: |
     Example selection of the UO2 melting-temperature failure model.
   snippet: "materials\n{\n    fuel\n    {\n        ...\n\n        failureModel \n        {\n            type UO2Matpro;\n\
     \            \n            Tmelt 3113;\n        }\n    }\n}"
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - usage
+  - options
   formulation_added: true
 formulation: |
-  This failure model implements a local, threshold-based criterion: UO2 is considered failed in a cell when the computed fuel temperature exceeds a prescribed melting-temperature limit. No additional transport, kinetics, or constitutive relations are solved within this class; it only evaluates the inequality using the OpenFOAM temperature field.
+  The model uses a local temperature-threshold criterion: a fuel cell is
+  considered failed when its OpenFOAM temperature field $T$ reaches or exceeds
+  the configured melting temperature. This is a failure criterion rather than
+  a transient heat-transfer model, consistent with the Matpro v11 limit.
 
-  $$ T(\mathbf{x}_i) \ge T_{\mathrm{melt}} \;\;\Rightarrow\;\; \text{failedMaterial}(\mathbf{x}_i)=1 $$
-
-  $$ \text{failed}_i =
+  $$
+  F_i =
   \begin{cases}
-  1, & T_i \ge T_{\mathrm{melt}} \\
-  0, & T_i < T_{\mathrm{melt}}
-  \end{cases} $$
+  1, & T_i \geq \Theta,\\
+  0, & T_i < \Theta.
+  \end{cases}
+  $$
 
-  - $T_i$ is the local temperature in cell $i$ (from OpenFOAM field $T$ = `volScalarField` named `"T"`).
-  - $T_{\mathrm{melt}}$ is the prescribed melting-temperature threshold (dictionary option `Tmelt`, in K).
-  - $\text{failedMaterial}(\mathbf{x}_i)$ is the per-cell failure indicator field (set to 1 when the criterion is met).
-  - $\text{failed}_i$ is the boolean failure state for cell $i$ (drives the global `failed_` flag).
+  - $F_i$ is the failure indicator for cell $i$.
+  - $T_i$ is the local value of the OpenFOAM field $T$ in cell $i$ [K].
+  - $\Theta$ is the melting-temperature threshold [K], set by ``Tmelt``.
+  - $i$ is the computational-cell index.
 
-  Such a simple melting-limit criterion is a standard “instantaneous failure” assumption used in fuel performance codes (see, e.g., Duderstadt & Hamilton for qualitative fuel failure thresholds and Todreas & Kazimi for fuel thermal limits).
+  The default threshold is $\Theta=3113\ \mathrm{K}$, as specified for the
+  UO2 Matpro v11 correlation. The criterion follows the limit-state approach
+  described in standard reactor fuel behavior treatments such as
+  Todreas and Kazimi.

@@ -1,27 +1,33 @@
 description: |
-  Mother class for heat capacity models.
+  Abstract base class for heat capacity models.
 
-  This is a run-time selectable base type used to update a per-cell heat
-  capacity field (typically as a function of temperature and material
-  properties).
-formulation: |
-  The specific heat capacity model updates the target scalar field
-  ``sf`` through the pure virtual method ``correct(sf, T, addr)``.
+  Concrete implementations are selected at run time from a dictionary. A model
+  updates the heat capacity values in the supplied scalar field according to the
+  local temperature and addressing of the active material cells.
 
-  $$ sf = f(T, addr) $$
-
-  where:
-
-  - $sf$ is the scalar field being updated (heat capacity per cell)
-  - $T$ is the temperature field used as input
-  - $addr$ is an addressing list identifying which material/region entries
-    apply to each cell
-  - $f(\cdot)$ is the model-specific closure implemented by derived classes
-admonitions: []
-dictionary: neutronicsProperties
-options: []
+  The ``correct`` operation receives the temperature field values and updates
+  the corresponding heat capacity values. The class is constructed with the
+  mesh, the model dictionary, a base dictionary, and a default model name.
+optionsLocations:
+- name: heatCapacity
+  in: material dictionary
+options:
+- key: type
+  type: word
+  location: heatCapacity
+  required: true
+  description: |
+    Runtime type name of the heat capacity model to instantiate.
+- key: heatCapacityModel
+  type: word
+  required: false
+  description: |
+    Deprecated root-level keyword specifying the heat capacity model type.
+    When present, the complete input dictionary is used as the model
+    dictionary. Prefer the ``heatCapacity`` sub-dictionary with a ``type``
+    entry.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

@@ -1,40 +1,35 @@
 description: |
-  Describes a structure with a surface temperature taken from an external FMU
-  (Functional Mock-up Unit) via the ``commDataLayer`` communication layer.
+  Power model that obtains the structure surface temperature from an FMU
+  (Functional Mock-up Unit).
 
-  The model stores a per-structure surface temperature field ``T_`` and updates
-  it each time step by reading the FMU-provided temperature value.
+  For each configured region, the model communicates through the FMU data layer.
+  During initialization, the average structure temperature is stored under the
+  FMU variable specified by `temperatureNameFromFMU`. During the simulation, the
+  temperature is retrieved from the FMU and applied to the structure surface
+  temperature field.
 
-  Authors:
-  Carlo Fiorina (carlo.fiorina@epfl.ch / carlo.fiorina@outlook.com)
-formulation: |
-  The model prescribes the structure surface temperature by directly
-  communicating with an external FMU.
-
-  For each region sub-dictionary, the FMU temperature is read as a scalar
-  value and then mapped onto the structure surface temperature field ``T_``
-  (via the model's internal surface/zone coupling).
-
-  $$ T = T_{\mathrm{FMU}} $$
-
-  where:
-
-  - $T$ is the structure surface temperature field (OpenFOAM field ``T_``)
-  - $T_{\mathrm{FMU}}$ is the scalar temperature value obtained from the FMU
-    using the name specified by ``temperatureNameFromFMU``
+  The model does not compute a temperature from the heat-transfer fields
+  `HT` and `H`; its `correct` operation is intentionally empty. The temperature
+  field is instead updated through the FMU coupling.
 admonitions: []
-dictionary: neutronicsProperties
-optionsLocations: []
 options:
+- key: temperatureNameFromFMU
+  type: word
+  required: true
+  description: |
+    Name of the FMU input variable used to exchange the structure temperature.
+    The initial average structure temperature is stored under this name, and
+    subsequent temperature values are read from the FMU using the same name.
 - key: T
   type: scalar
   required: true
-  default: null
-  description: ''
-externalOptions: []
+  description: |
+    Initial structure temperature used when initializing the FMU coupling.
+    The temperature is specified in kelvin.
 usage:
 - comment: |
-    Example from ``tutorials/fmuCases/2D_LFRpowerPlant/GeN-FoamAndModelica/rootCase/constant/fluidRegion/phaseProperties``.
+    Configure the ``fixedTemperatureFMU`` power model and connect its
+    temperature to the corresponding FMU variable:
   snippet: |-
     powerModel
             {
@@ -44,14 +39,11 @@ usage:
                 T                       631;
             }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - formulation
   - admonitions
-  - dictionary
-  - optionsLocations
-  - externalOptions
+  - options
   - usage
   stub_improved: true

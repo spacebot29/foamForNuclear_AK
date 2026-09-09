@@ -25,23 +25,16 @@ Class
     Foam::neutronicsSubSolver
 
 Description
-	As the name implies, the `none` neutronics solver class in OFFBEAT 
-    entirely neglects the evolution of neutron flux over time. No additional 
-    field is created.
+    Base neutronics solver class. When set to ``none``, the evolution of the
+    neutron flux is entirely neglected and no neutronics equation is solved.
+    No additional neutron-related fields are created.
 
     \warning
-    For backward-compatibility, `fromLatestTime` can be still used as the typename
-    for the `none` neutronics model. However, its use is deprecated.
+    For backward-compatibility, ``fromLatestTime`` can still be used as the
+    typename for the ``none`` neutronics solver. However, its use is deprecated.
 
-________________________________________________________________________________
-
-Usage
-	Here is a code snippet of the `solverDict` to be used for activating the
-	`none` neutronics solver class:
-
-    \verbatim
-        neutronicsSolver none;
-    \endverbatim
+\par Documentation
+    See neutronicsSubSolver.yaml for full options reference.
 
 SourceFiles
     neutronicsSubSolver.C

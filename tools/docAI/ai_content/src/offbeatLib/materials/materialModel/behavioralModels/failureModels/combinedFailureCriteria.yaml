@@ -1,6 +1,6 @@
 description: |
-  Criterion used to combine multiple failure criteria. Failure is supposed to
-  occur when one of the criteria declare failure.
+  Criterion used to combine multiple failure criteria. Failure is declared when
+  any one of the listed criteria triggers failure.
 options:
 - key: criteria
   type: list[word]
@@ -10,23 +10,40 @@ options:
     listed criteria declares failure.
 usage:
 - comment: |
-    In solverDict file: example selection of the combined failure model.
+    Example selection of the combined failure model for cladding:
   snippet: |-
     materials
     {
         cladding
         {
-            failureModel    combined;
-            stopIfFailed    on;
-            failureModelOptions
+            // ...
+            failure
             {
-                criteria        ( ZircaloyOverstressBison ZircaloyPlasticInstabilityBison )
+                type         combined;
+                stopIfFailed on;
+                criteria     ( ZircaloyOverstressBison ZircaloyPlasticInstabilityBison );
             }
         }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - description
+  formulation_added: true
+formulation: |
+  The combined model is a logical OR aggregation of the individual failure
+  indicators; it does not introduce an additional material failure law.
+
+  $$
+  F(a)=\max_{i=1,\ldots,N} f_i(a)
+  $$
+
+  - $F(a)$ is the combined failure indicator at location or entity $a$.
+  - $f_i(a)$ is the binary failure indicator returned by criterion $i$.
+  - $N$ is the number of criteria listed by ``criteria``.
+  - $i$ is the index of an individual failure criterion.
+  - $a$ denotes the material location or entity identified by ``addr``.
+
+  Failure is declared when $F(a)=1$, equivalently when at least one individual
+  criterion reports failure.

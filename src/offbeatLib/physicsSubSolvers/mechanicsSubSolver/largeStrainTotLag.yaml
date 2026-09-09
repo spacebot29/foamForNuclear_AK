@@ -28,18 +28,27 @@ usage:
       Code snippet of the `solverDict` to activate the
       `largeStrainTotLag` mechanics solver.
     snippet: |
-      mechanicsSolver largeStrainTotLag;
-
-      mechanicsOptions
+      mechanicsSolver
       {
+          type largeStrainTotLag;
           forceSummary false;
           cylindricalStress false;
           sphericalStress false;
           strainTensor Hencky;
           RhieChowCorrection true;
+      }
+  - comment: |
+      With multi-material interface correction (recommended for multi-material meshes).
+    snippet: |
+      mechanicsSolver
+      {
+          type largeStrainTotLag;
+          strainTensor Hencky;
+          RhieChowCorrection false;
 
           multiMaterialCorrection
           {
-              type none;
+              type uniform;
+              defaultWeights 1.0;
           }
       }

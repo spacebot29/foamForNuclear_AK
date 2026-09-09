@@ -104,7 +104,7 @@ html_logo = "../logo/ffn-logo-bold-italic.svg"
 html_favicon = "../logo/ffn-logo.svg"
 
 html_theme_options = {
-    "navigation_depth": 3,
+    "navigation_depth": 10,
     "collapse_navigation": True,
 }
 
@@ -137,12 +137,34 @@ _REPO_ROOT = _CONF_DIR.parent.parent                # repo root
 _AI_CONTENT_DIR = _REPO_ROOT / "tools" / "docAI" / "ai_content"
 
 AI_ENHANCED = os.getenv("SPHINX_AI", "0") == "1"
+DEPLOY_BRANCH = os.getenv("SPHINX_DEPLOY_BRANCH", "stable")  # "stable" or "latest"
 
 if AI_ENHANCED:
     html_title = "foamForNuclear Documentation (AI-enhanced)"
     html_context = {"ai_enhanced": True}
 else:
     html_context = {"ai_enhanced": False}
+
+if DEPLOY_BRANCH == "latest":
+    html_title = html_title + " — develop/latest"
+    _LATEST_WARNING_RST = """
+.. warning::
+
+   You are reading the **develop (latest)** documentation, built from the ``develop`` branch.
+   It may contain incomplete or work-in-progress content.
+   For the stable release, see the `stable documentation <https://foamfornuclear.gitlab.io/foamForNuclear/standard/>`_.
+
+"""
+    _LATEST_WARNING_MD = """
+```{warning}
+You are reading the **develop (latest)** documentation, built from the `develop` branch.
+It may contain incomplete or work-in-progress content.
+For the stable release, see the [stable documentation](https://foamfornuclear.gitlab.io/foamForNuclear/standard/).
+```
+
+"""
+    rst_prolog = _LATEST_WARNING_RST
+    myst_prolog = _LATEST_WARNING_MD
 
 # Note shown on AI-polished usersguide pages so readers can tell which pages
 # differ from the standard documentation.

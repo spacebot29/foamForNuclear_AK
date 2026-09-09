@@ -1,14 +1,14 @@
 Solution control (``fvSolution``)
 =================================
 
-The ``fvSolution`` file defines how OFFBEAT handles the linear and nonlinear
-solution of its governing equations. Although OFFBEAT builds on the standard
+The ``fvSolution`` file defines how OFFBEAT solves the linear and nonlinear
+forms of its governing equations. Although OFFBEAT builds on the standard
 OpenFOAM infrastructure, this document provides an integrated description that
-does not assume full familiarity with OpenFOAM.
+does not assume complete familiarity with OpenFOAM.
 
-The goal is to provide enough background to understand the structure of the
-file, the purpose of each entry, and the practical considerations behind
-typical parameter choices.
+The goal is to provide sufficient background to understand the file structure,
+the purpose of each entry, and the practical considerations behind typical
+parameter choices.
 
 .. note::
 
@@ -26,14 +26,14 @@ A typical ``fvSolution`` file for OFFBEAT contains three main sections.
 ``solvers { … }``
 ^^^^^^^^^^^^^^^^^
 
-This block defines how the linear system arising from the discretised
-equation should be solved for each field.
+This block defines how the linear system arising from each discretised
+equation is solved.
 
 Each entry specifies:
 
-* the solver type (e.g. ``PCG``, ``PBiCGStab``, ``GAMG``)
-* the preconditioner
-* the linear convergence criteria
+* the solver type (e.g. ``PCG``, ``PBiCGStab``, or ``GAMG``);
+* the preconditioner; and
+* the linear convergence criteria.
 
 In a multiphysics simulation, each field (temperature, displacement, fluxes,
 etc.) produces its own linear system and therefore has its own solver entry.
@@ -44,30 +44,30 @@ Nonlinear solution controls (``stressAnalysis { … }``)
 While the ``solvers`` block governs how *linear* systems are solved, the
 physics block defines how the *nonlinear* system is handled.
 
-OFFBEAT uses a segregated Picard-type strategy:
+OFFBEAT uses a segregated, Picard-type strategy:
 
-* fields are solved sequentially
-* the procedure repeats until convergence criteria are satisfied
+* fields are solved sequentially; and
+* the procedure is repeated until the convergence criteria are satisfied.
 
 This block controls:
 
-* number of correctors
-* maximum number of outer loops
-* nonlinear convergence criteria
+* the number of correctors;
+* the maximum number of outer loops; and
+* the nonlinear convergence criteria.
 
 ``relaxationFactors { … }``
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Under-relaxation is a standard technique for stabilising segregated
-nonlinear algorithms.
+Under-relaxation is a standard technique for stabilising segregated nonlinear
+algorithms.
 
 Relaxation may be applied to:
 
-* **fields** (solution values)
-* **equations** (system matrix)
+* **fields** (solution values); and
+* **equations** (system matrix).
 
-Mechanically coupled problems may require additional damping, whereas
-purely transient thermal simulations may require little or no relaxation.
+Mechanically coupled problems may require additional damping, whereas purely
+transient thermal simulations may require little or no relaxation.
 
 Together, these blocks determine both the numerical robustness and the
 computational performance of a simulation.
@@ -77,7 +77,7 @@ computational performance of a simulation.
 ``solvers {}`` — linear algebra settings
 -------------------------------------------
 
-Every discretised equation in OFFBEAT results in a linear system
+Every discretised equation in OFFBEAT results in a linear system:
 
 .. math::
 
@@ -85,7 +85,7 @@ Every discretised equation in OFFBEAT results in a linear system
 
 The ``solvers`` dictionary specifies how this system is solved.
 
-Each field has its own entry (e.g. ``D``, ``T``).
+Each field has its own entry (e.g. ``D`` or ``T``).
 
 What each entry contains
 ^^^^^^^^^^^^^^^^^^^^^^^^
@@ -94,39 +94,39 @@ What each entry contains
 
 The iterative method used to solve the linear system.
 
-* ``PCG`` – appropriate for symmetric positive-definite systems
-* ``PBiCGStab`` – suitable for general non-symmetric systems
-* ``GAMG`` – algebraic multigrid solver for large or stiff problems
+* ``PCG`` – appropriate for symmetric positive-definite systems.
+* ``PBiCGStab`` – suitable for general non-symmetric systems.
+* ``GAMG`` – an algebraic multigrid solver for large or stiff problems.
 
 ``preconditioner``
 
 An approximation to :math:`A^{-1}` used to accelerate convergence.
 
-* ``DIC`` / ``FDIC`` – incomplete Cholesky for symmetric systems
-* ``DILU`` – incomplete LU for general systems
-* ``GAMG`` uses internal smoothers instead
+* ``DIC`` / ``FDIC`` – incomplete Cholesky for symmetric systems.
+* ``DILU`` – incomplete LU for general systems.
+* ``GAMG`` uses internal smoothers instead.
 
 ``tolerance``
 
-Absolute residual threshold for stopping the linear solver.
+The absolute residual threshold for stopping the linear solver.
 
 ``relTol``
 
-Relative stopping criterion based on reduction of the residual.
+The relative stopping criterion based on the reduction of the residual.
 
 Setting ``relTol 0;`` disables this criterion.
 
 ``minIter`` / ``maxIter``
 
-Minimum and maximum number of solver iterations.
+The minimum and maximum numbers of solver iterations.
 
 .. note::
 
    The residual reported by the linear solver is **not** the same as the
    nonlinear residual used in the ``stressAnalysis`` block.
 
-   * Linear residual → accuracy of the linear solve
-   * Nonlinear residual → consistency between Picard iterations
+   * Linear residual → accuracy of the linear solve.
+   * Nonlinear residual → consistency between Picard iterations.
 
 Typical parameter ranges
 ^^^^^^^^^^^^^^^^^^^^^^^^
@@ -145,84 +145,82 @@ Typical parameter ranges
      - ``DIC`` / ``FDIC``
      - ``1e-8 – 1e-10``
      - ``0`` or ``1e-3``
-     - Common in thermo-mechanics
+     - Common in thermo-mechanics.
    * - Non-symmetric systems
      - ``PBiCGStab``
      - ``DILU``
      - ``1e-8 – 1e-10``
      - ``0 – 1e-3``
-     - More robust for mixed systems
+     - More robust for mixed systems.
    * - Very large systems
      - ``GAMG``
      - internal
      - ``1e-8 – 1e-10``
      - ``0 – 1e-3``
-     - Best performance when applicable
+     - Best performance when applicable.
 
 -------------------------------------------------------------------------------
 
 ``stressAnalysis {}`` — nonlinear solution controls
 ------------------------------------------------------
 
-The nonlinear coupling between fields is handled by a Picard
-(segregated) loop.
+The nonlinear coupling between fields is handled by a segregated Picard
+loop.
 
 At each outer iteration:
 
-1. each field is solved sequentially
-2. the most recent values of other fields are used
-3. residuals are evaluated
+1. each field is solved sequentially;
+2. the most recent values of the other fields are used; and
+3. the residuals are evaluated.
 
 -------------------------------------------------------------------------------
 
 How nonlinear residuals work
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-After each corrector, OFFBEAT evaluates nonlinear residuals.
+After each corrector, OFFBEAT evaluates the nonlinear residuals.
 
-* **absolute residual**
+* **Absolute residual**
 
-  Standard OpenFOAM residual measuring equation imbalance.
+  The standard OpenFOAM residual measuring equation imbalance.
 
-* **relative residual**
+* **Relative residual**
 
-  Change between successive iterations relative to the previous
-  time-step.
+  The change between successive iterations relative to the previous
+  time step.
 
 In addition, optional **absolute error criteria** may be used:
 
-* ``absErrD``
-* ``absErrT``
+* ``absErrD``; and
+* ``absErrT``.
 
 These measure the difference between two successive iterations.
 
 Convergence logic
 """""""""""""""""
 
-By default, the outer loop terminates when both:
+By default, the outer loop terminates when both of the following are satisfied
+for all monitored fields:
 
-* absolute residual criteria
-* relative residual criteria
-
-are satisfied for all monitored fields.
+* the absolute residual criteria; and
+* the relative residual criteria.
 
 -------------------------------------------------------------------------------
 
 Reference constraints
-^^^^^^^^^^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^
 
-In some cases, it is useful to fix the value of a variable at selected
-cells.
+In some cases, it is useful to fix the value of a variable in selected cells.
 
 OFFBEAT provides:
 
-* ``referencePairs`` – fixes **displacement**
-* ``referencePairsThermal`` – fixes **temperature**
+* ``referencePairs`` – fixes **displacement**; and
+* ``referencePairsThermal`` – fixes **temperature**.
 
 Each list contains tuples:
 
-* ``(cellID, vector)`` for displacement
-* ``(cellID, scalar)`` for temperature
+* ``(cellID, vector)`` for displacement; and
+* ``(cellID, scalar)`` for temperature.
 
 Example
 
@@ -237,7 +235,7 @@ Example
 -------------------------------------------------------------------------------
 
 ``nCorrectors``
-^^^^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^^^^
 
 Controls the number of Picard correctors per outer iteration.
 
@@ -258,8 +256,8 @@ Dictionary form:
        T       2;
    }
 
-Typical values range from **3–10**. Larger values improve coupling at the
-cost of additional linear solves.
+Typical values range from **3–10**. Larger values improve coupling but require
+additional linear solves.
 
 -------------------------------------------------------------------------------
 
@@ -272,21 +270,21 @@ Summary of keys in ``stressAnalysis``
    * - Key
      - Meaning
    * - ``nCorrectors``
-     - Number of Picard correctors per outer iteration
+     - Number of Picard correctors per outer iteration.
    * - ``maxOuterIter``
-     - Maximum number of outer iterations
+     - Maximum number of outer iterations.
    * - ``<field>``
-     - Absolute nonlinear residual target
+     - Absolute nonlinear residual target.
    * - ``rel<field>``
-     - Relative nonlinear residual
+     - Relative nonlinear residual.
    * - ``useRelRes<field>``
-     - Enables or disables relative residual criterion
+     - Enables or disables the relative residual criterion.
    * - ``absErr<field>``
-     - Absolute error threshold
+     - Absolute error threshold.
    * - ``referencePairs``
-     - Fixed displacement locations
+     - Fixed displacement locations.
    * - ``referencePairsThermal``
-     - Fixed temperature locations
+     - Fixed temperature locations.
 
 -------------------------------------------------------------------------------
 
@@ -298,7 +296,7 @@ Segregated algorithms may exhibit oscillations during nonlinear iterations.
 Under-relaxation helps stabilise the solution.
 
 Field relaxation
-^^^^^^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^
 
 After solving the linear system, the solution is blended:
 
@@ -313,18 +311,18 @@ Equation relaxation
 
 This relaxes the assembled matrix coefficients before the linear solve.
 
-It is useful when the system is nearly singular, for example in:
+It is useful when the system is nearly singular, for example, in:
 
-* poorly constrained mechanical problems
-* pellet stacks
-* 2D disc simulations
+* poorly constrained mechanical problems;
+* pellet stacks; and
+* 2D disc simulations.
 
-Typical values: **0.9–0.99**.
+Typical values are **0.9–0.99**.
 
 -------------------------------------------------------------------------------
 
 Annotated example
-------------------
+--------------------
 
 .. code-block:: c
 

@@ -6,49 +6,49 @@ options:
   required: false
   default: -0.00039735
   description: |
-    Matpro parameter par1 used in the PuO2 linear thermal expansion polynomial.
+    Option read by the model.
 - key: par2
   type: scalar
   required: false
   default: 8.4955e-06
   description: |
-    Matpro parameter par2 used in the PuO2 linear thermal expansion polynomial.
+    Option read by the model.
 - key: par3
   type: scalar
   required: false
   default: 2.1513e-09
   description: |
-    Matpro parameter par3 used in the PuO2 linear thermal expansion polynomial.
+    Option read by the model.
 - key: par4
   type: scalar
   required: false
   default: 3.7143e-16
   description: |
-    Matpro parameter par4 used in the PuO2 linear thermal expansion polynomial.
+    Option read by the model.
 - key: par5
   type: scalar
   required: false
   default: -0.0004972
   description: |
-    Matpro parameter par5 used in the UO2 linear thermal expansion polynomial.
+    Option read by the model.
 - key: par6
   type: scalar
   required: false
   default: 7.107e-06
   description: |
-    Matpro parameter par6 used in the UO2 linear thermal expansion polynomial.
+    Option read by the model.
 - key: par7
   type: scalar
   required: false
   default: 2.581e-09
   description: |
-    Matpro parameter par7 used in the UO2 linear thermal expansion polynomial.
+    Option read by the model.
 - key: par8
   type: scalar
   required: false
   default: 1.14e-13
   description: |
-    Matpro parameter par8 used in the UO2 linear thermal expansion polynomial.
+    Option read by the model.
 usage:
 - comment: |
     Example selection of the `UPuO2Matpro` thermalExpansion model.
@@ -72,10 +72,33 @@ usage:
         }
       }
     }
-dictionary: thermalExpansion
+formulation: |
+  The model evaluates the isotropic thermal expansion strain of MOX fuel by
+  interpolating the Matpro correlations for the UO2 and PuO2 constituents
+  according to the local non-uranium actinide fraction. The resulting strain
+  tensor is applied isotropically, consistent with the thermal-strain treatment
+  described by Duderstadt and Hamilton and Todreas and Kazimi.
+
+  $$
+  e(T,x)=(1-x)\left(p_1+p_2T+p_3T^2+p_4T^4\right)
+  +x\left(p_5+p_6T+p_7T^2+p_8T^3\right)
+  $$
+
+  - $e$ is the scalar thermal expansion strain.
+  - $T$ is the local fuel temperature in K.
+  - $x$ is the local non-uranium actinide atom fraction.
+  - $p_1,\ldots,p_8$ are the configurable Matpro coefficients ``par1`` through ``par8``.
+
+  $$
+  x=\frac{n_p+n_a+n_n}{n_u+n_p+n_a+n_n},
+  \qquad
+  \boldsymbol{\varepsilon}_{\mathrm{th}}=e\,\boldsymbol{I}
+  $$
+
+  - $n_u$, $n_p$, $n_a$, and $n_n$ are the local number densities represented by ``N_U``, ``N_Pu``, ``N_Am``, and ``N_Np``; absent minor-actinide fields contribute zero.
+  - $\boldsymbol{\varepsilon}_{\mathrm{th}}$ is the thermal expansion strain tensor.
+  - $\boldsymbol{I}$ is the second-order identity tensor.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - options
-  - dictionary
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

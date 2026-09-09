@@ -11,14 +11,14 @@ options:
 
 usage:
   - comment: |
-      Example selection of the `ZircaloyConstant` thermalExpansion model.
+      Example selection of the `ZircaloyConstant` PoissonRatio model.
     snippet: |
       materials
       {
         cladding
         {
           type Zircaloy;
-          thermalExpansion
+          PoissonRatio
           {
             type ZircaloyConstant;
             // PoissonRatioValue 0.3;

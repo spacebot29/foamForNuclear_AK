@@ -33,6 +33,39 @@ options:
     Creep model controlling time-dependent inelastic deformation.
     This entry selects a run-time-selectable `creep` class and provides
     its associated parameters.
+- key: adjustableTimeStep
+  type: bool
+  dictionary: controlDict
+  required: false
+  default: false
+  description: |
+    Enables adjustment of the time step based on the average and maximum
+    creep strain rates. When this entry is present, it takes precedence
+    over `adjustTimeStep`.
+- key: adjustTimeStep
+  type: bool
+  dictionary: controlDict
+  required: false
+  default: false
+  description: |
+    Enables adjustment of the time step based on the average and maximum
+    creep strain rates when `adjustableTimeStep` is not present.
+- key: maxAverageCreep
+  type: scalar
+  dictionary: controlDict
+  required: false
+  default: GREAT
+  description: |
+    Maximum allowed average creep strain increase per time step when
+    adjustable time stepping is enabled.
+- key: maxMaximumCreep
+  type: scalar
+  dictionary: controlDict
+  required: false
+  default: GREAT
+  description: |
+    Maximum allowed maximum creep strain increase per time step when
+    adjustable time stepping is enabled.
 usage:
 - comment: |
     Example of the `solverDict` configuration to activate the
@@ -66,9 +99,34 @@ usage:
 
       // other materials subdict
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - options
+  formulation_added: true
+formulation: |
+  The deformation gradient is decomposed into elastic, plastic, and creep contributions in the strain update. The elastic response uses a St. Venant–Kirchhoff law, von Mises plasticity supplies the stress correction, and the resulting second Piola–Kirchhoff stress is transformed to Cauchy stress.
+
+  $$
+  C=F^{T}F,\qquad E=\frac{1}{2}(C-I),\qquad E=E^{e}+E^{p}+E^{c}
+  $$
+
+  - $F$ is the deformation gradient, $C$ is the right Cauchy–Green tensor, $I$ is the identity tensor, and $E$ is the Green–Lagrange strain.
+  - $E^{e}$, $E^{p}$, and $E^{c}$ are the elastic, plastic, and creep strain components.
+
+  $$
+  S=\lambda\,\operatorname{tr}(E^{e})I+2\mu E^{e},\qquad
+  \sigma=\frac{1}{J}FSF^{T},\qquad J=\det(F)
+  $$
+
+  - $S$ is the second Piola–Kirchhoff stress, $\sigma$ is the Cauchy stress, and $J$ is the deformation Jacobian.
+  - $\lambda$ and $\mu$ are the Lamé parameters.
+
+  $$
+  q=\sqrt{\frac{3}{2}s:s},\qquad f=q-Y\leq 0,\qquad
+  \dot{E}^{p}=\dot{\gamma}\frac{\partial f}{\partial S}
+  $$
+
+  - $s=S-\frac{1}{3}\operatorname{tr}(S)I$ is the deviatoric stress, $q$ is the von Mises equivalent stress, and $Y$ is supplied by the selected ``yieldStress`` model.
+  - $\dot{\gamma}$ is the plastic multiplier; $\dot{E}^{c}$ is supplied by the selected ``creep`` model. These relations follow standard finite-strain constitutive formulations (Duderstadt and Hamilton; Simo and Hughes).

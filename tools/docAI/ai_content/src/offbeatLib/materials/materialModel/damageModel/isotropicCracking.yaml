@@ -15,9 +15,10 @@ options:
   required: false
   default: 12
   description: |
-    Maximum number of cracks (from 0 to 12) for the `Barani` model.
-    If the `JankusWeeks` model is selected, this keyword is interpreted as
-    the fixed number of cracks.
+    Maximum number of cracks (from 0 to 12) for the Barani model. The
+    parameter is optional for Barani and defaults to 12. If the JankusWeeks
+    model is selected, this keyword is interpreted as the fixed number of
+    cracks and is required.
 usage:
 - comment: |
     Example selection of the isotropic cracking model.
@@ -26,7 +27,7 @@ usage:
     {
         fuel
         {
-            material UO2;
+            type UO2;
 
             damage
             {
@@ -40,10 +41,44 @@ usage:
             }
         }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - formulation
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model represents fuel-pellet cracking by reducing the isotropic elastic
+  moduli as the number of active crack planes increases. In the `Barani`
+  formulation, the crack count is inferred from the slice-averaged linear heat
+  rate; in the `JankusWeeks` formulation, a fixed crack count is prescribed.
+
+  $$
+  n = \min\!\left(n_m,\left\lfloor\frac{\overline{q}}{q_0}\right\rfloor\right)
+  $$
+
+  - $n$ is the active number of isotropically distributed crack planes, stored
+    in the `nCracks` field.
+  - $n_m$ is the maximum permitted crack count, set by `nCracksMax`.
+  - $\overline{q}$ is the slice-averaged linear heat rate obtained from the
+    `lhgr` field.
+  - $q_0$ is the linear heat-rate threshold for the first crack, equal to
+    5 kW/m in the implementation.
+
+  For the fixed-crack formulation, $n=n_m$, where $n_m$ is the value supplied
+  through `nCracksMax`. The damaged elastic properties are then evaluated from
+  the isotropic crack-softening relations
+
+  $$
+  E_{\mathrm{eff}}=E_0\Phi_E(n),\qquad
+  \nu_{\mathrm{eff}}=\nu_0\Phi_\nu(n)
+  $$
+
+  - $E_0$ and $\nu_0$ are the undamaged Young's modulus and Poisson ratio.
+  - $E_{\mathrm{eff}}$ and $\nu_{\mathrm{eff}}$ are the softened properties
+    returned by `soften`.
+  - $\Phi_E$ and $\Phi_\nu$ are the dimensionless reduction functions for the
+    selected isotropic cracking formulation; they decrease as crack count
+    increases. This constitutive treatment follows standard effective-modulus
+    approaches for distributed cracking, as discussed in Todreas and Kazimi.

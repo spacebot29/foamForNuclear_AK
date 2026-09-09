@@ -1,28 +1,25 @@
 description: |
   Abstract base class for run-time selectable region solvers.
 
-  This class provides the common interface and shared bookkeeping for
-  region-level physics solvers operating on a `dynamicFvMesh`. Concrete
-  solvers implement the physics update (`correctPhysics()`), time-step
-  constraints (`maxDeltaT()`), and convergence metrics (`getResidual()`).
-formulation: |
-  The base class does not prescribe a specific physical model. It defines
-  the common time-integration control logic used by derived region solvers.
+  The class provides the common interface for physics solvers operating on a
+  dynamic finite-volume mesh. Concrete solver implementations are selected at
+  run time and must implement the maximum stable time step, physics advancement,
+  and residual evaluation.
 
-  The transient/steady-state behavior is determined from the selected
-  discretization scheme and local time-stepping capability:
-  $$
-  \text{transient} \iff \neg(\text{steady\_}) \wedge \neg(\text{LTS\_})
-  $$
+  The solver determines whether the simulation uses steady-state, transient, or
+  local-time-step operation from the mesh time-discretisation schemes. It also
+  provides access to the region mesh and simulation time and defines optional
+  hooks for tightly coupled physics, baffle-less field correction, and mesh
+  deformation.
 
-  where:
-
-  - $\text{steady\_}$ is a boolean flag taken from `mesh.schemes().steady()`
-  - $\text{LTS\_}$ is a boolean flag indicating whether local Euler time
-    stepping is enabled via `fv::localEulerDdt::enabled(mesh)`
+  Concrete implementations are constructed through the run-time selection
+  mechanism using a solver name and a ``dynamicFvMesh`` reference.
 admonitions:
 - kind: note
-  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
+  body: |
+    This class is an abstract interface and defines no additional dictionary
+    options. Configuration options, if any, are provided by concrete solver
+    implementations.
 options: []
 usage:
 - comment: |
@@ -42,10 +39,9 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - formulation
   - admonitions
   stub_improved: true

@@ -25,37 +25,20 @@ Class
     Foam::gaussianLaserFvPatchScalarField
 
 Description
-    BOundary condition to prescribe a gaussian LASER intensity profile on a 
-    patch by providing LASER power, beam waist and coefficient of reflection.
+    Prescribes a Gaussian laser intensity profile on a patch as a fixed heat flux.
+    The heat flux follows:
 
-Usage
-    fuelTop
-    {
-        type            gaussianLaser;
+    .. math::
 
-        // Uncomment this for const laser power
-        // power           150;
+       q''(r) = \frac{2P(1-R)}{\pi w^2} \exp\!\left(-\frac{2r^2}{w^2}\right)
 
-        // Time dependent laser power
-        powerList
-        {
-            values
-            (
-                // (time in (s) - power in (W))
-                (0.0    0) 
-                (60     150)
-                (1e9    150)
-            );
+    where P is the laser power (W), R is the reflection coefficient,
+    w is the beam waist (m), and r is the distance from the beam
+    centre to each face centroid.
 
-            outOfBounds         clamp; // optional out-of-bounds handling
-            interpolationScheme linear; // optional interpolation method
-        }
+    \par Documentation
+        See gaussianLaserFvPatchScalarField.yaml for full options reference.
 
-        beamWaist       3.5e-3; // beam waist in m
-        reflectionCoeff 0.20; // reflection coeff (1-emissivity)
-        value           $internalField;
-    }
- 
 SourceFiles
     gaussianLaserFvPatchScalarField.C
 

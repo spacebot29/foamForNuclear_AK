@@ -1,0 +1,20 @@
+description: |
+  Generic Arrhenius TSSd model for hydrogen dissolution in Zircaloy:
+
+  .. math::
+
+     \text{TSSd}(T) = A_d \exp\!\left(-\frac{Q_d}{RT}\right)
+
+  Pre-exponential factor and activation energy are user-specified, allowing
+  any Arrhenius-type TSS correlation to be used without code modification.
+
+options:
+  - key: TSSd0
+    type: scalar
+    required: true
+    description: Pre-exponential factor for the TSSd Arrhenius expression (wt ppm or mol/m³).
+
+  - key: Qd
+    type: scalar
+    required: true
+    description: Activation energy for hydrogen dissolution (J/mol).

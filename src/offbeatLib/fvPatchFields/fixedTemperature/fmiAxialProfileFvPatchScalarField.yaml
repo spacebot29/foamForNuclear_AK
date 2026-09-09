@@ -1,0 +1,44 @@
+description: |
+  Imposes a time- and axially-dependent temperature profile received from an
+  FMI (Functional Mock-up Interface) co-simulation. Axial locations are
+  updated dynamically from the FMU at each time step.
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial temperature (K).
+
+  - key: axialProfileDict
+    type: dict
+    required: true
+    description: |
+      Sub-dictionary containing the FMI port names and initial profile data.
+
+      * ``axialLocationsNameFromFMU`` — name of the FMI output port providing
+        the axial location array (required).
+      * ``axialProfileNameFromFMU`` — name of the FMI output port providing
+        the temperature array (required).
+      * ``initialData`` — initial temperature profile values K (required).
+      * ``initialAxialLocations`` — initial axial locations for the profile
+        array (optional; derived from mesh if omitted).
+      * ``axialInterpolationMethod`` — interpolation method along the axial
+        axis (optional; default ``"linear"``).
+
+usage:
+  - comment: |
+      Example ``0/T`` patch entry for FMI-driven axial temperature profile:
+    snippet: |
+      fuelSurface
+      {
+          type   fmiAxialProfileT;
+          value  uniform 900;
+
+          axialProfileDict
+          {
+              axialLocationsNameFromFMU  "axialLoc";
+              axialProfileNameFromFMU    "tempProfile";
+
+              initialData  ( 900 900 );
+          }
+      }

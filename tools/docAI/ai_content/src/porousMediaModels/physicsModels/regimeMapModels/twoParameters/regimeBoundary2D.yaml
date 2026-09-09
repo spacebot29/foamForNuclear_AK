@@ -1,39 +1,58 @@
 description: |
-  2D line segment representing the boundary between two different
-  regimeDomains in parameter space.
+  Geometric representation of a two-dimensional line segment forming a boundary
+  between two [@regimeDomain2D] objects in parameter space.
 
-  The segment is defined by two endpoints $p_0$ and $p_1$ (stored as pointers),
-  and it carries an orientation through its unit tangent $\mathbf{v}_{\mathrm{norm}}$
-  and a right-hand-rule normal $\mathbf{v}_{\mathrm{norm}\perp}$, which is used
-  to identify the owning and neighboring regime domains.
+  The segment is defined by pointers to its start and end points, `p0` and `p1`.
+  From these points, the class stores the oriented segment vector, its unit
+  tangent, a right-hand-rule perpendicular vector, and the segment length.
+
+  The boundary can be associated with an owner regime and a neighbouring regime.
+  The owner is located on the side indicated by the perpendicular vector, while
+  the neighbour lies on the opposite side. The `ownerId()` and `nbrId()` methods
+  return `-1` when the corresponding regime has not been assigned.
+
+  This class does not own the point or regime objects referenced by its internal
+  pointers. The referenced objects must remain valid for the lifetime of the
+  boundary.
 formulation: |
-  The boundary segment is represented in a 2D parameter space by the oriented
-  segment from $p_0$ to $p_1$.
+  In the two-dimensional parameter space, the boundary is the oriented segment
+  connecting points $p_0$ and $p_1$. Its geometric quantities are calculated
+  from the endpoint coordinates.
 
-  The oriented tangent vector is
-  $$ \mathbf{v} = p_1 - p_0, \qquad \mathbf{v}_{\mathrm{norm}} = \frac{\mathbf{v}}{\|\mathbf{v}\|}, \qquad \ell = \|\mathbf{v}\|. $$
+  $$
+  \boldsymbol{v} = \boldsymbol{p}_1 - \boldsymbol{p}_0,
+  \qquad
+  \ell = \left\lVert\boldsymbol{v}\right\rVert,
+  \qquad
+  \widehat{\boldsymbol{v}} =
+  \frac{\boldsymbol{v}}{\ell}
+  $$
 
-  The right-hand-rule normal is obtained by rotating the unit tangent by $+90^\circ$:
-  $$ \mathbf{v}_{\mathrm{norm}\perp} = \begin{bmatrix} v_{\mathrm{norm},y} \\ -v_{\mathrm{norm},x} \end{bmatrix}. $$
+  $$
+  \widehat{\boldsymbol{n}} =
+  \begin{pmatrix}
+  \widehat{v}_2 \\
+  -\widehat{v}_1
+  \end{pmatrix}
+  $$
 
-  The signed distance from a point $p$ to the infinite line through the segment
-  is computed via the projection of the vector $(p-p_0)$ onto the unit normal:
-  $$ d = (p - p_0)\cdot \mathbf{v}_{\mathrm{norm}\perp}, $$
-  with additional logic (not shown in the header) to account for the finite
-  segment extent.
+  where:
 
-  - $p_0$ is the start point of the segment in parameter space
-  - $p_1$ is the end point of the segment in parameter space
-  - $\mathbf{v}$ is the oriented segment vector
-  - $\mathbf{v}_{\mathrm{norm}}$ is the unit tangent (versor) along the segment
-  - $\mathbf{v}_{\mathrm{norm}\perp}$ is the right-hand-rule unit normal
+  - $\boldsymbol{p}_0$ is the segment start point in parameter space
+  - $\boldsymbol{p}_1$ is the segment end point in parameter space
+  - $\boldsymbol{v}$ is the oriented segment vector
   - $\ell$ is the segment length
-  - $p$ is an arbitrary point in parameter space
-  - $d$ is the distance from the segment/line to $p$ as returned by
-    `distanceTo()`
+  - $\widehat{\boldsymbol{v}}$ is the unit tangent in the direction from $\boldsymbol{p}_0$ to $\boldsymbol{p}_1$
+  - $\widehat{\boldsymbol{n}}$ is the oriented perpendicular vector
+  - $\widehat{v}_1$ and $\widehat{v}_2$ are the components of $\widehat{\boldsymbol{v}}$
+
+  The `distanceTo` operation returns the geometric distance from a point in
+  parameter space to the finite segment. The orientation determines which
+  regime domain is designated as the owner and which as its neighbour.
+admonitions: []
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

@@ -1,19 +1,18 @@
 Densification
 =============
 
-Densification models describe the reduction of material volume due to
-pore closure, typically occurring during the early stages of irradiation.
+Densification models describe the reduction in material volume caused by
+pore closure, which typically occurs during the early stages of irradiation.
 
-This phenomenon is particularly relevant for oxide fuels. In these fuels,
-the as-fabricated porosity decreases as irradiation progresses. As a result,
-the fuel volume reduces, and the densification contributes a corresponding
-strain.
+This phenomenon is particularly relevant to oxide fuels. As irradiation
+progresses, the as-fabricated porosity decreases, reducing the fuel volume
+and contributing to the overall strain.
 
-In OFFBEAT and in the thermo-mechanics module used within multi-physics
-GeN-Foam simulations, densification models are defined inside the material
+In OFFBEAT and in the thermomechanics module used in multiphysics
+GeN-Foam simulations, densification models are defined within the material
 subdictionary of the ``materials`` section in ``solverDict``.
 
-The model is selected using the ``type`` keyword inside the
+The model is selected using the ``type`` keyword in the
 ``densification`` subdictionary.
 
 .. code-block:: cpp
@@ -31,13 +30,13 @@ The model is selected using the ``type`` keyword inside the
        }
    }
 
-The resulting densification strain contributes to the overall strain
-state of the material.
+The resulting densification strain contributes to the overall strain state
+of the material.
 
 -------------------------------------------------------------------------------
 
-The thermo-mechanics module currently provides the following
-densification models:
+The thermomechanics module currently provides the following densification
+models:
 
 .. toctree::
    :maxdepth: 1

@@ -60,6 +60,9 @@ Usage
                 {
                     sourceFields    ( T U mu alpha );
                     targetFields    (TCool U mu alpha );
+                    // Optional zone unions for cellVolumeWeight mappings
+                    sourceCellZones ( core_fuel upper_plenum_fuel );
+                    targetCellZones ( core_fuel upper_plenum_fuel );
                 }
             }
         }
@@ -78,6 +81,7 @@ SourceFiles
 
 #include "solver.H"
 #include "meshToMesh.H"
+#include "mapDistribute.H"
 #include "zeroGradientFvPatchFields.H"
 #include "meshHandler.H"
 #include "volFields.H"
@@ -104,11 +108,69 @@ class meshHandler
 
         dictionary mappingDict_;
         PtrList<PtrList<meshToMesh>> mappingList_;
+        List<labelListList> cachedSrcToTgtCellAddr_;
+        List<scalarListList> cachedSrcToTgtCellWght_;
+        PtrList<mapDistribute> cachedSrcToTgtMaps_;
+        List<bool> cachedMappingDistributed_;
+        List<bool> useCachedMapping_;
+        List<boolList> sourceCellZoneMasks_;
+        List<boolList> targetCellZoneMasks_;
+        List<bool> useSourceCellZoneSelection_;
+        List<bool> useTargetCellZoneSelection_;
         PtrList<PtrList<volScalarField>> scalarCouplingFields_;
         PtrList<PtrList<volVectorField>> vectorCouplingFields_;
         List<List<void*>> couplingFields_;
 
         SquareMatrix<scalar> invRBFmatrix_;
+
+        label mappingStorageIndex
+        (
+            const label tgtFieldLabel,
+            const label srcFieldLabel
+        ) const;
+
+        word mappingCacheBaseName
+        (
+            const word& tgtRegionName,
+            const word& srcRegionName,
+            const word& interpolationMethodName
+        ) const;
+
+        meshToMesh::interpolationMethod interpolationMethodFromWord
+        (
+            const word& interpolationMethodName
+        ) const;
+
+        word interpolationMethodName
+        (
+            const meshToMesh::interpolationMethod interpolationMethod
+        ) const;
+
+        boolList cellZoneMask
+        (
+            const fvMesh& mesh,
+            const wordList& zoneNames,
+            const word& selectorName
+        ) const;
+
+        bool readCachedMapping
+        (
+            const Time& runTime,
+            const label tgtFieldLabel,
+            const fvMesh& srcMesh,
+            const word& mappingCacheBaseName,
+            const word& interpolationMethodName,
+            const label mappingStorageI
+        );
+
+        void writeCachedMapping
+        (
+            const Time& runTime,
+            const label tgtFieldLabel,
+            const word& mappingCacheBaseName,
+            const word& interpolationMethodName,
+            const meshToMesh& mapper
+        ) const;
 
 
 public:

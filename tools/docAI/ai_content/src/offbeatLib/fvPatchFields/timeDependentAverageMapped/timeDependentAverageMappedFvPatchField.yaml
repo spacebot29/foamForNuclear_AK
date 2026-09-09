@@ -1,87 +1,65 @@
 description: |
-  Mapped fixed-value boundary condition where the patch value is defined as a
-  time-dependent interpolation of prescribed “average” values.
+  Time-dependent, area-averaged mapped boundary condition for fields of arbitrary
+  OpenFOAM type. It reads values from a source patch, averages them over the
+  source patch area, interpolates the resulting value in time, and applies the
+  result as a fixed-value condition on the target patch.
 
-  The boundary field is updated from a time interpolation table built from
-  user-provided pairs of ``timePoints`` and ``averageValues``. The
-  interpolation is performed using an ``interpolationScheme``-like choice
-  (via ``timeInterpolationMethod``) and then mapped onto the patch using the
-  underlying ``mappedPatchFieldBase`` machinery.
+  The source patch may belong to a different mesh. The mapping is managed by
+  ``mappedPatchFieldBase`` and is updated when the mesh topology changes.
 formulation: |
-  This boundary condition prescribes the patch field as a time-interpolated
-  average value. At a given time $t$, the scalar interpolation table returns
-  an averaged value $a(t)$, which is then assigned to the patch field and
-  mapped consistently across mesh changes.
+  The boundary value is obtained by area-averaging the mapped source-patch field
+  and evaluating the resulting time history at the current simulation time.
 
-  $$ a(t) = \mathcal{I}\big(t;\{t_i\},\{a_i\}\big) $$
+  $$
+  \overline{\phi}(t_i) =
+  \frac{1}{A_s}\int_{A_s}\phi_s(\boldsymbol{x},t_i)\,\mathrm{d}A
+  $$
+
+  The value imposed on the target patch is then the interpolation of the
+  tabulated averages:
+
+  $$
+  \phi_{\mathrm{target}}(t) =
+  \mathcal{I}\left(t;\{t_i\},\{\overline{\phi}(t_i)\},m\right)
+  $$
 
   where:
 
-  - $t$ is the current simulation time
-  - $t_i$ are the entries of ``timePoints_`` (from ``timePoints``)
-  - $a_i$ are the entries of ``averageValues_`` (from ``averageValues``)
-  - $\mathcal{I}$ is the interpolation operator defined by ``timeInterpolationMethod``
-    (default: ``linear``)
+  - $\phi_s$ is the source-patch field value
+  - $\overline{\phi}$ is the area-averaged source-patch value
+  - $A_s$ is the total area of the source patch
+  - $t_i$ are the tabulated time points set by ``timePoints``
+  - $\phi_{\mathrm{target}}$ is the fixed value imposed on the target patch
+  - $\mathcal{I}$ is the interpolation operator
+  - $m$ is the interpolation method selected by ``timeInterpolationMethod``
 
-  The resulting $a(t)$ is used to update the coefficients of the
-  ``fixedValueFvPatchField`` and is compatible with patch mapping operations
-  (``autoMap``/``rmap``) provided by ``mappedPatchFieldBase``.
-dictionary: neutronicsProperties
+  This treatment assumes that one area-averaged value represents the complete
+  source patch at each tabulated time. The implementation uses the interpolation
+  table machinery provided by OpenFOAM.
+admonitions: []
 options:
-- key: fieldName
-  type: word
-  required: false
-  default: this field name
-  description: |
-    Name of the field to be mapped. If not specified, the boundary condition
-    uses the default field name associated with the patch field.
 - key: timePoints
   type: list[scalar]
   required: true
   description: |
-    List of time points defining the interpolation table.
+    Ordered list of time points at which the source-patch area-averaged values
+    are specified.
 - key: averageValues
-  type: list
+  type: list[Type]
   required: true
   description: |
-    List of average values corresponding to each entry in ``timePoints``.
-    The list entries must be compatible with the patch field template type
-    ``Type``.
-- key: interpolationScheme
-  type: word
-  required: false
-  description: |
-    Type of interpolation scheme (as documented in the header). The actual
-    time interpolation method is controlled by ``timeInterpolationMethod``.
-    If provided, it is intended to select the interpolation behavior used by
-    the mapped boundary condition.
+    List of source-patch area-averaged field values corresponding to
+    ``timePoints``. The value type must match the field type to which this
+    boundary condition is applied.
 - key: timeInterpolationMethod
   type: word
   required: false
   default: linear
   description: |
-    Interpolation method used for the time-dependent interpolation table.
-    Supported values are those available in
-    ``interpolateTableBase::interpolationMethodNames_``. Default is
-    ``linear``.
-admonitions: []
-optionsLocations: []
-externalOptions: []
-usage:
-- comment: |
-    Example boundary condition specification using the time-dependent
-    interpolation table.
-  snippet: |-
-    <patchName>
-    {
-        type            timeDependentAverageMapped;
-        fieldName       T;
-        interpolationScheme cell;
-        timePoints      ( 0 1 2 3 ... );
-        averagePoints   ( 1 1 1.5 ... );
-        value           uniform 0;
-    }
+    Interpolation method used to evaluate the tabulated area-averaged value at
+    the current simulation time. The default method is ``linear``.
+usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

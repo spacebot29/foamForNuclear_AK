@@ -1,31 +1,19 @@
 description: |
-  Yield-stress model for creep that varies the effective yield stress as a
-  function of plastic strain (via an Arrhenius-type dependence on the local
-  temperature).
-formulation: |
-  The model updates the temperature-dependent stress threshold $TSSp$ using an
-  Arrhenius-like exponential law calibrated by two constants. The same
-  expression is applied to both internal cells and boundary faces, using the
-  local temperature field values.
+  Temperature-dependent TSSp model using a fixed Arrhenius correlation. The
+  model updates the TSSp field from the local temperature field ``T`` using
+  constants defined in the implementation. No user dictionary input is read.
+formulation: |-
+  For each cell and boundary face, the TSSp value is calculated as
 
-  $$ TSSp = TSSp0 \exp\left(-\frac{Qp}{R\,T}\right) $$
+  $$\mathrm{TSSp} = TSSp_0 \exp\left(-\frac{Q_p}{R T}\right),$$
 
-  where:
-
-  - $TSSp$ is the updated yield-stress-like threshold field (stored in
-    OpenFOAM as $TSSp_$)
-  - $TSSp0$ is the pre-exponential constant (here $30853$)
-  - $Qp$ is an activation-energy-like constant (here $Qp = 0.26\,e\,N_a$)
-  - $R$ is the universal gas constant (here $8.31446$)
-  - $T$ is the local temperature field value (OpenFOAM field $T$)
-
-  The implementation reads the OpenFOAM temperature field $T$ from
-  `mesh_.lookupObject<volScalarField>("T")` and evaluates the expression for
-  each cell address in `addr`, then for boundary faces using the corresponding
-  boundary temperature values.
-options: []
-usage: []
+  where $T$ is the local absolute temperature, $TSSp_0 = 30853$,
+  $Q_p = 0.26\,e\,N_A$, $e = 1.6022\times10^{-19}$, $N_A =
+  6.0221\times10^{23}$, and $R = 8.31446$. The correlation parameters are
+  hard-coded and are not read from an input dictionary.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation

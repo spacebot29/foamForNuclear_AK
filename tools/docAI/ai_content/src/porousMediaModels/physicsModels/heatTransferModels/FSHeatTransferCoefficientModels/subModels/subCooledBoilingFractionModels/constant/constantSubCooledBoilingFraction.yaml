@@ -1,29 +1,28 @@
 description: |
-  Return constant subCooled boiling fraction.
-
-  This model always returns the same user-specified value, independent of the
-  local cell index and the heat flux input.
+  Subcooled boiling fraction model that returns a user-specified constant value
+  in every cell. The result is independent of the cell index and the supplied
+  scalar argument.
 formulation: |
-  The sub-cooled boiling fraction model provides a scalar fraction
-  $\beta_{sc}$ used by the thermal-hydraulics/fuel performance coupling.
+  The model prescribes the subcooled boiling fraction as a spatially and
+  operationally constant scalar:
 
-  $$ \beta_{sc}(celli, q_i) = \beta_{sc}^{const} $$
+  $$
+  f = v
+  $$
 
   where:
 
-  - $\beta_{sc}(celli, q_i)$ is the returned subCooled boiling fraction
-    (dimensionless) for the given cell and heat flux
-  - $celli$ is the OpenFOAM cell index
-  - $q_i$ is the local heat flux argument passed to the model
-  - $\beta_{sc}^{const}$ is the constant value read from the dictionary entry
-    `value`
+  - $f$ is the subcooled boiling fraction returned by the model
+  - $v$ is the constant value specified by the ``value`` option
+  - The cell index and supplied scalar argument do not affect the result
 admonitions: []
 options:
 - key: value
   type: scalar
   required: true
   description: |
-    Constant subCooled boiling fraction value returned by the model.
+    Constant subcooled boiling fraction returned for every cell and for every
+    value of the supplied model input.
 usage:
 - comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
     ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
@@ -43,8 +42,8 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation

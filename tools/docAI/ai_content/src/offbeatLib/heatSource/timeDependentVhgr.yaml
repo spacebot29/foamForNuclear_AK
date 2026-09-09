@@ -1,6 +1,6 @@
 description: |
-  Heat source model class that allows the user to set an average **volumetric
-  heat generation rate (vhgr)**. The vhgr provided by the user can vary over time.
+  Heat source model class that allows the user to set an average volumetric
+  heat generation rate (vhgr). The vhgr provided by the user can vary over time.
 
   This class is mainly developed for TRISO, and it currently doesn't support the
   addition of a radial and an axial profile of vhgr (as done in the lhgr heat
@@ -10,7 +10,9 @@ admonitions:
   body: |
     Remove the `angularFraction` keyword from the `globalOptions` sub-dictionary
     for axisymmetric r-z models, as the angular fraction is automatically calculated
-    from the wedge boundaries. Otherwise, it must be provided. For example, set it to 0.25 for quarter symmetry, to 0.5 for half-symmetry and to 1.0 for 3D simulations.
+    from the wedge boundaries. Otherwise, it must be provided. For example, set it
+    to 0.25 for quarter symmetry, to 0.5 for half-symmetry and to 1.0 for 3D
+    simulations.
 options:
 - key: timePoints
   type: list[scalar]
@@ -24,7 +26,7 @@ options:
   description: A list of vhgr values in W/m3, one value per time-point.
 - key: timeInterpolationMethod
   type: word
-  required: true
+  required: false
   default: linear
   description: Select the time interpolation method for time steps that fall in between the time points in `timePoints`.
 - key: materials
@@ -65,11 +67,9 @@ usage:
 
       materials ( fuel );
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - admonitions
-  - dictionary

@@ -1,16 +1,50 @@
 description: |
-  Class to hold all the region meshes and perform the volumetric mappings.
+  Class responsible for creating, storing, and accessing the meshes associated
+  with the coupled regions of a multi-region simulation. It also performs
+  volumetric field mappings between source and target regions using OpenFOAM
+  mesh-to-mesh interpolation.
 
-  `meshHandler` reads the multi-region coupling configuration from `regionsDict`, creates the required dynamic meshes for all participating regions/solvers, and provides utilities to map fields between regions (including optional baffle-less handling) via mesh-to-mesh interpolation.
-dictionary: regionsDict
+  Region-to-region mappings are specified in the `mappings` sub-dictionary of
+  `regionsDict`. The class can optionally cache mapping data to reduce the
+  cost of rebuilding mappings between runs.
+
+  The class manages both the dynamic region meshes and auxiliary mapping meshes,
+  and provides operations for creating coupling fields, removing baffles from
+  mapping meshes, and interpolating scalar and vector fields.
 formulation: |
-  This class provides the infrastructure for field mapping between coupled regions rather than a standalone physical model.
+  For a source field interpolated onto a target mesh, the mapped value in a
+  target cell is obtained from a weighted combination of contributing source
+  cells:
 
-  For each configured coupling entry, fields are interpolated from a source region mesh to a target region mesh using a mesh-to-mesh mapping object (see `meshToMesh`), optionally after creating baffle-less meshes to avoid discontinuities at internal baffles.
+  $$
+  u_t = \sum_{s \in \mathcal{S}(t)} w_{ts} u_s
+  $$
 
-  The mapping is applied to the configured field pairs (e.g. temperature, velocity, viscosity, etc.) at each coupling step when `mapAllFields` / `mapAndWrite` are invoked.
+  where:
+
+  - $u_t$ is the interpolated field value in target cell $t$
+  - $u_s$ is the source field value in source cell $s$
+  - $w_{ts}$ is the mesh-to-mesh interpolation weight from source cell $s$ to
+    target cell $t$
+  - $\mathcal{S}(t)$ is the set of source cells contributing to target cell $t$
+
+  The weights depend on the selected volumetric interpolation method and the
+  geometric overlap between source and target meshes. Optional source and
+  target cell-zone selections restrict the mapping to specified regions.
+  This approach follows conservative or non-conservative mesh-to-mesh
+  interpolation concepts used in finite-volume multi-region coupling.
 admonitions: []
+dictionary: regionsDict
 options:
+- key: enableMappingCache
+  type: bool
+  required: false
+  default: false
+  description: |
+    Enables caching of region-to-region mapping data. When enabled, mapping
+    addressing and weights may be read from or written to cache files,
+    reducing the cost of reconstructing mesh-to-mesh mappings on subsequent
+    runs.
 - key: axialDirection
   type: vector
   required: true
@@ -66,11 +100,9 @@ options:
   required: true
   default: null
   description: ''
-optionsLocations: []
 usage:
-- comment: |
-    Usage already present in Header (verbatim):
-  snippet: |
+- comment: 'Usage already present in Header (verbatim):'
+  snippet: |-
     In regionsDict
         \verbatim
             mappings
@@ -93,8 +125,9 @@ usage:
                 }
             }
         \endverbatim
-- comment: |
-    The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``). Here is a snippet enabling the model:
+- comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
+    ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
+    Here is a snippet enabling the model:'
   snippet: |-
     phaseProperties
     {
@@ -110,12 +143,12 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - dictionary
   - formulation
   - admonitions
-  - optionsLocations
+  - dictionary
+  - options
   stub_improved: true

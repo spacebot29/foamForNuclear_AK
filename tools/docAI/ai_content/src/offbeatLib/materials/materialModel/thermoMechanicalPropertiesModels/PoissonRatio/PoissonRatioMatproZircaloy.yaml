@@ -13,76 +13,88 @@ options:
   default: fastFluence
   description: |
     Option read by the model.
+- key: coldWork
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Cold-work parameter used in the Matprov11 model.
+- key: oxyCon
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Average oxygen concentration minus the as-received concentration, in kg O2 per kg Zircaloy.
 - key: par1
   type: scalar
   required: false
   default: 7.07e11
   description: |
-    Matpro model parameter (alpha-phase oxygen concentration effect).
+    Option read by the model.
 - key: par10
   type: scalar
   required: false
   default: 1.66e7
   description: |
-    Matpro model parameter (beta-phase shear modulus temperature coefficient).
+    Option read by the model.
 - key: par2
   type: scalar
   required: false
   default: 2.315e8
   description: |
-    Matpro model parameter (alpha-phase oxygen concentration effect).
+    Option read by the model.
 - key: par3
   type: scalar
   required: false
   default: 2.6e10
   description: |
-    Matpro model parameter (cold work effect).
+    Option read by the model.
 - key: par4
   type: scalar
   required: false
   default: 0.88
   description: |
-    Matpro model parameter (alpha-phase fast neutron fluence effect).
+    Option read by the model.
 - key: par5
   type: scalar
   required: false
   default: 0.12
   description: |
-    Matpro model parameter (alpha-phase fast neutron fluence effect).
+    Option read by the model.
 - key: par6
   type: scalar
   required: false
   default: 1e25
   description: |
-    Matpro model parameter (alpha-phase fast neutron fluence effect).
+    Option read by the model.
 - key: par7
   type: scalar
   required: false
   default: 4.04e10
   description: |
-    Matpro model parameter (alpha-phase shear modulus).
+    Option read by the model.
 - key: par8
   type: scalar
   required: false
   default: 2.168e7
   description: |
-    Matpro model parameter (alpha-phase shear modulus temperature coefficient).
+    Option read by the model.
 - key: par9
   type: scalar
   required: false
   default: 3.49e10
   description: |
-    Matpro model parameter (beta-phase shear modulus).
+    Option read by the model.
 usage:
 - comment: |
-    Example selection of the `ZircaloyMatpro` thermalExpansion model.
+    Example selection of the `ZircaloyMatpro` PoissonRatio model.
   snippet: |-
     materials
     {
       cladding
       {
         type Zircaloy;
-        thermalExpansion
+        PoissonRatio
         {
           type ZircaloyMatpro;
           // YoungModulusName "E";
@@ -101,7 +113,37 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - options
+  - formulation
+  formulation_added: true
+formulation: |
+  The model evaluates Poisson's ratio from the Young modulus and the
+  MATPRO empirical shear-modulus correlation for Zircaloy. The correlation
+  accounts for temperature, fast-neutron fluence, cold work, and oxygen
+  concentration, following the constitutive treatment used in MATPRO and
+  described in standard reactor-materials references such as Todreas &
+  Kazimi.
+
+  $$
+  \nu = \frac{E}{2G_{\mathrm{M}}}-1
+  $$
+
+  where the MATPRO shear modulus is evaluated as
+
+  $$
+  G_{\mathrm{M}} =
+  G_{\mathrm{M}}\left(T,\Phi,c_{\mathrm{w}},\Delta c_{\mathrm{O}};
+  p_1,p_2,\ldots,p_{10}\right)
+  $$
+
+  - $\nu$ is the Zircaloy Poisson ratio returned in `sf`.
+  - $E$ is the local Young modulus from the field named by `YoungModulusName`.
+  - $G_{\mathrm{M}}$ is the MATPRO empirical shear modulus.
+  - $T$ is the local temperature.
+  - $\Phi$ is the fast-neutron fluence from the field named by `fastFluenceName`.
+  - $c_{\mathrm{w}}$ is the cold-work parameter set by `coldWork`.
+  - $\Delta c_{\mathrm{O}}$ is the oxygen-concentration increment set by `oxyCon`.
+  - $p_i$ are the empirical MATPRO coefficients `par1` through `par10`.

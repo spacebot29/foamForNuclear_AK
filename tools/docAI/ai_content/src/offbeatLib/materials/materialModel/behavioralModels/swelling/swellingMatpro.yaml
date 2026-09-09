@@ -1,5 +1,5 @@
 description: |
-  Class modelling swelling phenomenon derived from Frapcon.
+  Class modelling swelling of UO2 fuel derived from MATPRO correlations.
 options:
 - key: burnupName
   type: word
@@ -18,37 +18,37 @@ options:
   required: false
   default: 5.577e-05
   description: |
-    Frapcon correlation parameter (used in the swelling model).
+    Correlation parameter.
 - key: par2
   type: scalar
   required: false
   default: 1.96e-31
   description: |
-    Frapcon correlation parameter (used in the swelling model).
+    Correlation parameter.
 - key: par3
   type: scalar
   required: false
   default: 2800
   description: |
-    Frapcon correlation parameter (used in the swelling model).
+    Correlation parameter.
 - key: par4
   type: scalar
   required: false
   default: 11.73
   description: |
-    Frapcon correlation parameter (used in the swelling model).
+    Correlation parameter.
 - key: par5
   type: scalar
   required: false
   default: -0.0162
   description: |
-    Frapcon correlation parameter (used in the swelling model).
+    Correlation parameter.
 - key: par6
   type: scalar
   required: false
   default: -0.0178
   description: |
-    Frapcon correlation parameter (used in the swelling model).
+    Correlation parameter.
 usage:
 - comment: |
     Example selection of `UO2Matpro`.
@@ -74,7 +74,35 @@ usage:
         }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - options
+  - description
+  formulation_added: true
+formulation: |
+  The model evaluates the MATPRO volumetric swelling correlation from temperature,
+  burnup, and fuel density, then represents the resulting deformation as an
+  isotropic swelling strain. The correlation coefficients are configurable through
+  ``par1``--``par6``; this follows the MATPRO/FRAPCON treatment of UO2 fuel
+  swelling (see MATPRO and Todreas & Kazimi).
+
+  $$
+  \epsilon_v^{\mathrm{M}}=\Phi_M(T,Bu,\rho;p_1,p_2,p_3,p_4,p_5,p_6)
+  $$
+
+  - $\epsilon_v^{\mathrm{M}}$ is the MATPRO volumetric swelling strain.
+  - $\Phi_M$ is the MATPRO correlation implemented by ``swellingMatpro``.
+  - $T$ is the local fuel temperature supplied to ``correct``.
+  - $Bu$ is the local burnup field, set by ``burnupName``.
+  - $\rho$ is the local fuel density field, set by ``densityName``.
+  - $p_i$ are the six correlation coefficients, set by ``par1``--``par6``.
+
+  $$
+  \boldsymbol{\epsilon}^{\mathrm{sw}}
+  =\frac{1}{3}\left(F\epsilon_v^{\mathrm{M}}+\delta\right)\boldsymbol{I}
+  $$
+
+  - $\boldsymbol{\epsilon}^{\mathrm{sw}}$ is the isotropic swelling strain tensor.
+  - $F$ is the swelling-strain scaling factor set by ``F_epsilonSwelling``.
+  - $\delta$ is the swelling-strain offset set by ``delta_epsilonSwelling``.
+  - $\boldsymbol{I}$ is the second-order identity tensor.

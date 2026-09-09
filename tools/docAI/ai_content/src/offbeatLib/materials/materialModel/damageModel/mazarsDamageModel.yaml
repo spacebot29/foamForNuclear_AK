@@ -14,7 +14,7 @@ options:
   default: 1.0
   description: |
     Relaxation factor applied to the damage update.
-- key: d_max
+- key: damageMax
   type: scalar
   required: false
   default: 0.99
@@ -31,13 +31,13 @@ options:
   required: false
   default: false
   description: |
-    Activate equivalent strain rate threshold criterion.
+    Activate equivalent strain rate threshold criterion
 - key: strainRateThreshold
   type: scalar
   required: false
   default: 0.1
   description: |
-    Equivalent strain rate threshold (used only if `equivalentStrainRateThreshold` is set to true).
+    Equivalent strain rate threshold (valid only if previous `equivalentStrainRateThreshold` is set to true)
 usage:
 - comment: |
     Example selection of the Mazars damage model.
@@ -46,7 +46,7 @@ usage:
     {
         fuel
         {
-            material UO2;
+            type UO2;
 
             damage
             {
@@ -56,7 +56,7 @@ usage:
                 excludeAxialCmpt false;
                 relaxDamage 1.0;
 
-                d_max 0.99;
+                damageMax 0.99;
                 temperatureFragmentationThreshold 1500;
                 // equivalentStrainRateThreshold false;
                 // strainRateThreshold 0.1;
@@ -65,10 +65,56 @@ usage:
             }
         }
     }
-dictionary: damageDict
+formulation: |
+  The model represents isotropic stiffness degradation in UO2 through a scalar damage variable driven by the positive principal elastic strains. Tensile and compressive damage contributions are weighted according to the current strain state, with temperature- and triaxiality-dependent thresholds and evolution parameters.
+
+  $$
+  \varepsilon_{\mathrm{eq}}=\left(\sum_{i=1}^{3}\langle\varepsilon_i\rangle_{+}^{2}\right)^{1/2},
+  \qquad
+  \langle x\rangle_{+}=\max(x,0)
+  $$
+
+  - $\varepsilon_i$ is the $i$th principal component of the elastic strain tensor.
+  - $\varepsilon_{\mathrm{eq}}$ is the Mazars equivalent strain.
+  - $\langle x\rangle_{+}$ is the positive-part operator.
+
+  $$
+  d^{*}=\alpha_t d_t(\varepsilon_{\mathrm{eq}},T)
+       +\alpha_c d_c(\varepsilon_{\mathrm{eq}},T),
+  \qquad
+  \alpha_t+\alpha_c=1
+  $$
+
+  - $d^{*}$ is the trial scalar damage.
+  - $d_t$ and $d_c$ are the tensile and compressive damage variables.
+  - $\alpha_t$ and $\alpha_c$ are tensile and compressive weighting factors determined from the principal strain state.
+  - $T$ is the OpenFOAM temperature field.
+
+  $$
+  d_j=1-\frac{\varepsilon_{0j}(1-A_j)}{\varepsilon_{\mathrm{eq}}}
+      -A_j\exp\!\left[-B_j(\varepsilon_{\mathrm{eq}}-\varepsilon_{0j})\right],
+  \qquad j\in\{t,c\}
+  $$
+
+  - $j$ identifies the tensile or compressive branch.
+  - $\varepsilon_{0j}$ is the temperature-dependent damage threshold.
+  - $A_j$ and $B_j$ are Mazars evolution parameters dependent on the triaxial factor $r$.
+  - $r$ is computed from the principal elastic strain state.
+
+  $$
+  d^{n+1}=\min\!\left(d_{\max},
+      d^{n}+\omega\max(0,d^{*}-d^{n})\right),
+  \qquad
+  \boldsymbol{\sigma}=(1-d^{n+1})\boldsymbol{\sigma}_{e}
+  $$
+
+  - $d^{n}$ and $d^{n+1}$ are damage values at consecutive time levels.
+  - $d_{\max}$ is set by ``damageMax``.
+  - $\omega$ is set by ``relaxDamage``.
+  - $\boldsymbol{\sigma}_{e}$ is the undamaged elastic stress tensor.
+  - The optional fragmentation criterion activates the compressive branch when $T$ exceeds ``temperatureFragmentationThreshold``; the optional rate criterion requires $\dot{\varepsilon}_{\mathrm{eq}}$ to exceed ``strainRateThreshold``.
+  - The formulation follows the scalar Mazars damage model commonly presented in continuum damage mechanics texts and implemented here through the fields ``d``, ``Yt``, ``Yc``, ``Y``, and ``triaxialFactor``.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - options
-  - dictionary
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

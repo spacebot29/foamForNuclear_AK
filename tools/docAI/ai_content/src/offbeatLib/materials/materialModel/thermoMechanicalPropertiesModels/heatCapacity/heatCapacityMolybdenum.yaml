@@ -6,19 +6,22 @@ options:
   required: false
   default: 9.74e-06
   description: |
-    Quadratic coefficient $a$ in the heat-capacity correlation $c_p(T)=a\,T^2+b\,T+c$.
+    Coefficient $a$ of the quadratic temperature correlation
+    $C_p(T) = aT^2 + bT + c$. Set by the `par1` parameter.
 - key: par2
   type: scalar
   required: false
   default: 0.0537
   description: |
-    Linear coefficient $b$ in the heat-capacity correlation $c_p(T)=a\,T^2+b\,T+c$.
+    Coefficient $b$ of the quadratic temperature correlation
+    $C_p(T) = aT^2 + bT + c$. Set by the `par2` parameter.
 - key: par3
   type: scalar
   required: false
   default: 235
   description: |
-    Constant coefficient $c$ in the heat-capacity correlation $c_p(T)=a\,T^2+b\,T+c$.
+    Constant coefficient $c$ of the quadratic temperature correlation
+    $C_p(T) = aT^2 + bT + c$. Set by the `par3` parameter.
 usage:
 - comment: |
     Example selection of the `Molybdenum` heat capacity model.
@@ -27,7 +30,7 @@ usage:
     {
         structure
         {
-            material Molybdenum;
+            type Molybdenum;
 
             heatCapacity
             {
@@ -39,37 +42,57 @@ usage:
         }
     }
 formulation: |-
-  This heat-capacity model provides a temperature-dependent specific heat through a simple polynomial correlation, intended for use in the energy equation with material properties evaluated locally at each cell temperature. The implementation evaluates the correlation pointwise on the supplied temperature field and stores the resulting heat-capacity quantity in the output scalar field.
+  This model represents the molybdenum specific heat capacity with an empirical
+  quadratic polynomial in the local thermodynamic temperature. It is evaluated
+  independently for each cell index supplied to ``correct``; no spatial
+  averaging, interpolation, phase transition model, or temperature clipping is
+  performed.
 
-  The correlation is written as
   $$
-  c_p(T)=a\,T^2+b\,T+c
+  c_p(T) = aT^2 + bT + c
   $$
-  where the coefficients are taken from the input parameters ``par1``, ``par2``, and ``par3``:
-  - $a$ is the quadratic coefficient set by ``par1``.
-  - $b$ is the linear coefficient set by ``par2``.
-  - $c$ is the constant coefficient set by ``par3``.
 
-  In the OpenFOAM workflow for conjugate/solid energy transport, the energy equation typically uses a volumetric heat capacity of the form $\rho\,c_p(T)$ (see, e.g., standard reactor/thermal-hydraulics notation in Duderstadt & Hamilton and Todreas & Kazimi). This model supplies the $c_p(T)$ part; the overall volumetric term is formed elsewhere by combining with the material density model (often via ``rho`` or a density field), depending on the specific solver setup.
+  - $c_p(T)$ is the molybdenum mass-specific heat capacity, in $\mathrm{J\,kg^{-1}\,K^{-1}}$.
+  - $T$ is the local absolute temperature, in $\mathrm{K}$.
+  - $a$, $b$, and $c$ are polynomial coefficients set by ``par1``, ``par2``, and ``par3``, respectively.
+  - The default values are $a=9.74\times10^{-6}$, $b=5.37\times10^{-2}$, and $c=235$ in the corresponding SI units.
 
-  The model is applied as a local update:
+  When a sensible enthalpy formulation is required, the correlation implies
+
   $$
-  C(T_i)=c_p(T_i)
+  h(T)-h(T_{\mathrm{ref}}) =
+  \frac{a}{3}\left(T^3-T_{\mathrm{ref}}^3\right)
+  +\frac{b}{2}\left(T^2-T_{\mathrm{ref}}^2\right)
+  +c\left(T-T_{\mathrm{ref}}\right).
   $$
-  where $C$ is the scalar field being corrected by the ``correct`` method and $T_i$ is the temperature at cell index $i$.
 
-  Assumptions and validity:
-  - The correlation is purely empirical and does not include phase changes, melting, or other non-smooth thermophysical behavior; it is therefore valid only over the temperature range for which the polynomial fit was obtained.
-  - The coefficients are assumed constant in time and spatially uniform (material-homogeneous solid).
-  - The polynomial form implies smooth variation of $c_p$ with $T$; users should avoid extrapolating far beyond the fit range.
-  - Units must be consistent with the solver’s temperature units and the expected units of $c_p$ (and hence of the volumetric heat capacity once multiplied by density).
+  - $h(T)$ is the specific sensible enthalpy, in $\mathrm{J\,kg^{-1}}$.
+  - $T_{\mathrm{ref}}$ is an arbitrary reference temperature, in $\mathrm{K}$.
 
-  Implementation notes (OpenFOAM conventions):
-  - The ``correct`` method takes a temperature field ``T`` and updates an output scalar field ``sf`` at the specified addresses ``addr``; the update is performed pointwise using the polynomial above.
-  - For backward compatibility, the constructor can read ``par1``, ``par2``, ``par3`` either from the current ``heatCapacity`` sub-dictionary or from a legacy ``heatCapacity`` dictionary nested under the provided ``dict``.
+  In the OpenFOAM thermal-energy equation, this property enters through the
+  volumetric sensible-energy storage term, conventionally written as
+
+  $$
+  \rho c_p(T)\frac{\partial T}{\partial t}
+  +\rho c_p(T)\boldsymbol{u}\boldsymbol{\cdot}\nabla T
+  =\nabla\boldsymbol{\cdot}\left(k\nabla T\right)+Q.
+  $$
+
+  - $\rho$ is the material density, in $\mathrm{kg\,m^{-3}}$.
+  - $\boldsymbol{u}$ is the material velocity, in $\mathrm{m\,s^{-1}}$.
+  - $k$ is the thermal conductivity, in $\mathrm{W\,m^{-1}\,K^{-1}}$.
+  - $Q$ is the volumetric heat source, in $\mathrm{W\,m^{-3}}$.
+  - $\nabla$ denotes the spatial gradient and divergence operators.
+
+  The polynomial is assumed valid only over the temperature interval for which
+  its correlation was fitted; that interval is not stored or enforced by this
+  class. Users must therefore verify the range, units, and phase applicability
+  against the underlying molybdenum property data, particularly near melting.
+  The notation follows standard thermal-energy formulations described by
+  Todreas and Kazimi and by Duderstadt and Hamilton.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - options
   - formulation

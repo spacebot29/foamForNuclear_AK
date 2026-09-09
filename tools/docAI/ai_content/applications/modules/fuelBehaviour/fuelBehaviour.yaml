@@ -1,26 +1,37 @@
 description: |
-  Fuel behavior sub-solver.
+  Fuel behaviour sub-solver for coupled fuel performance calculations in an
+  OpenFOAM simulation.
 
-  This class acts as a top-level orchestrator for the coupled fuel physics
-  sub-models (materials, heat source, burnup, neutronics feedback, fission gas
-  release, gap gas, thermal and mechanical sub-solvers, corrosion, and element
-  transport). It advances the coupled fuel state and provides utility
-  functions such as the maximum outer cladding temperature extraction.
-admonitions: []
-dictionary: neutronicsProperties
+  The class coordinates material properties, thermal and mechanical sub-solvers,
+  neutronics, heat generation, burnup, fast-flux, fission-gas release, gap-gas,
+  corrosion, and element-transport models. It advances the coupled physics,
+  controls outer stress-analysis iterations, provides the maximum outer-cladding
+  temperature, and determines the maximum allowable time step.
+optionsLocations:
+- name: stressAnalysis
+  in: fvSolution
 options:
+- key: maxOuterIter
+  type: label
+  location: stressAnalysis
+  dictionary: fvSolution
+  required: true
+  description: |
+    Maximum number of outer iterations performed by the stress-analysis
+    coupling loop during each time step.
 - key: <parameter>
   type: word
   required: true
   default: null
   description: <description>
-usage: []
+usage:
+- comment: Usage
+  snippet: <usage>
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - admonitions
-  - dictionary
-  - usage
+  - optionsLocations
+  - options
   stub_improved: true

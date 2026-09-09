@@ -1,37 +1,48 @@
-description: |
-  Heat transfer coefficient for Inverted Annular Flow - for the vapour phase.
+description: |-
+  Heat transfer coefficient model for the vapour phase in inverted annular flow.
+  The model is intended for rod-bundle applications, particularly the evaluation
+  of the vapour-film thickness, and is designed to cooperate with the
+  `CachardLiquidFSHeatTransferCoefficient` model.
 
-  This model cooperates with the [@CachardLiquidFSHeatTransferCoefficient] model.
+  The coefficient is evaluated locally in each cell from the pressure field, the
+  normalized void fraction, the vapour thermal-conductivity field, and the
+  hydraulic diameter. The model defines no user-configurable dictionary options.
+formulation: |-
+  The model estimates the vapour-film thickness from the local hydraulic diameter,
+  pressure, and normalized void fraction, then computes the heat transfer
+  coefficient using conduction across the film.
 
-  The implementation is intended for rod bundles, in particular for the vapour film thickness (delta) evaluation.
+  $$
+  \delta = \frac{D_h}{2}\left[
+  \left\{1+\alpha\left(\frac{4}{\pi}
+  \left(\frac{p}{\max(D_R,10^{-6})}\right)^2-1\right)\right\}^{1/2}-1
+  \right]
+  $$
 
-  Gauthier LAZARE - gauthier.lazare@gmail.com
-formulation: |
-  The vapour-phase heat transfer coefficient is computed from a vapour film thickness
-  correlation (Cachard-type) and a conduction-only estimate through the film.
+  $$
+  h = \frac{2k_g}{\max(\delta,10^{-6})}
+  $$
 
-  $$ h = \frac{2 k_g}{\delta} $$
+  where:
 
-  where the vapour film thickness $\delta$ is estimated from the hydraulic diameter $D_h$,
-  the local void fraction $\alpha$, and the local pressure $p$:
-  $$ \delta = \frac{D_h}{2}\left(\sqrt{1+\alpha\left(\frac{4}{\pi}\left(\frac{p}{D_{R}}\right)^2-1\right)}-1\right) $$
-
-  In the code, $D_R$ is fixed to $0.01$ and a small floor is applied to avoid division by zero.
-
-  - $h$ is the vapour-phase heat transfer coefficient (W/m$^2$/K)
-  - $k_g$ is the vapour thermal conductivity (field: `kappa.vapour`, W/m/K)
-  - $\delta$ is the vapour film thickness (m)
-  - $D_h$ is the hydraulic diameter (field from `pair.fluidRef().Dh()`, m)
-  - $\alpha$ is the normalized void fraction (field: `pair.fluidRef().normalized()`)
-  - $p$ is the local pressure (field: `p`, Pa)
-  - $D_R$ is the fixed reference length scale used in the delta correlation (set to $0.01$)
+  - $\delta$ is the calculated vapour-film thickness.
+  - $D_h$ is the local hydraulic diameter from the fluid-structure pair.
+  - $\alpha$ is the normalized void fraction.
+  - $p$ is the local pressure field ``p``.
+  - $D_R$ is the hard-coded reference quantity ``DRi``, set to $0.01$.
+  - $\pi$ is the mathematical constant pi.
+  - $k_g$ is the vapour thermal-conductivity field ``kappa.vapour``.
+  - $h$ is the local vapour-side heat transfer coefficient.
+  - The ``max`` operations impose a lower bound of $10^{-6}$ on the quantities
+    used as denominators.
 admonitions:
 - kind: note
   body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
 options: []
 usage:
-- comment: |
-    The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``). Here is a snippet enabling the model:
+- comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
+    ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
+    Here is a snippet enabling the model:'
   snippet: |-
     phaseProperties
     {
@@ -47,8 +58,8 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation

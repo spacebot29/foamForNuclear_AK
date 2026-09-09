@@ -1,54 +1,80 @@
 description: |
-  Albedo boundary condition for SP3 or diffusion calculations.
+  Albedo boundary condition for diffusion or SP3 neutron transport calculations.
+  The condition is applied to a scalar flux moment at a patch and uses a
+  diffusion-coefficient field together with an optional albedo flux field.
 
-  This boundary condition must be set consistently for both the first and second moments in SP3.
+  For SP3 calculations, this boundary condition must be configured separately
+  for both the first and second flux moments. Set ``forSecondMoment`` to
+  distinguish the condition applied to the second moment.
 formulation: |
-  The albedo boundary condition relates the boundary value and normal gradient of the SP3/diffusion moment to an effective albedo parameter.
+  The boundary condition imposes an albedo-type relation between the normal
+  gradient of the flux moment and its boundary value. For the implemented
+  diffusion contribution, the patch-normal gradient is evaluated as
 
-  The implemented normal gradient is:
   $$
-  \frac{\partial \phi}{\partial n} = -\frac{\gamma}{D}\,\phi
+  \nabla_n \phi = -\frac{\gamma}{D}\phi
   $$
 
   where:
 
-  - $\phi$ is the patch field value (the moment being solved for)
-  - $n$ is the outward patch normal direction
-  - $D$ is the diffusion coefficient field referenced by ``diffCoeffName``
-  - $\gamma$ is the albedo coefficient referenced by ``gamma``
+  - $\phi$ is the flux moment represented by the patch field
+  - $D$ is the diffusion coefficient field selected by ``diffCoeffName``
+  - $\gamma$ is the albedo boundary coefficient specified by ``gamma``
+  - $\nabla_n$ denotes the outward normal derivative at the patch
 
-  For SP3, the boundary condition can be applied either to the first-moment flux or to the second-moment flux using ``forSecondMoment``.
+  The coefficient is related to the albedo coefficient $\alpha$ by
+
+  $$
+  \gamma = \frac{1-\alpha}{2(1+\alpha)}
+  $$
+
+  The ``forSecondMoment`` option selects the SP3 second-moment treatment, which
+  uses the corresponding ``fluxStarAlbedo`` patch field. The formulation is
+  consistent with diffusion and SP3 albedo boundary conditions described in
+  standard neutron diffusion treatments such as Duderstadt and Hamilton.
+admonitions:
+- kind: caution
+  body: |
+    In an SP3 calculation, configure this boundary condition for both the
+    first and second flux moments. Set ``forSecondMoment`` to ``true`` on the
+    second-moment field boundary condition.
+- kind: important
+  body: |
+    The patch fields named by ``diffCoeffName`` and ``fluxStarAlbedo`` must
+    exist on the same patch. Their names should match the fields created by
+    the neutronics model.
 options:
 - key: gamma
   type: scalar
   required: false
   default: 0.5
   description: |
-    Albedo coefficient $\gamma$.
-
-    In the associated model definition, $\gamma$ is defined from the (dimensionless) albedo coefficient $\alpha$ as:
-    $$
-    \gamma = \frac{1-\alpha}{1+\alpha}\,\frac{1}{2}
-    $$
+    Albedo boundary coefficient used in the normal-gradient relation. It is
+    related to the albedo coefficient $\alpha$ by
+    $\gamma=(1-\alpha)/(2(1+\alpha))$.
 - key: diffCoeffName
   type: word
   required: false
   default: diffCoeffName
   description: |
-    Name of the diffusion coefficient patch field (looked up on the patch) used as $D$ in the boundary condition.
+    Name of the volume scalar field whose patch value supplies the diffusion
+    coefficient used by the boundary condition.
 - key: fluxStarAlbedo
   type: word
   required: false
   default: fluxStarAlbedo
   description: |
-    Name of the auxiliary patch field used by the SP3 second-moment formulation (looked up on the patch).
+    Name of the volume scalar field providing the albedo-related flux for the
+    boundary-condition source terms, including the second-moment SP3
+    treatment.
 - key: forSecondMoment
   type: bool
   required: false
   default: false
   description: |
-    If ``true``, apply the boundary condition in the context of the second SP3 moment flux.
-    If ``false``, apply it for the first moment.
+    Selects the boundary-condition treatment for the second SP3 flux moment.
+    Set to ``true`` for a second-moment field and leave ``false`` for the
+    first moment or a diffusion calculation.
 usage:
 - comment: 'Usage already present in Header (verbatim):'
   snippet: |-
@@ -73,10 +99,11 @@ usage:
         }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation
+  - admonitions
   - options
   stub_improved: true

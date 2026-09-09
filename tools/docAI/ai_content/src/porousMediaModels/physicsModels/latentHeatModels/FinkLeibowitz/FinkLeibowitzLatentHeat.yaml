@@ -1,34 +1,40 @@
 description: |
-  Latent heat of vaporization model for liquid sodium based on the
-  correlations reported by Fink & Leibowitz (ANL RE 95/2),
-  https://www.ne.anl.gov/eda/ANL-RE-95-2.pdf.
+  Latent heat model for liquid sodium based on the correlation reported by
+  Fink and Leibowitz in ANL-RE-95/2
+  (https://www.ne.anl.gov/eda/ANL-RE-95-2.pdf).
+
+  The model evaluates the latent heat of vaporization from the local temperature
+  field and limits the temperature used in the correlation to the interval
+  $371 \leq T \leq 2500$ K.
 formulation: |
-  The model returns the latent heat of vaporization as a function of the
-  local temperature $T$ (in K). The implementation clamps the temperature
-  to the correlation validity range before evaluating the Fink–Leibowitz
-  fit.
+  The latent heat of vaporization is evaluated cellwise using the Fink–Leibowitz
+  correlation for liquid sodium:
 
   $$
-  T_c = \min\left(\max(T,\,371),\,2500\right)
+  L(T) = 393370\left(1-\frac{T}{T_c}\right)
+  + 4398600\left(1-\frac{T}{T_c}\right)^{0.29302}
   $$
+
+  The temperature used in the correlation is clipped to the range
+
   $$
-  \theta = 1 - \frac{T_c}{2503.7}
-  $$
-  $$
-  h_{fg}(T) = 393370\,\theta + 4398600\,\theta^{0.29302}
+  T = \min\left(\max(T_{\mathrm{cell}},371),2500\right)
   $$
 
   where:
 
-  - $T$ is the local temperature (OpenFOAM field value used as $iT_[celli]$), in K
-  - $T_c$ is the clamped temperature used by the correlation, in K
-  - $\theta$ is the dimensionless temperature-shift variable
-  - $h_{fg}(T)$ is the latent heat of vaporization returned by
-    `value(celli)`, in the model's energy units (as used consistently by the
-    surrounding phase-change framework)
+  - $L(T)$ is the latent heat of vaporization in J/kg
+  - $T$ is the clipped local temperature in K
+  - $T_{\mathrm{cell}}$ is the local value of the temperature field in K
+  - $T_c$ is the correlation reference temperature, $2503.7$ K
+
+  The correlation is an empirical representation of sodium thermophysical
+  properties; see Fink and Leibowitz, ANL-RE-95/2.
 admonitions:
 - kind: note
-  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
+  body: |
+    This model defines no additional dictionary options. It is selected by
+    its runtime type name ``FinkLeibowitz``.
 options: []
 usage:
 - comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
@@ -49,8 +55,8 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation

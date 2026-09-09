@@ -2,33 +2,48 @@ description: |
   The `Molybdenum` conductivity model provides a temperature-dependent thermal
   conductivity correlation for molybdenum.
 
-  The correlation is evaluated as
-  $k(T) = C_1 T^2 - C_2 T + C_3$, where the coefficients $C_1$, $C_2$, and $C_3$
-  are set by the input parameters ``par1``, ``par2``, and ``par3``.
   Parameters can optionally be provided in the `conductivity` sub-dictionary.
   If not provided, the default values embedded in the model are used.
 options:
 - key: par1
   type: scalar
+  location: conductivity
   required: false
   default: 9.128e-06
   description: |
-    Quadratic coefficient $C_1$ in the correlation $k(T) = C_1 T^2 - C_2 T + C_3$.
-    Can be overridden in the `conductivity` sub-dictionary.
+    Quadratic coefficient in the correlation.
+- key: par2
+  type: scalar
+  location: conductivity
+  required: false
+  default: 0.04945
+  description: |
+    Linear coefficient in the correlation.
+- key: par3
+  type: scalar
+  location: conductivity
+  required: false
+  default: 152
+  description: |
+    Constant term in the correlation.
+- key: par1
+  type: scalar
+  required: false
+  default: 9.128e-06
+  description: |
+    Quadratic coefficient in the correlation.
 - key: par2
   type: scalar
   required: false
   default: 0.04945
   description: |
-    Linear coefficient $C_2$ in the correlation $k(T) = C_1 T^2 - C_2 T + C_3$.
-    Can be overridden in the `conductivity` sub-dictionary.
+    Linear coefficient in the correlation.
 - key: par3
   type: scalar
   required: false
   default: 152
   description: |
-    Constant term $C_3$ in the correlation $k(T) = C_1 T^2 - C_2 T + C_3$.
-    Can be overridden in the `conductivity` sub-dictionary.
+    Constant term in the correlation.
 usage:
 - comment: |
     Example selection using a `conductivity` sub-dictionary in the `solverDict`.
@@ -37,7 +52,7 @@ usage:
     {
         disc
         {
-            material Molybdenum;
+            type Molybdenum;
 
             conductivity
             {
@@ -50,9 +65,51 @@ usage:
             }
         }
     }
+formulation: |
+  This model is an algebraic, local correlation for the isotropic thermal
+  conductivity of molybdenum. At each requested temperature, ``correct`` evaluates
+  the polynomial and writes the resulting scalar conductivity to the output field.
+
+  $$
+  k(T) = aT^2 - bT + c .
+  $$
+
+  - $T$ is the local absolute temperature used by the material model, typically in K.
+  - $k(T)$ is the thermal conductivity, typically in W m$^{-1}$ K$^{-1}$.
+  - $a$ is the quadratic coefficient set by ``par1``.
+  - $b$ is the linear coefficient set by ``par2``.
+  - $c$ is the constant coefficient set by ``par3``.
+
+  The coefficients have corresponding dimensions so that every term has the units
+  of conductivity: $[a]=[k]/[T]^2$, $[b]=[k]/[T]$, and $[c]=[k]$.
+  With the built-in defaults, $a=9.128\times10^{-6}$, $b=4.945\times10^{-2}$,
+  and $c=152$; the numerical values are meaningful only with the temperature
+  and conductivity units used to fit the correlation.
+
+  In the heat-conduction equation, the model supplies the constitutive coefficient
+  in Fourier's law,
+
+  $$
+  \boldsymbol{q}=-k(T)\nabla T ,
+  $$
+
+  where $\boldsymbol{q}$ is the conductive heat-flux vector. The implementation
+  contains no independent evolution equation, neutron-transport coupling,
+  irradiation correction, porosity model, or burnup dependence; conductivity
+  depends only on the supplied local temperature.
+
+  The polynomial is assumed to represent homogeneous, isotropic molybdenum in
+  local thermodynamic equilibrium. The source code does not impose a temperature
+  validity interval, extrapolation limit, phase-change treatment, or positivity
+  check, so the user must restrict $T$ to the experimental or fitted range of
+  the correlation and verify that $k(T)>0$. This notation is consistent with
+  the heat-transfer and reactor-materials formulations used by Todreas and
+  Kazimi and by Duderstadt and Hamilton; the correlation coefficients themselves
+  must be validated against the intended molybdenum data set.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - description
   - options
+  - formulation
+  formulation_extended: true

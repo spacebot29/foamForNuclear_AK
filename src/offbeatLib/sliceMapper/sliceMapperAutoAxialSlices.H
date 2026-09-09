@@ -25,36 +25,15 @@ Class
     Foam::sliceMapperAutoAxialSlices
 
 Description
-    The slices are automaticaly created for each material.
+    Slice mapper that automatically detects axial levels by grouping cell centres
+    sharing the same axial coordinate (within a configurable precision). One slice
+    per distinct axial level is created for each material.
 
-    First, the cell centers and IDs are saved in a HashTable according to their
-    axial location (i.e. the HashTable will have as many entries as there are 
-    different axial locations in the material mesh). 
-
-    Then the ID lists for each axial location in the HashTable are passed in 
-    the sliceAddrList pointer list, making sure that the labelLists are passed in
-    ascending axial location order (from bottom to top).
-
-________________________________________________________________________________
-
-Usage
-    Here is a code snippet of the `solverDict` to use the `autoAxialSlices` axial 
-    mapper:
-    
-    \verbatim
-        sliceMapper     autoAxialSlices;  
-    \endverbatim 
-
+    \par Documentation
+        See sliceMapperAutoAxialSlices.yaml for full options reference.
 
 SourceFiles
     sliceMapperAutoAxialSlices.C
-    
-\todo
-    -Check byMaterial slice mapper in multiprocessor
-    -The addressing is based on the location of the cell center. Maybe other algorithms
-    should be developed to allow for partial split of a cell between two consecutive
-    slices? 
-    -Possible introduction of cutting planes?
 
 \mainauthor
     A. Scolaro - EPFL (ECOLE POLYTECHNIQUE FEDERALE DE LAUSANNE, Switzerland, 

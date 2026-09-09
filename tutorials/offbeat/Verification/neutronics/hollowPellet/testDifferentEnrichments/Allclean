@@ -3,3 +3,4 @@ cd ${0%/*} || exit 1    # run from this directory
 
 rm -fr baseCase_*
 rm -fr results
+rm -f resultsSummary

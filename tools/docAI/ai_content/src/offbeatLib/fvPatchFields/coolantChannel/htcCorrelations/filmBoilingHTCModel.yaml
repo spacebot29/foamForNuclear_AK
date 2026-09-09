@@ -1,61 +1,66 @@
 description: |
-  Post-CHF (film boiling) heat transfer correlation model.
+  Heat-transfer coefficient model for post-critical-heat-flux (post-CHF) film
+  boiling. The selected correlation is provided as a model name when constructing
+  the class.
 
-  This class provides a unified interface to several film boiling HTC
-  correlations, selected at construction time by name:
-  - GroeneveldAnnular  : Groenveld (1973) annular geometry
-  - GroeneveldTubular  : Groenveld (1973) tubular geometry
-  - BishopSandbergTong : Bishop-Sandberg-Tong (1965)
-  - Frederking         : Frederking (1966) pool film boiling
-  - Sakurai            : Sakurai (1990) combined convective/film boiling
+  Supported correlations are:
+
+  - ``GroeneveldAnnular`` for annular geometry
+  - ``GroeneveldTubular`` for tubular geometry
+  - ``BishopSandbergTong`` for the Bishop-Sandberg-Tong correlation
+  - ``Frederking`` for pool film boiling
+  - ``Sakurai`` for combined convective and film boiling
+
+  The ``compute`` function returns the film-boiling heat-transfer coefficient in
+  W/(m$^2$ K). Thermophysical properties are evaluated using the IF97 water and
+  steam formulation.
+
+  An unknown model name causes a fatal error. The model name is a C++ API
+  argument, not a dictionary option.
 formulation: |
-  The model computes the film boiling heat transfer coefficient $h_{FB}$
-  [W/(m$^2\cdot$K)] as a function of bulk coolant temperature $T_0$,
-  wall temperature $T_w$, pressure $p$, thermodynamic quality $Q$, mass flux
-  $G$, and hydraulic diameter $D_H$.
+  The model evaluates a post-CHF heat-transfer coefficient using one of the
+  implemented film-boiling correlations. The bulk and wall temperatures are
+  combined into a film temperature for evaluating coolant properties.
 
-  First, the saturation temperature and representative film temperature are
-  evaluated:
   $$
-  T_{sat} = T_{sat}(p), \qquad T_{film} = \frac{1}{2}(T_0 + T_w)
+  T_f = \frac{T_0 + T_w}{2}
   $$
-  Fluid properties are then evaluated at $(T_{film},p)$:
-  - $\mu$ is the dynamic viscosity [Pa$\cdot$s]
-  - $\mathrm{Pr}$ is the Prandtl number [-]
-  - $\mathrm{Re} = \dfrac{G D_H}{\mu}$ is the Reynolds number [-]
 
-  For the Groenveld annular/tubular correlations, the HTC is computed in the
-  form:
-  $$
-  h_{FB} =
-  A \, \frac{k_{vap}(p)}{D_H}\,
-  \left[
-    \frac{G D_H}{\nu_{vap}(p)}
-    \left(
-      Q + (1-Q)\frac{\rho_{vap}(p)}{\rho_{liq}(p)}
-    \right)
-  \right]^B
-  \mathrm{Pr}^{C}\, Y^{D}
-  $$
   where:
-  - $k_{vap}(p)$ is the vapor thermal conductivity [W/(m$\cdot$K)]
-  - $\nu_{vap}(p)$ is the vapor kinematic viscosity [m$^2$/s]
-  - $\rho_{vap}(p)$ is the vapor density [kg/m$^3$]
-  - $\rho_{liq}(p)$ is the liquid density [kg/m$^3$]
-  - $A,B,C,D$ are empirical constants (different for annular vs tubular)
-  - $Y$ is a suppression factor defined as
-    $$
-    Y = \max\left(
-      1 - 0.1\left[(1-Q)\left(\frac{\rho_{liq}(p)}{\rho_{vap}(p)}-1\right)\right]^{0.4},
-      0.1
-    \right)
-    $$
-  The remaining supported models (Bishop–Sandberg–Tong, Frederking, Sakurai)
-  follow their respective published post-CHF correlation forms, selected via
-  the internal model switch.
+
+  - $T_f$ is the film temperature used for property evaluation
+  - $T_0$ is the bulk coolant temperature, in K
+  - $T_w$ is the wall temperature, in K
+
+  The Reynolds number used by the correlations is computed as:
+
+  $$
+  \mathrm{Re} = \frac{G D_h}{\mu_f}
+  $$
+
+  where:
+
+  - $\mathrm{Re}$ is the mass-flux-based Reynolds number
+  - $G$ is the mass flux, in kg/(m$^2$ s)
+  - $D_h$ is the hydraulic diameter, in m
+  - $\mu_f$ is the coolant dynamic viscosity at $T_f$ and pressure $p$
+
+  The selected correlation returns the film-boiling coefficient $h_{\mathrm{FB}}$,
+  which relates the heat flux to the wall-to-coolant temperature difference as
+  $q'' = h_{\mathrm{FB}}(T_w-T_0)$. Saturation, liquid, vapour, viscosity,
+  conductivity, and Prandtl-number properties are obtained from IF97 as required
+  by each correlation. The correlations follow standard post-CHF heat-transfer
+  treatments such as those discussed by Todreas and Kazimi.
+admonitions:
+- kind: note
+  body: |
+    The correlation name must be exactly one of ``GroeneveldAnnular``,
+    ``GroeneveldTubular``, ``BishopSandbergTong``, ``Frederking``, or
+    ``Sakurai``. Model selection is performed through the constructor argument
+    rather than an OpenFOAM input dictionary.
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

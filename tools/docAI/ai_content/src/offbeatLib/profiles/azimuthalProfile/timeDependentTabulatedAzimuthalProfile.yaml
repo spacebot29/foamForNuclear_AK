@@ -1,97 +1,82 @@
 description: |
-  Time-dependent azimuthal profile defined by user-supplied interpolation in a
-  2D lookup table as a function of azimuthal location and time, i.e. $g(\theta,t)$.
+  Time-dependent azimuthal profile defined by interpolation in a two-dimensional
+  lookup table over normalized azimuthal location and time.
 
-  The azimuthal coordinate is tabulated in normalized form between 0 and 1 and
-  the profile data are expected to be normalized to 1 (with the normalization
-  integral taken in cylindrical coordinates).
+  The profile is mapped onto the addressed mesh locations supplied to the
+  constructor and can be accessed through the inherited azimuthal profile
+  interface. Both `step` and `linear` interpolation methods are supported in
+  the azimuthal and time directions.
 
-  Both “step” and “linear” interpolation methods are supported via
-  ``InterpolateTable``.
+  The tabulated profiles must be normalized to 1, with the normalization
+  evaluated using the appropriate cylindrical-coordinate volume integral.
+
+  The model also provides the next time marker at which the tabulated profile
+  changes discontinuously or non-smoothly, together with the final time marker
+  after which the profile is undefined.
 formulation: |
-  This class provides an azimuthal weighting function $g(\theta,t)$ by
-  interpolating tabulated data in azimuth and time.
+  The profile value $g(\theta,t)$ is obtained by interpolating the supplied
+  tabulated values in normalized azimuthal location and time. The selected
+  interpolation methods may be piecewise constant (`step`) or piecewise linear
+  (`linear`) in each direction.
 
-  The interpolation is performed on a 2D table with azimuthal coordinate
-  $\theta$ (normalized to [0,1]) and time $t$ (in user time units). The
-  interpolation method in each dimension is selected independently.
+  The supplied profile is required to satisfy the cylindrical-coordinate
+  normalization condition:
 
-  $$ g(\theta,t) = \mathcal{I}_{\theta}\!\left(\mathcal{I}_{t}\!\left(g_{ij}\right)\right) $$
+  $$
+  \int_{\Omega} g(\theta,t)\,\mathrm{d}V = 1
+  $$
 
   where:
 
-  - $g(\theta,t)$ is the returned azimuthal profile value at azimuth $\theta$ and time $t$
-  - $g_{ij}$ is the tabulated profile data entry from ``data`` at
-    azimuth index $i$ and time index $j$
-  - $\theta$ is the normalized azimuthal location in [0,1] from ``azimuthalLocations``
-  - $t$ is the time from the simulation clock (mapped to user time) and interpolated
-    using ``timeInterpolationMethod``
-  - $\mathcal{I}_{\theta}$ is the azimuthal interpolation operator selected by
-    ``azimuthalInterpolationMethod`` (e.g. linear or step)
-  - $\mathcal{I}_{t}$ is the time interpolation operator selected by
-    ``timeInterpolationMethod`` (e.g. linear or step)
+  - $g(\theta,t)$ is the dimensionless azimuthal profile at location $\theta$
+    and time $t$
+  - $\theta$ is the normalized azimuthal coordinate, ranging from 0 to 1
+  - $t$ is the simulation time
+  - $\Omega$ is the region over which the profile is applied
+  - $\mathrm{d}V$ is the cylindrical-coordinate volume element
 
-  The class also provides time markers for discontinuities/non-smooth changes
-  in the tabulated time interpolation.
+  The interpolation and normalization conventions follow standard tabulated
+  field interpolation methods used in reactor heat-source modelling.
+admonitions: []
 options:
 - key: azimuthalLocations
   type: list[scalar]
   required: true
   description: |
-    Tabulated azimuthal locations, normalized between 0 and 1. The first entry
-    must be 0 and the last entry must be 1.
+    Tabulated azimuthal locations at which the profile data are specified.
+    Values must be normalized to the interval from 0 to 1, with the first
+    value equal to 0 and the last value equal to 1.
 - key: timePoints
   type: list[scalar]
   required: true
   description: |
-    Tabulated time values (in user time units) corresponding to the second
-    dimension of the ``data`` table.
+    Time values associated with the rows of the tabulated profile data.
+    These values define the time range over which the profile is available
+    and the locations of possible time markers.
 - key: data
   type: table
   required: true
   description: |
-    2D table of profile data values. The outer list corresponds to azimuthal
-    locations (matching ``azimuthalLocations``) and each inner list corresponds
-    to the values at ``timePoints``.
+    Two-dimensional profile table containing one row for each value in
+    `timePoints` and one column for each value in `azimuthalLocations`.
+    The supplied values must represent profiles normalized to 1 in the
+    appropriate cylindrical-coordinate integral.
 - key: azimuthalInterpolationMethod
   type: word
   required: false
   default: linear
   description: |
-    Interpolation method in the azimuthal direction. Supported values are those
-    available in ``interpolateTableBase::interpolationMethodNames_`` (e.g.
-    ``linear`` or ``step``).
+    Interpolation method used in the azimuthal direction. Supported methods
+    are `step` and `linear`.
 - key: timeInterpolationMethod
   type: word
   required: false
   default: linear
   description: |
-    Interpolation method in the time direction. Supported values are those
-    available in ``interpolateTableBase::interpolationMethodNames_`` (e.g.
-    ``linear`` or ``step``).
-dictionary: neutronicsProperties
-admonitions:
-- kind: warning
-  body: |
-    The first value in ``azimuthalLocations`` must be exactly 0.0 and the last
-    value must be exactly 1.0. Otherwise the constructor aborts with a
-    ``FatalIOErrorInFunction``.
-usage:
-- comment: |
-    Example configuration of a time-dependent tabulated azimuthal profile.
-  snippet: |-
-    {
-        type            timeDependentTabulated;
-        timePoints      ( 0 100 );
-        azimuthalLocations ( 0 0.4472135955 0.632455532 0.7745966692 0.894427191 1 );
-        data            (
-            ( 0.8319626974 0.90037028 0.9485969551 1.006237685 1.090645345 1.276336774 )
-            ( 0.7179025511 0.8243673183 0.9031851172 1.001405018 1.153001744 1.518179055 )
-        );
-        azimuthalInterpolationMethod    linear;
-        timeInterpolationMethod     linear;
-    }
+    Interpolation method used between tabulated time points. Supported
+    methods are `step` and `linear`.
+usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

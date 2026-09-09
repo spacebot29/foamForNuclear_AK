@@ -46,7 +46,7 @@ usage:
       {
           fuel
           {
-              material UO2;
+              type UO2;
 
               // Recommended: define shared state/composition once for the material
               densityFraction 0.95;
@@ -73,7 +73,7 @@ usage:
       {
           fuel
           {
-              material UO2;
+              type UO2;
 
               // Recommended: define shared state/composition once for the material
               densityFraction 0.95;

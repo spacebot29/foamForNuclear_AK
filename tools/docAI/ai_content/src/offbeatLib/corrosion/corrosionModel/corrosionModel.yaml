@@ -1,18 +1,21 @@
 description: |
   Base class for patch-specific corrosion models.
 
-  The parent class runtime type is `fromLatestTime`. If this base type is selected,
-  corrosion and the oxide layer are not evolved.
-formulation: |
-  This is an abstract/base interface class. It does not implement any physical
-  corrosion kinetics by itself.
+  The registered default type is `fromLatestTime`. When this model is selected,
+  the corrosion state and oxide-layer thickness do not evolve. Mesh updates are
+  disabled, and the base implementations of the corrosion update operations
+  perform no action.
 
-  Derived classes are expected to implement the update of the oxide thickness
-  and the corresponding change in metal thickness for a given patch.
+  Derived corrosion models can override the `correct` and
+  `updateDMetalThickness` operations and participate in runtime selection.
+admonitions:
+- kind: note
+  body: |
+    This class is an interface and default no-operation implementation. It
+    does not read any dictionary options.
 options: []
-admonitions: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

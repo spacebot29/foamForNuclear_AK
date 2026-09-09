@@ -1,0 +1,60 @@
+description: |
+  Convective heat-sink boundary condition where both the sink temperature
+  :math:`T_0` and the heat transfer coefficient :math:`h` vary in time
+  and along the axial direction.
+
+  .. note::
+     Axial locations are absolute (m), not normalised.
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial temperature (K) on the patch.
+
+  - key: axialProfileDict
+    type: dict
+    required: true
+    description: |
+      Sub-dictionary with:
+
+      * ``timePoints`` — list of time values.
+      * ``axialLocations`` — list of absolute axial positions (m).
+      * ``hData`` — 2-D table of :math:`h` (W/m²/K); one row per time point.
+      * ``T0Data`` — 2-D table of :math:`T_0` (K); one row per time point.
+      * ``timeInterpolationMethod`` — ``linear`` (default) or ``step``.
+      * ``axialInterpolationMethod`` — ``linear`` (default) or ``step``.
+
+  - key: kappa
+    type: word
+    required: false
+    default: '"k"'
+    description: Name of the thermal conductivity field.
+
+usage:
+  - snippet: |
+      cladOuter
+      {
+          type   timeDependentAxialProfileHTC;
+          value  $internalField;
+
+          axialProfileDict
+          {
+              timePoints      ( 0  3600  31536000 );
+              axialLocations  ( 0.0  0.5  1.0 );
+              hData
+              (
+                  ( 5e3  5e3  5e3 )
+                  ( 5e3  5e3  5e3 )
+                  ( 5e3  5e3  5e3 )
+              );
+              T0Data
+              (
+                  ( 560  562  564 )
+                  ( 560  562  564 )
+                  ( 560  562  564 )
+              );
+              timeInterpolationMethod  linear;
+              axialInterpolationMethod linear;
+          }
+      }

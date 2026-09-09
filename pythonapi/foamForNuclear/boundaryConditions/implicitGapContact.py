@@ -1,7 +1,10 @@
+import numpy as np
 from foamForNuclear.checkvalue import check_type, check_value
+from foamForNuclear.common import Vector
 from .boundaryCondition import Patch
 
 _REGION_COUPLED_TYPES = {"regionCoupledOFFBEAT"}
+_METHOD_TYPES = {"implicitPenalty", "augmentedLagrangian"}
 
 class ImplicitGapContact(Patch):
     """
@@ -54,6 +57,36 @@ class ImplicitGapContact(Patch):
     relax : scalar
         Relaxation factor for gradient updates.
         (default: 1; required: False)
+
+    method : word
+        Algorithm for penalty factor adjustment. Either `implicitPenalty`
+        (default penalty-based approach) or `augmentedLagrangian`, which
+        gradually increases the penalty factor over iterations until
+        penetration falls below the penetration tolerance -- allows smoother
+        convergence at (and after) contact, but smaller initial
+        `penaltyFactor` values should be used with it.
+        (default: implicitPenalty; required: False)
+
+    relativePenetrationTolerance : scalar
+        Penetration threshold (relative to cell depth) used to smooth the
+        contact transition -- used by both `augmentedLagrangian` and to ramp
+        the penalty factor over a band in `implicitPenalty` instead of
+        switching it instantly. The max of the relative and absolute
+        tolerance is used. **Set to SMALL by default** (i.e. effectively a
+        hard switch unless changed); a typical explicit value is 0.001-0.05.
+        (default: SMALL; required: False)
+
+    absolutePenetrationTolerance : scalar
+        Same as relativePenetrationTolerance, but as an absolute value in m.
+        (default: SMALL; required: False)
+
+    pressure : scalar
+        Initial/reference normal contact pressure.
+        (default: 0; required: False)
+
+    traction : list | Vector
+        Initial tangential traction vector.
+        (default: (0, 0, 0); required: False)
     """
 
     def __init__(
@@ -66,6 +99,11 @@ class ImplicitGapContact(Patch):
             offset: float=0,
             glued: bool=False,
             relax = 1,
+            method: str="implicitPenalty",
+            relativePenetrationTolerance: float=1e-15,
+            absolutePenetrationTolerance: float=1e-15,
+            pressure: float=0,
+            traction=[0, 0, 0],
         ):
         super().__init__(value=value)
 
@@ -78,6 +116,11 @@ class ImplicitGapContact(Patch):
         self.relax = relax
         self.offset = offset
         self.glued = glued
+        self.method = method
+        self.relativePenetrationTolerance = relativePenetrationTolerance
+        self.absolutePenetrationTolerance = absolutePenetrationTolerance
+        self.pressure = pressure
+        self.traction = traction
 
     @property
     def patchType(self):
@@ -155,3 +198,61 @@ class ImplicitGapContact(Patch):
         check_type("glued", glued, bool)
         self._glued = glued
         self.__setitem__('glued', self.glued)
+
+
+    @property
+    def method(self):
+        return self._method
+
+    @method.setter
+    def method(self, method) -> None:
+        check_type("method", method, str)
+        check_value("method", method, _METHOD_TYPES)
+        self._method = method
+        self.__setitem__('method', self.method)
+
+
+    @property
+    def relativePenetrationTolerance(self):
+        return self._relativePenetrationTolerance
+
+    @relativePenetrationTolerance.setter
+    def relativePenetrationTolerance(self, relativePenetrationTolerance) -> None:
+        check_type("relativePenetrationTolerance", relativePenetrationTolerance, (float, int))
+        self._relativePenetrationTolerance = relativePenetrationTolerance
+        self.__setitem__('relativePenetrationTolerance', self.relativePenetrationTolerance)
+
+
+    @property
+    def absolutePenetrationTolerance(self):
+        return self._absolutePenetrationTolerance
+
+    @absolutePenetrationTolerance.setter
+    def absolutePenetrationTolerance(self, absolutePenetrationTolerance) -> None:
+        check_type("absolutePenetrationTolerance", absolutePenetrationTolerance, (float, int))
+        self._absolutePenetrationTolerance = absolutePenetrationTolerance
+        self.__setitem__('absolutePenetrationTolerance', self.absolutePenetrationTolerance)
+
+
+    @property
+    def pressure(self):
+        return self._pressure
+
+    @pressure.setter
+    def pressure(self, pressure) -> None:
+        check_type("pressure", pressure, (float, int))
+        self._pressure = pressure
+        self.__setitem__('pressure', f"uniform {self.pressure}")
+
+
+    @property
+    def traction(self):
+        return self._traction
+
+    @traction.setter
+    def traction(self, traction) -> None:
+        check_type("traction", traction, (list, tuple, Vector, np.ndarray))
+        if isinstance(traction, (list, tuple, np.ndarray)):
+            traction = Vector(traction[0], traction[1], traction[2])
+        self._traction = traction
+        self.__setitem__('traction', f"uniform {self.traction}")

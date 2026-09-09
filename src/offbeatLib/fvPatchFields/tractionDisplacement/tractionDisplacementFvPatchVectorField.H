@@ -25,171 +25,23 @@ Class
     Foam::tractionDisplacementFvPatchVectorField
 
 Description
-    The `tractionDisplacement` boundary condition is used to apply a fixed or time-
-    dependent traction vector. The total traction vector is composed 
-    of a user-defined `traction` (provided as a vector) and a `pressure`, assumed 
-    positive when acting against the surface normal vector.
+    Applies a fixed or time-dependent traction (force per unit area) and/or
+    pressure loading to the displacement field. The total boundary traction is:
 
-    Optionally, a plane strain approximation can be activated: it imposes the same 
-    uniform normal strain on the patch. It can be useful when simulating 2D discrete 
-    rods with coarse axial division.
-    
-    Finally, a spring-dashpot system can be activated: it simulates the presence of 
-    a spring and dashpot attached to the patch, and it can help convergence 
-    for bodies that are not well constrained.
-    
-    The spring-dahpot system produce a force
+    .. math::
 
-    $$
-   \begin{aligned}
-   \tau_{sd} \cdot A_f = -K_s \cdot (D_f) -K_d \cdot (D_f - D_{f,prev})
-   \end{aligned}
-   $$
+       \boldsymbol{\tau} = \boldsymbol{\tau}_\text{user} - p\,\hat{n}
 
-    where:
+    where \boldsymbol{\tau}_\text{user} is the prescribed traction vector
+    and p is the pressure (positive = compressive, acting against the
+    outward normal \hat{n}).
 
-    - \f$\tau_{sd}\f$ is the spring-dashpot force on a patch face,
-    - \f$A_f\f$ is the face area,
-    - \f$K_s\f$ is the spring modulus,
-    - \f$K_d\f$ is the dashpot modulus,
-    - \f$D_f\f$ is the current face displacement vector, and
-    - \f$D_{f, prev}\f$ is the face displacement vector at the previous iteration.
-    
-    From this expression, it follows that the dashpot force vanishes at convergence, 
-    meaning that the dashpot acts only during the iterative process to stabilize 
-    and aid in achieving a solution. The spring force, however, persists and contributes 
-    to the equilibrium state.
+    Optionally a plane-strain or flat-surface approximation can be
+    activated, and a spring-dashpot system can be attached to the patch for
+    convergence stability.
 
-________________________________________________________________________________
-
-\par Options
-    The `tractionDisplacement` fvPatchField can be selected in the patch subdictionary
-    inside the `boundaryField` subdictionary of the displacement field.
-
-    Parameters in the patch subdictionary for `tractionDisplacement`:
-
-    - <b>`tractionList`</b> - A time-dependent traction table. Each entry consists of 
-    a time step and a corresponding traction vector value in Pa.
-    - <b>`traction`</b> - Fixed traction vector in Pa. Used only if `tractionList` 
-    is absent.
-    - <b>`pressureList`</b> - A time-dependent pressure table. Each entry consists of 
-    a time step and a corresponding pressure value in Pa.
-    - <b>`pressure`</b> - Fixed pressure in Pa. Used only if `pressureList` is absent.
-    - <b>`planeStrain`</b> - Activates the plane strain approximation for the normal 
-    stress at the boundary. When enabled, the normal component of the strain (e.g. epislonZZ)
-    is assumed constant at the boundary. Useful for long axisymmetric rods. It cannot
-    be used in combination with `flatSurface` keyword. **Default: `false`.**
-    - <b>`flatSurface`</b> - Activates the flat surface approximation for the normal 
-    stress at the boundary. When enabled, the normal component of the displacement (e.g. Dz)
-    is assumed constant at the boundary, i.e. the patch is forced to remain flat. 
-    Useful for instance for the simulation of a half pellet fragment. It cannot
-    be used in combination with `planeStrain` keyword. **Default: `false`.**
-    - <b>`fixedSpring`</b> - Activates a fixed spring-dashpot system for additional 
-    stability. **Default: `false`.**
-    - <b>`fixedSpringModulus`</b> - Spring modulus in N/m. Required when `fixedSpring` 
-    is set to `true`.
-    - <b>`dashpotModulus`</b> - Dashpot modulus in N/m. Required when `fixedSpring` 
-    is set to `true`.
-    - <b>`relax`</b> - Relaxation factor for gradient updates. **Default: `1.0`.**
-    - <b>`value`</b> - Initial displacement value (not stress).
-
-________________________________________________________________________________
-
-Usage
-    To apply the `tractionDisplacement` boundary condition to a given patch, the 
-    following examples can be used as templates:
-
-    Example 1: Time-varying traction and pressure
-
-    \verbatim
-        cladOuter
-        {
-            type            tractionDisplacement;
-
-            tractionList
-            {
-                type    table;
-
-                values
-                (
-                    (0.0 (0 0 0))
-                    (100.0 (-1000 0 0))
-                );
-
-                outOfBounds         clamp;     // Optional out-of-bounds handling
-                interpolationScheme linear;    // Optional interpolation method
-            }
-
-            pressureList
-            {
-                type    table;
-
-                values
-                (
-                    (0.0    1e5)
-                    (100.0  1e7)
-                );
-
-                outOfBounds         clamp;
-                interpolationScheme linear;
-            }
-
-            planeStrain     false;  // Optional: Plane strain approximation
-            flatSurface     false;  // Optional: Flat surface approximation
-            relax           1.0;    // Relaxation factor
-            value           $internalField;
-        }
-    \endverbatim
-
-    Example 2: Constant pressure and zero traction
-
-    \verbatim
-        cladOuter
-        {
-            type            tractionDisplacement;
-
-            traction        uniform (0 0 0);  // Fixed traction
-            pressure        uniform 15.5e6;  // Fixed pressure
-
-            planeStrain     false;  // Optional: Plane strain approximation
-            flatSurface     false;  // Optional: Flat surface approximation
-
-            relax           1.0;
-            value           $internalField;
-        }
-    \endverbatim
-
-    Example 3: Adding a fixed spring-dashpot system
-
-    \verbatim
-        cladOuter
-        {
-            type            tractionDisplacement;
-
-            traction        uniform (0 0 0);  // Fixed traction
-            pressure        uniform 15.5e6;  // Fixed pressure
-            
-            planeStrain     false;  // Optional: Plane strain approximation
-            flatSurface     false;  // Optional: Flat surface approximation
-            
-            relax           1.0;
-
-            fixedSpring     on;              // Activate spring-dashpot system
-            fixedSpringModulus 1e2;          // Spring modulus in N/m
-            dashpotModulus     1e4;          // Dashpot modulus in N/m
-
-            value           $internalField;
-        }
-    \endverbatim
-
-    \note
-    You can mix time-dependent and fixed values for traction and pressure in the 
-    boundary condition definition.
-
-    \warning
-    For incremental simulations (`DD` instead of `D`), the required traction and 
-    pressure values in the dictionary are the respective total quantities (not 
-    incremental), even for time-dependent cases.
+    \par Documentation
+        See tractionDisplacementFvPatchVectorField.yaml for full options reference.
 
 SourceFiles
     tractionDisplacementFvPatchVectorField.C

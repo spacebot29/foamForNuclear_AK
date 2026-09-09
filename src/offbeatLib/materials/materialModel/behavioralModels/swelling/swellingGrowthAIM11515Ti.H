@@ -25,28 +25,12 @@ Class
     Foam::swellingGrowthAIM11515Ti
 
 Description
-    Class modelling the void swelling growth phenomenon for 15-15 Ti cladding 
-    material according to the 'AIM1 15-15 Ti' correlation.
-    Source : "Modeling and Analysis of Nuclear Fuel Pin Behavior for Innovative
-    Lead Cooled FBR - L.Luzzi et al. - 2014"
+    Void swelling growth model for 15-15 Ti cladding using the AIM1 15-15 Ti
+    correlation. Source: Luzzi et al. (2014), "Modeling and Analysis of Nuclear
+    Fuel Pin Behavior for Innovative Lead Cooled FBR".
 
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        fuel
-        {
-            material UO2;
-
-            ...
-
-            swellingModel     Steel1515TiAim1;
-        }
-
-        ...
-    }
-    \endverbatim
+    \par Documentation
+        See swellingGrowthAIM11515Ti.yaml for full options reference.
 
 SourceFiles
     swellingGrowthAIM11515Ti.C

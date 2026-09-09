@@ -13,10 +13,11 @@ runApplication -o offbeat
 # runApplication -o postProcess -func patchSurface -time 10
 
 if [[ $WM_PROJECT_VERSION == *v* ]]
-then    
+then
     python3 plot.py ESI
 else
     python3 plot.py FOUNDATION
 fi
+exit $?
 
 #------------------------------------------------------------------------------

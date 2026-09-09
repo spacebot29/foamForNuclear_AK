@@ -86,7 +86,7 @@ usage:
       {
           cladding
           {
-              material Zircaloy;
+              type Zircaloy;
 
               // Optional overrides (defaults shown)
               densityModel            ZircaloyIaea;

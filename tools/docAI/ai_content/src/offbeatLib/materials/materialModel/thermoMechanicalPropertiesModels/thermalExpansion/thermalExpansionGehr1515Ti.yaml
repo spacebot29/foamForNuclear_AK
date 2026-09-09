@@ -7,34 +7,40 @@ options:
   required: false
   default: -0.0003101
   description: |
-    Gehr correlation parameter $p_1$ (used in the thermal expansion polynomial).
-    This parameter is read from the ``thermalExpansion`` sub-dictionary if present,
-    otherwise it falls back to the model dictionary.
+    Constant coefficient $p_1$ in the Gehr thermal-expansion correlation.
+    The value is used together with ``par2`` and ``par3`` to calculate the
+    nominal isotropic thermal expansion.
 - key: par2
   type: scalar
   required: false
   default: 1.545e-05
   description: |
-    Gehr correlation parameter $p_2$ (used in the thermal expansion polynomial).
-    This parameter is read from the ``thermalExpansion`` sub-dictionary if present,
-    otherwise it falls back to the model dictionary.
+    Linear temperature coefficient $p_2$ in the Gehr thermal-expansion
+    correlation. The temperature used in this term is in degrees Celsius.
 - key: par3
   type: scalar
   required: false
   default: 2.75e-09
   description: |
-    Gehr correlation parameter $p_3$ (used in the thermal expansion polynomial).
-    This parameter is read from the ``thermalExpansion`` sub-dictionary if present,
-    otherwise it falls back to the model dictionary.
+    Quadratic temperature coefficient $p_3$ in the Gehr thermal-expansion
+    correlation. The temperature used in this term is in degrees Celsius.
 usage:
 - comment: |
     Example selection of the `Steel1515TiGehr` thermalExpansion model.
   snippet: "materials\n{\n  cladding\n  {\n    type Steel1515Ti;\n    \n    thermalExpansion\n    {\n      type Steel1515TiGehr;\n\
     \      // par1 -3.101e-4;\n      // par2 1.545e-5;\n      // par3 2.75e-9;\n    }\n  }\n}"
-dictionary: thermalExpansion
+formulation: |
+  The nominal isotropic thermal expansion is calculated as
+  $$\boldsymbol{\epsilon}_{\mathrm{th}} =
+  \left(p_1 + p_2 T_{\mathrm{C}} + p_3 T_{\mathrm{C}}^2\right)\mathbf{I},$$
+  where $T_{\mathrm{C}} = T - 273.15$ is the temperature in degrees Celsius,
+  $T$ is the input temperature in kelvin, and $\mathbf{I}$ is the identity
+  tensor. The coefficients $p_1$, $p_2$, and $p_3$ are set by the ``par1``,
+  ``par2``, and ``par3`` parameters, respectively. The calculated value is set
+  to zero for temperatures at or below 293 K.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - options
-  - dictionary
+  - formulation

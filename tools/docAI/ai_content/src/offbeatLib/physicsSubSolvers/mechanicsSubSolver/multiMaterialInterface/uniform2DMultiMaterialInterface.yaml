@@ -1,6 +1,6 @@
 description: |
   Multi-material correction class that applies a uniform multi-material correction
-  **only in the x–y plane**.
+  only in the x–y plane.
 
   It was designed for 2D r–z simulations with a coarse axial discretization.
   In such cases, the full 3D correction may cause convergence issues due to
@@ -13,17 +13,15 @@ options:
   type: scalar
   required: true
   description: |
-    Fraction of the full correction applied (between 0 and 1). Applying full
-    correction everywhere may negatively impact convergence. A value between
-    0.9 and 1 is recommended (1 if possible).
+    Fraction of the full correction applied (between 0 and 1).
+    Applying full correction everywhere may negatively impact convergence.
+    A value between 0.9 and 1 is recommended (1 if possible).
 - key: defaultWeightsGrad
   type: scalar
   required: false
   description: |
-    Fraction of the full correction applied to the gradient contribution in
-    $w_{\nabla}$ (i.e. the gradient contribution associated with `sigmaExp`),
-    ranging from 0 to 1. By default it is set equal to `defaultWeights`.
-    Applying full correction everywhere may negatively impact convergence.
+    Fraction of the correction applied to the gradient contribution of
+    `sigmaExp`. By default equal to `defaultWeights`.
 usage:
 - comment: |
     Example of the `solverDict` configuration to activate the
@@ -40,10 +38,54 @@ usage:
           defaultWeights 1.0;
       }
     }
-dictionary: mechanicsOptions
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - options
-  - dictionary
+  - description
+  - formulation
+  formulation_added: true
+formulation: |
+  The correction modifies the face interpolation weights used for multi-material
+  interface terms by excluding the component associated with the axial pin
+  direction. For a face with area vector $\boldsymbol{S}_f$, the in-plane
+  contribution is obtained by projection onto the plane normal to the pin
+  direction, and the configured factors scale the volumetric and gradient
+  corrections.
+
+  $$
+  \boldsymbol{S}_{f,\perp}
+  =
+  \boldsymbol{S}_f
+  -
+  \left(\boldsymbol{S}_f\mathbin{\cdot}\boldsymbol{d}\right)\boldsymbol{d},
+  \qquad
+  \eta_f
+  =
+  \frac{\left\lvert\boldsymbol{S}_{f,\perp}\right\rvert}
+       {\left\lvert\boldsymbol{S}_f\right\rvert}
+  $$
+
+  $$
+  w_f^{\mathrm{eps}}
+  =
+  w_{0}\,\eta_f,
+  \qquad
+  w_f^{\mathrm{grad}}
+  =
+  w_{0,\nabla}\,\eta_f
+  $$
+
+  - $\boldsymbol{S}_f$ is the face area vector.
+  - $\boldsymbol{d}$ is the unit axial direction obtained from ``globalOptions.pinDirection``.
+  - $\boldsymbol{S}_{f,\perp}$ is the face area vector projected onto the x–y plane.
+  - $\eta_f$ is the in-plane geometric weighting factor.
+  - $w_f^{\mathrm{eps}}$ is the correction weight for the volumetric strain contribution.
+  - $w_f^{\mathrm{grad}}$ is the correction weight for the gradient contribution to ``sigmaExp``.
+  - $w_{0}$ is set by ``defaultWeights``.
+  - $w_{0,\nabla}$ is set by ``defaultWeightsGrad`` and defaults to $w_{0}$.
+
+  This is an algebraic face-weight correction applied after the parent
+  ``uniformMultiMaterialInterface`` correction, consistent with the
+  multi-material finite-volume treatment described by Jasak and by
+  standard finite-volume formulations in Ferziger and Perić.

@@ -1,0 +1,32 @@
+description: |
+  Two-term Arrhenius diffusion coefficient:
+
+  .. math::
+
+     D = d_1 \exp\!\left(-\frac{q_1}{RT}\right)
+       + d_2 \exp\!\left(-\frac{q_2}{RT}\right)
+
+options:
+  - key: d1
+    type: scalar
+    required: true
+    description: Pre-exponential factor of the first term (m²/s).
+
+  - key: q1
+    type: scalar
+    required: true
+    description: Activation energy of the first term (J/mol).
+
+  - key: d2
+    type: scalar
+    required: true
+    description: Pre-exponential factor of the second term (m²/s).
+
+  - key: q2
+    type: scalar
+    required: true
+    description: Activation energy of the second term (J/mol).
+
+usage:
+  - snippet: |
+      Kernel { type doubleArrhenius; d1 5.6e-8; q1 209e3; d2 5.2e-4; q2 362e3; }

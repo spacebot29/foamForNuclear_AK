@@ -28,4 +28,5 @@ runApplication offbeat
 runApplication postProcess -func sampleRadialProfile
 
 python3 plotProfile.py
+exit $?
 #------------------------------------------------------------------------------

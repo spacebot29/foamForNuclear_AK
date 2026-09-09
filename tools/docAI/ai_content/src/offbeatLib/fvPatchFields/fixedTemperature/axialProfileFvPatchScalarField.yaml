@@ -1,40 +1,63 @@
 description: |
-  Fixed-temperature fvPatchField that imposes a prescribed axial scalar
-  profile (constant in time) on a patch.
+  Imposes a time-independent axial temperature profile on a patch. The profile
+  is interpolated along the axial direction from a user-supplied list of
+  absolute axial locations (in m) and corresponding temperature values (in K).
 
-  The axial locations provided to this boundary condition are absolute
-  coordinates in meters (they are NOT normalized).
+  When a corrosion model is active, the oxide thermal resistance is included
+  automatically.
 
-  The runtime type name is ``axialProfileT``.
-formulation: |
-  This boundary condition evaluates the patch scalar value as an
-  interpolation of tabulated data along an axial coordinate.
+  .. warning::
+     Axial locations are absolute (m), not normalised.
+options:
+- key: value
+  type: scalar
+  required: true
+  description: Initial temperature (K) used at simulation start.
+- key: axialProfileDict
+  type: dict
+  required: true
+  description: |
+    Sub-dictionary defining the axial temperature profile:
 
-  Let $z$ be the axial coordinate of a patch face center projected onto the
-  configured pin direction, and let $z_i$ and $T_i$ be the user-provided
-  tabulated axial locations and corresponding profile values.
-
-  The imposed patch value $T(z)$ is obtained by interpolating the table
-  using the selected interpolation method (e.g. ``linear`` or ``step``):
-
-  $$
-  T(z) = \mathcal{I}(z; \{z_i\}, \{T_i\})
-  $$
-
-  where $\mathcal{I}$ is the interpolation operator defined by
-  ``axialInterpolationMethod``.
-
-  - $z$ is the axial coordinate of each patch face center projected onto the
-    pin direction (from ``globalOptions``)
-  - $z_i$ are the tabulated axial locations from ``axialProfileDict.axialLocations``
-  - $T_i$ are the tabulated profile values from ``axialProfileDict.data``
-  - $T(z)$ is the imposed patch scalar value (temperature in the intended use)
-options: []
-externalOptions: []
-admonitions: []
-dictionary: neutronicsProperties
-usage: []
+    * ``axialLocations`` — list of absolute axial positions (m).
+    * ``data`` — list of temperatures (K) at each axial location.
+    * ``axialInterpolationMethod`` — interpolation between locations
+      (``linear`` or ``step``). Default: ``linear``.
+- key: axialLocations
+  type: list[scalar]
+  location: axialProfileDict
+  required: true
+  description: List of absolute axial locations in metres.
+- key: data
+  type: list[scalar]
+  location: axialProfileDict
+  required: true
+  description: List of temperature values in kelvin corresponding to ``axialLocations``.
+- key: axialInterpolationMethod
+  type: word
+  location: axialProfileDict
+  required: false
+  default: linear
+  description: Interpolation method used between the axial profile locations.
+- key: outerOxideTemperature
+  type: scalar
+  required: false
+  description: Initial outer oxide temperature (K). Defaults to ``value`` if absent.
+usage:
+- snippet: |-
+    cladOuter
+    {
+        type            axialProfileT;
+        axialProfileDict
+        {
+            axialLocations  ( 0.0 0.1 0.2 );
+            data            ( 580 590 600 );
+            axialInterpolationMethod  linear;
+        }
+        value           uniform 580;
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - options

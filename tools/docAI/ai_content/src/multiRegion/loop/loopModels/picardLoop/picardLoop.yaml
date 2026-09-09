@@ -7,14 +7,31 @@ description: |-
   can be created within a picardLoop, hence creating a hierarchical
   structure which might be helpful for multi-scale problems.
 options:
+- key: subSolvers
+  type: list[word]
+  required: true
+  description: |
+    Sub-dictionary entries mapping solver or region names to solver types.
+    Entries whose solver type is a loop can themselves contain nested
+    `subSolvers` dictionaries, allowing hierarchical multiphysics coupling.
 - key: maxIterations
   type: label
   required: true
-  description: ''
+  description: |
+    Maximum number of Picard iterations performed by the loop.
 - key: maxResidual
   type: scalar
   required: true
-  description: ''
+  description: |
+    Residual convergence threshold. The loop stops when the maximum residual
+    across the constituent solvers is less than or equal to this value.
+- key: couplingStartTime
+  type: scalar
+  required: false
+  default: 0
+  description: |
+    Start time for coupling. The value is read when the Picard loop is
+    created; if omitted, it defaults to 0.
 usage:
 - comment: |-
     The picardLoop automatically solves all the equations of the solvers for each time step.
@@ -45,10 +62,8 @@ usage:
             ...
         }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - options
-  - dictionary

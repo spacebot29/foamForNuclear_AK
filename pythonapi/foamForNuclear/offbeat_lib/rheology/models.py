@@ -65,13 +65,13 @@ def coolant_pressure_profile(value):
 @ffn_define
 class ModifiedPlaneStrain(Standard):
     modifiedPlaneStrain: bool = True
-    precisionSpring: float | int = 1
+    precisionSpring: float | int = 1e-6
     springModulus: float | int = 3500.0
     coolantPressureList: list | Table | OffbeatTimeProfile | None = field(
         default=None,
         converter=coolant_pressure_profile,
-    )    
-    penaltyFriction: float | int = 1.0
+    )
+    penaltyFriction: float | int = 0.001
     frictionCoefficient: float | int = 0.0
-    frictionSaturationPressure: float | int = 1e7
-    relax: float | int = 0.001
+    frictionSaturationPressure: float | int = 1e6
+    relax: float | int = 1.0

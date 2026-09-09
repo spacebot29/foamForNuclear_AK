@@ -1,41 +1,47 @@
 description: |
-  Two-phase flow enhancement factor for the convective heat transfer
-  coefficient based on the work of K.S. Rezkallah and G.E. Sims,
+  Two-phase flow enhancement factor model for the convective heat-transfer
+  coefficient, based on the correlation of K.S. Rezkallah and G.E. Sims,
   "An Examination of Correlations of Mean Heat Transfer Coefficients in
-  Two-Phase Two-Component Flow in Vertical Tubes," AIChE Symposium
-  Series, 83 (257), 109-114, 1987.
-  The TRACE code typically uses this over the Chen model due to greater
-  numerical stability of this approach, particularly for low-pressure,
-  low mass flow scenarios (see
-  https://www.nrc.gov/docs/ML1200/ML120060218.pdf, pp. 263-267)
+  Two-Phase Two-Component Flow in Vertical Tubes," AIChE Symposium Series,
+  83 (257), 109-114, 1987.
 
-  Stefan Radman (sradman@protonmail.com / stefan.radman@epfl.ch)
+  The model evaluates an enhancement factor from the normalized fraction of
+  the structure interfacial contact associated with the dispersed fluid. The
+  result is bounded by the inherited maximum enhancement factor
+  ``maxValue``. TRACE typically uses this approach instead of the Chen model
+  because of its greater numerical stability, particularly for low-pressure,
+  low-mass-flow scenarios.
 formulation: |
-  This model returns a bounded enhancement factor as a function of the
-  normalized dispersed-phase fraction (as provided by the underlying
-  two-phase structure model). The functional form is a power-law with a
-  tunable exponent, followed by numerical clipping to ensure positivity and
-  prevent excessive values.
+  The enhancement factor is evaluated locally from the normalized dispersed-fluid
+  fraction and a user-specified exponent, following the Rezkallah--Sims approach.
 
-  $$ F = \min\left(\left[\max(f,10^{-3})\right]^{-\,\mathrm{exp\_}},\; F_{\max}\right) $$
+  $$
+  F = \min\left[\max\left(\alpha,10^{-3}\right)^{-n},F_{\max}\right]
+  $$
 
   where:
 
-  - $F$ is the returned flow enhancement factor (dimensionless)
-  - $f$ is the dispersed-phase normalized fraction in the current cell,
-    i.e. `pair_.fluidRef().normalized()[celli]`
-  - $\mathrm{exp\_}$ is the model exponent read from the dictionary (`exp`)
-  - $10^{-3}$ is a lower bound applied to $f$ to avoid singular behavior
-  - $F_{\max}$ is the inherited upper bound `maxValue_` from
-    `flowEnhancementFactorModel`
+  - $F$ is the flow enhancement factor applied to the convective heat-transfer
+    coefficient.
+  - $\alpha$ is the normalized dispersed-fluid fraction obtained from
+    ``pair_.fluidRef().normalized()``.
+  - $n$ is the exponent set by the ``exp`` dictionary entry.
+  - $F_{\max}$ is the inherited upper bound set by ``maxValue``.
+  - The lower bound $10^{-3}$ prevents numerical singularity as $\alpha$
+    approaches zero.
+
+  The correlation is intended for two-phase, two-component flow in vertical
+  tubes; see Rezkallah and Sims (1987) and the TRACE thermal-hydraulics
+  documentation for its empirical basis and range of application.
 admonitions: []
 options:
 - key: exp
   type: scalar
   required: true
   description: |
-    Exponent controlling the power-law dependence of the enhancement factor
-    on the normalized dispersed-phase fraction.
+    Exponent used in the Rezkallah--Sims enhancement-factor correlation.
+    The enhancement factor varies as the inverse power of the normalized
+    dispersed-fluid fraction.
 usage:
 - comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
     ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
@@ -55,8 +61,8 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation

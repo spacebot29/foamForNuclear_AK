@@ -1,59 +1,66 @@
 description: |
-  EPRI/KWU/C-E low-temperature oxidation model for zirconium alloys, taken
-  from EPRI NP-2789.
+  EPRI/KWU/C-E low-temperature zirconium-alloy oxidation correlation from
+  EPRI NP-2789, *Waterside Corrosion of Zircaloy Fuel Rods* (December 1982).
 
-  This class provides a correlation to update the oxide layer thickness $S$
-  over a time step, using a temperature-dependent growth law with a
-  pre-transition, transition, and post-transition regime.
+  The model updates the oxide-layer thickness using pre-transition, transition,
+  and post-transition growth regimes. Its stated correlation validity range is
+  500--673 K.
+
+  The constructor accepts a dictionary for interface consistency, but this
+  implementation does not read any dictionary entries.
 formulation: |
-  The oxide thickness evolution is computed from the EPRI/KWU/C-E
-  low-temperature oxidation correlation (Waterside Corrosion of Zircaloy Fuel
-  Rods, EPRI NP-2789). The model uses a transition oxide thickness
-  $S_{\mathrm{trans}}(T_i)$ to switch between a cubic (pre-transition)
-  growth law and a linear (post-transition) growth law.
+  The oxide thickness is advanced using a cubic pre-transition growth law and
+  a linear post-transition growth law, with the transition thickness determined
+  by the inner-wall temperature.
 
-  $$ S_{\mathrm{trans}} = 21.4 \exp\left(-\frac{Q_3}{R T_i} - 0.0117\,T_i\right) $$
+  $$
+  S_{\mathrm{tr}}=21.4\exp\left(-\frac{Q_3}{T_i}-0.0117T_i\right)
+  $$
 
-  - $S$ is the updated oxide thickness, in m
-  - $S_0$ is the oxide thickness at the beginning of the time step, in m
-  - $T_i$ is the interface/oxidation temperature used by the correlation, in K
-  - $T_b$ is provided to the API but not used by this implementation
-  - $\phi$ is provided to the API but only used inside the $C_2$ coefficient
-  - $dt$ is the time step, converted internally to days
+  $$
+  \tau_{\mathrm{tr}}=\frac{S_{\mathrm{tr}}^3-S_0^3}
+  {C_1\exp(-Q_1/T_i)}
+  $$
 
-  The time step is converted as:
-  $$ dt_{\mathrm{days}} = \frac{dt_{\mathrm{seconds}}}{3600\cdot 24} $$
+  $$
+  S =
+  \begin{cases}
+  \left[S_0^3+C_1\exp(-Q_1/T_i)t\right]^{1/3},
+  & S_0<S_{\mathrm{tr}},\ t\leq\tau_{\mathrm{tr}},\\
+  S_{\mathrm{tr}}+C_2\exp(-Q_2/T_i)(t-\tau_{\mathrm{tr}}),
+  & S_0<S_{\mathrm{tr}},\ t>\tau_{\mathrm{tr}},\\
+  S_0+C_2\exp(-Q_2/T_i)t,
+  & S_0\geq S_{\mathrm{tr}}.
+  \end{cases}
+  $$
 
-  The correlation uses:
-  $$ C_1 = 1\times 10^{-18}\cdot 6.3\times 10^{9} \quad [\mathrm{m^3/day}] $$
-  $$ C_2 = 1\times 10^{-6}\left(8.04\times 10^{7} + 2.59\times 10^{8}\,(7.46\times 10^{-15}\phi)^{0.24}\right)\quad [\mathrm{m/day}] $$
+  - $S$ is the updated oxide thickness in m.
+  - $S_0$ is the oxide thickness at the beginning of the time step in m.
+  - $S_{\mathrm{tr}}$ is the transition oxide thickness in m.
+  - $T_i$ is the inner-wall temperature in K.
+  - $t$ is the time-step duration in days; the input time is converted from s.
+  - $\tau_{\mathrm{tr}}$ is the time required to reach the transition thickness.
+  - $C_1=1e^{-18}\times6.3e9$ is the pre-transition growth coefficient.
+  - $C_2=1e^{-6}(8.04e7+2.59e8(7.46e-15\phi)^{0.24})$ is the post-transition coefficient.
+  - $Q_1=32289/1.9872$, $Q_2=27354/1.9872$, and $Q_3=10763/1.9872$ are activation-temperature constants in K.
+  - $\phi$ is the supplied neutron flux used in the post-transition coefficient.
 
-  with Arrhenius-type factors:
-  $$ \exp\left(-\frac{Q_1}{R T_i}\right),\quad \exp\left(-\frac{Q_2}{R T_i}\right) $$
-  where $R=1.9872$ cal/(mol·K) and $Q_1,Q_2,Q_3$ are taken from the
-  EPRI NP-2789 correlation constants.
-
-  Regime selection:
-
-  - If $S_0 < S_{\mathrm{trans}}$:
-    - Compute the time required to reach $S_{\mathrm{trans}}$ under the
-      pre-transition law:
-      $$ dt_{\mathrm{trans}} = \frac{S_{\mathrm{trans}}^3 - S_0^3}{C_1\exp\left(-\frac{Q_1}{R T_i}\right)} $$
-    - If $dt_{\mathrm{trans}} \ge dt$ (no transition within the step):
-      $$ S = \left(C_1\exp\left(-\frac{Q_1}{R T_i}\right)\,dt + S_0^3\right)^{1/3} $$
-    - Else (transition occurs within the step):
-      $$ S = S_{\mathrm{trans}} + C_2\exp\left(-\frac{Q_2}{R T_i}\right)\,dt_{\mathrm{post}} $$
-      where $dt_{\mathrm{post}} = dt - dt_{\mathrm{trans}}$.
-  - Else ($S_0 \ge S_{\mathrm{trans}}$), use the post-transition linear law:
-    $$ S = S_0 + C_2\exp\left(-\frac{Q_2}{R T_i}\right)\,dt $$
-
-  Notes:
-  - The implementation uses $T_i$ for the Arrhenius terms and computes
-    $S_{\mathrm{trans}}$ from $T_i$.
-  - $T_b$ is accepted by the API but not used in this specific implementation.
+  The correlation follows the empirical treatment reported in EPRI NP-2789 and
+  is intended for the low-temperature range stated above.
+admonitions:
+- kind: warning
+  body: |
+    This correlation is intended for temperatures between 500 K and 673 K.
+    Results outside this range are extrapolations of the EPRI/KWU/C-E model
+    and should not be interpreted as validated predictions.
+- kind: note
+  body: |
+    The ``Tb`` argument is present in the ``correctOxideThickness`` interface
+    but is not used by the implementation. Oxide growth depends on ``Ti``,
+    ``S0``, ``phi``, and the time-step duration.
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

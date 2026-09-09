@@ -27,7 +27,8 @@ Class
 Description
     Daugther class of constitutveLaw class that implements the liner Hooke's law mechanical behavior.
 
-    \htmlinclude constitutiveLaw_elasticity.html
+    \par Documentation
+        See elasticity.yaml for full options reference.
 
 SourceFiles
     elasticity.C

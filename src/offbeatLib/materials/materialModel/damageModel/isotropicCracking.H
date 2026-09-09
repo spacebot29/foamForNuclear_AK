@@ -25,23 +25,19 @@ Class
     Foam::isotropicCracking
 
 Description
-Usage
-    \verbatim
-    rheology byMaterial;
-    
-    ...
+    Isotropic cracking damage model. Reduces the effective elastic moduli as
+    cracks accumulate in the fuel pellet. Supports two formulations:
 
-    // List of materials, one per cellZone.
-    materials
-    {
-        ...
+    - ``Barani`` (default): the number of active crack planes grows up to
+      ``nCracksMax`` based on the stress state.
+    - ``JankusWeeks``: a fixed number of crack planes (given by ``nCracksMax``)
+      is assumed.
 
-        ...
-    }
-    \endverbatim
+\par Documentation
+    See isotropicCracking.yaml for full options reference.
 
 SourceFiles
-    isotropicCracking.c
+    isotropicCracking.C
 
 \todo 
 

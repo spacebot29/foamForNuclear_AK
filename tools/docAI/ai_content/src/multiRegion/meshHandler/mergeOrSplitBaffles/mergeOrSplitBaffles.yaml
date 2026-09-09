@@ -1,18 +1,32 @@
 description: |
-  Detects boundary faces that share points (baffles). Either merges them or
-  duplicates the points.
+  Mesh-topology utility that detects boundary faces sharing the same points,
+  which are interpreted as baffles. Detected baffles can either be merged or
+  have their points duplicated to split the topology.
 
-  Note
-  - can only handle pairwise boundary faces. So three faces using the same
-    points is not handled (is illegal mesh anyway)
+  The implementation operates on boundary-face selections and applies the
+  required changes through OpenFOAM mesh-topology modification facilities.
 
-  - surfaces consisting of duplicate faces can be topologically split if the
-    points on the interior of the surface cannot walk to all the cells that
-    use them in one go.
+  Only pairwise duplicate boundary faces are supported. Three or more faces
+  sharing the same points are not handled and constitute an invalid mesh
+  configuration.
 
-  - Parallel operation (where duplicate face is perpendicular to a coupled
-    boundary) is supported but not really tested. (Note that coupled faces
-    themselves are not seen as duplicate faces)
+  Surfaces made of duplicate faces may be topologically split when the
+  interior points of the surface cannot connect all cells using those points
+  in a single walk.
+
+  Parallel operation is supported when a duplicate face is perpendicular to a
+  coupled boundary, but this mode has not been extensively tested. Coupled
+  faces themselves are not treated as duplicate faces.
+admonitions:
+- kind: note
+  body: |
+    This source implements mesh-processing functions rather than a
+    configurable physical model and defines no additional user options.
+- kind: caution
+  body: |
+    Verify the mesh topology before running this utility. Non-pairwise
+    duplicate faces are not supported, and parallel operation involving
+    coupled boundaries has limited testing.
 options: []
 usage:
 - comment: |
@@ -31,12 +45,9 @@ usage:
         }
       }
     }
-admonitions:
-- kind: note
-  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - admonitions

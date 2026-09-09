@@ -2,7 +2,7 @@ description: |
   Gap gas model that computes gap gas composition, pressure, temperature,
   and volume using correlations derived from the FRAPCON 4.0 manual.
 
-  The gap gas state at the initial time (presure and composition) must 
+  The gap gas state at the initial time (pressure and composition) must
   be separately provided via the `gapGas` file.
 
   The model assumes:
@@ -39,6 +39,24 @@ admonitions:
       Gap patches must use the `regionCoupledOFFBEAT` boundary condition.
       This is required for correct AMI-based volume and temperature evaluation.
 
+  - kind: note
+    body: |
+      The cladding inner surface is generally larger than the fuel outer surface,
+      and the mesh is not necessarily conformal across the gap. A scaling factor
+      is therefore introduced to separate the plenum from the gap volume.
+
+      The scaling factor on an owner face is 1 if the face is entirely covered by
+      the opposing surface, 0 if it sees no portion of the opposing surface, and a
+      fraction of 1 if it is only partly covered. By definition the correction
+      factor for the fuel is always 1. For the cladding it is 1 for the central
+      section facing the fuel, 0 for faces facing the plena, and a fractional value
+      for faces that are partially facing the fuel and partially facing the plenum.
+
+      The scaling factors are computed by intersecting cutting planes with the edges
+      of cladding-inner-patch faces and constructing the overlapping areas manually,
+      rather than using the AMI `weightSum` directly (which does not differentiate
+      between axially offset faces and faces separated by a true gap).
+
 
 options:
   - key: gapPatches
@@ -73,26 +91,26 @@ options:
   - key: gapVolumeOffset
     location: gapGasOptions
     type: scalar
-    required: false
-    default: 0.0
+    required: true
     description: |
-      Offset applied to the initial gap volume.
+      Offset applied to the initial gap volume (m³). Set to `0.0` if no offset
+      is needed.
 
   - key: gasReserveVolume
     location: gapGasOptions
     type: scalar
-    required: false
-    default: 0.0
+    required: true
     description: |
-      Additional reserve gas volume used in pressure calculation.
+      Volume of any reserve gas reservoir (m³) connected to the fuel-cladding
+      gap. Set to `0.0` if no reserve volume exists.
 
   - key: gasReserveTemperature
     location: gapGasOptions
     type: scalar
     required: false
-    default: 290
     description: |
-      Temperature of the reserve gas (K).
+      Temperature of the reserve gas (K). Only required when `gasReserveVolume`
+      is greater than zero and `gasReserveTemperatureList` is not provided.
 
   - key: gasReserveTemperatureList
     location: gapGasOptions
@@ -114,14 +132,38 @@ options:
     description: |
       Include fuel central hole volume in the free volume calculation.
 
-  - key: includeDishes
+  - key: relocationName
     location: gapGasOptions
-    type: bool
+    type: word
     required: false
-    default: true
+    default: epsilonRelocation
     description: |
-      Include dish geometry in the free volume calculation.
+      Name of the volumetric strain field used to account for fuel relocation
+      when computing the effective gap volume.
 
+  - key: speciesW
+    location: gapGasOptions
+    type: dictionary[str, scalar]
+    required: false
+    description: |
+      Override the default molecular weights (g/mol) for individual gas species.
+      If not provided, built-in values are used for all species.
+
+  - key: conductivity_A
+    location: gapGasOptions
+    type: dictionary[str, scalar]
+    required: false
+    description: |
+      Override the A coefficient in the per-species thermal conductivity
+      correlation (λ = A·T^B). If not provided, built-in values are used.
+
+  - key: conductivity_B
+    location: gapGasOptions
+    type: dictionary[str, scalar]
+    required: false
+    description: |
+      Override the B exponent in the per-species thermal conductivity
+      correlation (λ = A·T^B). If not provided, built-in values are used.
 
 externalOptions:
   - key: massFractions
@@ -167,29 +209,27 @@ externalOptions:
 
 usage:
   - comment: |
-      Snippet of `solverDict` to activate the FRAPCON-based gap gas model.
+      In `constant/solverDict`:
     snippet: |
-      gapGas Frapcon;
-
-      gapGasOptions
+      gapGas
       {
-          gapPatches ( fuelOuter cladInner );
-          holePatches ( fuelInner );
-          topFuelPatches ( fuelTop );
+          type Frapcon;
+
+          gapPatches      ( fuelOuter cladInner );
+          holePatches     ( fuelInner );
+          topFuelPatches  ( fuelTop );
           bottomFuelPatches ( fuelBottom );
 
-          gapVolumeOffset 0.0;
+          gapVolumeOffset  0.0;
           gasReserveVolume 0.0;
-          gasReserveTemperature 290;
 
           includeCentralHole on;
-          includeDishes on;
       }
-  
+
   - comment: |
-      At the same time the user **must** set the `gapGas` file inside the time 
-      step folder (e.g. `0/uniform/`):
-    snippet: | 
+      Required `gapGas` file inside the time-step folder (e.g. `0/uniform/`).
+      This sets the initial gas composition and pressure mode.
+    snippet: |
       massFractions
       {
           Ar 0;
@@ -200,8 +240,8 @@ usage:
           Xe 0;
       };
 
-      gasPressureType                 fromModel;// fixed;// fromList;
-      gasPressure                     2.25e6;
+      gasPressureType  fromModel;  // alternatives: fixed, fromList
+      gasPressure      2.25e6;     // used only when gasPressureType is fixed
           
       //  gapPressureList
       //  {
@@ -216,3 +256,12 @@ usage:
       //      outOfBounds         clamp;     // optional out-of-bounds handling
       //      interpolationScheme linear;    // optional interpolation method
       //  }
+
+  - key: gasMass
+    path: <timeDirectory>.uniform.gapGas
+    type: scalar
+    required: false
+    default: 0.0
+    description: |
+      Total gas mass (kg) at restart time. Written back by the model on output;
+      set it when restarting from a non-zero time to preserve mass conservation.

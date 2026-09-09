@@ -24,91 +24,20 @@ License
 Class
     Foam::timeDependentAxialProfileHTCfvPatchScalarField
 
-Description	
-    The `timeDependentAxialProfileHTC` boundary condition allows to simulate an heat
-    sink boundary defined by a convective heat transfer coefficient \f$h\f$ and a
-    sink temperature \f$T_0\f$ that vary axially and during time.
-    
-    At each iteration the temperature at the boundary is calculated using the classic
-    convective heat transfer formula as done in the parent class `convectiveHTC`.
-    The only difference is that the both the sink temperature and the heat trasnsfer
-    coefficient can vary axially and in time.
+Description
+    Convective heat-sink boundary condition with time- and axially-dependent HTC
+    and sink temperature profiles.
 
-    \note
-    The axial locations provided to this boundary conditions are NOT normalized, thus they
-    are absolute values expressed in \f$m\f$.
+    The wall temperature at each time step is computed from the convective heat
+    transfer formula (h, T0) as in convectiveHTC, but both h and T0 are
+    interpolated from user-supplied 2D tables (time x axial position) provided
+    in the axialProfileDict sub-dictionary.
 
-________________________________________________________________________________
+    Axial locations are in absolute metres (not normalised).
 
-\par Options
-    The `timeDependentAxialProfileHTC` fvPatchField can be selected in the patch 
-    subdictionary inside the `boundaryField` subdictionary of the temperature field.
+    \par Documentation
+        See timeDependentAxialProfileHTCfvPatchScalarField.yaml for full options reference.
 
-    Parameters in the patch subdictionary for `timeDependentAxialProfileHTC`:
-    
-    - <b>`axialProfileDict`</b> - A sub-dictionary that contains the data for the 
-    \f$T_0\f$ and \f$h\f$ axial- and time-dependent profiles. See following parameters
-    section.
-    - <b>`kappa`</b> - The name of the conductivity field. **By default, it is set
-    to "k", which is the field name for conductivity used by the OFFBEAT material class.**
-    - <b>`value`</b> - Specifies the initial value of the patch temperature field.
-
-    Parameters in the `axialProfileDict` subdictionary:
-
-    - <b>`timePoints`</b> - A list of time values at which the axial profiles are provided. 
-    The time unit depend on the userTime selected by the user (seconds by default).
-    - <b>`axialLocations`</b> - A list of axial locations (in `m`) at which the sink temperature
-    and heat exchange coefficients are provided (for each time point). **Axial locations
-    are not normalized!**
-    - <b>`hData`</b> - 2D table for the heat trasnfer coefficient axial profiles (in W/m\f$^2\f$/K).
-    Axial locations are on the x axis, time is on the y axis (i.e. every row provides the axial 
-    profile at a given time point in the `timePoints` list).
-    - <b>`T0Data`</b> - 2D table for the sink temperature axial profiles (in K) . Axial
-    locations are on the x axis, time is on the y axis (i.e. every row provides the axial profile
-    at a given time point in the `timePoints` list).
-    - <b>`timeInterpolationMethod`</b> - It selects the time 
-    interpolation method for time steps that fall in between the time points indicated in 
-    the `timePoints` list.**Either `step` or `linear` interpolation can be selected.**
-    - <b>`axialInterpolationMethod`</b> - It selects the axial 
-    interpolation method for the axial profile. **Either `step` or `linear` interpolation
-    can be selected.**
-
-________________________________________________________________________________
-
-Usage
-    To apply the `timeDependentAxialProfileHTC` boundary condition to a given patch,
-    the following example can be used as a template:
-    
-    \verbatim
-        cladOuter
-        {
-            type            timeDependentAxialProfileHTC;
-
-            axialProfileDict
-            {
-                timePoints     (0 1e3 1.261e8);
-                axialLocations (0.0 1.0 2.0 3.2);
-                hData          (
-                    (5e3 5.01e3 5.02e3 5.01e3)
-                    (5e3 5.01e3 5.02e3 5.01e3)
-                    (5e3 5.01e3 5.02e3 5.01e3)
-                );
-                T0Data          (
-                    (350 370 380 365)
-                    (360 380 370 360)
-                    (340 360 390 376)
-                );
-
-                axialInterpolationMethod "linear";
-                timeInterpolationMethod "linear";
-            }
-
-            value           $internalField;
-        }
-    \endverbatim
-    
-    <!-- </details> -->
-        
 
 SourceFiles
     timeDependentAxialProfileHTCfvPatchScalarField.C

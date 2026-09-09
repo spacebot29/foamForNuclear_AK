@@ -1,46 +1,72 @@
 description: |-
   This BC models heat conduction through a thin 1-D baffle thermally coupling
-  two parts of a mesh modeled as porous media (for non-porous media, please see the standrard OpenFOAM 1D baffle BC). By 'thin' we mean that the thermal inertia of the
+  two parts of a mesh. By “thin” we mean that the thermal inertia of the
   baffle is neglected and that baffle wall temperatures on both sides are
   predicted via an instantaneous heat flux balance. The fluid-baffle heat
   transfer coefficients for wall-fluid (and the other wall-fluid pair if
-  doing twoPhase simulations) are calculated starting from the Nusselt number
-  calculated in a form $Nu = C + a \times Re^{n} Pr^{m}$ with user
-  provided coefficients. The update for the fields on both sides of the
-  baffle is implicit, meaning that the owner patchField also sets the
+  doing two-phase simulations) are calculated starting from the Nusselt
+  number in the form $Nu = C + A \, Re^{m} Pr^{n}$, where $C$, $A$, $m$, and
+  $n$ are set by the ``const``, ``coeff``, ``expRe``, and ``expPr`` parameters,
+  respectively. The update for the fields on both sides of the baffle is
+  implicit, meaning that the owner patchField also sets the
   valueFraction/refValue/refGradient of the nbrPatch. In two-phase scenarios,
   the owner of the patchField associated with the first instantiation of a
   fluid type object also sets the aforementioned fields for the owner
   and nbr patchFields of the other fluid temperature. This is done to
   preserve the implicitness of the method and to avoid useless extra
-  caculations.
+  calculations.
   This approach weakens encapsulation, but it is required here to maintain
   a stable and fully implicit coupling across the baffle.
 options:
 - key: coeff
   type: scalar
   required: true
-  description: $a$ in $Nu = C + a \times Re^{n} Pr^{m}$, where $a$ is set by the ``coeff`` parameter.
+  description: |-
+    Coefficient $A$ in $Nu = C + A \, Re^{m} Pr^{n}$, set by the
+    ``coeff`` parameter. Required on the owner patch; on the opposite
+    patch, the value defaults to the corresponding value from the owner
+    patch.
 - key: const
   type: scalar
   required: true
-  description: $C$ in $Nu = C + a \times Re^{n} Pr^{m}$, where $C$ is set by the ``const`` parameter.
+  description: |-
+    Constant $C$ in $Nu = C + A \, Re^{m} Pr^{n}$, set by the ``const``
+    parameter. Required on the owner patch; on the opposite patch, the
+    value defaults to the corresponding value from the owner patch.
 - key: expPr
   type: scalar
   required: true
-  description: $m$ in $Nu = C + a \times Re^{n} Pr^{m}$, where $m$ is set by the ``expPr`` parameter.
+  description: |-
+    Prandtl-number exponent $n$ in $Nu = C + A \, Re^{m} Pr^{n}$, set by
+    the ``expPr`` parameter. Required on the owner patch; on the opposite
+    patch, the value defaults to the corresponding value from the owner
+    patch.
 - key: expRe
   type: scalar
   required: true
-  description: $n$ in $Nu = C + a \times Re^{n} Pr^{m}$, where $n$ is set by the ``expRe`` parameter.
+  description: |-
+    Reynolds-number exponent $m$ in $Nu = C + A \, Re^{m} Pr^{n}$, set by
+    the ``expRe`` parameter. Required on the owner patch; on the opposite
+    patch, the value defaults to the corresponding value from the owner
+    patch.
 - key: kappa
   type: scalar
   required: true
-  description: Baffle thermal conductivity ($k$), used to compute the wall heat transfer coefficient.
+  description: |-
+    Baffle thermal conductivity. Required on the owner patch and inherited
+    by the opposite patch.
 - key: thickness
   type: scalar
   required: true
-  description: Baffle thickness ($\delta$), used to compute the wall heat transfer coefficient.
+  description: |-
+    Baffle thickness. Required on the owner patch and inherited by the
+    opposite patch.
+- key: samplePatch
+  type: word
+  required: true
+  description: |-
+    Name of the patch on the opposite side of the baffle. Each coupled
+    patch must specify the other patch as its ``samplePatch``.
 usage:
 - comment: |-
     The mapping
@@ -74,8 +100,8 @@ usage:
         expPr           0.8;    //- If not provided, defaults to master value
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - options

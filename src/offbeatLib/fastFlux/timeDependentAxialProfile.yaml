@@ -86,25 +86,25 @@ options:
 
 usage:
   - comment: |
-      Example `solverDict` snippet defining a time-dependent fast flux with a
+      Example ``solverDict`` snippet defining a time-dependent fast flux with a
       flat axial profile. The fast flux ramps up, remains constant, and then
       ramps down.
     snippet: |
-      fastFlux timeDependentAxialProfile;
-
-      fastFluxOptions
+      fastFlux
       {
+          type  timeDependentAxialProfile;
+
           //           t0   1h        1y         1y+1h
           timePoints  ( 0    3600     31536000   31539600 );
           fastFlux    ( 0    1e13     1e13       0        );
 
-          timeInterpolationMethod linear;
+          timeInterpolationMethod  linear;
 
           materials ( fuel cladding );
 
           axialProfile
           {
-              type flat;
+              type  flat;
           }
       }
 

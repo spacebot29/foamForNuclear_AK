@@ -1,35 +1,16 @@
-description: |
-  Patch boundary condition for the displacement field ``D`` that sets the
-  boundary value to the *total* displacement computed from the previous time
-  value ``D.oldTime()`` plus an incremental displacement ``DD``:
-  \f[
-    D = D.oldTime() + DD
-  \f]
-  The class is intended to be used as the default boundary condition when the
-  displacement field ``D`` is created, particularly in incremental solvers.
-formulation: |
-  This boundary condition updates the patch field value by adding the
-  incremental displacement field ``DD`` to the previous-time displacement
-  field ``D`` at the same patch.
+description: |-
+  Internal boundary condition used as the ``default`` patch type for the total
+  displacement field ``D`` when the incremental mechanics solver is active. At
+  each time step it updates ``D`` as:
 
-  $$ \mathbf{D}_p = \mathbf{D}_{p}^{old} + \mathbf{DD}_p $$
+  .. math::
 
-  where:
+     D = D^{n-1} + DD
 
-  - $\mathbf{D}_p$ is the updated patch displacement field (vector) on the
-    current time level
-  - $\mathbf{D}_{p}^{old}$ is the patch displacement field taken from
-    ``D.oldTime()`` on the current patch
-  - $\mathbf{DD}_p$ is the patch incremental displacement field on the current
-    patch, read from the ``DD`` volume field
-  - the subscript $p$ denotes the boundary patch index ``patch().index()``
-
-  The implementation assumes that the volume fields ``D`` and ``DD`` exist in
-  the object registry and that their boundary fields are compatible with the
-  patch.
-options: []
-usage: []
+  where ``DD`` is the incremental displacement field. This BC is set
+  automatically by the solver and should not be assigned manually by the user.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description

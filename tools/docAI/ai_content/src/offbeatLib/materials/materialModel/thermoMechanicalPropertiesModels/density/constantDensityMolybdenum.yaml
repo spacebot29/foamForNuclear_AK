@@ -6,7 +6,7 @@ options:
   required: false
   default: 10280
   description: |
-    Constant density value (read from the ``density`` sub-dictionary as ``densityValue``; default is 10280).
+    Option read by the model.
 usage:
 - comment: |
     Example selection of the `MolybdenumConstant` density model.
@@ -24,8 +24,26 @@ usage:
         }
       }
     }
+formulation: |
+  The model assumes incompressible, temperature-independent molybdenum density.
+  The prescribed reference density is assigned to every addressed entry of the output
+  scalar field, consistent with constant-property material models described by
+  Todreas and Kazimi.
+
+  $$
+  \rho(T)=\rho_0
+  $$
+
+  $$
+  \rho_i=\rho_0
+  $$
+
+  - $\rho(T)$ is the molybdenum density as a function of temperature.
+  - $\rho_0$ is the constant density set by ``densityValue``.
+  - $T$ is the local temperature.
+  - $\rho_i$ is the density assigned to addressed entry $i$ of the output field.
+  - $i$ is an addressed cell or boundary-field entry.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - options
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

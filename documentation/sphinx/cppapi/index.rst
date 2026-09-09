@@ -12,17 +12,15 @@ Neutronics
    :hidden:
    :maxdepth: 1
 
-   generated/modules/neutronics/neutronics
    generated/modules/neutronics/SN/SNNeutronics
    generated/modules/neutronics/SP3/SP3Neutronics
    generated/modules/neutronics/adjointDiffusion/adjointDiffusionNeutronics
-   generated/modules/neutronics/pointKinetics/pointKineticNeutronics
    generated/modules/neutronics/diffusion/diffusionNeutronics
+   generated/modules/neutronics/neutronics
+   generated/modules/neutronics/pointKinetics/pointKineticNeutronics
 
 .. list-table::
     :widths: 50 50
-    * - :doc:`generated/modules/neutronics/neutronics`
-      - Base class for neutronics models
 
     * - :doc:`generated/modules/neutronics/SN/SNNeutronics`
       - Subclass for SN neutronics (Discrete Ordinate)
@@ -30,10 +28,31 @@ Neutronics
       - Subclass for SP3 neutronics
     * - :doc:`generated/modules/neutronics/adjointDiffusion/adjointDiffusionNeutronics`
       - The `adjointDiffusionNeutronics` class is a solver for the steady-state adjoint
-    * - :doc:`generated/modules/neutronics/pointKinetics/pointKineticNeutronics`
-      - Run-time selectable point-kinetic based neutronics solver :ref:`RADMAN2022108891 <RADMAN2022108891>`
     * - :doc:`generated/modules/neutronics/diffusion/diffusionNeutronics`
       - Subclass for diffusion neutronics
+    * - :doc:`generated/modules/neutronics/neutronics`
+      - Base class for neutronics models
+    * - :doc:`generated/modules/neutronics/pointKinetics/pointKineticNeutronics`
+      - Run-time selectable point-kinetic based neutronics solver ``RADMAN2022108891``
+
+
+Cross-sections
+--------------
+
+.. toctree::
+   :hidden:
+   :maxdepth: 1
+
+   generated/crossSections/XS/XS/XS
+   generated/crossSections/XS/nuclearDataOneEnergy/nuclearDataOneEnergy
+
+.. list-table::
+    :widths: 50 50
+
+    * - :doc:`generated/crossSections/XS/XS/XS`
+      - Main object for XS parametrization and other nuclear data
+    * - :doc:`generated/crossSections/XS/nuclearDataOneEnergy/nuclearDataOneEnergy`
+      - Object for a single nuclear quantity handling at a specific energy
 
 
 Cross-sections
@@ -653,17 +672,23 @@ Turbulence Models
       - Same as porousKEpsilon but turbulent intensity correlation in the form
 
 
-Virutal Mass Models
+Virtual Mass Models
 ~~~~~~~~~~~~~~~~~~~
 
 .. toctree::
    :hidden:
    :maxdepth: 1
 
+   generated/porousMediaModels/physicsModels/virtualMassModels/virtualMass
+   generated/porousMediaModels/physicsModels/virtualMassModels/virtualMassCoefficientModels/virtualMassCoefficientModel
 
 .. list-table::
     :widths: 50 50
 
+    * - :doc:`generated/porousMediaModels/physicsModels/virtualMassModels/virtualMass`
+      - Class to handle virtual mass
+    * - :doc:`generated/porousMediaModels/physicsModels/virtualMassModels/virtualMassCoefficientModels/virtualMassCoefficientModel`
+      - Base class for virtual-mass coefficient models operating on an FFPair
 
 
 -----------------------------------------
@@ -679,6 +704,66 @@ Physics Sub-Solvers
    :hidden:
    :maxdepth: 1
 
+   generated/offbeatLib/physicsSubSolvers/elementTransport/diffusionCoefficient/diffCoefArrhenius
+   generated/offbeatLib/physicsSubSolvers/elementTransport/diffusionCoefficient/diffCoefDoubleArrhenius
+   generated/offbeatLib/physicsSubSolvers/elementTransport/diffusionCoefficient/diffCoefGraphite
+   generated/offbeatLib/physicsSubSolvers/elementTransport/diffusionCoefficient/diffCoefKernel
+   generated/offbeatLib/physicsSubSolvers/elementTransport/diffusionCoefficient/diffCoefModel
+   generated/offbeatLib/physicsSubSolvers/elementTransport/diffusionCoefficient/diffCoefPiecewiseArrhenius
+   generated/offbeatLib/physicsSubSolvers/elementTransport/diffusionCoefficient/diffCoefPyC
+   generated/offbeatLib/physicsSubSolvers/elementTransport/diffusionCoefficient/diffCoefSiC
+   generated/offbeatLib/physicsSubSolvers/elementTransport/diffusionCoefficient/diffCoefSingleArrhenius
+   generated/offbeatLib/physicsSubSolvers/elementTransport/diffusionCoefficient/diffCoefUO2
+   generated/offbeatLib/physicsSubSolvers/elementTransport/elementTransport
+   generated/offbeatLib/physicsSubSolvers/elementTransport/elementTransportByList
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/actinideRedistribution/AmRedistributionSolver
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/actinideRedistribution/PuRedistributionSolver
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/fissionProductsDiffusion/fissionProductsDiffusionSolver
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/fissionProductsDiffusion/yieldModels/fpYieldBurnupDependent
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/fissionProductsDiffusion/yieldModels/fpYieldConstant
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/fissionProductsDiffusion/yieldModels/fpYieldEnrichmentDependent
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/fissionProductsDiffusion/yieldModels/fpYieldModel
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/fissionProductsDiffusion/yieldModels/fpYieldUO2
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HDiffusionCoefficientModel/HDiffusionCoefficientBison
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HDiffusionCoefficientModel/HDiffusionCoefficientGeneric
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HDiffusionCoefficientModel/HDiffusionCoefficientKammenzind
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HDiffusionCoefficientModel/HDiffusionCoefficientKearns
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HDiffusionCoefficientModel/HDiffusionCoefficientMallet
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HDiffusionCoefficientModel/HDiffusionCoefficientModel
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HNGD
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HSolver
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HSolverEq
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HSolverOneTSS
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSdModel/TSSdBison
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSdModel/TSSdDXD4Liner
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSdModel/TSSdGeneric
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSdModel/TSSdKammenzind
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSdModel/TSSdMcMinn
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSdModel/TSSdMerlino
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSdModel/TSSdModel
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSdModel/TSSdUneZr2
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSdModel/TSSdUneZrLiner
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSpModel/TSSpBison
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSpModel/TSSpDXD4Liner
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSpModel/TSSpGeneric
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSpModel/TSSpKammenzind
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSpModel/TSSpMcMinn
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSpModel/TSSpMerlinoExp
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSpModel/TSSpMerlinoValue
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSpModel/TSSpModel
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSpModel/TSSpUneZr2
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSpModel/TSSpUneZrLiner
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/hydrideReorientationModel/hydrideReorientationDesquines
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/hydrideReorientationModel/hydrideReorientationModel
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/porosityTransport/poreVelocityModel/poreVelocityConstant
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/porosityTransport/poreVelocityModel/poreVelocityMOXClementFinnis
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/porosityTransport/poreVelocityModel/poreVelocityMOXLackey
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/porosityTransport/poreVelocityModel/poreVelocityMOXVaporPressure
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/porosityTransport/poreVelocityModel/poreVelocityModel
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/porosityTransport/poreVelocityModel/poreVelocityUO2Sens
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/porosityTransport/porosityTransportDynMeshSolver
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/porosityTransport/porosityTransportSolver
+   generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/transportSolver
    generated/offbeatLib/physicsSubSolvers/mechanicsSubSolver/largeStrainTotLag
    generated/offbeatLib/physicsSubSolvers/mechanicsSubSolver/largeStrainUpdLag
    generated/offbeatLib/physicsSubSolvers/mechanicsSubSolver/mechanicsSubSolver
@@ -700,6 +785,126 @@ Physics Sub-Solvers
 .. list-table::
     :widths: 50 50
 
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/diffusionCoefficient/diffCoefArrhenius`
+      - Two-term Arrhenius diffusion coefficient (legacy alias for
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/diffusionCoefficient/diffCoefDoubleArrhenius`
+      - Two-term Arrhenius diffusion coefficient:
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/diffusionCoefficient/diffCoefGraphite`
+      - Built-in Arrhenius diffusion coefficient for graphite (matrix/reflector
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/diffusionCoefficient/diffCoefKernel`
+      - Built-in diffusion coefficient for TRISO fuel kernel material, based on
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/diffusionCoefficient/diffCoefModel`
+      - Base class for fission product diffusion coefficient models
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/diffusionCoefficient/diffCoefPiecewiseArrhenius`
+      - Piecewise Arrhenius diffusion coefficient: uses the single-Arrhenius
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/diffusionCoefficient/diffCoefPyC`
+      - Built-in diffusion coefficient for the PyC (pyrocarbon) layer in TRISO fuel
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/diffusionCoefficient/diffCoefSiC`
+      - Built-in diffusion coefficient for the SiC layer in TRISO fuel particles
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/diffusionCoefficient/diffCoefSingleArrhenius`
+      - Single-term Arrhenius diffusion coefficient:
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/diffusionCoefficient/diffCoefUO2`
+      - Built-in Arrhenius diffusion coefficient for UO₂ fuel, using the
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/elementTransport`
+      - Base class for all element transport solvers
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/elementTransportByList`
+      - Collects and executes a user-defined list of transport solvers
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/actinideRedistribution/AmRedistributionSolver`
+      - Solver for americium (Am) redistribution in MOX fuel
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/actinideRedistribution/PuRedistributionSolver`
+      - Solver for plutonium (Pu) redistribution in MOX fuel
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/fissionProductsDiffusion/fissionProductsDiffusionSolver`
+      - Solver for fission product (FP) transport by diffusion
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/fissionProductsDiffusion/yieldModels/fpYieldBurnupDependent`
+      - Burnup-dependent fission product yield model
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/fissionProductsDiffusion/yieldModels/fpYieldConstant`
+      - Constant fission product yield model
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/fissionProductsDiffusion/yieldModels/fpYieldEnrichmentDependent`
+      - Enrichment-dependent fission product yield model
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/fissionProductsDiffusion/yieldModels/fpYieldModel`
+      - Base class for fission product (FP) yield models used by
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/fissionProductsDiffusion/yieldModels/fpYieldUO2`
+      - UO₂ fission product yield model
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HDiffusionCoefficientModel/HDiffusionCoefficientBison`
+      - BISON hydrogen diffusion coefficient correlation for Zircaloy
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HDiffusionCoefficientModel/HDiffusionCoefficientGeneric`
+      - Generic Arrhenius hydrogen diffusion coefficient model:
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HDiffusionCoefficientModel/HDiffusionCoefficientKammenzind`
+      - Kammenzind hydrogen diffusion coefficient correlation for Zircaloy
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HDiffusionCoefficientModel/HDiffusionCoefficientKearns`
+      - Kearns (1972) hydrogen diffusion coefficient correlation for Zircaloy
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HDiffusionCoefficientModel/HDiffusionCoefficientMallet`
+      - Mallet hydrogen diffusion coefficient correlation for Zircaloy
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HDiffusionCoefficientModel/HDiffusionCoefficientModel`
+      - Base class for hydrogen diffusion coefficient models in Zircaloy cladding
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HNGD`
+      - Hydrogen transport solver using the Non-equilibrium Grain Boundary
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HSolver`
+      - Simplified hydrogen transport solver based on a local solid-solution /
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HSolverEq`
+      - Equilibrium hydrogen transport solver
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HSolverOneTSS`
+      - Hydrogen transport solver with a single unified TSS (terminal solid
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSdModel/TSSdBison`
+      - BISON TSSd correlation for hydrogen dissolution in Zircaloy
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSdModel/TSSdDXD4Liner`
+      - DXD4 liner TSSd correlation for hydrogen dissolution
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSdModel/TSSdGeneric`
+      - Generic Arrhenius TSSd model for hydrogen dissolution in Zircaloy:
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSdModel/TSSdKammenzind`
+      - Kammenzind (1996) TSSd correlation for hydrogen dissolution in Zircaloy
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSdModel/TSSdMcMinn`
+      - McMinn (2000) TSSd correlation for hydrogen dissolution in Zircaloy
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSdModel/TSSdMerlino`
+      - Merlino TSSd correlation for hydrogen dissolution in Zircaloy
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSdModel/TSSdModel`
+      - Base class for terminal solid solubility for dissolution (TSSd) models in
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSdModel/TSSdUneZr2`
+      - UNE Zr-2 TSSd correlation for hydrogen dissolution in Zircaloy-2
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSdModel/TSSdUneZrLiner`
+      - UNE Zr-liner TSSd correlation for hydrogen dissolution in Zircaloy liner
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSpModel/TSSpBison`
+      - BISON TSSp correlation for hydrogen precipitation in Zircaloy
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSpModel/TSSpDXD4Liner`
+      - DXD4 liner TSSp correlation for hydrogen precipitation
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSpModel/TSSpGeneric`
+      - Generic Arrhenius TSSp model for hydrogen precipitation in Zircaloy:
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSpModel/TSSpKammenzind`
+      - Kammenzind (1996) TSSp correlation for hydrogen precipitation in Zircaloy
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSpModel/TSSpMcMinn`
+      - McMinn (2000) TSSp correlation for hydrogen precipitation in Zircaloy
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSpModel/TSSpMerlinoExp`
+      - Merlino exponential TSSp correlation for hydrogen precipitation in
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSpModel/TSSpMerlinoValue`
+      - Merlino value-form TSSp correlation for hydrogen precipitation in Zircaloy
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSpModel/TSSpModel`
+      - Base class for terminal solid solubility for precipitation (TSSp) models in
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSpModel/TSSpUneZr2`
+      - UNE Zr-2 TSSp correlation for hydrogen precipitation in Zircaloy-2
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/TSSpModel/TSSpUneZrLiner`
+      - UNE Zr-liner TSSp correlation for hydrogen precipitation in Zircaloy liner
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/hydrideReorientationModel/hydrideReorientationDesquines`
+      - Desquines hydride reorientation model for Zircaloy cladding
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/hydrideReorientationModel/hydrideReorientationModel`
+      - Base class for hydride reorientation models in Zircaloy cladding
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/porosityTransport/poreVelocityModel/poreVelocityConstant`
+      - Constant pore migration velocity model
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/porosityTransport/poreVelocityModel/poreVelocityMOXClementFinnis`
+      - MOX pore migration velocity model following the Clément-Finnis correlation
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/porosityTransport/poreVelocityModel/poreVelocityMOXLackey`
+      - MOX pore migration velocity model following the Lackey correlation
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/porosityTransport/poreVelocityModel/poreVelocityMOXVaporPressure`
+      - MOX pore migration velocity model based on vapor-pressure thermodynamics
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/porosityTransport/poreVelocityModel/poreVelocityModel`
+      - Base class for pore migration velocity models used by
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/porosityTransport/poreVelocityModel/poreVelocityUO2Sens`
+      - UO₂ sensitivity pore migration velocity model
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/porosityTransport/porosityTransportDynMeshSolver`
+      - Dynamic-mesh variant of ``porosityTransportSolver``
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/porosityTransport/porosityTransportSolver`
+      - Solver for porosity redistribution in MOX/UO₂ fuel under high-temperature
+    * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/transportSolver`
+      - Base class for all species transport solvers in OFFBEAT
     * - :doc:`generated/offbeatLib/physicsSubSolvers/mechanicsSubSolver/largeStrainTotLag`
       - Mechanics solver class that solves for total displacement `D` in a total
     * - :doc:`generated/offbeatLib/physicsSubSolvers/mechanicsSubSolver/largeStrainUpdLag`
@@ -807,6 +1012,7 @@ Materials
    generated/offbeatLib/materials/materialModel/UPuO2
    generated/offbeatLib/materials/materialModel/Zircaloy
    generated/offbeatLib/materials/materialModel/behavioralModels/densification/densificationEmpirical
+   generated/offbeatLib/materials/materialModel/behavioralModels/densification/densificationEscore
    generated/offbeatLib/materials/materialModel/behavioralModels/densification/densificationFrapcon
    generated/offbeatLib/materials/materialModel/behavioralModels/densification/densificationModel
    generated/offbeatLib/materials/materialModel/behavioralModels/failureModels/UO2meltingMatpro
@@ -820,6 +1026,7 @@ Materials
    generated/offbeatLib/materials/materialModel/behavioralModels/failureModels/failureModel
    generated/offbeatLib/materials/materialModel/behavioralModels/phaseTransition/phaseTransitionModel
    generated/offbeatLib/materials/materialModel/behavioralModels/phaseTransition/phaseTransitionZircaloyDynamic
+   generated/offbeatLib/materials/materialModel/behavioralModels/relocation/relocationEscore
    generated/offbeatLib/materials/materialModel/behavioralModels/relocation/relocationFrapcon
    generated/offbeatLib/materials/materialModel/behavioralModels/relocation/relocationModel
    generated/offbeatLib/materials/materialModel/behavioralModels/swelling/constantSwelling
@@ -905,6 +1112,7 @@ Materials
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/thermalExpansion/thermalExpansionLemehovUPuO2
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/thermalExpansion/thermalExpansionMAMOX
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/thermalExpansion/thermalExpansionMartinUPuO2
+   generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/thermalExpansion/thermalExpansionMatproUO2
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/thermalExpansion/thermalExpansionMatproUPuO2
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/thermalExpansion/thermalExpansionMatproZircaloy
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/thermalExpansion/thermalExpansionModel
@@ -941,6 +1149,8 @@ Materials
       - The `Zircaloy` material model represents Zircaloy cladding
     * - :doc:`generated/offbeatLib/materials/materialModel/behavioralModels/densification/densificationEmpirical`
       - Empirical densification model
+    * - :doc:`generated/offbeatLib/materials/materialModel/behavioralModels/densification/densificationEscore`
+      - Densification model derived from the ESCORE correlation for UO:math:`_2` fuel,
     * - :doc:`generated/offbeatLib/materials/materialModel/behavioralModels/densification/densificationFrapcon`
       - Densification model derived from FRAPCON correlations for UO:math:`_2` fuel
     * - :doc:`generated/offbeatLib/materials/materialModel/behavioralModels/densification/densificationModel`
@@ -967,6 +1177,8 @@ Materials
       - Base class for phase transition models
     * - :doc:`generated/offbeatLib/materials/materialModel/behavioralModels/phaseTransition/phaseTransitionZircaloyDynamic`
       - Dynamic beta-phase transition model for Zircaloy-based claddings, derived from
+    * - :doc:`generated/offbeatLib/materials/materialModel/behavioralModels/relocation/relocationEscore`
+      - Fuel relocation model based on the ESCORE correlation, as documented in the
     * - :doc:`generated/offbeatLib/materials/materialModel/behavioralModels/relocation/relocationFrapcon`
       - Fuel relocation model based on the FRAPCON formulation
     * - :doc:`generated/offbeatLib/materials/materialModel/behavioralModels/relocation/relocationModel`
@@ -1137,6 +1349,8 @@ Materials
       - Class modelling  isotropic thermal expansion in MA-MOX fuel (for Pu = 0
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/thermalExpansion/thermalExpansionMartinUPuO2`
       - Class modelling thermal expansion of MOX fuel according to Martin
+    * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/thermalExpansion/thermalExpansionMatproUO2`
+      - Class modelling thermal expansion of UO2 fuel from Matprov11
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/thermalExpansion/thermalExpansionMatproUPuO2`
       - Class modelling thermal expansion of (U,Pu)O2 MOX fuel from Matprov11
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/thermalExpansion/thermalExpansionMatproZircaloy`
@@ -1157,6 +1371,19 @@ Materials
       - Class modelling the thermal expansion of SiC with a value from Snead
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/thermalExpansion/thermalExpansionSwindemanHastelloyN`
       - Class modelling thermal expansion of H-N from Swinderman
+
+
+Corrosion and Oxidation Models
+------------------------------
+
+.. toctree::
+   :hidden:
+   :maxdepth: 1
+
+
+.. list-table::
+    :widths: 50 50
+
 
 
 Gap Gas Models
@@ -1184,54 +1411,30 @@ Gap Gas Models
       - Gap gas model class that computes gas composition, volume, temperature, and
 
 
-----------
-Controller
-----------
+Time Handling
+-------------
 
 .. toctree::
    :hidden:
    :maxdepth: 1
 
-   generated/modules/controller/adderBlock/adderBlock
-   generated/modules/controller/controllerModel
-   generated/modules/controller/derivativeBlock/derivativeBlock
-   generated/modules/controller/doublingTimeBlock/doublingTimeBlock
-   generated/modules/controller/firstOrderBlock/firstOrderBlock
-   generated/modules/controller/gainBlock/gainBlock
-   generated/modules/controller/integratorBlock/integratorBlock
-   generated/modules/controller/limiterBlock/limiterBlock
-   generated/modules/controller/minMaxBlock/minMaxBlock
-   generated/modules/controller/multiplierBlock/multiplierBlock
-   generated/modules/controller/pidController/pidController
-   generated/modules/controller/timeProfileBlock/timeProfileBlock
 
 .. list-table::
     :widths: 50 50
 
-    * - :doc:`generated/modules/controller/adderBlock/adderBlock`
-      - Adder block that allows to perform a weighted sum between multiple inputs
-    * - :doc:`generated/modules/controller/controllerModel`
-      - Base class for controller models
-    * - :doc:`generated/modules/controller/derivativeBlock/derivativeBlock`
-      - Derivative block that allows to compute the derivative of an input
-    * - :doc:`generated/modules/controller/doublingTimeBlock/doublingTimeBlock`
-      - Doubling time block that allows to compute the doubling time of an input
-    * - :doc:`generated/modules/controller/firstOrderBlock/firstOrderBlock`
-      - First-order block
-    * - :doc:`generated/modules/controller/gainBlock/gainBlock`
-      - Gain block that allows to amplify an input signal
-    * - :doc:`generated/modules/controller/integratorBlock/integratorBlock`
-      - Integrator block that computes the integral of an input signal
-    * - :doc:`generated/modules/controller/limiterBlock/limiterBlock`
-      - Limiter block that limits the output signal into a closed range
-    * - :doc:`generated/modules/controller/minMaxBlock/minMaxBlock`
-      - Block that performs a comparison between multiple inputs and return the
-    * - :doc:`generated/modules/controller/multiplierBlock/multiplierBlock`
-      - Multiplier block that allows to perform a multiplication between multiple inputs
-    * - :doc:`generated/modules/controller/pidController/pidController`
-      - PID controller with anti-windup
-    * - :doc:`generated/modules/controller/timeProfileBlock/timeProfileBlock`
-      - User-defined time profile input
+
+
+Global Options
+--------------
+
+.. toctree::
+   :hidden:
+   :maxdepth: 1
+
+
+.. list-table::
+    :widths: 50 50
+
 
 
 ----------------
@@ -1354,10 +1557,320 @@ Thermo-mechanics
    :hidden:
    :maxdepth: 1
 
+   generated/offbeatLib/fvPatchFields/tractionDisplacement/gapContactFvPatchVectorField
+   generated/offbeatLib/fvPatchFields/calculatedTotalField/calculatedTotalDisplacementFvPatchVectorField
+   generated/offbeatLib/fvPatchFields/codedFixedTraction/codedFixedGradientFvPatchField
+   generated/offbeatLib/fvPatchFields/codedFixedTraction/codedTractionDisplacementFvPatchVectorField
+   generated/offbeatLib/fvPatchFields/convectiveHTC/convectiveFromFluidFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/convectiveHTC/convectiveHTCFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/convectiveHTC/fmiAxialProfileHTCfvPatchScalarField
+   generated/offbeatLib/fvPatchFields/convectiveHTC/timeDependentAxialProfileHTCfvPatchScalarField
+   generated/offbeatLib/fvPatchFields/coolantChannel/NaCoolantChannelfvPatchScalarField
+   generated/offbeatLib/fvPatchFields/coolantChannel/coolantChannelRIAfvPatchScalarField
+   generated/offbeatLib/fvPatchFields/coolantChannel/coolantChannelfvPatchScalarField
+   generated/offbeatLib/fvPatchFields/extAxialPatch/extAxialPatch
+   generated/offbeatLib/fvPatchFields/extrapolatedFixedValue/extrapolatedFixedValueFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/fixedDisplacement/fixedDisplacementFvPatchVectorField
+   generated/offbeatLib/fvPatchFields/fixedDisplacementZeroShear/fixedDisplacementZeroShearFvPatchVectorField
+   generated/offbeatLib/fvPatchFields/fixedDisplacementZeroShear/unilateralContactFvPatchVectorField
+   generated/offbeatLib/fvPatchFields/fixedHeatFlux/axialProfileHeatFluxFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/fixedHeatFlux/fixedHeatFluxFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/fixedTemperature/axialProfileFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/fixedTemperature/azimuthalProfileFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/fixedTemperature/fixedTemperatureFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/fixedTemperature/fmiAxialProfileFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/fixedTemperature/timeDependentAxialAzimuthalProfileFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/fixedTemperature/timeDependentAxialProfileFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/fixedTemperature/timeDependentAzimuthalProfileFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/fixedTemperature/timeDependentTemperatureFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/fixedTemperature/xzTemperatureProfileFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/gaussianLaser/gaussianLaserFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/implicitContact/implicitGapContactFvPatchVectorField
+   generated/offbeatLib/fvPatchFields/multiRegion/regionCoupledTemperatureFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/radiativeConvectiveSink/radiativeConvectiveSinkFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/regionCoupledFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/resistiveLayer/resistiveLayerFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/solidDirectionMixed/solidDirectionMixedFvPatchVectorField
+   generated/offbeatLib/fvPatchFields/temperatureCoupled/fuelRodGapFalconFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/temperatureCoupled/fuelRodGapFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/temperatureCoupled/resistiveGapFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/temperatureCoupled/temperatureCoupledFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/temperatureCoupled/trisoGapFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/timeDependentAverageMapped/timeDependentAverageMappedFvPatchFields
+   generated/offbeatLib/fvPatchFields/tractionDisplacement/contactFvPatchVectorField
+   generated/offbeatLib/fvPatchFields/tractionDisplacement/coolantPressureFvPatchVectorField
+   generated/offbeatLib/fvPatchFields/tractionDisplacement/fixedPointLoadFvPatchVectorField
+   generated/offbeatLib/fvPatchFields/tractionDisplacement/fixedTorqueFvPatchVectorField
+   generated/offbeatLib/fvPatchFields/tractionDisplacement/gapPressureFvPatchVectorField
+   generated/offbeatLib/fvPatchFields/tractionDisplacement/plenumSpringPressureFvPatchVectorField
+   generated/offbeatLib/fvPatchFields/tractionDisplacement/topCladRingPressureFvPatchVectorField
+   generated/offbeatLib/fvPatchFields/tractionDisplacement/tractionDisplacementFvPatchVectorField
+   generated/offbeatLib/fvPatchFields/zeroCurrent/hydrogenTransportFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/zeroCurrent/oxidePickupFractionFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/zeroCurrent/porosityOutletFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/zeroCurrent/zeroCurrentActinidesRedistributionFvPatchScalarField
 
 .. list-table::
     :widths: 50 50
 
+    * - :doc:`generated/offbeatLib/fvPatchFields/tractionDisplacement/gapContactFvPatchVectorField`
+      - Explicit penalty-based contact boundary condition for a pair of
+    * - :doc:`generated/offbeatLib/fvPatchFields/calculatedTotalField/calculatedTotalDisplacementFvPatchVectorField`
+      - Internal boundary condition used as the **default** patch type for the total
+    * - :doc:`generated/offbeatLib/fvPatchFields/codedFixedTraction/codedFixedGradientFvPatchField`
+      - Generic coded fixed-gradient boundary condition that constructs a new
+    * - :doc:`generated/offbeatLib/fvPatchFields/codedFixedTraction/codedTractionDisplacementFvPatchVectorField`
+      - User-defined traction boundary condition for the displacement field, derived
+    * - :doc:`generated/offbeatLib/fvPatchFields/convectiveHTC/convectiveFromFluidFvPatchScalarField`
+      - Mixed boundary condition for coupling a solid heat conduction region to an
+    * - :doc:`generated/offbeatLib/fvPatchFields/convectiveHTC/convectiveHTCFvPatchScalarField`
+      - Convective heat-sink boundary condition defined by a heat transfer coefficient
+    * - :doc:`generated/offbeatLib/fvPatchFields/convectiveHTC/fmiAxialProfileHTCfvPatchScalarField`
+      - Convective heat-sink boundary condition where both the axial locations and the
+    * - :doc:`generated/offbeatLib/fvPatchFields/convectiveHTC/timeDependentAxialProfileHTCfvPatchScalarField`
+      - Convective heat-sink boundary condition where both the sink temperature
+    * - :doc:`generated/offbeatLib/fvPatchFields/coolantChannel/NaCoolantChannelfvPatchScalarField`
+      - Coolant sub-channel boundary condition for sodium-cooled fuel rods
+    * - :doc:`generated/offbeatLib/fvPatchFields/coolantChannel/coolantChannelRIAfvPatchScalarField`
+      - Coolant channel BC for Reactivity Initiated Accident (RIA) transients
+    * - :doc:`generated/offbeatLib/fvPatchFields/coolantChannel/coolantChannelfvPatchScalarField`
+      - Full 1-D multi-phase coolant channel boundary condition
+    * - :doc:`generated/offbeatLib/fvPatchFields/extAxialPatch/extAxialPatch`
+      - FMI function object (implemented as a fvPatchField) that samples field
+    * - :doc:`generated/offbeatLib/fvPatchFields/extrapolatedFixedValue/extrapolatedFixedValueFvPatchScalarField`
+      - Extrapolates the internal field to the boundary and applies it as a fixed
+    * - :doc:`generated/offbeatLib/fvPatchFields/fixedDisplacement/fixedDisplacementFvPatchVectorField`
+      - Fixes the displacement on a patch to a constant or time-dependent vector value
+    * - :doc:`generated/offbeatLib/fvPatchFields/fixedDisplacementZeroShear/fixedDisplacementZeroShearFvPatchVectorField`
+      - Fixes the displacement component **normal** to the patch while leaving the
+    * - :doc:`generated/offbeatLib/fvPatchFields/fixedDisplacementZeroShear/unilateralContactFvPatchVectorField`
+      - Enforces a unilateral (compression-only) contact constraint on a patch using
+    * - :doc:`generated/offbeatLib/fvPatchFields/fixedHeatFlux/axialProfileHeatFluxFvPatchScalarField`
+      - Applies a time- and axially-dependent heat flux profile on a patch
+    * - :doc:`generated/offbeatLib/fvPatchFields/fixedHeatFlux/fixedHeatFluxFvPatchScalarField`
+      - Applies a fixed heat flux (W/m²) to the patch as a Neumann (fixed-gradient)
+    * - :doc:`generated/offbeatLib/fvPatchFields/fixedTemperature/axialProfileFvPatchScalarField`
+      - Imposes a time-independent axial temperature profile on a patch
+    * - :doc:`generated/offbeatLib/fvPatchFields/fixedTemperature/azimuthalProfileFvPatchScalarField`
+      - Imposes a time-independent azimuthal temperature profile on a patch,
+    * - :doc:`generated/offbeatLib/fvPatchFields/fixedTemperature/fixedTemperatureFvPatchScalarField`
+      - Fixes the temperature on a patch to a constant value
+    * - :doc:`generated/offbeatLib/fvPatchFields/fixedTemperature/fmiAxialProfileFvPatchScalarField`
+      - Imposes a time- and axially-dependent temperature profile received from an
+    * - :doc:`generated/offbeatLib/fvPatchFields/fixedTemperature/timeDependentAxialAzimuthalProfileFvPatchScalarField`
+      - Imposes a time-, axially-, and azimuthally-dependent temperature profile on
+    * - :doc:`generated/offbeatLib/fvPatchFields/fixedTemperature/timeDependentAxialProfileFvPatchScalarField`
+      - Imposes a time- and axially-dependent temperature profile on a patch
+    * - :doc:`generated/offbeatLib/fvPatchFields/fixedTemperature/timeDependentAzimuthalProfileFvPatchScalarField`
+      - Imposes a time- and azimuthally-dependent temperature profile on a patch,
+    * - :doc:`generated/offbeatLib/fvPatchFields/fixedTemperature/timeDependentTemperatureFvPatchScalarField`
+      - Imposes a time-dependent uniform temperature on a patch, read from a
+    * - :doc:`generated/offbeatLib/fvPatchFields/fixedTemperature/xzTemperatureProfileFvPatchScalarField`
+      - Imposes a temperature profile on a patch that varies along the x- and
+    * - :doc:`generated/offbeatLib/fvPatchFields/gaussianLaser/gaussianLaserFvPatchScalarField`
+      - Prescribes a Gaussian laser intensity profile on a patch as a fixed heat flux
+    * - :doc:`generated/offbeatLib/fvPatchFields/implicitContact/implicitGapContactFvPatchVectorField`
+      - Implicit penalty-based contact boundary condition for a pair of
+    * - :doc:`generated/offbeatLib/fvPatchFields/multiRegion/regionCoupledTemperatureFvPatchScalarField`
+      - Mixed boundary condition for temperature coupling between two regions in a
+    * - :doc:`generated/offbeatLib/fvPatchFields/radiativeConvectiveSink/radiativeConvectiveSinkFvPatchScalarField`
+      - Heat-sink boundary condition combining convective and radiative heat transfer
+    * - :doc:`generated/offbeatLib/fvPatchFields/regionCoupledFvPatchScalarField`
+      - General region-coupled patch field for scalar quantities
+    * - :doc:`generated/offbeatLib/fvPatchFields/resistiveLayer/resistiveLayerFvPatchScalarField`
+      - Corrects the boundary temperature to account for the additional thermal
+    * - :doc:`generated/offbeatLib/fvPatchFields/solidDirectionMixed/solidDirectionMixedFvPatchVectorField`
+      - Internal base class extending OpenFOAM's ``directionMixedFvPatchVectorField``
+    * - :doc:`generated/offbeatLib/fvPatchFields/temperatureCoupled/fuelRodGapFalconFvPatchScalarField`
+      - Coupled temperature BC for a standard nuclear fuel-rod gap (pellet–cladding
+    * - :doc:`generated/offbeatLib/fvPatchFields/temperatureCoupled/fuelRodGapFvPatchScalarField`
+      - Coupled temperature BC for a standard nuclear fuel-rod gap (pellet–cladding
+    * - :doc:`generated/offbeatLib/fvPatchFields/temperatureCoupled/resistiveGapFvPatchScalarField`
+      - Coupled temperature BC with a **fixed** gap conductance
+    * - :doc:`generated/offbeatLib/fvPatchFields/temperatureCoupled/temperatureCoupledFvPatchScalarField`
+      - Coupled temperature boundary condition that enforces thermal continuity
+    * - :doc:`generated/offbeatLib/fvPatchFields/temperatureCoupled/trisoGapFvPatchScalarField`
+      - Coupled temperature BC for the spherical gap between TRISO particle layers
+    * - :doc:`generated/offbeatLib/fvPatchFields/timeDependentAverageMapped/timeDependentAverageMappedFvPatchFields`
+      - Time-dependent, area-averaged mapped boundary condition
+    * - :doc:`generated/offbeatLib/fvPatchFields/tractionDisplacement/contactFvPatchVectorField`
+      - Penalty-based contact boundary condition for a pair of
+    * - :doc:`generated/offbeatLib/fvPatchFields/tractionDisplacement/coolantPressureFvPatchVectorField`
+      - Applies coolant pressure as a displacement-field traction
+    * - :doc:`generated/offbeatLib/fvPatchFields/tractionDisplacement/fixedPointLoadFvPatchVectorField`
+      - Applies a concentrated point load by distributing the specified force over
+    * - :doc:`generated/offbeatLib/fvPatchFields/tractionDisplacement/fixedTorqueFvPatchVectorField`
+      - Applies a fixed torque (N·m) distributed uniformly over the boundary faces
+    * - :doc:`generated/offbeatLib/fvPatchFields/tractionDisplacement/gapPressureFvPatchVectorField`
+      - Applies the gap gas pressure (computed by the ``gapGas`` model) as a normal
+    * - :doc:`generated/offbeatLib/fvPatchFields/tractionDisplacement/plenumSpringPressureFvPatchVectorField`
+      - Models a plenum spring acting axially between the top of the fuel column and
+    * - :doc:`generated/offbeatLib/fvPatchFields/tractionDisplacement/topCladRingPressureFvPatchVectorField`
+      - Applies a pressure on an annular (ring) surface defined by inner and outer
+    * - :doc:`generated/offbeatLib/fvPatchFields/tractionDisplacement/tractionDisplacementFvPatchVectorField`
+      - Applies a fixed or time-dependent traction (force per unit area) and/or
+    * - :doc:`generated/offbeatLib/fvPatchFields/zeroCurrent/hydrogenTransportFvPatchScalarField`
+      - Zero-current boundary condition for the dissolved hydrogen concentration
+    * - :doc:`generated/offbeatLib/fvPatchFields/zeroCurrent/oxidePickupFractionFvPatchScalarField`
+      - Zero-current boundary condition for hydrogen transport, similar to
+    * - :doc:`generated/offbeatLib/fvPatchFields/zeroCurrent/porosityOutletFvPatchScalarField`
+      - Outlet boundary condition for porosity transport
+    * - :doc:`generated/offbeatLib/fvPatchFields/zeroCurrent/zeroCurrentActinidesRedistributionFvPatchScalarField`
+      - Zero-flux (zero-current) boundary condition for actinide redistribution
+
+
+------------
+Multi-region
+------------
+
+
+
+Loop Models
+-----------
+
+.. toctree::
+   :hidden:
+   :maxdepth: 1
+
+   generated/multiRegion/loop/loopModels/CHTLoop/CHTLoop
+   generated/multiRegion/loop/loopModels/FSILoop/FSILoop
+   generated/multiRegion/loop/loopModels/picardLoop/picardLoop
+   generated/multiRegion/loop/loopModels/picardLoopNoFluid/picardLoopNoFluid
+
+.. list-table::
+    :widths: 50 50
+
+    * - :doc:`generated/multiRegion/loop/loopModels/CHTLoop/CHTLoop`
+      - This class implements a loop for the conjugate heat transfer (CHT) problems
+    * - :doc:`generated/multiRegion/loop/loopModels/FSILoop/FSILoop`
+      - This class implements a dedicated Fluid–Structure Interaction (FSI) solver
+    * - :doc:`generated/multiRegion/loop/loopModels/picardLoop/picardLoop`
+      - This class creates a multiphysics tightly coupled loop, made of an arbitrary
+    * - :doc:`generated/multiRegion/loop/loopModels/picardLoopNoFluid/picardLoopNoFluid`
+      - Identical to the picardLoop, but it does not solve the fluid-mechancs equations at
+
+
+Mesh Handler
+------------
+
+.. toctree::
+   :hidden:
+   :maxdepth: 1
+
+   generated/multiRegion/meshHandler/mergeOrSplitBaffles/mergeOrSplitBaffles
+   generated/multiRegion/meshHandler/meshHandler
+   generated/multiRegion/meshHandler/meshHandlerTemplates
+
+.. list-table::
+    :widths: 50 50
+
+    * - :doc:`generated/multiRegion/meshHandler/mergeOrSplitBaffles/mergeOrSplitBaffles`
+      - Detects boundary faces that share points (baffles)
+    * - :doc:`generated/multiRegion/meshHandler/meshHandler`
+      - Class to hold all the region meshes and perform the volumetric mappings
+    * - :doc:`generated/multiRegion/meshHandler/meshHandlerTemplates`
+      - meshHandlerTemplates model
+
+
+Region Solvers
+--------------
+
+.. toctree::
+   :hidden:
+   :maxdepth: 1
+
+   generated/multiRegion/regionSolvers/regionSolvers
+
+.. list-table::
+    :widths: 50 50
+
+    * - :doc:`generated/multiRegion/regionSolvers/regionSolvers`
+      - Class to hold the lists of region meshes and solvers
+
+
+Solver
+------
+
+.. toctree::
+   :hidden:
+   :maxdepth: 1
+
+   generated/multiRegion/solver/solver
+
+.. list-table::
+    :widths: 50 50
+
+    * - :doc:`generated/multiRegion/solver/solver`
+      - Abstract base class for run-time selectable region solvers
+
+
+-----
+Utils
+-----
+
+
+
+Profiles
+--------
+
+.. toctree::
+   :hidden:
+   :maxdepth: 1
+
+   generated/profiles/timeProfile/timeProfile
+
+.. list-table::
+    :widths: 50 50
+
+    * - :doc:`generated/profiles/timeProfile/timeProfile`
+      - Base class for time profile functions
+
+
+Interpolation models
+--------------------
+
+.. toctree::
+   :hidden:
+   :maxdepth: 1
+
+   generated/interpolationModels/InterpolateTable/InterpolateTablesGF
+   generated/interpolationModels/radialBasisFunctionInterpolation/radialBasisFunctionInterpolation
+
+.. list-table::
+    :widths: 50 50
+
+    * - :doc:`generated/interpolationModels/InterpolateTable/InterpolateTablesGF`
+      - InterpolateTablesGF model
+    * - :doc:`generated/interpolationModels/radialBasisFunctionInterpolation/radialBasisFunctionInterpolation`
+      - Base file for radial basis functions
+
+
+Solution control
+----------------
+
+.. toctree::
+   :hidden:
+   :maxdepth: 1
+
+   generated/solutionControl/customPimpleControl/customPimpleControl
+
+.. list-table::
+    :widths: 50 50
+
+    * - :doc:`generated/solutionControl/customPimpleControl/customPimpleControl`
+      - Customised PIMPLE loop controller extending ``Foam::pimpleControl``
+
+
+-----------------
+C++ Documentation
+-----------------
+
+.. toctree::
+    :hidden:
+    :maxdepth: 1
+    yaml_progress
+
+:doc:`yaml_progress`
 
 
 ------------

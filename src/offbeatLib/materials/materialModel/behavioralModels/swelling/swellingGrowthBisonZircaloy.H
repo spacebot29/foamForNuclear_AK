@@ -25,30 +25,10 @@ Class
     Foam::swellingGrowthBisonZircaloy
 
 Description
-    Class modelling the irradiation growth phenomenon derived from Moose documentation.
+    Irradiation growth model for Zircaloy derived from MOOSE/BISON documentation.
 
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        fuel
-        {
-            material UO2;
-
-            ...
-
-            swellingModel     ZircaloyBison;
-
-            swellingOptions
-            {
-                cladType SRA;//RXA;//PRA;//ZIRLO;//ESCORE;//M5;//
-            }
-        }
-
-        ...
-    }
-    \endverbatim
+    \par Documentation
+        See swellingGrowthBisonZircaloy.yaml for full options reference.
 
 SourceFiles
     swellingGrowthBisonZircaloy.C

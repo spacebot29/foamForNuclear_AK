@@ -18,20 +18,27 @@ usage:
       Code snippet of the `solverDict` to activate the
       `largeStrainUpdLag` mechanics solver.
     snippet: |
-      mechanicsSolver largeStrainUpdLag;
-
-      mechanicsOptions
+      mechanicsSolver
       {
+          type largeStrainUpdLag;
           forceSummary false;
           cylindricalStress false;
           sphericalStress false;
           strainTensor Hencky;
-
-          // RhieChow correction deactived if multiMaterialCorrection is found
           RhieChowCorrection true;
+      }
+  - comment: |
+      With multi-material interface correction (recommended for multi-material meshes).
+    snippet: |
+      mechanicsSolver
+      {
+          type largeStrainUpdLag;
+          strainTensor Hencky;
+          RhieChowCorrection false;
 
           multiMaterialCorrection
           {
-              type none;
+              type uniform;
+              defaultWeights 1.0;
           }
       }

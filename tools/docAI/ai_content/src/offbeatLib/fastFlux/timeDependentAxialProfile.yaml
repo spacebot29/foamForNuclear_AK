@@ -1,28 +1,34 @@
 description: |
-  Fast flux model that allows prescribing a **time-dependent rod-average
-  fast neutron flux**, optionally combined with a **time- and space-dependent
-  axial profile**.
+  Fast flux model that allows prescribing a time-dependent rod-average fast
+  neutron flux, optionally combined with a time- and space-dependent axial
+  profile.
 
   The fast fluence evolves in time according to the local value of the fast flux.
-  Even if the rod-average fast neutron flux is constant, the axial profile may vary in
-  time depending on the selected profile model.
+  The local fast flux is the product of the interpolated rod-average fast flux and
+  the axial profile evaluated at the current time and position.
 formulation: |
   The local fast flux is computed as:
 
   $$
-  \begin{aligned}
-  fastFlux(t, z) = \phi(t) \cdot g(z, t)
-  \end{aligned}
+  \phi_\mathrm{local}(t, z) = \phi(t) \, g(z, t)
   $$
 
   where:
 
-  - $z$ is the relative axial position (0–1)
   - $t$ is the current simulation time
-  - $\phi(t)$ is the rod-average fast flux in n/cm²/s
-  - $g(z,t)$ is the axial profile, expected to be normalized to 1
+  - $z$ is the axial coordinate obtained by projecting the mesh points onto the
+    pin direction
+  - $\phi(t)$ is the time-interpolated rod-average fast flux, set by the
+    ``fastFlux`` and ``timePoints`` parameters
+  - $g(z,t)$ is the axial profile supplied by the ``axialProfile`` sub-dictionary
 
-  The fast fluence is then updated locally using the time-integrated fast flux.
+  The axial coordinate bounds are determined from the cells in the zones listed
+  by ``materials``. The fast fluence is updated locally using the time-integrated
+  local fast flux.
+
+  The class does not normalize the axial profile. If $\phi(t)$ is to represent a
+  rod-average flux, the selected axial profile should therefore be normalized
+  consistently.
 admonitions:
 - kind: note
   body: |
@@ -30,7 +36,9 @@ admonitions:
     rod-average fast flux and the axial profile to vary in time.
 - kind: warning
   body: |
-    The axial profile if used is expected be normalized to unity.
+    The axial profile is not normalized by this class. Ensure that the selected
+    profile is normalized to unity when the prescribed fast flux is intended to
+    be a rod-average value.
 optionsLocations:
 - name: fastFluxOptions
   in: solverDict
@@ -56,40 +64,40 @@ options:
     Typical options are `linear` or `step`.
 - key: materials
   type: list[word]
-  required: false
+  required: true
   description: |
-    List of materials or cellZones where the fast flux model is applied.
-    If omitted, the model is applied everywhere.
+    List of cell-zone names where the fast flux model is applied. Each name
+    must identify an existing cell zone on the mesh.
 - key: axialProfile
-  type: axialProfile
+  type: dictionary
   required: true
   description: |
     Sub-dictionary defining the axial profile model.
 
-    The profile may be time-independent (e.g. `flat`) or time-dependent
-    (e.g. `timeDependentTabulated`). Refer to the `axialProfile` class documentation
-    for available models and required parameters.
+    The profile may be time-independent (for example, `flat`) or time-dependent
+    (for example, `timeDependentTabulated`). Refer to the `axialProfile` class
+    documentation for available models and required parameters.
 usage:
 - comment: |
-    Example `solverDict` snippet defining a time-dependent fast flux with a
+    Example ``solverDict`` snippet defining a time-dependent fast flux with a
     flat axial profile. The fast flux ramps up, remains constant, and then
     ramps down.
   snippet: |
-    fastFlux timeDependentAxialProfile;
-
-    fastFluxOptions
+    fastFlux
     {
+        type  timeDependentAxialProfile;
+
         //           t0   1h        1y         1y+1h
         timePoints  ( 0    3600     31536000   31539600 );
         fastFlux    ( 0    1e13     1e13       0        );
 
-        timeInterpolationMethod linear;
+        timeInterpolationMethod  linear;
 
         materials ( fuel cladding );
 
         axialProfile
         {
-            type flat;
+            type  flat;
         }
     }
 - comment: |
@@ -98,12 +106,11 @@ usage:
     \        timePoints     ( 0 3600 31539600 );\n        axialLocations ( 0.0 0.5 1.0 );\n\n        data\n        (\n   \
     \         ( 1.0 1.0 1.0 )\n            ( 0.5 1.0 1.5 )\n            ( 0.8 1.1 1.0 )\n        );\n\n        axialInterpolationMethod\
     \ linear;\n        timeInterpolationMethod  linear;\n    }\n}"
-dictionary: fastFluxOptions
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation
+  - admonitions
   - options
-  - dictionary

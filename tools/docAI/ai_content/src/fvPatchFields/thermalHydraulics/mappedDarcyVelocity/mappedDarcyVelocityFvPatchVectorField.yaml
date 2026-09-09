@@ -17,6 +17,7 @@ options:
 - key: isPorousRegion
   type: bool
   required: true
+  default: null
   description: |-
     Indicates whether the *current* region is porous. Controls how the mapped
     velocity is rescaled to ensure Darcy flux conservation:
@@ -56,9 +57,35 @@ notes:
 - |-
   The BC assumes that the neighbour region defines fields ``U`` and
   ``alpha`` with matching patch names according to the mapping rules.
-dictionary: mappedDarcyVelocityFvPatchVectorField
+formulation: |-
+  The boundary condition enforces continuity of the Darcy (superficial) flux
+  across a mapped porous/non-porous interface by rescaling the neighbour
+  velocity according to the mapped porosity. This is a kinematic interface
+  condition rather than a solution of a separate momentum equation, consistent
+  with porous-media conservation models described by Todreas and Kazimi.
+
+  $$
+  \mathbf{J}_D = \alpha \mathbf{U}
+  $$
+
+  - $\mathbf{J}_D$ is the Darcy flux vector.
+  - $\alpha$ is the porosity or open-area fraction.
+  - $\mathbf{U}$ is the velocity field.
+
+  $$
+  \mathbf{U}_{bc} =
+  \begin{cases}
+  \mathbf{U}_m/\alpha_m, & p=1,\\
+  \alpha_m\mathbf{U}_m, & p=0.
+  \end{cases}
+  $$
+
+  - $\mathbf{U}_{bc}$ is the velocity imposed on the current patch.
+  - $\mathbf{U}_m$ is the velocity sampled from the mapped neighbouring patch.
+  - $\alpha_m$ is the porosity sampled from the mapped neighbouring patch.
+  - $p$ is set by ``isPorousRegion`` and equals one for a porous current region.
+  - The rescaling preserves $\alpha\mathbf{U}$ across the interface when the non-porous-side fraction is unity.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - dictionary
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

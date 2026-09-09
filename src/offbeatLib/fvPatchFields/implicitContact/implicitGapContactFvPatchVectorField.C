@@ -315,17 +315,29 @@ void Foam::implicitGapContactFvPatchVectorField::correctWeights()
 
     if(method_ == "implicitPenalty")
     {
-        penaltyFact_ = neg(gapWidth_)*
+        // Ramp penaltyFact_ smoothly from 0 (open) to its full value over a
+        // penetration-tolerance-wide band, instead of switching instantly
+        // with neg(gapWidth_) the moment gapWidth_ crosses zero. Reuses the
+        // same tolerance definition as the augmentedLagrangian method below.
+        // NOTE: relPenetrationTolerance_/absPenetrationTolerance_ default to SMALL, which keeps
+        // this a near-hard switch unless relativePenetrationTolerance or
+        // absolutePenetrationTolerance is set to a physically meaningful
+        // band width.
+        scalarField avgDelta = 0.5*(1/deltaCoeffsP + 1/deltaCoeffsN);
+        scalarField penTol = max(avgDelta*relPenetrationTolerance_, absPenetrationTolerance_);
+        scalarField alpha = min(max(-gapWidth_/max(penTol, SMALL), 0.0), 1.0);
+
+        penaltyFact_ = alpha*
             penaltyScaleFact_*min(boundaryStiffness(), nbrBoundaryStiff);
-            
+
         // Calculate normal spring resistances
         scalarField R_S = glued_ ?  magSfP/GREAT : 1/max(penaltyFact_, SMALL);
-            
+
         // Total local resistance (only due to dashpot and owner cell)
         // and coupled resistance
         const scalarField Rtot = R_P + R_N + R_S;
 
-        wC_ = relax_*(1 - R_P/Rtot) + (1 - relax_)*wC_;            
+        wC_ = relax_*(1 - R_P/Rtot) + (1 - relax_)*wC_;
     }
     else if (method_ == "augmentedLagrangian")
     {
@@ -335,7 +347,7 @@ void Foam::implicitGapContactFvPatchVectorField::correctWeights()
         {
             scalar oldValue = wC_[faceI];
             scalar trueWeightC = 1-R_P[faceI]/(R_P[faceI]+R_N[faceI]);
-            scalar penTol = max(avgDelta[faceI]*relTolerance_, absTolerance_);
+            scalar penTol = max(avgDelta[faceI]*relPenetrationTolerance_, absPenetrationTolerance_);
             
             if(glued_)
             {
@@ -472,8 +484,8 @@ implicitGapContactFvPatchVectorField
     relax_(1),
     glued_(false),
     method_("implicitPenalty"),
-    relTolerance_(SMALL),
-    absTolerance_(SMALL),
+    relPenetrationTolerance_(SMALL),
+    absPenetrationTolerance_(SMALL),
     offset_(0.0),
     coupled_(false)
 {}
@@ -510,8 +522,8 @@ implicitGapContactFvPatchVectorField
     relax_(rcpvf.relax_),
     glued_(rcpvf.glued_),
     method_(rcpvf.method_),
-    relTolerance_(rcpvf.relTolerance_),
-    absTolerance_(rcpvf.absTolerance_),
+    relPenetrationTolerance_(rcpvf.relPenetrationTolerance_),
+    absPenetrationTolerance_(rcpvf.absPenetrationTolerance_),
     offset_(rcpvf.offset_),
     coupled_(rcpvf.coupled_)
 {}
@@ -547,8 +559,8 @@ implicitGapContactFvPatchVectorField
     relax_(dict.lookupOrDefault<scalar>("relax", 1)),
     glued_(dict.lookupOrDefault<bool>("glued", false)),
     method_(dict.lookupOrDefault<word>("method", "implicitPenalty")),
-    relTolerance_(dict.lookupOrDefault<scalar>("relativePenetrationTolerance", SMALL)),
-    absTolerance_(dict.lookupOrDefault<scalar>("absolutePenetrationTolerance", SMALL)),
+    relPenetrationTolerance_(dict.lookupOrDefault<scalar>("relativePenetrationTolerance", SMALL)),
+    absPenetrationTolerance_(dict.lookupOrDefault<scalar>("absolutePenetrationTolerance", SMALL)),
     offset_(dict.lookupOrDefault<scalar>("offset", 0)),
     coupled_(false)
 {    
@@ -642,8 +654,8 @@ implicitGapContactFvPatchVectorField
     relax_(rcpvf.relax_),
     glued_(rcpvf.glued_),
     method_(rcpvf.method_),
-    relTolerance_(rcpvf.relTolerance_),
-    absTolerance_(rcpvf.absTolerance_),
+    relPenetrationTolerance_(rcpvf.relPenetrationTolerance_),
+    absPenetrationTolerance_(rcpvf.absPenetrationTolerance_),
     offset_(rcpvf.offset_),
     coupled_(rcpvf.coupled_)
 {}
@@ -1266,8 +1278,8 @@ void Foam::implicitGapContactFvPatchVectorField::write(Ostream& os) const
 
     writeEntryIfDifferent<word>(os, "method", "implicitPenalty", method_);
     
-    writeEntryIfDifferent<scalar>(os, "relativePenetrationTolerance", SMALL, relTolerance_);
-    writeEntryIfDifferent<scalar>(os, "absolutePenetrationTolerance", SMALL, absTolerance_);
+    writeEntryIfDifferent<scalar>(os, "relativePenetrationTolerance", SMALL, relPenetrationTolerance_);
+    writeEntryIfDifferent<scalar>(os, "absolutePenetrationTolerance", SMALL, absPenetrationTolerance_);
 
     writeEntry(os, "weights", wC_);
     writeEntry(os, "pressure", pressure_);
@@ -1288,8 +1300,8 @@ void Foam::implicitGapContactFvPatchVectorField::write(Ostream& os) const
     os.writeEntry("penaltyFactorFriction", penaltyScaleFactFriction_);
 
     os.writeEntryIfDifferent<word>("method", "implicitPenalty", method_);
-    os.writeEntryIfDifferent<scalar>("relativePenetrationTolerance", SMALL, relTolerance_);
-    os.writeEntryIfDifferent<scalar>("absolutePenetrationTolerance", SMALL, absTolerance_);
+    os.writeEntryIfDifferent<scalar>("relativePenetrationTolerance", SMALL, relPenetrationTolerance_);
+    os.writeEntryIfDifferent<scalar>("absolutePenetrationTolerance", SMALL, absPenetrationTolerance_);
 
     pressure_.writeEntry("pressure", os);
     wC_.writeEntry("weights", os);

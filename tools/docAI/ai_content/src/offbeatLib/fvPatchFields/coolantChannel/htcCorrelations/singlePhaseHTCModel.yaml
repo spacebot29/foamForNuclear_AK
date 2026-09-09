@@ -1,76 +1,56 @@
 description: |
-  Single-phase forced- and natural-convection heat transfer correlations.
+  Heat-transfer coefficient model for single-phase forced and natural convection
+  of water/steam, using thermodynamic and transport properties from the IAPWS-IF97
+  formulation.
 
-  The model computes a heat transfer coefficient (HTC) $h$ [W/(m$^2\cdot$K)] from
-  bulk coolant conditions and wall temperature using one of several built-in
-  correlations.
+  The model is selected by passing one of the following names to the constructor:
+  ``analyticalLaminar``, ``Gnielinski``, ``DittusBoelter``, ``TRACETubeNC``,
+  ``TRACERodBundleNC``, or ``ChurchillChu``.
 
-  Supported models:
-  - analyticalLaminar    : Nu = 4.36 (constant wall heat flux, laminar)
-  - Gnielinski           : Gnielinski (1976) for turbulent pipe flow
-  - DittusBoelter        : Dittus-Boelter for turbulent pipe flow
-  - TRACETubeNC          : TRACE natural-convection tube correlation
-  - TRACERodBundleNC     : TRACE natural-convection rod-bundle correlation
-  - ChurchillChu         : Churchill-Chu (1975) natural convection on a vertical plate.
-    The hydraulic diameter $D_H$ is interpreted as the plate height (vertical characteristic length).
+  The coefficient is evaluated using the bulk coolant temperature, wall
+  temperature, pressure, mass flux, and hydraulic diameter. Fluid properties are
+  evaluated internally at the film temperature
+  $T_f = 0.5(T_0 + T_w)$.
+
+  ``ChurchillChu`` represents natural convection along a vertical plate, with
+  ``DH`` interpreted as the plate height.
 formulation: |
-  The HTC is computed as $h = \mathrm{Nu}\,k/D_H$ for forced convection models,
-  or from mixed natural-convection correlations for the TRACE/Churchill-Chu
-  options. Thermophysical properties are evaluated at the film temperature
-  $T_{\mathrm{film}} = (T_0 + T_w)/2$ using IF97.
+  The model computes the single-phase heat-transfer coefficient from a Nusselt
+  correlation, with water properties evaluated using IF97 at the film temperature.
 
-  $$ T_{\mathrm{film}} = \frac{T_0 + T_w}{2} $$
+  $$
+  h = \frac{N k}{D}
+  $$
 
-  - $T_0$ is the bulk coolant temperature [K]
-  - $T_w$ is the wall temperature [K]
-  - $T_{\mathrm{film}}$ is the film temperature used for property evaluation [K]
+  where:
 
-  The material properties are:
-  - $\mu$ is the dynamic viscosity [Pa·s]
-  - $\rho$ is the mass density [kg/m$^3]
-  - $k$ is the thermal conductivity [W/(m·K)]
-  - $\mathrm{Pr}$ is the Prandtl number [-]
-  - $\beta$ is the volumetric thermal expansion coefficient [1/K]
+  - $h$ is the heat-transfer coefficient in W/(m$^2$ K)
+  - $N$ is the dimensionless Nusselt number
+  - $k$ is the thermal conductivity in W/(m K)
+  - $D$ is the hydraulic diameter in m
 
-  The Reynolds number is:
-  $$ \mathrm{Re} = \frac{G\,D_H}{\max(\mu,\epsilon)} $$
-  - $G$ is the mass flux [kg/(m$^2\cdot$s)]
-  - $D_H$ is the hydraulic diameter / characteristic length [m]
-  - $\epsilon$ is a small numerical floor (OpenFOAM: SMALL)
+  The Reynolds and Prandtl numbers used by the forced-convection correlations are
+  formed as $R = G D/\mu$ and $P = c_p\mu/k$, with the Prandtl number obtained
+  directly from IF97.
 
-  For each correlation, the returned HTC is limited below by a small numerical
-  value to avoid division-by-zero and non-physical zeros.
+  For the analytical laminar model, $N = 4.36$. The Gnielinski and Dittus-Boelter
+  models use their standard turbulent pipe-flow correlations. The natural-convection
+  tube model evaluates a Rayleigh-like quantity
+  $A = g\beta\lvert T_w-T_0\rvert D^3/\nu^2$ and combines turbulent and laminar
+  contributions. These correlations are consistent with standard treatments in
+  heat-transfer texts such as Todreas and Kazimi.
 
-  Forced-convection models:
-  - analyticalLaminar:
-    $$ h = \max\!\left(\frac{k}{D_H}\,4.36,\epsilon\right) $$
-  - Gnielinski (with $\mathrm{Re}_{\mathrm{eff}}=\max(\mathrm{Re},2300)$):
-    $$ h = \max\!\left(\frac{k}{D_H}\,
-    \frac{(0.5f)(\mathrm{Re}_{\mathrm{eff}}-1000)\mathrm{Pr}}
-    {1+12.7\sqrt{0.5f}\left(\mathrm{Pr}^{2/3}-1\right)},\epsilon\right) $$
-    $$ f = \left(1.58\ln(\mathrm{Re}_{\mathrm{eff}})-3.28\right)^{-2} $$
-  - DittusBoelter:
-    $$ h = \max\!\left(\frac{k}{D_H}\,0.023\,\mathrm{Re}^{0.8}\mathrm{Pr}^{0.4},\epsilon\right) $$
-
-  Natural-convection TRACE/Churchill-Chu style (as implemented here for the
-  TRACE tube/rod-bundle option):
-  - $\Delta T = |T_w - T_0|$
-  - $\nu = \mu/\max(\rho,\epsilon)$
-  - $g$ is gravitational acceleration [m/s$^2$], taken as 9.80665
-
-  The HTC is computed as the maximum of a turbulent-like and laminar-like
-  natural-convection contribution:
-  $$ h = \max\!\left(\max(h_{\mathrm{Turb}},h_{\mathrm{Lam}}),\epsilon\right) $$
-  $$ h_{\mathrm{Turb}} = 0.1\frac{k}{D_H}\mathrm{Pr}^{1/3}
-     \left(\frac{g\beta\Delta T\,D_H^3}{\max(\nu^2,\epsilon)}\right)^{1/3} $$
-  $$ h_{\mathrm{Lam}} = 0.59\frac{k}{D_H}\mathrm{Pr}^{1/4}
-     \left(\frac{g\beta\Delta T\,D_H^3}{\max(\nu^2,\epsilon)}\right)^{1/4} $$
-
-  For Churchill-Chu, the implementation is selected via the model enum; the
-  hydraulic diameter $D_H$ is interpreted as the vertical plate height.
+  - $T_0$ is the bulk coolant temperature in K
+  - $T_w$ is the wall temperature in K
+  - $G$ is the mass flux in kg/(m$^2$ s)
+  - $\mu$ is the dynamic viscosity in Pa s
+  - $c_p$ is the specific heat capacity in J/(kg K)
+  - $\beta$ is the volumetric thermal-expansion coefficient in 1/K
+  - $\nu$ is the kinematic viscosity in m$^2$/s
+  - $g$ is the gravitational acceleration, set to 9.80665 m/s$^2$
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

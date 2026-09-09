@@ -6,13 +6,12 @@ options:
   type: scalar
   required: true
   description: |
-    Fast neutron fluence in $10^{25}\,\mathrm{n/m^2}$ (the code multiplies the
-    input by $10^{25}$).
+    Fast neutron fluence in 1e25 n/m2
 - key: meanHydrogenConcentration
   type: scalar
   required: true
   description: |
-    Mean hydrogen concentration in the cladding (wt.ppm).
+    Mean hydrogen concentration in the cladding (wppm).
 - key: rimThicknessReductionFactor
   type: bool
   required: false
@@ -34,7 +33,7 @@ options:
   type: scalar
   required: false
   description: |
-    Hydrogen concentration in the rim region (wt.ppm), used when
+    Hydrogen concentration in the rim region (wppm), used when
     `rimThicknessReductionFactor` is enabled.
 usage:
 - comment: |
@@ -44,7 +43,7 @@ usage:
     {
         cladding
         {
-            material Zircaloy;
+            type Zircaloy;
 
             failureModel
             {
@@ -60,14 +59,64 @@ usage:
     }
 - comment: |
     Example with rim-thickness reduction factor enabled.
-  snippet: "materials\n{\n    cladding\n    {\n        material Zircaloy;\n\n        failureModel\n        {\n           \
-    \ type                    ZircaloyRIAJernkvistModified;\n\n            phi                     1.0;\n            meanHydrogenConcentration\
-    \ 400;\n\n            rimThicknessReductionFactor true; \n            rimHydrogenConcentration 1200;\n            rimThickness\
-    \ 80;\n            cladOuterRadius 4.75e-3;\n            }\n    }\n}"
-dictionary: neutronicsProperties
+  snippet: |-
+    materials
+    {
+        cladding
+        {
+            type Zircaloy;
+
+            failureModel
+            {
+                type                    ZircaloyRIAJernkvistModified;
+
+                phi                     1.0;
+                meanHydrogenConcentration 400;
+
+                rimThicknessReductionFactor true;
+                rimHydrogenConcentration 1200;
+                rimThickness 80;
+                cladOuterRadius 4.75e-3;
+            }
+        }
+    }
+formulation: |
+  The model evaluates PCMI failure by comparing the accumulated equivalent
+  plastic strain in the cladding with an empirical ductility limit dependent on
+  temperature, hydrogen concentration, neutron fluence, and, optionally, the
+  hydride-rim thickness. Failure is predicted when the local plastic-strain
+  utilization reaches unity, following the Jernkvist RIA criterion.
+
+  $$
+  \varepsilon_{\mathrm{lim}} =
+  S_0(T)\,f_H(C_H)\,f_\Phi(\Phi)\,f_{\mathrm{rim}}
+  $$
+
+  $$
+  \mathrm{CFP} =
+  \frac{\varepsilon_{\mathrm{p,eq}}}{\varepsilon_{\mathrm{lim}}},
+  \qquad
+  \mathrm{failure}\ \Longleftrightarrow\ \mathrm{CFP}\geq 1
+  $$
+
+  $$
+  f_{\mathrm{rim}} =
+  \begin{cases}
+  1, & \text{rim-thickness reduction disabled},\\
+  f_{\mathrm{rim}}(t_{\mathrm{rim}},R_{\mathrm{CO}},C_{\mathrm{H,rim}}),
+  & \text{rim-thickness reduction enabled}.
+  \end{cases}
+  $$
+
+  - $T$ is the local cladding temperature.
+  - $S_0(T)$ is the temperature-dependent reference ductility returned by ``computeS0``.
+  - $C_H$ is the mean cladding hydrogen concentration set by ``meanHydrogenConcentration``.
+  - $\Phi$ is the fast-neutron fluence, set by ``phi`` and converted internally to $\mathrm{n\,m^{-2}}$.
+  - $\varepsilon_{\mathrm{p,eq}}$ is the accumulated equivalent plastic strain obtained from ``epsilonP``.
+  - $f_H$ and $f_\Phi$ are the empirical hydrogen- and fluence-dependent reduction factors.
+  - $t_{\mathrm{rim}}$, $R_{\mathrm{CO}}$, and $C_{\mathrm{H,rim}}$ are set by ``rimThickness``, ``cladOuterRadius``, and ``rimHydrogenConcentration``.
+  - $\mathrm{CFP}$ is the cladding-failure prediction field. The formulation follows the empirical treatment of Jernkvist for Zircaloy RIA failure; see Todreas and Kazimi and the Jernkvist RIA failure correlations.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - options
-  - dictionary
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

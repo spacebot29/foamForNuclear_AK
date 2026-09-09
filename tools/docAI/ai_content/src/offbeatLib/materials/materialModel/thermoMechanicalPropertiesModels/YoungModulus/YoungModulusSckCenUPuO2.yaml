@@ -2,55 +2,139 @@ description: |
   Correlation for Young's modulus of (U,Pu)O2 MOX fuel from SCK-CEN
   developed for TRANSURANUS.
 
+  The model computes the Young's modulus from the plutonium concentration,
+  oxygen-to-metal ratio, temperature, fuel porosity, and, optionally, an
+  isotropic-cracking correction. The uranium and plutonium number-density
+  fields are required at run time; americium and neptunium number-density
+  fields are used when available.
+
   Source: https://re.public.polimi.it/retrieve/handle/11311/1172415/619939/Technical%20Report_INSPYRE_WP7-D7.2_%282020%29.pdf
 options:
+- key: E1
+  type: scalar
+  location: YoungModulus
+  required: false
+  default: 0.9796
+  description: |
+    Coefficient of the temperature factor $f(T)$. This legacy parameter is
+    read from the ``YoungModulus`` sub-dictionary when that sub-dictionary
+    exists, or when the supplied dictionary itself is named ``YoungModulus``.
+    The constructor initializes this coefficient to 219.12 when the legacy
+    ``YoungModulus`` lookup is not performed.
+- key: E2
+  type: scalar
+  location: YoungModulus
+  required: false
+  default: 3.1597e-05
+  description: |
+    Linear temperature coefficient in the temperature factor $f(T)$. This
+    legacy parameter is read from the ``YoungModulus`` sub-dictionary when
+    that sub-dictionary exists, or when the supplied dictionary itself is
+    named ``YoungModulus``. The constructor initializes this coefficient to
+    -0.0154 when the legacy lookup is not performed.
+- key: E3
+  type: scalar
+  location: YoungModulus
+  required: false
+  default: -7.6164e-08
+  description: |
+    Quadratic temperature coefficient in the temperature factor $f(T)$. This
+    legacy parameter is read from the ``YoungModulus`` sub-dictionary when
+    that sub-dictionary exists, or when the supplied dictionary itself is
+    named ``YoungModulus``. The constructor initializes this coefficient to
+    -9.0e-6 when the legacy lookup is not performed.
+- key: EPuO2
+  type: scalar
+  location: YoungModulus
+  required: false
+  default: 249.45
+  description: |
+    Young's modulus of PuO2, in GPa, used in the initial MOX modulus
+    interpolation.
+- key: EUO2
+  type: scalar
+  location: YoungModulus
+  required: false
+  default: 218.74
+  description: |
+    Young's modulus of UO2, in GPa, used in the initial MOX modulus
+    interpolation.
+- key: oxygenMetalRatio
+  type: scalar
+  required: false
+  description: |
+    This key is retained for compatibility with the existing documentation,
+    but it is not read by the source code. The source-code parameter is
+    ``oxygenToMetalRatio``.
+- key: oxygenToMetalRatio
+  type: scalar
+  required: false
+  default: 2.0
+  description: |
+    Oxygen-to-metal ratio $O/M$. The constructor uses this value to compute
+    the oxygen deficiency $y=2-O/M$.
+- key: isotropicCracking
+  type: bool
+  required: false
+  default: false
+  description: |
+    Enables the deprecated legacy isotropic-cracking correction. If the
+    ``damageModel`` key is present, legacy isotropic cracking is disabled
+    regardless of this option.
+- key: damageModel
+  type: word
+  required: false
+  description: |
+    Presence of this key disables the deprecated legacy isotropic-cracking
+    correction. The source code only checks whether the key is present; it
+    does not read its value.
+- key: nCracksMax
+  type: scalar
+  required: true
+  description: |
+    Maximum number of cracks used by the legacy isotropic-cracking
+    correction. This value is read only when ``isotropicCracking`` is
+    enabled and ``damageModel`` is absent.
 - key: E1
   type: scalar
   required: false
   default: 0.9796
   description: |
-    Option read by the model (from the optional sub-dictionary `YoungModulus`).
+    Option read by the model.
 - key: E2
   type: scalar
   required: false
   default: 3.1597e-05
   description: |
-    Option read by the model (from the optional sub-dictionary `YoungModulus`).
+    Option read by the model.
 - key: E3
   type: scalar
   required: false
   default: -7.6164e-08
   description: |
-    Option read by the model (from the optional sub-dictionary `YoungModulus`).
+    Option read by the model.
 - key: EPuO2
   type: scalar
   required: false
   default: 249.45
   description: |
-    Option read by the model (from the optional sub-dictionary `YoungModulus`).
+    Option read by the model.
 - key: EUO2
   type: scalar
   required: false
   default: 218.74
   description: |
-    Option read by the model (from the optional sub-dictionary `YoungModulus`).
-- key: oxygenMetalRatio
-  type: scalar
-  required: false
-  default: 2.0
-  description: |
-    Oxygen-to-metal ratio. Used to compute the deviation from stoichiometry
-    $y = 2 - O/M$ (see `y_` in the source). If not provided, defaults to 2.0.
+    Option read by the model.
 usage:
 - comment: |
-    Example selection of the `UPuO2SckCen` thermalExpansion model.
+    Example selection of the `UPuO2SckCen` YoungModulus model.
   snippet: |-
     materials
     {
       fuel
       {
         type UPuO2;
-        thermalExpansion
+        YoungModulus
         {
           type UPuO2SckCen;
           // E1 0.9796;
@@ -62,10 +146,49 @@ usage:
         }
       }
     }
-dictionary: neutronicsProperties
+formulation: |
+  The oxygen deficiency is defined as $y = 2 - O/M$, where the
+  ``oxygenToMetalRatio`` parameter sets $O/M$. The uncorrected MOX modulus is
+  interpolated from the uranium- and plutonium-dioxide moduli according to the
+  plutonium mass fraction $w_{\mathrm{Pu}}$:
+  $$
+  E_0 = (1-w_{\mathrm{Pu}})E_{\mathrm{UO2}} +
+        w_{\mathrm{Pu}}E_{\mathrm{PuO2}}.
+  $$
+
+  The oxygen-deficiency correction is piecewise linear:
+  $$
+  E =
+  \begin{cases}
+  E_0 - 586y, & 0 \leq y \leq 0.037,\\
+  E_0 - 0.037(586) - 126.59(y-0.037), & y > 0.037,\\
+  E_0, & y < 0.
+  \end{cases}
+  $$
+
+  The temperature factor is
+  $$
+  f(T) = E_1 + E_2 T + E_3 T^2,
+  $$
+  where the coefficients are set by the ``E1``, ``E2``, and ``E3``
+  parameters. The temperature-adjusted modulus is $E f(T)/f(273)$ and is
+  converted to pascals by multiplication by $10^9$.
+
+  Porosity $p$ reduces the modulus using
+  $$
+  E_{\mathrm{por}} =
+  E_{\mathrm{T}}\frac{(1-p)^2}{1+1.1p},
+  $$
+  with the porosity limited to a maximum value of $0.3$.
+
+  When legacy isotropic cracking is enabled, the result is additionally
+  multiplied by $f_\nu^{n}$, where $n$ is the computed crack count and
+  $f_\nu$ is a constant based on Poisson's ratio $\nu=0.276$. The crack count
+  is limited by ``nCracksMax``.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
   - options
-  - dictionary
+  - formulation

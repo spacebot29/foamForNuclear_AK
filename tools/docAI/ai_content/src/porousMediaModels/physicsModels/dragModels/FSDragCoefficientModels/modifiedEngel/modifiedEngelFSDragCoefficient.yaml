@@ -27,18 +27,37 @@ usage:
     }
 
     // ... other subdictionaries
+formulation: |-
+  The model represents wire-wrapped fuel-bundle pressure loss with the modified
+  Engel turbulent friction-factor correlation and converts the resulting Darcy
+  pressure loss into an equivalent fluid–structure drag coefficient. This
+  treatment follows the wire-wrapped bundle correlation review of Bubelis and
+  Schikorr (2008), building on standard pressure-drop relations described by
+  Todreas and Kazimi.
+
+  $$
+  f = 0.8064\,\mathrm{Re}^{-0.25}
+  $$
+
+  - $f$ is the Darcy friction factor.
+  - $\mathrm{Re}$ is the bundle Reynolds number based on the hydraulic diameter.
+
+  $$
+  \Delta p = f\frac{L}{d_h}\frac{\rho U^2}{2},
+  \qquad
+  C_D = \frac{\Delta p A_c}{\tfrac{1}{2}\rho U^2 A_s}
+      = f\frac{L}{d_h}\frac{A_c}{A_s}
+  $$
+
+  - $\Delta p$ is the frictional pressure drop.
+  - $L$ is the characteristic flow length.
+  - $d_h$ is the hydraulic diameter.
+  - $\rho$ is the fluid density.
+  - $U$ is the cross-sectional mean fluid velocity.
+  - $A_c$ is the flow cross-sectional area.
+  - $A_s$ is the wetted fluid–structure reference area.
+  - $C_D$ is the equivalent drag coefficient returned by the model.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
-  modified_sections:
-  - usage
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   formulation_added: true
-formulation: |
-  The model provides a cell-wise drag/pressure-drop coefficient for wire-wrapped fuel bundles using a semi-empirical Engel-type correlation (Bubelis & Schikorr, 2008). In the code, this appears as a scalar closure returned by ``value(celli)`` and is used by the surrounding two-phase/FS framework as the effective drag coefficient (see Duderstadt & Hamilton; Todreas & Kazimi for bundle pressure-drop/friction-factor context).
-
-  $$ C_{D,\mathrm{FS}}(x) \equiv \texttt{value(celli)} $$
-
-  - $C_{D,\mathrm{FS}}(x)$ is the effective fluid–structure drag/pressure-drop coefficient used by the solver at location $x$ (OpenFOAM: per-cell scalar returned by ``value``).
-  - $x$ is the spatial position corresponding to a computational cell index ``celli``.
-
-  The correlation is parameterized through the ``FSPair`` (bundle/geometry and flow state) and user coefficients in the model dictionary; the exact algebraic form is implemented in ``modifiedEngel.C`` (not shown here).

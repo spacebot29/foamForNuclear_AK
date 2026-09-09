@@ -25,10 +25,15 @@ Class
     Foam::ZircaloyLimback
 
 Description
-    Limback creep model
+    Limback creep model for Zircaloy cladding.
 
-    \htmlinclude creepModel_ZircaloyLimback.html
-    
+    Combines thermal creep, irradiation creep, and primary creep
+    contributions using the correlation of Limback and Andersson
+    (1996) for Stress-Relief Annealed (SRA) Zircaloy cladding.
+
+    \par Documentation
+        See ZircaloyLimback.yaml for full options reference.
+
 SourceFiles
     ZircaloyLimback.C
 

@@ -7,14 +7,16 @@ options:
   required: false
   default: Bu
   description: |
-    Name of the burnup field used to compute the conductivity.
+    Name of the burnup field used by the conductivity correlation.
 - key: densityFraction
   type: scalar
   required: false
   default: 0.945
   description: |
-    Fuel density fraction used by the correlation. The fuel porosity is
-    computed as $1-\phi$, where $\phi$ is set by this parameter.
+    Fraction of theoretical density used by the correlation.
+
+    Optional override: if not provided here, it is expected in the material
+    base/composition dictionary.
 usage:
 - comment: |
     Example selection of the Lanning–Beyer conductivity correlation for MOX fuel in the `solverDict`.
@@ -35,7 +37,36 @@ usage:
         }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - formulation
   - options
+  formulation_added: true
+formulation: |
+  The model evaluates the temperature-dependent lattice conductivity of MOX
+  fuel and applies empirical corrections for burnup, oxygen-to-metal ratio,
+  and fuel density. The reference 95% theoretical-density conductivity is
+  represented by the Lanning–Beyer correlation, consistent with fuel-thermal
+  conductivity treatments in Todreas and Kazimi.
+
+  $$
+  q_{95}(T)=
+  \left(0.0375+2.2\times10^{-4}T+1.5\times10^{-8}T^2\right)^{-1}
+  +\frac{4.715\times10^{9}}{T^2}\exp\left(-\frac{16361}{T}\right)
+  $$
+
+  $$
+  k=q_{95}(T)\,G(b,o,r),\qquad p=1-r
+  $$
+
+  - $k$ is the effective fuel thermal conductivity in W m⁻¹ K⁻¹.
+  - $q_{95}$ is the reference conductivity for 95% theoretical density.
+  - $T$ is the local absolute temperature in K, represented by the OpenFOAM
+    temperature field.
+  - $b$ is local burnup, obtained from the field named by ``burnupName``.
+  - $o$ is the local oxygen-to-metal ratio from ``oxygenMetalRatio``.
+  - $r$ is the fuel density fraction set by ``densityFraction``.
+  - $p$ is the fuel porosity.
+  - $G$ is the combined empirical Lanning–Beyer correction for burnup,
+    oxygen stoichiometry, and density.

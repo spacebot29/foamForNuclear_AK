@@ -1,8 +1,8 @@
 description: |
   Burnup model that tracks the evolution of the local burnup by integrating the
-  the volumetric power density field (divided by local density field) over time.
+  volumetric power density field (divided by local density field) over time.
 
-  The burnup is expressed in MWd/MT$_{oxide}$** and is updated at each time step.
+  The burnup is expressed in MWd/MT$_{oxide}$ and is updated at each time step.
 
 formulation: |
   At each time step, the updated burnup is computed as:
@@ -38,13 +38,13 @@ options:
 
 usage:
   - comment: |
-      Activate the `fromPower` burnup model and (optionally) specify the name of
-      the volumetric power density field in the `burnupOptions` sub-dictionary.
+      Activate the ``fromPower`` burnup model; optionally override the name of
+      the volumetric power density field:
     snippet: |
-      burnup fromPower;
-
-      burnupOptions
+      burnup
       {
-          // Name of the heat source field (default: "Q")
+          type  fromPower;
+
+          // optional
           heatSourceName  "Q";
       }

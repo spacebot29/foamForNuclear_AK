@@ -36,12 +36,11 @@ description: |
   $$
 
   \vartable
-    Parameter        | Description
     $\phi_g$         | Neutron flux for the gth energy group
     $C_k$            | Concentration of the kth delayed neutron precursor group
     $D_g$            | Neutron diffusion coefficient for the gth energy group
     $\chi_{p,g}$     | Prompt neutron yield for the gth energy group
-    $\chi_{d,g}$     | Delayed neutron yield for the ith energy group
+    $\chi_{d,g}$     | Delayed neutron yield for the kth delayed neutron precursor group
     $k_{eff}$        | Effective multiplication factor
     $\beta_{tot}$    | Total delayed neutron fraction
     $\beta_k$        | Delayed neutron fraction for the kth delayed neutron precursor group
@@ -49,9 +48,9 @@ description: |
     $\Sigma_{f,g}$   | Fission cross section for the gth energy group
     $\Sigma_{r,g}$   | Removal (disappearance) cross section for the gth energy group
     $\Sigma_{h \rightarrow g}$ | Group-transfer cross section from the hth to the gth energy group
-    $S_{n,g}$        | Fission neutron source from neutron energy groups others than the gth
+    $S_{n,g}$        | Fission neutron source from neutron energy groups other than the gth
     $S_d$            | Delayed neutron source
-    $S_{s,g}$        | Scattering neutron source from neutron energy groups others than the gth
+    $S_{s,g}$        | Scattering neutron source from neutron energy groups other than the gth
     $S_g$            | External neutron source for the gth energy group
     $\mathbf{u}$     | Fuel velocity
     $v_g$            | Average neutron velocity for the gth energy group
@@ -75,6 +74,23 @@ options:
   type: label
   required: true
   description: Number of delayed neutron precursor groups.
+- key: maxDeltaT
+  type: scalar
+  dictionary: controlDict
+  required: false
+  default: GREAT
+  description: Upper bound on the time step used by the neutronics adaptive time-step control.
+- key: deltaT
+  type: scalar
+  dictionary: controlDict
+  required: true
+  description: Current simulation time-step size used by the neutronics adaptive time-step control.
+- key: maxPowerVariation
+  type: scalar
+  dictionary: controlDict
+  required: false
+  default: 0.025
+  description: Maximum allowed relative power variation used to limit the adaptive neutronics time step.
 usage:
 - comment: |
     In the ``constant/neutronicsProperties`` file, for keff calculation in a
@@ -86,9 +102,11 @@ usage:
   snippet: |-
     eigenvalueNeutronics        false;
     externalSourceNeutronics    true;
+dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - options
+  - dictionary

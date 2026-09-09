@@ -1,37 +1,45 @@
 description: |-
-  Rheme correlation for pressure drop.
+  Rehme correlation for pressure drop in wire-wrapped fuel-pin bundles.
+
+  The correlation computes the drag coefficient as follows:
 
   $$
-      P_t = D_p + 1.0444 D_w
-  $$
-
-  $$
-      P_{w,pin} = N_p \pi (D_p + D_w)
-  $$
-
-  $$
-      B = \sqrt{\frac{P_t}{D_p}}
-          + \left(
-              7.6\, \frac{D_p + D_w}{L_w}
-              \left( \frac{P_t}{D_p} \right)^2
-            \right)^{2.16}
+  P_t = D_p + 1.0444 D_w
   $$
 
   $$
-      A = \frac{P_{w,pin}}{P_{w,pin} + P_{w,wrap}}
+  P_{w,pin} = N_p \pi (D_p + D_w)
   $$
 
   $$
-      B_1 = 64 \sqrt{B}
+  B = \sqrt{\frac{P_t}{D_p}}
+      + \left(
+          7.6\, \frac{D_p + D_w}{L_w}
+          \left( \frac{P_t}{D_p} \right)^2
+        \right)^{2.16}
   $$
 
   $$
-      B_2 = 0.0816\, B^{0.9335}
+  A = \frac{P_{w,pin}}{P_{w,pin} + P_{w,wrap}}
   $$
 
   $$
-      f_d = A \left( \frac{B_1}{Re} + \frac{B_2}{Re^{0.133}} \right)
+  B_1 = 64 \sqrt{B}
   $$
+
+  $$
+  B_2 = 0.0816\, B^{0.9335}
+  $$
+
+  $$
+  f_d = A \left( \frac{B_1}{Re} + \frac{B_2}{Re^{0.133}} \right)
+  $$
+
+  The symbols $N_p$, $D_p$, $D_w$, $L_w$, and $P_{w,wrap}$ are set by
+  the ``numberOfPins``, ``pinDiameter``, ``wireDiameter``,
+  ``wireLeadLen``, and ``wetWrapPerimeter`` input parameters,
+  respectively. The Reynolds number $Re$ is obtained from the fluid–
+  structure pair.
 
   Reference publications:
 
@@ -40,25 +48,25 @@ description: |-
     DOI: 10.13182/NT73-A31250.
 options:
 - key: numberOfPins
-  type: int
+  type: label
   required: true
-  description: Number of pins $N_p$.
+  description: Number of pins, setting $N_p$.
 - key: pinDiameter
   type: scalar
   required: true
-  description: Pin diameter $D_p$.
+  description: Diameter of the pin, setting $D_p$.
 - key: wetWrapPerimeter
   type: scalar
   required: true
-  description: Wetted wrapper perimeter $P_{w,wrap}$ (wrapper only).
+  description: Wetted wrapper perimeter, setting $P_{w,wrap}$.
 - key: wireDiameter
   type: scalar
   required: true
-  description: Wire diameter $D_w$.
+  description: Diameter of the wire, setting $D_w$.
 - key: wireLeadLen
   type: scalar
   required: true
-  description: Wire lead length $L_w$ (pitch of the wrapper wire).
+  description: Wire lead length, or wrapper-wire pitch, setting $L_w$.
 usage:
 - comment: |
     The drag model is specified via the ``type`` entry in the ``physicsModels/dragModels/<zoneName>`` subdictionary of the ``phaseProperties`` file.
@@ -91,20 +99,41 @@ usage:
     }
 
     // ... other subdictionaries
-formulation: |-
-  The Rehme spacer pressure-drop correlation is implemented as a drag coefficient
-  model. The model pre-computes the constants $A$, $B_1$, and $B_2$ from the
-  geometry and then evaluates the drag coefficient as
-  $$
-      f_d = A \left( \frac{B_1}{Re} + \frac{B_2}{Re^{0.133}} \right),
-  $$
-  where $Re$ is the Reynolds number returned by the base class [@FSDragCoefficientModel].
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - options
   - formulation
-  - dictionary
+  - options
+  formulation_added: true
+formulation: |-
+  The Rehme model represents frictional pressure loss in a wire-wrapped fuel-pin bundle through a geometry-dependent drag coefficient. The coefficient is evaluated from the local fluid–structure Reynolds number and precomputed bundle geometry factors, following Rehme (1973).
+
+  $$
+  P = d + 1.0444w,\qquad
+  W_p = n\pi(d+w)
+  $$
+
+  $$
+  B = \sqrt{\frac{P}{d}}+
+  \left[7.6\frac{d+w}{l}\left(\frac{P}{d}\right)^2\right]^{2.16},
+  \qquad
+  A=\frac{W_p}{W_p+W_c}
+  $$
+
+  $$
+  B_1=64\sqrt{B},\qquad
+  B_2=0.0816B^{0.9335},\qquad
+  f_d=A\left(\frac{B_1}{R}+\frac{B_2}{R^{0.133}}\right)
+  $$
+
+  - $n$ is the number of pins, set by ``numberOfPins``.
+  - $d$ is the pin diameter, set by ``pinDiameter``.
+  - $w$ is the wire diameter, set by ``wireDiameter``.
+  - $l$ is the wire lead length, set by ``wireLeadLen``.
+  - $W_c$ is the wetted wrapper perimeter, set by ``wetWrapPerimeter``.
+  - $R$ is the local Reynolds number obtained from the fluid–structure pair.
+  - $f_d$ is the dimensionless drag coefficient returned by the model.
+
+  This empirical correlation is described by Rehme, *Nuclear Technology* 17 (1973), 15–23, DOI: 10.13182/NT73-A31250.

@@ -73,7 +73,7 @@ usage:
       {
           cladding
           {
-              material HastelloyN;
+              type HastelloyN;
 
               densityModel            constant;
               heatCapacityModel       constant;

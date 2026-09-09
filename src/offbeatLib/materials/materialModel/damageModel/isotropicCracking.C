@@ -198,9 +198,9 @@ void Foam::isotropicCracking::soften
         }
         else if (isotropicCrackingType_ == "JankusWeeks")
         {
-            Ei =  pow(2.0/3.0, nCracksi);
-            nui =  pow(0.5, nCracksi)*nui;            
-        }    
+            Ei =  pow(2.0/3.0, nCracksi)*Ei;
+            nui =  pow(0.5, nCracksi)*nui;
+        }
         else
         {                
             FatalErrorInFunction()

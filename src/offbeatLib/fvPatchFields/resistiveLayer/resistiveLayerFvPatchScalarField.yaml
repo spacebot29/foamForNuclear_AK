@@ -1,0 +1,34 @@
+description: |
+  Corrects the boundary temperature to account for the additional thermal
+  resistance of a thin surface layer (oxide scale, crud deposit, etc.). The
+  effective outer temperature :math:`T_\text{out}` satisfies:
+
+  .. math::
+
+     T_\text{out} = T_\text{wall} - \frac{q''}{\alpha}
+
+  where :math:`\alpha` is the layer's heat transfer coefficient (W/m²/K) and
+  :math:`q''` is the local heat flux.
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial temperature (K). Overwritten by the solver on update.
+
+  - key: alpha
+    type: scalar
+    required: false
+    default: 0.0
+    description: |
+      Heat transfer coefficient of the thin layer (W/m²/K). Zero (default)
+      means no resistive correction is applied.
+
+usage:
+  - snippet: |
+      cladOuter
+      {
+          type    resistiveLayer;
+          alpha   uniform 1e6;
+          value   uniform 300;
+      }

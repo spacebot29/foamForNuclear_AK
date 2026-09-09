@@ -25,37 +25,19 @@ Class
     Foam::resistiveLayerFvPatchScalarField
 
 Description
-    The `resistiveLayer` corrects the thermal conductivity boundary value
-    to account for a thin resistive layer (oxide or crud) on the outer 
-    surface.
+    Corrects the boundary temperature to account for the additional thermal
+    resistance of a thin surface layer (oxide scale, crud deposit, etc.). The
+    effective outer temperature T_\text{out} satisfies:
 
-________________________________________________________________________________
+    .. math::
 
-\par Options
-    The `resistiveLayer` fvPatchField can be selected in the patch subdictionary
-    inside the `boundaryField` subdictionary of the temperature field.
+       T_\text{out} = T_\text{wall} - \frac{q''}{\alpha}
 
-    Parameters in the patch subdictionary for `fixedTemperature`:
+    where \alpha is the layer's heat transfer coefficient (W/m²/K) and
+    q'' is the local heat flux.
 
-    - <b>`alpha`</b> - Outer layer heat transfer coefficient (W/m2.K). 
-      If not present, zero is assumed.
-    - <b>`value`</b> - The initial value, which will be overwritten when
-      the boundary is updated.
-
-________________________________________________________________________________
-
-Usage
-    To apply the `resistiveLayer` boundary condition to a given patch, the
-    following example can be used as a template:
-    
-    \verbatim
-        claddingOuterSurface
-        {
-            type            resistiveLayer;
-            value           uniform 300;
-            alpha           uniform 1e6;
-        }
-    \endverbatim        
+    \par Documentation
+        See resistiveLayerFvPatchScalarField.yaml for full options reference.
 
 SourceFiles
      resistiveLayerFvPatchScalarField.C

@@ -25,13 +25,15 @@ Class
     Foam::yieldStressFraptran
 
 Description
-    yield stress model from WGFS RIA fuel codes benchmark Phase II specifications. 
-    https://www.oecd-nea.org/jcms/pl_19704/reactivity-initiated-accident-ria-fuel-codes-benchmark-phase-ii-volume-2-task-no-1-specifications?details=true
+    Yield stress model from the FRAPTRAN fuel code / MATPRO database.
 
-    The model itself comes from the Fraptran fuel code and the Matpro database.
-    The yield stress is dependant on temperature, fast neutronce fluence, Cold Work amount and strain rate.
+    Developed for the OECD-NEA RIA fuel-codes benchmark Phase II
+    (WGFS specifications). The yield stress depends on temperature,
+    fast neutron fluence, cold-work fraction, and strain rate according
+    to the FRAPTRAN/MATPRO correlation.
 
-    \htmlinclude yieldStressModel_yieldStressFraptran.html
+    \par Documentation
+        See yieldStressFraptran.yaml for full options reference.
 
 SourceFiles
     yieldStressFraptran.C

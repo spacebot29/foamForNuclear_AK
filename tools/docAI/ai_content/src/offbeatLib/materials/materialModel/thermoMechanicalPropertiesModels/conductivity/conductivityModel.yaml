@@ -1,15 +1,34 @@
 description: |
-  Mother class for conductivity models.
+  Abstract base class for conductivity models.
 
-  This class provides the run-time selection interface for specific
-  conductivity implementations. Derived classes must implement
-  ``correct(scalarField& sf, const scalarField& T, const labelList& addr)``
-  to update the conductivity field based on the local temperature.
-admonitions: []
-dictionary: neutronicsProperties
-options: []
+  The model stores a reference to the computational mesh and defines the common
+  runtime-selection interface used to instantiate a specific conductivity
+  implementation. Derived models must implement the `correct` function, which
+  updates conductivity values from temperature values at the supplied cell
+  addresses.
+
+  Conductivity models are selected using the `conductivity` sub-dictionary and
+  its `type` entry. If this sub-dictionary is absent, the model selection falls
+  back to the default model supplied by the calling code.
+options:
+- key: type
+  type: word
+  location: conductivity
+  required: false
+  description: |
+    Runtime type name of the conductivity model to instantiate. This entry is
+    read from the `conductivity` sub-dictionary. If the sub-dictionary is not
+    present, the default model provided by the caller is selected.
+- key: conductivityModel
+  type: word
+  required: false
+  description: |
+    Deprecated top-level conductivity model selection keyword. Its value is
+    used as the runtime type name when present, and the complete input
+    dictionary is passed to the selected model as its model dictionary.
+    Prefer the `conductivity` sub-dictionary with a `type` entry.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

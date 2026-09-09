@@ -28,10 +28,10 @@ externalOptions:
   - key: nSlices
     path: solverDict.materials.<material>
     type: label
-    required: true
+    required: false
+    default: 1
     description: |
-      Number of axial slices per material.
-      Required when using TimeDependentLhgr with sliceMapper byMaterial.
+      Number of axial slices per material. Defaults to 1 if not specified.
 
   - key: heightSlices
     path: solverDict.materials.<material>
@@ -55,7 +55,7 @@ usage:
     {
         fuel
         {
-            material   UO2;
+            type   UO2;
 
             ...
 

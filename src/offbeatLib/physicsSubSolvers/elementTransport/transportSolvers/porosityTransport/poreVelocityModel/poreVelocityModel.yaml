@@ -1,0 +1,26 @@
+description: |
+  Base class for pore migration velocity models used by
+  ``porosityTransportSolver``. Computes the local pore velocity
+  :math:`\mathbf{v}_p` driven by the temperature gradient, which advects the
+  porosity field during fuel restructuring.
+
+options:
+  - key: alphaPoreVelocity
+    type: scalar
+    required: false
+    default: 1.0
+    description: Global scaling factor applied to the computed pore velocity.
+
+  - key: regularizeGradT
+    type: bool
+    required: false
+    default: false
+    description: Apply a regularisation to the temperature gradient before computing pore velocity.
+
+  - key: regularizationScale
+    type: scalar
+    required: false
+    default: 0
+    description: |
+      Length scale (m) used for temperature gradient regularisation.
+      Only used when ``regularizeGradT`` is ``true``.

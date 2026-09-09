@@ -25,9 +25,13 @@
      Foam::porosityOutletFvPatchScalarField
  
  Description
-     Boundary condition implemented for testing porosity outflow. From 
-     'advective' BC.
- 
+     Outlet boundary condition for porosity transport. Derived from OpenFOAM's
+     advective BC and modified for porosity outflow testing. Applies a mixed
+     boundary treatment based on the local flow velocity.
+
+     \par Documentation
+         See porosityOutletFvPatchScalarField.yaml for full options reference.
+
  SourceFiles
      porosityOutletFvPatchScalarField.C
  

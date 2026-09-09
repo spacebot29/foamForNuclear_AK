@@ -1,30 +1,41 @@
 description: |
-  Generic temperature-dependent yield-stress (TSSp) model where the yield
-  stress varies with plastic strain through an Arrhenius-type dependence on
-  temperature.
+  Generic Arrhenius model for the TSSp quantity as a function of temperature:
 
-  This class updates the internal and boundary values of the yield-stress
-  field $TSSp$ using the local temperature field $T$.
-formulation: |
-  The model assumes an Arrhenius-type evolution of the yield stress with
-  temperature:
-  $$ TSSp(T) = TSSp0 \exp\left(-\frac{Qp}{R\,T}\right) $$
-  where $R$ is the universal gas constant.
+  .. math::
 
-  The implementation applies the same relation to boundary faces using the
-  boundary temperature field values.
+     S(T) = A \exp\!\left(-\frac{Q}{R T}\right)
 
-  - $TSSp(T)$ is the yield stress at temperature $T$ (field $TSSp$)
-  - $TSSp0$ is the pre-exponential factor (dictionary entry `TSSp0`)
-  - $Qp$ is the activation energy-like parameter (dictionary entry `Qp`)
-  - $R$ is the universal gas constant, $R = 8.31446$ J/(mol·K)
-  - $T$ is the local temperature (OpenFOAM field `T`, in K)
-options: []
-externalOptions: []
-admonitions: []
-optionsLocations: []
-usage: []
+  Here, :math:`S` denotes TSSp, :math:`A` is set by the ``TSSp0`` parameter,
+  :math:`Q` is set by the ``Qp`` parameter, and
+  :math:`R = 8.31446\ \mathrm{J\,mol^{-1}\,K^{-1}}` is the gas constant used
+  by the implementation. The pre-exponential factor and activation energy are
+  user-specified, allowing different Arrhenius-type TSSp correlations to be
+  used without code modification.
+options:
+- key: TSSp0
+  type: scalar
+  required: true
+  description: Pre-exponential factor in the Arrhenius expression for TSSp.
+- key: Qp
+  type: scalar
+  required: true
+  description: Activation energy in the Arrhenius expression for TSSp, in J/mol.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options
+  formulation_added: true
+formulation: |
+  The model represents TSSp as a thermally activated material quantity with an Arrhenius dependence on the OpenFOAM temperature field $T$. This form is commonly used for temperature-dependent material properties and constitutive parameters.
+
+  $$
+  S(T)=A\exp\left(-\frac{Q}{RT}\right)
+  $$
+
+  - $S(T)$ is the TSSp quantity evaluated at temperature $T$.
+  - $A$ is the pre-exponential factor set by ``TSSp0``.
+  - $Q$ is the activation energy set by ``Qp``.
+  - $R$ is the universal gas constant, $8.31446\ \mathrm{J\,mol^{-1}\,K^{-1}}$.
+  - $T$ is the absolute temperature from the OpenFOAM field ``T``.

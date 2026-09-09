@@ -25,28 +25,13 @@ Class
     Foam::relocationFrapcon
 
 Description
-    Class modelling the relocation phoenomenon derived from Frapcon.
+    Fuel relocation model based on the FRAPCON formulation.
 
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        fuel
-        {
-            material UO2;
+    Computes fuel relocation as a function of burnup and thermal state, and
+    can include an optional recovery term.
 
-            ...
-
-            relocationModel   UO2Frapcon;
-            GapCold           1e-5;
-            DiamCold          1e-2;
-            outerPatch        fuelOuterSurface;
-        }
-
-        ...
-    }
-    \endverbatim
+    \par Documentation
+        See relocationFrapcon.yaml for full options reference.
 
 SourceFiles
     relocationFrapcon.C

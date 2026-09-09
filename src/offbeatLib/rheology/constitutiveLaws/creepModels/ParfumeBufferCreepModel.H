@@ -25,42 +25,15 @@ Class
     Foam::ParfumeBufferCreepModel
 
 Description
-    Compute creep strain rate in the following way:
-    creep_rate = K*[s1 - vc * (s2 + s3)]*fast_neutron_flux;
-    s1, s2, s3 - Principal stress;
-    vc - Poisson ratio for creep.
+    Irradiation creep model for PyC buffer layer (PARFUME approach).
 
-    Usage
-                \verbatim
-                rheology byMaterial;
+    Computes the creep strain rate for the buffer pyrocarbon (PyC) layer
+    in TRISO fuel particles using the PARFUME code approach. The creep rate
+    depends on the fast neutron flux, local density, and a user-supplied
+    amplification coefficient.
 
-                ...
-
-                // List of materials, one per cellZone.
-                materials
-                {
-                    ...
-
-                    "IPyC|OPyC"
-                    {
-                      material PyC;
-                      ...
-                      rheologyModel misesPlasticCreep;
-
-                      rheologyModelOptions
-                      {
-                          plasticStrainVsYieldStress table
-                          (
-                              (0    1e60)
-                          );
-                           relax 1.0;
-                          creepModel BufferParfume;
-                          fluxConversionFactor       0.91;
-                      }
-
-                    ...
-                }
-                \endverbatim
+    \par Documentation
+        See ParfumeBufferCreepModel.yaml for full options reference.
 
 SourceFiles
     ParfumeBufferCreepModel.C

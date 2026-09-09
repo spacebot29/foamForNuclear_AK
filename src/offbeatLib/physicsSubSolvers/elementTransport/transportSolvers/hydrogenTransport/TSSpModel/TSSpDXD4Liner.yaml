@@ -1,0 +1,4 @@
+description: |
+  DXD4 liner TSSp correlation for hydrogen precipitation. Uses hard-coded
+  Arrhenius parameters specific to DXD4 Zircaloy liner material. No user
+  input required.

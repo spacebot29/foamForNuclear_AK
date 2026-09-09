@@ -1,54 +1,106 @@
 description: |
-  Coolant subchannel boundary condition for sodium-cooled fuel rods.
-
-  This boundary condition solves a 1D axial energy balance for the coolant bulk
-  temperature along the channel to obtain an axial coolant temperature profile.
-  The cladding surface temperature is then related to the coolant bulk temperature
-  through a heat-transfer coefficient $h$, computed using selected Nusselt-number
-  correlations and liquid sodium property models.
-formulation: |
-  The model updates the coolant bulk temperature along the axial direction by
-  enforcing an energy balance between the imposed/available heat transfer to the
-  coolant and the resulting enthalpy rise. The cladding-to-coolant heat transfer
-  is represented through a heat-transfer coefficient $h$ obtained from a Nusselt
-  correlation.
-
-  $$ \dot{m}\, c_p \, \frac{dT}{dz} = q''(z) $$
-  where the heat flux $q''(z)$ is linked to the cladding surface temperature via
-  $h$.
-
-  $$ q''(z) = h(z)\,\bigl(T_w(z)-T(z)\bigr) $$
-
-  The heat-transfer coefficient is computed from a Nusselt correlation of the form
-  $Nu = f(Re,Pr,...)$ and then mapped to $h$ using the hydraulic diameter.
-
-  $$ h(z) = \frac{Nu(z)\,k(z)}{D_h} $$
-
-  Variables and inputs:
-  - $T$ is the coolant bulk temperature (K), obtained from the axial energy balance
-  - $z$ is the axial coordinate
-  - $\dot{m}$ is the coolant mass flow rate (kg/s), from ``massFlowRate`` or ``massFlowRateList``
-  - $c_p$ is the liquid sodium specific heat capacity (J/kg/K), from ``heatCapacityModel`` or constant ``constCp_``
-  - $q''$ is the effective heat flux to the coolant (W/m$^2$) used by the BC update
-  - $T_w$ is the cladding surface temperature (K) used in the heat-transfer relation
-  - $h$ is the heat-transfer coefficient (W/m$^2$/K), relaxed by ``relaxHTC``
-  - $Nu$ is the Nusselt number, selected by ``NusseltModel``
-  - $k$ is the liquid sodium thermal conductivity (W/m/K), from ``conductivityModel``
-  - $D_h$ is the hydraulic diameter (m), from ``hydraulicDiameter``
-
-  Notes:
-  - The implementation supports time-dependent ``massFlowRateList`` and
-    ``inletTemperatureList`` via OpenFOAM ``Function1`` tables (depending on build).
-  - The specific functional forms of $Nu(Re,Pr,...)$ and property correlations are
-    provided by the selected model names (e.g. ``Schad``, ``Lyon``, ``FinkLeibowitz``,
-    ``Vargaftic``, ``Shpilrain``).
-dictionary: neutronicsProperties
-options: []
-externalOptions: []
-optionsLocations: []
-admonitions: []
-usage: []
+  Coolant sub-channel boundary condition for sodium-cooled fuel rods. Solves
+  the 1-D energy equation along the axial direction to compute the bulk sodium
+  temperature profile and the wall temperature via a convective HTC selected
+  from available Nusselt correlations.
+options:
+- key: value
+  type: scalar
+  required: true
+  description: Initial wall temperature (K).
+- key: flowArea
+  type: scalar
+  required: true
+  description: Channel cross-sectional flow area (m²).
+- key: hydraulicDiameter
+  type: scalar
+  required: true
+  description: Hydraulic diameter (m).
+- key: massFlowRate
+  type: scalar
+  required: false
+  description: Sodium mass flow rate (kg/s). Required when ``massFlowRateList`` is not specified.
+- key: massFlowRateList
+  type: table
+  required: false
+  description: Time-dependent sodium mass flow rate. Required when ``massFlowRate`` is not specified.
+- key: inletTemperature
+  type: scalar
+  required: false
+  description: Coolant inlet temperature (K). Required when ``inletTemperatureList`` is not specified.
+- key: inletTemperatureList
+  type: table
+  required: false
+  description: Time-dependent coolant inlet temperature. Required when ``inletTemperature`` is not specified.
+- key: NusseltModel
+  type: word
+  required: false
+  default: Lyon
+  description: Nusselt number correlation for the convective HTC.
+- key: pitchOverDiameter
+  type: scalar
+  required: false
+  description: Fuel-rod pitch-to-diameter ratio, required when ``NusseltModel`` is set to ``Schad``.
+- key: nu
+  type: scalar
+  required: false
+  description: Constant Nusselt number, required when ``NusseltModel`` is set to ``constant``.
+- key: conductivityModel
+  type: word
+  required: false
+  default: FinkLeibowitz
+  description: Sodium thermal conductivity correlation.
+- key: k
+  type: scalar
+  required: false
+  description: Constant sodium thermal conductivity, required when ``conductivityModel`` is set to ``constant``.
+- key: viscosityModel
+  type: word
+  required: false
+  default: Shpilrain
+  description: Sodium dynamic viscosity correlation.
+- key: mu
+  type: scalar
+  required: false
+  description: Constant sodium dynamic viscosity, required when ``viscosityModel`` is set to ``constant``.
+- key: heatCapacityModel
+  type: word
+  required: false
+  default: Vargaftic
+  description: Sodium specific heat capacity correlation.
+- key: cp
+  type: scalar
+  required: false
+  description: Constant sodium specific heat capacity, required when ``heatCapacityModel`` is set to ``constant``.
+- key: relaxHTC
+  type: scalar
+  required: false
+  default: 0.15
+  description: Under-relaxation factor for the HTC update.
+- key: kappa
+  type: word
+  required: false
+  default: k
+  description: Name of the thermal conductivity field used to calculate the wall heat flux.
+- key: writeCoolantT
+  type: bool
+  required: false
+  default: false
+  description: If true, write the coolant temperature as the ``Tcoolant`` field for post-processing.
+usage:
+- snippet: |-
+    cladOuter
+    {
+        type                NaCoolantChannel;
+        flowArea            20e-6;
+        hydraulicDiameter   4.0e-3;
+        massFlowRate        0.15;
+        inletTemperature    565;
+        relaxHTC            1.0;
+        value               uniform 565;
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - options

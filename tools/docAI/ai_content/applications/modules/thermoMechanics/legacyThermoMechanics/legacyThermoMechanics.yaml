@@ -1,146 +1,191 @@
 description: |
-  Derived class for linear elastic thermoMechanics.
+  Derived class for linear elastic thermo-mechanics. The model solves structural
+  displacement and thermal fields, with optional coupling to fuel, thermal-
+  hydraulics, and neutronics fields.
+
+  Material properties are defined in the ``materials`` sub-dictionary, with one
+  material entry per thermo-mechanical zone. The model supports optional plane-
+  stress behavior and iterative stress-analysis correction.
 
   Reference publications [@FIORINA201524] [@FIORINA201515226].
 formulation: |
-  This class provides the coupling infrastructure for a linear elastic
-  thermo-mechanical model, including optional solution of the displacement
-  and thermal fields and support for plane-stress rheology.
+  The model represents an isotropic linear thermo-elastic solid. The stress
+  depends on the elastic strain, obtained by subtracting the thermal strain from
+  the total strain.
 
-  The implementation is organized around the following coupled fields:
-  - displacement field ``disp_``
-  - structural temperature field ``TStruct_``
-  - stress-related fields ``sigmaD_`` and ``divSigmaExp_``
+  $$
+  \boldsymbol{\sigma}
+  =
+  2\mu\left(\boldsymbol{\varepsilon}
+  -\boldsymbol{\varepsilon}_{\mathrm{th}}\right)
+  +\lambda\,\mathrm{tr}\left(
+  \boldsymbol{\varepsilon}
+  -\boldsymbol{\varepsilon}_{\mathrm{th}}\right)\mathbf{I}
+  $$
 
-  The model supports multiple material zones via the ``materials`` sub-dictionary,
-  where zone-wise properties (e.g. ``rho``, ``E``, ``nu``, ``Cp``, ``k``, ``alpha``,
-  and ``Tref``) are read and mapped to internal fields.
+  $$
+  \boldsymbol{\varepsilon}_{\mathrm{th}}
+  =
+  \alpha\left(T-T_{\mathrm{ref}}\right)\mathbf{I},
+  \qquad
+  \boldsymbol{\varepsilon}
+  =
+  \frac{1}{2}\left(\nabla\mathbf{u}+\nabla\mathbf{u}^{T}\right)
+  $$
+
+  where:
+
+  - $\boldsymbol{\sigma}$ is the Cauchy stress tensor.
+  - $\boldsymbol{\varepsilon}$ is the total strain tensor.
+  - $\boldsymbol{\varepsilon}_{\mathrm{th}}$ is the thermal strain tensor.
+  - $\mathbf{u}$ is the displacement field.
+  - $T$ is the structural temperature field.
+  - $T_{\mathrm{ref}}$ is the reference structural temperature.
+  - $\alpha$ is the coefficient of thermal expansion.
+  - $\mu$ and $\lambda$ are the Lamé elastic coefficients, derived from
+    Young's modulus $E$ and Poisson's ratio $\nu$.
+  - $\mathbf{I}$ is the identity tensor.
+
+  The formulation follows standard small-strain linear thermo-elasticity as
+  described, for example, by Todreas and Kazimi and by Duderstadt and Hamilton.
+  When enabled, ``planeStress`` applies the corresponding plane-stress
+  constraint.
 admonitions: []
-dictionary: neutronicsProperties
-optionsLocations: []
 options:
 - key: mechanicsSolver
   type: bool
   required: false
   default: true
   description: |
-    Switch controlling whether the mechanics (displacement) part is solved.
+    Enables the displacement/mechanics solve.
 - key: thermalSolver
   type: bool
   required: false
   default: true
   description: |
-    Switch controlling whether the thermal (structural temperature) part is solved.
+    Enables the thermo-mechanical thermal solve.
 - key: rheologyOption
-  type: table
+  type: dictionary
   required: false
   description: |
-    Sub-dictionary containing rheology options for the thermo-mechanical model.
+    Optional sub-dictionary containing rheology and mechanical formulation
+    settings.
 - key: planeStress
   type: bool
-  required: false
-  default: false
   location: rheologyOption
+  required: true
   description: |
-    If ``true``, use a plane-stress rheology option.
+    Selects plane-stress behavior when ``rheologyOption`` is present.
+    If ``rheologyOption`` is absent, the model defaults to plane stress
+    disabled.
+- key: globalOptions
+  type: dictionary
+  required: true
+  description: |
+    Sub-dictionary containing global thermo-mechanical coupling options.
 - key: linkedFuel
   type: bool
-  required: true
   location: globalOptions
-  description: |
-    Switch indicating whether the thermo-mechanics model is linked to the fuel
-    model (used to control coupling behavior).
-- key: materials
-  type: table
   required: true
   description: |
-    Sub-dictionary defining material properties per zone. Each zone entry is
-    expected to provide (at least) the OFFBEAT-compatible material parameters.
+    Controls whether the thermo-mechanical model is linked to the fuel
+    coupling fields.
+- key: materials
+  type: dictionary
+  required: true
+  description: |
+    Sub-dictionary containing one material sub-dictionary for each
+    thermo-mechanical zone. The number of entries is used to determine the
+    number of thermo-mechanical material zones.
 - key: rho
-  type: scalar
+  type: dimensionedScalar
+  location: materials.<zone>
   required: false
   default: 1
-  location: materials
   description: |
-    Material density for a given zone (read as a ``dimensionedScalar``).
+    Material density used by the thermo-mechanical model for the specified
+    material zone.
 - key: E
-  type: scalar
+  type: dimensionedScalar
+  location: materials.<zone>
   required: false
   default: 1
-  location: materials
   description: |
-    Young's modulus for a given zone (read as a ``dimensionedScalar``).
+    Young's modulus of the material in the specified material zone.
 - key: nu
-  type: scalar
+  type: dimensionedScalar
+  location: materials.<zone>
   required: false
   default: 1
-  location: materials
   description: |
-    Poisson's ratio for a given zone (read as a ``dimensionedScalar``).
+    Poisson's ratio of the material in the specified material zone.
 - key: Cp
-  type: scalar
+  type: dimensionedScalar
+  location: materials.<zone>
   required: false
   default: 1
-  location: materials
   description: |
-    Specific heat capacity for a given zone (read as a ``dimensionedScalar``).
+    Specific heat capacity of the material in the specified material zone.
 - key: k
-  type: scalar
+  type: dimensionedScalar
+  location: materials.<zone>
   required: false
   default: 1
-  location: materials
   description: |
-    Thermal conductivity for a given zone (read as a ``dimensionedScalar``).
+    Thermal conductivity of the material in the specified material zone.
 - key: alpha
-  type: scalar
+  type: dimensionedScalar
+  location: materials.<zone>
   required: false
   default: 1
-  location: materials
   description: |
-    Thermal expansion coefficient for a given zone (read as a ``dimensionedScalar``).
+    Coefficient of thermal expansion of the material in the specified
+    material zone.
 - key: Tref
-  type: scalar
+  type: dimensionedScalar
+  location: materials.<zone>
   required: false
   default: 0
-  location: materials
   description: |
-    Reference temperature for a given zone (read as a ``dimensionedScalar``).
+    Reference structural temperature used to calculate thermal expansion in
+    the specified material zone.
 - key: nCorrectors
   type: int
+  dictionary: fvSolution
+  location: stressAnalysis
   required: false
   default: 1
-  location: stressAnalysis
   description: |
-    Number of corrector iterations for the stress analysis.
+    Number of stress-analysis correction iterations performed per solve.
 - key: D
   type: scalar
-  required: true
+  dictionary: fvSolution
   location: stressAnalysis
+  required: true
   description: |
-    Convergence tolerance used by the stress analysis.
+    Convergence tolerance used by the stress-analysis correction procedure.
 - key: compactNormalStress
   type: bool
-  required: true
+  dictionary: fvSolution
   location: stressAnalysis
+  required: true
   description: |
-    If ``true``, use a compact form for the normal stress treatment.
+    Selects the compact normal-stress treatment used by the stress-analysis
+    calculation.
 - key: <parameter>
   type: word
   required: true
   default: null
   description: <description>
-externalOptions: []
-usage: []
+usage:
+- comment: Usage
+  snippet: <usage>
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation
   - admonitions
-  - dictionary
-  - optionsLocations
   - options
-  - externalOptions
-  - usage
   stub_improved: true

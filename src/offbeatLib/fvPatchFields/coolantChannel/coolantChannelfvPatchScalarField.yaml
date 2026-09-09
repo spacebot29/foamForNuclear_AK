@@ -1,0 +1,199 @@
+description: |
+  Full 1-D multi-phase coolant channel boundary condition. Computes the axial
+  evolution of the bulk coolant temperature/enthalpy and the local heat transfer
+  coefficient using a suite of selectable sub-cooled boiling, film-boiling, CHF,
+  Leidenfrost, and single-phase correlations. The wall temperature is set via a
+  mixed boundary condition that balances the solid-side heat flux with the
+  convective HTC.
+
+  Two modes:
+
+  - **Enthalpy model** (``enthalpyModel true``, default): integrates the 1-D HEM
+    (Homogeneous Equilibrium Model) along the pin from an inlet temperature.
+  - **Prescribed T₀** (``enthalpyModel false``): reads the bulk temperature from
+    a user-supplied time × axial table (``axialProfileDict`` sub-dictionary).
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial temperature (K) on the solid wall patch.
+
+  - key: hydraulicDiameter
+    type: scalar
+    required: true
+    description: Hydraulic diameter of the coolant channel (m).
+
+  - key: flowArea
+    type: scalar
+    required: true
+    description: Cross-sectional flow area of the coolant channel (m²).
+
+  - key: enthalpyModel
+    type: bool
+    required: false
+    default: true
+    description: |
+      ``true`` — use HEM enthalpy integration (requires ``coolantPressure`` /
+      ``coolantPressureList``, ``massFlowRate`` / ``massFlowRateList``, and
+      ``inletTemperature`` / ``inletTemperatureList``).
+      ``false`` — use user-prescribed bulk temperature table (requires
+      ``axialProfileDict``).
+
+  - key: coolantPressure
+    type: scalar
+    required: false
+    description: |
+      Coolant pressure (Pa), uniform and constant in time.
+      Required (along with ``massFlowRate`` and ``inletTemperature``) when
+      ``enthalpyModel true``. Exactly one of ``coolantPressure`` /
+      ``coolantPressureList`` must be given.
+
+  - key: coolantPressureList
+    type: dict
+    required: false
+    description: |
+      Time-dependent coolant pressure table. Sub-dictionary with keys
+      ``coolantPressureList`` (time–pressure table) and ``outOfBounds``
+      (extrapolation behaviour). Mutually exclusive with ``coolantPressure``.
+
+  - key: massFlowRate
+    type: scalar
+    required: false
+    description: |
+      Coolant mass flow rate (kg/s), uniform and constant in time. Exactly one
+      of ``massFlowRate`` / ``massFlowRateList`` must be given.
+
+  - key: massFlowRateList
+    type: dict
+    required: false
+    description: |
+      Time-dependent mass flow rate table. Sub-dictionary with keys
+      ``massFlowRateList`` (time–rate table) and ``outOfBounds``. Mutually
+      exclusive with ``massFlowRate``.
+
+  - key: inletTemperature
+    type: scalar
+    required: false
+    description: |
+      Coolant inlet temperature (K), constant in time. Required when
+      ``enthalpyModel true`` or when ``chf`` resolves to ``"EPRI"`` (the
+      default). Exactly one of ``inletTemperature`` /
+      ``inletTemperatureList`` must be given in that case.
+
+  - key: inletTemperatureList
+    type: dict
+    required: false
+    description: |
+      Time-dependent inlet temperature table. Sub-dictionary with keys
+      ``inletTemperatureList`` (time–temperature table) and ``outOfBounds``.
+      Mutually exclusive with ``inletTemperature``.
+
+  - key: axialProfileDict
+    type: dict
+    required: false
+    description: |
+      Sub-dictionary (required when ``enthalpyModel false``) with the prescribed
+      bulk temperature table:
+
+      * ``timePoints`` — time values (s).
+      * ``axialLocations`` — axial positions (m).
+      * ``T0Data`` — bulk temperature table (K); row-major.
+      * ``timeInterpolationMethod`` — optional, default ``"linear"``.
+      * ``axialInterpolationMethod`` — optional, default ``"linear"``.
+
+  - key: correlations
+    type: dict
+    required: true
+    description: |
+      Sub-dictionary selecting boiling-regime correlations. All keys are
+      optional within this sub-dictionary; C++ defaults are shown:
+
+      * ``singlePhase`` — default ``"Gnielinski"``.
+      * ``onb`` — default ``"Basu"``.
+      * ``subcooledBoiling`` — default ``"Rohsenow"``.
+      * ``saturatedBoiling`` — default ``"Rohsenow"``.
+      * ``filmBoiling`` — default ``"Frederking"``.
+      * ``chf`` — default ``"EPRI"``.
+      * ``leidenfrost`` — default ``"GroeneveldStewartCorrected"``.
+      * ``transitionBoiling`` — default ``"McDonoughMilichKing"``.
+
+  - key: kappa
+    type: word
+    required: false
+    default: '"k"'
+    description: Name of the solid thermal conductivity field.
+
+  - key: flowDirection
+    type: scalar
+    required: false
+    default: 1.0
+    description: Sign of the axial flow direction (+1 or −1).
+
+  - key: relax
+    type: scalar
+    required: false
+    default: 1.0
+    description: Under-relaxation factor for the HTC update.
+
+  - key: maxPicardIter
+    type: int
+    required: false
+    default: 10
+    description: Maximum number of Picard iterations for HEM convergence.
+
+  - key: picardTol
+    type: scalar
+    required: false
+    default: 1.0
+    description: Convergence tolerance for Picard iterations.
+
+usage:
+  - title: Enthalpy-model setup
+    snippet: |
+      cladOuter
+      {
+          type               coolantChannel;
+          value              uniform 560;
+
+          hydraulicDiameter  0.01;
+          flowArea           1e-4;
+          enthalpyModel      true;
+
+          coolantPressure    15.5e6;
+          massFlowRate       0.3;
+          inletTemperature   560;
+
+          correlations
+          {
+              singlePhase       Gnielinski;
+              onb               Basu;
+              subcooledBoiling  Rohsenow;
+          }
+      }
+
+  - title: Prescribed bulk temperature (enthalpyModel false)
+    snippet: |
+      cladOuter
+      {
+          type               coolantChannel;
+          value              uniform 560;
+
+          hydraulicDiameter  0.01;
+          flowArea           1e-4;
+          enthalpyModel      false;
+
+          axialProfileDict
+          {
+              timePoints      ( 0  3600  31536000 );
+              axialLocations  ( 0.0  0.5  1.0 );
+              T0Data
+              (
+                  ( 560 561 562 )
+                  ( 560 562 564 )
+                  ( 560 562 564 )
+              );
+          }
+
+          correlations {}
+      }

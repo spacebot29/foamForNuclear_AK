@@ -1,0 +1,51 @@
+description: |
+  Creep model for 15-15 Ti austenitic stainless steel (standard Tobbe
+  correlation).
+
+  Based on the Tobbe (1975) correlation for 15-15 Ti steel cladding.
+  Accounts for thermal and irradiation creep as a function of temperature,
+  fast neutron flux, and cumulated fast fluence.
+
+options:
+  - key: fastFluxName
+    type: word
+    required: false
+    default: fastFlux
+    description: |
+      Name of the fast neutron flux field (n/m²·s) in the mesh registry.
+
+  - key: fastFluenceName
+    type: word
+    required: false
+    default: fastFluence
+    description: |
+      Name of the cumulated fast neutron fluence field (n/m²) in the mesh
+      registry.
+
+  - key: relax
+    type: scalar
+    required: false
+    default: 1.0
+    description: Under-relaxation factor for the creep strain increment update.
+
+usage:
+  - comment: |
+      Inside the constitutive law dict (e.g. ``misesPlasticCreep``):
+    snippet: |
+      materials
+      {
+          fuel
+          {
+              // ...
+              constitutiveLaw
+              {
+                  type  misesPlasticCreep;
+                  // ...
+                  creep
+                  {
+                      type  Steel1515TiTobbe;
+                  }
+              }
+          }
+      }
+

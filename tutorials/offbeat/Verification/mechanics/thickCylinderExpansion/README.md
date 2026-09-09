@@ -31,3 +31,12 @@ The comparison between OFFBEAT and the analytical solution is shown below.
 [^1]: E. Brunetto et al., Extension of the OFFBEAT fuel performance code to finite strains and validation 
      against LOCA experiments, Nuclear Engineering and Design, Volume 406, May 2023, 112232, 
      https://doi.org/10.1016/j.nucengdes.2023.112232
+
+## Verification thresholds
+
+Four solver/discretization combinations are checked against the analytical
+solution above: small-strain and large-strain (UpdLag) mechanics solvers,
+each with RhieChow and multiMaterial pressure corrections. Each is checked
+against a physically-set error ceiling and against the last known-good
+snapshot (0.01 percentage points), since no author-set acceptance threshold
+existed for these errors originally.

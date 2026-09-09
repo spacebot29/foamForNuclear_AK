@@ -1,21 +1,21 @@
 description: |-
   Implements an isomolar bubble diameter model. The diameter is scaled from an
-  initial reference value `d0` using the ratio of $(p_0\,T)/(p\,T_0)$ evaluated in
-  each cell, taking the cubic root. This produces a thermodynamic-based bubble
-  diameter for multiphase flows.
+  initial reference value `d0`, set by the `value` parameter, using the ratio of
+  `(p0*T)/(p*T0)` evaluated in each cell, taking the cubic root. This produces a
+  thermodynamic-based bubble diameter for multiphase flows.
 options:
 - key: value
   type: scalar
   required: true
-  description: Reference bubble diameter $d_0$.
+  description: Reference bubble diameter d0.
 - key: p0
   type: scalar
   required: true
-  description: Reference pressure $p_0$.
+  description: Reference pressure p0.
 - key: T0
   type: scalar
   required: true
-  description: Reference temperature $T_0$.
+  description: Reference temperature T0.
 usage:
 - comment: 'The isomolarBubble fluid diameter model is selected at run-time as: '
   snippet: |-
@@ -34,19 +34,32 @@ usage:
         }
         thermoResidualAlpha 1e-6;
     }
-formulation: |-
-  Assuming constant moles within the bubble/droplet and ideal-gas behavior,
-  the bubble diameter is scaled as
-  $$ d = d_0 \left(\frac{p_0\,T}{p\,T_0}\right)^{1/3}, $$
-  where $d_0$ is set by the ``value`` parameter, $p_0$ by ``p0``, and $T_0$ by
-  ``T0``. The local fields are $p$ and $T$ (pressure and temperature) evaluated
-  per cell.
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - options
-  - formulation
-  - dictionary
+  formulation_added: true
+formulation: |-
+  The bubble or droplet contains a fixed number of moles and is treated as an
+  ideal gas. Assuming a spherical shape, its volume is proportional to the
+  cube of its diameter; therefore, constant moles imply the following
+  pressure-temperature scaling (see Duderstadt & Hamilton, *Nuclear Reactor
+  Analysis*).
+
+  $$
+  \frac{p\,d^3}{T}=\frac{p_0\,d_0^3}{T_0}
+  $$
+
+  Solving for the local diameter gives
+
+  $$
+  d=d_0\left(\frac{p_0T}{pT_0}\right)^{1/3}.
+  $$
+
+  - $d$ is the local bubble or droplet diameter returned by the model.
+  - $d_0$ is the reference diameter set by ``value``.
+  - $p$ is the local pressure from the OpenFOAM field ``p``.
+  - $p_0$ is the reference pressure set by ``p0``.
+  - $T$ is the local dispersed-phase temperature from the thermodynamic model.
+  - $T_0$ is the reference temperature set by ``T0``.

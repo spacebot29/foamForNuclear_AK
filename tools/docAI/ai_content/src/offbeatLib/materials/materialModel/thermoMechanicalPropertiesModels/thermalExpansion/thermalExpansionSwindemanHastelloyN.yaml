@@ -1,24 +1,33 @@
 description: |
-  Class modelling thermal expansion of H-N from Swinderman.
+  Class modelling the thermal expansion of Hastelloy N using the Swindeman correlation.
 options:
 - key: par1
   type: scalar
   required: false
   default: 0.005291
   description: |
-    Parameter for the Swindeman thermal expansion model. Read from the ``thermalExpansion`` sub-dictionary if present, otherwise from the top-level dictionary.
+    Quadratic coefficient in the thermal expansion correlation. The model evaluates the coefficient as
+    $10^{-6}\left[p_1(T-273.15)^2+p_2(T-273.15)+p_3\right]$, where $p_1$ is set by ``par1``.
+    This option is read from the ``thermalExpansion`` sub-dictionary when present, or directly from
+    the supplied dictionary when its name is ``thermalExpansion``.
 - key: par2
   type: scalar
   required: false
   default: 9.682
   description: |
-    Parameter for the Swindeman thermal expansion model. Read from the ``thermalExpansion`` sub-dictionary if present, otherwise from the top-level dictionary.
+    Linear coefficient in the thermal expansion correlation. The model evaluates the coefficient as
+    $10^{-6}\left[p_1(T-273.15)^2+p_2(T-273.15)+p_3\right]$, where $p_2$ is set by ``par2``.
+    This option is read from the ``thermalExpansion`` sub-dictionary when present, or directly from
+    the supplied dictionary when its name is ``thermalExpansion``.
 - key: par3
   type: scalar
   required: false
   default: 107.8
   description: |
-    Parameter for the Swindeman thermal expansion model. Read from the ``thermalExpansion`` sub-dictionary if present, otherwise from the top-level dictionary.
+    Constant coefficient in the thermal expansion correlation. The model evaluates the coefficient as
+    $10^{-6}\left[p_1(T-273.15)^2+p_2(T-273.15)+p_3\right]$, where $p_3$ is set by ``par3``.
+    This option is read from the ``thermalExpansion`` sub-dictionary when present, or directly from
+    the supplied dictionary when its name is ``thermalExpansion``.
 usage:
 - comment: |
     Example selection of the `HastelloyNSwindeman` thermalExpansion model.
@@ -27,7 +36,7 @@ usage:
     {
       cladding
       {
-        type HastlloyN;
+        type HastelloyN;
         thermalExpansion
         {
           type HastelloyNSwindeman;
@@ -38,7 +47,29 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
+  - formulation
   - options
+  formulation_added: true
+formulation: |
+  The model represents Hastelloy N as an isotropic material and evaluates a temperature-dependent
+  linear expansion coefficient from the Swindeman correlation. The returned tensor is the isotropic
+  coefficient multiplied by the absolute temperature, consistent with the thermal-expansion
+  constitutive treatment described by Todreas and Kazimi.
+
+  $$
+  \theta=T-T_0,\qquad
+  \alpha(T)=10^{-6}\left(p_1\theta^2+p_2\theta+p_3\right),\qquad
+  \mathbf{S}(T)=\alpha(T)T\mathbf{I}.
+  $$
+
+  - $\theta$ is the temperature in degrees Celsius used by the correlation.
+  - $T$ is the absolute temperature in kelvin.
+  - $T_0$ is the Celsius-to-kelvin offset, $273.15\ \mathrm{K}$.
+  - $\alpha(T)$ is the temperature-dependent linear expansion coefficient in $\mathrm{K}^{-1}$.
+  - $p_1$, $p_2$, and $p_3$ are set by ``par1``, ``par2``, and ``par3``, respectively.
+  - $\mathbf{S}(T)$ is the isotropic symmetric tensor returned by ``setAlphaT``.
+  - $\mathbf{I}$ is the second-order identity tensor.

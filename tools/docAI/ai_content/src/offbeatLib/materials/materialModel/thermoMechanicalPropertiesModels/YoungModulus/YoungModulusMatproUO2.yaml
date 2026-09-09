@@ -7,35 +7,55 @@ options:
   description: |
     Fraction of theoretical density.
     Optional override. If not provided here, the value is read from the
-    material base dictionary (preferred).
+    material base dictionary as a fallback.
 - key: par1
   type: scalar
   required: false
   default: 2.334e11
   description: |
-    Matpro parameter $p_1$ (set by the ``par1`` entry in the ``YoungModulus`` sub-dictionary if present, otherwise read directly from this dictionary).
+    Option read by the model.
 - key: par2
   type: scalar
   required: false
   default: 2.752
   description: |
-    Matpro parameter $p_2$ (set by the ``par2`` entry in the ``YoungModulus`` sub-dictionary if present, otherwise read directly from this dictionary).
+    Option read by the model.
 - key: par3
   type: scalar
   required: false
   default: 0.00010915
   description: |
-    Matpro parameter $p_3$ (set by the ``par3`` entry in the ``YoungModulus`` sub-dictionary if present, otherwise read directly from this dictionary).
+    Option read by the model.
+- key: isotropicCracking
+  type: bool
+  required: false
+  default: false
+  description: |
+    Activates the deprecated isotropic cracking model. This option is
+    ignored when the ``damageModel`` entry is present.
+- key: nCracksMax
+  type: scalar
+  required: false
+  description: |
+    Maximum number of cracks used by the isotropic cracking model. This
+    entry is required when ``isotropicCracking`` is enabled.
+- key: isotropicCrackingType
+  type: word
+  required: false
+  default: Barani
+  description: |
+    Isotropic cracking model used when ``isotropicCracking`` is enabled.
+    Supported values are ``Barani`` and ``JankusWeeks``.
 usage:
 - comment: |
-    Example selection of the `UO2Matpro` thermalExpansion model.
-  snippet: |
+    Example selection of the `UO2Matpro` YoungModulus model.
+  snippet: |-
     materials
     {
       fuel
       {
         type UO2;
-        thermalExpansion
+        YoungModulus
         {
           type UO2Matpro;
           // densityFraction 0.95;
@@ -45,10 +65,34 @@ usage:
         }
       }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - formulation
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model evaluates the temperature- and density-dependent Young modulus of UO2
+  using the MATPRO-11 correlation. When the deprecated isotropic-cracking option
+  is enabled, the resulting modulus is additionally modified using the selected
+  Barani or Jankus-Weeks crack model and the local crack-related fields.
+
+  $$
+  E_0(T)=p_1\left(1-p_3T\right)
+  \left[1-p_2\left(1-\phi\right)\right]
+  $$
+
+  - $E_0$ is the uncracked Young modulus in Pa.
+  - $T$ is the absolute fuel temperature in K.
+  - $\phi$ is the fraction of theoretical density, set by ``densityFraction``.
+  - $p_1$ is the reference modulus in Pa, set by ``par1``.
+  - $p_2$ is the density-dependence coefficient, set by ``par2``.
+  - $p_3$ is the temperature coefficient in K$^{-1}$, set by ``par3``.
+  - The default parameters are $p_1=2.334\times10^{11}$ Pa, $p_2=2.752$, and $p_3=1.0915\times10^{-4}$ K$^{-1}$.
+
+  With isotropic cracking enabled, the returned modulus is reduced according to
+  the selected crack correlation using ``nCracks``, ``nCracksMax``, and the
+  slice-averaged ``lhgr`` field. The correlation is consistent with the
+  thermo-mechanical treatment of ceramic fuel described in MATPRO-11 and
+  Todreas and Kazimi.

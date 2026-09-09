@@ -25,12 +25,12 @@ Class
     Foam::fmiAxialProfileHTCfvPatchScalarField
 
 Description
-    Heat sink boundary defined by an axial profile of convective heat transfer
-    coefficients and a sink temperature axial profile.
+    Convective heat-sink boundary condition where both the axial locations and the
+    h / T_0 profiles are received dynamically from an FMI
+    co-simulation at each time step.
 
-    Based on timeDependentAxialProfileHTCfvPatchScalarField
-
-    \htmlinclude fvPatchField_fmiAxialProfileHTCfvPatchScalarField.html
+    \par Documentation
+        See fmiAxialProfileHTCfvPatchScalarField.yaml for full options reference.
 
 SourceFiles
     fmiAxialProfileHTCfvPatchScalarField.C

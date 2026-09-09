@@ -25,57 +25,17 @@ Class
     Foam::readTemperature
 
 Description
-	The `readTemperature` thermal solver class in OFFBEAT reads the temperature `T`
-	field from the time-step folders stored in the `constant/timeDependentInput/`
-	sub-folder. If the `T` file is present in the corresponding time folder for a
-	given time step, the temperature field will be set accordingly. Otherwise, the
-	`T` field remains constant.
-	
-	\note
-	The `readTemperature` class provides a second convenient way to (explicitly)
-	couple OFFBEAT with an external solver that separately generates (before running
-	OFFBEAT) the `T` field. To use this class, simply place the `T` files generated
-	by the external solver in the corresponding time folders within the
-	`constant/timeDependentInput/` sub-folder, and OFFBEAT will read and use that
-	temperature field.
+    Thermal solver that reads the temperature ``T`` field from time-step folders
+    located in ``constant/timeDependentInput/``. If the ``T`` file for the current
+    time step is present, the temperature field is updated accordingly; otherwise
+    it remains unchanged.
 
     \warning
-    This class might be redundant, as the same functionalities might be achieved 
-    using standard OpenFOAM functionObjects.
-	
-________________________________________________________________________________
+    This class may be redundant: the same functionality can be achieved using
+    standard OpenFOAM functionObjects.
 
-\par Options	
-	As a `thermalSubSolver` class, `readTemperature` **allows** the user to specify
-	a few additional parameters in the `thermalOptions` sub-dictionary located 
-	within the `solverDict`.
-    
-    Parameters in `thermalOptions`:
-	
-	- <b>`heatFluxSummary`</b> - It activates the calculation of the heat flowing out from
-	every surface of the domain, printing this information on the terminal. **It is
-	set to false by default**.
-	- <b>`calculateEnthalpy`</b> - It activates the calculation of the enthalpy deposited
-	in the fuel materials (useful for RIA cases). **It is set to false by default**.
-	
-________________________________________________________________________________
-
-Usage
-	Here is a code snippet of the `solverDict` to be used for activating the
-	`readTemperature` thermal class:
-	
-	\verbatim
-        thermalSolver readTemperature;
-
-        thermalOptions
-        {
-            // Print summary of boundary-heat fluxes at each iteration
-            heatFluxSummary false;
-
-            // Activate calculation of enthalpy - false by default
-            calculateEnthalpy false;
-        }
-	\endverbatim
+\par Documentation
+    See readTemperature.yaml for full options reference.
 
 SourceFiles
     readTemperature.C

@@ -1,162 +1,294 @@
 description: |
-  Rheology/constitutive-law dispatcher that applies rheology models on a
-  per-material basis. The rheology laws are specified on each material
-  sub-dictionary within the ``solverDict``.
+  Rheology model in which constitutive laws are specified per material.
 
-  This class also provides optional simplified 1.5D/plane-stress style
-  approximations (e.g. for fuel r-theta discretizations) and related
-  auxiliary force-balance logic.
-formulation: |
-  This class does not implement a single constitutive law by itself; instead
-  it selects and applies the rheology models specified for each material
-  sub-dictionary (e.g. elasticity, plasticity) and optionally modifies the
-  strain representation for reduced-dimensional approximations.
+  Constitutive laws (e.g. elasticity, plasticity, creep) are assigned
+  individually to each material via the ``rheologyModel`` keyword inside
+  the corresponding ``materials`` sub-dictionary of ``solverDict``.
 
-  When the modified-plane-strain option is enabled, the out-of-plane
-  deformation is treated through an additional spring-like contribution
-  (plenum spring) characterized by a spring modulus, a pre-compression, and
-  optional frictional effects. The spring parameters are read from the
-  ``rheologyOptions`` sub-dictionary.
-
-  When thermal strains are enabled, the model uses the material-provided
-  thermal expansion to compute the thermal strain contribution and adds it
-  to the total strain used by the selected rheology laws.
-
-  When the pressure-smoothing option is enabled, an additional hydrostatic
-  stress field ``sigmaHyd`` is solved to reduce oscillations in the stress
-  field.
-
-  - $E_s$ is the spring modulus (set by ``springModulus``), in N/m
-  - $u_0$ is the spring pre-compression (set by ``springPreCompression``), in m
-  - $\mu$ is the friction coefficient (set by ``frictionCoefficient``)
-  - $p_{sat}$ is the friction saturation pressure (set by ``frictionSaturationPressure``), in Pa
-  - $\Delta \epsilon_{th}$ is the thermal strain contribution (enabled by ``thermalExpansion``)
-dictionary: rheologyOptions
-optionsLocations:
-- name: rheologyOptions
-  in: solverDict
+  This class also provides framework-level settings for simplified
+  kinematic approximations (plane-stress, modified plane-strain for 1.5D
+  fuel-rod simulations) and optional contact/spring parameters used in
+  modified plane-strain mode.
 options:
+- key: thermalExpansion
+  type: bool
+  location: rheologyOptions
+  required: false
+  default: true
+  description: |
+    Activate or deactivate thermal strain contributions in the mechanical
+    solver. Disable only for isothermal structural benchmarks.
 - key: planeStress
   type: bool
+  location: rheologyOptions
   required: false
   default: false
   description: |
-    Activate the plane-stress approximation by modifying the z-component of the
-    strain tensor. Valid only for models with empty boundary conditions along
-    the z-direction.
+    Enable the plane-stress kinematic approximation. When active, the
+    out-of-plane (z) strain component is modified to enforce zero normal
+    stress. Useful for r-theta 2D disc simulations.
 - key: modifiedPlaneStrain
   type: bool
+  location: rheologyOptions
   required: false
   default: false
   description: |
-    Activate the modified-plane-strain approximation typical of standard fuel
-    performance models. Valid only for models with empty boundary conditions
-    along the z-direction.
-
-    If both ``planeStress`` and ``modifiedPlaneStrain`` are activated, the
-    plane-stress option takes priority (``modifiedPlaneStrain`` is effectively
-    ignored).
+    Enable the modified plane-strain approximation used in standard 1.5D
+    fuel performance simulations. When active, an iterative spring loop
+    enforces axial equilibrium across the fuel-rod cross-section.
+- key: solvePressureEqn
+  type: bool
+  location: rheologyOptions
+  required: false
+  default: false
+  description: |
+    If true, an additional equation is solved for the hydrostatic stress
+    field ``sigmaHyd`` to damp oscillations that can arise with large
+    plastic strains. Requires a linear solver entry for ``sigmaHyd`` in
+    ``fvSolution`` and a ``sigmaHyd`` field file in the initial folder
+    (boundary condition: ``extrapolatedFixedValue`` on all solid patches).
+- key: pressureSmoothingScaleFactor
+  type: scalar
+  location: rheologyOptions
+  required: false
+  default: 1.0
+  description: |
+    This keyword is not read by the source code. Use
+    ``pressureSmoothingFactor`` instead to set the scale factor for the
+    ``sigmaHyd`` smoothing equation.
+- key: pressureSmoothingFactor
+  type: scalar
+  location: rheologyOptions
+  required: false
+  default: 1.0
+  description: |
+    Scale factor for the ``sigmaHyd`` smoothing equation.
+    Only read when ``solvePressureEqn`` is active.
 - key: precisionSpring
   type: scalar
+  location: rheologyOptions
   required: false
-  default: 1e-6
+  default: 1.0e-06
   description: |
-    Convergence criterion for the modified-plane-strain spring force balance
-    iteration. Only used if ``modifiedPlaneStrain`` is enabled.
+    Convergence criterion for the modified plane-strain spring loop.
+    Only active when ``modifiedPlaneStrain`` is enabled.
 - key: springModulus
   type: scalar
+  location: rheologyOptions
   required: false
   default: 3.5e3
   description: |
-    Spring modulus in N/m for the plenum spring. Only used if
-    ``modifiedPlaneStrain`` is enabled.
+    Spring stiffness (N/m) used in the plenum spring model within the
+    modified plane-strain loop.
 - key: springPreCompression
   type: scalar
+  location: rheologyOptions
   required: false
   default: 0.0
   description: |
-    Pre-compression in m for the plenum spring (positive in [m]). Only used
-    if ``modifiedPlaneStrain`` is enabled.
+    Pre-compression (m) applied to the plenum spring in the modified
+    plane-strain loop.
+- key: frictionCoefficient
+  type: scalar
+  location: rheologyOptions
+  required: false
+  default: 0.0
+  description: |
+    Friction coefficient for contact in the modified plane-strain model.
+- key: penaltyFriction
+  type: scalar
+  location: rheologyOptions
+  required: false
+  default: 0.001
+  description: |
+    Penalty parameter controlling the frictional contact stiffness in
+    the modified plane-strain model.
+- key: frictionSaturationPressure
+  type: scalar
+  location: rheologyOptions
+  required: false
+  default: 1.0e6
+  description: |
+    Contact pressure (Pa) at which the frictional force saturates in the
+    modified plane-strain model.
+- key: relax
+  type: scalar
+  location: rheologyOptions
+  required: false
+  default: 1.0
+  description: |
+    Relaxation factor for updates in the modified plane-strain model.
 - key: coolantPressureList
-  type: table
+  type: dict
+  location: rheologyOptions
   required: false
   description: |
-    Coolant pressure acting on the top cladding cap. The value is provided as
-    a table (typically via a ``file`` entry pointing to a case constant list).
+    Sub-dictionary specifying the time-dependent coolant pressure acting
+    on the top cladding cap (used in modified plane-strain mode).
 - key: thermalExpansion
   type: bool
   required: false
   default: true
   description: |
-    Activate thermal strains. When enabled, the model uses the material thermal
-    expansion to compute the thermal strain contribution.
+    Activate or deactivate thermal strain contributions in the mechanical
+    solver. Disable only for isothermal structural benchmarks.
+- key: planeStress
+  type: bool
+  required: false
+  default: false
+  description: |
+    Enable the plane-stress kinematic approximation. When active, the
+    out-of-plane (z) strain component is modified to enforce zero normal
+    stress. Useful for r-theta 2D disc simulations.
+- key: modifiedPlaneStrain
+  type: bool
+  required: false
+  default: false
+  description: |
+    Enable the modified plane-strain approximation used in standard 1.5D
+    fuel performance simulations. When active, an iterative spring loop
+    enforces axial equilibrium across the fuel-rod cross-section.
 - key: solvePressureEqn
   type: bool
   required: false
   default: false
   description: |
-    If enabled, solve an additional equation for the hydrostatic stress
-    field ``sigmaHyd`` to smooth/quell oscillations in the stress field.
-- key: pressureSmoothingFactor
+    If true, an additional equation is solved for the hydrostatic stress
+    field ``sigmaHyd`` to damp oscillations that can arise with large
+    plastic strains. Requires a linear solver entry for ``sigmaHyd`` in
+    ``fvSolution`` and a ``sigmaHyd`` field file in the initial folder
+    (boundary condition: ``extrapolatedFixedValue`` on all solid patches).
+- key: pressureSmoothingScaleFactor
   type: scalar
   required: false
   default: 1.0
   description: |
-    Smoothing scale factor for the ``sigmaHyd`` equation. Only used if
-    ``solvePressureEqn`` is enabled.
+    Scale factor for the ``sigmaHyd`` smoothing equation.
+    Only read when ``solvePressureEqn`` is active.
+- key: precisionSpring
+  type: scalar
+  required: false
+  default: 1.0e-06
+  description: |
+    Convergence criterion for the modified plane-strain spring loop.
+    Only active when ``modifiedPlaneStrain`` is enabled.
+- key: springModulus
+  type: scalar
+  required: false
+  default: 3.5e3
+  description: |
+    Spring stiffness (N/m) used in the plenum spring model within the
+    modified plane-strain loop.
+- key: springPreCompression
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Pre-compression (m) applied to the plenum spring in the modified
+    plane-strain loop.
 - key: frictionCoefficient
   type: scalar
   required: false
   default: 0.0
   description: |
-    Friction coefficient used by the modified-plane-strain spring/friction
-    contribution. Only used if ``modifiedPlaneStrain`` is enabled.
+    Friction coefficient for contact in the modified plane-strain model.
 - key: penaltyFriction
   type: scalar
   required: false
   default: 0.001
   description: |
-    Penalty scale factor for friction. Only used if ``modifiedPlaneStrain``
-    is enabled.
+    Penalty parameter controlling the frictional contact stiffness in
+    the modified plane-strain model.
 - key: frictionSaturationPressure
   type: scalar
   required: false
-  default: 1e6
+  default: 1.0e6
   description: |
-    Friction saturation pressure. Only used if ``modifiedPlaneStrain`` is
-    enabled.
+    Contact pressure (Pa) at which the frictional force saturates in the
+    modified plane-strain model.
 - key: relax
   type: scalar
   required: false
   default: 1.0
   description: |
-    Relaxation factor used in the modified-plane-strain iteration. Only used
-    if ``modifiedPlaneStrain`` is enabled.
-admonitions:
-- kind: warning
-  body: |
-    When ``solvePressureEqn`` is enabled, an additional equation is solved for
-    the field ``sigmaHyd``. This requires:
-    - a linear solver entry for ``sigmaHyd`` in ``system/fvSolution``
-    - an initial ``sigmaHyd`` field in the initial time directory (e.g. ``0/``)
-    - boundary conditions for all non-empty or non-wedge patches of type
-      ``extrapolatedFixedValue``.
+    Relaxation factor for updates in the modified plane-strain model.
+- key: coolantPressureList
+  type: dict
+  required: false
+  description: |
+    Sub-dictionary specifying the time-dependent coolant pressure acting
+    on the top cladding cap (used in modified plane-strain mode).
+usage:
+- comment: |
+    Minimal ``rheology`` configuration in ``solverDict`` (OFFBEAT standalone).
+    Constitutive laws are then specified per material in the ``materials``
+    sub-dictionary.
+  snippet: |
+    rheology
+    {
+        type byMaterial;
 
-    For standard fuel performance simulations, it is not suggested to use
-    pressure smoothing; if stress oscillations appear, prefer mesh refinement,
-    appropriate relaxation factors, or the ``multiMaterialCorrection`` in
-    the settings of ``mechanicsSolver``.
-- kind: warning
-  body: |
-    The ``planeStress`` and ``modifiedPlaneStrain`` options are valid only for
-    models with empty boundary conditions along the z-direction.
-- kind: warning
-  body: |
-    ``planeStress`` has priority over ``modifiedPlaneStrain``. If
-    ``planeStress`` is activated, ``modifiedPlaneStrain`` can be activated only
-    if ``planeStress`` is not activated.
-usage: []
+        thermalExpansion    true;
+        // planeStress      false;
+        // modifiedPlaneStrain false;
+    }
+- comment: |
+    Modified plane-strain (1.5D) configuration for a standard fuel-rod simulation.
+
+    ``modifiedPlaneStrain`` enforces axial force balance across the rod cross-section
+    via a spring loop. The spring represents a plenum spring or end-cap contact.
+    ``precisionSpring`` controls the convergence criterion of that loop.
+    ``coolantPressureList`` applies a time-dependent pressure on the top cladding cap
+    (e.g. to model a pressurised coolant acting on the plenum end-cap).
+
+    All other ``constitutiveLaw`` settings (elasticity, plasticity, creep) are
+    specified per material as usual.
+  snippet: |-
+    rheology
+    {
+        type byMaterial;
+
+        thermalExpansion    true;
+        modifiedPlaneStrain true;
+
+        // Convergence criterion for the axial spring force balance
+        precisionSpring      1e-6;
+
+        // Plenum spring stiffness (N/m) and pre-compression (m)
+        springModulus        3.5e3;
+        springPreCompression 0.0;
+
+        // Time-dependent coolant pressure on the top cladding cap
+        coolantPressureList
+        {
+            type   table;
+            file   "$FOAM_CASE/constant/lists/topCladdingPressure";
+            // or inline:
+            // values
+            // (
+            //     (0.0   1e5)
+            //     (1e7   15.5e6)
+            // );
+            outOfBounds         clamp;
+            interpolationScheme linear;
+        }
+
+        // Contact friction at the cladding–pellet interface (optional)
+        // frictionCoefficient       0.0;
+        // penaltyFriction           0.001;
+        // frictionSaturationPressure 1e6;
+
+        // Relaxation for the spring loop update
+        // relax  1.0;
+    }
+dictionary: solverDict
+optionsLocations:
+- name: rheologyOptions
+  in: solverDict
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - options
+  - dictionary
+  - optionsLocations

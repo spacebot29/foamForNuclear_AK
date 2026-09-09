@@ -56,8 +56,7 @@ Fields which need to be mapped across physics can be initialized by running
 ``GeN-Foam -initializeMappedFields``. This will construct the solvers and
 mappings and map the fields across physics as specified in the
 *regionsDict*. This might be useful for restart simulations and for
-point-kinetics simulations as explained in
-:ref:`this page <userguide_thermalhydraulics_settingcase_setpower>`.
+point-kinetics simulations.
 
 
 Discretization and solution (the ``system`` folders) 

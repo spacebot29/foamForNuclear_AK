@@ -4,8 +4,7 @@ description: |
   Elastic behaviour follows a Neo-Hookean hyperelastic formulation suitable
   for finite strains. Plastic flow is governed by a von Mises yield criterion.
 
-  This law uses a yield stress field $\sigma_Y$ and its incremental update
-  $\Delta\sigma_Y$.
+  This law requires a `yieldStress` model to be provided as a sub-dictionary.
 options:
 - key: yieldStress
   type: yieldStress
@@ -46,8 +45,24 @@ usage:
 
       // other materials subdict
     }
+formulation: "The model combines compressible Neo-Hookean finite-strain elasticity with\nassociative, rate-independent von\
+  \ Mises plasticity and isotropic hardening.\nThe elastic left Cauchy–Green tensor is separated into volumetric and\nisochoric\
+  \ parts, following standard finite-strain formulations\n(Duderstadt & Hamilton; de Souza Neto et al.).\n\n$$\\bar{\\mathbf{b}}^e=J^{-2/3}\\\
+  mathbf{b}^e,\\qquad\n\\boldsymbol{\\sigma}_{\\mathrm{dev}}=\\frac{\\mu}{J}\n\\operatorname{dev}\\!\\left(\\bar{\\mathbf{b}}^e\\\
+  right),\\qquad\n\\sigma_{\\mathrm{hyd}}=\\frac{K}{2}\\left(J-\\frac{1}{J}\\right)$$\n\n$$\\mathbf{s}_{\\mathrm{tr}}=\\frac{\\\
+  mu}{J}\n\\operatorname{dev}\\!\\left(\\bar{\\mathbf{b}}^e_{\\mathrm{tr}}\\right),\\qquad\nf_{\\mathrm{tr}}=\\sqrt{\\frac{3}{2}}\\\
+  left\\|\\mathbf{s}_{\\mathrm{tr}}\\right\\|\n-\\sigma_Y(\\bar{\\varepsilon}^p)$$\n\n$$f\\leq0:\\ \\Delta\\lambda=0;\\qquad\n\
+  f>0:\\ \\Delta\\boldsymbol{\\varepsilon}^p\n=\\Delta\\lambda\\,\\frac{3\\mathbf{s}}{2\\sqrt{3/2}\\|\\mathbf{s}\\|},\n\\\
+  qquad\n\\Delta\\bar{\\varepsilon}^p=\\Delta\\lambda$$\n\n$$f=\\sqrt{\\frac{3}{2}}\\|\\mathbf{s}\\|-\\sigma_Y(\\bar{\\varepsilon}^p)=0$$\n\
+  \n- $\\mathbf{b}^e$ is the elastic left Cauchy–Green tensor.\n- $\\bar{\\mathbf{b}}^e$ is its isochoric part, represented\
+  \ by ``bEbar``.\n- $\\bar{\\mathbf{b}}^e_{\\mathrm{tr}}$ is the trial isochoric tensor, represented by ``bEbarTrial``.\n\
+  - $J$ is the deformation-Jacobian field ``J``.\n- $\\mu$ is the shear-modulus field ``mu``.\n- $K$ is the bulk modulus,\
+  \ with ``threeK`` representing $3K$.\n- $\\boldsymbol{\\sigma}_{\\mathrm{dev}}$ and $\\sigma_{\\mathrm{hyd}}$ are the deviatoric\
+  \ and hydrostatic Cauchy stresses.\n- $\\mathbf{s}$ is the deviatoric Cauchy stress and $f$ is the von Mises yield function.\n\
+  - $\\sigma_Y$ is the yield stress supplied by the ``yieldStress`` sub-model.\n- $\\Delta\\lambda$ is the plastic multiplier\
+  \ increment stored in ``DLambda``.\n- $\\bar{\\varepsilon}^p$ and $\\Delta\\bar{\\varepsilon}^p$ are the equivalent plastic\
+  \ strain and its increment. \n"
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - description
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

@@ -1,34 +1,24 @@
-description: |
-  TSSp model that computes the temperature-dependent stress threshold (TSSp)
-  using an Arrhenius-type law with parameters calibrated from
-  Kammenzind-type creep data.
-
-  The model updates the internal field and applies the same law on boundary
-  patches using the local boundary temperature field.
-formulation: |
-  The stress threshold $TSSp$ is modeled as an Arrhenius function of the
-  local temperature, consistent with thermally activated creep formulations
-  (see e.g. standard creep/viscoplasticity treatments in nuclear fuel
-  performance literature).
-
-  $$ TSSp(T) = TSSp_0 \exp\left(-\frac{Q_p}{R\,T}\right) $$
-
-  where:
-
-  - $TSSp(T)$ is the stress threshold field value (in the same units as
-    $TSSp_0$), stored in OpenFOAM as $TSSp_$
-  - $T$ is the local temperature, stored in OpenFOAM as the volScalarField
-    $T$ (internal and boundary values)
-  - $TSSp_0$ is the pre-exponential factor (constant)
-  - $Q_p$ is the activation energy (constant)
-  - $R$ is the universal gas constant, taken as $8.31446$ J/(mol·K)
-
-  In the implementation, $TSSp_0=31000$ and $Q_p=25239$ are used, and the
-  boundary values are computed patch-by-patch from the boundary temperature
-  field $T$.
-options: []
-usage: []
+description: |-
+  Temperature-dependent ``TSSp`` model using a hard-coded Arrhenius correlation:
+  $s(T) = 31000 \exp\left(-\frac{25239}{8.31446\,T}\right)$,
+  where $s(T)$ is the local ``TSSp`` value and $T$ is the local temperature. No user-configurable input parameters are read from the dictionary.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  formulation_added: true
+formulation: |-
+  The model represents the temperature dependence of the ``TSSp`` yield-stress quantity with an empirical Arrhenius correlation, evaluated locally at the cell temperature.
+
+  $$
+  s(T) = A\exp\left(-\frac{Q}{R\,T}\right)
+  $$
+
+  - $s(T)$ is the temperature-dependent ``TSSp`` value.
+  - $T$ is the local absolute temperature obtained from the OpenFOAM field ``T``.
+  - $A$ is the hard-coded pre-exponential coefficient, $A=31000$.
+  - $Q$ is the hard-coded activation parameter, $Q=25239$.
+  - $R$ is the universal gas constant used by the implementation, $R=8.31446$.
+  - The correlation is applied to the material cells listed in ``addr`` during ``correctTSSp``.

@@ -1,55 +1,100 @@
 description: |
-  Parent class for all fuel material models (e.g. UO$_2$, UPuO$_2$).
+  Parent class for all fuel material models, including fuels such as UO$_2$ and
+  mixed-oxide fuels.
 
-  The class defines common fuel-specific state and bookkeeping variables,
-  including the heavy-metal (HM) isotopic composition container
-  ``isotopesDict_``, the oxygen-to-metal ratio ``OM_``, and fields related to
-  microstructural evolution such as ``porosity_`` and ``oxygenMetalRatio_``.
+  The class stores fuel-specific properties, validates the heavy-metal isotopic
+  composition, initializes isotope fields, and provides access to the initial
+  grain radius, oxygen-to-metal ratio, density fraction, and dishing fraction.
 
-  It is not runTime selectable (i.e. it is intended to be used as a base
-  class by concrete fuel material implementations).
+  The isotopic composition can either be provided explicitly through the
+  `isotopes` sub-dictionary or generated from the `enrichment` value when no
+  explicit isotopic composition is supplied.
+
+  `fuelMaterial` is a base class and is not runtime selectable on its own. It
+  is used by derived fuel material implementations and interacts with the
+  densification, swelling, relocation, failure, and pore-velocity models.
 formulation: |
-  The class provides the isotopic composition handling for fuel constituents.
-  If an explicit ``isotopes`` sub-dictionary is not provided, the HM isotopic
-  composition is constructed from the bulk ``enrichment`` value.
+  The fuel density is obtained by multiplying the theoretical density by the
+  specified density fraction. The heavy-metal atom density is then calculated
+  from this density and the composition-weighted molar mass.
 
-  The fuel is represented as a set of heavy-metal constituents (e.g. U, Pu,
-  Am). For each heavy-metal constituent, the input provides:
-  - the mass fraction of the constituent relative to the total heavy metals
-    via ``ratioOverMetal``,
-  - the list of isotope mass numbers via ``massNumbers``,
-  - the list of isotope weight fractions within that constituent via
-    ``weightFractions``.
+  $$
+  \rho = f_\rho \rho_{\mathrm{th}}
+  $$
 
-  The oxygen-to-metal ratio ``OM_`` is used to relate the number density of
-  oxygen to the number density of heavy metals.
+  $$
+  n = \frac{\rho N_A}{M}
+  $$
 
-  $$ N_O = OM \, N_{HM} $$
-
-  where:
-  - $N_O$ is the number density of oxygen atoms
-  - $OM$ is the oxygen-to-metal ratio (set by ``OM_`` from the input)
-  - $N_{HM}$ is the number density of heavy-metal atoms
-
-  The material density is computed from the heavy-metal density fraction
-  ``densityFrac_`` and the input theoretical density ``theoreticalDensity``:
-
-  $$ \rho = densityFrac \, TD $$
+  $$
+  n_O = R_{O/M} n
+  $$
 
   where:
-  - $\rho$ is the material density
-  - $densityFrac$ is the density fraction (``densityFrac_``)
-  - $TD$ is the theoretical density (``theoreticalDensity``)
 
-  The class also validates that, for each heavy-metal constituent, the
-  lengths of ``massNumbers`` and ``weightFractions`` match.
-dictionary: neutronicsProperties
-options: []
-externalOptions: []
-optionsLocations: []
+  - $\rho$ is the actual fuel density
+  - $f_\rho$ is the input `densityFraction`
+  - $\rho_{\mathrm{th}}$ is the input `theoreticalDensity`
+  - $n$ is the heavy-metal atom density
+  - $N_A$ is Avogadro's constant
+  - $M$ is the composition-weighted molar mass of the heavy metals
+  - $n_O$ is the oxygen atom density
+  - $R_{O/M}$ is the oxygen-to-metal ratio specified by `oxygenMetalRatio`
+
+  Explicit isotope mass numbers and weight fractions are checked for consistent
+  list lengths and normalized composition. The resulting isotope concentrations
+  are used to initialize the corresponding fuel isotope fields.
 admonitions: []
+options:
+- key: enrichment
+  type: scalar
+  required: false
+  description: |
+    Fuel enrichment used to generate the default uranium isotopic composition
+    when the `isotopes` sub-dictionary is not present.
+
+    This option is required when no explicit `isotopes` composition is
+    provided.
+- key: isotopes
+  type: dictionary
+  required: false
+  description: |
+    Optional sub-dictionary defining the heavy-metal constituents and their
+    isotopic compositions explicitly. When this sub-dictionary is present,
+    it takes precedence over `enrichment`.
+- key: ratioOverMetal
+  type: scalar
+  location: isotopes.<metal>
+  required: true
+  description: |
+    Mass fraction of the specified heavy-metal constituent relative to the
+    total heavy-metal content of the fuel.
+- key: massNumbers
+  type: list[scalar]
+  location: isotopes.<metal>
+  required: true
+  description: |
+    List of isotope mass numbers for the specified heavy-metal constituent.
+
+    The list must have the same length as `weightFractions`.
+- key: weightFractions
+  type: list[scalar]
+  location: isotopes.<metal>
+  required: true
+  description: |
+    List of isotope weight fractions for the specified heavy-metal
+    constituent.
+
+    The list must have the same length as `massNumbers`, and the isotope
+    fractions are checked for a consistent composition.
+- key: theoreticalDensity
+  type: scalar
+  required: true
+  description: |
+    Theoretical density of the fuel material. The actual density used by the
+    class is obtained by multiplying this value by `densityFraction`.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

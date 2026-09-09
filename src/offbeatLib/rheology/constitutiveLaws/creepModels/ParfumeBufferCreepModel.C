@@ -58,7 +58,7 @@ Foam::ParfumeBufferCreepModel::ParfumeBufferCreepModel
 :
     creepModel(mesh, lawDict),
     timeIndex_(0),
-    relax_(lawDict.lookupOrDefault<scalar>("relaxCreep", 1.0 )),
+    relax_(lawDict.lookupOrDefault<scalar>("relax", 1.0 )),
     densityName_(lawDict.lookupOrDefault<word>("densityName", "rho" )),
     fastFluxName_(lawDict.lookupOrDefault<word>("fastFluxName", "fastFlux" )),
     C_amp(lawDict.lookupOrDefault<scalar>("creepAmplificationCoefficient", 2.0)),

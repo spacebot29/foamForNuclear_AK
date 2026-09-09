@@ -1,48 +1,178 @@
-description: "Model for thermal conductivity of high-Pu content MOX. The used correlation \nis taken from \"Modelling of thermalconductivity\
-  \ and melting behaviour of \nminor actinide-MOX fuels and assessment against experimental and molecular \ndynamics data\
-  \ - A.Magni et al.\".\n(https://doi.org/10.1016/j.jnucmat.2021.153312)\n"
+description: |
+  Thermal conductivity correlation for MA-bearing MOX fuel based on the
+  formulation by Magni.
+
+  The model is intended for fuels containing minor actinides.
 options:
 - key: densityFraction
   type: scalar
   required: false
   default: 0.95
   description: |
-    Fraction of theoretical density used by the correlation.
-
-    Optional override: if not provided here, it is expected in the material
-    base/composition dictionary.
+    Legacy documentation parameter corresponding to the maximum porosity
+    cutoff used internally by the model. The source code applies a fixed
+    porosity cutoff of 0.95 and does not read this option from a dictionary.
+- key: burnupName
+  type: word
+  required: false
+  default: Bu
+  description: |
+    Name of the burnup field looked up from the mesh and used for the
+    burnup-dependent degradation of thermal conductivity.
+- key: kappaInf
+  type: scalar
+  location: conductivity
+  required: false
+  default: 1.755
+  description: |
+    Asymptotic lower limit for thermal-conductivity degradation with burnup,
+    in W/m/K.
+- key: phi
+  type: scalar
+  location: conductivity
+  required: false
+  default: 128750.0
+  description: |
+    Burnup correlation coefficient in GWd/tHM.
+- key: A0
+  type: scalar
+  location: conductivity
+  required: false
+  default: 0.01926
+  description: |
+    Fresh-fuel conductivity correlation constant.
+- key: Ax
+  type: scalar
+  location: conductivity
+  required: false
+  default: 1.06e-06
+  description: |
+    Correlation constant multiplying the deviation from stoichiometry.
+- key: APu
+  type: scalar
+  location: conductivity
+  required: false
+  default: 2.63e-08
+  description: |
+    Correlation constant multiplying the plutonium mass fraction.
+- key: AAm
+  type: scalar
+  location: conductivity
+  required: false
+  default: 0.596
+  description: |
+    Correlation constant multiplying the americium composition fraction.
+- key: ANp
+  type: scalar
+  location: conductivity
+  required: false
+  default: 0.0
+  description: |
+    Correlation constant multiplying the neptunium composition fraction.
+- key: B0
+  type: scalar
+  location: conductivity
+  required: false
+  default: 0.000239
+  description: |
+    Temperature-dependent fresh-fuel correlation constant.
+- key: BPu
+  type: scalar
+  location: conductivity
+  required: false
+  default: 1.37e-13
+  description: |
+    Temperature-dependent correlation constant multiplying the plutonium
+    mass fraction.
+- key: BAm
+  type: scalar
+  location: conductivity
+  required: false
+  default: 0.0
+  description: |
+    Temperature-dependent correlation constant multiplying the americium
+    composition fraction.
+- key: BNp
+  type: scalar
+  location: conductivity
+  required: false
+  default: 0.0
+  description: |
+    Temperature-dependent correlation constant multiplying the neptunium
+    composition fraction.
+- key: D
+  type: scalar
+  location: conductivity
+  required: false
+  default: 5.27e9
+  description: |
+    Exponential temperature-term coefficient.
+- key: E
+  type: scalar
+  location: conductivity
+  required: false
+  default: 17109.5
+  description: |
+    Exponential temperature-term activation parameter, in K.
 usage:
 - comment: |
     Example selection of the Magni MA-MOX conductivity correlation in the `solverDict`.
-  snippet: "materials\n{\n    fuel\n    {\n        type UPuO2;\n        \n        conductivity\n        {\n            type\
-    \ MaUPuO2Magni;\n\n            // Optional override\n            // densityFraction 0.95;\n        }\n    }\n}"
+  snippet: |-
+    materials
+    {
+        fuel
+        {
+            type UPuO2;
+
+            conductivity
+            {
+                type MaUPuO2Magni;
+
+                // Optional override
+                // densityFraction 0.95;
+            }
+        }
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - description
+  - formulation
   - options
-  - usage
   formulation_added: true
-formulation: "The thermal conductivity is computed from a temperature-dependent baseline term for (U,Pu)O2 with an additional\
-  \ degradation due to burnup, actinide composition, and fuel porosity, following the correlation of Magni et al. (2021).\
-  \ The implementation uses local fields for burnup (Bu), oxygen-to-metal ratio (OM), number densities of U and Pu (N_U, N_Pu)\
-  \ and porosity (porosity), and evaluates a degradation factor that asymptotes to kappaInf_ at high burnup (see Duderstadt\
-  \ & Hamilton; Todreas & Kazimi for fuel thermal-transport modeling context).\n\n$$ k(T,\\mathrm{Bu}) = \\frac{k_{\\mathrm{base}}(T)}{\\\
-  left[1+\\Delta k(\\mathrm{Bu},\\mathbf{N})\\right]}\\,\\frac{1}{\\left(1-\\varepsilon\\right)} $$\n\n$$ k_{\\mathrm{base}}(T)=\\\
-  left(A_0 + A_x\\,T\\right) + \\left(A_{\\mathrm{Pu}} + B_{\\mathrm{Pu}}\\,T\\right)\\,f_{\\mathrm{Pu}} + A_{\\mathrm{Am}}\\\
-  ,f_{\\mathrm{Am}} + A_{\\mathrm{Np}}\\,f_{\\mathrm{Np}} $$\n\n$$ \\Delta k(\\mathrm{Bu},\\mathbf{N}) = \\left(kappaInf_\
-  \ - k_{\\mathrm{base}}(T)\\right)\\left(1-\\exp\\left[-\\frac{\\mathrm{Bu}}{\\phi_}\\right]\\right)\\,/\\,k_{\\mathrm{base}}(T)\
-  \ $$\n\n$$ f_i = \\frac{N_i}{N_U+N_{Pu}+N_{Am}+N_{Np}}, \\qquad \\varepsilon = \\texttt{porosity\\_} $$\n\n- $k$ is the\
-  \ effective fuel thermal conductivity (OpenFOAM field written into $sf$), in W/m/K.  \n- $k_{\\mathrm{base}}(T)$ is the\
-  \ baseline conductivity at temperature $T$ before burnup degradation (W/m/K).  \n- $\\Delta k(\\mathrm{Bu},\\mathbf{N})$\
-  \ is the dimensionless burnup/composition degradation factor.  \n- $T$ is the fuel temperature (input scalarField $T$),\
-  \ in K.  \n- $\\mathrm{Bu}$ is the local burnup field (OpenFOAM pointer $Bu_=$ mesh field named by `burnupName_`, default\
-  \ \"Bu\"), in GWd/tHM.  \n- $\\phi_ $ is the burnup correlation coefficient (GWd/tHM) controlling the degradation rate.\
-  \  \n- $kappaInf_ $ is the asymptotic lower limit for conductivity degradation at high burnup (W/m/K).  \n- $A_0, A_x, A_{\\\
-  mathrm{Pu}}, A_{\\mathrm{Am}}, A_{\\mathrm{Np}}, B_{\\mathrm{Pu}}$ are fitted correlation constants from Magni et al. (with\
-  \ the units as stored in the code).  \n- $f_i$ is the normalized number-fraction of actinide species $i\\in\\{U,Pu,Am,Np\\\
-  }$ computed from number densities.  \n- $N_U, N_{Pu}, N_{Am}, N_{Np}$ are local number densities (1/m$^3$) from OpenFOAM\
-  \ fields `N_U`, `N_Pu`, and internally managed `N_Am_`, `N_Np_`.  \n- $\\varepsilon$ is the fuel porosity from OpenFOAM\
-  \ field `porosity` (dimensionless).  \n- $\\mathrm{OM}$ is the oxygen-to-metal ratio field `oxygenMetalRatio` used by the\
-  \ correlation (e.g., to infer stoichiometry effects on $k_{\\mathrm{base}}$), in dimensionless form.\n"
+formulation: |
+  The model evaluates the effective fuel thermal conductivity from a
+  composition- and stoichiometry-dependent inverse-conductivity correlation,
+  adds a high-temperature exponential contribution, applies burnup
+  degradation toward an asymptotic value, and corrects the result for
+  porosity. This is the Magni et al. correlation for minor-actinide-bearing
+  MOX fuel (A. Magni et al., Journal of Nuclear Materials 557, 153312,
+  2021); the porosity treatment follows standard effective-conductivity
+  practice discussed by Todreas and Kazimi.
+
+  $$
+  k_0(T)=\left[a(r,\boldsymbol{x})+b(\boldsymbol{x})T\right]^{-1}
+  +\frac{d}{T^2}\exp\left(-\frac{e}{T}\right)
+  $$
+
+  $$
+  a=a_0+a_x(2-r)+a_Px_P+a_Ax_A+a_Nx_N,\qquad
+  b=b_0+b_Px_P+b_Ax_A+b_Nx_N
+  $$
+
+  $$
+  k_{\mathrm{BU}}=k_\infty+
+  \left(k_0-k_\infty\right)\exp\left(-\frac{B}{\phi}\right),
+  \qquad
+  k=k_{\mathrm{BU}}\frac{1-p}{1+2p}
+  $$
+
+  - $k$ is the effective thermal conductivity returned in ``sf``, in W/m/K.
+  - $k_0$ is the fresh, fully dense fuel conductivity, in W/m/K.
+  - $k_{\mathrm{BU}}$ is the burnup-degraded fully dense conductivity, in W/m/K.
+  - $T$ is temperature from the conductivity correction call, in K.
+  - $r$ is the oxygen-to-metal ratio from ``oxygenMetalRatio``.
+  - $x_P$, $x_A$, and $x_N$ are the Pu, Am, and Np composition fractions formed from the corresponding number-density fields.
+  - $B$ is burnup from the field named by ``burnupName``; $\phi$ and $k_\infty$ are the burnup parameters.
+  - $p$ is fuel porosity from ``porosity``; the implementation limits the valid porosity range at 0.95.
+  - $a_0$, $a_x$, $a_P$, $a_A$, $a_N$, $b_0$, $b_P$, $b_A$, $b_N$, $d$, and $e$ are the correlation constants set by ``A0``, ``Ax``, ``APu``, ``AAm``, ``ANp``, ``B0``, ``BPu``, ``BAm``, ``BNp``, ``D``, and ``E``.

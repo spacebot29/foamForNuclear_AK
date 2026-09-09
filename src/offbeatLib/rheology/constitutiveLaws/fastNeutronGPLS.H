@@ -66,54 +66,11 @@ Description
     Mechanics of Solid Materials. 
     Cambridge University Press. doi:10.1017/CBO9781139167970
 
-Usage
-    \verbatim
-    rheology byMaterial;
-    
-    ...
-
-    // List of materials, one per cellZone.
-    materials
-    {
-        ...
-
-        cladding
-        {
-            material Zircaloy;
-            ...
-
-            rheologyModel fastNeutronGPLS;
-
-            rheologyModelOptions
-            {
-                phi      1;
-                zeta    0.5;
-
-                error 1e-8; //- Optional. Tolerance for exiting the newton-rahpson iterations (default is 1e-8)
-                max_iter 2500; //- Optional. Max number of newton-rahpson iterations (default is 2500)
-                relax 0.1; //- Optional. Relaxation factor for newton raphson iterations (default is 0.1)
-                theta 1; //- Optional. Theta value (between 0 and 1) for the integration scheme. 
-                                        0 --> fully explicit (Forward Euler).
-                                        1 --> fully implicit (Backard Euler)
-                                        0.5 --> semi-implicit (mid point rule / Cranck-Nicholson)
-                Fully explicit is not advised. The midpoint rule is supposed to be the most efficient and robust scheme.
-                More infos at https://tfel.sourceforge.net/documents/mfront/behaviours.pdf (french).
-            }
-        }
-
-        ...
-    }
-    \endverbatim
+    \par Documentation
+        See fastNeutronGPLS.yaml for full options reference.
 
 SourceFiles
     fastNeutronGPLS.c
-
-\todo 
-      Add warning for out of bounds values.
-      Modify the sigmaEq calculation in the mechanical subSolver to output the Hill's Equivalent Strain and not the Von Mises Equivalent Strain.
-      It's part of a most larger task consisting in moving stuff like sigma and so on in the rheology class
-
-      Remove non necessary outputs? (trace(n), K, L, etAvis...)
 
 \mainauthor
     Matthieu Reymond (LRS -- EPFL)

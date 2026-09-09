@@ -7,31 +7,23 @@ options:
   required: false
   default: 202.7
   description: |
-    Parameter $p_1$ in the Tobbe correlation, used as the constant term in
-    $E = (p_1 - p_2 \, T_i)\,10^9$, where $T_i$ is the temperature in °C
-    (i.e. $T_i = T - 273.15$). Set by the ``par1`` entry in the
-    ``YoungModulus`` sub-dictionary (or directly in the model dictionary for
-    retro-compatibility).
+    Option read by the model.
 - key: par2
   type: scalar
   required: false
   default: 0.08167
   description: |
-    Parameter $p_2$ in the Tobbe correlation, used as the linear
-    temperature coefficient in $E = (p_1 - p_2 \, T_i)\,10^9$, where $T_i$ is
-    the temperature in °C (i.e. $T_i = T - 273.15$). Set by the ``par2``
-    entry in the ``YoungModulus`` sub-dictionary (or directly in the model
-    dictionary for retro-compatibility).
+    Option read by the model.
 usage:
 - comment: |
-    Example selection of the `Steel1515TiTobbe` thermalExpansion model.
+    Example selection of the `Steel1515TiTobbe` YoungModulus model.
   snippet: |-
     materials
     {
       cladding
       {
         type Steel1515Ti;
-        thermalExpansion
+        YoungModulus
         {
           type Steel1515TiTobbe;
           // par1 202.7;
@@ -39,8 +31,24 @@ usage:
         }
       }
     }
+formulation: |
+  The model evaluates the temperature-dependent Young's modulus of 15-15 Ti
+  using the linear Tobbe correlation. The resulting value is assigned to the
+  material-property field represented by ``sf``.
+
+  $$
+  E(T)=a-bT
+  $$
+
+  - $E$ is the Young's modulus in GPa.
+  - $T$ is the temperature in degrees Celsius.
+  - $a$ is the correlation intercept in GPa, set by ``par1``.
+  - $b$ is the temperature coefficient in GPa per degree Celsius, set by ``par2``.
+  - ``sf`` is the OpenFOAM scalar field receiving the evaluated modulus, with
+    the implementation applying the appropriate conversion to SI units.
+
+  This is the linear Young's-modulus correlation reported by Tobbe (1975).
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - options
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

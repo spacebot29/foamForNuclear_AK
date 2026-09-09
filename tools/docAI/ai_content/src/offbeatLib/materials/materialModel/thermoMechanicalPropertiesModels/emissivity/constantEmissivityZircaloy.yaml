@@ -6,15 +6,38 @@ options:
   required: false
   default: 0.808642
   description: |
-    Constant emissivity value. If the input dictionary contains an ``emissivity`` sub-dictionary, the value is read from ``emissivityValue`` there; otherwise it is read directly from the provided dictionary.
+    Constant emissivity value.
 usage:
 - comment: |
     Example selection of the constant emissivity model for Zircaloy.
   snippet: "materials\n{\n    <zoneName>\n    {\n        type Zircaloy;\n        \n        emissivity\n        {\n       \
     \     type ZircaloyConstant;\n        \n            // Optional override\n            // emissivityValue 0.808642;\n \
     \       }\n    }\n}"
+formulation: |
+  The model represents Zircaloy as a gray, opaque surface with emissivity independent of temperature and position. The correction assigns the same prescribed emissivity to every addressed entry of the OpenFOAM emissivity field.
+
+  $$
+  \varepsilon(\mathbf{x},T)=\varepsilon_0
+  $$
+
+  - $\varepsilon(\mathbf{x},T)$ is the local Zircaloy surface emissivity.
+  - $\varepsilon_0$ is the constant value set by ``emissivityValue``.
+  - $\mathbf{x}$ is the surface position.
+  - $T$ is the local surface temperature.
+
+  For radiative heat-transfer models, this emissivity enters the net exchange relation
+
+  $$
+  q''_r=\varepsilon_0\sigma\left(T_s^4-T_{\mathrm{sur}}^4\right)
+  $$
+
+  - $q''_r$ is the net radiative heat flux.
+  - $\sigma$ is the Stefan–Boltzmann constant.
+  - $T_s$ is the Zircaloy surface temperature.
+  - $T_{\mathrm{sur}}$ is the effective surrounding radiative temperature.
+
+  This gray-surface treatment is standard in reactor thermal-hydraulics and heat-transfer analyses; see Todreas & Kazimi.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - options
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

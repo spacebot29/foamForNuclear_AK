@@ -1,44 +1,85 @@
 description: |
-  Heat-sink boundary condition defined by an axial profile of convective heat
-  transfer coefficients and a sink temperature axial profile.
+  Convective heat-sink boundary condition where both the axial locations and the
+  $h$ / $T_0$ profiles are received dynamically from an FMI
+  co-simulation at each time step.
+options:
+- key: value
+  type: scalar
+  required: true
+  description: Initial temperature (K) on the patch.
+- key: axialProfileDict
+  type: dict
+  required: true
+  description: |
+    Sub-dictionary containing the FMI port names and initial profile data.
+- key: axialLocationsNameFromFMU
+  type: word
+  location: axialProfileDict
+  required: true
+  description: Name of the FMI output port providing the axial location array.
+- key: HaxialProfileNameFromFMU
+  type: word
+  location: axialProfileDict
+  required: true
+  description: Name of the FMI output port providing the heat-transfer-coefficient array.
+- key: TaxialProfileNameFromFMU
+  type: word
+  location: axialProfileDict
+  required: true
+  description: Name of the FMI output port providing the sink-temperature array.
+- key: HinitialData
+  type: list[scalar]
+  location: axialProfileDict
+  required: true
+  description: Initial heat-transfer-coefficient profile values in W/m²/K.
+- key: TinitialData
+  type: list[scalar]
+  location: axialProfileDict
+  required: true
+  description: Initial sink-temperature profile values in K.
+- key: initialAxialLocations
+  type: list[scalar]
+  location: axialProfileDict
+  required: false
+  description: |
+    Initial axial locations corresponding to the profile arrays. If omitted,
+    the axial locations are generated internally.
+- key: axialInterpolationMethod
+  type: word
+  location: axialProfileDict
+  required: false
+  default: linear
+  description: Interpolation method along the axial axis.
+- key: kappa
+  type: word
+  required: false
+  default: k
+  description: Name of the solid thermal conductivity field.
+usage:
+- comment: |
+    Example ``0/T`` patch entry for FMI-driven HTC and sink temperature:
+  snippet: |-
+    cladOuter
+    {
+        type   fmiAxialProfileHTC;
+        value  uniform 600;
 
-  This patch field is based on ``timeDependentAxialProfileHTCfvPatchScalarField`` and
-  fixes the scalar boundary value using an axial interpolation of the provided
-  profiles.
-formulation: |
-  The boundary condition represents a convective heat sink on a patch by
-  coupling the patch scalar field (typically temperature) to a sink temperature
-  profile through an axial heat-transfer coefficient profile.
+        axialProfileDict
+        {
+            axialLocationsNameFromFMU  "axialLoc";
+            HaxialProfileNameFromFMU   "htcProfile";
+            TaxialProfileNameFromFMU   "T0Profile";
 
-  The effective boundary heat-transfer coefficient is interpolated along the
-  patch using an axial coordinate and the user-provided axial tables for
-  the sink temperature ``TinitialData`` and the heat-transfer coefficient
-  ``HinitialData``.
-
-  The patch value is then evaluated as a fixed-value boundary corresponding
-  to the sink convection balance.
-
-  $$ \alpha = \frac{\alpha_P}{\alpha_P+\alpha_N} $$
-
-  where:
-
-  - $\alpha$ is the boundary weighting factor computed from the thermal
-    conductivity field ``kappa`` and the patch geometry
-  - $\alpha_P$ is the conductivity-based contribution on the patch side
-  - $\alpha_N$ is the conductivity-based contribution on the neighbour side
-  - $\delta$ is the patch ``deltaCoeffs`` (used in the conductivity-based
-    contributions)
-
-  The final boundary value is computed in ``updateCoeffs()``/``evaluate()``
-  from the interpolated axial sink temperature and the interpolated axial
-  heat-transfer coefficient.
-dictionary: neutronicsProperties
-options: []
-externalOptions: []
-optionsLocations: []
-admonitions: []
-usage: []
+            HinitialData  ( 5000 5000 );
+            TinitialData  ( 600 600 );
+        }
+    }
+optionsLocations:
+- name: axialProfileDict
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options
+  - optionsLocations

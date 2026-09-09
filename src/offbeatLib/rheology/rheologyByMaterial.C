@@ -1071,16 +1071,35 @@ Foam::scalar Foam::rheologyByMaterial::nextMacroTime()
 
 Foam::scalar Foam::rheologyByMaterial::lastMacroTime()
 {
-    scalar lastMacroTime(GREAT);   
+    scalar lastMacroTime(GREAT);
 
     forAll(mat_.materialsList(), i)
     {
-        lastMacroTime = 
+        lastMacroTime =
         min(lastMacroTime, lawsList_[i].lastMacroTime());
     }
 
     return lastMacroTime;
-} 
+}
+
+
+bool Foam::rheologyByMaterial::converged()
+{
+    // Existing pressure-equation (sigmaHyd) check, unchanged.
+    bool converged(rheology::converged());
+
+    // Generic: ask each constitutive law whether IT considers itself
+    // converged. rheologyByMaterial has no knowledge of what that means
+    // for any given law (e.g. UO2Matpro reads its own "epsilonCreepEq"
+    // tolerance from fvSolution internally) -- this just ANDs the
+    // per-material answers together.
+    forAll(mat_.materialsList(), i)
+    {
+        converged = converged and lawsList_[i].converged();
+    }
+
+    return converged;
+}
 
 // ************************************************************************* //
 

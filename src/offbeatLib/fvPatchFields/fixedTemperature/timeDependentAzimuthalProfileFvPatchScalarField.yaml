@@ -1,0 +1,41 @@
+description: |
+  Imposes a time- and azimuthally-dependent temperature profile on a patch,
+  interpolated from a 2-D table (time × azimuthal angle).
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial temperature (K).
+
+  - key: azimuthalProfileDict
+    type: dict
+    required: true
+    description: |
+      Sub-dictionary with ``timePoints``, ``azimuthalLocations``,
+      ``data``, ``timeInterpolationMethod``, and
+      ``azimuthalInterpolationMethod``.
+
+  - key: outerOxideTemperature
+    type: scalar
+    required: false
+    description: Initial outer oxide temperature (K). Defaults to ``value``.
+
+usage:
+  - snippet: |
+      fuelOuter
+      {
+          type   timeDependentAzimuthalProfileT;
+          value  uniform 900;
+
+          azimuthalProfileDict
+          {
+              timePoints         ( 0  3600 );
+              azimuthalLocations ( 0  90  180  270  360 );
+              data
+              (
+                  ( 900  950  900  950  900 )
+                  ( 900  950  900  950  900 )
+              );
+          }
+      }

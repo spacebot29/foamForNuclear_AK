@@ -1,6 +1,5 @@
 description: |-
-  Used to turn off structure power sources if a certain criterion is met. Beside ``type``, the other keywords depend on the model selected. Available models listed below.
-  Available power models include:
+  Used to turn off structure power sources if a certain criterion is met. Beside ``type``, the other keywords depend on the selected model. Available criterion models are listed below.
 
   .. toctree::
      :maxdepth: 1
@@ -15,7 +14,7 @@ options:
 - key: type
   type: word
   required: true
-  description: Run-time selectable model
+  description: Runtime-selectable power-off criterion model.
 usage:
 - comment: 'The model is specified via the ``type`` entry in the ``powerOffCriterionModel`` subdictionary, within the ``powerModel``
     subdictionary, within the ``structureProperties`` subdictionary  of the ``phaseProperties`` file (located in ``constant/``,
@@ -49,11 +48,9 @@ usage:
           }
       }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - options
-  - dictionary

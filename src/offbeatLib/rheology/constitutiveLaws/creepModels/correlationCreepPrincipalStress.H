@@ -25,11 +25,14 @@ Class
     Foam::correlationCreepPrincipalStress
 
 Description
-    Compute creep strain rate based on the eigen values of the stress tensor with an user provided correlation for the creep coefficient.
-    This class is used to verify the OFFBEAT results with Iaea CPR-6 benchmark for TRISO fuel applications.
+    Irradiation creep model based on principal stresses with a user-provided
+    correlation for the creep coefficient.
 
-    \htmlinclude creepModel_correlationCreepPrincipalStress.html
+    Extends constantCreepPrincipalStress by computing the creep coefficient
+    from a user-supplied polynomial correlation defined by coefficientList.
 
+    \par Documentation
+        See correlationCreepPrincipalStress.yaml for full options reference.
 
 SourceFiles
     correlationCreepPrincipalStress.C

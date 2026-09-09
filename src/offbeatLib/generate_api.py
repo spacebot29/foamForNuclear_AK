@@ -543,8 +543,8 @@ PY_HEADER = """\
 from __future__ import annotations
 from typing import Any, ClassVar
 from attrs import field
-from foamForNuclear._attrs_tools import offbeat_define
-from foamForNuclear.common import OffbeatDict
+from foamForNuclear._attrs_tools import ffn_define
+from foamForNuclear.common import FoamForNuclearDict
 """
 
 
@@ -559,14 +559,14 @@ def generate_class_code(py_class: str, base_py: str, type_name: str, y_local: di
     if doc:
         doc_block = f'"""\n{indent_block(doc)}\n    """'
         return f"""
-@offbeat_define
+@ffn_define
 class {py_class}({base_py}):
     {doc_block}
 {body}
 """.lstrip("\n")
 
     return f"""
-@offbeat_define
+@ffn_define
 class {py_class}({base_py}):
 {body}
 """.lstrip("\n")
@@ -574,8 +574,8 @@ class {py_class}({base_py}):
 
 def generate_family_base_class_code(py_class: str) -> str:
     return f"""
-@offbeat_define
-class {py_class}(OffbeatDict):
+@ffn_define
+class {py_class}(FoamForNuclearDict):
     TYPE: ClassVar[str] = 'none'
 """.lstrip("\n")
 
@@ -754,7 +754,7 @@ def main() -> int:
                     blocks.append(
                         generate_class_code(
                             py_class=fam_base_py,
-                            base_py="OffbeatDict",
+                            base_py="FoamForNuclearDict",
                             type_name=type_name,
                             y_local=y_local,
                             doc=doc,

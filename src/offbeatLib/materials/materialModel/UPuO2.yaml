@@ -100,7 +100,7 @@ usage:
       {
           fuel
           {
-              material UPuO2;
+              type UPuO2;
 
               // Optional overrides (defaults shown)
               densityModel            UPuO2Constant;

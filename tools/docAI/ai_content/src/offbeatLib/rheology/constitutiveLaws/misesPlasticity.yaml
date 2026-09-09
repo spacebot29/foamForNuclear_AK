@@ -9,10 +9,47 @@ options:
 - key: yieldStress
   type: yieldStress
   required: true
+  py:
+    type: yield_stress.YieldStress
+    factory: yield_stress.YieldStress
+    imports:
+    - from . import yield_stress
   description: |
     Yield stress model controlling the onset of plastic flow.
     This entry selects a run-time-selectable `yieldStress` class and
     provides its associated parameters.
+- key: adjustableTimeStep
+  type: bool
+  dictionary: controlDict
+  required: false
+  default: false
+  description: |
+    Enables adjustment of the time step based on plastic-strain increments.
+    When this entry is present, it takes precedence over `adjustTimeStep`.
+- key: adjustTimeStep
+  type: bool
+  dictionary: controlDict
+  required: false
+  default: false
+  description: |
+    Enables adjustment of the time step based on plastic-strain increments
+    when `adjustableTimeStep` is not present.
+- key: maxAveragePlasticIncrement
+  type: scalar
+  dictionary: controlDict
+  required: false
+  default: GREAT
+  description: |
+    Maximum allowed increase of the average plastic strain used for
+    adjustable time-step control.
+- key: maxMaximumPlasticIncrement
+  type: scalar
+  dictionary: controlDict
+  required: false
+  default: GREAT
+  description: |
+    Maximum allowed increase of the maximum plastic strain used for
+    adjustable time-step control.
 usage:
 - comment: |
     Example of the `solverDict` configuration to activate the
@@ -40,37 +77,42 @@ usage:
 
       // other materials subdict
     }
-formulation: |
-  The trial deviatoric stress is computed from the elastic strain:
-  $$
-    \mathbf{s}_{\mathrm{trial}} = 2\mu\,\mathrm{dev}(\boldsymbol{\varepsilon}^{el})
-  $$
-  and the Mises yield function is
-  $$
-    f_{\mathrm{trial}} = \|\mathbf{s}_{\mathrm{trial}}\| - \sqrt{\frac{2}{3}}\,\sigma_Y.
-  $$
-  For $f_{\mathrm{trial}} \le 0$ the response is elastic ($\Delta\lambda=0$).
-  For $f_{\mathrm{trial}} > 0$ the plastic multiplier increment is
-  $$
-    \Delta\lambda = \frac{f_{\mathrm{trial}}}{2\mu}
-    \left(1 + \frac{H_p}{3\mu}\right)^{-1},
-  $$
-  where $H_p$ is the hardening slope from the selected `yieldStress` model.
-  The return direction is
-  $$
-    \mathbf{n} = \frac{\mathbf{s}_{\mathrm{trial}}}{\|\mathbf{s}_{\mathrm{trial}}\|}.
-  $$
-  The increment of equivalent plastic strain is
-  $$
-    \Delta\varepsilon^{p}_{eq} = \sqrt{\frac{2}{3}}\,\Delta\lambda,
-  $$
-  and the plastic strain increment is
-  $$
-    \Delta\boldsymbol{\varepsilon}^{p} = \Delta\lambda\,\mathbf{n}.
-  $$
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - options
   - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The class implements infinitesimal-strain, isotropic linear elasticity with
+  associative von Mises (J2) plasticity and isotropic hardening. The yield
+  stress and hardening modulus are supplied by the selected `yieldStress`
+  model; the formulation follows standard J2 plasticity (see Simo and Hughes).
+
+  $$
+  \boldsymbol{\sigma}=K\operatorname{tr}(\boldsymbol{\varepsilon}_e)\boldsymbol{I}+2\mu\boldsymbol{e}_e,\qquad
+  \boldsymbol{e}_e=\boldsymbol{\varepsilon}_e-\frac{1}{3}\operatorname{tr}(\boldsymbol{\varepsilon}_e)\boldsymbol{I}
+  $$
+
+  - $\boldsymbol{\sigma}$ is the Cauchy stress, $\boldsymbol{\varepsilon}_e$ is the elastic strain, $\boldsymbol{e}_e$ is its deviatoric part, $K$ is the bulk modulus represented by ``threeK`` divided by three, $\mu$ is the shear modulus, and $\boldsymbol{I}$ is the identity tensor.
+
+  $$
+  f=q-\sigma_Y,\qquad q=\sqrt{\frac{3}{2}\boldsymbol{s}:\boldsymbol{s}},\qquad
+  \boldsymbol{s}=\boldsymbol{\sigma}-\frac{1}{3}\operatorname{tr}(\boldsymbol{\sigma})\boldsymbol{I}
+  $$
+
+  - $f$ is the yield function, $q$ is the von Mises equivalent stress, $\sigma_Y$ is the yield stress field ``sigmaY``, and $\boldsymbol{s}$ is the deviatoric stress.
+
+  $$
+  d\boldsymbol{\varepsilon}_p=d\lambda\frac{3\boldsymbol{s}}{2q},\qquad
+  d\bar{\varepsilon}_p=\sqrt{\frac{2}{3}}\lVert d\boldsymbol{\varepsilon}_p\rVert=d\lambda
+  $$
+
+  - $d\boldsymbol{\varepsilon}_p$ is the plastic strain increment, $d\lambda$ is the plastic multiplier increment ``DLambda``, and $d\bar{\varepsilon}_p$ is the equivalent plastic strain increment ``DEpsilonPEq``.
+
+  $$
+  d\sigma_Y=H_p\,d\bar{\varepsilon}_p,\qquad f\leq0,\quad d\lambda\geq0,\quad d\lambda f=0
+  $$
+
+  - $H_p$ is the plastic hardening modulus supplied by the ``yieldStress`` model, and the final three relations are the Kuhn–Tucker loading conditions.

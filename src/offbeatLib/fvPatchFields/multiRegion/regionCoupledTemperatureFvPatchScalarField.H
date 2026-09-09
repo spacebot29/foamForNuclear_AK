@@ -25,43 +25,20 @@ Class
     Foam::regionCoupledTemperatureFvPatchScalarField
 
 Description
-    turbulentTemperatureCoupledBaffleMixedFvPatchScalarField for OFFBEAT
-    usage.
-    Mixed boundary condition for temperature, to be used for heat-transfer
-    with another region in a CHT case.
+    Mixed boundary condition for temperature coupling between two regions in a
+    conjugate heat transfer (CHT) simulation. Enforces both continuity of
+    temperature and conservation of heat flux across the interface by combining
+    a reference value (neighbour temperature) and a gradient condition
+    (derived from the neighbour conductivity):
 
-    Specifies gradient and temperature such that the equations are the same
-    on both sides:
-      - refGradient = qs_/kappa
-      - refValue = neighbour value
-      - valueFraction = kappaByDeltaNbr/(kappaByDeltaNbr + kappaByDelta)
+    * refValue = neighbour temperature.
+    * refGradient = q_s / \kappa.
+    * valueFraction = \kappa_\text{nbr} \delta_\text{nbr}^{-1} / (\kappa_\text{nbr} \delta_\text{nbr}^{-1} + \kappa \delta^{-1}).
 
-    where kappaByDelta is heat-transfer coefficient kappa*deltaCoeffs.
+    Requires an underlying mappedWall or regionCoupledOFFBEAT fvPatch.
 
-Usage
-    \table
-        Property     | Description             | Required    | Default value
-        Tnbr         | name of the field       | no          | T
-        kappa        | optional name of kappa  | no          | unknown
-    \endtable
-
-    Example of the boundary condition specification:
-    \verbatim
-    <patchName>
-    {
-        type            regionCoupledTemperature;
-        Tnbr            T;
-        kappa           kappa;
-        value           uniform 300;
-    }
-    \endverbatim
-
-    Needs to be on underlying mapped(Wall)FvPatch.
-
-    The patch thermal conductivity \c kappa is obtained from the region
-    thermophysicalTransportModel so that this boundary condition can be applied
-    directly to either fluid or solid regions. If no 
-    thermophysicalTransportModel is found, kappa is found by name.
+    \par Documentation
+        See regionCoupledTemperatureFvPatchScalarField.yaml for full options reference.
 
 SourceFiles
     regionCoupledTemperatureFvPatchScalarField.C

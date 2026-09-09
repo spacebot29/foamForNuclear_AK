@@ -1,28 +1,27 @@
 description: |
-  TSSD model for the pure Zirconium inner liner based on Une et al. (2004)
-  (https://doi.org/10.1080/18811248.2004.9715569).
-formulation: |
-  This model updates the through-wall TSSd (temperature-dependent
-  solid-state diffusion-related) coefficient field $TSSd$ using an Arrhenius
-  law evaluated at the local temperature.
+  UNE Zr-liner TSSd correlation for hydrogen dissolution in Zircaloy liner
+  material. Uses hard-coded Arrhenius parameters specific to the Zr liner
+  composition. No user input required.
+formulation: |-
+  The model evaluates the terminal solid solubility for hydrogen dissolution
+  in the zirconium liner using the Arrhenius correlation reported by Une et al.
+  (2004). The correlation is applied cellwise from the OpenFOAM temperature
+  field ``T`` during ``correctTSSd``.
 
-  $$ TSSd(T) = TSSd0 \exp\left(-\frac{Qd}{R\,T}\right) $$
+  $$
+  S = A\exp\left(-\frac{E}{R T}\right)
+  $$
 
-  where the temperature $T$ is taken from the OpenFOAM temperature field $T$
-  either in the cell interior or on boundary patches.
+  - $S$ is the hydrogen terminal solid solubility for dissolution, corresponding to ``TSSd``.
+  - $A$ is the pre-exponential coefficient, $1.41\times10^{5}$.
+  - $E$ is the activation energy, $38104$ J mol$^{-1}$.
+  - $R$ is the universal gas constant, $8.314$ J mol$^{-1}$ K$^{-1}$.
+  - $T$ is the absolute temperature from the OpenFOAM field ``T``, in K.
 
-  - $TSSd$ is the model coefficient field updated by [correctTSSd]
-  - $TSSd0$ is the pre-exponential factor (here $1.41\times 10^5$)
-  - $Qd$ is the activation energy (here $38104$)
-  - $R$ is the universal gas constant (here $8.31446$)
-  - $T$ is the local temperature from the OpenFOAM field named `T` (K)
-
-  The boundary values of $TSSd$ are computed consistently from the boundary
-  temperature field $T$ on each patch and then the boundary conditions are
-  corrected.
-options: []
-usage: []
+  The resulting solubility is assigned to the liner material cells indexed by
+  ``addr``. This is an empirical material correlation from Une et al. (2004),
+  rather than a transport equation or independently solved thermodynamic model.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

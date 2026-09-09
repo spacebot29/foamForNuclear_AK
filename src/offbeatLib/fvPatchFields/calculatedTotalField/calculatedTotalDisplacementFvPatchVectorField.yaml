@@ -1,0 +1,11 @@
+description: |
+  Internal boundary condition used as the **default** patch type for the total
+  displacement field ``D`` when the incremental mechanics solver is active. At
+  each time step it updates ``D`` as:
+
+  .. math::
+
+     D = D^{n-1} + DD
+
+  where ``DD`` is the incremental displacement field. This BC is set
+  automatically by the solver and should not be assigned manually by the user.

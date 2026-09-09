@@ -3,7 +3,7 @@
 
 import filecmp
 import os
-from re import finditer
+import re
 import shutil
 import sys
 
@@ -25,16 +25,14 @@ def write_if_changed(path: str, text: str) -> None:
 
 
 def camel_case_split(identifier):
-    matches = finditer('.+?(?:(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|$)', identifier)
+    matches = re.finditer('.+?(?:(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|$)', identifier)
     return(' '.join([m.group(0).capitalize() for m in matches]))
 
 
 def getTitleFromMarkdown(text: str) -> str:
     for line in text.split('\n'):
         if (line[:2] == '# '):
-
             return(line[2:])
-
     return('')
 
 
@@ -42,7 +40,6 @@ def getTagsFromMarkdown(text: str, tutorialName: str) -> list[str]:
     for line in text.split('\n'):
         if ("Tags: " == line[:6]):
             tags = line[6:].replace('[![badge](', '').replace('.svg)]()', '').split()
-
             tags = [
                 (
                     f"|{tutorialName}-{'-'.join(tag.split('badge/')[1].split('-')[:2])}-badge|",
@@ -50,10 +47,72 @@ def getTagsFromMarkdown(text: str, tutorialName: str) -> list[str]:
                 )
                 for tag in tags
             ]
-
             return(tags)
-
     return([])
+
+
+def _parse_alltest_cases(alltest_path: str):
+    """
+    Parse tutorials/Alltest and return (all_cases, fast_cases).
+
+    all_cases: list of case path strings from the main tutorials=() array.
+    fast_cases: set of case path strings from the --fast override array.
+    Entries from tutorials+=() (FMU conditional) are not included.
+    """
+    with open(alltest_path) as f:
+        content = f.read()
+
+    # Match only plain tutorials=( ... ) blocks, not tutorials+=(
+    blocks = re.findall(r'(?<!\+)tutorials=\(\s*\n(.*?)\n\s*\)', content, re.DOTALL)
+
+    def _extract_paths(block: str) -> list[str]:
+        paths = []
+        for line in block.split('\n'):
+            line = line.strip().strip('"')
+            if line and not line.startswith('#'):
+                parts = line.split()
+                if parts:
+                    paths.append(parts[0])
+        return paths
+
+    all_cases  = _extract_paths(blocks[0]) if blocks else []
+    fast_cases = set(_extract_paths(blocks[1])) if len(blocks) > 1 else set()
+    return all_cases, fast_cases
+
+
+def _gen_regression_rst(alltest_path: str) -> str:
+    """Build the RST fragment listing all Alltest cases grouped by category."""
+    all_cases, fast_cases = _parse_alltest_cases(alltest_path)
+
+    _group_order = ['../tests', 'guidedCases', 'featureCases', 'reactorCases', 'offbeat']
+    _group_titles = {
+        '../tests':    'Unit tests',
+        'guidedCases': 'Guided cases',
+        'featureCases': 'Feature cases',
+        'reactorCases': 'Reactor cases',
+        'offbeat':     'OFFBEAT verification',
+    }
+
+    groups: dict[str, list[str]] = {k: [] for k in _group_order}
+    for path in all_cases:
+        key = path if path.startswith('../') else path.split('/')[0]
+        if key not in groups:
+            groups[key] = []
+        groups[key].append(path)
+
+    rst  = "The following cases are registered in the standard test suite.\n"
+    rst += "Cases also included in the ``--fast`` subset are marked *(fast)*.\n"
+
+    for key in _group_order:
+        if not groups.get(key):
+            continue
+        title = _group_titles[key]
+        rst += f"\n.. rubric:: {title}\n\n"
+        for path in groups[key]:
+            fast = " *(fast)*" if path in fast_cases else ""
+            rst += f"- ``{path}``{fast}\n"
+
+    return rst
 
 #==============================================================================*
 
@@ -68,112 +127,199 @@ docs_tutorials_dir = os.path.join(docs_base_dir, "tutorials")
 # Ensure the tutorials documentation directory exists
 os.makedirs(docs_tutorials_dir, exist_ok=True)
 
-text_list_tutorials = """
-List of tutorials
-=================
+# ── Accumulate table rows and badge definitions ───────────────────────────────
 
-.. toctree::
-    :maxdepth: 2
-
-"""
-
-text_table_tutorials = """
-Tutorials
-=========
-
+# Tables: header + rows (badges appended separately at the end)
+_table_header = """\
 .. raw:: html
 
-   <input type="text" class="tableFilter" placeholder="Search tutorials...">
+   <input type="text" class="tableFilter" placeholder="Search...">
 
-.. list-table:: Tutorials
+.. list-table::
     :widths: 50 50 20
     :header-rows: 1
     :class: wy-table-responsive filterable-table
 
-    * - Tutorial title
-      - Tags and categories
-      - Link to description
+    * - Title
+      - Tags
+      - Link
 """
+rows_tutorials    = ""
+rows_verification = ""
+badges_tutorials    = ""
+badges_verification = ""
 
-text_tags_tutorials = ""
+# toctree entries for _gen_tutorials_toctree.rst (section indices)
+cases_toctree_entries = ""
+
+# toctree entries for _gen_verification_toctree.rst (direct case pages)
+verif_toctree_entries = ""
 
 # Track generated paths so stale pages (removed tutorials/sections) can be cleaned
 expected_sections: set[str] = set()
 expected_pages: set[str] = set()
 
 
-# Iterate over section folders in the tutorials source
+def _process_case(
+    case_name: str,
+    case_path: str,
+    docs_parent_path: str,
+    section: str,
+    sub_path: str | None = None,
+    *,
+    is_verification: bool = False,
+) -> None:
+    """
+    Process one tutorial/verification case directory.
+
+    Creates the Sphinx .md page, copies images, and appends a row to the
+    appropriate table (tutorials or verification).
+
+    sub_path: optional extra path segment between section and case_name that
+    forms the :doc: path (e.g. "Verification" for offbeat/Verification/*).
+    """
+    global rows_tutorials, rows_verification, badges_tutorials, badges_verification
+
+    readme_path = os.path.join(case_path, "README.md")
+    case_rst_path = os.path.join(docs_parent_path, f"{case_name}.md")
+    expected_pages.add(os.path.abspath(case_rst_path))
+
+    # :doc: path is relative to docs_tutorials_dir (usersguide/tutorials/)
+    if sub_path:
+        doc_path = f"{section}/{sub_path}/{case_name}"
+    else:
+        doc_path = f"{section}/{case_name}"
+
+    if os.path.exists(readme_path):
+        with open(readme_path, "r") as f:
+            readme_content = f.read()
+
+        write_if_changed(case_rst_path, readme_content)
+
+        tags  = getTagsFromMarkdown(readme_content, doc_path)
+        title = getTitleFromMarkdown(readme_content)
+        tags_label = '| ' + '\n        | '.join([label for label, _ in tags])
+        badge_defs = '\n\n'.join([tag for _, tag in tags])
+
+        row  = f"    * - {title}\n"
+        row += f"      - {tags_label}\n"
+        row += f"      - :doc:`Link <{doc_path}>`\n"
+
+        if is_verification:
+            rows_verification   += row
+            badges_verification += badge_defs + '\n\n'
+        else:
+            rows_tutorials    += row
+            badges_tutorials  += badge_defs + '\n\n'
+    else:
+        write_if_changed(
+            case_rst_path,
+            f"# {case_name}\n\n"
+            "**This tutorial does not have a description yet.**\n"
+        )
+
+    # Copy images if present
+    src_images = os.path.join(case_path, "images")
+    if os.path.isdir(src_images):
+        dst_images = os.path.join(docs_parent_path, "images")
+        os.makedirs(dst_images, exist_ok=True)
+        for image in os.listdir(src_images):
+            src = os.path.join(src_images, image)
+            dst = os.path.join(dst_images, image)
+            if not (os.path.exists(dst) and filecmp.cmp(src, dst, shallow=False)):
+                shutil.copyfile(src, dst)
+
+
+# ── Main loop over sections ──────────────────────────────────────────────────
+
 for section in sorted(os.listdir(tutorials_dir)):
     section_path = os.path.join(tutorials_dir, section)
-    if os.path.isdir(section_path):
-        # Create corresponding section folder in documentation
-        docs_section_path = os.path.join(docs_tutorials_dir, section)
-        os.makedirs(docs_section_path, exist_ok=True)
-        expected_sections.add(os.path.abspath(docs_section_path))
+    if not os.path.isdir(section_path):
+        continue
 
-        text_list_tutorials += f"    tutorials/{section}/index\n"
+    docs_section_path = os.path.join(docs_tutorials_dir, section)
+    os.makedirs(docs_section_path, exist_ok=True)
+    expected_sections.add(os.path.abspath(docs_section_path))
 
-        # Create section index.rst in documentation
-        section_text  = f"{camel_case_split(section)} Tutorials\n"
-        section_text += f"{'=' * (len(section) + 11)}\n\n"
-        section_text += ".. toctree::\n"
-        section_text += "    :maxdepth: 1\n\n"
+    cases_toctree_entries += f"    {section}/index\n"
 
-        # Iterate over tutorials in the section
-        for tutorial in sorted(os.listdir(section_path)):
-            tutorial_path = os.path.join(section_path, tutorial)
+    section_title = camel_case_split(section) + " Tutorials"
+    section_text  = f"{section_title}\n"
+    section_text += f"{'=' * len(section_title)}\n\n"
+    section_text += ".. toctree::\n"
+    section_text += "    :maxdepth: 1\n\n"
 
-            if os.path.isdir(tutorial_path):
-                readme_path = os.path.join(tutorial_path, "README.md")
-                tutorial_rst_path = os.path.join(docs_section_path, f"{tutorial}.md")
-                expected_pages.add(os.path.abspath(tutorial_rst_path))
+    for case_name in sorted(os.listdir(section_path)):
+        case_path = os.path.join(section_path, case_name)
+        if not os.path.isdir(case_path):
+            continue
 
-                # Create tutorial .md file in documentation
-                if os.path.exists(readme_path):
-                    with open(readme_path, "r") as readme_file:
-                        readme_file_content = readme_file.read()
+        # ── Skip specific offbeat cases excluded from docs ────────────────────
+        if section == "offbeat" and case_name in {"restart"}:
+            continue
 
-                    write_if_changed(tutorial_rst_path, readme_file_content)
+        # ── Special case: offbeat/testCases — group of sub-cases ─────────────
+        # Each sub-directory (with a README.md) is listed individually in the
+        # offbeat section index.  deprecated/ and exerciseOFFBEAT/ are excluded.
+        if section == "offbeat" and case_name == "testCases":
+            docs_testcases_path = os.path.join(docs_section_path, "testCases")
+            os.makedirs(docs_testcases_path, exist_ok=True)
+            expected_sections.add(os.path.abspath(docs_testcases_path))
 
-                    tutorial_name = "tutorials" + readme_path.split('tutorials')[-1].replace('/README.md', '')
-                    tutorial_tags = getTagsFromMarkdown(readme_file_content, tutorial_name)
-                    tutorial_title = getTitleFromMarkdown(readme_file_content)
+            _TESTCASES_SKIP = {"deprecated", "exerciseOFFBEAT"}
+            for sub_case in sorted(os.listdir(case_path)):
+                sub_case_path = os.path.join(case_path, sub_case)
+                if not os.path.isdir(sub_case_path):
+                    continue
+                if sub_case in _TESTCASES_SKIP:
+                    continue
+                if not os.path.exists(os.path.join(sub_case_path, "README.md")):
+                    continue
 
-                    tutorial_tags_label = '| ' + '\n        | '.join([label for label, _ in tutorial_tags])
-                    text_tags_tutorials += '\n\n'.join([tag for _, tag in tutorial_tags]) + '\n\n'
+                _process_case(sub_case, sub_case_path, docs_testcases_path,
+                              section, sub_path="testCases")
+                section_text += f"    testCases/{sub_case}\n"
 
-                    text_table_tutorials += f"    * - {tutorial_title}\n"
-                    text_table_tutorials += f"      - {tutorial_tags_label}\n"
-                    text_table_tutorials += f"      - :doc:`Link <{tutorial_name}>`\n"
-                else:
-                    # No README: write a stub so the page still has a
-                    # title (an empty page breaks the toctree link).
-                    write_if_changed(
-                        tutorial_rst_path,
-                        f"# {tutorial}\n\n"
-                        "**This tutorial does not have a description yet.**\n"
-                    )
+            continue
 
-                # Add tutorial to section index
-                section_text += f"    {tutorial}\n"
+        # ── Special case: offbeat/Verification — group of sub-cases ──────────
+        # Verification pages are NOT added to the offbeat section toctree;
+        # they nest directly under the Verification sub-page via
+        # _gen_verification_toctree.rst (no intermediate index level).
+        if section == "offbeat" and case_name == "Verification":
+            docs_verif_path = os.path.join(docs_section_path, "Verification")
+            os.makedirs(docs_verif_path, exist_ok=True)
+            expected_sections.add(os.path.abspath(docs_verif_path))
 
-                # Add missing images
-                tutorial_image_path = os.path.join(tutorial_path, "images")
-                if os.path.isdir(tutorial_image_path):
-                    doc_image_path = os.path.join(docs_section_path, "images")
-                    os.makedirs(doc_image_path, exist_ok=True)
+            # Remove stale index.rst if present from a previous generator run
+            old_index = os.path.join(docs_verif_path, "index.rst")
+            if os.path.exists(old_index):
+                os.remove(old_index)
 
-                    for image in os.listdir(tutorial_image_path):
-                        image_path = os.path.join(tutorial_image_path, image)
-                        dest_path = os.path.join(doc_image_path, image)
-                        if not (os.path.exists(dest_path)
-                                and filecmp.cmp(image_path, dest_path, shallow=False)):
-                            shutil.copyfile(image_path, dest_path)
+            for sub_case in sorted(os.listdir(case_path)):
+                sub_case_path = os.path.join(case_path, sub_case)
+                if not os.path.isdir(sub_case_path):
+                    continue
 
+                _process_case(
+                    sub_case,
+                    sub_case_path,
+                    docs_verif_path,
+                    section,
+                    sub_path="Verification",
+                    is_verification=True,
+                )
+                verif_toctree_entries += f"    offbeat/Verification/{sub_case}\n"
 
-        # Write section index per tutorials class
-        section_index_path = os.path.join(docs_section_path, "index.rst")
-        write_if_changed(section_index_path, section_text)
+            continue
+
+        # ── Regular tutorial case ─────────────────────────────────────────────
+        _process_case(case_name, case_path, docs_section_path, section)
+        section_text += f"    {case_name}\n"
+
+    index_rst = os.path.join(docs_section_path, "index.rst")
+    expected_pages.add(os.path.abspath(index_rst))
+    write_if_changed(index_rst, section_text)
 
 
 #==============================================================================*
@@ -186,7 +332,7 @@ for entry in os.listdir(docs_tutorials_dir):
 
 for section_dir in expected_sections:
     for name in os.listdir(section_dir):
-        if name.endswith(".md"):
+        if name.endswith((".md", ".rst")):
             page_path = os.path.abspath(os.path.join(section_dir, name))
             if page_path not in expected_pages:
                 os.remove(page_path)
@@ -194,26 +340,46 @@ for section_dir in expected_sections:
 
 #==============================================================================*
 
-# Create the main tutorials.rst file
-main_tutorials_path = os.path.join(docs_base_dir, "tutorials.rst")
+# ── Write generated fragments (tables, toctrees, regression list) ─────────────
 
-import_readme_path = os.path.join(tutorials_dir,  "README.rst")
-if os.path.exists(import_readme_path):
-    with open(import_readme_path, "r") as readme_file:
-        readme_file_content = readme_file.read()
+write_if_changed(
+    os.path.join(docs_tutorials_dir, "_gen_tutorials_table.rst"),
+    _table_header + rows_tutorials + "\n\n" + badges_tutorials,
+)
 
-main_text = f""".. _usersguide_tutorials:
+write_if_changed(
+    os.path.join(docs_tutorials_dir, "_gen_verification_table.rst"),
+    _table_header + rows_verification + "\n\n" + badges_verification,
+)
 
-{readme_file_content}
+# Hidden toctree included in tutorials/tutorials.rst — drives sidebar nesting of
+# tutorial case pages.  offbeat/Verification is intentionally excluded here; it
+# is nested under the Verification sub-page via _gen_verification_toctree.rst.
+tutorials_toctree = ".. toctree::\n    :hidden:\n    :maxdepth: 2\n\n"
+tutorials_toctree += cases_toctree_entries
 
-{text_table_tutorials}
+write_if_changed(
+    os.path.join(docs_tutorials_dir, "_gen_tutorials_toctree.rst"),
+    tutorials_toctree,
+)
 
-{text_tags_tutorials}
+# Hidden toctree included in tutorials/verification.rst — lists verification
+# case pages directly (no intermediate index level).
+verification_toctree = ".. toctree::\n    :hidden:\n    :maxdepth: 2\n\n"
+verification_toctree += verif_toctree_entries
 
-"""
-# {text_list_tutorials}
+write_if_changed(
+    os.path.join(docs_tutorials_dir, "_gen_verification_toctree.rst"),
+    verification_toctree,
+)
 
-write_if_changed(main_tutorials_path, main_text)
+# Regression case list parsed from tutorials/Alltest
+alltest_path = os.path.join(tutorials_dir, "Alltest")
+if os.path.exists(alltest_path):
+    write_if_changed(
+        os.path.join(docs_tutorials_dir, "_gen_regression_list.rst"),
+        _gen_regression_rst(alltest_path),
+    )
 
 
 #==============================================================================*

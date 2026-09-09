@@ -1,36 +1,96 @@
-description: |
-  Heat source model class that allows the user to set the volumetric heat source
-  field by providing or setting the corresponding field file `Q` in the starting
-  time folder.
-
-  If the `Q` file is present in the starting time folder, the internal field and
-  boundary conditions are set according to its specifications. Otherwise, the heat
-  source is set to 0 W/m3 in each cell, with zeroGradient BCs in all non-empty
-  (non-wedge) patches.
-
-  Note that when selecting this heat source model, the heat source field will remain
-  the same as it was defined in the starting time folder (or as it was set by default
-  by the code).
+description: "Heat source model class that allows the user to set the volumetric heat source\nfield by providing or setting\
+  \ the corresponding field file `Q` in the starting \ntime folder. \n\nIf the `Q` file is present in the starting time folder,\
+  \ the internal field and boundary conditions are set according to its specifications. Otherwise, the heat source \nis set\
+  \ to 0 W/m3 in each cell, with zeroGradient BCs in all non-empty/-wedge patches.\n\nNote that when selecting this heat sourcemodel,\
+  \ the heat source field will remain\nthe same as it was defined in the starting time folder (or as it was set bydefault\n\
+  by the code).\n"
 admonitions:
 - kind: note
   body: |
     At the moment, the constant model is the correct heat source model to use
-    if you are coupling OFFBEAT to an external neutronics solver that provides the
-    `Q` field directly. At every coupled iteration, simply substitute the
+    if you are coupling OFFBEAT to an external neutronics solver that provides
+    the `Q` field directly. At every coupled iteration, simply substitute the
     `Q` file generated with the external solver in the starting time folder and
     (re)start the OFFBEAT simulation.
 - kind: warning
   body: |
     For backward-compatibility, `fromLatestTime` can be still used as the typename
     for the `constant` heatSource model. However, its use is deprecated.
-options: []
+options:
+- key: adjustableTimeStep
+  type: bool
+  required: false
+  default: false
+  description: |
+    Enables the adjustable-time-step limits for the heat source. If this entry
+    is absent, `adjustTimeStep` is checked instead.
+- key: adjustTimeStep
+  type: bool
+  required: false
+  default: false
+  description: |
+    Backward-compatible alternative to `adjustableTimeStep`. This entry is
+    checked only when `adjustableTimeStep` is absent.
+- key: maxRelativePowerIncrease
+  type: scalar
+  required: false
+  default: GREAT
+  description: |
+    Maximum permitted relative increase in heat source during an adjustable
+    time step. This entry is used when adjustable time stepping is enabled.
+- key: maxRelativePowerDecrease
+  type: scalar
+  required: false
+  default: GREAT
+  description: |
+    Maximum permitted relative decrease in heat source during an adjustable
+    time step. This entry is used when adjustable time stepping is enabled.
+- key: maxAbsolutePowerIncrease
+  type: scalar
+  required: false
+  default: GREAT
+  description: |
+    Maximum permitted absolute increase in heat source during an adjustable
+    time step when the current heat source is zero or nearly zero. This entry
+    is used when adjustable time stepping is enabled.
 usage:
 - comment: |
     Here is a code snippet of the `solverDict` to be used for the `constant` heat
     source model
   snippet: heatSource constant;
+dictionary: controlDict
+externalOptions:
+- key: Q
+  path: <timeDirectory>/Q
+  type: volScalarField
+  required: false
+  description: |
+    Volumetric heat source field in W/m3. If present, it is read from the
+    current time directory. If absent, the field is initialized to zero with
+    zeroGradient boundary conditions.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - description
+  - admonitions
+  - options
+  - dictionary
+  - externalOptions
+  formulation_added: true
+formulation: |
+  The model prescribes a volumetric heat-generation field that is read at initialization
+  and remains unchanged throughout the simulation. In the finite-volume energy equation,
+  this field acts as a stationary volumetric source, consistent with standard reactor
+  thermal-hydraulics formulations (e.g. Todreas & Kazimi).
+
+  $$
+  Q(\mathbf{x},t)=Q_0(\mathbf{x}), \qquad \frac{\partial Q}{\partial t}=0
+  $$
+
+  - $Q$ is the volumetric heat source field supplied to the energy equation [W/m$^3$].
+  - $Q_0$ is the initial volumetric heat source distribution read from the `Q` field [W/m$^3$].
+  - $\mathbf{x}$ is the spatial position.
+  - $t$ is time.
+
+  If the initial `Q` field is absent, $Q_0(\mathbf{x})=0$ in the internal field and
+  zero-gradient boundary conditions are applied on applicable patches.

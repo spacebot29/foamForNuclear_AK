@@ -1,0 +1,36 @@
+description: |
+  Constant yield stress model.
+
+  Returns a uniform, temperature-independent yield stress equal to the
+  user-specified value ``sigmaY``. Suitable for simple elastic-perfectly
+  plastic or isotropic-hardening benchmarks where the yield threshold
+  does not depend on irradiation or temperature.
+
+options:
+  - key: sigmaY
+    type: scalar
+    required: true
+    description: |
+      Yield stress value (Pa).
+
+usage:
+  - comment: |
+      Inside the constitutive law dict (e.g. ``misesPlasticity``):
+    snippet: |
+      materials
+      {
+          fuel
+          {
+              // ...
+              constitutiveLaw
+              {
+                  type  misesPlasticity;
+                  // ...
+                  yieldStress
+                  {
+                      type    constant;
+                      sigmaY  2.5e8;
+                  }
+              }
+          }
+      }

@@ -25,43 +25,21 @@ Class
     Foam::diffusionSolver
 
 Description
-    In the `diffusionSolver` solver, the neutron flux distribution is 
-    obtained from the solution of the one-group neutron diffusion equation 
-    using fitted parameters.
+    Neutronics solver that obtains the thermal neutron flux distribution by
+    solving the one-group neutron diffusion equation:
 
-    #### Formulation
+    \f[
+        D \nabla^2 \Phi = \Sigma_A \Phi
+    \f]
 
-    The neutron diffusion solver solves the following equation:
+    where \f$D\f$ is the diffusion coefficient, \f$\Phi\f$ the thermal flux,
+    and \f$\Sigma_A\f$ the macroscopic absorption cross-section. Only
+    diffusion and absorption appear because the fuel pin is treated as a
+    strongly absorbing medium. The resulting flux shape is consumed by the
+    ``Lassmann`` burnup class to compute the intra-pin power distribution.
 
-    $$
-    \begin{aligned} 
-    D\nabla^2 \Phi = \Sigma_A\Phi
-    \end{aligned}
-    $$
-
-    where:
-
-    - \f$D\f$ is the neutron diffusion coefficient
-    - \f$\Phi\f$ is the neutron thermal flux 
-    - \f$\Sigma_A\f$ is the macroscopic absorption cross-section
-
-    The obtained thermal neutron flux shape is used by the `Lassmann` burnup class
-    to compute the intra-pin power distribution. The solver considers the fuel pin 
-    to be a strongly absorbing medium for thermal neutrons, and therefore only diffusion 
-    and absorption terms appear in the equation. The boundary condition for neutron 
-    thermal flux needed by the solver can be selected by the user to a value of choice. 
-    Since only the thermal neutron shape is of importance for the `Lassmann` burnup class,
-    the user could simply select the boundary condition for flux to be a `fixedValue` to 1. 
-	
-________________________________________________________________________________
-
-Usage
-	Here is a code snippet of the `solverDict` to be used for activating the
-	`diffusion` neutronics solver class:
-
-    \verbatim
-        neutronicsSolver diffusion;
-    \endverbatim
+\par Documentation
+    See diffusionSolver.yaml for full options reference.
 
 SourceFiles
     diffusionSolver.C

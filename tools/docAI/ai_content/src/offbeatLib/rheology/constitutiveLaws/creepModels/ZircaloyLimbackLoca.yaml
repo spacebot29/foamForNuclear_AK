@@ -1,139 +1,129 @@
 description: |
-  Limback creep model extended to LOCA conditions using the Erbacher
-  correlation.
+  Limback creep model for Zircaloy cladding extended to LOCA conditions.
 
-  This rheology model computes and updates the irradiation creep, thermal
-  creep, and primary creep strain contributions, including LOCA-specific
-  thermal creep above a temperature threshold.
-formulation: |
-  The model updates the creep strain tensor components by computing
-  irradiation and thermal creep rates and then combining them into a
-  primary creep contribution. In LOCA conditions, the thermal creep rate is
-  replaced by a LOCA-specific correlation.
-
-  The implementation supports optional Newton-Raphson iterations for the
-  coupled primary creep update.
-
-  $$ \Delta \varepsilon^{\mathrm{I}} = \dot{\varepsilon}^{\mathrm{I}} \, \Delta t $$
-  $$ \Delta \varepsilon^{\mathrm{Th}} = \dot{\varepsilon}^{\mathrm{Th}} \, \Delta t $$
-  $$ \Delta \varepsilon^{\mathrm{Prim}} = \dot{\varepsilon}^{\mathrm{Prim}} \, \Delta t $$
-
-  where:
-
-  - $\Delta \varepsilon^{\mathrm{I}}$ is the increment of irradiation creep strain (stored in ``DepsilonCreepIrrEq_`` and ``epsilonCreepIrr_``)
-  - $\dot{\varepsilon}^{\mathrm{I}}$ is the irradiation creep rate (computed from ``fastFlux`` and ``sigmaEff``)
-  - $\Delta \varepsilon^{\mathrm{Th}}$ is the increment of secondary thermal creep strain (stored in ``DepsilonCreepThEq_`` and ``epsilonCreepTh_``)
-  - $\dot{\varepsilon}^{\mathrm{Th}}$ is the thermal creep rate (computed from ``fastFluence``, temperature ``T``, and ``sigmaEff``)
-  - $\Delta \varepsilon^{\mathrm{Prim}}$ is the increment of equivalent primary creep strain (stored in ``DepsilonCreepPrimEq_`` and ``epsilonCreepPrim_``)
-  - $\dot{\varepsilon}^{\mathrm{Prim}}$ is the primary creep rate (computed from irradiation and thermal creep rates and the previous equivalent primary creep strain)
-  - $\Delta t$ is the time step used by the creep update (internal to ``correctCreep``)
-
-  LOCA activation is controlled by ``LOCACreep_`` and the model switches to a
-  LOCA thermal creep rate correlation when enabled.
-dictionary: neutronicsProperties
+  Extends the Limback–Andersson correlation to Loss-of-Coolant Accident
+  (LOCA) temperature ranges using the Erbacher correlation. Allows
+  independent activation of irradiation, primary, and LOCA creep
+  contributions.
 options:
-- key: fastFluenceName
-  type: word
-  required: false
-  default: fastFluence
-  description: |
-    Name of the fast fluence field to be looked up in the OpenFOAM object
-    registry.
-- key: fastFluxName
-  type: word
-  required: false
-  default: fastFlux
-  description: |
-    Name of the fast flux field to be looked up in the OpenFOAM object
-    registry.
 - key: relax
   type: scalar
   required: false
   default: 1.0
   description: |
-    Relaxation factor applied in the creep update.
+    Under-relaxation factor for the creep strain increment update.
+- key: fastFluxName
+  type: word
+  required: false
+  default: fastFlux
+  description: |
+    Name of the fast neutron flux field (n/m²·s) in the mesh registry.
+- key: fastFluenceName
+  type: word
+  required: false
+  default: fastFluence
+  description: |
+    Name of the cumulated fast neutron fluence field (n/m²) in the mesh
+    registry.
 - key: irradiationCreep
   type: bool
   required: false
   default: true
-  description: |
-    Switch to activate irradiation creep.
+  description: Activate the irradiation-induced creep contribution.
 - key: primaryCreep
   type: bool
   required: false
   default: true
-  description: |
-    Switch to activate primary creep.
-- key: primaryCreepAbove700K
-  type: bool
-  required: false
-  default: true
-  description: |
-    Switch controlling whether primary creep is active above 700 K.
+  description: Activate the primary creep contribution.
 - key: LOCACreep
   type: bool
   required: false
   default: true
-  description: |
-    Switch to activate LOCA creep behavior (LOCA thermal creep correlation).
+  description: Activate the high-temperature LOCA creep contribution.
 - key: NewtonRaphsonMethod
   type: bool
   required: false
   default: false
   description: |
-    If enabled, use a Newton-Raphson method for the coupled primary creep
-    update.
+    Use an iterative Newton–Raphson solver for the implicit creep update.
+    Increases accuracy at large time steps at the cost of additional
+    iterations.
+- key: primaryCreepAbove700K
+  type: bool
+  required: false
+  default: true
+  description: |
+    Include the primary creep component above 700 K. Only evaluated when
+    ``primaryCreep`` is active.
 - key: NewtonRaphsonTolerance
   type: scalar
   required: false
-  default: 1e-6
+  default: 1.0e-06
   description: |
-    Tolerance for the inner convergence loop of the Newton-Raphson method.
-    Used only when ``NewtonRaphsonMethod`` is enabled.
-- key: F_DepsilonCreepIrrEq
-  type: scalar
-  required: false
-  description: |
-    Irradiation creep increment scaling factor for the equivalent irradiation
-    creep strain increment ``DepsilonCreepIrrEq_`` (UQ/SA parameter).
-- key: delta_DepsilonCreepIrrEq
-  type: scalar
-  required: false
-  description: |
-    Irradiation creep increment offset for the equivalent irradiation creep
-    strain increment ``DepsilonCreepIrrEq_`` (UQ/SA parameter).
-- key: F_DepsilonCreepThEq
-  type: scalar
-  required: false
-  description: |
-    Thermal creep increment scaling factor for the equivalent thermal creep
-    strain increment ``DepsilonCreepThEq_`` (UQ/SA parameter).
-- key: delta_DepsilonCreepThEq
-  type: scalar
-  required: false
-  description: |
-    Thermal creep increment offset for the equivalent thermal creep strain
-    increment ``DepsilonCreepThEq_`` (UQ/SA parameter).
-- key: F_DepsilonCreepPrimEq
-  type: scalar
-  required: false
-  description: |
-    Primary creep increment scaling factor for the equivalent primary creep
-    strain increment ``DepsilonCreepPrimEq_`` (UQ/SA parameter).
-- key: delta_DepsilonCreepPrimEq
-  type: scalar
-  required: false
-  description: |
-    Primary creep increment offset for the equivalent primary creep strain
-    increment ``DepsilonCreepPrimEq_`` (UQ/SA parameter).
+    Convergence tolerance for the Newton–Raphson iterations.
+    Only used when ``NewtonRaphsonMethod`` is active.
 usage:
 - comment: |
-    Activate the `ZircaloyLimbackLoca` creep model and configure creep switches
-    and (optionally) the Newton-Raphson method.
-  snippet: "creep\n            {\n                type ZircaloyLimbackLoca;\n                relax 1;\n\n                primaryCreep\
-    \     off;\n                irradiationCreep off;\n    \n                NewtonRaphsonMethod on;\n                NewtonRaphsonTolerance\
-    \ 1e-6;\n            }"
+    Inside the constitutive law dict (e.g. ``misesPlasticCreep``):
+  snippet: |-
+    materials
+    {
+        fuel
+        {
+            // ...
+            constitutiveLaw
+            {
+                type  misesPlasticCreep;
+                // ...
+                creep
+                {
+                    type              ZircaloyLimbackLoca;
+                    irradiationCreep  true;
+                    LOCACreep         true;
+                    primaryCreep      true;
+                }
+            }
+        }
+    }
+formulation: |
+  The model combines irradiation, secondary thermal, and primary creep
+  contributions using an additive equivalent-strain formulation. Each
+  contribution is converted to a deviatoric creep-strain increment through
+  an associated-flow direction; the Limback–Andersson and Erbacher
+  correlations provide the corresponding constitutive rates.
+
+  $$
+  \dot{e}=\dot{e}_{i}+\dot{e}_{h}+\dot{e}_{p}
+  $$
+
+  - $e$ is the total equivalent creep strain.
+  - $e_i$ is the irradiation-creep equivalent strain.
+  - $e_h$ is the secondary thermal-creep equivalent strain.
+  - $e_p$ is the primary-creep equivalent strain.
+
+  $$
+  \Delta e_k=F_k\Delta e_k^{0}+\delta_k,\qquad
+  \Delta\boldsymbol{\epsilon}_k=
+  \frac{3}{2}\Delta e_k\frac{\boldsymbol{s}}{\sigma_e},
+  \qquad k\in\{i,h,p\}
+  $$
+
+  - $\Delta e_k^{0}$ is the unscaled equivalent-strain increment from the
+    selected Limback–Andersson or Erbacher correlation.
+  - $F_k$ and $\delta_k$ are the uncertainty scaling factor and offset.
+  - $\Delta\boldsymbol{\epsilon}_k$ is the tensorial creep-strain increment.
+  - $\boldsymbol{s}$ is the deviatoric stress tensor.
+  - $\sigma_e$ is the von Mises equivalent stress.
+  - $k$ identifies irradiation, thermal, or primary creep.
+
+  The irradiation rate depends on fast flux and stress, while thermal and
+  primary rates depend on temperature and stress; the primary and LOCA
+  branches are activated according to the 700 K criterion and their
+  corresponding switches. The implicit increments may be solved by
+  Newton–Raphson iteration and under-relaxed before field update. This
+  additive associated-flow treatment follows standard constitutive
+  formulations described by Duderstadt and Hamilton and Todreas and Kazimi.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

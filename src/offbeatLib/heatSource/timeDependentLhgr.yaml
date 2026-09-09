@@ -73,7 +73,7 @@ options:
     description: A list of lhgr values in W/m, one value per time-point.
   - key: timeInterpolationMethod
     type: word
-    required: true
+    required: false
     default: linear
     description: Select the time interpolation method for time steps that fall in between the time points in `timePoints`.
   - key: materials
@@ -118,46 +118,34 @@ options:
 
 usage:
   - comment: |
-      Here is a code snippet of the `solverDict` to be used for the case of a lhgr
-      that ramps to 10 kW/m in 1hr time, remains constant for a year, and then ramps
-      down to 0 in 1 hr.
-      This particular example considers flat (i.e. uniform) axial and radial
-      profiles, and a quarter of a fuel disc model.
+      Example ``solverDict`` snippet for a lhgr that ramps to 10 kW/m in 1 hr,
+      stays constant for a year, then ramps down to 0 (quarter-disc model):
     snippet: |
-      heatSource timeDependentLhgr;
-
       globalOptions
       {
-          angularFraction 0.25;
-          pinDirection  (0 0 1);
+          angularFraction  0.25;
+          pinDirection     (0 0 1);
       }
 
-      heatSourceOptions
+      heatSource
       {
-          //           t0  1hr    1yr       1yr+1hr
-          timePoints  ( 0   3600   31536000  31539600);
-          lhgr        ( 0   100e2  100e2     0       );
+          type  timeDependentLhgr;
 
-          timeInterpolationMethod linear; //step;
+          //           t0   1hr    1yr       1yr+1hr
+          timePoints  ( 0    3600   31536000  31539600 );
+          lhgr        ( 0    100e2  100e2     0        );
 
+          timeInterpolationMethod  linear;
           materials ( fuel );
 
-          useExternalReferenceDimensions off;
-          // // Alternatively one can use external reference dimensions
-          // useExternalReferenceDimensions on;
-          // zMin 0.0;
-          // zmax 3.0;
+          // optional – external reference dimensions
+          // useExternalReferenceDimensions  on;
+          // zMin         0.0;
+          // zMax         3.0;
           // volumeFraction 0.01;
 
-          axialProfile
-          {
-              type flat;
-          }
-
-          radialProfile
-          {
-              type flat;
-          }
+          axialProfile  { type  flat; }
+          radialProfile { type  flat; }
       }
   
   - comment: |

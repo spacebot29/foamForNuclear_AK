@@ -1,29 +1,21 @@
 description: |
-  Temperature-dependent yield stress model for the creep/plasticity framework.
-  The yield stress is computed from an Arrhenius-type relation using the local
-  temperature field $T$.
-formulation: |
-  The model updates the yield stress field $TSSp$ using an Arrhenius law of the form
-  $TSSp(T)=TSSp_0 \exp\!\left(-\dfrac{Q_d}{R\,T}\right)$, where $T$ is the local
-  temperature (cell-centered for the internal field, and patch-centered for boundary faces).
-  This is consistent with thermally activated processes commonly used in
-  creep/plasticity constitutive modeling (e.g. Duderstadt & Hamilton for
-  reactor materials context; Arrhenius kinetics are standard in materials science).
+  Temperature-dependent TSSp correlation implemented by the McMinn model.
+  The yield stress is evaluated from the local temperature field ``T`` using
+  hard-coded Arrhenius parameters. This implementation reads no model
+  parameters from an input dictionary.
+formulation: |-
+  For each cell and boundary face, the yield stress is calculated as
 
-  $$ TSSp(T) = TSSp_0 \exp\!\left(-\frac{Q_d}{R\,T}\right) $$
+  $$\sigma_{\mathrm{TSSp}} = \sigma_0
+  \exp\left(-\frac{Q}{R T}\right),$$
 
-  where:
-  - $TSSp(T)$ is the updated yield stress (stored in OpenFOAM field $TSSp_$)
-  - $TSSp_0$ is the pre-exponential factor (constant in this implementation)
-  - $Q_d$ is the activation energy
-  - $R$ is the universal gas constant ($8.31446$ J/mol/K in the code)
-  - $T$ is the local temperature field $T$ (OpenFOAM field name: `T`)
-
-  Boundary faces are updated by applying the same relation using the patch
-  temperature field values.
-options: []
-usage: []
+  where $\sigma_0 = 1.39 \times 10^{5}$, $Q = 34470$, and
+  $R = 8.31446$. The temperature $T$ is taken from the mesh field ``T``.
+  The parameters are hard-coded in the implementation and are not configurable
+  through an input dictionary.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation

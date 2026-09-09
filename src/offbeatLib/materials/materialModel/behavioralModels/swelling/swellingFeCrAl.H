@@ -25,25 +25,10 @@ Class
     Foam::swellingFeCrAl
 
 Description
-    Class handling swelling phenomenon for FeCrAl derived from Bison manual.
+    Swelling model for FeCrAl cladding derived from the BISON manual.
 
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        fuel
-        {
-            material UO2;
-
-            ...
-
-            swellingModel     FeCrAl;
-        }
-
-        ...
-    }
-    \endverbatim
+    \par Documentation
+        See swellingFeCrAl.yaml for full options reference.
 
 SourceFiles
     swellingFeCrAl.C

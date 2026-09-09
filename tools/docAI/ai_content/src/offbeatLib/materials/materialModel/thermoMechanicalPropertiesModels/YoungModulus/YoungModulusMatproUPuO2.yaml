@@ -12,7 +12,7 @@ options:
   type: scalar
   required: false
   description: |
-    Oxygen to metal ratio.
+    Oxygen-to-metal ratio.
     Optional override. If not provided here, the value is read from the
     material base dictionary (preferred).
 - key: par1
@@ -20,28 +20,58 @@ options:
   required: false
   default: 2.334e11
   description: |
-    Matpro parameter $p_1$ (set by the ``par1`` entry, or by the legacy ``YoungModulus`` sub-dictionary).
+    First parameter of the Matpro Young's modulus correlation. This
+    retro-compatibility option is read from the `YoungModulus` dictionary
+    when that dictionary is present or when the selected dictionary is named
+    `YoungModulus`.
 - key: par2
   type: scalar
   required: false
   default: 2.752
   description: |
-    Matpro parameter $p_2$ (set by the ``par2`` entry, or by the legacy ``YoungModulus`` sub-dictionary).
+    Second parameter of the Matpro Young's modulus correlation. This
+    retro-compatibility option is read from the `YoungModulus` dictionary
+    when that dictionary is present or when the selected dictionary is named
+    `YoungModulus`.
 - key: par3
   type: scalar
   required: false
   default: 0.00010915
   description: |
-    Matpro parameter $p_3$ (set by the ``par3`` entry, or by the legacy ``YoungModulus`` sub-dictionary).
+    Third parameter of the Matpro Young's modulus correlation. This
+    retro-compatibility option is read from the `YoungModulus` dictionary
+    when that dictionary is present or when the selected dictionary is named
+    `YoungModulus`.
+- key: isotropicCracking
+  type: bool
+  required: false
+  default: false
+  description: |
+    Activates the deprecated isotropic cracking model. If `damageModel` is
+    present in the selected dictionary, isotropic cracking is disabled
+    regardless of this option.
+- key: nCracksMax
+  type: scalar
+  required: true
+  description: |
+    Maximum number of cracks used by the isotropic cracking model. This
+    option is read when `isotropicCracking` is enabled.
+- key: isotropicCrackingType
+  type: word
+  required: false
+  default: Barani
+  description: |
+    Isotropic cracking model variant. Valid values are `Barani` and
+    `JankusWeeks`. This option is read when `isotropicCracking` is enabled.
 usage:
-- comment: "\tExample selection of the `UPuO2Matpro` thermalExpansion model.\n"
+- comment: "\tExample selection of the `UPuO2Matpro` YoungModulus model.\n"
   snippet: |-
     materials
     {
       fuel
       {
         type UPuO2;
-        thermalExpansion
+        YoungModulus
         {
           type UPuO2Matpro;
           // densityFraction 0.945;
@@ -52,10 +82,39 @@ usage:
         }
       }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - formulation
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model uses an empirical MATPRO correlation for the intact MOX fuel,
+  incorporating temperature and deviation from theoretical density. Optional
+  isotropic-cracking models then reduce the intact modulus according to the
+  computed crack population; this is consistent with fuel-mechanics
+  treatments in Todreas and Kazimi and MATPRO correlations.
+
+  $$
+  E_{\mathrm{intact}}=E_0\left(1-aT\right)
+  \left[1-b\left(1-d\right)\right]
+  $$
+
+  - $E_{\mathrm{intact}}$ is the intact-fuel Young's modulus in Pa.
+  - $E_0$ is the reference modulus, set by ``par1`` and equal to
+    $2.334\times10^{11}$ Pa by default.
+  - $T$ is the local fuel temperature in K.
+  - $a$ is the temperature coefficient, set by ``par3`` and equal to
+    $1.0915\times10^{-4}$ K$^{-1}$ by default.
+  - $b$ is the porosity coefficient, set by ``par2`` and equal to $2.752$ by
+    default.
+  - $d$ is the fraction of theoretical density specified by
+    ``densityFraction``.
+
+  When deprecated isotropic cracking is enabled, the returned modulus is
+  further modified as $E=g(n)E_{\mathrm{intact}}$, where $n$ is the local
+  crack count and $g$ is the reduction function selected by
+  ``isotropicCrackingType`` (``Barani`` or ``JankusWeeks``). The U, Pu, and
+  optional Am number-density fields provide the local composition used by the
+  MOX and cracking corrections.

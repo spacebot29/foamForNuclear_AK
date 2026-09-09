@@ -41,109 +41,113 @@ options:
     description: |
       Conversion factor applied to the flux/fluence input.
   - key: tempValues
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model data table.
   - key: BAFValues_r
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model data table.
   - key: BAFValues_t
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model data table.
   - key: densityValues
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model data table.
   - key: strain_iso
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model option.
   - key: strain_r_t
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model data table.
   - key: a1_r
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model data table.
   - key: a2_r
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model data table.
   - key: a3_r
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model data table.
   - key: a4_r
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model data table.
   - key: a1_t
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model data table.
   - key: a2_t
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model data table.
   - key: a3_t
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model data table.
   - key: a4_t
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model data table.
 
 usage:
   - comment: |
-      Example selection of `PyCParfume`.
+      Example selection of the PyCParfume swelling model:
     snippet: |
-        materials
-        {
-            PyC
-            {
-                type PyC;
+      materials
+      {
+          PyC
+          {
+              type PyC;
+              // ...
+              swelling
+              {
+                  type  PyCParfume;
 
-                swelling
-                {
-                    type PyCParfume;
-                    // densityName rho;
-                    // fastFluenceName fastFluence;
-                    // fastFluxName fastFlux;
-                    // asFabricatedAnisotropy 1.0;
-                    // sphereCoordinate true;
-                    // fluxConversionFactor 1.0;
-                    tempValues <required>;
-                    BAFValues_r <required>;
-                    BAFValues_t <required>;
-                    densityValues <required>;
-                    strain_iso <required>;
-                    strain_r_t <required>;
-                    a1_r <required>;
-                    a2_r <required>;
-                    a3_r <required>;
-                    a4_r <required>;
-                    a1_t <required>;
-                    a2_t <required>;
-                    a3_t <required>;
-                    a4_t <required>;
-                }
-            }
-        }
+                  // optional
+                  // densityName          rho;
+                  // fastFluenceName      fastFluence;
+                  // fastFluxName         fastFlux;
+                  // asFabricatedAnisotropy 1.0;
+                  // sphereCoordinate     true;
+                  // fluxConversionFactor 1.0;
+
+                  // required data tables
+                  tempValues    ( 300  600  900  1200 );
+                  BAFValues_r   ( 1.0  1.0  1.0  1.0  );
+                  BAFValues_t   ( 1.0  1.0  1.0  1.0  );
+                  densityValues ( 1.0  1.0  1.0  1.0  );
+                  strain_iso    ( 0.0  0.0  0.0  0.0  );
+                  strain_r_t    ( 0.0  0.0  0.0  0.0  );
+                  a1_r          ( 0.0  0.0  0.0  0.0  );
+                  a2_r          ( 0.0  0.0  0.0  0.0  );
+                  a3_r          ( 0.0  0.0  0.0  0.0  );
+                  a4_r          ( 0.0  0.0  0.0  0.0  );
+                  a1_t          ( 0.0  0.0  0.0  0.0  );
+                  a2_t          ( 0.0  0.0  0.0  0.0  );
+                  a3_t          ( 0.0  0.0  0.0  0.0  );
+                  a4_t          ( 0.0  0.0  0.0  0.0  );
+              }
+          }
+      }

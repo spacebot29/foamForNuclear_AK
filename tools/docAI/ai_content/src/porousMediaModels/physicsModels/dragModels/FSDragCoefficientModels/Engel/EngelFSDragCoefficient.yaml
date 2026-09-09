@@ -27,35 +27,38 @@ usage:
       }
 
       // ... other physicsModels subdictionaries
+
     }
 
     // ... other subdictionaries
-ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
-  modified_sections:
-  - usage
-  formulation_added: true
 formulation: |-
-  The model provides a friction-factor-based closure for the fluid–structure drag coefficient in wire-wrapped rod bundles by using the Engel correlation for parallel-flow pressure drop across the bundle. The drag coefficient is obtained by converting the bundle friction factor into an interfacial momentum sink consistent with the FS drag formulation used in GeN-Foam (see Duderstadt & Hamilton; Todreas & Kazimi for rod-bundle pressure-drop background).
+  The Engel model evaluates the friction factor for parallel flow through wire-wrap-spaced rod bundles. It uses separate laminar and turbulent correlations, with a linear intermittency-weighted transition between $\mathcal{R}=400$ and $\mathcal{R}=5000$, following Engel et al. (1979).
 
-  The Engel correlation is expressed in terms of the Reynolds number $Re$ and a continuous transition description via an intermittency factor $\gamma(Re)$:
-  $$ f(Re) = (1-\gamma)\,f_L(Re) + \gamma\,f_T(Re) $$
-  $$ f_L(Re) = \frac{110}{Re}, \qquad f_T(Re) = \frac{0.55}{Re^{0.25}} $$
-  $$ \gamma(Re) \in [0,1] \quad \text{(transition blending between laminar and turbulent ranges)} $$
+  $$
+  f_{\ell}=\frac{110}{\mathcal{R}}, \qquad
+  f_{t}=\frac{0.55}{\mathcal{R}^{0.25}}
+  $$
 
-  The pressure drop per unit length is then related to the friction factor in the usual Darcy–Weisbach form,
-  $$ \frac{\Delta p}{L} = f(Re)\,\frac{\rho\,U^2}{2D_h} $$
-  and the corresponding drag coefficient is mapped to the FS momentum sink used by the solver (i.e., a coefficient multiplying the relative velocity between fluid and structure).
+  $$
+  \chi=\min\left[1,\max\left(0,\frac{\mathcal{R}-400}{5000-400}\right)\right],
+  \qquad
+  f=(1-\chi)f_{\ell}+\chi f_{t}
+  $$
 
-  - $f$ is the Darcy friction factor for the rod bundle
-  - $Re$ is the Reynolds number based on the bundle hydraulic diameter and bulk velocity
-  - $\gamma(Re)$ is the intermittency factor controlling the laminar–turbulent transition blending
-  - $f_L(Re)$ is the laminar friction factor branch
-  - $f_T(Re)$ is the turbulent friction factor branch
-  - $\Delta p$ is the pressure drop across length $L$
-  - $L$ is the axial length scale for the pressure drop
-  - $\rho$ is the fluid density (OpenFOAM field: $\rho$)
-  - $U$ is the characteristic bundle velocity magnitude (often from the local relative/axial flow, depending on FS coupling)
-  - $D_h$ is the hydraulic diameter used in the Darcy–Weisbach relation
-  - $T$ is not used explicitly in this correlation (thermophysical effects enter through $\rho$ and viscosity in $Re$)
+  $$
+  \frac{\Delta p}{L}=f\frac{\rho U^{2}}{2D_{\mathrm{h}}}
+  $$
+
+  - $\mathcal{R}$ is the Reynolds number based on the bundle hydraulic diameter.
+  - $f_{\ell}$ is the laminar friction factor.
+  - $f_{t}$ is the turbulent friction factor.
+  - $\chi$ is the transition intermittency factor.
+  - $f$ is the Engel friction factor used by the drag model.
+  - $\Delta p$ is the pressure drop over length $L$.
+  - $\rho$ is the fluid density.
+  - $U$ is the bulk fluid velocity.
+  - $D_{\mathrm{h}}$ is the hydraulic diameter.
+ai_provenance:
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

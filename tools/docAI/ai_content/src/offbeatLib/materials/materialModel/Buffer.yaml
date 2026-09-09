@@ -1,6 +1,6 @@
 description: |
-  The `Buffer` material model represents the porous buffer layer used in TRISO
-  fuel particles.
+  The `Buffer` material model represents buffer material properties and
+  behavioral models.
 
   The class selects thermophysical and mechanical property models together with
   a swelling model, primarily based on PARFUME correlations.
@@ -54,6 +54,90 @@ options:
   description: |
     Selects the irradiation-induced swelling model used by the `Buffer`
     material.
+- key: F_rho
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor for the buffer density.
+- key: F_Cp
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor for the buffer specific heat.
+- key: F_k
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor for the buffer thermal conductivity.
+- key: F_emissivity
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor for the buffer emissivity.
+- key: F_E
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor for the buffer elastic Young's modulus.
+- key: F_nu
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor for the buffer Poisson's ratio.
+- key: F_alphaT
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Scaling factor for the buffer thermal expansion contribution.
+- key: delta_rho
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the buffer density.
+- key: delta_Cp
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the buffer specific heat.
+- key: delta_k
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the buffer thermal conductivity.
+- key: delta_emissivity
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the buffer emissivity.
+- key: delta_E
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the buffer elastic Young's modulus.
+- key: delta_nu
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the buffer Poisson's ratio.
+- key: delta_alphaT
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the buffer thermal expansion contribution.
 usage:
 - comment: |
     Example of a `solverDict` materials entry using the `Buffer` material
@@ -63,7 +147,7 @@ usage:
     {
         buffer
         {
-            material Buffer;
+            type Buffer;
 
             conductivityModel       BufferParfume;
             YoungModulusModel       BufferParfume;
@@ -71,9 +155,41 @@ usage:
             swellingModel           BufferParfume;
         }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - description
+  - options
+  formulation_added: true
+formulation: |
+  The buffer is modeled as an isotropic thermo-mechanical material whose
+  temperature- and irradiation-dependent properties are supplied by selectable
+  correlations. Scaling factors and additive offsets provide uncertainty
+  modifications to the nominal properties, while thermal expansion and
+  irradiation swelling contribute to the additional strain.
+
+  $$
+  \rho(T)=F_{\rho}\rho_{0}(T)+\Delta\rho,\qquad
+  C_{p}(T)=F_{C_{p}}C_{p,0}(T)+\Delta C_{p},\qquad
+  k(T)=F_{k}k_{0}(T)+\Delta k
+  $$
+
+  - $\rho$ is the effective buffer density, $\rho_{0}$ is the selected nominal density, and $T$ is temperature.
+  - $C_{p}$ is the effective specific heat, $C_{p,0}$ is the selected nominal specific heat, and $k$ is the effective thermal conductivity.
+  - $k_{0}$ is the selected nominal conductivity; $F_{\rho}$, $F_{C_{p}}$, and $F_{k}$ are multiplicative scaling factors; and $\Delta\rho$, $\Delta C_{p}$, and $\Delta k$ are additive offsets.
+
+  $$
+  E=F_{E}E_{0}+\Delta E,\qquad
+  \nu=F_{\nu}\nu_{0}+\Delta\nu,\qquad
+  \boldsymbol{\varepsilon}^{\mathrm{add}}
+  =\left[F_{\alpha T}\alpha_{0}(T-T_{\mathrm{ref}})+\Delta\alpha_{T}\right]\boldsymbol{I}
+  +\boldsymbol{\varepsilon}^{\mathrm{sw}}
+  $$
+
+  - $E$ is Young's modulus, $E_{0}$ is its selected nominal value, $\nu$ is Poisson's ratio, and $\nu_{0}$ is its selected nominal value.
+  - $\boldsymbol{\varepsilon}^{\mathrm{add}}$ is the additional strain tensor, $\alpha_{0}$ is the nominal thermal-expansion coefficient, and $T_{\mathrm{ref}}$ is the reference temperature.
+  - $\boldsymbol{\varepsilon}^{\mathrm{sw}}$ is the irradiation-induced swelling strain from the selected swelling model, and $\boldsymbol{I}$ is the identity tensor.
+  - $F_{E}$, $F_{\nu}$, and $F_{\alpha T}$ are scaling factors; $\Delta E$, $\Delta\nu$, and $\Delta\alpha_{T}$ are additive offsets.
+
+  The selected correlations follow the thermo-mechanical treatment used in PARFUME and standard formulations such as Todreas and Kazimi.

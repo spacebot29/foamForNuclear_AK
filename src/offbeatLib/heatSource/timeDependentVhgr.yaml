@@ -27,7 +27,7 @@ options:
     description: A list of vhgr values in W/m3, one value per time-point.
   - key: timeInterpolationMethod
     type: word
-    required: true
+    required: false
     default: linear
     description: Select the time interpolation method for time steps that fall in between the time points in `timePoints`.
   - key: materials

@@ -25,46 +25,15 @@ Class
     Foam::ZircaloyRIAJernkvistModified
 
 Description
-    Overstrain criterion to asses clad failure during the PCMI phase of a RIA transient.
+    Modified Jernkvist failure criterion for Zircaloy cladding during RIA
+    transients.
 
-    If the hoop strain is superior to a critical value, the clad is considered failed.
-    Critical value of hoop strain is a function of Temperature, strain rate, hydrogen content and fast neutron fluence (E > 1 MeV)
+    Evaluates the PCMI failure threshold in terms of hoop plastic strain as a
+    function of temperature, hydrogen content, fast neutron fluence, and (optionally)
+    hydride rim thickness.
 
-    From: 
-    A strain-based clad failure criterion for RIA in light Water Reactors. Lars Olof Jernkvist et al.
-    https://inis.iaea.org/collection/NCLCollectionStore/_Public/42/022/42022542.pdf
-
-    The extension from: 
-    Investigation of the PCMI failure of pre-hydrided Zircaloy-4 cladding during Reactivity Initiated Accidents 
-    with ALCYONE and OFFBEAT fuel performance codes. Matthieu Reymond et al.
-    https://www.sciencedirect.com/science/article/pii/S0029549324005302
-
-    is also introduced to take into account the effect of the hydride rim thickness on the hoop plastic strain at failure.
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        cladding
-        {
-            material Zircaloy;
-
-            ...
-
-            failureModel         ZircaloyRiaJernkvistModified;
-            meanHydrogenConcentration 400; //mean hydrogen clad concentration
-            phi 0.0; //Fast neutron fluence in 1e25 n/m2
-            stopIfFailed false;
-
-            rimThicknessReductionFactor true; //- Use additional ductility reduction factor taking into account the rim thickness?
-            rimHydrogenConcentration 1200; //rim hydrogen concentration
-            rimThickness 80; // rim thickness of the clad, in um
-            cladOuterRadius 4.75e-3; // clad outer radius in m
-        }
-
-        ...
-    }
-    \endverbatim
+    \par Documentation
+        See ZircaloyRIAJernkvistModified.yaml for full options reference.
 
 SourceFiles
     ZircaloyRIAJernkvistModified.C

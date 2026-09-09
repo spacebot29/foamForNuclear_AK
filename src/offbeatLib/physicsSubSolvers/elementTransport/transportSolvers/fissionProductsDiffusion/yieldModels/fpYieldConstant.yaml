@@ -1,0 +1,16 @@
+description: |
+  Constant fission product yield model. Assigns a fixed, time-independent
+  volumetric production rate per species. Useful for simple benchmarks or
+  when the per-fission yield is known and power density is uniform.
+
+options:
+  - key: yield
+    type: scalar
+    required: true
+    description: |
+      Fractional yield per fission (atoms/fission) applied uniformly over the
+      zone. Combined with the local power density to compute the source term.
+
+usage:
+  - snippet: |
+      Kernel { type constant; yield 0.14; }

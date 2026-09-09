@@ -1,34 +1,34 @@
 description: |
-  Creep model mother (base) class.
+  Abstract base class and run-time selection interface for creep models in OFFBEAT.
 
-  This class provides the common interface and storage for creep strain
-  fields and their increments, and supports run-time selection of a specific
-  creep law implementation via a dictionary.
-formulation: |
-  The base class defines the data structures and the update interface for
-  creep. The specific constitutive law (e.g. Norton-Bailey, time-dependent
-  viscoplasticity, irradiation-assisted creep, etc.) is implemented in derived
-  classes overriding ``correctCreep`` and, when needed, ``correctAxialStrain``.
+  The model is selected from the supplied constitutive-law dictionary using the
+  ``type`` keyword inside the ``creep`` sub-dictionary. The deprecated
+  top-level ``creepModel`` keyword is also accepted for backward compatibility.
 
-  The fields managed by this base class are:
-  - $\boldsymbol{\varepsilon}^c$ is the creep strain tensor field stored as
-    ``epsilonCreep_``
-  - $\Delta\boldsymbol{\varepsilon}^c$ is the creep strain increment stored as
-    ``DepsilonCreep_``
-  - $\varepsilon^c_{eq}$ is the equivalent creep strain stored as
-    ``epsilonCreepEq_``
-  - $\Delta\varepsilon^c_{eq}$ is the equivalent creep strain increment stored as
-    ``DepsilonCreepEq_``
-
-  Derived classes are responsible for computing these quantities consistently
-  with the selected creep law and the provided mesh and dictionary settings.
-admonitions: []
-dictionary: neutronicsProperties
-options: []
-optionsLocations: []
-externalOptions: []
+  The base class stores the creep strain, its increment, the equivalent creep
+  strain, and its increment. ``correctCreep`` subtracts the old creep strain
+  from the elastic strain after the first time step. ``correctAxialStrain``
+  adjusts the axial strain for plane-stress conditions using the transverse
+  creep-strain components.
+options:
+- key: creepModel
+  type: word
+  required: false
+  description: |
+    Deprecated top-level keyword selecting the run-time creep model type.
+    Use ``type`` inside the ``creep`` sub-dictionary instead.
+- key: type
+  type: word
+  location: creep
+  required: false
+  description: |
+    Run-time creep model type selected from the ``creep`` sub-dictionary.
+    This is the preferred replacement for the deprecated top-level
+    ``creepModel`` keyword.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options

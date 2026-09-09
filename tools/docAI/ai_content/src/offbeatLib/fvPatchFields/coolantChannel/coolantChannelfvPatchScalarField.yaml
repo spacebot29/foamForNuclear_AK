@@ -1,199 +1,270 @@
 description: |
-  Coolant channel boundary condition for thermal coupling between a solid wall
-  and a 1D coolant stream represented through a patch.
+  Full 1-D multi-phase coolant channel boundary condition. Computes the axial
+  evolution of the bulk coolant temperature/enthalpy and the local heat transfer
+  coefficient using a suite of selectable sub-cooled boiling, film-boiling, CHF,
+  Leidenfrost, and single-phase correlations. The wall temperature is set via a
+  mixed boundary condition that balances the solid-side heat flux with the
+  convective HTC.
 
-  The boundary condition computes, at each patch face:
-  - wall heat flux from the solid side,
-  - axial bulk coolant temperature/enthalpy and derived coolant state,
-  - heat transfer coefficients using selected correlations for different
-    boiling/flow regimes,
-  - mixed boundary coefficients for the wall temperature.
-formulation: |
-  The wall heat flux is obtained from a mixed (Robin-type) boundary condition
-  that couples the solid-side wall temperature to the coolant-side heat transfer
-  coefficient.
+  Two modes:
 
-  $$ q'' = h\,(T_w - T_b) $$
-  $$ \alpha = \frac{h}{1 + h\,/\,\alpha_P} $$
-  $$ q'' = \alpha\,(T_w - T_b) $$
-
-  where:
-
-  - $q''$ is the wall heat flux at the patch faces (field ``heatFlux_``)
-  - $h$ is the coolant-side heat transfer coefficient (field ``h_``)
-  - $T_w$ is the wall temperature at the patch (the unknown ``value``/``T``)
-  - $T_b$ is the axial bulk coolant temperature/enthalpy-derived temperature
-    (provided/updated by ``coolantChannelModel``)
-  - $\alpha_P$ is the solid-side conductance used to form the mixed boundary
-    coefficient (computed by ``computeSolidSideConductance``)
-  - $\alpha$ is the mixed boundary coefficient (field ``alpha_``)
-
-  Heat transfer coefficients are selected by regime using the ``correlations``
-  sub-dictionary (e.g. single-phase, ONB, subcooled boiling, saturated boiling,
-  transition boiling, film boiling, CHF, and Leidenfrost). The class also
-  supports optional self-consistent wall-temperature solves for pre-CHF and
-  film boiling, by finding $T_w$ such that the corresponding regime heat flux
-  equals a target heat flux.
-dictionary: neutronicsProperties
+  - **Enthalpy model** (``enthalpyModel true``): integrates the 1-D HEM
+    (Homogeneous Equilibrium Model) along the pin from an inlet temperature.
+  - **Prescribed T₀** (``enthalpyModel false``): reads the bulk temperature from
+    a user-supplied time × axial table (``axialProfileDict`` sub-dictionary).
 options:
-- key: kappa
-  type: word
-  required: false
-  default: k
-  description: |
-    Name of the thermal conductivity field in the solid region (used to
-    compute the solid-side conductance ``alphaP``).
+- key: value
+  type: scalar
+  required: true
+  description: Initial temperature (K) on the solid wall patch.
 - key: hydraulicDiameter
   type: scalar
   required: true
-  description: |
-    Hydraulic diameter of the coolant channel, used by the internal
-    ``coolantChannelModel`` and heat transfer correlations.
+  description: Hydraulic diameter of the coolant channel (m).
 - key: flowArea
   type: scalar
   required: true
-  description: |
-    Flow cross-sectional area used to relate mass flow rate to bulk coolant
-    velocity and to drive the axial coolant energy balance.
-- key: flowDirection
-  type: scalar
-  required: false
-  default: 1.0
-  description: |
-    Projection direction used to compute face heights along the pin/channel
-    axis (used in axial integration).
-- key: relaxHTC
-  type: scalar
-  required: false
-  default: 0.15
-  description: |
-    Relaxation factor applied to the heat transfer coefficient update.
-- key: filmBoilingRIACorrection
-  type: scalar
-  required: false
-  default: 1.0
-  description: |
-    Relative-impingement/RI A correction factor applied to the film boiling
-    heat transfer coefficient.
-- key: transitionBoilingRIACorrection
-  type: scalar
-  required: false
-  default: -6.0e-05
-  description: |
-    Correction factor applied to the transition boiling heat transfer
-    coefficient.
-- key: leidenfrostdTBessiron
-  type: scalar
-  required: false
-  default: 50.0
-  description: |
-    Parameter used by the Leidenfrost/CHF-related Bessiron option.
-- key: thicknessBessironRIA
-  type: scalar
-  required: false
-  default: 0.00016
-  description: |
-    Parameter used by the Bessiron option for RIA/thickness correction.
+  description: Cross-sectional flow area of the coolant channel (m²).
 - key: enthalpyModel
   type: bool
   required: true
   description: |
-    If ``true``, the coolant axial state is advanced using an enthalpy-based
-    model. If ``false``, an ``axialProfileDict`` can be provided instead.
-- key: correlations
-  type: table
-  required: false
-  description: |
-    Sub-dictionary selecting the heat transfer correlations by regime.
-    The implementation reads ``correlations`` as a sub-dictionary and applies
-    defaults when entries are missing.
-
-    Supported keys (case-insensitive as used in the code) include:
-    ``singlePhase`` (default ``Gnielinski``), ``onb`` (default ``Basu``),
-    ``chf`` (default ``EPRI``), ``subcooledBoiling`` (default ``Rohsenow``),
-    ``saturatedBoiling`` (default ``Rohsenow``),
-    ``transitionBoiling`` (default ``McDonoughMilichKing``),
-    ``filmBoiling`` (default ``Frederking``),
-    ``leidenfrost`` (default ``GroeneveldStewartCorrected``).
-- key: qCHF
-  type: scalar
-  required: false
-  description: |
-    Optional CHF heat flux value used when the selected CHF correlation is
-    ``Bessiron``. Only read/used when ``correlations.chf`` equals ``Bessiron``.
-- key: vaporizedThickness
-  type: scalar
-  required: false
-  description: |
-    Optional vaporized thickness used when the selected CHF correlation is
-    ``Bessiron``. Only read/used when ``correlations.chf`` equals ``Bessiron``.
-- key: inletTemperature
-  type: scalar
-  required: false
-  description: |
-    Inlet coolant temperature (used when time-dependent inlet lists are not
-    provided).
+    ``true`` — use HEM enthalpy integration (requires ``coolantPressure`` /
+    ``coolantPressureList``, ``massFlowRate`` / ``massFlowRateList``, and
+    ``inletTemperature`` / ``inletTemperatureList``).
+    ``false`` — use the user-prescribed bulk temperature table (requires
+    ``axialProfileDict``).
 - key: coolantPressure
   type: scalar
   required: false
   description: |
-    Coolant pressure at inlet (used when time-dependent inlet lists are not
-    provided). May be provided as ``uniform <value>``.
+    Coolant pressure (Pa), uniform and constant in time.
+    Exactly one of ``coolantPressure`` / ``coolantPressureList`` must be
+    given.
+- key: coolantPressureList
+  type: dict
+  required: false
+  description: |
+    Time-dependent coolant pressure table. Sub-dictionary with the table
+    data and function-table options. Mutually exclusive with
+    ``coolantPressure``.
 - key: massFlowRate
   type: scalar
   required: false
   description: |
-    Mass flow rate at inlet (used when time-dependent inlet lists are not
-    provided). May be provided as ``uniform <value>``.
-- key: inletTemperatureList
-  type: list[scalar]
-  required: false
-  description: |
-    Time-dependent inlet temperature data.
-- key: coolantPressureList
-  type: list[scalar]
-  required: false
-  description: |
-    Time-dependent inlet pressure data.
+    Coolant mass flow rate (kg/s), uniform and constant in time. Exactly one
+    of ``massFlowRate`` / ``massFlowRateList`` must be given.
 - key: massFlowRateList
-  type: list[scalar]
+  type: dict
   required: false
   description: |
-    Time-dependent inlet mass flow rate data.
+    Time-dependent mass flow rate table. Sub-dictionary with the table data
+    and function-table options. Mutually exclusive with ``massFlowRate``.
+- key: inletTemperature
+  type: scalar
+  required: false
+  description: |
+    Coolant inlet temperature (K), constant in time. Required when
+    ``enthalpyModel true`` or when the selected CHF correlation is
+    ``"EPRI"``. Exactly one of ``inletTemperature`` /
+    ``inletTemperatureList`` must be given in that case.
+- key: inletTemperatureList
+  type: dict
+  required: false
+  description: |
+    Time-dependent inlet temperature table. Sub-dictionary with the table
+    data and function-table options. Mutually exclusive with
+    ``inletTemperature``.
+- key: axialProfileDict
+  type: dict
+  required: false
+  description: |
+    Sub-dictionary required when ``enthalpyModel false`` with the prescribed
+    bulk temperature table. It contains ``timePoints``, ``axialLocations``,
+    ``T0Data``, and optional interpolation-method entries.
+- key: correlations
+  type: dict
+  required: false
+  description: |
+    Sub-dictionary selecting boiling-regime correlations. If omitted, the
+    following defaults are inserted:
+
+    * ``SinglePhase`` — ``"Gnielinski"``.
+    * ``ONB`` — ``"Basu"``.
+    * ``SubcooledBoiling`` — ``"Rohsenow"``.
+    * ``SaturatedBoiling`` — ``"Rohsenow"``.
+    * ``FilmBoiling`` — ``"Frederking"``.
+    * ``CHF`` — ``"EPRI"``.
+    * ``Leidenfrost`` — ``"GroeneveldStewartCorrected"``.
+    * ``TransitionBoiling`` — ``"McDonoughMilichKing"``.
+- key: kappa
+  type: word
+  required: false
+  default: k
+  description: Name of the solid thermal conductivity field.
+- key: flowDirection
+  type: scalar
+  required: false
+  default: 1.0
+  description: Sign of the axial flow direction (+1 or −1).
+- key: relax
+  type: scalar
+  required: false
+  default: 1.0
+  description: Under-relaxation factor for the HTC update.
+- key: relaxHTC
+  type: scalar
+  required: false
+  default: 0.15
+  description: Under-relaxation factor for the heat-transfer-coefficient update.
+- key: maxPicardIter
+  type: int
+  required: false
+  default: 10
+  description: Maximum number of Picard iterations for HEM convergence.
+- key: picardTol
+  type: scalar
+  required: false
+  default: 1.0
+  description: Convergence tolerance for Picard iterations.
+- key: filmBoilingRIACorrection
+  type: scalar
+  required: false
+  default: 1.0
+  description: Correction factor applied by the film-boiling RIA correlation.
+- key: transitionBoilingRIACorrection
+  type: scalar
+  required: false
+  default: -6.0e-05
+  description: Correction coefficient applied by the transition-boiling RIA correlation.
+- key: leidenfrostdTBessiron
+  type: scalar
+  required: false
+  default: 50.0
+  description: Bessiron Leidenfrost temperature-difference parameter.
+- key: thicknessBessironRIA
+  type: scalar
+  required: false
+  default: 0.00016
+  description: Bessiron RIA vaporized-layer thickness parameter (m).
+- key: qCHF
+  type: scalar
+  required: false
+  description: |
+    Patch-field CHF heat-flux values used when the selected ``CHF``
+    correlation is ``"Bessiron"``.
+- key: vaporizedThickness
+  type: scalar
+  required: false
+  description: |
+    Patch-field vaporized-thickness values used when the selected ``CHF``
+    correlation is ``"Bessiron"``.
+- key: pressureInterpolationMethod
+  type: word
+  required: false
+  default: linear
+  description: Interpolation method for pressure values in the CHF lookup table.
+- key: massFluxInterpolationMethod
+  type: word
+  required: false
+  default: linear
+  description: Interpolation method for mass-flux values in the CHF lookup table.
+- key: qualityInterpolationMethod
+  type: word
+  required: false
+  default: linear
+  description: Interpolation method for quality values in the CHF lookup table.
 usage:
-- comment: |
-    Example coolant channel boundary condition with selected heat transfer
-    correlations and inlet conditions.
-  snippet: |-
+- title: Enthalpy-model setup
+  snippet: |
     cladOuter
     {
-        type                    coolantChannel;
-        value                   uniform 560;
+        type               coolantChannel;
+        value              uniform 560;
 
-        kappa                   k;
-        hydraulicDiameter       0.01;
-        flowArea                1e-4;
-        flowDirection           1.0;
-        enthalpyModel           true;
-        relax                   0.15;
+        hydraulicDiameter  0.01;
+        flowArea           1e-4;
+        enthalpyModel      true;
+
+        coolantPressure    15.5e6;
+        massFlowRate       0.3;
+        inletTemperature   560;
 
         correlations
         {
-            singlePhase         Gnielinski;
-            onb                 Basu;
-            chf                 EPRI;
-            subcooledBoiling    Chen;
-            saturatedBoiling    Chen;
-            transitionBoiling   McDonoughMilichKing;
-            filmBoiling         Frederking;
-            leidenfrost         GroeneveldStewartCorrected;
+            singlePhase       Gnielinski;
+            onb               Basu;
+            subcooledBoiling  Rohsenow;
+        }
+    }
+- title: Prescribed bulk temperature (enthalpyModel false)
+  snippet: |-
+    cladOuter
+    {
+        type               coolantChannel;
+        value              uniform 560;
+
+        hydraulicDiameter  0.01;
+        flowArea           1e-4;
+        enthalpyModel      false;
+
+        axialProfileDict
+        {
+            timePoints      ( 0  3600  31536000 );
+            axialLocations  ( 0.0  0.5  1.0 );
+            T0Data
+            (
+                ( 560 561 562 )
+                ( 560 562 564 )
+                ( 560 562 564 )
+            );
         }
 
-        inletTemperature        560;
-        coolantPressure         uniform 1.55e7;
-        massFlowRate            uniform 0.25;
+        correlations {}
     }
+optionsLocations:
+- name: axialProfileDict
+  in: boundary-condition dictionary
+- name: correlations
+  in: boundary-condition dictionary
+- name: coolantPressureList
+  in: boundary-condition dictionary
+- name: massFlowRateList
+  in: boundary-condition dictionary
+- name: inletTemperatureList
+  in: boundary-condition dictionary
+externalOptions:
+- key: data
+  path: constant/chfTableDict
+  type: list
+  required: true
+  description: CHF lookup-table data used by the ``lookuptableGroeneveld`` correlation.
+- key: PitchToDiameter
+  path: constant/chfTableDict
+  type: scalar
+  required: false
+  default: 0.0
+  description: Pitch-to-diameter ratio used by the CHF lookup table.
+- key: pressureValues
+  path: constant/chfTableDict
+  type: list[scalar]
+  required: true
+  description: Pressure coordinates of the CHF lookup table.
+- key: massFluxValues
+  path: constant/chfTableDict
+  type: list[scalar]
+  required: true
+  description: Mass-flux coordinates of the CHF lookup table.
+- key: qualityValues
+  path: constant/chfTableDict
+  type: list[scalar]
+  required: true
+  description: Quality coordinates of the CHF lookup table.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options
+  - optionsLocations
+  - externalOptions

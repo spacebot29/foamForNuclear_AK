@@ -25,42 +25,15 @@ Class
     Foam::UO2
 
 Description
-    UO2 material class. 
+    UO2 nuclear fuel material. Selects thermophysical properties (density, heat
+    capacity, conductivity, emissivity), mechanical properties (Young's modulus,
+    Poisson's ratio, thermal expansion), and fuel behavioral models
+    (densification, swelling, relocation, failure, pore velocity).
 
-    The thermomechanical properties are taken from different sources, as Bison 
-    manual, Frapcon manual or Relap manual.
+    Property correlations are taken from MATPRO, FRAPCON, and RELAP manuals.
 
-    The material property and behavioral models can selected with the specific
-    keywords. Otherwise, default models will be used.
-
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        //- Name of cellZone with UO2 material model
-        fuel
-        {
-            material UO2;
-
-            densityModel            UO2Constant;
-            heatCapacityModel       UO2Matpro;
-            conductivityModel       UO2Matpro;
-            emissivityModel         UO2Relap;
-            YoungModulusModel       UO2Matpro;
-            PoissonRatioModel       UO2Constant;
-            thermalExpansionModel   UO2Relap;
-
-            densificationModel      UO2Frapcon;
-            swellingModel           UO2Frapcon;
-            relocationModel         UO2Frapcon;
-            failureModel            none;
-        }
-
-        ...
-
-    }
-    \endverbatim
+\par Documentation
+    See UO2.yaml for full options reference.
 
 SourceFiles
     UO2.C

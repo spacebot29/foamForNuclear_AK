@@ -1,5 +1,5 @@
 description: |
-  The `UO2` material model represents UO$_2$ nuclear fuel.
+  The `UO2` material model represents UO2 nuclear fuel.
 
   The class selects thermophysical and mechanical property models as well as
   fuel behavioral models (densification, swelling, relocation, failure, and
@@ -51,19 +51,19 @@ options:
 - key: densificationModel
   type: word
   required: false
-  default: UO2Frapcon
+  default: none
   description: |
     Selects the densification (additional strain) model used by the `UO2` material.
 - key: swellingModel
   type: word
   required: false
-  default: UO2Frapcon
+  default: none
   description: |
     Selects the swelling (additional strain) model used by the `UO2` material.
 - key: relocationModel
   type: word
   required: false
-  default: UO2Frapcon
+  default: none
   description: |
     Selects the relocation (additional strain) model used by the `UO2` material.
 - key: failureModel
@@ -78,6 +78,22 @@ options:
   default: none
   description: |
     Selects the pore velocity model used by the `UO2` material.
+- key: massNumbers
+  type: list[label]
+  location: U
+  required: true
+  description: |
+    Specifies the isotope mass numbers used to determine the uranium
+    enrichment. The list must include both 235 and 238.
+- key: weightFractions
+  type: list[scalar]
+  location: U
+  required: true
+  description: |
+    Specifies the isotope weight fractions corresponding element-by-element
+    to `massNumbers`. The entries for uranium-235 and uranium-238 must both
+    be positive. The enrichment is calculated as
+    $U235/(U235 + U238)$.
 usage:
 - comment: |
     Example of a `solverDict` materials entry using the `UO2` material model
@@ -87,7 +103,7 @@ usage:
     {
         fuel
         {
-            material UO2;
+            type UO2;
 
             // Optional overrides (defaults shown)
             densityModel            UO2Constant;
@@ -106,38 +122,64 @@ usage:
         }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
   - options
-  - usage
   formulation_added: true
-formulation: |-
-  The `UO2` class is a composite fuel-material model: it provides temperature-dependent thermophysical properties and, via behavioral sub-models, additional strain contributions used in the coupled thermo-mechanical balance. The governing equations are therefore those of the host solver (e.g., heat conduction and solid mechanics), with material closures supplied by the selected sub-models (Matpro/Frapcon/Relap correlations, etc.; see Duderstadt & Hamilton and Todreas & Kazimi for fuel behavior context).
+formulation: |
+  The model represents thermally conducting, deformable UO2 fuel with
+  temperature-dependent thermophysical and mechanical properties. Selected
+  MATPRO, FRAPCON, and RELAP correlations provide the constitutive closures;
+  the behavioral sub-models add fuel-specific strains and failure effects, as
+  described in Duderstadt and Hamilton and Todreas and Kazimi.
 
-  Heat transfer in the solid fuel is typically written as
-  $$ \rho(T)\,c_p(T)\,\frac{\partial T}{\partial t} - \nabla\cdot\left(k(T)\nabla T\right) = Q, $$
-  where the OpenFOAM fields are $T$ (temperature) and the material closures are returned by the selected `densityModel`, `heatCapacityModel`, and `conductivityModel`.
+  $$
+  \phi=F_{\phi}\phi_{\mathrm{model}}+\delta_{\phi}
+  $$
 
-  Mechanical response uses the strain decomposition
-  $$ \boldsymbol{\varepsilon} = \boldsymbol{\varepsilon}^{e} + \boldsymbol{\varepsilon}^{th} + \boldsymbol{\varepsilon}^{beh}, $$
-  where `additionalStrains(symmTensorField&)` supplies $\boldsymbol{\varepsilon}^{beh}$ from densification/swelling/relocation sub-models, and `thermalExpansionModel` supplies $\boldsymbol{\varepsilon}^{th}$ (thermal expansion).
+  - $\phi$ is a corrected material property.
+  - $\phi_{\mathrm{model}}$ is the value returned by the selected correlation.
+  - $F_{\phi}$ is the uncertainty or sensitivity scaling factor.
+  - $\delta_{\phi}$ is the corresponding property offset.
+  - $\phi$ represents $\rho$, $c$, $k$, $\epsilon$, $E$, $\nu$, or $\alpha$.
 
-  Failure/constitutive degradation is handled through `checkFailure()`, which can modify the effective constitutive response (e.g., by flagging failed material points) depending on the selected `failureModel`.
+  The thermal field follows the usual OpenFOAM energy balance,
 
-  The effective additional strain rate is model-dependent and is supplied by the selected behavioral correlations, conceptually of the form
-  $$ \frac{d\boldsymbol{\varepsilon}^{beh}}{dt} = \mathcal{F}_{dens}(T,\cdot)+\mathcal{F}_{swel}(T,\cdot)+\mathcal{F}_{relo}(T,\cdot), $$
-  with optional coupling to pore-velocity/relocation physics when `poreVelocityModel` is enabled.
+  $$
+  \rho c\frac{\partial T}{\partial t}
+  =\nabla\mathbin{\cdot}\left(k\nabla T\right)+Q
+  $$
 
-  - $T$ is the OpenFOAM temperature field [K]
-  - $\rho(T)$ is the temperature-dependent fuel density [kg/m$^3$]
-  - $c_p(T)$ is the temperature-dependent specific heat [J/(kg·K)]
-  - $k(T)$ is the temperature-dependent thermal conductivity [W/(m·K)]
-  - $Q$ is the volumetric heat source term [W/m$^3$]
-  - $\boldsymbol{\varepsilon}$ is the total small-strain tensor [–]
-  - $\boldsymbol{\varepsilon}^{e}$ is the elastic strain tensor [–]
-  - $\boldsymbol{\varepsilon}^{th}$ is the thermal expansion strain tensor [–]
-  - $\boldsymbol{\varepsilon}^{beh}$ is the behavioral (densification/swelling/relocation) additional strain tensor [–]
-  - $\mathcal{F}_{dens},\mathcal{F}_{swel},\mathcal{F}_{relo}$ are model-specific fuel behavioral strain evolution operators (Frapcon/Relap-type correlations)
-  - `additionalStrains` is the OpenFOAM-style material hook that returns $\boldsymbol{\varepsilon}^{beh}$
-  - `checkFailure` is the hook that applies the selected `failureModel$ to determine failure state
+  - $T$ is the fuel temperature.
+  - $\rho$ is the density.
+  - $c$ is the specific heat capacity.
+  - $k$ is the thermal conductivity.
+  - $Q$ is the volumetric heat source.
+
+  The total fuel strain combines elastic, thermal, and behavioral contributions,
+
+  $$
+  \boldsymbol{\varepsilon}
+  =\boldsymbol{\varepsilon}_{e}
+  +\alpha\left(T-T_{0}\right)\boldsymbol{I}
+  +\boldsymbol{\varepsilon}_{a}
+  $$
+
+  - $\boldsymbol{\varepsilon}$ is the total strain tensor.
+  - $\boldsymbol{\varepsilon}_{e}$ is the elastic strain.
+  - $\alpha$ is the isotropic thermal-expansion coefficient.
+  - $T_{0}$ is the reference temperature.
+  - $\boldsymbol{I}$ is the second-order identity tensor.
+  - $\boldsymbol{\varepsilon}_{a}$ is the additional strain from densification, swelling, and relocation models.
+  - The Young's modulus $E$ and Poisson's ratio $\nu$ define the elastic constitutive response.
+
+  Uranium enrichment is calculated from the supplied isotope weight fractions,
+
+  $$
+  x=\frac{w_{235}}{w_{235}+w_{238}}
+  $$
+
+  - $x$ is the uranium-235 enrichment.
+  - $w_{235}$ and $w_{238}$ are the supplied uranium-235 and uranium-238 weight fractions.

@@ -50,7 +50,7 @@ usage:
       {
           cladding
           {
-              material Zircaloy;
+              type Zircaloy;
 
               failureModel
               {
@@ -72,7 +72,7 @@ usage:
         {
             cladding
             {
-                material Zircaloy;
+                type Zircaloy;
 
                 failureModel
                 {
@@ -81,10 +81,10 @@ usage:
                     phi                     1.0;
                     meanHydrogenConcentration 400;
 
-                    rimThicknessReductionFactor true; 
+                    rimThicknessReductionFactor true;
                     rimHydrogenConcentration 1200;
                     rimThickness 80;
                     cladOuterRadius 4.75e-3;
-                    }
+                }
             }
         }

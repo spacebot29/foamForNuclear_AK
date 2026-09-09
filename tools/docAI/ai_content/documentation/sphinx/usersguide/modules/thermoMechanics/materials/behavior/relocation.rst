@@ -2,18 +2,18 @@ Relocation
 ==========
 
 Relocation models describe the outward displacement of fuel material,
-typically associated with cracking and fragmentation during the early
-stages of irradiation.
+typically caused by cracking and fragmentation during the early stages of
+irradiation.
 
 This phenomenon results from the formation of radial cracks in the fuel.
 These cracks allow fragments of the pellet to move outward and partially
 close the fuel–cladding gap.
 
-In OFFBEAT and in the thermo-mechanics module used within multi-physics
-GeN-Foam simulations, relocation models are defined inside the ``materials``
-subdictionary of the ``solverDict``.
+In OFFBEAT and in the thermo-mechanics module used for multi-physics
+GeN-Foam simulations, relocation models are defined in the material
+subdictionary of the ``materials`` section in ``solverDict``.
 
-The model is selected using the ``type`` keyword inside the
+The model is selected using the ``type`` keyword in the
 ``relocation`` subdictionary.
 
 .. code-block:: cpp

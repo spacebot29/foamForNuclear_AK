@@ -76,7 +76,7 @@ Foam::RoutbortFastMOXCreepModel::RoutbortFastMOXCreepModel
     Efission_(3.204e-11),
     irradiationCreep_(lawDict.lookupOrDefault<bool>("irradiationCreep", true )),
     timeIndex_(-1),
-    relax_(lawDict.lookupOrDefault<scalar>("relaxCreep", 1.0 )),
+    relax_(lawDict.lookupOrDefault<scalar>("relax", 1.0 )),
     NewtonRaphsonMethod_(lawDict.lookupOrDefault<bool>("NewtonRaphsonMethod", false)),
     NewtonRaphsonTolerance_(NewtonRaphsonMethod_ ? 
         lawDict.lookupOrDefault<scalar>("NewtonRaphsonTolerance", 1e-6) : 1.0),

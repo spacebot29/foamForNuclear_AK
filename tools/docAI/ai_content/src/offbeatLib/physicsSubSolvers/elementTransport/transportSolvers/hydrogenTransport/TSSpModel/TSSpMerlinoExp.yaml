@@ -1,30 +1,28 @@
 description: |
-  Temperature-dependent varying yield stress model for the creep/plasticity
-  framework. The model updates the field $TSSp$ (temperature-dependent
-  stress/strength parameter) using an Arrhenius-type exponential law based on
-  the local temperature $T$.
-formulation: |
-  The model assumes an Arrhenius-type dependence of the yield-stress-like
-  parameter on temperature, calibrated by constants $TSSp0$ and $Qp$.
-  The update is applied to both internal cells and boundary faces.
+  Merlino exponential TSSp correlation for hydrogen precipitation in
+  Zircaloy. Uses a single-exponential Arrhenius form with hard-coded
+  parameters from the Merlino dataset. No user input required.
+formulation: |-
+  The model calculates the terminal solid solubility for precipitation
+  of hydrogen in Zircaloy as an Arrhenius function of the local
+  temperature. The resulting ``TSSp`` value is updated for the cells
+  listed by ``addr``.
 
-  $$ TSSp(T) = TSSp0 \\, \exp\!\left(-\frac{Qp}{R\,T}\right) $$
+  $$
+  s(T)=s_0\exp\left(-\frac{q}{R T}\right)
+  $$
 
-  where:
+  - $s(T)$ is the terminal solid solubility for precipitation, represented by ``TSSp``.
+  - $T$ is the local absolute temperature from the OpenFOAM field ``T``, in K.
+  - $s_0$ is the pre-exponential coefficient, $1.74\times10^{5}$.
+  - $q$ is the activation energy, $3.64\times10^{4}$ J mol$^{-1}$.
+  - $R$ is the universal gas constant, $8.314462618$ J mol$^{-1}$ K$^{-1}$.
 
-  - $TSSp(T)$ is the updated $TSSp$ value (OpenFOAM field $TSSp_`) at temperature $T$
-  - $T$ is the local temperature (OpenFOAM field $T$)
-  - $TSSp0$ is the pre-exponential factor (constant $1.74\times 10^5$)
-  - $Qp$ is the activation energy-like parameter (constant $3.64\times 10^4$)
-  - $R$ is the universal gas constant ($8.31446$)
-
-  The implementation computes $TSSp$ for each cell in the provided address
-  list, then mirrors the same law on boundary faces using the boundary
-  temperature field values, and finally calls
-  $TSSp_.correctBoundaryConditions()$.
-options: []
-usage: []
+  This empirical Arrhenius correlation is commonly used for Zircaloy
+  hydrogen solubility modelling; see the treatment of terminal solid
+  solubility correlations in standard fuel-materials references such as
+  C. E. Beyer and Todreas & Kazimi.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

@@ -4,17 +4,15 @@ Yield stress models
 Yield stress models provide the yield strength used by plasticity-based
 constitutive laws.
 
-They typically define how the yield stress depends on temperature,
-irradiation, accumulated plastic strain, strain rate, or other state
-variables, depending on the selected model.
+Depending on the selected model, the yield stress may depend on temperature,
+irradiation, accumulated plastic strain, strain rate, or other state variables.
 
-In OFFBEAT and in the thermo-mechanics module used within multi-physics
-GeN-Foam simulations, yield stress models are defined inside the
-constitutive law configuration in the ``materials`` section of
-``solverDict``.
+In OFFBEAT and in the thermo-mechanics module used in multiphysics GeN-Foam
+simulations, yield stress models are defined in the constitutive-law
+configuration within the ``materials`` section of ``solverDict``.
 
-The model is selected using the ``type`` keyword inside the
-``yieldStress`` subdictionary of the chosen constitutive law.
+The model is selected with the ``type`` keyword in the ``yieldStress``
+sub-dictionary of the chosen constitutive law.
 
 .. code-block:: cpp
 
@@ -24,7 +22,7 @@ The model is selected using the ``type`` keyword inside the
        {
            type Zircaloy;
 
-           rheology
+           constitutiveLaw
            {
                type misesPlasticity;
 
@@ -36,14 +34,13 @@ The model is selected using the ``type`` keyword inside the
        }
    }
 
-Depending on the selected model, the yield stress may evolve with
-temperature, irradiation conditions, or accumulated plastic strain. It
-also directly affects the onset of plastic deformation in the material.
+The selected model directly affects the onset of plastic deformation in the
+material.
 
 -------------------------------------------------------------------------------
 
-The thermo-mechanics module currently provides the following yield
-stress models:
+The thermo-mechanics module currently provides the following yield stress
+models:
 
 .. toctree::
    :maxdepth: 1

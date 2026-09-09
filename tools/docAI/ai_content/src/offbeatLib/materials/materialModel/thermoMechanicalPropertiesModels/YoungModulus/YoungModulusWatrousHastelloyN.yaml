@@ -6,35 +6,35 @@ options:
   required: false
   default: 9.944e-08
   description: |
-    Parameter $p_1$ used in the Watrous polynomial fit (set by ``par1``).
+    Coefficient of the cubic temperature term in the Watrous correlation.
 - key: par2
   type: scalar
   required: false
   default: 0.0001178
   description: |
-    Parameter $p_2$ used in the Watrous polynomial fit (set by ``par2``).
+    Coefficient of the quadratic temperature term in the Watrous correlation.
 - key: par3
   type: scalar
   required: false
   default: 0.1033
   description: |
-    Parameter $p_3$ used in the Watrous polynomial fit (set by ``par3``).
+    Coefficient of the linear temperature term in the Watrous correlation.
 - key: par4
   type: scalar
   required: false
   default: 220.9
   description: |
-    Parameter $p_4$ used in the Watrous polynomial fit (set by ``par4``).
+    Constant term in the Watrous Young's modulus correlation.
 usage:
 - comment: |
-    Example selection of the `HastelloyNWatrous` thermalExpansion model.
+    Example selection of the `HastelloyNWatrous` YoungModulus model.
   snippet: |-
     materials
     {
       cladding
       {
         type HastelloyN;
-        thermalExpansion
+        YoungModulus
         {
           type HastelloyNWatrous;
           // par1 9.944e-08;
@@ -44,8 +44,19 @@ usage:
         }
       }
     }
+formulation: |
+  For temperatures below $1273.15\ \mathrm{K}$, the Young's modulus is calculated as
+  $$
+  E(T) = 10^9\left[-a_1 x^3 + a_2 x^2 - a_3 x + a_4\right],
+  \qquad x = T - 273.15,
+  $$
+  where $T$ is the temperature in kelvin and $a_1$, $a_2$, $a_3$, and $a_4$ are
+  set by the ``par1``, ``par2``, ``par3``, and ``par4`` parameters, respectively.
+  For $T \geq 1273.15\ \mathrm{K}$, the model issues a warning and sets the
+  nominal modulus to zero.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - options
+  - formulation

@@ -1,9 +1,16 @@
-# 2D Void Motion No Phase Change
+# 2D Void Motion Without Phase Change
 
 Tags: [![badge](https://img.shields.io/badge/ThermalHydraulics-twoPhase-blue.svg)]()
 
 ## Description
 
-This is a very simple tutorial that demonstrates a two-phase case without mass transfer between phases. This is achieved by not inserting the `phaseChangeModel` subdictionary in the `phaseProperties` dictionary. For details on how to use the two-phase flow solver, please refer to the `1D_boiling` tutorial.
+This is a simple tutorial demonstrating a two-phase case without mass transfer
+between phases. This is achieved by omitting the `phaseChangeModel`
+subdictionary from the `phaseProperties` dictionary.
 
-The main additional feature used in this tutorial, compared to `1D_boiling`, is the use of the `initialAlphas` subdictionary in the `vapourProperties` subdictionary of the `phaseProperties` dictionary. It is used to provide potentially different initial phase fractions for different `cellZones` (as an alternative to the use of `setFields`).
+For details on using the two-phase flow solver, refer to the `1D_boiling`
+tutorial. Compared with `1D_boiling`, this tutorial additionally uses the
+`initialAlphas` subdictionary in the `vapourProperties` subdictionary of the
+`phaseProperties` dictionary. This subdictionary allows different initial
+phase fractions to be specified for different `cellZones`, providing an
+alternative to using `setFields`.

@@ -39,26 +39,20 @@ Class
     Foam::convectiveFromFluidFvPatchScalarField
 
 Description
+    Mixed boundary condition for coupling a solid heat conduction region to an
+    external fluid model in a multi-scale simulation. Creates two auxiliary fields
+    on the patch — htc (mapped heat transfer coefficient) and Tfluid
+    (mapped fluid temperature) — which the user populates via OFFBEAT's volumetric
+    mapping tools. The condition then enforces heat-flux continuity at the
+    solid/fluid interface.
 
-    This class implements a mixed boundary condition which is meant
-    to be used in combination with a fluid model for multi-scale 
-    simulations. The patch creates two additional fields:
-    - htc: the heat transfer coefficient
-    - Tfluid: the fluid temperature
+    .. note::
+       This BC is designed for loosely-coupled multi-scale setups. For directly
+       adjacent solid–fluid CHT simulations, use regionCoupledTemperature or
+       the OFFBEAT CHTLoop feature instead.
 
-    These additonal fields are created so that the user can   
-    map the fluid paramters onto the solid patch using the
-    volumetric mapping capabilties of foamForNuclear. Once
-    the fields are mapped, they are used to set a mixed
-    boundary condition on the solid patch that conserves
-    the heat flux between the solid and the fluid. 
-
-    If adjancent solid-fluid simulations are intended,
-    then other patches or the foamForNuclear CHTLoop
-    features should be used.
-
-    Author of this file (and associated .C or included .H files):
-    Giovanni Nervi <giovanni.nervi@epfl.ch>, EPFL (Switzerland)
+    \par Documentation
+        See convectiveFromFluidFvPatchScalarField.yaml for full options reference.
 
 SourceFiles
     convectiveFromFluidFvPatchScalarField.H

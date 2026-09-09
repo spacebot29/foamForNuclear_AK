@@ -1,50 +1,81 @@
 description: |
-  Burnup model implementing a Lassmann-inspired radial burnup distribution for
-  high-burnup UO2 fuel.
+  Burnup model inspired by Lassmann et al., *“The radial distribution of
+  plutonium in high burnup UO2 fuels”* (Journal of Nuclear Materials).
 
-  The model is inspired by Lassmann et al., "The radial distribution of
-  plutonium in high burnup UO2 fuels" (Journal of Nuclear Materials). It is
-  designed to refine the radial (per axial slice) burnup and related fuel
-  composition effects using a slice-wise flux distribution obtained from a
-  neutronics sub-solver.
+  This model extends the ``fromPower`` burnup approach with a simplified
+  depletion calculation. It tracks a selected set of uranium, transuranic,
+  and actinide nuclides and updates their atomic densities using local neutron
+  flux and reaction cross sections.
+
+  The resulting nuclide distributions are used to calculate a radial power
+  form factor for each axial fuel slice. This provides a more detailed
+  representation of radial power redistribution than a burnup model based
+  only on the average power density.
+
+  The model also maintains the burnup in MWd/kgU and stores the calculated
+  power form factor in the ``formFactor`` field.
 formulation: |
-  The model updates an average burnup using the existing `burnupFromPower`
-  mechanism, and then refines the radial distribution within each axial slice
-  using a flux-normalized distribution read from the object registry.
+  The average burnup is first advanced from the local volumetric power density
+  using the ``fromPower`` formulation:
 
-  The slice-wise neutron flux distribution is obtained from a registered
-  volumetric neutron flux field named ``neutronFlux0`` (if present). The
-  model then uses the slice mapper to extract the radial slice distribution
-  and applies the Lassmann-inspired form-factor approach to compute the
-  radial burnup/composition distribution.
+  $$
+  Bu = Bu^0 + \frac{Q \Delta t}{1000\rho}
+  $$
 
-  The convergence of the internal burnup/composition refinement is controlled
-  by the ``convergencePrecision`` parameter.
+  where:
 
-  In practice, the algorithm proceeds as:
-  - update average burnup via ``burnupFromPower::correct()``
-  - (if needed) obtain the ``sliceMapper`` object for moving meshes
-  - extract the flux profile from ``neutronFlux0`` using the slice addressing
-  - iterate until the refinement converges using ``convergencePrecision``
+  - $Bu^0$ is the burnup at the previous time step, in MWd/kgU
+  - $Q$ is the volumetric power density field, in W/m$^3$
+  - $\rho$ is the fuel density, in kg/m$^3$
+  - $\Delta t$ is the time-step duration, in seconds
+
+  A simplified set of Bateman equations is then solved for the tracked nuclides:
+
+  $$
+  \frac{\mathrm{d}\boldsymbol{N}}{\mathrm{d}t}
+  =
+  \boldsymbol{A}(\phi,\boldsymbol{\sigma})\boldsymbol{N}
+  $$
+
+  where:
+
+  - $\boldsymbol{N}$ is the vector of nuclide atomic densities
+  - $\boldsymbol{A}$ is the depletion matrix formed from reaction and decay rates
+  - $\phi$ is the local neutron flux from the ``neutronFlux0`` field
+  - $\boldsymbol{\sigma}$ represents the microscopic reaction cross sections
+
+  The tracked set comprises U-235, U-236, U-238, Np-237, Pu-238 through
+  Pu-242, Am-241, Am-243, and Cm-242 through Cm-244. The radial power
+  distribution is evaluated from the fissile nuclide densities and fission
+  cross sections:
+
+  $$
+  Q(r) \propto \phi(r)\sum_f N_f(r)\sigma_f(r)
+  $$
+
+  The calculation is performed independently over mapped axial slices and
+  uses the resulting radial distribution to update the power form factor.
+  The depletion treatment is a reduced model rather than a full evaluated-data
+  transmutation system; its assumptions are consistent with simplified
+  burnup methods described in standard reactor physics texts such as
+  Duderstadt and Hamilton.
 admonitions:
-- kind: warning
+- kind: note
   body: |
-    This burnup model requires a neutronics sub-solver to be enabled and to
-    provide a neutron flux field registered in the object registry under the
-    name ``neutronFlux0``. If ``neutronFlux0`` is not found, the model
-    terminates with a fatal error.
+    The model computes radial distributions within axial slices and is
+    therefore intended for geometries where this slice-based representation
+    is appropriate. It requires a ``sliceMapper`` object in the mesh registry
+    and a ``neutronFlux0`` field supplied by a coupled neutronics calculation.
 options:
 - key: convergencePrecision
   type: scalar
   required: false
   default: 1e-2
   description: |
-    Convergence precision used by the Lassmann burnup refinement iterations.
-    The value is read from the ``neutronicsProperties`` dictionary with a
-    default of ``1e-2``.
-dictionary: neutronicsProperties
+    Convergence criterion used for the iterative depletion and power-profile
+    calculation.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

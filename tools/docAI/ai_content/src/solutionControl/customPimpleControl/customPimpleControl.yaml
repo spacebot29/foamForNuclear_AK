@@ -10,8 +10,8 @@ description: |-
     - Optionally interrupt the PIMPLE loop early if the first PISO initial residual
       degrades relative to a user-specified tolerance.
 
-  The class reads additional controls from the ``PIMPLE`` sub-dictionary in
-  ``fvSolution`` and reads per-field residual-control flags from the
+  The class reads all standard settings from the parent ``pimpleControl`` plus
+  additional entries in the PIMPLE dictionary and in per-field
   ``residualControl`` sub-dictionaries.
 options:
 - key: nOuterCorrectors
@@ -27,7 +27,7 @@ options:
 - key: nNonOrthogonalCorrectors
   type: label
   required: false
-  default: 1
+  default: 0
   description: usual OpenFOAM. Number of non-orthogonal correctors
 - key: minNOuterCorrectors
   type: label
@@ -76,9 +76,8 @@ usage:
     }
 dictionary: fvSolution
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - description
   - options
   - dictionary

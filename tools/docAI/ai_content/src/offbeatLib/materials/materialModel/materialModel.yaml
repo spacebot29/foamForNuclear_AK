@@ -1,33 +1,76 @@
 description: |
-  Parent class for all material models in foamForNuclear. It provides the
-  common interface and infrastructure to compute thermo-mechanical material
-  properties (density, heat capacity, thermal conductivity, emissivity, elastic
-  modulus, Poisson ratio, thermal expansion) and to optionally apply a damage
-  (softening) model.
+  Abstract parent class for material models used by the thermo-mechanical solver.
+  It provides the common interface and runtime selection mechanism for material
+  implementations based on a material-model dictionary.
 
-  Concrete material models are selected at runtime via the OpenFOAM run-time
-  selection mechanism.
+  The class evaluates temperature-dependent density, specific heat capacity,
+  thermal conductivity, emissivity, Young's modulus, Poisson's ratio, and
+  thermal expansion. It also provides a damage-dependent softening interface for
+  the elastic properties.
+
+  Concrete material models are selected through the `type` entry. The legacy
+  `material` entry is still accepted for backward compatibility, but its use
+  generates a deprecation warning.
+
+  Material properties are evaluated for the supplied addressing and temperature
+  fields. The class composes specialized models, including ``densityModel``,
+  ``heatCapacityModel``, ``conductivityModel``, ``emissivityModel``,
+  ``YoungModulusModel``, ``PoissonRatioModel``, ``thermalExpansionModel``, and
+  ``damageModel``.
 formulation: |
-  This base class does not implement a specific physical model. It defines
-  the interface used by derived classes to compute temperature-dependent
-  material properties and to apply damage/softening effects.
+  The material model supplies constitutive properties as functions of
+  temperature, and these properties are subsequently used by the thermal and
+  mechanical field equations.
 
-  The derived classes are expected to provide the constitutive relations for
-  the following fields as functions of temperature $T$:
+  $$
+  p = p(T)
+  $$
 
-  - $\rho(T)$ is the density [kg/m$^3$]
-  - $C_p(T)$ is the specific heat capacity [J/(kg.K)]
-  - $k(T)$ is the thermal conductivity [W/(m.K)]
-  - $\epsilon(T)$ is the emissivity [-]
-  - $E(T)$ is the elastic Young's modulus [Pa]
-  - $\nu(T)$ is the Poisson ratio [-]
-  - $\alpha_T(T)$ is the linear thermal expansion measure [-]
+  where:
 
-  A damage model may further modify (soften) $E$ and $\nu$ through the
-  ``soften`` function.
-options: []
+  - $p$ is a material property such as density, heat capacity, conductivity,
+    emissivity, Young's modulus, Poisson's ratio, or thermal expansion
+  - $T$ is the local temperature
+
+  The thermal expansion interface returns the linear strain contribution
+  associated with temperature changes:
+
+  $$
+  \boldsymbol{\varepsilon}_{\mathrm{th}} =
+  \boldsymbol{\alpha}_{T}(T)
+  $$
+
+  where:
+
+  - $\boldsymbol{\varepsilon}_{\mathrm{th}}$ is the thermal strain tensor
+  - $\boldsymbol{\alpha}_{T}(T)$ is the temperature-dependent thermal expansion
+    tensor returned by ``alphaT``
+
+  Damage models may reduce the elastic stiffness and modify Poisson's ratio
+  through the ``soften`` operation. The constitutive treatment follows the
+  standard thermo-mechanical framework described by Todreas and Kazimi and
+  continuum thermoelasticity.
+admonitions:
+- kind: note
+  body: |
+    The `material` keyword is deprecated. Use `type` to select the concrete
+    material-model implementation.
+options:
+- key: type
+  type: word
+  required: true
+  description: |
+    Runtime-selection name of the concrete material-model implementation to
+    construct.
+- key: material
+  type: word
+  required: false
+  description: |
+    Legacy alias for `type`. When present, it selects the concrete
+    material-model implementation but generates a deprecation warning.
+    Prefer `type` in new cases.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

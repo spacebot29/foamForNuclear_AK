@@ -1,11 +1,16 @@
 description: |
-  Model for constant density. The value is read from dictionary.
+  Model for constant density. When constructed from a ``density`` sub-dictionary, the constant density is read from the ``value`` entry. For backward compatibility, it can instead read the dimensioned ``rho`` entry directly from the material dictionary.
 options:
 - key: value
   type: scalar
-  required: true
+  required: false
   description: |
-    Constant density value in kg/m^3.
+    Constant density value in kg/m³. Required when this model is configured through a ``density`` sub-dictionary whose name is ``density``.
+- key: rho
+  type: dimensionedScalar
+  required: false
+  description: |
+    Deprecated dimensioned constant density entry, read directly from the material dictionary when the input dictionary is not named ``density``. Use ``density/value`` instead.
 usage:
 - comment: |
     Example selection of the `constant` density model.
@@ -22,10 +27,23 @@ usage:
         }
       }
     }
-dictionary: density
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
+  - formulation
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model applies the constant-property approximation: density is independent of temperature and remains fixed during the calculation, as commonly used in reactor thermal-hydraulics analyses (Todreas & Kazimi).
+
+  $$
+  \rho(T)=\rho_0,\qquad \frac{\partial \rho}{\partial T}=0
+  $$
+
+  - $\rho(T)$ is the density field, corresponding to the OpenFOAM field ``rho``.
+  - $\rho_0$ is the constant density value in kg/m³, set by the ``value`` entry or the legacy ``rho`` entry.
+  - $T$ is the temperature field.
+
+  The ``correct`` operation therefore assigns the same density value independently of the supplied temperature values.

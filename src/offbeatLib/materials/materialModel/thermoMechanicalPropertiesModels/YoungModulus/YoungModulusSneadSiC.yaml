@@ -32,14 +32,14 @@ options:
 
 usage:
   - comment: |
-      Example selection of the `SiCSnead` thermalExpansion model.
+      Example selection of the `SiCSnead` YoungModulus model.
     snippet: |
       materials
       {
         SiC
         {
           type SiC;
-          thermalExpansion
+          YoungModulus
           {
             type SiCSnead;
             // B 0.04e9;

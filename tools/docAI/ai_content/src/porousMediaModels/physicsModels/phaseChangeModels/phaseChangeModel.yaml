@@ -1,10 +1,12 @@
 description: |-
-  Phase-change model for two-phase heat and mass transfer at an interface.
+  Phase-change model for two-phase fluid pairs. The model computes interfacial
+  and wall mass-transfer rates, latent heat, and interfacial temperature
+  required by the coupled phase-fraction, continuity, and energy equations.
 
-  The model couples interfacial temperature and latent heat through sub-models for
-  latent heat and saturation, and provides interfacial mass-transfer rates
-  (fields ``dmdtI`` and related limiter fields) used by the surrounding
-  two-phase formulation.
+  The model identifies the vapour phase from the two fluids in the phase pair
+  and provides the fields `L`, `dmdtI`, `dmdtW`, and `dmdt` for use by the
+  multiphase solver. The latent-heat and saturation relations are supplied by
+  the selected [@latentHeatModel] and [@saturationModel] submodels.
 
   .. toctree::
      :maxdepth: 1
@@ -12,162 +14,123 @@ description: |-
 
      ./**
 formulation: |
-  The model computes an interfacial temperature and associated latent-heat
-  and mass-transfer source terms for two fluids (``fluid1`` and ``fluid2``)
-  in a two-phase mixture.
+  The phase-change model represents mass transfer between liquid and vapour
+  phases driven by thermal disequilibrium and constrained by the latent heat
+  required for the phase transition. A generic local energy balance relates
+  the phase-change mass-transfer rate to the available phase-change heat flux:
 
-  The interfacial temperature is stored in the field ``T.interface`` and is
-  updated in ``correctInterfacialTemperature()`` with safeguards on the
-  interfacial temperature time derivative.
+  $$
+  \dot{m} = \frac{q}{L}
+  $$
 
-  The latent heat is obtained from the selected ``latentHeatModel`` and the
-  saturation state from the selected ``saturationModel``. The resulting
-  interfacial mass-transfer rates are written to fields named ``dmdtI``,
-  ``dmdtI.<fluidName>``, and auxiliary limiter fields.
+  where:
 
-  The implementation also supports a residual interfacial area to avoid
-  vanishing interfacial transfer in low-transfer regimes.
+  - $\dot{m}$ is the volumetric mass-transfer rate between phases, represented
+    by the `dmdt` field
+  - $q$ is the heat flux or volumetric heat source available for phase change
+  - $L$ is the local latent heat of vaporisation, represented by the `L` field
 
-  - $T_{\mathrm{int}}$ is the interfacial temperature field ``T.interface``
-  - $L$ is the latent heat field ``L`` from ``latentHeatModel``
-  - $\dot{m}''$ is the interfacial mass-transfer rate represented by the
-    volume source fields ``dmdtI`` (and related per-fluid fields)
-  - $a_{\mathrm{res}}$ is the residual interfacial area ``residualInterfacialArea``
-admonitions: []
-dictionary: neutronicsProperties
-optionsLocations: []
+  Interfacial transfer is distributed using the interfacial area and the
+  interfacial temperature. A residual interfacial area can be imposed in
+  selected cells to avoid vanishing transfer areas and ill-conditioned source
+  terms. The saturation temperature and latent heat are provided by the
+  selected constitutive submodels. This treatment follows standard two-phase
+  flow formulations described by Todreas and Kazimi and by standard boiling
+  and condensation models.
+optionsLocations:
+- name: latentHeatModel
+- name: saturationModel
 options:
 - key: residualInterfacialArea
   type: scalar
   required: false
   default: 1e-3
   description: |
-    Residual interfacial area used to prevent the interfacial transfer
-    from vanishing completely. This value is read from the model dictionary
-    (via ``dict.getOrDefault``).
+    Minimum interfacial area used by the phase-change model to regularise
+    mass-transfer calculations. The value is also applied in cells belonging
+    to the regions listed by `residualInterfacialAreaRegions`.
 - key: residualInterfacialAreaRegions
   type: list[word]
   required: false
+  default: []
   description: |
-    Optional list of cellZones/regions where the residual interfacial area
-    treatment is applied. The code reads this list via
-    ``lookupOrDefault<wordList>("residualInterfacialAreaRegions", wordList())``.
+    List of cell-zone names in which the residual interfacial area is
+    enforced.
 - key: massTransferSafetyFactor
   type: scalar
   required: false
   description: |
-    Safety factor used when computing/limiting mass transfer to avoid
-    unphysical phase-fraction changes over a single time step. This option
-    is read from the ``customPimpleControl`` dictionary (``pimple_.dict()``)
-    only if present.
+    Safety factor used to limit the phase-change mass-transfer rate during a
+    time step. The limiter is applied only when this entry is present in the
+    PIMPLE control dictionary.
 - key: maxTInterfaceDdt
   type: scalar
   required: false
   description: |
-    Maximum allowed time derivative of the interfacial temperature used to
-    limit ``T.interface`` updates. This option is read from the
-    ``customPimpleControl`` dictionary (``pimple_.dict()``) only if present.
+    Maximum permitted time derivative of the interfacial temperature. When
+    present in the PIMPLE control dictionary, it limits the interfacial
+    temperature change over one time step.
 usage:
 - comment: |
-    Heat-driven phase-change model with conduction-limited mode, including
-    residual interfacial area and water-based latent heat and saturation models.
+    Phase-change model configuration from
+    `tutorials/featureCases/1D_CHF/imposedPower/constant/fluidRegion/phaseProperties`.
   snippet: |
-    phaseProperties
-    {
-        physicsModels
+    phaseChangeModel
         {
-            <subModel>
+            type                        heatDriven;
+            mode                        conductionLimited;
+            residualInterfacialArea     1e-3;
+            latentHeatModel
             {
-                "<zoneName>"
-                {
-                    type phaseChangeModel;
-
-                    mode conductionLimited;
-
-                    residualInterfacialArea 1e-3;
-
-                    latentHeatModel
-                    {
-                        type water;
-                    }
-
-                    saturationModel
-                    {
-                        type waterTRACE;
-                    }
-                }
+                type                    water;
+            }
+            saturationModel
+            {
+                type                    waterTRACE;
             }
         }
-    }
 - comment: |
-    Heat-driven phase-change model with conduction-limited mode using
-    FinkLeibowitz latent heat and BrowningPotter saturation models.
+    Phase-change model configuration from
+    `tutorials/featureCases/1D_HX/twoPhase/constant/fluidRegion/phaseProperties`.
   snippet: |
-    phaseProperties
-    {
-        physicsModels
+    phaseChangeModel
         {
-            <subModel>
+            type                heatDriven;
+            mode                conductionLimited;
+            latentHeatModel
             {
-                "<zoneName>"
-                {
-                    type phaseChangeModel;
-
-                    mode conductionLimited;
-
-                    latentHeatModel
-                    {
-                        type FinkLeibowitz;
-                        adjust true;
-                    }
-
-                    saturationModel
-                    {
-                        type BrowningPotter;
-                    }
-                }
+                type            FinkLeibowitz;
+                adjust          true;
+            }
+            saturationModel
+            {
+                type            BrowningPotter;
             }
         }
-    }
 - comment: |
-    Heat-driven phase-change model with conduction-limited mode using water
-    latent heat and water saturation models, including residual interfacial area.
+    Phase-change model configuration from
+    `tutorials/featureCases/1D_PSBT_SC/PhaseII_Ex1_01_5215/constant/fluidRegion/phaseProperties`.
   snippet: |-
-    phaseProperties
-    {
-        physicsModels
+    phaseChangeModel
         {
-            <subModel>
+            type                        heatDriven;
+            mode                        conductionLimited;
+            residualInterfacialArea     1e-3;
+            latentHeatModel
             {
-                "<zoneName>"
-                {
-                    type phaseChangeModel;
-
-                    mode conductionLimited;
-
-                    residualInterfacialArea 1e-3;
-
-                    latentHeatModel
-                    {
-                        type water;
-                    }
-
-                    saturationModel
-                    {
-                        type water;
-                    }
-                }
+                type                    water;
+            }
+            saturationModel
+            {
+                type                    water;
             }
         }
-    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation
-  - admonitions
-  - dictionary
   - optionsLocations
   - options
   - usage

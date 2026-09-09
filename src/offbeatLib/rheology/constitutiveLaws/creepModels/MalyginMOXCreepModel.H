@@ -25,11 +25,16 @@ Class
     Foam::MalyginMOXCreepModel 
 
 Description
-    Creep model for MOX fuel.
+    Creep model for MOX fuel based on the Malygin correlation.
 
-    Sources : 
-    - https://link.springer.com/article/10.1007/s10512-010-9250-y
-    - https://link.springer.com/article/10.1007/s10512-010-9266-3
+    Accounts for both thermal creep and irradiation creep in
+    (U,Pu)O2 mixed-oxide fuel. The correlation depends on temperature,
+    heat source, grain radius, oxygen-to-metal ratio, Young's modulus,
+    and porosity. Requires the corresponding mesh fields to be computed
+    by the material property models.
+
+    \par Documentation
+        See MalyginMOXCreepModel.yaml for full options reference.
 
 SourceFiles 
     MalyginMOXCreepModel.C

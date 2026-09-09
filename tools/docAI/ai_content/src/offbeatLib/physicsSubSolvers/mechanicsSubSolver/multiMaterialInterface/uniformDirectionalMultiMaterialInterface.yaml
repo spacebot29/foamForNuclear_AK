@@ -1,9 +1,6 @@
-description: |
-  Multi-material correction class where the interfaces between materials are defined
-  using directionally-dependent correction weights.
-
-  The correction may optionally be defined in a rotated coordinate system,
-  allowing the user to specify principal material directions.
+description: "Multi-material correction class where the interfaces between materials are defined \nusing directionally-dependent\
+  \ correction weights.\n\nThe correction may optionally be defined in a rotated coordinate system,\nallowing the user to\
+  \ specify principal material directions.\n"
 options:
 - key: rotated
   type: bool
@@ -22,17 +19,14 @@ options:
   required: true
   description: |
     Directional weights applied to the strain-related correction term.
-    The per-face weight is computed as $|\mathbf{n}_f \odot \mathbf{w}_\varepsilon|$,
-    where $\mathbf{n}_f$ is the unit face normal (in rotated coordinates if `rotated` is true),
-    and $\mathbf{w}_\varepsilon$ is set by `defaultWeights`.
+    The per-face weight is computed as `| nf ⊙ defaultWeights |`, where `nf` is
+    the unit face normal (in rotated coordinates if `rotated` is true).
 - key: defaultWeightsGrad
   type: vector
   required: false
   description: |
     Directional weights applied to the gradient contribution in `sigmaExp`.
     If not provided, it defaults to `defaultWeights`.
-    The per-face gradient weight is computed as $|\mathbf{n}_f \odot \mathbf{w}_{\nabla}|$,
-    where $\mathbf{w}_{\nabla}$ is set by `defaultWeightsGrad`.
 usage:
 - comment: |
     Example of the `solverDict` configuration to activate the
@@ -47,7 +41,7 @@ usage:
       {
           type uniformDirectional;
 
-          rotate true;
+          rotated true;
 
           rotation
           {
@@ -56,26 +50,39 @@ usage:
               e2 (0 1 0);
           }
 
-          defaultWeightEps  (1 0.5 0.5);
-          defaultWeightGrad (1 0.5 0.5);
+          defaultWeights     (1 0.5 0.5);
+          defaultWeightsGrad (1 0.5 0.5);
       }
     }
 formulation: |
-  The interface weights are computed from the (unit) face normal $\mathbf{n}_f$ and
-  the user-specified default weight vectors $\mathbf{w}_\varepsilon$ and $\mathbf{w}_{\nabla}$:
-  $$\left|\mathbf{n}_f \odot \mathbf{w}_\varepsilon\right|,\qquad
-    \left|\mathbf{n}_f \odot \mathbf{w}_{\nabla}\right|,$$
-  where $\odot$ denotes component-wise multiplication and $|\cdot|$ is the magnitude.
-  If rotation is enabled, $\mathbf{n}_f$ is transformed using the inverse rotation
-  before applying the component-wise products.
+  The model assigns scalar correction weights to each face from the orientation of
+  its unit normal relative to user-specified directional weights. The same geometric
+  construction is used for the strain-related and gradient-related interface terms.
 
-  The gradient weights default to the strain weights if `defaultWeightsGrad` is not provided.
-dictionary: neutronicsProperties
+  $$
+  \mathbf{n}=\frac{\mathbf{S}_f}{|\mathbf{S}_f|},
+  \qquad
+  \mathbf{n}_{\ell}=\mathcal{R}\mathbf{n}
+  $$
+
+  - $\mathbf{S}_f$ is the face area vector.
+  - $\mathbf{n}$ is the global unit face normal.
+  - $\mathbf{n}_{\ell}$ is the normal in the local coordinate system.
+  - $\mathcal{R}$ is the identity transformation when ``rotated`` is false; otherwise it is defined by ``rotation``.
+
+  $$
+  w_{\epsilon}=\left\lVert\mathbf{n}_{\ell}\odot\mathbf{d}_{\epsilon}\right\rVert_2,
+  \qquad
+  w_{g}=\left\lVert\mathbf{n}_{\ell}\odot\mathbf{d}_{g}\right\rVert_2
+  $$
+
+  - $w_{\epsilon}$ is the face weight for the additional strain-related correction.
+  - $w_g$ is the face weight for the explicit gradient contribution.
+  - $\mathbf{d}_{\epsilon}$ is set by ``defaultWeights``.
+  - $\mathbf{d}_g$ is set by ``defaultWeightsGrad`` and defaults to $\mathbf{d}_{\epsilon}$.
+  - $\odot$ denotes component-wise multiplication and $\lVert\cdot\rVert_2$ is the Euclidean norm.
+  - The resulting weights are applied by ``correct()`` to the corresponding multi-material interface correction terms.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - description
-  - options
-  - formulation
-  - dictionary
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

@@ -1,34 +1,50 @@
 description: |
-  Base class for a general azimuthal profile. The base implementation
-  represents a uniform, “flat” profile in the azimuthal direction.
+  Base class for azimuthal profiles. It provides a uniform, flat profile in the
+  azimuthal direction when the base implementation is selected.
 
-  The class is constructed with a mesh and an addressing list, and it maps
-  the profile onto the addressed locations. The addressed azimuthal
-  locations can be queried via ``azimuthalLocations()``.
+  The profile is constructed using an `fvMesh`, an addressing list, and the
+  axial and radial directions. It maps the azimuthal profile onto the addressed
+  locations, which can be accessed through the `profile()` function.
+
+  Derived profiles can override the profile update, time-marker, and
+  normalization-checking behavior. The runtime-selected implementation is
+  specified through the `type` entry.
 formulation: |
-  The azimuthal profile provides a dimensionless weighting function
-  $p(\theta)$ over the addressed azimuthal locations, normalized such that
-  the volume-weighted integral over the addressed region equals 1.
+  The base implementation represents a uniform azimuthal distribution over the
+  addressed mesh locations. Its profile is constant and is checked against a
+  volume-weighted normalization condition.
 
-  $$ \int_{\Omega} p(\theta)\, dV = 1 $$
+  $$
+  p(\theta)=1
+  $$
+
+  The normalization condition is:
+
+  $$
+  \frac{\sum_i p_i V_i}{\sum_i V_i}=1
+  $$
 
   where:
 
-  - $p(\theta)$ is the dimensionless azimuthal weighting stored in
-    ``profile_`` (set by the selected run-time profile type, default ``flat``)
-  - $\Omega$ is the addressed control-volume region corresponding to
-    ``addr_``
-  - $dV$ is the local cell/control-volume volume from ``referenceMesh`` (if
-    present) or ``mesh_``
+  - $p(\theta)$ is the azimuthal profile value at normalized azimuthal location
+    $\theta$
+  - $p_i$ is the profile value associated with addressed location $i$
+  - $V_i$ is the volume associated with addressed location $i$
+  - $\theta$ is the azimuthal location normalized between 0 and 1
 
-  The method ``checkNormalization()`` verifies that the profile is normalized
-  with respect to the volume of the addressed region.
-options: []
-externalOptions: []
-optionsLocations: []
+  The default time markers are unbounded, indicating that the flat profile has
+  no discontinuous time dependence.
 admonitions: []
+options:
+- key: type
+  type: word
+  required: false
+  default: flat
+  description: |
+    Runtime-selected azimuthal profile implementation. If omitted, the base
+    uniform `flat` profile is selected.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

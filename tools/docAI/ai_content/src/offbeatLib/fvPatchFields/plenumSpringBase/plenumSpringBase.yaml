@@ -1,39 +1,53 @@
 description: |
-  Base class with common functionality for plenum spring patch fields.
+  Base class providing common functionality for plenum spring patch fields.
 
-  The class provides shared storage and dictionary-driven initialization for
-  spring stiffness, initial spring loading, and patch connectivity used to
-  compute the total spring elongation from a displacement field.
-formulation: |
-  The spring elongation is computed from the displacement field by aggregating
-  the relative displacement between the patch sets connected to the bottom and
-  top of the spring.
+  The class reads the spring mechanical properties and identifies the fuel-top
+  and top-cap-inner patches connected to the spring. It computes the total
+  spring elongation from the displacement field projected along the pin
+  direction obtained from ``globalOptions``.
 
-  Let $D$ be the displacement vector field (name set by ``displacementName``),
-  and let $\hat{p}$ be the pin direction (from ``globalOptions``). The scalar
-  elongation is obtained by projecting the displacement onto $\hat{p}$ and
-  taking the difference between the averaged projected displacement at the
-  top and at the bottom patch sets.
+  The displacement field is named `D` by default and can be overridden when a
+  different displacement field is used by the simulation.
+options:
+- key: springModulus
+  type: scalar
+  required: true
+  description: |
+    Spring modulus used to characterize the mechanical response of the
+    plenum spring.
+- key: springPreCompression
+  type: scalar
+  required: true
+  description: |
+    Initial spring loading expressed as a compression length. Positive
+    values represent initial compression.
+- key: fuelTopPatches
+  type: list[word]
+  required: true
+  description: |
+    Names of the mesh boundary patches corresponding to the top surfaces of
+    the fuel connected to the bottom of the spring.
 
-  $$ \delta = \left(\overline{ \hat{p}\cdot D } \right)_{\text{top}} -
-               \left(\overline{ \hat{p}\cdot D } \right)_{\text{bottom}} $$
+    Every specified patch name must exist in the mesh boundary.
+- key: topCapInnerPatches
+  type: list[word]
+  required: true
+  description: |
+    Names of the mesh boundary patches connected to the top of the spring.
+    When the top cap is not explicitly modelled, select the top cladding
+    surface instead.
 
-  where:
-
-  - $\delta$ is the total spring elongation, in m
-  - $D$ is the displacement vector field ``displacementName_``
-  - $\hat{p}$ is the pin direction vector from ``globalOptions.pinDirection()``
-  - $\overline{(\cdot)}$ denotes the patch-averaged value over the selected
-    patch IDs (top and bottom sets)
-
-  The spring force law (e.g. $F=k(\delta+\delta_0)$) is not implemented in
-  this base class; only the elongation and common initialization are provided.
-options: []
-optionsLocations: []
-externalOptions: []
-admonitions: []
+    Every specified patch name must exist in the mesh boundary.
+- key: displacementName
+  type: word
+  required: false
+  default: D
+  description: |
+    Name of the volumetric displacement field used to calculate the spring
+    elongation. The field displacement is projected along the pin direction
+    defined by ``globalOptions``.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

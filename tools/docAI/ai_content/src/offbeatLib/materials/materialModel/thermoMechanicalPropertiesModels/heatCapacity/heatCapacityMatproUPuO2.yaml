@@ -1,47 +1,59 @@
 description: |
-  Heat capacity model for (U,Pu)O2 derived from MatproV11.
+  Heat Capacity model for (U,Pu)O2 derived from Matprov11.
 options:
 - key: ED
   type: scalar
   required: false
   default: 1.967e5
   description: |
-    Model parameter used in the PuO2 contribution.
+    Activation energy parameter used in the PuO2 heat-capacity expression. Read from the legacy `heatCapacity` dictionary when that dictionary is present.
 - key: K1
   type: scalar
   required: false
   default: 347.4
   description: |
-    Model parameter used in the PuO2 contribution.
+    PuO2 heat-capacity parameter. Read from the legacy `heatCapacity` dictionary when that dictionary is present.
 - key: K2
   type: scalar
   required: false
   default: 3.95e4
   description: |
-    Model parameter used in the PuO2 contribution.
+    Linear-temperature PuO2 heat-capacity coefficient. Read from the legacy `heatCapacity` dictionary when that dictionary is present. If the legacy dictionary is not used, the constructor's built-in initial value is 3.95e-4.
 - key: K3
   type: scalar
   required: false
   default: 3.86e7
   description: |
-    Model parameter used in the PuO2 contribution.
+    PuO2 heat-capacity parameter used with the activation energy term. Read from the legacy `heatCapacity` dictionary when that dictionary is present.
 - key: OM
   type: scalar
   required: false
   default: 2.0
   description: |
-    Oxygen-to-metal ratio used in both UO2 and PuO2 contributions (via the factor $\\frac{OM}{2}$).
+    Oxygen-to-metal ratio used by the legacy heat-capacity formulation. Read from the legacy `heatCapacity` dictionary when that dictionary is present.
 - key: oxygenMetalRatio
   type: scalar
   required: false
   description: |
-    Optional override for the oxygen-to-metal ratio. Unless strictly necessary, it is suggested to define ``oxygenMetalRatio`` in the base/composition dictionary.
+    Oxygen-to-metal ratio used by the current formulation. The value is read from the model dictionary, with a fallback to `baseDict`; if absent from both, the default is 2.0.
 - key: theta
   type: scalar
   required: false
   default: 571
   description: |
-    Model parameter used in the PuO2 contribution.
+    Characteristic temperature parameter in the PuO2 heat-capacity expression. Read from the legacy `heatCapacity` dictionary when that dictionary is present.
+- key: ratioOverMetal
+  type: scalar
+  location: isotopes.Pu
+  required: true
+  description: |
+    Plutonium weight fraction in the MOX mixture, read from the `isotopes`/`Pu` sub-dictionaries as `ratioOverMetal`.
+- key: ratioOverMetal
+  type: scalar
+  location: isotopes.U
+  required: true
+  description: |
+    Uranium weight fraction in the MOX mixture, read from the `isotopes`/`U` sub-dictionaries as `ratioOverMetal`.
 usage:
 - comment: |
     Example selection of the `UPuO2Matpro` heat capacity model.
@@ -50,7 +62,7 @@ usage:
     {
         fuel
         {
-            material UPuO2;
+            type UPuO2;
 
             heatCapacity
             {
@@ -65,11 +77,40 @@ usage:
             }
         }
     }
-dictionary: heatCapacity
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - description
+  - formulation
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model evaluates the MOX heat capacity as a weight-fraction mixture of
+  MATPRO uranium-dioxide and plutonium-dioxide correlations. The uranium
+  correlation is expressed on a molar basis and converted using the
+  oxygen-to-metal ratio; the plutonium correlation includes harmonic,
+  linear-temperature, lattice, and defect contributions, consistent with
+  MATPRO formulations (Duderstadt & Hamilton; Todreas & Kazimi).
+
+  $$
+  c = w_{\mathrm{U}}c_{\mathrm{U}}(T)+w_{\mathrm{Pu}}c_{\mathrm{Pu}}(T)
+  $$
+
+  - $c$ is the mixture heat capacity returned in `sf`.
+  - $w_{\mathrm{U}}$ and $w_{\mathrm{Pu}}$ are the uranium and plutonium weight fractions from `ratioOverMetal`.
+  - $T$ is the local temperature field.
+
+  $$
+  c_{\mathrm{U}}(T)=\frac{1000}{M}\left(52.1743+87.951\times10^{-3}T-85.123\times10^{-5}T^2+25.932\times10^{-8}T^3\right)
+  $$
+
+  - $c_{\mathrm{U}}$ is the MATPRO UO2 heat capacity.
+  - $M$ is the UO2 effective molar mass, calculated from ``oxygenMetalRatio``.
+
+  $$
+  c_{\mathrm{Pu}}(T)=K_1+K_2T+\frac{K_3}{T^2}\exp\left(-\frac{\theta}{T}\right)+\frac{E_D^2}{R T^2}\exp\left(-\frac{E_D}{R T}\right)
+  $$
+
+  - $c_{\mathrm{Pu}}$ is the MATPRO PuO2 heat capacity.
+  - $K_1$, $K_2$, $K_3$, $\theta$, and $E_D$ are the model parameters configured by the corresponding dictionary entries.
+  - $R$ is the universal gas constant.

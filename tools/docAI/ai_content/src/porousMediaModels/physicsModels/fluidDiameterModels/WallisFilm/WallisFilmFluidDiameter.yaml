@@ -2,15 +2,18 @@ description: |-
   Correlation to be used in annular flow scenarios in which the phase of
   interest to which this model is applied flows in a film along the
   structures (e.g. pins) of interest. It assumes that the dimensionless
-  film thickness $d^+$ ($d^+ = d/D_h$, where $D_h$ is the structure hydraulic
-  diameter) is proportional to the Wallis interfacial drag coefficient so that:
+  film thickness d+ (=d/Dh with Dh being the structure hydraulic diameter)
+  is proportional to the Wallis interfacial drag coefficient so that:
 
-  $0.005 \, 75 \, \alpha_N = 0.005 \, 300 \, d^+$
+  0.005*75*alphaN = 0.005*300*d/Dh
 
-  with $\alpha_N$ being the normalized phase fraction of the phase of interest
+  with alphaN being the normalized phase fraction of the phase of interest
   and the film thickness is thus computed as:
 
-  $d = 0.25 \, \alpha_N \, D_h$
+  d = 0.25*alphaN*Dh
+
+  The normalized phase fraction is limited from below by the `residualAlpha`
+  parameter to avoid a zero fluid diameter.
 
   See TRACE theory manual (https://www.nrc.gov/docs/ML1200/ML120060218.pdf,
   pp. 135-136, eqns. 4-37, 4-38) for further info
@@ -18,11 +21,11 @@ options:
 - key: residualAlpha
   type: scalar
   required: false
-  default: 0.01
-  description: |
-    Minimum allowable value of the phase fraction to avoid null fluid
-    diameter. Used as a lower bound on the normalized phase fraction
-    $\alpha_N$ in the film diameter correlation.
+  default: 1e-2
+  description: |-
+    Minimum allowable normalized phase fraction used when calculating the
+    film fluid diameter. The model uses the maximum of the local normalized
+    phase fraction and this value.
 usage:
 - comment: 'The WallisFilm fluid diameter model is selected at run-time as: '
   snippet: |-
@@ -38,11 +41,32 @@ usage:
         }
         thermoResidualAlpha 1e-6;
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
+  - formulation
   - options
-  - dictionary
+  formulation_added: true
+formulation: |-
+  The model estimates the film fluid diameter from the Wallis interfacial-drag
+  correlation, with the normalized phase fraction floored by `residualAlpha`.
+
+  $$
+  0.005(75)\alpha_N
+  =
+  0.005(300)\frac{d}{D_h},
+  \qquad
+  d=0.25\,\alpha_N D_h,
+  \qquad
+  \alpha_N=\max(\alpha,\alpha_r).
+  $$
+
+  - $d$ is the film fluid diameter.
+  - $D_h$ is the hydraulic diameter of the structure.
+  - $\alpha_N$ is the effective normalized phase fraction used by the model.
+  - $\alpha$ is the local normalized phase fraction of the phase of interest.
+  - $\alpha_r$ is the minimum normalized phase fraction set by `residualAlpha`.
+
+  This correlation follows the TRACE theory manual, Eqs. 4-37 and 4-38.

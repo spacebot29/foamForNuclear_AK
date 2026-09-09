@@ -25,7 +25,12 @@ Class
     Foam::failureModel
 
 Description
-    Mother class for materials failure criteria.
+    Base class for material failure criteria.
+
+    The base model has type `none`. When selected, failure is not modeled.
+
+    \par Documentation
+        See failureModel.yaml for full options reference.
 
 SourceFiles
     failureModel.C

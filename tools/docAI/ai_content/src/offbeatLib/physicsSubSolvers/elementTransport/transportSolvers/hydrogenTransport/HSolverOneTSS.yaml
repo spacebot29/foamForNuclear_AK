@@ -1,48 +1,83 @@
 description: |
-  Hydrogen transport solver for cladding solid solution diffusion with
-  precipitation/dissolution of hydrogen into solid hydrides, including the
-  supersolubility limit (TSSp) and solubility limit (TSSd) in zirconium alloys.
-
-  The solver evolves three hydrogen-related fields:
-  - ``Css_``: concentration of hydrogen in solid solution (wt.ppm)
-  - ``Cpp_``: concentration of hydrogen in precipitates (wt.ppm)
-  - ``Ctot``: total hydrogen concentration (wt.ppm), implied by the model
-
-  Depending on the local state relative to TSSp/TSSd, the model can represent
-  precipitation, dissolution, or phase equilibrium.
-
-  The precipitation kinetics are optionally included using a kinetic parameter
-  following Kammenzind et al.; it can be switched off to obtain diffusion-driven
-  behavior.
-formulation: |
-  The model couples hydrogen diffusion in the solid solution with a
-  precipitation/dissolution source term, constrained by the hydrogen
-  solubility limits in zirconium alloys.
-
-  The precipitation kinetics are controlled by a kinetic parameter that can be
-  disabled to recover a diffusion-driven limit.
-
-  $$ \text{(model-specific diffusion and source terms are implemented in } updateCoefficients() \text{ and } updateRateTerms() \text{)} $$
-
-  Variables:
-  - $C_{ss}$ is the hydrogen concentration in solid solution (``Css_``), in wt.ppm
-  - $C_{pp}$ is the hydrogen concentration in precipitates (``Cpp_``), in wt.ppm
-  - $C_{tot}$ is the total hydrogen concentration (wt.ppm), consistent with the solver’s internal bookkeeping
-  - $T$ is the local temperature field used to compute solubility limits (TSSp/TSSd)
-  - $\alpha$ is an auxiliary precipitation-related field (``alpha_``)
-  - $k$ is the precipitation kinetic parameter (``kineticParameter_``), in s$^{-0.5}$
-
-  Physical assumptions:
-  - Local phase behavior is governed by TSSp/TSSd (supersolubility/solubility limits).
-  - Precipitation/dissolution rate is either kinetic-limited (when enabled) or
-    neglected (diffusion-driven limit).
-dictionary: neutronicsProperties
-options: []
-externalOptions: []
-optionsLocations: []
-admonitions: []
-usage: []
+  Hydrogen transport solver for diffusion of hydrogen in cladding solid solution,
+  including precipitation and dissolution into hydrides. The model tracks the
+  solid-solution concentration, precipitate concentration, and total hydrogen
+  concentration, and uses the supersolubility and solubility limits of hydrogen
+  in zirconium alloy. The precipitation kinetics can be controlled through the
+  ``kineticParameter`` option.
+usage:
+- comment: |
+    Only ``TSSd`` entries are required in the ``materials`` sub-dict;
+    ``TSSp`` entries are ignored because a single TSS is used.
+  snippet: |-
+    elementTransport
+    {
+        type byList;
+        solvers ( HSolverOneTSS );
+        HSolverOptions
+        {
+            Q*                          25500;
+            HDiffusionCoefficientModel  Kammenzind;
+            materials
+            {
+                cladding
+                {
+                    TSSd { type Kammenzind; }
+                }
+            }
+        }
+    }
+options:
+- key: kineticParameter
+  type: scalar
+  location: HSolverOneTSSOptions
+  required: false
+  default: 0
+  description: |
+    Kinetic parameter controlling the precipitation and dissolution rate.
+    A value of zero disables the kinetic contribution.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The solver models Fickian diffusion of hydrogen in the solid solution coupled
+  to local precipitation or dissolution into hydrides. The diffusion
+  coefficient and dissolution limit are updated from the material state and
+  temperature; the interphase rate follows the Kammenzind kinetic closure.
+
+  $$
+  \frac{\partial c_s}{\partial t}
+  = \nabla\cdot\left(D\nabla c_s\right)-r,\qquad
+  \frac{\partial c_p}{\partial t}=r,\qquad
+  c_t=c_s+c_p .
+  $$
+
+  - $c_s$ is the hydrogen concentration in solid solution, represented by ``Css``.
+  - $c_p$ is the hydrogen concentration in precipitated hydrides, represented by ``Cpp``.
+  - $c_t$ is the total hydrogen concentration, represented by ``Ctot``.
+  - $D$ is the temperature- and material-dependent hydrogen diffusion coefficient.
+  - $r$ is the volumetric precipitation/dissolution rate; $r>0$ denotes precipitation and $r<0$ denotes dissolution.
+  - $t$ is time.
+
+  The local phase-change rate is selected from the supersaturation state:
+
+  $$
+  r =
+  \begin{cases}
+  r_p(c_s,c_e,T,k), & c_s>c_e,\\
+  r_d(c_s,c_e,T,k,c_p), & c_s<c_e,\\
+  0, & c_s=c_e,
+  \end{cases}
+  \qquad c_e=C_{\mathrm{TSSd}}(T).
+  $$
+
+  - $c_e$ is the dissolution solubility limit set by the material ``TSSd`` model.
+  - $T$ is temperature.
+  - $r_p$ and $r_d$ are the Kammenzind precipitation and dissolution closures.
+  - $k$ is the kinetic coefficient set by ``kineticParameter``; $k=0$ removes the kinetic contribution.
+  - The coupled balances conserve hydrogen locally, consistent with standard multiphase transport formulations such as Todreas and Kazimi.

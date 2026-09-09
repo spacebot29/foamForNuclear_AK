@@ -1,108 +1,111 @@
 description: |
-  Matpro creep model for UO$_2$ fuel, derived from the BISON manual and the
-  SCDAP/RELAP5/MOD 3.3 Code Manual.
+  MATPRO thermal creep model for UO2 fuel, registered at run time as
+  ``UO2Matpro``. The model is based on the MATPRO correlation as implemented
+  in the SCDAP/RELAP5 manual and the BISON fuel-performance code.
 
-  The model updates the creep strain rate/strain contribution through
-  temperature- and irradiation-dependent constitutive relations, and
-  optionally applies the Sakai correction.
+  Creep evolution uses the local temperature, heat-source, density, grain-radius,
+  and oxygen-to-metal-ratio fields. Field names can be customized through the
+  model options. The model can also apply the Sakai grain-size correction and
+  optionally solve the local creep update using a Newton-Raphson iteration.
+
+  The model updates the creep strain and equivalent creep strain used by the
+  thermo-mechanical solver.
 formulation: |
-  The Matpro creep model computes the creep strain evolution by evaluating a
-  temperature- and irradiation-dependent creep law and updating the creep
-  strain tensor ``epsilonCreep_`` (and its equivalent scalar form
-  ``epsilonCreepEq_``) during ``correctCreep``.
+  The model evaluates the MATPRO correlation for the equivalent thermal-creep
+  rate of UO2 and integrates the resulting creep strain increment over the
+  irradiation time step. In abstract form, the constitutive relation is
 
-  The implementation supports an optional Sakai correction (affecting the
-  Arrhenius-type prefactor/parameter set) and can solve the constitutive
-  update using an inner Newton-Raphson loop for improved convergence.
-
-  $$ \dot{\varepsilon}_{\mathrm{cr}} = f(T,\,t,\,\text{grain size},\,\text{chemistry}) $$
-  $$ \varepsilon_{\mathrm{cr}}^{n+1} = \varepsilon_{\mathrm{cr}}^{n} + \dot{\varepsilon}_{\mathrm{cr}}\,\Delta t $$
+  $$
+  \dot{\varepsilon}^{c}_{\mathrm{eq}} =
+  F\left(T, Q, \rho, r_g, \mathrm{O/M}\right)
+  $$
 
   where:
 
-  - $T$ is the local temperature field ``T`` (mesh field name ``T``)
-  - $t$ is the irradiation time (tracked internally via ``timeIndex_``)
-  - $\Delta t$ is the time step ``mesh_.time().deltaTValue()``
-  - grain size is represented by the local field ``grainRadius`` (mesh field
-    name set by ``grainRadiusName``)
-  - chemistry is represented by the local field ``oxygenMetalRatio`` (mesh
-    field name set by ``oxygenMetalRatioName``)
-  - irradiation/heat coupling is represented through the local field
-    ``heatSource`` (mesh field name set by ``heatSourceName``)
-  - $f(\cdot)$ is the Matpro constitutive function using the fitted constants
-    ``A1``, ``A2``, ``A3``, ``A4``, ``A6``, and ``A7`` and the universal gas
-    constant ``R``
+  - $\dot{\varepsilon}^{c}_{\mathrm{eq}}$ is the equivalent creep strain rate
+  - $T$ is the fuel temperature field ``T``
+  - $Q$ is the volumetric heat-source field, whose name is set by
+    ``heatSourceName``
+  - $\rho$ is the fuel density field, whose name is set by ``densityName``
+  - $r_g$ is the grain-radius field, whose name is set by ``grainRadiusName``
+  - $\mathrm{O/M}$ is the oxygen-to-metal ratio field, whose name is set by
+    ``oxygenMetalRatioName``
+  - $F$ is the MATPRO correlation, including the optional Sakai grain-size
+    correction
 
-  The Sakai correction modifies the parameter ``A7``:
-  - if ``SakaiCorrection`` is enabled, ``A7`` uses the Sakai-corrected value
-  - otherwise, ``A7`` uses the non-Sakai value
+  The creep increment is accumulated over the time step $\Delta t$ and coupled
+  to the mechanical strain solution. When enabled, the Newton-Raphson method
+  iterates the local nonlinear update until the specified tolerance is reached
+  or the maximum iteration count is exceeded. The formulation follows the
+  MATPRO/SCDAP-RELAP5 and BISON implementation of UO2 thermal creep.
+admonitions:
+- kind: warning
+  body: |
+    The fields used by this model must be present in the mesh object registry.
+    By default, the model expects fields named `Q`, `rho`, `grainRadius`, and
+    `oxygenMetalRatio`, in addition to the temperature field `T`.
 
-  When enabled, the Newton-Raphson method iterates the constitutive update
-  until ``NewtonRaphsonTolerance`` or until ``NewtonRaphsonMaxIter`` is
-  reached.
-dictionary: neutronicsProperties
+    The Newton-Raphson tolerance and maximum iteration count should be
+    selected consistently with the mechanical time step and the expected
+    nonlinearity of the creep update.
 options:
+- key: deltaEpsilonCreepEq
+  type: scalar
+  location: stressAnalysis
+  dictionary: fvSolution
+  required: false
+  default: GREAT
+  description: |
+    Convergence measure for the change in equivalent creep strain used by
+    ``converged()``.
+- key: epsilonCreepEq
+  type: scalar
+  location: stressAnalysis
+  dictionary: fvSolution
+  required: false
+  default: GREAT
+  description: |
+    Equivalent creep-strain convergence measure used by ``converged()``.
+externalOptions:
 - key: heatSourceName
-  type: word
-  required: false
-  default: Q
+  path: <timeDirectory>
+  type: volScalarField
+  required: true
   description: |
-    Name of the mesh ``volScalarField`` used as the irradiation/heat source
-    term (looked up as ``mesh_.lookupObject<volScalarField>(heatSourceName_)``).
+    The volumetric heat-source field named by ``heatSourceName``. The default
+    field name is `Q`.
 - key: densityName
-  type: word
-  required: false
-  default: rho
+  path: <timeDirectory>
+  type: volScalarField
+  required: true
   description: |
-    Name of the mesh ``volScalarField`` used as the local density (looked
-    up as ``mesh_.lookupObject<volScalarField>(densityName_)``).
+    The fuel density field named by ``densityName``. The default field name
+    is `rho`.
 - key: grainRadiusName
-  type: word
-  required: false
-  default: grainRadius
+  path: <timeDirectory>
+  type: volScalarField
+  required: true
   description: |
-    Name of the mesh ``volScalarField`` representing the grain radius (looked
-    up as ``mesh_.lookupObject<volScalarField>(grainRadiusName_)``).
+    The fuel grain-radius field named by ``grainRadiusName``. The default
+    field name is `grainRadius`.
 - key: oxygenMetalRatioName
-  type: word
-  required: false
-  default: oxygenMetalRatio
+  path: <timeDirectory>
+  type: volScalarField
+  required: true
   description: |
-    Name of the mesh ``volScalarField`` representing the oxygen-to-metal ratio
-    (looked up as ``mesh_.lookupObject<volScalarField>(oxygenMetalRatioName_)``).
-- key: SakaiCorrection
-  type: bool
-  required: false
-  default: true
+    The oxygen-to-metal ratio field named by ``oxygenMetalRatioName``. The
+    default field name is `oxygenMetalRatio`.
+- key: T
+  path: <timeDirectory>
+  type: volScalarField
+  required: true
   description: |
-    Enable the Sakai correction (affects the internal parameter ``A7``).
-- key: relax
-  type: scalar
-  required: false
-  default: 1.0
-  description: |
-    Relaxation factor ``relax_`` applied in the creep update.
-- key: NewtonRaphsonMethod
-  type: bool
-  required: false
-  default: false
-  description: |
-    Activate the inner Newton-Raphson method for the constitutive update.
-- key: NewtonRaphsonTolerance
-  type: scalar
-  required: false
-  default: 1e-6
-  description: |
-    Inner convergence tolerance for the Newton-Raphson loop. Only used when
-    ``NewtonRaphsonMethod`` is enabled.
-- key: NewtonRaphsonMaxIter
-  type: label
-  required: false
-  default: 50
-  description: |
-    Maximum number of iterations for the Newton-Raphson loop.
+    Fuel temperature field used by the creep correlation.
+optionsLocations:
+- name: stressAnalysis
+  in: fvSolution
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

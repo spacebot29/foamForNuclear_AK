@@ -43,6 +43,7 @@ options:
   - key: modifiedRelocationModel
     type: bool
     required: false
+    default: true
     description: |
       Activates the modified FRAPCON relocation formulation.
 
@@ -72,11 +73,11 @@ usage:
       {
           fuel
           {
-              material UO2;
+              type UO2;
 
               relocation
               {
-                  type Frapcon;
+                  type UO2Frapcon;
 
                   burnupName Bu;
                   heatSourceName Q;

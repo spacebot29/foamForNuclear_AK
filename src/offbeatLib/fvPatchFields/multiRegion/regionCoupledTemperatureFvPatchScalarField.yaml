@@ -1,0 +1,49 @@
+description: |
+  Mixed boundary condition for temperature coupling between two regions in a
+  conjugate heat transfer (CHT) simulation. Enforces both continuity of
+  temperature and conservation of heat flux across the interface by combining
+  a reference value (neighbour temperature) and a gradient condition
+  (derived from the neighbour conductivity):
+
+  * ``refValue`` = neighbour temperature.
+  * ``refGradient`` = :math:`q_s / \kappa`.
+  * ``valueFraction`` = :math:`\kappa_\text{nbr} \delta_\text{nbr}^{-1} / (\kappa_\text{nbr} \delta_\text{nbr}^{-1} + \kappa \delta^{-1})`.
+
+  Requires an underlying ``mappedWall`` or ``regionCoupledOFFBEAT`` fvPatch.
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial temperature (K) on the patch.
+
+  - key: Tnbr
+    type: word
+    required: false
+    default: '"T"'
+    description: Name of the temperature field in the neighbour region.
+
+  - key: kappa
+    type: word
+    required: false
+    description: |
+      Name of the thermal conductivity. If absent, obtained from the
+      thermophysical transport model of the region.
+
+  - key: enabled
+    type: bool
+    required: false
+    default: true
+    description: |
+      When ``false``, the coupling is disabled and the BC behaves as a
+      zero-gradient condition.
+
+usage:
+  - snippet: |
+      "solidWall|fluidWall"
+      {
+          type    regionCoupledTemperature;
+          Tnbr    T;
+          kappa   kappa;
+          value   uniform 300;
+      }

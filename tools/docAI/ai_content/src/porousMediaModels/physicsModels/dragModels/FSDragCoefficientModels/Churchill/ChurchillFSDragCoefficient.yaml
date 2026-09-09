@@ -1,10 +1,10 @@
-description: Churchill correlation for pressure drop.
+description: Churchill correlation for the fluid–structure drag coefficient, using the local Reynolds number and surface roughness.
 options:
 - key: surfaceRoughness
   type: scalar
   required: true
   description: |
-    Surface roughness of the structure.
+    Surface roughness used in the Churchill drag-coefficient correlation.
 usage:
 - comment: |
     The drag model is specified via the ``type`` entry in the ``physicsModels/dragModels/<zoneName>`` subdictionary of the ``phaseProperties`` file.
@@ -34,8 +34,30 @@ usage:
 
     // ... other subdictionaries
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
+  - formulation
   - options
+  formulation_added: true
+formulation: |
+  The model evaluates the Churchill explicit friction-factor correlation for flow over a rough structure and returns the resulting Darcy friction factor as the drag coefficient. The correlation provides a continuous representation of laminar, transitional, and turbulent regimes (Churchill, 1977; see also Todreas & Kazimi).
+
+  $$
+  C=f=8\left[\left(\frac{8}{R}\right)^{12}
+  +\frac{1}{(A+B)^{3/2}}\right]^{1/12}
+  $$
+
+  $$
+  A=\left[2.457\ln\left(\frac{1}{(7/R)^{0.9}+0.27\epsilon/d}\right)\right]^{16},
+  \qquad
+  B=\left(\frac{37530}{R}\right)^{16}
+  $$
+
+  - $C$ is the drag coefficient returned by ``value``.
+  - $f$ is the Churchill Darcy friction factor.
+  - $R$ is the local Reynolds number.
+  - $A$ and $B$ are auxiliary Churchill correlation terms.
+  - $\epsilon$ is the surface roughness, set by ``surfaceRoughness``.
+  - $d$ is the characteristic or hydraulic diameter used to form the relative roughness $\epsilon/d$.

@@ -1,46 +1,48 @@
 description: |
-  Mixed convective boundary condition that couples a solid scalar field to a
-  fluid model via a heat-transfer coefficient and a fluid temperature.
+  Mixed boundary condition for coupling a solid heat-conduction region to an
+  external fluid model in a multi-scale simulation. It uses the auxiliary
+  volumetric fields ``mappedHtc`` and ``mappedTFluid`` for the mapped heat
+  transfer coefficient and fluid temperature, respectively. These fields are
+  created by the boundary condition and can be populated through the
+  associated mapping tools. The condition then applies a mixed thermal
+  boundary condition at the solid/fluid interface.
 
-  The boundary condition creates and stores two auxiliary volume scalar
-  fields on the coupled patch:
-  - ``htc``: the heat transfer coefficient
-  - ``Tfluid``: the fluid temperature
-
-  These auxiliary fields are intended to be mapped from the fluid side onto
-  the solid patch using foamForNuclear volumetric mapping capabilities. Once
-  mapped, the boundary condition enforces a mixed (Robin-type) condition that
-  conserves the heat flux between the solid and the fluid.
-
-  If adjacent solid–fluid simulations are intended, use other patches or
-  foamForNuclear CHTLoop features instead.
-formulation: |
-  The boundary condition represents convection between the solid scalar
-  field (typically temperature) and an external fluid at temperature $T_f$,
-  with heat transfer coefficient $h$.
-
-  The mixed boundary condition is written in terms of the patch value
-  $\phi_p$ and the normal gradient $\partial \phi/\partial n$ as:
-
-  $$
-  -k \\, \frac{\partial \phi}{\partial n} = h \\, (\phi - T_f)
-  $$
-
-  where the right-hand side represents the convective heat flux from the
-  fluid to the solid.
-
-  - $\phi$ is the solid scalar field value on the patch (the field to which this boundary condition is attached)
-  - $k$ is the solid conductivity field ``kappa`` (looked up as a ``volScalarField``)
-  - $h$ is the heat transfer coefficient field ``htc`` (auxiliary mapped field)
-  - $T_f$ is the fluid temperature field ``Tfluid`` (auxiliary mapped field)
-  - $n$ is the outward patch normal
-
-  The auxiliary fields ``htc`` and ``Tfluid`` are created/owned by this boundary
-  condition and are expected to be populated by mapping before the
-  coefficients are updated.
-options: []
-usage: []
+  .. note::
+     This BC is designed for loosely-coupled multi-scale setups. For directly
+     adjacent solid–fluid CHT simulations, use ``regionCoupledTemperature`` or
+     the OFFBEAT CHTLoop feature instead.
+options:
+- key: value
+  type: scalar
+  required: true
+  description: Initial temperature (K) on the patch.
+- key: kappa
+  type: word
+  required: false
+  default: k
+  description: Name of the solid thermal conductivity field looked up in the mesh object registry.
+- key: htc
+  type: word
+  required: false
+  default: mappedHtc
+  description: Name retained and written for the mapped heat-transfer-coefficient field. The current implementation uses the
+    auxiliary field ``mappedHtc`` directly when calculating the boundary condition.
+- key: Tfluid
+  type: word
+  required: false
+  default: mappedTFluid
+  description: Name retained and written for the mapped fluid-temperature field. The current implementation uses the auxiliary
+    field ``mappedTFluid`` directly when calculating the boundary condition.
+usage:
+- snippet: |-
+    cladOuter
+    {
+        type    convectiveFromFluid;
+        value   uniform 600;
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options

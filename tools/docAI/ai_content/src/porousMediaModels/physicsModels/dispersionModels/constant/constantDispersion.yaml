@@ -1,53 +1,49 @@
-description: |
-  Constant dispersion model that returns a spatially uniform dispersion/contact fraction
-  for a specified dispersed phase.
+description: |-
+  Constant dispersion model for fluid–fluid pairs. It assigns a uniform
+  interfacial contact fraction to the dispersed phase throughout the domain;
+  the value is independent of cell location.
 
-  The model computes a constant value based on whether the configured
-  `dispersedPhase` matches `pair_.fluid1().name()`; otherwise it returns the
-  complementary fraction.
-formulation: |
-  The dispersion/contact fraction is treated as spatially constant and is
-  returned directly by the model:
-
-  $$
-  f_{\mathrm{disp}}(i) = f_0
-  $$
-
-  where the constant $f_0$ is selected from the input parameter `value` as:
+  The model identifies the dispersed phase using `dispersedPhase`. If the
+  dispersed phase is the first fluid in the pair, the configured `value` is
+  returned. Otherwise, its complement, `1 - value`, is returned.
+formulation: |-
+  The model prescribes a spatially uniform interfacial contact fraction for
+  the dispersed phase. No local flow regime, cell-dependent field, or
+  constitutive correlation is evaluated.
 
   $$
-  f_0 =
+  \alpha =
   \begin{cases}
-  \texttt{value}, & \text{if } \texttt{dispersedPhase} = \texttt{pair\_.fluid1().name()} \\
-  1-\texttt{value}, & \text{otherwise}
+  v, & \text{if the dispersed phase is fluid 1},\\
+  1-v, & \text{otherwise}.
   \end{cases}
   $$
 
-  - $f_{\mathrm{disp}}(i)$ is the dispersion/contact fraction returned for cell $i$
-  - $f_0$ is the constant fraction value
-  - `value` is the user-specified fraction (default: 1.0)
-  - `dispersedPhase` is the dispersed phase name used to decide whether to take
-    `value` or its complement
+  where:
+
+  - $\alpha$ is the returned interfacial contact fraction
+  - $v$ is the configured ``value`` parameter
+  - fluid 1 is the first fluid in the fluid–fluid pair
+  - the dispersed phase is selected by ``dispersedPhase``
 options:
 - key: dispersedPhase
   type: word
   required: true
-  description: |
-    Name of the dispersed phase. If it matches `pair_.fluid1().name()`, the model
-    returns `value`; otherwise it returns $1-\texttt{value}$.
+  description: |-
+    Name of the phase treated as the dispersed phase. The phase name must
+    match one of the two fluids in the fluid pair.
 - key: value
   type: scalar
   required: false
   default: 1.0
-  description: |
-    Fraction value used by the constant dispersion model. If `dispersedPhase`
-    matches `pair_.fluid1().name()`, the returned fraction is `value`; otherwise
-    the returned fraction is $1-\texttt{value}$.
+  description: |-
+    Interfacial contact fraction assigned when the dispersed phase is the
+    first fluid in the pair. If the dispersed phase is the second fluid,
+    the model returns the complementary fraction, `1 - value`.
 usage:
-- comment: "The dispersion model is constructed at run-time via the  dispersionModel subdictionary of the pairGeometryModels\
-    \ subdictionary of the physicsModel subdictionary of the phaseProperties dictionary. An example is reported below. Please\
-    \ note that the example makes use of the byRegime templated model, allowing to give different types to different regimes.\
-    \ \n"
+- comment: 'The dispersion model is constructed at run-time via the  dispersionModel subdictionary of the pairGeometryModels
+    subdictionary of the physicsModel subdictionary of the phaseProperties dictionary. An example is reported below. Please
+    note that the example makes use of the byRegime templated model, allowing to give different types to different regimes. '
   snippet: |-
     physicsModels
     {
@@ -74,8 +70,8 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation

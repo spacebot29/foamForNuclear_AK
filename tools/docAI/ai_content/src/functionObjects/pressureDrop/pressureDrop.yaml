@@ -1,5 +1,11 @@
 description: |-
-  Calculates pressure drops between two patches of face sets
+  Calculates the area-weighted pressure difference between two regions. Each region
+  is selected as either a patch or a face set using the ``region1Type`` and
+  ``region2Type`` parameters, with the corresponding region names specified by
+  ``region1`` and ``region2``. The reported pressure difference is
+  :math:`\Delta p = p_1 - p_2`, where each pressure is averaged over the
+  corresponding region surface area. The pressure field is selected by the
+  ``pressure`` parameter and defaults to ``p_rgh``.
 
   See also
       Foam::functionObjects::fvMeshFunctionObject
@@ -13,23 +19,19 @@ options:
 - key: region1
   type: word
   required: true
-  default: null
-  description: name of patch or faceSet for first boundary
+  description: name of the first patch or faceSet
 - key: region1Type
   type: word
   required: true
-  default: null
-  description: patch or faceSet
+  description: type of the first region; valid values are ``patch`` or ``faceSet``
 - key: region2
   type: word
   required: true
-  default: null
-  description: name of patch or faceSet for second boundary
+  description: name of the second patch or faceSet
 - key: region2Type
   type: word
   required: true
-  default: null
-  description: patch or faceSet
+  description: type of the second region; valid values are ``patch`` or ``faceSet``
 usage:
 - comment: 'A functionObject is normally specified via the ``type`` entry in the ``functionObjects`` subdictionary of the
     ``controlDict`` file (located in ``system/``. Here is a snippet enabling a functionObject:'
@@ -59,9 +61,9 @@ usage:
           pressure       p_rgh;
       }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - description
+  - options

@@ -1,0 +1,30 @@
+description: |
+  Piecewise Arrhenius diffusion coefficient: uses the single-Arrhenius
+  expression :math:`d_1 \exp(-q_1/RT)` below the switch temperature
+  :math:`T_\text{switch}`, and :math:`d_2 \exp(-q_2/RT)` above it.
+
+options:
+  - key: d1
+    type: scalar
+    required: true
+    description: Pre-exponential factor for the low-temperature regime (m²/s).
+
+  - key: q1
+    type: scalar
+    required: true
+    description: Activation energy for the low-temperature regime (J/mol).
+
+  - key: d2
+    type: scalar
+    required: true
+    description: Pre-exponential factor for the high-temperature regime (m²/s).
+
+  - key: q2
+    type: scalar
+    required: true
+    description: Activation energy for the high-temperature regime (J/mol).
+
+  - key: Tswitch
+    type: scalar
+    required: true
+    description: Temperature (K) at which the model switches between the two Arrhenius expressions.

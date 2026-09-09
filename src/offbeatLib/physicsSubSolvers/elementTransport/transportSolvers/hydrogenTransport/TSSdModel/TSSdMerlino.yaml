@@ -1,0 +1,4 @@
+description: |
+  Merlino TSSd correlation for hydrogen dissolution in Zircaloy. Uses
+  hard-coded Arrhenius parameters from the Merlino dataset. No user input
+  required.

@@ -1,40 +1,52 @@
 description: |
-  Mother class for transport solvers.
-
-  This is an abstract base class that provides common convergence-control
-  utilities (inner corrector count and residual-based convergence checks)
-  used by concrete transport solver implementations.
-formulation: |
-  The class provides generic convergence logic for iterative transport
-  solution procedures. For a given field (identified by ``fieldName``), the
-  solver checks convergence using absolute and/or relative residual criteria
-  controlled through the ``stressAnalysis`` sub-dictionary of the mesh
-  ``solutionDict()``.
-
-  $$ \text{converged} =
-  \begin{cases}
-  \left(r_0 < \varepsilon_0 \ \wedge\ r_{\mathrm{rel}} < \varepsilon_{\mathrm{rel}}\right)
-  \ \ \vee\ \ \left(r_0 < 0.1\,\varepsilon_0\right)
-  \ \ \vee\ \ \left(r_{\mathrm{rel}} < 0.1\,\varepsilon_{\mathrm{rel}}\right),
-  & \text{if } \texttt{useRelRes} = \text{true} \\
-  \left(r_0 < \varepsilon_0\right), & \text{otherwise}
-  \end{cases}
-  $$
-
-  where:
-
-  - $r_0$ is the initial inner-iteration residual stored in ``initialResidual_``
-  - $r_{\mathrm{rel}}$ is the latest inner-iteration residual stored in ``relResidual_``
-  - $\varepsilon_0$ is the absolute convergence tolerance set by ``fieldName`` in the ``stressAnalysis`` dictionary
-  - $\varepsilon_{\mathrm{rel}}$ is the relative convergence tolerance set by ``rel`` + ``fieldName`` in the ``stressAnalysis`` dictionary
-  - ``useRelRes`` is a boolean switch enabling the relative-residual logic
-dictionary: neutronicsProperties
-options: []
-optionsLocations: []
-externalOptions: []
-admonitions: []
-usage: []
+  Base class for transport solvers. It stores references to the mesh, materials,
+  and element-transport dictionary, and provides the common interface for
+  selecting a transport-solver implementation and monitoring its convergence.
+  Derived classes implement the transported-field name and may override
+  correction, time-step, and mesh-update behavior.
+dictionary: fvSolution
+options:
+- key: nCorrectors
+  type: int | dictionary
+  location: stressAnalysis
+  required: false
+  default: 1
+  description: |
+    Number of inner correctors used by the transport solver. This may be
+    specified as a single integer, or as a sub-dictionary containing either
+    a field-specific entry named after the transported field or a `default`
+    entry. When a sub-dictionary is used, a matching field-specific entry is
+    preferred over `default`.
+- key: useRelRes<fieldName>
+  type: bool
+  location: stressAnalysis
+  required: false
+  default: true
+  description: |
+    Controls whether convergence for the field named by `fieldName` uses both
+    the initial and relative residual criteria. The actual input keyword is
+    formed by concatenating `useRelRes` with the transported field name.
+- key: <fieldName>
+  type: scalar
+  location: stressAnalysis
+  required: false
+  default: 1e-6
+  description: |
+    Absolute convergence tolerance for the transported field. The actual
+    input keyword is the transported field name.
+- key: rel<fieldName>
+  type: scalar
+  location: stressAnalysis
+  required: false
+  default: 1e-6
+  description: |-
+    Relative-residual convergence tolerance for the transported field. The
+    actual input keyword is formed by concatenating `rel` with the transported
+    field name. This tolerance is used when `useRelRes<fieldName>` is true.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - dictionary
+  - options

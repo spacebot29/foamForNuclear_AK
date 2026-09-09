@@ -3,16 +3,21 @@ description: |-
   two-phase flows.
 
   The multiplier is defined as
-  $$\phi = \frac{8.2}{X^{0.55}}$$
-  and therefore
-  $$\phi^2 = \frac{67.24}{X^{1.1}}.$$
+  $\phi = 8.2 \, X^{-0.55}$,
+  and the returned squared multiplier is
+  $\phi^2 = 67.24 \, X^{-1.1}$.
 
-  $X^2$ is the well-known Lockhart-Martinelli parameter defined as
-  $$X^2 = \left(\frac{\mu_I}{\mu_O}\right)^{0.2}
-  \left(\frac{\mathrm{flowQuality}_I}{\mathrm{flowQuality}_O}\right)^{1.8}
-  \frac{\rho_O}{\rho_I}.$$
+  The Lockhart-Martinelli parameter is defined by
+  $X^2 =
+  \left(\mu_I/\mu_O\right)^{0.2}
+  \left(q_I/q_O\right)^{1.8}
+  \rho_O/\rho_I$,
+  where $q_I$ and $q_O$ denote the respective flow qualities. The
+  quantity used in the multiplier is $X = \sqrt{X^2}$.
 
-  Please note that $X$ in use in $\phi$ is $X=\sqrt{X^2}$ and that $\phi^2=\phi^2$.
+  For two-phase cells, the implementation limits $X$ to the range
+  $0.07 \leq X \leq 30$ before evaluating the multiplier. For
+  one-phase cells, it returns $\phi^2 = 1$.
 
   Kaiser, A., Peppler, W., Vöröss, L., 1974. "Type of flow, pressure drop,
   and critical heat flux of a two-phase sodium flow". Nucl. Eng. Des. 30,
@@ -35,7 +40,37 @@ usage:
         }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
+  - formulation
+  formulation_added: true
+formulation: |-
+  The Kaiser74 correlation models the two-phase drag multiplier for sodium flows using a Lockhart–Martinelli parameter. The implementation returns the squared multiplier and clips the parameter before evaluation.
+
+  $$
+  \phi^2 = 67.24\,\overline{X}^{-1.1}
+  $$
+
+  - $\phi$ is the Kaiser74 two-phase drag multiplier.
+  - $\overline{X}$ is the bounded Lockhart–Martinelli parameter.
+
+  $$
+  Y =
+  \left(\frac{\mu_i}{\mu_o}\right)^{0.2}
+  \left(\frac{q_i}{q_o}\right)^{1.8}
+  \frac{\rho_o}{\rho_i},
+  \qquad
+  X = Y^{1/2},
+  \qquad
+  \overline{X}=\min\left(30,\max\left(0.07,X\right)\right)
+  $$
+
+  - $Y$ is the squared Lockhart–Martinelli parameter.
+  - $X$ is the unbounded Lockhart–Martinelli parameter.
+  - $\mu_i$ and $\mu_o$ are the liquid and vapor dynamic viscosities.
+  - $q_i$ and $q_o$ are the liquid and vapor flow qualities.
+  - $\rho_i$ and $\rho_o$ are the liquid and vapor densities.
+
+  For one-phase cells, the model sets $\phi^2=1$. The correlation follows Kaiser et al. (1974) and standard two-phase pressure-drop treatments such as Todreas and Kazimi.

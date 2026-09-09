@@ -1,0 +1,34 @@
+description: |
+  General region-coupled patch field for scalar quantities. Conceptually
+  similar to ``cyclicAMI`` but does not assume field continuity across the
+  interface. When ``coupled true``, the interface contributes implicitly to
+  the matrix assembly; when ``coupled false``, it reverts to
+  ``zeroGradient``.
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial field value on the patch.
+
+  - key: patchType
+    type: word
+    required: false
+    default: '"regionCoupledOFFBEAT"'
+    description: Must be set to ``regionCoupledOFFBEAT``.
+
+  - key: coupled
+    type: bool
+    required: false
+    default: true
+    description: Enable implicit coupling to the neighbour patch.
+
+usage:
+  - snippet: |
+      fuelOuter
+      {
+          type        regionCoupled;
+          patchType   regionCoupledOFFBEAT;
+          coupled     true;
+          value       $internalField;
+      }

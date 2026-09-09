@@ -1,44 +1,19 @@
 description: |
-  Abstract base class for fission product (FP) yield models.
-
-  Each concrete subclass implements a production-rate correlation for a single
-  FP species. The production rate $s$ [mol/m$^3$/s] is written into the solver
-  source term field for cells listed in `addr`.
-
-  The yield is provided as a dimensionless yield $Y$ [atoms/fission], which
-  the solver converts to a molar production rate using
-  $$
-  s = Y \\, \\frac{Q}{e\\,\\mathrm{J/fission}}\\,\\frac{1}{N_a},
-  $$
-  where $Q$ is the local volumetric power density and $N_a$ is Avogadro's
-  number.
-
-  Example configuration patterns (as shown in the class header):
-  - `enrichmentDependent` yield with `yieldLEU` and `yieldHEU`
-  - `constant` yield with `yield`
-  - `burnupDependent` yield with `yieldCoeff` and `burnupExponent`
-formulation: |
-  The model provides a dimensionless fission yield $Y$ (atoms/fission) for
-  each cell, potentially depending on the local burnup $Bu$.
-
-  The solver uses the returned $Y$ to compute the FP production rate $s$
-  (mol/m$^3$/s) from the local volumetric power density $Q$:
-  $$
-  s = Y\\,\\frac{Q}{e\\,\\mathrm{J/fission}}\\,\\frac{1}{N_a}.
-  $$
-
-  - $Y$ is the dimensionless yield (atoms/fission) returned by the model
-  - $s$ is the FP production rate (mol/m$^3$/s)
-  - $Q$ is the local volumetric power density (W/m$^3$)
-  - $e$ is the energy released per fission (J/fission), used by the solver
-  - $N_a$ is Avogadro's number (mol$^{-1}$)
-  - $Bu$ is the local burnup input field passed to `updateYield`
-
-  The base class itself does not prescribe a specific functional form for
-  $Y(Bu)$; that is implemented by derived classes.
-options: []
-usage: []
+  Abstract base class for fission product (FP) yield models. Each subclass
+  implements a yield correlation for a single fission-product species. The
+  model writes the dimensionless yield $Y$ in atoms per fission for each cell,
+  based on the burnup-like input field ``Bu``. The solver can use this yield
+  to calculate the corresponding volumetric production source term.
+options:
+- key: type
+  type: word
+  required: true
+  description: |-
+    Runtime-selected fission-product yield model type. The available values
+    are provided by the registered subclasses of ``fpYieldModel``.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options

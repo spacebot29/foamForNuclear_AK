@@ -1,0 +1,53 @@
+description: |
+  Fixes the displacement on a patch to a constant or time-dependent vector value.
+
+  When applied to the incremental displacement field ``DD`` (incremental solver),
+  the imposed value is interpreted as a displacement increment, not the total
+  displacement.
+
+options:
+  - key: value
+    type: vector
+    required: false
+    default: "uniform (0 0 0)"
+    description: |
+      Fixed displacement vector (m) applied uniformly when no time series is given.
+
+  - key: displacementSeries
+    type: dict
+    required: false
+    description: |
+      Sub-dictionary defining a time-dependent displacement series.
+      Fields inside the sub-dictionary:
+
+      * ``type`` — interpolation table type (e.g. ``table``).
+      * ``values`` — list of ``(time vector)`` pairs.
+      * ``outOfBounds`` — behaviour outside the range (``clamp`` or ``extrapolate``). Default: ``clamp``.
+      * ``interpolationScheme`` — interpolation between entries (``linear`` or ``step``). Default: ``linear``.
+
+usage:
+  - title: Fixed displacement
+    snippet: |
+      cladOuter
+      {
+          type            fixedDisplacement;
+          value           uniform (0 0 0);
+      }
+  - title: Time-dependent displacement series
+    snippet: |
+      cladOuter
+      {
+          type            fixedDisplacement;
+          displacementSeries
+          {
+              type                table;
+              values
+              (
+                  (0.0   (0 0 0))
+                  (100.0 (0.1 0 0.1))
+              );
+              outOfBounds         clamp;
+              interpolationScheme linear;
+          }
+          value           uniform (0 0 0);
+      }

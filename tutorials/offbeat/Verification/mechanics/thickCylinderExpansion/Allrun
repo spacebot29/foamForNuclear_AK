@@ -48,3 +48,31 @@ echo "Small strain solver, RhieChow: $maxRelErrSS_RC %" >> results
 echo "Small strain solver, multiMaterial: $maxRelErrSS_MM %" >> results
 echo "Large strain UpdLag solver, RhieChow: $maxRelErrLS_RC %" >> results
 echo "Large strain UpdLag solver, multiMaterial: $maxRelErrLS_MM %" >> results
+
+checkSnapshot() {   # label, computed, baseline, absoluteTolerance(percentage points)
+    local diff
+    diff=$(awk -v c="$2" -v b="$3" 'BEGIN{print sqrt((c-b)*(c-b))}')
+    echo "$1: computed=$2% baseline=$3% diff=${diff}pp" >> results
+    awk -v d="$diff" -v t="$4" 'BEGIN{exit !(d<=t)}'
+}
+
+checkCeiling() {   # label, computed, ceiling(percentage points)
+    echo "$1: computed=$2% ceiling=$3%" >> results
+    awk -v c="$2" -v m="$3" 'BEGIN{exit !(c<=m)}'
+}
+
+baselineSS_RC=1.103987
+baselineSS_MM=1.024173
+baselineLS_RC=17.897673
+baselineLS_MM=1.456558
+
+STATUS=0
+checkSnapshot "SmallStrain/RhieChow snapshot"      "$maxRelErrSS_RC" "$baselineSS_RC" 0.01 || STATUS=1
+checkSnapshot "SmallStrain/multiMaterial snapshot" "$maxRelErrSS_MM" "$baselineSS_MM" 0.01 || STATUS=1
+checkSnapshot "LargeStrain/RhieChow snapshot"      "$maxRelErrLS_RC" "$baselineLS_RC" 0.01 || STATUS=1
+checkSnapshot "LargeStrain/multiMaterial snapshot" "$maxRelErrLS_MM" "$baselineLS_MM" 0.01 || STATUS=1
+checkCeiling "SmallStrain/RhieChow ceiling"       "$maxRelErrSS_RC" 3  || STATUS=1
+checkCeiling "SmallStrain/multiMaterial ceiling"  "$maxRelErrSS_MM" 3  || STATUS=1
+checkCeiling "LargeStrain/RhieChow ceiling"       "$maxRelErrLS_RC" 25 || STATUS=1
+checkCeiling "LargeStrain/multiMaterial ceiling"  "$maxRelErrLS_MM" 3  || STATUS=1
+exit $STATUS

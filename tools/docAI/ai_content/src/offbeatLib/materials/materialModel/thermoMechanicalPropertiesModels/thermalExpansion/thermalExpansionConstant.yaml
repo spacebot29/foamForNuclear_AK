@@ -1,12 +1,29 @@
 description: |
-  Model for constant thermal expansion coefficient. The value is read from
-  dictionary.
+  Model for a constant linear thermal expansion coefficient. The thermal
+  expansion value is read from the `thermalExpansion` sub-dictionary using
+  the `value` keyword. For retrocompatibility, the deprecated `alpha`
+  dimensioned scalar is read from the material dictionary when the
+  `thermalExpansion` sub-dictionary is not used.
 options:
+- key: value
+  type: scalar
+  location: thermalExpansion
+  required: true
+  description: |
+    Constant linear thermal expansion coefficient with dimensions of
+    inverse temperature.
+- key: alpha
+  type: dimensionedScalar
+  required: true
+  description: |
+    Deprecated constant linear thermal expansion coefficient read as a
+    dimensioned scalar from the material dictionary. Use `value` in the
+    `thermalExpansion` sub-dictionary instead.
 - key: value
   type: scalar
   required: true
   description: |
-    Constant linear thermal expansion coefficient $\alpha$ [1/K].
+    Constant thermal expansion value [-/K].
 usage:
 - comment: |
     Example selection of the `constant` thermalExpansion model.
@@ -23,15 +40,29 @@ usage:
         }
       }
     }
-formulation: |
-  The thermal expansion strain contribution is computed as
-  $$\boldsymbol{\varepsilon} = \mathbf{I}\,\alpha\,(T - T_{\mathrm{ref}}),$$
-  where $\alpha$ is the constant linear thermal expansion coefficient
-  (set by the ``value`` parameter) and $T_{\mathrm{ref}}$ is the reference
-  temperature provided by the base [@thermalExpansionModel].
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
   - options
   - formulation
+  formulation_added: true
+formulation: |
+  The model assumes isotropic thermal expansion with a temperature-independent
+  linear coefficient. The thermal strain supplied to the solid-mechanics model
+  is proportional to the temperature change passed to `correct`.
+
+  $$
+  \varepsilon^{th}_{ij}=\alpha T\delta_{ij}
+  $$
+
+  - $\varepsilon^{th}_{ij}$ is the thermal strain tensor component.
+  - $\alpha$ is the constant linear thermal expansion coefficient, stored in
+    ``alpha_`` and read from `value` or the deprecated `alpha` entry.
+  - $T$ is the temperature change supplied to `correct`.
+  - $\delta_{ij}$ is the Kronecker delta, giving isotropic expansion.
+  - $i,j$ are Cartesian tensor indices.
+
+  This is the standard small-strain isotropic thermal-expansion relation;
+  see, for example, Todreas and Kazimi, *Nuclear Systems I*.

@@ -2,16 +2,16 @@ description: |-
   Correlation to be used in annular flow scenarios in which the phase of
   interest to which this model is applied flows in a film along the walls
   of a circular pipe, so that the film thickness is proportional to
-  $1-\sqrt{1-\alpha}$, where $\alpha$ is the normalized phase fraction of
-  the phase of interest.
+  1-sqrt(1-alphaN) with alphaN being the normalized phase fraction of the
+  phase of interest
 options:
 - key: residualAlpha
   type: scalar
   required: false
-  default: 0.01
-  description: |-
-    Minimum allowable value of the normalized phase fraction to avoid a
-    null fluid diameter.
+  default: 1e-2
+  description: |
+    Minimum allowable value of the normalized phase fraction used to avoid
+    a null fluid diameter.
 usage:
 - comment: 'The pipeFilm fluid diameter model is selected at run-time as: '
   snippet: |-
@@ -27,19 +27,32 @@ usage:
         }
         thermoResidualAlpha 1e-6;
     }
-formulation: |-
-  The model returns the effective fluid diameter as
-  $$d_f = \left(1-\sqrt{1-\max(\alpha,\alpha_{\mathrm{res}})}\right)\,D_h,$$
-  where $\alpha$ is the normalized phase fraction (from
-  ``fluid_.normalized()``), $\alpha_{\mathrm{res}}$ is set by
-  ``residualAlpha``, and $D_h$ is the structure hydraulic diameter
-  (from ``pair_.structureRef().Dh()``).
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - description
-  - options
   - formulation
-  - dictionary
+  - options
+  formulation_added: true
+formulation: |-
+  The model represents an annular liquid film by relating its normalized
+  thickness, and hence the returned fluid-contact factor, to the normalized
+  phase fraction. A residual phase fraction prevents the calculated fluid
+  diameter from becoming zero.
+
+  $$
+  a_N = \max\left(a_r,\min(a,1)\right)
+  $$
+
+  - $a$ is the normalized phase fraction of the phase of interest, obtained from the phase-fraction field.
+  - $a_N$ is the bounded normalized phase fraction used by the correlation.
+  - $a_r$ is the minimum normalized phase fraction, set by ``residualAlpha``.
+
+  $$
+  f_{\mathrm{film}} = 1-\sqrt{1-a_N}
+  $$
+
+  - $f_{\mathrm{film}}$ is the dimensionless film-thickness or structure-contact factor returned by ``value``.
+  - The square-root dependence follows from the circular-pipe annular-area relation: if $R$ is the pipe radius and $\delta$ is the film thickness, then $a_N=1-(1-\delta/R)^2$.
+  - $R$ is the pipe radius.
+  - $\delta$ is the annular film thickness.

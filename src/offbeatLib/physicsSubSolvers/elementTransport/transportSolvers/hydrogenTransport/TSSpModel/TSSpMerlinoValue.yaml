@@ -1,0 +1,4 @@
+description: |
+  Merlino value-form TSSp correlation for hydrogen precipitation in Zircaloy.
+  Uses a tabulated or polynomial representation (rather than a pure Arrhenius
+  exponential) from the Merlino dataset. No user input required.

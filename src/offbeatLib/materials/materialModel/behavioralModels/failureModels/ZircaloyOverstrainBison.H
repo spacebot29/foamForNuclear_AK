@@ -25,24 +25,14 @@ Class
     Foam::ZircaloyOverstrainBison
 
 Description
-    Burst overstrain criterion for Zircaloy-4 derived from Bison code.
+    Failure criterion based on an overstrain limit for Zircaloy cladding,
+    inspired by the implementation used in BISON.
 
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        cladding
-        {
-            failureModel    ZircaloyOverstrainBison;
-            stopIfFailed    on;
-            failureModelOptions
-            {
-                patchNames      ( "cladOuter" "cladInner" );
-            }
-        }
-    }
-    \endverbatim
+    Failure is triggered when the equivalent plastic strain exceeds a critical
+    threshold.
+
+    \par Documentation
+        See ZircaloyOverstrainBison.yaml for full options reference.
 
 SourceFiles
     ZircaloyOverstrainBison.C

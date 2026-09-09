@@ -1,0 +1,33 @@
+description: |
+  Coupled temperature boundary condition that enforces thermal continuity
+  between two solid (or solid–fluid) regions connected via a pair of
+  ``regionCoupledOFFBEAT`` patches mapped through AMI. The condition
+  matches the heat flux on both sides of the interface.
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial temperature (K) on the patch.
+
+  - key: patchType
+    type: word
+    required: false
+    default: '"regionCoupledOFFBEAT"'
+    description: Must be set to ``regionCoupledOFFBEAT``.
+
+  - key: kappa
+    type: word
+    required: false
+    default: '"k"'
+    description: Name of the thermal conductivity field.
+
+usage:
+  - snippet: |
+      "fuelOuter|cladInner"
+      {
+          type        temperatureCoupled;
+          patchType   regionCoupledOFFBEAT;
+          kappa       k;
+          value       $internalField;
+      }

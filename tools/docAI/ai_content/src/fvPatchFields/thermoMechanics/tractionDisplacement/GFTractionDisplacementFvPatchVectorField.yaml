@@ -1,71 +1,125 @@
 description: |
-  Fixed traction boundary condition for the standard linear elastic,
+  Fixed-traction boundary condition for the standard linear-elastic,
   fixed-coefficient displacement equation.
 
-  This patch field computes the displacement gradient from an imposed
-  traction vector and an associated pressure term, using the local elastic
-  properties. The implementation is modified to allow a user-selected
-  reference temperature for the thermal-stress contribution.
-formulation: |
-  The boundary condition is implemented as a fixed-gradient condition for the
-  displacement field, where the displacement gradient is derived from the
-  traction and pressure terms through the linear-elastic constitutive
-  relations, with an additional thermal-stress correction based on the
-  difference between the current structural temperature and a reference
-  structural temperature.
+  The boundary condition supports pressure and thermal-expansion contributions
+  to the traction balance. It uses a user-selected reference structural
+  temperature through the ``TStructRef`` patch field, so thermal strain is
+  computed from the temperature difference ``TStruct - TStructRef``.
 
-  The displacement gradient on the patch is computed as:
+  The elastic properties and auxiliary fields are obtained from the
+  thermo-mechanical fields on the patch, including ``rho``, ``E``, ``nu``,
+  ``sigmaD``, ``threeKalpha``, ``TStruct``, and ``TStructRef``.
+
+  The runtime boundary-condition type is ``GFTractionDisplacement``.
+formulation: |
+  The boundary condition evaluates the displacement gradient required to
+  satisfy the prescribed traction, pressure, deviatoric stress, and thermal
+  expansion contributions.
 
   $$
-  \nabla \mathbf{u}
-  =
-  \frac{1}{2\mu+\lambda}
-  \left[
-    \left(\frac{\mathbf{t}-p\,\mathbf{n}}{\rho}\right)
-    + (2\mu+\lambda)\,\nabla_n \mathbf{u}
-    - \left(\mathbf{n}:\boldsymbol{\sigma}^D\right)
-  \right]
-  +
-  \frac{\mathbf{n}\,k_3\alpha\,(T-T_{\mathrm{ref}})}{2\mu+\lambda}
+  \nabla \mathbf{u} =
+  \frac{
+    \left(\mathbf{t}-p\mathbf{n}\right)/\rho
+    + \left(2\mu+\lambda\right)\nabla_n\mathbf{u}
+    - \mathbf{n}\mathbin{\cdot}\boldsymbol{\sigma}^{D}
+  }{2\mu+\lambda}
+  + \frac{\mathbf{n}\,3K\alpha\left(T-T_\mathrm{ref}\right)}
+  {2\mu+\lambda}
   $$
 
   where:
 
-  - $\mathbf{t}$ is the imposed traction vector field ``traction_``
-  - $p$ is the imposed pressure scalar field ``pressure_``
-  - $\mathbf{n}$ is the patch face normal vector ``n``
-  - $\rho$ is the density field on the patch (computed from ``rhoE``/``rho``)
-  - $\mu$ is the shear modulus computed from ``E`` and ``nu``
-  - $\lambda$ is the first Lamé parameter computed from ``E`` and ``nu``
-  - $2\mu+\lambda$ is the combination ``twoMuLambda``
-  - $\nabla_n \mathbf{u}$ is the normal gradient contribution from the base
-    ``fixedGradientFvPatchVectorField`` (via ``fvPatchField<vector>::snGrad()``)
-  - $\boldsymbol{\sigma}^D$ is the deviatoric stress tensor field ``sigmaD``
-  - $k_3$ is the bulk-related coefficient ``threeK`` (computed from ``E`` and ``nu``)
-  - $\alpha$ is the thermal expansion-related coefficient ``threeKalpha``
-  - $T$ is the current structural temperature field ``TStruct``
-  - $T_{\mathrm{ref}}$ is the reference structural temperature field
-    ``TStructRef``
+  - $\mathbf{u}$ is the displacement field.
+  - $\mathbf{t}$ is the prescribed traction stored in ``traction``.
+  - $p$ is the prescribed pressure stored in ``pressure``.
+  - $\mathbf{n}$ is the outward patch normal.
+  - $\rho$ is the density field.
+  - $E$ is Young's modulus, obtained from the patch fields ``E`` and ``rho``.
+  - $\nu$ is Poisson's ratio.
+  - $\mu$ and $\lambda$ are the Lamé coefficients.
+  - $\boldsymbol{\sigma}^{D}$ is the deviatoric stress field ``sigmaD``.
+  - $\nabla_n\mathbf{u}$ is the existing normal displacement gradient.
+  - $K$ is the bulk modulus, represented through ``threeKalpha``.
+  - $\alpha$ is the thermal expansion coefficient.
+  - $T$ is the structural temperature field ``TStruct``.
+  - $T_\mathrm{ref}$ is the reference structural temperature field ``TStructRef``.
 
-  The elastic moduli are computed assuming isotropic linear elasticity from
-  the patch fields ``rho``, ``E`` (via ``rhoE``/``rho``), and ``nu``. The
-  thermal-stress term uses the temperature difference $(T-T_{\mathrm{ref}})$.
-dictionary: neutronicsProperties
+  For plane stress, the first Lamé coefficient is modified to
+  $\lambda=\nu E/[(1+\nu)(1-\nu)]$; otherwise the three-dimensional
+  expression is used. The formulation follows standard linear elasticity
+  as described, for example, by Boley and Weiner and by
+  [@tractionDisplacementFvPatchVectorField].
+dictionary: thermoMechanicalProperties
+optionsLocations:
+- name: rhelogyOptions
+  in: thermoMechanicalProperties
 options:
+- key: planeStress
+  type: bool
+  location: rhelogyOptions
+  required: false
+  default: false
+  description: |
+    Selects the plane-stress elastic constitutive relation when set to
+    ``true``. When ``false`` or when the option is unavailable, the
+    standard three-dimensional Lamé coefficient is used.
 - key: planeStress
   type: bool
   required: true
   default: null
   description: ''
-optionsLocations: []
-admonitions: []
+externalOptions:
+- key: rho
+  path: <timeDirectory>.<regionName>.boundaryField.<patchName>
+  type: scalar
+  required: true
+  description: |
+    Patch density field used with the patch field ``E`` to obtain Young's
+    modulus and to scale the prescribed traction.
+- key: E
+  path: <timeDirectory>.<regionName>.boundaryField.<patchName>
+  type: scalar
+  required: true
+  description: |
+    Patch elastic-modulus field used to compute the Lamé coefficients.
+- key: nu
+  path: <timeDirectory>.<regionName>.boundaryField.<patchName>
+  type: scalar
+  required: true
+  description: |
+    Patch Poisson-ratio field used to compute the Lamé coefficients.
+- key: sigmaD
+  path: <timeDirectory>.<regionName>.boundaryField.<patchName>
+  type: symmTensor
+  required: true
+  description: |
+    Deviatoric stress patch field used in the traction balance.
+- key: threeKalpha
+  path: <timeDirectory>.<regionName>.boundaryField.<patchName>
+  type: scalar
+  required: true
+  description: |
+    Patch field containing the product $3K\alpha$, used for the thermal
+    expansion contribution.
+- key: TStruct
+  path: <timeDirectory>.<regionName>.boundaryField.<patchName>
+  type: scalar
+  required: true
+  description: |
+    Structural temperature patch field used in the thermal strain
+    contribution.
+- key: TStructRef
+  path: <timeDirectory>.<regionName>.boundaryField.<patchName>
+  type: scalar
+  required: true
+  description: |
+    Reference structural temperature patch field. Thermal expansion is
+    evaluated from the difference between ``TStruct`` and ``TStructRef``.
 usage:
-- comment: |
-    The boundary condition is specified via the ``type`` entry in the
-    ``boundaryField/<patchName>`` subdictionary of the ``<fieldName>`` file
-    (located in ``<timeFolder>/``, or ``<timeFolder>/<regionName>/`` for
-    multi-region cases, e.g. ``0/neutroRegion``). Here is a snippet enabling
-    the boundary condition:
+- comment: 'The boundary condition is specified via the ``type`` entry in the ``boundaryField/<patchName>`` subdictionary
+    of the ``<fieldName>`` file (located in ``<timeFolder>/``, or ``<timeFolder>/<regionName>/`` for multi-region cases, e.g.
+    ``0/neutroRegion``). Here is a snippet enabling the boundary condition:'
   snippet: |-
     boundaryField
     {
@@ -75,13 +129,13 @@ usage:
         }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation
   - dictionary
   - optionsLocations
-  - admonitions
-  - usage
+  - options
+  - externalOptions
   stub_improved: true

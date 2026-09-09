@@ -1,47 +1,89 @@
 description: |
-  Plenum spring pressure boundary condition that applies the counteracting
-  force of the plenum spring on a displacement/traction patch.
+  Models a plenum spring acting axially between the top of the fuel column and
+  the top cap (or upper cladding surface). The spring force is distributed over
+  the patches specified by ``fuelTopPatches`` and ``topCapInnerPatches``, and
+  is defined by a spring stiffness and a pre-compression offset.
 
-  The total pressure applied on the patch is computed as the sum of the gap
-  gas pressure (provided by a ``gapGasModel``) and the reaction force of the
-  spring. The spring force depends on the spring modulus and the relative
-  displacement between the spring attachment surfaces.
-
-  The shear traction on the patch is set to zero.
-
-  This BC is intended for the top of the pellet column (topmost fuel patch)
-  and, if present, the inner surface of the top cladding cap. For models
-  without a top cap (open annular cylindrical surface), the user can use the
-  ``topCladRingPressure`` BC to account for the spring effect.
-formulation: |
-  The boundary traction is updated from the plenum spring reaction and the
-  gap gas pressure. The spring reaction is based on the spring elongation
-  (relative displacement) and the spring modulus, while the gap gas pressure
-  is obtained from the registered ``gapGasModel``. The resulting normal
-  pressure is applied on the patch; tangential/shear components are set to
-  zero.
-
-  $$ p_n = p_{\mathrm{gap}} + p_{\mathrm{spring}} $$
-
-  $$ \mathbf{t} = -p_n \,\mathbf{n} $$
-
-  where:
-
-  - $p_n$ is the total normal pressure applied on the patch (from gap gas
-    plus spring reaction)
-  - $p_{\mathrm{gap}}$ is the gap gas pressure obtained from the
-    ``gapGasModel`` named ``gapGas``
-  - $p_{\mathrm{spring}}$ is the spring reaction pressure computed from the
-    spring modulus and the spring elongation
-  - $\mathbf{t}$ is the traction vector imposed by the
-    ``tractionDisplacementFvPatchVectorField`` interface
-  - $\mathbf{n}$ is the patch outward unit normal (``patch().Sf()`` direction)
-
-  The shear traction is set to zero by construction.
-options: []
-admonitions: []
-usage: []
+  Extends ``tractionDisplacement``, so an external traction or pressure can
+  additionally be superposed.
+options:
+- key: springModulus
+  type: scalar
+  required: true
+  description: Spring stiffness (N/m).
+- key: springPreCompression
+  type: scalar
+  required: true
+  description: Initial pre-loading / pre-compression of the spring (m).
+- key: fuelTopPatches
+  type: wordList
+  required: true
+  description: Patches at the bottom end of the spring (top of the fuel column).
+- key: topCapInnerPatches
+  type: wordList
+  required: true
+  description: Patches at the top end of the spring (inner top-cap or upper cladding).
+- key: displacementName
+  type: word
+  required: false
+  default: D
+  description: Name of the displacement field.
+- key: pressure
+  type: scalarField
+  required: false
+  description: Initial pressure field used to restore the pressure value during a restart.
+usage:
+- title: Plenum spring between fuel top and cladding top
+  snippet: |-
+    fuelTop
+    {
+        type                   plenumSpringPressure;
+        springModulus          3500;
+        springPreCompression   0.0;
+        fuelTopPatches         (fuelTop);
+        topCapInnerPatches     (cladTop);
+        traction               uniform (0 0 0);
+        pressure               uniform 0;
+        value                  uniform (0 0 0);
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - options
+  - formulation
+  formulation_added: true
+formulation: |
+  The boundary condition represents the plenum restraint as a lumped linear
+  Hookean spring. Its force is converted into a pressure over the selected
+  patch area and combined with the gap-gas pressure to form the applied
+  normal traction, following the usual continuum-mechanics traction convention
+  described by Duderstadt and Hamilton.
+
+  $$
+  F = k d
+  $$
+
+  - $F$ is the spring force.
+  - $k$ is the spring stiffness set by ``springModulus``.
+  - $d$ is the total spring contraction returned by ``springElongation``,
+    including the prescribed pre-compression ``springPreCompression``.
+
+  $$
+  p_s = \frac{F}{A}, \qquad A = \sum_{i\in\mathcal{P}}\left|\mathbf{S}_i\right|
+  $$
+
+  - $p_s$ is the spring pressure.
+  - $A$ is the total area of the coupled patches $\mathcal{P}$.
+  - $\mathbf{S}_i$ is the area vector of patch face $i$.
+
+  $$
+  p = p_s + p_g, \qquad \mathbf{t} = \mathbf{t}_e - p\mathbf{n}
+  $$
+
+  - $p$ is the total pressure applied by the boundary condition.
+  - $p_g$ is the effective gap-gas pressure supplied by ``gapGasModel``.
+  - $\mathbf{t}$ is the total boundary traction.
+  - $\mathbf{t}_e$ is any externally specified traction inherited from
+    ``tractionDisplacement``.
+  - $\mathbf{n}$ is the outward unit normal.

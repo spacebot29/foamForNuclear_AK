@@ -2,61 +2,60 @@ description: |-
   Calculates the spatial minimum and maximum extents of a difference between
   two fields.
 
-  The extents are derived from the bound box limits after identifying the
-  locations where one field exceeds the maskField
+  The extents are derived from the bounding-box limits after identifying the
+  locations where one field exceeds the mask field.
 
-  See also
-      Foam::functionObjects::fvMeshFunctionObject
-      Foam::functionObjects::writeFile
+  See also [@Foam::functionObjects::fvMeshFunctionObject] and
+  [@Foam::functionObjects::writeFile]
 admonitions:
 - kind: note
   body: |-
     For non-scalar fields, the magnitude of the field is employed and compared
-    to the mask field magnitude
+    to the mask field magnitude.
 - kind: note
-  body: Output data is written to the file \<timeDir\>/fieldDiffExtents.dat
+  body: Output data is written to the file ``<timeDir>/fieldDiffExtents.dat``.
 options:
 - key: type
   type: word
   required: true
-  description: type name fieldDiffExtents
-- key: internalField
-  type: bool
-  required: false
-  default: true
-  description: Process the internal field
-- key: referencePosition
-  type: vector
-  required: false
-  default: (0 0 0)
-  description: Reference position
-- key: patches
-  type: wordList
-  required: false
-  description: List of patches to process
-- key: fields
-  type: wordList
-  required: true
-  description: List of fields to process
-- key: maskFields
-  type: wordList
-  required: true
-  description: List of mask fields
+  description: Type name ``fieldDiffExtents``.
 - key: writeToFile
   type: bool
   required: false
   default: true
-  description: Write extents data to file
+  description: Write extents data to file.
 - key: log
   type: bool
   required: false
   default: true
-  description: Write extents data to standard output
+  description: Write extents data to standard output.
+- key: internalField
+  type: bool
+  required: false
+  default: true
+  description: Process the internal field.
 - key: threshold
   type: scalar
   required: true
-  default: null
-  description: Field value to identify extents boundary
+  description: Field value used to identify the extents boundary.
+- key: referencePosition
+  type: vector
+  required: false
+  default: (0 0 0)
+  description: Reference position used when calculating the extents.
+- key: fields
+  type: wordList
+  required: true
+  description: List of fields to process.
+- key: maskFields
+  type: wordList
+  required: true
+  description: List of mask fields corresponding one-to-one with ``fields``.
+- key: patches
+  type: wordList
+  required: false
+  default: all non-processor, non-empty patches
+  description: List of patches to process. If omitted, all non-processor and non-empty patches are processed.
 usage:
 - comment: 'A functionObject is normally specified via the ``type`` entry in the ``functionObjects`` subdictionary of the
     ``controlDict`` file (located in ``system/``. Here is a snippet enabling a functionObject:'
@@ -85,7 +84,9 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
+  - admonitions
   - options

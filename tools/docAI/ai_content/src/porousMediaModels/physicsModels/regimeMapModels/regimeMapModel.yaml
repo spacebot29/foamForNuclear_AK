@@ -1,69 +1,54 @@
 description: |-
-  Run-time selectable class to handle flow regime map models.
+  Abstract run-time selectable base class for flow regime map models.
 
-  This class provides the common infrastructure for regime-map based flow
-  correlations: it stores the mapping between regime names and internal
-  labels, and it holds per-cell regime coefficients used by derived
-  implementations.
+  A regime map model associates each mesh cell with one or more flow regimes and
+  their interpolation coefficients. Derived models implement ``correct()`` to
+  update the regime markers and coefficients according to the selected flow
+  regime map.
+
+  The class also provides common storage and access functions for the mapping
+  between regime names and integer labels, as well as interpolation of
+  regime-dependent model values.
 
   .. toctree::
      :maxdepth: 1
      :glob:
 
      ./**
-formulation: |
-  This base class does not implement a specific physical correlation.
-  Derived regime-map models implement the `correct()` method to update
-  regime-dependent fields and to compute regime coefficients for each mesh
-  cell.
-
-  The data managed by this class can be summarized as:
-
-  $$ \text{regimeLabelCoeffs\_}(cell) = \{(r_i, a_i)\}_{i=1}^{N_{\text{regimes}}(cell)} $$
-
-  where:
-  - $cell$ is a mesh cell index
-  - $r_i$ is the internal integer label of regime $i$
-  - $a_i$ is the scalar coefficient associated with regime $i$
-  - $N_{\text{regimes}}(cell)$ is the number of regimes present in that cell
 admonitions:
 - kind: note
-  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
+  body: |
+    This class defines no additional dictionary options. Specific flow regime
+    map implementations derived from this class may introduce their own
+    run-time selection entries and dictionary options.
 options: []
 usage:
 - comment: |
-    Select the (no-op) regime map model in the `regimeMapModel` subdictionary
-    of `constant/<regionName>/fluidRegion/phaseProperties` (single-region
-    example).
+    Example from ``tutorials/featureCases/2D_cavityBoussinesq/constant/fluidRegion/phaseProperties``:
   snippet: |
     regimeMapModel
     {
         type                none;
     }
 - comment: |
-    Select the (no-op) regime map model in the `regimeMapModel` subdictionary
-    of `constant/<regionName>/fluidRegion/phaseProperties` (single-region
-    example).
+    Example from ``tutorials/reactorCases/3D_KIWI-B-4E/rootCase/constant/fluidRegion/phaseProperties``:
   snippet: |
     regimeMapModel
     {
         type    none;
     }
 - comment: |
-    Select the (no-op) regime map model in the `regimeMapModel` subdictionary
-    of `constant/<regionName>/fluidRegion/phaseProperties` (single-region
-    example).
+    Example from ``tutorials/reactorCases/3D_genericParticleBedNTP/rootCase/constant/fluidRegion/phaseProperties``:
   snippet: |-
     regimeMapModel
     {
         type            none;
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - formulation
   - admonitions
   - usage
   stub_improved: true

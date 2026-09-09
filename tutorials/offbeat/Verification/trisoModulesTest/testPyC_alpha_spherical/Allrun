@@ -23,3 +23,15 @@ relErrorX=`echo - | awk '{print 100*(var1-var2)/var2}' \
 var1="$Dx_Simulation" var2="$Dx_Expected"`
 
 echo "Relative error for Displacement x: $relErrorX%" >> results
+
+checkTol() {   # label, computed, reference, tolerancePercent
+    local relErr
+    relErr=$(awk -v c="$2" -v r="$3" 'BEGIN{print (r==0)? (c==0?0:1e9) : 100*(c-r)/r}')
+    echo "$1: computed=$2 reference=$3 relError=${relErr}%" >> results
+    awk -v e="$relErr" -v t="$4" 'BEGIN{exit !(sqrt(e*e)<=t)}'
+}
+
+STATUS=0
+checkTol "Dx snapshot"       "$Dx_Simulation" "6.50366e-07" 0.05 || STATUS=1
+checkTol "Dx vs analytical"  "$Dx_Simulation" "$Dx_Expected" 0.05 || STATUS=1
+exit $STATUS

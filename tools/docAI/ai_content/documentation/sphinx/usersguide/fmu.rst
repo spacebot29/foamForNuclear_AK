@@ -1,9 +1,9 @@
 FMU coupling
 ============
 
-foamForNuclear provides several interface points to communicate with
+foamForNuclear provides several interface points for communicating with
 `Functional Mock-up Units <https://fmi-standard.org/>`_ (FMUs). FMUs are
-containers of software and data based on a widely used communication standard
+software and data containers based on a widely used communication standard
 called the Functional Mock-up Interface (FMI). The FMI is developed by an
 industrial consortium led by the Modelica Association.
 
@@ -16,8 +16,8 @@ Follow the instructions for:
 - ECI4FOAM: https://gitlab.com/foam-for-nuclear/ECI4FOAM
 - FMU4FOAM: https://gitlab.com/foam-for-nuclear/FMU4FOAM
 
-To include ECI4FOAM into foamForNuclear, you have to export the
-``LIB_ECI4FOAM`` environment variable, for example:
+To include FMU support in foamForNuclear, export the ``LIB_ECI4FOAM``
+environment variable as follows:
 
 .. code :: bash
 
@@ -36,10 +36,9 @@ Then execute:
 
 .. warning::
 
-  Make sure you install the Python development package for the appropriate
-  Python version (``XX``). Then update the following file with the correct
-  Python version:
-
+  Make sure that you install the Python development package for the
+  appropriate Python version (``XX``). Then, update the following file with the
+  correct Python version:
   ``thirdParty/FMU4FOAM/ECI4FOAM/src/embeddingPython/Make/options``
 
     .. code :: bash
@@ -50,19 +49,18 @@ Then execute:
 Alternative installation from the original FMU4FOAM repository
 --------------------------------------------------------------
 
-To use the FMI coupling interface in foamForNuclear, the user has to install
-the `FMU4FOAM <https://github.com/DLR-RY/FMU4FOAM>`_ project developed by the
-DLR using the following commands.
+To use the FMI coupling interface in foamForNuclear, install the
+`FMU4FOAM <https://github.com/DLR-RY/FMU4FOAM>`_ project developed by the DLR
+using the following commands.
 
-First, you have to install an old version of **conan**. Nothing works with
-2.x.
+First, install an older version of **conan**. Version 2.x is not supported.
 
 .. code :: bash
 
     pip install oftest conan==1.58.0
 
 
-Now clone the repository into the ``src`` folder:
+Clone the repository into the ``src`` folder:
 
 .. code :: bash
 
@@ -70,7 +68,7 @@ Now clone the repository into the ``src`` folder:
     git clone https://github.com/DLR-RY/FMU4FOAM.git
 
 
-Now run:
+Run the following commands:
 
 .. code :: bash
 
@@ -89,14 +87,14 @@ Then run ``Allwmake`` in ``ECI4FOAM`` and in the ``FMU4FOAM`` root folder:
     ./Allwmake
 
 
-Finally, install the Python packages for FMUs:
+Finally, install the Python packages required for FMUs:
 
 .. code :: bash
 
     pip install fmu4foam OMSimulator pythonfmu
 
 
-To test:
+To test the installation:
 
 .. code :: bash
 
@@ -104,27 +102,27 @@ To test:
     ./Allrun
 
 
-To include ECI4FOAM into foamForNuclear, you have to export the
-``LIB_ECI4FOAM`` environment variable, for example:
+To include FMU support in foamForNuclear, export the ``LIB_ECI4FOAM``
+environment variable as follows:
 
 .. code :: bash
 
     # In your .bashrc, must end with "ECI4FOAM"
     export LIB_ECI4FOAM="/home/.../path/to/ECI4FOAM"
 
-Then the foamForNuclear project can be built as usual.
+You can then build the foamForNuclear project as usual.
 
 
 Features
 --------
 
-In this section, a list of FMI inputs and outputs in foamForNuclear is
-provided, with a link to each class.
+This section lists the FMI inputs and outputs available in foamForNuclear,
+together with a link to each class.
 
 Inputs from FMUs
 ~~~~~~~~~~~~~~~~
 
-.. list-table:: Input from FMUs
+.. list-table:: Inputs from FMUs
     :widths: 50 50
     :header-rows: 1
 
@@ -133,27 +131,27 @@ Inputs from FMUs
     * - :ref:`pump <pump>`
       - Momentum source
     * - :ref:`fixedTemperature <fixedTemperature>`
-      - Fix-temperature structure
+      - Fixed-temperature structure
     * - :ref:`fixedPower <fixedPower>`
-      - Fix-power structure
+      - Fixed-power structure
     * - :ref:`NusseltWallAndHfromFMU <NusseltWallAndHfromFMUFSHeatTransferCoefficient>`
       - Additional heat transfer coefficient in series
     * - :ref:`pointKinetics <pointKineticNeutronics>`
       - External reactivity in the point-kinetics solver
     * - :ref:`pointKinetics <pointKineticNeutronics>`
-      - External neutron source modulation in the point-kinetics solver
+      - External neutron-source modulation in the point-kinetics solver
     * - :ref:`pointKinetics <pointKineticNeutronics>`
       - Boron reactivity in the point-kinetics solver
     * - :ref:`pointKinetics <pointKineticNeutronics>`
       - Decay power in the point-kinetics solver
     * - :ref:`timeProfile <timeProfile>`
-      - Time profile object
+      - Time-profile object
 
 
 Outputs to FMUs
 ~~~~~~~~~~~~~~~
 
-.. list-table:: Output from FMUs
+.. list-table:: Outputs to FMUs
     :widths: 50 50
     :header-rows: 1
 
@@ -161,7 +159,7 @@ Outputs to FMUs
       - Description
     * - FMU4FOAM
       - External sensor
-    * - :ref:`fieldIntegralToFMU <fieldIntegralToFMU>`
+    * - ``fieldIntegralToFMU``
       - Field integral over a cellZone
 
 
@@ -181,18 +179,15 @@ Inputs and outputs from/to an FMU
 Tips
 ----
 
-If your simulation crashes because of an unexpected error from
-``externalComm`` json, make sure that you have provided all the FMI ports in
-both codes with the correct spelling.
+If your simulation crashes because of an unexpected error from the externalComm
+JSON, make sure that you have provided all FMI ports in both codes with the
+correct spelling.
+
 
 
 .. warning::
 
-   The FMI capabilities in **foamForNuclear** are advanced features that
-   require the coordinated use of multiple software packages, each with
-   critical dependencies. Installation and configuration issues are relatively
-   common. Therefore, this functionality is recommended only for experienced
-   users who are highly familiar with:
+   The FMI capabilities in **foamForNuclear** are advanced features that require the coordinated use of multiple software packages, each with critical dependencies. Installation and configuration issues are relatively common. Therefore, this functionality is recommended only for experienced users who are highly familiar with:
 
    - **Linux** system administration
    - **OpenFOAM**

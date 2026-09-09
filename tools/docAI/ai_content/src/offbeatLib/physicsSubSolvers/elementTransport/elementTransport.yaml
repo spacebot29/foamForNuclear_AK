@@ -1,18 +1,34 @@
 description: |
-  Mother (base) class for handling element transport solvers in foamForNuclear.
-
-  This class provides the common runtime-selection interface and the minimal
-  lifecycle hooks used by element transport models.
-formulation: |
-  This is a base class and does not implement a physical transport model by
-  itself. Derived classes are expected to override the relevant hooks (e.g.
-  ``correct()``, ``converged()``, ``nextDeltaT()``, and ``updateMesh()``) to
-  implement the governing transport physics.
-options: []
-admonitions: []
-dictionary: neutronicsProperties
-usage: []
+  Base class for element transport solvers. Provides the common interface and
+  runtime selection mechanism for element transport models. The selected model
+  receives the `elementTransport` dictionary; if no model is specified, the
+  default type is `none`.
+admonitions:
+- kind: note
+  body: |
+    ``fromLatestTime`` is a deprecated alias for the ``none`` type and is
+    mapped to ``none`` for backward compatibility.
+options:
+- key: elementTransport
+  type: word | dictionary
+  required: false
+  default: none
+  description: |
+    Selects the element transport model. This entry may be specified as a
+    model name, or as a sub-dictionary containing the model ``type`` and
+    model-specific options.
+- key: type
+  type: word
+  location: elementTransport
+  required: true
+  description: |-
+    Runtime-selected element transport model type. This entry is read when
+    ``elementTransport`` is specified as a dictionary. The value
+    ``fromLatestTime`` is deprecated and is mapped to ``none``.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - admonitions
+  - options

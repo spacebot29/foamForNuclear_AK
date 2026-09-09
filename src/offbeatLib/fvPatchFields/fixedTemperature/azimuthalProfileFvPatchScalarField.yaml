@@ -1,0 +1,34 @@
+description: |
+  Imposes a time-independent azimuthal temperature profile on a patch,
+  interpolated from a user-supplied table of azimuthal angles (degrees) and
+  temperatures (K).
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial temperature (K).
+
+  - key: azimuthalProfileDict
+    type: dict
+    required: true
+    description: |
+      Sub-dictionary defining the azimuthal profile:
+
+      * ``azimuthalLocations`` — list of azimuthal angles (degrees).
+      * ``data`` — list of temperatures (K) at each angle.
+      * ``azimuthalInterpolationMethod`` — interpolation (``linear`` or ``step``). Default: ``linear``.
+
+usage:
+  - snippet: |
+      fuelOuter
+      {
+          type   azimuthalProfileT;
+          value  uniform 900;
+
+          azimuthalProfileDict
+          {
+              azimuthalLocations  ( 0  90  180  270  360 );
+              data                ( 900  950  900  950  900 );
+          }
+      }

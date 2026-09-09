@@ -91,14 +91,14 @@ options:
 
 usage:
   - comment: |
-      Example selection of the `PyCParfume` thermalExpansion model.
+      Example selection of the `PyCParfume` YoungModulus model.
     snippet: |
       materials
       {
         PyC
         {
           type PyC;
-          thermalExpansion
+          YoungModulus
           {
             type PyCParfume;
             // densityName "rho";

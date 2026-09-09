@@ -1,8 +1,9 @@
 Time control
 ==============================
 
-This page documents the time-step control and write-time control mechanisms available in
+This page documents the time-step and write-time control mechanisms available in
 OFFBEAT.
+
 
 User time units
 ---------------
@@ -13,7 +14,7 @@ OpenFOAM solvers. The time unit can be set in ``controlDict`` to ``seconds``, ``
 
 .. warning::
 
-    All time-dependent lists (e.g. LHGR histories, fast flux histories) and all time-step
+    All time-dependent lists (e.g., LHGR histories and fast flux histories) and all time-step
     criteria expressed in time units must be provided in user time. OFFBEAT converts these
     values internally to seconds.
 
@@ -24,6 +25,7 @@ OpenFOAM solvers. The time unit can be set in ``controlDict`` to ``seconds``, ``
     {
         type seconds; // alternatives: hours; days;
     }
+
 
 Enabling time-step control
 --------------------------
@@ -36,39 +38,43 @@ Automatic time-step adjustment is enabled with:
 
 .. warning::
 
-    The legacy keyword ``adjustableTimeStep`` is still recognised for backward compatibility
-    but is deprecated. If present, OFFBEAT prints a warning.
+    The legacy keyword ``adjustableTimeStep`` is still recognised for backward compatibility,
+    but it is deprecated. If present, OFFBEAT prints a warning.
 
-When the switch is disabled, all time-step criteria described below are ignored. The
-simulation then advances with the fixed ``deltaT`` specified in ``controlDict``.
+When this switch is disabled, all time-step criteria described below are ignored, and the
+simulation advances with the fixed ``deltaT`` specified in ``controlDict``.
+
 
 Purpose of time-step control
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 During transients, abrupt changes in power, burnup, fission gas release, porosity transport,
-creep, or plasticity can lead to instability if the time step is too large. The time
+creep, or plasticity can cause instability if the time step is too large. The time
 controller monitors selected quantities and proposes a new time step when one or more
 configured thresholds are exceeded. The proposed value is then constrained by absolute and
-relative limits (e.g. ``minDeltaT``, ``maxDeltaT``, ``maxRelativeDeltaTIncrease``).
+relative limits, such as ``minDeltaT``, ``maxDeltaT``, and
+``maxRelativeDeltaTIncrease``.
 
-This mechanism results in smaller time steps during rapid physical changes and larger time
+This mechanism produces smaller time steps during rapid physical changes and larger time
 steps when the evolution is smooth.
 
 .. note::
 
     Not all keywords listed below are required for every simulation. Criteria associated
-    with a specific physics are considered only when that physics is active.
+    with specific physics are considered only when that physics is active.
 
 .. warning::
 
     Stricter thresholds typically increase the number of time steps and can significantly
-    raise computational cost.
+    increase computational cost.
+
 
 Available options
 -----------------
 
 All entries in this section are considered only when ``adjustTimeStep yes;`` is set.
 Defaults are indicated where applicable. The value ``GREAT`` denotes “no practical limit”.
+
 
 General :math:`\Delta t` limits
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -83,12 +89,14 @@ General :math:`\Delta t` limits
   Maximum factor by which :math:`\Delta t` may increase from one step to the next.
   Default: ``GREAT``.
 
+
 Burnup criterion
 ~~~~~~~~~~~~~~~~
 
 * ``maxBurnupIncrease``  
-  Maximum allowed burnup increment per step in MWd/kgU. Internally converted to MWd/t.
-  Default: ``GREAT``.
+  Maximum allowed burnup increment per step in MWd/kgU. Internally, this is converted to
+  MWd/t. Default: ``GREAT``.
+
 
 Fission gas release criteria
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -111,19 +119,21 @@ Current interface:
 If ``maxFGR`` is present, OFFBEAT uses the legacy behaviour for backward compatibility. This
 behaviour is deprecated and should be migrated to the current interface.
 
+
 Power-based criteria
 ~~~~~~~~~~~~~~~~~~~~
 
 * ``maxRelativePowerIncrease``  
-  Maximum allowed relative increase of total power per step. Default: ``GREAT``.
+  Maximum allowed relative increase in total power per step. Default: ``GREAT``.
 
 * ``maxRelativePowerDecrease``  
-  Maximum allowed relative decrease of total power per step. Default: ``GREAT``.
+  Maximum allowed relative decrease in total power per step. Default: ``GREAT``.
 
 * ``maxAbsolutePowerIncrease``  
-  Maximum allowed absolute increase of power density (W/m3). For fuel rods,
-  ``maxAbsoluteLhgrIncrease`` is generally preferred, since it is difficult to define a
-  robust power-density criterion. Default: ``GREAT``.
+  Maximum allowed absolute increase in power density (W/m3). For fuel rods,
+  ``maxAbsoluteLhgrIncrease`` is generally preferred because defining a robust
+  power-density criterion is difficult. Default: ``GREAT``.
+
 
 LHGR criterion
 ~~~~~~~~~~~~~~
@@ -131,22 +141,24 @@ LHGR criterion
 * ``maxAbsoluteLhgrIncrease``  
   Maximum permitted change in linear heat generation rate (W/m) per step. Default: ``GREAT``.
 
+
 Porosity-transport Courant limit
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 * ``maxCourantNoPorosity``  
   Maximum allowed Courant number associated with porosity transport. Default: ``GREAT``.
 
+
 Material-property stability criterion
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 * ``maxDeltaMatTol``  
-  Maximum tolerated relative variation of material properties (e.g. :math:`\rho`,
-  :math:`C_p`, :math:`k`, emissivity, :math:`E`, :math:`\nu`, :math:`\alpha`). Default:
-  ``GREAT``.
+  Maximum tolerated relative variation in material properties (e.g., :math:`\rho`, :math:`C_p`,
+  :math:`k`, emissivity, :math:`E`, :math:`\nu`, and :math:`\alpha`). Default: ``GREAT``.
+
 
 Creep and plasticity criteria
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 * ``maxAverageCreep``  
   Maximum allowed average creep increment per step. Default: ``GREAT``.
@@ -159,6 +171,7 @@ Creep and plasticity criteria
 
 * ``maxMaximumPlasticIncrement``  
   Maximum allowed pointwise plastic increment per step. Default: ``GREAT``.
+
 
 Write-time control
 ------------------
@@ -173,7 +186,7 @@ The preferred keyword is:
 
 .. warning::
 
-    The deprecated keyword ``adjustableWriteTimeStep`` is still recognised but triggers a
+    The deprecated keyword ``adjustableWriteTimeStep`` is still recognised, but it triggers a
     warning.
 
 When enabled, OFFBEAT expects a list of output times:
@@ -183,8 +196,9 @@ When enabled, OFFBEAT expects a list of output times:
     writeTimeStepList ( t1 t2 t3 ... );
 
 Entries are provided in user time units and converted internally to seconds. The solver
-temporarily overrides the write interval so that output is written exactly (and only) at the
-listed times.
+temporarily overrides the write interval so that output is written exactly, and only, at
+the listed times.
+
 
 Example ``controlDict`` snippet
 -------------------------------
@@ -213,7 +227,7 @@ Example ``controlDict`` snippet
 
     // FGR limits in % (NOT as a fraction)
     maxLocalFgrChange           1;
-    maxTotalFgrChange           5;
+    maxTotalFgrChange            5;
 
     // Power behaviour
     maxRelativePowerIncrease    0.05;
@@ -242,10 +256,11 @@ Example ``controlDict`` snippet
     adjustWriteTimeStep         yes;
     writeTimeStepList           (1 20 100);
 
+
 Deprecated keywords
 -------------------
 
-Deprecated keywords remain supported for legacy cases, but should be migrated to the
+Deprecated keywords remain supported for legacy cases, but they should be migrated to the
 preferred forms.
 
 * ``adjustableTimeStep``  

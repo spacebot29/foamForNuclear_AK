@@ -1,0 +1,42 @@
+description: |
+  Imposes a temperature profile on a patch that varies along the x- and
+  z-directions (horizontal cross-section and axial). Useful for fuel assemblies
+  or flat-plate geometries where both radial/horizontal and axial gradients are
+  present.
+
+  .. warning::
+     Location values are absolute (m), not normalised.
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial temperature (K).
+
+  - key: axialProfileDict
+    type: dict
+    required: true
+    description: |
+      Sub-dictionary defining the 2-D profile. Fields include
+      ``xLocations``, ``axialLocations`` (or ``zLocations``), ``data``,
+      and optional interpolation method keywords.
+
+usage:
+  - snippet: |
+      fuelOuter
+      {
+          type   xzTemperatureProfile;
+          value  uniform 900;
+
+          axialProfileDict
+          {
+              xLocations      ( -0.01  0.0  0.01 );
+              axialLocations  ( 0.0  0.5  1.0 );
+              data
+              (
+                  ( 890  900  890 )
+                  ( 920  930  920 )
+                  ( 890  900  890 )
+              );
+          }
+      }

@@ -27,7 +27,8 @@ Class
 Description
     NeoHookean elasticity constitutive law.
     
-    \htmlinclude constitutiveLaw_neoHookeanElasticity.html
+    \par Documentation
+        See neoHookeanElasticity.yaml for full options reference.
 
 SourceFiles
     neoHookeanElasticity.C

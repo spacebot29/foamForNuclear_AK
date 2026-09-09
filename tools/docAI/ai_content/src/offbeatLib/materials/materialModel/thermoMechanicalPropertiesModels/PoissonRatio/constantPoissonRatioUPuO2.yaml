@@ -1,47 +1,48 @@
 description: |
   Class modelling the constant Poisson's ratio of UPuO2 MOX fuel from
-  Matprov11.
+  Matprov11. When the deprecated isotropic cracking model is enabled, the
+  Poisson's ratio is reduced according to the selected cracking model.
 options:
 - key: PoissonRatioValue
   type: scalar
   required: false
   default: 0.276
   description: |
-    Constant Poisson's ratio value. If the top-level dictionary contains a
-    sub-dictionary named `PoissonRatio`, this option is read from there
-    (key `PoissonRatioValue`); otherwise it is read from the current
-    dictionary.
+    Constant Poisson's ratio value. It is read from the `PoissonRatio`
+    sub-dictionary when that sub-dictionary is present, or directly from
+    the supplied model dictionary when the dictionary itself is named
+    `PoissonRatio`.
 - key: isotropicCracking
   type: bool
   required: false
   default: false
   description: |
-    Enable isotopic cracking. When enabled, the Poisson ratio is modified
-    according to the selected cracking model.
+    Enables the deprecated isotropic cracking model. This option is not
+    used when the supplied dictionary contains a `damageModel` entry.
+- key: nCracksMax
+  type: scalar
+  required: false
+  description: |
+    Maximum number of cracks used by the isotropic cracking model. This
+    option is required when `isotropicCracking` is true.
 - key: isotropicCrackingType
   type: word
   required: false
   default: Barani
   description: |
-    Select the isotropic cracking model. Supported values are `Barani`
-    and `JankusWeeks`.
-- key: nCracksMax
-  type: scalar
-  required: false
-  default: 1
-  description: |
-    Maximum number of cracks used to cap the computed crack count when
-    `isotropicCracking` is enabled.
+    Selects the isotropic cracking model. Supported values are `Barani`
+    and `JankusWeeks`. This option is used when `isotropicCracking` is
+    true.
 usage:
 - comment: |
-    Example selection of the `UPuO2Constant` thermalExpansion model.
+    Example selection of the `UPuO2Constant` PoissonRatio model.
   snippet: |-
     materials
     {
       fuel
       {
         type UPuO2;
-        thermalExpansion
+        PoissonRatio
         {
           type UPuO2Constant;
           // PoissonRatioValue 0.276;
@@ -51,7 +52,39 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
+  - formulation
   - options
+  formulation_added: true
+formulation: |
+  The model assigns a temperature-independent Poisson's ratio to UPuO2 fuel.
+  In the absence of isotropic cracking, the constitutive value is constant;
+  when cracking is enabled, an empirical correction based on crack count and
+  slice-averaged linear heat rate is applied.
+
+  $$
+  \nu = \nu_0
+  $$
+
+  $$
+  \nu = F_k\!\left(\nu_0,n,n_{\max},q\right),
+  \qquad k\in\{\mathrm{Barani},\mathrm{JankusWeeks}\}
+  $$
+
+  - $\nu$ is the effective Poisson's ratio supplied to the mechanical model.
+  - $\nu_0$ is the uncracked constant value, set by ``PoissonRatioValue`` and
+    equal to 0.276 by default.
+  - $F_k$ is the selected empirical isotropic-cracking reduction defined by
+    the ``Barani`` or ``JankusWeeks`` model.
+  - $n$ is the local number of cracks stored in ``nCracks``.
+  - $n_{\max}$ is the prescribed maximum crack count from ``nCracksMax``.
+  - $q$ is the slice-averaged linear heat rate obtained from ``lhgr``.
+  - $k$ is the cracking-model selection from ``isotropicCrackingType``.
+
+  With ``isotropicCracking`` disabled, the first relation applies everywhere.
+  The cracking correction is an empirical extension of the UPuO2 material
+  correlation described in Matprov11; the option is retained for
+  compatibility with older calculations.

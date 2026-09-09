@@ -1,27 +1,24 @@
 description: |-
-  The LottesFlinnNguyen model is a correlation‑based two‑phase drag multiplier designed for porous‑medium thermal‑hydraulics. Its purpose is to scale the effective drag/friction term in the presence of a vapor phase by mapping the Lockhart–Martinelli parameter $X_{LM}$ to a surrogate void fraction $\alpha$, and then raising this holdup to a negative power, $\phi_2 = \alpha^{-\exp}$. This reproduces the “power‑law in holdup” behavior characteristic of the classical Lottes–Flinn family of two‑phase multipliers, whose squared form (exp≈2) is documented in early boiling‑channel work (e.g., ANL‑5760, 1961). [1](https://scholar.google.com/citations?user=YnqQ1CIAAAAJ&hl=en)
+  The LottesFlinnNguyen model is a correlation-based two-phase drag multiplier. It computes the multiplier from the value returned by the framework's `XLM()` method and applies a user-configurable exponent.
 
-  In this implementation, the holdup surrogate $\alpha$ is obtained through a specific analytic mapping:
-  $$\alpha(X_{LM}) = 1 - \left(1 + X_{LM}^{0.8}\right)^{-0.378},$$
-  which appears explicitly in the source code’s $\phi_2$ routine. This construction embeds the well‑established monotone dependence of void fraction on Martinelli‑type parameters used throughout separated‑flow and drift‑flux modeling frameworks, though the exact exponents (0.8, −0.378) are specific to this implementation rather than universal. [2](https://foamfornuclear.gitlab.io/foamForNuclear/cppapi/generated/porousMediaModels/physicsModels/dragModels/twoPhaseDragMultiplierModels/LottesFlinnNguyen/LottesFlinnNguyenTwoPhaseDragMultiplier.html)[3](https://www.cfdem.com/media/CFDEM/docu/voidFractionModel_dividedVoidFraction.html)
+  For cells that are not nearly single-phase, the implementation evaluates the surrogate phase-fraction variable
+  $$
+  a(x) = 1 - \left(1 + x^{0.8}\right)^{-0.378},
+  $$
+  where $x$ denotes the value returned by `XLM()`. The multiplier is then
+  $$
+  \phi_2 = a(x)^{-p},
+  $$
+  where $p$ is set by the `exp` input parameter. The default value $p=2$ corresponds to the classical Lottes–Flinn power-law form; smaller values can be used when a weaker dependence is desired.
 
-  The final multiplier is defined as:
-  $$\phi_2 = \alpha^{-\exp},$$
-  with “exp” being the only user input (default 2.0). The exponent controls how sharply the multiplier grows with voiding; exp≈2 reproduces the classical squared Lottes–Flinn behavior, whereas smaller exponents (≈1.7–1.8) can be used to soften the growth in bubbly‑dominated regimes, a practice also noted in LWR/SFR correlation tuning. [2](https://foamfornuclear.gitlab.io/foamForNuclear/cppapi/generated/porousMediaModels/physicsModels/dragModels/twoPhaseDragMultiplierModels/LottesFlinnNguyen/LottesFlinnNguyenTwoPhaseDragMultiplier.html)[1](https://scholar.google.com/citations?user=YnqQ1CIAAAAJ&hl=en)
-
-  To ensure physical consistency, the model forces $\phi_2 = 1$ when the flow becomes nearly single‑phase (normalized > 0.999). Such a reversion to unity is standard across homogeneous and separated‑flow friction‑multiplier theories and prevents unphysical blow‑ups as $\alpha\to 1$ or $X_{LM}\to 0$. [2](https://foamfornuclear.gitlab.io/foamForNuclear/cppapi/generated/porousMediaModels/physicsModels/dragModels/twoPhaseDragMultiplierModels/LottesFlinnNguyen/LottesFlinnNguyenTwoPhaseDragMultiplier.html)[4](https://colab.ws/articles/10.1016/j.nucengdes.2022.111877)
-
-  The Lockhart–Martinelli parameter $X_{LM}$ itself is a classical dimensionless ratio built from phase mass fluxes and densities, used extensively in two‑phase pressure‑drop and boiling/condensing heat‑transfer correlations. This makes $X_{LM}$ a natural internal variable for constructing approximate void‑fraction surrogates, and the present model obtains it from the framework via mFluidPtr->XLM(). [3](https://www.cfdem.com/media/CFDEM/docu/voidFractionModel_dividedVoidFraction.html)
-
-  Within the context of sodium‑cooled fast reactor thermal‑hydraulics—where fully mechanistic two‑fluid closures remain challenging and code‑specific holdup correlations are widely used—the LottesFlinnNguyen model fits the established practice of using tuned analytic $\alpha(X_{LM})$ relations and a user‑adjustable exponent to match measured two‑phase drag behavior. Such approaches are explicitly discussed in recent sodium‑boiling reviews and code assessments (e.g., ESFR‑SMART / ASME JNRS). [5](https://pangea.stanford.edu/ERE/pdf/pereports/MS/Alkaya02.pdf)
-
-  Overall, the LottesFlinnNguyen model is best viewed as an explicit, correlation‑driven holdup‑multiplier closure: (1) simple enough to remain stable in coarse‑mesh porous‑medium simulations, (2) consistent with the Lottes–Flinn lineage through a power‑law in void fraction, (3) grounded in the Lockhart–Martinelli heritage via its $X_{LM}$‑based holdup surrogate, and (4) equipped with a physically necessary single‑phase limit.
+  If the normalized multiplier-fluid phase fraction exceeds $0.999$, the implementation returns $\phi_2=1$ directly, representing the single-phase limit.
 options:
 - key: exp
   type: scalar
   required: false
   default: 2.0
-  description: ''
+  description: |
+    Exponent applied to the surrogate phase-fraction variable in the drag multiplier, $\phi_2=a^{-p}$, where $p$ is set by this parameter. The default value is 2.0.
 usage:
 - comment: |
     The two-phase drag multiplier model is specified via the ``type`` entry in the ``physicsModels/twoPhaseDragMultiplierModel/<zoneName>`` subdictionary of the ``phaseProperties`` file.
@@ -38,11 +35,35 @@ usage:
             multiplierFluid     "liquid";
         }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - options
-  - dictionary
+  formulation_added: true
+formulation: |-
+  The model represents two-phase drag enhancement with a Lottes–Flinn power law applied to a surrogate multiplier-fluid phase fraction. The surrogate fraction is obtained from the Nguyen correlation using the framework value supplied by `XLM()`.
+
+  $$
+  a(x) = 1 - \left(1 + x^{0.8}\right)^{-0.378}
+  $$
+
+  - $a$ is the normalized multiplier-fluid phase fraction.
+  - $x$ is the value returned by `XLM()`.
+
+  The drag multiplier is evaluated with a single-phase limiting condition:
+
+  $$
+  \phi_2 =
+  \begin{cases}
+  1, & a > 0.999,\\
+  a^{-p}, & a \leq 0.999.
+  \end{cases}
+  $$
+
+  - $\phi_2$ is the two-phase drag multiplier.
+  - $a$ is the normalized phase fraction defined above.
+  - $p$ is the exponent set by the `exp` input parameter, with default $p=2$.
+
+  This formulation follows the Lottes–Flinn correlation combined with the Nguyen phase-fraction relation.

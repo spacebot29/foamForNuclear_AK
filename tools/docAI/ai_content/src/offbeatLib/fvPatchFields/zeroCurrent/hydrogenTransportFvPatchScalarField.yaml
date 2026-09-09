@@ -1,114 +1,94 @@
 description: |
-  Hydrogen-transport boundary condition for use on hydrogen concentration fields
-  (the ``C`` field in the hydrogen transport solver).
+  Boundary condition for the dissolved hydrogen concentration field ``Css``.
+  The patch value is computed from the internal patch value, the hydrogen
+  diffusion coefficient, the ``phiH`` surface flux, and the prescribed
+  ``ingressRate``. The resulting condition accounts for diffusive transport
+  and an imposed hydrogen ingress flux.
 
-  By default, this patch field applies a zero-current (no net diffusive flux)
-  boundary condition. Optionally, it can also impose an inward hydrogen flux
-  associated with waterside corrosion (hydrogen pick-up) of the cladding.
-
-  This boundary condition is intended to be used on the ``C`` field; for
-  related total/partial concentration fields (e.g. ``Ctot``/``Cpp``), use
-  ``zeroGradient`` instead.
-formulation: |
-  The patch field represents a hydrogen boundary condition combining (i) a
-  zero-current diffusive boundary contribution and (ii) optional imposed
-  inward hydrogen pick-up flux. The implementation builds the patch
-  coefficients for the hydrogen transport equation using the local
-  diffusion coefficient field and the patch geometry.
-
-  The boundary condition uses:
-  - a constant ingress rate (hydrogen pick-up) to represent an imposed
-    inward flux at the boundary, and
-  - a diffusion-related term assembled from the diffusion coefficient and
-    patch ``deltaCoeffs`` to couple the boundary value to the interior.
-
-  The Soret/stress-driven contributions are represented in the code via a
-  patch flux field ``phiH`` (looked up as a surface flux) and converted to a
-  per-area contribution by dividing by the patch face area magnitude.
-
-  $$ \delta_D = D_H \, \deltaCoeffs $$
-  $$ \phi = \frac{\phi_H}{|S_f|} $$
-  $$ \text{(boundary current)} \;\; \sim \;\; \text{(zero-current by default)} \;+\; \text{(optional ingress)} $$
-
-  where:
-  - $D_H$ is the hydrogen diffusion coefficient field (read from the
-    ``hydrogenTransportSolver`` via ``diffH()``)
-  - $\deltaCoeffs$ is the OpenFOAM patch coefficient (from ``patch().deltaCoeffs()``)
-  - $\phi_H$ is the surface hydrogen flux field (looked up as patch field ``phiH``)
-  - $|S_f|$ is the patch face area magnitude (from ``patch().magSf()``)
-  - the optional ingress term is controlled by ``HPickUp`` and related inputs
+  Apply to the outer cladding surface only; use ``zeroGradient`` for
+  ``Ctot`` / ``Cpp`` fields.
 options:
-- key: Q
+- key: value
   type: scalar
-  required: false
+  required: true
+  description: Initial field value on the patch.
+- key: ingressRate
+  type: scalar
+  required: true
   description: |
-    Heat of transport (optional). The header comment states that this value
-    must correspond to the value used in the hydrogen transport solver.
-
-    Note: In the provided source excerpt, the Soret-term construction is
-    commented out; the actual boundary flux assembly relies on the patch
-    flux field ``phiH``.
+    Prescribed hydrogen ingress rate on the patch. This field is read from
+    the patch-field dictionary and contributes as the boundary source term.
 - key: HPickUp
   type: bool
   required: false
   default: false
-  description: |
-    If ``true``, activates hydrogen pick-up due to waterside corrosion and
-    applies an inward hydrogen ingress flux at the patch.
+  description: Activate the hydrogen pick-up ingress flux from waterside corrosion.
 - key: volFactor
   type: bool
   required: false
   default: false
   description: |
-    If ``true`` together with ``HPickUp true``, uses a volume-factor
-    correction based on the cladding inner/outer radii to account for the
-    reduced effective volume of the cladding versus the growing oxide layer.
+    Apply a volume correction for the shrinking metal cross-section.
+    Requires ``rinner`` and ``router`` when true.
 - key: rinner
   type: scalar
   required: false
-  description: |
-    Cladding inner radius in meters. Required if ``volFactor true``.
+  description: Cladding inner radius (m). Required when ``volFactor true``.
 - key: router
   type: scalar
   required: false
-  description: |
-    Cladding outer radius in meters. Required if ``volFactor true``.
+  description: Cladding outer radius (m). Required when ``volFactor true``.
 - key: fH
   type: scalar
   required: false
   default: 0.15
   description: |
-    Hydrogen pick-up fraction used to scale the ingress flux when
-    ``HPickUp true``. Default is 0.15.
-
-    The header provides guidance:
-    - Zircaloy-4: 0.15 to 0.2
-    - ZIRLO: 0.25
-    - Optimized ZIRLO: 0.25
-    - M5: 0.15
+    Hydrogen pick-up fraction (dimensionless). Typical values:
+    Zircaloy-4 0.15–0.2, ZIRLO 0.25, M5 0.15.
+- key: Q*
+  type: scalar
+  required: false
+  description: Heat of transport (J/mol). Must match the value used in the transport solver.
 usage:
-- comment: |
-    Example boundary condition on a cladding patch named ``cladOuter``.
-  snippet: |-
-    boundaryField
+- snippet: |-
+    cladOuter
     {
-        ...
-        cladOuter
-        {
-            type hydrogenTransport;
-
-            Q 25500; // Optional. Heat of transport (must match solver usage).
-
-            HPickUp true; // Optional. Default is false.
-
-            volFactor true; // Optional. Default is false.
-            rinner 0.004565; // Required if volFactor is true.
-            router 0.005125; // Required if volFactor is true.
-
-            fH 0.15; // Optional. Default is 0.15.
-        }
+        type    hydrogenTransport;
+        HPickUp true;
+        fH      0.15;
+        value   uniform 0;
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options
+  - formulation
+  formulation_added: true
+formulation: |
+  This boundary condition imposes a hydrogen flux balance combining Fickian
+  diffusion, the transported ``phiH`` flux, and an inward corrosion-ingress
+  flux. The sign convention below takes the outward patch normal as positive;
+  it is the finite-volume form of a mixed flux boundary condition
+  (Duderstadt and Hamilton; Todreas and Kazimi).
+
+  $$
+  J=-D\frac{\partial C}{\partial n}+F=-I
+  $$
+
+  $$
+  F=\frac{\phi_H}{A},\qquad
+  C_b=C_i+\frac{I+F}{D\delta}
+  $$
+
+  - $C$ is the dissolved hydrogen concentration, corresponding to ``Css``.
+  - $C_b$ and $C_i$ are the patch and adjacent internal-cell concentrations.
+  - $J$ is the total outward hydrogen flux.
+  - $D$ is the hydrogen diffusion coefficient, corresponding to ``diffH``.
+  - $F$ is the non-Fickian transported flux per unit area.
+  - $\phi_H$ is the integrated ``phiH`` surface flux.
+  - $A$ is the patch-face area, corresponding to ``magSf``.
+  - $I$ is the effective inward ingress rate, set by ``ingressRate`` and the ``HPickUp``/``volFactor`` options.
+  - $\delta$ is the cell-to-face coefficient, corresponding to ``deltaCoeffs``.
+  - $n$ is the outward unit normal and $C_b$ is evaluated by the patch field.

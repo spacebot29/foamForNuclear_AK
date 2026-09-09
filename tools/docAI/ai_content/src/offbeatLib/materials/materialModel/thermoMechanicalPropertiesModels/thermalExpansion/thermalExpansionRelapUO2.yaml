@@ -1,36 +1,51 @@
 description: |
-  Class modelling thermal expansion of UO2 fuel derived from Relap.
+  Class modelling thermal expansion of UO2 fuel using the Relap correlation. The
+  thermal strain tensor is computed relative to the reference temperature as
+  \f[
+    \boldsymbol{\varepsilon}(T) =
+    \left[
+      K_1 T - K_2 + K_3 \exp\left(-\frac{E_D}{kT}\right)
+      - \left(K_1 T_\mathrm{ref} - K_2
+      + K_3 \exp\left(-\frac{E_D}{kT_\mathrm{ref}}\right)\right)
+    \right]\mathbf{I}.
+  \f]
+  The symbols in this expression are set by the ``K1``, ``K2``, ``K3``, ``ED``,
+  and ``k`` input parameters.
 options:
 - key: ED
   type: scalar
   required: false
   default: 1.32e-19
   description: |
-    Option read by the model.
+    Activation-energy parameter in the exponential term of the Relap thermal
+    expansion correlation.
 - key: K1
   type: scalar
   required: false
   default: 9.8e-06
   description: |
-    Option read by the model.
+    Coefficient of the absolute temperature term in the Relap thermal
+    expansion correlation.
 - key: K2
   type: scalar
   required: false
   default: 0.00261
   description: |
-    Option read by the model.
+    Constant term in the Relap thermal expansion correlation.
 - key: K3
   type: scalar
   required: false
   default: 0.316
   description: |
-    Option read by the model.
+    Coefficient of the exponential term in the Relap thermal expansion
+    correlation.
 - key: k
   type: scalar
   required: false
   default: 1.38e-23
   description: |
-    Option read by the model.
+    Boltzmann-constant parameter used in the exponential term of the Relap
+    thermal expansion correlation.
 usage:
 - comment: |
     Example selection of the `UO2Relap` thermalExpansion model.
@@ -51,9 +66,36 @@ usage:
         }
       }
     }
-dictionary: thermalExpansion
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - description
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The model represents UO2 thermal expansion as an isotropic thermal strain
+  relative to the reference temperature. It evaluates the Relap correlation
+  at each fuel temperature and writes the resulting tensor to the thermal
+  expansion field. This convention follows the standard thermoelastic
+  treatment described by Todreas and Kazimi.
+
+  $$
+  \boldsymbol{\varepsilon}(T) =
+  \left[
+  aT-b+c\exp\left(-\frac{E}{k_{\mathrm{B}}T}\right)
+  -aT_{\mathrm{ref}}+b
+  -c\exp\left(-\frac{E}{k_{\mathrm{B}}T_{\mathrm{ref}}}\right)
+  \right]\mathbf{I}
+  $$
+
+  - $\boldsymbol{\varepsilon}(T)$ is the isotropic thermal strain tensor written
+    to ``sf``.
+  - $T$ is the local absolute temperature supplied to ``correct``.
+  - $T_{\mathrm{ref}}$ is the reference temperature used by the thermal
+    expansion model.
+  - $a$, $b$, and $c$ are set by ``K1``, ``K2``, and ``K3``, respectively.
+  - $E$ is the activation-energy parameter set by ``ED``.
+  - $k_{\mathrm{B}}$ is the Boltzmann-constant parameter set by ``k``.
+  - $\mathbf{I}$ is the second-order identity tensor.

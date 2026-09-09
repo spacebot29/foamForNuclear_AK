@@ -25,70 +25,15 @@ Class
     Foam::sliceMapperByMaterial
 
 Description
-    The slices are created material by material. The number and height of the 
-    slices are provided by the user in the materials subdictionary.
+    Slice mapper where slices are created material by material. The number and
+    height of slices are provided per material in the `materials` sub-dict
+    (defaults to 1 slice per material).
 
-________________________________________________________________________________
-
-\par Options
-    The `byMaterial` slice mapper requires only a few options per material in the 
-    respective subdictionary located within the `solverDict`.
-
-    Parameters in `materials` subdictionaries:
-
-	- <b>`nSlices`</b> - Number of axial slices in this material.
-	- <b>`heightSlices`</b> - List of scalar values indicating the height of each slice, 
-    from bottom to top. If `heightSlices` is not specified, the fuel will be split into 
-    `nSlices` uniform slices.
-
-    \warning
-	Note that the number of axial slices cannot exceed the number of axial cells
-	in the mesh, as this would likely result in a Fatal Error during the simulation.
-
-    \warning
-	If specifying the slice heights manually, ensure that the total height of all
-	slices matches the actual height of the mesh exactly.
-
-________________________________________________________________________________
-
-Usage
-    Here is a code snippet of the `solverDict` as an example of how to correctly 
-    set the `byMaterial` axial mapper:
-
-    \verbatim
-        ...
-        sliceMapper     byMaterial;
-
-        materials
-        {
-            fuel
-            {
-                material   UO2;
-
-                ...
-
-                nSlices 10;
-
-                // If heightSlices is not specified, the fuel will be split
-                // nSlices uniform slices.
-                // In this example, the fuel (0.5m long) is split in 5 slices of 
-                // 0.1m
-                heightSlices( 0.1 0.1 0.1 0.1 0.1);
-
-                ...
-            }
-        }
-    \endverbatim 
+    \par Documentation
+        See sliceMapperByMaterial.yaml for full options reference.
 
 SourceFiles
     sliceMapperByMaterial.C
-
-\todo
-    -Check byMaterial slice mapper in multiprocessor
-    -The addressing is based on the location of the cell center. Maybe other algorithms
-    should be developed to allow for partial split of a cell between two consecutive
-    slices? 
-    -Possible introduction of cutting planes?
 
 \mainauthor
     A. Scolaro - EPFL (ECOLE POLYTECHNIQUE FEDERALE DE LAUSANNE, Switzerland, 

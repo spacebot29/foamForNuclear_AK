@@ -1,0 +1,108 @@
+description: |
+  Implicit penalty-based contact boundary condition for a pair of
+  ``regionCoupledOFFBEAT`` patches coupled via AMI. Adds the contact
+  contribution implicitly to the system matrix, which generally improves
+  convergence compared to the explicit ``gapContact`` formulation. Optionally
+  models Coulomb friction and treats the interface as glued.
+
+options:
+  - key: value
+    type: vector
+    required: true
+    description: Initial displacement value on the patch.
+
+  - key: patchType
+    type: word
+    required: false
+    default: '"regionCoupledOFFBEAT"'
+    description: Must be set to ``regionCoupledOFFBEAT``.
+
+  - key: method
+    type: word
+    required: false
+    default: '"implicitPenalty"'
+    description: |
+      Contact algorithm. Options: ``"implicitPenalty"`` (default),
+      ``"augmentedLagrangian"``. With ``"implicitPenalty"``, ``penaltyFactor``
+      is required.
+
+  - key: penaltyFactor
+    type: scalar
+    required: false
+    description: |
+      Penalty scale factor for the normal contact pressure. Required when
+      ``method`` is ``"implicitPenalty"`` (the default). Larger values give
+      stiffer contact but may reduce convergence.
+
+  - key: penaltyFactorFriction
+    type: scalar
+    required: true
+    description: Penalty scale factor for the tangential (frictional) forces.
+
+  - key: frictionCoefficient
+    type: scalar
+    required: false
+    default: 0.0
+    description: Coulomb friction coefficient.
+
+  - key: offset
+    type: scalar
+    required: false
+    default: 0.0
+    description: Offset added to the gap width. A positive value increases the gap.
+
+  - key: glued
+    type: bool
+    required: false
+    default: false
+    description: |
+      If true, treat the two surfaces as bonded (no relative motion allowed
+      across the interface).
+
+  - key: relax
+    type: scalar
+    required: false
+    default: 1.0
+    description: Under-relaxation factor for gradient updates.
+
+  - key: relativePenetrationTolerance
+    type: scalar
+    required: false
+    description: |
+      Relative penetration tolerance as a fraction of the cell size. The
+      penalty ramps over a band of this width rather than switching
+      instantaneously. C++ default is ``SMALL`` (≈ 1e-15, effectively a hard
+      switch). Typical explicit values: 0.001–0.05.
+
+  - key: absolutePenetrationTolerance
+    type: scalar
+    required: false
+    description: |
+      Absolute penetration tolerance (m), same role as
+      ``relativePenetrationTolerance`` but expressed in metres. C++ default
+      is ``SMALL`` (≈ 1e-15). The maximum of the relative and absolute
+      tolerances is applied.
+
+  - key: pressure
+    type: scalar
+    required: false
+    description: |
+      Initial/reference normal contact pressure (Pa). Written as
+      ``uniform <value>``. Rarely needed by users — overridden internally
+      from the ``gapGas`` model after the first iteration.
+
+usage:
+  - title: Implicit contact between fuel and cladding
+    snippet: |
+      "fuelOuter|cladInner"
+      {
+          type                  implicitGapContact;
+          patchType             regionCoupledOFFBEAT;
+          penaltyFactor         0.1;
+          penaltyFactorFriction 0.1;
+          frictionCoefficient   0.0;
+          offset                0.0;
+          glued                 false;
+          relax                 1.0;
+          value                 $internalField;
+      }

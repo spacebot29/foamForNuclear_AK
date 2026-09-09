@@ -1,14 +1,18 @@
 description: |
-  Class modelling isotropic thermal expansion in MA-MOX fuel (for Pu = 0.3).
+  Class modelling isotropic thermal expansion in MA-MOX fuel. The plutonium-to-metal ratio is supplied through the ``ratioPuMetal`` input parameter; the implementation is not restricted to Pu = 0.3.
   Source: JNM 469 (2016) 223-227.
-  url: https://doi.org/10.1016/j.jnucmat.2015.11.048
+  URL: https://doi.org/10.1016/j.jnucmat.2015.11.048
 options:
 - key: oxygenMetalRatio
   type: scalar
   required: false
   description: |
-    Oxygen-to-metal ratio, $\mathrm{OM}$.
-    If not provided in this model dictionary, it is read from the material base dictionary (preferred), with a default value of 2.0.
+    Oxygen-to-metal ratio. If not provided in the model dictionary, it is read from the material base dictionary; if it is absent there as well, it defaults to 2.0.
+- key: ratioPuMetal
+  type: scalar
+  required: true
+  description: |
+    Plutonium-to-metal ratio, used as :math:`c_{\mathrm{Pu}}` in the thermal-expansion correlation.
 usage:
 - comment: |
     Example selection of the `MaUPuO2Kato` thermalExpansion model.
@@ -25,9 +29,23 @@ usage:
         }
       }
     }
+formulation: |
+  The relative thermal expansion is evaluated as a cubic polynomial in temperature:
+  $$\frac{\Delta L}{L_0}(T) = a_0(c_{\mathrm{Pu}},x) + a_1(c_{\mathrm{Pu}},x)T + a_2(c_{\mathrm{Pu}},x)T^2 + a_3(c_{\mathrm{Pu}},x)T^3,$$
+  where :math:`c_{\mathrm{Pu}}` is set by the ``ratioPuMetal`` parameter and
+  :math:`x = 2 - \mathrm{OM}` is the deviation from stoichiometry, with :math:`\mathrm{OM}` set by ``oxygenMetalRatio``. Each coefficient :math:`a_i` is a quadratic function of :math:`c_{\mathrm{Pu}}` and :math:`x`.
+
+  The isotropic thermal expansion tensor is computed relative to the reference temperature :math:`T_{\mathrm{ref}}`:
+  $$\boldsymbol{\epsilon}_{\mathrm{th}} =
+  \left[
+  \frac{\Delta L}{L_0}(T) -
+  \frac{\Delta L}{L_0}(T_{\mathrm{ref}})
+  \right]\mathbf{I}.$$
+  Values whose components are below the implementation tolerance are set to zero to avoid numerical instabilities at constant temperature.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - options
+  - formulation

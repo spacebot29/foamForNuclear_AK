@@ -13,9 +13,10 @@ options:
   - key: densityFraction
     type: scalar
     required: false
-    default: 0.95
     description: |
       Initial density fraction (relative density) used by the model.
+      If not specified here, the value is inherited from the parent material
+      dict. Falls back to ``0.95`` if absent from both.
 
   - key: Tsintering
     type: scalar
@@ -80,7 +81,7 @@ usage:
       {
           fuel
           {
-              material UO2;
+              type UO2;
 
               densification
               {

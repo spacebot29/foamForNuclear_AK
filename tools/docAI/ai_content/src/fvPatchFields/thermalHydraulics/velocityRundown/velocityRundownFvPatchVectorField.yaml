@@ -2,50 +2,58 @@ description: |-
   Time-dependent velocity inlet boundary condition that scales an initial
   patch velocity distribution according to a power-law “rundown” function.
 
-  The boundary condition imposes a velocity of the form
+  For times greater than the reference time, the boundary condition imposes
 
-  .. math::
+  $$\mathbf{U}(t) = \mathbf{U}_0 \, (A + B (t - t_0))^C,$$
 
-      \mathbf{U}(t) = \mathbf{U}_0 \, (A + B (t - t_0))^C,
+  where:
 
-  where
+  * $\mathbf{U}_0$ is the baseline velocity field on the patch,
+  * $A$, $B$, $C$, and $t_0$ are set by the ``const``, ``coeff``, ``exp``,
+    and ``startTime`` parameters, respectively.
 
-  * :math:`\mathbf{U}_0` is the initial velocity field on the patch,
-  * :math:`A` (``const``), :math:`B` (``coeff``), :math:`C` (``exp``) and
-    :math:`t_0` (``startTime``) are user-specified coefficients.
-
-  Internally, the initial field :math:`\mathbf{U}_0` is interpreted as the
-  velocity at the current simulation time. If the simulation time is already
-  greater than ``startTime`` at construction, the field is rescaled so that
-  the subsequent time evolution follows the prescribed power law.
+  For times less than or equal to ``startTime``, the patch field remains equal
+  to the initial value. Internally, the initial field $\mathbf{U}_0$ is
+  interpreted as the velocity at the current simulation time. If the
+  simulation time is already greater than ``startTime`` at construction, the
+  field is rescaled so that the subsequent time evolution follows the
+  prescribed power law.
 options:
 - key: value
   type: vectorField
   required: true
   description: |-
-    Initial velocity field on the patch, read using the standard ``value`` entry.
-    Interpreted as :math:`\mathbf{U}(t)` at the current simulation time.
-    The underlying field :math:`\mathbf{U}_0` is reconstructed from this using the
-    rundown function if ``time > startTime`` at construction.
+    Initial velocity field on the patch, read using the standard ``value``
+    entry. It is interpreted as $\mathbf{U}(t)$ at the current simulation
+    time. If the simulation time is greater than ``startTime`` at
+    construction, the underlying field $\mathbf{U}_0$ is reconstructed by
+    dividing by the rundown factor.
 - key: const
   type: scalar
   required: true
-  description: Parameter :math:`A` in the rundown expression ``(A + B (t - t0))^C``.
+  description: |-
+    Sets $A$ in the rundown expression
+    $(A + B (t - t_0))^C$.
 - key: coeff
   type: scalar
   required: true
-  description: Parameter :math:`B` in the rundown expression ``(A + B (t - t0))^C``.
+  description: |-
+    Sets $B$ in the rundown expression
+    $(A + B (t - t_0))^C$.
 - key: exp
   type: scalar
   required: true
-  description: Exponent :math:`C` in the rundown expression ``(A + B (t - t0))^C``.
+  description: |-
+    Sets the exponent $C$ in the rundown expression
+    $(A + B (t - t_0))^C$.
 - key: startTime
   type: scalar
   required: true
   description: |-
-    Reference time :math:`t_0` at which the rundown function begins.
-    For ``t <= startTime``, the patch field remains equal to the initial value;
-    for later times it evolves with the power law.
+    Sets the reference time $t_0$ at which the rundown function begins.
+    For times less than or equal to ``startTime``, the patch field remains
+    equal to the initial value; for later times it evolves with the power
+    law.
 usage:
 - comment: 'Example: velocity rundown starting from a uniform inlet velocity,      decaying in time with a power-law from
     ``startTime`` onward.'
@@ -71,7 +79,8 @@ notes:
   restarted at a time greater than ``startTime`` so the prescribed form
   holds from the current time onward.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
   - options

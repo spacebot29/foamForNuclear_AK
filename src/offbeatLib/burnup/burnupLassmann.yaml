@@ -121,7 +121,7 @@ usage:
         heatSourceName  "Q";
 
         // Convergence criterion for depletion iterations. By default set to 1e-2.
-        convergePrecision 1e-2;
+        convergencePrecision 1e-2;
       }
 
       // ... Rest of solverDict

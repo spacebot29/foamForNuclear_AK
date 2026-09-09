@@ -1,46 +1,63 @@
 description: |
-  Coupled boundary condition that enforces continuity for the temperature field
-  between two regions with different material properties.
-
-  This boundary condition assumes that the same boundary condition is applied to a
-  pair of `regionCoupledOFFBEAT` patches, which are coupled using the AMI
-  (Arbitrary Mesh Interface) mapping algorithm.
-formulation: |
-  This patch field provides the coupling weights used by the underlying
-  `regionCoupledFvPatchScalarField` mechanism to enforce temperature continuity
-  across a coupled interface.
-
-  The coupling is based on a conductivity-like quantity (`kappa`) and an
-  effective distance (`deltas`) normal to the patch, so that the interface
-  weighting is proportional to a local conductance.
-
-  $$ \alpha = \frac{\kappa}{\delta} $$
-
-  where:
-
-  - $\alpha$ is the local weight (as a function of patch face)
-  - $\kappa$ is the conductivity field named by ``kappa`` (default: ``k``)
-  - $\delta$ is the effective patch distance (``deltas`` from the coupled patch geometry)
-
-  The neighbor-side values of $\kappa$ and $\delta$ are obtained by AMI
-  interpolation from the coupled patch, and the base class uses these weights
-  to assemble the coupled boundary condition.
+  Coupled temperature boundary condition that enforces thermal continuity
+  between two solid (or solid–fluid) regions connected via a pair of
+  ``regionCoupledOFFBEAT`` patches mapped through AMI. The condition
+  matches the heat flux on both sides of the interface.
 options:
+- key: value
+  type: scalar
+  required: true
+  description: Initial temperature (K) on the patch.
+- key: patchType
+  type: word
+  required: false
+  default: regionCoupledOFFBEAT
+  description: Must be set to ``regionCoupledOFFBEAT``.
 - key: kappa
   type: word
   required: false
   default: k
-  description: |
-    Name of the conductivity field used to compute the coupling weights.
-    By default, it is set to ``k``, which is the field name for conductivity
-    used by the OFFBEAT material class.
-- key: value
-  type: scalar
-  required: false
-  description: |
-    Initial value of the patch temperature field.
-usage: []
+  description: Name of the thermal conductivity field.
+usage:
+- snippet: |-
+    "fuelOuter|cladInner"
+    {
+        type        temperatureCoupled;
+        patchType   regionCoupledOFFBEAT;
+        kappa       k;
+        value       $internalField;
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The interface is modeled as one-dimensional steady conduction across the
+  adjacent half-cell distances, with conductivity obtained from each region
+  and the neighboring values mapped through AMI. Thermal continuity is imposed
+  by equating the normal conductive heat fluxes on both sides (Duderstadt &
+  Hamilton; Todreas & Kazimi).
+
+  $$
+  q''_P = q''_N,\qquad
+  \kappa_P\frac{T_I-T_P}{\delta_P}
+  =
+  \kappa_N\frac{T_N-T_I}{\delta_N}
+  $$
+
+  - $T_P$ is the cell-centre temperature on the local side.
+  - $T_N$ is the AMI-interpolated cell-centre temperature on the neighboring side.
+  - $T_I$ is the reconstructed interface temperature.
+  - $\kappa_P$ is the local thermal conductivity from the field named by ``kappa``.
+  - $\kappa_N$ is the AMI-interpolated neighboring thermal conductivity.
+  - $\delta_P$ and $\delta_N$ are the local and neighboring normal cell-to-face distances.
+  - $q''_P$ and $q''_N$ are the conductive heat fluxes directed toward the interface.
+  - $T_I$ is therefore
+    $$
+    T_I =
+    \frac{(\kappa_P/\delta_P)T_P+(\kappa_N/\delta_N)T_N}
+    {(\kappa_P/\delta_P)+(\kappa_N/\delta_N)}
+    $$

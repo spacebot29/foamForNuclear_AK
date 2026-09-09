@@ -25,40 +25,9 @@ Class
     Foam::fmiLhgr
 
 Description
-    Derived from the base heatSource class, this class act as the parent class 
-    for all heat source models that define the linear heat generation rate (lhgr)
-    as an additional field. 
+    Heat source model that receives the linear heat generation rate (lhgr)
+    from an FMI (Functional Mock-up Interface) port.
 
-    The class typeName is "fmiLhgr", and it allows to define a lhgr 
-    which come from an FMI port.
-
-Usage
-    In solverDict file:
-    \verbatim
-    heatSource fmiLhgr;
-
-    heatSourceOptions
-    {
-        lhgrNameFromFMU     offbeatLhgr;
-        initialLhgr         230e2;
-        // or
-        initialQavg         0.0;
-
-        // Optional
-        alpha               1.0;
-        ...
-    }
-    \endverbatim
-
-    where the entries mean:
-    \table
-        Property        | Description                   | Type   | Req'd | Dflt
-        lhgrNameFromFMU | FMI port name                 | word   |  yes  | -
-        initialLhgr     | Initial LHGR                  | scalar |  no   | 0.0
-        initialQavg     | Initial average power density | scalar |  no   | 0.0
-        alpha           | Relation factor               | scalar |  no   | 1.0
-    \endtable
-    
 SourceFiles
     heatSource.C
 

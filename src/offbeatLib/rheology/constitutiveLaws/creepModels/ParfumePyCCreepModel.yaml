@@ -1,0 +1,73 @@
+description: |
+  Irradiation creep model for dense inner PyC (IPyC/OPyC) layers
+  (PARFUME approach).
+
+  Computes the creep strain rate for the inner/outer pyrocarbon (PyC) layers
+  in TRISO fuel particles using the PARFUME code approach. The model
+  structure is identical to ``ParfumeBufferCreepModel`` but targets the
+  denser PyC layer with potentially different coefficient values.
+
+options:
+  - key: relax
+    type: scalar
+    required: false
+    default: 1.0
+    description: Under-relaxation factor for the creep strain increment update.
+
+  - key: densityName
+    type: word
+    required: false
+    default: rho
+    description: Name of the density field (kg/m³) in the mesh registry.
+
+  - key: fastFluxName
+    type: word
+    required: false
+    default: fastFlux
+    description: |
+      Name of the fast neutron flux field (n/m²·s) in the mesh registry.
+
+  - key: creepAmplificationCoefficient
+    type: scalar
+    required: false
+    default: 2.0
+    description: |
+      Amplification factor applied to the base irradiation creep coefficient.
+
+  - key: poissonRationForCreep
+    type: scalar
+    required: false
+    default: 0.5
+    description: |
+      Effective Poisson's ratio for the creep strain calculation
+      (dimensionless).
+
+  - key: fluxConversionFactor
+    type: scalar
+    required: false
+    default: 1.0
+    description: |
+      Conversion factor applied to the fast flux field before use in the
+      creep correlation.
+
+usage:
+  - comment: |
+      Inside the constitutive law dict (e.g. ``misesPlasticCreep``):
+    snippet: |
+      materials
+      {
+          fuel
+          {
+              // ...
+              constitutiveLaw
+              {
+                  type  misesPlasticCreep;
+                  // ...
+                  creep
+                  {
+                      type  PyCParfume;
+                  }
+              }
+          }
+      }
+

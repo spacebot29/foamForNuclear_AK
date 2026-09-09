@@ -44,8 +44,8 @@ class GapContact(TractionDisplacement):
         (default: 0; required: False)
 
     relaxInterfacePressure : scalar
-        Relaxation factor for the normal pressure update.
-        Typical values: 0.01 to 1.
+        Relaxation factor for the normal pressure update. For stiff contacts
+        values of 0.01–0.1 improve convergence.
         (default: 1; required: False)
 
     relaxFriction : scalar
@@ -110,7 +110,7 @@ class GapContact(TractionDisplacement):
             penaltyFactor: float=0.1,
             penaltyFactorFriction: float=0.1,
             frictionCoefficient: float=0,
-            relaxInterfacePressure: float=0,
+            relaxInterfacePressure: float=1,
             relaxFriction: float=1,
             offset: float=0,
             rigidMasterNormal: bool=False,

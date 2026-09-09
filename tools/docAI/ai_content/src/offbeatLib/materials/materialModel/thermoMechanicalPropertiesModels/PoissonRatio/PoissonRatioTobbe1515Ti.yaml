@@ -7,23 +7,23 @@ options:
   required: false
   default: 0.277
   description: |
-    Parameter used in the Tobbe correlation. Default value is $0.277$.
+    Option read by the model.
 - key: par2
   type: scalar
   required: false
   default: 6e-5
   description: |
-    Parameter used in the Tobbe correlation. Default value is $6\times 10^{-5}$.
+    Option read by the model.
 usage:
 - comment: |
-    Example selection of the `Steel1515TiTobbe` thermalExpansion model.
+    Example selection of the `Steel1515TiTobbe` PoissonRatio model.
   snippet: |-
     materials
     {
       cladding
       {
         type Steel1515Ti;
-        thermalExpansion
+        PoissonRatio
         {
           type Steel1515TiTobbe;
           // par1 0.277;
@@ -31,8 +31,23 @@ usage:
         }
       }
     }
+formulation: |
+  The model uses the linear Tobbe correlation to evaluate the temperature-dependent
+  Poisson's ratio of 15-15 Ti cladding:
+
+  $$
+  \nu(T) = p_1 + p_2 T
+  $$
+
+  - $\nu(T)$ is the Poisson's ratio evaluated at temperature $T$.
+  - $T$ is the material temperature supplied to ``correct``.
+  - $p_1$ is the dimensionless intercept, set by ``par1``.
+  - $p_2$ is the temperature coefficient, set by ``par2``.
+
+  The resulting value is assigned to the material-property field ``sf`` at the
+  addresses specified by ``addr``. This empirical formulation follows the Tobbe
+  (1975) correlation for 15-15 Ti steel.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - options
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

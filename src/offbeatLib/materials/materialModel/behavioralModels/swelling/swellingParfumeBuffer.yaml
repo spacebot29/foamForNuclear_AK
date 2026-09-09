@@ -28,71 +28,75 @@ options:
     description: |
       Conversion factor applied to the flux/fluence input.
   - key: tempValues
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model data table.
   - key: BAFValues_r
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model data table.
   - key: densityValues
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model data table.
   - key: strain_iso
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model option.
   - key: a1_r
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model data table.
   - key: a2_r
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model data table.
   - key: a3_r
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model data table.
   - key: a4_r
-    type: scalar
+    type: list[scalar]
     required: true
     description: |
       Model data table.
 
 usage:
   - comment: |
-      Example selection of `BufferParfume`.
+      Example selection of the BufferParfume swelling model:
     snippet: |
-        materials
-        {
-            Buffer
-            {
-                type Buffer;
+      materials
+      {
+          Buffer
+          {
+              type Buffer;
+              // ...
+              swelling
+              {
+                  type  BufferParfume;
 
-                swelling
-                {
-                    type BufferParfume;
-                    // densityName rho;
-                    // fastFluenceName fastFluence;
-                    // fastFluxName fastFlux;
-                    // fluxConversionFactor 1.0;
-                    tempValues <required>;
-                    BAFValues_r <required>;
-                    densityValues <required>;
-                    strain_iso <required>;
-                    a1_r <required>;
-                    a2_r <required>;
-                    a3_r <required>;
-                    a4_r <required>;
-                }
-            }
-        }
+                  // optional
+                  // densityName        rho;
+                  // fastFluenceName    fastFluence;
+                  // fastFluxName       fastFlux;
+                  // fluxConversionFactor 1.0;
+
+                  // required data tables
+                  tempValues    ( 300  600  900  1200 );
+                  BAFValues_r   ( 1.0  1.0  1.0  1.0  );
+                  densityValues ( 1.0  1.0  1.0  1.0  );
+                  strain_iso    ( 0.0  0.0  0.0  0.0  );
+                  a1_r          ( 0.0  0.0  0.0  0.0  );
+                  a2_r          ( 0.0  0.0  0.0  0.0  );
+                  a3_r          ( 0.0  0.0  0.0  0.0  );
+                  a4_r          ( 0.0  0.0  0.0  0.0  );
+              }
+          }
+      }

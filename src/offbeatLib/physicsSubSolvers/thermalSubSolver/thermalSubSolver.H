@@ -25,58 +25,18 @@ Class
     Foam::thermalSubSolver
 
 Description
-    When using the `constant` thermal solver class, the temperature field `T`
-    remains unchanged from its initial configuration throughout the simulation.
-
-    \note
-    While the `constant` solver keeps the `T` field fixed by default, it is possible 
-    to alter the `T` field during the simulation by leveraging advanced OpenFOAM 
-    features like `#codeStream#`, `funkySetFields`, or specific function objects.
-
-	\note
-	At the moment, the `constant` class is one of two possible choices to
-	couple OFFBEAT to an external solver that provides the `T` field directly at
-	every time-step. At every coupled iteration, simply substitute the `T` file
-	generated with the external solver in the starting time folder and (re)start the
-	OFFBEAT simulation.
+    Base thermal solver class. When set to ``constant``, the temperature field
+    ``T`` remains unchanged from its initial configuration throughout the
+    simulation. It is the natural choice when coupling OFFBEAT to an external
+    solver that supplies the ``T`` field: substitute the generated ``T`` file in
+    the starting time folder and (re)start OFFBEAT at each coupled iteration.
 
     \warning
-    For backward-compatibility, `fromLatestTime` can be still used as the typename
-    for the `constant` thermal solver. However, its use is deprecated.
-	
-________________________________________________________________________________
+    For backward-compatibility, ``fromLatestTime`` can still be used as the
+    typename for the ``constant`` thermal solver. However, its use is deprecated.
 
-\par Options	
-	As a `thermalSubSolver` class, `constant` **allows** the user to specify
-	a few additional parameters in the `thermalOptions` sub-dictionary located 
-	within the `solverDict`.
-    
-    Parameters in `thermalOptions`:
-	
-	- <b>`heatFluxSummary`</b> - It activates the calculation of the heat flowing out from
-	every surface of the domain, printing this information on the terminal. **It is
-	set to false by default**.
-	- <b>`calculateEnthalpy`</b> - It activates the calculation of the enthalpy deposited
-	in the fuel materials (useful for RIA cases). **It is set to false by default**.
-	
-________________________________________________________________________________
-
-Usage
-	Here is a code snippet of the `solverDict` to be used for activating the
-	`constant` thermal class:
-	
-	\verbatim
-        thermalSolver constant;
-
-        thermalOptions
-        {
-            // Print summary of boundary-heat fluxes at each iteration
-            heatFluxSummary false;
-
-            // Activate calculation of enthalpy - false by default
-            calculateEnthalpy false;
-        }
-	\endverbatim
+\par Documentation
+    See thermalSubSolver.yaml for full options reference.
 
 SourceFiles
     thermalSubSolver.C

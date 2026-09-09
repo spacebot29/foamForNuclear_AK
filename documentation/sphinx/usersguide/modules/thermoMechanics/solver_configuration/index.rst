@@ -67,7 +67,7 @@ A simplified example is shown below.
         type Lassmann;
     }
 
-    fgr
+    fissionGasRelease
     {
         type SCIANTIX;
     }
@@ -130,6 +130,7 @@ The following pages describe the available models for each physics.
    fast_flux
    fission_gas_release
    gap_gas
-   element_transport
+   element_transport/index
    rheology
    slice_mapper
+   neutronics_solver

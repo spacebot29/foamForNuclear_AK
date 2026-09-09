@@ -25,10 +25,15 @@ Class
     Foam::ZircaloyLimbackLoca 
 
 Description
-    Limback creep model extended to LOCA using the correlation of
-    Erbacher.
-    
-    \htmlinclude creepModel_ZircaloyLimbackLoca.html
+    Limback creep model for Zircaloy cladding extended to LOCA conditions.
+
+    Extends the Limback-Andersson correlation to Loss-of-Coolant Accident
+    (LOCA) temperature ranges using the Erbacher correlation. Allows
+    independent activation of irradiation, primary, and LOCA creep
+    contributions.
+
+    \par Documentation
+        See ZircaloyLimbackLoca.yaml for full options reference.
 
 SourceFiles 
     ZircaloyLimbackLoca.C

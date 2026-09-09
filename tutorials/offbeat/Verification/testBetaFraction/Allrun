@@ -32,6 +32,7 @@ cp ./postProcessing/probes/0/betaFraction ./betaFractionEq
 cp ./postProcessing/probes/0/T ./TEq
 
 python3 extract_results.py
+exit $?
 
 # rm T*
 # rm betaFraction*

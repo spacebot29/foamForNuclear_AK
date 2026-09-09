@@ -1,45 +1,92 @@
-description: |
-  Mechanics solver class that solves for incremental displacement `DD` in an
-  updated Lagrangian configuration (i.e. the mesh is updated at every time step)
-  and employs a finite-strain mechanics framework.
-
-  Geometric non-linearity is handled via the relative deformation gradient
-  and its Jacobian.
+description: "Mechanics solver class that solves for incremental displacement `DD` in an \nupdated Lagrangian configuration\
+  \ (i.e. the mesh is updated at every time step) \nand employs a finite-strain mechanics framework.\n\nGeometric non-linearity\
+  \ is handled via the relative deformation gradient\nand its Jacobian.\n"
 options:
 - key: strainTensor
   type: word
   required: false
   default: EulerAlmansi
+  description: Select strain tensor definition.
+- key: accelerationScheme
+  type: dictionary
+  location: stressAnalysis
+  required: false
   description: |
-    Select strain tensor definition. Valid options are `linear`, `EulerAlmansi`
-    (default), `Hencky`, and `GreenLagrange`.
+    Optional acceleration scheme used for the displacement correction iterations.
+- key: referencePairs
+  type: list<tuple<label, vector>>
+  location: stressAnalysis
+  required: false
+  description: |
+    Optional list of reference cell-index and reference-vector pairs used by
+    the stress analysis.
 usage:
 - comment: |
     Code snippet of the `solverDict` to activate the
     `largeStrainUpdLag` mechanics solver.
-  snippet: |-
-    mechanicsSolver largeStrainUpdLag;
-
-    mechanicsOptions
+  snippet: |
+    mechanicsSolver
     {
+        type largeStrainUpdLag;
         forceSummary false;
         cylindricalStress false;
         sphericalStress false;
         strainTensor Hencky;
-
-        // RhieChow correction deactived if multiMaterialCorrection is found
         RhieChowCorrection true;
+    }
+- comment: |
+    With multi-material interface correction (recommended for multi-material meshes).
+  snippet: |-
+    mechanicsSolver
+    {
+        type largeStrainUpdLag;
+        strainTensor Hencky;
+        RhieChowCorrection false;
 
         multiMaterialCorrection
         {
-            type none;
+            type uniform;
+            defaultWeights 1.0;
         }
     }
-dictionary: mechanicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - description
+  - formulation
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The solver uses an updated-Lagrangian finite-strain formulation in which the
+  incremental displacement updates the relative deformation gradient and the
+  mesh configuration. The selected strain measure is used with the material
+  rheology to assemble the displacement-equilibrium equations, following
+  standard continuum-mechanics treatments such as Holzapfel.
+
+  $$
+  d=DD,\qquad H=\nabla d,\qquad F_r=I+H^T,\qquad F=F_rF_o,\qquad J_r=\det(F_r),\qquad J=\det(F)
+  $$
+
+  - $d$ is the incremental displacement field stored as `DD`.
+  - $H$ is the displacement-gradient tensor.
+  - $F_r$ is the relative deformation gradient.
+  - $F_o$ is the deformation gradient from the preceding configuration.
+  - $F$ is the total deformation gradient; $J_r$ and $J$ are its relative and total Jacobians.
+
+  The strain measure $\epsilon$ is selected by ``strainTensor``:
+
+  $$
+  e=\frac{1}{2}\left(I-F^{-T}F^{-1}\right),\qquad E=\frac{1}{2}\left(F^TF-I\right),\qquad h=\ln U,\qquad U=(F^TF)^{1/2}
+  $$
+
+  - $e$, $E$, and $h$ are the Euler--Almansi, Green--Lagrange, and Hencky strains.
+  - $U$ is the right stretch tensor, and $\epsilon$ denotes the configured strain measure.
+
+  For isotropic material properties, the stress and equilibrium equations take the form
+
+  $$
+  \sigma=\lambda\,\operatorname{tr}(\epsilon)I+2\mu\epsilon,\qquad \nabla\mathbin{\cdot}\sigma+b=\rho a
+  $$
+
+  - $\sigma$ is the stress tensor; $\lambda$ and $\mu$ are the OpenFOAM material fields.
+  - $b$ is the body-force density, $\rho$ is density, and $a$ is acceleration.

@@ -6,15 +6,28 @@ options:
   required: false
   default: 0.2
   description: |
-    Constant emissivity value. This is read from the ``emissivity`` sub-dictionary as ``emissivityValue`` (defaulting to 0.2).
+    Constant emissivity value.
 usage:
 - comment: |
     Example selection of the constant emissivity model for Molybdenum.
-  snippet: "materials\n{\n    <zoneName>\n    {\n        type Molybdenum;\n        \n        emissivity\n        {\n     \
-    \       type MolybdenumConstant;\n        \n            // Optional override\n            // emissivityValue 0.2;\n  \
-    \      }\n    }\n}"
+  snippet: "materials\n{\n    <zoneName>\n    {\n        type Molybdenum;\n\n        emissivity\n        {\n            type\
+    \ MolybdenumConstant;\n        \n            // Optional override\n            // emissivityValue 0.2;\n        }\n  \
+    \  }\n}"
+formulation: |
+  The model represents a gray, temperature-independent surface emissivity for
+  Molybdenum. Every addressed entry of the emissivity field is assigned the
+  same prescribed value, consistent with the constant-property treatment of
+  radiative surfaces described by Siegel and Howell.
+
+  $$
+  \varepsilon_i = \varepsilon_0,\qquad i \in \mathcal{I}
+  $$
+
+  - $\varepsilon_i$ is the emissivity assigned to addressed entry $i$ of the output field ``sf``.
+  - $\varepsilon_0$ is the constant emissivity specified by ``emissivityValue``; its default value is $0.2$.
+  - $\mathcal{I}$ is the set of entries selected by the address list ``addr``.
+  - $i$ is an index over the addressed entries.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - options
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

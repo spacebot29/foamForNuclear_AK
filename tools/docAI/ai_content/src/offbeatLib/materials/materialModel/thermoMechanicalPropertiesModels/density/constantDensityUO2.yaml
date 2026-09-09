@@ -1,16 +1,22 @@
 description: |
-  Class to set UO2 density to a constant input value.
+  Class to set UO2 density to a constant value.
 options:
 - key: densityFraction
   type: scalar
   required: false
+  default: 0.95
   description: |
-    Fraction of theoretical density. Optional override. If not provided here, the value is read from the material base dictionary (preferred).
+    Fraction of theoretical density. The value in the model dictionary
+    overrides the value in the material base dictionary. If neither
+    dictionary provides this parameter, the default is 0.95.
 - key: theoreticalDensity
   type: scalar
   required: false
+  default: 10960.0
   description: |
-    Theoretical density. Optional override. If not provided here, the value is read from the material base dictionary (preferred).
+    Theoretical UO2 density. The value in the model dictionary overrides
+    the value in the material base dictionary. If neither dictionary
+    provides this parameter, the default is 10960.0.
 usage:
 - comment: |
     Example selection of the `UO2Constant` density model.
@@ -28,10 +34,29 @@ usage:
         }
       }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
+  - formulation
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model uses a constant-density constitutive relation in which the UO2
+  density is the product of a prescribed fraction and the theoretical density.
+  It is independent of temperature and spatial location, consistent with a
+  constant-property material closure (see Todreas and Kazimi).
+
+  $$
+  \rho = f \rho_0
+  $$
+
+  - $\rho$ is the effective UO2 density in kg/m$^3$.
+  - $f$ is the dimensionless density fraction set by ``densityFraction``.
+  - $\rho_0$ is the theoretical UO2 density in kg/m$^3$ set by ``theoreticalDensity``.
+  - $T$ is the temperature field passed to the correction function; it does not
+    affect $\rho$ in this model.
+
+  The resulting value is assigned to the requested entries of the density field
+  by ``correct``.

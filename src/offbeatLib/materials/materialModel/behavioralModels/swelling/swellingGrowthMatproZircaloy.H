@@ -25,26 +25,10 @@ Class
     Foam::swellingGrowthMatproZircaloy
 
 Description
-    Class modelling the irradiation growth phenomenon according to Matpro 
-    correlations.
+    Irradiation growth model for Zircaloy based on MATPRO correlations.
 
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        fuel
-        {
-            material UO2;
-
-            ...
-
-            swellingModel     ZircaloyMatpro;
-        }
-
-        ...
-    }
-    \endverbatim
+    \par Documentation
+        See swellingGrowthMatproZircaloy.yaml for full options reference.
 
 SourceFiles
     swellingGrowthMatproZircaloy.C

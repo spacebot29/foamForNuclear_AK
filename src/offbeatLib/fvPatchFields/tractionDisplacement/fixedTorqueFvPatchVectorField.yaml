@@ -1,0 +1,31 @@
+description: |
+  Applies a fixed torque (N·m) distributed uniformly over the boundary faces.
+  The torque is specified by its magnitude, the rotation axis, and an optional
+  rotation centre (auto-computed from the patch geometry if omitted).
+
+options:
+  - key: torque
+    type: scalar
+    required: true
+    description: Magnitude of the applied torque (N·m).
+
+  - key: axis
+    type: vector
+    required: true
+    description: Rotation axis direction vector (e.g. ``(0 0 1)`` for the z-axis).
+
+  - key: centre
+    type: vector
+    required: false
+    description: Centre of rotation (m). If omitted, computed automatically from the patch.
+
+usage:
+  - title: Torque about the z-axis
+    snippet: |
+      cladOuter
+      {
+          type    fixedTorque;
+          torque  100;
+          axis    (0 0 1);
+          value   uniform (0 0 0);
+      }

@@ -1,47 +1,79 @@
 description: |
-  Yield stress model based on the WGFS RIA fuel codes benchmark Phase II
-  specifications.
+  Yield stress model from the FRAPTRAN fuel code / MATPRO database.
 
-  This implementation follows the yield stress formulation from the
-  Fraptran fuel code and the Matpro database. The yield stress depends on
-  temperature, fast neutron fluence, cold work (CW), and strain rate.
-
-  Runtime type name: ``Fraptran``.
+  Developed for the OECD-NEA RIA fuel-codes benchmark Phase II
+  (WGFS specifications). The yield stress depends on temperature,
+  fast neutron fluence, cold-work fraction, and strain rate according to
+  the FRAPTRAN/MATPRO correlation.
+options:
+- key: phi
+  type: scalar
+  required: true
+  description: |
+    Fast neutron fluence (n/m²). Used to account for irradiation
+    hardening.
+- key: CW
+  type: scalar
+  required: true
+  description: |
+    Cold-work fraction (dimensionless, between 0 and 1). Represents the
+    degree of cold-working in the cladding material.
+usage:
+- comment: |
+    Inside the constitutive law dict for an irradiated Zircaloy cladding:
+  snippet: |-
+    materials
+    {
+        clad
+        {
+            // ...
+            constitutiveLaw
+            {
+                type  misesPlasticity;
+                // ...
+                yieldStress
+                {
+                    type Fraptran;
+                    phi   1.0e25;
+                    CW    0.0;
+                }
+            }
+        }
+    }
 formulation: |
-  The model updates the local yield stress field using a temperature-,
-  fluence-, cold-work-, and strain-rate-dependent correlation (as implemented
-  in the original Fraptran/Matpro formulation).
+  The model represents irradiated Zircaloy yield stress with a
+  temperature-, fluence-, and cold-work-dependent power law in equivalent
+  strain and equivalent strain rate, as used in the FRAPTRAN/MATPRO
+  constitutive correlation.
 
-  The update is performed cell-wise over the provided address list ``addr``.
-  The implementation reads the local elastic modulus ``E``, temperature
-  ``T``, strain ``epsilon``, its previous-time value ``epsilonOld``, and
-  the stress ``sigma`` from the mesh database, and uses the strain-rate
-  information derived from ``epsilon`` and ``epsilonOld`` together with the
-  model parameters ``phiValue_``, ``CWValue_``, and the internal fields
-  ``Kcoeff_``, ``m_``, and ``n_``.
+  $$
+  \sigma_y =
+  K(T,\Phi,C)\,
+  \varepsilon_e^{\,n(T,\Phi,C)}\,
+  \dot{\varepsilon}_e^{\,m(T,\Phi,C)}
+  $$
 
-  $$ \phi = \phiValue_ \times 10^{25} $$
-  $$ CW = CWValue_ $$
-  $$ \dot{\varepsilon} \;\; \text{is derived from } \epsilon \text{ and } \epsilonOld $$
-  $$ \sigma_y = \sigma_y(T,\phi,CW,\dot{\varepsilon}) $$
+  - $\sigma_y$ is the scalar yield stress.
+  - $K$ is the strength coefficient stored in the ``Kcoeff`` field.
+  - $T$ is the temperature field.
+  - $\Phi$ is the fast-neutron fluence specified by ``phi``.
+  - $C$ is the cold-work fraction specified by ``CW``.
+  - $\varepsilon_e$ is the equivalent strain.
+  - $\dot{\varepsilon}_e$ is the equivalent strain rate.
+  - $n$ is the strain-hardening exponent stored in the ``n`` field.
+  - $m$ is the strain-rate exponent stored in the ``m`` field.
 
-  where:
+  The equivalent strain rate is evaluated from successive strain fields,
+  consistently with the time-integration procedure:
 
-  - $\phi$ is the fast neutron fluence scaling used by the model (set by
-    ``phi`` in the input dictionary; internally multiplied by $10^{25}$)
-  - $CW$ is the cold work amount (set by ``CW`` in the input dictionary)
-  - $T$ is the local temperature field ``T``
-  - $\dot{\varepsilon}$ is the local strain-rate measure derived from
-    ``epsilon`` and ``epsilon.oldTime()``
-  - $\sigma_y$ is the updated yield stress computed by the model
-  - $E$ is the local elastic modulus field ``E``
-  - $\sigma$ is the local stress field ``sigma`` (used by the implementation)
-dictionary: neutronicsProperties
-options: []
-externalOptions: []
-optionsLocations: []
-admonitions: []
+  $$
+  \dot{\varepsilon}_e \simeq
+  \frac{\varepsilon_e-\varepsilon_{e,\mathrm{old}}}{\Delta t}
+  $$
+
+  - $\varepsilon_{e,\mathrm{old}}$ is the previous-time-level equivalent strain.
+  - $\Delta t$ is the time-step size.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

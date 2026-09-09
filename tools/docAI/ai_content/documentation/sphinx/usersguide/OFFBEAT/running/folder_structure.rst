@@ -2,7 +2,7 @@ Case Folder Structure
 =====================
 
 The folder structure of an OFFBEAT case is similar to that of typical solvers shipped with
-OpenFOAM (for example, ``icoFoam`` and ``pisoFoam``).
+OpenFOAM, such as ``icoFoam`` and ``pisoFoam``.
 
 .. code-block:: text
 
@@ -37,12 +37,12 @@ At the start of a simulation, an OFFBEAT case folder typically contains the foll
 subfolders:
 
 1. ``0/`` (or an alternative starting-time folder), which defines the initial and boundary
-   conditions for the main solution fields, such as temperature (``T``), displacement
-   (``D``), and gas gap composition (``gapGas``).
+   conditions for the main solution fields, such as temperature (``T``), displacement (``D``),
+   and gas gap composition (``gapGas``).
 
 2. ``constant/``, which contains information that remains unchanged during the simulation,
-   including the computational mesh (stored in the ``polyMesh`` subfolder), material
-   properties, and solver-specific settings defined in the ``solverDict`` file.
+   including the computational mesh, stored in the ``polyMesh`` subfolder, material properties,
+   and solver-specific settings defined in the ``solverDict`` file.
 
 3. ``system/``, which contains the control and numerical settings governing the simulation,
    including ``controlDict``, ``fvSchemes``, and ``fvSolution``.
@@ -53,11 +53,11 @@ subfolders:
 
    Typical folder structure for an OFFBEAT simulation
 
-After the simulation has been executed, additional folders and files may appear depending on
-the user configuration, in particular:
+After the simulation has been executed, additional folders and files may appear, depending on
+the user configuration. In particular:
 
-* Additional time folders (e.g. ``0.5/`` and ``1.0/``), generated according to the selected
-  write-time options and containing the field values stored at specific time steps.
+* Additional time folders, such as ``0.5/`` and ``1.0/``, generated according to the selected
+  write-time options and containing field values stored at specific time steps.
 
 * The ``postProcessing/`` folder, which contains data produced by OpenFOAM function objects,
   such as probes and sampling utilities.
@@ -67,7 +67,7 @@ the user configuration, in particular:
 ``0/`` (or different starting-time folder)
 ------------------------------------------
 
-This folder contains the initialization of the main solution fields.
+This folder contains the initial values of the main solution fields.
 
 .. note::
 
@@ -79,15 +79,14 @@ Typically, the initial folder includes one file per field requiring initial and 
 conditions. The main fields are:
 
 * Temperature (``T``)
-    Primary thermal field solved by the heat conduction model.
+    The primary thermal field solved by the heat conduction model.
 
 * Total displacement (``D``)
-    Displacement field used by total Lagrangian mechanical solvers. For incremental
+    The displacement field used by total Lagrangian mechanical solvers. For incremental
     formulations, the corresponding incremental displacement field (``DD``) is used instead.
 
 * Gas gap composition (``gapGas``)
-    Dictionary defining the initial gas composition and pressure in the fuel–cladding
-    gap.
+    A dictionary defining the initial gas composition and pressure in the fuel–cladding gap.
 
 .. warning::
 
@@ -110,17 +109,16 @@ This folder contains information that remains constant throughout the simulation
 
 Key elements include:
 
-* The ``polyMesh/`` folder, which stores the mesh connectivity information (points, faces,
-  owner/neighbour lists). It is typically created using mesh generation utilities such as
+* The ``polyMesh/`` folder, which stores mesh connectivity information, including points, faces,
+  and owner/neighbour lists. It is typically created using mesh-generation utilities such as
   ``blockMesh``.
 
-* The ``solverDict`` file, which serves as the central input dictionary for OFFBEAT and
-  defines the physical models, numerical options, and material properties used in the
-  simulation.
+* The ``solverDict`` file, which serves as the central input dictionary for OFFBEAT. It defines
+  the physical models, numerical options, and material properties used in the simulation.
 
   Most OFFBEAT-specific input is concentrated in ``solverDict``. In contrast to standard
-  OpenFOAM solvers, where configuration is distributed across multiple dictionaries, OFFBEAT
-  adopts a more centralized and consolidated input structure.
+  OpenFOAM solvers, for which configuration is distributed across multiple dictionaries, OFFBEAT
+  uses a more centralized and consolidated input structure.
 
 .. figure:: ../images/constant_folder.svg
    :width: 600
@@ -136,14 +134,14 @@ This folder contains the main control dictionaries governing the execution of th
 
 Typical contents include:
 
-* ``blockMeshDict``, the input dictionary for the ``blockMesh`` utility, defining vertices,
+* ``blockMeshDict``, the input dictionary for the ``blockMesh`` utility. It defines vertices,
   blocks, and boundary patches for structured mesh generation.
 
     .. note::
 
         ``blockMeshDict`` is required only when the ``blockMesh`` utility is used. Alternatively,
         meshes can be generated using external tools such as Salome or Gmsh and imported into
-        OpenFOAM using the available mesh conversion utilities.
+        OpenFOAM using the available mesh-conversion utilities.
 
 * ``changeDictionaryDict`` (optional), the input dictionary used by the ``changeDictionary``
   utility to modify patch definitions or other dictionaries in the case setup.
@@ -167,13 +165,13 @@ Optional files
 --------------
 
 An OFFBEAT case may also include optional auxiliary files, depending on the workflow and
-post-processing needs:
+post-processing requirements:
 
 * ``input_settings.txt``
     Input file for the SCIANTIX fission gas release module. In recent OFFBEAT versions, SCIANTIX
     settings are preferably embedded directly in the ``fgrOptions`` subdictionary of
     ``constant/solverDict``. For backward compatibility, if these settings are not found there,
-    OFFBEAT will look for this file in the root case directory.
+    OFFBEAT looks for this file in the root case directory.
 
 * ``Allrun`` and ``Allclean``
     Shell scripts provided for convenience to automate case execution and cleanup.
@@ -187,5 +185,5 @@ post-processing needs:
 .. note::
 
     The ``Allrun`` and ``Allclean`` scripts, as well as plotting utilities, are not required by
-    OpenFOAM or OFFBEAT to successfully run a simulation. They are provided purely for user
+    OpenFOAM or OFFBEAT to run a simulation successfully. They are provided purely for user
     convenience.

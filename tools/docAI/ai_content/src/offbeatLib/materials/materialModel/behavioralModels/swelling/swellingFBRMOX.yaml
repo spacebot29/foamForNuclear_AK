@@ -1,48 +1,88 @@
 description: |
-  Class modelling swelling strain for FBR MOX fuel from Dienst at al.
+  Class modelling swelling strain for FBR MOX fuel from Dienst et al.
   Sources :
   - Dienst, W., Muelle-Lyda, I., Zimmerman, H. Swelling, densification and
-  creep of oxide and carbide fuels under irradiation, in: International
-  conference on fast breeder reactor performance, 5-8 March 1979, Monterey,
-  California, USA, 1979, pp. 166–175.
+    creep of oxide and carbide fuels under irradiation, in: International
+    conference on fast breeder reactor performance, 5-8 March 1979, Monterey,
+    California, USA, 1979, pp. 166–175.
   - "Validazione e analisi dei gas di fissione in combustibili MOX ad
-  elevato burnup", D.Rozzia, N.Forgione, A. Ardizzone, A. Del Nevo.
+    elevato burnup", D.Rozzia, N.Forgione, A. Ardizzone, A. Del Nevo.
 options:
 - key: burnupName
   type: word
   required: false
   default: Bu
   description: |
-    Name of the burnup field (looked up as a volScalarField).
+    Name of the burnup field.
 - key: gapWidthName
   type: word
   required: false
   default: gapWidth
   description: |
-    Name of the gap-width field (looked up as a volScalarField).
+    Name of the gap-width field.
+- key: par1
+  type: scalar
+  location: swelling
+  required: false
+  default: 0.02
+  description: |
+    Correlation parameter used for the total swelling increment when the fuel
+    gap is open and the burnup is at most 1 FIMA.
+- key: par2
+  type: scalar
+  location: swelling
+  required: false
+  default: 0.012
+  description: |
+    Correlation parameter used for the total swelling increment when the fuel
+    gap is open and the burnup exceeds 1 FIMA.
+- key: par3
+  type: scalar
+  location: swelling
+  required: false
+  default: 0.0065
+  description: |
+    Correlation parameter used for the solid swelling increment when the fuel
+    gap is closed.
+- key: outerPatch
+  type: word
+  required: true
+  description: |
+    Name of the outer boundary patch.
+- key: F_epsilonSwelling
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Multiplicative scaling factor applied to the calculated swelling
+    increment. This parameter is used for uncertainty quantification and
+    sensitivity analysis.
+- key: delta_epsilonSwelling
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Additive offset applied to the calculated swelling increment. This
+    parameter is used for uncertainty quantification and sensitivity
+    analysis.
 - key: par1
   type: scalar
   required: false
   default: 0.02
   description: |
-    Correlation parameter used when $Bu \le 1$ and the gap is open.
+    Correlation parameter.
 - key: par2
   type: scalar
   required: false
   default: 0.012
   description: |
-    Correlation parameter used when $Bu > 1$ and the gap is open.
+    Correlation parameter.
 - key: par3
   type: scalar
   required: false
   default: 0.0065
   description: |
-    Correlation parameter used for solid swelling when the gap is closed.
-- key: outerPatch
-  type: word
-  required: true
-  description: |
-    Name of the outer boundary patch used to compute the slice-averaged gap width.
+    Correlation parameter.
 usage:
 - comment: |
     Example selection of `UPuO2Fbr`.
@@ -65,10 +105,41 @@ usage:
             }
         }
     }
-dictionary: swellingFBRMOX
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model prescribes an incremental, slice-wise swelling strain as a
+  function of burnup increment and whether the fuel-cladding gap is open.
+  The correlation follows the Dienst et al. treatment used for FBR MOX fuel.
+
+  $$
+  \Delta b=\max\left(0,b-b^{\mathrm{old}}\right)
+  $$
+
+  - $\Delta b$ is the non-negative burnup increment in a slice.
+  - $b$ is the current slice-averaged burnup from the field named by ``burnupName``.
+  - $b^{\mathrm{old}}$ is the previous-time slice-averaged burnup.
+
+  $$
+  \Delta\epsilon =
+  F\left[
+  g\,r(b)\,\Delta b+(1-g)\,p_3\,\Delta b
+  \right]+\delta
+  $$
+
+  - $\Delta\epsilon$ is the swelling-strain increment.
+  - $g$ is one for an open gap and zero for a closed gap, determined from the slice-averaged field named by ``gapWidthName``.
+  - $r(b)=p_1$ for $b\leq1$ and $r(b)=p_2$ for $b>1$, with burnup measured in FIMA.
+  - $p_1$, $p_2$, and $p_3$ are the correlation parameters ``par1``, ``par2``, and ``par3``.
+  - $F$ is the multiplicative scaling parameter ``F_epsilonSwelling``.
+  - $\delta$ is the additive offset ``delta_epsilonSwelling``.
+
+  The increment is applied to the swelling strain fields, with isotropic
+  volumetric swelling represented by $\Delta\boldsymbol{\epsilon}=\Delta\epsilon\boldsymbol{I}$.
+  This formulation follows the Dienst et al. correlations; see also
+  Duderstadt and Hamilton and Todreas and Kazimi for continuum fuel-mechanics conventions.

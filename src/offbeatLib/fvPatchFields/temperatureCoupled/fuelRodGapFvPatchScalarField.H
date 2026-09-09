@@ -25,71 +25,21 @@ Class
     Foam::fuelRodGapFvPatchScalarField
 
 Description
-    Coupled boundary condition for modeling the presence of an evolving gap
-    conductance between two bodies. The gap conductance is based primarily
-    on the Frapcon 4.0 manual, making it most suitable for standard fuel rods
-    (fuel pellet + cladding).
+    Coupled temperature BC for a standard nuclear fuel-rod gap (pellet–cladding
+    gap). The total gap conductance h is computed dynamically as:
 
-    The total gap conductance \f$h\f$ is calculated as the sum of:
-    
-    - \f$h_{\text{gas}}\f$: Gas conductance, which depends on the gap width, surface
-    roughness, jump distance and the properties of the gas mixture in the gap.
-    - \f$h_{\text{rad}}\f$: Radiative heat transfer, modeled based on the emissivity of 
-    the surfaces and the temperature difference.
-    - \f$h_{\text{contact}}\f$: Contact conductance, which depends on the surface roughness and
-    contact pressure
+    .. math::
 
-    \warning  
-    This boundary condition assumes that the same boundary condition is applied to a
-    pair of `regionCoupledOFFBEAT` patches, which are coupled using the AMI
-    (Arbitrary Mesh Interface) mapping algorithm.
+       h = h_\text{gas} + h_\text{rad} + h_\text{contact}
 
-    \warning  
-    This boundary condition requires the presence of a `gapGasModel` in the
-    simulation.
+    where each contribution depends on gap width, surface roughness, gas
+    properties (from the gapGasModel), emissivities, and contact pressure.
+    The FRAPCON-4.0 correlation set is used by default.
 
-________________________________________________________________________________
+    Must be applied symmetrically to a pair of regionCoupledOFFBEAT patches.
 
-\par Options
-    The `fuelRodGap` fvPatchField can be selected in the patch subdictionary
-    inside the `boundaryField` subdictionary of the temperature field.
-
-    Parameters in the patch subdictionary for `fuelRodGap`:
-
-    - <b>`patchType`</b> - Specifies the type of underlying fvPatch and
-    must be set to `regionCoupledOFFBEAT`.
-    - <b>`kappa`</b> - The name of the conductivity field. **By default, it is set
-    to "k", which is the field name for conductivity used by the OFFBEAT material class.**
-    - <b>`emissivity`</b> - The name of the emissivity field. **By default, it is set
-    to "emissivity", which is the field name for emissivity used by the OFFBEAT material class.**
-    - <b>`gapGasModel`</b> - The name of the gapGasModel class. **By default, it is set
-    to "gapGas", which is the name for the OFFBEAT gap gas model class.**
-    - <b>`alpha`</b> - Since this class is a gap-conductance model itself, it is not
-    necessary to specify the gap conductance as it is calculated by the code.
-    If `alpha` is specified, it will be used as the initial condition for the gap conductance.
-    - <b>`roughness`</b> - Specifies the roughness field for the surface, used to calculate
-    the effective gap width.
-    - <b>`relax`</b> - Relaxation factor for the gap conductance. **It is set to 1.0 by default,
-    but values as low as 0.1 are often very useful to aid (and sometimes accelerate) convergence.**
-    - <b>`value`</b> - Specifies the initial value of the patch temperature field.
-
-________________________________________________________________________________
-
-Usage
-    Here is a code snippet of a typical patch field dictionary:
-
-    \verbatim
-        fuelOuter
-        {
-            type            fuelRodGap;
-            patchType       regionCoupledOFFBEAT;
-
-            roughness       uniform 1e-6;
-            relax           0.1;
-
-            value           $internalField;
-        } 
-    \endverbatim
+    \par Documentation
+        See fuelRodGapFvPatchScalarField.yaml for full options reference.
 
 SourceFiles
     fuelRodGapFvPatchScalarField.C

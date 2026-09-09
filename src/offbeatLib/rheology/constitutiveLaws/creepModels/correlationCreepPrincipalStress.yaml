@@ -1,0 +1,70 @@
+description: |
+  Irradiation creep model based on principal stresses with a user-provided
+  correlation for the creep coefficient.
+
+  Extends ``constantCreepPrincipalStress`` by computing the creep coefficient
+  from a user-supplied polynomial correlation defined by the list
+  ``coefficientList``.
+
+options:
+  - key: coefficientList
+    type: List
+    required: true
+    description: |
+      List of polynomial coefficients defining the temperature (or other
+      variable) dependence of the creep coefficient K. The number and
+      interpretation of coefficients depend on the correlation formulation
+      implemented in this model.
+
+  - key: relax
+    type: scalar
+    required: false
+    default: 1.0
+    description: Under-relaxation factor for the creep strain increment update.
+
+  - key: fastFluxName
+    type: word
+    required: false
+    default: fastFlux
+    description: |
+      Name of the fast neutron flux field (n/m²·s) in the mesh registry.
+
+  - key: poissonRationForCreep
+    type: scalar
+    required: false
+    default: 0.5
+    description: |
+      Effective Poisson's ratio for the creep strain calculation
+      (dimensionless).
+
+  - key: fluxConversionFactor
+    type: scalar
+    required: false
+    default: 1.0
+    description: |
+      Conversion factor applied to the fast flux field before use in the
+      creep correlation.
+
+usage:
+  - comment: |
+      Inside the constitutive law dict. ``coefficientList`` sets the
+      polynomial K(T) = A0 + A1·T + A2·T²:
+    snippet: |
+      materials
+      {
+          fuel
+          {
+              // ...
+              constitutiveLaw
+              {
+                  type  misesPlasticCreep;
+                  // ...
+                  creep
+                  {
+                      type            correlationPrincipalStress;
+                      coefficientList ( 1.0e-3  2.0e-6  0 );
+                  }
+              }
+          }
+      }
+

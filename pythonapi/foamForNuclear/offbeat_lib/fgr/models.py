@@ -45,6 +45,12 @@ class SCIANTIX(FissionGasRelease):
         probing in ParaView.
         (default: False; required: False)
 
+    refabricatedRod : bool
+        If enabled, the FGR fraction is calculated relative to the gas inventory
+        at the start of the transient rather than the total produced inventory.
+        Use for refabricated rod simulations.
+        (default: False; required: False)
+
     SCIANTIX : dictionary
         Sub-dictionary defining SCIANTIX input parameters.
 
@@ -58,6 +64,7 @@ class SCIANTIX(FissionGasRelease):
     relax: float | int = 1.0
     nFrequency: int = 1
     addToRegistry: bool = False
+    refabricatedRod: bool = False
     SCIANTIX: SciantixDict = field(factory=SciantixDict)
 
 @ffn_define
@@ -79,6 +86,11 @@ class SCIANTIXRIA(FissionGasRelease):
         swelling terms. Useful for improving numerical stability in strongly
         coupled transient simulations.
         (default: 1; required: False)
+
+    addToRegistry : bool
+        If enabled, SCIANTIX variables are registered as volumetric OpenFOAM fields
+        and written to disk, allowing visualization and probing in ParaView.
+        (default: False; required: False)
 
     releaseHBS : bool
         Activate fission gas release associated with High Burnup Structure (HBS)
@@ -103,6 +115,7 @@ class SCIANTIXRIA(FissionGasRelease):
     """
     TYPE: ClassVar[str] = 'SCIANTIXRIA'
     relax: float | int = 1.0
+    addToRegistry: bool = False
     releaseHBS: bool = True
     buReleaseThresholdHBS: float | int = 80000.0
     temperatureReleaseThresholdHBS: float | int = 1000.0

@@ -1,44 +1,63 @@
 description: |
-  Regime-dependent wrapper model that delegates the evaluation of a generic
-  ``baseModel`` to sub-model instances selected by a regime map.
+  Regime-dependent wrapper model that selects and evaluates one of several
+  instances of a supplied base model according to the local regime identified
+  by a [@regimeMapModel].
 
-  The class holds a reference to a ``regimeMapModel`` and constructs one
-  sub-model per regime label. For a given cell, the returned value is
-  computed by the sub-model corresponding to the regime active in that cell.
+  The model constructs one ``baseModel`` instance for each regime represented in
+  the regime map. For a requested cell, its ``value`` is obtained from the
+  model associated with that cell's regime. This allows models such as
+  interfacial transfer, drag, or other regime-dependent closures to use
+  different formulations in different flow regimes.
 formulation: |
-  This wrapper provides a regime-conditioned evaluation of a generic model
-  ``baseModel``. Let $r(c)$ be the regime label returned by the
-  ``regimeMapModel`` for cell $c$. The model evaluates the underlying
-  sub-model associated with regime $r(c)$:
+  The model delegates evaluation to a regime-specific instance of the supplied
+  base model. For cell $i$, the returned value is
 
   $$
-  v(c) = v_{r(c)}(c)
+  y_i = y_{r_i}(i)
   $$
 
   where:
 
-  - $v(c)$ is the returned quantity for cell $c$ (the ``valueType`` returned
-    by ``value(celli)``)
-  - $r(c)$ is the regime label for cell $c$ as provided by ``regimeMap_``
-  - $v_{r(c)}(c)$ is the value returned by the sub-model stored in
-    ``modelPtrs_`` at index ``r(c)``
+  - $y_i$ is the value returned by ``value(celli)`` for cell $i$
+  - $r_i$ is the regime label assigned to cell $i$ by [@regimeMapModel]
+  - $y_{r_i}(i)$ is the value calculated by the base-model instance associated
+    with regime $r_i$
+
+  The regime map determines the local model selection, while each selected
+  model retains the physical formulation and parameters of ``baseModel``.
 admonitions: []
 options:
 - key: regimeMap
   type: word
   required: true
   description: |
-    Name of the regime map specification used to construct ``regimeMap_`` via
-    ``regimeMapModel::lookupRegimeMap(mesh, ...)`` (or the corresponding
-    constructor overload for the templated constructor).
-usage: []
+    Name of the regime map used to determine which ``baseModel`` instance is
+    evaluated in each cell. The named regime map must be available through
+    [@regimeMapModel].
+usage:
+- comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
+    ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
+    Here is a snippet enabling the model:'
+  snippet: |-
+    phaseProperties
+    {
+      physicsModels
+      {
+        <subModel>
+        {
+          "<zoneName>"
+          {
+            type byRegimeModel;
+          }
+        }
+      }
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation
   - admonitions
   - options
-  - usage
   stub_improved: true

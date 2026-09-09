@@ -1,20 +1,37 @@
 description: |
-  Parent class for phase transition models.
+  Base class for phase transition models.
 
-  The parent class typeName is "none". If selected, phase transition is not
-  considered, but the field `betaFraction` is created and added to the
-  registry.
+  The base model type is `none`. If selected, phase transition is not
+  modeled, but the field `betaFraction` is created and registered.
 
-  If the `betaFraction` file is present in the starting time folder, the
-  internal field and boundary conditions are set according to the file.
-  Otherwise, the field is set to 0 in each cell, with zeroGradient BCs in all
-  non-empty/-wedge patches.
+  If a `betaFraction` file is present in the starting time folder, it is read.
+  Otherwise, `betaFraction` is initialized to 0 with default boundary conditions.
 admonitions:
 - kind: warning
   body: |
     The keyword `phaseTransitionModel` is deprecated. Prefer a `phaseTransition`
     dictionary with a `type` entry.
-options: []
+options:
+- key: phaseTransition
+  type: dictionary
+  required: false
+  description: |
+    Sub-dictionary containing the phase-transition model selection.
+- key: type
+  type: word
+  location: phaseTransition
+  required: true
+  description: |
+    Name of the phase-transition model to instantiate when the
+    `phaseTransition` dictionary is present. The base model is selected with
+    the value `none`.
+- key: phaseTransitionModel
+  type: word
+  required: false
+  description: |
+    Deprecated model-selection keyword. Selects the phase-transition model
+    directly and is superseded by the `phaseTransition` dictionary with its
+    `type` entry.
 usage:
 - comment: |
     Recommended selection via the `phaseTransition` dictionary.
@@ -23,7 +40,7 @@ usage:
     {
         cladding
         {
-            material Zircaloy;
+            type Zircaloy;
 
             phaseTransition
             {
@@ -31,10 +48,13 @@ usage:
             }
         }
     }
-dictionary: neutronicsProperties
+optionsLocations:
+- name: phaseTransition
+  in: phaseTransition
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - dictionary
+  - options
+  - optionsLocations

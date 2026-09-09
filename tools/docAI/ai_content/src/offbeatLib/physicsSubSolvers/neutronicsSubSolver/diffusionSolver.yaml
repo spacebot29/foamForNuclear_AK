@@ -1,0 +1,66 @@
+description: |
+  Neutronics solver class that obtains the thermal neutron flux distribution by
+  solving a one-group neutron diffusion equation. The macroscopic absorption
+  cross-section and neutron diffusion coefficient are obtained from the
+  associated burnup model.
+formulation: |
+  The solver solves the following equation:
+
+  $$
+  \begin{aligned}
+  D \nabla^2 \Phi = \Sigma_A \Phi
+  \end{aligned}
+  $$
+
+  where:
+
+  - $D$ is the neutron diffusion coefficient
+  - $\Phi$ is the thermal neutron flux
+  - $\Sigma_A$ is the macroscopic absorption cross-section
+
+  The resulting thermal neutron flux shape is used by the `Lassmann` burnup
+  model to compute the intra-pin power distribution.
+
+  The fuel pin is assumed to be a strongly absorbing medium for thermal neutrons,
+  therefore only diffusion and absorption terms are retained.
+
+  Since only the *shape* of the thermal neutron flux is required by the
+  `Lassmann` burnup class, the boundary condition for the neutron flux can be
+  chosen arbitrarily by the user. A common and sufficient choice is a
+  `fixedValue` boundary condition set to 1.
+options:
+- key: neutronFlux0
+  type: scalar
+  location: stressAnalysis
+  required: false
+  default: 1.0e-06
+  description: |
+    Absolute convergence tolerance for the neutron flux diffusion solve.
+- key: useRelResNeutronFlux0
+  type: bool
+  location: stressAnalysis
+  required: false
+  default: true
+  description: |
+    Controls whether the relative neutron-flux residual is included in
+    convergence monitoring.
+- key: relneutronFlux0
+  type: scalar
+  location: stressAnalysis
+  required: true
+  description: |
+    Relative convergence tolerance for the neutron flux. This option is
+    read when `useRelResNeutronFlux0` is true.
+usage:
+- comment: |
+    Code snippet of the `solverDict` to activate the
+    one-group diffusion neutronics solver.
+  snippet: neutronicsSolver diffusion;
+dictionary: fvSolution
+ai_provenance:
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options
+  - dictionary

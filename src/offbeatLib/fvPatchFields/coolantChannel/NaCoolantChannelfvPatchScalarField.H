@@ -25,80 +25,13 @@ Class
     Foam::NaCoolantChannelfvPatchScalarField
 
 Description
-    Coolant subchannel module to provide thermal boundary condition for Na 
-    cooled fuel rods. The model solves the 1D energy equation in the coolant 
-    along the axial direction to calculate the coolant bulk temperature axial
-    profile. The surface temperature on the cladding is computed through the 
-    heat transfer coefficient \f$h\f$. To determine \f$h\f$, different Nusselt
-    correlations are implemented in the model.
+    Coolant sub-channel boundary condition for sodium-cooled fuel rods. Solves
+    the 1-D energy equation along the axial direction to compute the bulk sodium
+    temperature profile and the wall temperature via a convective HTC selected
+    from available Nusselt correlations.
 
-________________________________________________________________________________
-
-\par Options
-    The `NaCoolantChannel` fvPatchField can be selected in the patch subdictionary
-    inside the `boundaryField` subdictionary of the temperature field.
-
-    Parameters in the patch subdictionary for `NaCoolantChannel`:
-
-    - <b>`flowArea`</b> - Flow area in m\f$^2$.
-    - <b>`hydraulicDiameter`</b> - Hydraulic diameter in m.
-    - <b>`massFlowRate`</b> - Mass flowrate in kg/s (time-dependent list is also possible).
-    - <b>`inletTemperature`</b> - Coolant inlet temperature (K) (time-dependent list is also possible).
-    - <b>`NusseltModel`</b> - Selected model for Nu computation.
-    - <b>`conductivityModel`</b> - Selected model for \f$k_{Na}$ computation.
-    - <b>`viscosityModel`</b> - Selected model for \f$\nu$ computation.
-    - <b>`heatCapacityModel`</b> - Selected model for \f$\C_p$ computation.
-
-________________________________________________________________________________
-
-Usage
-    In T boundary condition dictionary:
-    \verbatim
-        cladOuterSurface
-        {
-            type                    NaCoolantChannel;
-
-            // Flow area in m2
-            flowArea                20e-6;
-            
-            // Hydraulic diameter in m
-            hydraulicDiameter       4.0e-3;
-            
-            // Mass flowrate in kg/s (time-dependent list is also possible)
-            massFlowRate            0.15;
-            
-            // Coolant inlet temperature (K) (time-dependent list is also possible)
-            inletTemperature        565;
-
-            // Under-relaxation factor for heat transfer coefficient
-            relaxHTC                1.0;
-
-            // Nusselt correlations (Default: Schad)
-            NusseltModel            Schad;
-            // NusseltModel            Lyon;
-            // NusseltModel            SebanShimazaki;
-            // NusseltModel            DittusBoelter;
-            // NusseltModel            constant;
-            
-            // Only if NusseltModel Schad is selected
-            pitchOverDiameter       1.2;
-            
-            // Sodium Conductivity Model (Default : FinkLeibowitz) 
-            conductivityModel       FinkLeibowitz;
-            
-            // Sodium Heat Capacity Model (Default : Vargaftic) 
-            heatCapacityModel       Vargaftic;
-
-            // Sodium viscosity model (default : Shpilrain)
-            viscosityModel          Shpilrain; 
-
-            // Switch to write Tcoolant and enthalpy volFields
-            writeCoolantT           true; 
-
-            // Initialize cladding temperature
-            value                   uniform 565;
-        }
-    \endverbatim 
+    \par Documentation
+        See NaCoolantChannelfvPatchScalarField.yaml for full options reference.
 
 SourceFiles
     NaCoolantChannelfvPatchScalarField.C

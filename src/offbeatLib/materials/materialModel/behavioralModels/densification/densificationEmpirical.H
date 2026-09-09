@@ -25,35 +25,15 @@ Class
     Foam::densificationEmpirical
 
 Description
-    Empirical model for densification. The fuel tends toward a final value of 
-    density (due to densification) with an exponential function of Bu.
+    Empirical densification model.
 
-    The user can introduce the final density increase due to densification 
-    and the time constant of the densification process.
+    The fuel density tends toward a final densification state as an exponential
+    function of burnup. The user provides the final density increase due to
+    densification and a time constant controlling how fast densification evolves
+    with burnup.
 
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        fuel
-        {
-            material UO2;
-
-            ...
-
-            densificationModel         Empirical;
-            
-            // Final density increase (in %) once densification is complete
-            densificationDensityChange   0.5;
-            
-            // Time constant (in MWd/tU) for densification process
-            densificationTimeConstant   1000;
-        }
-
-        ...
-    }
-    \endverbatim
+    \par Documentation
+        See densificationEmpirical.yaml for full options reference.
 
 SourceFiles
     densificationEmpirical.C

@@ -1,9 +1,9 @@
 description: |
   Clad failure criterion during the PCMI phase of a RIA transient based on the strain energy density (SED).
-  The complete description of this model is available at : https://www.epri.com/research/products/1021036
-  If the average SED on an axial slice goes over a critical value, the clad is considered to have failed.
+  The complete description of this model is available at: https://www.epri.com/research/products/1021036
+  If the average SED on an axial slice reaches or exceeds a critical value, the clad is considered to have failed.
   The SED field corresponds to the strain energy density.
-  The CFP field corresponds to the SED field over the critical value. Thus if CFP > 1, the clad is considered failed.
+  The CFP field corresponds to the SED field divided by the critical value. Failure is declared when the average SED on an axial slice reaches or exceeds the critical value.
 options:
 - key: CH
   type: scalar
@@ -20,9 +20,44 @@ usage:
     Example selection of the Zircaloy SED-based RIA failure criterion.
   snippet: "materials\n{\n    cladding\n    {\n        ...\n\n        failureModel \n        {\n            type ZircaloySed;\n\
     \            \n            CH          400;\n            crackLength 0.001;\n        }\n    }\n}"
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - description
+  formulation_added: true
+formulation: |
+  The model accumulates the mechanical strain work over each time increment and compares its axial-slice average with the EPRI critical SED correlation. Failure occurs when the resulting cladding failure parameter reaches unity; the stress-intensity field is also evaluated from the axial stress and prescribed crack length.
+
+  $$
+  \Delta\boldsymbol{\varepsilon}_{m,n}
+  =
+  \Delta\boldsymbol{\varepsilon}_{p,n}
+  +
+  \Delta\boldsymbol{\varepsilon}_{e,n}
+  $$
+  - $\Delta\boldsymbol{\varepsilon}_{m,n}$ is the increment of mechanical strain at time step $n$.
+  - $\Delta\boldsymbol{\varepsilon}_{p,n}$ and $\Delta\boldsymbol{\varepsilon}_{e,n}$ are the plastic and elastic strain increments from ``DEpsilonP`` and ``epsEl``.
+
+  $$
+  w_n=w_{n-1}+\boldsymbol{\sigma}_n:\Delta\boldsymbol{\varepsilon}_{m,n},
+  \qquad
+  c=\left(12.69e^{-0.002409H}+1.861\right)10^6
+  $$
+  - $w_n$ is the accumulated strain energy density represented by ``SED``.
+  - $\boldsymbol{\sigma}_n$ is the Cauchy stress field ``sigma``.
+  - $c$ is the critical SED in Pa and $H$ is the hydrogen content ``CH`` in wppm.
+
+  $$
+  \bar{w}_s=\frac{1}{N_s}\sum_{i\in s}w_i,
+  \qquad
+  F_s=\frac{\bar{w}_s}{c}
+  $$
+  - $\bar{w}_s$ is the average SED over axial slice $s$, and $N_s$ is its number of cells.
+  - $F_s$ is the slice failure parameter represented by ``CFP``; failure is declared when $F_s\geq1$.
+
+  $$
+  k_i=\sigma_{yy,i}\sqrt{\pi a}
+  $$
+  - $k_i$ is the stress-intensity field ``K1``.
+  - $\sigma_{yy,i}$ is the axial stress component and $a$ is the crack length ``crackLength`` in m.

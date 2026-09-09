@@ -1,42 +1,68 @@
 description: |
-  FFPair couples two ``fluid`` phases in a dispersed/continuous two-phase framework.
-  It manages interfacial fields (e.g. dispersed/continuous volume fractions and
-  interfacial geometry), and instantiates/coordinates sub-models for momentum
-  exchange (drag, virtual mass), mass transfer (phase change), heat transfer
-  (heat-transfer coefficient models), and dispersion/geometry closures.
+  Two-fluid pair object that coordinates interfacial and phase-coupling models
+  for a pair of fluid phases.
 
-  The class is configured through the ``physicsModels`` sub-dictionary and uses
-  unordered-pair logic so that model configuration can be provided for either
-  ordering of the two fluids.
-formulation: |
-  FFPair provides the coupling infrastructure for two-phase transport by
-  instantiating and correcting sub-models that contribute source terms and
-  closure fields. In particular, it constructs and updates:
+  ``FFPair`` stores the pair-specific fields and source terms required by the
+  multiphase solver, including dispersed and continuous phase volume fractions,
+  hydraulic diameters, interfacial area, and coupling coefficients. It creates
+  and updates the configured drag, virtual-mass, heat-transfer, geometry, and
+  phase-change models for the two fluids.
 
-  - interfacial volume-fraction fields ``alphaDispersed`` and ``alphaContinuous``
-  - interfacial geometry/dispersion closures (e.g. dispersion model and
-    interfacial area model)
-  - momentum-exchange factors for drag (``FFDragFactor``) and virtual mass
-  - heat-transfer coefficient models for each fluid side
-  - optional phase-change model for mass/energy transfer
-
-  The exact governing equations for each contribution are implemented in the
-  corresponding sub-model classes (e.g. drag, virtual mass, heat transfer,
-  phase change). FFPair itself acts as the orchestrator that:
-  (i) reads the model selection dictionaries,
-  (ii) creates the appropriate model objects, and
-  (iii) calls their ``correctField``/update routines during the coupling step.
-
-  Variables and fields created/managed by FFPair include:
-
-  - ``alphaDispersed`` is the dispersed-phase volume fraction field
-  - ``alphaContinuous`` is the continuous-phase volume fraction field
-  - ``Kd`` is the drag-related factor field (updated via the drag model)
-  - ``DhDispersed`` is a dispersed-phase characteristic length/diameter field
-  - ``heSources`` is a heat/enthalpy source matrix field associated with
-    ``fluid2_.thermo().he()``
-dictionary: neutronicsProperties
+  Pair subdictionaries are identified without regard to phase ordering: either
+  ``<fluid1> <fluid2>`` or ``<fluid2> <fluid1>`` may be used.
+admonitions: []
 options:
+- key: physicsModels
+  type: dictionary
+  required: true
+  description: |
+    Subdictionary containing the physical models used for the fluid pair.
+    The pair-specific model selections are read from this dictionary.
+- key: dragModels
+  type: dictionary
+  location: physicsModels
+  required: false
+  description: |
+    Dictionary containing drag-model subdictionaries for fluid pairs. If the
+    unordered pair subdictionary is present, an ``FFDragFactor`` model is
+    constructed for the pair.
+- key: virtualMassCoefficientModel
+  type: dictionary
+  location: physicsModels
+  required: false
+  description: |
+    Subdictionary defining the virtual-mass coefficient model for the fluid
+    pair.
+- key: heatTransferModels
+  type: dictionary
+  location: physicsModels
+  required: false
+  description: |
+    Dictionary containing heat-transfer model subdictionaries for fluid
+    pairs. The pair subdictionary may contain separate model dictionaries
+    named after the participating fluids.
+- key: pairGeometryModels
+  type: dictionary
+  location: physicsModels
+  required: true
+  description: |
+    Dictionary containing the geometry models for the fluid pair. Its
+    unordered pair subdictionary must contain a ``dispersionModel`` and the
+    interfacial-area model configuration used to construct the pair geometry
+    models.
+- key: dispersionModel
+  type: dictionary
+  location: physicsModels/pairGeometryModels/<fluidPair>
+  required: true
+  description: |
+    Subdictionary defining the dispersion model for the pair geometry.
+- key: phaseChangeModel
+  type: dictionary
+  location: physicsModels
+  required: false
+  description: |
+    Subdictionary defining the phase-change model for the fluid pair. When
+    present, it is used to construct the mass-transfer model.
 - key: maxAlphaKdFF
   type: scalar
   required: false
@@ -52,13 +78,29 @@ options:
   required: false
   default: '1'
   description: ''
-usage: []
+usage:
+- comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
+    ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
+    Here is a snippet enabling the model:'
+  snippet: |-
+    phaseProperties
+    {
+      physicsModels
+      {
+        <subModel>
+        {
+          "<zoneName>"
+          {
+            type FFPair;
+          }
+        }
+      }
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - formulation
-  - dictionary
-  - usage
+  - admonitions
+  - options
   stub_improved: true

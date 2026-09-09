@@ -1,55 +1,73 @@
 description: |
-  Heat transfer coefficient for Inverted Annular Flow - for the liquid phase.
+  Liquid-phase heat transfer coefficient model for inverted annular flow.
+  ``CachardLiquid`` is designed to operate together with the
+  ``CachardVapourFSHeatTransferCoefficient`` model.
 
-  This model cooperates with ``CachardVapourFSHeatTransferCoefficient`` to provide
-  the liquid-side and vapour-side contributions to the interfacial heat transfer.
+  The model is intended for rod-bundle applications, particularly configurations
+  using the delta model for the vapour-film thickness. It evaluates the liquid-side
+  heat transfer contribution together with radiative heat transfer between the
+  structure wall and the liquid-vapour interface.
 
-  The implementation is intended for rod-bundle geometries (notably for the
-  delta model assumptions regarding the vapour film thickness).
-
-  Gauthier LAZARE - gauthier.lazare@gmail.com
+  The model also stores the computed mass-transfer contribution in the
+  ``hGammaCachard`` field for use by the boiling model.
 formulation: |
-  The model returns a liquid-phase heat transfer coefficient as the sum of
-  a phase-change contribution and a wall-to-liquid radiation contribution.
+  The total liquid-side heat transfer coefficient is computed as the sum of a
+  liquid-phase contribution and radiative heat transfer between the wall and the
+  saturation interface:
 
-  $$ h = h_{\Gamma} + h_{wl}^{rad} $$
+  $$
+  h = h_{\mathrm{phase}} + h_{\mathrm{rad}}
+  $$
+
+  The radiative contribution is evaluated using the wall and saturation
+  temperatures:
+
+  $$
+  h_{\mathrm{rad}} =
+  \frac{\sigma_{\mathrm{SB}}(T_{\mathrm{w}}^2+T_{\mathrm{sat}}^2)
+  (T_{\mathrm{w}}+T_{\mathrm{sat}})}
+  {\max\left(\dfrac{1}{a}+b,10^{-6}\right)}
+  $$
+
+  with
+
+  $$
+  a=\max\left(\varepsilon_{\mathrm{liq}}\sqrt{1-\alpha},10^{-6}\right),
+  \qquad
+  b=\frac{1}{\varepsilon_{\mathrm{wall}}}-1
+  $$
 
   where:
 
-  - $h$ is the returned heat transfer coefficient (W/m$^2$/K)
-  - $h_{\Gamma}$ is the phase-change (interfacial) contribution stored in
-    ``hGammaCachard`` and computed consistently with the Cachard liquid
-    correlation (including the multi-regime boiling/CHF coupling used by
-    ``MultiRegimeBoilingTRACECHF``)
-  - $h_{wl}^{rad}$ is the wall-to-liquid radiation contribution
-
-  The radiation term is evaluated as:
-
-  $$ h_{wl}^{rad} =
-  \sigma_{SB}\,\frac{(T_w^2+T_{sat}^2)\,(T_w+T_{sat})}{\max\left(1/a+ b,\,10^{-6}\right)} $$
-
-  with:
-
-  - $\sigma_{SB}$ is the Stefan–Boltzmann constant (set by ``sigmaSB_``)
-  - $T_w$ is the wall temperature (from ``Twall_``)
-  - $T_{sat}$ is the saturation temperature (from ``Tsat_``)
-  - $a = \epsilon_L\,\sqrt{1-\alpha} $ with $\epsilon_L$ from ``liquidEmissivity`` and
-    $\alpha$ from ``normalized.alpha.vapour`` (with a lower bound of $10^{-6}$)
-  - $b = 1/\epsilon_W - 1$ with $\epsilon_W$ from ``wallEmissivity``
-
-  The final coefficient is computed per cell and returned by ``value(celli)``.
+  - $h$ is the resulting heat transfer coefficient
+  - $h_{\mathrm{phase}}$ is the liquid-phase heat transfer contribution computed by the Cachard correlation
+  - $h_{\mathrm{rad}}$ is the radiative heat transfer contribution
+  - $T_{\mathrm{w}}$ is the structure-wall temperature from ``Twall``
+  - $T_{\mathrm{sat}}$ is the saturation or interface temperature from ``T.interface``
+  - $\alpha$ is the normalized vapour void fraction from ``normalized.alpha.vapour``
+  - $\varepsilon_{\mathrm{wall}}$ is set by ``wallEmissivity``
+  - $\varepsilon_{\mathrm{liq}}$ is set by ``liquidEmissivity``
+  - $\sigma_{\mathrm{SB}}$ is the Stefan-Boltzmann constant, set internally to $5.670\times10^{-8}$
+admonitions:
+- kind: caution
+  body: |
+    This model is specifically intended for rod-bundle inverted-annular-flow
+    applications and uses the vapour-film representation associated with the
+    delta model. Verify that its assumptions are appropriate for other
+    geometries or flow-regime models.
 options:
-- key: wallEmissivity
-  type: scalar
-  required: true
-  description: |
-    Wall emissivity $\epsilon_W$ used in the radiation resistance term for
-    $h_{wl}^{rad}$.
 - key: liquidEmissivity
   type: scalar
   required: true
   description: |
-    Liquid emissivity $\epsilon_L$ used in the radiation term for $h_{wl}^{rad}$.
+    Effective emissivity of the liquid phase used in the radiative heat
+    transfer contribution.
+- key: wallEmissivity
+  type: scalar
+  required: true
+  description: |
+    Emissivity of the structure wall used in the radiative heat transfer
+    contribution.
 usage:
 - comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
     ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
@@ -69,10 +87,11 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - formulation
+  - admonitions
   - options
   stub_improved: true

@@ -1,0 +1,6 @@
+description: |
+  Base class for terminal solid solubility for precipitation (TSSp) models in
+  Zircaloy cladding. Provides the temperature-dependent TSSp(T) threshold
+  below which dissolved hydrogen precipitates as zirconium hydride. Used by
+  the hydrogen transport solvers to determine the solid-solution / hydride
+  partitioning during cool-down.

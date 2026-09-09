@@ -1,37 +1,62 @@
 description: |
-  Burnup-dependent fission-product yield model using a power-law dependence
-  on local burnup (e.g. Ag-110m).
+  Burnup-dependent fission-product yield model. Computes the effective yield
+  using a power law of the local burnup, with the burnup converted from the
+  ``Bu`` field in MWd/tUO2 to %FIMA and clamped to a minimum of 1 %FIMA:
 
-  The yield as a function of burnup $b$ (in \%FIMA) is computed as:
-  \f[ y(b) = yieldCoeff \cdot b^{burnupExponent} \f]
+  $$
+  Y = y\,b^n, \qquad b = \max\left(1,\frac{10^{-3}B}{c}\right)
+  $$
 
-  The local burnup $b$ is obtained from the field \c Bu [MWd/tUO2] via:
-  \f[ b = Bu \times 10^{-3} / (burnupConversion) \f]
-
-  where the default \c burnupConversion is 8.232 (0.881 × 9.3706 for UO2).
-formulation: |
-  This model computes the fission-product yield $Y$ from the local burnup
-  field \c Bu using a power-law correlation. The burnup is converted from
-  MWd/tUO2 to \%FIMA and is clamped to be at least 1 \%FIMA to avoid
-  numerical issues when applying a non-integer exponent.
-
-  $$ b = \max\left(1,\; \frac{Bu \cdot 10^{-3}}{burnupConversion}\right) $$
-  $$ Y = yieldCoeff \cdot b^{burnupExponent} $$
-
-  where:
-  - $Y$ is the computed fission-product yield (written into the OpenFOAM
-    field \c Y)
-  - $Bu$ is the local burnup field in MWd/tUO2 (input field \c Bu)
-  - $b$ is the converted burnup in \%FIMA
-  - $yieldCoeff$ is the power-law prefactor (dictionary entry \c yieldCoeff)
-  - $burnupExponent$ is the power-law exponent (dictionary entry \c burnupExponent)
-  - $burnupConversion$ is the conversion factor from MWd/tUO2 to \%FIMA
-    (dictionary entry \c burnupConversion)
-options: []
-externalOptions: []
-admonitions: []
-usage: []
+  where :math:`B` is the local burnup from the ``Bu`` field, :math:`y`,
+  :math:`n`, and :math:`c` are set by the ``yieldCoeff``,
+  ``burnupExponent``, and ``burnupConversion`` parameters, respectively.
+  The conversion factor defaults to 8.232.
+options:
+- key: yieldCoeff
+  type: scalar
+  required: true
+  description: Pre-factor :math:`y` (atoms/fission).
+- key: burnupExponent
+  type: scalar
+  required: true
+  description: Power-law exponent :math:`n`.
+- key: burnupConversion
+  type: scalar
+  required: false
+  default: 8.232
+  description: |
+    Burnup conversion factor :math:`c` used to convert the ``Bu`` field
+    from MWd/tUO2 to %FIMA in the burnup expression. The default is 8.232.
+usage:
+- snippet: Kernel { type burnupDependent; yieldCoeff 0.14; burnupExponent 0.5; }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  This model represents the effective fission-product yield as an empirical
+  power-law function of local fuel burnup. The burnup is converted from the
+  ``Bu`` field in MWd/tUO2 to %FIMA and bounded below to avoid evaluating a
+  fractional power at zero burnup.
+
+  $$
+  b = \max\left(1,\frac{10^{-3}B}{c}\right)
+  $$
+
+  $$
+  Y = y\,b^n
+  $$
+
+  - $B$ is the local burnup from ``Bu`` in MWd/tUO2.
+  - $b$ is the converted and lower-bounded burnup in %FIMA.
+  - $c$ is the burnup conversion factor set by ``burnupConversion``.
+  - $y$ is the yield coefficient set by ``yieldCoeff``.
+  - $n$ is the burnup exponent set by ``burnupExponent``.
+  - $Y$ is the resulting fission-product yield in atoms per fission.
+
+  The equations are evaluated independently for each cell in ``updateYield``;
+  the default conversion factor is 8.232.

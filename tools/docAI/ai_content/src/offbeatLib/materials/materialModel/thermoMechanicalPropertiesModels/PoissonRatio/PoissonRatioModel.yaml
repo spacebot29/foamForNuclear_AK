@@ -1,21 +1,70 @@
 description: |
-  Mother's class for Poisson's ratio models.
+  Abstract base class for temperature-dependent Poisson ratio models used by the
+  thermo-mechanical solver.
+
+  The class provides run-time selection of a concrete Poisson ratio model and a
+  common interface for updating the model output from the temperature field.
+  Derived models implement `correct`, which updates the Poisson ratio values
+  associated with the supplied addressing list.
+
+  Models are selected using the `PoissonRatio` sub-dictionary and its `type`
+  entry. The legacy top-level `PoissonRatioModel` keyword is still recognized
+  for backward compatibility but is deprecated.
 formulation: |
-  This is an abstract base class that defines the interface for updating
-  Poisson's ratio as a function of temperature.
+  The Poisson ratio describes the transverse strain response produced by an
+  applied longitudinal strain. For an isotropic material, it is defined by
 
-  Derived models implement the ``correct`` method, which updates the Poisson
-  ratio field ``sf`` using the temperature field ``T`` over the provided
-  addressing list ``addr``.
+  $$
+  \nu = -\frac{\varepsilon_{\mathrm{transverse}}}
+  {\varepsilon_{\mathrm{longitudinal}}}
+  $$
 
-  - $s$ is the Poisson ratio value stored in the scalar field ``sf``
-  - $T$ is the temperature field ``T`` used by the specific model
-  - $a$ is the addressing list ``addr`` selecting which entries are updated
-admonitions: []
-dictionary: neutronicsProperties
-options: []
+  In temperature-dependent models, the local value is represented as a
+  function of temperature:
+
+  $$
+  \nu = \nu(T)
+  $$
+
+  where:
+
+  - $\nu$ is the local Poisson ratio returned by the selected model
+  - $\varepsilon_{\mathrm{transverse}}$ is the transverse strain
+  - $\varepsilon_{\mathrm{longitudinal}}$ is the longitudinal strain
+  - $T$ is the local temperature field supplied to `correct`
+
+  The specific functional dependence is defined by the selected derived model.
+  The formulation is consistent with the isotropic elasticity treatment
+  described by standard solid-mechanics references.
+admonitions:
+- kind: note
+  body: |
+    The top-level keyword `PoissonRatioModel` is deprecated. Prefer a
+    `PoissonRatio` sub-dictionary with the model name specified by its `type`
+    entry.
+options:
+- key: PoissonRatio
+  type: dictionary
+  required: false
+  description: |
+    Sub-dictionary containing the configuration of the Poisson ratio model.
+    When present, its `type` entry selects the concrete run-time model.
+- key: type
+  type: word
+  location: PoissonRatio
+  required: true
+  description: |
+    Name of the Poisson ratio model to instantiate through the run-time
+    selection mechanism.
+- key: PoissonRatioModel
+  type: word
+  required: false
+  description: |
+    Deprecated top-level name of the Poisson ratio model. This option is
+    retained for backward compatibility and is superseded by the `type`
+    entry in the `PoissonRatio` sub-dictionary.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

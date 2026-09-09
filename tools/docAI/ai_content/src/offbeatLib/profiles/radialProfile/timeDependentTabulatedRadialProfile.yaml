@@ -1,79 +1,85 @@
 description: |
-  Time-dependent radial profile defined by user-supplied tabulated data and
-  interpolated in both radius and time, i.e. $g(r,t)$.
+  Time-dependent radial profile defined by interpolation in a two-dimensional
+  lookup table as a function of normalised radial location and time, $g(r,t)$.
 
-  The profile is mapped onto an addressed list provided by the base
-  ``radialProfile`` class. Interpolation supports both ``step`` and ``linear``
-  methods (via ``InterpolateTable``).
+  The profile is mapped onto the addressed mesh locations supplied to the
+  constructor and can be accessed through the inherited radial-profile
+  interface. Both stepwise and linear interpolation are supported in the
+  radial and time directions.
 
-  The supplied radial locations are expected to be normalized between 0 and 1,
-  and the supplied profile data must be normalized to 1 when integrated in
-  cylindrical coordinates.
+  Radial locations must be normalised from 0 at the profile centre to 1 at the
+  maximum radius. The supplied profile values must also be normalised,
+  accounting for the cylindrical-coordinate area weighting.
 formulation: |
-  The model provides a normalized radial shape function $g(r,t)$ by
-  interpolating tabulated values in radius and time.
+  The profile is represented by tabulated values and evaluated by interpolation
+  in normalised radius and time:
 
-  For a given time $t$, the intermediate radial profile is obtained by
-  interpolating the tabulated data along the time axis, and then interpolating
-  in radius to the requested location.
+  $$
+  g(r,t) = \mathcal{I}_{t}\left[\mathcal{I}_{r}\left(g_{ij},r\right),t\right]
+  $$
 
-  $$ g(r,t) = \mathcal{I}_r\!\left(\mathcal{I}_t\!\left(g_{ij}\right)\right) $$
+  For a cylindrically symmetric profile, normalisation is expressed as:
+
+  $$
+  \int_{0}^{1} g(r,t)\,2r\,\mathrm{d}r = 1
+  $$
 
   where:
 
-  - $g(r,t)$ is the interpolated, normalized radial profile value
-  - $r$ is the normalized radial coordinate in $[0,1]$
-  - $t$ is the physical time (as provided by ``mesh_.time()``)
-  - $g_{ij}$ are the tabulated profile values from the ``data`` table
-  - $\mathcal{I}_t$ is the time interpolation operator selected by
-    ``timeInterpolationMethod``
-  - $\mathcal{I}_r$ is the radial interpolation operator selected by
-    ``radialInterpolationMethod``
+  - $g(r,t)$ is the dimensionless radial profile value at normalised radius and time
+  - $r$ is the radial coordinate normalised by the maximum radius
+  - $t$ is the simulation time expressed in user time units
+  - $g_{ij}$ is the tabulated profile value at radial location $r_i$ and time $t_j$
+  - $\mathcal{I}_{r}$ is the selected radial interpolation operator
+  - $\mathcal{I}_{t}$ is the selected time interpolation operator
 
-  The class also provides discontinuity markers through ``nextTimeMarker()``
-  and the end of validity through ``lastTimeMarker()`` based on the underlying
-  interpolation table.
+  The cylindrical weighting factor $2r$ follows from the annular area element
+  and is required when normalising a radial distribution.
+admonitions:
+- kind: caution
+  body: |
+    Ensure that `radialLocations` starts at 0 and ends at 1. The tabulated
+    profile values must be normalised using cylindrical-coordinate weighting;
+    a simple arithmetic average of the tabulated values is not sufficient.
 options:
 - key: radialLocations
   type: list[scalar]
   required: true
   description: |
-    Tabulated normalized radial locations $r_i$ in the range $[0,1]$.
-    The first entry must be 0 and the last entry must be 1.
+    Normalised radial coordinates of the tabulated profile. Values must be
+    ordered and span the complete radial domain from 0 at the centre to 1 at
+    the maximum radius.
 - key: timePoints
   type: list[scalar]
   required: true
   description: |
-    Tabulated time values $t_j$ corresponding to the columns/rows of the
-    provided ``data`` table.
+    Time coordinates corresponding to the rows of `data`. The values are
+    interpreted using the case time's user-time conversion.
 - key: data
   type: table
   required: true
   description: |
-    Tabulated profile data $g_{ij}$.
-    The table is provided as a list of rows, where each row corresponds to a
-    time point and contains values at the tabulated ``radialLocations``.
+    Two-dimensional table of profile values. Each row corresponds to one
+    entry in `timePoints`, and each row must contain one value for every
+    entry in `radialLocations`.
 - key: radialInterpolationMethod
   type: word
   required: false
   default: linear
   description: |
-    Radial interpolation method used to evaluate $g(r,t)$ at intermediate
-    radii. Supported values are those available in
-    ``interpolateTableBase::interpolationMethodNames_`` (e.g. ``linear``,
-    ``step``).
+    Interpolation method used between tabulated radial locations. The source
+    supports the interpolation methods provided by
+    `interpolateTableBase`; the default is `linear`.
 - key: timeInterpolationMethod
   type: word
   required: false
   default: linear
   description: |
-    Time interpolation method used to evaluate $g(r,t)$ at intermediate
-    times. Supported values are those available in
-    ``interpolateTableBase::interpolationMethodNames_`` (e.g. ``linear``,
-    ``step``).
-dictionary: neutronicsProperties
+    Interpolation method used between tabulated time points. The source
+    supports the interpolation methods provided by
+    `interpolateTableBase`; the default is `linear`.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

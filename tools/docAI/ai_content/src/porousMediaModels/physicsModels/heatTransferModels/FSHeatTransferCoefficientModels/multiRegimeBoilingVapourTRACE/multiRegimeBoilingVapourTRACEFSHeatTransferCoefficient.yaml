@@ -1,18 +1,29 @@
 description: |
-  Heat transfer coefficient for the transition boiling regime and the
-  post-CHF regimes (vapour side). It uses correlations from TRACE.
+  Heat transfer coefficient model for the vapour side of transition boiling and
+  post-critical-heat-flux (CHF) regimes. The model uses TRACE correlations and
+  selects the applicable boiling regime from the ``CHFBoolMultiRegimeBoilingTRACECHF``
+  field.
 
-  The model computes a boiling-side heat transfer coefficient based on the
-  local wall temperature and regime indicators (pre-CHF/transition/post-CHF),
-  and blends/combines the relevant TRACE sub-correlations.
-
-  Authors:
-  Stefan Radman (sradman@pm.me / stefan.radman@epfl.ch)
-  Gauthier Lazare (gauthier.lazare@gmail.com)
+  The model obtains the pressure field ``p``, wall temperature, transition-boiling
+  weighting field ``wfTransitionBoiling``, and Leidenfrost-temperature field
+  ``LeidenfrostTemperature`` from the mesh object registry. It can also delegate
+  annular-flow heat-transfer calculations to a nested heat-transfer-coefficient
+  model.
 admonitions:
 - kind: note
-  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
-options: []
+  body: |
+    The required thermohydraulic fields are obtained from the object registry
+    and are not configured as dictionary options by this class. They must
+    therefore be created and populated by the surrounding boiling or
+    thermohydraulic models.
+options:
+- key: annularFlowModel
+  type: dictionary
+  required: false
+  description: |
+    Optional sub-dictionary defining the heat-transfer-coefficient model used
+    for annular-flow conditions. When present, the model is constructed through
+    the ``FSHeatTransferCoefficientModel`` run-time selection mechanism.
 usage:
 - comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
     ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
@@ -32,9 +43,10 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - admonitions
+  - options
   stub_improved: true

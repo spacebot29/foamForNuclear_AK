@@ -25,30 +25,10 @@ Class
     Foam::densificationFrapcon
 
 Description
-    Class modelling the densification phenomenon derived from Frapcon.
+    Densification model derived from FRAPCON correlations for UO2 fuel.
 
-Usage
-    In solverDict file:
-    \verbatim
-    materials
-    {
-        fuel
-        {
-            material UO2;
-
-            ...
-
-            densificationModel         UO2Frapcon;
-            resinteringDensityChange   0.5;
-
-            //- Resintering temperature, 1800K by default
-            //  Used only if resintering density change is 0.0
-            Tsintering      1800;
-        }
-
-        ...
-    }
-    \endverbatim
+    \par Documentation
+        See densificationFrapcon.yaml for full options reference.
 
 SourceFiles
     densificationFrapcon.C

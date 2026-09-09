@@ -1,9 +1,0 @@
-set logscale y
-set title "Residuals"
-set ylabel 'Residual'
-set xlabel 'Iteration'
-plot "< cat log.offbeat | grep 'Solving for Dx' | cut -d' ' -f9 | tr -d ','" title 'Dx' with lines,\
-"< cat log.offbeat | grep 'Solving for Dy' | cut -d' ' -f9 | tr -d ','" title 'Dy' with lines,\
-"< cat log.offbeat | grep 'Solving for Dz' | cut -d' ' -f9 | tr -d ','" title 'Dz' with lines
-pause 1
-reread

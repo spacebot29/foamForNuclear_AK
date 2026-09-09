@@ -1,55 +1,64 @@
 description: |
-  Class modelling the transversly isotropic thermal expansion of PyC through
-  the code Parfume.
+  Class modelling the transversely isotropic thermal expansion of PyC using
+  the Parfume model.
 options:
-- key: par1
-  type: scalar
-  required: false
-  default: 30.0
-  description: |
-    Parfume model parameter $p_1$ (read from the `thermalExpansion` sub-dictionary if present; otherwise read from the model dictionary).
-- key: par2
-  type: scalar
-  required: false
-  default: 37.5
-  description: |
-    Parfume model parameter $p_2$ (read from the `thermalExpansion` sub-dictionary if present; otherwise read from the model dictionary).
-- key: par3
-  type: scalar
-  required: false
-  default: 0.11
-  description: |
-    Parfume model parameter $p_3$ (read from the `thermalExpansion` sub-dictionary if present; otherwise read from the model dictionary).
-- key: par4
-  type: scalar
-  required: false
-  default: 673.0
-  description: |
-    Parfume model parameter $p_4$ (read from the `thermalExpansion` sub-dictionary if present; otherwise read from the model dictionary).
-- key: par5
-  type: scalar
-  required: false
-  default: 700.0
-  description: |
-    Parfume model parameter $p_5$ (read from the `thermalExpansion` sub-dictionary if present; otherwise read from the model dictionary).
-- key: par6
-  type: scalar
-  required: false
-  default: 36.0
-  description: |
-    Parfume model parameter $p_6$ (read from the `thermalExpansion` sub-dictionary if present; otherwise read from the model dictionary).
 - key: asFabricatedAnisotropy
   type: scalar
   required: false
   default: 1.0
   description: |
-    As-fabricated anisotropy parameter $B$ used to compute the radial and tangential orientation factors $R_r$ and $R_t$.
+    Dimensionless as-fabricated anisotropy used to calculate the radial and
+    transverse orientation factors.
 - key: sphereCoordinate
   type: bool
   required: false
   default: true
   description: |
-    If true, apply thermal expansion directly in spherical coordinates; if false, compute a coordinate transformation to the mesh tensor basis.
+    Selects the coordinate system used for the thermal strain. When true,
+    the strain is applied directly in spherical coordinates. When false,
+    the spherical strain is transformed to the mesh-coordinate system.
+- key: par1
+  type: scalar
+  required: false
+  default: 30.0
+  description: |
+    First scalar parameter, $p_1$, in the radial thermal expansion
+    coefficient correlation.
+- key: par2
+  type: scalar
+  required: false
+  default: 37.5
+  description: |
+    Second scalar parameter, $p_2$, in the radial thermal expansion
+    coefficient correlation.
+- key: par3
+  type: scalar
+  required: false
+  default: 0.11
+  description: |
+    Temperature-dependence coefficient, $p_3$, used by both the radial and
+    transverse thermal expansion coefficient correlations.
+- key: par4
+  type: scalar
+  required: false
+  default: 673.0
+  description: |
+    Reference temperature parameter, $p_4$, in the temperature-dependent
+    expansion coefficient correlation.
+- key: par5
+  type: scalar
+  required: false
+  default: 700.0
+  description: |
+    Temperature scaling parameter, $p_5$, in the temperature-dependent
+    expansion coefficient correlation.
+- key: par6
+  type: scalar
+  required: false
+  default: 36.0
+  description: |
+    Sixth scalar parameter, $p_6$, in the transverse thermal expansion
+    coefficient correlation.
 usage:
 - comment: |
     Example selection of the `PyCParfume` thermalExpansion model.
@@ -71,10 +80,34 @@ usage:
         }
       }
     }
-dictionary: thermalExpansionParfumePyC
+formulation: |
+  The model calculates radial and transverse thermal expansion coefficients
+  from the temperature $T$ and the reference temperature $T_\mathrm{ref}$.
+  The as-fabricated anisotropy is represented by
+  $$
+  R_r = \frac{2}{2+B}, \qquad R_t = \frac{1+B}{2+B},
+  $$
+  where $B$ is set by the ``asFabricatedAnisotropy`` parameter. The radial
+  and transverse coefficients are
+  $$
+  \alpha_r =
+  \left(p_1-p_2R_r\right)
+  \left(1+p_3\frac{T-p_4}{p_5}\right)10^{-6},
+  $$
+  and
+  $$
+  \alpha_t =
+  \left(p_6(R_t-1)^2+1\right)
+  \left(1+p_3\frac{T-p_4}{p_5}\right)10^{-6},
+  $$
+  where $p_1$ through $p_6$ are set by the ``par1`` through ``par6``
+  parameters, respectively. The resulting radial and transverse thermal
+  strains are applied in spherical coordinates when ``sphereCoordinate`` is
+  true; otherwise, they are transformed to the mesh-coordinate system.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
   - options
-  - dictionary
+  - formulation

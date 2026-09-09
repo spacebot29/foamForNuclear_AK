@@ -49,11 +49,59 @@ def write_if_changed(path, text: str) -> None:
         pass
     p.write_text(text, encoding="utf-8")
 
+
+def _mark_orphan(path: Path) -> None:
+    """
+    Prepend the :orphan: metadata field to a generated page.
+
+    Sphinx reads it from a field list at the very top of the document, so it has
+    to precede the cross-reference target. Idempotent: re-running leaves an
+    already-marked page untouched, which keeps its mtime stable.
+    """
+    if not path.is_file():
+        return
+    text = path.read_text(encoding="utf-8")
+    if text.lstrip().startswith(":orphan:"):
+        return
+    path.write_text(":orphan:\n\n" + text, encoding="utf-8")
+
 #==============================================================================*
+
+# Class names that will have a generated page, so a [@Name] reference can
+# resolve to one. Empty means "not yet determined", in which case references are
+# emitted unconditionally, preserving the original behaviour.
+_KNOWN_REFS: set = set()
+
+
+def _documented_class_names(ffn_lib_dirs, ai_content_dir=None) -> set:
+    """
+    Class names that get a generated page: any class with a sidecar yaml in the
+    original tree or in the AI overlay. Mirrors how generate_class_rst_files
+    enumerates classes, since a page exists exactly when a yaml does.
+    """
+    names: set = set()
+    roots = [Path(d).resolve() for d in ffn_lib_dirs]
+    if ai_content_dir is not None:
+        roots += [ai_content_dir / r.relative_to(REPO_ROOT) for r in list(roots)]
+    for root in roots:
+        if not root.exists():
+            continue
+        for p in root.rglob("*.yaml"):
+            if any(part in {"lnInclude", "Make"} for part in p.parts):
+                continue
+            names.add(p.stem.replace(".doc", ""))
+    return names
+
 
 def replaceInlineReference(text):
     """
-    Replace "[@REF]" for inline reference
+    Replace "[@REF]" for inline reference.
+
+    A reference is only emitted when the target actually has a page. Docs cite
+    classes that this project does not document — OpenFOAM base classes such as
+    GAMGInterface, and local classes whose header carries no sidecar yaml — and
+    an unconditional :ref: to those renders as broken link text and raises an
+    "undefined label" warning. Those degrade to inline literals instead.
     """
     if ("[@" not in text):
         return(text)
@@ -66,7 +114,10 @@ def replaceInlineReference(text):
                 refValues.append(section.split("]")[0])
 
     for refValue in refValues:
-        text = text.replace(f"[@{refValue}]", f":ref:`{refValue} <{refValue}>`")
+        if _KNOWN_REFS and refValue not in _KNOWN_REFS:
+            text = text.replace(f"[@{refValue}]", f"``{refValue}``")
+        else:
+            text = text.replace(f"[@{refValue}]", f":ref:`{refValue} <{refValue}>`")
 
     return(text)
 
@@ -836,6 +887,11 @@ def generate_class_rst_files(
     class_entries = {}
     out_root = Path(rst_output_dir).resolve()
 
+    # Resolve which [@Name] cross-references can actually link somewhere before
+    # any page is written, since the substitution happens while writing.
+    global _KNOWN_REFS
+    _KNOWN_REFS = _documented_class_names(ffn_lib_dirs, ai_content_dir)
+
     yaml_cache, mother_map = build_yaml_cache_and_mothers(ffn_lib_dirs)
 
     for ffn_lib_dir in ffn_lib_dirs:
@@ -1135,6 +1191,21 @@ def generate_cppapi_index(
 
     write_if_changed(f"{cppapi_folder}/index.rst", cppapi_index)
 
+    # Section keys are a hand-maintained whitelist, so any class whose path
+    # matches none of them gets a page that no toctree references. Sphinx warns
+    # once per such page. These are the low-level interface classes (LDU/GAMG
+    # adapters, AMI patch machinery, include-only helpers) that should not sit
+    # in the user-facing API listing anyway, so mark them :orphan: — the page
+    # stays reachable by search and direct link, without the warning.
+    indexed = {
+        relpath
+        for key, _name, _depth, add_content in sections if add_content
+        for relpath in filtered_class_entries.values()
+        if key in relpath
+    }
+    for relpath in sorted(set(filtered_class_entries.values()) - indexed):
+        _mark_orphan(Path(cppapi_folder) / f"{relpath}.rst")
+
 
 
 #==============================================================================*
@@ -1210,14 +1281,23 @@ def main():
             ("porousMediaModels/physicsModels/phasePairs", "Phase Pairs", 2, True),
             ("porousMediaModels/physicsModels/templatedModels", "Templated Models", 2, True),
             ("porousMediaModels/physicsModels/turbulenceModels", "Turbulence Models", 2, True),
-            ("porousMediaModels/physicsModels/Virtual Mass Models", "Virutal Mass Models", 2, True),
+            # Key must be the real path fragment: section keys are matched as a
+            # substring of the generated page path, so the previous
+            # "Virtual Mass Models" spelling never matched anything and left the
+            # class unreachable from the index.
+            ("porousMediaModels/physicsModels/virtualMassModels", "Virtual Mass Models", 2, True),
             # Offbeat lib
             ("offbeatLib", "Structural mechanics and fuel performance", 0, False),
             ("offbeatLib/physicsSubSolvers", "Physics Sub-Solvers", 1, True),
             ("offbeatLib/heatSource", "Heat Sources", 1, True),
             ("offbeatLib/fastFlux", "Fast Flux", 1, True),
-            ("offbeatLib/materials/materialModel", "Materials", 1, True),
+            # Broadened from "offbeatLib/materials/materialModel" so the classes
+            # sitting directly under materials/ are listed too.
+            ("offbeatLib/materials", "Materials", 1, True),
+            ("offbeatLib/corrosion", "Corrosion and Oxidation Models", 1, True),
             ("offbeatLib/gapGasModel", "Gap Gas Models", 1, True),
+            ("offbeatLib/timeHandling", "Time Handling", 1, True),
+            ("offbeatLib/globalOptions", "Global Options", 1, True),
             # Controller
             ("modules/controller", "Controller", 0, True),
             # Function Objects

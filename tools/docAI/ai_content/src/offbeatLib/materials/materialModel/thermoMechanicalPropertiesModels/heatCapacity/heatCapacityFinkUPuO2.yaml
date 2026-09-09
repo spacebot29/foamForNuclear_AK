@@ -7,31 +7,31 @@ options:
   required: false
   default: 322.49
   description: |
-    Fink heat-capacity parameter $C_1$ (set by the ``C1`` entry in the ``heatCapacity`` sub-dictionary).
+    Model parameter.
 - key: C2
   type: scalar
   required: false
   default: 0.014679
   description: |
-    Fink heat-capacity parameter $C_2$ (set by the ``C2`` entry in the ``heatCapacity`` sub-dictionary).
+    Model parameter.
 - key: C3
   type: scalar
   required: false
   default: 0
   description: |
-    Fink heat-capacity parameter $C_3$ (set by the ``C3`` entry in the ``heatCapacity`` sub-dictionary).
+    Model parameter.
 - key: Ea
   type: scalar
   required: false
   default: 18531.7
   description: |
-    Fink heat-capacity activation energy $E_a$ (set by the ``Ea`` entry in the ``heatCapacity`` sub-dictionary).
+    Model parameter.
 - key: theta
   type: scalar
   required: false
   default: 587.41
   description: |
-    Fink heat-capacity temperature scale $\theta$ (set by the ``theta`` entry in the ``heatCapacity`` sub-dictionary).
+    Model parameter.
 usage:
 - comment: |
     Example selection of the `UPuO2Fink` heat capacity model.
@@ -53,10 +53,28 @@ usage:
             }
         }
     }
-dictionary: heatCapacity
+formulation: |
+  The model evaluates the temperature-dependent specific heat capacity of (U,Pu)O2
+  using the Fink correlation, combining a polynomial contribution with inverse-temperature
+  and activated Einstein-type terms:
+
+  $$
+  c_p(T)=C_1+C_2T+\frac{C_3}{T^2}
+  +3R\left(\frac{\theta}{T}\right)^2
+  \frac{\exp(\theta/T)}{\left[\exp(\theta/T)-1\right]^2}
+  +R\left(\frac{E_a}{T}\right)^2
+  \frac{\exp(E_a/T)}{\left[\exp(E_a/T)-1\right]^2}.
+  $$
+
+  - $c_p$ is the specific heat capacity returned by ``correct`` and stored in ``sf``.
+  - $T$ is the absolute temperature supplied through the ``T`` field.
+  - $C_1$, $C_2$, and $C_3$ are empirical correlation coefficients set by the corresponding dictionary entries.
+  - $\theta$ is the characteristic temperature parameter set by ``theta``.
+  - $E_a$ is the activation-temperature parameter set by ``Ea``.
+  - $R$ is the universal gas constant, with the required unit conversion included by the material-property implementation.
+
+  This formulation follows the temperature-correlation approach reported by Fink for oxide-fuel thermophysical properties.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - options
-  - dictionary
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

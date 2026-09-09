@@ -81,6 +81,9 @@ class UO2Matpro(Creep):
     SakaiCorrection: bool = True
     NewtonRaphsonMethod: bool = False
     NewtonRaphsonTolerance: float | int = 1e-6
+    NewtonRaphsonMaxIter: int = 50
+    maxDepsilonCreepEqChange: float | int = 1e15
+    maxDepsilonCreepEqChangeFrac: float | int = 1e15
 
 
 @ffn_define

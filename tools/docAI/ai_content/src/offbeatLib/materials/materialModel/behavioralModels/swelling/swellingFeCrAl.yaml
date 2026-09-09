@@ -13,7 +13,6 @@ options:
   default: 4.5e-29
   description: |
     Correlation parameter.
-  dictionary: swelling
 usage:
 - comment: |
     Example selection of `FeCrAl`.
@@ -22,7 +21,7 @@ usage:
     {
         clad
         {
-            type FeCrAl;
+            type <MaterialTypeName>;
 
             swelling
             {
@@ -32,8 +31,24 @@ usage:
             }
         }
     }
+formulation: |
+  The model prescribes an isotropic swelling strain proportional to the local fast-neutron fluence. The nominal correlation is calibrated by a multiplicative factor and an additive strain offset, following the FeCrAl correlation documented in the BISON manual.
+
+  $$
+  \boldsymbol{\epsilon}^{sw}
+  =
+  \left(F C \phi + \Delta\right) I
+  $$
+
+  - $\boldsymbol{\epsilon}^{sw}$ is the isotropic swelling-strain tensor.
+  - $F$ is the swelling-strain scaling factor set by ``F_epsilonSwelling``.
+  - $C$ is the fluence correlation coefficient set by ``par1``; its default value is $4.5\times10^{-29}$.
+  - $\phi$ is the local fast-neutron fluence from the field named by ``fastFluenceName``.
+  - $\Delta$ is the swelling-strain offset set by ``delta_epsilonSwelling``.
+  - $I$ is the second-order identity tensor.
+
+  The correlation is applied to the cells listed by ``addr`` in ``correct``; no explicit temperature dependence is present.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - options
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

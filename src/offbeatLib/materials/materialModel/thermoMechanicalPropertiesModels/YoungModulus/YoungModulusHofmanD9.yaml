@@ -18,14 +18,14 @@ options:
 
 usage:
   - comment: |
-      Example selection of the `SteelD9Hofman` thermalExpansion model.
+      Example selection of the `SteelD9Hofman` YoungModulus model.
     snippet: |
       materials
       {
         cladding
         {
           type Steel1515Ti;
-          thermalExpansion
+          YoungModulus
           {
             type SteelD9Hofman;
             // par1 2.01e5;

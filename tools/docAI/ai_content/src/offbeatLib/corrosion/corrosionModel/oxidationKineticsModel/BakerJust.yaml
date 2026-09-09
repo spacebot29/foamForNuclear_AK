@@ -1,29 +1,46 @@
 description: |
-  Baker-Just high-temperature oxidation model.
-formulation: |
-  Updates the oxide layer thickness using a Baker–Just type oxidation correlation
-  (often written in the form of a parabolic rate law). The implementation advances
-  the oxide thickness $S$ over a time step $\Delta t$ from an initial thickness $S_0$
-  using an Arrhenius temperature dependence.
+  Baker–Just high-temperature zirconium oxidation model. The model computes the
+  oxide-layer thickness using a parabolic growth correlation and is applicable
+  above a lower temperature limit of 673 K. Its upper temperature limit is
+  unbounded in the implementation.
 
-  $$ S = \sqrt{ A_s \exp\!\left(-\frac{Q_s^R}{T_i}\right)\Delta t + S_0^2 } $$
+  The constructor accepts a dictionary for interface compatibility, but this
+  class does not read any dictionary entries.
+formulation: |
+  The oxide thickness is updated using the Baker–Just parabolic oxidation
+  correlation:
+
+  $$
+  S = \sqrt{A_s \exp\left(-\frac{Q_s/R}{T_i}\right)\Delta t + S_0^2}
+  $$
 
   where:
 
-  - $S$ is the updated oxide layer thickness (m)
-  - $S_0$ is the oxide layer thickness at the beginning of the time step (m)
-  - $T_i$ is the oxidation temperature used in the correlation (K)
-  - $T_b$ is an additional temperature input (K) (not used by this implementation)
-  - $\phi$ is an additional parameter input (dimensionless) (not used by this implementation)
-  - $\Delta t$ is the time step duration (s)
-  - $A_s$ is the pre-exponential constant ($1.883\times 10^{-4}$, in units consistent with the correlation)
-  - $Q_s^R$ is the effective activation energy parameter ($22898.8$, in units consistent with $T_i$)
+  - $S$ is the updated oxide-layer thickness in m
+  - $S_0$ is the oxide-layer thickness at the beginning of the time step in m
+  - $A_s$ is the parabolic oxidation constant, equal to $1.883\times10^{-4}$
+    in the implementation
+  - $Q_s/R$ is the activation temperature, equal to $22898.8$ K
+  - $T_i$ is the inner-surface temperature in K
+  - $\Delta t$ is the time-step duration in s
 
-  The correlation is applied only within the model’s temperature limits:
-  $T \ge 673$ K and up to an effectively unbounded upper limit.
+  The implementation uses only $S_0$, $T_i$, and $\Delta t$ in the correlation.
+  The additional arguments ``Tb`` and ``phi`` are accepted by the common model
+  interface but do not affect the calculated oxide thickness.
+
+  The Baker–Just correlation is commonly used for high-temperature zirconium
+  alloy oxidation modelling; see standard nuclear fuel performance treatments
+  such as those based on Baker and Just oxidation kinetics.
+admonitions:
+- kind: note
+  body: |
+    The correlation is reported as valid only above the model lower temperature
+    limit of 673 K. The implementation does not enforce this limit inside
+    ``correctOxideThickness``; callers are responsible for applying the model
+    within its intended temperature range.
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

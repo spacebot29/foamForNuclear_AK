@@ -25,10 +25,11 @@ Class
     Foam::swellingCorrelationPyC
 
 Description
-    Class handling irradiation-induced dimensional change eigenstrain phenomenon
-    for PyC with the correlation below for both radial and tangential directions.
+    Swelling model for PyC using a correlation for both radial and tangential
+    irradiation-induced dimensional change.
 
-    \htmlinclude swelling_swellingCorrelationPyC.html
+    \par Documentation
+        See swellingCorrelationPyC.yaml for full options reference.
 
 SourceFiles
     swellingCorrelationPyC.C

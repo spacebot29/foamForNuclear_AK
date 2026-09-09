@@ -25,9 +25,17 @@ Class
     Foam::powerLaw
 
 Description
-    Applies a power law to compute creep strain rate.
+    Generic power-law creep model.
 
-    \htmlinclude creepModel_powerLaw.html
+    Computes the equivalent creep strain rate as:
+    \\f[
+        \\dot{\\varepsilon}^{cr} = B \\left(\\frac{\\sigma_{eff}}{\\sigma_C}\\right)^n
+    \\f]
+    where \\f$\\sigma_{eff}\\f$ is the von Mises effective stress, and
+    \\f$B\\f$, \\f$\\sigma_C\\f$, \\f$n\\f$ are user-supplied material constants.
+
+    \par Documentation
+        See powerLaw.yaml for full options reference.
 
 SourceFiles
     powerLaw.C

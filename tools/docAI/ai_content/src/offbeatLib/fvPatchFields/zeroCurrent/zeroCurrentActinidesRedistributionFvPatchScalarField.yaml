@@ -1,38 +1,28 @@
 description: |
-  Fixed-gradient boundary condition for actinide redistribution that enforces a
-  “zero-current” condition by balancing diffusion and thermally driven
-  transport (Soret term) at the patch.
-
-  The boundary condition computes the patch gradient from the local
-  temperature field and its gradient, together with a diffusion coefficient
-  field whose name is derived from the transported scalar field name.
+  Zero-flux (zero-current) boundary condition for actinide redistribution
+  transport fields. Imposes a fixed-gradient condition such that the
+  thermodiffusive current normal to the patch is zero, modelling an
+  impermeable boundary for the actinide concentration field.
+usage:
+- snippet: |-
+    fuelOuter
+    {
+        type   zeroCurrentActinidesRedistribution;
+        value  uniform 0;
+    }
 formulation: |
-  The model assumes that the actinide species current normal to the patch
-  vanishes (“zero-current” condition). The thermally driven contribution is
-  represented through a Soret term proportional to the temperature gradient.
-
-  The Soret contribution is built as:
-  $$
-  \mathbf{S} = \frac{Q}{R\,T^2}\,\nabla T
-  $$
-
-  where $T$ is taken from the patch temperature field ``T`` and $\nabla T$
-  from the patch field ``gradT``.
-
-  The boundary condition then sets the scalar patch gradient so that the
-  net normal current is zero, using the diffusion coefficient field
-  ``diff<fieldNamePrefix>`` (see ``updateCoeffs()`` implementation).
-
-  - $T$ is the patch temperature field ``T`` (K)
-  - $\nabla T$ is the patch temperature gradient field ``gradT`` (K/m)
-  - $R$ is the universal gas constant ``R_`` (J/K/mol)
-  - $Q$ is the molar heat of transport ``Q_`` (J/mol)
-  - $\mathbf{S}$ is the Soret term vector (as assembled in ``updateCoeffs()``)
-  - $T$ and $\nabla T$ are evaluated on the boundary patch
-dictionary: neutronicsProperties
-options: []
-usage: []
+  The boundary-normal gradient is computed from the Soret contribution:
+  $$\nabla_n c =
+  \left[c(c-1)\frac{Q}{R T^2}\nabla T\right]\cdot\boldsymbol{n},$$
+  where $c$ is the patch value of the transported actinide field, $T$ is
+  the temperature, $\boldsymbol{n}$ is the patch normal, $R$ is the
+  universal gas constant, and $Q$ is the molar heat of transport. The
+  constants are defined internally as $R = 8.31446261815324$ and
+  $Q = -146.5 \times 10^3$. The pore-migration contribution is currently
+  disabled in the source code.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation

@@ -1,0 +1,5 @@
+description: |
+  MOX pore migration velocity model following the Clément-Finnis correlation.
+  Computes the pore velocity from the local temperature and temperature
+  gradient using the Clément-Finnis (1985) expression for MOX fuel, which
+  accounts for the vapor-pressure driven bubble migration mechanism.

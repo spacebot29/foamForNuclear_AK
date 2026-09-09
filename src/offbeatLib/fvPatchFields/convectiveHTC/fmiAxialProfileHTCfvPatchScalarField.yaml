@@ -1,0 +1,55 @@
+description: |
+  Convective heat-sink boundary condition where both the axial locations and the
+  :math:`h` / :math:`T_0` profiles are received dynamically from an FMI
+  co-simulation at each time step.
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial temperature (K) on the patch.
+
+  - key: axialProfileDict
+    type: dict
+    required: true
+    description: |
+      Sub-dictionary containing the FMI port names and initial profile data.
+
+      * ``axialLocationsNameFromFMU`` — name of the FMI output port providing
+        the axial location array (required).
+      * ``HaxialProfileNameFromFMU`` — name of the FMI output port providing
+        the HTC array W/m²/K (required).
+      * ``TaxialProfileNameFromFMU`` — name of the FMI output port providing
+        the sink temperature array K (required).
+      * ``HinitialData`` — initial HTC profile values W/m²/K (required).
+      * ``TinitialData`` — initial sink temperature profile values K (required).
+      * ``initialAxialLocations`` — initial axial locations for the profile
+        arrays (optional; derived from mesh if omitted).
+      * ``axialInterpolationMethod`` — interpolation method along the axial
+        axis (optional; default ``"linear"``).
+
+  - key: kappa
+    type: word
+    required: false
+    default: '"k"'
+    description: Name of the solid thermal conductivity field.
+
+usage:
+  - comment: |
+      Example ``0/T`` patch entry for FMI-driven HTC and sink temperature:
+    snippet: |
+      cladOuter
+      {
+          type   fmiAxialProfileHTC;
+          value  uniform 600;
+
+          axialProfileDict
+          {
+              axialLocationsNameFromFMU  "axialLoc";
+              HaxialProfileNameFromFMU   "htcProfile";
+              TaxialProfileNameFromFMU   "T0Profile";
+
+              HinitialData  ( 5000 5000 );
+              TinitialData  ( 600 600 );
+          }
+      }

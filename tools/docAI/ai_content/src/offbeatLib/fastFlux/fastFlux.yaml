@@ -1,9 +1,14 @@
 description: |
-  Base fast flux model class. It disables entirely the fast flux and fast fluence handling in OFFBEAT.
+  Base fast flux model class of type `none`.
 
-  When selected, the fast flux and fast fluence fields (`fastFlux`, `fastFluence`) are **not created**, meaning these quantities are not available to other models.
+  When selected, the fast flux (`fastFlux`) and fast fluence (`fastFluence`)
+  fields are not created. This is the default choice when no fast flux model
+  is explicitly selected.
 
-  This is the default choice when no fast flux model is explicitly selected.
+  The selected fast flux model is passed a `fastFlux` sub-dictionary when
+  `fastFlux` is specified as a dictionary. When `fastFlux` is specified as a
+  word, the optional `fastFluxOptions` sub-dictionary is passed to the
+  selected model.
 admonitions:
 - kind: note
   body: |
@@ -17,8 +22,29 @@ usage:
 - comment: |
     Example `solverDict` snippet selecting the `none` fast flux model.
   snippet: fastFlux none;
+optionsLocations:
+- name: fastFluxOptions
+  in: solverDict
+options:
+- key: fastFlux
+  type: word | dictionary
+  required: false
+  default: none
+  description: |
+    Selects the fast flux model by name, or supplies a sub-dictionary
+    containing the model `type`. If omitted, the `none` model is selected.
+- key: type
+  type: word
+  location: fastFlux
+  required: true
+  description: |
+    Selects the fast flux model when `fastFlux` is specified as a
+    dictionary. The `fromLatestTime` value is deprecated and is mapped to
+    `constant`.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
+  - optionsLocations
+  - options

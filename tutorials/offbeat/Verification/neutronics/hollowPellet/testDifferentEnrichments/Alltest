@@ -1,0 +1,36 @@
+#!/bin/bash
+cd ${0%/*} || exit 1    # Run from this directory
+
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"
+
+resFile=test.out
+rm -f $resFile
+touch $resFile
+echo '```' >> $resFile
+
+caseName=$(basename $(pwd))
+
+echo -e "Run verification case $caseName ...\n" | tee -a $resFile
+./Allrun
+allrunStatus=$?
+
+[ -f resultsSummary ] && cat resultsSummary >> $resFile
+
+if [ -f baseCase_5/log.offbeat ] && grep -qi " end " baseCase_5/log.offbeat
+then
+    echo -e "$caseName solver run completed\n" | tee -a $resFile
+else
+    echo -e "$caseName solver run did NOT complete\n" | tee -a $resFile
+    allrunStatus=1
+fi
+
+echo '```' >> $resFile
+
+if [ $allrunStatus -eq 0 ]
+then
+    echo -e "$caseName PASSED\n" | tee -a $resFile
+    exit 0
+else
+    echo -e "$caseName FAILED\n" | tee -a $resFile
+    exit 1
+fi

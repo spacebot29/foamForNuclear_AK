@@ -25,27 +25,13 @@ Class
     Foam::offbeatTime
 
 Description
-    Manage time in OFFBEAT in days/hours/seconds as decided by the user in 
-    controlDict.
+    Extends the OpenFOAM Time class to support user-selectable time units
+    (seconds, hours, or days). All time-dependent input tables and time-step
+    criteria must be expressed in the selected unit.
 
-    The user should be aware that the choice of time unit must be consistent 
-    across the input files, i.e. all time dependent tables provided in the 
-    solverDict or in the boundary conditions must be provided accordingly to the 
-    time unit selected in the controlDict. 
-
-Usage
-    In controlDict    
-    \verbatim    
-    ...
-
-    userTime
-    {
-        // type is seconds by default
-        type seconds;//hours;//days;
-    }
-
-    ...
-    \endverbatim  
+    \par Documentation
+        See the Time control section of the OFFBEAT users guide
+        (documentation/sphinx/usersguide/OFFBEAT/running/time_control.rst).
 
 SourceFiles
     offbeatTime.C

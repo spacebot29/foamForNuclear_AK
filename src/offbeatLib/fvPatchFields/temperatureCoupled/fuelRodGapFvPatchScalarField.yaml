@@ -1,0 +1,71 @@
+description: |
+  Coupled temperature BC for a standard nuclear fuel-rod gap (pellet–cladding
+  gap). The total gap conductance :math:`h` is computed dynamically as:
+
+  .. math::
+
+     h = h_\text{gas} + h_\text{rad} + h_\text{contact}
+
+  where each contribution depends on gap width, surface roughness, gas
+  properties (from the ``gapGasModel``), emissivities, and contact pressure.
+  The FRAPCON-4.0 correlation set is used by default.
+
+  Must be applied symmetrically to a pair of ``regionCoupledOFFBEAT`` patches.
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial temperature (K) on the patch.
+
+  - key: patchType
+    type: word
+    required: false
+    default: '"regionCoupledOFFBEAT"'
+    description: Must be set to ``regionCoupledOFFBEAT``.
+
+  - key: roughness
+    type: scalar
+    required: true
+    description: Surface roughness of the patch (m), used to compute the effective gap width.
+
+  - key: kappa
+    type: word
+    required: false
+    default: '"k"'
+    description: Name of the thermal conductivity field.
+
+  - key: emissivity
+    type: word
+    required: false
+    default: '"emissivity"'
+    description: Name of the surface emissivity field.
+
+  - key: gapGasModel
+    type: word
+    required: false
+    default: '"gapGas"'
+    description: Name of the gap gas model object.
+
+  - key: coupled
+    type: bool
+    required: false
+    default: true
+    description: Enable cross-patch coupling. Set to false to deactivate the gap model.
+
+  - key: relax
+    type: scalar
+    required: false
+    default: 1.0
+    description: Under-relaxation factor for the gap conductance update.
+
+usage:
+  - snippet: |
+      "fuelOuter|cladInner"
+      {
+          type        fuelRodGap;
+          patchType   regionCoupledOFFBEAT;
+          roughness   uniform 2e-6;
+          relax       0.5;
+          value       $internalField;
+      }

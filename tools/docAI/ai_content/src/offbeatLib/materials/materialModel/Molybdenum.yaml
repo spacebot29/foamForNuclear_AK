@@ -1,11 +1,8 @@
 description: |
   The `Molybdenum` material model represents molybdenum structural material.
 
-  The class itself is a thin selector/wrapper that instantiates property sub-models
-  (density, heat capacity, conductivity, emissivity, elastic constants, thermal
-  expansion) and a swelling model. The governing physics is therefore
-  implemented in the selected sub-models (e.g., `Mo`, `MoConstant`, `FeCrAl`)
-  rather than in this class directly.
+  The class selects thermophysical and mechanical property models and a swelling
+  model. Default correlations are primarily taken from the BISON manual.
 options:
 - key: densityModel
   type: word
@@ -65,7 +62,7 @@ usage:
     {
         disc
         {
-            material Molybdenum;
+            type Molybdenum;
 
             densityModel            MoConstant;
             heatCapacityModel       Mo;
@@ -78,22 +75,57 @@ usage:
             swellingModel           FeCrAl;
         }
     }
-ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
-  modified_sections:
-  - usage
-  formulation_added: true
 formulation: |
-  This class does not implement a standalone physical model with its own
-  non-trivial governing equations. Instead, it constructs and delegates to
-  sub-models for thermophysical properties and mechanical/behavioral effects
-  (including swelling) via OpenFOAM runtime selection tables (see
-  `densityModel::New`, `heatCapacityModel::New`, `conductivityModel::New`,
-  `YoungModulusModel::New`, `thermalExpansionModel::New`, and
-  `swellingModel::New`).
+  The material model provides temperature-dependent thermophysical and mechanical
+  properties for heat conduction and small-strain isotropic thermoelasticity.
+  Thermal and swelling strains are returned as additional strains; the selected
+  swelling model supplies the inelastic contribution, which is zero by default.
 
-  Consequently, any temperature-dependent correlations (e.g., for $\rho(T)$,
-  $c_p(T)$, $k(T)$, $E(T)$, $\alpha(T)$) and any swelling kinetics/strain
-  evolution are defined in the corresponding selected model classes
-  (e.g., `Mo`, `MoConstant`, `FeCrAl`) and not in `Molybdenum` itself.
+  $$
+  \rho c_p\frac{\partial T}{\partial t}
+  =\nabla\cdot\left(k\nabla T\right)+Q
+  $$
+
+  - $\rho$ is the mass density from `densityModel`.
+  - $c_p$ is the specific heat capacity from `heatCapacityModel`.
+  - $T$ is the temperature field.
+  - $t$ is time.
+  - $k$ is the thermal conductivity from `conductivityModel`.
+  - $Q$ is the volumetric heat source.
+  - $\nabla$ is the spatial gradient operator.
+
+  $$
+  \varepsilon^a_{ij}
+  =\left(\int_{T_0}^{T}\alpha(\theta)\,d\theta\right)\delta_{ij}
+  +\varepsilon^s_{ij},
+  \qquad
+  \sigma_{ij}
+  =\lambda\left(\varepsilon_{kk}-\varepsilon^a_{kk}\right)\delta_{ij}
+  +2G\left(\varepsilon_{ij}-\varepsilon^a_{ij}\right)
+  $$
+
+  - $\varepsilon_{ij}$ is the total small strain tensor.
+  - $\varepsilon^a_{ij}$ is the additional strain tensor returned by the material.
+  - $\alpha$ is the thermal expansion coefficient from `thermalExpansionModel`.
+  - $T_0$ is the reference temperature.
+  - $\theta$ is an integration temperature.
+  - $\varepsilon^s_{ij}$ is the swelling strain from `swellingModel`.
+  - $\sigma_{ij}$ is the Cauchy stress tensor.
+  - $\delta_{ij}$ is the Kronecker delta.
+  - $\lambda$ and $G$ are the Lamé constants.
+  - $E$ is Young's modulus from `YoungModulusModel`.
+  - $\nu$ is Poisson's ratio from `PoissonRatioModel`.
+
+  $$
+  G=\frac{E}{2(1+\nu)},
+  \qquad
+  \lambda=\frac{E\nu}{(1+\nu)(1-2\nu)}
+  $$
+
+  This formulation follows standard thermoelasticity as described by Todreas and
+  Kazimi and the temperature-dependent correlations documented in the BISON
+  manual.
+ai_provenance:
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

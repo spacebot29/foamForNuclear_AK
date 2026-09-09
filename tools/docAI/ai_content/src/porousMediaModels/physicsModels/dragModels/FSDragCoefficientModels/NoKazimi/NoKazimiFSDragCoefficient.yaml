@@ -1,21 +1,22 @@
-description: NoKazimi correlation for fluid-structure pressure drop
+description: NoKazimi correlation for fluid-structure pressure drop.
 options:
-- key: pinPitch
-  type: scalar
-  required: true
-  description: ''
 - key: pinDiameter
   type: scalar
   required: true
-  description: ''
+  description: |
+    Pin diameter used to calculate the effective transverse pitch and the
+    drag-correlation coefficients.
 - key: wireDiameter
   type: scalar
   required: true
-  description: ''
+  description: |
+    Wire diameter used to calculate the effective transverse pitch and the
+    drag-correlation coefficients.
 - key: wireLeadLen
   type: scalar
   required: true
-  description: ''
+  description: |
+    Wire lead length used in the NoKazimi drag-correlation coefficients.
 usage:
 - comment: |
     The drag model is specified via the ``type`` entry in the ``physicsModels/dragModels/<zoneName>`` subdictionary of the ``phaseProperties`` file.
@@ -47,22 +48,47 @@ usage:
 
     // ... other subdictionaries
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - description
   - formulation
   - options
   formulation_added: true
 formulation: |
-  The NoKazimi model provides a correlation for the fluid–structure drag coefficient (pressure-drop contribution) in wire-wrapped bundles by mapping bundle geometry to an effective drag coefficient used in two-phase/porous-style momentum exchange. In the implementation, the coefficients are pre-computed (A_, B_, C_) from the dictionary inputs and then evaluated per cell via a closed-form expression for the drag coefficient.
+  The NoKazimi model evaluates the fluid–structure drag coefficient for a
+  wire-wrapped pin bundle as a Reynolds-number-dependent correlation. The
+  correlation uses the relative fluid–structure velocity and pin diameter to
+  define the Reynolds number, with geometry-dependent coefficients based on
+  the pin pitch, wire diameter, and wire lead length.
 
-  $$ K_{\mathrm{FS}} = A_\,\left(\frac{D_w}{D_p}\right)^{B_}\,\left(\frac{L_w}{D_p}\right)^{C_} $$
+  $$
+  \mathrm{Re}=\frac{\rho U_{\mathrm{rel}}D_p}{\mu}
+  $$
 
-  - $K_{\mathrm{FS}}$ is the fluid–structure drag coefficient returned by `value(celli)` (units depend on the momentum-exchange formulation used in GeN-Foam/OpenFOAM).
-  - $D_p$ is the pin pitch (`pinPitch`), the characteristic lattice spacing between pins.
-  - $D_w$ is the wire diameter (`wireDiameter`).
-  - $L_w$ is the wire lead length (`wireLeadLen`).
-  - $A_$, $B_$, $C_ $ are correlation constants computed in the constructor from the input geometry and the NoKazimi reference correlation.
+  $$
+  C_D=A\mathrm{Re}^{-B}+C
+  $$
 
-  This is a geometry-based empirical correlation (no transport PDEs are solved inside this class); it is consistent with the way drag/pressure-drop correlations are typically used in wire-wrap and bundle subchannel/porous momentum models (see e.g. Duderstadt & Hamilton; Todreas & Kazimi for bundle/wire-wrap pressure-drop modeling context).
+  $$
+  P_t=D_p+1.0444D_w,\qquad
+  A=\frac{32}{\sqrt{100H}}\left(\frac{P_t}{D_p}\right)^{1.5},
+  \qquad
+  B=\frac{1.034}{(P_t/D_p)^{0.124}},
+  \qquad
+  C=\frac{29.7(P_t/D_p)^{6.9}}
+  {[H/(D_p+D_w)]^{2.239}}
+  $$
+
+  - $\mathrm{Re}$ is the Reynolds number evaluated locally in each cell.
+  - $\rho$ is the fluid density, represented by the OpenFOAM field ``rho``.
+  - $U_{\mathrm{rel}}$ is the magnitude of the relative fluid–structure velocity.
+  - $\mu$ is the dynamic viscosity of the fluid.
+  - $D_p$ is the pin diameter set by ``pinDiameter``.
+  - $D_w$ is the wire diameter set by ``wireDiameter``.
+  - $H$ is the wire lead length set by ``wireLeadLen``.
+  - $P_t$ is the effective transverse pitch.
+  - $C_D$ is the resulting drag coefficient returned by the model.
+  - $A$, $B$, and $C$ are precomputed geometry-dependent correlation coefficients.
+  This correlation follows the wire-wrapped-bundle pressure-drop treatment
+  attributed to No and Kazimi; see Todreas and Kazimi for related
+  subchannel pressure-drop correlations.

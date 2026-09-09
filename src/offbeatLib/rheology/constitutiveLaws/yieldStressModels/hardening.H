@@ -25,9 +25,14 @@ Class
     Foam::hardening
 
 Description
-    User defined constant yield stress as a function of the equivalent plastic strain.
+    Isotropic hardening yield stress model.
 
-    \htmlinclude yieldStressModel_hardening.html
+    The yield stress is defined as a user-supplied piecewise-linear
+    table of the cumulated equivalent plastic strain (epsilonPEq),
+    allowing strain hardening behaviour measured from tensile tests.
+
+    \par Documentation
+        See hardening.yaml for full options reference.
 
 SourceFiles
     hardening.C

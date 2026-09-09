@@ -98,4 +98,30 @@ done
 rm -f diffusion_*
 rm -f TUBRNP_*
 
+cd ..
+
+maxDiff=$(cat results/maxDiff)
+
+rm -f resultsSummary
+echo "Max Rel diff for enrichment=5 (only enrichment whose value survives the results/maxDiff overwrite bug, see README): $maxDiff %" >> resultsSummary
+
+checkSnapshot() {   # label, computed, baseline, absoluteTolerance(percentage points)
+    local diff
+    diff=$(awk -v c="$2" -v b="$3" 'BEGIN{print sqrt((c-b)*(c-b))}')
+    echo "$1: computed=$2% baseline=$3% diff=${diff}pp" >> resultsSummary
+    awk -v d="$diff" -v t="$4" 'BEGIN{exit !(d<=t)}'
+}
+
+checkCeiling() {   # label, computed, ceiling(percentage points, absolute value)
+    echo "$1: computed=$2% ceiling=$3%" >> resultsSummary
+    awk -v c="$2" -v m="$3" 'BEGIN{exit !(sqrt(c*c)<=m)}'
+}
+
+baselineMaxDiff=2.7755
+
+STATUS=0
+checkSnapshot "Max diff (enrichment=5) snapshot" "$maxDiff" "$baselineMaxDiff" 0.001 || STATUS=1
+checkCeiling  "Max diff (enrichment=5) ceiling"  "$maxDiff" 5 || STATUS=1
+exit $STATUS
+
 

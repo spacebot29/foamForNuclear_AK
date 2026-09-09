@@ -1,33 +1,31 @@
-description: |
-  Hydrogen diffusion coefficient in Zircaloy-4 based on the correlation reported by
-  Kammenzind et al. (ASTM STP1295, 1997).
-
-  This model updates the hydrogen diffusion coefficient field $D_H$ as an
-  Arrhenius-type function of the local temperature $T$.
-formulation: |
-  The hydrogen diffusion coefficient in Zircaloy-4 is modeled with an Arrhenius
-  dependence on temperature:
-  $$
-  D_H(T) = D_0 \exp\left(-\frac{E_d}{R\,T}\right)
-  $$
-  where the temperature is taken from the OpenFOAM field `T` (internal cells) and
-  from the boundary temperature field `T` on patches (boundary faces).
-
-  - $D_H$ is the hydrogen diffusion coefficient (field `diffH_`)
-  - $D_0$ is the pre-exponential factor ($8.8\times 10^{-8}$)
-  - $E_d$ is the activation energy ($33252$)
-  - $R$ is the universal gas constant ($8.31446$)
-  - $T$ is the local temperature (field `T`)
-
-  The implementation also updates boundary values consistently with the patch
-  temperature field and then enforces boundary conditions via
-  `diffH_.correctBoundaryConditions()`.
-options: []
-externalOptions: []
-optionsLocations: []
-admonitions: []
-usage: []
+description: |-
+  Kammenzind hydrogen diffusion coefficient correlation for hydrogen in Zircaloy-4.
+  Uses hard-coded Arrhenius parameters from Kammenzind et al. (1997).
+  No user input required.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  formulation_added: true
+formulation: |-
+  The model evaluates the hydrogen diffusivity in Zircaloy-4 using an Arrhenius
+  temperature correlation reported by Kammenzind et al. (1997). The resulting
+  coefficient is used in the hydrogen transport model through Fickian diffusion,
+  consistent with standard mass-diffusion formulations (e.g., Todreas & Kazimi).
+
+  $$
+  D_H(T)=D_0\exp\left(-\frac{E_d}{R\,T}\right)
+  $$
+
+  - $D_H$ is the hydrogen diffusion coefficient in Zircaloy-4, in $\mathrm{m^2\,s^{-1}}$.
+  - $D_0$ is the pre-exponential factor, set to $8.8\times10^{-8}\,\mathrm{m^2\,s^{-1}}$.
+  - $E_d$ is the diffusion activation energy, set to $33252\,\mathrm{J\,mol^{-1}}$.
+  - $R$ is the universal gas constant, $8.314\,\mathrm{J\,mol^{-1}\,K^{-1}}$.
+  - $T$ is the absolute temperature field from the OpenFOAM field ``T``, in $\mathrm{K}$.
+
+  The coefficient may enter the hydrogen conservation equation through the
+  diffusive flux $\boldsymbol{J}_H=-D_H\nabla C_H$, where $C_H$ is the mobile
+  hydrogen concentration. The correlation is from W. J. Kammenzind et al.,
+  ASTM STP1295 (1997), DOI: 10.2172/10181237.

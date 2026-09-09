@@ -1,67 +1,64 @@
 description: |
-  Boundary condition to prescribe a Gaussian laser intensity profile on a patch
-  by providing laser power, beam waist, and a coefficient of reflection.
+  Prescribes a Gaussian laser intensity profile on a patch as a fixed heat flux.
+  The heat flux follows:
 
-  The boundary condition is implemented as a ``fixedValueFvPatchField`` of
-  scalar type and is registered under the runtime type name ``gaussianLaser``.
-formulation: |
-  The boundary condition prescribes a scalar value on a patch face as a
-  Gaussian function of the in-plane distance from the beam center, scaled by
-  the (possibly time-dependent) laser power and modified by a reflection
-  coefficient.
+  $$q''(r) = \frac{2P(1-R)}{\pi w^2} \exp\!\left(-\frac{2r^2}{w^2}\right)$$
 
-  $$ I(r,t) = (1-R)\, \frac{2P(t)}{\pi w^2}\, \exp\!\left(-\frac{2r^2}{w^2}\right) $$
-
-  where:
-
-  - $I(r,t)$ is the prescribed patch scalar value (laser intensity-like
-    quantity) at radial distance $r$ and time $t$
-  - $P(t)$ is the laser power in W, provided either as a constant ``power``
-    or as a time table ``powerList``
-  - $w$ is the beam waist in m, set by ``beamWaist``
-  - $R$ is the coefficient of reflection, set by ``reflectionCoeff``
-  - $r$ is the radial distance from the beam center in the patch plane
-    (as computed internally from the patch geometry)
-
-  The boundary condition uses OpenFOAM time to evaluate $P(t)$ when
-  ``powerList`` is provided.
-dictionary: neutronicsProperties
+  where $P$ is the laser power (W), $R$ is the reflection coefficient,
+  $w$ is the beam waist (m), and $r$ is the radial distance from the origin
+  in the patch face-centroid $x$-$y$ plane. The implementation assumes
+  r-theta geometry and evaluates the profile using the face-centroid
+  coordinates. Either a constant ``power`` or a time-dependent ``powerList``
+  must be provided.
 options:
-- key: powerList
-  type: table
-  required: false
-  description: |
-    Time-dependent laser power specified as a table of pairs
-    ``(timeInSeconds, powerInW)``. The table is evaluated at the current
-    simulation time.
-
-    The sub-dictionary supports optional entries:
-    - ``outOfBounds`` (e.g. ``clamp``)
-    - ``interpolationScheme`` (e.g. ``linear``)
-- key: power
-  type: scalar
-  required: false
-  description: |
-    Constant laser power in W. Used only if ``powerList`` is not provided.
-- key: beamWaist
-  type: scalar
-  required: true
-  description: |
-    Laser beam waist in m.
-- key: reflectionCoeff
-  type: scalar
-  required: true
-  description: |
-    Coefficient of reflection. The effective absorbed/scaled factor is
-    $(1-R)$.
 - key: value
   type: scalar
   required: false
+  description: Initial or stored patch-field value. The patch field is overwritten by the computed Gaussian heat-flux profile
+    during evaluation.
+- key: beamWaist
+  type: scalar
+  required: true
+  description: Laser beam waist $w$ (m), corresponding to the $1/e^2$ intensity radius.
+- key: reflectionCoeff
+  type: scalar
+  required: true
+  description: Reflection coefficient $R$ used to multiply the incident laser power by $(1-R)$.
+- key: power
+  type: scalar
+  required: false
+  description: Constant laser power (W). Use when the power does not vary in time. Either ``power`` or ``powerList`` must
+    be supplied.
+- key: powerList
+  type: dict
+  required: false
   description: |
-    Standard OpenFOAM ``fixedValue`` entry. In typical usage it is set to
-    ``$internalField`` as shown in the example.
-usage: []
+    Time-dependent laser power. The sub-dictionary is passed to the OpenFOAM
+    table function used to evaluate the power as a function of time. Either
+    ``powerList`` or ``power`` must be supplied.
+usage:
+- snippet: |-
+    fuelTop
+    {
+        type            gaussianLaser;
+        beamWaist       3.5e-3;
+        reflectionCoeff 0.20;
+        powerList
+        {
+            values
+            (
+                (0.0  0)
+                (60   150)
+                (1e9  150)
+            );
+            outOfBounds         clamp;
+            interpolationScheme linear;
+        }
+        value           $internalField;
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options

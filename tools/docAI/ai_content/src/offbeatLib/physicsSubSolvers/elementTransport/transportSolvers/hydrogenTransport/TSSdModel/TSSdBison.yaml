@@ -1,31 +1,19 @@
 description: |
-  TSSd (temperature-dependent stress) model that computes a varying yield stress as an
-  Arrhenius-type function of the local temperature.
-
-  The model updates the internal and boundary values of the $TSSd$ field based on the
-  current temperature field $T$.
-formulation: |
-  The yield-stress-like quantity $TSSd$ is modeled with an Arrhenius dependence on the
-  local temperature, consistent with thermally activated processes (Arrhenius form as
-  commonly used in creep/yield-stress correlations; see e.g. Duderstadt & Hamilton for
-  thermally activated rate concepts).
-
-  $$ TSSd(T) = TSSd_0 \exp\left(-\frac{Q_d}{R\,T}\right) $$
-
-  where:
-
-  - $TSSd(T)$ is the updated $TSSd$ value (stress-like quantity) at temperature $T$
-  - $TSSd_0$ is the pre-exponential factor
-  - $Q_d$ is the activation energy parameter
-  - $R$ is the universal gas constant ($8.31446$ in the implementation)
-  - $T$ is the local temperature (OpenFOAM field $T$)
-
-  The implementation applies the same functional form to both:
-  - internal cells using $T_.internalField()$
-  - boundary faces using the temperature values on each patch
-options: []
-usage: []
+  Temperature-dependent TSSd correlation implemented by the BISON model. The
+  model computes TSSd from the cell and boundary temperatures using fixed
+  Arrhenius constants; it does not read any user-configurable dictionary
+  parameters.
+formulation: |-
+  For each addressed cell, the model evaluates
+  $$\mathrm{TSSd} = TSSd_0 \exp\left(-\frac{Q_d}{R T}\right),$$
+  where $T$ is the temperature field, $TSSd_0 = 1.02 \times 10^5$,
+  $Q_d = 0.37\,e\,N_A$, $e = 1.6022 \times 10^{-19}$, $N_A =
+  6.0221 \times 10^{23}$, and $R = 8.31446$. The same correlation is
+  applied to the corresponding boundary faces. All constants are fixed in
+  the source code and are not read from an input dictionary.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation

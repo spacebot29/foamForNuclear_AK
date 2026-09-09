@@ -1,29 +1,36 @@
 description: |
-  Mother class for all yield-stress models implemented in OFFBEAT.
+  Abstract base class for yield stress models.
 
-  This abstraction is intended to be used together with the `misesPlasticity`
-  constitutive mechanical behaviour law, providing the evolving yield
-  stress field $\sigma_Y$ and a hardening modulus field $H_p$.
-formulation: |
-  The specific evolution law for the yield stress is delegated to derived
-  classes via the pure virtual function `correctYieldStress(addr)`. In
-  general, the yield stress $\sigma_Y$ and the hardening modulus $H_p$ are
-  updated consistently with the plasticity model (e.g. von Mises plasticity)
-  to represent isotropic hardening/softening behaviour.
+  Yield stress models provide the current yield stress value as a function
+  of temperature, irradiation history, and/or cumulated plastic strain.
+  They are used within plasticity-based constitutive laws (e.g.
+  ``misesPlasticity``, ``misesPlasticCreep``) via the ``yieldStress``
+  sub-dictionary.
 
-  $$ \sigma_Y = \sigma_Y(\text{state variables}) $$
-  $$ H_p = H_p(\text{state variables}) $$
-
-  - $\sigma_Y$ is the local yield stress field (OpenFOAM: `sigmaY`, units of pressure)
-  - $H_p$ is the local hardening modulus field (OpenFOAM: `Hp`, dimensionless as declared here)
-  - `addr` is the list of addressing indices for the material points/cells
-    whose yield stress must be updated
-options: []
-externalOptions: []
-optionsLocations: []
-admonitions: []
+  The concrete model is selected with the ``type`` keyword inside the
+  ``yieldStress`` sub-dictionary of the constitutive law, or by specifying
+  ``yieldStress`` directly as the model type name. If ``yieldStress`` is
+  omitted, the default model type is ``hardening``.
+options:
+- key: yieldStress
+  type: word | dictionary
+  required: false
+  default: hardening
+  description: |
+    Selects the yield stress model. This may be either a model type name
+    specified as a word or a sub-dictionary containing the ``type`` keyword
+    and model-specific options.
+- key: type
+  type: word
+  location: yieldStress
+  required: true
+  description: |
+    Selects the concrete yield stress model when ``yieldStress`` is
+    specified as a sub-dictionary.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - options

@@ -1,5 +1,5 @@
 description: |
-  Model for constant heat capacity. The value is read from dictionary.
+  Model for constant heat capacity. The constant specific heat capacity is assigned to the requested field locations. In the modern configuration, the value is read from the `value` keyword in the `heatCapacity` sub-dictionary. For backward compatibility, the deprecated `Cp` keyword is read from the material dictionary when the supplied dictionary is not named `heatCapacity`.
 admonitions:
 - kind: warning
   body: |
@@ -7,9 +7,20 @@ admonitions:
 options:
 - key: value
   type: scalar
+  location: heatCapacity
   required: true
   description: |
-    Constant heat capacity value [J/kg.K].
+    Constant heat capacity value used by the modern `heatCapacity` sub-dictionary configuration.
+- key: Cp
+  type: dimensionedScalar
+  required: false
+  description: |
+    Deprecated constant heat capacity value read from the material dictionary for backward compatibility when the supplied dictionary is not named `heatCapacity`.
+- key: value
+  type: scalar
+  required: true
+  description: |
+    Constant heat capacity value.
 usage:
 - comment: |
     Example selection of the `constant` heat capacity model.
@@ -27,10 +38,33 @@ usage:
             }
         }
     }
-dictionary: heatCapacity
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - description
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model assumes temperature-independent specific heat capacity and applies the configured value to every requested field location. The associated sensible-enthalpy relation is the constant-property form described in standard thermal-hydraulics texts such as Todreas and Kazimi.
+
+  $$
+  c(T)=c_0
+  $$
+
+  $$
+  h(T)-h(T_{\mathrm{ref}})=c_0\left(T-T_{\mathrm{ref}}\right)
+  $$
+
+  $$
+  s_i \leftarrow c_0,\qquad i\in\mathcal{I}
+  $$
+
+  - $c(T)$ is the specific heat capacity at temperature $T$.
+  - $c_0$ is the configured constant value from ``value`` or the deprecated ``Cp`` entry.
+  - $h(T)$ is the specific enthalpy at temperature $T$.
+  - $T$ is the local temperature.
+  - $T_{\mathrm{ref}}$ is an arbitrary reference temperature.
+  - $s_i$ is the heat-capacity field value at location $i$.
+  - $i$ is an index in the requested location set $\mathcal{I}$.
+  - $\mathcal{I}$ is the set of locations supplied to ``correct``.

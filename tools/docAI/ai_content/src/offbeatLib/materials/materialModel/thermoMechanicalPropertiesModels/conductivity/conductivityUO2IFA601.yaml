@@ -2,7 +2,10 @@ description: |
   Thermal conductivity model for UO₂ fuel based on the IFA-601 formulation.
 
   The correlation depends on temperature and burnup and is commonly used for
-  LWR fuel applications.
+  LWR fuel applications. The burnup field is selected by ``burnupName``.
+  The correlation parameters may be supplied in the ``conductivity``
+  sub-dictionary. For backward compatibility, they may also be supplied
+  directly when the model dictionary itself is named ``conductivity``.
 options:
 - key: burnupName
   type: word
@@ -10,6 +13,73 @@ options:
   default: Bu
   description: |
     Name of the burnup field used by the correlation.
+- key: par1
+  type: scalar
+  location: conductivity
+  required: false
+  default: 40
+  description: |
+    First correlation coefficient. It sets the constant contribution to
+    the denominator term $a = p_1 + p_2 B$, where $p_1$ is set by
+    ``par1`` and $B$ is the burnup in MWd/kgU.
+- key: par2
+  type: scalar
+  location: conductivity
+  required: false
+  default: 5
+  description: |
+    Burnup coefficient in the denominator term $a = p_1 + p_2 B$.
+    It sets $p_2$ in the correlation.
+- key: par3
+  type: scalar
+  location: conductivity
+  required: false
+  default: 0.24
+  description: |
+    Temperature coefficient used when the burnup is at most 50 MWd/kgU.
+    It sets the coefficient $b$ in this burnup range.
+- key: par4
+  type: scalar
+  location: conductivity
+  required: false
+  default: 0.457
+  description: |
+    Base temperature coefficient used when the burnup is greater than
+    50 MWd/kgU and at most 80 MWd/kgU. It sets $p_4$ in
+    $b = p_4 - p_5 B$.
+- key: par5
+  type: scalar
+  location: conductivity
+  required: false
+  default: 0.00433
+  description: |
+    Burnup dependence of the temperature coefficient in the range above
+    50 MWd/kgU and up to 80 MWd/kgU. It sets $p_5$ in
+    $b = p_4 - p_5 B$.
+- key: par6
+  type: scalar
+  location: conductivity
+  required: false
+  default: 0.11
+  description: |
+    Constant temperature coefficient used when the burnup exceeds
+    80 MWd/kgU.
+- key: par7
+  type: scalar
+  location: conductivity
+  required: false
+  default: 1.32e-05
+  description: |
+    Coefficient of the exponential temperature contribution to the
+    conductivity correlation.
+- key: par8
+  type: scalar
+  location: conductivity
+  required: false
+  default: 0.00188
+  description: |
+    Temperature coefficient in the exponential contribution. It sets the
+    exponent coefficient $p_8$ in $\mathrm{exp}(p_8 T)$.
 - key: par1
   type: scalar
   required: false
@@ -74,9 +144,39 @@ usage:
         // par2 5;
         // ...
     }
-dictionary: conductivity
+optionsLocations:
+- name: conductivity
+  in: model dictionary
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - description
+  - options
+  - optionsLocations
+  formulation_added: true
+formulation: |
+  The model evaluates the UO₂ thermal conductivity using a burnup-dependent
+  rational term and an exponential temperature term, following the empirical
+  IFA-601/MATPRO-style correlation.
+
+  $$
+  k(T,B)=\frac{1}{a+bT}+p_7\exp(p_8T)
+  $$
+
+  $$
+  a=p_1+p_2B,\qquad
+  b=
+  \begin{cases}
+  p_3, & B\leq 50,\\
+  p_4-p_5B, & 50<B\leq 80,\\
+  p_6, & B>80.
+  \end{cases}
+  $$
+
+  - $k$ is the calculated fuel thermal conductivity.
+  - $T$ is the fuel temperature used by the OpenFOAM field ``T``.
+  - $B$ is the burnup from the field selected by ``burnupName``, in MWd/kgU.
+  - $a$ is the burnup-dependent denominator coefficient.
+  - $b$ is the piecewise burnup-dependent temperature coefficient.
+  - $p_1,\ldots,p_8$ are set by ``par1`` through ``par8``.

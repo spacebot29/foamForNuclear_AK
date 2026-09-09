@@ -1,22 +1,22 @@
 description: |
-  Interfacial area model that assumes that the dispersed phase flow is
-  annular (i.e. cylindrical topology).
+  Interfacial area model for liquid–gas phase pairs in which the dispersed phase
+  is assumed to have an annular, cylindrical topology.
 
-  The model returns, for each cell, the fraction of structure interfacial
-  contact in contact with the dispersed fluid.
+  The model returns the fraction of the structure interfacial contact that is in
+  contact with the dispersed phase. It uses the dispersed- and continuous-phase
+  volume fractions together with the dispersed-phase hydraulic diameter.
 options:
 - key: cutoffAlpha
   type: scalar
   required: false
   default: 0.9
   description: |
-    Threshold used to limit/switch the interfacial-area fraction based on the
-    local dispersed-phase volume fraction (``alpha``). Values above this
-    cutoff are treated as fully dispersed for the purpose of the annular
-    interfacial-area estimate.
+    Volume-fraction cutoff used by the annular interfacial-area correlation.
+    The default value is 0.9.
 usage:
-- comment: |
-    The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``). Here is a snippet enabling the model:
+- comment: 'The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the
+    ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``).
+    Here is a snippet enabling the model:'
   snippet: |-
     phaseProperties
     {
@@ -32,8 +32,8 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
   - options

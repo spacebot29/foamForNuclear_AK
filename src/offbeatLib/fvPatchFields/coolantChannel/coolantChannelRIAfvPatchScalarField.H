@@ -25,75 +25,18 @@ Class
     Foam::coolantChannelRIAfvPatchScalarField
 
 Description
-    Coolant channel boundary condition for Reactivity Initiated Accident (RIA)
-    transients.
+    Coolant channel BC for Reactivity Initiated Accident (RIA) transients. Uses
+    the Bessiron (2007) boiling-crisis criterion: crisis is triggered when the
+    thickness of the vaporised water layer exceeds a threshold value
+    (thicknessBessironRIA), rather than when a CHF heat flux is reached.
 
-    The model applies the Bessiron (2007) criterion for boiling crisis: the
-    crisis is triggered when the vaporized water layer thickness exceeds a
-    threshold, rather than when the wall heat flux exceeds a critical value.
-    The bulk coolant temperature is prescribed as a time/space-dependent axial
-    profile (enthalpyModel is always disabled for RIA scenarios).
+    The bulk coolant temperature is always prescribed as a time/axial table
+    (enthalpyModel is disabled). Four boiling regimes are modelled:
+    pre-crisis heat conduction, vaporising, transition boiling (Bessiron
+    exponential), and natural convection after liquid re-contact.
 
-    The boiling curve is divided into four regimes driven by the vaporized
-    layer thickness:
-
-    - **Pre-crisis heat conduction** (vaporized thickness below threshold,
-      Tw < TCHF): transient heat conduction in stagnant water.
-
-    - **Vaporizing** (vaporized thickness below threshold, Tw >= TCHF):
-      the effective wall temperature is held at TCHF and the vaporized water
-      layer thickness is integrated. When it exceeds thicknessBessironRIA, the
-      thickness is capped and qCHF is frozen.
-
-    - **Transition boiling** (vaporized thickness at threshold, Tsat < Tw):
-      Bessiron exponential formula:
-      qTB = qFilm + (qCHF - qFilm)*exp(-c*(Tw - TCHF)^2)
-
-    - **Natural convection after liquid contact** (vaporized thickness at
-      threshold, Tw <= Tsat): natural convection is used. The vaporized layer
-      and conduction clock are reset only after the wall cools close to the
-      coolant temperature.
-
-Usage
-    Example:
-    \verbatim
-        cladOuter
-        {
-            type                        coolantChannelRIA;
-            value                       uniform 560;
-
-            kappa                       k;
-            hydraulicDiameter           0.01;
-            flowArea                    1e-4;
-            relax                       0.15;
-
-            // Bessiron RIA parameters
-            pulseStartTime               100.0;  // user time at which pulse begins
-            filmBoilingRIACorrection         5.0;
-            filmBoilingRIACorrectionDuration 15.0;
-            leidenfrostdTBessiron            450.0;
-            onbdTBessiron                    20.0;
-            thicknessBessironRIA             3e-5;
-            resetDeltaTBessiron              1.0;
-
-            correlations
-            {
-                singlePhase     ChurchillChu;
-                filmBoiling     Sakurai;
-            }
-
-            axialProfileDict
-            {
-                timePoints      ( 0.0 1.0 );
-                axialLocations  ( 0.0 0.5 1.0 );
-                T0Data          ( ( 560 560 560 )
-                                  ( 565 567 570 ) );
-            }
-
-            coolantPressure     uniform 1.55e7;
-            massFlowRate        uniform 0.0;
-        }
-    \endverbatim
+    \par Documentation
+        See coolantChannelRIAfvPatchScalarField.yaml for full options reference.
 
 SourceFiles
     coolantChannelRIAfvPatchScalarField.C

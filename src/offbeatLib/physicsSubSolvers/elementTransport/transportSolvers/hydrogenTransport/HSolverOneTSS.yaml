@@ -1,0 +1,29 @@
+description: |
+  Hydrogen transport solver with a single unified TSS (terminal solid
+  solubility) curve. Unlike ``HSolverEq`` (which uses separate TSS for
+  precipitation and dissolution), this model uses a single TSSp/TSSd curve
+  for both directions. Intended for simplified analyses or for materials
+  where hysteresis in the TSS can be neglected.
+
+usage:
+  - comment: |
+      Only ``TSSd`` entries are required in the ``materials`` sub-dict;
+      ``TSSp`` entries are ignored because a single TSS is used.
+    snippet: |
+      elementTransport
+      {
+          type byList;
+          solvers ( HSolverOneTSS );
+          HSolverOptions
+          {
+              Q*                          25500;
+              HDiffusionCoefficientModel  Kammenzind;
+              materials
+              {
+                  cladding
+                  {
+                      TSSd { type Kammenzind; }
+                  }
+              }
+          }
+      }

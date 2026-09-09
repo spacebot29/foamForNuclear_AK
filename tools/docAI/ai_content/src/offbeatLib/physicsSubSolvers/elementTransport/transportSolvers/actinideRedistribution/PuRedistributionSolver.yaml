@@ -1,49 +1,65 @@
 description: |
-  Transport solver for plutonium (Pu) redistribution driven by thermal
-  effects and (optionally) pore migration.
+  Solver for plutonium (Pu) redistribution in MOX fuel. Solves the Soret
+  (thermophoresis) driven redistribution of Pu isotopes
+  (²³⁸Pu, ²³⁹Pu, ²⁴⁰Pu, ²⁴¹Pu, ²⁴²Pu) along the temperature gradient,
+  tracking the evolution of the radial Pu profile during irradiation.
 
-  This class is a derived implementation of ``transportSolver`` that updates
-  Pu-related fields (including a Pu form factor) and redistributes Pu
-  isotopes across the mesh according to the selected physical terms.
-formulation: |
-  The solver updates a Pu redistribution form factor and uses it to
-  redistribute Pu isotope number densities in each material region.
-
-  When pore migration is enabled, an additional migration flux is included
-  that couples Pu diffusion to porosity and temperature gradients through a
-  thermally activated transport coefficient.
-
-  The pore-migration contribution to the migration flux is constructed in
-  terms of the pore velocity field ``poreVelocity`` and a temperature-
-  dependent coefficient ``A`` (see ``poreMigration`` switch).
-
-  $$ \mathbf{J}_{pm} \propto \mathbf{v}_p \, \left(\phi \, \frac{D_{Pu}}{d_p}\, A \, \delta_p\right) $$
-
-  where:
-
-  - $\mathbf{J}_{pm}$ is the pore-migration contribution to the Pu migration flux
-  - $\mathbf{v}_p$ is the pore velocity field ``poreVelocity``
-  - $\phi$ is the porosity field ``porosity``
-  - $D_{Pu}$ is the thermal diffusion coefficient field ``diffPu``
-  - $d_p$ is the pore diameter ``poreDiameter``
-  - $A$ is the pore-migration coefficient ``A``
-  - $\delta_p$ is the pore thickness ``poreThickness``
-
-  The redistribution of isotopes is then performed by applying the computed
-  Pu form factor ``PuFormFactor`` to the isotope number density fields
-  (e.g. ``N_Pu238`` ... ``N_Pu242``).
-dictionary: neutronicsProperties
+  The temperature gradient is read from the ``gradT`` field. If pore migration
+  is enabled, the solver also uses the ``poreVelocity`` field. The ``porosity``
+  field is required.
 options:
+- key: ratioOverMetal
+  type: scalar
+  location: Pu
+  required: true
+  description: |
+    Initial Pu weight fraction over metal, read from the ``Pu`` sub-dictionary
+    of each fuel material's isotope dictionary.
 - key: poreMigration
   type: bool
+  location: PuRedistributionOptions
   required: false
   default: false
+  description: |-
+    Enables the pore-migration contribution to Pu redistribution. When
+    enabled, the solver uses the ``poreVelocity`` field.
+- key: ratioOverMetal
+  type: scalar
+  required: true
   description: |
-    Enable/disable the pore migration term in the Pu redistribution transport.
-    When enabled, the solver uses the pore velocity field ``poreVelocity`` and
-    the pore geometry/porosity parameters to build an additional migration flux.
-usage: []
+    Initial total Pu atomic fraction over metal atoms (Pu/(Pu+U+Am)).
+    Specified in the ``Pu`` sub-dictionary of the solver options.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The solver advances a normalized Pu concentration, or form factor, in a
+  porous fuel matrix using Fickian diffusion, Soret thermodiffusion, and,
+  optionally, advection by migrating pores. The isotope fields retain their
+  local Pu isotopic fractions after redistribution, consistent with the
+  multicomponent transport treatment described by Duderstadt and Hamilton and
+  Todreas and Kazimi.
+
+  $$
+  \frac{\partial(\epsilon f)}{\partial t}
+  +\nabla\cdot\left(\epsilon f\boldsymbol{u}_p\right)
+  =
+  \nabla\cdot\left[
+  \epsilon D\left(\nabla f+
+  \frac{qf}{RT^2}\nabla T\right)\right]
+  $$
+
+  - $f$ is the Pu form factor represented by ``PuFormFactor``.
+  - $\epsilon$ is the fuel porosity represented by ``porosity``.
+  - $\boldsymbol{u}_p$ is the pore-migration velocity, taken from ``poreVelocity`` when ``poreMigration`` is enabled and zero otherwise.
+  - $D$ is the effective Pu thermal diffusion coefficient represented by ``diffPu``.
+  - $q$ is the molar heat of transport represented by ``Q``.
+  - $R$ is the universal gas constant represented by ``R``.
+  - $T$ is the temperature field and $\nabla T$ is the ``gradT`` field.
+  - The pore-migration velocity is evaluated using the pore diameter, pore thickness, and coefficient ``A``.
+  - After solving for $f$, each Pu isotope concentration is redistributed consistently with the total Pu concentration while preserving its local isotopic composition.

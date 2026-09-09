@@ -1,71 +1,116 @@
 description: |
-  Creep model that applies a power-law rheology to compute the creep strain
-  rate and update the elastic strain tensor field.
+  Generic power-law creep model.
 
-  The model is implemented as a runtime-selectable `creepModel` named
-  ``powerLaw``.
-formulation: |
-  The creep strain-rate is computed from a power-law dependence on an
-  effective stress measure, with additional limiting/relaxation controls to
-  stabilize the update of the creep contribution.
+  Computes the equivalent creep strain rate as:
 
-  $$ \dot{\varepsilon} = f(\sigma_\mathrm{eff},T,\text{irradiation time step}) $$
+  $$\dot{\varepsilon}^{cr} = B \left(\frac{\sigma_{\mathrm{eff}}}{\sigma_C}\right)^n$$
 
-  where the constitutive parameters are read from the input dictionary:
-
-  - $B$ is the power-law prefactor (set by ``B``)
-  - $\sigma_\mathrm{eff}$ is an effective stress measure (set by the
-    stress/strain state used inside ``correctCreep``)
-  - $n$ is the stress exponent (set by ``n``)
-  - $T$ is the temperature field ``T`` (read from the mesh)
-  - $\Delta t$ is the irradiation time step in hours (computed internally)
-
-  The update is further controlled by:
-
-  - ``relax`` as a relaxation factor applied to the creep update
-  - ``maxAverageCreep`` and ``maxMaximumCreep`` as caps on the creep rate
-  - ``timeIndex``-based logic to handle the first time step consistently
+  where $\sigma_{\mathrm{eff}}$ is the von Mises effective stress expressed in
+  MPa, and $B$, $\sigma_C$, and $n$ are user-supplied material constants.
+  The input parameter `B` sets the creep-rate coefficient, `sigmaC` sets the
+  reference stress, and `n` sets the stress exponent. The effective stress is
+  converted from Pa to MPa before normalization by `sigmaC`.
 options:
+- key: B
+  type: scalar
+  required: true
+  description: |
+    Creep-rate coefficient. Since the effective stress is normalized in MPa
+    and the creep increment is accumulated using a time step in hours, this
+    coefficient has units consistent with inverse hours.
+- key: sigmaC
+  type: scalar
+  required: true
+  description: |
+    Reference stress for the power-law normalization, in MPa. The effective
+    stress, converted from Pa, is divided by this value before the power law
+    is applied.
+- key: n
+  type: scalar
+  required: true
+  description: |
+    Creep stress exponent.
 - key: relax
   type: scalar
   required: false
   default: 1.0
   description: |
-    Relaxation factor applied to the creep strain-rate update.
-- key: B
-  type: scalar
-  required: true
-  description: |
-    Power-law prefactor used in the creep constitutive relation.
-- key: sigmaC
-  type: scalar
-  required: true
-  description: |
-    Reference stress (or scaling stress) used to non-dimensionalize the
-    effective stress in the power-law creep relation.
-- key: n
-  type: scalar
-  required: true
-  description: |
-    Power-law stress exponent.
-- key: maxAverageCreep
-  type: scalar
-  required: false
-  description: |
-    Maximum allowed average creep value/rate used to limit the update
-    (exact usage is implemented inside ``correctCreep``).
-- key: maxMaximumCreep
-  type: scalar
-  required: false
-  description: |
-    Maximum allowed pointwise creep value/rate used to limit the update
-    (exact usage is implemented inside ``correctCreep``).
-dictionary: neutronicsProperties
-admonitions: []
-optionsLocations: []
-externalOptions: []
-usage: []
+    Under-relaxation factor applied to the creep strain increment update.
+    Values below 1.0 improve convergence in stiff cases.
+usage:
+- comment: |
+    Inside the constitutive law dict (e.g. ``misesPlasticCreep``):
+  snippet: |-
+    materials
+    {
+        fuel
+        {
+            // ...
+            constitutiveLaw
+            {
+                type  misesPlasticCreep;
+                // ...
+                creep
+                {
+                    type   powerLaw;
+                    B      1.0e-5;
+                    sigmaC 100.0;
+                    n      3.5;
+                }
+            }
+        }
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The model uses isotropic linear elasticity to obtain the stress from the
+  elastic strain, followed by an associated von Mises power-law creep rule.
+  The formulation is the standard isotropic $J_2$ constitutive model used in
+  continuum creep mechanics.
+
+  $$
+  \boldsymbol{\sigma}=2\mu\boldsymbol{\varepsilon}^{e}
+  +\lambda\operatorname{tr}(\boldsymbol{\varepsilon}^{e})\mathbf{I},
+  \qquad
+  s=\sqrt{\frac{3}{2}\boldsymbol{\sigma}'\!:\!\boldsymbol{\sigma}'}
+  $$
+
+  - $\boldsymbol{\sigma}$ is the Cauchy stress tensor.
+  - $\boldsymbol{\varepsilon}^{e}$ is the elastic strain tensor.
+  - $\mu$ and $\lambda$ are the Lamé fields, supplied as `mu` and `lambda`.
+  - $\boldsymbol{\sigma}'$ is the deviatoric stress tensor.
+  - $s$ is the von Mises effective stress in Pa.
+  - $\mathbf{I}$ is the second-order identity tensor.
+
+  $$
+  q=\frac{s}{10^{6}},
+  \qquad
+  r=B\left(\frac{q}{\sigma_C}\right)^n,
+  \qquad
+  \Delta e^{cr}=r\Delta t
+  $$
+
+  - $q$ is the effective stress converted from Pa to MPa.
+  - $r$ is the equivalent creep strain rate.
+  - $B$, $\sigma_C$, and $n$ are the power-law material constants.
+  - $\Delta e^{cr}$ is the equivalent creep strain increment.
+  - $\Delta t$ is the irradiation time step in hours.
+
+  $$
+  \Delta\boldsymbol{\varepsilon}^{cr}
+  =\frac{3}{2}\frac{\boldsymbol{\sigma}'}{s}\Delta e^{cr},
+  \qquad
+  \boldsymbol{\varepsilon}^{e}_{k+1}
+  =\boldsymbol{\varepsilon}^{e}_{k}
+  -\alpha\Delta\boldsymbol{\varepsilon}^{cr}
+  $$
+
+  - $\Delta\boldsymbol{\varepsilon}^{cr}$ is the tensorial creep strain increment.
+  - $\alpha$ is the under-relaxation factor supplied by `relax`.
+  - $k$ denotes the current constitutive update.

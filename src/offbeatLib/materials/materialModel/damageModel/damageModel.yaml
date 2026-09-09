@@ -17,7 +17,7 @@ usage:
         {
             fuel
             {
-                material UO2;
+                type UO2;
 
                 damage
                 {

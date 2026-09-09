@@ -1,0 +1,16 @@
+description: |
+  Solver for plutonium (Pu) redistribution in MOX fuel. Solves the Soret
+  (thermophoresis) driven redistribution of Pu isotopes
+  (²³⁸Pu, ²³⁹Pu, ²⁴⁰Pu, ²⁴¹Pu, ²⁴²Pu) along the temperature gradient,
+  tracking the evolution of the radial Pu profile during irradiation.
+
+  Driven by the ``gradT`` and ``poreVelocity`` fields; requires the
+  ``porosity`` field to be present.
+
+options:
+  - key: ratioOverMetal
+    type: scalar
+    required: true
+    description: |
+      Initial total Pu atomic fraction over metal atoms (Pu/(Pu+U+Am)).
+      Specified in the ``Pu`` sub-dictionary of the solver options.

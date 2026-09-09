@@ -1,14 +1,14 @@
 description: |
-  The `UO2Nfir` conductivity model implements a UO$_2$ thermal conductivity
+  The `UO2Nfir` conductivity model implements a UO2 thermal conductivity
   correlation from NFIR.
 
   The model depends on the local temperature and on a burnup field. It also
   applies a porosity-related correction based on `densityFraction` and includes
   a Gd-content effect through `GdContent`.
 
-  `densityFraction` and `GdContent` can be given as optional overrides in the
-  `conductivity` sub-dictionary. If not provided there, they are expected in
-  the material base/composition dictionary.
+  `densityFraction` and `GdContent` are read from the model dictionary when
+  present. If absent, they are read from the base material dictionary and then
+  fall back to their built-in defaults.
 options:
 - key: burnupName
   type: word
@@ -19,20 +19,23 @@ options:
 - key: densityFraction
   type: scalar
   required: false
+  default: 0.95
   description: |
-    Optional override of the fuel fraction of theoretical density used for the
-    porosity correction.
+    Fuel fraction of theoretical density used for the porosity correction.
 
-    If not provided in the `conductivity` sub-dictionary, it is read from the
-    material base/composition dictionary (recommended place).
+    The value is first read from the model dictionary. If it is not present
+    there, it is read from the base material dictionary. If it is absent from
+    both dictionaries, the default value is 0.95.
 - key: GdContent
   type: scalar
   required: false
+  default: 0.9
   description: |
-    Optional override of the initial gadolinium content used by the model.
+    Initial gadolinium content used by the model.
 
-    If not provided in the `conductivity` sub-dictionary, it is read from the
-    material base/composition dictionary (recommended place).
+    The value is first read from the model dictionary. If it is not present
+    there, it is read from the base material dictionary. If it is absent from
+    both dictionaries, the default value is 0.90.
 usage:
 - comment: |
     Example selection using a `conductivity` sub-dictionary in the `solverDict`.
@@ -42,7 +45,7 @@ usage:
     {
         fuel
         {
-            material UO2;
+            type UO2;
 
             // Recommended: define shared state/composition once for the material
             densityFraction 0.95;
@@ -68,7 +71,7 @@ usage:
     {
         fuel
         {
-            material UO2;
+            type UO2;
 
             // Recommended: define shared state/composition once for the material
             densityFraction 0.95;
@@ -88,7 +91,36 @@ usage:
         }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The model evaluates an empirical NFIR correlation for UO2 conductivity as a
+  function of temperature, burnup, gadolinium content, and effective relative
+  density. Swelling fields modify the relative density through the local volume
+  change; this is consistent with effective-property treatments described by
+  Todreas and Kazimi.
+
+  $$
+  v = 1 + 3\epsilon_{\mathrm{i}} + 3\epsilon_{\mathrm{g}}
+  $$
+
+  - $v$ is the local volume ratio relative to the original fuel volume.
+  - $\epsilon_{\mathrm{i}}$ is the intragranular gas-swelling strain from ``Intragranular_gas_swelling``.
+  - $\epsilon_{\mathrm{g}}$ is the intergranular gas-swelling strain from ``Intergranular_gas_swelling``.
+
+  $$
+  r = \frac{d}{v}, \qquad k = K(T,b,g,r)
+  $$
+
+  - $r$ is the effective relative fuel density used for the porosity correction.
+  - $d$ is the configured `densityFraction`.
+  - $k$ is the predicted thermal conductivity.
+  - $K$ is the NFIR empirical conductivity correlation implemented by the model.
+  - $T$ is the local temperature.
+  - $b$ is the local burnup obtained from the field named by ``burnupName``.
+  - $g$ is the configured `GdContent`.

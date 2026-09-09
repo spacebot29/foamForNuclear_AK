@@ -4,7 +4,7 @@ description: |
 admonitions:
 - kind: warning
   body: |
-    Applicable **only** to liquid–gas systems. Ensure ``stateOfMatter`` is set
+    Applicable only to liquid–gas systems. Ensure ``stateOfMatter`` is set
     correctly in ``phaseProperties.<phaseName>Properties`` to distinguish gas and liquid.
 options: []
 usage:
@@ -34,9 +34,33 @@ usage:
     }
 
     // ... other subdictionaries
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - formulation
+  - admonitions
+  formulation_added: true
+formulation: |
+  The model evaluates the interfacial drag coefficient from a liquid-side
+  particle Reynolds number using the TRACE-style Bestion correlation. The
+  distribution parameter is set to zero, consistent with the TRACE
+  implementation; the resulting coefficient is used by the two-fluid
+  interfacial momentum-exchange closure.
+
+  $$
+  r=\frac{\rho_l d\lvert u_v-u_l\rvert}{\mu_l}
+  $$
+
+  $$
+  c=\min\left[0.44,\frac{24}{r}\left(1+0.15r^{0.687}\right)\right]
+  $$
+
+  - $r$ is the liquid-side Reynolds number.
+  - $c$ is the dimensionless interfacial drag coefficient returned by ``value``.
+  - $\rho_l$ is the liquid density.
+  - $d$ is the characteristic dispersed-phase diameter.
+  - $u_l$ and $u_v$ are the liquid and vapour velocities.
+  - $\mu_l$ is the liquid dynamic viscosity.
+  - The limiting value $0.44$ represents the high-Reynolds-number drag plateau.
+  - The correlation follows the conventional spherical-interface drag treatment described in two-fluid-model references such as Ishii and Hibiki, with the TRACE/Bestion distribution parameter set to zero.

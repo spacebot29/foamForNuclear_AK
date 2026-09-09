@@ -1,37 +1,61 @@
 description: |
-  GAMG agglomerated interface field for a discontinuous cyclic AMI (Arbitrary
-  Mesh Interface). It wraps a ``discontinuousCyclicAMIGAMGInterface`` and
-  provides the required GAMG interface-matrix update operations, including
-  optional face transformation for cyclic coupling.
+  GAMG agglomerated interface field for a discontinuous cyclic arbitrary mesh
+  interface (AMI).
+
+  This class provides the coarse-level interface-field operations required by
+  the GAMG solver for a discontinuous cyclic AMI connection. It transfers
+  neighbour-cell values across the coupled interface, applies AMI interpolation,
+  and updates the interface contribution to the matrix result.
+
+  The interface may operate with scalar values or transformed vector/tensor
+  components. Optional forward and reverse transformations are obtained from
+  the associated ``discontinuousCyclicAMIGAMGInterface``. Distributed AMI
+  communication uses non-blocking send and receive buffers.
+
+  The class is selected at run time with the type name
+  ``discontinuousCyclicAMI``. It is intended for internal OpenFOAM matrix
+  assembly and is not configured through a user dictionary.
 formulation: |
-  This class provides the interface-matrix contribution for a GAMG
-  coarse-grid operator when the fine-grid interface is a discontinuous cyclic
-  AMI.
+  For an interface face, the neighbour value is obtained by AMI interpolation
+  from the corresponding remote-side faces and may subsequently be transformed
+  between the two interface coordinate systems.
 
-  The interface couples the coarse-grid scalar unknowns across a patch using
-  the neighbour mapping defined by the underlying cyclic AMI. When enabled,
-  a tensor transformation is applied to account for the cyclic geometry.
+  $$
+  \psi_i^{\,n} = \sum_j w_{ij}\psi_j^{\,r}
+  $$
 
-  $$ \mathbf{A}_{\Gamma} \, \psi = \mathbf{b}_{\Gamma} $$
+  where:
 
-  where the interface contribution $\mathbf{A}_{\Gamma}$ is assembled by
-  ``initInterfaceMatrixUpdate`` and completed by ``updateInterfaceMatrix``.
-  The mapping and (optional) transformation are provided by
-  ``discontinuousCyclicAMIInterface_``.
+  - $\psi_i^{\,n}$ is the interpolated neighbour value associated with local
+    interface face $i$
+  - $\psi_j^{\,r}$ is the value on remote interface face $j$
+  - $w_{ij}$ is the AMI interpolation weight from remote face $j$ to local
+    face $i$
 
-  - $\psi$ is the scalar unknown field on the interface-coupled degrees of
-    freedom (``psiInternal``)
-  - $\mathbf{A}_{\Gamma}$ is the interface-coupling part of the GAMG matrix
-    assembled into ``result``
-  - $\Gamma$ is the cyclic AMI patch (``patchId``)
-  - $\mathbf{T}_f$ and $\mathbf{T}_r$ are the forward and reverse face/cell
-    transformation tensors (from ``forwardT()`` and ``reverseT()``)
-  - $c$ is the coefficient vector (``coeffs``) used during assembly
-  - $\Delta$ is the component direction (``cmpt``)
-dictionary: neutronicsProperties
+  When a component transformation is required, the interpolated value is
+  transformed using the appropriate forward or reverse interface tensor:
+
+  $$
+  \psi_i^{\,t} = R_i\psi_i^{\,n}
+  $$
+
+  where:
+
+  - $\psi_i^{\,t}$ is the transformed neighbour component
+  - $R_i$ is the face transformation tensor supplied by the cyclic AMI
+    interface
+
+  The resulting neighbour values are combined with the interface coefficients
+  during the GAMG matrix update. Communication may be initiated by
+  ``initInterfaceMatrixUpdate`` and completed and applied by
+  ``updateInterfaceMatrix`` after ``ready`` confirms that receive data are
+  available. This follows the coupled-interface treatment used in OpenFOAM
+  finite-volume matrix assembly; see OpenFOAM numerical-method documentation
+  and standard discussions of multigrid methods.
+admonitions: []
 options: []
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

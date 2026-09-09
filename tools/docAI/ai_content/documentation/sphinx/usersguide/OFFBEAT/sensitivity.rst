@@ -2,14 +2,14 @@ Sensitivity analysis and uncertainty quantification
 ===================================================
 
 OFFBEAT provides built-in capabilities for sensitivity analysis (SA) and
-uncertainty quantification (UQ). It does so by allowing users to systematically
-perturb input parameters.
+uncertainty quantification (UQ). These capabilities allow users to
+systematically perturb input parameters.
 
-This is handled through the dictionary:
+They are configured through the following dictionary:
 
 * ``system/userParameters``
 
-which can be used to modify material properties and behavioural model
+This dictionary can be used to modify material properties and behavioural model
 parameters.
 
 -------------------------------------------------------------------------------
@@ -19,13 +19,13 @@ Input parameter perturbation
 
 The ``userParameters`` dictionary defines:
 
-* scale factors ``F``
-* offset values ``delta``
+* scale factors, ``F``; and
+* offset values, ``delta``.
 
-These are used to perturb the nominal value :math:`v` computed by specific
-material properties and behavioural models.
+These values are used to perturb the nominal value :math:`v` computed by
+specific material properties and behavioural models.
 
-The perturbed value :math:`v'` is computed as:
+The perturbed value :math:`v'` is computed as follows:
 
 .. math::
 
@@ -37,23 +37,23 @@ following structure.
 Material properties
 ^^^^^^^^^^^^^^^^^^^
 
-Perturbations defined in the ``materials`` dictionary refer to thermo-mechanical
-properties (e.g. density, emissivity, Young's modulus, etc.).
+Perturbations defined in the ``materials`` dictionary refer to
+thermomechanical properties, such as density, emissivity, and Young's modulus.
 
 By default, perturbations set at this level apply to all materials.
 
-To apply perturbations to a specific material (e.g. ``UO2``), define overrides
-in a subdictionary such as ``materials/UO2``.
+To apply perturbations to a specific material, such as ``UO2``, define
+overrides in a subdictionary such as ``materials/UO2``.
 
 Behavioural models
 ^^^^^^^^^^^^^^^^^^
 
 Perturbations defined in the ``behavioralModels`` dictionary refer to
-behavioural models (e.g. relocation, densification, swelling, etc.).
+behavioural models, such as relocation, densification, and swelling.
 
 Correlation-specific perturbations can be defined using an additional
-subdictionary. For example, to perturb only the ``UO2Frapcon`` correlation
-for swelling, define the entry under:
+subdictionary. For example, to perturb only the ``UO2Frapcon`` correlation for
+swelling, define the entry under:
 
 * ``behavioralModels/swelling/UO2Frapcon``
 
@@ -117,7 +117,7 @@ Example: ``system/userParameters``
            F_k             [ 0 0 0 0 0 0 0 ] 0.960583;
            F_emissivity    [ 0 0 0 0 0 0 0 ] 0.974784;
            F_E             [ 0 0 0 0 0 0 0 ] 1.05035;
-           F_nu            [ 0 0 0 0 0 0 0 ] 0.952649;
+           F_nu             [ 0 0 0 0 0 0 0 ] 0.952649;
            F_alphaT        [ 0 0 0 0 0 0 0 ] 0.905154;
        }
    }

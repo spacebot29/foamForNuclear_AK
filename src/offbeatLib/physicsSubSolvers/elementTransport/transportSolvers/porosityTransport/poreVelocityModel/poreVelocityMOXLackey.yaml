@@ -1,0 +1,5 @@
+description: |
+  MOX pore migration velocity model following the Lackey correlation. Computes
+  the pore velocity from the local temperature and temperature gradient using
+  the Lackey (1971) expression, an early empirical correlation for vapor-phase
+  transport in MOX fuel pores.

@@ -1,11 +1,11 @@
 description: |
   Parent class for swelling model.
 
-  The parent class typeName is "none". If selected in the solverDict the
-  swelling is not considered, but the swelling field 'epsilonSwelling' is
-  created and added to registry.
+  The parent class typeName is "none". If selected, swelling is not
+  considered, but the swelling field `epsilonSwelling` is created and added
+  to the registry.
 
-  If the 'epsilonSwelling' file is present in the starting time folder,
+  If the `epsilonSwelling` file is present in the starting time folder,
   the internal field and boundary conditions are set according to the file.
 
   Otherwise, the field is set to 0 in each cell, with zeroGradient BCs in all
@@ -15,7 +15,20 @@ admonitions:
   body: |
     The keyword `swellingModel` is deprecated. Prefer a `swelling`
     dictionary with a `type` entry.
-options: []
+options:
+- key: swellingModel
+  type: word
+  required: false
+  description: |
+    Deprecated keyword selecting the swelling model type. Use the
+    `swelling` sub-dictionary with its `type` entry instead.
+- key: type
+  type: word
+  location: swelling
+  required: true
+  description: |
+    Selects the swelling model type when the `swelling` sub-dictionary is
+    present.
 usage:
 - comment: |
     Recommended selection via the `swelling` dictionary.
@@ -32,9 +45,13 @@ usage:
             }
         }
     }
-dictionary: neutronicsProperties
+optionsLocations:
+- name: swelling
+  in: the input dictionary
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - description
+  - options
+  - optionsLocations

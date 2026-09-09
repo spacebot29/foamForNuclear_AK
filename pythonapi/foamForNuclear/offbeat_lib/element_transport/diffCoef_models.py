@@ -8,6 +8,7 @@ from foamForNuclear.common import FoamForNuclearDict
 class DiffCoefModel(FoamForNuclearDict):
     TYPE: ClassVar[str] = "diffCoefModel"
     failureTime: float | int | None = None
+    crackFpRelease: bool | None = None
 
 
 @ffn_define

@@ -1,44 +1,103 @@
 description: |
-  Burnup-dependent radial profile defined by a user-supplied 2D lookup table
-  $g(Bu,r)$, where $r$ is the (normalized) radial location and $Bu$ is the
-  fuel average burnup (no axial dependence is included).
+  Burnup-dependent radial profile model. The profile is defined by a two-dimensional
+  lookup table as a function of normalized radial location and fuel-average burnup,
+  $g(Bu,r)$.
 
-  The profile is tabulated on user-provided arrays of radial locations and
-  burnup points, and evaluated by interpolation in both dimensions using
-  ``InterpolateTable``. The tabulated radial profiles must be normalized to 1
-  (with the appropriate cylindrical-coordinate weighting).
+  The table is interpolated in both radial location and burnup. Stepwise and linear
+  interpolation are supported independently for the two coordinates.
 
-  The class maps the tabulated profile onto the addressed mesh entities
-  provided by the base ``radialProfile`` class, and exposes the resulting
-  profile through the profile function interface.
+  The radial locations must span the normalized interval from 0 at the fuel centre
+  to 1 at the outer profile radius. The supplied radial profiles must be normalized
+  using cylindrical coordinates. Axial effects are not included; the burnup used
+  for the profile is the volume-averaged burnup of the addressed fuel region.
+
+  During correction, the model reads the `Bu` field, evaluates its addressed
+  volume-weighted average, and maps the interpolated profile onto the addressed
+  mesh cells.
 formulation: |
-  The model provides a burnup-dependent radial shape function $g(Bu,r)$
-  obtained from a 2D interpolation table.
+  The addressed-region average burnup is calculated from the local burnup field
+  using volume weighting:
 
-  The interpolation is performed independently in the radial and burnup
-  dimensions using the user-selected interpolation methods.
+  $$
+  \overline{B} = \frac{\sum_i B_i V_i}{\sum_i V_i}
+  $$
 
-  $$ g(Bu,r) = \mathrm{Interp}\_{Bu}\left(\mathrm{Interp}\_{r}\left(g(Bu_i,r_j)\right)\right) $$
+  The radial profile value in a cell is then obtained by two-dimensional
+  interpolation of the tabulated function:
 
-  where:
+  $$
+  g_i = g(\overline{B}, x_i)
+  $$
 
-  - $g(Bu,r)$ is the tabulated radial profile value at burnup $Bu$ and radius $r$
-  - $Bu_i$ are the tabulated burnup points from ``burnupPoints``
-  - $r_j$ are the tabulated radial locations from ``radialLocations``
-  - $\mathrm{Interp}\_{r}$ is the interpolation in the radial direction, set by
-    ``radialInterpolationMethod``
-  - $\mathrm{Interp}\_{Bu}$ is the interpolation in the burnup direction, set by
-    ``burnupInterpolationMethod``
+  where the normalized radial coordinate is $x=r/R$. For a cylindrically
+  normalized profile, the radial integral satisfies:
 
-  The class assumes the burnup is the fuel average burnup (computed from the
-  mesh field ``Bu`` over the addressed region), i.e. no axial effects are
-  included.
-options: []
-optionsLocations: []
-externalOptions: []
-admonitions: []
+  $$
+  2\int_0^1 g(\overline{B},x)x\,\mathrm{d}x = 1
+  $$
+
+  - $\overline{B}$ is the volume-averaged burnup of the addressed region,
+    obtained from the `Bu` field
+  - $B_i$ is the local burnup in cell $i$
+  - $V_i$ is the volume of cell $i$
+  - $g_i$ is the interpolated radial profile value in cell $i$
+  - $r$ is the radial distance from the fuel-centreline
+  - $R$ is the profile radius, supplied to the model as `rMax`
+  - $x$ is the normalized radial coordinate
+
+  This formulation follows the usual volume-averaging and cylindrical radial
+  normalization used for reactor fuel radial power or source distributions.
+admonitions:
+- kind: caution
+  body: |
+    The `Bu` volumetric scalar field must exist in the mesh database. The model
+    does not provide a fallback burnup value and will fail if the field is absent.
+- kind: warning
+  body: |
+    The radial profile data must be normalized using cylindrical integration.
+    A normalization based on a one-dimensional Cartesian integral is not
+    consistent with the radial geometry.
+options:
+- key: radialLocations
+  type: list[scalar]
+  required: true
+  description: |
+    Normalized radial coordinates for the profile table. The first value must be
+    0 and the final value must be 1. The coordinates define the radial
+    interpolation points from the fuel centreline to the outer profile radius.
+- key: burnupPoints
+  type: list[scalar]
+  required: true
+  description: |
+    Burnup coordinates corresponding to the rows of the `data` table. The
+    burnup values define the interpolation points used to evaluate the profile
+    at the volume-averaged burnup of the addressed fuel region.
+- key: data
+  type: table
+  required: true
+  description: |
+    Two-dimensional profile table. Each row corresponds to one value in
+    `burnupPoints`, and each row must contain one profile value for every
+    location in `radialLocations`. The supplied values must be normalized
+    according to cylindrical radial integration.
+- key: radialInterpolationMethod
+  type: word
+  required: false
+  default: linear
+  description: |
+    Interpolation method used between the radial locations in `radialLocations`.
+    The source supports the interpolation methods provided by
+    `interpolateTableBase`, including `linear` and `step`.
+- key: burnupInterpolationMethod
+  type: word
+  required: false
+  default: linear
+  description: |
+    Interpolation method used between the burnup coordinates in
+    `burnupPoints`. The source supports the interpolation methods provided by
+    `interpolateTableBase`, including `linear` and `step`.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

@@ -1,0 +1,63 @@
+description: |
+  Prescribes a Gaussian laser intensity profile on a patch as a fixed heat flux.
+  The heat flux follows:
+
+  .. math::
+
+     q''(r) = \frac{2P(1-R)}{\pi w^2} \exp\!\left(-\frac{2r^2}{w^2}\right)
+
+  where :math:`P` is the laser power (W), :math:`R` is the reflection coefficient,
+  :math:`w` is the beam waist (m), and :math:`r` is the distance from the beam
+  centre to each face centroid.
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial temperature (K) on the patch.
+
+  - key: beamWaist
+    type: scalar
+    required: true
+    description: Laser beam waist :math:`w` (m) — the :math:`1/e^2` intensity radius.
+
+  - key: reflectionCoeff
+    type: scalar
+    required: true
+    description: Reflection coefficient :math:`R` (= 1 − emissivity).
+
+  - key: power
+    type: scalar
+    required: false
+    description: Constant laser power (W). Use when the power does not vary in time.
+
+  - key: powerList
+    type: dict
+    required: false
+    description: |
+      Time-dependent laser power. Sub-dictionary with:
+
+      * ``values`` — list of ``(time power)`` pairs (s, W).
+      * ``outOfBounds`` — default ``clamp``.
+      * ``interpolationScheme`` — default ``linear``.
+
+usage:
+  - snippet: |
+      fuelTop
+      {
+          type            gaussianLaser;
+          beamWaist       3.5e-3;
+          reflectionCoeff 0.20;
+          powerList
+          {
+              values
+              (
+                  (0.0  0)
+                  (60   150)
+                  (1e9  150)
+              );
+              outOfBounds         clamp;
+              interpolationScheme linear;
+          }
+          value           $internalField;
+      }

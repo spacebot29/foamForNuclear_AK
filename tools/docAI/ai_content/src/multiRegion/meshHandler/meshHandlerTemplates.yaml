@@ -1,41 +1,20 @@
 description: |
-  meshHandlerTemplates provides templated utilities for handling mesh-to-mesh
-  field mapping and (optionally) creation of baffle-less coupling fields.
+  Template utilities for mapping volume fields between registered OpenFOAM
+  meshes and managing coupling fields on baffleless meshes.
 
-  In particular, it supports mapping volumetric fields between source and
-  target meshes using precomputed mapping lists, with optional removal of
-  baffles and optional initialization of mapped fields.
-formulation: |
-  The class performs conservative mapping of a volumetric field from a
-  source mesh to a target mesh using the mapping operator stored in
-  ``mappingList_``.
+  The class supports mapping fields between source and target regions, optionally
+  using a baffle-removed mapping mesh for the source field. It also creates
+  baffleless coupling fields when required, preserving the dimensions of the
+  corresponding field on the original mesh.
 
-  For each target region and each source field label, the mapped target field
-  is updated as:
-
-  $$
-  \phi^{tgt} \leftarrow \phi^{tgt} + M(\phi^{src})
-  $$
-
-  where:
-
-  - $\phi^{tgt}$ is the target volumetric field (a ``VolFieldType``) looked up
-    in ``meshes_[tgtFieldLabel]`` by ``tgtFieldName``
-  - $\phi^{src}$ is the source volumetric field (a ``VolFieldType``) looked up
-    in ``meshes_[srcFieldLabel]`` by ``srcFieldName``
-  - $M(\cdot)$ is the mapping operator ``mapTgtToSrc`` stored in
-    ``mappingList_[tgtFieldLabel][srcFieldLabel]``
-  - $+$ is the accumulation operation implemented by ``plusEqOp<Type>()``
-
-  After mapping, the target field boundary conditions are enforced via
-  ``correctBoundaryConditions()``.
-
-  If ``initializeMappedFields`` is enabled, the class also creates a
-  baffle-less version of the coupling field (named ``fieldName.baffleLess``)
-  on the ``baffleLessMesh`` using a zero-gradient patch field type.
+  This class defines no user-configurable dictionary options.
 admonitions:
 - kind: note
-  body: This model is selected solely by its runtime ``typeName`` and defines no additional options.
+  body: |
+    This class is a collection of templated mesh and field-handling
+    operations rather than a runtime-selectable physical model. Its behavior
+    is controlled by the calling code and the fields registered on the
+    involved meshes.
 options: []
 usage:
 - comment: |
@@ -55,10 +34,9 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - description
-  - formulation
   - admonitions
   stub_improved: true

@@ -25,9 +25,10 @@ Class
     Foam::constantSwelling
 
 Description
-    Class caculating the swelling with a provided constant swelling rate.
+    Swelling model using a user-provided constant swelling rate.
 
-    \htmlinclude swelling_constantSwelling.html
+    \par Documentation
+        See constantSwelling.yaml for full options reference.
 
 SourceFiles
     constantSwelling.C

@@ -137,7 +137,7 @@ class TopoSetSource(Uniform):
     defaultWeights: float | int
     defaultWeightsGrad: float | int | None = None
     interfaceWeights: float | int
-    source: TopoSetSource
+    source: dict[str, Any]
 
 @ffn_define
 class Uniform2D(Uniform):

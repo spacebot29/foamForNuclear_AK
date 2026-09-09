@@ -1,6 +1,6 @@
 description: |
   Class modelling Young Modulus of SiC from Snead et al. work:
-  L. L. Snead, T. Nozawa, Y. Katoh, T.-S. Byun, S. Kondo, and D. A. Petti.
+  L. L. Snead, T. Nozawa, Y. Katoh, T.-S. Byun, S. Kondo, and D. A. Petti.
   Handbook of sic properties for fuel performance modeling.
   Journal of Nuclear Materials, 371:329–377, 2007.
 options:
@@ -9,39 +9,51 @@ options:
   required: false
   default: 0.04e9
   description: |
-    Snead model parameter $B$ (units consistent with $E$), used in
-    $E = E_0 \\, \\exp(-C \\, V_p) - B \\, T \\, \\exp(-T_0/T)$.
+    Temperature-dependent coefficient in the Snead Young's modulus model.
+    This option is read from the `YoungModulus` sub-dictionary when that
+    sub-dictionary is present, or from the supplied dictionary when it is
+    named `YoungModulus`.
 - key: C
   type: scalar
   required: false
   default: 0.0
   description: |
-    Snead model parameter $C$ used in
-    $E = E_0 \\, \\exp(-C \\, V_p) - B \\, T \\, \\exp(-T_0/T)$.
+    Porosity-dependent coefficient in the Snead Young's modulus model.
+    This option is read from the `YoungModulus` sub-dictionary when that
+    sub-dictionary is present, or from the supplied dictionary when it is
+    named `YoungModulus`.
 - key: E0
   type: scalar
   required: false
   default: 460e9
   description: |
-    Snead model parameter $E_0$ used in
-    $E = E_0 \\, \\exp(-C \\, V_p) - B \\, T \\, \\exp(-T_0/T)$.
+    Reference Young's modulus in Pa. This option is read from the
+    `YoungModulus` sub-dictionary when that sub-dictionary is present, or
+    from the supplied dictionary when it is named `YoungModulus`.
 - key: T0
   type: scalar
   required: false
   default: 962.0
   description: |
-    Snead model parameter $T_0$ used in
-    $E = E_0 \\, \\exp(-C \\, V_p) - B \\, T \\, \\exp(-T_0/T)$.
+    Reference temperature in K. This option is read from the `YoungModulus`
+    sub-dictionary when that sub-dictionary is present, or from the supplied
+    dictionary when it is named `YoungModulus`.
+- key: porosity
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    SiC porosity used in the Young's modulus calculation.
 usage:
 - comment: |
-    Example selection of the `SiCSnead` thermalExpansion model.
+    Example selection of the `SiCSnead` YoungModulus model.
   snippet: |-
     materials
     {
       SiC
       {
         type SiC;
-        thermalExpansion
+        YoungModulus
         {
           type SiCSnead;
           // B 0.04e9;
@@ -51,11 +63,26 @@ usage:
         }
       }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - description
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model evaluates the isotropic Young's modulus of SiC as a linear
+  function of temperature and porosity, following the correlation attributed
+  to Snead et al. The resulting modulus is assigned to the material-property
+  field for each addressed cell.
+
+  $$
+  E(T,V_p)=E_0-B\left(T-T_0\right)-C V_p
+  $$
+
+  - $E$ is the Young's modulus in Pa.
+  - $T$ is the local temperature in K, supplied by the ``T`` field.
+  - $V_p$ is the SiC porosity, set by ``porosity``.
+  - $E_0$ is the reference Young's modulus in Pa, set by ``E0``.
+  - $T_0$ is the reference temperature in K, set by ``T0``.
+  - $B$ is the temperature coefficient in Pa/K, set by ``B``.
+  - $C$ is the porosity coefficient, set by ``C``.

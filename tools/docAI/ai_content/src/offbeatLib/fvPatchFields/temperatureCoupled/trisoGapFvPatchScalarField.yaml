@@ -1,42 +1,126 @@
 description: |
-  Region-coupled ``fvPatchField`` for temperature fields in solid heat
-  conduction across a spherical TRISO gap.
+  Coupled temperature BC for the spherical gap between TRISO particle layers.
+  Computes the total gap conductance as:
 
-  This patch field computes the effective total gap conductance as the sum of
-  contributions from gas conduction, radiation, and contact conductance, and
-  provides the resulting coupled interface heat-transfer behavior between
-  neighboring regions.
-formulation: |
-  The total gap conductance $h$ is modeled as the sum of gas, radiation, and
-  contact contributions:
-  $$ h = h_{\mathrm{gas}} + h_{\mathrm{rad}} + h_{\mathrm{contact}} $$
+  $$h = h_g + h_r + h_c$$
 
-  The patch field uses the local gap geometry (including an effective gap
-  width influenced by surface roughness and deformation/jump distance) and
-  material/field inputs (conductivity, emissivity, and gap gas model) to
-  evaluate $h$.
+  where the gas, radiation, and contact contributions account for spherical
+  geometry and use the gap gas properties from the ``gapGasModel``.
 
-  - $h$ is the total gap conductance (W/m$^2$-K)
-  - $h_{\mathrm{gas}}$ is the gas conduction contribution (W/m$^2$-K), computed
-    using the selected ``gapGasModel`` and local gap width
-  - $h_{\mathrm{rad}}$ is the radiative contribution (W/m$^2$-K), computed from
-    the emissivity fields and the temperature difference across the gap
-  - $h_{\mathrm{contact}}$ is the contact conductance contribution (W/m$^2$-K),
-    influenced by the surface roughness and the jump distance between surfaces
-  - $k$ is the conductivity field name set by ``kappa`` (default: ``k``)
-  - $\varepsilon$ is the emissivity field name set by ``emissivity`` (default:
-    ``emissivity``)
-  - $f$ is the relaxation factor for the gap conductance set by ``relax``
-
-  The class also supports optional initialization of the gap conductance via
-  ``alpha`` and relaxation of the effective gap width via ``relaxGapWidth``.
-dictionary: neutronicsProperties
-options: []
-externalOptions: []
-optionsLocations: []
-admonitions: []
-usage: []
+  Must be applied symmetrically to a pair of ``regionCoupledOFFBEAT`` patches.
+options:
+- key: value
+  type: scalar
+  required: true
+  description: Initial temperature (K) on the patch.
+- key: patchType
+  type: word
+  required: false
+  default: regionCoupledOFFBEAT
+  description: Must be set to ``regionCoupledOFFBEAT``.
+- key: roughness
+  type: scalar
+  required: true
+  description: Surface roughness (m) used to compute the effective gap width.
+- key: kappa
+  type: word
+  required: false
+  default: k
+  description: Name of the thermal conductivity field.
+- key: emissivity
+  type: word
+  required: false
+  default: emissivity
+  description: Name of the surface emissivity field.
+- key: gapGasModel
+  type: word
+  required: false
+  default: gapGas
+  description: Name of the gap gas model object.
+- key: jumpDistance
+  type: scalar
+  required: false
+  description: |
+    Jump distance between surfaces (m). If provided, must be set on both
+    patches. If absent, computed internally.
+- key: alpha
+  type: scalar
+  required: false
+  description: |
+    Initial gap conductance (W/m²/K) used as a starting point. Overwritten
+    by the dynamic model once running.
+- key: relax
+  type: scalar
+  required: false
+  default: 1.0
+  description: Under-relaxation factor for the gap conductance update.
+- key: relaxGapWidth
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Under-relaxation factor for the gap width update. A value of 1 applies
+    the computed gap width without under-relaxation.
+usage:
+- snippet: |-
+    bufferOuter
+    {
+        type          trisoGap;
+        patchType     regionCoupledOFFBEAT;
+        roughness     uniform 1e-6;
+        jumpDistance  uniform 0.0;
+        relax         1;
+        value         $internalField;
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The boundary condition models heat transfer across a spherical TRISO gap as
+  parallel gas-conduction, thermal-radiation, and contact-conduction paths.
+  The conductance is evaluated from the local radii, gap properties,
+  emissivities, and interface conditions, following spherical thermal-resistance
+  methods described by Todreas and Kazimi.
+
+  $$
+  h = h_g + h_r + h_c,\qquad q'' = h\left(T_1-T_2\right)
+  $$
+
+  - $h$ is the total interfacial conductance per unit area.
+  - $h_g$, $h_r$, and $h_c$ are the gas, radiation, and contact conductances.
+  - $q''$ is the heat flux from surface 1 to surface 2.
+  - $T_1$ and $T_2$ are the coupled surface temperatures.
+
+  For spherical gas conduction, the equivalent resistance and conductance are
+
+  $$
+  \mathcal{R}_g =
+  \frac{1}{4\pi k_g}\left(\frac{1}{r_1}-\frac{1}{r_2}\right),
+  \qquad
+  h_g = \frac{1}{A_1\mathcal{R}_g}
+      = \frac{k_g r_2}{r_1(r_2-r_1)},
+  \qquad
+  A_1 = 4\pi r_1^2
+  $$
+
+  - $\mathcal{R}_g$ is the spherical gas thermal resistance.
+  - $k_g$ is the gap-gas thermal conductivity supplied by ``gapGasModel``.
+  - $r_1$ and $r_2$ are the inner and outer spherical surface radii.
+  - $A_1$ is the reference area on surface 1.
+
+  The conductance and effective gap width are under-relaxed between iterations:
+
+  $$
+  h^{n+1}=(1-\lambda)h^n+\lambda(h_g+h_r+h_c),
+  \qquad
+  d^{n+1}=(1-\lambda_d)d^n+\lambda_d d^\ast
+  $$
+
+  - $n$ is the iteration index.
+  - $\lambda$ and $\lambda_d$ are set by ``relax`` and ``relaxGapWidth``.
+  - $d$ is the effective gap width and $d^\ast$ is its geometrically computed value.

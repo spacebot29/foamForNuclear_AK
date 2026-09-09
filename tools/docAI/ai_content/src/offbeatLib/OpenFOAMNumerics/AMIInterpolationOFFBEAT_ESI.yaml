@@ -1,37 +1,65 @@
 description: |
-  Conservative AMI (Arbitrary Mesh Interface) interpolation class for
-  transferring data between two primitive patches with an arbitrary mesh
-  interface.
+  Arbitrary mesh interface (AMI) interpolation class for transferring field data
+  between two primitive patches with non-conformal geometry.
 
-  The interpolation is based on local Galerkin projection as described in
-  Farrell PE and Maddison JR (2011), *Conservative interpolation between volume
-  meshes by local Galerkin projection*.
+  The interpolation is based on conservative local Galerkin projection using
+  face-overlap areas. It constructs source-to-target and target-to-source
+  addressing, interpolation weights, weight sums, and face centroids. The
+  implementation supports distributed patches, optional point projection onto
+  a searchable surface, agglomeration, and correction of low interpolation
+  weights.
 
-  The two patches are expected to have opposite orientations (opposite
-  normals). The ``reverseTarget`` flag can be used to reverse the orientation
-  of the target patch.
+  The two patches are expected to have opposite orientations. For
+  co-directional patches, the target orientation can be reversed with
+  ``reverseTarget``.
 formulation: |
-  The class constructs an AMI mapping between a source patch and a target
-  patch by computing, for each source face, the set of overlapping target
-  faces and associated interpolation weights. The weights are based on
-  geometric overlap and can be normalised to suppress numerical error.
+  AMI interpolation transfers a field between non-conformal source and target
+  patches using geometric overlap areas. For a target face, the interpolated
+  value is formed from the values on source faces that overlap it:
 
-  $$ w_{ij} = \frac{A_{ij}}{\sum_k A_{ik}} $$
+  $$
+  \phi_t = \frac{1}{W_t}\sum_{s \in \mathcal{N}(t)} w_{ts}\phi_s
+  $$
 
   where:
 
-  - $w_{ij}$ is the normalised weight from source face $i$ to target face $j$
-  - $A_{ij}$ is the overlap measure (based on face-area intersection) between
-    source face $i$ and target face $j$
-  - $\sum_k A_{ik}$ is the total overlap measure for source face $i$
+  - $\phi_t$ is the interpolated value on target face $t$
+  - $\phi_s$ is the source-face value on source face $s$
+  - $w_{ts}$ is the geometric overlap weight between source face $s$ and
+    target face $t$
+  - $W_t$ is the sum of the interpolation weights for target face $t$
+  - $\mathcal{N}(t)$ is the set of source faces overlapping target face $t$
 
-  The mapping is then used to transfer quantities conservatively across the
-  interface, consistent with the local Galerkin projection approach.
-options: []
-externalOptions: []
-admonitions: []
+  The weights are normalised to reduce numerical errors while preserving the
+  conservative area-based transfer. This formulation follows the local
+  Galerkin projection approach of Farrell and Maddison (2011) for conservative
+  interpolation between non-conformal meshes.
+options:
+- key: requireMatch
+  type: bool
+  required: false
+  default: true
+  description: |
+    Requires the source and target patches to match through an overlap.
+    When enabled, the interpolation setup verifies that the patches satisfy
+    the required matching or overlap condition.
+- key: reverseTarget
+  type: bool
+  required: false
+  description: |
+    Reverses the orientation of the target patch when the source and target
+    patches are co-directional. The default is supplied by the constructor
+    argument ``reverseTarget``.
+- key: lowWeightCorrection
+  type: scalar
+  required: false
+  default: -1
+  description: |
+    Threshold for correcting or deactivating interpolation contributions with
+    low weights. A negative value disables low-weight correction unless
+    changed by the surrounding AMI setup.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

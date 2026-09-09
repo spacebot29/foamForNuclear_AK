@@ -39,7 +39,7 @@ for i in range(0,len(lsDataStress)):
                 )
 
 f=open('relativeErrors','a')
-f.write('max relErr '+plasticity+' : {:.2f} %\n'.format(relErr*100))
+f.write('max relErr '+plasticity+' : {:.6f} %\n'.format(relErr*100))
 f.close()
 
 plt.figure(layout='constrained')

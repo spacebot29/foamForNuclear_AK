@@ -1,39 +1,28 @@
-description: |
-  Diffusion coefficient model for PyC (pyrolytic carbon) material, based on
-  correlations reported in the Parfume manual and an INL report.
-
-  The class is a concrete implementation of ``diffCoefModel`` for SiC
-  (runtime type ``SiCArrhenius``) and provides temperature- and
-  fluence-dependent diffusion coefficients through Arrhenius-type updates.
-formulation: |
-  This model updates the diffusion coefficient field using temperature
-  dependence (Arrhenius form) and fluence dependence through the fast
-  neutron fluence field ``phi_`` (looked up from the mesh).
-
-  The class provides separate coefficient updates for multiple diffusion
-  contributions, via the methods ``updateCsCoef``, ``updateKrCoef``,
-  ``updateAgCoef``, and ``updateSrCoef``, and a combined update via
-  ``updateCoef``.
-
-  $$ D = D(T, \phi) $$
-
-  where:
-
-  - $D$ is the effective diffusion coefficient stored in the OpenFOAM field
-    passed as ``sf``
-  - $T$ is the local temperature field passed as ``T``
-  - $\phi$ is the fast neutron fluence field stored in ``phi_`` (looked up as
-    the mesh object ``fastFluence``)
-  - $D(T,\phi)$ is assembled internally from the model-specific coefficient
-    contributions (``Cs``, ``Kr``, ``Ag``, ``Sr``) and the combined update
-    routine ``updateCoef``
-admonitions: []
-dictionary: neutronicsProperties
-options: []
-optionsLocations: []
-externalOptions: []
-usage: []
+description: Built-in diffusion-coefficient model selected as ``SiCArrhenius`` for fission-product transport in SiC/PyC material.
+  It provides hard-coded correlations for Cs, Kr, Ag, and Sr. The Cs correlation additionally depends on the ``fastFluence``
+  field. The built-in correlations require no user parameters, although user-supplied correlations can override them. If the
+  material is cracked, the diffusion coefficient is set to $10^{-6}$.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  formulation_added: true
+formulation: |
+  The model represents thermally activated diffusion of fission products through SiC/PyC using Arrhenius correlations. For
+  Cs, the pre-exponential factor is additionally correlated with the local fast-neutron fluence; Kr, Ag, and Sr use temperature-only
+  correlations, with coefficients taken from the Parfume manual and the INL report.
+
+  $$
+  D(T,\phi)=A(\phi)\exp\left(-\frac{E}{kT}\right)
+  $$
+
+  - $D$ is the diffusion coefficient supplied to the fission-product transport equation.
+  - $T$ is the local absolute temperature represented by the OpenFOAM field ``T``.
+  - $\phi$ is the local fast-neutron fluence represented by the ``fastFluence`` field.
+  - $A$ is the species-dependent pre-exponential factor; for Cs it depends on $\phi$, while for Kr, Ag, and Sr it is constant.
+  - $E$ is the species-dependent activation energy.
+  - $k$ is the Boltzmann constant.
+  - The species is selected by ``FpName`` and the Arrhenius constants are hard-coded from the cited correlations.
+  - For cracked material, the correlation is overridden and $D=10^{-6}$ in SI units.

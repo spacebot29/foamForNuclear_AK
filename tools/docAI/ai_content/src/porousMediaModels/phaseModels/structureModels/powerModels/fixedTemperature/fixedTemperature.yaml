@@ -2,31 +2,28 @@ description: |-
   Describes a structure with a constant surface temperature.
 
   If the ``temperatureTimeProfile`` is provided, the new temperature $T$ at
-  position $r$ and time $t+dt$ is computed as follow with the time profile $P$:
+  time $t+\Delta t$ is computed from the previous temperature using the time
+  profile $P$:
 
   $$
-  T(r, t+dt) = T(r, t) \times \frac{P(t+dt)}{P(t)}
+  T(t+\Delta t) = T(t) \times \frac{P(t+\Delta t)}{P(t)}
   $$
 options:
 - key: volumetricArea
   type: scalar
   required: true
-  default: null
   description: Volumetric area of structure in m2/m3
 - key: volumeFraction
   type: scalar
   required: false
-  default: null
   description: Volume fraction of structure
 - key: T
   type: scalar
   required: true
-  default: null
   description: Initial temperature value in K applied to the ``T`` field
 - key: temperatureTimeProfile
   type: timeProfile
   required: false
-  default: null
   description: Temperature time profile as a table or via FMI
 usage:
 - comment: 'Usage using a time table:'
@@ -79,19 +76,37 @@ usage:
         }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-11'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - usage
+  - description
+  - formulation
   formulation_added: true
-formulation: "This power model prescribes a structure surface temperature field in OpenFOAM as a fixed value in space, optionally\
-  \ modulated in time by a user-supplied time profile. The temperature is updated by scaling the current temperature with\
-  \ the ratio of the profile values at consecutive time levels (see Duderstadt & Hamilton for the general concept of prescribed\
-  \ boundary/structure conditions; Todreas & Kazimi for temperature-dependent coupling concepts).\n\n$$ \nT(\\mathbf{x}, t)\
-  \ = T_0 \\,\\frac{P(t)}{P(t_0)}\n$$\n\n$$ \n\\text{(equivalently, update form)}\\qquad\nT(\\mathbf{x}, t+\\Delta t)=T(\\\
-  mathbf{x}, t)\\,\\frac{P(t+\\Delta t)}{P(t)}\n$$\n\n- $T(\\mathbf{x}, t)$ is the structure surface temperature (OpenFOAM\
-  \ field $T$), assumed spatially uniform for this model  \n- $T_0$ is the initial temperature value read from the $T$ option\
-  \ (K)  \n- $P(t)$ is the (dimensionless or user-defined) value of the provided $temperatureTimeProfile$ at time $t$  \n\
-  - $t_0$ is the reference time corresponding to the current initialization time level  \n- $\\Delta t$ is the solver time\
-  \ step  \n- $\\mathbf{x}$ is the spatial coordinate (the model does not introduce spatial gradients; it only updates a uniform\
-  \ surface temperature)"
+formulation: |-
+  The model prescribes the structure surface temperature and computes the
+  volumetric heat source transferred to the fluid using the supplied
+  heat-transfer coefficient and coefficient-weighted fluid temperature. The
+  sign convention is positive $Q$ for heat transferred to the fluid, consistent
+  with standard convective heat-transfer models (Todreas & Kazimi).
+
+  $$
+  \theta = \frac{u}{h}, \qquad Q = aH(T-\theta) = a(hT-u)
+  $$
+
+  $$
+  u = \sum_k h_k\alpha_k T_k, \qquad h = \sum_k h_k\alpha_k
+  $$
+
+  $$
+  T^{n+1} = T^n\frac{P(t^{n+1})}{P(t^n)}
+  $$
+
+  - $T$ is the prescribed structure surface temperature in K.
+  - $Q$ is the volumetric heat source transferred to the fluid in W/m$^3$.
+  - $a$ is the structure volumetric area in m$^2$/m$^3$, set by ``volumetricArea``.
+  - $h$ is the effective heat-transfer coefficient in W/m$^2$/K, represented by the input field ``H``.
+  - $u$ is the coefficient-weighted temperature in W/m$^2$, represented by the input field ``HT``.
+  - $\theta$ is the effective fluid temperature in K.
+  - $h_k$, $\alpha_k$, and $T_k$ are the phase heat-transfer coefficient, phase fraction, and phase temperature.
+  - $P$ is the optional temperature time-profile value.
+  - $n$ denotes the current time level.

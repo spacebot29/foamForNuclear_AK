@@ -25,56 +25,22 @@ Class
     Foam::coolantChannelfvPatchScalarField
 
 Description
-    Coolant channel boundary condition for thermal coupling between a solid wall
-    and a 1D coolant stream represented through a patch.
+    Full 1-D multi-phase coolant channel boundary condition. Computes the axial
+    evolution of the bulk coolant temperature/enthalpy and the local heat transfer
+    coefficient using a suite of selectable sub-cooled boiling, film-boiling, CHF,
+    Leidenfrost, and single-phase correlations. The wall temperature is set via a
+    mixed boundary condition that balances the solid-side heat flux with the
+    convective HTC.
 
-    The model computes:
-    - wall heat flux from the solid side,
-    - axial bulk coolant temperature/enthalpy,
-    - derived coolant state quantities,
-    - heat transfer coefficients using selected correlations for different
-      regimes,
-    - mixed boundary coefficients for the wall temperature.
+    Two modes:
 
-Usage
-    Example:
-    \verbatim
-        cladOuter
-        {
-            type                    coolantChannel;
-            value                   uniform 560;
+    - Enthalpy model (enthalpyModel true, default): integrates the 1-D HEM
+      (Homogeneous Equilibrium Model) along the pin from an inlet temperature.
+    - Prescribed T₀ (enthalpyModel false): reads the bulk temperature from
+      a user-supplied time × axial table (axialProfileDict sub-dictionary).
 
-            kappa                   k;
-            hydraulicDiameter       0.01;
-            flowArea                1e-4;
-            flowDirection           1.0;
-            enthalpyModel           true;
-            relax                   0.15;
-
-            correlations
-            {
-                singlePhase         Gnielinski;
-                onb                 Basu;
-                chf                 EPRI;
-                subcooledBoiling    Chen;
-                saturatedBoiling    Chen;
-                transitionBoiling   McDonoughMilichKing;
-                filmBoiling         Frederking;
-                leidenfrost         GroeneveldStewartCorrected;
-            }
-
-            inletTemperature        560;
-            coolantPressure         uniform 1.55e7;
-            massFlowRate            uniform 0.25;
-        }
-    \endverbatim
-
-    Time-dependent inlet data can also be provided with:
-    - inletTemperatureList
-    - coolantPressureList
-    - massFlowRateList
-
-    If enthalpyModel is false, an axialProfileDict can be provided instead.
+    \par Documentation
+        See coolantChannelfvPatchScalarField.yaml for full options reference.
 
 SourceFiles
     coolantChannelfvPatchScalarField.C

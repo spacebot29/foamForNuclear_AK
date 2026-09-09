@@ -3,20 +3,30 @@ description: |
 options:
 - key: PoissonRatioValue
   type: scalar
+  location: PoissonRatio
   required: false
   default: 0.3
   description: |
-    Constant Poisson ratio value. Read from the ``PoissonRatio`` sub-dictionary if present (retro-compatibility), otherwise read directly from the model dictionary.
+    Constant Poisson's ratio value assigned by the model. The option is read
+    from the `PoissonRatio` dictionary when that sub-dictionary is present.
+    For retro-compatibility, it may also be read directly when the supplied
+    dictionary is named `PoissonRatio`.
+- key: PoissonRatioValue
+  type: scalar
+  required: false
+  default: 0.3
+  description: |
+    Option read by the model.
 usage:
 - comment: |
-    Example selection of the `ZircaloyConstant` thermalExpansion model.
+    Example selection of the `ZircaloyConstant` PoissonRatio model.
   snippet: |-
     materials
     {
       cladding
       {
         type Zircaloy;
-        thermalExpansion
+        PoissonRatio
         {
           type ZircaloyConstant;
           // PoissonRatioValue 0.3;
@@ -24,7 +34,34 @@ usage:
       }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - options
+  formulation_added: true
+formulation: |
+  The model represents Zircaloy as an isotropic material with a spatially and
+  thermally constant Poisson ratio. The value is assigned to the selected
+  entries of the Poisson-ratio field during ``correct``; it is not a function
+  of temperature.
+
+  $$
+  \nu_i = \nu_0
+  $$
+
+  - $\nu_i$ is the Poisson-ratio field value at entry $i$.
+  - $\nu_0$ is the constant value set by ``PoissonRatioValue``.
+  - $i$ is an index over the entries updated by the model.
+
+  For isotropic linear elasticity, this value determines the shear and bulk
+  moduli when Young's modulus $E$ is also specified (Duderstadt & Hamilton;
+  Todreas & Kazimi):
+
+  $$
+  G = \frac{E}{2(1+\nu)}, \qquad K = \frac{E}{3(1-2\nu)}
+  $$
+
+  - $G$ is the shear modulus.
+  - $K$ is the bulk modulus.
+  - $E$ is Young's modulus.
+  - $\nu$ is the constant Poisson ratio.

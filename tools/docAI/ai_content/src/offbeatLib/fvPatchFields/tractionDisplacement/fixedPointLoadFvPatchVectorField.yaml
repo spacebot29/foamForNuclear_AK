@@ -1,35 +1,73 @@
 description: |
-  Fixed-point load boundary condition for a vector-valued patch field.
+  Applies a concentrated point load by distributing the specified force as a
+  pressure over boundary faces containing a user-defined point. The point is
+  identified using a positional tolerance of $10^{-6}$. Useful for replicating
+  FEM point-force boundary conditions on a continuum mesh.
 
-  The `fixedPointLoad` boundary condition applies a prescribed force to a patch by
-  distributing the specified load over the boundary faces closest to a user-defined
-  point. This is intended to emulate FEM-style nodal point loads on a continuum
-  boundary.
-
-  If the prescribed force magnitude is zero, the simulation aborts with an error.
-formulation: |
-  This boundary condition distributes a prescribed point force over the patch faces
-  in the vicinity of a specified point. The traction/displacement coupling is
-  inherited from [@tractionDisplacementFvPatchVectorField].
-
-  The applied force vector is read from the patch dictionary and must satisfy
-  $$
-  \|\mathbf{F}\| \neq 0
-  $$
-  where:
-
-  - $\mathbf{F}$ is the applied force vector in N, set by ``force`` in the patch dictionary
-  - $\mathbf{x}_p$ is the point location in meters, set by ``point`` in the patch dictionary
-
-  The detailed mapping from the point force to per-face tractions is implemented in
-  the underlying traction/displacement traction update logic (via ``updateTraction()``).
-options: []
-dictionary: neutronicsProperties
-optionsLocations: []
-externalOptions: []
-admonitions: []
-usage: []
+  If the total force magnitude is zero, the simulation exits with an error.
+options:
+- key: point
+  type: vector
+  required: true
+  description: Location of the point load in mesh-coordinate units.
+- key: force
+  type: vector
+  required: true
+  description: |
+    Force vector (N). Distributed over the boundary faces containing
+    ``point``. Must be non-zero.
+- key: pressure
+  type: scalarField
+  required: false
+  description: |
+    Optional initial pressure field used when restarting. If present, it is
+    read with one value per patch face.
+usage:
+- title: Point load at pellet top centre
+  snippet: |-
+    fuelTop
+    {
+        type    fixedPointLoad;
+        point   (0 0 0.01);
+        force   (0 0 -100);
+        value   uniform (0 0 0);
+    }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The point load is represented by an equivalent boundary traction distributed
+  over the selected patch faces, following the weak-form treatment of
+  concentrated loads used in finite-element mechanics.
+
+  $$
+  \mathcal{S}=\left\{i:\left\|\boldsymbol{c}_i-\boldsymbol{x}_0\right\|\leq\varepsilon\right\},
+  \qquad \varepsilon=10^{-6}
+  $$
+
+  $$
+  \boldsymbol{t}_i=\frac{w_i\boldsymbol{F}}{A_i},
+  \qquad \sum_{i\in\mathcal{S}}w_i=1,
+  \qquad \sum_{i\in\mathcal{S}}A_i\boldsymbol{t}_i=\boldsymbol{F}
+  $$
+
+  The traction is decomposed into normal pressure and tangential components,
+  $\boldsymbol{t}_i=p_i\boldsymbol{n}_i+\boldsymbol{q}_i$, consistently with
+  the OpenFOAM traction-displacement boundary condition.
+
+  - $\mathcal{S}$ is the set of boundary-face indices selected around the point.
+  - $\boldsymbol{c}_i$ is the centre of face $i$.
+  - $\boldsymbol{x}_0$ is the location specified by ``point``.
+  - $\varepsilon$ is the positional tolerance.
+  - $\boldsymbol{F}$ is the force specified by ``force``.
+  - $A_i$ is the area of face $i$.
+  - $\boldsymbol{t}_i$ is the equivalent traction on face $i$.
+  - $w_i$ is the force-distribution weight for face $i$.
+  - $\boldsymbol{n}_i$ is the outward face normal, $p_i$ is pressure, and $\boldsymbol{q}_i$ is tangential traction.
+
+  This resultant-preserving construction is standard in continuum and finite-element mechanics; see Bathe, *Finite Element Procedures*, and the OpenFOAM traction-displacement formulation.

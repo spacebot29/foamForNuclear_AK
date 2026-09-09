@@ -17,18 +17,33 @@ options:
   required: false
   description: |
     Initial density fraction (relative density) used by the model.
+    If not specified here, the value is inherited from the parent material
+    dict. Falls back to ``0.95`` if absent from both.
 - key: densificationDensityChange
   type: scalar
   required: true
   description: |
-    Final density change once densification is complete (read from
-    ``densificationDensityChange``).
+    Final density increase due to densification in percent (model parameter).
 - key: densificationTimeConstant
   type: scalar
   required: true
   description: |
-    Time constant determining the speed of densification (read from
-    ``densificationTimeConstant``).
+    Time constant controlling densification evolution with burnup in MWd/tU
+    (model parameter).
+- key: F_epsilonDensification
+  type: scalar
+  required: false
+  default: 1.0
+  description: |
+    Dimensionless scaling factor applied to the nominal densification strain
+    for uncertainty quantification and sensitivity analysis.
+- key: delta_epsilonDensification
+  type: scalar
+  required: false
+  default: 0.0
+  description: |
+    Dimensionless offset added to the nominal densification strain for
+    uncertainty quantification and sensitivity analysis.
 usage:
 - comment: |
     Example selection of the empirical densification model.
@@ -37,7 +52,7 @@ usage:
     {
         fuel
         {
-            material UO2;
+            type UO2;
 
             densification
             {
@@ -53,10 +68,41 @@ usage:
             }
         }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
+  - formulation
   - options
-  - dictionary
+  formulation_added: true
+formulation: |
+  The model represents densification as a burnup-dependent volumetric strain
+  that approaches a prescribed asymptotic value exponentially. The nominal
+  densification strain is scaled and offset to support uncertainty quantification
+  and sensitivity analysis.
+
+  $$
+  \epsilon_{\mathrm{nom}}(B)
+  =
+  \Delta\rho_{\mathrm{D}}
+  \left[
+  1-\exp\left(-\frac{B}{\tau_{\mathrm{D}}}\right)
+  \right]
+  $$
+
+  $$
+  \epsilon_{\mathrm{D}}(B)
+  =
+  F_{\epsilon}\epsilon_{\mathrm{nom}}(B)
+  +
+  \delta_{\epsilon}
+  $$
+
+  - $\epsilon_{\mathrm{nom}}$ is the nominal densification strain.
+  - $\epsilon_{\mathrm{D}}$ is the densification strain applied by the model.
+  - $B$ is the local fuel burnup from the field configured by ``burnupName``.
+  - $\Delta\rho_{\mathrm{D}}$ is the final fractional density increase specified by ``densificationDensityChange``.
+  - $\tau_{\mathrm{D}}$ is the burnup time constant specified by ``densificationTimeConstant``.
+  - $F_{\epsilon}$ is the multiplicative scaling factor specified by ``F_epsilonDensification``.
+  - $\delta_{\epsilon}$ is the additive strain offset specified by ``delta_epsilonDensification``.
+  - $\epsilon_{\mathrm{D}}$ is updated for the addressed cells during ``correct``.

@@ -11,14 +11,14 @@ options:
 
 usage:
   - comment: |
-      Example selection of the `MolybdenumConstant` thermalExpansion model.
+      Example selection of the `MolybdenumConstant` PoissonRatio model.
     snippet: |
       materials
       {
         structure
         {
           type Molybdenum;
-          thermalExpansion
+          PoissonRatio
           {
             type MolybdenumConstant;
             // PoissonRatioValue 0.316;

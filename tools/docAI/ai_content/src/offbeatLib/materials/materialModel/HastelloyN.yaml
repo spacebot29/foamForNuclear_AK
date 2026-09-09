@@ -35,7 +35,8 @@ options:
   required: false
   default: WatrousHastelloyN
   description: |
-    Selects the Young's modulus correlation used by the `HastelloyN` material.
+    Selects the Young's modulus correlation used by the `HastelloyN`
+    material.
 - key: PoissonRatioModel
   type: word
   required: false
@@ -47,7 +48,8 @@ options:
   required: false
   default: SwindemanHastelloyN
   description: |
-    Selects the thermal expansion correlation used by the `HastelloyN` material.
+    Selects the thermal expansion correlation used by the `HastelloyN`
+    material.
 - key: swellingModel
   type: word
   required: false
@@ -55,90 +57,6 @@ options:
   description: |
     Selects the irradiation-induced swelling model used by the `HastelloyN`
     material.
-- key: F_rho_
-  type: scalar
-  required: false
-  default: 1.0
-  description: |
-    Density scaling factor $F_{\rho}$.
-- key: F_Cp_
-  type: scalar
-  required: false
-  default: 1.0
-  description: |
-    Specific heat scaling factor $F_{Cp}$.
-- key: F_k_
-  type: scalar
-  required: false
-  default: 1.0
-  description: |
-    Thermal conductivity scaling factor $F_{k}$.
-- key: F_emissivity_
-  type: scalar
-  required: false
-  default: 1.0
-  description: |
-    Emissivity scaling factor $F_{\epsilon}$.
-- key: F_E_
-  type: scalar
-  required: false
-  default: 1.0
-  description: |
-    Elastic Young's modulus scaling factor $F_{E}$.
-- key: F_nu_
-  type: scalar
-  required: false
-  default: 1.0
-  description: |
-    Poisson's ratio scaling factor $F_{\nu}$.
-- key: F_alphaT_
-  type: scalar
-  required: false
-  default: 1.0
-  description: |
-    Thermal expansion scaling factor $F_{\alpha \Delta T}$.
-- key: delta_rho_
-  type: scalar
-  required: false
-  default: 0.0
-  description: |
-    Density offset $\delta_{\rho}$.
-- key: delta_Cp_
-  type: scalar
-  required: false
-  default: 0.0
-  description: |
-    Specific heat offset $\delta_{Cp}$.
-- key: delta_k_
-  type: scalar
-  required: false
-  default: 0.0
-  description: |
-    Thermal conductivity offset $\delta_{k}$.
-- key: delta_emissivity_
-  type: scalar
-  required: false
-  default: 0.0
-  description: |
-    Emissivity offset $\delta_{\epsilon}$.
-- key: delta_E_
-  type: scalar
-  required: false
-  default: 0.0
-  description: |
-    Elastic Young's modulus offset $\delta_{E}$.
-- key: delta_nu_
-  type: scalar
-  required: false
-  default: 0.0
-  description: |
-    Poisson's ratio offset $\delta_{\nu}$.
-- key: delta_alphaT_
-  type: scalar
-  required: false
-  default: 0.0
-  description: |
-    Thermal expansion offset $\delta_{\alpha \Delta T}$.
 usage:
 - comment: |
     Example of a `solverDict` materials entry using the `HastelloyN` material
@@ -148,7 +66,7 @@ usage:
     {
         cladding
         {
-            material HastelloyN;
+            type HastelloyN;
 
             densityModel            constant;
             heatCapacityModel       constant;
@@ -161,8 +79,54 @@ usage:
             swellingModel           WrightShamHastelloyN;
         }
     }
+formulation: |
+  The model represents an isotropic thermoelastic solid with temperature-dependent
+  properties, optional irradiation swelling, and heat conduction. Correlations
+  are delegated to the selected sub-models; the scaling and offset parameters
+  modify their returned values.
+
+  $$
+  \rho c\frac{\partial T}{\partial t}
+  =
+  \nabla\cdot(k\nabla T)+Q
+  $$
+
+  $$
+  \rho=f_\rho\rho_0+d_\rho,\qquad
+  c=f_c c_0+d_c,\qquad
+  k=f_k k_0+d_k
+  $$
+
+  $$
+  \sigma
+  =
+  2G\left(\epsilon-\epsilon^{\mathrm{th}}-\epsilon^{\mathrm{sw}}\right)
+  +
+  \lambda\operatorname{tr}\left(\epsilon-\epsilon^{\mathrm{th}}-\epsilon^{\mathrm{sw}}\right)I
+  $$
+
+  $$
+  \epsilon^{\mathrm{th}}=\eta I,\qquad
+  \epsilon^{\mathrm{sw}}=\frac{s}{3}I,\qquad
+  G=\frac{E}{2(1+\nu)},\qquad
+  \lambda=\frac{E\nu}{(1+\nu)(1-2\nu)}
+  $$
+
+  Here, $T$ is temperature, $t$ is time, $\rho$ is density, $c$ is specific
+  heat capacity, $k$ is thermal conductivity, and $Q$ is volumetric heat source.
+  $\sigma$ is stress, $\epsilon$ is total strain, $\eta$ is the thermal strain
+  magnitude, $s$ is volumetric irradiation swelling, and $I$ is the identity tensor.
+  $\epsilon^{\mathrm{sw}}$ is supplied by the selected swelling model.
+  $\rho_0$, $c_0$, and $k_0$ are sub-model values; $f_\rho$, $f_c$, and $f_k$
+  are set by ``F_rho``, ``F_Cp``, and ``F_k``; and $d_\rho$, $d_c$, and $d_k$
+  are set by ``delta_rho``, ``delta_Cp``, and ``delta_k``.
+  $E$ and $\nu$ are Young's modulus and Poisson's ratio, with their model
+  values modified by ``F_E``, ``F_nu``, ``delta_E``, and ``delta_nu``.
+  $\eta$ is returned by the thermal-expansion model and modified by
+  ``F_alphaT`` and ``delta_alphaT``. This formulation follows standard
+  thermoelasticity treatments such as Duderstadt and Hamilton and Todreas
+  and Kazimi.
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  modified_sections:
-  - options
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  formulation_added: true

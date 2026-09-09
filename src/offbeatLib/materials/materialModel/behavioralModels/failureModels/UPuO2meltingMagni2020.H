@@ -26,12 +26,12 @@ Class
 
 Description
     Model to check failure of UPuO2 based on a limit melting temperature from
-    "Modelling and assessment of thermal conductivity and melting
-    behaviour of MOX fuel for fast reactor applications - A.Magni et al.".
-    (https://doi.org/10.1016/j.jnucmat.2020.152410).
+    Magni et al., "Modelling and assessment of thermal conductivity and melting
+    behaviour of MOX fuel for fast reactor applications"
+    (doi:10.1016/j.jnucmat.2020.152410).
 
-Usage
-
+    \par Documentation
+        See UPuO2meltingMagni2020.yaml for full options reference.
 
 SourceFiles
     UPuO2meltingMagni2020.C

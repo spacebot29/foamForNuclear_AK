@@ -1,29 +1,39 @@
 description: |
-  Single-term Arrhenius diffusion coefficient model.
+  Single-term Arrhenius diffusion coefficient:
 
-  The diffusion coefficient is given by:
-  \f[ D = d_1 \exp\!\left(-\frac{q_1}{RT}\right) \f]
-
-  Example dictionary entry:
-  \verbatim
-  Buffer { type singleArrhenius; d1 1e-8; q1 100e3; }
-  \endverbatim
-formulation: |
-  This model assumes a single Arrhenius term for the diffusion coefficient as a function of temperature.
-  The coefficient is evaluated pointwise in the selected cell set and also on boundary faces
-  belonging to patches that are present in the provided temperature field.
-
-  $$ D(T) = d_1 \exp\!\left(-\frac{q_1}{R\,T}\right) $$
-
-  where:
-  - $D(T)$ is the diffusion coefficient (stored in the OpenFOAM field $sf$)
-  - $d_1$ is the pre-exponential factor (input $d1$)
-  - $q_1$ is the activation energy (input $q1$)
-  - $R$ is the universal gas constant, $R = 8.31446$ J/(mol·K)
-  - $T$ is the local temperature (OpenFOAM field $T$), in K
-options: []
-usage: []
+  \f[
+  D = d_1 \exp\!\left(-\frac{q_1}{R\,T}\right)
+  \f]
+options:
+- key: d1
+  type: scalar
+  required: true
+  description: Pre-exponential factor \f$d_1\f$ (m²/s).
+- key: q1
+  type: scalar
+  required: true
+  description: Activation energy \f$q_1\f$ (J/mol).
+usage:
+- snippet: Buffer { type singleArrhenius; d1 1e-8; q1 100e3; }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The model represents a diffusion coefficient with a single Arrhenius temperature dependence, evaluated pointwise in cells and on boundary faces.
+
+  $$
+  D(T)=d_1\exp\left(-\frac{q_1}{R T}\right)
+  $$
+
+  - $D(T)$ is the diffusion coefficient (m²/s).
+  - $T$ is the local absolute temperature (K), supplied by the temperature field.
+  - $d_1$ is the pre-exponential factor (m²/s), set by the ``d1`` input.
+  - $q_1$ is the activation energy (J/mol), set by the ``q1`` input.
+  - $R$ is the universal gas constant, $8.31446$ J/(mol·K).
+
+  This is the standard Arrhenius transport-property correlation used in diffusion and mass-transfer models.

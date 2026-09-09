@@ -4,7 +4,7 @@ options:
   type: scalar
   required: true
   description: |
-    Constant value returned by the model when the cell is not in a one-phase region.
+    Constant multiplier returned by `phi2` in two-phase cells. In one-phase cells, the multiplier is always 1.0.
 usage:
 - comment: |
     The two-phase drag multiplier model is specified via the ``type`` entry in the ``physicsModels/twoPhaseDragMultiplierModel/<zoneName>`` subdictionary of the ``phaseProperties`` file.
@@ -23,7 +23,22 @@ usage:
         }
     }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
   - options
+  formulation_added: true
+formulation: |
+  The model supplies a cellwise scalar multiplier for the baseline interphase
+  drag coefficient. It does not calculate a separate drag correlation; the
+  configured constant is applied in two-phase cells and unity is used in
+  one-phase cells.
+
+  $$
+  \phi_{2,i}=1+I_{2,i}(c-1)
+  $$
+
+  - $\phi_{2,i}$ is the drag multiplier returned by ``phi2`` for cell $i$.
+  - $I_{2,i}$ is 1 when cell $i$ is a two-phase cell and 0 otherwise.
+  - $c$ is the configured scalar set by ``value``.
+  - $i$ is the cell index.

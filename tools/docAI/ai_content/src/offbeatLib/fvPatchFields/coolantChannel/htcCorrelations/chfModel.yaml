@@ -1,48 +1,116 @@
 description: |
-  Critical Heat Flux (CHF) model selector and evaluator.
+  Critical Heat Flux (CHF) model used to calculate the CHF wall heat flux
+  $q''_{\mathrm{CHF}}$ for each heated face.
 
-  The class provides a common interface to compute the CHF heat flux $q''_{CHF}$
-  (in W/m$^2$) for a given face, using one of several correlations/lookup-table
-  models:
+  The available models are:
 
-  - ``EPRI``: EPRI (1985) look-up-based correlation for PWR rods
-  - ``GroeneveldTable``: Groenveld et al. look-up table (read from
-    ``constant/chfTableDict``)
-  - ``Zuber``: Zuber (1958) pool boiling limit
-  - ``ModifiedZuber``: Zuber with subcooling correction (Frederking)
-  - ``GE``: GE (1973) simple quality-based limit
+  - `EPRI`: EPRI (1985) look-up-based correlation for PWR fuel rods.
+  - `GroeneveldTable`: interpolation of a Groeneveld CHF look-up table.
+  - `Zuber`: Zuber (1958) pool-boiling limit.
+  - `ModifiedZuber`: Zuber correlation with a subcooling correction based on
+    Frederking's formulation.
+  - `GE`: GE (1973) quality-based CHF limit.
+  - `None`: disables the CHF limit by returning a very large CHF heat flux.
 
-  The model does not compute $T_{CHF}$; this is handled by the CHF boundary
-  condition (e.g. via ``solvePreCHFTemperature`` or a fast approximation).
+  The `GroeneveldTable` model requires a `constant/chfTableDict` file and must
+  be initialized before the per-face CHF calculation. For the EPRI model,
+  non-local quantities must be computed with `precompute()` once per time step
+  before calling the per-face calculation.
+
+  This class computes the CHF heat flux only. The corresponding CHF wall
+  temperature is computed by the boundary condition.
 formulation: |
-  This class evaluates a CHF heat-flux limit $q''_{CHF}$ as a function of
-  local thermohydraulic state and (for some models) non-local inlet/axial
-  information.
+  The CHF model evaluates the limiting wall heat flux from the local coolant
+  pressure, thermodynamic quality, mass flux, hydraulic diameter, and current
+  wall heat flux. Correlation-based models use their respective empirical
+  formulations, while the Groeneveld model interpolates a tabulated CHF
+  surface.
 
-  The exact functional form depends on the selected ``model_``:
+  For the Zuber pool-boiling limit, the critical heat flux is represented by
 
-  - For ``GroeneveldTable``, $q''_{CHF}$ is obtained by interpolating a
-    pre-tabulated dataset over pressure, mass flux, and quality.
-  - For ``EPRI``, additional non-local inlet quantities are precomputed once
-    per time step (see ``precompute``), and the per-face CHF is then computed
-    using the precomputed inlet quality and axial shape factors.
+  $$
+  q_c = C_Z h_{fg}\rho_v^{1/2}\left[\sigma g(\rho_l-\rho_v)\right]^{1/4}
+  $$
 
-  Variables used by the per-face interface (units in comments) are:
-  - $p$ is the local pressure [Pa]
-  - $T_0$ is the bulk coolant temperature (used by ``ModifiedZuber``) [K]
-  - $Q$ is the thermodynamic quality [-]
-  - $G$ is the mass flux [kg/(m$^2\cdot$s)]
-  - $D_H$ is the hydraulic diameter [m]
-  - $q_{wall}$ is the current wall heat flux [W/m$^2$]
-  - $f$ is the face index (used by ``EPRI`` to access ``FAP_[faceI]``)
+  where:
 
-  The model returns $q''_{CHF}$ in W/m$^2$.
-options: []
-optionsLocations: []
-externalOptions: []
-admonitions: []
+  - $q_c$ is the CHF wall heat flux, in W/m$^2$
+  - $C_Z$ is the Zuber correlation coefficient
+  - $h_{fg}$ is the latent heat of vaporization
+  - $\rho_l$ and $\rho_v$ are the saturated liquid and vapour densities
+  - $\sigma$ is the surface tension
+  - $g$ is the gravitational acceleration
+
+  The EPRI and Groeneveld models account for forced-flow effects through
+  pressure, mass flux, quality, hydraulic diameter, and axial heat-flux
+  distribution. The implementation follows standard CHF treatments described
+  by Tong and Tang and by Todreas & Kazimi.
+admonitions:
+- kind: note
+  body: |
+    The `GroeneveldTable` model reads its tabulated data from the separate
+    `constant/chfTableDict` file. Its interpolation method settings are read
+    from the boundary-condition dictionary passed during table
+    initialization.
+options:
+- key: data
+  type: table
+  dictionary: chfTableDict
+  required: true
+  description: |
+    Tabulated CHF data used by the `GroeneveldTable` model. The table must
+    contain values compatible with the supplied pressure, mass-flux, and
+    thermodynamic-quality axes.
+- key: PitchToDiameter
+  type: scalar
+  dictionary: chfTableDict
+  required: false
+  default: 0.0
+  description: |
+    Fuel-rod pitch-to-diameter ratio associated with the Groeneveld CHF
+    table. A value of `0.0` is used when no pitch-to-diameter correction is
+    specified.
+- key: pressureValues
+  type: list[scalar]
+  dictionary: chfTableDict
+  required: true
+  description: |
+    Pressure coordinates of the Groeneveld CHF table.
+- key: massFluxValues
+  type: list[scalar]
+  dictionary: chfTableDict
+  required: true
+  description: |
+    Mass-flux coordinates of the Groeneveld CHF table.
+- key: qualityValues
+  type: list[scalar]
+  dictionary: chfTableDict
+  required: true
+  description: |
+    Thermodynamic-quality coordinates of the Groeneveld CHF table.
+- key: pressureInterpolationMethod
+  type: word
+  required: false
+  default: linear
+  description: |
+    Interpolation method used along the pressure dimension of the
+    Groeneveld CHF table. The default is `linear`.
+- key: massFluxInterpolationMethod
+  type: word
+  required: false
+  default: linear
+  description: |
+    Interpolation method used along the mass-flux dimension of the
+    Groeneveld CHF table. The default is `linear`.
+- key: qualityInterpolationMethod
+  type: word
+  required: false
+  default: linear
+  description: |
+    Interpolation method used along the thermodynamic-quality dimension of
+    the Groeneveld CHF table. The default is `linear`.
 usage: []
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   generated: true

@@ -4,8 +4,26 @@ description: |
   conditions", Journal of Nuclear Materials 384 (2009) 330–335.
 
   This model evolves the `betaFraction` field based on the local temperature and
-  time history.
-options: []
+  time history. The phase-transformation calculation uses the local temperature
+  rate, an equilibrium beta-phase fraction, and a second-order Adams–Moulton
+  integration scheme. The resulting fraction can be modified by the optional
+  `F_betaFraction` multiplicative factor and `delta_betaFraction` additive
+  correction.
+options:
+- key: F_betaFraction
+  type: scalar
+  required: false
+  description: |
+    Optional multiplicative correction applied to the calculated beta fraction
+    during the phase-transformation integration. If not provided in the user
+    parameters, the value supplied by the base phase-transition model is used.
+- key: delta_betaFraction
+  type: scalar
+  required: false
+  description: |
+    Optional additive correction applied to the calculated beta fraction after
+    the multiplicative `F_betaFraction` correction. If not provided in the user
+    parameters, the value supplied by the base phase-transition model is used.
 usage:
 - comment: |
     Example selection of the dynamic Zircaloy phase transition model.
@@ -14,7 +32,7 @@ usage:
     {
         cladding
         {
-            material Zircaloy;
+            type Zircaloy;
 
             phaseTransition
             {
@@ -22,9 +40,50 @@ usage:
             }
         }
     }
-dictionary: neutronicsProperties
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
+  model: gpt-5.6-luna
+  date: '2026-09-07'
   modified_sections:
-  - dictionary
+  - description
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The model represents non-isothermal alpha–beta transformation in Zircaloy by
+  integrating a temperature- and heating-rate-dependent kinetic equation for the
+  local beta-phase fraction. The equilibrium fraction is represented by a smooth
+  transition curve, and the time integration uses a second-order Adams–Moulton
+  scheme, consistent with Massih (2009).
+
+  $$
+  \beta_{\mathrm{eq}}(T)=\frac{1}{2}\left[1+\tanh\left(\frac{T-T_c}{T_s}\right)\right],
+  \qquad
+  T_c=1159-0.096w,\qquad T_s=44+0.026w
+  $$
+
+  $$
+  \frac{\mathrm{d}\beta}{\mathrm{d}t}
+  =\mathcal{R}\left(T,\dot{T},\beta,w\right),
+  \qquad
+  \dot{T}=\frac{T-T^{n-1}}{\Delta t}
+  $$
+
+  $$
+  \beta^{n+1}
+  =\beta^n+\frac{\Delta t}{2}
+  \left[
+  \mathcal{R}\left(T^{n+1},\dot{T}^{n+1},\beta^{n+1},w\right)
+  +\mathcal{R}\left(T^n,\dot{T}^n,\beta^n,w\right)
+  \right]
+  $$
+
+  - $\beta$ is the local beta-phase fraction stored in `betaFraction`.
+  - $\beta_{\mathrm{eq}}$ is the equilibrium beta-phase fraction.
+  - $T$ is the local temperature field `T`.
+  - $\dot{T}$ is the local temperature rate.
+  - $T_c$ is the hydrogen-dependent transition-centre temperature.
+  - $T_s$ is the hydrogen-dependent transition-span parameter.
+  - $w$ is the hydrogen concentration supplied to the model.
+  - $\mathcal{R}$ is the Massih transformation-rate function, including heating or cooling history.
+  - $\Delta t$ is the OpenFOAM time-step size and $n$ denotes the current time level.
+  - $F$ and $\delta$ denote the optional `F_betaFraction` multiplier and `delta_betaFraction` additive correction applied to the integrated fraction.

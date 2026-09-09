@@ -1,33 +1,36 @@
 description: |
-  Constant fission-product yield model.
-
-  This model sets the fission-product yield field to a prescribed constant
-  value (in atoms per fission) everywhere in the domain.
-
-  Example dictionary usage:
-  \verbatim
-  yield { type constant; yield 0.297; }
-  \endverbatim
-formulation: |
-  The fission-product yield model provides the yield field $Y$ (atoms per
-  fission) as a function of burnup-related state. For the constant model, the
-  yield is independent of the burnup variable $Bu$ and is spatially uniform.
-
-  $$ Y = Y_{\mathrm{const}} $$
-
-  where:
-  - $Y$ is the fission-product yield field (atoms per fission), stored in
-    the OpenFOAM field passed as `Y`
-  - $Y_{\mathrm{const}}$ is the constant yield value read from the dictionary
-    entry `yield`
-  - $Bu$ is the burnup-related input field passed as `Bu` (not used by this
-    model)
-options: []
-externalOptions: []
-admonitions: []
-optionsLocations: []
-usage: []
+  Constant fission-product yield model. Assigns a fixed yield in atoms per
+  fission, independent of burnup.
+options:
+- key: yield
+  type: scalar
+  required: true
+  description: |
+    Number of atoms of this fission product produced per fission. This value
+    is assigned to the yield field independently of burnup.
+usage:
+- snippet: Kernel { type constant; yield 0.14; }
 ai_provenance:
-  model: gpt-5.4-nano
-  date: '2026-06-26'
-  generated: true
+  model: gpt-5.6-luna
+  date: '2026-09-07'
+  modified_sections:
+  - description
+  - formulation
+  - options
+  formulation_added: true
+formulation: |
+  The model assumes that the cumulative fission-product yield is independent
+  of local burnup, corresponding to a constant production yield per fission.
+  This is the constant-yield approximation used in fission-product inventory
+  calculations; see Duderstadt and Hamilton.
+
+  $$
+  Y(B)=y_0,\qquad \frac{dY}{dB}=0
+  $$
+
+  - $Y$ is the fission-product yield field in atoms per fission.
+  - $B$ is the local burnup represented by the ``Bu`` field.
+  - $y_0$ is the prescribed constant yield, set by the ``yield`` input.
+
+  The ``updateYield`` operation assigns $Y=y_0$ at every field location and
+  does not use the burnup field.
