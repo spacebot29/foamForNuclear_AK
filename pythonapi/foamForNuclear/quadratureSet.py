@@ -1,5 +1,6 @@
 import numpy as np
 import pyvista as pv
+import scipy
 
 from foamForNuclear.checkvalue import check_positive, check_type, check_value
 from foamForNuclear.common import NonUniformList, addParameter
@@ -82,6 +83,8 @@ class QuadratureSet(OpenFOAMFile):
         check_type("directionUxOct", directionUxOct, (list, NonUniformList), none_ok=True)
         if (isinstance(directionUxOct, list)):
             self._directionUxOct = NonUniformList(directionUxOct)
+        elif (directionUxOct is None):
+            self._directionUxOct = NonUniformList([])
         else:
             self._directionUxOct = directionUxOct
 
@@ -95,6 +98,8 @@ class QuadratureSet(OpenFOAMFile):
         check_type("directionUyOct", directionUyOct, (list, NonUniformList), none_ok=True)
         if (isinstance(directionUyOct, list)):
             self._directionUyOct = NonUniformList(directionUyOct)
+        elif (directionUyOct is None):
+            self._directionUyOct = NonUniformList([])
         else:
             self._directionUyOct = directionUyOct
 
@@ -108,6 +113,8 @@ class QuadratureSet(OpenFOAMFile):
         check_type("directionUzOct", directionUzOct, (list, NonUniformList), none_ok=True)
         if (isinstance(directionUzOct, list)):
             self._directionUzOct = NonUniformList(directionUzOct)
+        elif (directionUzOct is None):
+            self._directionUzOct = NonUniformList([])
         else:
             self._directionUzOct = directionUzOct
 
@@ -121,6 +128,8 @@ class QuadratureSet(OpenFOAMFile):
         check_type("directionWeightsOct", directionWeightsOct, (list, NonUniformList), none_ok=True)
         if (isinstance(directionWeightsOct, list)):
             self._directionWeightsOct = NonUniformList(directionWeightsOct)
+        elif (directionWeightsOct is None):
+            self._directionWeightsOct = NonUniformList([])
         else:
             self._directionWeightsOct = directionWeightsOct
 
@@ -328,6 +337,132 @@ class QuadratureSet(OpenFOAMFile):
         ]
 
 
+    def generate_using_product_quadrature(self, n: int):
+        """
+        Gauss-Legendre Quadrature set.
+
+        Parameters
+        ----------
+        n : int
+            Order of the SN quadrature set (e.g 2, 4, 8, ...)
+        """
+        zeta_i, v_i = scipy.special.roots_legendre(n)
+        zeta_i = zeta_i[n::-1]
+        v_i = v_i[n::-1]
+
+        for i in range(n//2):
+            u_j = 0.5 * np.pi / (i+1)
+            for j in range(i+1):
+                phi_j = 0.5 * np.pi * (j + 0.5) / (i+1)
+                self.directionUxOct.append(np.sqrt(1 - zeta_i[i]**2) * np.cos(phi_j))
+                self.directionUyOct.append(np.sqrt(1 - zeta_i[i]**2) * np.sin(phi_j))
+                self.directionUzOct.append(zeta_i[i])
+                self.directionWeightsOct.append(v_i[i] * u_j)
+
+        self.discreteDirectionsOct = len(self.directionWeightsOct)
+
+
+    def generate_using_geometrical_tesselation(self, n: int):
+        """
+        Generate directions using geometric tesselation (TN method).
+
+        Reference:
+            C. P. Thurgood, A. Pollard, and H. A. Becker, "The TN Quadrature Set
+            for the Discrete Ordinates Method", In. Transations of the ASME,
+            Vol 117, November 1995.
+
+        Parameters
+        ----------
+        n : int
+            Number of directions
+        """
+        if (int(np.sqrt(n))**2 != n):
+            msg = f"{n} is not a square number"
+            raise ValueError(msg)
+
+        nEdge = int(np.sqrt(n))
+        edgeLength = np.sqrt(2) / nEdge
+
+        self.discreteDirectionsOct = n
+
+        xLevels = np.linspace(0, 1, nEdge+1)
+        yLevels = np.linspace(0, 1, nEdge+1)
+        zLevels = np.linspace(0, 1, nEdge+1)
+
+        allCorners = [
+            np.array([x, y, z])
+            for i, x in enumerate(xLevels)
+                for j, y in enumerate(yLevels)
+                    for k, z in enumerate(zLevels)
+                        if i+j+k == nEdge
+        ]
+
+        allTriangles = []
+        for i, c1 in enumerate(allCorners):
+            for j, c2 in enumerate(allCorners):
+                if (i == j):
+                    continue
+
+                d12 = (c1-c2).dot(c1-c2)
+                if (abs(d12 - edgeLength**2) > 1e-6):
+                    continue
+
+                for k, c3 in enumerate(allCorners):
+                    if (i == k or j == k):
+                        continue
+
+                    indices = sorted((i, j, k))
+                    if (indices in allTriangles):
+                        continue
+
+                    d13 = (c1-c3).dot(c1-c3)
+                    d23 = (c2-c3).dot(c2-c3)
+                    if (abs(d23 - edgeLength**2) < 1e-6 and abs(d13-edgeLength**2) < 1e-6):
+                        allTriangles.append(indices)
+
+        # Compute the weights using the solid angle of the triangle
+        for i, j, k in allTriangles:
+            a = np.array([allCorners[i][l] for l in range(3)])
+            b = np.array([allCorners[j][l] for l in range(3)])
+            c = np.array([allCorners[k][l] for l in range(3)])
+
+            # Length of a, b, c
+            a_ = np.sqrt(a.dot(a))
+            b_ = np.sqrt(b.dot(b))
+            c_ = np.sqrt(c.dot(c))
+
+            # Solid angle from 3 points represented as vectors
+            weight = 2 * np.arctan(
+                abs(a.dot(np.cross(b, c))) / (a_*b_*c_ + c_*(a.dot(b)) + b_*(a.dot(c)) + a_*(b.dot(c)))
+            )
+            self.directionWeightsOct.append(weight)
+
+        # Compute centroids
+        allCentroids = [
+            (
+                (allCorners[i][0]+allCorners[j][0]+allCorners[k][0]) / 3,
+                (allCorners[i][1]+allCorners[j][1]+allCorners[k][1]) / 3,
+                (allCorners[i][2]+allCorners[j][2]+allCorners[k][2]) / 3,
+            )
+            for i, j, k in allTriangles
+        ]
+
+        # Project onto the unit sphere
+        allProjectedCentroids = [
+            (
+                xc / np.sqrt(xc**2 + yc**2 + zc**2),
+                yc / np.sqrt(xc**2 + yc**2 + zc**2),
+                zc / np.sqrt(xc**2 + yc**2 + zc**2),
+            )
+            for xc, yc, zc in allCentroids
+        ]
+
+        for mu, eta, zeta in allProjectedCentroids:
+            self.directionUxOct.append(mu)
+            self.directionUyOct.append(eta)
+            self.directionUzOct.append(zeta)
+
+
     @OpenFOAMFile._write_to_file
     def export_to_openfoam(self):
         text = ""
@@ -376,3 +511,24 @@ class QuadratureSet(OpenFOAMFile):
 
         # plotter.enable_parallel_projection()
         plotter.screenshot(f"fig_quadratureSet_{self.region}.png")
+
+
+if __name__ == "__main__":
+    for n in [2, 4, 8]:
+        qs = QuadratureSet(region=f"test_S{n}")
+        qs.generate_using_product_quadrature(n)
+        qs.plot_directions()
+
+    for n in [1, 4, 9, 16, 25, 36, 49, 64, 81, 100]:
+        qs = QuadratureSet(region=f"test_{n}")
+        qs.generate_using_geometrical_tesselation(n)
+        qs.plot_directions()
+
+    qs = QuadratureSet(region="S4", default='S4')
+    qs.plot_directions()
+    qs = QuadratureSet(region="S8", default='S8')
+    qs.plot_directions()
+    qs = QuadratureSet(region="4", default=4)
+    qs.plot_directions()
+    qs = QuadratureSet(region="16", default=16)
+    qs.plot_directions()
