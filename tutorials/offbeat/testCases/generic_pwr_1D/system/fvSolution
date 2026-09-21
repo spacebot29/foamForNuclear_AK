@@ -51,6 +51,12 @@ stressAnalysis
     }
     maxOuterIter    100;
 
+    maxOuterCorrections
+    {
+        Bu       1;
+        neutronFlux0 1;
+    }
+
     referencePairs  ();
 
     D                   (1e-6 1 1e-6);
@@ -67,7 +73,7 @@ relaxationFactors
 {
     fields
     {
-        T   0.9;
+        // T   0.9;
         D   0.9;
         // neutronFlux0   0.9;
     }

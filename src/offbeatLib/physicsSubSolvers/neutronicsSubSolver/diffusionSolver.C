@@ -113,6 +113,14 @@ Foam::diffusionSolver::diffusionSolver
         mesh_,
         dimensionedScalar("", dimLength, GREAT),
         "zeroGradient"
+    ),
+    lastCorrectTimeIndex_(-1),
+    correctCallCount_(0),
+    maxOuterCorrectors_
+    (
+        mesh.solutionDict().subDict("stressAnalysis")
+       .subOrEmptyDict("maxOuterCorrectors")
+       .lookupOrDefault<label>(neutronFlux0_.name(), labelMax)
     )
 {}
 
@@ -122,9 +130,15 @@ Foam::diffusionSolver::diffusionSolver
 
 void Foam::diffusionSolver::correct()
 {
-    const dictionary& neutronicsControl = 
+    if (lastCorrectTimeIndex_ != mesh_.time().timeIndex())
+    {
+        correctCallCount_ = 0;
+    }
+    correctCallCount_++;
+
+    const dictionary& neutronicsControl =
     mesh_.solutionDict().subDict("stressAnalysis");
-    
+
 
     // Maximum inner iterations
     int nCorrectors = neutronicsSubSolver::nCorrectors(neutronFlux0_.name());
@@ -200,12 +214,51 @@ void Foam::diffusionSolver::correct()
         Info << "relResidualneutronFlux0 " << relResidual_ << endl;
 
     } while (
-                residual_ > convergenceTolerance 
-                && 
+                residual_ > convergenceTolerance
+                &&
                 ++nInnerIter < nCorrectors
             );
 
     Info << endl;
+
+    lastCorrectTimeIndex_ = mesh_.time().timeIndex();
+}
+
+
+bool Foam::diffusionSolver::needsCorrect()
+{
+    // Always run at least once per time step
+    if (lastCorrectTimeIndex_ != mesh_.time().timeIndex())
+    {
+        return true;
+    }
+
+    // Hard user-set cap, independent of whether inputs are still moving or
+    // the last solve converged
+    if (correctCallCount_ >= maxOuterCorrectors_)
+    {
+        return false;
+    }
+
+    // Keep relaxing toward convergence even with unchanged inputs
+    if (!converged())
+    {
+        return true;
+    }
+
+    // SigmaA_/neutronD_ already hold what the last correct() call used;
+    // compare against burnup's live values to see if they've since moved
+    const scalar tol = 1e-6;
+
+    const scalarField SigmaANow(burnup_.SigmaA());
+    const scalar dSigmaA = gMax(mag(SigmaANow - SigmaA_.primitiveField()));
+    const scalar SigmaAScale = max(gMax(mag(SigmaA_.primitiveField())), SMALL);
+
+    const scalarField neutronDNow(burnup_.neutronD());
+    const scalar dNeutronD = gMax(mag(neutronDNow - neutronD_.primitiveField()));
+    const scalar neutronDScale = max(gMax(mag(neutronD_.primitiveField())), SMALL);
+
+    return (dSigmaA > tol*SigmaAScale) || (dNeutronD > tol*neutronDScale);
 }
 
  

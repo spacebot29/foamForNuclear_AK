@@ -150,8 +150,17 @@ public:
 
     // Member Functions 
 
-    //- Update neutron flux 
+    //- Update neutron flux
     virtual void correct(){};
+
+    //- Whether correct() would meaningfully change the result given the
+    //  current state of its inputs. Default: always correct (no skip
+    //  optimisation) -- overridden where correct() is expensive and its
+    //  inputs can be checked cheaply.
+    virtual bool needsCorrect()
+    {
+        return true;
+    }
 
     //- Return true if converged
     virtual bool converged()

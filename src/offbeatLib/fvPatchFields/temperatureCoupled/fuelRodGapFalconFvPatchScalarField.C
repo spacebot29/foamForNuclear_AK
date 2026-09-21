@@ -228,25 +228,6 @@ Foam::fuelRodGapFalconFvPatchScalarField::hGap() const
         }
     }
 
-    // Write the individual contributions into their own registered fields
-    // (created by solidConductionSolver alongside "hGap") purely for
-    // diagnostic purposes -- mirrors how resistiveGapFvPatchScalarField
-    // writes alpha_gap_ into the registered "hGap" field.
-    const_cast<fvPatchField<scalar>&>
-    (
-        patch.lookupPatchField<volScalarField, scalar>("hGas")
-    ) = hGas;
-
-    const_cast<fvPatchField<scalar>&>
-    (
-        patch.lookupPatchField<volScalarField, scalar>("hContact")
-    ) = hContact;
-
-    const_cast<fvPatchField<scalar>&>
-    (
-        patch.lookupPatchField<volScalarField, scalar>("hRad")
-    ) = hRad;
-
     hGap_ = relax_*(hGas + hRad + hContact) + (1 - relax_)*hGap_;
 
     return (hGap_);

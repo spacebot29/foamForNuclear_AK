@@ -73,10 +73,30 @@ class burnupFromPower
     // Private data
 
 protected:
-    
+
     //- Name used for the heatSource field
-    word heatSourceName_;  
-    
+    word heatSourceName_;
+
+    //- Time index at which correct() was last actually invoked (-1 = never)
+    label lastCorrectTimeIndex_;
+
+    //- Number of times correct() has actually run within the current time
+    //  step, reset to 0 whenever a new time step is detected. Compared
+    //  against maxOuterCorrectors_ to enforce a hard user-set cap.
+    label correctCallCount_;
+
+    //- Q and rho as used by the last actual correct() call, kept to detect
+    //  whether a repeated call on a later outer iteration of the same time
+    //  step would be idempotent (see needsCorrect())
+    scalarField QLastCorrect_;
+    scalarField rhoLastCorrect_;
+
+    //- Hard cap on correct() calls per time step, from stressAnalysis/
+    //  maxOuterCorrectors/Bu (unset = unlimited). Unlike nCorrectors,
+    //  which caps sub-iterations within one correct() call, this caps
+    //  correct() itself across outer iterations.
+    label maxOuterCorrectors_;
+
     // Private Member Functions
 
         //- Disallow default bitwise copy construct
@@ -108,6 +128,12 @@ public:
     
         //- Update the burnup
         virtual void correct();
+
+        //- Skip correct() when Q and rho haven't meaningfully moved since
+        //  the last actual correct() call this time step: both are
+        //  idempotent-from-oldTime and burnupFromPower has no other input,
+        //  so an unchanged (Q, rho) reproduces the same Bu.
+        virtual bool needsCorrect() const;
 
         //- Return error for this class
         virtual const scalarField SigmaA() const

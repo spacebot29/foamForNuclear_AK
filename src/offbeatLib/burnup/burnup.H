@@ -139,9 +139,18 @@ public:
     // Member Functions
 
     
-        //- Update the burnup   
+        //- Update the burnup
         virtual void correct()
         {};
+
+        //- Whether correct() would meaningfully change the result given the
+        //  current state of its inputs. Default: always correct (no skip
+        //  optimisation) -- overridden where correct() is expensive and its
+        //  inputs can be checked cheaply.
+        virtual bool needsCorrect() const
+        {
+            return true;
+        }
 
         //- Return a constant reference to the burnup field
         virtual const volScalarField& Bu() const

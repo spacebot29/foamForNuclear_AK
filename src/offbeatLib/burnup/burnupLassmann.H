@@ -211,6 +211,11 @@ class burnupLassmann
         //- Mapper for averaging quantities in axial slices
         const sliceMapper* mapper_;
 
+        //- neutronFlux0 as used by the last actual correct() call, to
+        //  detect whether the diffusion solver has since moved it (see
+        //  needsCorrect())
+        scalarField fluxLastCorrect_;
+
 
     // Private Member Functions
     
@@ -249,7 +254,13 @@ public:
     //- Update the burnup
     virtual void correct();
 
-    //- Return a const reference to SigmaA_ 
+    //- Also skip when Q/rho are unchanged (burnupFromPower::needsCorrect())
+    //  but neutronFlux0 has: Lassmann's fixed-point re-derives formFactor
+    //  from the flux shape, so a diffusion-solver update this pass must
+    //  still trigger a rerun even if the power/density inputs did not move
+    virtual bool needsCorrect() const;
+
+    //- Return a const reference to SigmaA_
     virtual const scalarField SigmaA() const;
 
     //- Return a const reference to the diffusion coeff field 

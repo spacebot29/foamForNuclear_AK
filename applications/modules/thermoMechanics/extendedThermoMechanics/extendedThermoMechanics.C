@@ -205,14 +205,14 @@ void Foam::solvers::extendedThermoMechanics::correctPhysics()
     flow_->init();
     #endif
 
-    do 
+    do
     {
         Info << "OuterIteration n. " << nOuterIter_ << nl <<  endl;
 
         storeGlobalFieldsPrevIter();
 
         // First update corrosion, only then update AMI. Necessary because
-        // if corrosion moves the mesh, the AMI is also updated given that 
+        // if corrosion moves the mesh, the AMI is also updated given that
         // moving the mesh clears the geometry and the AMIPtr. However this
         // first update, does not use the updated mesh location
         // TODO: find a way to update mesh without AMI?
@@ -221,7 +221,7 @@ void Foam::solvers::extendedThermoMechanics::correctPhysics()
         // if(nOuterIter_ < 1)
         // {
             forAll(mesh().boundary(), patchi)
-            {             
+            {
                 if(isType<regionCoupledOFFBEATFvPatch>(mesh().boundary()[patchi]))
                 {
                 const regionCoupledOFFBEATFvPatch& patch
@@ -235,8 +235,19 @@ void Foam::solvers::extendedThermoMechanics::correctPhysics()
         fgr_->correct();
         gapGas_->correct();
         heatSrc_->correct();
-        neutronics_->correct();
-        burnup_->correct();
+
+        // Skip correct() once inputs stop meaningfully changing pass to
+        // pass -- see needsCorrect() on each class.
+        if (neutronics_->needsCorrect())
+        {
+            neutronics_->correct();
+        }
+
+        if (burnup_->needsCorrect())
+        {
+            burnup_->correct();
+        }
+
         fastFlux_->correct();
         thermal_->correct();
         mat_->correctBehavioralModels();
@@ -253,14 +264,14 @@ void Foam::solvers::extendedThermoMechanics::correctPhysics()
 
         nOuterIter_++;
         totalIterations_++;
-        
+
         // Check convergence
-        converged = 
+        converged =
         (
-            mechanics_->converged() 
-            and 
+            mechanics_->converged()
+            and
             thermal_->converged()
-            and 
+            and
             rheo_->converged()
             and
             neutronics_->converged()
@@ -274,9 +285,9 @@ void Foam::solvers::extendedThermoMechanics::correctPhysics()
     }
     while
     (
-        (nOuterIter_ < minOuterIter)  
-        || 
-        (not(converged) && nOuterIter_ < maxOuterIter) 
+        (nOuterIter_ < minOuterIter)
+        ||
+        (not(converged) && nOuterIter_ < maxOuterIter)
     );
 
     #ifdef isCommDataLayerIncluded

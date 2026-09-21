@@ -58,8 +58,18 @@ Foam::burnupFromPower::burnupFromPower
 )
 :
     constantBurnup(mesh, mat, burnupDict),
-    heatSourceName_("Q")
-{  
+    heatSourceName_("Q"),
+    lastCorrectTimeIndex_(-1),
+    correctCallCount_(0),
+    QLastCorrect_(),
+    rhoLastCorrect_(),
+    maxOuterCorrectors_
+    (
+        mesh.solutionDict().subDict("stressAnalysis")
+       .subOrEmptyDict("maxOuterCorrectors")
+       .lookupOrDefault<label>(Bu_.name(), labelMax)
+    )
+{
     if(      
 #ifdef OPENFOAMFOUNDATION
         !burnupDict.isNull()
@@ -80,11 +90,18 @@ Foam::burnupFromPower::~burnupFromPower()
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
+
 void Foam::burnupFromPower::correct()
-{   
+{
+    if (lastCorrectTimeIndex_ != mesh_.time().timeIndex())
+    {
+        correctCallCount_ = 0;
+    }
+    correctCallCount_++;
+
     // TODO: Check whether the Bu update should be done at each iteration or
     // only at the beginning of the time step
-    const volScalarField& Q_ = 
+    const volScalarField& Q_ =
     mesh_.lookupObject<volScalarField>(heatSourceName_);
 
     const scalarField& rhoi = mat_.rho().internalField();
@@ -97,10 +114,52 @@ void Foam::burnupFromPower::correct()
 
     forAll(Qi, i)
     {
-        // Bu in MWd/MTUO2   
+        // Bu in MWd/MTUO2
         Bui[i] = BuOldi[i] + (Qi[i]*deltaT/rhoi[i]/1000);
     }
-    
+
     Bu_.correctBoundaryConditions();
+
+    // Remember what correct() actually ran on, so a later outer iteration
+    // of this same time step can tell whether repeating it would change
+    // anything (see needsCorrect())
+    QLastCorrect_ = Qi;
+    rhoLastCorrect_ = rhoi;
+    lastCorrectTimeIndex_ = mesh_.time().timeIndex();
+}
+
+
+bool Foam::burnupFromPower::needsCorrect() const
+{
+    // Always run at least once per time step
+    if (lastCorrectTimeIndex_ != mesh_.time().timeIndex())
+    {
+        return true;
+    }
+
+    // Hard user-set cap, independent of whether inputs are still moving
+    if (correctCallCount_ >= maxOuterCorrectors_)
+    {
+        return false;
+    }
+
+    const volScalarField& Q_ =
+    mesh_.lookupObject<volScalarField>(heatSourceName_);
+
+    const scalarField& Qi = Q_.internalField();
+    const scalarField& rhoi = mat_.rho().internalField();
+
+    // Relative-change tolerance: tight enough that a genuinely unchanged
+    // input (same deterministic recompute) reads as exactly unchanged,
+    // loose enough to absorb solver round-off
+    const scalar tol = 1e-6;
+
+    const scalar dQ = gMax(mag(Qi - QLastCorrect_));
+    const scalar Qscale = max(gMax(mag(Qi)), SMALL);
+
+    const scalar dRho = gMax(mag(rhoi - rhoLastCorrect_));
+    const scalar rhoScale = max(gMax(mag(rhoi)), SMALL);
+
+    return (dQ > tol*Qscale) || (dRho > tol*rhoScale);
 }
 // ************************************************************************* //

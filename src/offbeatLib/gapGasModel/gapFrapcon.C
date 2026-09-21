@@ -629,11 +629,11 @@ void Foam::gapFrapcon::correctGap()
         // 1/3*surfIntegral(S*n dS)
         // A correction factor of 1.5 is needed as the gap volume is not 
         // bounded axially
-        scalarField ownVolHole = 
-        -(1/3.0)*(1.5*((cf + Df) & nf * magSf))*pos(gapWidth);
+        scalarField ownVolHole =
+        -(1/3.0)*(1.5*((cf + Df) & nf * magSf));
 
-        scalarField nbrVolHole = 
-        -(1/3.0)*(1.5*((nbrCf + nbrDf) & nbrNf * nbrMagSf))*pos(gapWidth);
+        scalarField nbrVolHole =
+        -(1/3.0)*(1.5*((nbrCf + nbrDf) & nbrNf * nbrMagSf));
 
         // The volume is calculated as the difference between the volume inside
         //  the current patch minus the volume inside the nbr patch.

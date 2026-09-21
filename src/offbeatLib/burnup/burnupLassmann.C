@@ -432,8 +432,9 @@ Foam::burnupLassmann::burnupLassmann
     rOut_(mesh_.nCells(),-GREAT),
     enrichment_(mesh_.nCells(), 0.0),
     densityFraction_(mesh_.nCells(), 0.0),
-    mapper_(nullptr)
-{   
+    mapper_(nullptr),
+    fluxLastCorrect_()
+{
 
     precision_ = burnupDict_.lookupOrDefault("convergencePrecision", 1e-2);
 
@@ -915,7 +916,41 @@ void Foam::burnupLassmann::correct()
 
     // Bu_.correctBoundaryConditions();
     BukgU_ = Bu_/0.8815;
-}    
+
+    // Remember the flux shape this correct() call actually used
+    fluxLastCorrect_ =
+        mesh_.lookupObject<volScalarField>("neutronFlux0").internalField();
+}
+
+
+bool Foam::burnupLassmann::needsCorrect() const
+{
+    if (burnupFromPower::needsCorrect())
+    {
+        return true;
+    }
+
+    // Respect the same hard cap as burnupFromPower::needsCorrect() above --
+    // don't let the flux-based check below override it once reached.
+    if (correctCallCount_ >= maxOuterCorrectors_)
+    {
+        return false;
+    }
+
+    // Q and rho are unchanged: only rerun if the diffusion solver has since
+    // moved neutronFlux0 (fluxLastCorrect_ is always populated by now, since
+    // burnupFromPower::needsCorrect() above already forces a first run per
+    // time step before this point can be reached)
+    const scalarField& fluxi =
+        mesh_.lookupObject<volScalarField>("neutronFlux0").internalField();
+
+    const scalar tol = 1e-6;
+    const scalar dFlux = gMax(mag(fluxi - fluxLastCorrect_));
+    const scalar fluxScale = max(gMax(mag(fluxi)), SMALL);
+
+    return dFlux > tol*fluxScale;
+}
+
 
 const Foam::scalarField Foam::burnupLassmann::SigmaA() const
 {

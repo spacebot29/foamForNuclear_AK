@@ -92,6 +92,20 @@ protected:
     //- Neutron diffusion coefficient
     volScalarField neutronD_;
 
+    //- Time index at which correct() was last actually invoked (-1 = never)
+    label lastCorrectTimeIndex_;
+
+    //- Number of times correct() has actually run within the current time
+    //  step, reset to 0 whenever a new time step is detected. Compared
+    //  against maxOuterCorrectors_ to enforce a hard user-set cap.
+    label correctCallCount_;
+
+    //- Hard cap on correct() calls per time step, from stressAnalysis/
+    //  maxOuterCorrectors/neutronFlux0 (unset = unlimited). Unlike
+    //  nCorrectors, which caps sub-iterations within one correct() call,
+    //  this caps correct() itself across outer iterations.
+    label maxOuterCorrectors_;
+
     //- Disallow default bitwise copy construct
     diffusionSolver(const diffusionSolver&);
 
@@ -131,8 +145,14 @@ public:
     //- Update neutronFlux0
     virtual void correct();
 
+    //- Skip when SigmaA/neutronD (i.e. burnup's nuclide state) haven't
+    //  meaningfully moved since the last actual correct() call this time
+    //  step, and that call was itself converged -- otherwise keep relaxing
+    //  toward convergence on the unchanged inputs
+    virtual bool needsCorrect();
+
     //- Return true if converged
-    virtual bool converged();    
+    virtual bool converged();
 };
 
 
