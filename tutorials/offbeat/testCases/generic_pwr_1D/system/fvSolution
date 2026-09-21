@@ -51,10 +51,10 @@ stressAnalysis
     }
     maxOuterIter    100;
 
-    maxOuterCorrections
+    maxOuterCorrectors
     {
-        Bu       1;
-        neutronFlux0 1;
+        Bu           2;
+        neutronFlux0 2;
     }
 
     referencePairs  ();

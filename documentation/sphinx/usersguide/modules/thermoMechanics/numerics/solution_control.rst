@@ -263,6 +263,34 @@ coupling at the cost of additional linear solves.
 
 -------------------------------------------------------------------------------
 
+``maxOuterCorrectors``
+^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Some sub-solvers (currently the neutronics and burnup solvers) skip their
+own ``correct()`` call on an outer iteration once their inputs have stopped
+meaningfully changing, or once they have already converged — this avoids
+re-running expensive solves for no benefit. ``maxOuterCorrectors`` adds a
+hard, user-set cap on top of that: the affected field's solver will not be
+corrected more than this many times within a single time step, regardless
+of whether it has actually converged yet.
+
+Dictionary form only, keyed by field name:
+
+.. code-block:: c
+
+   maxOuterCorrectors
+   {
+       Bu           1;
+       neutronFlux0 1;
+   }
+
+If a field is omitted, it defaults to unlimited (today's behaviour without
+this key). This is distinct from ``nCorrectors``, which caps the *inner*
+sub-iterations performed within a single ``correct()`` call rather than how
+many times ``correct()`` itself is invoked across outer iterations.
+
+-------------------------------------------------------------------------------
+
 Summary of keys in ``stressAnalysis``
 -------------------------------------
 
@@ -275,6 +303,8 @@ Summary of keys in ``stressAnalysis``
      - Number of Picard correctors per outer iteration
    * - ``maxOuterIter``
      - Maximum number of outer iterations
+   * - ``maxOuterCorrectors``
+     - Per-field hard cap on ``correct()`` calls per time step (neutronics/burnup)
    * - ``<field>``
      - Absolute nonlinear residual target
    * - ``rel<field>``

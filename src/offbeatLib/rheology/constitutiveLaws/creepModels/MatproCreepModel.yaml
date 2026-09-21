@@ -1,0 +1,106 @@
+description: |
+  MATPRO creep model for UO2 fuel.
+
+  Based on the MATPRO database correlation as implemented in the SCDAP/RELAP5
+  code manual and the BISON fuel performance code. The equivalent creep rate
+  is the sum of three thermally-activated terms (two thermal-creep terms plus
+  a fission-driven term), evaluated at the von Mises trial stress and combined
+  with an isotropic flow rule to give the creep strain tensor increment.
+  Optionally applies the Sakai correction to the fission-driven term for
+  grain-size effects. Requires heat source, density, grain radius, and
+  oxygen-to-metal ratio fields in the mesh.
+
+  The creep increment can be integrated either explicitly (rate times time
+  step) or implicitly via an inner Newton-Raphson iteration on the stress
+  dependence of the creep rate.
+
+options:
+  - key: heatSourceName
+    type: word
+    required: false
+    default: Q
+    description: Name of the volumetric heat source field (W/m³) in the mesh.
+
+  - key: densityName
+    type: word
+    required: false
+    default: rho
+    description: Name of the density field (kg/m³) in the mesh.
+
+  - key: grainRadiusName
+    type: word
+    required: false
+    default: grainRadius
+    description: Name of the grain radius field (m) in the mesh.
+
+  - key: oxygenMetalRatioName
+    type: word
+    required: false
+    default: oxygenMetalRatio
+    description: Name of the oxygen-to-metal ratio field in the mesh.
+
+  - key: SakaiCorrection
+    type: bool
+    required: false
+    default: true
+    description: |
+      Apply the Sakai correction (also used in BISON) to the fission-driven
+      creep term. When active, that term drops its own thermal-activation
+      factor and uses a different rate constant.
+
+  - key: relax
+    type: scalar
+    required: false
+    default: 1.0
+    description: Under-relaxation factor for the creep strain increment update.
+
+  - key: NewtonRaphsonMethod
+    type: bool
+    required: false
+    default: false
+    description: |
+      Use an implicit Newton-Raphson iteration to solve the stress-dependent
+      creep rate (accounting for the stress relaxation caused by the creep
+      increment itself), instead of a simple explicit rate*deltaT update.
+
+  - key: NewtonRaphsonTolerance
+    type: scalar
+    required: false
+    default: 1.0e-6
+    description: |
+      Convergence tolerance for the Newton-Raphson iterations. Only used
+      when ``NewtonRaphsonMethod`` is active.
+
+  - key: NewtonRaphsonMaxIter
+    type: label
+    required: false
+    default: 50
+    description: |
+      Maximum number of Newton-Raphson iterations per call. A warning is
+      raised if this is reached without meeting ``NewtonRaphsonTolerance``.
+
+usage:
+  - comment: |
+      Inside the constitutive law dict (e.g. ``misesPlasticCreep``):
+    snippet: |
+      materials
+      {
+          fuel
+          {
+              // ...
+              constitutiveLaw
+              {
+                  type  misesPlasticCreep;
+                  // ...
+                  creep
+                  {
+                      type                    UO2Matpro;
+                      relax                   1;
+                      SakaiCorrection         false;
+                      NewtonRaphsonMethod     true;
+                      NewtonRaphsonTolerance  1e-06;
+                      NewtonRaphsonMaxIter    100;
+                  }
+              }
+          }
+      }
