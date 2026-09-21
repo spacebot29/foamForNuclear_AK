@@ -31,7 +31,7 @@ mechanicsSolver
     {
         type                       uniform;
         defaultWeights             1;
-        defaultWeightsGrad         0.0;
+        defaultWeightsGrad         1;
     }
 }
          
@@ -200,10 +200,26 @@ materials
         densityFraction             0.95;
         dishFraction                0.0;
 
-        consitutiveLaw
+        constitutiveLaw
         {
-            type elasticity;
-        }               
+            type misesPlasticCreep;
+
+            yieldStress
+            {
+                type constant;
+                sigmaY 1e10;
+            }
+
+            creep
+            {
+                type UO2Matpro;
+                relax 1;
+                SakaiCorrection false;
+                NewtonRaphsonMethod true;
+                NewtonRaphsonTolerance 1e-06;
+                NewtonRaphsonMaxIter 100;
+            }
+        }              
 		
     }
 
@@ -230,7 +246,8 @@ materials
             creep
             {
                 type ZircaloyLimback;
-                relax 0.9;
+                relax 1;
+
             }
         }  
     }

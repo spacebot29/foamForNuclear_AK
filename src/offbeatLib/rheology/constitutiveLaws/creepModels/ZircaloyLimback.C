@@ -327,15 +327,12 @@ void Foam::ZircaloyLimback::correctCreep
                 const symmTensor sigmaI = 
                 2*mu[cellI]*epsilonEl[cellI] + lambda[cellI]*tr(epsilonEl[cellI])*I;
 
+                //- Calculate the trial von Mises stress [Pa]
+                const scalar sigmaTrEff = sqrt((3.0/2.0)*magSqr(dev(sigmaI)));
+
                 //- Calculate the von Mises stress [Pa]
-                const scalar sigmaEff =
-                min
-                (
-                    sqrt((3.0/2.0)
-                    *magSqr(dev(sigmaI))) 
-                    - 3*mu[cellI]*DepsilonCreepEq_.internalField()[cellI] 
-                    , 3e10
-                );
+                const scalar sigmaEff = min(
+                    sigmaTrEff - 3*mu[cellI]*DepsilonCreepEq_.internalField()[cellI], 3e10);
                 
                 maxStress = max(sigmaEff, maxStress);
 
@@ -450,30 +447,26 @@ void Foam::ZircaloyLimback::correctCreep
                 epsilonCreepIrrEqOld_[cellI] + DepsilonCreepIrrEq_.internalField()[cellI];
 
                 epsilonCreepIrr_.ref()[cellI] = 
-                epsilonCreepIrrOldI[cellI] + 1.5*DepsilonCreepIrrEq_.internalField()[cellI]*dev(sigmaI 
-                    - 2*mu[cellI]*DepsilonCreep_.internalField()[cellI])/max(sigmaEff, SMALL);
+                epsilonCreepIrrOldI[cellI] + 1.5*DepsilonCreepIrrEq_.internalField()[cellI]*dev(sigmaI)/max(sigmaTrEff, SMALL);
 
 
                 epsilonCreepThEq_.ref()[cellI] = 
                 epsilonCreepThEqOld_[cellI] + DepsilonCreepThEq_.internalField()[cellI];
 
                 epsilonCreepTh_.ref()[cellI] = 
-                epsilonCreepThOldI[cellI] + 1.5*DepsilonCreepThEq_.internalField()[cellI]*dev(sigmaI  
-                    - 2*mu[cellI]*DepsilonCreep_.internalField()[cellI])/max(sigmaEff, SMALL); 
+                epsilonCreepThOldI[cellI] + 1.5*DepsilonCreepThEq_.internalField()[cellI]*dev(sigmaI)/max(sigmaTrEff, SMALL); 
 
 
 
                 epsilonCreepPrim_.ref()[cellI] = 
-                epsilonCreepPrimOldI[cellI] + 1.5*DepsilonCreepPrimEq_.internalField()[cellI]*dev(sigmaI 
-                    - 2*mu[cellI]*DepsilonCreep_.internalField()[cellI])/max(sigmaEff, SMALL);
+                epsilonCreepPrimOldI[cellI] + 1.5*DepsilonCreepPrimEq_.internalField()[cellI]*dev(sigmaI)/max(sigmaTrEff, SMALL);
 
 
                 epsilonCreepEq_.ref()[cellI] = 
                 epsilonCreepEqOld_[cellI] + DepsilonCreepEq_.internalField()[cellI];
 
                 DepsilonCreep_.ref()[cellI] = 
-                (1 - relax_)*DepsilonCreep_.internalField()[cellI] + relax_*1.5*DepsilonCreepEq_.internalField()[cellI]*dev(sigmaI 
-                    - 2*mu[cellI]*DepsilonCreep_.internalField()[cellI])/max(sigmaEff, SMALL); 
+                1.5*DepsilonCreepEq_.internalField()[cellI]*dev(sigmaI)/max(sigmaTrEff, SMALL); 
 
                 epsilonCreep_.ref()[cellI] = 
                 epsilonCreepOldI[cellI] + DepsilonCreep_.internalField()[cellI]; 
@@ -533,8 +526,9 @@ void Foam::ZircaloyLimback::correctCreep
                             const symmTensor sigmaPI = 
                             2*muP[faceID]*epsilonElP[faceID] + lambdaP[faceID]*tr(epsilonElP[faceID])*I;
 
+                            const scalar sigmaTrEff = sqrt((3.0/2.0)*magSqr(dev(sigmaPI)));
                             const scalar sigmaEff = 
-                            min(sqrt((3.0/2.0)*magSqr(dev(sigmaPI))) - 3*muP[faceID]*DepsilonCreepEqP[faceID], 3e10);
+                            min(sigmaTrEff - 3*muP[faceID]*DepsilonCreepEqP[faceID], 3e10);
 
                             const scalar DepsilonCreepEqPPrev = DepsilonCreepEqP[faceID];
 
@@ -629,25 +623,24 @@ void Foam::ZircaloyLimback::correctCreep
                             DepsilonCreepIrrEqP[faceID] + epsilonCreepIrrEqOldP[faceID] ;
                             
                             epsilonCreepIrrP[faceID] = 
-                            epsilonCreepIrrOldP[faceID] + 1.5*DepsilonCreepIrrEqP[faceID]*dev(sigmaPI - 2*muP[faceID]*DepsilonCreepP[faceID])/max(sigmaEff, SMALL);
+                            epsilonCreepIrrOldP[faceID] + 1.5*DepsilonCreepIrrEqP[faceID]*dev(sigmaPI)/max(sigmaTrEff, SMALL);
 
 
                             epsilonCreepThEqP[faceID] = 
                             DepsilonCreepThEqP[faceID] + epsilonCreepThEqOldP[faceID] ;
                             
                             epsilonCreepThP[faceID] = 
-                            epsilonCreepThOldP[faceID] + 1.5*DepsilonCreepThEqP[faceID]*dev(sigmaPI - 2*muP[faceID]*DepsilonCreepP[faceID])/max(sigmaEff, SMALL);
+                            epsilonCreepThOldP[faceID] + 1.5*DepsilonCreepThEqP[faceID]*dev(sigmaPI)/max(sigmaTrEff, SMALL);
 
                             
                             epsilonCreepPrimP[faceID] = 
-                            epsilonCreepPrimOldP[faceID] + 1.5*DepsilonCreepPrimEqP[faceID]*dev(sigmaPI - 2*muP[faceID]*DepsilonCreepP[faceID])/max(sigmaEff, SMALL);
+                            epsilonCreepPrimOldP[faceID] + 1.5*DepsilonCreepPrimEqP[faceID]*dev(sigmaPI)/max(sigmaTrEff, SMALL);
 
 
                             epsilonCreepEqP[faceID] = 
                             DepsilonCreepEqP[faceID] + epsilonCreepEqOldP[faceID] ;
 
-                            DepsilonCreepP[faceID] = 
-                            (1 - relax_)*DepsilonCreepP[faceID] + relax_*1.5*DepsilonCreepEqP[faceID]*dev(sigmaPI - 2*muP[faceID]*DepsilonCreepP[faceID])/max(sigmaEff, SMALL) ;
+                            DepsilonCreepP[faceID] = 1.5*DepsilonCreepEqP[faceID]*dev(sigmaPI)/max(sigmaTrEff, SMALL) ;
                             
                             epsilonCreepP[faceID] = 
                             epsilonCreepOldP[faceID] + DepsilonCreepP[faceID];

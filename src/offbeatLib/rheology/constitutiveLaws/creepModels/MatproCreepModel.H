@@ -141,9 +141,6 @@ public:
             const labelList& addr
         );
 
-        //- Reads "deltaEpsilonCreepEq" and "epsilonCreepEq" from
-        //  fvSolution/stressAnalysis. Both default to GREAT.
-        virtual bool converged() const;
 };
 
 

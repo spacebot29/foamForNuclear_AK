@@ -203,17 +203,19 @@ void Foam::MatproCreepModel::correctCreep
                 2*mu[cellI]*epsilonEl[cellI] + lambda[cellI]*tr(epsilonEl[cellI])*I;
 
                 //- Calculate the von Mises stress [Pa]
+                const scalar sigmaTrEff = sqrt((3.0/2.0)*magSqr(dev(sigmaI)));
                 const scalar sigmaEff = 
                 max
                 (
                     min
                     (
-                        sqrt((3.0/2.0)*magSqr(dev(sigmaI))) 
+                        sigmaTrEff
                         - 3*mu[cellI]*DepsilonCreepEq_.ref()[cellI],
                         1e10
                     ), 
-                    1e5
+                    SMALL
                 );
+
 
                 const scalar DepsilonCreepEqPrev = DepsilonCreepEq_.ref()[cellI];
 
@@ -323,7 +325,7 @@ void Foam::MatproCreepModel::correctCreep
                 
                 epsilonCreepEq_.ref()[cellI] = epsilonCreepEqOld_[cellI] + DepsilonCreepEq_.ref()[cellI];
 
-                DepsilonCreep_.ref()[cellI] = (1 - relax_)*DepsilonCreep_.ref()[cellI] + relax_*1.5*DepsilonCreepEq_.ref()[cellI]*dev(sigmaI - 2*mu[cellI]*DepsilonCreep_.ref()[cellI])/max(sigmaEff, VSMALL); 
+                DepsilonCreep_.ref()[cellI] = 1.5*DepsilonCreepEq_.ref()[cellI]*dev(sigmaI)/max(sigmaTrEff, VSMALL); 
 
                 epsilonCreep_.ref()[cellI] = epsilonCreepOldI[cellI] + DepsilonCreep_.ref()[cellI]; 
 
@@ -366,7 +368,12 @@ void Foam::MatproCreepModel::correctCreep
                             const symmTensor sigmaPI = 
                             2*muP[faceID]*epsilonElP[faceID] + lambdaP[faceID]*tr(epsilonElP[faceID])*I;
 
-                            const scalar sigmaEff = max(min(sqrt((3.0/2.0)*magSqr(dev(sigmaPI))) - 3*muP[faceID]*DepsilonCreepEqP[faceID], 1e10), 1e5);
+                            const scalar sigmaTrEff = sqrt((3.0/2.0)*magSqr(dev(sigmaPI)));
+                            const scalar sigmaEff = 
+                            max(
+                                min(sigmaTrEff - 3*muP[faceID]*DepsilonCreepEqP[faceID], 1e10),
+                                SMALL
+                            );
 
                             const scalar DepsilonCreepEqPPrev = DepsilonCreepEqP[faceID];
 
@@ -471,7 +478,7 @@ void Foam::MatproCreepModel::correctCreep
                                 
                             epsilonCreepEqP[faceID] = DepsilonCreepEqP[faceID] + epsilonCreepEqOldP[faceID] ;
 
-                            DepsilonCreepP[faceID] = (1 - relax_)*DepsilonCreepP[faceID] + relax_*1.5*DepsilonCreepEqP[faceID]*dev(sigmaPI - 2*muP[faceID]*DepsilonCreepP[faceID])/max(sigmaEff, VSMALL) ;
+                            DepsilonCreepP[faceID] = 1.5*DepsilonCreepEqP[faceID]*dev(sigmaPI)/max(sigmaTrEff, VSMALL) ;
                             
                             epsilonCreepP[faceID] = epsilonCreepOldP[faceID] + DepsilonCreepP[faceID];
                 
