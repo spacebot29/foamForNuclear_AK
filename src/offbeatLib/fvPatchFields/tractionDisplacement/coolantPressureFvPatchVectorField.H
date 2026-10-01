@@ -55,6 +55,7 @@ SourceFiles
 #include "fvPatchFields.H"
 #include "fixedGradientFvPatchFields.H"
 #include "tractionDisplacementFvPatchVectorField.H"
+#include "mappedPatchBase.H"
 
 #ifdef OPENFOAMESI
     #include "Function1.H"
@@ -78,8 +79,14 @@ protected:
 
     // Protected Data
 
-        //- Fluid pressure
+        //- Fluid pressure (fixed or from table)
         scalarField coolantPressure_;
+
+        //- True when pressure is mapped live from a neighbour region
+        bool mappedPressure_;
+
+        //- Name of the pressure field to look up in the neighbour region
+        word pName_;
 
 #ifdef OPENFOAMFOUNDATION
         //- Fluid pressure time-dependent list
