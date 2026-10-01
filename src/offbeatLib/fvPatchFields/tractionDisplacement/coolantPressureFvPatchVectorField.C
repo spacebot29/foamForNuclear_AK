@@ -26,6 +26,7 @@ License
 #include "coolantPressureFvPatchVectorField.H"
 #include "addToRunTimeSelectionTable.H"
 #include "volFields.H"
+#include "mappedPatchBase.H"
 
 #include "globalOptions.H"
 
@@ -44,7 +45,9 @@ coolantPressureFvPatchVectorField
 )
 :
     tractionDisplacementFvPatchVectorField(p, iF),
-    coolantPressure_(p.size(), 0.0)
+    coolantPressure_(p.size(), 0.0),
+    mappedPressure_(false),
+    pName_("p")
 {}
 
 
@@ -58,7 +61,9 @@ coolantPressureFvPatchVectorField
 )
 :
     tractionDisplacementFvPatchVectorField(tvtdpvf, p, iF, mapper),
-    coolantPressure_(tvtdpvf.coolantPressure_)
+    coolantPressure_(tvtdpvf.coolantPressure_),
+    mappedPressure_(tvtdpvf.mappedPressure_),
+    pName_(tvtdpvf.pName_)
 {}
 
 
@@ -71,9 +76,11 @@ coolantPressureFvPatchVectorField
 )
 :
     tractionDisplacementFvPatchVectorField(p, iF, dict, false),
-    coolantPressure_(p.size(), 0)
+    coolantPressure_(p.size(), 0),
+    mappedPressure_(false),
+    pName_("p")
 {
-    // Read fluid pressure (either list or fixed pressure)
+    // Read fluid pressure (either list, fixed pressure, or mapped from neighbour)
     if(dict.found("coolantPressureList"))
     {
 
@@ -114,12 +121,18 @@ coolantPressureFvPatchVectorField
     {
         coolantPressure_ = scalarField("coolantPressure", dict, p.size());
     }
+    else if (dict.found("coolantPressureMap"))
+    {
+        mappedPressure_ = true;
+        pName_ = dict.get<word>("coolantPressureMap");
+    }
     else
     {
         FatalErrorInFunction() 
         << "coolantPressureFvPatchVectorField BC for " << patch().name() << " requires:" << nl
         << "- \"coolantPressureList\" or" << nl
-        << "- \"coolantPressure\"" << abort(FatalError) << endl;
+        << "- \"coolantPressure\" or" << nl
+        << "- \"coolantPressureMap\"" << abort(FatalError) << endl;
     }
 
     // Read initial pressure value if present (for accurate restart)
@@ -127,7 +140,7 @@ coolantPressureFvPatchVectorField
     {
         pressure_ = scalarField("pressure", dict, p.size());
     }
-    else
+    else if (!mappedPressure_)
     {
         pressure_ = coolantPressure_;
     }
@@ -142,7 +155,9 @@ coolantPressureFvPatchVectorField
 )
 :
     tractionDisplacementFvPatchVectorField(tvtdpvf, iF),
-    coolantPressure_(tvtdpvf.coolantPressure_)
+    coolantPressure_(tvtdpvf.coolantPressure_),
+    mappedPressure_(tvtdpvf.mappedPressure_),
+    pName_(tvtdpvf.pName_)
 {}
 
 
@@ -169,21 +184,45 @@ void coolantPressureFvPatchVectorField::rmap
 
 void coolantPressureFvPatchVectorField::updateTraction()
 {
-    // Fluid pressure
-    if(coolantPressureList_.valid())
+    if (mappedPressure_)
     {
-        coolantPressure_ = 
-        coolantPressureList_->value
-        (
-            this->db().time().timeToUserTime
-            (
-                this->db().time().value()
-            )
-        );
-    }
+        // Get the mappedPatchBase from this patch
+        const mappedPatchBase& mpp =
+            refCast<const mappedPatchBase>(patch().patch());
 
-    // Update total pressure
-    pressure_ = coolantPressure_;
+        const polyMesh& nbrMesh = mpp.sampleMesh();
+        const label nbrPatchID = mpp.samplePolyPatch().index();
+        const fvPatch& nbrPatch =
+            refCast<const fvMesh>(nbrMesh).boundary()[nbrPatchID];
+
+        // Read p from the neighbour patch internal field
+        scalarList pFluid =
+            nbrPatch.lookupPatchField<volScalarField, scalar>(pName_)
+            .patchInternalField();
+
+        // Distribute values from fluid face ordering to solid face ordering
+        mpp.distribute(pFluid);
+
+        pressure_ = pFluid;
+    }
+    else
+    {
+        // Fluid pressure from table or fixed value
+        if(coolantPressureList_.valid())
+        {
+            coolantPressure_ =
+            coolantPressureList_->value
+            (
+                this->db().time().timeToUserTime
+                (
+                    this->db().time().value()
+                )
+            );
+        }
+
+        // Update total pressure
+        pressure_ = coolantPressure_;
+    }
 }
 
 
@@ -191,7 +230,11 @@ void coolantPressureFvPatchVectorField::write(Ostream& os) const
 {
     tractionDisplacementFvPatchVectorField::write(os);
 
-    if (coolantPressureList_.valid())
+    if (mappedPressure_)
+    {
+        os.writeKeyword("coolantPressureMap") << pName_ << token::END_STATEMENT << nl;
+    }
+    else if (coolantPressureList_.valid())
     {
         // os.writeKeyword("coolantPressureList") << nl;
         // os << token::BEGIN_BLOCK << nl;

@@ -36,6 +36,7 @@ License
 #include "addToRunTimeSelectionTable.H"
 #include "processorPolyPatch.H"
 #include "accelerationSchemes.H"
+#include "uniformDimensionedFields.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
@@ -127,6 +128,20 @@ void Foam::smallStrain::correct()
         refPairs = List<Tuple2<label, vector> >(stressControl.lookup("referencePairs"));
     }
 
+    // Read gravitational acceleration from region constant directory (zero if not present)
+    uniformDimensionedVectorField g
+    (
+        IOobject
+        (
+            "g",
+            mesh_.time().constant(),
+            mesh_,
+            IOobject::READ_IF_PRESENT,
+            IOobject::NO_WRITE
+        ),
+        dimensionedVector("g", dimAcceleration, Zero)
+    );
+
     // Calculate twoMuLambda and twoMuLambdaf fields
     const volScalarField& mu(mat_.mu());
     const volScalarField& lambda(mat_.lambda());
@@ -176,6 +191,7 @@ void Foam::smallStrain::correct()
           ==
             fvmLaplacianD(twoMuLambda_f, D_, "laplacian(DD,D)")
           + divSigmaExp_
+          + mat_.rho() * g          // gravity body force
         );
                             
         // Manipulate matrix based on BC rule (necessary for implicit contact)

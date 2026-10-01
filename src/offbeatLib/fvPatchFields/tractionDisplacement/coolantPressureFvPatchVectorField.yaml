@@ -18,6 +18,11 @@ options:
       ``coolantPressureList`` (list of ``(time pressure)`` pairs) and
       ``outOfBounds`` (default ``clamp``).
 
+  - key: coolantPressureMap
+    type: word
+    required: false
+    description: Pressure field name read from the neighbour region through the mapped patch.
+
 usage:
   - title: Constant coolant pressure
     snippet: |
@@ -40,4 +45,13 @@ usage:
           }
           relax            1.0;
           value            uniform (0 0 0);
+      }
+  - title: Pressure mapped from a neighbour region
+    snippet: |
+      interface
+      {
+          type                coolantPressure;
+          coolantPressureMap  p;
+          relax               1.0;
+          value               uniform (0 0 0);
       }
