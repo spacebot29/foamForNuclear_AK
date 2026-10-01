@@ -205,7 +205,7 @@ Heat flux of the structure at the top of the channel at 40 seconds with 0.01 rel
 Perfect match:
 |           | Simulated | Expected |
 |:----------|:---------:|:--------:|
-| Qwall Top | 32984.2 | 32947.6 |
+| Qwall Top | 33424.3 | 33424.3 |
 
 Time = 00:07:03
 
@@ -275,7 +275,7 @@ alpha.vapour at the end of the channel with 0.01 relative error
 Perfect match:
 |                       | Simulated | Expected |
 |:----------------------|:---------:|:--------:|
-| Max alpha vapour      | 0.123835 | 0.123835 |
+| Max alpha vapour      | 0.123834 | 0.123835 |
 | T at max alpha vapour | 620.178 | 620.178 |
 
 Time = 00:02:04
@@ -637,9 +637,9 @@ Max temperatures (avg min max) in trisos
 Perfect match:
 |           | Simulated | Expected |
 |:----------|:---------:|:--------:|
-| Tfmax avg | 774.452 | 774.446 |
+| Tfmax avg | 774.383 | 774.446 |
 | Tfmax min | 523.15 | 523.15 |
-| Tfmax max | 1441.38 | 1441.35 |
+| Tfmax max | 1441.4 | 1441.35 |
 
 Time = 01:13:16
 

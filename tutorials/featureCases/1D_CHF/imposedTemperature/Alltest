@@ -25,7 +25,8 @@ fi
 # --- Recover the results
 input="./40/fluidRegion/heatFlux.structure"
 QwallTop=$(head -40 "$input" | tail -1)
-expectedAt=32947.6 # 33429.8
+# Updated for the customPimpleControl fix, which no longer skips time steps or the *Final settings.
+expectedAt=33424.3 # 32947.6
 
 # --- Check results are correct
 isInRange()

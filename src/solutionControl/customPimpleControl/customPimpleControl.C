@@ -132,7 +132,13 @@ bool Foam::customPimpleControl::criteriaSatisfied()
 
             if (storeIni)
             {
-                residualControl_[fieldi].initialResidual = residuals.first();
+                // First-PISO path: iteration 1 is in last()
+                residualControl_[fieldi].initialResidual =
+                (
+                    useFirstPISOInitialResidual
+                  ? residuals.last()
+                  : residuals.first()
+                );
             }
             else
             {
@@ -188,8 +194,7 @@ Foam::customPimpleControl::customPimpleControl
     nCorrPISOInPrevPIMPLE_(0),
     nCorrPISOInPrevPrevPIMPLE_(0),
     stopLoop_(false),
-    previousPIMPLEFirstPISORes_(0, 0),
-    corr_(0)
+    previousPIMPLEFirstPISORes_(0, 0)
 {
     read();
 }
@@ -278,7 +283,8 @@ bool Foam::customPimpleControl::loop()
 
 void Foam::customPimpleControl::updateFirstPISOPrevPIMPLE()
 {
-    if (corrPISO_==1)
+    // Only after the first solve of the first PISO corrector
+    if (corrPISO_ == 1 && corrNonOrtho_ == 1)
     {
         const dictionary& solverDict = mesh_.data().solverPerformanceDict();
     
@@ -298,6 +304,7 @@ void Foam::customPimpleControl::updateFirstPISOPrevPIMPLE()
                 (
                     mag
                     (
+                        // Most recent solve
                         sp
                         [
                             sp.size() -1
