@@ -142,8 +142,39 @@ Foam::solvers::extendedThermoMechanics::extendedThermoMechanics
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 #ifdef isCommDataLayerIncluded
 void Foam::solvers::extendedThermoMechanics::correctPhysics(fmuControl* fmu)
+{
+    correctPhysicsImpl(true, fmu);
+}
+
+
+void Foam::solvers::extendedThermoMechanics::correctTightlyCoupledPhysics()
+{
+    correctPhysicsImpl(false, nullptr);
+}
+
+
+void Foam::solvers::extendedThermoMechanics::correctPhysicsImpl
+(
+    const bool includeMechanics,
+    fmuControl* fmu
+)
 #else
 void Foam::solvers::extendedThermoMechanics::correctPhysics()
+{
+    correctPhysicsImpl(true);
+}
+
+
+void Foam::solvers::extendedThermoMechanics::correctTightlyCoupledPhysics()
+{
+    correctPhysicsImpl(false);
+}
+
+
+void Foam::solvers::extendedThermoMechanics::correctPhysicsImpl
+(
+    const bool includeMechanics
+)
 #endif
 {    
     #ifdef isCommDataLayerIncluded
@@ -251,8 +282,13 @@ void Foam::solvers::extendedThermoMechanics::correctPhysics()
         fastFlux_->correct();
         thermal_->correct();
         mat_->correctBehavioralModels();
+        // Outside the gate: may advance creep / swelling state
         rheo_->getAdditionalStrain();
-        mechanics_->correct();
+
+        if (includeMechanics)
+        {
+            mechanics_->correct();
+        }
         elementTransport_->correct();
 
         #ifdef OPENFOAMFOUNDATION
@@ -268,11 +304,11 @@ void Foam::solvers::extendedThermoMechanics::correctPhysics()
         // Check convergence
         converged =
         (
-            mechanics_->converged()
+            (not includeMechanics or mechanics_->converged())
             and
             thermal_->converged()
             and
-            rheo_->converged()
+            (not includeMechanics or rheo_->converged())
             and
             neutronics_->converged()
             and
@@ -307,7 +343,10 @@ void Foam::solvers::extendedThermoMechanics::correctPhysics()
     while (isSolveFMI && fmu->loop());
     #endif
 
-    mechanics_->updateTotalFields();
+    if (includeMechanics)
+    {
+        mechanics_->updateTotalFields();
+    }
     gapGas_->updateVariables();    
     fgr_->updateVariables();
     #ifdef OPENFOAMFOUNDATION
@@ -315,7 +354,10 @@ void Foam::solvers::extendedThermoMechanics::correctPhysics()
     #endif
     
     // Check if failure occurred
-    mat_->checkFailure();
+    if (includeMechanics)
+    {
+        mat_->checkFailure();
+    }
 }
 
 

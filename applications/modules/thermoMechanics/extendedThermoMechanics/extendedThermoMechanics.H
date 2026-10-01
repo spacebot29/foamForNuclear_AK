@@ -185,6 +185,16 @@ public:
         virtual void correctPhysics();
         #endif
 
+        //- Physics without the mechanics solve
+        virtual void correctTightlyCoupledPhysics();
+
+        //- Shared implementation of the two entry points above
+        #ifdef isCommDataLayerIncluded
+        void correctPhysicsImpl(const bool includeMechanics, fmuControl* fmu);
+        #else
+        void correctPhysicsImpl(const bool includeMechanics);
+        #endif
+
         //- Return next deltaT according to adjustable time class
         virtual scalar maxDeltaT();
 

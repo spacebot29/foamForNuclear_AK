@@ -84,8 +84,6 @@ void Foam::solvers::CHTLoop::createSolvers(word name)
 
     solvers_.setSize(solverNames_.size());
 
-    wordList energyOnlyList = multiPhysicsDict_.getOrDefault<wordList>("includeFluidMechanicsInLoop", wordList());
-
     forAll(solverNames_, nameI)
     {
 
@@ -134,6 +132,13 @@ void Foam::solvers::CHTLoop::createSolvers(word name)
     couplingStartTime_ = CHTProperties_.getOrDefault<scalar>("couplingStartTime",0);
     maxResidual_ = multiPhysicsDict_.get<scalar>("maxResidual");
     maxIterations_ = multiPhysicsDict_.get<label>("maxIterations");
+
+    // Defaults keep the previous behaviour
+    includeFluidMechanicsInLoop_ =
+        multiPhysicsDict_.getOrDefault<bool>("includeFluidMechanicsInLoop", true);
+
+    deferMechanics_ =
+        multiPhysicsDict_.getOrDefault<bool>("deferMechanics", false);
     useHTC_ = CHTProperties_.getOrDefault<bool>("useHTC", false);
     oneWayCoupling_ = CHTProperties_.getOrDefault<bool>("oneWayCoupling", false);
     fluidKappa_ = CHTProperties_.getOrDefault<word>("fluidKappa", "kappaEff");
@@ -267,20 +272,53 @@ void Foam::solvers::CHTLoop::correctPhysics()
     {
         // Start loop
 
+        // Mesh-warping mechanics (referenceMesh) needs two-way coupling
+        const bool meshWarps =
+            meshHandler_->returnMesh(solidRegionName_)
+                .foundObject<fvMesh>("referenceMesh");
+
+        const bool deferMechanics = deferMechanics_ && !meshWarps;
+
+        if (deferMechanics_ && meshWarps)
+        {
+            Info<< nl
+                << "deferMechanics is set, but the solid mechanics warps the mesh."
+                << " Solving temperature and displacement on every iteration."
+                << nl << endl;
+        }
+
         scalar iterN(0);
         scalar residual(0);
         do
         {
-            solvers_[fluidSolverID_].correctPhysics();
+            // Full fluid solve on the first iteration only, unless requested
+            if (iterN == 0 || includeFluidMechanicsInLoop_)
+            {
+                solvers_[fluidSolverID_].correctPhysics();
+            }
+            else
+            {
+                solvers_[fluidSolverID_].correctTightlyCoupledPhysics();
+            }
+
             if(meshHandler_->returnMesh(solidRegionName_).time().value()>couplingStartTime_)
                 fromFluidToSolid();
 
-            solvers_[solidSolverID_].correctPhysics();
+            // Thermal only while the loop is still converging the interface
+            if (deferMechanics)
+            {
+                solvers_[solidSolverID_].correctTightlyCoupledPhysics();
+            }
+            else
+            {
+                solvers_[solidSolverID_].correctPhysics();
+            }
+
             if(meshHandler_->returnMesh(solidRegionName_).time().value()>couplingStartTime_)
                 fromSolidToFluid();
 
 
-            residual = calcFSIResidual();
+            residual = calcCHTResidual();
 
             ++iterN;
 
@@ -292,6 +330,16 @@ void Foam::solvers::CHTLoop::correctPhysics()
                     << endl;
         }
         while (residual > maxResidual_ && iterN < maxIterations_);
+
+        // Single mechanics pass on the converged temperature field
+        if (deferMechanics)
+        {
+            Info<< nl
+                << "Solving solid mechanics on the converged temperature field"
+                << nl << endl;
+
+            solvers_[solidSolverID_].correctPhysics();
+        }
     }
 }
 
@@ -429,7 +477,7 @@ void Foam::solvers::CHTLoop::fromSolidToFluid()
     }
 }
 
-Foam::scalar Foam::solvers::CHTLoop::calcFSIResidual()
+Foam::scalar Foam::solvers::CHTLoop::calcCHTResidual()
 {
     scalar maxResidual(0);
 
@@ -479,13 +527,15 @@ Foam::scalar Foam::solvers::CHTLoop::calcFSIResidual()
 
         scalarField residual(Tf - TsSolid);
 
-        // --- 5. L2 norm of residual
+        // --- 5. RMS of the residual (global face count)
+        const label nFaces = returnReduce(residual.size(), sumOp<label>());
 
         scalar residualNorm =
-            Foam::sqrt(gSum(magSqr(residual)));
+            Foam::sqrt(gSum(magSqr(residual))/max(nFaces, label(1)));
 
-        Info<< "Thermal residual norm on solid patch "
-            << mixedPatch.patch().name() << " : " << residualNorm << endl;
+        Info<< "Thermal residual (rms) on solid patch "
+            << mixedPatch.patch().name() << " : " << residualNorm << " K"
+            << endl;
 
         maxResidual = max(maxResidual, residualNorm);
     }

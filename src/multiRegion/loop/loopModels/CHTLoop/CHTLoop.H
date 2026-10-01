@@ -51,7 +51,7 @@ Description
         Property        | Description               | Req'd | Default value
         subSolvers      | List of subsolvers        | yes   |
         maxIterations   | Maximum number of iterations | yes |
-        maxResidual     | Maximum residual          | yes |
+        maxResidual     | Interface RMS temperature error [K] at which the loop stops | yes |
         CHTLoopCoeffs   | Sub-dict for CHT          | yes |
         fluidRegionName | Name of the fluid region  | yes |
         solidRegionName | Name of the solid region  | yes |
@@ -62,7 +62,8 @@ Description
         oneWayCoupling  |                           | no | false
         solidKappa      |                           | no | k
         fluidKappa      |                           | no | kappaEff
-        includeFluidMechanicsInLoop |               | no | ()
+        includeFluidMechanicsInLoop | Solve fluid momentum and pressure on every coupling iteration | no | true
+        deferMechanics  | Solve the solid mechanics once, after the loop converges (ignored if the mechanics warps the mesh) | no | false
     \endtable
 
 Usage
@@ -85,9 +86,10 @@ Usage
                     neutroRegion    diffusionNeutronics;
                     CHTLoop2        CHTLoop;
                 }
-                maxResidual 0.00005;   // residual after which the iteration is ended
+                maxResidual 0.01;      // interface RMS temperature error [K]
                 maxIterations 3;       // maximum number of iterations before the loop is ended
-                includeFluidMechanicsInLoop  false; //defaulted to false
+                includeFluidMechanicsInLoop  false; // defaulted to true
+                deferMechanics               true;  // defaulted to false
             }
             CHTLoop2
             {
@@ -96,10 +98,9 @@ Usage
         }
     \endverbatim
 
-    If includeFluidMechanicsInLoop entry is set to false (default value), for the thermal-hydraulics
-    solvers only the energy is solved iteratively with the other physics, while the fluid-mechanics
-    is solved only once at the beginning of the iteration. This is done so that useless
-    fluid-mechanics iterations are solved.
+    includeFluidMechanicsInLoop false: fluid momentum and pressure only on the first
+    coupling iteration. deferMechanics true: solid mechanics once, after the loop
+    converges (ignored if the mechanics warps the mesh).
 
 SourceFiles
     CHTLoop.C
@@ -161,6 +162,12 @@ protected:
         label maxIterations_;
         bool useHTC_;
         bool oneWayCoupling_;
+
+        //- Solve fluid momentum and pressure on every coupling iteration
+        bool includeFluidMechanicsInLoop_;
+
+        //- Solve the solid mechanics after the loop converges
+        bool deferMechanics_;
         word fluidKappa_;
         word solidKappa_;
 
@@ -208,8 +215,8 @@ public:
         //-
         void fromFluidToSolid();
 
-        //-
-        scalar calcFSIResidual();
+        //- Interface RMS temperature mismatch [K], max over coupled patches
+        scalar calcCHTResidual();
 
 };
 
