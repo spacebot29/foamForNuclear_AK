@@ -59,13 +59,14 @@ reactivityDriveline=$(extract "-> driveline")
 reactivityGEM=$(extract "-> GEM")
 totalPower=$(extract "totalPower")
 
-expectedDoppler=238.1535 # 237.0728
-expectedClad=0.8706593 # 0.8198844
-expectedDensity="-2.523688" # "-2.525069"
-expectedStructures="-5.55205" # "-1.017622"
-expectedDriveline="-7.249654" # "-8.631667"
-expectedGEM="-464.8492" # "-464.8497"
-expectedTotalPower=28761.75 # 29490.49
+# Updated for the customPimpleControl fix, which no longer skips time steps or the *Final settings.
+expectedDoppler=238.4388 # 238.1535
+expectedClad=0.912395 # 0.8706593
+expectedDensity="-2.372096" # "-2.523688"
+expectedStructures="-5.52882" # "-5.55205"
+expectedDriveline="-7.459141" # "-7.249654"
+expectedGEM="-464.8499" # "-464.8492"
+expectedTotalPower=28793.78 # 28761.75
 
 
 # --- Check results are correct

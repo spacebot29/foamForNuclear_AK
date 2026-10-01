@@ -183,7 +183,6 @@ public:
             const bool verbose = true
         );
 
-         int corr_;
 
 
     //- Destructor
