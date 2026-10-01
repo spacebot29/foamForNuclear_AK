@@ -266,6 +266,16 @@ fi
 
 
 #==============================================================================*
+# Make utilities (OpenFOAM only, built for any --apps)
+
+echo
+echo    "Make utilities"
+echo -e "--------------\n"
+
+wmake -j$num_jobs ./applications/utilities/reconstructParSMP
+
+
+#==============================================================================*
 # Make tests
 
 if [ "$apps_flag" = "all" ] || [ "$apps_flag" = "genfoam" ]
@@ -367,6 +377,9 @@ then
 
     echo
 fi
+
+checkCompletionApplication reconstructParSMP
+echo
 
 # Build the Python API
 if [ $api_flag = 'true' ]

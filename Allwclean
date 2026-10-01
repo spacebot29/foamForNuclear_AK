@@ -38,6 +38,9 @@ wclean libso ./applications/modules/openFoamImported
 wclean ./applications/solvers/GeN-Foam
 wclean ./applications/solvers/offbeat
 
+# clean utilities
+wclean ./applications/utilities/reconstructParSMP
+
 # clean tests
 wclean ./tests/hydrogenThermophysicalProperties
 wclean ./tests/radialBasisFunctions
