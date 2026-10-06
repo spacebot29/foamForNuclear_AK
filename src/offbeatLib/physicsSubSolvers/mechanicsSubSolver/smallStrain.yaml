@@ -14,7 +14,12 @@ formulation: |
   and neglects geometric non-linearity, i.e. reference and updated
   configurations are considered identical.
 
-options: []
+options:
+  - key: gravity
+    type: vector
+    required: false
+    default: "(0 0 0)"
+    description: Gravitational acceleration (m/s^2), applied as the body force rho*g.
 
 usage:
   - comment: |
@@ -42,4 +47,12 @@ usage:
               type uniform;
               defaultWeights 1.0;
           }
+      }
+  - comment: |
+      With gravity.
+    snippet: |
+      mechanicsSolver
+      {
+          type smallStrain;
+          gravity (0 0 -9.81);
       }

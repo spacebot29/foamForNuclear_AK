@@ -90,6 +90,9 @@ protected:
         //- Has the prevIter been stored?
         bool storedPrevIter_;
 
+        //- Gravitational acceleration, zero unless set in the mechanics options
+        const dimensionedVector gravity_;
+
 public:
 
     //- Runtime type information
