@@ -160,6 +160,7 @@ tutorials=(
     "offbeat/Verification/mechanics/beamBending                     0.2"
     "offbeat/Verification/mechanics/contact/forceConservation        0.2"
     "offbeat/Verification/mechanics/contact/hertzContact              0.2"
+    "offbeat/Verification/mechanics/flangeTorsion                     0.2"
     "offbeat/Verification/mechanics/multiMaterial/biMaterialBlock1                       0.2"
     "offbeat/Verification/mechanics/multiMaterial/biMaterialBlock2                       0.2"
     "offbeat/Verification/mechanics/multiMaterial/biMaterialCylinder1                    0.2"

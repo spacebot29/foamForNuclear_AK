@@ -1,0 +1,13 @@
+#!/bin/bash
+set -o pipefail
+cd "${0%/*}" || exit 1
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"
+
+rm -f results
+runApplication -o blockMesh
+runApplication -o offbeat
+runApplication -o postProcess -func xyGraph_ESI -latestTime
+python3 test.py | tee -a results
+STATUS=$?
+echo "" | tee -a results
+exit $STATUS

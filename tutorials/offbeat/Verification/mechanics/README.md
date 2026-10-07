@@ -12,6 +12,7 @@ or well-established reference.
 | `multiMaterial` | Multi-material interface stress transfer |
 | `contact/hertzContact` | Hertz contact pressure distribution |
 | `contact/forceConservation` | Contact force conservation |
+| `flangeTorsion` | Pipe held by a flange under torsion and thermal expansion (exact) |
 | `volumeConservationLargeStrain` | Volume conservation under large-strain deformation |
 
 Tags: [![badge](https://img.shields.io/badge/OFFBEAT-mechanics-purple.svg)]()
