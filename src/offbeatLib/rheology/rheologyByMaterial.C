@@ -79,6 +79,7 @@ Foam::rheologyByMaterial::rheologyByMaterial
     frictionSaturationPressure_(1e6),
     timeCheck_(0),
     relax_(1.0),
+    pressureOnSliceArea_(false),
     springForce_(),
     pressureForce_(),
     frictionForce_(),
@@ -110,6 +111,9 @@ Foam::rheologyByMaterial::rheologyByMaterial
 
         relax_ = 
         rheologyDict_.lookupOrDefault<scalar>("relax", 1.0);
+
+        pressureOnSliceArea_ =
+        rheologyDict_.lookupOrDefault<bool>("pressureOnSliceArea", false);
 
 
 #ifdef OPENFOAMFOUNDATION        
@@ -1038,7 +1042,22 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
 
         forAll(sliceAddrList, sliceID)
         {
-            if (isFuel[sliceID])
+            if (pressureOnSliceArea_)
+            {
+                // Gap gas pressure on the actual slice cross-section
+                // (no fuel/cladding or cylindrical assumptions; coolant
+                // pressure is not used in this mode)
+                springForce_()[sliceID] =
+                    isFuel[sliceID]
+                  ? -springModulus_*springDisp
+                  :  springModulus_*springDisp;
+
+                const scalar sliceA =
+                    volumePerSlice[sliceID]/(angularFraction*sliceHeights[sliceID]);
+
+                pressureForce_()[sliceID] = -gapGas.p()*sliceA;
+            }
+            else if (isFuel[sliceID])
             {
                 springForce_()[sliceID] = -springModulus_*springDisp;
 
