@@ -36,6 +36,18 @@ namespace Foam
     defineTypeNameAndDebug(regionCoupledBaseOFFBEAT, 0);
 }
 
+namespace
+{
+    // Default AMI method. ESI builds use the OFFBEAT copy of
+    // faceAreaWeightAMI, which does not lose target faces lying across a
+    // small gap in parallel runs (see faceAreaWeightAMIOFFBEAT.H)
+#ifdef OPENFOAMESI
+    const char* const defaultAMIMethod = "faceAreaWeightAMIOFFBEAT";
+#else
+    const char* const defaultAMIMethod = "faceAreaWeightAMI";
+#endif
+}
+
 
 // * * * * * * * * * * * Protected Member Functions  * * * * * * * * * * * * //
 
@@ -155,7 +167,7 @@ Foam::regionCoupledBaseOFFBEAT::regionCoupledBaseOFFBEAT
     updateAMI_(false),
     updateAMINormalTol_(0.0),
     updateAMITangentialTol_(0.0),
-    methodName_("faceAreaWeightAMI")
+    methodName_(defaultAMIMethod)
 {}
 
 
@@ -178,7 +190,7 @@ Foam::regionCoupledBaseOFFBEAT::regionCoupledBaseOFFBEAT
     updateAMI_(dict.lookupOrDefault<bool>("updateAMI", false)),
     updateAMINormalTol_(dict.lookupOrDefault<scalar>("updateAMINormalTol", 1e-6)),
     updateAMITangentialTol_(dict.lookupOrDefault<scalar>("updateAMITangentialTol", 1e-6)),
-    methodName_(dict.lookupOrDefault<word>("AMIMethod", "faceAreaWeightAMI"))
+    methodName_(dict.lookupOrDefault<word>("AMIMethod", defaultAMIMethod))
 {}
 
 
@@ -201,7 +213,7 @@ Foam::regionCoupledBaseOFFBEAT::regionCoupledBaseOFFBEAT
     updateAMI_(mpb.updateAMI_),
     updateAMINormalTol_(mpb.updateAMINormalTol_),
     updateAMITangentialTol_(mpb.updateAMITangentialTol_),
-    methodName_("faceAreaWeightAMI")
+    methodName_(mpb.methodName_)
 {}
 
 
@@ -332,6 +344,20 @@ const Foam::AMIInterpolation& Foam::regionCoupledBaseOFFBEAT::AMI() const
 }
 
 
+const Foam::scalarField& Foam::regionCoupledBaseOFFBEAT::weightsSum() const
+{
+    // Owner side is the AMI source, neighbour side the AMI target
+    if (owner())
+    {
+        return AMI().srcWeightsSum();
+    }
+    else
+    {
+        return nbrPatch().AMI().tgtWeightsSum();
+    }
+}
+
+
 const Foam::regionCoupledBaseOFFBEAT&
 Foam::regionCoupledBaseOFFBEAT::nbrPatch() const
 {
@@ -374,6 +400,12 @@ void Foam::regionCoupledBaseOFFBEAT::write(Ostream& os) const
     if (AMIReverse_)
     {
         os.writeKeyword("flipNormals") << AMIReverse_
+            << token::END_STATEMENT << nl;
+    }
+
+    if (methodName_ != defaultAMIMethod)
+    {
+        os.writeKeyword("AMIMethod") << methodName_
             << token::END_STATEMENT << nl;
     }
 
