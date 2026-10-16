@@ -634,8 +634,14 @@ bool Foam::faceAreaWeightAMIOFFBEAT::calculate
 
     advancingFrontAMIOFFBEAT::calculate(srcPatch, tgtPatch, surfPtr);
 
-    label srcFacei = 0;
-    label tgtFacei = 0;
+    // OFFBEAT modification:
+    // Start the walk from -1/-1 so that initialiseWalk searches for a
+    // geometrically matching initial pair (as in OpenFOAM-9). The v2606
+    // default of 0/0 blindly pairs source face 0 with target face 0; in
+    // parallel these can lie far apart, and the far target faces then seed
+    // neighbouring source faces with spurious overlaps.
+    label srcFacei = -1;
+    label tgtFacei = -1;
 
     bool ok = initialiseWalk(srcFacei, tgtFacei);
 
