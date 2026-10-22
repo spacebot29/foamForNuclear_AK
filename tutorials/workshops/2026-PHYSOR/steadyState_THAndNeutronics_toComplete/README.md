@@ -6,7 +6,7 @@ In this case, a steady-state fully coupled neutronics and thermalhydraulics simu
 
 # Tasks
 
-1. **Complete the regionsDict dictionary.** In regionDict, change the regionSolvers and mappings entries to correctly set-up the physics of the problem. In order to select the correct coupling fields, please refer to the field names table in https://foamfornuclear.gitlab.io/foamForNuclear/usersguide/GeN-Foam/coupling.html
+1. **Complete the regionsDict dictionary.** In regionDict, change the regionSolvers and mappings entries to correctly set-up the physics of the problem. In order to select the correct coupling fields, please refer to the field names table in https://foamfornuclear.gitlab.io/foamForNuclear/stable/standard/usersguide/GeN-Foam/coupling.html
 2. **Complete the controlDict.** In system/controlDict, follow the comments to fill the dictionary to set up the main simulation parameters
 3. **Run case.** Run the simulation with GeN-Foam | tee log.GeN-Foam. To run in parallel do:
    - `decomposePar -allRegions`

@@ -152,14 +152,14 @@ if DEPLOY_BRANCH == "latest":
 
    You are reading the **develop (latest)** documentation, built from the ``develop`` branch.
    It may contain incomplete or work-in-progress content.
-   For the stable release, see the `stable documentation <https://foamfornuclear.gitlab.io/foamForNuclear/standard/>`_.
+   For the stable release, see the `stable documentation <https://foamfornuclear.gitlab.io/foamForNuclear/stable/standard/>`_.
 
 """
     _LATEST_WARNING_MD = """
 ```{warning}
 You are reading the **develop (latest)** documentation, built from the `develop` branch.
 It may contain incomplete or work-in-progress content.
-For the stable release, see the [stable documentation](https://foamfornuclear.gitlab.io/foamForNuclear/standard/).
+For the stable release, see the [stable documentation](https://foamfornuclear.gitlab.io/foamForNuclear/stable/standard/).
 ```
 
 """

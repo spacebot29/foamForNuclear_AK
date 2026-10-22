@@ -39,7 +39,7 @@ regionSolvers
     // T.cladAvForNeutronics --> TClad
 
 // For field names use
-// https://foamfornuclear.gitlab.io/foamForNuclear/usersguide/GeN-Foam/coupling.html
+// https://foamfornuclear.gitlab.io/foamForNuclear/stable/standard/usersguide/GeN-Foam/coupling.html
 
 mappings
 {
