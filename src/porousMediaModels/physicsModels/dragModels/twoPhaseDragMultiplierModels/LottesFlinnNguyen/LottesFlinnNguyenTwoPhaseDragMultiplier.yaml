@@ -15,7 +15,7 @@ description: |-
   embeds the well‑established monotone dependence of void fraction on
   Martinelli‑type parameters used throughout separated‑flow and drift‑flux
   modeling frameworks, though the exact exponents (0.8, −0.378) are specific to
-  this implementation rather than universal. [2](https://foamfornuclear.gitlab.io/foamForNuclear/cppapi/generated/porousMediaModels/physicsModels/dragModels/twoPhaseDragMultiplierModels/LottesFlinnNguyen/LottesFlinnNguyenTwoPhaseDragMultiplier.html)[3](https://www.cfdem.com/media/CFDEM/docu/voidFractionModel_dividedVoidFraction.html)
+  this implementation rather than universal. [2](https://foamfornuclear.gitlab.io/foamForNuclear/latest/standard/cppapi/generated/porousMediaModels/physicsModels/dragModels/twoPhaseDragMultiplierModels/LottesFlinnNguyen/LottesFlinnNguyenTwoPhaseDragMultiplier.html)[3](https://www.cfdem.com/media/CFDEM/docu/voidFractionModel_dividedVoidFraction.html)
 
   The final multiplier is defined as:
       φ₂ = α^(−exp),
@@ -23,12 +23,12 @@ description: |-
   sharply the multiplier grows with voiding; exp≈2 reproduces the classical
   squared Lottes–Flinn behavior, whereas smaller exponents (≈1.7–1.8) can be
   used to soften the growth in bubbly‑dominated regimes, a practice also noted
-  in LWR/SFR correlation tuning. [2](https://foamfornuclear.gitlab.io/foamForNuclear/cppapi/generated/porousMediaModels/physicsModels/dragModels/twoPhaseDragMultiplierModels/LottesFlinnNguyen/LottesFlinnNguyenTwoPhaseDragMultiplier.html)[1](https://scholar.google.com/citations?user=YnqQ1CIAAAAJ&hl=en)
+  in LWR/SFR correlation tuning. [2](https://foamfornuclear.gitlab.io/foamForNuclear/latest/standard/cppapi/generated/porousMediaModels/physicsModels/dragModels/twoPhaseDragMultiplierModels/LottesFlinnNguyen/LottesFlinnNguyenTwoPhaseDragMultiplier.html)[1](https://scholar.google.com/citations?user=YnqQ1CIAAAAJ&hl=en)
 
   To ensure physical consistency, the model forces φ₂ = 1 when the flow becomes
   nearly single‑phase (normalized > 0.999). Such a reversion to unity is
   standard across homogeneous and separated‑flow friction‑multiplier theories
-  and prevents unphysical blow‑ups as α→1 or X_LM→0. [2](https://foamfornuclear.gitlab.io/foamForNuclear/cppapi/generated/porousMediaModels/physicsModels/dragModels/twoPhaseDragMultiplierModels/LottesFlinnNguyen/LottesFlinnNguyenTwoPhaseDragMultiplier.html)[4](https://colab.ws/articles/10.1016/j.nucengdes.2022.111877)
+  and prevents unphysical blow‑ups as α→1 or X_LM→0. [2](https://foamfornuclear.gitlab.io/foamForNuclear/latest/standard/cppapi/generated/porousMediaModels/physicsModels/dragModels/twoPhaseDragMultiplierModels/LottesFlinnNguyen/LottesFlinnNguyenTwoPhaseDragMultiplier.html)[4](https://colab.ws/articles/10.1016/j.nucengdes.2022.111877)
 
   The Lockhart–Martinelli parameter X_LM itself is a classical dimensionless
   ratio built from phase mass fluxes and densities, used extensively in

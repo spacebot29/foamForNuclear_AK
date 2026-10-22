@@ -8,6 +8,7 @@ set -euo pipefail
 
 OUT="$1"
 SPHINX_BRANCH="$2"
+export SPHINX_DEPLOY_BRANCH="${SPHINX_BRANCH}"
 
 echo ">>> Building ${SPHINX_BRANCH} docs → ${OUT}"
 
