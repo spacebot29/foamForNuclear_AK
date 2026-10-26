@@ -106,6 +106,7 @@ do
         if command -v gnuplot &> /dev/null
         then
             gnuplot -e "log='$caseName/log.$exe'" residuals - &> /dev/null &
+            gnuplotPid=$!
         else
             echo "gnuplot could not be found"
         fi
@@ -116,7 +117,8 @@ do
         mpirun -np 5 $exe -parallel -case $caseName | tee "$caseName/log.$exe"
 
         # Kill gnuplot if it was started
-        pkill -x gnuplot &> /dev/null
+        [ -z "$gnuplotPid" ] || kill "$gnuplotPid" > /dev/null 2>&1
+        gnuplotPid=
 
         # case "$caseName" in
         #     "transient")

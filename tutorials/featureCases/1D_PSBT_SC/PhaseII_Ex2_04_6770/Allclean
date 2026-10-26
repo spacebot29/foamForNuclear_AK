@@ -2,7 +2,3 @@
 rm -rf 0.* 1* 2* 3* 4* 5* 6* 7* 8* 9*
 rm -rf log.* *.dat *.out *.foam *.csv *.jpeg
 rm -rf constant/fluidRegion/polyMesh
-
-
-# Kill gnuplot if it was started
-pkill -x gnuplot &> /dev/null &
