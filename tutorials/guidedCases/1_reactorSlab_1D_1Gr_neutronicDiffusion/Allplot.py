@@ -10,13 +10,15 @@ Author: Thomas Guilbaud
 
 import sys
 import numpy as np
-from fluidfoam import readmesh, readscalar
-import matplotlib.pyplot as plt
+# fluidfoam, matplotlib and scipy are imported where they are used, so that
+# the keff test of Alltest (third argument) needs none of them
 
 #==============================================================================*
 # Functions
 
 def extractFieldOverLine(region: str, timeStep: str, fieldName: str):
+    from fluidfoam import readmesh, readscalar
+
     # Read the mesh
     x, y, z = readmesh(".", region=region, structured=False)
 
@@ -45,6 +47,7 @@ def plotFlux(
         Turn to True to see the extrapolated flux (see "Possible exercises"
         section)
     """
+    import matplotlib.pyplot as plt
 
     # Extract the flux
     z, flux0 = extractFieldOverLine(

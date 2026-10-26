@@ -153,7 +153,7 @@ void Foam::solvers::CHTLoop::createSolvers(word name)
             << nl
             << "Valid types are: " << nl
             << "Fluid: 2(rhoPimpleFoam, onePhase) " << nl
-            << "Solid: 2(extendedThermoMechanics, legacyThermoMechanics)" << nl
+            << "Solid: 2(extendedThermoMechanics, fuelBehaviour)" << nl
             << exit(FatalError);
     }
     else
@@ -176,11 +176,14 @@ void Foam::solvers::CHTLoop::createSolvers(word name)
             multiPhysicsDict_.subDict("subSolvers").
             get<word>(solidRegionName_);
 
+        // The loop reads the solid temperature T and conductivity
+        // (solidKappa); legacyThermoMechanics provides neither (its
+        // temperature is TStruct)
         if
         (
             (fluidSolverType != "onePhase" && fluidSolverType != "rhoPimpleFoam")
             ||
-            (solidSolverType != "legacyThermomechanics" && solidSolverType != "extendedThermoMechanics" && solidSolverType != "fuelBehaviour")
+            (solidSolverType != "extendedThermoMechanics" && solidSolverType != "fuelBehaviour")
 
         )
         {
@@ -189,7 +192,7 @@ void Foam::solvers::CHTLoop::createSolvers(word name)
                 << nl
                 << "Valid types are: " << nl
                 << "Fluid: 2(rhoPimpleFoam, onePhase) " << nl
-                << "Solid: 3(extendedThermoMechanics, legacyThermoMechanics, fuelBehaviour)"
+                << "Solid: 2(extendedThermoMechanics, fuelBehaviour)"
                 << nl
                 << exit(FatalError);
         }

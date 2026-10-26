@@ -41,7 +41,8 @@ isConverge "" "1_reactorSlab_1D_1Gr_neutronicDiffusion"
 
 python3 Allplot.py 1 flux0 True  | tee -a $resFile
 
-if [[ $? -eq 0 ]]
+# Exit status of python3, not of tee
+if [[ ${PIPESTATUS[0]} -eq 0 ]]
 then
     echo "All tests passed" | tee -a $resFile
 else
