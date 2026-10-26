@@ -97,7 +97,7 @@ setTransientEnd_substepping()
     foamDictionary $caseName/system/controlDict -entry adjustTimeStep -set true
     foamDictionary $caseName/system/controlDict -entry writeControl -set adjustableRunTime
     foamDictionary $caseName/system/controlDict -entry writeInterval -set 1
-    foamDictionary $caseName/constant/neutroRegion/nuclearData -entry initPrecursorsLiquidFuel -set false
+    foamDictionary $caseName/constant/neutroRegion/neutronicsProperties -entry initPrecursorsLiquidFuel -set false
     GeN-Foam -initializeMappedFields -case $caseName
 }
 

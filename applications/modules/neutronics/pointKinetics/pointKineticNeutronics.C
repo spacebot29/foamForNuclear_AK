@@ -398,6 +398,15 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
     phiFaces_(0),
     phiMagSf_(0)
 {
+    //  isFuel_ must be set before any setInitOneGroupFlux() call below, since
+    //  the fuel-masked normalisation integral (domainIntegratedInitOneGroupFluxN_)
+    //  depends on it.
+    setCellField
+    (
+        isFuel_,
+        "fuelZones"
+    );
+
     //  Cannot work in eigenvalue mode for obvious reasons, it makes no sense
     if (eigenvalueNeutronics_)
     {
@@ -852,12 +861,8 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
         beta_ += betas_[i];
     }
 
-    //
-    setCellField
-    (
-        isFuel_,
-        "fuelZones"
-    );
+    //  isFuel_ is set at the top of the constructor body (see above) since
+    //  setInitOneGroupFlux() needs it before this point.
     //
     setCellField
     (
@@ -1040,8 +1045,9 @@ void Foam::solvers::pointKineticNeutronics::setInitOneGroupFlux()
     initOneGroupFlux_ = oneGroupFlux_;
     initOneGroupFluxN_ =
         initOneGroupFlux_/fvc::domainIntegrate(initOneGroupFlux_);
+    //  Weight normalisation consistent with a precursor source restricted to the fuel zones
     domainIntegratedInitOneGroupFluxN_ =
-        fvc::domainIntegrate(sqr(initOneGroupFluxN_)).value();
+        fvc::domainIntegrate(isFuel_*sqr(initOneGroupFluxN_)).value();
 }
 
 void Foam::solvers::pointKineticNeutronics::setCellField

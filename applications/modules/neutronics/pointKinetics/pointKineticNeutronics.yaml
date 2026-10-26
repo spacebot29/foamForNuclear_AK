@@ -74,6 +74,68 @@ description: |-
   \end{align}
   $$
 
+  **Liquid-fuel precursor transport as implemented**
+
+  The precursor concentration $\tilde c_i$ is defined per unit volume of fuel
+  and is solved on the neutronics mesh as
+
+  $$
+      \frac{\partial (\alpha \tilde c_i)}{\partial t}
+      + \nabla \cdot (\phi \tilde c_i)
+      - \tilde c_i \left( \frac{\partial \alpha}{\partial t} + \nabla \cdot \phi \right)
+      + \lambda_i \alpha \tilde c_i
+      = \nabla \cdot \left( \alpha D \nabla \tilde c_i \right)
+      + \mathbb{1}_{fuel} \, \hat\phi \, \frac{\beta_i}{\Lambda} P
+  $$
+
+  where $\alpha$ is the fuel volume fraction, $\phi$ the fuel volumetric face
+  flux, $\hat\phi$ the normalized *oneGroupFlux*, $\mathbb{1}_{fuel}$ is 1 in
+  `fuelZones` and 0 elsewhere, and $D = (\alpha_t + \mu/Sc)/\rho$. The
+  precursor term in the power equation is
+
+  $$
+      \hat C_i = \frac{\int \hat\phi \, \alpha \tilde c_i \, dV}
+                      {\int \mathbb{1}_{fuel} \, \hat\phi^2 \, dV}
+  $$
+
+  Both integrals are consistent with the fuel-restricted source, so for
+  stationary fuel with negligible precursor diffusion the circulating delayed
+  fraction ``liquidFuelBeta`` equals $\beta_{tot}$.
+
+  - *Continuity correction.* The term
+    $-\tilde c_i (\partial \alpha / \partial t + \nabla \cdot \phi)$ is zero
+    for a conservative flux. For a flux that is not exactly conservative it
+    removes the spurious source it would otherwise create, so the equation
+    reduces to the advective form
+    $\alpha \, \partial \tilde c_i / \partial t + \phi \cdot \nabla \tilde c_i$.
+    It is treated implicitly (`fvm::Sp`) in the direct, pseudo-time and
+    transient solves, which keeps the matrix diagonally dominant with upwind
+    advection. It also removes any physical dilution from thermal expansion
+    of the fuel, which is assumed to be negligible.
+
+  - *Precursor flux.* At each solve, $\phi$ is taken directly from the
+    conservative ``alphaPhi`` of the fluid region (named by `fluidRegionName`
+    in *nuclearData*) when the fluid mesh has no more cells or internal faces
+    than the neutronics mesh and its total volume equals the volume of the
+    first fluid-mesh-sized block of neutronics cells. Internal faces are then
+    copied by index and boundary patches by name. Otherwise
+    $\phi$ = `fvc::flux(U*alpha)`, reconstructed from the mapped velocity,
+    which is not exactly conservative and relies on the continuity
+    correction. The path taken is written once to the log
+    (``updatePrecursorFlux: copied conservative flux ...`` or
+    ``updatePrecursorFlux: falling back to fvc::flux(U*alpha) ...``). The
+    check does not verify cell or face ordering, and in parallel each
+    processor decides independently, so only rely on the copy when the fluid
+    mesh is the leading part of the neutronics mesh with the same numbering.
+    Neutronics faces and patches not covered by the copy keep their previous
+    flux; they are not filled with `fvc::flux(U*alpha)`.
+
+  - *Advection scheme.* Use `Gauss upwind` for ``div(phi_,precStar_)`` in
+    the *fvSchemes* of the neutronics region. Central differencing (`Gauss linear`)
+    can give negative precursor concentrations near the core boundaries. Do
+    not use a `bounded` scheme, since the continuity correction is already
+    included in the equation.
+
   A correct evaluation of the reactivity worth of delayed neutron precursors in
   MSRs, as well as of the impact of temperatures on reactivities, normally
   requires the knowledge of the adjoint flux. In the neutronics module, the field
@@ -107,7 +169,7 @@ description: |-
 
   - *Equilibrium precursor distribution* is the expensive part and is
     (re)computed only when `initPrecursorsLiquidFuel true` is set in
-    *nuclearData*. The resulting ``precPKStar*``/``precPK*`` fields are written
+    *neutronicsProperties*. The resulting ``precPKStar*``/``precPK*`` fields are written
     to the time directory like any other field.
 
   This separation enables a run-once / restart-many workflow: perform the
@@ -133,6 +195,9 @@ description: |-
   the direct steady-state solve is ill-conditioned (e.g. very slow flows or
   high diffusion).
 
+  Both modes solve the same equation, so a converged pseudo-time march and the
+  direct solve give the same precursor distribution and ``liquidFuelBeta``.
+
   **Fission source restriction**
 
   `fuelZones` lists the cell zones in which fission source terms for the
@@ -153,10 +218,10 @@ options:
     default:
     description: Flag to activate reactivity feedback for fast spectrum reactors. If true, use the ``-coeffDoppler * log(TFuel/TFuelRef)``, else use ``coeffDoppler * (sqrt(TFuel) - sqrt(TFuelRef))``
   - key: ScNo
-    type: boolean
+    type: scalar
     required: false
     default: 1.0
-    description: Schmidt number. Only used for liquid fuel
+    description: Schmidt number in the precursor diffusion coefficient. Set in *neutronicsProperties*. Only used for liquid fuel
   - key: promptGenerationTime
     type: scalar
     required: true
@@ -260,6 +325,14 @@ options:
       If true, enables liquid-fuel point-kinetics mode. Delayed neutron
       precursors are advected and diffused with the flowing fuel rather than
       being fixed in place. Must also be set in *neutronicsProperties*.
+  - key: fluidRegionName
+    type: word
+    required: false
+    default: fluidRegion
+    description: |-
+      Name of the fluid region whose ``alphaPhi`` is copied as the precursor
+      flux when the fluid mesh corresponds to the leading part of the
+      neutronics mesh. Set in *nuclearData*. Only used for liquid fuel.
   - key: initPrecursorsLiquidFuel
     type: boolean
     required: false
@@ -274,7 +347,7 @@ options:
       ``precEquilibriumReactivity`` are persisted to *reactorState* and the
       precursor fields to the time directory, so a transient can be restarted
       with this flag set to false to reuse the stored equilibrium. Only used
-      for liquid fuel.
+      for liquid fuel. Set in *neutronicsProperties*.
   - key: fuelZones
     type: list[word]
     required: false
