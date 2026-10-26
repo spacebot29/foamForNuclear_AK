@@ -17,18 +17,23 @@ sub-folder. Its main keywords are:
        subsequent transient simulation. ``keff`` is disregarded by the point
        kinetics sub-solver.
 :power: is used in the spatial kinetics solvers as target power when doing an
-        eigenvalue calculation. It is also used by the point kinetics
-        sub-solver, but only to correctly plot results. As power, the neutronics module
+        eigenvalue calculation. The point kinetics sub-solver takes it as the
+        initial total power. As power, the neutronics module
         uses what it finds under ``powerDensity`` of the *neutroRegion*, or under
         the ``powerDensity`` of the *fluidRegion* if it does not find a
-        powerDensity in the neutroRegion. To correctly plot point kinetics
-        results, ``power`` must be consistent with the mentioned power
-        densities.
+        powerDensity in the neutroRegion, and rescales it by the ratio of the
+        computed power to the previous one: ``power`` must be consistent with
+        the mentioned power densities. With a decay power table, the initial
+        fission power is ``power`` minus the decay power. The point kinetics
+        sub-solver stores the current power here at every solve, so that a
+        restart resumes from it (see below).
 :precursorPowers: can be read by the point kinetics sub-solver in case the user
                   wishes to set initial concentrations of precursors. If not
                   found, precursor concentrations are initialized to be in
                   equilibrium with the starting conditions (i.e. a steady state
                   is assumed), :math:`C_i(0) = \frac{\beta_i}{\lambda_i \Lambda} \text{power}`.
+                  With solid fuel, the point kinetics sub-solver stores the
+                  current values here at every solve.
 
 The point kinetics sub-solver additionally writes and re-reads the reference
 state used to evaluate the feedback reactivities, so that a restart resumes
@@ -46,12 +51,32 @@ from a consistent condition:
     the circulating-fuel configuration critical at the start of the transient,
     :math:`\rho_{eq} = \beta_{tot} - \beta_{tot}^{eff}`. It is computed once,
     when the equilibrium precursor distribution is initialized
-    (``initPrecursorsLiquidFuel true`` in *nuclearData*), and stored here. On a
+    (``initPrecursorsLiquidFuel true`` in *neutronicsProperties*), and stored here. On a
     restart it is read back, so the (potentially hours-long) equilibrium solve
     does not have to be repeated: initialize once with the flag on, then restart
     subsequent transients with the flag off to reuse the stored value together
     with the persisted precursor fields. See the point-kinetics solver
     documentation for the full run-once / restart-many workflow.
+
+To continue an interrupted transient, the point kinetics sub-solver also stores
+its own state here at every solve, and reads it back when *reactorState*
+contains ``fissionPower``:
+
+:fissionPower: the fission power, i.e. ``power`` minus the decay power. Its
+    presence marks a restart state.
+:externalSourcePowerRef, externalSourceModulation, powerTarget, powerRecord:
+    (external source only) the source power of the starting steady state, the
+    modulation applied to it, the target power and, in ``powerMonitoring``
+    mode, the part of the power history still needed for the delayed power.
+:GEMReferenceFlow: (gas expansion modules only) the flow through
+    ``GEMFlowFaceZone`` at the start of the transient, to which the GEM level
+    refers.
+
+To start a new transient from a written time instead of continuing the old
+one, delete these entries and keep ``power`` (also delete ``precursorPowers``
+for an equilibrium start). The entries are written with ``writePrecision``
+significant digits, also in binary format: with ``writePrecision 17`` a
+restart reproduces the point kinetics state exactly.
 
 
 All neutronics models can be used for liquid-fuel reactors. One can

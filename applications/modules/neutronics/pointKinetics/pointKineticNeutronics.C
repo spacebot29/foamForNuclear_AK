@@ -53,6 +53,45 @@ License
 #include "commDataLayer.H"
 #endif
 
+// * * * * * * * * * * * * * * * Local Functions * * * * * * * * * * * * * * //
+
+namespace
+{
+
+//- Read a list entry of reactorState, or return the default if absent.
+//  The entries of reactorState are text tokens, also when the case is
+//  written in binary format (the file header then says binary). A list with
+//  a size prefix, as written by dictionary::set, would then be read as raw
+//  binary data, which a token stream cannot provide (ITstream::readRaw is
+//  not implemented): the list is therefore always parsed as ASCII.
+template<class ListType>
+ListType readReactorStateList
+(
+    const Foam::dictionary& dict,
+    const Foam::word& keyword,
+    const ListType& deflt
+)
+{
+    const Foam::entry* eptr =
+        dict.findEntry(keyword, Foam::keyType::LITERAL);
+
+    if (!eptr)
+    {
+        return deflt;
+    }
+
+    Foam::ITstream& is = eptr->stream();
+    is.format(Foam::IOstreamOption::ASCII);
+
+    ListType value(is);
+    dict.checkITstream(is, keyword);
+
+    return value;
+}
+
+} // End anonymous namespace
+
+
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
 namespace Foam
@@ -90,8 +129,12 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
             IOobject::NO_WRITE
         )
     ),
+    restart_(reactorState_.found("fissionPower", keyType::LITERAL)),
     power_(reactorState_.get<scalar>("power")),
-    fissionPower_(power_),
+    fissionPower_
+    (
+        restart_ ? reactorState_.get<scalar>("fissionPower") : power_
+    ),
     decayPower_(0.0),
     decayPowerTimeProfile_
     (
@@ -126,13 +169,33 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
         nuclearData_.lookupOrDefault<scalar>("energyPerFission", 0.0)
     ),
     intrinsicGain_(0.0),
-    externalSourceModulation_(1.0),
+    externalSourceModulation_
+    (
+        restart_
+      ? reactorState_.getOrDefault<scalar>
+        (
+            "externalSourceModulation",
+            1.0,
+            keyType::LITERAL
+        )
+      : 1.0
+    ),
     externalSourcePower_(0.0),
     externalSourcePowerOld_(0.0),
     externalSourcePowerRef_(0.0),
     externalSourceBeamPower_(0.0),
     externalSourceBeamIntensity_(0.0),
-    powerTarget_(reactorState_.get<scalar>("power")),
+    powerTarget_
+    (
+        restart_
+      ? reactorState_.getOrDefault<scalar>
+        (
+            "powerTarget",
+            power_,
+            keyType::LITERAL
+        )
+      : power_
+    ),
     modulationFactor_
     (
         externalSource_.lookupOrDefault<scalar>("modulationFactor", 0.0)
@@ -156,8 +219,9 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
     ),
     precursorPowers_
     (
-        reactorState_.lookupOrDefault<scalarList>
+        readReactorStateList<scalarList>
         (
+            reactorState_,
             "precursorPowers",
             scalarList(betas_.size(), 0.0)
         )
@@ -257,8 +321,10 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
             "initOneGroupFlux",
             mesh.time().timeName(),
             mesh,
-            IOobject::NO_READ,
-            IOobject::NO_WRITE
+            //  Liquid fuel: the flux shape of the precursor source, part of
+            //  the restart state
+            liquidFuel_ ? IOobject::READ_IF_PRESENT : IOobject::NO_READ,
+            liquidFuel_ ? IOobject::AUTO_WRITE : IOobject::NO_WRITE
         ),
         oneGroupFlux_
     ),
@@ -394,7 +460,21 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
         )
     ),
     phiOrig_(nullptr),
-    intPhiRef_(0),
+    intPhiRef_
+    (
+        restart_
+      ? reactorState_.getOrDefault<scalar>
+        (
+            "GEMReferenceFlow",
+            0,
+            keyType::LITERAL
+        )
+      : 0
+    ),
+    intPhiRefRestored_
+    (
+        restart_ && reactorState_.found("GEMReferenceFlow", keyType::LITERAL)
+    ),
     phiFaces_(0),
     phiMagSf_(0)
 {
@@ -415,12 +495,16 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
             << exit(FatalError);
     }
 
-    //  Check if decay power provided
+    //  Check if decay power provided. On a restart the fission power was read
+    //  from reactorState, not recomputed as power - decay power
     if (decayPowerTimeProfile_.valid())
     {
         const scalar& t(mesh_.time().timeOutputValue());
         decayPower_ = decayPowerTimeProfile_.value(t);
-        fissionPower_ = power_ - decayPower_;
+        if (!restart_)
+        {
+            fissionPower_ = power_ - decayPower_;
+        }
         fissionPowerOld_ = fissionPower_;
     }
 
@@ -558,7 +642,23 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
     //  the energyGroups keyword is not found, deafults to only one energy
     //  group. Again, most of this has nothing to do with the pointKinetics
     //  model iteself (there is no energy dependence), but it is used to
-    //  scale all the fluxes according to pointKinetic results
+    //  scale all the fluxes according to pointKinetic results.
+    //  On a restart, the oneGroupFlux read from the restart time is the state
+    //  of the interrupted run: it is neither reset by initialOneGroupFluxByZone
+    //  nor rebuilt as the sum of the group fluxes (rescaled one by one, their
+    //  sum differs from it by round-off)
+    IOobject oneGroupFluxHeader
+    (
+        "oneGroupFlux",
+        mesh.time().timeName(),
+        mesh,
+        IOobject::NO_READ
+    );
+    const bool restartFlux
+    (
+        restart_ && oneGroupFluxHeader.typeHeaderOk<volScalarField>(true)
+    );
+
     while (true)
     {
         word fluxName = "flux"+Foam::name(energyGroups_);
@@ -600,7 +700,7 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
         //  One group flux is init from this dict ONLY IF no existing flux
         //  files are already present (otherwise it is just reconstructed
         //  from the sum of those)
-        if (nuclearData_.found("initialOneGroupFluxByZone"))
+        if (nuclearData_.found("initialOneGroupFluxByZone") && !restartFlux)
         {
             const dictionary& initialOneGroupFluxes
             (
@@ -665,7 +765,7 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
             fluxes_[i].correctBoundaryConditions();
         }
     }
-    else
+    else if (!restartFlux)
     {
         oneGroupFlux_ *= 0.0;
         forAllConstIter
@@ -682,8 +782,30 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
 
     }
     //  Update the initOneGroupFlux related quantities after possible
-    //  changes in the oneGroupFlux
-    setInitOneGroupFlux();
+    //  changes in the oneGroupFlux. On a restart of a liquid-fuel transient,
+    //  initOneGroupFlux (the flux shape of the precursor source) was read from
+    //  the restart time instead: only the derived quantities are updated
+    //  (they need isFuel_, which the member initializers cannot use)
+    IOobject initOneGroupFluxHeader
+    (
+        "initOneGroupFlux",
+        mesh.time().timeName(),
+        mesh,
+        IOobject::NO_READ
+    );
+    if
+    (
+        !restart_
+     || !liquidFuel_
+     || !initOneGroupFluxHeader.typeHeaderOk<volScalarField>(true)
+    )
+    {
+        setInitOneGroupFlux();
+    }
+    else
+    {
+        normaliseInitOneGroupFlux();
+    }
 
     //  Read real precursors if present, they only get re-scaled by
     //  pointKinetic results
@@ -784,6 +906,13 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
                 (betas_[i]*fissionPower_)/(lambdas_[i]*promptGenerationTime_);
         }
     }
+    else if (precursorPowers_.size() != delayedGroups_)
+    {
+        FatalIOErrorInFunction(reactorState_)
+            << "precursorPowers has " << precursorPowers_.size()
+            << " entries, Beta has " << delayedGroups_ << nl
+            << exit(FatalIOError);
+    }
 
     //  Set variables from externalSource file
     if (externalSourceNeutronics_)
@@ -808,9 +937,21 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
                 << exit(FatalError);
         }
 
+        //  The power record of powerMonitoring is empty at a fresh start and
+        //  read back from reactorState on a restart (see setRestartState)
         if (externalSourceMode_ == "powerMonitoring")
         {
             powerRecordPtr_.clear();
+            if (restart_)
+            {
+                powerRecordPtr_ =
+                    readReactorStateList<List<Tuple2<scalar, scalar>>>
+                    (
+                        reactorState_,
+                        "powerRecord",
+                        List<Tuple2<scalar, scalar>>()
+                    );
+            }
         }
 
         //  Intrinsic gain computation
@@ -837,11 +978,24 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
             subcriticalIndex_ = (1. - ksrc_) / ksrc_;
         }
 
-        //  External source power computation for steady-state configuration
+        //  External source power computation for steady-state configuration.
+        //  On a restart the reference is read back from reactorState: it
+        //  refers to the fission power at the start of the transient, not to
+        //  the one at the restart time
         if (subcriticalIndex_ != 0)
         {
             externalSourcePowerRef_ = subcriticalIndex_ * fissionPower_;
-            externalSourcePower_ = externalSourcePowerRef_;
+            if (restart_)
+            {
+                reactorState_.readIfPresent
+                (
+                    "externalSourcePowerRef",
+                    externalSourcePowerRef_,
+                    keyType::LITERAL
+                );
+            }
+            externalSourcePower_ =
+                externalSourcePowerRef_*externalSourceModulation_;
 
             //  Beam parameters
             setBeamParameters();
@@ -985,6 +1139,27 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
         << "adjoint flux is equal to the flux if dealing with only one energy "
         << "group, this is deemed fine for now." << endl;
 
+    //  Report the restart state read from reactorState (setRestartState)
+    if (restart_)
+    {
+        DynamicList<word> restored;
+        for
+        (
+            const word key :
+            {
+                "fissionPower", "powerTarget", "externalSourcePowerRef",
+                "externalSourceModulation", "powerRecord", "GEMReferenceFlow"
+            }
+        )
+        {
+            if (reactorState_.found(key, keyType::LITERAL))
+            {
+                restored.append(key);
+            }
+        }
+        Info<< "pointKinetics: restart state read from reactorState: "
+            << flatOutput(restored) << endl;
+    }
 
 
     // #include "computeFeedbackFieldValues.H"
@@ -1043,6 +1218,11 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
 void Foam::solvers::pointKineticNeutronics::setInitOneGroupFlux()
 {
     initOneGroupFlux_ = oneGroupFlux_;
+    normaliseInitOneGroupFlux();
+}
+
+void Foam::solvers::pointKineticNeutronics::normaliseInitOneGroupFlux()
+{
     initOneGroupFluxN_ =
         initOneGroupFlux_/fvc::domainIntegrate(initOneGroupFlux_);
     //  Weight normalisation consistent with a precursor source restricted to the fuel zones
@@ -1186,9 +1366,18 @@ Foam::solvers::pointKineticNeutronics::calcGEMLevelAndReactivity()
                 const label& facei(faces[i]);
                 phiFaces_.append(facei);
                 phiMagSf_.append(magSf[facei]);
-                intPhiRef_ += (*phiOrig_)[facei]*magSf[facei];
+                if (!intPhiRefRestored_)
+                {
+                    intPhiRef_ += (*phiOrig_)[facei]*magSf[facei];
+                }
             }
-            reduce(intPhiRef_, sumOp<scalar>());
+
+            //  The reference flow is the one at the start of the transient:
+            //  on a restart it was read from reactorState
+            if (!intPhiRefRestored_)
+            {
+                reduce(intPhiRef_, sumOp<scalar>());
+            }
         }
 
         scalar intPhiFrac(0);
@@ -1247,6 +1436,46 @@ Foam::solvers::pointKineticNeutronics::calcGEMLevelAndReactivity()
     }
 
     return Pair<scalar>(GEMSodiumLevel, GEMReactivity);
+}
+
+
+void Foam::solvers::pointKineticNeutronics::setRestartState()
+{
+    //  All read back by the constructor on a restart (power is also the
+    //  target power of the eigenvalue solvers)
+    reactorState_.set("power", power_);
+
+    //  Read back instead of recomputed as power - decay power (round-off);
+    //  its presence also marks reactorState as a restart state
+    reactorState_.set("fissionPower", fissionPower_);
+
+    if (!liquidFuel_)
+    {
+        reactorState_.set("precursorPowers", precursorPowers_);
+    }
+
+    if (externalSourceNeutronics_)
+    {
+        reactorState_.set("powerTarget", powerTarget_);
+        reactorState_.set("externalSourcePowerRef", externalSourcePowerRef_);
+        reactorState_.set
+        (
+            "externalSourceModulation",
+            externalSourceModulation_
+        );
+
+        //  Bounded: the solve drops the entries that no later look-up uses
+        if (externalSourceMode_ == "powerMonitoring")
+        {
+            reactorState_.set("powerRecord", powerRecordPtr_);
+        }
+    }
+
+    //  GEM reference flow, established at the first solve of the transient
+    if (phiOrig_ != nullptr)
+    {
+        reactorState_.set("GEMReferenceFlow", intPhiRef_);
+    }
 }
 
 
