@@ -4,7 +4,10 @@ description: |
 
   With `updateMesh` (the default), the reference (undeformed) mesh is read
   from the mesh points in `constant`: `constant/polyMesh/points`, or
-  `constant/<region>/polyMesh/points` for a GeN-Foam region.
+  `constant/<region>/polyMesh/points` for a GeN-Foam region. The mesh is
+  moved once per time step, at the first call, by the converged increment of
+  the previous time step; repeated calls within a time step (e.g. the Picard
+  sweeps of a GeN-Foam region) solve again from the same configuration.
 
 
 formulation: |

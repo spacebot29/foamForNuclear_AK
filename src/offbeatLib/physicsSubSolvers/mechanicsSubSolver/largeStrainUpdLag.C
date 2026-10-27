@@ -210,7 +210,8 @@ Foam::largeStrainUpdLag::largeStrainUpdLag
         ),
         mesh.points()
     ),
-    storedPrevIter_(false)
+    storedPrevIter_(false),
+    meshUpdateTimeIndex_(-1)
 {
     IOobject D_header( "D", mesh_.time().timeName(), mesh_, IOobject::NO_READ);
     if (D_header.typeHeaderOk<volVectorField>()) {

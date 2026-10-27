@@ -134,7 +134,8 @@ Foam::smallStrainIncUpdated::smallStrainIncUpdated
         dimensionedVector("divDSigmaExp", dimPressure/dimLength, vector::zero)
     ),
     updateMesh_(mechanicsDict.lookupOrDefault<Switch>("updateMesh", true)),
-    storedPrevIter_(false)
+    storedPrevIter_(false),
+    meshUpdateTimeIndex_(-1)
 {
 
     IOobject D_header( "D", mesh_.time().timeName(), mesh_, IOobject::NO_READ);
