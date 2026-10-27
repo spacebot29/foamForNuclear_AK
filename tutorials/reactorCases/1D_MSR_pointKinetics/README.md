@@ -78,15 +78,15 @@ the fuel volumetric flux `alphaPhi` of the fluid solution (cross-section 1 m2):
 
 | | `alphaPhi` [m3/s] | `tau_c` [s] | `tau_l` [s] | Analytic `beta_circ` [pcm] | GeN-Foam `liquidFuelBeta` [pcm] | Difference |
 |---|---|---|---|---|---|---|
-| Nominal flow (start of `transient`, t = 100 s) | 0.8317 | 3.607 | 9.374 | 111.05 | 111.08 | +0.03 % |
-| Reduced flow (start of `transientEnd`, t = 400 s) | 0.2974 | 10.088 | 26.215 | 150.85 | 150.88 | +0.02 % |
+| Nominal flow (start of `transient`, t = 100 s) | 0.8317 | 3.607 | 9.374 | 111.05 | 111.05 | < 0.01 % |
+| Reduced flow (start of `transientEnd`, t = 400 s) | 0.2974 | 10.088 | 26.215 | 150.85 | 150.86 | +0.01 % |
 
 The GeN-Foam values are the equilibrium distributions computed by
 `initPrecursorsLiquidFuel` at the start of each case. The difference is at
-most 0.03 pcm. This is of the same order as the spatial discretization error
-at this mesh resolution (below 0.02 pcm) and the effect of the slightly
-non-uniform fluid `alphaPhi` in the first time step after the restart, when
-the initialization runs (see `1D_thermalMSR_pointKinetics`).
+most 0.014 pcm, within the spatial discretization error at this mesh
+resolution (below 0.02 pcm). (Before the onePhase restart fields were written,
+the initialization used a flux rebuilt from the velocity, and the values were
+111.08 and 150.88 pcm; see `1D_thermalMSR_pointKinetics`.)
 
 The corresponding reactivity losses, `sum(beta) - beta_circ`, are 174.23 pcm
 and 134.43 pcm. These are the quantities `prec_ini` and `prec_fin` in

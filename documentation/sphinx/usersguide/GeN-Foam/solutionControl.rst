@@ -79,6 +79,8 @@ several  specialized keywords including:
      - Maximum Courant number for two-phase flow solvers.
    * - ``marginToPhaseChange``
      - Temperature margin before triggering phase change. 
+   * - ``writeRestartFields``
+     - Write, at each write time, the thermal-hydraulic state that a restart reads back besides the usual fields (fluxes; for the onePhase solver also the energy and the continuity error, see its documentation). With it, a onePhase restart continues the interrupted run exactly (``writePrecision 17`` and ``timePrecision 17``, also in binary format, and starting with the stored time step). Default ``true``.
 
 An additional option for mesh manipulation called ``removeBaffles``. This allows to select the physics that require the creation of a ghost mesh without baffles. This ghost mesh allows for better mesh-to-mesh projections between different physics. 
 
