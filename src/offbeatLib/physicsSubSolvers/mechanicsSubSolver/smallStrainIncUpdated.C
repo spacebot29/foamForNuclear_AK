@@ -164,7 +164,8 @@ Foam::smallStrainIncUpdated::smallStrainIncUpdated
                         IOobject
                         (
                             "points",
-                            mesh_.time().constant()/polyMesh::meshSubDir,
+                            mesh_.time().constant(),
+                            polyMesh::meshSubDir,
                             mesh_,
                             IOobject::MUST_READ,
                             IOobject::NO_WRITE

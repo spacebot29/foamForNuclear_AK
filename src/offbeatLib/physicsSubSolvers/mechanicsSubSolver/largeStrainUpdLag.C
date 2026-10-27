@@ -187,7 +187,8 @@ Foam::largeStrainUpdLag::largeStrainUpdLag
             IOobject
             (
                 "points",
-                mesh.time().constant()/polyMesh::meshSubDir,
+                mesh.time().constant(),
+                polyMesh::meshSubDir,
                 mesh,
                 IOobject::MUST_READ,
                 IOobject::NO_WRITE

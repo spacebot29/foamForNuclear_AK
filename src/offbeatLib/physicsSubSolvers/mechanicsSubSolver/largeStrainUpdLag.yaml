@@ -6,6 +6,10 @@ description: |
   Geometric non-linearity is handled via the relative deformation gradient
   and its Jacobian.
 
+  The reference (undeformed) mesh is read from the mesh points in `constant`:
+  `constant/polyMesh/points`, or `constant/<region>/polyMesh/points` for a
+  GeN-Foam region.
+
 options:
   - key: strainTensor
     type: word
