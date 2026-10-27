@@ -103,6 +103,8 @@ Foam::Zircaloy_CSED_RIA_EPRI::Zircaloy_CSED_RIA_EPRI
     CH_Value_(readScalar(failureModelDict_.lookup("CH"))),
     crackLengthValue_(readScalar(failureModelDict_.lookup("crackLength")))
 {    
+    // Keep the SED of the previous time step
+    SED_.oldTime();
 }
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
@@ -145,10 +147,15 @@ bool Foam::Zircaloy_CSED_RIA_EPRI::isFailed
     // SED critical value
     scalar criticalValue = (12.69 * exp(-0.002409 * CH_Value_) + 1.861) * 1e6 ;
 
+    // SED at the start of the time step. The SED is its value plus the
+    // increment of the step, so that a repeated call within the time step
+    // (e.g. a Picard sweep of a GeN-Foam region) does not add it again
+    const scalarField& SED0 = SED_.oldTime().primitiveField();
+
     //CFP AND K1 FIELD
     forAll(addr, addrI){
         const label cellI = addr[addrI];
-        SED_[cellI] += (DEpsilonM.internalField()[cellI] & sig.internalField()[cellI]) && I;
+        SED_[cellI] = SED0[cellI] + ((DEpsilonM.internalField()[cellI] & sig.internalField()[cellI]) && I);
         CFP_[cellI] = SED_[cellI]/criticalValue;
         K1_[cellI] = sigYY[cellI] * sqrt(constant::mathematical::pi * crackLengthValue_);
     }
