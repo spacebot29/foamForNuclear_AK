@@ -62,9 +62,14 @@ bool Foam::fpRelease::writeData()
 
         if (speciesNames_.empty())
         {
-            WarningIn("Foam::fpRelease::writeData()")
-                << "No fpRelease_* fields found in mesh registry. "
-                << "Is fissionProductsDiffusionSolver active?" << nl;
+            // The detection is repeated at every call; warn only once
+            if (!warnedNoSpecies_)
+            {
+                WarningIn("Foam::fpRelease::writeData()")
+                    << "No fpRelease_* fields found in mesh registry. "
+                    << "Is fissionProductsDiffusionSolver active?" << nl;
+                warnedNoSpecies_ = true;
+            }
             return true;
         }
 
@@ -116,7 +121,8 @@ Foam::fpRelease::fpRelease
     time_(t),
     meshName_(dict.lookupOrDefault<word>("region", polyMesh::defaultRegion)),
     filePtr_(),
-    speciesNames_()
+    speciesNames_(),
+    warnedNoSpecies_(false)
 {
     Info<< "Creating " << this->name() << " function object" << endl;
 
