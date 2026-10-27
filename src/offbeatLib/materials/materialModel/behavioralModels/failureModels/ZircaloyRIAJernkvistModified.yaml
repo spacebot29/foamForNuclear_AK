@@ -2,12 +2,25 @@ description: |
   Modified Jernkvist failure criterion for Zircaloy cladding during RIA
   transients.
 
+  In each cell of the material, the critical plastic hoop strain is
+  3 eps0 f1 f2 f3/(f1 f2 + f1 f3 + f2 f3), with eps0 = (2.82 + 0.0122 T)/100
+  (T in K) and the ductility reduction factors f1 (hoop strain rate),
+  f2 (hydrogen) and f3 (fast fluence). It is written as the field
+  `hoopStrainLimitRIA`. The strain rate is that of the elastic plus plastic
+  hoop strain; where it is zero (e.g. in the first time step), f1 and f2
+  take their limits for a vanishing rate, 1.
+
+  The check is made per axial slice of the slice mapper: a slice fails when
+  its average plastic hoop strain reaches its average `hoopStrainLimitRIA`
+  while it heats up. The field `CFP` of the cells of each slice is the
+  largest ratio of the two reached while heating.
+
 options:
   - key: phi
     type: scalar
     required: true
     description: |
-      Fast neutron fluence in 1e25 n/m2
+      Fast neutron fluence in units of 1e25 n/m2 (e.g. 1.0 for 1e25 n/m2).
 
   - key: meanHydrogenConcentration
     type: scalar
@@ -52,9 +65,9 @@ usage:
           {
               type Zircaloy;
 
-              failureModel
+              failure
               {
-                  type                    ZircaloyRIAJernkvistModified;
+                  type                    ZircaloyRiaJernkvistModified;
 
                   phi                     1.0;
                   meanHydrogenConcentration 400;
@@ -74,9 +87,9 @@ usage:
             {
                 type Zircaloy;
 
-                failureModel
+                failure
                 {
-                    type                    ZircaloyRIAJernkvistModified;
+                    type                    ZircaloyRiaJernkvistModified;
 
                     phi                     1.0;
                     meanHydrogenConcentration 400;
