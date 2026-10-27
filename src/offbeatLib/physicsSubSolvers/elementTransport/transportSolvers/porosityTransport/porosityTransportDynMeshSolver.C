@@ -160,7 +160,8 @@ Foam::porosityTransportDynMeshSolver::porosityTransportDynMeshSolver
     holeMoved_(false),
     holeMoving_(false),
     useRiCorrection_(porosityDict_.lookupOrDefault<bool>("useRiCorrection", true)),
-    useDirectionPV_(porosityDict_.lookupOrDefault<bool>("useDirectionPV", false))
+    useDirectionPV_(porosityDict_.lookupOrDefault<bool>("useDirectionPV", false)),
+    meshUpdateTimeIndex_(-1)
 {
     if(updateMesh_)
     {
@@ -422,8 +423,12 @@ const Foam::scalarField Foam::porosityTransportDynMeshSolver::coalescenceVelocit
 
 void Foam::porosityTransportDynMeshSolver::updateMesh()
 {
-    if ( updateMesh_ )
+    // Move the hole once per time step: a repeated call within the time step
+    // (e.g. a Picard sweep of a GeN-Foam region) leaves the mesh as it is
+    if ( updateMesh_ and dynMesh_.time().timeIndex() != meshUpdateTimeIndex_ )
     {
+        meshUpdateTimeIndex_ = dynMesh_.time().timeIndex();
+
         // Initialize central void position
         // TODO: to be checked with restart
         if ( moveHole_ and not holeMoved_ )
