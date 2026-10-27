@@ -49,15 +49,21 @@ field before time-stepping begins. Runs from t = 100 s to t = 400 s.
 ### transientEnd
 
 One-second continuation of `transient` (t = 400 s to t = 401 s), as in
-`1D_MSR_pointKinetics`. `initPrecursorsLiquidFuel` stays `true`, so the
-precursors are re-initialized at the reduced flow of t = 400 s and GeN-Foam
-prints the corresponding equilibrium `liquidFuelBeta` and
-`precEquilibriumReactivity` at the first time step. These are the values to
-compare with analytic results (see below). Re-initializing also resets the
-reference precursor reactivity while the feedback reference temperatures are
-kept from t = 100 s, so the power drops from the first time step on. Only
-the values printed at the first time step are the equilibrium values for the
-analytic comparison, the rest of the run is not a physical transient.
+`1D_MSR_pointKinetics`. `initPrecursorsLiquidFuel` is set to `false` in
+`neutronicsProperties`, so the precursor fields and the restart state of
+`transient` (`precEquilibriumReactivity`, the feedback references, the
+point-kinetics state in `reactorState`) are read back rather than
+re-initialized, and the run continues the transient.
+
+The reduced-flow row of the table below is the equilibrium at the flow of
+t = 400 s. To compute it, run this stage with `initPrecursorsLiquidFuel true`:
+the precursors are then re-initialized at that flow, and GeN-Foam prints the
+equilibrium `liquidFuelBeta` and `precEquilibriumReactivity` at the first
+time step. Re-initializing also resets the reference precursor reactivity
+while the feedback reference temperatures are kept from t = 100 s, so the
+power then drops from the first time step on: only the values printed at the
+first time step are the equilibrium values, the rest of that run is not a
+physical transient.
 
 ### transient_substepping
 
@@ -131,19 +137,22 @@ groups in `nuclearData` (`sum(beta)` = 285.28 pcm).
 
 | | `alphaPhi` [m3/s] | `tau_c` [s] | `tau_l` [s] | Analytic `beta_circ` [pcm] | GeN-Foam `liquidFuelBeta` [pcm] | Difference |
 |---|---|---|---|---|---|---|
-| Nominal flow (start of `transient` and `transient_substepping`, t = 100 s) | 0.2877 | 2.085 | 27.097 | 61.30 | 61.62 | +0.5 % |
-| Reduced flow (start of `transientEnd`, t = 400 s) | 0.0930 | 6.449 | 83.798 | 110.98 | 111.33 | +0.3 % |
+| Nominal flow (start of `transient` and `transient_substepping`, t = 100 s) | 0.2877 | 2.085 | 27.097 | 61.30 | 61.31 | +0.02 % |
+| Reduced flow (t = 400 s, `transientEnd` with `initPrecursorsLiquidFuel true`) | 0.0930 | 6.449 | 83.798 | 110.98 | 111.03 | +0.04 % |
 
 The GeN-Foam values are the equilibrium distributions computed by
-`initPrecursorsLiquidFuel` at the start of `transient` and `transientEnd`.
+`initPrecursorsLiquidFuel` at the start of `transient` and, for the reduced
+flow, of `transientEnd` run with `initPrecursorsLiquidFuel true` (see above).
 The direct steady-state solve (`transient`) and the pseudo-time-stepping solve
 (`transient_substepping`) give the same value.
 
-The remaining difference is not a discretization error: at this mesh
-resolution the discretization error is below 0.05 pcm. The initialization runs
-in the first time step after the restart, where the fluid `alphaPhi` is not yet
-uniform at the faces where `alpha` changes. At the core inlet and outlet it
-ranges from 0.24 to 0.40 m3/s instead of 0.288 m3/s at nominal flow. Solving
-the same equations with this flux gives 61.65 pcm, which reproduces the
-GeN-Foam value of 61.62 pcm. The effect is larger than in `1D_MSR_pointKinetics` because
-`alpha` jumps from 1 to 0.2 at the core boundaries.
+The remaining difference, at most 0.05 pcm, is of the order of the
+discretization error at this mesh resolution (below 0.05 pcm). The
+initialization runs in the first time step after the restart, with the
+conservative fluid flux `alphaPhi` that the run being continued wrote (the
+onePhase restart fields). Before these were written, the flux was rebuilt from
+the velocity at the restart and was not uniform at the faces where `alpha`
+changes (0.24 to 0.40 m3/s at the core inlet and outlet instead of 0.288 m3/s),
+and GeN-Foam gave 61.62 and 111.33 pcm (+0.5 and +0.3 %); the effect was larger
+than in `1D_MSR_pointKinetics` because `alpha` jumps from 1 to 0.2 at the core
+boundaries.

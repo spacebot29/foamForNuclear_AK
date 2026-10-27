@@ -50,8 +50,13 @@ bool initialize =
     initPrecursorsLiquidFuel_ && initReferenceState && neutroIter==0;
 
 
-if (initReferenceState)
+//- The references are established at the first solve of the run only: the
+//  next Picard sweeps of the first time step would otherwise read them back
+//  from reactorState, rounded to writePrecision by dictionary::set
+if (initReferenceState && !feedbackRefsSet_)
 {
+    feedbackRefsSet_ = true;
+
     //- TFuelRef limited as it appears in a fraction denominator if doing
     //  fastNeutrons (for the Doppler coeff)
 

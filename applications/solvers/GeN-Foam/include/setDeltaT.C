@@ -43,6 +43,43 @@ License
 
 void Foam::setDeltaT(Time& runTime, PtrList<solver>& solvers)
 {
+    // With adjustTimeStep, Time starts with the time step stored in the start
+    // time (uniform/time), if any, else with the controlDict deltaT. By
+    // default the run starts with the smaller of the two, so that a transient
+    // started from a steady state begins with the controlDict deltaT. With
+    // useStoredDeltaT, a run whose start time has a stored time step (a
+    // restart) keeps it, and continues the time-step sequence of the
+    // interrupted run. (Without adjustTimeStep, Time does not read the stored
+    // step: the run uses the controlDict deltaT in both cases)
+    if
+    (
+        runTime.controlDict().getOrDefault<bool>("useStoredDeltaT", false)
+     && runTime.controlDict().getOrDefault<bool>("adjustTimeStep", false)
+    )
+    {
+        const IOdictionary timeDict
+        (
+            IOobject
+            (
+                "time",
+                runTime.timeName(),
+                "uniform",
+                runTime,
+                IOobject::READ_IF_PRESENT,
+                IOobject::NO_WRITE,
+                IOobject::NO_REGISTER
+            )
+        );
+
+        if (timeDict.found("deltaT"))
+        {
+            Info<< "useStoredDeltaT: starting with the stored time step "
+                << runTime.deltaTValue() << nl << endl;
+
+            return;
+        }
+    }
+
     runTime.setDeltaT
     (
         min

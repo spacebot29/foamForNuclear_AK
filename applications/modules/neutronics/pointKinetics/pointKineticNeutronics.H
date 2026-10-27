@@ -352,6 +352,13 @@ protected:
     scalar TStructMechRef_;
     scalar TDrivelineRef_;
 
+    //- True once the feedback references (T*Ref_, rhoCoolRef_; for liquid
+    //  fuel also precEquilibriumReactivity_) are established, at the first
+    //  solve of the run. Later solves of the first time step (Picard sweeps)
+    //  keep them, instead of reading back the values that reactorState holds
+    //  rounded to writePrecision
+    bool feedbackRefsSet_;
+
     //- Fields necessary when an albedo boundary condition has been used
     //  to calculate the initial fluxes
     volScalarField Dalbedo_;
@@ -453,14 +460,19 @@ protected:
     //  is not re-established from the flow at the start of the run
     bool intPhiRefRestored_;
 
-    //- List of face labels over which to compute integral flow values
+    //- Faces of GEMFlowFaceZone over which to compute integral flow
+    //  values: the face label of an internal face, the index in its patch of
+    //  a boundary face (see phiPatches_). Faces on empty patches, and faces
+    //  on processor patches of which this processor is not the owner, are
+    //  left out
     labelList phiFaces_;
 
-    //- Surface areas of the phiFaces_ (I cannot access fvMesh from polyMesh,
-    //  which is the only mesh-related object I can access from the mapping,
-    //  thus magSf needs to be computed by calling the faceArea() method
-    //  of polyMesh. To avoid that, I calculated the areas only once and
-    //  store them in pgiMagSf_)
+    //- Patch of each of phiFaces_, -1 for an internal face
+    labelList phiPatches_;
+
+    //- Surface areas of the phiFaces_, with the sign of the face zone
+    //  orientation (flipMap). They are computed once from the faceAreas()
+    //  of the mesh
     scalarList phiMagSf_;
 
 private:
@@ -513,6 +525,9 @@ public:
         //- Compute driveline expansion reactivity from controlRod reactivity
         //  map given the absolute driveline expansion in meters
         scalar calcDrivelineReactivity(const scalar& drivelineExpansion);
+
+        //- Integral flow through GEMFlowFaceZone (sum over all processors)
+        scalar GEMZoneFlow() const;
 
         //- Compute GEM sodium height and their reactivity contributions
         Pair<scalar> calcGEMLevelAndReactivity();

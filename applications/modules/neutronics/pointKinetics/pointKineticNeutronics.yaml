@@ -162,7 +162,8 @@ description: |-
 
   - *Reference feedback state* — the reference temperatures/densities used for
     the feedback reactivities and the ``precEquilibriumReactivity`` — is
-    established at the first time step of *every* run and written to
+    established at the first solve of *every* run (the first Picard sweep of
+    its first time step), kept for the rest of the run, and written to
     *reactorState* (*timeFolder/uniform/reactorState*). On a restart it is read
     back from *reactorState*, so it does not have to be recomputed. This mirrors
     the solid-fuel behaviour and is independent of `initPrecursorsLiquidFuel`.
@@ -238,7 +239,9 @@ description: |-
   point-kinetics state is restored exactly. The time and the time step of the
   restart come from OpenFOAM (the time directory name, *uniform/time*) and from
   the solver start-up, which takes the smaller of the stored time step and the
-  ``deltaT`` of *controlDict*.
+  ``deltaT`` of *controlDict*. To continue an interrupted transient with its own
+  time steps, set ``useStoredDeltaT true`` in *controlDict* (with
+  ``adjustTimeStep true``): the start-up then keeps the stored time step.
 
   **Fission source restriction**
 
@@ -338,17 +341,30 @@ options:
     type: scalar
     required: false
     default:
-    description: <description>
+    description: |-
+      Reference sodium level (m) of the gas expansion modules (GEM): the GEM
+      level is the level given by the FFTF flow-fraction relation minus this
+      value. Required with ``GEMReactivityMap``. Set in *nuclearData*.
   - key: GEMFlowFaceZone
     type: word
     required: false
     default:
-    description: <description>
+    description: |-
+      Face zone of the fluid region through which the flow driving the GEM
+      level is integrated, as the sum of the flux ``phi`` times the face area
+      in the orientation of the zone (``flipMap``), relative to the flow at
+      the start of the transient. Internal faces, boundary faces (patch
+      value; faces on empty patches carry no flux) and, in parallel, faces
+      on processor patches (counted once) are supported. Set in *nuclearData*.
   - key: GEMReactivityMap
     type: list[scalar, scalar]
     required: false
     default:
-    description: <description>
+    description: |-
+      GEM reactivity as a function of the GEM level: (level reactivity)
+      pairs in descending order of level, interpolated linearly and constant
+      beyond the ends. With more than one pair the GEM reactivity is active.
+      Set in *nuclearData*.
   - key: absoluteDrivelineExpansionCoeff
     type: scalar
     required: false
@@ -476,6 +492,13 @@ usage:
 
       //- External source mode
       externalSourceMode  transient; // powerMonitoring // transient
+
+      //- powerMonitoring only: the source is modulated to keep the power at
+      //- its starting value. The modulation is multiplied, once per time step
+      //- (at its first solve, also with Picard sweeps), by
+      //- 1 + modulationFactor*(Ptarget - P(t - powerModulationDelay))/Ptarget*dt
+      modulationFactor        0.2;    // [1/s]
+      powerModulationDelay    2;      // [s]
 
       //- Beam energy per source particle
       beamEnergy          1.28160e-10; // [J/proton], 800 MeV/proton

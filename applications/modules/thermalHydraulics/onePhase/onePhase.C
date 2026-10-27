@@ -40,6 +40,55 @@ License
 #include "onePhase.H"
 #include "addToRunTimeSelectionTable.H"
 #include "regimeMapModel.H"
+#include "IOFieldField.H"
+
+// * * * * * * * * * * * * * * * Local Functions * * * * * * * * * * * * * * //
+
+namespace
+{
+
+//- True if the restart fields are written (controlDict writeRestartFields)
+bool writeRestartFields(const Foam::Time& runTime)
+{
+    return runTime.controlDict().lookupOrDefault<bool>
+    (
+        "writeRestartFields",
+        true
+    );
+}
+
+//- Precision to which the energy stored in the start time must match, cell
+//  by cell, the energy that the thermo derives from the temperature read, to
+//  be taken as the restart state: one unit in the 6th significant digit (the
+//  default writePrecision) of the energy and, through the heat capacity, of
+//  the temperature. When both come from the run being continued, they differ
+//  by the rounding of the written fields (at most half that unit with 6
+//  digits; nothing in binary or with 17 digits) and by the convergence of the
+//  thermo's temperature solve (round-off, or about 1e-9 of the energy for a
+//  heat capacity varying like that of sodium). A heat capacity changed by
+//  1 %, or a temperature changed by more than about 0.01 K, exceeds it
+const Foam::scalar restartEnergyPrecision = 1e-5;
+
+//- Create the old-time copy of every registered field of type FieldType of
+//  the registry that is written (AUTO_WRITE, the state read back on a
+//  restart), from its present value (old-time fields excluded)
+template<class FieldType>
+void createOldTimes(const Foam::objectRegistry& obr)
+{
+    for (const FieldType& field : obr.csorted<FieldType>())
+    {
+        if
+        (
+            field.writeOpt() == Foam::IOobject::AUTO_WRITE
+         && !field.name().ends_with("_0")
+        )
+        {
+            field.oldTime();
+        }
+    }
+}
+
+} // End anonymous namespace
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
@@ -95,7 +144,36 @@ Foam::solvers::onePhase::onePhase
     ),
     FSPair_(fluid_, structure_, *this),
     residual_(0),
-    energyResidual_(0)
+    energyResidual_(0),
+    restart_(false),
+    cumulContErrIO_
+    (
+        IOobject
+        (
+            "cumulativeContErr",
+            mesh.time().timeName(),
+            "uniform",
+            mesh,
+            IOobject::READ_IF_PRESENT,
+            writeRestartFields(mesh.time())
+          ? IOobject::AUTO_WRITE
+          : IOobject::NO_WRITE
+        ),
+        dimensionedScalar(word::null, dimMass, Zero)
+    ),
+    initialFluidMassIO_
+    (
+        IOobject
+        (
+            "initialFluidMass",
+            mesh.time().timeName(),
+            "uniform",
+            mesh,
+            IOobject::READ_IF_PRESENT,
+            IOobject::NO_WRITE
+        ),
+        dimensionedScalar(word::null, dimMass, Zero)
+    )
 {
 
     // Create turbulence model
@@ -126,18 +204,198 @@ Foam::solvers::onePhase::onePhase
     // alphaPhi, alphaRhoPhi fields were NOT found on disk
     fluid_.initAlphaPhis();
 
+    // Restart state written by a previous onePhase run (writeRestartFields)
+    readRestartState();
+
     // Initialize continuity errors. It's important to do it here or, if not
-    // solving for fluidMechanics, these would never get corrected
-    correctContErr();
+    // solving for fluidMechanics, these would never get corrected. On a
+    // restart of a run that solves the flow, the continuity error read from
+    // the start time is kept: it includes the time derivative of the
+    // density, which cannot be recomputed here
+    if
+    (
+        !restart_
+     || !mesh_.solutionDict().subDict("PIMPLE").get<bool>("solveFluidMechanics")
+     || !IOobject
+        (
+            fluid_.contErr().name(),
+            mesh_.time().timeName(),
+            mesh_,
+            IOobject::NO_READ
+        ).typeHeaderOk<volScalarField>(true)
+    )
+    {
+        correctContErr();
+    }
 
     // The total volumetric flux is the REAL fluid volumetric flux. Might
     // as well remove phi_ entirely as a field, I know... Maybe in the future
     phi_ = fluid_.alphaPhi();
 
-    // Compute initialFluidMass
-    initialFluidMass_ = fvc::domainIntegrate(fluid_.rho()*fluid_);
+    // The cumulative continuity error continues on a restart, else starts
+    // from zero
+    if (!restart_)
+    {
+        cumulContErrIO_.value() = 0;
+    }
+    fluid_.cumulContErr() = cumulContErrIO_.value();
+
+    // Fluid mass to which the pressure of closed compressible volumes is
+    // corrected (updatePP_rghRho_1p.H): on a restart the one of the
+    // interrupted run, written only where the correction applies
+    if
+    (
+        restart_
+     && IOobject
+        (
+            initialFluidMassIO_.name(),
+            mesh_.time().timeName(),
+            "uniform",
+            mesh_,
+            IOobject::NO_READ
+        ).typeHeaderOk<uniformDimensionedScalarField>(true)
+    )
+    {
+        initialFluidMass_.value() = initialFluidMassIO_.value();
+    }
+    else
+    {
+        initialFluidMass_ = fvc::domainIntegrate(fluid_.rho()*fluid_);
+        initialFluidMassIO_.value() = initialFluidMass_.value();
+    }
+    if
+    (
+        writeRestartFields(mesh_.time())
+     && p_rgh_.needReference()
+     && !fluid_.Boussinesq()
+     && fvc::domainIntegrate(fluid_.thermo().psi()).value()/gSum(mesh_.V())
+     >= 1e-8
+    )
+    {
+        initialFluidMassIO_.writeOpt(IOobject::AUTO_WRITE);
+    }
 
     Info << endl;
+}
+
+
+// * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * * //
+
+void Foam::solvers::onePhase::readRestartState()
+{
+    // The energy is the solved variable and the temperature is derived from
+    // it, but the thermo derives the energy from the temperature read from
+    // disk. With writeRestartFields the energy field is also written, and
+    // read back here: a restart then continues from the energy of the
+    // interrupted run. The temperature and the properties are unchanged: from
+    // the energy it derives from T, the thermo recovers exactly T
+    volScalarField& he = fluid_.thermo().he();
+
+    if (writeRestartFields(mesh_.time()))
+    {
+        he.writeOpt(IOobject::AUTO_WRITE);
+        fluid_.contErr().writeOpt(IOobject::AUTO_WRITE);
+    }
+
+    if
+    (
+        IOobject
+        (
+            he.name(),
+            mesh_.time().timeName(),
+            mesh_,
+            IOobject::NO_READ
+        ).typeHeaderOk<volScalarField>(true)
+    )
+    {
+        const volScalarField heStored
+        (
+            IOobject
+            (
+                he.name(),
+                mesh_.time().timeName(),
+                mesh_,
+                IOobject::MUST_READ,
+                IOobject::NO_WRITE,
+                IOobject::NO_REGISTER
+            ),
+            mesh_
+        );
+
+        // The stored energy is used only if it is the energy of the
+        // temperature read, as at a restart of the run that wrote both. A
+        // temperature changed since (setFields, mapFields, an edited T) or a
+        // changed thermophysical model gives another energy: the energy is
+        // then derived from the temperature, as without restart fields
+        const scalarField& heT(he.primitiveField());
+        const scalarField& heS(heStored.primitiveField());
+        const scalarField& T(fluid_.thermo().T().primitiveField());
+        const tmp<volScalarField> tCp(fluid_.thermo().Cp());
+        const scalarField& Cp(tCp().primitiveField());
+
+        // Largest difference, in units of the precision above
+        scalar mismatch(0);
+        forAll(heT, celli)
+        {
+            mismatch = max
+            (
+                mismatch,
+                mag(heS[celli] - heT[celli])
+               /(
+                    restartEnergyPrecision
+                   *(mag(heT[celli]) + Cp[celli]*mag(T[celli]))
+                  + VSMALL
+                )
+            );
+        }
+        reduce(mismatch, maxOp<scalar>());
+
+        if (debug)
+        {
+            Info<< "onePhase: stored " << he.name() << " against the "
+                << he.name() << " of the temperature read: largest difference "
+                << mismatch << " units of the 6th significant digit" << endl;
+        }
+
+        if (mismatch <= 1)
+        {
+            Info<< "Reading " << he.name() << " (restart)" << endl;
+
+            he == heStored;
+
+            restart_ = true;
+        }
+        else
+        {
+            WarningInFunction
+                << "The " << he.name() << " stored in the start time differs "
+                << "from the " << he.name() << " of the temperature read by up "
+                << "to " << mismatch << " units of their 6th significant "
+                << "digit: the temperature or the thermophysical model has "
+                << "changed since it was written (or the fields were written "
+                << "with fewer than 6 digits). " << he.name() << " is derived "
+                << "from the temperature, as without restart fields, and the "
+                << "run starts as a fresh run." << endl;
+        }
+    }
+
+    // On a restart, create the old-time copies of the written fields of the
+    // region now, from the values read. A field gets an old-time copy at its
+    // first oldTime(), which in the first time step of a run can come after
+    // the field was updated (p before the dpdt term of the energy equation,
+    // the passive-structure and fuel-pin temperatures between PIMPLE
+    // iterations), so the copy holds the updated value. In an uninterrupted
+    // run the copies exist from the first time step on and are stored at the
+    // start of each step: creating them here makes a restart do the same
+    if (restart_)
+    {
+        createOldTimes<volScalarField>(mesh_);
+        createOldTimes<volVectorField>(mesh_);
+        createOldTimes<volSymmTensorField>(mesh_);
+        createOldTimes<volTensorField>(mesh_);
+        createOldTimes<surfaceScalarField>(mesh_);
+        createOldTimes<IOFieldField<Field, scalar>>(mesh_);
+    }
 }
 
 
@@ -284,6 +542,7 @@ void Foam::solvers::onePhase::calcCumulContErr()
         reduce(totV, sumOp<scalar>());
 
         cumulContErr += deltaCumulContErr;
+        cumulContErrIO_.value() = cumulContErr;
 
         Info<< "Cumulative continuity error = "
             << (cumulContErr/totV)

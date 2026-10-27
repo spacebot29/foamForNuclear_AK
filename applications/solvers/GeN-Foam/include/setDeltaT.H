@@ -39,7 +39,9 @@ Global
     Foam::setDeltaT
 
 Description
-    Foam::setDeltaT sets the initial time-step according to the solver maxDeltaT
+    Foam::setDeltaT sets the initial time-step: the smaller of the time step
+    stored in the start time and the controlDict deltaT, or the stored time
+    step if the controlDict has useStoredDeltaT and adjustTimeStep true
     Foam::adjustDeltaT adjust the time-step according to the solver maxDeltaT
 
 SourceFiles
@@ -59,7 +61,7 @@ namespace Foam
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-//- Set the initial time-step according to the solver maxDeltaT
+//- Set the initial time-step (see Description)
 void setDeltaT(Time& runTime,  PtrList<solver>& solvers);
 
 //- Adjust the time-step according to the solver maxDeltaT

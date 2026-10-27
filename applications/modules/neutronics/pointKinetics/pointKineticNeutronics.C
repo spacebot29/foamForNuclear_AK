@@ -48,6 +48,8 @@ License
 #include "zeroGradientFvPatchFields.H"
 #include "addToRunTimeSelectionTable.H"
 #include "coordinateSystem.H"
+#include "emptyPolyPatch.H"
+#include "processorPolyPatch.H"
 
 #ifdef isCommDataLayerIncluded
 #include "commDataLayer.H"
@@ -286,6 +288,7 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
     TStructRef_(0.0),
     TStructMechRef_(0.0),
     TDrivelineRef_(0.0),
+    feedbackRefsSet_(false),
     Dalbedo_
     (
         IOobject
@@ -476,6 +479,7 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
         restart_ && reactorState_.found("GEMReferenceFlow", keyType::LITERAL)
     ),
     phiFaces_(0),
+    phiPatches_(0),
     phiMagSf_(0)
 {
     //  isFuel_ must be set before any setInitOneGroupFlux() call below, since
@@ -1337,6 +1341,26 @@ Foam::scalar Foam::solvers::pointKineticNeutronics::calcDrivelineReactivity
 }
 
 
+Foam::scalar Foam::solvers::pointKineticNeutronics::GEMZoneFlow() const
+{
+    const surfaceScalarField& phi(*phiOrig_);
+
+    scalar flow(0);
+    forAll(phiFaces_, i)
+    {
+        const label patchi(phiPatches_[i]);
+        flow +=
+        (
+            patchi < 0
+          ? phi[phiFaces_[i]]
+          : phi.boundaryField()[patchi][phiFaces_[i]]
+        )*phiMagSf_[i];
+    }
+
+    return returnReduce(flow, sumOp<scalar>());
+}
+
+
 // For now GEM REACTIVTY does NOT work in GeN-Foam 2.0
 Foam::Pair<Foam::scalar>
 Foam::solvers::pointKineticNeutronics::calcGEMLevelAndReactivity()
@@ -1356,38 +1380,66 @@ Foam::solvers::pointKineticNeutronics::calcGEMLevelAndReactivity()
             //For now hard-coding the fluid mesh to be named fluidRegion
             const fvMesh& THMesh(mesh_.time().lookupObjectRef<fvMesh>(regionName));
             phiOrig_ = THMesh.findObject<surfaceScalarField>("phi");
-            const labelList& faces
+
+            //  The faces of the zone, in the zone orientation (flipMap). An
+            //  internal face takes phi of the face, a boundary face the value
+            //  of its patch, and faces on empty patches carry no flux. A face
+            //  on a processor patch belongs to the zone on both processors: it
+            //  is counted once, on the owner side. decomposePar flips the
+            //  flipMap entry of every face it turns, so the sum is the same as
+            //  in serial
+            const faceZone& zone
             (
                 THMesh.faceZones()[nuclearData_.get<word>("GEMFlowFaceZone")]
             );
-            scalarField magSf(mag(THMesh.faceAreas()));
-            forAll(faces, i)
+            const boolList& flip(zone.flipMap());
+            const polyBoundaryMesh& patches(THMesh.boundaryMesh());
+            const scalarField magSf(mag(THMesh.faceAreas()));
+
+            DynamicList<label> faces(zone.size());
+            DynamicList<label> facePatches(zone.size());
+            DynamicList<scalar> faceMagSf(zone.size());
+            forAll(zone, i)
             {
-                const label& facei(faces[i]);
-                phiFaces_.append(facei);
-                phiMagSf_.append(magSf[facei]);
-                if (!intPhiRefRestored_)
+                const label facei(zone[i]);
+                label patchi(-1);
+                label patchFacei(facei);
+
+                if (!THMesh.isInternalFace(facei))
                 {
-                    intPhiRef_ += (*phiOrig_)[facei]*magSf[facei];
+                    patchi = patches.whichPatch(facei);
+                    const polyPatch& pp(patches[patchi]);
+                    if
+                    (
+                        isA<emptyPolyPatch>(pp)
+                     || (
+                            isA<processorPolyPatch>(pp)
+                         && !refCast<const processorPolyPatch>(pp).owner()
+                        )
+                    )
+                    {
+                        continue;
+                    }
+                    patchFacei = facei - pp.start();
                 }
+
+                faces.append(patchFacei);
+                facePatches.append(patchi);
+                faceMagSf.append(flip[i] ? -magSf[facei] : magSf[facei]);
             }
+            phiFaces_.transfer(faces);
+            phiPatches_.transfer(facePatches);
+            phiMagSf_.transfer(faceMagSf);
 
             //  The reference flow is the one at the start of the transient:
             //  on a restart it was read from reactorState
             if (!intPhiRefRestored_)
             {
-                reduce(intPhiRef_, sumOp<scalar>());
+                intPhiRef_ = GEMZoneFlow();
             }
         }
 
-        scalar intPhiFrac(0);
-        forAll(phiFaces_, i)
-        {
-            const label& facei(phiFaces_[i]);
-            intPhiFrac += (*phiOrig_)[facei]*phiMagSf_[i];
-        }
-        reduce(intPhiFrac, sumOp<scalar>());
-        intPhiFrac /= intPhiRef_;
+        const scalar intPhiFrac(GEMZoneFlow()/intPhiRef_);
 
         //  Specific FFTF relationship between flow fraction and GEM sodium
         //  level
