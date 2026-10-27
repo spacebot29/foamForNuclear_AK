@@ -5,6 +5,10 @@ description: |
   If the average SED on an axial slice goes over a critical value, the clad is considered to have failed.
   The SED field corresponds to the strain energy density.
   The CFP field corresponds to the SED field over the critical value. Thus if CFP > 1, the clad is considered failed.
+  The K1 field is the mode-I stress intensity factor of a crack of length `crackLength`,
+  K1 = sigma_YY sqrt(pi crackLength), with sigma_YY the YY component of the stress (the hoop
+  stress when y is the out-of-plane direction of the wedge, as in OFFBEAT's rod meshes).
+  K1 is written for post-processing only; the failure check uses the SED.
 
 options:
   - key: CH
@@ -29,7 +33,7 @@ usage:
             {
                 ...
 
-                failureModel 
+                failure
                 {
                     type ZircaloySed;
                     

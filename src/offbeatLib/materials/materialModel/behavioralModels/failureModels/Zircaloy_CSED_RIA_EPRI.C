@@ -138,7 +138,9 @@ bool Foam::Zircaloy_CSED_RIA_EPRI::isFailed
     
     // Sigma field and DSigma
     const volSymmTensorField& sig(mesh_.lookupObject<volSymmTensorField>("sigma"));
-    const volScalarField& sigYY(sig.component(symmTensor::YY));
+    // By value: component() returns a temporary, which a reference would
+    // outlive
+    const volScalarField sigYY(sig.component(symmTensor::YY));
 
     // SED critical value
     scalar criticalValue = (12.69 * exp(-0.002409 * CH_Value_) + 1.861) * 1e6 ;
