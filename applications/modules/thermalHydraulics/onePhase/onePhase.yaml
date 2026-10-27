@@ -25,7 +25,8 @@ description: |-
   the written fields from the values read. It then continues the interrupted run exactly, if that
   run was written with ``writePrecision 17`` and ``timePrecision 17`` (also
   in binary format: *uniform/time*, with the time step, is written in ASCII)
-  and if the restart starts with the stored time step. With the
+  and if the restart starts with the stored time step (``useStoredDeltaT
+  true`` in *controlDict*, with ``adjustTimeStep``). With the
   flow frozen (``solveFluidMechanics false``) the continuity error is
   recomputed as at a fresh start. The fluid flux read back takes the patch
   types of the present velocity boundary conditions.

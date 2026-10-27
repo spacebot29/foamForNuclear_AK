@@ -79,8 +79,10 @@ several  specialized keywords including:
      - Maximum Courant number for two-phase flow solvers.
    * - ``marginToPhaseChange``
      - Temperature margin before triggering phase change. 
+   * - ``useStoredDeltaT``
+     - With ``adjustTimeStep true``: if ``true``, a run whose start time has a stored time step (*uniform/time*, i.e. a time written by a previous run) starts with that step. By default (``false``) the first step is the smaller of the stored step and ``deltaT``, so that a transient started from a steady state begins with the small ``deltaT``. Set it to ``true`` to continue an interrupted transient with its own time-step sequence. (Without ``adjustTimeStep`` every run uses ``deltaT``.)
    * - ``writeRestartFields``
-     - Write, at each write time, the thermal-hydraulic state that a restart reads back besides the usual fields (fluxes; for the onePhase solver also the energy and the continuity error, see its documentation). With it, a onePhase restart continues the interrupted run exactly (``writePrecision 17`` and ``timePrecision 17``, also in binary format, and starting with the stored time step). Default ``true``.
+     - Write, at each write time, the thermal-hydraulic state that a restart reads back besides the usual fields (fluxes; for the onePhase solver also the energy and the continuity error, see its documentation). With it, a onePhase restart continues the interrupted run exactly (``writePrecision 17`` and ``timePrecision 17``, also in binary format, and ``useStoredDeltaT true``). Default ``true``.
 
 An additional option for mesh manipulation called ``removeBaffles``. This allows to select the physics that require the creation of a ghost mesh without baffles. This ghost mesh allows for better mesh-to-mesh projections between different physics. 
 

@@ -238,7 +238,9 @@ description: |-
   point-kinetics state is restored exactly. The time and the time step of the
   restart come from OpenFOAM (the time directory name, *uniform/time*) and from
   the solver start-up, which takes the smaller of the stored time step and the
-  ``deltaT`` of *controlDict*.
+  ``deltaT`` of *controlDict*. To continue an interrupted transient with its own
+  time steps, set ``useStoredDeltaT true`` in *controlDict* (with
+  ``adjustTimeStep true``): the start-up then keeps the stored time step.
 
   **Fission source restriction**
 
