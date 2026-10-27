@@ -447,11 +447,10 @@ if(nuclearData_.found("updatePowerFields"))
     }
 }
 
-//- Write power to reactorState
-if (mesh_.time().write())
-{
-    reactorState_.set("power", power_);
-}
+//- Keep the restart state in reactorState current. reactorState is
+//  AUTO_WRITE: whenever it is written with the fields (at the end of a
+//  written time step, or by a writeNow), it holds the values of the last solve
+setRestartState();
 
 
 

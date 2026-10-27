@@ -75,6 +75,30 @@ if (externalSourceNeutronics_)
             timeOutput - powerModulationDelay_
         ));
 
+        //- Drop the entries that no later look-up can reach (look-up times
+        //  only grow): the look-ups are unchanged, and the record, which is
+        //  part of the restart state, stays bounded
+        label firstNeeded = 0;
+        forAll(powerRecordPtr_, i)
+        {
+            if (powerRecordPtr_[i].first() <= timeOutput - powerModulationDelay_)
+            {
+                firstNeeded = i;
+            }
+        }
+        if (firstNeeded > 0)
+        {
+            powerRecordPtr_ = List<Tuple2<scalar, scalar>>
+            (
+                SubList<Tuple2<scalar, scalar>>
+                (
+                    powerRecordPtr_,
+                    powerRecordPtr_.size() - firstNeeded,
+                    firstNeeded
+                )
+            );
+        }
+
         externalSourceModulation_ = externalSourceModulation_ * (
             1. + modulationFactor_ * (powerTarget_ - powerDelayed)/powerTarget_ * mesh_.time().deltaT().value()
         );
@@ -193,12 +217,10 @@ forAllIter
     i++;
 }
 
-//- Write precursorPowers to reactorState
-if (TFuel_.mesh().time().write())
-{
-    reactorState_.set("power", power_);
-    reactorState_.set("precursorPowers", precursorPowers_);
-}
+//- Keep the restart state in reactorState current. reactorState is
+//  AUTO_WRITE: whenever it is written with the fields (at the end of a
+//  written time step, or by a writeNow), it holds the values of the last solve
+setRestartState();
 
 if(nuclearData_.found("updatePowerFields"))
 {

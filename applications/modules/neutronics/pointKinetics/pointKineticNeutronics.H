@@ -169,6 +169,14 @@ Optional external neutron source file "externalSource"
     }
 \endverbatim
 
+Restart: the state of the point kinetics (power, fission power, precursor
+powers, external source reference, modulation and power record, GEM reference
+flow) is kept in uniform/reactorState (setRestartState), next to the reference
+feedback state; liquid fuel also writes the field initOneGroupFlux. The
+constructor reads it back when reactorState has fissionPower, and then keeps
+the oneGroupFlux read. The reactorState entries are text with writePrecision
+digits: with writePrecision 17 the point-kinetics state is restored exactly.
+
 
 SourceFiles
     pointKineticNeutronics.C
@@ -207,6 +215,10 @@ protected:
 
     //-
     IOdictionary nuclearData_;
+
+    //- True on a restart of this solver: reactorState holds the state
+    //  stored by setRestartState in an earlier run (marked by fissionPower)
+    const bool restart_;
 
     //- Total power, sum of fission power and decay power
     scalar power_;
@@ -437,6 +449,10 @@ protected:
     //- Reference surface-integrated value of phi
     scalar intPhiRef_;
 
+    //- True if intPhiRef_ was read from reactorState (restart), so that it
+    //  is not re-established from the flow at the start of the run
+    bool intPhiRefRestored_;
+
     //- List of face labels over which to compute integral flow values
     labelList phiFaces_;
 
@@ -480,6 +496,10 @@ public:
         //  the oneGroupFlux after proper initialization
         void setInitOneGroupFlux();
 
+        //- Update the quantities derived from initOneGroupFlux: its
+        //  normalised shape and the fuel-weighted integral of its square
+        void normaliseInitOneGroupFlux();
+
         //- Used to set the *FeedbackCellField fields
         void setCellField
         (
@@ -496,6 +516,13 @@ public:
 
         //- Compute GEM sodium height and their reactivity contributions
         Pair<scalar> calcGEMLevelAndReactivity();
+
+        //- Store in reactorState the state that a restart needs to resume
+        //  the transient (power, fission power, precursor powers, external
+        //  source state, GEM reference flow). Called at the end of each
+        //  solve, so that reactorState (AUTO_WRITE) is current whenever it is
+        //  written; the constructor reads the state back on a restart
+        void setRestartState();
 
         //- Solve pointKinetics
         virtual void correctPhysics();

@@ -148,7 +148,7 @@ description: |-
 
   - If calculated fluxes are available in *neutroRegion*, these will be user to recalculate and overwrite *oneGroupFlux*.
   - If no fluxes are available, the neutronics sub-solver will use the provided *oneGroupFlux*
-  - If the ``initialOneGroupFluxByZone`` keyword is used in *neutronicsProperties*, this will be used to overwrite *oneGroupFlux*
+  - If the ``initialOneGroupFluxByZone`` keyword is used in *nuclearData*, this will be used to overwrite *oneGroupFlux* (not on a restart, see below)
 
   **Liquid-fuel precursor initialization and restart**
 
@@ -197,6 +197,48 @@ description: |-
 
   Both modes solve the same equation, so a converged pseudo-time march and the
   direct solve give the same precursor distribution and ``liquidFuelBeta``.
+
+  **Restart**
+
+  The point-kinetics state is scalar and lives in *reactorState*
+  (*timeFolder/uniform/reactorState*), next to the fields. The sub-solver keeps
+  in it, besides the reference feedback state described above:
+
+  - ``power`` and ``fissionPower``, the total and fission power;
+  - ``precursorPowers`` (solid fuel; liquid fuel keeps its precursors in the
+    ``precPKStar*`` fields);
+  - with an external source: ``externalSourcePowerRef`` (the source power of
+    the starting steady state), ``externalSourceModulation``, ``powerTarget``
+    and, in ``powerMonitoring`` mode, ``powerRecord`` (the part of the power
+    history still needed for the delayed power);
+  - with a GEM: ``GEMReferenceFlow``, the integral flow through
+    ``GEMFlowFaceZone`` at the start of the transient, to which the GEM level
+    refers.
+
+  Liquid fuel also writes the field ``initOneGroupFlux``, the flux shape of the
+  precursor source.
+
+  ``fissionPower`` marks a restart state. A run started from a written time that
+  has it (``startFrom latestTime``) reads these entries back and keeps the
+  ``oneGroupFlux`` read (it is neither re-initialized from
+  ``initialOneGroupFluxByZone`` nor rebuilt from the group fluxes). Without
+  ``fissionPower`` (a fresh start) none of them is read except ``power`` and,
+  if given, ``precursorPowers``: the fission power is ``power`` minus the decay
+  power, the precursors are at equilibrium unless ``precursorPowers`` is given,
+  the source refers to the starting fission power and the GEM reference flow is
+  taken at the first time step. To start a *new* transient from a written time,
+  delete ``fissionPower``, ``powerTarget``, ``externalSourcePowerRef``,
+  ``externalSourceModulation``, ``powerRecord`` and ``GEMReferenceFlow`` (and
+  ``precursorPowers`` for an equilibrium start); keep ``power``. For liquid fuel,
+  restart with ``initPrecursorsLiquidFuel false``, otherwise the first time step
+  re-initializes the precursors.
+
+  Like any dictionary entry, these are written as text with ``writePrecision``
+  significant digits, also in binary format: with ``writePrecision 17`` the
+  point-kinetics state is restored exactly. The time and the time step of the
+  restart come from OpenFOAM (the time directory name, *uniform/time*) and from
+  the solver start-up, which takes the smaller of the stored time step and the
+  ``deltaT`` of *controlDict*.
 
   **Fission source restriction**
 
