@@ -493,6 +493,13 @@ usage:
       //- External source mode
       externalSourceMode  transient; // powerMonitoring // transient
 
+      //- powerMonitoring only: the source is modulated to keep the power at
+      //- its starting value. The modulation is multiplied, once per time step
+      //- (at its first solve, also with Picard sweeps), by
+      //- 1 + modulationFactor*(Ptarget - P(t - powerModulationDelay))/Ptarget*dt
+      modulationFactor        0.2;    // [1/s]
+      powerModulationDelay    2;      // [s]
+
       //- Beam energy per source particle
       beamEnergy          1.28160e-10; // [J/proton], 800 MeV/proton
 
