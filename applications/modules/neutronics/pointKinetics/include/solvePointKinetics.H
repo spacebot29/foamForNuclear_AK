@@ -10,8 +10,13 @@ if(mesh_.time().timeIndex() == mesh_.time().startTimeIndex()+1)
 
 
 #include "computeFeedbackFieldValues.H"
-if (initialize)
+//- The references are established at the first solve of the run only: the
+//  next Picard sweeps of the first time step would otherwise read them back
+//  from reactorState, rounded to writePrecision by dictionary::set
+if (initialize && !feedbackRefsSet_)
 {
+    feedbackRefsSet_ = true;
+
 
         //- TFuelRef limited as it appears in a fraction denominator if doing
     //  fastNeutrons (for the Doppler coeff)

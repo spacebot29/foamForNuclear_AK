@@ -288,6 +288,7 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
     TStructRef_(0.0),
     TStructMechRef_(0.0),
     TDrivelineRef_(0.0),
+    feedbackRefsSet_(false),
     Dalbedo_
     (
         IOobject

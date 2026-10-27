@@ -162,7 +162,8 @@ description: |-
 
   - *Reference feedback state* — the reference temperatures/densities used for
     the feedback reactivities and the ``precEquilibriumReactivity`` — is
-    established at the first time step of *every* run and written to
+    established at the first solve of *every* run (the first Picard sweep of
+    its first time step), kept for the rest of the run, and written to
     *reactorState* (*timeFolder/uniform/reactorState*). On a restart it is read
     back from *reactorState*, so it does not have to be recomputed. This mirrors
     the solid-fuel behaviour and is independent of `initPrecursorsLiquidFuel`.

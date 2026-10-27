@@ -352,6 +352,13 @@ protected:
     scalar TStructMechRef_;
     scalar TDrivelineRef_;
 
+    //- True once the feedback references (T*Ref_, rhoCoolRef_; for liquid
+    //  fuel also precEquilibriumReactivity_) are established, at the first
+    //  solve of the run. Later solves of the first time step (Picard sweeps)
+    //  keep them, instead of reading back the values that reactorState holds
+    //  rounded to writePrecision
+    bool feedbackRefsSet_;
+
     //- Fields necessary when an albedo boundary condition has been used
     //  to calculate the initial fluxes
     volScalarField Dalbedo_;
