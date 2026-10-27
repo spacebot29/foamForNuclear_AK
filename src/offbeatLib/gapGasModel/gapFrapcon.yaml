@@ -10,6 +10,11 @@ description: |
   - multiple free-volume regions (gap, plena, central hole, cracks),
   - instantaneous pressure equalization over the entire free volume.
 
+  The gas mass is that at the start of the time step plus the fission gas
+  released during the step. When the model is called more than once per time
+  step (e.g. in the Picard sweeps of a GeN-Foam region), every call starts from
+  the gas at the start of the step.
+
 formulation: |
   The gas pressure is going to be calculated as:
 

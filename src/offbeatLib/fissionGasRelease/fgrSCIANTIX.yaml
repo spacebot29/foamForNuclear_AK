@@ -20,6 +20,10 @@ formulation: |
   4. At the end of the time step, updated SCIANTIX variables are stored and
      synchronized with OFFBEAT fields.
 
+  When the model is called more than once per time step (e.g. in the Picard
+  sweeps of a GeN-Foam region), every call starts from the SCIANTIX state at
+  the start of the step, so the step is integrated once.
+
 admonitions:
   - kind: note
     body: |

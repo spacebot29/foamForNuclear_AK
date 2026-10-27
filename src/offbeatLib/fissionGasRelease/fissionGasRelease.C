@@ -108,7 +108,16 @@ Foam::fissionGasRelease::fissionGasRelease
             "intergranularGasSwelling", dimless, symmTensor::zero
         ),
         zeroGradientFvPatchField<scalar>::typeName
-    )
+    ),
+    stateTimeIndex_(-1),
+    stateAdvanced_(false),
+    stateFields_(),
+    stateFields0_(),
+    intragranularGasSwelling0_(),
+    intergranularGasSwelling0_(),
+    fgrStart_(),
+    molFGR0_(0),
+    molHe0_(0)
 {
     // Set maximum fgr allowed per timestep (used in case of adjustable time 
     // step)
@@ -296,6 +305,60 @@ Foam::fissionGasRelease::~fissionGasRelease()
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
+
+void Foam::fissionGasRelease::addStateField(scalarField& f)
+{
+    const label n = stateFields_.size();
+    stateFields_.resize(n + 1);
+    stateFields_.set(n, &f);
+}
+
+
+bool Foam::fissionGasRelease::startOfStepState()
+{
+    const label timeIndex = mesh_.time().timeIndex();
+
+    if (timeIndex != stateTimeIndex_)
+    {
+        // First call of the time step: keep its start state
+        stateFields0_.resize(stateFields_.size());
+        forAll(stateFields_, i)
+        {
+            stateFields0_[i] = stateFields_[i];
+        }
+        intragranularGasSwelling0_ = intragranularGasSwelling_.primitiveField();
+        intergranularGasSwelling0_ = intergranularGasSwelling_.primitiveField();
+        fgrStart_ = fgr_;
+        molFGR0_ = molFGR_;
+        molHe0_ = molHe_;
+
+        stateTimeIndex_ = timeIndex;
+        stateAdvanced_ = false;
+
+        return false;
+    }
+
+    if (stateAdvanced_)
+    {
+        // Later call of the same time step: start again from its start state
+        forAll(stateFields_, i)
+        {
+            stateFields_[i] = stateFields0_[i];
+        }
+        intragranularGasSwelling_.primitiveFieldRef() = intragranularGasSwelling0_;
+        intergranularGasSwelling_.primitiveFieldRef() = intergranularGasSwelling0_;
+        fgr_ = fgrStart_;
+        molFGR_ = molFGR0_;
+        molHe_ = molHe0_;
+
+        stateAdvanced_ = false;
+
+        return true;
+    }
+
+    return false;
+}
+
 
 Foam::scalar Foam::fissionGasRelease::nextDeltaT()
 {

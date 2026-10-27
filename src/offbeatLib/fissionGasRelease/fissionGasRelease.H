@@ -63,6 +63,7 @@ SourceFiles
 #include "IOdictionary.H"
 #include "materials.H"
 #include "fuelMaterial.H"
+#include "UPtrList.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -138,6 +139,53 @@ protected:
         
         //- Inter-granular gas swelling        
         volSymmTensorField intergranularGasSwelling_;
+
+        // State at the start of the time step. A model called more than
+        // once per time step (e.g. in the Picard sweeps of a GeN-Foam
+        // region) restores it, so that every call starts from the start of
+        // the step.
+
+            //- Time index of the stored start-of-step state (-1: none yet)
+            label stateTimeIndex_;
+
+            //- True once updateVariables has advanced the state in the
+            //  present time step
+            bool stateAdvanced_;
+
+            //- State fields of the model (registered with addStateField)
+            UPtrList<scalarField> stateFields_;
+
+            //- Their values at the start of the time step
+            List<scalarField> stateFields0_;
+
+            //- Gas swelling at the start of the time step
+            symmTensorField intragranularGasSwelling0_;
+            symmTensorField intergranularGasSwelling0_;
+
+            //- fgr fraction and released moles at the start of the time step
+            scalarField fgrStart_;
+            scalar molFGR0_;
+            scalar molHe0_;
+
+
+    // Protected Member Functions
+
+        //- Register a state field, i.e. one that updateVariables advances
+        //  over the time step: it is restored at a repeated call
+        void addStateField(scalarField& f);
+
+        //- To be called at the start of correct() and updateVariables().
+        //  At the first call of a time step, store the state (the registered
+        //  fields, the gas swelling, fgr and the released moles); at a later
+        //  call of the same time step, after updateVariables has advanced it,
+        //  restore it. Return true if the state was restored.
+        bool startOfStepState();
+
+        //- To be called at the end of updateVariables()
+        void stateAdvanced()
+        {
+            stateAdvanced_ = true;
+        }
 
 public:
 

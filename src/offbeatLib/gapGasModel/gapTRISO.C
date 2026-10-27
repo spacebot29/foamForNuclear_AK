@@ -435,6 +435,10 @@ void Foam::gapTRISO::correctMolFractions()
 
 void Foam::gapTRISO::correctMass()
 {
+    // The fgr model gives the moles released since the start of the time
+    // step: add them to the gas at its start
+    commitPreviousTimeStep();
+
     //- Obtain list of gas components included in the fgr model
     const wordList& gasNames(fgr_.gasComponents());
 

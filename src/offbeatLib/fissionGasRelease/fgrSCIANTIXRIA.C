@@ -208,6 +208,16 @@ Foam::fgrSCIANTIXRIA::fgrSCIANTIXRIA
         damageReleaseThreshold_ = 
         fissionGasReleaseDict_.lookupOrDefault("damageReleaseThreshold", 0.85);
     }
+
+    // State advanced by updateVariables (the release criteria move gas to
+    // the released inventory), restored when the model is called again
+    // within a time step
+    addStateField(Gas_released_);
+    addStateField(Gas_boundary_);
+    addStateField(Gas_grain_);
+    addStateField(Helium_released_);
+    addStateField(Helium_boundary_);
+    addStateField(Helium_grain_);
 }
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
@@ -219,6 +229,9 @@ Foam::fgrSCIANTIXRIA::~fgrSCIANTIXRIA()
 
 void Foam::fgrSCIANTIXRIA::correct()
 {    
+    // Every call of a time step starts from the state at its start
+    startOfStepState();
+
     intragranularGasSwelling_.storePrevIter();
     intergranularGasSwelling_.storePrevIter();
 
@@ -322,6 +335,9 @@ void Foam::fgrSCIANTIXRIA::correct()
 
 void Foam::fgrSCIANTIXRIA::updateVariables()
 {
+    // Every call of a time step starts from the state at its start
+    startOfStepState();
+
     const scalarField& Ti = mesh_.lookupObject<volScalarField>("T").internalField();
     const scalarField& BuEffi = Effective_burn_up_;
     const scalarField& damage_ = mesh_.lookupObject<volScalarField>("damage").internalField();
@@ -399,6 +415,9 @@ void Foam::fgrSCIANTIXRIA::updateVariables()
     Info << "fgr% " << gSum(released)/max(gSum(produced),SMALL)*100 << endl;
     Info << "fgr% (RIA, relative) " << gSum(released - released0)/max(
         gSum(produced - released0),SMALL)*100 << nl << endl;
+
+    // The state now holds the end of the time step
+    stateAdvanced();
 }
 
 
