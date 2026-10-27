@@ -340,17 +340,30 @@ options:
     type: scalar
     required: false
     default:
-    description: <description>
+    description: |-
+      Reference sodium level (m) of the gas expansion modules (GEM): the GEM
+      level is the level given by the FFTF flow-fraction relation minus this
+      value. Required with ``GEMReactivityMap``. Set in *nuclearData*.
   - key: GEMFlowFaceZone
     type: word
     required: false
     default:
-    description: <description>
+    description: |-
+      Face zone of the fluid region through which the flow driving the GEM
+      level is integrated, as the sum of the flux ``phi`` times the face area
+      in the orientation of the zone (``flipMap``), relative to the flow at
+      the start of the transient. Internal faces, boundary faces (patch
+      value; faces on empty patches carry no flux) and, in parallel, faces
+      on processor patches (counted once) are supported. Set in *nuclearData*.
   - key: GEMReactivityMap
     type: list[scalar, scalar]
     required: false
     default:
-    description: <description>
+    description: |-
+      GEM reactivity as a function of the GEM level: (level reactivity)
+      pairs in descending order of level, interpolated linearly and constant
+      beyond the ends. With more than one pair the GEM reactivity is active.
+      Set in *nuclearData*.
   - key: absoluteDrivelineExpansionCoeff
     type: scalar
     required: false
