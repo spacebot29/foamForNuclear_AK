@@ -6,6 +6,10 @@ description: |
 
   This law requires a `yieldStress` model to be provided as a sub-dictionary.
 
+  The yield stress grows by the hardening increment of each time step. Every
+  call within a time step (e.g. the Picard sweeps of a GeN-Foam region)
+  starts from its value at the start of the step.
+
 options:
   - key: yieldStress
     type: yieldStress
