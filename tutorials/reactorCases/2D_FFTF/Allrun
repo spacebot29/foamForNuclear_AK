@@ -72,7 +72,7 @@ setTransient()
     foamDictionary $1/system/fluidRegion/fvSolution -entry relaxationFactors.equations.p_rgh -set 0.8
     foamDictionary $1/system/fluidRegion/fvSolution -entry relaxationFactors.equations.p_rghFinal -set 1.0
     foamDictionary $1/system/controlDict -entry maxDeltaT -set 1;
-    cp $1/transient/regionsDict $1/system/regionsDict
+    cp dictionaries/transient/regionsDict $1/system/regionsDict
     GeN-Foam -initializeMappedFields -case $1
     printf "Case set!\n\n"
 }
@@ -94,9 +94,10 @@ do
         esac
 
         # Start gnuplot if it exist
-        if command -v gnuplot &> /dev/null
+        if command -v gnuplot > /dev/null 2>&1
         then
-            gnuplot -e "log='$caseName/log.$exe'" residuals - &> /dev/null &
+            gnuplot -e "log='$caseName/log.$exe'" residuals - > /dev/null 2>&1 &
+            gnuplotPid=$!
         else
             echo "gnuplot could not be found"
         fi
@@ -105,7 +106,8 @@ do
         $exe -case $caseName | tee "$caseName/log.GeN-Foam"
 
         # Kill gnuplot if it was started
-        pkill -x gnuplot &> /dev/null
+        [ -z "$gnuplotPid" ] || kill "$gnuplotPid" > /dev/null 2>&1
+        gnuplotPid=
     fi
 done
 

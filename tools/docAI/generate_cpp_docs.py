@@ -34,6 +34,11 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 
+# Doxygen is deployed per documentation version (public/<stable|latest>/doxygen/),
+# so the source-code links must follow the branch being built.
+DEPLOY_BRANCH = os.getenv("SPHINX_DEPLOY_BRANCH", "stable")  # "stable" or "latest"
+DOXYGEN_URL = f"https://foamfornuclear.gitlab.io/foamForNuclear/{DEPLOY_BRANCH}/doxygen"
+
 #==============================================================================*
 
 def write_if_changed(path, text: str) -> None:
@@ -809,9 +814,9 @@ def render_rst_from_yaml(y: dict, class_name: str, type_name: str | None = None)
     # ---- Links -------------------------------------------------------------
     out.append(".. rubric:: Links")
     out.append("")
-    out.append(f"- `Doxygen doc <https://foamfornuclear.gitlab.io/foamForNuclear/doxygen/{class_name}_8H.html>`_")
-    out.append(f"- `{class_name}.H <https://foamfornuclear.gitlab.io/foamForNuclear/doxygen/{class_name}_8H_source.html>`_")
-    out.append(f"- `{class_name}.C <https://foamfornuclear.gitlab.io/foamForNuclear/doxygen/{class_name}_8C_source.html>`_")
+    out.append(f"- `Doxygen doc <{DOXYGEN_URL}/{class_name}_8H.html>`_")
+    out.append(f"- `{class_name}.H <{DOXYGEN_URL}/{class_name}_8H_source.html>`_")
+    out.append(f"- `{class_name}.C <{DOXYGEN_URL}/{class_name}_8C_source.html>`_")
     out.append("")
 
     # ---- AI provenance admonition (end of page) ----------------------------
@@ -860,9 +865,9 @@ def render_rst_from_H(class_name: str, description: str, options: str, usage: st
 
     body.append("Link to code")
     body.append("============\n")
-    body.append(f"- `Doxygen doc <https://foamfornuclear.gitlab.io/foamForNuclear/doxygen/{class_name}_8H.html>`_")
-    body.append(f"- `{class_name}.H <https://foamfornuclear.gitlab.io/foamForNuclear/doxygen/{class_name}_8H_source.html>`_")
-    body.append(f"- `{class_name}.C <https://foamfornuclear.gitlab.io/foamForNuclear/doxygen/{class_name}_8C_source.html>`_")
+    body.append(f"- `Doxygen doc <{DOXYGEN_URL}/{class_name}_8H.html>`_")
+    body.append(f"- `{class_name}.H <{DOXYGEN_URL}/{class_name}_8H_source.html>`_")
+    body.append(f"- `{class_name}.C <{DOXYGEN_URL}/{class_name}_8C_source.html>`_")
     body.append("")
 
     return "\n".join(head + body)

@@ -941,7 +941,7 @@ void Foam::structure::constructHeatExchangers()
             (
                 IOobject
                 (
-                    "",
+                    "iA.HX",
                     mesh_.time().timeName(),
                     mesh_,
                     IOobject::NO_READ,

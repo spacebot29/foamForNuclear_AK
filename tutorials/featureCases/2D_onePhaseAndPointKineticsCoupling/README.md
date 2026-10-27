@@ -24,7 +24,10 @@ Three transients are simulated:
     nuclearData`) is arbitrarily set to 100 pcm/cm (more than one
     order of magnitude higher than realistic values, used here only for feature
     demonstration purposes). The absolute driveline expansion coefficient
-    is assumed to be 8e-5 m/K;
+    is assumed to be 8e-5 m/K (`absoluteDrivelineExpansionCoeff` in
+    `nuclearData`; the Allrun sets it to 0 in the other two transients). The
+    driveline temperature is the flux-weighted `TStruct` of the neutronics
+    region, which this transient maps from the coolant temperature `T`;
 
 - like the first transient, but with time dependent insertion of reactivity
   from Boron (removal). This reactivity profile is specified in nuclearData
@@ -63,9 +66,11 @@ after, the time scales are compatible with fuel and driveline heat-up scales,
 so that negative reactivity effects kick in. The interplay between power, fuel
 temperature and driveline expansion and change in precursor population is what
 ultimately shapes the power profile. In the case with driveline feedbacks, the
-power quickly reaches a steady state, while in the one without, it is not
-reached within the transient time scale. However it will, as the total
-reactivity approaches 0 as the fuel slowly heats up.
+driveline reactivity reaches about -9 pcm after 5 s and -18 pcm at 200 s, and
+the power levels off at about 1.32-1.37e7 W, while in the one without it keeps
+rising, to about 1.53e7 W at 200 s, and does not reach a steady state within
+the transient time scale. However it will, as the total reactivity approaches
+0 as the fuel slowly heats up.
 
 --------------------------------------------------------------------------------
 

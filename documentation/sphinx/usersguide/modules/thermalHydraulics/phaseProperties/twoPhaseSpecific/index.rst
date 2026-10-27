@@ -27,7 +27,7 @@ Each of the two subdictionaries should contain the following keywords
      - Residual fluid volume fraction  below which the fluid temperature is not obtained from the enthalpy equation solution, but is set to  the fluid1-fluid2 interfacial temperature. This is applied on a cell-by-cell basis (e.g. only in those cells whose volumeFraction of this fluid is below thermoResidualAlpha). This is meant to be used to stabilize the temperature field of a fluid being produced during phase change (either boiling or condensation). In fact, small inaccuracies in the calculation of the absolute enthalpy of a phase with a small volume fraction will translate into large inaccuracies in the  temperature. Note that thermoResidualAlpha is expressed relatively to the available volume for fluid flow, thus accounting for possible structures. Defaults to 0.
    * - ``writeRestartFields``
      - N
-     - If true, write additional fields to disk that quickly allow residuals to converge to their pre-restart values if restarting the simulation from a certain time-step. Defaults to false
+     - If true, write additional fields to disk that quickly allow residuals to converge to their pre-restart values if restarting the simulation from a certain time-step. Set in *controlDict* (see :ref:`solution control <solutionControlGF>`). Defaults to true
    * - ``dispersedDiameterModel``
      - Y
      - Model used to calculate the diameter of the phase bubbles or droplets when the phase is dispersed. Options available are the templated ``constant``, ``byRegime``, or the specific models available in foamForNuclear (see :ref:`fluid diameter models <modules_thermalHydraulics_porousMedium_fluidDiameterModels>`)

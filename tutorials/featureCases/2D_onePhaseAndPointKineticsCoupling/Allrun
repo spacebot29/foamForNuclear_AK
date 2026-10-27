@@ -52,7 +52,9 @@ setTransientNoDriveline()
     foamDictionary $2/system/controlDict -entry writeInterval -set 10
     cp dictionaries/transient/neutronicsProperties_noBoron $2/constant/neutroRegion/neutronicsProperties
     cp dictionaries/transient/nuclearData_noBoron $2/constant/neutroRegion/nuclearData
-    foamDictionary $2/constant/neutroRegion/neutronicsProperties -entry nuclearData.absoluteDrivelineExpansionCoeff -set 0.0
+    # absoluteDrivelineExpansionCoeff is read from nuclearData (sed keeps the
+    # other entries as written; foamDictionary would round them to 6 digits)
+    sed -i 's/^[[:space:]]*absoluteDrivelineExpansionCoeff[[:space:]].*/absoluteDrivelineExpansionCoeff 0;/' $2/constant/neutroRegion/nuclearData
     cp dictionaries/transient/regionsDict $2/system/regionsDict
     GeN-Foam -initializeMappedFields -case $2
 }
@@ -68,8 +70,13 @@ setTransientWithDriveline()
     foamDictionary $2/system/controlDict -entry writeInterval -set 10
     cp dictionaries/transient/neutronicsProperties_noBoron $2/constant/neutroRegion/neutronicsProperties
     cp dictionaries/transient/nuclearData_noBoron $2/constant/neutroRegion/nuclearData
-    foamDictionary $2/constant/neutroRegion/neutronicsProperties -entry nuclearData.absoluteDrivelineExpansionCoeff -set 8e-5
+    sed -i 's/^[[:space:]]*absoluteDrivelineExpansionCoeff[[:space:]].*/absoluteDrivelineExpansionCoeff 8e-05;/' $2/constant/neutroRegion/nuclearData
     cp dictionaries/transient/regionsDict $2/system/regionsDict
+    # The driveline expansion follows TStruct: map the coolant temperature to it
+    foamDictionary $2/system/regionsDict -entry mappings.neutroRegion.fluidRegion.sourceFields \
+        -set "( T thermo:rho T.fuelAvForNeutronics T.cladAvForNeutronics T.passiveStructure T )"
+    foamDictionary $2/system/regionsDict -entry mappings.neutroRegion.fluidRegion.targetFields \
+        -set "( TCool rhoCool TFuel TClad TStructMech TStruct )"
     GeN-Foam -initializeMappedFields -case $2
 }
 
@@ -80,7 +87,9 @@ setTransientWithBoron()
     printf "Setting transient with driveline case...\n"
     cp dictionaries/transient/neutronicsProperties_withBoron $2/constant/neutroRegion/neutronicsProperties
     cp dictionaries/transient/nuclearData_withBoron $2/constant/neutroRegion/nuclearData
-    foamDictionary $2/constant/neutroRegion/neutronicsProperties -entry nuclearData.absoluteDrivelineExpansionCoeff -set 0.0
+    # absoluteDrivelineExpansionCoeff is read from nuclearData (sed keeps the
+    # other entries as written; foamDictionary would round them to 6 digits)
+    sed -i 's/^[[:space:]]*absoluteDrivelineExpansionCoeff[[:space:]].*/absoluteDrivelineExpansionCoeff 0;/' $2/constant/neutroRegion/nuclearData
     foamDictionary $2/system/controlDict -entry startTime -set 100
     foamDictionary $2/system/controlDict -entry endTime -set 200
     foamDictionary $2/system/controlDict -entry deltaT -set 1e-6
@@ -108,9 +117,10 @@ do
     esac
 
     # Start gnuplot if it exist
-    if command -v gnuplot &> /dev/null
+    if command -v gnuplot > /dev/null 2>&1
     then
-        gnuplot -e "log='$caseName/log.GeN-Foam'" residuals - &> /dev/null &
+        gnuplot -e "log='$caseName/log.GeN-Foam'" residuals - > /dev/null 2>&1 &
+        gnuplotPid=$!
     else
         echo "gnuplot could not be found"
     fi
@@ -119,7 +129,8 @@ do
     GeN-Foam -case $caseName 2>&1 | tee "$caseName/log.GeN-Foam"
 
     # Kill gnuplot if it was started
-    pkill -x gnuplot &> /dev/null &
+    [ -z "$gnuplotPid" ] || kill "$gnuplotPid" > /dev/null 2>&1
+    gnuplotPid=
 
 done
 

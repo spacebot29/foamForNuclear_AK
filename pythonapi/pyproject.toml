@@ -33,7 +33,7 @@ dependencies = [
     "pyvista",
     "python_mermaid",
     "fmpy",
-    "omsimulator",
+    "omsimulator<3.0.0.post198",  # post198 build 404s on non-Ubuntu-24.04 Linux
     "pandas",
     # "pyvoro",
     "tqdm",

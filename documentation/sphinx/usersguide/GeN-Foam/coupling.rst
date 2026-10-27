@@ -148,6 +148,15 @@ do not need to match. Contributions outside either selected union are excluded;
 this is useful when a neutronics mesh contains overlapping but separately zoned
 copies of fluid and solid meshes.
 
+Before the first mapping of each time step, the mapper stores the old-time
+value of a mapped field whose time derivative is used, with every method,
+cache and cell-zone option (and for ``interpolatedMappings``). That
+derivative, such as ``fvc::ddt(alpha)`` in the liquid-fuel precursor equation,
+is then the change over the time step. In the first time step of a run, also
+of a restart, it is zero: the mapped values are those of the start-up
+mapping, and the value mapped in the step before a restart is not part of
+the restart state.
+
 .. note ::
     GeN-Foam can
     be used to map *any* scalar or vectorial field to *any* scalar of vectorial

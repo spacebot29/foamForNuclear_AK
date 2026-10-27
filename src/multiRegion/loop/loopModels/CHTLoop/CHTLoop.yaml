@@ -4,6 +4,9 @@ description: |-
   multi-region simulation. It iteratively solves the energy equations for both
   fluid and solid regions, allowing for the exchange of thermal information
   between them, in particular assuring temperature and heat flux continuity.
+  The fluid region must be solved by onePhase or rhoPimpleFoam, the solid
+  region by extendedThermoMechanics or fuelBehaviour: the loop reads the
+  solid temperature T and its conductivity (solidKappa).
 
 options:
   - key: fluidPatches

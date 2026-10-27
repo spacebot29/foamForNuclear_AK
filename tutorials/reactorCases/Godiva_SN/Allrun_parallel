@@ -21,6 +21,7 @@ cd ${0%/*} || exit 1    # Run from this directory
 if command -v gnuplot &> /dev/null
 then
     gnuplot -e "log='log.GeN-Foam'" residuals - &> /dev/null &
+    gnuplotPid=$!
 else
     echo "gnuplot could not be found"
 fi
@@ -43,6 +44,7 @@ mpirun -np $nCores GeN-Foam -parallel | tee "log.GeN-Foam"
 reconstructPar -region neutroRegion
 
 # Kill gnuplot if it was started
-pkill -x gnuplot &> /dev/null &
+[ -z "$gnuplotPid" ] || kill "$gnuplotPid" > /dev/null 2>&1
+gnuplotPid=
 
 #==============================================================================*

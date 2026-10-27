@@ -169,6 +169,14 @@ Optional external neutron source file "externalSource"
     }
 \endverbatim
 
+Restart: the state of the point kinetics (power, fission power, precursor
+powers, external source reference, modulation and power record, GEM reference
+flow) is kept in uniform/reactorState (setRestartState), next to the reference
+feedback state; liquid fuel also writes the field initOneGroupFlux. The
+constructor reads it back when reactorState has fissionPower, and then keeps
+the oneGroupFlux read. The reactorState entries are text with writePrecision
+digits: with writePrecision 17 the point-kinetics state is restored exactly.
+
 
 SourceFiles
     pointKineticNeutronics.C
@@ -207,6 +215,10 @@ protected:
 
     //-
     IOdictionary nuclearData_;
+
+    //- True on a restart of this solver: reactorState holds the state
+    //  stored by setRestartState in an earlier run (marked by fissionPower)
+    const bool restart_;
 
     //- Total power, sum of fission power and decay power
     scalar power_;
@@ -340,6 +352,13 @@ protected:
     scalar TStructMechRef_;
     scalar TDrivelineRef_;
 
+    //- True once the feedback references (T*Ref_, rhoCoolRef_; for liquid
+    //  fuel also precEquilibriumReactivity_) are established, at the first
+    //  solve of the run. Later solves of the first time step (Picard sweeps)
+    //  keep them, instead of reading back the values that reactorState holds
+    //  rounded to writePrecision
+    bool feedbackRefsSet_;
+
     //- Fields necessary when an albedo boundary condition has been used
     //  to calculate the initial fluxes
     volScalarField Dalbedo_;
@@ -437,14 +456,23 @@ protected:
     //- Reference surface-integrated value of phi
     scalar intPhiRef_;
 
-    //- List of face labels over which to compute integral flow values
+    //- True if intPhiRef_ was read from reactorState (restart), so that it
+    //  is not re-established from the flow at the start of the run
+    bool intPhiRefRestored_;
+
+    //- Faces of GEMFlowFaceZone over which to compute integral flow
+    //  values: the face label of an internal face, the index in its patch of
+    //  a boundary face (see phiPatches_). Faces on empty patches, and faces
+    //  on processor patches of which this processor is not the owner, are
+    //  left out
     labelList phiFaces_;
 
-    //- Surface areas of the phiFaces_ (I cannot access fvMesh from polyMesh,
-    //  which is the only mesh-related object I can access from the mapping,
-    //  thus magSf needs to be computed by calling the faceArea() method
-    //  of polyMesh. To avoid that, I calculated the areas only once and
-    //  store them in pgiMagSf_)
+    //- Patch of each of phiFaces_, -1 for an internal face
+    labelList phiPatches_;
+
+    //- Surface areas of the phiFaces_, with the sign of the face zone
+    //  orientation (flipMap). They are computed once from the faceAreas()
+    //  of the mesh
     scalarList phiMagSf_;
 
 private:
@@ -480,6 +508,10 @@ public:
         //  the oneGroupFlux after proper initialization
         void setInitOneGroupFlux();
 
+        //- Update the quantities derived from initOneGroupFlux: its
+        //  normalised shape and the fuel-weighted integral of its square
+        void normaliseInitOneGroupFlux();
+
         //- Used to set the *FeedbackCellField fields
         void setCellField
         (
@@ -494,8 +526,18 @@ public:
         //  map given the absolute driveline expansion in meters
         scalar calcDrivelineReactivity(const scalar& drivelineExpansion);
 
+        //- Integral flow through GEMFlowFaceZone (sum over all processors)
+        scalar GEMZoneFlow() const;
+
         //- Compute GEM sodium height and their reactivity contributions
         Pair<scalar> calcGEMLevelAndReactivity();
+
+        //- Store in reactorState the state that a restart needs to resume
+        //  the transient (power, fission power, precursor powers, external
+        //  source state, GEM reference flow). Called at the end of each
+        //  solve, so that reactorState (AUTO_WRITE) is current whenever it is
+        //  written; the constructor reads the state back on a restart
+        void setRestartState();
 
         //- Solve pointKinetics
         virtual void correctPhysics();

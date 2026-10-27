@@ -74,6 +74,68 @@ description: |-
   \end{align}
   $$
 
+  **Liquid-fuel precursor transport as implemented**
+
+  The precursor concentration $\tilde c_i$ is defined per unit volume of fuel
+  and is solved on the neutronics mesh as
+
+  $$
+      \frac{\partial (\alpha \tilde c_i)}{\partial t}
+      + \nabla \cdot (\phi \tilde c_i)
+      - \tilde c_i \left( \frac{\partial \alpha}{\partial t} + \nabla \cdot \phi \right)
+      + \lambda_i \alpha \tilde c_i
+      = \nabla \cdot \left( \alpha D \nabla \tilde c_i \right)
+      + \mathbb{1}_{fuel} \, \hat\phi \, \frac{\beta_i}{\Lambda} P
+  $$
+
+  where $\alpha$ is the fuel volume fraction, $\phi$ the fuel volumetric face
+  flux, $\hat\phi$ the normalized *oneGroupFlux*, $\mathbb{1}_{fuel}$ is 1 in
+  `fuelZones` and 0 elsewhere, and $D = (\alpha_t + \mu/Sc)/\rho$. The
+  precursor term in the power equation is
+
+  $$
+      \hat C_i = \frac{\int \hat\phi \, \alpha \tilde c_i \, dV}
+                      {\int \mathbb{1}_{fuel} \, \hat\phi^2 \, dV}
+  $$
+
+  Both integrals are consistent with the fuel-restricted source, so for
+  stationary fuel with negligible precursor diffusion the circulating delayed
+  fraction ``liquidFuelBeta`` equals $\beta_{tot}$.
+
+  - *Continuity correction.* The term
+    $-\tilde c_i (\partial \alpha / \partial t + \nabla \cdot \phi)$ is zero
+    for a conservative flux. For a flux that is not exactly conservative it
+    removes the spurious source it would otherwise create, so the equation
+    reduces to the advective form
+    $\alpha \, \partial \tilde c_i / \partial t + \phi \cdot \nabla \tilde c_i$.
+    It is treated implicitly (`fvm::Sp`) in the direct, pseudo-time and
+    transient solves, which keeps the matrix diagonally dominant with upwind
+    advection. It also removes any physical dilution from thermal expansion
+    of the fuel, which is assumed to be negligible.
+
+  - *Precursor flux.* At each solve, $\phi$ is taken directly from the
+    conservative ``alphaPhi`` of the fluid region (named by `fluidRegionName`
+    in *nuclearData*) when the fluid mesh has no more cells or internal faces
+    than the neutronics mesh and its total volume equals the volume of the
+    first fluid-mesh-sized block of neutronics cells. Internal faces are then
+    copied by index and boundary patches by name. Otherwise
+    $\phi$ = `fvc::flux(U*alpha)`, reconstructed from the mapped velocity,
+    which is not exactly conservative and relies on the continuity
+    correction. The path taken is written once to the log
+    (``updatePrecursorFlux: copied conservative flux ...`` or
+    ``updatePrecursorFlux: falling back to fvc::flux(U*alpha) ...``). The
+    check does not verify cell or face ordering, and in parallel each
+    processor decides independently, so only rely on the copy when the fluid
+    mesh is the leading part of the neutronics mesh with the same numbering.
+    Neutronics faces and patches not covered by the copy keep their previous
+    flux; they are not filled with `fvc::flux(U*alpha)`.
+
+  - *Advection scheme.* Use `Gauss upwind` for ``div(phi_,precStar_)`` in
+    the *fvSchemes* of the neutronics region. Central differencing (`Gauss linear`)
+    can give negative precursor concentrations near the core boundaries. Do
+    not use a `bounded` scheme, since the continuity correction is already
+    included in the equation.
+
   A correct evaluation of the reactivity worth of delayed neutron precursors in
   MSRs, as well as of the impact of temperatures on reactivities, normally
   requires the knowledge of the adjoint flux. In the neutronics module, the field
@@ -86,7 +148,7 @@ description: |-
 
   - If calculated fluxes are available in *neutroRegion*, these will be user to recalculate and overwrite *oneGroupFlux*.
   - If no fluxes are available, the neutronics sub-solver will use the provided *oneGroupFlux*
-  - If the ``initialOneGroupFluxByZone`` keyword is used in *neutronicsProperties*, this will be used to overwrite *oneGroupFlux*
+  - If the ``initialOneGroupFluxByZone`` keyword is used in *nuclearData*, this will be used to overwrite *oneGroupFlux* (not on a restart, see below)
 
   **Liquid-fuel precursor initialization and restart**
 
@@ -100,14 +162,15 @@ description: |-
 
   - *Reference feedback state* — the reference temperatures/densities used for
     the feedback reactivities and the ``precEquilibriumReactivity`` — is
-    established at the first time step of *every* run and written to
+    established at the first solve of *every* run (the first Picard sweep of
+    its first time step), kept for the rest of the run, and written to
     *reactorState* (*timeFolder/uniform/reactorState*). On a restart it is read
     back from *reactorState*, so it does not have to be recomputed. This mirrors
     the solid-fuel behaviour and is independent of `initPrecursorsLiquidFuel`.
 
   - *Equilibrium precursor distribution* is the expensive part and is
     (re)computed only when `initPrecursorsLiquidFuel true` is set in
-    *nuclearData*. The resulting ``precPKStar*``/``precPK*`` fields are written
+    *neutronicsProperties*. The resulting ``precPKStar*``/``precPK*`` fields are written
     to the time directory like any other field.
 
   This separation enables a run-once / restart-many workflow: perform the
@@ -133,6 +196,53 @@ description: |-
   the direct steady-state solve is ill-conditioned (e.g. very slow flows or
   high diffusion).
 
+  Both modes solve the same equation, so a converged pseudo-time march and the
+  direct solve give the same precursor distribution and ``liquidFuelBeta``.
+
+  **Restart**
+
+  The point-kinetics state is scalar and lives in *reactorState*
+  (*timeFolder/uniform/reactorState*), next to the fields. The sub-solver keeps
+  in it, besides the reference feedback state described above:
+
+  - ``power`` and ``fissionPower``, the total and fission power;
+  - ``precursorPowers`` (solid fuel; liquid fuel keeps its precursors in the
+    ``precPKStar*`` fields);
+  - with an external source: ``externalSourcePowerRef`` (the source power of
+    the starting steady state), ``externalSourceModulation``, ``powerTarget``
+    and, in ``powerMonitoring`` mode, ``powerRecord`` (the part of the power
+    history still needed for the delayed power);
+  - with a GEM: ``GEMReferenceFlow``, the integral flow through
+    ``GEMFlowFaceZone`` at the start of the transient, to which the GEM level
+    refers.
+
+  Liquid fuel also writes the field ``initOneGroupFlux``, the flux shape of the
+  precursor source.
+
+  ``fissionPower`` marks a restart state. A run started from a written time that
+  has it (``startFrom latestTime``) reads these entries back and keeps the
+  ``oneGroupFlux`` read (it is neither re-initialized from
+  ``initialOneGroupFluxByZone`` nor rebuilt from the group fluxes). Without
+  ``fissionPower`` (a fresh start) none of them is read except ``power`` and,
+  if given, ``precursorPowers``: the fission power is ``power`` minus the decay
+  power, the precursors are at equilibrium unless ``precursorPowers`` is given,
+  the source refers to the starting fission power and the GEM reference flow is
+  taken at the first time step. To start a *new* transient from a written time,
+  delete ``fissionPower``, ``powerTarget``, ``externalSourcePowerRef``,
+  ``externalSourceModulation``, ``powerRecord`` and ``GEMReferenceFlow`` (and
+  ``precursorPowers`` for an equilibrium start); keep ``power``. For liquid fuel,
+  restart with ``initPrecursorsLiquidFuel false``, otherwise the first time step
+  re-initializes the precursors.
+
+  Like any dictionary entry, these are written as text with ``writePrecision``
+  significant digits, also in binary format: with ``writePrecision 17`` the
+  point-kinetics state is restored exactly. The time and the time step of the
+  restart come from OpenFOAM (the time directory name, *uniform/time*) and from
+  the solver start-up, which takes the smaller of the stored time step and the
+  ``deltaT`` of *controlDict*. To continue an interrupted transient with its own
+  time steps, set ``useStoredDeltaT true`` in *controlDict* (with
+  ``adjustTimeStep true``): the start-up then keeps the stored time step.
+
   **Fission source restriction**
 
   `fuelZones` lists the cell zones in which fission source terms for the
@@ -153,10 +263,10 @@ options:
     default:
     description: Flag to activate reactivity feedback for fast spectrum reactors. If true, use the ``-coeffDoppler * log(TFuel/TFuelRef)``, else use ``coeffDoppler * (sqrt(TFuel) - sqrt(TFuelRef))``
   - key: ScNo
-    type: boolean
+    type: scalar
     required: false
     default: 1.0
-    description: Schmidt number. Only used for liquid fuel
+    description: Schmidt number in the precursor diffusion coefficient. Set in *neutronicsProperties*. Only used for liquid fuel
   - key: promptGenerationTime
     type: scalar
     required: true
@@ -231,17 +341,30 @@ options:
     type: scalar
     required: false
     default:
-    description: <description>
+    description: |-
+      Reference sodium level (m) of the gas expansion modules (GEM): the GEM
+      level is the level given by the FFTF flow-fraction relation minus this
+      value. Required with ``GEMReactivityMap``. Set in *nuclearData*.
   - key: GEMFlowFaceZone
     type: word
     required: false
     default:
-    description: <description>
+    description: |-
+      Face zone of the fluid region through which the flow driving the GEM
+      level is integrated, as the sum of the flux ``phi`` times the face area
+      in the orientation of the zone (``flipMap``), relative to the flow at
+      the start of the transient. Internal faces, boundary faces (patch
+      value; faces on empty patches carry no flux) and, in parallel, faces
+      on processor patches (counted once) are supported. Set in *nuclearData*.
   - key: GEMReactivityMap
     type: list[scalar, scalar]
     required: false
     default:
-    description: <description>
+    description: |-
+      GEM reactivity as a function of the GEM level: (level reactivity)
+      pairs in descending order of level, interpolated linearly and constant
+      beyond the ends. With more than one pair the GEM reactivity is active.
+      Set in *nuclearData*.
   - key: absoluteDrivelineExpansionCoeff
     type: scalar
     required: false
@@ -260,6 +383,14 @@ options:
       If true, enables liquid-fuel point-kinetics mode. Delayed neutron
       precursors are advected and diffused with the flowing fuel rather than
       being fixed in place. Must also be set in *neutronicsProperties*.
+  - key: fluidRegionName
+    type: word
+    required: false
+    default: fluidRegion
+    description: |-
+      Name of the fluid region whose ``alphaPhi`` is copied as the precursor
+      flux when the fluid mesh corresponds to the leading part of the
+      neutronics mesh. Set in *nuclearData*. Only used for liquid fuel.
   - key: initPrecursorsLiquidFuel
     type: boolean
     required: false
@@ -274,7 +405,7 @@ options:
       ``precEquilibriumReactivity`` are persisted to *reactorState* and the
       precursor fields to the time directory, so a transient can be restarted
       with this flag set to false to reuse the stored equilibrium. Only used
-      for liquid fuel.
+      for liquid fuel. Set in *neutronicsProperties*.
   - key: fuelZones
     type: list[word]
     required: false
@@ -361,6 +492,13 @@ usage:
 
       //- External source mode
       externalSourceMode  transient; // powerMonitoring // transient
+
+      //- powerMonitoring only: the source is modulated to keep the power at
+      //- its starting value. The modulation is multiplied, once per time step
+      //- (at its first solve, also with Picard sweeps), by
+      //- 1 + modulationFactor*(Ptarget - P(t - powerModulationDelay))/Ptarget*dt
+      modulationFactor        0.2;    // [1/s]
+      powerModulationDelay    2;      // [s]
 
       //- Beam energy per source particle
       beamEnergy          1.28160e-10; // [J/proton], 800 MeV/proton

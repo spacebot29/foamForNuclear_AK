@@ -8,11 +8,12 @@ set -euo pipefail
 
 OUT="$1"
 SPHINX_BRANCH="$2"
+export SPHINX_DEPLOY_BRANCH="${SPHINX_BRANCH}"
 
 echo ">>> Building ${SPHINX_BRANCH} docs → ${OUT}"
 
 # Python API package (editable install from current repo root)
-cd pythonapi && pip3 install -q -e . && cd ..
+pip3 install -q -e pythonapi
 
 python3 tools/caseFormatting/AllcheckYamlDoc.py
 python3 tools/docAI/generate_tutorials_docs.py

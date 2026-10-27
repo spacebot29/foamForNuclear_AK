@@ -155,7 +155,8 @@ void Foam::solvers::picardLoopNoFluid::correctPhysics()
 
     ++iterN;
 
-    while(residual>maxResidual_ && iterN < (maxIterations_-1))
+    // maxIterations counts all sweeps, the first one included (as picardLoop)
+    while(residual>maxResidual_ && iterN < maxIterations_)
     {
         residual = 0;
         meshHandler_->mapTheseFields(runTime, singlePhysicsSolverNames_ );

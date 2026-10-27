@@ -88,6 +88,13 @@ void Foam::meshHandler::map
             this->meshes_[tgtFieldLabel].lookupObject<VolFieldType>(tgtFieldName)
         );
 
+        // Store the old time of the target before it is overwritten (this
+        // acts once per time index). The cached-addressing path below writes
+        // the cells directly, so the old time would otherwise be stored by
+        // correctBoundaryConditions(), after the overwrite, and fvc::ddt of
+        // the mapped field would be zero
+        tgtField.storeOldTimes();
+
         const label mappingStorageI
         (
             this->mappingStorageIndex(tgtFieldLabel, srcFieldLabel)

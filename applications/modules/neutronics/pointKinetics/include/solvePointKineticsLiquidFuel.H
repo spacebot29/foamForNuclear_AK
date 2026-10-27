@@ -50,8 +50,13 @@ bool initialize =
     initPrecursorsLiquidFuel_ && initReferenceState && neutroIter==0;
 
 
-if (initReferenceState)
+//- The references are established at the first solve of the run only: the
+//  next Picard sweeps of the first time step would otherwise read them back
+//  from reactorState, rounded to writePrecision by dictionary::set
+if (initReferenceState && !feedbackRefsSet_)
 {
+    feedbackRefsSet_ = true;
+
     //- TFuelRef limited as it appears in a fraction denominator if doing
     //  fastNeutrons (for the Doppler coeff)
 
@@ -125,7 +130,7 @@ if (decayPowerTimeProfile_.valid())
 
 //- Correct the diffusion coefficient and flux
 diffCoeffPrecPtr_() = (alphatPtr_()+muPtr_()/ScNo_)/rhoCool_; // exactly the same
-phiPtr_()=fvc::flux(UPtr_()*alphaPtr_());
+#include "updatePrecursorFlux.H"
 
 //Calc equilibrium precPK at the steady-state using pseudo time stepping
 if(initialize)
@@ -181,7 +186,16 @@ if(initialize)
                         - isFuel_*initOneGroupFluxN_*dimensionedScalar("", dimPower, fissionPower_)*betas_[precI]/
                           dimensionedScalar("", dimTime, promptGenerationTime_)
                         + fvm::div(phiPtr_(), precPKStar_[precI], "div(phi_,precStar_)")
-                        - fvm::laplacian(diffCoeffPrecPtr_(), precPKStar_[precI])
+                        //- Continuity correction for non-conservative phi_
+                        //  (see updatePrecursorFlux.H). Implicit (Sp) to keep
+                        //  the matrix diagonally dominant with upwind.
+                        //  alpha is fixed here, so no ddt(alpha) term.
+                        - fvm::Sp(fvc::div(phiPtr_()), precPKStar_[precI])
+                        - fvm::laplacian
+                          (
+                              fvc::interpolate(alphaPtr_())*fvc::interpolate(diffCoeffPrecPtr_()),
+                              precPKStar_[precI]
+                          )
                     );
 
                     //- Add the source term from previous iteration: (1/pseudoDt)*alpha*precPKStarOld
@@ -250,7 +264,15 @@ if(initialize)
                 - isFuel_*initOneGroupFluxN_*dimensionedScalar("", dimPower, fissionPower_)*betas_[precI]/
                   dimensionedScalar("", dimTime, promptGenerationTime_)
                 + fvm::div(phiPtr_(), precPKStar_[precI], "div(phi_,precStar_)")
-                - fvm::laplacian(diffCoeffPrecPtr_(), precPKStar_[precI])
+                //- Continuity correction, as above. Must be implicit: this
+                //  is a single solve, so an explicit part would be evaluated
+                //  from the initial guess.
+                - fvm::Sp(fvc::div(phiPtr_()), precPKStar_[precI])
+                - fvm::laplacian
+                  (
+                      fvc::interpolate(alphaPtr_())*fvc::interpolate(diffCoeffPrecPtr_()),
+                      precPKStar_[precI]
+                  )
             );
             precEq.solve();
             precPKStar_[precI].storePrevIter();
@@ -337,7 +359,19 @@ do
             -   isFuel_*initOneGroupFluxN_*dimensionedScalar("",dimPower,fissionPower_)*betas_[precI]/
             dimensionedScalar("",dimTime,promptGenerationTime_)
             +   fvm::div(phiPtr_(), precPKStar_[precI], "div(phi_,precStar_)")
-            -   fvm::laplacian(diffCoeffPrecPtr_(), precPKStar_[precI])
+            //- Continuity correction, including ddt(alpha). Combined with
+            //  fvm::ddt(alpha, C) this gives alpha*ddt(C), as in
+            //  boundedDdtScheme.
+            -   fvm::Sp
+                (
+                    fvc::ddt(alphaPtr_()) + fvc::div(phiPtr_()),
+                    precPKStar_[precI]
+                )
+            -   fvm::laplacian
+                (
+                    fvc::interpolate(alphaPtr_())*fvc::interpolate(diffCoeffPrecPtr_()),
+                    precPKStar_[precI]
+                )
         );
 
         scalar initRes = precEq.solve().max().initialResidual();
@@ -418,11 +452,10 @@ if(nuclearData_.found("updatePowerFields"))
     }
 }
 
-//- Write power to reactorState
-if (mesh_.time().write())
-{
-    reactorState_.set("power", power_);
-}
+//- Keep the restart state in reactorState current. reactorState is
+//  AUTO_WRITE: whenever it is written with the fields (at the end of a
+//  written time step, or by a writeNow), it holds the values of the last solve
+setRestartState();
 
 
 
