@@ -1788,6 +1788,10 @@ void Foam::meshHandler::interpolateAndMapFields(const Time& runTime)
 
                 volScalarField& fieldToBeMapped(const_cast<volScalarField&>(meshes_[regioni].lookupObject<volScalarField>(fieldToName)));
 
+                // Store the old time before the cells are overwritten below
+                // (once per time index), as in map()
+                fieldToBeMapped.storeOldTimes();
+
 
                 forAll(regionsFrom, regionFromi)
                 {
