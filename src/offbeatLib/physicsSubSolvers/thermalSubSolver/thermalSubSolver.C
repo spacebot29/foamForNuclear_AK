@@ -126,28 +126,6 @@ void Foam::thermalSubSolver::calcHeatFlux
 
 void Foam::thermalSubSolver::calcEnthalpy()
 {
-    if(!enthalpy_.valid())
-    {
-        enthalpy_.set
-        (
-            new volScalarField
-            (
-                IOobject
-                (
-                    "enthalpy",
-                    mesh_.time().timeName(),
-                    mesh_,
-                    IOobject::NO_READ,
-                    IOobject::AUTO_WRITE
-                ),
-                mesh_,
-                dimensionedScalar("enthalpy", dimArea/(dimTime*dimTime), 0),
-                zeroGradientFvPatchField<scalar>::typeName
-            )
-        );
-        enthalpy_->storeOldTimes();
-    }
-    
     //Internal field of T, Cp
     const scalarField& TiOld = T_.oldTime().internalField();
     const scalarField& Ti = T_.internalField();
@@ -155,6 +133,9 @@ void Foam::thermalSubSolver::calcEnthalpy()
     const scalarField& CpiOld = mat_.Cp().oldTime().internalField();
     const scalarField& Cpi = mat_.Cp().internalField();
     
+    // Enthalpy at the start of the time step. calcEnthalpy is called at every
+    // thermal solve (inner and outer iterations): each call replaces the
+    // variation of the step instead of adding it again
     const scalarField& enthalpyiOld = enthalpy_().oldTime().internalField();
 
     // Enthalpy computation
@@ -173,8 +154,8 @@ void Foam::thermalSubSolver::calcEnthalpy()
                 double dT  = Ti[cellI] - TiOld[cellI];
                 //- Mean Cp times dT = enthalpy variation. 
                 double dH = (CpiOld[cellI] + Cpi[cellI]) / 2 * dT;
-                //- Add to current time the enthalpy variation
-                enthalpy_()[cellI]  += dH;
+                //- Enthalpy at the start of the step plus its variation
+                enthalpy_()[cellI] = enthalpyiOld[cellI] + dH;
             }
         }   
     }
@@ -336,6 +317,33 @@ Foam::thermalSubSolver::thermalSubSolver
         
         calculateEnthalpy_ = 
         thermalDict_.lookupOrDefault<bool>("calculateEnthalpy", false);
+    }
+
+    if (calculateEnthalpy_)
+    {
+        // Created at the start time and read if present, so that a restart
+        // continues from the enthalpy written before it
+        enthalpy_.set
+        (
+            new volScalarField
+            (
+                IOobject
+                (
+                    "enthalpy",
+                    mesh_.time().timeName(),
+                    mesh_,
+                    IOobject::READ_IF_PRESENT,
+                    IOobject::AUTO_WRITE
+                ),
+                mesh_,
+                dimensionedScalar("enthalpy", dimArea/(dimTime*dimTime), 0),
+                zeroGradientFvPatchField<scalar>::typeName
+            )
+        );
+
+        // Keep the enthalpy of the previous time step. Created here, the old
+        // value is updated at the first access of every time step
+        enthalpy_->oldTime();
     }
 
     mat_.correctThermoMechProperties(); 

@@ -114,7 +114,7 @@ protected:
         //- Switch to activate calculation of enthalpy
         Switch calculateEnthalpy_;
 
-        //- Specific enthalpy [J/kg]
+        //- Specific enthalpy gained by the fuel since the start [J/kg]
         autoPtr<volScalarField> enthalpy_;
 
         //- Residual of latest inner iteration
@@ -135,7 +135,7 @@ protected:
         //- Compute heat flux at the boundary
         void calcHeatFlux(const surfaceScalarField& phi);
     
-        //- Compute heat flux at the boundary
+        //- Update the enthalpy: start-of-step value plus the step's Cp dT
         void calcEnthalpy();
 
         //- Compute temperature gradient 
