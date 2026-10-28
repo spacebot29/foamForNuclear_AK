@@ -6,6 +6,9 @@ description: |
   The SED field corresponds to the strain energy density, accumulated over the time steps:
   its value at the start of the step plus the increment of the step, so that repeated
   calls within a time step (e.g. the Picard sweeps of a GeN-Foam region) count the step once.
+  SED is read back on a restart, so the accumulation continues from the restart time; to start it
+  from zero (e.g. at the start of a transient that follows a base irradiation), delete SED from the
+  restart time directory.
   The CFP field corresponds to the SED field over the critical value. Thus if CFP > 1, the clad is considered failed.
   The K1 field is the mode-I stress intensity factor of a crack of length `crackLength`,
   K1 = sigma_YY sqrt(pi crackLength), with sigma_YY the YY component of the stress (the hoop

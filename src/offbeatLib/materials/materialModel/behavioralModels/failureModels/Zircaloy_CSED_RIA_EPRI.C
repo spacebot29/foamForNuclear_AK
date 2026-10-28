@@ -65,7 +65,9 @@ Foam::Zircaloy_CSED_RIA_EPRI::Zircaloy_CSED_RIA_EPRI
             "SED",
             mesh.time().timeName(),
             mesh,
-            IOobject::NO_READ,
+            // Accumulated over the time steps: read on a restart. CFP and K1
+            // are recomputed from SED and the stress at every call
+            IOobject::READ_IF_PRESENT,
             IOobject::AUTO_WRITE
         ),
         mesh,
