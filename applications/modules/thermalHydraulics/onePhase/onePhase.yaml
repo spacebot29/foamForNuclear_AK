@@ -36,9 +36,11 @@ description: |-
   ``phi`` file, as before) and the energy from the temperature. If the
   stored energy does not match the temperature (the temperature or the
   thermophysical model changed since it was written), GeN-Foam warns and
-  starts in the same way, from the energy of the temperature read; the stored
-  fluxes are still read. To start from a modified velocity, delete the flux
-  fields (``phi.fluid``, ``alphaPhi``, ``alphaRhoPhi``) from the start time.
+  starts in the same way: the energy from the temperature read, and the fluid
+  flux from the velocity (or a ``phi`` file), not from ``phi.fluid``.
+  ``alphaPhi`` and ``alphaRhoPhi`` are read if present, as at any start. To
+  start from a modified velocity, delete the flux fields (``phi.fluid``,
+  ``alphaPhi``, ``alphaRhoPhi``) from the start time.
 
 options:
   - key: momentumMode
