@@ -779,6 +779,54 @@ void Foam::fluid::initAlphaPhis()
     }
 }
 
+void Foam::fluid::discardRestartPhi()
+{
+    if
+    (
+        !IOobject
+        (
+            phiPtr_().name(),
+            mesh_.time().timeName(),
+            mesh_,
+            IOobject::NO_READ
+        ).typeHeaderOk<surfaceScalarField>(true)
+    )
+    {
+        return;
+    }
+
+    // As in the constructor for a start time without it: read from a phi
+    // file if present (onePhase only, e.g. written by another solver), else
+    // calculated from the velocity. The patch types stay those of the
+    // present velocity boundary conditions
+    IOobject phiIO
+    (
+        "phi",
+        mesh_.time().timeName(),
+        mesh_,
+        IOobject::MUST_READ,
+        IOobject::NO_WRITE,
+        IOobject::NO_REGISTER
+    );
+
+    if (this->name().empty() && phiIO.typeHeaderOk<surfaceScalarField>(true))
+    {
+        Info<< "Reading face flux field " << phiPtr_().name() << " from "
+            << phiIO.name() << endl;
+
+        phiPtr_() == surfaceScalarField(phiIO, mesh_);
+    }
+    else
+    {
+        Info<< "Calculating face flux field " << phiPtr_().name() << endl;
+
+        phiPtr_() == fvc::flux(U_);
+    }
+
+    // The fluxes derived from it, where not read from the start time
+    initAlphaPhis();
+}
+
 void Foam::fluid::constructDiameterModel()
 {
     diameterPtr_.reset

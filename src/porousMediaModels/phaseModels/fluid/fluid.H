@@ -249,6 +249,11 @@ public:
         //  normalization
         void initAlphaPhis();
 
+        //- If the face flux was read from the start time (phi.fluid), set it
+        //  as for a start time without it, and the fluxes derived from it.
+        //  For a start time whose restart state is not used
+        void discardRestartPhi();
+
         //- Construct diameter model. Only relevant in twoPhase simulations
         void constructDiameterModel();
 
