@@ -83,7 +83,7 @@ class fuelMaterial
         //- Check isotopic composition of fuel material
         void checkIsotopesComposition() const;
 
-        //- Initialize fuel fields
+        //- Initialize the fuel fields not read from the start time
         void initFuelIsotopesField();
 
         //- Disallow default bitwise copy construct
