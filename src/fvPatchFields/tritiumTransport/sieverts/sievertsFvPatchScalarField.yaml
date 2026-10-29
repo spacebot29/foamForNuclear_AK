@@ -1,0 +1,70 @@
+description: |-
+  Surface concentration in equilibrium with the gas (Sieverts' law).
+
+  The mobile concentration on the patch is
+
+  $$
+      C = K(T) \, p^n, \qquad K = K_{S0} \exp(-E_S/k_B T)
+  $$
+
+  The solubility :math:`K` and the exponent :math:`n` (1/2 for Sieverts'
+  law, 1 for Henry's law) are read from the material dictionary of the
+  region (``KS0``, ``ES``, ``solubilityLaw`` in
+  ``tritiumTransportProperties``). Valid when the surface reactions are fast
+  compared with diffusion.
+
+  The gas pressure :math:`p` is prescribed, or computed from a closed gas
+  volume (``enclosure``) whose pressure follows the atoms crossing the
+  patch:
+
+  $$
+      \frac{dp}{dt} = \frac{k_B T_{gas}}{2V} G
+  $$
+
+  where :math:`G` [atoms/s] is the flux into the gas. The balance is solved
+  implicitly together with the solver iterations; the pressure is written
+  in the balance file of the region.
+
+options:
+  - key: pressure
+    type: Function1
+    required: false
+    default: 0
+    description: |-
+      Gas pressure [Pa] as a function of time; with ``enclosure``, the
+      initial pressure (constant). Default 0 (vacuum).
+
+  - key: enclosure
+    type: dictionary
+    required: false
+    default:
+    description: |-
+      Closed gas volume facing the patch: ``volume`` [m3] and
+      ``temperature`` (of the gas) [K]. In a steady run the gas is in
+      equilibrium with the surface.
+
+usage:
+  - comment: |-
+      Prescribed pressure:
+    snippet: |-
+      <patchName>
+      {
+          type            sieverts;
+          pressure        1000;
+          value           uniform 0;
+      }
+
+  - comment: |-
+      Closed gas volume initially at 1000 Pa:
+    snippet: |-
+      <patchName>
+      {
+          type            sieverts;
+          enclosure
+          {
+              volume          1e-3;
+              temperature     300;
+          }
+          pressure        1000;
+          value           uniform 0;
+      }

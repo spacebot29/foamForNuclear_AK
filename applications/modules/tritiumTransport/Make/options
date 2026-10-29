@@ -1,0 +1,19 @@
+EXE_INC = \
+    -I./tritiumTrap \
+    -I./subScaleStructures/subScaleStructure \
+    -I./subScaleStructures/pipeWall \
+    -I./../../../src/multiRegion/lnInclude \
+    -I./../../../src/fvPatchFields/lnInclude \
+    -I$(LIB_SRC)/finiteVolume/lnInclude \
+    -I$(LIB_SRC)/meshTools/lnInclude \
+    -I$(LIB_SRC)/dynamicFvMesh/lnInclude \
+    -I$(LIB_SRC)/dynamicMesh/lnInclude
+
+LIB_LIBS = \
+    -L$(FOAM_USER_LIBBIN) \
+    -lMultiRegion \
+    -lFvPatchFields \
+    -lfiniteVolume \
+    -lmeshTools \
+    -ldynamicFvMesh \
+    -ldynamicMesh

@@ -1,0 +1,57 @@
+description: |-
+  Base class of the structures too small to be meshed.
+
+  They exchange tritium with the medium of a cell zone: the walls of pipes
+  in a coarse flow mesh, the tubes of a permeator or of a heat exchanger.
+
+  The exchange is an uptake :math:`q` per unit volume of the region
+  [1/m3/s], positive into the structure, linearised in the local mobile
+  concentration at every iteration of the solver:
+
+  $$
+      q = q_0 + q_1 C_m
+  $$
+
+  It enters the mobile equation as an implicit sink, so the structure
+  converges together with the region, and the outer iterations of the
+  solver also wait for the state of the structure to converge. The
+  structure keeps its own state (e.g. the concentration across a wall) and
+  reports the atoms it holds and the flux it releases to the outside.
+
+  The balance file of the region gets three columns per structure:
+  ``into_<zone>`` (uptake, an outflow of the region, included in the
+  balance error), ``inventory_<zone>`` and ``release_<zone>``.
+
+  Available models: ``lumpedWall`` (steady permeation, no inventory) and
+  ``radialWall`` (wall resolved across its thickness, with traps).
+
+  The structures are listed in the dictionary ``subScaleStructures`` of
+  ``constant/<region>/tritiumTransportProperties``: one sub-dictionary per
+  structure, named after the cell zone of the region it lines (the zone
+  must exist).
+
+options:
+  - key: type
+    type: word
+    required: true
+    default:
+    description: Model of the structure, ``lumpedWall`` or ``radialWall``.
+
+usage:
+  - comment: |-
+      Walls of the hot and cold legs of a loop, each leg a cell zone of the
+      tritium region:
+    snippet: |-
+      subScaleStructures
+      {
+          hotLeg
+          {
+              type            radialWall;
+              ...
+          }
+          coldLeg
+          {
+              type            lumpedWall;
+              ...
+          }
+      }

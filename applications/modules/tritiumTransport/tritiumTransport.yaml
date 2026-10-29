@@ -1,0 +1,345 @@
+description: |-
+  Transport of tritium dissolved in a solid or liquid material.
+
+  Any hydrogen isotope can be modelled. One region holds one material;
+  materials are joined with the ``tritiumInterface`` boundary condition.
+
+  The mobile concentration :math:`C_m` [1/m3] obeys
+
+  $$
+      \frac{\partial C_m}{\partial t} + \nabla \cdot (\mathbf{u} C_m)
+      = \nabla \cdot \left( D \nabla C_m
+        + \frac{D Q^*}{k_B T^2} C_m \nabla T \right)
+      - \sum_i \left( \frac{\partial C_{t,i}}{\partial t} + \lambda C_{t,i} \right)
+      - \lambda C_m + S - q
+  $$
+
+  with the diffusivity :math:`D = D_0 \exp(-E_D/k_B T)`, the heat of
+  transport :math:`Q^*` (thermal diffusion), the decay constant
+  :math:`\lambda`, the sources :math:`S` and the uptake :math:`q` by
+  sub-scale structures (see ``subScaleStructure``). Each trap type :math:`i`
+  follows McNabb and Foster:
+
+  $$
+      \frac{\partial C_{t,i}}{\partial t} = k_i C_m (n_i - C_{t,i})
+      - p_i C_{t,i} - \lambda C_{t,i}
+  $$
+
+  with :math:`k_i = k_{0,i} \exp(-E_{k,i}/k_B T)` and
+  :math:`p_i = p_{0,i} \exp(-E_{p,i}/k_B T)`. Optionally the trap density
+  :math:`n_i` grows with displacement damage and anneals:
+  :math:`dn_i/dt = \eta_i \phi (1 - n_i/n_{max,i}) - A_i n_i`.
+
+  At each time step the trap equations are linearised cell by cell
+  (Newton, so that nearly full traps converge as fast as empty ones) and
+  substituted into the mobile equation, which is solved implicitly; this is
+  repeated until :math:`C_m` stops changing, so trapping is implicit and
+  tritium is conserved at every iteration. The balance of every time step
+  (inventories, source, decay, flux through each patch, enclosure pressures
+  and the relative balance error) is written to
+  ``postProcessing/<region>/<startTime>/tritiumBalance.dat``. The balance
+  error is relative to the largest rate (accumulation, source, decay or
+  flux); near a steady state all rates are small and it reflects the
+  convergence of the iterations rather than a loss of tritium. The time
+  scheme of ``Cm`` must be ``Euler`` (or ``steadyState``), the scheme used
+  for the traps; in a steady run the traps, the kinetic surfaces and the
+  closed gas volumes go to equilibrium.
+
+  The temperature is the field ``T``: the ``0/T`` file, possibly overwritten
+  at every step by a mapping from another region (``mappings`` of
+  ``regionsDict``). A mapping sets the cell values only: the patches of
+  ``0/T`` should be ``zeroGradient`` unless their values are meant to be
+  fixed. A uniform temperature changing in time (e.g. a thermal desorption
+  ramp) is set with an ``exprField`` function object (see the usage below);
+  function objects act before every time step but the first, so ``0/T``
+  holds the initial temperature.
+
+  A flowing medium (liquid metal) is described by its velocity ``U``: a
+  file in ``0/``, or a mapping from a fluid region (the ``0/U`` file must
+  then exist in this region to receive it, with ``zeroGradient`` or
+  ``fixedValue`` patches). The interpolated face flux of ``U`` is not
+  exactly divergence-free on this mesh, so it is projected first, as in a
+  pressure correction: :math:`\nabla^2 \psi = \nabla \cdot \phi`, with
+  :math:`\psi = 0` on the patches where the flow leaves and zero gradient
+  elsewhere, and :math:`\phi - \nabla\psi \cdot \mathbf{S}_f` is used. The
+  outflow patches follow the current flow; walls carry no flux. The solver
+  of ``fluxPotential`` can be set in ``fvSolution`` (default PCG,
+  tolerance 1e-12).
+
+  In a turbulent flow the turbulent viscosity ``nut`` of the fluid region
+  (mapped like ``U``) adds the turbulent diffusivity
+  :math:`\nu_t/Sc_t` to :math:`D`. ``nut`` is zero on walls, so the
+  diffusive sublayer next to a wall must be resolved by the mesh
+  (:math:`y^+ < 1`, turbulence model without wall functions).
+
+  Thermal and turbulent diffusion act inside the region and through
+  coupled and ``fixedValue`` patches. On the other patches the condition on
+  ``Cm`` (a surface law, ``tritiumInterface``, ``massTransfer``,
+  ``zeroGradient``) sets the whole flux, with :math:`D` alone.
+
+  Fields: ``Cm`` (mobile concentration, required in ``0/``), ``Ct_<trap>``
+  (trapped), ``n_<trap>`` (trap density, written when it evolves or when
+  it was read from a file). Input
+  fields, zero unless given in ``0/`` or mapped from another region:
+  ``neutronFlux`` [1/m2/s] (e.g. mapped from ``oneGroupFlux`` of a
+  neutronics region), ``damageRate`` [dpa/s], ``tritiumSource`` [1/m3/s]
+  and ``nut`` [m2/s].
+
+  Entries go in ``constant/<region>/tritiumTransportProperties``; the
+  solubility entries ``KS0``, ``ES`` and ``solubilityLaw`` are read by the
+  boundary conditions.
+
+options:
+  - key: D0
+    type: scalar
+    required: true
+    default:
+    description: Diffusivity pre-exponential factor [m2/s].
+
+  - key: ED
+    type: scalar
+    required: true
+    default:
+    description: Diffusion activation energy [eV].
+
+  - key: KS0
+    type: scalar
+    required: false
+    default:
+    description: |-
+      Solubility pre-exponential factor [1/m3/Pa^n]. Required by the
+      ``sieverts``, ``massTransfer`` (with bulkSolubility) and
+      ``tritiumInterface`` boundary conditions and by the sub-scale
+      structures.
+
+  - key: ES
+    type: scalar
+    required: false
+    default:
+    description: Heat of solution [eV], read together with KS0.
+
+  - key: solubilityLaw
+    type: word
+    required: false
+    default: sieverts
+    description: |-
+      ``sieverts`` (C = K p^1/2, atoms dissolved in a metal) or ``henry``
+      (C = K p, molecules dissolved). ``Cm`` always counts atoms: with
+      ``henry``, ``KS0`` is given for atoms, twice the molecular constant.
+
+  - key: traps
+    type: dictionary
+    required: false
+    default:
+    description: |-
+      One sub-dictionary per trap type, named freely. Required entries:
+      ``density`` [1/m3] (also when a ``0/n_<trap>`` file overrides it),
+      ``k0`` [m3/s], ``Ek`` [eV], ``p0`` [1/s] and ``Ep`` [eV]. Optional
+      ``damage`` sub-dictionary for traps created by displacement damage:
+      ``eta`` [1/m3/dpa] and ``densityMax`` [1/m3] (required), ``A0`` [1/s]
+      and ``EA`` [eV] (default 0, no annealing).
+
+  - key: subScaleStructures
+    type: dictionary
+    required: false
+    default:
+    description: |-
+      Structures too small to be meshed that exchange tritium with the
+      medium, one sub-dictionary per cell zone (e.g. the walls of tubes
+      crossing a coarse mesh): see ``subScaleStructure``, ``lumpedWall`` and
+      ``radialWall``. Their uptake is an implicit sink of the mobile
+      equation and an outflow ``into_<zone>`` of the balance.
+
+  - key: heatOfTransport
+    type: scalar
+    required: false
+    default: 0
+    description: Heat of transport Q* [eV] for thermal diffusion; 0 disables it.
+
+  - key: Sct
+    type: scalar
+    required: false
+    default: 0.85
+    description: |-
+      Turbulent Schmidt number; the turbulent diffusivity is nut/Sct. Used
+      only when a turbulent viscosity ``nut`` is given or mapped.
+
+  - key: decay
+    type: bool
+    required: false
+    default: "on"
+    description: Radioactive decay of tritium (half-life 12.32 years).
+
+  - key: implantation
+    type: dictionary
+    required: false
+    default:
+    description: |-
+      Gaussian source below a surface: ``patch``, ``flux`` [1/m2/s]
+      (Function1 of time, implanted flux net of reflection), ``depth`` [m]
+      (mean) and ``width`` [m] (standard deviation). The profile is
+      normalised so that the source integrates to flux times patch area.
+      The mesh should resolve it near the patch; otherwise the source is
+      put in the cells nearest to the depth, with a warning.
+
+  - key: productionCrossSection
+    type: scalar
+    required: false
+    default: 0
+    description: |-
+      Macroscopic cross section producing tritium [1/m]; the source is this
+      value times the field ``neutronFlux``.
+
+  - key: sourceScale
+    type: Function1
+    required: false
+    default: 1
+    description: |-
+      Function of time multiplying the volumetric sources (``tritiumSource``
+      and the production), e.g. a pulsed plasma: ``sourceScale square;``
+      with ``sourceScaleCoeffs { frequency ...; amplitude 0.5; scale 1; level 0.5;
+      mark <burn>; space <dwell>; t0 <start>; }``. The implantation has its own flux.
+
+  - key: nOuterCorrectors
+    type: label
+    required: false
+    default: 50
+    description: |-
+      In ``system/<region>/fvSolution``, sub-dictionary ``tritiumTransport``:
+      maximum number of iterations per time step.
+
+  - key: tolerance
+    type: scalar
+    required: false
+    default: 1e-8
+    description: |-
+      In ``system/<region>/fvSolution``, sub-dictionary ``tritiumTransport``:
+      the iterations stop when the largest change of Cm, relative to its
+      maximum, falls below this value.
+
+usage:
+  - comment: |-
+      ``regionsDict`` entry of a tritium region, here a tungsten layer whose
+      temperature is mapped from a thermal region:
+    snippet: |-
+      regionSolvers
+      {
+          Level_0
+          {
+              wSolid          extendedThermoMechanics;
+              wTritium        tritiumTransport;
+          }
+      }
+
+      mappings
+      {
+          wTritium
+          {
+              wSolid
+              {
+                  sourceFields    (T);
+                  targetFields    (T);
+              }
+          }
+          wSolid          {}
+      }
+
+  - comment: |-
+      ``constant/wTritium/tritiumTransportProperties``:
+    snippet: |-
+      D0              4.1e-7;
+      ED              0.39;
+      KS0             1.83e24;
+      ES              1.04;
+
+      traps
+      {
+          vacancy
+          {
+              density         6.3e24;
+              k0              8.4e-17;
+              Ek              0;
+              p0              1.9e13;
+              Ep              1.4;
+          }
+      }
+
+      heatOfTransport 0.39;
+
+      implantation
+      {
+          patch           plasma;
+          flux            1e20;
+          depth           5e-9;
+          width           2e-9;
+      }
+
+  - comment: |-
+      Uniform temperature rising from 300 K to 600 K in 6000 s (thermal
+      desorption), in ``system/controlDict``; ``0/wTritium/T`` holds 300 K.
+      With ``time() + deltaT()`` each step gets the temperature of its own
+      end time:
+    snippet: |-
+      functions
+      {
+          temperatureRamp
+          {
+              type            exprField;
+              libs            (fieldFunctionObjects);
+              region          wTritium;
+              field           T;
+              action          modify;
+              expression      "fn:Tramp(time() + deltaT())";
+
+              functions<scalar>
+              {
+                  Tramp
+                  {
+                      type            table;
+                      values          ((0 300) (6000 600));
+                  }
+              }
+          }
+      }
+
+  - comment: |-
+      Tritium production in a breeder region from the flux of a neutronics
+      region (``productionCrossSection`` set in the breeder properties):
+    snippet: |-
+      mappings
+      {
+          breederTritium
+          {
+              neutroRegion
+              {
+                  sourceFields    (oneGroupFlux);
+                  targetFields    (neutronFlux);
+              }
+          }
+      }
+
+  - comment: |-
+      Tritium carried by the flow of a fluid region (``0/fluidTritium/U``
+      must exist):
+    snippet: |-
+      mappings
+      {
+          fluidTritium
+          {
+              fluid
+              {
+                  sourceFields    (T U nut);
+                  targetFields    (T U nut);
+              }
+          }
+      }
+
+  - comment: |-
+      Convection scheme in ``system/<region>/fvSchemes`` when there is a
+      flow or thermal diffusion:
+    snippet: |-
+      divSchemes
+      {
+          default         none;
+          div(phi,Cm)     Gauss linearUpwind grad(Cm);
+      }

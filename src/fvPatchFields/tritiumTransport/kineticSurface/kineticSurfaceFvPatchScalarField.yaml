@@ -1,0 +1,155 @@
+description: |-
+  Surface with a population of adsorbed atoms between the gas and the bulk.
+
+  The population :math:`C_s` [1/m2] follows the kinetic surface model of
+  Pick and Sonnenberg, as used for TDS and permeation experiments. With the
+  coverage
+  :math:`\theta = C_s/n_s`, each face follows
+
+  $$
+      \frac{dC_s}{dt} = K_d p (1 - \theta)^2 - K_r C_s^2
+      - k_{sb} C_s + k_{bs} C_m (1 - \theta) - \sigma \Gamma_{ion} C_s
+  $$
+
+  (adsorption from the gas, desorption into it, absorption into the bulk,
+  resurfacing from it and, under plasma exposure, desorption knocked out by
+  the incident ions). The bulk loses the flux
+  :math:`k_{bs} C_m (1 - \theta) - k_{sb} C_s`, with :math:`C_m` the
+  concentration on the face. Every rate is :math:`K_0 \exp(-E/k_B T)` at
+  the patch temperature.
+
+  In equilibrium with the gas the bulk follows Sieverts' law with
+  :math:`K = (k_{sb}/k_{bs}) \sqrt{K_d/K_r}`; out of equilibrium the surface
+  stores atoms and limits uptake and release, which matters for thin
+  implantation zones, oxidised surfaces and low temperatures.
+
+  The surface equation is advanced with implicit Euler (in a steady run
+  the surface goes to equilibrium) and linearised together with the bulk
+  flux at every solver iteration; the solver iterates until the surface
+  population has converged as well. The gas
+  pressure is prescribed or computed from a closed gas volume, as for
+  ``sieverts``. The balance file of the region gets the release into the
+  gas (``release_<patch>``, atoms/s, the signal of a TDS or of a permeation
+  rig) and the atoms on the surface (``surface_<patch>``).
+
+options:
+  - key: ns
+    type: scalar
+    required: true
+    default:
+    description: Density of adsorption sites [1/m2].
+
+  - key: Kd0
+    type: scalar
+    required: true
+    default:
+    description: |-
+      Dissociative adsorption [1/m2/s/Pa], e.g. 2 x sticking probability x
+      impingement rate per pascal.
+
+  - key: Ed
+    type: scalar
+    required: false
+    default: 0
+    description: Activation energy of the adsorption [eV].
+
+  - key: Kr0
+    type: scalar
+    required: true
+    default:
+    description: |-
+      Recombinative desorption [m2/s] (atoms leaving as molecules: flux
+      Kr Cs^2).
+
+  - key: Er
+    type: scalar
+    required: false
+    default: 0
+    description: Activation energy of the recombinative desorption [eV].
+
+  - key: ksb0
+    type: scalar
+    required: true
+    default:
+    description: Surface to bulk rate [1/s].
+
+  - key: Esb
+    type: scalar
+    required: false
+    default: 0
+    description: Activation energy of the surface to bulk rate [eV].
+
+  - key: kbs0
+    type: scalar
+    required: true
+    default:
+    description: Bulk to surface rate [m/s].
+
+  - key: Ebs
+    type: scalar
+    required: false
+    default: 0
+    description: Activation energy of the bulk to surface rate [eV].
+
+  - key: Cs
+    type: scalarField
+    required: false
+    default: uniform 0
+    description: |-
+      Initial surface population [1/m2]; written at every output time for
+      restarts.
+
+  - key: pressure
+    type: Function1
+    required: false
+    default: 0
+    description: |-
+      Gas pressure [Pa] as a function of time; with ``enclosure``, the
+      initial pressure (a constant).
+
+  - key: ionFlux
+    type: Function1
+    required: false
+    default:
+    description: |-
+      Flux of the ions hitting the surface [1/m2/s] as a function of time,
+      for plasma exposure. Adsorbed atoms are then knocked out into the gas
+      at the rate :math:`\sigma \Gamma_{ion} C_s` (stimulated desorption).
+
+  - key: desorptionCrossSection
+    type: scalar
+    required: false
+    default:
+    description: |-
+      Cross-section :math:`\sigma` of ion-induced desorption [m2]; required
+      with ``ionFlux``.
+
+  - key: enclosure
+    type: dictionary
+    required: false
+    default:
+    description: |-
+      Closed gas volume facing the patch: ``volume`` [m3] and ``temperature``
+      [K], as for ``sieverts``.
+
+usage:
+  - comment: |-
+      Steel surface facing hydrogen gas (rates of the kinetic model of
+      Montupet-Leblond et al. for Eurofer97, adsorption rate of H2 at
+      673 K):
+    snippet: |-
+      upstream
+      {
+          type            kineticSurface;
+          ns              1.95e19;
+          Kd0             4.1e19;
+          Ed              0;
+          Kr0             1.03e-6;
+          Er              0.80;
+          ksb0            1e13;
+          Esb             1.32;
+          kbs0            3.79e2;
+          Ebs             0.65;
+          pressure        5e4;
+          value           uniform 0;
+      }

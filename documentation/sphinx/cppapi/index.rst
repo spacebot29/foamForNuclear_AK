@@ -1418,6 +1418,53 @@ Global Options
 
 
 
+-----------------
+Tritium transport
+-----------------
+
+
+
+Solver
+------
+
+.. toctree::
+   :hidden:
+   :maxdepth: 1
+
+   generated/modules/tritiumTransport/tritiumTransport
+
+.. list-table::
+    :widths: 50 50
+
+    * - :doc:`generated/modules/tritiumTransport/tritiumTransport`
+      - Transport of tritium dissolved in a solid or liquid material
+
+
+Sub-scale structures
+--------------------
+
+.. toctree::
+   :hidden:
+   :maxdepth: 1
+
+   generated/modules/tritiumTransport/subScaleStructures/lumpedWall/lumpedWall
+   generated/modules/tritiumTransport/subScaleStructures/pipeWall/pipeWall
+   generated/modules/tritiumTransport/subScaleStructures/radialWall/radialWall
+   generated/modules/tritiumTransport/subScaleStructures/subScaleStructure/subScaleStructure
+
+.. list-table::
+    :widths: 50 50
+
+    * - :doc:`generated/modules/tritiumTransport/subScaleStructures/lumpedWall/lumpedWall`
+      - Wall of a channel in steady permeation, with no inventory
+    * - :doc:`generated/modules/tritiumTransport/subScaleStructures/pipeWall/pipeWall`
+      - Base of the sub-scale walls of a channel
+    * - :doc:`generated/modules/tritiumTransport/subScaleStructures/radialWall/radialWall`
+      - Wall of a channel resolved across its thickness
+    * - :doc:`generated/modules/tritiumTransport/subScaleStructures/subScaleStructure/subScaleStructure`
+      - Base class of the structures too small to be meshed
+
+
 ----------------
 Function Objects
 ----------------
@@ -1695,6 +1742,34 @@ Thermo-mechanics
       - Outlet boundary condition for porosity transport
     * - :doc:`generated/offbeatLib/fvPatchFields/zeroCurrent/zeroCurrentActinidesRedistributionFvPatchScalarField`
       - Zero-flux (zero-current) boundary condition for actinide redistribution
+
+
+Tritium transport
+-----------------
+
+.. toctree::
+   :hidden:
+   :maxdepth: 1
+
+   generated/fvPatchFields/tritiumTransport/kineticSurface/kineticSurfaceFvPatchScalarField
+   generated/fvPatchFields/tritiumTransport/massTransfer/massTransferFvPatchScalarField
+   generated/fvPatchFields/tritiumTransport/recombination/recombinationFvPatchScalarField
+   generated/fvPatchFields/tritiumTransport/sieverts/sievertsFvPatchScalarField
+   generated/fvPatchFields/tritiumTransport/tritiumInterface/tritiumInterfaceFvPatchScalarField
+
+.. list-table::
+    :widths: 50 50
+
+    * - :doc:`generated/fvPatchFields/tritiumTransport/kineticSurface/kineticSurfaceFvPatchScalarField`
+      - Surface with a population of adsorbed atoms between the gas and the bulk
+    * - :doc:`generated/fvPatchFields/tritiumTransport/massTransfer/massTransferFvPatchScalarField`
+      - Linear transfer of tritium between the surface and a well-mixed medium
+    * - :doc:`generated/fvPatchFields/tritiumTransport/recombination/recombinationFvPatchScalarField`
+      - Surface where dissolved atoms recombine into gas molecules
+    * - :doc:`generated/fvPatchFields/tritiumTransport/sieverts/sievertsFvPatchScalarField`
+      - Surface concentration in equilibrium with the gas (Sieverts' law)
+    * - :doc:`generated/fvPatchFields/tritiumTransport/tritiumInterface/tritiumInterfaceFvPatchScalarField`
+      - Interface between two materials solved in two tritium regions
 
 
 ------------

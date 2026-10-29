@@ -1303,6 +1303,10 @@ def main():
             ("offbeatLib/gapGasModel", "Gap Gas Models", 1, True),
             ("offbeatLib/timeHandling", "Time Handling", 1, True),
             ("offbeatLib/globalOptions", "Global Options", 1, True),
+            # Tritium transport
+            ("modules/tritiumTransport", "Tritium transport", 0, False),
+            ("modules/tritiumTransport/tritiumTransport", "Solver", 1, True),
+            ("modules/tritiumTransport/subScaleStructures", "Sub-scale structures", 1, True),
             # Function Objects
             ("functionObjects", "Function Objects", 0, True),
             # Boundary conditions
@@ -1311,6 +1315,7 @@ def main():
             ("fvPatchFields/thermalHydraulics", "Thermal-hydraulics", 1, True),
             ("fvPatchFields/thermoMechanics", "Thermo-mechanics", 1, True),
             ("offbeatLib/fvPatchFields", "Thermo-mechanics", 1, True),
+            ("fvPatchFields/tritiumTransport", "Tritium transport", 1, True),
             # Multi-physics
             ("multiRegion", "Multi-region", 0, False),
             ("multiRegion/loop/loopModels", "Loop Models", 1, True),

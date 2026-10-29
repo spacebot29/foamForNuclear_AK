@@ -1,0 +1,110 @@
+description: |-
+  Wall of a channel resolved across its thickness. In every cell of the
+  zone the wall is a cylindrical shell from :math:`r_i = D_h/2` to
+  :math:`r_i + t`, divided into ``nCells`` uniform radial cells, with
+  diffusion, McNabb-Foster traps and decay:
+
+  $$
+      \frac{\partial c}{\partial t} + \sum_i \frac{\partial C_{t,i}}{\partial t}
+      = \frac{1}{r} \frac{\partial}{\partial r}
+        \left( r D_w \frac{\partial c}{\partial r} \right)
+      - \lambda \left( c + \sum_i C_{t,i} \right)
+  $$
+
+  $$
+      \frac{\partial C_{t,i}}{\partial t} = k_i c (n_i - C_{t,i})
+      - p_i C_{t,i} - \lambda C_{t,i}
+  $$
+
+  At the inner surface the flux from the medium crosses the mass transfer
+  resistance and enters the wall in equilibrium with it; at the outer
+  surface the wall meets the outside (see ``pipeWall``). The wall holds an
+  inventory, delays permeation (time lag) and stores atoms in its traps.
+
+  Time integration is implicit Euler. The conductance between radial nodes
+  is the one of a cylindrical shell, :math:`2\pi D_w/\ln(r_b/r_a)` per unit
+  length, so the steady profile is exact at the cell centres for any
+  number of cells. Each solver iteration linearises the traps of every
+  node (as the traps of the region) and the outer surface, and solves the
+  radial system of every cell twice: for its own sources and for a unit
+  concentration of the medium. The profile is then
+  :math:`c = c_a + C c_b`, so the uptake is exactly linear in the
+  concentration :math:`C` of the medium for its solve, and the wall
+  follows the new :math:`C` after it.
+
+  The state of the walls (mobile and trapped concentrations of every
+  radial cell) is written at every output time to
+  ``<time>/<region>/subScale_<zone>`` and read back on restart; an absent
+  file means an empty wall.
+
+admonitions:
+  - kind: warning
+    body: |-
+      ``decomposePar`` and ``reconstructPar`` do not split or join the
+      state of the walls: restart a parallel run with the same
+      decomposition, or delete the files to restart with empty walls.
+  - kind: note
+    body: |-
+      An empty wall facing vacuum has no slope at its outer surface (the
+      recombination flux grows as :math:`c_o^2`): that iteration takes the
+      outer surface as a perfect sink, so that a steady state started from
+      zero is not singular.
+
+options:
+  - key: nCells
+    type: label
+    required: true
+    default:
+    description: Number of radial cells across the wall.
+
+  - key: material/traps
+    type: dictionary
+    required: false
+    default:
+    description: |-
+      Traps of the wall material, one sub-dictionary per trap type, as in
+      the solver: ``density`` [1/m3], ``k0`` [m3/s], ``Ek`` [eV], ``p0``
+      [1/s], ``Ep`` [eV].
+
+usage:
+  - comment: |-
+      Other keywords as in ``pipeWall``:
+    snippet: |-
+      hotLeg
+      {
+          type            radialWall;
+          Dh              0.05;
+          thickness       0.003;
+          nCells          15;
+          massTransfer
+          {
+              a               0;
+              b               0.023;
+              m               0.8;
+              n               0.4;
+          }
+          nu              1.4e-7;
+          material
+          {
+              D0              1.38e-6;
+              ED              0.596;
+              KS0             3.97e23;
+              ES              0.142;
+              traps
+              {
+                  intrinsic
+                  {
+                      density         6e25;
+                      k0              1.9e-17;
+                      Ek              0.16;
+                      p0              1e13;
+                      Ep              0.5;
+                  }
+              }
+          }
+          outside
+          {
+              type            sieverts;
+              pressure        0;
+          }
+      }

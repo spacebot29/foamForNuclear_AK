@@ -1,0 +1,56 @@
+description: |-
+  Linear transfer of tritium between the surface and a well-mixed medium.
+
+  The medium is a flowing liquid or gas not resolved by the mesh. Outward
+  flux:
+
+  $$
+      J = h \, (\kappa C - c_{bulk}), \qquad \kappa = K_{bulk}(T)/K(T)
+  $$
+
+  where :math:`h` is the mass transfer coefficient, :math:`c_{bulk}` the
+  bulk concentration of the medium and :math:`\kappa` the partition
+  coefficient between the medium and the material. :math:`\kappa = 1`
+  unless ``bulkSolubility`` is given, in which case the solubility of the
+  material is read from its ``tritiumTransportProperties``. With
+  :math:`c_{bulk} = 0` the condition is first-order desorption,
+  :math:`J = h C`.
+
+options:
+  - key: h
+    type: scalar
+    required: true
+    default:
+    description: Mass transfer coefficient [m/s].
+
+  - key: cBulk
+    type: Function1
+    required: false
+    default: 0
+    description: Bulk concentration of the medium [1/m3], function of time.
+
+  - key: bulkSolubility
+    type: dictionary
+    required: false
+    default:
+    description: |-
+      Solubility of the medium: ``KS0``, ``ES`` and optionally
+      ``solubilityLaw``, as in the material dictionary. Both sides must
+      follow the same law (Sieverts or Henry).
+
+usage:
+  - comment: |-
+      Steel wall cooled by PbLi with a known bulk concentration:
+    snippet: |-
+      <patchName>
+      {
+          type            massTransfer;
+          h               1e-4;
+          cBulk           1e17;
+          bulkSolubility
+          {
+              KS0             2e19;
+              ES              0;
+          }
+          value           uniform 0;
+      }

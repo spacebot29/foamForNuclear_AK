@@ -1,0 +1,104 @@
+description: |-
+  Base of the sub-scale walls of a channel.
+
+  Used by ``lumpedWall`` and ``radialWall``. The medium flows in the cells
+  of the zone, inside tubes
+  of hydraulic diameter :math:`D_h` (a bundle of tubes if a cell holds
+  several), whose walls of thickness :math:`t` separate it from the
+  outside. The wetted area per unit volume of the medium is
+  :math:`4/D_h`.
+
+  Mass transfer in the medium:
+
+  $$
+      k = \frac{Sh\, D}{D_h}, \quad Sh = a + b\, Re^m Sc^n, \quad
+      Re = \frac{|\mathbf{u}| D_h}{\nu}, \quad Sc = \frac{\nu}{D}
+  $$
+
+  with :math:`D` the molecular diffusivity of the region and
+  :math:`|\mathbf{u}|` the speed of the medium reconstructed from its face
+  flux (zero without flow). At the inner surface the medium and the wall
+  are in equilibrium with the same pressure, :math:`C/K = c/K_w` (Sieverts'
+  law in both: a medium following Henry's law is refused). At the outer
+  surface the wall meets either a gas at pressure :math:`p`
+  (``sieverts``, :math:`c = K_w \sqrt{p}`) or recombination of the atoms,
+  flux :math:`K_r c^2 - K_d p` with :math:`K_d = K_r K_w^2` (``recombination``,
+  in equilibrium with :math:`p`).
+
+  The wall takes the temperature of the medium.
+
+options:
+  - key: Dh
+    type: scalar
+    required: true
+    default:
+    description: Hydraulic diameter of the tubes [m].
+
+  - key: thickness
+    type: scalar
+    required: true
+    default:
+    description: Wall thickness [m].
+
+  - key: massTransfer
+    type: dictionary
+    required: true
+    default:
+    description: |-
+      Coefficients ``a``, ``b``, ``m``, ``n`` of the Sherwood number (each
+      zero if absent), e.g. Dittus-Boelter by analogy ``{ a 0; b 0.023;
+      m 0.8; n 0.4; }`` or a laminar ``{ a 3.66; }``.
+
+  - key: nu
+    type: Function1
+    required: true
+    default:
+    description: Kinematic viscosity of the medium [m2/s], function of T.
+
+  - key: material
+    type: dictionary
+    required: true
+    default:
+    description: |-
+      Wall material: diffusivity ``D0`` [m2/s], ``ED`` [eV] and Sieverts
+      solubility ``KS0`` [1/m3/Pa^0.5], ``ES`` [eV] (Arrhenius forms).
+
+  - key: outside
+    type: dictionary
+    required: true
+    default:
+    description: |-
+      Outer surface: ``type`` ``sieverts`` or ``recombination``;
+      ``pressure`` [Pa] (Function1 of time, default 0); with recombination
+      ``Kr0`` [m4/s] and ``Er`` [eV] (default 0).
+
+usage:
+  - comment: |-
+      A Pb-Li pipe in steel, vacuum outside:
+    snippet: |-
+      hotLeg
+      {
+          type            lumpedWall;
+          Dh              0.05;
+          thickness       0.003;
+          massTransfer
+          {
+              a               0;
+              b               0.023;
+              m               0.8;
+              n               0.4;
+          }
+          nu              1.4e-7;
+          material
+          {
+              D0              1.38e-6;
+              ED              0.596;
+              KS0             3.97e23;
+              ES              0.142;
+          }
+          outside
+          {
+              type            sieverts;
+              pressure        0;
+          }
+      }

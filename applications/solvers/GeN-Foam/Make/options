@@ -14,6 +14,7 @@ EXE_INC = \
     -I./../../modules/neutronics/lnInclude \
     -I./../../modules/thermoMechanics/lnInclude \
     -I./../../modules/fuelBehaviour/lnInclude \
+    -I./../../modules/tritiumTransport/lnInclude \
     -I./../../modules/openFoamImported/lnInclude \
     -I$(LIB_SRC)/meshTools/lnInclude \
     -I$(LIB_SRC)/sampling/lnInclude \
@@ -45,6 +46,7 @@ EXE_LIBS = \
     -L$(FOAM_USER_LIBBIN) -lNeutronicsSolvers \
     -L$(FOAM_USER_LIBBIN) -lThermoMechanicsSolvers \
     -L$(FOAM_USER_LIBBIN) -lFuelSolvers \
+    -L$(FOAM_USER_LIBBIN) -lTritiumSolvers \
     -L$(FOAM_USER_LIBBIN) -lOFSolvers \
     -L$(FOAM_USER_LIBBIN) -lFuelSolvers \
     -L$(FOAM_USER_LIBBIN) -loffbeat \

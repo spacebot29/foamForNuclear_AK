@@ -1,0 +1,70 @@
+description: |-
+  Surface where dissolved atoms recombine into gas molecules.
+
+  Molecules leave into the gas, and gas molecules dissociate into the
+  surface. Outward flux:
+
+  $$
+      J = K_r(T) \, C^2 - K_d(T) \, p
+  $$
+
+  with :math:`K_r = K_{r0} \exp(-E_r/k_B T)` [m4/s] and
+  :math:`K_d = K_{d0} \exp(-E_d/k_B T)` [1/m2/s/Pa]. The quadratic law is
+  linearised around the current face value (Newton) and converges with the
+  solver iterations.
+
+  The gas pressure :math:`p` is prescribed, or computed from a closed gas
+  volume (``enclosure``), as in the ``sieverts`` condition.
+
+options:
+  - key: Kr0
+    type: scalar
+    required: true
+    default:
+    description: Recombination pre-exponential factor [m4/s].
+
+  - key: Er
+    type: scalar
+    required: false
+    default: 0
+    description: Recombination activation energy [eV].
+
+  - key: Kd0
+    type: scalar
+    required: false
+    default: 0
+    description: Dissociation pre-exponential factor [1/m2/s/Pa].
+
+  - key: Ed
+    type: scalar
+    required: false
+    default: 0
+    description: Dissociation activation energy [eV].
+
+  - key: pressure
+    type: Function1
+    required: false
+    default: 0
+    description: |-
+      Gas pressure [Pa] as a function of time; with ``enclosure``, the
+      initial pressure (constant). Default 0 (vacuum).
+
+  - key: enclosure
+    type: dictionary
+    required: false
+    default:
+    description: |-
+      Closed gas volume facing the patch: ``volume`` [m3] and
+      ``temperature`` (of the gas) [K].
+
+usage:
+  - comment: |-
+      Recombination into vacuum:
+    snippet: |-
+      <patchName>
+      {
+          type            recombination;
+          Kr0             3.2e-15;
+          Er              1.16;
+          value           uniform 0;
+      }

@@ -16,6 +16,14 @@ neutronics/albedoSP3/albedoSP3FvPatchField.C
 
 thermoMechanics/tractionDisplacement/GFTractionDisplacementFvPatchVectorField.C
 
+tritiumTransport/tritiumSolubility.C
+tritiumTransport/tritiumGasSurface/tritiumGasSurfaceFvPatchScalarField.C
+tritiumTransport/sieverts/sievertsFvPatchScalarField.C
+tritiumTransport/recombination/recombinationFvPatchScalarField.C
+tritiumTransport/kineticSurface/kineticSurfaceFvPatchScalarField.C
+tritiumTransport/massTransfer/massTransferFvPatchScalarField.C
+tritiumTransport/tritiumInterface/tritiumInterfaceFvPatchScalarField.C
+
 
 
 LIB = $(FOAM_USER_LIBBIN)/libFvPatchFields

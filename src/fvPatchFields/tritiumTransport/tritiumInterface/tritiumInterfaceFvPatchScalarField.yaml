@@ -1,0 +1,49 @@
+description: |-
+  Interface between two materials solved in two tritium regions.
+
+  For example a tungsten armour on a steel wall, or a steel wall wetted by
+  PbLi.
+
+  At equilibrium both materials are in balance with the same gas pressure.
+  With :math:`C = K p^n` the activity :math:`a = C/K` is continuous, so the
+  concentration jumps by the ratio of the solubilities, and the flux is
+  continuous:
+
+  $$
+      \frac{C_1}{K_1(T)} = \frac{C_2}{K_2(T)}, \qquad
+      D_1 \frac{\partial C_1}{\partial n} = D_2 \frac{\partial C_2}{\partial n}
+  $$
+
+  Each side becomes a mixed condition, as for a conjugate heat transfer
+  interface with the conductivity replaced by :math:`D K`. The solubilities
+  are read from the ``tritiumTransportProperties`` of the two regions, so
+  nothing needs to be set here; both materials must follow the same
+  solubility law.
+
+  The patch must be a mapped patch (e.g. ``mappedPatch`` or ``mappedWall``)
+  pointing to the neighbour region, whose patch must use this condition as
+  well. To converge the interface within each time step, solve the two
+  regions inside a coupling loop (e.g. ``picardLoopNoFluid``).
+
+usage:
+  - comment: |-
+      Boundary condition (same on both sides):
+    snippet: |-
+      <patchName>
+      {
+          type            tritiumInterface;
+          value           uniform 0;
+      }
+
+  - comment: |-
+      Mapped patch in the blockMeshDict of the first region:
+    snippet: |-
+      interface
+      {
+          type            mappedPatch;
+          sampleMode      nearestPatchFace;
+          sampleRegion    steelTritium;
+          samplePatch     interface;
+          offset          (0 0 0);
+          faces           (...);
+      }

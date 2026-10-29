@@ -1,0 +1,60 @@
+description: |-
+  Wall of a channel in steady permeation, with no inventory.
+
+  Everything taken up from the medium leaves to the outside. The flux
+  through the wall
+  [1/m2/s] crosses the mass transfer in the medium, diffusion across the
+  wall and the outer surface in series:
+
+  $$
+      J = \frac{C/K - c_o/K_w}{R}, \quad
+      R = \frac{1}{k K} + \frac{t}{D_w K_w}
+  $$
+
+  with :math:`c_o = K_w \sqrt{p}` with a gas outside (``sieverts``), or
+  the root of :math:`J = K_r c_o^2 - K_d p` with recombination. The uptake
+  is :math:`q = (4/D_h) J`. The wall is treated as planar
+  (:math:`t \ll D_h`); for thick walls, transients, inventory or traps use
+  ``radialWall``.
+
+admonitions:
+  - kind: note
+    body: |-
+      An empty wall facing vacuum has no slope (the recombination flux
+      grows as :math:`c_o^2`): its first iteration takes the outer surface
+      as a perfect sink, so that a steady state started from zero is not
+      singular.
+
+options: []
+
+usage:
+  - comment: |-
+      All keywords are those of ``pipeWall``:
+    snippet: |-
+      coldLeg
+      {
+          type            lumpedWall;
+          Dh              0.05;
+          thickness       0.003;
+          massTransfer
+          {
+              a               0;
+              b               0.023;
+              m               0.8;
+              n               0.4;
+          }
+          nu              1.4e-7;
+          material
+          {
+              D0              1.38e-6;
+              ED              0.596;
+              KS0             3.97e23;
+              ES              0.142;
+          }
+          outside
+          {
+              type            recombination;
+              Kr0             2.9e-18;
+              Er              0.4;
+          }
+      }

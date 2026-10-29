@@ -32,6 +32,7 @@ wclean libso ./applications/modules/thermalHydraulics
 wclean libso ./applications/modules/neutronics
 wclean libso ./applications/modules/thermoMechanics
 wclean libso ./applications/modules/fuelBehaviour
+wclean libso ./applications/modules/tritiumTransport
 wclean libso ./applications/modules/openFoamImported
 
 # clean apps

@@ -1,0 +1,161 @@
+#!/bin/bash
+#----------------------------------------------------------------------------#
+#       ______          _   __           ______                              #
+#      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___    #
+#     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \   #
+#    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /   #
+#    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/    #
+#    Copyright (C) 2015 - 2026 EPFL                                          #
+#----------------------------------------------------------------------------#
+
+cd ${0%/*} || exit 1    # Run from this directory
+
+#==============================================================================*
+
+# Source tutorial run functions
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+#==============================================================================*
+
+# --- Initialize the output file
+resFile=test.out
+rm -rf $resFile
+touch $resFile
+
+# ==========================
+# Functions
+# ==========================
+
+checkConvergence()
+{
+    caseDir=$1
+    endString=$(tail -3 ./$caseDir/log.GeN-Foam 2>/dev/null | grep End)
+    if [ "$endString" = "End" ]; then
+        echo 0
+    else
+        echo 1
+    fi
+}
+
+# Downstream flux [atoms/m2/s] at a given time, from the balance file
+extract_flux()
+{
+    caseDir=$1
+    time=$2
+    awk -v t=$time '
+        /^# Time/ { for (i = 2; i <= NF; i++) if ($i == "out_downstream") col = i - 1 }
+        !/^#/ && $1 == t { printf "%.4e\n", $col }
+    ' ./$caseDir/postProcessing/wall/0/tritiumBalance.dat 2>/dev/null
+}
+
+# Largest relative balance error over all the time steps
+extract_maxImbalance()
+{
+    caseDir=$1
+    awk '
+        /^# Time/ { for (i = 2; i <= NF; i++) if ($i == "imbalance") col = i - 1 }
+        !/^#/ { v = ($col < 0 ? -$col : $col); if (v > m) m = v; n++ }
+        END { if (n) printf "%.1e\n", m }
+    ' ./$caseDir/postProcessing/wall/0/tritiumBalance.dat 2>/dev/null
+}
+
+# 0 if |value - ref| <= tolerance
+isWithin()
+{
+    awk -v a=$1 -v b=$2 -v tol=$3 \
+        'BEGIN { d = a - b; if (d < 0) d = -d; print (d <= tol) ? 0 : 1 }'
+}
+
+# ==========================
+# Run simulations
+# ==========================
+
+echo -e "Run tutorial 1D_tritiumPermeation ...\n" | tee -a $resFile
+./Allrun >> log.simulation
+echo -e "Done running tutorial 1D_tritiumPermeation ...\n" | tee -a $resFile
+
+overallStatus=0
+
+# ==========================
+# Sieverts case: analytical solution
+# ==========================
+
+# Traps in local equilibrium, far from saturation: diffusion with
+# D/(1 + k n/p) and the flux D c0/L at steady state (see README.md)
+steadyFlux=6.6081e14
+times=(500 1000 1500 2000 3000 6000)
+analyticalFlux=(1.5992e14 4.4413e14 5.7251e14 6.2496e14 6.5490e14 6.6078e14)
+
+# Tolerance: 1 % of the steady flux
+tolerance=$(awk -v j=$steadyFlux 'BEGIN { print 0.01*j }')
+
+echo "Downstream flux of the sieverts case [atoms/m2/s]:" | tee -a $resFile
+echo "| Time [s] | Flux (sim) | Flux (analytical) | Error [% steady] | Status |" | tee -a $resFile
+echo "|:--------:|:----------:|:-----------------:|:----------------:|:------:|" | tee -a $resFile
+
+for i in "${!times[@]}"; do
+    t=${times[$i]}
+    ref=${analyticalFlux[$i]}
+    sim=$(extract_flux sieverts $t)
+
+    if [ -n "$sim" ] && [ $(isWithin $sim $ref $tolerance) -eq 0 ]; then
+        status="OK"
+    else
+        status="FAIL"
+        overallStatus=1
+    fi
+
+    if [ -n "$sim" ]; then
+        error=$(awk -v a=$sim -v b=$ref -v j=$steadyFlux \
+            'BEGIN { printf "%+.2f", 100*(a - b)/j }')
+    else
+        sim="-"
+        error="-"
+    fi
+
+    printf "| %8s | %10s | %17s | %16s | %6s |\n" \
+        "$t" "$sim" "$(awk -v b=$ref 'BEGIN { printf "%.4e", b }')" \
+        "$error" "$status" | tee -a $resFile
+done
+
+# ==========================
+# All cases: tritium is conserved
+# ==========================
+
+cases=(sieverts recombination enclosure kineticSurface implantation soret)
+balanceTolerance=1e-6
+
+echo "" | tee -a $resFile
+echo "Tritium balance error (largest over the run, exact value 0):" | tee -a $resFile
+echo "| Case           | Converged | Balance error | Status |" | tee -a $resFile
+echo "|:---------------|:---------:|:-------------:|:------:|" | tee -a $resFile
+
+for case in "${cases[@]}"; do
+    if [ $(checkConvergence $case) -eq 0 ]; then
+        converged="YES"
+    else
+        converged="NO"
+    fi
+
+    imbalance=$(extract_maxImbalance $case)
+
+    if [ "$converged" = "YES" ] && [ -n "$imbalance" ] \
+    && [ $(isWithin $imbalance 0 $balanceTolerance) -eq 0 ]; then
+        status="OK"
+    else
+        status="FAIL"
+        overallStatus=1
+    fi
+
+    printf "| %-14s | %9s | %13s | %6s |\n" \
+        "$case" "$converged" "${imbalance:--}" "$status" | tee -a $resFile
+done
+
+# ==========================
+# Exit
+# ==========================
+
+exit $overallStatus
+
+
+#==============================================================================*

@@ -254,6 +254,7 @@ then
     wmake -j$num_jobs ./applications/modules/neutronics
     wmake -j$num_jobs ./applications/modules/thermoMechanics
     wmake -j$num_jobs ./applications/modules/fuelBehaviour
+    wmake -j$num_jobs ./applications/modules/tritiumTransport
     wmake -j$num_jobs ./applications/modules/openFoamImported
 
     # Make apps
@@ -364,6 +365,7 @@ then
     checkCompletionLib ./applications/modules/neutronics
     checkCompletionLib ./applications/modules/thermoMechanics
     checkCompletionLib ./applications/modules/fuelBehaviour
+    checkCompletionLib ./applications/modules/tritiumTransport
     checkCompletionLib ./applications/modules/openFoamImported
 
     echo
