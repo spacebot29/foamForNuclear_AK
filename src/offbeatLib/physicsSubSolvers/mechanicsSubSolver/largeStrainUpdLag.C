@@ -187,7 +187,8 @@ Foam::largeStrainUpdLag::largeStrainUpdLag
             IOobject
             (
                 "points",
-                mesh.time().constant()/polyMesh::meshSubDir,
+                mesh.time().constant(),
+                polyMesh::meshSubDir,
                 mesh,
                 IOobject::MUST_READ,
                 IOobject::NO_WRITE
@@ -209,7 +210,8 @@ Foam::largeStrainUpdLag::largeStrainUpdLag
         ),
         mesh.points()
     ),
-    storedPrevIter_(false)
+    storedPrevIter_(false),
+    meshUpdateTimeIndex_(-1)
 {
     IOobject D_header( "D", mesh_.time().timeName(), mesh_, IOobject::NO_READ);
     if (D_header.typeHeaderOk<volVectorField>()) {

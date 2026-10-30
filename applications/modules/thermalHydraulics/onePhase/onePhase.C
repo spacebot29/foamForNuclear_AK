@@ -325,8 +325,9 @@ void Foam::solvers::onePhase::readRestartState()
         // The stored energy is used only if it is the energy of the
         // temperature read, as at a restart of the run that wrote both. A
         // temperature changed since (setFields, mapFields, an edited T) or a
-        // changed thermophysical model gives another energy: the energy is
-        // then derived from the temperature, as without restart fields
+        // changed thermophysical model gives another energy: the run then
+        // starts as from a time without the energy field, with the energy
+        // derived from the temperature and without the stored fluid flux
         const scalarField& heT(he.primitiveField());
         const scalarField& heS(heStored.primitiveField());
         const scalarField& T(fluid_.thermo().T().primitiveField());
@@ -373,9 +374,13 @@ void Foam::solvers::onePhase::readRestartState()
                 << "to " << mismatch << " units of their 6th significant "
                 << "digit: the temperature or the thermophysical model has "
                 << "changed since it was written (or the fields were written "
-                << "with fewer than 6 digits). " << he.name() << " is derived "
-                << "from the temperature, as without restart fields, and the "
-                << "run starts as a fresh run." << endl;
+                << "with fewer than 6 digits). The run starts as from a time "
+                << "without the energy field: " << he.name() << " is derived "
+                << "from the temperature, and the stored fluid flux "
+                << fluid_.phi().name() << " is not used." << endl;
+
+            // The fluid flux was read with the energy, from the same state
+            fluid_.discardRestartPhi();
         }
     }
 

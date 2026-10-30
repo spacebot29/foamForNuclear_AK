@@ -6,6 +6,15 @@ description: |
   Geometric non-linearity is handled via the relative deformation gradient
   and its Jacobian.
 
+  The reference (undeformed) mesh is read from the mesh points in `constant`:
+  `constant/polyMesh/points`, or `constant/<region>/polyMesh/points` for a
+  GeN-Foam region.
+
+  The mesh is moved once per time step, at the first call, by the converged
+  increment of the previous time step. Repeated calls within a time step
+  (e.g. the Picard sweeps of a GeN-Foam region) solve again from the same
+  configuration.
+
 options:
   - key: strainTensor
     type: word
