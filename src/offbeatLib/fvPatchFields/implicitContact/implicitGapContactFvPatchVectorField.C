@@ -823,7 +823,37 @@ void Foam::implicitGapContactFvPatchVectorField::updateCoeffs()
 
         // Extract interface pressure (necessray for thermal boundaries)
         correctWeights();
-        interfaceP_ = max(-penaltyFact_*gapWidth_, 0.0);
+
+        if (method_ == "implicitPenalty")
+        {
+            interfaceP_ = max(-penaltyFact_*gapWidth_, 0.0);
+        }
+        else
+        {
+            // No penalty stiffness in augmentedLagrangian: use the compressive
+            // normal stress averaged over the two sides, on closed faces only
+            const vectorField nP(patch.nf());
+            const vectorField nN(nbrPatch.nf());
+
+            const scalarField normalStressP =
+            (
+                patch.lookupPatchField<volSymmTensorField, symmTensor>("sigma")
+              & nP
+            ) & nP;
+
+            const scalarField normalStressN =
+                patch.regionCoupledPatch().interpolate
+                (
+                    (
+                        nbrPatch.lookupPatchField<volSymmTensorField, symmTensor>
+                        ("sigma")
+                      & nN
+                    ) & nN
+                );
+
+            interfaceP_ =
+                neg(gapWidth_)*max(-0.5*(normalStressP + normalStressN), 0.0);
+        }
          
         // forAll(interfaceP_, faceI)
         // {
