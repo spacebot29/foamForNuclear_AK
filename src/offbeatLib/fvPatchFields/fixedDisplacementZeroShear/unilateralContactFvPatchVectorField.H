@@ -115,6 +115,48 @@ protected:
         //- Penalty scale factor for contact stiffness
         scalar penaltyScaleFactor_;
 
+        //- Absolute (m) activation offset, public keyword "tolerance"
+        scalar tolerance_;
+
+        //- Apply the gas pressure on closed faces too
+        bool gasOnClosedFaces_;
+
+        //- Take the pressure from the gapGas model instead of "pressure"
+        bool gapPressure_;
+
+        //- True if the gapPressure keyword was given
+        bool gapPressureSet_;
+
+        //- Freeze the state of a face after this many open/close switches
+        //  within one time step (0: off)
+        label maxFlips_;
+
+        //- Open/close switches of each face in the current time step
+        labelList nFlips_;
+
+        //- Contact state of each face at the last update
+        boolList closed_;
+
+        //- Print contact statistics once per time step
+        bool report_;
+
+        //- Statistics of the last update: closed area fraction, maximum
+        //  penetration (m) and normal contact force (N)
+        scalar closedFraction_;
+        scalar maxPenetration_;
+        scalar normalForce_;
+
+        //- Set pressure_ from the gapGas model if gapPressure_ is true
+        void setGapPressure();
+
+        //- Update closed area fraction, maximum penetration and normal
+        //  contact force
+        void updateStatistics
+        (
+            const vectorField& Cf,
+            const scalarField& contactWeight
+        );
+
 public:
 
     //- Runtime type information

@@ -28,7 +28,8 @@ boundaryField
     fuelBottom
     {
         type            unilateralContact;
-        relax           1;
+        relax           0.5;
+        gapPressure     true;
         value           $internalField;
         planeNormal     (0 0 -1);
         // weights uniform 0;

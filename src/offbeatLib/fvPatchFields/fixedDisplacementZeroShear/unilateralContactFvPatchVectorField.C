@@ -34,6 +34,11 @@ License
 namespace Foam
 {
 
+// Default activation offset relative to the cell size: faces within this
+// distance of the plane count as touching (a round-off-sized offset lets
+// faces that start on the plane chatter between open and closed)
+static const scalar defaultContactRelOffset(1e-5);
+
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
 
@@ -57,7 +62,19 @@ unilateralContactFvPatchVectorField
     planeNormal_(vector::zero),
     planePoint_(vector::zero),
     contactRelRampWidth_(SMALL),
-    contactRelOffset_(SMALL)
+    contactRelOffset_(defaultContactRelOffset),
+    penaltyScaleFactor_(1),
+    tolerance_(0),
+    gasOnClosedFaces_(true),
+    gapPressure_(false),
+    gapPressureSet_(false),
+    maxFlips_(0),
+    nFlips_(p.size(), 0),
+    closed_(p.size(), false),
+    report_(false),
+    closedFraction_(-1),
+    maxPenetration_(0),
+    normalForce_(0)
 {}
 
 
@@ -83,7 +100,18 @@ unilateralContactFvPatchVectorField
     planePoint_(ptf.planePoint_),
     contactRelRampWidth_(ptf.contactRelRampWidth_),
     contactRelOffset_(ptf.contactRelOffset_),
-    penaltyScaleFactor_(ptf.penaltyScaleFactor_)
+    penaltyScaleFactor_(ptf.penaltyScaleFactor_),
+    tolerance_(ptf.tolerance_),
+    gasOnClosedFaces_(ptf.gasOnClosedFaces_),
+    gapPressure_(ptf.gapPressure_),
+    gapPressureSet_(ptf.gapPressureSet_),
+    maxFlips_(ptf.maxFlips_),
+    nFlips_(p.size(), 0),
+    closed_(p.size(), false),
+    report_(ptf.report_),
+    closedFraction_(-1),
+    maxPenetration_(0),
+    normalForce_(0)
 {
     w_ = 0;
 
@@ -132,8 +160,23 @@ unilateralContactFvPatchVectorField
         "contactRelRampWidth", 
         dict.lookupOrDefault<scalar>("relTolerance", SMALL)
     )),
-    contactRelOffset_(dict.lookupOrDefault<scalar>("contactRelOffset", SMALL)),
-    penaltyScaleFactor_(dict.lookupOrDefault<scalar>("penaltyScaleFactor", 1))
+    contactRelOffset_(dict.lookupOrDefault<scalar>
+    (
+        "contactRelOffset",
+        defaultContactRelOffset
+    )),
+    penaltyScaleFactor_(dict.lookupOrDefault<scalar>("penaltyScaleFactor", 1)),
+    tolerance_(dict.lookupOrDefault<scalar>("tolerance", 0)),
+    gasOnClosedFaces_(dict.lookupOrDefault<bool>("gasOnClosedFaces", true)),
+    gapPressure_(dict.lookupOrDefault<bool>("gapPressure", false)),
+    gapPressureSet_(dict.found("gapPressure")),
+    maxFlips_(dict.lookupOrDefault<label>("maxFlips", 0)),
+    nFlips_(p.size(), 0),
+    closed_(p.size(), false),
+    report_(dict.lookupOrDefault<bool>("report", true)),
+    closedFraction_(-1),
+    maxPenetration_(0),
+    normalForce_(0)
 {
     //- Read refValue if present (otherwise equal)
     if (dict.found("refValue"))
@@ -180,14 +223,9 @@ unilateralContactFvPatchVectorField
         );
     }
 
-    if(patch().boundaryMesh().mesh().foundObject<gapGasModel>("gapGas"))
-    {
-        const gapGasModel& gapGas
-        = patch().boundaryMesh().mesh().lookupObject<gapGasModel>("gapGas");
+    // Gas pressure from the gapGas model, if selected
+    setGapPressure();
 
-        pressure_ = gapGas.p();
-    }
-    
     // Read totalTraction field if present in dictionary
     if (dict.found("totalTraction"))
     {
@@ -266,6 +304,7 @@ unilateralContactFvPatchVectorField
     {
         w_ = scalarField("weights" , dict, p.size());
     }
+
     // else
     // {
     //     // Penetration with sign (positive if penetrating)
@@ -315,7 +354,18 @@ unilateralContactFvPatchVectorField
     planePoint_(ptf.planePoint_),
     contactRelRampWidth_(ptf.contactRelRampWidth_),
     contactRelOffset_(ptf.contactRelOffset_),
-    penaltyScaleFactor_(ptf.penaltyScaleFactor_)
+    penaltyScaleFactor_(ptf.penaltyScaleFactor_),
+    tolerance_(ptf.tolerance_),
+    gasOnClosedFaces_(ptf.gasOnClosedFaces_),
+    gapPressure_(ptf.gapPressure_),
+    gapPressureSet_(ptf.gapPressureSet_),
+    maxFlips_(ptf.maxFlips_),
+    nFlips_(ptf.nFlips_),
+    closed_(ptf.closed_),
+    report_(ptf.report_),
+    closedFraction_(ptf.closedFraction_),
+    maxPenetration_(ptf.maxPenetration_),
+    normalForce_(ptf.normalForce_)
 {}
 
 
@@ -358,6 +408,102 @@ void unilateralContactFvPatchVectorField::rmap
 }
 
 
+void unilateralContactFvPatchVectorField::setGapPressure()
+{
+    const fvMesh& mesh = patch().boundaryMesh().mesh();
+
+    if (!mesh.foundObject<gapGasModel>("gapGas"))
+    {
+        return;
+    }
+
+    const gapGasModel& gapGas = mesh.lookupObject<gapGasModel>("gapGas");
+
+    const bool noGas = (gapGas.type() == "none");
+
+    if (!noGas && !gapPressureSet_)
+    {
+        FatalErrorInFunction
+            << "unilateralContact " << patch().name()
+            << ": a gapGas model of type " << gapGas.type()
+            << " exists, so the keyword gapPressure (true/false) is required"
+            << exit(FatalError);
+    }
+
+    if (noGas && gapPressure_)
+    {
+        FatalErrorInFunction
+            << "unilateralContact " << patch().name()
+            << ": gapPressure is true but the gapGas model is none"
+            << exit(FatalError);
+    }
+
+    if (gapPressure_)
+    {
+        pressure_ = gapGas.p();
+    }
+}
+
+
+void unilateralContactFvPatchVectorField::updateStatistics
+(
+    const vectorField& Cf,
+    const scalarField& contactWeight
+)
+{
+    const vector nPlane(planeNormal_/mag(planeNormal_));
+    const scalarField& magSf = patch().magSf();
+
+    // Closed faces: contact weight below the middle of its range
+    scalarField closedArea(magSf.size(), 0.0);
+
+    forAll(closedArea, facei)
+    {
+        if (w_[facei] < 0.5*(1.0 + contactWeight[facei]))
+        {
+            closedArea[facei] = magSf[facei];
+        }
+    }
+
+    closedFraction_ = gSum(closedArea)/max(gSum(magSf), VSMALL);
+
+    // Penetration from the face displacement of the last evaluation
+    vectorField Dface(*this);
+
+    if (internalField().name() == "DD")
+    {
+        Dface +=
+            db().lookupObject<volVectorField>("D").oldTime()
+           .boundaryField()[patch().index()];
+    }
+
+    const scalarField penetration((Dface + Cf - planePoint_) & nPlane);
+
+    scalar maxPen = 0;
+
+    forAll(penetration, facei)
+    {
+        if (closedArea[facei] > 0)
+        {
+            maxPen = max(maxPen, penetration[facei]);
+        }
+    }
+
+    maxPenetration_ = returnReduce(maxPen, maxOp<scalar>());
+
+    // Normal contact force on the closed faces
+    normalForce_ = 0;
+
+    if (db().foundObject<volSymmTensorField>("sigma"))
+    {
+        const symmTensorField& sigma =
+            patch().lookupPatchField<volSymmTensorField, symmTensor>("sigma");
+
+        normalForce_ = -gSum(closedArea*(nPlane & (sigma & nPlane)));
+    }
+}
+
+
 void unilateralContactFvPatchVectorField::updateCoeffs()
 {
     if (this->updated())
@@ -381,6 +527,18 @@ void unilateralContactFvPatchVectorField::updateCoeffs()
         {
             totalTraction0_() = totalTraction_;
         }
+
+        // Statistics of the converged previous time step
+        if (report_ && closedFraction_ >= 0)
+        {
+            Info<< "unilateralContact " << patch().name()
+                << " (t = " << currentTime_ << " s): closed area "
+                << 100*closedFraction_ << " %, max penetration "
+                << maxPenetration_ << " m, normal force "
+                << normalForce_ << " N" << endl;
+        }
+
+        nFlips_ = 0;
         currentTime_ = db().time().value();
     }
 
@@ -401,35 +559,19 @@ void unilateralContactFvPatchVectorField::updateCoeffs()
     };
 
 
-    // Include the gap gas pressure
-    if(patch().boundaryMesh().mesh().foundObject<gapGasModel>("gapGas"))
+    // Include the gap gas pressure, if selected
+    setGapPressure();
+
+    if
+    (
+        gapPressure_
+     && !patch().boundaryMesh().mesh().foundObject<gapGasModel>("gapGas")
+    )
     {
-        const gapGasModel& gapGas
-        = patch().boundaryMesh().mesh().lookupObject<gapGasModel>("gapGas");
-
-        pressure_ = gapGas.p();
-    }
-
-    totalTraction_ = traction_ - pressure_*nCurrent;
-    vectorField deltaTraction(patch().size(), vector::zero);
-    if(smallStrainIncUpdated)
-    {        
-        deltaTraction = totalTraction_ - totalTraction0_();   
-
-        // Absolute threshold in Pascals (adjust based on your case)
-        scalar absTol = 1e-6;  
-        scalar relTol = 10 * SMALL;  
-
-        forAll(deltaTraction, i)
-        {
-            scalar refValue = mag(totalTraction_[i]);
-            scalar tol = max(absTol, relTol * refValue); 
-
-            if (mag(deltaTraction[i]) < tol)
-            {
-                deltaTraction[i] = vector::zero;
-            }
-        }
+        FatalErrorInFunction
+            << "unilateralContact " << patch().name()
+            << ": gapPressure is true but there is no gapGas model"
+            << exit(FatalError);
     }
 
     // Set gradient to force zero shear traction
@@ -456,6 +598,55 @@ void unilateralContactFvPatchVectorField::updateCoeffs()
     // Spring-contact resistance (penalty-like)
     scalarField Rs = 1/patch().deltaCoeffs()/max(penaltyScaleFactor_*K, SMALL);
 
+    scalarField contactWeight = 1.0 - Rp/(Rp + Rs);
+
+    if (gasOnClosedFaces_)
+    {
+        totalTraction_ = traction_ - pressure_*nCurrent;
+    }
+    else
+    {
+        // Open fraction from the previous update: 1 open, 0 closed
+        scalarField omega(patch().size(), 1.0);
+
+        forAll(omega, facei)
+        {
+            const scalar closedRange = 1.0 - contactWeight[facei];
+
+            if (closedRange > SMALL)
+            {
+                omega[facei] =
+                    min
+                    (
+                        max((w_[facei] - contactWeight[facei])/closedRange, 0),
+                        1
+                    );
+            }
+        }
+
+        totalTraction_ = traction_ - omega*pressure_*nCurrent;
+    }
+    vectorField deltaTraction(patch().size(), vector::zero);
+    if(smallStrainIncUpdated)
+    {        
+        deltaTraction = totalTraction_ - totalTraction0_();   
+
+        // Absolute threshold in Pascals (adjust based on your case)
+        scalar absTol = 1e-6;  
+        scalar relTol = 10 * SMALL;  
+
+        forAll(deltaTraction, i)
+        {
+            scalar refValue = mag(totalTraction_[i]);
+            scalar tol = max(absTol, relTol * refValue); 
+
+            if (mag(deltaTraction[i]) < tol)
+            {
+                deltaTraction[i] = vector::zero;
+            }
+        }
+    }
+
     // Calculate normal component of displacement
     vectorField Df = smallStrainIncUpdated ?
     (patchInternalField() - Rp*(n & sigmaExp) + Rp*deltaTraction) :
@@ -479,53 +670,82 @@ void unilateralContactFvPatchVectorField::updateCoeffs()
 
     // activation offset (dimensionless -> length via deltaCoeffs)
     scalarField offset = contactRelOffset_/patch().deltaCoeffs();
-    
+
+    if (tolerance_ > 0)
+    {
+        offset += tolerance_;
+    }
+
     // effective penetration-like measure (with positive/negative offset)
     scalarField pen = max(gap + offset, scalar(0.0));
 
     // Smoothing distance
     scalarField deltaPen(contactRelRampWidth_/(patch().deltaCoeffs()));
-    
+
     // Smooth coefficient, goes from 0 (just touching) to 1 (penetration >= deltaPen)
     scalarField s = pen / deltaPen;
-    
+
     // clamp: s ∈ [0,1]
-    s = min(s, scalar(1.0));  
-    
+    s = min(s, scalar(1.0));
+
     // s = 0          -> wNew = 1.0 (no contact)
     // s = 1          -> wNew = contactWeight (full contact)
     // 0 < s < 1      -> smooth transition inside contact
-    scalarField contactWeight = 1.0 - Rp/(Rp + Rs);
     scalarField wNew = (1.0 - s)*1.0 + s*contactWeight;
-    
+
+    if (nFlips_.size() != w_.size())
+    {
+        nFlips_.setSize(w_.size(), 0);
+        closed_.setSize(w_.size(), false);
+    }
+
+    // Count open/close switches; faces that switched more than maxFlips_
+    // times in this time step keep their state until the next one
+    forAll(wNew, facei)
+    {
+        const bool closedNew =
+            wNew[facei] < 0.5*(1.0 + contactWeight[facei]);
+
+        if (closedNew != closed_[facei])
+        {
+            if (maxFlips_ > 0 && nFlips_[facei] >= maxFlips_)
+            {
+                wNew[facei] = w_[facei];
+                continue;
+            }
+
+            nFlips_[facei]++;
+            closed_[facei] = closedNew;
+        }
+    }
+
     // Relaxation
     w_ = relax_*wNew + (1.0 - relax_)*w_;
 
     // Set value for normal component
     // NOTE: For w_>0 the patch must be equivalent to fixed gradient
     // thus the internalField is added at the evaluate and snGrad stage
+    // Target displacement of the closed state (total, or incremental)
+    vectorField target(planePoint_ - Cf);
+
     if(internalField().name() == "DD")
     {
         const fvPatchVectorField& Doldf =
         db().lookupObject<volVectorField>("D").oldTime().boundaryField()[patch().index()];
-        // DD = incremental disp. to plane if w_ = 0
-        if (smallStrainIncUpdated)
-        {
-           refValue() = (1 - w_)*(planePoint_ - Cf - Doldf) + w_*(-Rp*(n & sigmaExp) + Rp*deltaTraction);
-        }
-        else
-        {
-            refValue() = (1 - w_)*(planePoint_ - Cf - Doldf) + w_*(-Rp*(n & sigmaExp) + Rp*totalTraction_);
-        }
-    }
-    else
-    {
-        // DD = incremental disp to plane so D = planePoint_ - Cf if w_ = 0
-        refValue() = (1 - w_)*(planePoint_ - Cf) + (w_)*(-Rp*(n & sigmaExp) + Rp*totalTraction_);
+
+        target -= Doldf;
     }
 
+    const vectorField freePart = smallStrainIncUpdated ?
+        vectorField(-Rp*(n & sigmaExp) + Rp*deltaTraction) :
+        vectorField(-Rp*(n & sigmaExp) + Rp*totalTraction_);
+
+    refValue() = (1 - w_)*target + w_*freePart;
+
+    updateStatistics(Cf, contactWeight);
+
     // Set gradient for tangent component
-    refGrad() = smallStrainIncUpdated ? 
+    refGrad() = smallStrainIncUpdated ?
     (w_*deltaTraction - (n & sigmaExp)) / twoMuLambda :
     (w_*totalTraction_ - (n & sigmaExp)) / twoMuLambda;
 
@@ -561,7 +781,7 @@ void unilateralContactFvPatchVectorField::write(Ostream& os) const
 
     writeEntryIfDifferent<scalar>(os, "relax", 1, relax_);
     writeEntryIfDifferent<scalar>(os, "contactRelRampWidth", SMALL, contactRelRampWidth_);
-    writeEntryIfDifferent<scalar>(os, "contactRelOffset", SMALL, contactRelOffset_);
+    writeEntryIfDifferent<scalar>(os, "contactRelOffset", defaultContactRelOffset, contactRelOffset_);
     writeEntry<vector>(os, "planePoint", planePoint_);
     writeEntry<vector>(os, "planeNormal", planeNormal_);
     writeEntry(os, "weights", w_);
@@ -570,12 +790,46 @@ void unilateralContactFvPatchVectorField::write(Ostream& os) const
 
     os.writeEntryIfDifferent<scalar>("relax", 1, relax_);
     os.writeEntryIfDifferent<scalar>("contactRelRampWidth", SMALL, contactRelRampWidth_);
-    os.writeEntryIfDifferent<scalar>("contactRelOffset", SMALL, contactRelOffset_);
+    os.writeEntryIfDifferent<scalar>("contactRelOffset", defaultContactRelOffset, contactRelOffset_);
     os.writeEntry("planePoint", planePoint_);
     os.writeEntry("planeNormal", planeNormal_);
     w_.writeEntry("weights", os);
 
 #endif
+
+    if (mag(penaltyScaleFactor_ - 1) > 0)
+    {
+        os.writeKeyword("penaltyScaleFactor")
+            << penaltyScaleFactor_ << token::END_STATEMENT << nl;
+    }
+
+    if (tolerance_ > 0)
+    {
+        os.writeKeyword("tolerance") << tolerance_ << token::END_STATEMENT << nl;
+    }
+
+    if (!gasOnClosedFaces_)
+    {
+        os.writeKeyword("gasOnClosedFaces")
+            << "false" << token::END_STATEMENT << nl;
+    }
+
+    if (gapPressureSet_ || gapPressure_)
+    {
+        os.writeKeyword("gapPressure")
+            << word(gapPressure_ ? "true" : "false")
+            << token::END_STATEMENT << nl;
+    }
+
+    if (maxFlips_ > 0)
+    {
+        os.writeKeyword("maxFlips") << maxFlips_ << token::END_STATEMENT << nl;
+    }
+
+    if (!report_)
+    {
+        os.writeKeyword("report") << "false" << token::END_STATEMENT << nl;
+    }
 }
 
 

@@ -32,7 +32,9 @@ options:
     type: scalar
     required: false
     default: 1.0
-    description: Scale factor for the contact penalty stiffness.
+    description: |
+      Scale factor for the contact penalty stiffness. Written to the restart
+      file when different from 1.
 
   - key: contactRelRampWidth
     type: scalar
@@ -45,9 +47,61 @@ options:
   - key: contactRelOffset
     type: scalar
     required: false
+    default: 1e-5
     description: |
-      Relative penetration tolerance used to define the contact plane position.
-      Defaults to a small value if not specified.
+      Activation offset relative to the local cell size: a face counts as
+      touching when its gap trial is within this distance of the plane. With a
+      round-off-sized offset (1e-15, the default before 2026-11) faces that
+      start exactly on the plane chatter between open and closed at the first
+      closure; 1e-5 removes it and changes the answer by ~3e-7.
+
+  - key: tolerance
+    type: scalar
+    required: false
+    default: 0
+    description: |
+      Public OFFBEAT keyword, accepted as an alias for an absolute activation
+      offset (m) added to the gap: faces closer than this distance to the plane
+      count as in contact. Adds to ``contactRelOffset``.
+
+  - key: gasOnClosedFaces
+    type: bool
+    required: false
+    default: true
+    description: |
+      If false, the gas pressure is applied only on the open part of the patch
+      (scaled by the open fraction of the previous update); closed faces carry
+      no gas load.
+
+  - key: gapPressure
+    type: bool
+    required: false
+    default: false (required if a gapGas model other than none is active)
+    description: |
+      true: the pressure is taken from the gapGas model (plenum gas) and
+      replaces ``pressure``. false: only ``pressure`` is applied. The keyword
+      must be given whenever a gapGas model of a type other than none exists,
+      so the gas push on the contact face is never chosen silently. Fatal error
+      if true and there is no gapGas model, or it is none.
+
+  - key: maxFlips
+    type: label
+    required: false
+    default: 0
+    description: |
+      Maximum number of open/close switches of a face within one time step
+      (0: no limit). A face that reaches it keeps its last state until the next
+      time step, which stops contact chatter. Switches are counted at every
+      update of the boundary condition (every displacement corrector).
+
+  - key: report
+    type: bool
+    required: false
+    default: true
+    description: |
+      Print once per time step, for the previous (converged) step: closed
+      area fraction, maximum penetration of the closed faces and normal
+      contact force on them.
 
   - key: planeNormal
     type: vector
@@ -71,6 +125,20 @@ usage:
           type            unilateralContact;
           relax           1;
           pressure        uniform 0.0;
+          traction        uniform (0 0 0);
+          value           uniform (0 0 0);
+      }
+
+  - title: Fragment crack face against the symmetry plane of the neighbour
+    snippet: |
+      crackFace
+      {
+          type            unilateralContact;
+          relax           0.5;
+          planeNormal     (-0.3826834324 0.9238795325 0);
+          planePoint      (0 0 0);
+          maxFlips        10;
+          pressure        uniform 2e6;
           traction        uniform (0 0 0);
           value           uniform (0 0 0);
       }

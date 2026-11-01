@@ -38,10 +38,9 @@ class UnilateralContact(Patch):
         (required: False)
 
     contactRelOffset : scalar
-        Relative (with respect to the local cell size) penetration tolerance used
-        to define the contact plane.
-        If not specified, the code interprets this as a small value.
-        (required: False)
+        Activation offset relative to the local cell size: faces within this
+        distance of the plane count as touching.
+        (default: 1e-5; required: False)
 
     penaltyScaleFactor : scalar
         Penalty scale factor controlling the contact stiffness.
@@ -61,6 +60,29 @@ class UnilateralContact(Patch):
     relax : scalar
         Relaxation factor for stiffness weight updates.
         (default: 1.0; required: False)
+
+    tolerance : scalar
+        Absolute activation offset (m), alias of the public OFFBEAT keyword.
+        (default: 0; required: False)
+
+    gapPressure : bool
+        True: take the pressure from the gapGas model instead of ``pressure``.
+        Must be given if a gapGas model other than none is active.
+        (default: False; required: False)
+
+    maxFlips : int
+        Open/close switches per face and time step before its state is frozen
+        until the next step. 0: no limit.
+        (default: 0; required: False)
+
+    report : bool
+        Print closed area, maximum penetration and normal force once per step.
+        (default: True; required: False)
+
+    gasOnClosedFaces : bool
+        If False the gas pressure acts only on the open part of the patch.
+        (default: True; required: False)
+
     """
 
     def __init__(
@@ -74,6 +96,11 @@ class UnilateralContact(Patch):
             planeNormal: list|Vector=None,
             planePoint: list|Vector=None,
             relax: float=1.0,
+            tolerance: float=None,
+            gapPressure: bool=None,
+            maxFlips: int=None,
+            report: bool=None,
+            gasOnClosedFaces: bool=None,
         ):
         super().__init__(type="unilateralContact", value=value)
 
@@ -85,6 +112,11 @@ class UnilateralContact(Patch):
         self.planeNormal = planeNormal
         self.planePoint = planePoint
         self.relax = relax
+        self.tolerance = tolerance
+        self.gapPressure = gapPressure
+        self.maxFlips = maxFlips
+        self.report = report
+        self.gasOnClosedFaces = gasOnClosedFaces
 
     @property
     def traction(self):
@@ -178,3 +210,58 @@ class UnilateralContact(Patch):
         check_type("relax", relax, (int, float))
         self._relax = relax
         self.__setitem__('relax', relax)
+
+    @property
+    def tolerance(self):
+        return self._tolerance
+
+    @tolerance.setter
+    def tolerance(self, tolerance) -> None:
+        check_type("tolerance", tolerance, (int, float), none_ok=True)
+        self._tolerance = tolerance
+        if tolerance is not None:
+            self.__setitem__('tolerance', tolerance)
+
+    @property
+    def gapPressure(self):
+        return self._gapPressure
+
+    @gapPressure.setter
+    def gapPressure(self, gapPressure) -> None:
+        check_type("gapPressure", gapPressure, bool, none_ok=True)
+        self._gapPressure = gapPressure
+        if gapPressure is not None:
+            self.__setitem__('gapPressure', "true" if gapPressure else "false")
+
+    @property
+    def maxFlips(self):
+        return self._maxFlips
+
+    @maxFlips.setter
+    def maxFlips(self, maxFlips) -> None:
+        check_type("maxFlips", maxFlips, int, none_ok=True)
+        self._maxFlips = maxFlips
+        if maxFlips is not None:
+            self.__setitem__('maxFlips', maxFlips)
+
+    @property
+    def report(self):
+        return self._report
+
+    @report.setter
+    def report(self, report) -> None:
+        check_type("report", report, bool, none_ok=True)
+        self._report = report
+        if report is not None:
+            self.__setitem__('report', "true" if report else "false")
+
+    @property
+    def gasOnClosedFaces(self):
+        return self._gasOnClosedFaces
+
+    @gasOnClosedFaces.setter
+    def gasOnClosedFaces(self, gasOnClosedFaces) -> None:
+        check_type("gasOnClosedFaces", gasOnClosedFaces, bool, none_ok=True)
+        self._gasOnClosedFaces = gasOnClosedFaces
+        if gasOnClosedFaces is not None:
+            self.__setitem__('gasOnClosedFaces', "true" if gasOnClosedFaces else "false")
