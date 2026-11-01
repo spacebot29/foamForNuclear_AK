@@ -112,9 +112,10 @@ do
     esac
 
     # Start gnuplot if it exist
-    if command -v gnuplot &> /dev/null
+    if command -v gnuplot > /dev/null 2>&1
     then
-        gnuplot -e "log='$caseName/log.$exe'" residuals - &> /dev/null &
+        gnuplot -e "log='$caseName/log.$exe'" residuals - > /dev/null 2>&1 &
+        gnuplotPid=$!
     else
         echo "gnuplot could not be found"
     fi
@@ -123,7 +124,8 @@ do
     $exe -case $caseName | tee "$caseName/log.GeN-Foam"
 
     # Kill gnuplot if it was started
-    pkill -x gnuplot &> /dev/null
+    [ -z "$gnuplotPid" ] || kill "$gnuplotPid" > /dev/null 2>&1
+    gnuplotPid=
 
 done
 

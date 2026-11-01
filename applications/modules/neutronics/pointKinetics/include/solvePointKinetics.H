@@ -10,8 +10,13 @@ if(mesh_.time().timeIndex() == mesh_.time().startTimeIndex()+1)
 
 
 #include "computeFeedbackFieldValues.H"
-if (initialize)
+//- The references are established at the first solve of the run only: the
+//  next Picard sweeps of the first time step would otherwise read them back
+//  from reactorState, rounded to writePrecision by dictionary::set
+if (initialize && !feedbackRefsSet_)
 {
+    feedbackRefsSet_ = true;
+
 
         //- TFuelRef limited as it appears in a fraction denominator if doing
     //  fastNeutrons (for the Doppler coeff)
@@ -68,16 +73,47 @@ if (externalSourceNeutronics_)
     }
     else if (externalSourceMode_ == "powerMonitoring")
     {
-        powerRecordPtr_.append(Foam::Tuple2<scalar, scalar>(t, power_));
+        //- The power record and the source modulation are updated once per
+        //  time step, at its first solve, from the power at the end of the
+        //  previous step. The other Picard sweeps of the step keep them (the
+        //  modulation used to be multiplied at every sweep)
+        if (timeIndex_ != mesh_.time().timeIndex())
+        {
+            powerRecordPtr_.append(Foam::Tuple2<scalar, scalar>(t, power_));
 
-        scalar powerDelayed(Foam::interpolationTable<scalar>::interpolateValue(
-            powerRecordPtr_,
-            timeOutput - powerModulationDelay_
-        ));
+            scalar powerDelayed(Foam::interpolationTable<scalar>::interpolateValue(
+                powerRecordPtr_,
+                timeOutput - powerModulationDelay_
+            ));
 
-        externalSourceModulation_ = externalSourceModulation_ * (
-            1. + modulationFactor_ * (powerTarget_ - powerDelayed)/powerTarget_ * mesh_.time().deltaT().value()
-        );
+            //- Drop the entries that no later look-up can reach (look-up times
+            //  only grow): the look-ups are unchanged, and the record, which is
+            //  part of the restart state, stays bounded
+            label firstNeeded = 0;
+            forAll(powerRecordPtr_, i)
+            {
+                if (powerRecordPtr_[i].first() <= timeOutput - powerModulationDelay_)
+                {
+                    firstNeeded = i;
+                }
+            }
+            if (firstNeeded > 0)
+            {
+                powerRecordPtr_ = List<Tuple2<scalar, scalar>>
+                (
+                    SubList<Tuple2<scalar, scalar>>
+                    (
+                        powerRecordPtr_,
+                        powerRecordPtr_.size() - firstNeeded,
+                        firstNeeded
+                    )
+                );
+            }
+
+            externalSourceModulation_ = externalSourceModulation_ * (
+                1. + modulationFactor_ * (powerTarget_ - powerDelayed)/powerTarget_ * mesh_.time().deltaT().value()
+            );
+        }
     }
 
     //- Update source strength
@@ -193,12 +229,10 @@ forAllIter
     i++;
 }
 
-//- Write precursorPowers to reactorState
-if (TFuel_.mesh().time().write())
-{
-    reactorState_.set("power", power_);
-    reactorState_.set("precursorPowers", precursorPowers_);
-}
+//- Keep the restart state in reactorState current. reactorState is
+//  AUTO_WRITE: whenever it is written with the fields (at the end of a
+//  written time step, or by a writeNow), it holds the values of the last solve
+setRestartState();
 
 if(nuclearData_.found("updatePowerFields"))
 {

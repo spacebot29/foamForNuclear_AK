@@ -8,6 +8,16 @@ description: |-
   T(r, t+dt) = T(r, t) \times \frac{P(t+dt)}{P(t)}
   $$
 
+admonitions:
+  - kind: warning
+    body: |-
+      The ``T`` entry is used to initialize the internal ``T.fixedTemperature``
+      field. Note that ``structure::setRegionField`` (``structure.H``) explicitly 
+      does nothing if a ``T.<powerModel>`` file already exists for the current start 
+      time. So, on any restart from a time directory that already has a
+      ``T.fixedTemperature`` file, changing ``T`` in ``phaseProperties`` has
+      **no effect**.
+
 options:
   - key: volumetricArea
     type: scalar

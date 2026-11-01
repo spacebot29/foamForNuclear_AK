@@ -9,6 +9,39 @@ description: |-
   to a low-porosity region.
   Note that the solver makes use of the :doc:`customPimpleControl <../../../solutionControl/customPimpleControl/customPimpleControl>`, and is further with the options below.
 
+  **Restart**
+
+  With ``writeRestartFields true`` in *controlDict* (the default), each write
+  time also holds the state that the temperature and velocity alone do not
+  give back: ``alphaPhi``, ``alphaRhoPhi``, ``alphaRhoMagU``, ``dgdt``,
+  ``phi.fluid`` (the fluid volumetric flux; the total flux ``phi`` stays
+  unwritten), the energy field (``h`` or ``e``), the continuity error
+  ``contErr`` and *uniform/cumulativeContErr*; for closed compressible
+  volumes also *uniform/initialFluidMass*, the mass to which the pressure is
+  corrected. A run started from a time with the energy field is a restart
+  if that energy matches the temperature read, in every cell to the 6th
+  significant digit (the default ``writePrecision``) of the energy and of the
+  temperature: it reads these fields back and creates the old-time copies of
+  the written fields from the values read. It then continues the interrupted run exactly, if that
+  run was written with ``writePrecision 17`` and ``timePrecision 17`` (also
+  in binary format: *uniform/time*, with the time step, is written in ASCII)
+  and if the restart starts with the stored time step (``useStoredDeltaT
+  true`` in *controlDict*, with ``adjustTimeStep``). With the
+  flow frozen (``solveFluidMechanics false``) the continuity error is
+  recomputed as at a fresh start. The fluid flux read back takes the patch
+  types of the present velocity boundary conditions.
+
+  A run started from a time without the energy field (for instance from *0*)
+  is unchanged: the fluid flux is computed from the velocity (or read from a
+  ``phi`` file, as before) and the energy from the temperature. If the
+  stored energy does not match the temperature (the temperature or the
+  thermophysical model changed since it was written), GeN-Foam warns and
+  starts in the same way: the energy from the temperature read, and the fluid
+  flux from the velocity (or a ``phi`` file), not from ``phi.fluid``.
+  ``alphaPhi`` and ``alphaRhoPhi`` are read if present, as at any start. To
+  start from a modified velocity, delete the flux fields (``phi.fluid``,
+  ``alphaPhi``, ``alphaRhoPhi``) from the start time.
+
 options:
   - key: momentumMode
     type: word

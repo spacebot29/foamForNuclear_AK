@@ -2,6 +2,13 @@ description: |
   Mechanics solver class that solves for incremental displacement `DD` in 
   an updated framework (i.e. the mesh is updated at the start of each time step), while employing the small-strain approximation.
 
+  With `updateMesh` (the default), the reference (undeformed) mesh is read
+  from the mesh points in `constant`: `constant/polyMesh/points`, or
+  `constant/<region>/polyMesh/points` for a GeN-Foam region. The mesh is
+  moved once per time step, at the first call, by the converged increment of
+  the previous time step; repeated calls within a time step (e.g. the Picard
+  sweeps of a GeN-Foam region) solve again from the same configuration.
+
 
 formulation: |
   The strain tensor remains linear:

@@ -39,4 +39,58 @@ A few python files are provided to plot essential results (for instance:
 results at the end of the transient.
 
 The tutorial has been prepared by Arnaldo Mattioli (Politecnico di Milano) and
-revised by Carlo Fiorina (EPFL), Stefan Radman (EPFL).
+revised by Carlo Fiorina (EPFL), Stefan Radman (EPFL), Brenton Holladay (TAMU).
+
+
+## Analytic verification of the circulating delayed neutron fraction
+
+Because the loop is 1-D, the circulating delayed neutron fraction can be
+computed by hand and compared with the `liquidFuelBeta[pcm]` value printed in
+`log.GeN-Foam` after the precursor initialization.
+
+In this tutorial the one-group flux (used as source shape and weighting
+function) is 1 in the `core` zone and 0 elsewhere. The precursor diffusion
+coefficient, `(alphat + mu/ScNo)/rho`, is about 2.7e-6 m2/s, which gives a
+core Peclet number above 1e5, so diffusion changes the result by less than
+0.01 pcm. The salt therefore behaves as plug flow with a uniform precursor
+source and a uniform importance in the core.
+
+Following a fuel parcel around the loop until it reaches a periodic steady
+state, the fraction of group-i precursors that decay inside the core is
+
+```
+beta_i,circ / beta_i = 1 - (1 - exp(-lambda_i*tau_c)) * (1 - exp(-lambda_i*tau_l))
+                           / ( lambda_i*tau_c * (1 - exp(-lambda_i*(tau_c + tau_l))) )
+```
+
+where `tau_c` is the transit time through the core and `tau_l` the transit time
+through the rest of the loop. The circulating fraction is
+`beta_circ = sum_i beta_i * (beta_i,circ / beta_i)`. This tends to `sum(beta)`
+when the salt is stationary and to `sum(beta)*tau_c/(tau_c + tau_l)` for very
+fast flow.
+
+The transit times follow from the fuel volume fraction `alpha` of each zone and
+the fuel volumetric flux `alphaPhi` of the fluid solution (cross-section 1 m2):
+`tau = sum(alpha*L)/alphaPhi`. Here `alpha` is 1 everywhere except in `hx`
+(0.4), so `sum(alpha*L)` is 3.0 m for the core and 7.80 m for the rest of the
+12 m loop. The `Beta` and `lambda` values are the 8 groups in `nuclearData`
+(`sum(beta)` = 285.28 pcm).
+
+| | `alphaPhi` [m3/s] | `tau_c` [s] | `tau_l` [s] | Analytic `beta_circ` [pcm] | GeN-Foam `liquidFuelBeta` [pcm] | Difference |
+|---|---|---|---|---|---|---|
+| Nominal flow (start of `transient`, t = 100 s) | 0.8317 | 3.607 | 9.374 | 111.05 | 111.05 | < 0.01 % |
+| Reduced flow (t = 400 s, `transientEnd` with `initPrecursorsLiquidFuel true`) | 0.2974 | 10.088 | 26.215 | 150.85 | 150.86 | +0.01 % |
+
+The GeN-Foam values are the equilibrium distributions computed by
+`initPrecursorsLiquidFuel` at the start of `transient` and, for the reduced
+flow, of `transientEnd` run with `initPrecursorsLiquidFuel true`. The Allrun
+sets it `false` in `transientEnd`, which then continues `transient` (see
+`1D_thermalMSR_pointKinetics`). The difference is at
+most 0.014 pcm, within the spatial discretization error at this mesh
+resolution (below 0.02 pcm). (Before the onePhase restart fields were written,
+the initialization used a flux rebuilt from the velocity, and the values were
+111.08 and 150.88 pcm; see `1D_thermalMSR_pointKinetics`.)
+
+The corresponding reactivity losses, `sum(beta) - beta_circ`, are 174.23 pcm
+and 134.43 pcm. These are the quantities `prec_ini` and `prec_fin` in
+`checkSteadyStateAnalysticalResults.m`, which uses 174.01 pcm and 134.22 pcm.

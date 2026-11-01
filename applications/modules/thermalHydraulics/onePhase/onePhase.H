@@ -59,6 +59,7 @@ SourceFiles
 #include "dynamicFvMesh.H"
 #include "conditionalCyclicAMIFvPatchVectorField.H"
 #include "discontinuousCyclicAMIFvsPatchField.H"
+#include "uniformDimensionedFields.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -95,6 +96,28 @@ private:
         //- Residual values
         scalar residual_;
         scalar energyResidual_;
+
+    // Restart state (written with writeRestartFields)
+
+        //- True if the start time holds the restart state of a onePhase run
+        //  (the energy field was read back)
+        bool restart_;
+
+        //- Cumulative continuity error of the fluid (fluid::cumulContErr),
+        //  kept in <time>/<region>/uniform
+        uniformDimensionedScalarField cumulContErrIO_;
+
+        //- Fluid mass to which closed compressible volumes are corrected,
+        //  kept in <time>/<region>/uniform (written only for those)
+        uniformDimensionedScalarField initialFluidMassIO_;
+
+
+    // Private Member Functions
+
+        //- Read back the restart state: the energy field and, if present,
+        //  the continuity error; create the old-time copies of the fields
+        //  of the region from the values read
+        void readRestartState();
 
 
 public:

@@ -292,22 +292,39 @@ nbTutoTotal=${#tutorials[@]}
 
 #------------------------------------------------------------------------------
 
-# Clear or create new results file
-echo -e "# GeN-Foam regression test suite\n" > $resFile
-echo -e "Regression test of `date +"%d-%b-%Y - %H:%M:%S"`  " >> $resFile
-echo -e "OpenFOAM Version: $WM_PROJECT_VERSION  " >> $resFile
-echo -e "Tutorials successfully completed: 0/$nbTutoTotal  [![regressionTest]($badgePending)]()  " >> $resFile
+# The tutorials run in parallel: each job writes its summary row and its
+# section to its own files in resParts, and the results file is assembled
+# from them, in the order of the tutorial list, once all jobs have finished.
+# (Concurrent in-place edits of the results file lost updates.)
+resParts="$rootPath/.${resFile##*/}.parts"
+rm -rf "$resParts"
+mkdir -p "$resParts"
 
-summaryTable="## Summary\n\n| Tutorial | Status | Time | GeN-Foam memory usage [Gb] |\n|:---------|:------:|:-:|:-:|"
+# Header of the results file
+{
+    echo -e "# GeN-Foam regression test suite\n"
+    echo -e "Regression test of `date +"%d-%b-%Y - %H:%M:%S"`  "
+    echo -e "OpenFOAM Version: $WM_PROJECT_VERSION  "
+    echo -e "Tutorials successfully completed: 0/$nbTutoTotal  [![regressionTest]($badgePending)]()  "
 
-# Create the summmary table
-echo -e "\n$summaryTable" >> $resFile
+    summaryTable="## Summary\n\n| Tutorial | Status | Time | GeN-Foam memory usage [Gb] |\n|:---------|:------:|:-:|:-:|"
+    echo -e "\n$summaryTable"
+} > "$resParts/header"
+
+# Pending summary row of a tutorial
+pendingRow()
+{
+    echo "| $1 | [![regressionTest]($badgePending)]() |"
+}
+
+# Create the results file with the summary table, all rows pending
+cp "$resParts/header" $resFile
 for tutorial_i in "${tutorials[@]}"
 do
     # Split the element into parts
     tutorialObj=($tutorial_i)
 
-    echo "| ${tutorialObj[0]} | [![regressionTest]($badgePending)]() |" >> $resFile
+    pendingRow ${tutorialObj[0]} >> $resFile
 done
 
 
@@ -375,10 +392,18 @@ getMemoryUsage() {
 }
 
 
+# Header of the section of a tutorial in the results file
+sectionHeader()
+{
+    echo -e "\n--------------------------------------------------------------------------------\n"
+    echo -e "## $1"
+}
+
 # Run the tutorial with time/memory consumption info
 executeAlltest() {
     tutorialName=$1
     expectedMemory=$2
+    tutorialIndex=$3
 
     local exitStatus=1
     isMemoryOverflow=0
@@ -448,34 +473,30 @@ executeAlltest() {
         echo "No tutorial named $tutorialName, check in this Alltest the list of tutorial to run"
     fi
 
-    # Update successful tutotial run in summary table
+    # Summary row of the tutorial (merged into the results file at the end)
     if [ $exitStatus -eq 0 ] && [ $isMemoryOverflow -eq 0 ]
     then
-        sed -i "s,| $tutorialName | \[\!\[regressionTest\]($badgePending)\]() |,| $tutorialName | \[\!\[Alltest\]($badgeSuccess)\]() | $timeUsage | $maxMemoryUsageGb < $expectedMemory |," $resFile
+        echo "| $tutorialName | [![Alltest]($badgeSuccess)]() | $timeUsage | $maxMemoryUsageGb < $expectedMemory |" > "$resParts/$tutorialIndex.row"
         echoCmd "$tutorialName ... ${GREEN}Success$NC\n" "${GREEN}Success$NC" $quiet_flag
     elif [ $isMemoryOverflow -eq 1 ]
     then
-        sed -i "s,| $tutorialName | \[\!\[regressionTest\]($badgePending)\]() |,| $tutorialName | \[\!\[Memory overflow\]($badgeMemoryOverflow)\]() | $timeUsage | $maxMemoryUsageGb > $expectedMemory |," $resFile
+        echo "| $tutorialName | [![Memory overflow]($badgeMemoryOverflow)]() | $timeUsage | $maxMemoryUsageGb > $expectedMemory |" > "$resParts/$tutorialIndex.row"
         echoCmd "$tutorialName ... ${RED}Memory Overflow$NC\n" "${RED}Memory Overflow$NC" $quiet_flag
     else
-        sed -i "s,| $tutorialName | \[\!\[regressionTest\]($badgePending)\]() |,| $tutorialName | \[\!\[Alltest\]($badgeFailed)\]() | $timeUsage | $maxMemoryUsageGb < $expectedMemory |," $resFile
+        echo "| $tutorialName | [![Alltest]($badgeFailed)]() | $timeUsage | $maxMemoryUsageGb < $expectedMemory |" > "$resParts/$tutorialIndex.row"
         echoCmd "$tutorialName ... ${RED}Failed$NC\n" "${RED}Failed$NC" $quiet_flag
     fi
 
-
-    # Extract results and write into the main md file
-    sed -i "s|## $tutorialName|## $tutorialName\n\n\
-outputAlltest$tutorialName\n\n\
-Time = $timeUsage\n\n\
-Memory = $maxMemoryUsageGb Gb ($memoryOverflowText, expected: $expectedMemory Gb)|" $resFile
-
-    # Replace / to \/
-    escapedPattern=$(sed 's/[\/&]/\\&/g' <<< "outputAlltest$tutorialName")
-
-    # Write output file test.out into the main MD file
-    sed -i "/$escapedPattern/r $tutorialName/test.out" $resFile
-    # Remove delimiter
-    sed -i "/$escapedPattern/d" $resFile
+    # Section of the tutorial: its test.out, time and memory usage
+    {
+        sectionHeader $tutorialName
+        echo
+        [ -f "$tutorialName/test.out" ] && cat "$tutorialName/test.out"
+        echo
+        echo "Time = $timeUsage"
+        echo
+        echo "Memory = $maxMemoryUsageGb Gb ($memoryOverflowText, expected: $expectedMemory Gb)"
+    } > "$resParts/$tutorialIndex.section"
 
     echo
 }
@@ -484,6 +505,7 @@ Memory = $maxMemoryUsageGb Gb ($memoryOverflowText, expected: $expectedMemory Gb
 
 # Counter for the number of background jobs
 jobCount=0
+tutorialIndex=0
 
 # Run all tutorials and check for clean finish
 for tutorial_i in "${tutorials[@]}"
@@ -493,14 +515,11 @@ do
 
     tutorialName="${tutotialObj[0]}"
     expectedMemory="${tutotialObj[1]}"
-
-    # Write in Markdown file
-    echo -e "\n--------------------------------------------------------------------------------\n" >> $resFile
-    echo -e "## $tutorialName" >> $resFile
+    ((tutorialIndex++))
 
     # Execute Alltest (time and memory usage monitoring) and extract the results
     # in background
-    executeAlltest $tutorialName $expectedMemory &
+    executeAlltest $tutorialName $expectedMemory $tutorialIndex &
 
     # Decrement or wait job
     ((jobCount++))
@@ -512,6 +531,37 @@ done
 
 # Wait for all remaining jobs to finish
 wait
+
+# Assemble the results file: header, summary rows and sections in the order of
+# the tutorial list (a tutorial whose job wrote nothing stays pending)
+{
+    cat "$resParts/header"
+    i=0
+    for tutorial_i in "${tutorials[@]}"
+    do
+        tutorialObj=($tutorial_i)
+        ((i++))
+        if [ -f "$resParts/$i.row" ]
+        then
+            cat "$resParts/$i.row"
+        else
+            pendingRow ${tutorialObj[0]}
+        fi
+    done
+    i=0
+    for tutorial_i in "${tutorials[@]}"
+    do
+        tutorialObj=($tutorial_i)
+        ((i++))
+        if [ -f "$resParts/$i.section" ]
+        then
+            cat "$resParts/$i.section"
+        else
+            sectionHeader ${tutorialObj[0]}
+        fi
+    done
+} > $resFile
+rm -rf "$resParts"
 
 
 #------------------------------------------------------------------------------

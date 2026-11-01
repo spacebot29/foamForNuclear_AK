@@ -16,6 +16,11 @@ description: |-
     * ``THX = Tp`` in the primary ``cellZone``
     * ``THX = Ts`` in the secondary ``cellZone``
 
+  With heat exchangers, the fluid region writes two fields at each write time:
+  ``T.HX`` (the field ``THX``) and ``iA.HX``, the HX interfacial area per unit
+  volume (the sum of the ``volumetricArea`` of the heat exchangers in each
+  cell). Both are recomputed at start-up and not read back.
+
   The core objective is to compute ``Tp`` and ``Ts`` such that heat flux across
   the wall is conserved.
 

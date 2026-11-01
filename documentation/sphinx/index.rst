@@ -41,7 +41,7 @@ pre- and post-processing.
    :alt: foamForNuclear GitLab
 
 .. |doxygen-badge| image:: https://img.shields.io/badge/foamForNuclear-Doxygen-blue?logo=doxygen
-   :target: https://foamfornuclear.gitlab.io/foamForNuclear/doxygen/index.html
+   :target: ../doxygen/index.html
    :alt: foamForNuclear Doxygen
 
 .. note::

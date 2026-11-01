@@ -36,7 +36,7 @@ two external tools for Serpent and OpenMC.
     Python package provided with GeN-Foam automatically converts OpenMC output
     into nuclear data files.
 
-These tools have also been implemented in the `Python API <https://foamfornuclear.gitlab.io/foamForNuclear/pythonapi/base.html#nuclear-data-and-neutronics-dictionaries>`_.
+These tools have also been implemented in the `Python API <../../../pythonapi/base.html#nuclear-data-and-neutronics-dictionaries>`_.
 A tutorial is provided to show the usage of the data extraction with the API (see
 `test_fuelPin_monteCarlo <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/docs/pythonapi/tutorials/developmentCases/test_fuelPin_monteCarlo?ref_type=heads>`_).
 
@@ -324,44 +324,57 @@ neutron precursors are advected and diffused with the salt rather than
 remaining fixed in the core. The following additional keywords control
 this behaviour.
 
-.. warning ::
+.. note ::
 
-    **The neutronics and fluid meshes must be identical when using
-    liquid-fuel features.**
+    **Precursor flux and continuity correction.**
 
-    The precursor transport equation contains an advection term driven by
-    the volumetric flux :math:`\phi = \mathbf{U} \cdot \mathbf{S}_f`
-    interpolated onto cell faces.  A solenoidal (divergence-free) face-flux
-    field is a prerequisite for a well-posed advection problem: it ensures
-    global conservation of the precursor concentration and prevents spurious
-    numerical sources or sinks.
+    The precursors (per unit fuel volume :math:`\tilde c_i`) are advected by
+    the fuel volumetric face flux :math:`\phi`. If the fluid mesh
+    corresponds to the leading part of the neutronics mesh (same cells and
+    internal faces with the same numbering), :math:`\phi` is copied directly
+    from the conservative ``alphaPhi`` of the fluid region (see
+    ``fluidRegionName``). Otherwise it is reconstructed as
+    ``fvc::flux(U*alpha)`` from the mapped velocity, which is in general not
+    divergence-free on the neutronics mesh. The path taken is written once
+    to the log (``updatePrecursorFlux: ...``).
 
-    When the neutronics and fluid regions are defined on *different* meshes,
-    GeN-Foam maps field data between them via a cell-volume-weighted
-    interpolation.  This projection does **not** preserve the divergence-free
-    constraint: the interpolated velocity field will in general satisfy
-    :math:`\nabla \cdot \mathbf{U} \neq 0` on the neutronics mesh, leading
-    to non-conservative precursor transport and unphysical results.
+    To prevent a non-conservative flux from acting as a spurious precursor
+    source or sink, the precursor equation includes the continuity
+    correction :math:`-\tilde c_i (\partial \alpha/\partial t + \nabla \cdot \phi)`,
+    treated implicitly. It is zero for a conservative flux, and with
+    ``Gauss upwind`` for ``div(phi_,precStar_)`` it keeps the precursor
+    matrix diagonally dominant. It also removes any physical dilution from
+    thermal expansion of the fuel, which is assumed to be negligible.
 
-    To avoid this issue, define a single mesh that serves as both the
-    neutronics region (``neutroRegion``) and the fluid region
-    (``fluidRegion``), or ensure the two meshes are topologically identical
-    so that the mapping reduces to an exact bijection.
+    The direct copy only checks the cell and face counts and the total
+    volume, not the cell or face ordering, and in parallel each processor
+    decides independently. Note that neutronics faces and patches not covered
+    by the copy keep their previous flux, so they aren't filled with
+    ``fvc::flux(U*alpha)``. Identical, identically numbered fluid and
+    neutronics meshes are therefore still the most accurate option.
 
 :``mu``: (Optional) Molecular dynamic viscosity of the fuel salt
     [:math:`\text{kg/(m·s)}`]. Used in the precursor diffusion coefficient
 
     .. math::
 
-        D_{prec} = \frac{\mu_t + \mu}{\rho_{cool} \, Sc}
+        D_{prec} = \frac{\alpha_t + \mu / Sc}{\rho_{cool}}
 
-    where :math:`\mu_t` is the turbulent dynamic viscosity and :math:`Sc` is
-    the turbulent Schmidt number. Defaults to zero; relevant when modelling
-    laminar or transitional flows.
+    where :math:`\alpha_t` is the turbulent diffusivity field ``alphat`` and
+    :math:`Sc` is the Schmidt number ``ScNo`` (set in *neutronicsProperties*,
+    default 1). Defaults to zero; relevant when modelling laminar or
+    transitional flows. The diffusion term is weighted by the fuel volume
+    fraction on the faces, :math:`\nabla \cdot (\alpha D_{prec} \nabla \tilde c_i)`,
+    so precursors only diffuse through the fuel.
 
-:``initPrecursorsLiquidFuel``: (Optional, default ``false``) If ``true``,
-    the precursor spatial distribution is initialized at the first time step
-    of a transient run. Two modes are available depending on the value of
+:``fluidRegionName``: (Optional, default ``fluidRegion``) Name of the fluid
+    region whose ``alphaPhi`` is copied as the precursor flux when the fluid
+    mesh corresponds to the leading part of the neutronics mesh.
+
+:``initPrecursorsLiquidFuel``: (Optional, default ``false``) Set in
+    *neutronicsProperties*, not in *nuclearData*. If ``true``, the precursor
+    spatial distribution is initialized at the first time step of a
+    transient run. Two modes are available depending on the value of
     ``pseudoTimeSteps`` (see below).
 
 :``fuelZones``: (Optional) List of cell-zone names in which the fission
@@ -369,6 +382,10 @@ this behaviour.
     these zones (e.g. graphite) contribute no
     precursor production.
     If absent, all cells are treated as fuel (backward-compatible default).
+    The normalization of the weighted precursors in the power equation is
+    restricted to the same zones, so that stationary fuel with negligible
+    precursor diffusion gives a circulating delayed fraction equal to the
+    total delayed fraction.
 
     .. code :: cpp
 
@@ -387,6 +404,8 @@ pseudo-time-stepping method described below.
 or zero): the precursor transport equation is solved once with
 :math:`\partial C_i/\partial t = 0`. This is fast but can be
 ill-conditioned for very slow flows or high diffusion coefficients.
+Both modes solve the same equation, so a converged pseudo-time march and the
+direct solve give the same result.
 
 *Pseudo-time-stepping*: a backward-Euler pseudo-time loop advances the
 precursor equation over :math:`N \times \Delta\tau` seconds of pseudo-time
@@ -412,7 +431,8 @@ before physical time-stepping begins. The scheme converges when
 
     A scalar or per-group list. Use values below 1 if iterations oscillate.
 
-Example *nuclearData* fragment for a liquid-fuel MSR with pseudo-time-stepping:
+Example *nuclearData* fragment for a liquid-fuel MSR with pseudo-time-stepping
+(``initPrecursorsLiquidFuel true`` goes in *neutronicsProperties*):
 
 .. code :: cpp
 
@@ -420,8 +440,6 @@ Example *nuclearData* fragment for a liquid-fuel MSR with pseudo-time-stepping:
 
     Beta    ( 2.11e-4  4.23e-4  3.74e-4  5.79e-4  8.93e-4  1.43e-4  1.93e-4  3.74e-5 );
     lambda  ( 1.25e-2  2.83e-2  4.25e-2  1.33e-1  2.92e-1  6.66e-1  1.63e+0  3.10e+0 );
-
-    initPrecursorsLiquidFuel    true;
 
     fuelZones
     (

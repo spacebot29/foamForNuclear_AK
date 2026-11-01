@@ -123,6 +123,9 @@ protected:
         //- Has the prevIter been stored?
         bool storedPrevIter_;
 
+        //- Time index of the last mesh update (-1: none yet)
+        label meshUpdateTimeIndex_;
+
 public:
 
     //- Runtime type information
@@ -190,11 +193,20 @@ public:
         //- Correct/update the properties
         virtual void correct();     
 
-        //- Update mesh
+        //- Update mesh: once per time step, by the converged increment of
+        //  the previous time step. A repeated call within the time step
+        //  (e.g. a Picard sweep of a GeN-Foam region) leaves the mesh as it is
+        //  and solves again from the same configuration.
         virtual void updateMesh()
         {
-            if(referenceMesh_.valid())
+            if
+            (
+                referenceMesh_.valid()
+             && mesh_.time().timeIndex() != meshUpdateTimeIndex_
+            )
             {
+                meshUpdateTimeIndex_ = mesh_.time().timeIndex();
+
                 //- Set to false so that mesh.oldPoints() gives the current points
                 mesh_.moving(false);
 

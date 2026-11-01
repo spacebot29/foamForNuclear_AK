@@ -522,86 +522,125 @@ Foam::fluid::fluid
     }
 
     // The rest of the constructor is only for correctly setting the
-    // boundary conditions of phi
-    const word phiName = IOobject::groupName("phi", this->name());
-
-    IOobject phiHeader
+    // boundary conditions of phi. The onePhase solvers name their fluid ""
+    // and register their own total flux as "phi": the fluid flux is then
+    // named phi.fluid, so that it is registered, written (writeRestartFields)
+    // and read back on a restart, as the phase fluxes of the twoPhase solver
+    const word phiName
     (
-        phiName,
-        mesh.time().timeName(),
-        mesh,
-        IOobject::NO_READ
+        this->name().empty()
+      ? IOobject::groupName("phi", "fluid")
+      : IOobject::groupName("phi", this->name())
     );
 
-    if (phiHeader.typeHeaderOk<surfaceScalarField>(true))
-    {
-        Info<< "Reading face flux field " << phiName << endl;
+    // Patch types of the flux, from the present boundary conditions of U:
+    // fixed where U is fixed (fixedValue, slip, partialSlip)
+    wordList phiTypes
+    (
+        U_.boundaryField().size(),
+        calculatedFvPatchScalarField::typeName
+    );
 
-        phiPtr_.reset
+    forAll(U_.boundaryField(), i)
+    {
+        if
         (
-            new surfaceScalarField
-            (
-                IOobject
-                (
-                    phiName,
-                    mesh.time().timeName(),
-                    mesh,
-                    IOobject::MUST_READ,
-                    IOobject::AUTO_WRITE
-                ),
-                mesh
-            )
-        );
+            isA<fixedValueFvPatchVectorField>(U_.boundaryField()[i])
+        ||  isA<slipFvPatchVectorField>(U_.boundaryField()[i])
+        ||  isA<partialSlipFvPatchVectorField>(U_.boundaryField()[i])
+        )
+        {
+            phiTypes[i] = fixedValueFvsPatchScalarField::typeName;
+        }
+    }
+
+    // A flux read from the start time keeps its values, with the patch types
+    // above: the boundary conditions of U may have changed since it was
+    // written. A onePhase start time without phi.fluid but with a phi file
+    // (e.g. written by another solver) is read as before
+    word phiFileName(phiName);
+    if
+    (
+        this->name().empty()
+     && !IOobject
+        (
+            phiName,
+            mesh.time().timeName(),
+            mesh,
+            IOobject::NO_READ
+        ).typeHeaderOk<surfaceScalarField>(true)
+    )
+    {
+        phiFileName = "phi";
+    }
+
+    const bool readPhi
+    (
+        IOobject
+        (
+            phiFileName,
+            mesh.time().timeName(),
+            mesh,
+            IOobject::NO_READ
+        ).typeHeaderOk<surfaceScalarField>(true)
+    );
+
+    if (readPhi)
+    {
+        Info<< "Reading face flux field " << phiName;
+        if (phiFileName != phiName)
+        {
+            Info<< " from " << phiFileName;
+        }
+        Info<< endl;
     }
     else
     {
         Info<< "Calculating face flux field " << phiName << endl;
+    }
 
-        wordList phiTypes
+    phiPtr_.reset
+    (
+        new surfaceScalarField
         (
-            U_.boundaryField().size(),
-            calculatedFvPatchScalarField::typeName
-        );
-
-        forAll(U_.boundaryField(), i)
-        {
-            if
+            IOobject
             (
-                isA<fixedValueFvPatchVectorField>(U_.boundaryField()[i])
-            ||  isA<slipFvPatchVectorField>(U_.boundaryField()[i])
-            ||  isA<partialSlipFvPatchVectorField>(U_.boundaryField()[i])
-            )
-            {
-                phiTypes[i] = fixedValueFvsPatchScalarField::typeName;
-            }
-        }
+                phiName,
+                mesh.time().timeName(),
+                mesh,
+                IOobject::NO_READ,
+                (
+                    readPhi
+                 || mesh.time().controlDict().lookupOrDefault<bool>
+                    (
+                        "writeRestartFields",
+                        true
+                    )
+                ) ?
+                IOobject::AUTO_WRITE :
+                IOobject::NO_WRITE
+            ),
+            fvc::flux(U_),
+            phiTypes
+        )
+    );
 
-        phiPtr_.reset
-        (
-            new surfaceScalarField
+    if (readPhi)
+    {
+        phiPtr_() ==
+            surfaceScalarField
             (
                 IOobject
                 (
-                    phiName,
+                    phiFileName,
                     mesh.time().timeName(),
                     mesh,
-                    IOobject::NO_READ,
-                    (
-                        (
-                            mesh.time().controlDict().lookupOrDefault<bool>
-                            (
-                                "writeRestartFields",
-                                true
-                            )
-                        ) ?
-                        IOobject::AUTO_WRITE :
-                        IOobject::NO_WRITE
-                    )
+                    IOobject::MUST_READ,
+                    IOobject::NO_WRITE,
+                    IOobject::NO_REGISTER
                 ),
-                fvc::flux(U_),
-                phiTypes
-            )
-        );
+                mesh
+            );
     }
 
     // What about alphaPhi, alphaRhoPhi? Well, these depend on the
@@ -738,6 +777,54 @@ void Foam::fluid::initAlphaPhis()
     {
         alphaRhoMagU_ = (*this)*this->rho()*magU_;
     }
+}
+
+void Foam::fluid::discardRestartPhi()
+{
+    if
+    (
+        !IOobject
+        (
+            phiPtr_().name(),
+            mesh_.time().timeName(),
+            mesh_,
+            IOobject::NO_READ
+        ).typeHeaderOk<surfaceScalarField>(true)
+    )
+    {
+        return;
+    }
+
+    // As in the constructor for a start time without it: read from a phi
+    // file if present (onePhase only, e.g. written by another solver), else
+    // calculated from the velocity. The patch types stay those of the
+    // present velocity boundary conditions
+    IOobject phiIO
+    (
+        "phi",
+        mesh_.time().timeName(),
+        mesh_,
+        IOobject::MUST_READ,
+        IOobject::NO_WRITE,
+        IOobject::NO_REGISTER
+    );
+
+    if (this->name().empty() && phiIO.typeHeaderOk<surfaceScalarField>(true))
+    {
+        Info<< "Reading face flux field " << phiPtr_().name() << " from "
+            << phiIO.name() << endl;
+
+        phiPtr_() == surfaceScalarField(phiIO, mesh_);
+    }
+    else
+    {
+        Info<< "Calculating face flux field " << phiPtr_().name() << endl;
+
+        phiPtr_() == fvc::flux(U_);
+    }
+
+    // The fluxes derived from it, where not read from the start time
+    initAlphaPhis();
 }
 
 void Foam::fluid::constructDiameterModel()
