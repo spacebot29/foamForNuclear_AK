@@ -44,6 +44,37 @@ class ByListElementTransportSolver(ElementTransportSolver):
 # Stress Analysis
 
 @ffn_define
+class RigidModes(FoamForNuclearDict):
+    """
+    Free rigid-body modes of each body (``rigidModes`` of ``stressAnalysis``)
+
+    See rigidModeRemoval.yaml for the options reference.
+
+    Parameters
+    ----------
+    type : str
+        none | spring | perBody
+    springFactor : float
+        Spring coefficient relative to the matrix diagonal (type spring)
+    twist : bool
+    lateral : bool
+    axial : bool
+    axis : Vector
+    patches : list[str] | None
+    report : bool
+    """
+
+    type: str = "none"
+    springFactor: float = 0.01
+    twist: bool = True
+    lateral: bool = False
+    axial: bool = False
+    axis: list | List = field(default=attr.Factory(lambda self: List([0, 0, 1]), takes_self=True), converter=_to_List_float)
+    patches: list | List | None = field(default=None, converter=attr.converters.optional(_to_List_str))
+    report: bool = True
+
+
+@ffn_define
 class StressAnalysis(FoamForNuclearDict):
     """
     StressAnalysis object
@@ -53,6 +84,7 @@ class StressAnalysis(FoamForNuclearDict):
     nCorrectors : int | dict[str, int]
     maxOuterIter : int
     referencePairs : List | list | np.ndarray
+    rigidModes : RigidModes | None
     D : Vector
     T : float
     relD : float
@@ -62,6 +94,7 @@ class StressAnalysis(FoamForNuclearDict):
     nCorrectors: dict[str, int] | int = 1
     maxOuterIter: int = 100
     referencePairs: list | List = field(factory=list, converter=_to_List_tuple2_float)
+    rigidModes: RigidModes | None = None
     D: list | List = field(default=attr.Factory(lambda self: List([1e-5, 1e-5, 1e-5]), takes_self=True), converter=_to_List_float)
     T: float = 1e-5
     neutronFlux0: float = 1e-5

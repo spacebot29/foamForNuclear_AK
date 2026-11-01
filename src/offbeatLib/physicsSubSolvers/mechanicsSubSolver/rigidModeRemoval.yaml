@@ -1,0 +1,111 @@
+description: |
+  Optional sub-dictionary ``rigidModes`` of the ``stressAnalysis`` dictionary
+  in ``fvSolution`` (read by ``smallStrain`` and ``smallStrainIncUpdated``).
+  It treats the free rigid-body modes of every body: the twist about the pin
+  axis and the translation of the body. A body is a set of connected cells; the
+  faces of ``regionCoupledOFFBEAT`` patches do not connect bodies, so each
+  pellet, fragment or clad of a stack is one body. Strains and stresses are
+  unchanged by the treated modes.
+
+  Use it for full (360 degrees) bodies that are held only by sliding supports
+  or by contact (e.g. a pellet on a ``fixedDisplacementZeroShear`` or
+  ``unilateralContact`` bottom, or a pellet held only by an open interface),
+  whose twist about the pin axis and lateral translation are not constrained.
+  Without it the displacement drifts by a constant increment at each outer
+  iteration, and the time step runs to ``maxOuterIter``.
+
+  Two treatments are available. With ``spring`` a weak spring acts only on the
+  rigid part of the displacement, added to the displacement equation of each
+  outer iteration: at convergence the spring force is zero on the deformation
+  and the free mode is held where it is. With ``perBody`` the rigid part is
+  subtracted from the displacement after each solve. The spring converges with
+  the default residual criterion; ``perBody`` leaves a small oscillation of the
+  removed mode and needs an ``absErrD`` criterion to converge, so use it only
+  as a diagnostic.
+
+  Once per outer iteration the treated twist and translation and the net force
+  and torque about the axis (from the boundary stress of the last inner
+  iteration) of each body are printed. A net force or torque that is not
+  negligible with respect to the sum of the absolute boundary forces means that
+  the treated mode was carrying real load.
+
+admonitions:
+  - kind: warning
+    body: |
+      ``lateral`` and ``axial`` act on a real motion if the body is held by
+      contact in that direction: leave them off for bodies that are in contact
+      with a support that resists it, or restrict the treatment with ``patches``.
+      The spring also resists a body that is really pushed sideways into
+      contact; keep ``springFactor`` small so that the held force stays far
+      below the contact force. ``twist`` is physically zero for problems that
+      are mirror-symmetric about a plane containing the axis.
+
+options:
+  - key: type
+    type: word
+    required: false
+    default: none
+    description: |
+      ``none`` (nothing is done), ``spring`` (spring on the rigid modes,
+      recommended) or ``perBody`` (rigid modes subtracted after each solve,
+      diagnostic).
+  - key: springFactor
+    type: scalar
+    required: false
+    default: 0.01
+    description: |
+      Only for ``spring``. Spring coefficient of each cell relative to the
+      diagonal of the displacement matrix. Larger values hold the modes
+      tighter but slow the convergence of the deformation.
+  - key: twist
+    type: bool
+    required: false
+    default: true
+    description: |
+      Treat the rigid rotation about ``axis`` through the body centroid.
+  - key: lateral
+    type: bool
+    required: false
+    default: false
+    description: |
+      Treat the mean translation of the body normal to ``axis``.
+  - key: axial
+    type: bool
+    required: false
+    default: false
+    description: |
+      Treat the mean translation of the body along ``axis``.
+  - key: axis
+    type: vector
+    required: false
+    default: "(0 0 1)"
+    description: Direction of the twist axis (the pin axis).
+  - key: patches
+    type: wordList
+    required: false
+    default: "all bodies"
+    description: |
+      If given, only the bodies that own at least one face of these patches
+      are processed.
+  - key: report
+    type: bool
+    required: false
+    default: true
+    description: |
+      Print the treated modes and the net boundary force and torque of each
+      body once per outer iteration.
+
+usage:
+  - title: Free pellet on a sliding support, twist and lateral drift held by a spring
+    snippet: |
+      stressAnalysis
+      {
+          rigidModes
+          {
+              type         spring;
+              springFactor 0.01;
+              twist        true;
+              lateral      true;
+              axis         (0 0 1);
+          }
+      }

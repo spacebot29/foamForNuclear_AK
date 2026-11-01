@@ -234,6 +234,45 @@ Example
        referencePairsThermal   ( (13579 600) );
    }
 
+Free rigid-body modes (``rigidModes``)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A full 360 degrees body that is held only by sliding supports or by contact
+(a pellet on a ``fixedDisplacementZeroShear`` or ``unilateralContact`` bottom,
+a pellet kept in place only by an open pellet-pellet interface) is free to
+translate laterally and to twist about the pin axis. The segregated solver
+does not fail: the displacement drifts by a constant increment at each outer
+iteration and the time step runs to ``maxOuterIter``.
+
+The optional ``rigidModes`` sub-dictionary of ``stressAnalysis`` treats these
+modes separately for every body (set of connected cells; the faces of
+``regionCoupledOFFBEAT`` patches do not connect bodies). Strains and stresses
+are unchanged. With ``type spring`` a weak spring acts only on the rigid part of
+the displacement: at convergence it carries no deformation and the free mode is
+held where it is. With ``type perBody`` the rigid part is subtracted from the
+displacement after each solve; it leaves a small oscillation of the removed mode
+and needs an ``absErrD`` criterion to converge, so it is a diagnostic. Once per
+outer iteration the treated twist and translation and the net boundary force and
+torque of each body are printed: if the force or torque is not negligible the
+treated mode was carrying real load. Available
+with ``smallStrain`` and ``smallStrainIncUpdated``.
+
+.. code-block:: c
+
+   stressAnalysis
+   {
+       rigidModes
+       {
+           type         spring;   // none (default) | spring | perBody
+           springFactor 0.01;     // spring, relative to the matrix diagonal (default 0.01)
+           twist        true;     // rotation about axis through the body centroid
+           lateral      true;     // translation normal to axis (default false)
+           axial        false;    // translation along axis (default false)
+           axis         (0 0 1);
+           // patches ( FUEL_BOTTOM_1 );  only bodies owning these patches
+       }
+   }
+
 -------------------------------------------------------------------------------
 
 ``nCorrectors``
@@ -317,6 +356,8 @@ Summary of keys in ``stressAnalysis``
      - Fixed displacement locations
    * - ``referencePairsThermal``
      - Fixed temperature locations
+   * - ``rigidModes``
+     - Spring on (or removal of) the free twist and translation of each body (sub-dictionary)
 
 -------------------------------------------------------------------------------
 

@@ -134,7 +134,11 @@ Foam::smallStrainIncUpdated::smallStrainIncUpdated
         dimensionedVector("divDSigmaExp", dimPressure/dimLength, vector::zero)
     ),
     updateMesh_(mechanicsDict.lookupOrDefault<Switch>("updateMesh", true)),
-    storedPrevIter_(false)
+    storedPrevIter_(false),
+    rigidModes_
+    (
+        rigidModeRemoval::New(mesh, mesh.solutionDict().subDict("stressAnalysis"))
+    )
 {
 
     IOobject D_header( "D", mesh_.time().timeName(), mesh_, IOobject::NO_READ);
@@ -311,6 +315,12 @@ void Foam::smallStrainIncUpdated::correct()
             DDEqn.setReference(refPairs[i].first(), refPairs[i].second(), true);
         }
 
+        // Spring on the free rigid-body modes of each body (optional)
+        if (rigidModes_.valid())
+        {
+            rigidModes_->constrain(DDEqn);
+        }
+
         // Relax matrix
         mechanicsSubSolver::relax
         (
@@ -327,6 +337,12 @@ void Foam::smallStrainIncUpdated::correct()
 
         // Relax field
         DD_.relax();
+
+        // Remove the free rigid-body modes of each body (optional)
+        if (rigidModes_.valid())
+        {
+            rigidModes_->apply(DD_);
+        }
 
         // Apply acceleration scheme
         if (accelScheme.valid())
@@ -385,6 +401,12 @@ void Foam::smallStrainIncUpdated::correct()
         not(convergedInner)
         && nInnerIter < nCorrectors
     );
+
+    // Report the free rigid-body modes once per outer iteration
+    if (rigidModes_.valid())
+    {
+        rigidModes_->report(DD_, sigma_);
+    }
 
     // Transform stress and displacement in cyl. coord. (for output)
     correctCylindrical();

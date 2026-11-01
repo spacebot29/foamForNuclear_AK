@@ -236,6 +236,7 @@ physicsSubSolvers/thermalSubSolver/solidConductionSolver.C
 physicsSubSolvers/thermalSubSolver/readTemperature.C
 
 physicsSubSolvers/mechanicsSubSolver/mechanicsSubSolver.C
+physicsSubSolvers/mechanicsSubSolver/rigidModeRemoval.C
 physicsSubSolvers/mechanicsSubSolver/smallStrain.C
 physicsSubSolvers/mechanicsSubSolver/smallStrainIncUpdated.C
 physicsSubSolvers/mechanicsSubSolver/largeStrainTotLag.C

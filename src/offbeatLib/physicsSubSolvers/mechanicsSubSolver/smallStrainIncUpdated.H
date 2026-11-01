@@ -61,6 +61,7 @@ SourceFiles
 
 #include "mechanicsSubSolver.H"
 #include "volFields.H"
+#include "rigidModeRemoval.H"
 
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -122,6 +123,9 @@ protected:
 
         //- Has the prevIter been stored?
         bool storedPrevIter_;
+
+        //- Treatment of the free rigid-body modes of DD (empty if not requested)
+        autoPtr<rigidModeRemoval> rigidModes_;
 
 public:
 

@@ -58,6 +58,7 @@ SourceFiles
 #define smallStrain_H
 
 #include "mechanicsSubSolver.H"
+#include "rigidModeRemoval.H"
 #include "volFields.H"
 
 
@@ -92,6 +93,9 @@ protected:
 
         //- Gravitational acceleration, zero unless set in the mechanics options
         const dimensionedVector gravity_;
+
+        //- Treatment of the free rigid-body modes (empty if not requested)
+        autoPtr<rigidModeRemoval> rigidModes_;
 
 public:
 

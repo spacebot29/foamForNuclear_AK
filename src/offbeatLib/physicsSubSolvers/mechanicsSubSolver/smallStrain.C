@@ -71,7 +71,11 @@ Foam::smallStrain::smallStrain
 :     
     mechanicsSubSolver(mesh, mat, rheo, mechanicsDict),
     storedPrevIter_(false),
-    gravity_("gravity", dimAcceleration, mechanicsDict.getOrDefault<vector>("gravity", Zero))
+    gravity_("gravity", dimAcceleration, mechanicsDict.getOrDefault<vector>("gravity", Zero)),
+    rigidModes_
+    (
+        rigidModeRemoval::New(mesh, mesh.solutionDict().subDict("stressAnalysis"))
+    )
 {
     // Store old time fields
     D_.oldTime();
@@ -188,6 +192,12 @@ void Foam::smallStrain::correct()
             DEqn.setReference(refPairs[i].first(), refPairs[i].second(), true);
         }
 
+        // Spring on the free rigid-body modes of each body (optional)
+        if (rigidModes_.valid())
+        {
+            rigidModes_->constrain(DEqn);
+        }
+
         // Relax matrix
         mechanicsSubSolver::relax
         (
@@ -204,6 +214,12 @@ void Foam::smallStrain::correct()
 
         // Relax field
         D_.relax();
+
+        // Remove the free rigid-body modes of each body (optional)
+        if (rigidModes_.valid())
+        {
+            rigidModes_->apply(D_);
+        }
 
         // Apply acceleration scheme
         if (accelScheme.valid())
@@ -262,6 +278,12 @@ void Foam::smallStrain::correct()
         && nInnerIter < nCorrectors
     );
     
+    // Report the free rigid-body modes once per outer iteration
+    if (rigidModes_.valid())
+    {
+        rigidModes_->report(D_, sigma_);
+    }
+
     // Transform stress and displacement in cyl. coord. (for output)
     correctCylindrical();
     // Transform stress and displacement in sph. coord. (for output)
