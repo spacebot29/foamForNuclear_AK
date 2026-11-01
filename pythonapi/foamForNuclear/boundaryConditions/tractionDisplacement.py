@@ -78,6 +78,11 @@ class TractionDisplacement(Patch):
     relax : scalar
         Relaxation factor for gradient updates.
         (default: 1; required: False)
+
+    flatSurfaceUpdate : str
+        Update of the uniform normal displacement of a `flatSurface` patch:
+        'legacy' (first-cell-layer stiffness) or 'secant' (measured body stiffness).
+        (default: 'legacy'; required: False)
     """
 
     def __init__(
@@ -92,7 +97,8 @@ class TractionDisplacement(Patch):
             fixedSpring: bool=False,
             fixedSpringModulus: float=None,
             dashpotModulus: float=None,
-            relax: float=1
+            relax: float=1,
+            flatSurfaceUpdate: str='legacy'
         ):
         super().__init__(type="tractionDisplacement", value=value)
 
@@ -106,6 +112,7 @@ class TractionDisplacement(Patch):
         self.fixedSpringModulus = fixedSpringModulus
         self.dashpotModulus = dashpotModulus
         self.relax = relax
+        self.flatSurfaceUpdate = flatSurfaceUpdate
 
     @property
     def tractionList(self):
@@ -194,3 +201,38 @@ class TractionDisplacement(Patch):
         check_type("relax", relax, (int, float))
         self._relax = relax
         self.__setitem__('relax', relax)
+
+    @property
+    def fixedSpringModulus(self):
+        return self._fixedSpringModulus
+
+    @fixedSpringModulus.setter
+    def fixedSpringModulus(self, fixedSpringModulus) -> None:
+        check_type("fixedSpringModulus", fixedSpringModulus, (int, float), none_ok=True)
+        self._fixedSpringModulus = fixedSpringModulus
+        if fixedSpringModulus is not None:
+            self.__setitem__('fixedSpringModulus', fixedSpringModulus)
+
+    @property
+    def dashpotModulus(self):
+        return self._dashpotModulus
+
+    @dashpotModulus.setter
+    def dashpotModulus(self, dashpotModulus) -> None:
+        check_type("dashpotModulus", dashpotModulus, (int, float), none_ok=True)
+        self._dashpotModulus = dashpotModulus
+        if dashpotModulus is not None:
+            self.__setitem__('dashpotModulus', dashpotModulus)
+
+    @property
+    def flatSurfaceUpdate(self):
+        return self._flatSurfaceUpdate
+
+    @flatSurfaceUpdate.setter
+    def flatSurfaceUpdate(self, flatSurfaceUpdate) -> None:
+        check_type("flatSurfaceUpdate", flatSurfaceUpdate, str)
+        if flatSurfaceUpdate not in ('legacy', 'secant'):
+            raise ValueError("flatSurfaceUpdate must be 'legacy' or 'secant'")
+        self._flatSurfaceUpdate = flatSurfaceUpdate
+        if flatSurfaceUpdate != 'legacy':
+            self.__setitem__('flatSurfaceUpdate', flatSurfaceUpdate)

@@ -143,7 +143,24 @@ protected:
         scalar fixedSpringModulus_; 
 
         //- Dashpot modulus
-        scalar dashpotModulus_; 
+        scalar dashpotModulus_;
+
+        //- Update of the flat-surface normal displacement (legacy or secant)
+        word flatSurfaceUpdate_;
+
+        //- Secant stiffness of the flat surface (Pa/m, 0 = not yet measured)
+        scalar secantStiffness_;
+
+        //- Normal displacement and force residual (Pa) of the previous update
+        scalar uPrev_;
+        scalar resPrev_;
+        bool havePrev_;
+
+        //- Average normal explicit stress at the previous update
+        scalar sigmaExpPrev_;
+
+        //- Time index of the previous update
+        label updateTimeIndex_;
 
         // //- Patch weights for spring-dashpot system
         // scalarField w_;

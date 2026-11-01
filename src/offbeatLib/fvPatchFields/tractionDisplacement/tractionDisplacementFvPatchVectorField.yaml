@@ -62,6 +62,31 @@ options:
       Activate a flat-surface approximation for the normal stress. Cannot be
       used together with ``planeStrain``.
 
+  - key: flatSurfaceUpdate
+    type: word
+    required: false
+    default: legacy
+    description: |
+      How the uniform normal displacement of a ``flatSurface`` patch is
+      updated so that the total normal force matches the applied load
+      (plus the spring force with ``fixedSpring``).
+      ``legacy``: correction with the stiffness of the first cell layer, much
+      stiffer than the body, so the force balance converges slowly (the error
+      drops by about 1/(2 nCells) per D solve, nCells = cells between the
+      patch and the support).
+      ``secant``: correction with the measured (secant) stiffness of the body,
+      bounded by the first-cell-layer stiffness; same converged solution in far
+      fewer iterations. ``relax`` scales the correction in both modes.
+
+  - key: secantStiffness
+    type: scalar
+    required: false
+    default: 0
+    description: |
+      Secant stiffness of the patch (Pa/m) used by ``flatSurfaceUpdate secant``;
+      written by the solver for restart. 0 = start from the first-cell-layer
+      stiffness.
+
   - key: fixedSpring
     type: bool
     required: false
@@ -115,4 +140,18 @@ usage:
               outOfBounds clamp;
           }
           value           uniform (0 0 0);
+      }
+  - title: Flat mid-plane of a pellet stack with a stack spring
+    snippet: |
+      fuelTop
+      {
+          type                tractionDisplacement;
+          traction            uniform (0 0 0);
+          pressure            uniform 0;
+          flatSurface         true;
+          flatSurfaceUpdate   secant;
+          fixedSpring         true;
+          fixedSpringModulus  1e5;
+          dashpotModulus      0;
+          value               uniform (0 0 0);
       }

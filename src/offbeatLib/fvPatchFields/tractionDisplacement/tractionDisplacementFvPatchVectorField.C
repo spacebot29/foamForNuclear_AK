@@ -55,6 +55,13 @@ tractionDisplacementFvPatchVectorField
     fixedSpring_(false),
     fixedSpringModulus_(3.5e3),
     dashpotModulus_(3.5e3),
+    flatSurfaceUpdate_("legacy"),
+    secantStiffness_(0),
+    uPrev_(0),
+    resPrev_(0),
+    havePrev_(false),
+    sigmaExpPrev_(0),
+    updateTimeIndex_(-1),
     // w_(p.size(), 1.0),
     currentTime_(db().time().value())
 {}
@@ -84,6 +91,13 @@ tractionDisplacementFvPatchVectorField
     fixedSpring_(tdpvf.fixedSpring_),
     fixedSpringModulus_(tdpvf.fixedSpringModulus_),
     dashpotModulus_(tdpvf.dashpotModulus_),
+    flatSurfaceUpdate_(tdpvf.flatSurfaceUpdate_),
+    secantStiffness_(tdpvf.secantStiffness_),
+    uPrev_(tdpvf.uPrev_),
+    resPrev_(tdpvf.resPrev_),
+    havePrev_(tdpvf.havePrev_),
+    sigmaExpPrev_(tdpvf.sigmaExpPrev_),
+    updateTimeIndex_(tdpvf.updateTimeIndex_),
     // w_(tdpvf.w_),
     currentTime_(tdpvf.currentTime_)
 {
@@ -130,6 +144,16 @@ tractionDisplacementFvPatchVectorField
         dict.lookup("fixedSpringModulus")) : 0.0),
     dashpotModulus_(fixedSpring_ ? readScalar(
         dict.lookup("dashpotModulus")) : 0.0),
+    flatSurfaceUpdate_
+    (
+        dict.lookupOrDefault<word>("flatSurfaceUpdate", "legacy")
+    ),
+    secantStiffness_(dict.lookupOrDefault<scalar>("secantStiffness", 0)),
+    uPrev_(0),
+    resPrev_(0),
+    havePrev_(false),
+    sigmaExpPrev_(0),
+    updateTimeIndex_(-1),
     // w_(p.size(), 1.0),
     currentTime_(db().time().value())
 {
@@ -203,7 +227,7 @@ tractionDisplacementFvPatchVectorField
             (
                 new scalarTable
                 (
-                    "pressureList", dict.subDict("pressureList")
+                    "pressureList", dict.subDict(listCoeffsName)
                 )
             );
 #endif
@@ -244,7 +268,16 @@ tractionDisplacementFvPatchVectorField
     else
     {
         refGrad() = vector::zero;
-    }  
+    }
+
+    if (flatSurfaceUpdate_ != "legacy" and flatSurfaceUpdate_ != "secant")
+    {
+        FatalErrorInFunction()
+        << "Unknown flatSurfaceUpdate " << flatSurfaceUpdate_
+        << " for tractionDisplacement BC for " << patch().name() << nl
+        << "Valid options: legacy, secant" << nl
+        << abort(FatalError) << endl;
+    }
 
     if (planeStrain_ and flatSurface_)
     {
@@ -322,9 +355,16 @@ tractionDisplacementFvPatchVectorField
     flatSurface_(tdpvf.flatSurface_),
     pressureList_(),
     tractionList_(),
-    fixedSpring_(false),
+    fixedSpring_(tdpvf.fixedSpring_),
     fixedSpringModulus_(tdpvf.fixedSpringModulus_),
     dashpotModulus_(tdpvf.dashpotModulus_),
+    flatSurfaceUpdate_(tdpvf.flatSurfaceUpdate_),
+    secantStiffness_(tdpvf.secantStiffness_),
+    uPrev_(tdpvf.uPrev_),
+    resPrev_(tdpvf.resPrev_),
+    havePrev_(tdpvf.havePrev_),
+    sigmaExpPrev_(tdpvf.sigmaExpPrev_),
+    updateTimeIndex_(tdpvf.updateTimeIndex_),
     // w_(tdpvf.w_),
     currentTime_(tdpvf.currentTime_)
 {}
@@ -552,23 +592,79 @@ void tractionDisplacementFvPatchVectorField::updateCoeffs()
             1/totalArea*gSum(deltaTraction * magSf) :
             1/totalArea*gSum(totalTraction_ * magSf);
 
+        // Body and external parts, without spring and dashpot
+        const scalar RpInvBody = RpInvAvg;
+        const vector tractionExt = tractionAvg;
+        scalar RsInvAvg = 0;
+
         if (fixedSpring_)
         {
             // Spring & dashpot resistances
             scalarField Rs = magSf/max(fixedSpringModulus_/nFacesTotal, SMALL);
-            scalarField Rd = magSf/max(dashpotModulus_/nFacesTotal, SMALL); 
-            
+            scalarField Rd = magSf/max(dashpotModulus_/nFacesTotal, SMALL);
+
+            RsInvAvg = 1/totalArea*gSum(1/Rs * magSf);
+
             // Adjust average 1/Rp (i.e. 1/Rp + 1/Rs + 1/Rd)
             RpInvAvg += 1/totalArea*gSum((1/Rs + 1/Rd) * magSf);
-            
+
             // Add dashpot traction to average traction
-            tractionAvg += 1/totalArea*gSum((*this/Rd) * magSf);            
-        }      
-        
+            tractionAvg += 1/totalArea*gSum((*this/Rd) * magSf);
+        }
+
         newGradient = (newGradient & (I - sqr(n)));
 
-        if(flatSurface_)
-        {    
+        if(flatSurface_ and flatSurfaceUpdate_ == "secant")
+        {
+            // Secant (quasi-Newton) update of the uniform normal displacement u:
+            // residual = external + spring force - force transmitted by the
+            // first cell layer (per unit area), slope measured between
+            // successive D solves, bounded by the first-layer stiffness
+            const vector nAvg = gSum(n*magSf)/mag(gSum(n*magSf));
+            const scalar sigmaExpN = nAvg & sigmaExpAvg;
+
+            if (db().time().timeIndex() != updateTimeIndex_)
+            {
+                // Loads change with the time step: start a new secant pair
+                havePrev_ = false;
+                updateTimeIndex_ = db().time().timeIndex();
+            }
+
+            // Update only after a new D solve (sigmaExp is recomputed once
+            // per corrector); further calls keep the displacement
+            if (not havePrev_ or sigmaExpN != sigmaExpPrev_)
+            {
+                const scalar u = 1/totalArea*gSum((n & refValue())*magSf);
+
+                const scalar res =
+                    (nAvg & (tractionExt - sigmaExpAvg + DpOverRpAvg))
+                  - u*(RpInvBody + RsInvAvg);
+
+                if (havePrev_ and mag(u - uPrev_) > VSMALL)
+                {
+                    const scalar Ks = -(res - resPrev_)/(u - uPrev_);
+
+                    if (Ks > 0)
+                    {
+                        secantStiffness_ = min(max(Ks, 1e-4*RpInvAvg), RpInvAvg);
+                    }
+                }
+
+                if (secantStiffness_ <= 0)
+                {
+                    secantStiffness_ = RpInvAvg;
+                }
+
+                uPrev_ = u;
+                resPrev_ = res;
+                havePrev_ = true;
+                sigmaExpPrev_ = sigmaExpN;
+
+                refValue() = (u + relax_*res/secantStiffness_)*n;
+            }
+        }
+        else if(flatSurface_)
+        {
             // Uniform boundary normal displacement, mixedDirection BC
             refValue() = (1 - relax_)*refValue() + relax_*(1/RpInvAvg*(sqr(n) & (tractionAvg - sigmaExpAvg + DpOverRpAvg)));
         }
@@ -667,6 +763,14 @@ void tractionDisplacementFvPatchVectorField::write(Ostream& os) const
     writeEntryIfDifferent<word>(os, "stressName", "sigma", stressName_);
     writeEntryIfDifferent<bool>(os, "planeStrain", false, planeStrain_);
     writeEntryIfDifferent<bool>(os, "flatSurface", false, flatSurface_);
+    writeEntryIfDifferent<word>
+    (
+        os, "flatSurfaceUpdate", "legacy", flatSurfaceUpdate_
+    );
+    if (flatSurfaceUpdate_ == "secant")
+    {
+        writeEntry<scalar>(os, "secantStiffness", secantStiffness_);
+    }
 
     writeEntryIfDifferent<bool>(os, "fixedSpring", false, fixedSpring_);
     if(fixedSpring_)
@@ -682,6 +786,14 @@ void tractionDisplacementFvPatchVectorField::write(Ostream& os) const
     os.writeEntryIfDifferent<word>("stressName", "sigma", stressName_);
     os.writeEntryIfDifferent<bool>("planeStrain", false, planeStrain_);
     os.writeEntryIfDifferent<bool>("flatSurface", false, flatSurface_);
+    os.writeEntryIfDifferent<word>
+    (
+        "flatSurfaceUpdate", "legacy", flatSurfaceUpdate_
+    );
+    if (flatSurfaceUpdate_ == "secant")
+    {
+        os.writeEntry<scalar>("secantStiffness", secantStiffness_);
+    }
 
     os.writeEntryIfDifferent<bool>("fixedSpring", false, fixedSpring_);
     if(fixedSpring_)
