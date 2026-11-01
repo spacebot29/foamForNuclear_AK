@@ -1228,7 +1228,7 @@ void Foam::implicitGapContactFvPatchVectorField::manipulateMatrix(fvMatrix<vecto
 
     forAll(faceCells, elemI)
     {
-        source[faceCells[elemI]] = laplacianExp_[elemI];
+        source[faceCells[elemI]] += laplacianExp_[elemI];
     }
 
     matrix.source() += source;
