@@ -83,6 +83,33 @@ options:
       is ``SMALL`` (≈ 1e-15). The maximum of the relative and absolute
       tolerances is applied.
 
+  - key: maxFlips
+    type: label
+    required: false
+    default: 0
+    description: |
+      Maximum number of open/closed switches of a face within one time step
+      (0: no limit). A face is closed when its gap width is negative. A face
+      that has reached the limit keeps its last state (closing ramp and
+      friction state) until the next time step whenever it would switch again.
+      Switches are counted at every update of the contact, i.e. at every
+      displacement corrector. The counters restart at each time step and are
+      not written. A limit only postpones the switching of faces that change
+      state together, it does not remove the cause.
+
+  - key: report
+    type: bool
+    required: false
+    default: true
+    description: |
+      Print once per time step, for the previous (converged) step: closed
+      area fraction, maximum penetration of the closed faces, normal contact
+      force (sum of the interface pressure times the face area), number of
+      face switches in all updates of the step with the largest number in one
+      update, and the number of faces held by ``maxFlips``. If faces switched,
+      the switches of the first 30 updates are listed. Printed by both patches
+      of the pair.
+
   - key: pressure
     type: scalar
     required: false

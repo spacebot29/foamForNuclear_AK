@@ -294,8 +294,15 @@ void Foam::implicitGapContactFvPatchVectorField::correctWeights()
             DOld.boundaryField()[nbrPatch.index()]);   
     }
 
-    slip_ = slip0_ + neg(gapWidth_)*((nbrDD - ownDD) & (I -nP*nP));
-    slip_ = neg(gapWidth_)* slip_;
+    // Closed state of each face (faces held by maxFlips keep their state)
+    const scalarField closedFlag
+    (
+        closedFlag_.size() == gapWidth_.size() ?
+        closedFlag_ : scalarField(neg(gapWidth_))
+    );
+
+    slip_ = slip0_ + closedFlag*((nbrDD - ownDD) & (I -nP*nP));
+    slip_ = closedFlag* slip_;
 
     // Calculate nbr patch stiffness and penalty factors
     const scalarField nbrBoundaryStiff =
@@ -327,6 +334,20 @@ void Foam::implicitGapContactFvPatchVectorField::correctWeights()
         scalarField penTol = max(avgDelta*relPenetrationTolerance_, absPenetrationTolerance_);
         scalarField alpha = min(max(-gapWidth_/max(penTol, SMALL), 0.0), 1.0);
 
+        // Faces held by maxFlips keep the ramp of the previous update
+        if (hold_.size() == alpha.size() && alpha_.size() == alpha.size())
+        {
+            forAll(alpha, faceI)
+            {
+                if (hold_[faceI])
+                {
+                    alpha[faceI] = alpha_[faceI];
+                }
+            }
+        }
+
+        alpha_ = alpha;
+
         penaltyFact_ = alpha*
             penaltyScaleFact_*min(boundaryStiffness(), nbrBoundaryStiff);
 
@@ -346,6 +367,13 @@ void Foam::implicitGapContactFvPatchVectorField::correctWeights()
         forAll(penaltyFact_, faceI)
         {
             scalar oldValue = wC_[faceI];
+
+            // Faces held by maxFlips keep their weight
+            if (hold_.size() == wC_.size() && hold_[faceI])
+            {
+                continue;
+            }
+
             scalar trueWeightC = 1-R_P[faceI]/(R_P[faceI]+R_N[faceI]);
             scalar penTol = max(avgDelta[faceI]*relPenetrationTolerance_, absPenetrationTolerance_);
             
@@ -375,7 +403,7 @@ void Foam::implicitGapContactFvPatchVectorField::correctWeights()
     }
     
     // Coupled weights for tangent component
-    penaltyFact_t_ = neg(gapWidth_)*
+    penaltyFact_t_ = closedFlag*
         penaltyScaleFactFriction_*min(boundaryShearStiffness(), nbrBoundaryShearStiff);
     scalarField R_S_t = glued_ ?  magSfP/GREAT : 1/max(penaltyFact_t_, SMALL);
     const scalarField Rtot_t = R_P + R_N + R_S_t;
@@ -453,6 +481,159 @@ void Foam::implicitGapContactFvPatchVectorField::correctWeights()
 }
 
 
+void Foam::implicitGapContactFvPatchVectorField::updateContactState() const
+{
+    // Copies of the field (old time, previous iteration) are not tracked
+    if (internalField().name() != "D" && internalField().name() != "DD")
+    {
+        return;
+    }
+
+    const label nFaces = gapWidth_.size();
+
+    // New time step: print the statistics of the previous one and reset the
+    // switch counters
+    if (stateTimeIndex_ != db().time().timeIndex())
+    {
+        if (report_ && closedFraction_ >= 0)
+        {
+            label total = 0;
+            label peak = 0;
+
+            forAll(flipHistory_, i)
+            {
+                total += flipHistory_[i];
+                peak = max(peak, flipHistory_[i]);
+            }
+
+            Info<< "implicitGapContact " << patch().name() << " (t = "
+                << db().time().value() - db().time().deltaTValue()
+                << " s): closed area " << 100*closedFraction_
+                << " %, max penetration " << maxPenetration_
+                << " m, normal force " << normalForce_ << " N, "
+                << total << " face switches in " << flipHistory_.size()
+                << " updates (max " << peak << " in one update)";
+
+            if (maxFlips_ > 0)
+            {
+                Info<< ", " << nHeld_ << " faces held at the last update";
+            }
+
+            Info<< endl;
+
+            // Switches per update (first 30 updates)
+            if (total > 0)
+            {
+                Info<< "    face switches per update:";
+
+                forAll(flipHistory_, i)
+                {
+                    if (i == 30)
+                    {
+                        Info<< " ...";
+                        break;
+                    }
+
+                    Info<< ' ' << flipHistory_[i];
+                }
+
+                Info<< endl;
+            }
+        }
+
+        nFlips_ = labelList(nFaces, 0);
+        flipHistory_.clear();
+        stateTimeIndex_ = db().time().timeIndex();
+    }
+
+    // First update, or the patch has been mapped: no switch to count
+    if (closed_.size() != nFaces)
+    {
+        closed_ = boolList(nFaces, false);
+
+        forAll(closed_, faceI)
+        {
+            closed_[faceI] = gapWidth_[faceI] < 0;
+        }
+
+        nFlips_ = labelList(nFaces, 0);
+    }
+
+    hold_ = boolList(nFaces, false);
+    closedFlag_ = scalarField(nFaces, 0.0);
+
+    label nSwitched = 0;
+    label nHeld = 0;
+
+    forAll(gapWidth_, faceI)
+    {
+        bool closedUsed = gapWidth_[faceI] < 0;
+
+        if (!glued_ && closedUsed != closed_[faceI])
+        {
+            if (maxFlips_ > 0 && nFlips_[faceI] >= maxFlips_)
+            {
+                // Switch limit reached: keep the last state
+                hold_[faceI] = true;
+                closedUsed = closed_[faceI];
+                nHeld++;
+            }
+            else
+            {
+                nFlips_[faceI]++;
+                closed_[faceI] = closedUsed;
+                nSwitched++;
+            }
+        }
+
+        closedFlag_[faceI] = closedUsed ? 1.0 : 0.0;
+    }
+
+    reduce(nSwitched, sumOp<label>());
+    reduce(nHeld, sumOp<label>());
+
+    nHeld_ = nHeld;
+    flipHistory_.append(nSwitched);
+}
+
+
+void Foam::implicitGapContactFvPatchVectorField::updateStatistics() const
+{
+    if (closedFlag_.size() != gapWidth_.size())
+    {
+        return;
+    }
+
+    const scalarField& magSf = patch().magSf();
+
+    scalar totalArea = 0;
+    scalar closedArea = 0;
+    scalar maxPen = 0;
+    scalar force = 0;
+
+    forAll(magSf, faceI)
+    {
+        totalArea += magSf[faceI];
+        force += interfaceP_[faceI]*magSf[faceI];
+
+        if (closedFlag_[faceI] > 0.5)
+        {
+            closedArea += magSf[faceI];
+            maxPen = max(maxPen, -gapWidth_[faceI]);
+        }
+    }
+
+    reduce(totalArea, sumOp<scalar>());
+    reduce(closedArea, sumOp<scalar>());
+    reduce(maxPen, maxOp<scalar>());
+    reduce(force, sumOp<scalar>());
+
+    closedFraction_ = closedArea/max(totalArea, VSMALL);
+    maxPenetration_ = maxPen;
+    normalForce_ = force;
+}
+
+
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 Foam::implicitGapContactFvPatchVectorField::
@@ -487,7 +668,20 @@ implicitGapContactFvPatchVectorField
     relPenetrationTolerance_(SMALL),
     absPenetrationTolerance_(SMALL),
     offset_(0.0),
-    coupled_(false)
+    coupled_(false),
+    maxFlips_(0),
+    report_(true),
+    closed_(),
+    nFlips_(),
+    hold_(),
+    closedFlag_(),
+    alpha_(p.size(), 0.0),
+    flipHistory_(),
+    nHeld_(0),
+    stateTimeIndex_(-1),
+    closedFraction_(-1),
+    maxPenetration_(0),
+    normalForce_(0)
 {}
 
 
@@ -525,7 +719,20 @@ implicitGapContactFvPatchVectorField
     relPenetrationTolerance_(rcpvf.relPenetrationTolerance_),
     absPenetrationTolerance_(rcpvf.absPenetrationTolerance_),
     offset_(rcpvf.offset_),
-    coupled_(rcpvf.coupled_)
+    coupled_(rcpvf.coupled_),
+    maxFlips_(rcpvf.maxFlips_),
+    report_(rcpvf.report_),
+    closed_(),
+    nFlips_(),
+    hold_(),
+    closedFlag_(),
+    alpha_(p.size(), 0.0),
+    flipHistory_(),
+    nHeld_(0),
+    stateTimeIndex_(-1),
+    closedFraction_(-1),
+    maxPenetration_(0),
+    normalForce_(0)
 {}
 
 
@@ -562,7 +769,20 @@ implicitGapContactFvPatchVectorField
     relPenetrationTolerance_(dict.lookupOrDefault<scalar>("relativePenetrationTolerance", SMALL)),
     absPenetrationTolerance_(dict.lookupOrDefault<scalar>("absolutePenetrationTolerance", SMALL)),
     offset_(dict.lookupOrDefault<scalar>("offset", 0)),
-    coupled_(false)
+    coupled_(false),
+    maxFlips_(dict.lookupOrDefault<label>("maxFlips", 0)),
+    report_(dict.lookupOrDefault<bool>("report", true)),
+    closed_(),
+    nFlips_(),
+    hold_(),
+    closedFlag_(),
+    alpha_(p.size(), 0.0),
+    flipHistory_(),
+    nHeld_(0),
+    stateTimeIndex_(-1),
+    closedFraction_(-1),
+    maxPenetration_(0),
+    normalForce_(0)
 {    
     if (!isA<regionCoupledBaseOFFBEAT>(this->patch().patch()))
     {
@@ -657,7 +877,20 @@ implicitGapContactFvPatchVectorField
     relPenetrationTolerance_(rcpvf.relPenetrationTolerance_),
     absPenetrationTolerance_(rcpvf.absPenetrationTolerance_),
     offset_(rcpvf.offset_),
-    coupled_(rcpvf.coupled_)
+    coupled_(rcpvf.coupled_),
+    maxFlips_(rcpvf.maxFlips_),
+    report_(rcpvf.report_),
+    closed_(rcpvf.closed_),
+    nFlips_(rcpvf.nFlips_),
+    hold_(rcpvf.hold_),
+    closedFlag_(rcpvf.closedFlag_),
+    alpha_(rcpvf.alpha_),
+    flipHistory_(rcpvf.flipHistory_),
+    nHeld_(rcpvf.nHeld_),
+    stateTimeIndex_(rcpvf.stateTimeIndex_),
+    closedFraction_(rcpvf.closedFraction_),
+    maxPenetration_(rcpvf.maxPenetration_),
+    normalForce_(rcpvf.normalForce_)
 {}
 
 
@@ -806,6 +1039,10 @@ void Foam::implicitGapContactFvPatchVectorField::updateCoeffs()
 
         // Update the neighbour gap width
         nbr.gapWidth_ = nbrPatch.regionCoupledPatch().interpolate(gapWidth_);     
+
+        // Count the face switches and hold the faces at the switch limit
+        updateContactState();
+        nbr.updateContactState();
    
         // pressure_ *= (!glued_)*pos(gapWidth_);
 
@@ -875,6 +1112,10 @@ void Foam::implicitGapContactFvPatchVectorField::updateCoeffs()
         (
             nbrPatch.lookupPatchField<volScalarField, scalar>("interfaceP")
         ) = nbr.interfaceP_;
+
+        // Statistics for the report
+        updateStatistics();
+        nbr.updateStatistics();
 
         gapCalculated_ = true;
         nbr.gapCalculated_ = true;
@@ -1310,6 +1551,8 @@ void Foam::implicitGapContactFvPatchVectorField::write(Ostream& os) const
     
     writeEntryIfDifferent<scalar>(os, "relativePenetrationTolerance", SMALL, relPenetrationTolerance_);
     writeEntryIfDifferent<scalar>(os, "absolutePenetrationTolerance", SMALL, absPenetrationTolerance_);
+    writeEntryIfDifferent<label>(os, "maxFlips", 0, maxFlips_);
+    writeEntryIfDifferent<bool>(os, "report", true, report_);
 
     writeEntry(os, "weights", wC_);
     writeEntry(os, "pressure", pressure_);
@@ -1332,6 +1575,8 @@ void Foam::implicitGapContactFvPatchVectorField::write(Ostream& os) const
     os.writeEntryIfDifferent<word>("method", "implicitPenalty", method_);
     os.writeEntryIfDifferent<scalar>("relativePenetrationTolerance", SMALL, relPenetrationTolerance_);
     os.writeEntryIfDifferent<scalar>("absolutePenetrationTolerance", SMALL, absPenetrationTolerance_);
+    os.writeEntryIfDifferent<label>("maxFlips", 0, maxFlips_);
+    os.writeEntryIfDifferent<bool>("report", true, report_);
 
     pressure_.writeEntry("pressure", os);
     wC_.writeEntry("weights", os);

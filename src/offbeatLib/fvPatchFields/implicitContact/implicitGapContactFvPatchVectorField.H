@@ -155,10 +155,57 @@ protected:
         // or not coupled (after solve)
         mutable bool coupled_;
 
+        //- Maximum number of open/closed switches of a face in one time step
+        //  (0: no limit)
+        label maxFlips_;
+
+        //- Print the contact statistics once per time step
+        bool report_;
+
+        //- Last closed state of each face (for counting the switches)
+        mutable boolList closed_;
+
+        //- Number of switches of each face in the current time step
+        mutable labelList nFlips_;
+
+        //- Faces that keep their state in this update (switch limit reached)
+        mutable boolList hold_;
+
+        //- Closed state used by the weights: 1 closed, 0 open
+        mutable scalarField closedFlag_;
+
+        //- Closing ramp of the penalty used in the last update
+        mutable scalarField alpha_;
+
+        //- Number of faces that switched in each update of the current step
+        mutable DynamicList<label> flipHistory_;
+
+        //- Number of faces held by maxFlips in the last update
+        mutable label nHeld_;
+
+        //- Time index of the last contact state update
+        mutable label stateTimeIndex_;
+
+        //- Closed area fraction of the last update (-1 before the first)
+        mutable scalar closedFraction_;
+
+        //- Maximum penetration of the last update
+        mutable scalar maxPenetration_;
+
+        //- Normal contact force of the last update
+        mutable scalar normalForce_;
+
     // Private functions
 
         //- Correct weights for this coupled field
         virtual void correctWeights();
+
+        //- Count the face switches and set the faces held by maxFlips; print
+        //  the statistics of the previous step at a new time step
+        void updateContactState() const;
+
+        //- Closed area, maximum penetration and normal force of this patch
+        void updateStatistics() const;
 
         //- Return the gap width
         tmp<scalarField> gapWidth() const;

@@ -80,6 +80,19 @@ class ImplicitGapContact(Patch):
         Same as relativePenetrationTolerance, but as an absolute value in m.
         (default: SMALL; required: False)
 
+    maxFlips : int
+        Maximum number of open/closed switches of a face within one time step
+        (0: no limit). A face that has reached it keeps its last state until
+        the next time step. Counted at every update of the contact (every
+        displacement corrector).
+        (default: 0; required: False)
+
+    report : bool
+        Print once per time step, for the previous (converged) step: closed
+        area, maximum penetration, normal contact force and the number of
+        face switches in each update.
+        (default: True; required: False)
+
     pressure : scalar
         Initial/reference normal contact pressure.
         (default: 0; required: False)
@@ -102,6 +115,8 @@ class ImplicitGapContact(Patch):
             method: str="implicitPenalty",
             relativePenetrationTolerance: float=1e-15,
             absolutePenetrationTolerance: float=1e-15,
+            maxFlips: int=0,
+            report: bool=True,
             pressure: float=0,
             traction=[0, 0, 0],
         ):
@@ -119,6 +134,8 @@ class ImplicitGapContact(Patch):
         self.method = method
         self.relativePenetrationTolerance = relativePenetrationTolerance
         self.absolutePenetrationTolerance = absolutePenetrationTolerance
+        self.maxFlips = maxFlips
+        self.report = report
         self.pressure = pressure
         self.traction = traction
 
@@ -232,6 +249,28 @@ class ImplicitGapContact(Patch):
         check_type("absolutePenetrationTolerance", absolutePenetrationTolerance, (float, int))
         self._absolutePenetrationTolerance = absolutePenetrationTolerance
         self.__setitem__('absolutePenetrationTolerance', self.absolutePenetrationTolerance)
+
+
+    @property
+    def maxFlips(self):
+        return self._maxFlips
+
+    @maxFlips.setter
+    def maxFlips(self, maxFlips) -> None:
+        check_type("maxFlips", maxFlips, int)
+        self._maxFlips = maxFlips
+        self.__setitem__('maxFlips', self.maxFlips)
+
+
+    @property
+    def report(self):
+        return self._report
+
+    @report.setter
+    def report(self, report) -> None:
+        check_type("report", report, bool)
+        self._report = report
+        self.__setitem__('report', self.report)
 
 
     @property
