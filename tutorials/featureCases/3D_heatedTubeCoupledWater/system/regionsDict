@@ -1,0 +1,39 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+|       ______ ______ _   __    |                                            |
+|      / ____// ____// | / /    | foamForNuclear                             |
+|     / /_   / /_   /  |/ /     | Website: https://gitlab.com/foamForNuclear |
+|    / __/  / __/  / /|  /      |                                            |
+|   /_/    /_/    /_/ |_/       |                                            |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      regionsDict;
+}
+
+regionSolvers
+{
+    Level_0
+    {
+        Level_1     picardLoop;
+    }
+    Level_1
+    {
+        subSolvers
+        {
+            water   twoPhase;
+            tube    extendedThermoMechanics;
+        }
+        maxResidual     0;
+        maxIterations   2;
+    }
+}
+
+mappings
+{
+    water {}
+    tube {}
+}
