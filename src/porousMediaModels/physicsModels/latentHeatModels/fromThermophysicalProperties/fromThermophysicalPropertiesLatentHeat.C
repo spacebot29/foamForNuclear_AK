@@ -79,13 +79,12 @@ fromThermophysicalPropertiesLatentHeat
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
 void
-Foam::latentHeatModels::fromThermophysicalPropertiesLatentHeat::correctField
+Foam::latentHeatModels::fromThermophysicalPropertiesLatentHeat::correctLatentHeat
 (
     volScalarField& L
 ) const
 {
     L = LSign_*(vapour_.thermo().hc() - liquid_.thermo().hc());
-    this->adjust(L);
 }
 
 // ************************************************************************* //

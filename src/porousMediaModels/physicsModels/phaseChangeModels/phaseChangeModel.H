@@ -152,6 +152,9 @@ protected:
         fvScalarMatrixPtrTable;
     fvScalarMatrixPtrTable heSources_;
 
+    //- True once the energy consistency of the phases has been checked
+    bool energyChecked_;
+
     //- Protected member functions
 
     //- Set interfacial area to a minimum so boiling can start (crude, good
@@ -172,6 +175,15 @@ protected:
     //     described in the source file. 
     // NOTE: to be double-checked if method 2) is needed
     void limitMassTransfer();
+
+    //- Warn if the enthalpies of the phases at the interfacial temperature
+    //  (sensible plus formation) do not differ by the latent heat: energy
+    //  balances computed from the enthalpies then do not close
+    void checkEnergy
+    (
+        const volScalarField& he1I,
+        const volScalarField& he2I
+    ) const;
 
 public:
 

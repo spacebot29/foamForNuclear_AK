@@ -88,8 +88,9 @@ public:
 
     //- Member Functions
 
-        //-
-        virtual void correctField(volScalarField& L) const;
+        //- Set L to the difference of the formation enthalpies of the
+        //  phases, without the adjustment
+        virtual void correctLatentHeat(volScalarField& L) const;
 };
 
 
