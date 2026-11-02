@@ -1,0 +1,9 @@
+#!/bin/sh
+cd "${0%/*}" || exit 1    # Run from this directory
+
+# Meshes: the tube (OFFBEAT region) and the water channel (twoPhase region)
+blockMesh -region tube > log.blockMesh.tube 2>&1
+blockMesh -region water > log.blockMesh.water 2>&1
+
+# Coupled run
+GeN-Foam > log.GeN-Foam 2>&1
