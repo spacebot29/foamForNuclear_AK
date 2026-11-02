@@ -158,7 +158,11 @@ class rheologyByMaterial
         scalar timeCheck_;  
 
         //- Relaxation factor for spring+friction force in modifiedPlaneStrain
-        scalar relax_;     
+        scalar relax_;
+
+        //- Apply the gap gas pressure on the actual cross-section of each
+        //  slice instead of the fuel-rod top/end-cap areas (any geometry)
+        bool pressureOnSliceArea_;
 
 #ifdef OPENFOAMFOUNDATION
         //- Fluid pressure time-dependent list (necessary for modifiedPlaneStrain)

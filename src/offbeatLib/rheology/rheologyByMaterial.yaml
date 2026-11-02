@@ -116,6 +116,21 @@ options:
     description: |
       Sub-dictionary specifying the time-dependent coolant pressure acting
       on the top cladding cap (used in modified plane-strain mode).
+      Not used when ``pressureOnSliceArea`` is true.
+
+  - key: pressureOnSliceArea
+    type: bool
+    required: false
+    default: false
+    description: |
+      If true, the axial pressure force on each slice in the modified
+      plane-strain loop is the gap gas pressure times the slice
+      cross-sectional area (V_slice/(angularFraction*H_slice)), i.e. a
+      uniform axial stress -p_gap in every slice. This makes no fuel-rod
+      assumptions (fuel top area, cladding end cap, radii from the pin axis)
+      and is suitable for non-cylindrical geometries such as multi-material
+      cores. The coolant pressure is not used in this mode. If false, the
+      original fuel-rod formulation is used.
 
 usage:
   - comment: |

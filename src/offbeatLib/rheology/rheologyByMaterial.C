@@ -79,6 +79,7 @@ Foam::rheologyByMaterial::rheologyByMaterial
     frictionSaturationPressure_(1e6),
     timeCheck_(0),
     relax_(1.0),
+    pressureOnSliceArea_(false),
     springForce_(),
     pressureForce_(),
     frictionForce_(),
@@ -110,6 +111,9 @@ Foam::rheologyByMaterial::rheologyByMaterial
 
         relax_ = 
         rheologyDict_.lookupOrDefault<scalar>("relax", 1.0);
+
+        pressureOnSliceArea_ =
+        rheologyDict_.lookupOrDefault<bool>("pressureOnSliceArea", false);
 
 
 #ifdef OPENFOAMFOUNDATION        
@@ -686,6 +690,42 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
     const volVectorField& dispOld = mesh_.lookupObject<volVectorField>("D").oldTime();
     const surfaceScalarField& magSf = mesh_.magSf();
 
+    // Interpolate neighbour fields once per coupled patch instead of once
+    // per face (AMI interpolation is also collective in parallel)
+    const fvBoundaryMesh& bMesh = mesh_.boundary();
+
+    PtrList<scalarField> muNbrPatches(bMesh.size());
+    PtrList<vectorField> dispOldNbrPatches(bMesh.size());
+
+    forAll(bMesh, patchID)
+    {
+        if (isType<regionCoupledOFFBEATFvPatch>(bMesh[patchID]))
+        {
+            const regionCoupledOFFBEATFvPatch& rcp =
+                refCast<const regionCoupledOFFBEATFvPatch>(bMesh[patchID]);
+
+            const label nbrPatchID = rcp.nbrPatchID();
+
+            muNbrPatches.set
+            (
+                patchID,
+                rcp.regionCoupledPatch().interpolate
+                (
+                    mu.boundaryField()[nbrPatchID]
+                ).ptr()
+            );
+
+            dispOldNbrPatches.set
+            (
+                patchID,
+                rcp.regionCoupledPatch().interpolate
+                (
+                    dispOld.boundaryField()[nbrPatchID]
+                ).ptr()
+            );
+        }
+    }
+
     forAll(sliceAddrList, sliceID)
     {
         const labelList& sliceAddr = sliceAddrList[sliceID];
@@ -705,20 +745,13 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
                     continue;
                 }
 
-                const regionCoupledOFFBEATFvPatch& rcp =
-                    refCast<const regionCoupledOFFBEATFvPatch>(mesh_.boundary()[patchID]);
-
-                const label nbrPatchID = rcp.nbrPatchID();
-
                 const scalarField& gapWidthP = gapWidth.boundaryField()[patchID];
                 const scalarField& interfacePressureP = interfacePressure.boundaryField()[patchID];
                 const scalarField& muOwnP = mu.boundaryField()[patchID];
-                const scalarField muNbrP =
-                    rcp.regionCoupledPatch().interpolate(mu.boundaryField()[nbrPatchID]);
+                const scalarField& muNbrP = muNbrPatches[patchID];
 
                 const vectorField& dispOldP = dispOld.boundaryField()[patchID];
-                const vectorField dispOldNbrP =
-                    rcp.regionCoupledPatch().interpolate(dispOld.boundaryField()[nbrPatchID]);
+                const vectorField& dispOldNbrP = dispOldNbrPatches[patchID];
 
                 const scalarField& magSfP = magSf.boundaryField()[patchID];
 
@@ -875,6 +908,27 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
         dispOwn_1D = 0.0;
         dispNbr_1D = 0.0;
 
+        // Interpolate neighbour displacement once per coupled patch
+        PtrList<vectorField> dispNbrPatches(bMesh.size());
+
+        forAll(bMesh, patchID)
+        {
+            if (isType<regionCoupledOFFBEATFvPatch>(bMesh[patchID]))
+            {
+                const regionCoupledOFFBEATFvPatch& rcp =
+                    refCast<const regionCoupledOFFBEATFvPatch>(bMesh[patchID]);
+
+                dispNbrPatches.set
+                (
+                    patchID,
+                    rcp.regionCoupledPatch().interpolate
+                    (
+                        D.boundaryField()[rcp.nbrPatchID()]
+                    ).ptr()
+                );
+            }
+        }
+
         forAll(sliceAddrList, sliceID)
         {
             const labelList& sliceAddr = sliceAddrList[sliceID];
@@ -894,14 +948,8 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
                         continue;
                     }
 
-                    const regionCoupledOFFBEATFvPatch& rcp =
-                        refCast<const regionCoupledOFFBEATFvPatch>(mesh_.boundary()[patchID]);
-
-                    const label nbrPatchID = rcp.nbrPatchID();
-
                     const vectorField& dispOwnP = D.boundaryField()[patchID];
-                    const vectorField dispNbrP =
-                        rcp.regionCoupledPatch().interpolate(D.boundaryField()[nbrPatchID]);
+                    const vectorField& dispNbrP = dispNbrPatches[patchID];
 
                     const scalarField& gapWidthP = gapWidth.boundaryField()[patchID];
                     const scalarField& magSfP = magSf.boundaryField()[patchID];
@@ -994,7 +1042,22 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
 
         forAll(sliceAddrList, sliceID)
         {
-            if (isFuel[sliceID])
+            if (pressureOnSliceArea_)
+            {
+                // Gap gas pressure on the actual slice cross-section
+                // (no fuel/cladding or cylindrical assumptions; coolant
+                // pressure is not used in this mode)
+                springForce_()[sliceID] =
+                    isFuel[sliceID]
+                  ? -springModulus_*springDisp
+                  :  springModulus_*springDisp;
+
+                const scalar sliceA =
+                    volumePerSlice[sliceID]/(angularFraction*sliceHeights[sliceID]);
+
+                pressureForce_()[sliceID] = -gapGas.p()*sliceA;
+            }
+            else if (isFuel[sliceID])
             {
                 springForce_()[sliceID] = -springModulus_*springDisp;
 
