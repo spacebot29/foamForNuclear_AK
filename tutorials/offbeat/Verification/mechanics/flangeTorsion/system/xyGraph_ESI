@@ -1,0 +1,43 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2.3.0                                 |
+|   \\  /    A nd           | Web:      www.OpenFOAM.org                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      xyGraph_ESI;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+type                sets;
+interpolationScheme cellPointFace;
+setFormat           raw;
+libs                ("libsampling.so");
+
+sets
+(
+    radialProfile
+    {
+        type    midPoint;
+        axis    xyz;
+        start   (0.03899478 0.0006381075 0.11);
+        end     (0.05099317 0.0008344483 0.11);
+    }
+    axialProfile
+    {
+        type    midPoint;
+        axis    xyz;
+        start   (0.04624381 0.0007567301 -0.001);
+        end     (0.04624381 0.0007567301 0.15);
+    }
+);
+
+fields  (D sigmaCyl);
+
+// ************************************************************************* //

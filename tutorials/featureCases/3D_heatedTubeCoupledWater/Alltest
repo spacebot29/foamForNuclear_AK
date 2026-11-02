@@ -1,0 +1,25 @@
+#!/bin/bash
+cd "${0%/*}" || exit 1    # Run from this directory
+
+resFile=test.out
+rm -f $resFile
+
+./Allclean
+./Allrun
+
+if [ "$(tail -3 log.GeN-Foam | grep -c End)" != "1" ]
+then
+    echo "FAILED: GeN-Foam did not end" | tee -a $resFile
+    exit 1
+fi
+
+# Cell centres and volumes at the last time, for the checks
+for region in tube water
+do
+    postProcess -region $region -latestTime -func writeCellCentres > log.writeCellCentres.$region 2>&1
+    postProcess -region $region -latestTime -func writeCellVolumes > log.writeCellVolumes.$region 2>&1
+done
+
+# Energy balance, wall temperature and heat transfer coefficient
+python3 checkResults.py . | tee -a $resFile
+exit ${PIPESTATUS[0]}

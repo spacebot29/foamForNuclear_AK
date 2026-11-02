@@ -822,6 +822,49 @@ Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
 --------------------------------------------------------------------------------
 
+## offbeat/Verification/mechanics/flangeTorsion
+
+```
+Run verification case flangeTorsion ...
+
+Axial line, r = 4.625 cm
+
+| z (cm) | u_r (um) | u_r exact (um) | u_theta (um) | u_theta exact (um) |
+|:-:|:-:|:-:|:-:|:-:|
+| 1.0 | 46.255 | 46.250 | 2.079 | 2.075 |
+| 3.0 | 46.256 | 46.250 | 6.236 | 6.224 |
+| 5.0 | 46.256 | 46.250 | 10.393 | 10.373 |
+| 7.0 | 46.257 | 46.250 | 14.550 | 14.522 |
+| 9.0 | 46.259 | 46.250 | 18.707 | 18.672 |
+| 11.0 | 46.260 | 46.250 | 22.864 | 22.821 |
+| 13.0 | 46.262 | 46.250 | 27.021 | 26.970 |
+| 15.0 | 46.264 | 46.250 | 31.178 | 31.119 |
+
+| Line | Quantity | Max error / scale | Status |
+|:--|:--|:-:|:-:|
+| radial | u_r | 1.04e-04 | Passed |
+| radial | u_theta | 8.77e-04 | Passed |
+| radial | u_z | 2.00e-05 | Passed |
+| radial | sigma_thetaz | 2.04e-03 | Passed |
+| radial | other stresses | 5.09e-04 | Passed |
+| axial | u_r | 2.85e-04 | Passed |
+| axial | u_theta | 1.18e-03 | Passed |
+| axial | u_z | 2.00e-05 | Passed |
+| axial | sigma_thetaz | 2.18e-03 | Passed |
+| axial | other stresses | 3.35e-04 | Passed |
+
+flangeTorsion solver run completed
+
+```
+flangeTorsion PASSED
+
+
+Time = 00:00:07
+
+Memory = 0 Gb (Passed, expected: 0.2 Gb)
+
+--------------------------------------------------------------------------------
+
 ## offbeat/Verification/mechanics/multiMaterial/biMaterialBlock1
 
 ```

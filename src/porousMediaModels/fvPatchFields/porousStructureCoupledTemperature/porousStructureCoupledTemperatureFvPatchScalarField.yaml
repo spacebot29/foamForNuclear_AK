@@ -1,0 +1,175 @@
+description: |-
+  Couples the temperature of a wall resolved by the mesh to the sub-scale
+  structure of a porous-medium coolant region (``onePhase`` or ``twoPhase``).
+  Typical use: the wall of a cooling channel is meshed in 3-D (a solid
+  region, e.g. OFFBEAT), and the coolant is solved on a coarse mesh of the
+  channel (one cell across), whose structure carries the wall heat transfer
+  and its closures (forced convection, subcooled and nucleate boiling, CHF),
+  as in the PSBT tutorials.
+
+  The condition is set on the temperature of the wall side. Each face samples
+  the nearest cell of the coolant region. In that cell, the closures of the
+  coolant give the conductance $H = \sum_k h_k$ and the reference temperature
+  $T_{ref} = \sum_k h_k T_k / H$ of the structure-fluid heat transfer, where
+  $h_k$ is the heat transfer coefficient of the fluid-structure pair of phase
+  $k$ (with its contact partition) and $T_k$ the temperature of the phase.
+  On the wall side the condition is the mixed condition
+
+  $$
+  q = h\,(T_f - T_{ref}), \qquad
+  \frac{1}{h} = \frac{A_f}{H A_c} + \sum_i \frac{t_i}{\kappa_i}
+  $$
+
+  where $A_c = a\,V$ is the wetted area that the coolant cell assumes
+  ($a$: ``volumetricArea`` of its structure, $V$: cell volume), $A_f$ the area
+  of the faces mapped to the cell, and $t_i$, $\kappa_i$ the thickness and
+  conductivity of optional layers between the patch and the coolant (walls
+  that are not meshed).
+
+  After each evaluation, the heat $Q_c$ that leaves the faces mapped to each
+  coolant cell is given to the structure of that cell (``structureModel``):
+
+  - ``fixedPower`` (default): the power of the structure,
+    $\alpha\,q'''\,V = Q_c$ (field ``powerDensity.fixedPower``), with
+    $\alpha$ the ``volumeFraction`` of the power model. The coolant computes
+    the structure temperature with its own closures and receives $Q_c$ in
+    every iteration;
+  - ``fixedTemperature``: the structure temperature
+    $T_s = T_{ref} + Q_c/(H A_c)$ (field ``T.fixedTemperature``), with $H$
+    of the last coolant solution. The coolant receives $Q_c$ only when $H$
+    does not change: with boiling the exchange may not converge.
+
+  At convergence both give the same solution, and the energy balance of the
+  coupling closes, also when $A_f$ and $A_c$ differ. The closures of the
+  coolant, subcooled boiling included, act on the structure temperature.
+
+admonitions:
+  - kind: note
+    body: |-
+      The coolant takes the new power or temperature at its next update of
+      the structure, after its energy equation: the exchange is a
+      fixed-point iteration of the region loop (``picardLoop``), with one
+      sweep of lag. Converge it with the loop, or over the time steps of a
+      pseudo-transient run.
+  - kind: warning
+    body: |-
+      Boiling with ``fixedPower``: the coolant updates the structure
+      temperature with the heat transfer coefficient of its previous PIMPLE
+      iteration. In nucleate boiling the wall heat flux $q_w$ rises steeply
+      with the wall temperature $T_w$ (Gorenflo at 15.5 MPa:
+      $\mathrm{d}q_w/\mathrm{d}T_w \approx 2.6\,q_w/(T_w - T_{sat})$, about
+      5e5 W/m²/K at 0.3 MW/m²), and this iteration converges only if
+      $\alpha \rho c_p/\Delta t$ of the structure exceeds about
+      $a\,\mathrm{d}q_w/\mathrm{d}T_w$. Otherwise the PIMPLE loop of the
+      coolant ends in a cycle of two iterations (``PIMPLE: not converged``
+      in the log), and with an even number of iterations the written fields
+      look steady. E.g. with ``volumetricArea`` 500 1/m, $\rho c_p$ = 5e6
+      J/m³/K and $\Delta t$ = 3 ms, ``volumeFraction`` 0.1 cycles and 1
+      converges. The structure is fictitious: use a large ``volumeFraction``
+      for steady states, and check the log.
+  - kind: warning
+    body: |-
+      The coolant cells that receive heat need a structure with the power
+      model of ``structureModel`` (``volumetricArea`` > 0, and for
+      ``fixedPower`` ``volumeFraction`` > 0); the run stops otherwise. All
+      the faces that exchange heat with a coolant cell must be in one patch
+      with this condition; the run stops otherwise.
+  - kind: note
+    body: |-
+      Layers of a cylindrical wall: give the thickness that gives the
+      resistance of the cylinder per unit area of the patch, $t = r_p
+      \ln(r_o/r_i)$, with $r_p$ the radius of the patch and $r_i$, $r_o$ the
+      radii of the layer.
+
+options:
+  - key: sampleRegion
+    type: word
+    required: true
+    description: The coolant region.
+  - key: sampleMode
+    type: word
+    required: false
+    default: nearestOnlyCell
+    description: >-
+      ``nearestOnlyCell`` (the nearest cell of the coolant) or ``nearestCell``
+      (the cell that contains the face centre).
+  - key: offset
+    type: vector
+    required: false
+    default: (0 0 0)
+    description: Offset of the sample points from the face centres (mappedPatchBase).
+  - key: kappaMethod
+    type: word
+    required: true
+    description: >-
+      Conductivity of the wall side (temperatureCoupledBase): ``lookup``
+      (with ``kappa``, e.g. ``k`` for OFFBEAT), ``fluidThermo``, ``solidThermo``.
+  - key: kappa
+    type: word
+    required: false
+    description: Name of the conductivity field, with ``kappaMethod lookup``.
+  - key: structureModel
+    type: word
+    required: false
+    default: fixedPower
+    description: >-
+      How the heat of the wall is given to the structure of the coolant:
+      ``fixedPower`` (as its power) or ``fixedTemperature`` (as its
+      temperature). The structure must have the power model of that name.
+  - key: thicknessLayers
+    type: scalarList
+    required: false
+    description: Thicknesses of the layers between the patch and the coolant [m].
+  - key: kappaLayers
+    type: scalarList
+    required: false
+    description: Conductivities of the layers [W/m/K], with ``thicknessLayers``.
+
+usage:
+  - comment: |-
+      Wall of a channel meshed in an OFFBEAT region ``tube``, coolant in the
+      ``twoPhase`` region ``water``:
+    snippet: |-
+      // 0/tube/T
+      tube_to_water
+      {
+          type            porousStructureCoupledTemperature;
+          sampleRegion    water;
+          kappaMethod     lookup;
+          kappa           k;
+          value           $internalField;
+      }
+
+      // constant/water/phaseProperties: the structure of the channel cells
+      structureProperties
+      {
+          "channel"
+          {
+              volumeFraction  0;
+              Dh              0.008;
+              powerModel
+              {
+                  type            fixedPower;
+                  volumeFraction  1;      // fictitious heat capacity
+                  volumetricArea  500;    // 4/D
+                  powerDensity    0;      // set by the condition
+                  T               600;    // initial value
+                  rho             7750;
+                  Cp              650;
+              }
+          }
+      }
+  - comment: |-
+      Thin tube walls that are not meshed, between a resolved liquid metal
+      (``onePhaseMHD`` region ``pbli``) and the coolant:
+    snippet: |-
+      // 0/pbli/T
+      tubes
+      {
+          type            porousStructureCoupledTemperature;
+          sampleRegion    water;
+          kappaMethod     fluidThermo;
+          thicknessLayers (0.00353);      // r_o ln(r_o/r_i)
+          kappaLayers     (30);
+          value           $internalField;
+      }

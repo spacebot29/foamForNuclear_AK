@@ -10,6 +10,7 @@ touch results
 cases="plateHole 
        beamBending 
        contact
+       flangeTorsion
        multiMaterial 
        thickCylinderExpansion 
        volumeConservationLargeStrain"
