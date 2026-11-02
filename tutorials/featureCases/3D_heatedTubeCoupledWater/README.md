@@ -15,7 +15,7 @@ A heated tube resolved in 3-D, cooled by water solved on a coarse 1-D mesh, coup
   - a channel with the area of the tube, meshed with one cell across and 50 along;
   - slip walls;
   - the closures of the tutorial `1D_CHF/imposedTemperature`: Dittus–Boelter forced convection, nucleate and subcooled boiling;
-  - water properties at 15.5 MPa: the liquid fitted on the isobar from 560 K to saturation (IAPWS-IF97), the vapour with the properties of saturated steam and a reference enthalpy that makes h_v − h_l at saturation equal to the latent heat of the `water` model;
+  - water properties at 15.5 MPa: the liquid fitted on the isobar from 560 K to saturation (IAPWS-IF97), the vapour with the properties of saturated steam, its density at saturation (`perfectFluid`: 102 kg/m³, where a perfect gas gives 54) and a reference enthalpy that makes h_v − h_l at saturation equal to the latent heat of the `water` model;
   - 2 m/s, 568.15 K at the inlet, 15.5 MPa.
 - **The wall of the channel** is a structure of the water with a `fixedPower` power model: its wetted area per volume is `volumetricArea` 4/D, and `volumeFraction` 1 only sets a fictitious heat capacity, large enough for boiling (see Notes).
 - **The coupled condition** is set on the inner surface of the tube:
