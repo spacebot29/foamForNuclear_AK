@@ -1,0 +1,26 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+|       ______ ______ _   __    |                                            |
+|      / ____// ____// | / /    | foamForNuclear                             |
+|     / /_   / /_   /  |/ /     | Website: https://gitlab.com/foamForNuclear |
+|    / __/  / __/  / /|  /      |                                            |
+|   /_/    /_/    /_/ |_/       |                                            |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volVectorField;
+    location    "0";
+    object      U.vapour;
+}
+
+dimensions      [0 1 -1 0 0 0 0];
+
+internalField   uniform (0 0 2.0);
+
+boundaryField
+{
+    inlet  { type fixedValue; value uniform (0 0 2.0); }
+    outlet { type pressureInletOutletVelocity; phi phi.vapour; value $internalField; }
+    walls  { type slip; }
+}

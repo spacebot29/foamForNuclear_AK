@@ -1,0 +1,233 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+|       ______ ______ _   __    |                                            |
+|      / ____// ____// | / /    | foamForNuclear                             |
+|     / /_   / /_   /  |/ /     | Website: https://gitlab.com/foamForNuclear |
+|    / __/  / __/  / /|  /      |                                            |
+|   /_/    /_/    /_/ |_/       |                                            |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      phaseProperties;
+}
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// ------------------------------------------------------------------------- //
+// --- FLUID PROPERTIES ---------------------------------------------------- //
+// ------------------------------------------------------------------------- //
+
+fluid1 "liquid";
+fluid2 "vapour";
+
+liquidProperties
+{
+    stateOfMatter   liquid;
+    dispersedDiameterModel
+    {
+        type    constant;
+        value   0.001;
+    }
+    thermoResidualAlpha 1e-6;
+}
+
+vapourProperties
+{
+    stateOfMatter   gas;
+
+    dispersedDiameterModel
+    {
+        type    constant;
+        value   0.001;
+    }
+    thermoResidualAlpha 1e-2;
+}
+
+// ------------------------------------------------------------------------- //
+// --- STRUCTURES PROPERTIES ----------------------------------------------- //
+// ------------------------------------------------------------------------- //
+
+structureProperties
+{
+    "channel"
+    {
+        volumeFraction  0;
+        Dh              0.008;
+        powerModel
+        {
+            type            fixedPower;
+            volumeFraction  1;            // fictitious heat capacity only
+            volumetricArea  500;    // 4/D: wetted area per volume
+            powerDensity    0;
+            T               578.15;
+            Cp              650.0;
+            rho             7750.0;
+        }
+    }
+}
+
+regimeMapModels
+{}
+
+// ------------------------------------------------------------------------- //
+// --- PHYSICS MODELS ------------------------------------------------------ //
+// ------------------------------------------------------------------------- //
+
+physicsModels
+{
+    dragModels
+    {
+        "liquid.vapour"
+        {
+            type    Bestion;
+        }
+
+        "liquid.structure"
+        {
+            "channel"
+            {
+                type    ReynoldsPower;
+                coeff   0.316;
+                exp     -0.25;
+            }
+        }
+    }
+
+    twoPhaseDragMultiplierModel
+    {
+        type                LockhartMartinelli;
+        multiplierFluid     "liquid";
+    }
+
+    heatTransferModels
+    {
+        "liquid.structure"
+        {
+            "channel"
+            {
+                type    multiRegimeBoilingTRACECHF;
+                forcedConvectionModel
+                {
+                	type    NusseltReynoldsPrandtlPower;
+                	const   0.0;
+                	coeff   0.023;//0.023;
+                	expRe   0.8;
+                	expPr   0.4;
+                }
+                poolBoilingModel
+                {
+                    type    Gorenflo;
+                }
+                flowEnhancementFactorModel
+                {
+                    type    RezkallahSims;
+                    exp     0.8;
+                }
+                suppressionFactorModel
+                {
+                    type    Chen;
+                }
+                nucleateBoilingOnsetModel
+                {
+                    type            Basu;
+                    surfaceTension  8e-3;//8e-3;   //- In N/m
+                    contactAngle    38;     //- In degrees
+                }
+                subCooledBoilingFractionModel
+                {
+                    type            SahaZuber;  //constant;//
+                    //value           0.5;
+                }
+                criticalHeatFluxModel
+                {
+                    type constantCHF;
+                    value 1.66e6;//1.6e6;//1e9;5e8;
+                }
+                leidenfrostModel
+                {
+                    type GroeneveldStewart;
+                    criticalPressure 2.209e7;
+                }
+                annularFlowModel
+                {
+                    type                CachardLiquid;
+                    wallEmissivity      0.84; //Inconel 600
+                    liquidEmissivity    0.95; //Water ?
+                }
+            }
+        }
+        "liquid.vapour"
+        {
+            "liquid"
+            {
+                type    NusseltReynoldsPrandtlPower;
+                const   2.0;
+                coeff   0.6;
+                expRe   0.5;
+                expPr   0.33;
+            }
+            "vapour"
+            {
+                type    constant;
+                value   1e3;
+            }
+        }
+        "vapour.structure"
+        {
+            "channel"
+            {
+                type    multiRegimeBoilingVapourTRACE;
+                annularFlowModel
+                {
+                    type                CachardVapour;
+                }
+            }
+        }
+
+    }
+
+    phaseChangeModel
+    {
+        type                        heatDriven;
+        mode                        conductionLimited;
+        residualInterfacialArea     1e-3;
+        latentHeatModel
+        {
+            type                    water;
+        }
+        saturationModel
+        {
+            type                    waterTRACE;
+        }
+    }
+
+    pairGeometryModels
+    {
+        "liquid.vapour"
+        {
+            dispersionModel
+            {
+                type            constant;
+                dispersedPhase  "vapour";
+            }
+
+            interfacialAreaDensityModel
+            {
+                type        spherical;
+            }
+        }
+
+        "liquid.structure"
+        {
+            contactPartitionModel
+            {
+                type    constant;
+                value   1.0;
+            }
+        }
+    }
+}
+
+// ************************************************************************* //
