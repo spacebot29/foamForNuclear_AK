@@ -13,10 +13,7 @@ FoamFile
     location    "constant";
     object      thermophysicalProperties.vapour;
 }
-
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-
-//- COMPRESSIBLE
 
 thermoType
 {
@@ -29,25 +26,30 @@ thermoType
     energy          sensibleEnthalpy;
 }
 
-pRef                        14739394.95;
+pRef            1.55e+07;
 
 mixture
 {
     specie
     {
-        molWeight           18.01528;
+        molWeight       18.01528;
     }
     thermodynamics
     {
-        Cp                  10000;
-        Hf                  0;
-        Sf                  0;
+        //- Saturated steam at 15.5 MPa (IAPWS-IF97). Tref and Href set
+        //  h_v(Tsat) - h_l(Tsat) to the latent heat of the `water` model at the
+        //  Tsat of `waterTRACE`, as the phase change assumes
+        Cp              14022.4;
+        Tref            617.905;
+        Href            2597406.8;
+        Hf              0;
+        Sf              0;
     }
     transport
     {
-        mu                  3e-2;//2e-4;
-        //kappa               7e-4;  
-        Pr                  2;//428.57;//2;
+        //- Saturated steam at 15.5 MPa (IAPWS-IF97)
+        mu              2.303e-05;
+        Pr              2.57;
     }
 }
 

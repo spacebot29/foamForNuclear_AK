@@ -13,7 +13,6 @@ FoamFile
     location    "constant";
     object      thermophysicalProperties.liquid;
 }
-
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 thermoType
@@ -27,76 +26,71 @@ thermoType
     energy          sensibleEnthalpy;
 }
 
-pRef            14739394.95;
+pRef            1.55e+07;
 
 mixture
 {
     specie
     {
-        molWeight 18.01528;
+        molWeight       18.01528;
     }
     equationOfState
     {
-        //- Derived from water data AT SATURATION in the 0.01-350 Celsius range
-        //  from NIST:
-        //  https://www.nist.gov/system/files/documents/srd/NISTIR5078-Tab1.pdf
-        rhoCoeffs<8> 
+        //- Fitted on the 15.5 MPa isobar, IAPWS-IF97, 560-617.9 K
+        rhoCoeffs<8>
         (
-            -5.387953E+03
-            2.325700E+01
-            -2.197000E-02
-            0.000000E+00
-            0.000000E+00
-            0 
-            0 
+            -118755293.02229986
+            1223797.3471194429
+            -5254.5022374663495
+            12.03196763243146
+            -0.015497189972348242
+            1.0645386965731421e-05
+            -3.046899161835883e-09
             0
         );
     }
     thermodynamics
     {
-        //- Derived from water data AT SATURATION in the 200-350 Celsius range
-        //  from NIST:
-        //  https://www.nist.gov/system/files/documents/srd/NISTIR5078-Tab1.pdf
-        CpCoeffs<8>            
+        //- Fitted on the 15.5 MPa isobar, IAPWS-IF97, 560-617.9 K
+        CpCoeffs<8>
         (
-            37571600.18
-            -459408.5397
-            2324.788772
-            -6.235974159
-            0.009357494
-            -7.45183E-06
-            2.46163E-09
+            25781487120.714287
+            -265386491.17179126
+            1138137.177269795
+            -2602.9555056123345
+            3.3482714272566185
+            -0.002296859192935821
+            6.5644747474103125e-07
             0
         );
-        Hf                      0;
-        Sf                      0;
+        Tref            560;
+        Href            1267743.26;
+        Hf              0;
+        Sf              0;
     }
     transport
     {
-        //- Derived from water data AT SATURATION in the 200-350 Celsius range
-        //  From Nuclear Systems I: Thermal Hydraulic Fundamentals (No, Kazimi)
-        muCoeffs<8>             
+        //- Fitted on the 15.5 MPa isobar, IAPWS-IF97, 560-617.9 K
+        muCoeffs<8>
         (
-            7.920000E-03
-            -3.991780E-05
-            6.845860E-08
-            -3.952670E-11
-            0
-            0
-            0
+            -14.042060997394973
+            0.14468433464732317
+            -0.00062109802640008215
+            1.4218973030938167e-06
+            -1.8309497535488264e-09
+            1.2573813706089859e-12
+            -3.5977961216906691e-16
             0
         );
-        //- Derived from water data AT SATURATION in the 0.01-350 Celsius range
-        //  From Nuclear Systems I: Thermal Hydraulic Fundamentals (No, Kazimi)
-        kappaCoeffs<8>          
+        kappaCoeffs<8>
         (
-            8.25128
-            -0.04077
-            7.54E-05
-            -4.82E-08
-            0
-            0
-            0
+            -7269.7979693286952
+            75.52930021837588
+            -0.32708641030308577
+            0.00075584966769417302
+            -9.830536725109985e-07
+            6.8231220488141042e-10
+            -1.9745645640644323e-13
             0
         );
     }
