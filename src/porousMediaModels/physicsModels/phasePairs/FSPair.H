@@ -134,6 +134,10 @@ protected :
     autoPtr<contactPartitionModel> contactPartition_;
     autoPtr<volScalarField> fPtr_;
 
+    //- Derivative of htc with respect to the wall temperature, if the
+    //  structure needs it (power models with implicitWallHeatFlux)
+    autoPtr<volScalarField> dhtcdTwPtr_;
+
 public:
 
     TypeName("FSPair");
@@ -253,6 +257,12 @@ public:
             volScalarField& htc()
             {
                 return htc_;
+            }
+            //- Derivative of htc with respect to the wall temperature (if
+            //  structure().implicitWallHeatFlux())
+            const volScalarField& dhtcdTw() const
+            {
+                return dhtcdTwPtr_();
             }
 
             autoPtr<volScalarField>& fPtr()

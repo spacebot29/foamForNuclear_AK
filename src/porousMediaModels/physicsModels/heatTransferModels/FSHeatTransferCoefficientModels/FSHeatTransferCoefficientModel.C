@@ -53,6 +53,8 @@ namespace Foam
     );
 }
 
+const Foam::scalar Foam::FSHeatTransferCoefficientModel::deltaTwall_(1e-3);
+
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -81,7 +83,8 @@ Foam::FSHeatTransferCoefficientModel::FSHeatTransferCoefficientModel
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-void Foam::FSHeatTransferCoefficientModel::correctField(volScalarField& htc)
+const Foam::DynamicList<Foam::label>&
+Foam::FSHeatTransferCoefficientModel::cells()
 {
     if (cellsPtr_ == nullptr)
     {
@@ -100,13 +103,50 @@ void Foam::FSHeatTransferCoefficientModel::correctField(volScalarField& htc)
             }
         }
     }
-    const DynamicList<label>& cells(*cellsPtr_);
+    return *cellsPtr_;
+}
+
+
+void Foam::FSHeatTransferCoefficientModel::correctField(volScalarField& htc)
+{
+    const DynamicList<label>& cells(this->cells());
     forAll(cells, i)
     {
         const label& celli(cells[i]);
         htc[celli] = this->value(celli);
     }
     htc.correctBoundaryConditions();
+}
+
+
+void Foam::FSHeatTransferCoefficientModel::correctFields
+(
+    volScalarField& htc,
+    volScalarField& dhtcdTw
+)
+{
+    //  The models read the wall temperature of the structure. It is raised
+    //  here cell by cell and set back, as some models do themselves to
+    //  evaluate the htc at another wall temperature (e.g. at the onset of
+    //  nucleate boiling)
+    volScalarField& Tw
+    (
+        const_cast<volScalarField&>(pair_.structureRef().Twall())
+    );
+    const DynamicList<label>& cells(this->cells());
+    forAll(cells, i)
+    {
+        const label& celli(cells[i]);
+        const scalar Twi(Tw[celli]);
+        Tw[celli] = Twi + deltaTwall_;
+        const scalar dTw(Tw[celli] - Twi);
+        const scalar htcPlus(this->value(celli));
+        Tw[celli] = Twi;
+        htc[celli] = this->value(celli);
+        dhtcdTw[celli] = (htcPlus - htc[celli])/dTw;
+    }
+    htc.correctBoundaryConditions();
+    dhtcdTw.correctBoundaryConditions();
 }
 
 // ************************************************************************* //

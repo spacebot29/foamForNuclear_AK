@@ -972,6 +972,46 @@ void Foam::structure::correct
     const volScalarField& H
 )
 {
+    correctTemperatures(HT, H, nullptr);
+}
+
+
+void Foam::structure::correct
+(
+    const volScalarField& HT,
+    const volScalarField& H,
+    const volScalarField& dqdTw
+)
+{
+    correctTemperatures(HT, H, &dqdTw);
+}
+
+
+bool Foam::structure::implicitWallHeatFlux() const
+{
+    forAllConstIter
+    (
+        powerModelTable,
+        powerModels_,
+        iter
+    )
+    {
+        if (iter()->implicitWallHeatFlux())
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+
+void Foam::structure::correctTemperatures
+(
+    const volScalarField& HT,
+    const volScalarField& H,
+    const volScalarField* dqdTwPtr
+)
+{
     // Correct powerModels & correct active structure surface temperature
     forAllIter
     (
@@ -980,7 +1020,14 @@ void Foam::structure::correct
         iter
     )
     {
-        iter()->correct(HT, H);
+        if (dqdTwPtr)
+        {
+            iter()->correctImplicit(HT, H, *dqdTwPtr);
+        }
+        else
+        {
+            iter()->correct(HT, H);
+        }
         iter()->correctT(Tact_);
     }
     Tact_.correctBoundaryConditions();

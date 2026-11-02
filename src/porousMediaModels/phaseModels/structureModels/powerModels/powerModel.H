@@ -167,6 +167,27 @@ public:
             const volScalarField& H
         ) = 0;
 
+        //- As correct, with dqdTw the derivative of the wall heat flux with
+        //  respect to the wall temperature:
+        //  dqdTw = H + sum_j d(H_j frac_j)/dTw (Twall - T_j).
+        //  By default, correct(HT, H)
+        virtual void correctImplicit
+        (
+            const volScalarField& HT,
+            const volScalarField& H,
+            const volScalarField& dqdTw
+        )
+        {
+            correct(HT, H);
+        }
+
+        //- True if the model uses dqdTw (correctImplicit). The same on all
+        //  processors
+        virtual bool implicitWallHeatFlux() const
+        {
+            return false;
+        }
+
         //- Set provided field with structure surface temperature
         virtual void correctT(volScalarField& T) const = 0;
 

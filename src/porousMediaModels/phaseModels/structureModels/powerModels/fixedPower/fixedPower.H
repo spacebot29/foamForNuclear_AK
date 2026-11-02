@@ -45,6 +45,17 @@ Description
     structure temperature (assumed equal to the structure surface temperature
     for fluid heat transfer purposes).
 
+    The temperature is updated once per iteration of the fluid, with the heat
+    transfer coefficients of the fluid-structure pairs at the temperature of
+    the previous update. Where they depend strongly on the wall temperature
+    (nucleate boiling, in which the wall heat flux rises steeply with it),
+    this converges only if alpha rho Cp/deltaT exceeds about volumetricArea
+    dq/dTw; otherwise the PIMPLE loop of the fluid ends in a cycle of two
+    iterations. With implicitWallHeatFlux (default false), the update is a
+    Newton step that uses the derivative of the wall heat flux with respect
+    to the wall temperature given by the heat transfer models: it converges
+    for any heat capacity. Converged solutions are the same.
+
 SourceFiles
     fixedPower.C
 
@@ -98,6 +109,21 @@ protected :
     //- Volumetric heat capacity of the structure
     volScalarField alphaRhoCp_;
 
+    //- True for the regions with implicitWallHeatFlux
+    List<bool> implicit_;
+
+    //- True in the cells of the regions with implicitWallHeatFlux
+    boolList implicitCells_;
+
+    //- Update the power and the temperature (with the derivative of the
+    //  wall heat flux in the cells of implicitCells_, if dqdTwPtr is set)
+    void update
+    (
+        const volScalarField& HT,
+        const volScalarField& H,
+        const volScalarField* dqdTwPtr
+    );
+
 public:
 
     //- Runtime type information
@@ -127,6 +153,19 @@ public:
             const volScalarField& HT,
             const volScalarField& H
         );
+
+        //- As correct, with dqdTw the derivative of the wall heat flux with
+        //  respect to the wall temperature, used in the regions with
+        //  implicitWallHeatFlux
+        virtual void correctImplicit
+        (
+            const volScalarField& HT,
+            const volScalarField& H,
+            const volScalarField& dqdTw
+        );
+
+        //- True if a region has implicitWallHeatFlux
+        virtual bool implicitWallHeatFlux() const;
 
         //- Set provided field with structure surface temperature
         virtual void correctT(volScalarField& T) const;

@@ -328,12 +328,29 @@
     fluid1_.thermo().correct();
     fluid2_.thermo().correct();
 
-    //- Update structure temperature
-    structure_.correct
-    (
-        H1s*T1 + H2s*T2, 
-        H1s + H2s
-    );
+    //- Update structure temperature, with the derivative of the wall heat
+    //  flux with respect to the wall temperature for the power models with
+    //  implicitWallHeatFlux
+    if (structure_.implicitWallHeatFlux())
+    {
+        const volScalarField& Tw(structure_.Twall());
+        structure_.correct
+        (
+            H1s*T1 + H2s*T2,
+            H1s + H2s,
+            H1s + H2s
+          + F1SPair_.dhtcdTw()*(Tw - T1)
+          + F2SPair_.dhtcdTw()*(Tw - T2)
+        );
+    }
+    else
+    {
+        structure_.correct
+        (
+            H1s*T1 + H2s*T2, 
+            H1s + H2s
+        );
+    }
 
     //- Correct placeholder fields
     fluid1_.Cp() = fluid1_.thermo().Cp();

@@ -55,11 +55,23 @@
     //  eqns
     const volScalarField& Hs(FSPair_.htc());
 
-    structure_.correct
-    (
-        Hs*T,
-        Hs
-    );
+    if (structure_.implicitWallHeatFlux())
+    {
+        structure_.correct
+        (
+            Hs*T,
+            Hs,
+            Hs + FSPair_.dhtcdTw()*(structure_.Twall() - T)
+        );
+    }
+    else
+    {
+        structure_.correct
+        (
+            Hs*T,
+            Hs
+        );
+    }
     EEqn -= structure_.linearizedSemiImplicitHeatSource(fluid_, Hs)();
 
     //- Add additional sources deposited directly in the fluids, if any
