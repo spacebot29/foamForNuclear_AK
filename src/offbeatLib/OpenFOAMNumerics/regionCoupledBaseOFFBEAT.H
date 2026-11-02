@@ -180,6 +180,11 @@ public:
             //- Return a reference to the AMI interpolator
             const AMIInterpolation& AMI() const;
 
+            //- Return the sum of the AMI weights of the faces of this side
+            //  (~1 for faces fully covered by the neighbour patch, 0 for
+            //  faces with no neighbour face)
+            const scalarField& weightsSum() const;
+
             //- Return updateAMI bool
             bool updateAMI() const
             {

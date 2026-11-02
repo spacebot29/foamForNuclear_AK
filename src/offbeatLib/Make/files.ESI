@@ -11,6 +11,10 @@ OpenFOAMNumerics/regionCoupledBaseOFFBEATGAMGInterface.C
 OpenFOAMNumerics/regionCoupledOFFBEATGAMGInterface.C
 OpenFOAMNumerics/regionCoupledOFFBEATGAMGInterfaceField.C
 
+OpenFOAMNumerics/faceAreaWeightAMIOFFBEAT/advancingFrontAMIOFFBEAT.C
+OpenFOAMNumerics/faceAreaWeightAMIOFFBEAT/advancingFrontAMIOFFBEATParallelOps.C
+OpenFOAMNumerics/faceAreaWeightAMIOFFBEAT/faceAreaWeightAMIOFFBEAT.C
+
 OpenFOAMNumerics/logVolFields/eig3.C
 OpenFOAMNumerics/logVolFields/eig3Field.C
 OpenFOAMNumerics/logVolFields/logVolFields.C

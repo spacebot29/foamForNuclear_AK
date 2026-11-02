@@ -148,8 +148,43 @@ Foam::implicitGapContactFvPatchVectorField::gapWidth() const
         nbrPatch.Cf() + totalDispNbrPatch
     );
 
-    return( (nbrCf - Cf) & nf);
-}    
+    tmp<scalarField> tgap((nbrCf - Cf) & nf);
+    scalarField& gap = tgap.ref();
+
+    // Faces without any neighbour face in the AMI (zero weights) get a zero
+    // interpolated neighbour position, i.e. a fake penetration as large as
+    // the face distance from the origin. Treat them as an open gap instead.
+    const scalarField& wSum =
+        regionCoupledPatch_.regionCoupledPatch().weightsSum();
+
+    label nUncovered = 0;
+
+    forAll(gap, facei)
+    {
+        if (wSum[facei] < SMALL)
+        {
+            gap[facei] = GREAT;
+            ++nUncovered;
+        }
+    }
+
+    if (nUncovered)
+    {
+        static bool warned = false;
+
+        if (!warned)
+        {
+            Pout<< "--> OFFBEAT Warning: implicitGapContact on patch "
+                << patch.name() << ": " << nUncovered
+                << " face(s) have no neighbour faces in the AMI and are"
+                << " treated as an open gap" << endl;
+
+            warned = true;
+        }
+    }
+
+    return tgap;
+}
 
 
 void Foam::implicitGapContactFvPatchVectorField::correctWeights() 
