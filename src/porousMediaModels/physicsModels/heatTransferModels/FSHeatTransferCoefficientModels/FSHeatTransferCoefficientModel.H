@@ -81,6 +81,12 @@ protected:
     //- Ptr to list of cells in which this model applies
     DynamicList<label>* cellsPtr_;
 
+    //- Wall temperature increment of the derivative of the htc [K]
+    static const scalar deltaTwall_;
+
+    //- List of cells in which this model applies (set at the first call)
+    const DynamicList<label>& cells();
+
 public:
 
     TypeName("FSHeatTransferCoefficientModel");
@@ -126,6 +132,18 @@ public:
         virtual scalar value(const label& celli) const = 0;
 
         virtual void correctField(volScalarField& htc);
+
+        //- Set the htc and its derivative with respect to the wall
+        //  temperature of the structure (for the power models with
+        //  implicitWallHeatFlux): a one-sided difference of value() over
+        //  deltaTwall_. value() is called last at the actual wall
+        //  temperature, so that the fields it sets are those of the actual
+        //  state
+        virtual void correctFields
+        (
+            volScalarField& htc,
+            volScalarField& dhtcdTw
+        );
 };
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

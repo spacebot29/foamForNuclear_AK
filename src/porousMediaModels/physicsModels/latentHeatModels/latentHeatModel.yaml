@@ -19,7 +19,13 @@ options:
     type: bool
     required: false
     default: 'false'
-    description: |
+    description: >-
+      Adjust the latent heat by the distance from saturation of the phase
+      that disappears, which leaves with its own enthalpy (e.g. superheated
+      vapour that condenses, subcooled liquid that evaporates), so that the
+      phase change conserves energy. Where a residual phase is far from
+      saturation (e.g. traces of vapour far below the saturation
+      temperature), the adjusted latent heat can become small or negative
 
 usage:
   - comment: |-

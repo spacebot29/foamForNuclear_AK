@@ -164,7 +164,11 @@ public:
         //- Update latent heat
         virtual scalar value(const label& celli) const;
 
-        //-
+        //- Set L to the latent heat (with the sign of the phases), without
+        //  the adjustment
+        virtual void correctLatentHeat(volScalarField& L) const;
+
+        //- Set L to the latent heat, adjusted if adjust
         virtual void correctField(volScalarField& L) const;
 
         //-

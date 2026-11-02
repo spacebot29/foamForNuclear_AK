@@ -55,17 +55,15 @@ admonitions:
     body: |-
       Boiling with ``fixedPower``: the coolant updates the structure
       temperature with the heat transfer coefficient of its previous PIMPLE
-      iteration. In nucleate boiling the wall heat flux $q_w$ rises steeply
-      with the wall temperature $T_w$ (Gorenflo at 15.5 MPa:
-      $\mathrm{d}q_w/\mathrm{d}T_w \approx 2.6\,q_w/(T_w - T_{sat})$, about
-      5e5 W/m²/K at 0.3 MW/m²), and this iteration converges only if
-      $\alpha \rho c_p/\Delta t$ of the structure exceeds about
-      $a\,\mathrm{d}q_w/\mathrm{d}T_w$. Otherwise the PIMPLE loop of the
-      coolant ends in a cycle of two iterations (``PIMPLE: not converged``
-      in the log), and with an even number of iterations the written fields
-      look steady. E.g. with ``volumetricArea`` 500 1/m, $\rho c_p$ = 5e6
-      J/m³/K and $\Delta t$ = 3 ms, ``volumeFraction`` 0.1 cycles and 1
-      converges. The structure is fictitious: use a large ``volumeFraction``
+      iteration. In nucleate boiling the wall heat flux q_w rises steeply
+      with the wall temperature T_w (Gorenflo at 15.5 MPa:
+      dq_w/dT_w ≈ 2.6 q_w/(T_w − T_sat), about 5e5 W/m²/K at 0.3 MW/m²),
+      and this iteration converges only if α ρ c_p/Δt of the structure
+      exceeds about a dq_w/dT_w. Otherwise the PIMPLE loop of the coolant
+      ends in a cycle of two iterations (``PIMPLE: not converged`` in the
+      log), and with an even number of iterations the written fields look
+      steady. E.g. with ``volumetricArea`` 500 1/m, ρ c_p = 5e6 J/m³/K and
+      Δt = 3 ms, ``volumeFraction`` 0.1 cycles and 1 converges. The structure is fictitious: use a large ``volumeFraction``
       for steady states, and check the log.
   - kind: warning
     body: |-
@@ -77,8 +75,8 @@ admonitions:
   - kind: note
     body: |-
       Layers of a cylindrical wall: give the thickness that gives the
-      resistance of the cylinder per unit area of the patch, $t = r_p
-      \ln(r_o/r_i)$, with $r_p$ the radius of the patch and $r_i$, $r_o$ the
+      resistance of the cylinder per unit area of the patch,
+      t = r_p ln(r_o/r_i), with r_p the radius of the patch and r_i, r_o the
       radii of the layer.
 
 options:

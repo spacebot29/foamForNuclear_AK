@@ -12,6 +12,42 @@ description: |-
   q'''(r, t+dt) = q'''(r, t) \times \frac{P(t+dt)}{P(t)}
   $$
 
+  The temperature $T$ is updated once per iteration of the fluid, with the
+  heat transfer coefficients $H_j$ of the fluid-structure pairs (with their
+  contact fractions) at the temperature $T^*$ of the previous update:
+
+  $$
+  T = \frac{a \sum_j H_j T_j + \alpha q''' + \frac{\alpha \rho c_p}{\Delta t} T^0
+      + a (S - H) T^*}{\frac{\alpha \rho c_p}{\Delta t} + a S},
+  \qquad H = \sum_j H_j
+  $$
+
+  with $a$ the ``volumetricArea``, $\alpha$ the ``volumeFraction``, $T_j$ the
+  temperatures of the fluids and $S = H$ by default. With
+  ``implicitWallHeatFlux``, $S$ is the derivative of the wall heat flux with
+  respect to the wall temperature,
+  $S = H + \sum_j \frac{\partial H_j}{\partial T_w} (T^* - T_j)$ (at least
+  $H$), from the heat transfer models of the pairs: a Newton step. Converged
+  solutions are the same.
+
+admonitions:
+  - kind: warning
+    body: |-
+      Where the heat transfer coefficients depend strongly on the wall
+      temperature, as in nucleate boiling (Gorenflo at 15.5 MPa: about 5e5
+      W/m²/K at 0.3 MW/m²), the default update converges only if
+      α ρ c_p/Δt exceeds about a dq_w/dT_w. Otherwise the PIMPLE loop of the
+      fluid ends in a cycle of two iterations ("PIMPLE: not converged" in the
+      log), and with an even number of iterations the written fields look
+      steady. Set ``implicitWallHeatFlux true``, or a larger heat capacity if
+      the structure is fictitious.
+  - kind: note
+    body: |-
+      With ``implicitWallHeatFlux``, the heat transfer models of the pairs
+      are evaluated twice per iteration: the derivative is a one-sided
+      difference over 1e-3 K of the wall temperature. Supported by the
+      ``twoPhase``, ``onePhase`` and ``onePhaseLegacy`` solvers.
+
 options:
   - key: volumetricArea
     type: scalar
@@ -53,6 +89,14 @@ options:
     required: false
     default:
     description: Power density time profile as a table or via FMI
+  - key: implicitWallHeatFlux
+    type: bool
+    required: false
+    default: false
+    description: >-
+      Update the temperature with the derivative of the wall heat flux with
+      respect to the wall temperature (Newton step), for heat transfer that
+      depends strongly on the wall temperature (boiling)
 
 usage:
   - comment: |-

@@ -13,10 +13,7 @@ FoamFile
     location    "constant";
     object      thermophysicalProperties.vapour;
 }
-
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-
-//- COMPRESSIBLE
 
 thermoType
 {
@@ -24,30 +21,43 @@ thermoType
     mixture         pureMixture;
     transport       const;
     thermo          hConst;
-    equationOfState perfectGas;
+    equationOfState perfectFluid;
     specie          specie;
     energy          sensibleEnthalpy;
 }
 
-pRef                        14739394.95;
+pRef            1.55e+07;
 
 mixture
 {
     specie
     {
-        molWeight           18.01528;
+        molWeight       18.01528;
+    }
+    equationOfState
+    {
+        //- rho = rho0 + p/(R T): the density of saturated steam at 15.5 MPa
+        //  (IAPWS-IF97, 101.9 kg/m3) at the Tsat of `waterTRACE`, with the gas
+        //  constant of water vapour (a perfect gas gives 54.4 kg/m3)
+        R               461.5228;
+        rho0            47.5728;
     }
     thermodynamics
     {
-        Cp                  10000;
-        Hf                  0;
-        Sf                  0;
+        //- Saturated steam at 15.5 MPa (IAPWS-IF97). Tref and Href set
+        //  h_v(Tsat) - h_l(Tsat) to the latent heat of the `water` model at the
+        //  Tsat of `waterTRACE` (consistent enthalpies)
+        Cp              14022.4;
+        Tref            617.905;
+        Href            2597406.8;
+        Hf              0;
+        Sf              0;
     }
     transport
     {
-        mu                  3e-2;//2e-4;
-        //kappa               7e-4;  
-        Pr                  2;//428.57;//2;
+        //- Saturated steam at 15.5 MPa (IAPWS-IF97)
+        mu              2.303e-05;
+        Pr              2.57;
     }
 }
 

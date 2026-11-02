@@ -182,6 +182,12 @@ Foam::FSHeatTransferCoefficientModels::multiRegimeBoilingTRACE::value
             );
     }
 
+    // The wall mass transfer of the cell is set below in the boiling
+    // branches only. Zero it here, so that it is that of this call also
+    // after a call at another wall temperature (correctFields); the phase
+    // change model has zeroed it before the pairs are corrected
+    (*dmdtWPtr_)[celli] = 0;
+
     // Refs
     const scalar& alphai(1.0-this->pair_.fluidRef().normalized()[celli]);
     const scalar& Twi(Tw_[celli]);

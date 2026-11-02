@@ -169,7 +169,8 @@ Foam::phaseChangeModel::phaseChangeModel
         dict.getOrDefault<scalar>("residualInterfacialArea", 1e-3)
     ),
     residualIACells_(0),
-    dmLostToLimiter_(0)
+    dmLostToLimiter_(0),
+    energyChecked_(false)
 {
     // 
     if
@@ -379,6 +380,52 @@ void Foam::phaseChangeModel::correctInterfacialTemperature()
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
+void Foam::phaseChangeModel::checkEnergy
+(
+    const volScalarField& he1I,
+    const volScalarField& he2I
+) const
+{
+    //  Each phase carries its own enthalpy in and out of the phase change,
+    //  and the phases exchange heat through their temperatures and the
+    //  latent heat: the solution does not depend on the references of the
+    //  enthalpies. These are consistent with each other, and energy
+    //  balances computed from them close, only if the enthalpies at the
+    //  interface, with the formation enthalpies (hc, Hf, which the sensible
+    //  enthalpies do not include), differ by the latent heat (without its
+    //  adjustment, which accounts for phases that leave at their own
+    //  enthalpy)
+    volScalarField L("checkEnergyL", L_);
+    latentHeatPtr_->correctLatentHeat(L);
+    const volScalarField dh
+    (
+        (he2I + fluid2_.thermo().hc()) - (he1I + fluid1_.thermo().hc())
+    );
+    scalar maxError(0);
+    forAll(L, i)
+    {
+        if (mag(L[i]) > SMALL)
+        {
+            maxError = max(maxError, mag(dh[i]/L[i] - 1.0));
+        }
+    }
+    reduce(maxError, maxOp<scalar>());
+    if (maxError > 0.02)
+    {
+        WarningInFunction
+            << "The enthalpies of the phases at the interfacial "
+            << "temperature, sensible plus formation (Hf), differ by up to "
+            << 100*maxError << " % from the latent heat. This does not "
+            << "change the solution, but energy balances computed from the "
+            << "enthalpies miss the net mass transfer times this difference. "
+            << "Set the enthalpy of the vapour (Tref and Href, or Hf, in "
+            << "its thermodynamics) so that he(vapour) - he(liquid) "
+            << "+ Hf(vapour) - Hf(liquid) equals the latent heat at "
+            << "saturation." << endl;
+    }
+}
+
+
 void Foam::phaseChangeModel::correct()
 {
     //  Limit interfacial area so boiling can start
@@ -414,6 +461,12 @@ void Foam::phaseChangeModel::correct()
     volScalarField& htc2(pair_.htc(fluid2_.name()));
     volScalarField he1I(fluid1_.thermo().he(p_, iT_));
     volScalarField he2I(fluid2_.thermo().he(p_, iT_));
+
+    if (!energyChecked_)
+    {
+        checkEnergy(he1I, he2I);
+        energyChecked_ = true;
+    }
 
     /*-----------------------------------------------------------------------*/
 

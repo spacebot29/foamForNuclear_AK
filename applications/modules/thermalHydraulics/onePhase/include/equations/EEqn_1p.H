@@ -99,11 +99,25 @@
     fluid_.thermo().correct();
 
     //- Correct surface temperature of the power-generating subStructures 
-    structure_.correct
-    (
-        Hs*T.prevIter(),
-        Hs
-    );
+    //  (with the derivative of the wall heat flux with respect to the wall
+    //  temperature for the power models with implicitWallHeatFlux)
+    if (structure_.implicitWallHeatFlux())
+    {
+        structure_.correct
+        (
+            Hs*T.prevIter(),
+            Hs,
+            Hs + FSPair_.dhtcdTw()*(structure_.Twall() - T.prevIter())
+        );
+    }
+    else
+    {
+        structure_.correct
+        (
+            Hs*T.prevIter(),
+            Hs
+        );
+    }
 
     //- Correct fluid thermo placeholder fields and Prandtl;
     fluid_.kappa() = fluid_.thermo().kappa();

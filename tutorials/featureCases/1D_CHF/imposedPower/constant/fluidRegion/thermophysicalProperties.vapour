@@ -39,12 +39,16 @@ mixture
     thermodynamics
     {
         Cp                  10000;
+        //- Tref, Href: he(vapour) - he(liquid) at the saturation temperature
+        //  (14.74 MPa) equals the latent heat (consistent enthalpies)
+        Tref                613.880;
+        Href                3932699.5;
         Hf                  0;
         Sf                  0;
     }
     transport
     {
-        mu                  3e-2;//2e-4;
+        mu                  2.26e-5;   // saturated steam at 14.74 MPa
         //kappa               7e-4;  
         Pr                  2;//428.57;//2;
     }

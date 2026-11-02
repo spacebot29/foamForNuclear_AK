@@ -15,6 +15,7 @@ A heated tube resolved in 3-D, cooled by water solved on a coarse 1-D mesh, coup
   - a channel with the area of the tube, meshed with one cell across and 50 along;
   - slip walls;
   - the closures of the tutorial `1D_CHF/imposedTemperature`: Dittus–Boelter forced convection, nucleate and subcooled boiling;
+  - water properties at 15.5 MPa: the liquid fitted on the isobar from 560 K to saturation (IAPWS-IF97), the vapour with the properties of saturated steam, its density at saturation (`perfectFluid`: 102 kg/m³, where a perfect gas gives 54) and a reference enthalpy that makes h_v − h_l at saturation equal to the latent heat of the `water` model;
   - 2 m/s, 568.15 K at the inlet, 15.5 MPa.
 - **The wall of the channel** is a structure of the water with a `fixedPower` power model: its wetted area per volume is `volumetricArea` 4/D, and `volumeFraction` 1 only sets a fictitious heat capacity, large enough for boiling (see Notes).
 - **The coupled condition** is set on the inner surface of the tube:
@@ -27,11 +28,11 @@ A heated tube resolved in 3-D, cooled by water solved on a coarse 1-D mesh, coup
 
 | Check | Tolerance | Result |
 |---|---|---|
-| Heat into the water against the heat generated in the tube | 1e-3 | 3.4e-7 |
-| Area-average face temperature of the tube against the structure temperature of the water cell | 1e-3 K | 1.5e-5 K |
-| Heat transfer coefficient of the water against Dittus–Boelter at the local state | 1e-6 | 4.7e-10 |
+| Heat into the water against the heat generated in the tube | 1e-3 | 3.9e-7 |
+| Area-average face temperature of the tube against the structure temperature of the water cell | 1e-3 K | 1.7e-5 K |
+| Heat transfer coefficient of the water against Dittus–Boelter at the local state | 1e-6 | 1.6e-8 |
 
-Run time: about 1 min on one core.
+Run time: 1–2 min on one core.
 
 ## Notes
 

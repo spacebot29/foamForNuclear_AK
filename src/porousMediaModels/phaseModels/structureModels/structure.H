@@ -228,6 +228,15 @@ protected:
     //- Total momentum source
     autoPtr<volVectorField> momentumSourcePtr_;
 
+    //- Correct the power models (with the derivative of the wall heat flux
+    //  if dqdTwPtr is set), the surface temperatures and the heat flux
+    void correctTemperatures
+    (
+        const volScalarField& HT,
+        const volScalarField& H,
+        const volScalarField* dqdTwPtr
+    );
+
 public:
 
     TypeName("structure");
@@ -272,6 +281,20 @@ public:
             const volScalarField& HT,
             const volScalarField& H
         );
+
+        //- As above, with the derivative of the wall heat flux with respect
+        //  to the wall temperature, dqdTw = H + sum_j d(H_j frac_j)/dTw
+        //  (Twall - T_j), for the power models with implicitWallHeatFlux
+        void correct
+        (
+            const volScalarField& HT,
+            const volScalarField& H,
+            const volScalarField& dqdTw
+        );
+
+        //- True if a power model updates its temperature with the
+        //  derivative of the wall heat flux (implicitWallHeatFlux)
+        bool implicitWallHeatFlux() const;
 
         tmp<volScalarField> explicitHeatSource
         (

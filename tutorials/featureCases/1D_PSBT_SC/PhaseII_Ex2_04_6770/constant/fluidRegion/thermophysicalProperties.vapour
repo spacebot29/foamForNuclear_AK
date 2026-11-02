@@ -39,6 +39,10 @@ mixture
     thermodynamics
     {
         Cp                  8225;
+        //- Tref, Href: he(vapour) - he(liquid) at the saturation temperature
+        //  (16.6 MPa) equals the latent heat (consistent enthalpies)
+        Tref                623.455;
+        Href                2546754.5;
         Hf                  0;
         Sf                  0;
     }

@@ -87,13 +87,18 @@ Foam::scalar Foam::latentHeatModel::value(const label& celli) const
     return 1.0;
 }
 
-void Foam::latentHeatModel::correctField(volScalarField& L) const
+void Foam::latentHeatModel::correctLatentHeat(volScalarField& L) const
 {
     forAll(mesh_.cells(), i)
     {
         L[i] = LSign_*this->value(i);
     }
     L.correctBoundaryConditions();
+}
+
+void Foam::latentHeatModel::correctField(volScalarField& L) const
+{
+    this->correctLatentHeat(L);
     this->adjust(L);
 }
 

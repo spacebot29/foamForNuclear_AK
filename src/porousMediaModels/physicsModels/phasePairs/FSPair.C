@@ -317,6 +317,32 @@ Foam::FSPair::FSPair
             )
         );
     }
+
+    //  Derivative of the htc with respect to the wall temperature, for the
+    //  power models with an implicit wall heat flux
+    if (structure_.implicitWallHeatFlux())
+    {
+        dhtcdTwPtr_.reset
+        (
+            new volScalarField
+            (
+                IOobject
+                (
+                    IOobject::groupName("dhtcdTw", this->name()),
+                    mesh_.time().timeName(),
+                    mesh_
+                ),
+                mesh_,
+                dimensionedScalar
+                (
+                    "",
+                    dimPower/dimArea/sqr(dimTemperature),
+                    0
+                ),
+                zeroGradientFvPatchScalarField::typeName
+            )
+        );
+    }
 }
 
 
@@ -441,13 +467,26 @@ void Foam::FSPair::correct
         )
         {
             FSHeatTransferCoefficientModel& heatTransferCoefficient(iter()());
-            heatTransferCoefficient.correctField(htc_);
+            if (dhtcdTwPtr_.valid())
+            {
+                heatTransferCoefficient.correctFields(htc_, dhtcdTwPtr_());
+            }
+            else
+            {
+                heatTransferCoefficient.correctField(htc_);
+            }
         }
         htc_.correctBoundaryConditions();
 
         //  Correct htc to account for contact partition, if valid
         if (fPtr_.valid())
+        {
             htc_ *= fPtr_();
+            if (dhtcdTwPtr_.valid())
+            {
+                dhtcdTwPtr_() *= fPtr_();
+            }
+        }
         htc_.relax();
     }
 }

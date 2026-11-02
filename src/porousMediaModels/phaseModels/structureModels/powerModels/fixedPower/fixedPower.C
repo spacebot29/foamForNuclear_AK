@@ -116,7 +116,9 @@ Foam::powerModels::fixedPower::fixedPower
         mesh_,
         dimensionedScalar("", dimEnergy/dimVol/dimTemperature, 0.0),
         zeroGradientFvPatchScalarField::typeName
-    )
+    ),
+    implicit_(this->toc().size(), false),
+    implicitCells_(mesh_.nCells(), false)
 {
     this->setInterfacialArea();
 
@@ -155,6 +157,18 @@ Foam::powerModels::fixedPower::fixedPower
         {
             label celli(regionCells[i]);
             alphaRhoCp_[celli] = rhoCp;
+        }
+
+        // Newton update of the temperature with the derivative of the wall
+        // heat flux with respect to the wall temperature (correctImplicit)
+        implicit_[regioni] =
+            dict.getOrDefault<bool>("implicitWallHeatFlux", false);
+        if (implicit_[regioni])
+        {
+            forAll(regionCells, i)
+            {
+                implicitCells_[regionCells[i]] = true;
+            }
         }
 
         // Preparing data to update power
@@ -281,8 +295,36 @@ void Foam::powerModels::fixedPower::powerUpdate()
 
 void Foam::powerModels::fixedPower::correct
 (
+    const volScalarField& HTSum,
+    const volScalarField& HSum
+)
+{
+    update(HTSum, HSum, nullptr);
+}
+
+
+void Foam::powerModels::fixedPower::correctImplicit
+(
+    const volScalarField& HTSum,
+    const volScalarField& HSum,
+    const volScalarField& dqdTw
+)
+{
+    update(HTSum, HSum, &dqdTw);
+}
+
+
+bool Foam::powerModels::fixedPower::implicitWallHeatFlux() const
+{
+    return implicit_.found(true);
+}
+
+
+void Foam::powerModels::fixedPower::update
+(
     const volScalarField& HTSum,  // == SUM_j [htc_j*T_j*frac_j]
-    const volScalarField& HSum    // == SUM_j [htc_j*frac_j]
+    const volScalarField& HSum,   // == SUM_j [htc_j*frac_j]
+    const volScalarField* dqdTwPtr
 )
 {
 
@@ -315,13 +357,32 @@ void Foam::powerModels::fixedPower::correct
         label celli(cellList_[i]);
         scalar alphaRhoCpByDt(alphaRhoCp_[celli]/dt);
         const scalar& iA(iA_[celli]);
-        T_[celli] =
-            (
-                iA*HTSum[celli]
-            +   alpha_[celli]*powerDensity_[celli]
-            +   alphaRhoCpByDt*T0[celli]
-            )/
-            (alphaRhoCpByDt + iA*HSum[celli]);
+        if (dqdTwPtr && implicitCells_[celli])
+        {
+            // Newton step: the wall heat flux linearized about the current
+            // temperature with its derivative S. S is at least HSum, the
+            // slope of the update below, as where the heat flux falls with
+            // the wall temperature (transition boiling)
+            const scalar S(max((*dqdTwPtr)[celli], HSum[celli]));
+            T_[celli] =
+                (
+                    iA*HTSum[celli]
+                +   iA*(S - HSum[celli])*T_[celli]
+                +   alpha_[celli]*powerDensity_[celli]
+                +   alphaRhoCpByDt*T0[celli]
+                )/
+                (alphaRhoCpByDt + iA*S);
+        }
+        else
+        {
+            T_[celli] =
+                (
+                    iA*HTSum[celli]
+                +   alpha_[celli]*powerDensity_[celli]
+                +   alphaRhoCpByDt*T0[celli]
+                )/
+                (alphaRhoCpByDt + iA*HSum[celli]);
+        }
     }
     T_.correctBoundaryConditions();
 
