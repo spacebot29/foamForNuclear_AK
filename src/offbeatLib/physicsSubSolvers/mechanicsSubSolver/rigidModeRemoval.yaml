@@ -27,7 +27,11 @@ description: |
   and torque about the axis (from the boundary stress of the last inner
   iteration) of each body are printed. A net force or torque that is not
   negligible with respect to the sum of the absolute boundary forces means that
-  the treated mode was carrying real load.
+  the treated mode was carrying real load. With ``spring`` the force and torque
+  of the spring itself on each body are also printed, as a fraction of the sum
+  of the absolute boundary forces (and moments) of the body; a warning is
+  printed once when a fraction exceeds 1e-3, i.e. when the spring holds a real
+  load (e.g. a pellet pushed sideways by the clad).
 
 admonitions:
   - kind: warning
@@ -35,10 +39,12 @@ admonitions:
       ``lateral`` and ``axial`` act on a real motion if the body is held by
       contact in that direction: leave them off for bodies that are in contact
       with a support that resists it, or restrict the treatment with ``patches``.
-      The spring also resists a body that is really pushed sideways into
-      contact; keep ``springFactor`` small so that the held force stays far
-      below the contact force. ``twist`` is physically zero for problems that
-      are mirror-symmetric about a plane containing the axis.
+      The zero-anchored lateral spring also resists a body that is really
+      pushed sideways into contact (a 5 um eccentric pellet carried about a
+      third of the fuel-clad contact force); use ``lateralAnchor oldTime`` or
+      leave ``lateral`` off unless the problem is mirror-symmetric. ``twist``
+      is physically zero for problems that are mirror-symmetric about a plane
+      containing the axis.
 
 options:
   - key: type
@@ -69,6 +75,24 @@ options:
     default: false
     description: |
       Treat the mean translation of the body normal to ``axis``.
+  - key: lateralAnchor
+    type: word
+    required: false
+    default: zero
+    description: |
+      Only for ``spring`` with ``lateral``. ``zero``: the lateral spring pulls
+      the body back to its initial position, so a body that really moves
+      sideways (e.g. an eccentric pellet pushed by the clad) carries the spring
+      force. ``oldTime``: the spring pulls towards the lateral position at the
+      start of the time step, so it resists only the motion within one step and
+      a real sideways shift builds up over the following steps. The body moves
+      by about (net force)/(spring stiffness) per step, so ``oldTime`` needs a
+      small ``springFactor``: with 0.01 the spring of a 10 mm UO2 pellet is
+      about 1e11 N/m and the pellet moves a few nm per step; 1e-5 let a 5 um
+      eccentric pellet centre itself during the step of fuel-clad closure.
+      ``oldTime`` needs the total displacement ``D`` (``smallStrain``); in
+      ``smallStrainIncUpdated`` the unknown is the increment, and ``zero``
+      already anchors at the start of the step.
   - key: axial
     type: bool
     required: false
@@ -93,7 +117,8 @@ options:
     default: true
     description: |
       Print the treated modes and the net boundary force and torque of each
-      body once per outer iteration.
+      body once per outer iteration (with ``spring`` also the spring force and
+      torque).
 
 usage:
   - title: Free pellet on a sliding support, twist and lateral drift held by a spring

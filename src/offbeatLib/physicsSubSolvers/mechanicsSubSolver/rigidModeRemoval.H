@@ -90,6 +90,10 @@ class rigidModeRemoval
         //- Remove the translation along the axis
         bool axial_;
 
+        //- Anchor of the lateral spring: zero or oldTime (rigid lateral
+        //- position at the start of the time step)
+        word lateralAnchor_;
+
         //- Print body reactions at each call
         bool report_;
 
@@ -116,6 +120,15 @@ class rigidModeRemoval
 
         //- Rigid twist of each body treated in the last apply (rad)
         scalarField omega_;
+
+        //- Spring coefficient of each cell in the last constrain (N/m)
+        scalarField springCoeff_;
+
+        //- Lateral spring anchor of each body in the last constrain (m)
+        vectorField anchor_;
+
+        //- Spring force above the warning limit already reported
+        bool warned_;
 
     // Private Member Functions
 
@@ -154,15 +167,16 @@ public:
         );
 
         //- Before the solve: add the spring if the type is spring
-        void constrain(fvVectorMatrix& DEqn) const;
+        void constrain(fvVectorMatrix& DEqn);
 
         //- After the solve: remove the modes from D (perBody) or only record
         //- them (spring), updating the boundary conditions if D changed
         void apply(volVectorField& D);
 
-        //- Print, once per outer iteration, the treated rigid part of D and
-        //- the net boundary force and torque of each body from sigma
-        void report(const volVectorField& D, const volSymmTensorField& sigma) const;
+        //- Print, once per outer iteration, the treated rigid part of D, the
+        //- net boundary force and torque of each body from sigma and, for
+        //- the spring, the spring force and torque on each body
+        void report(const volVectorField& D, const volSymmTensorField& sigma);
 };
 
 

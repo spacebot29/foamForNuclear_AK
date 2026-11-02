@@ -58,6 +58,8 @@ class RigidModes(FoamForNuclearDict):
         Spring coefficient relative to the matrix diagonal (type spring)
     twist : bool
     lateral : bool
+    lateralAnchor : str
+        zero | oldTime (lateral spring anchor, type spring)
     axial : bool
     axis : Vector
     patches : list[str] | None
@@ -68,6 +70,7 @@ class RigidModes(FoamForNuclearDict):
     springFactor: float = 0.01
     twist: bool = True
     lateral: bool = False
+    lateralAnchor: str = "zero"
     axial: bool = False
     axis: list | List = field(default=attr.Factory(lambda self: List([0, 0, 1]), takes_self=True), converter=_to_List_float)
     patches: list | List | None = field(default=None, converter=attr.converters.optional(_to_List_str))
