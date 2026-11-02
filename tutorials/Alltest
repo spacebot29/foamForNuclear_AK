@@ -144,6 +144,7 @@ tutorials=(
     "featureCases/2D_onePhaseAndPointKineticsCoupling               0.2"
     "featureCases/2D_onePhaseAndSubcriticalPointKineticsCoupling    0.2"
     "featureCases/2D_voidMotionNoPhaseChange                        0.2"
+    "featureCases/3D_heatedTubeCoupledWater                         0.3"
     "reactorCases/1D_MSR_pointKinetics                              0.2"
     "reactorCases/1D_thermalMSR_pointKinetics                       0.2"
     "reactorCases/2D_FFTF                                           0.3"
