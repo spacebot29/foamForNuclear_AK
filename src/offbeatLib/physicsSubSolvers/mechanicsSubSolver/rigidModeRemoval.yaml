@@ -7,6 +7,17 @@ description: |
   pellet, fragment or clad of a stack is one body. Strains and stresses are
   unchanged by the treated modes.
 
+  Modes that a ``symmetryPlane`` or ``symmetry`` patch of a body already blocks
+  are not treated for that body: a symmetry plane containing the axis blocks
+  the twist and the lateral translation normal to the plane (a half pellet
+  keeps only the translation along its plane, a quarter pellet no lateral
+  translation), a symmetry plane normal to the axis blocks the axial
+  translation. This matters because the rigid translation is the volume mean
+  of the displacement: the free thermal expansion of a half pellet has a mean
+  displacement away from the plane, which a lateral spring would resist. The
+  modes treated for each body are printed at start-up. Symmetry planes that
+  are neither parallel nor normal to the axis are not supported.
+
   Use it for full (360 degrees) bodies that are held only by sliding supports
   or by contact (e.g. a pellet on a ``fixedDisplacementZeroShear`` or
   ``unilateralContact`` bottom, or a pellet held only by an open interface),
@@ -62,19 +73,48 @@ options:
     description: |
       Only for ``spring``. Spring coefficient of each cell relative to the
       diagonal of the displacement matrix. Larger values hold the modes
-      tighter but slow the convergence of the deformation.
+      tighter but slow the convergence of the deformation. Default of
+      ``twistFactor``, ``lateralFactor`` and ``axialFactor``.
+  - key: twistFactor
+    type: scalar
+    required: false
+    default: springFactor
+    description: |
+      Only for ``spring``. Spring factor of the twist.
+  - key: lateralFactor
+    type: scalar
+    required: false
+    default: springFactor
+    description: |
+      Only for ``spring``. Spring factor of the lateral translation. A small
+      value (e.g. 1e-5) with ``lateralAnchor oldTime`` lets a body move
+      sideways when it is pushed (see ``lateralAnchor``) while the twist keeps
+      a stiffer spring. Modes with different factors are separate spring
+      terms; each adds its coefficient to the matrix diagonal, so the largest
+      factor sets how much the convergence of the deformation is slowed, and
+      a mode with a much smaller factor than the others converges over more
+      outer iterations.
+  - key: axialFactor
+    type: scalar
+    required: false
+    default: springFactor
+    description: |
+      Only for ``spring``. Spring factor of the axial translation.
   - key: twist
     type: bool
     required: false
     default: true
     description: |
-      Treat the rigid rotation about ``axis`` through the body centroid.
+      Treat the rigid rotation about ``axis`` through the body centroid
+      (not for a body with a symmetry plane containing the axis).
   - key: lateral
     type: bool
     required: false
     default: false
     description: |
-      Treat the mean translation of the body normal to ``axis``.
+      Treat the mean translation of the body normal to ``axis`` (only along
+      the plane for a body with one symmetry plane containing the axis, not
+      at all with two).
   - key: lateralAnchor
     type: word
     required: false
@@ -87,7 +127,7 @@ options:
       start of the time step, so it resists only the motion within one step and
       a real sideways shift builds up over the following steps. The body moves
       by about (net force)/(spring stiffness) per step, so ``oldTime`` needs a
-      small ``springFactor``: with 0.01 the spring of a 10 mm UO2 pellet is
+      small ``lateralFactor``: with 0.01 the spring of a 10 mm UO2 pellet is
       about 1e11 N/m and the pellet moves a few nm per step; 1e-5 let a 5 um
       eccentric pellet centre itself during the step of fuel-clad closure.
       ``oldTime`` needs the total displacement ``D`` (``smallStrain``); in
@@ -98,7 +138,8 @@ options:
     required: false
     default: false
     description: |
-      Treat the mean translation of the body along ``axis``.
+      Treat the mean translation of the body along ``axis`` (not for a body
+      with a symmetry plane normal to the axis).
   - key: axis
     type: vector
     required: false
@@ -132,5 +173,18 @@ usage:
               twist        true;
               lateral      true;
               axis         (0 0 1);
+          }
+      }
+  - title: Half pellet stack (one symmetry plane), lateral spring that follows a real sideways motion
+    snippet: |
+      stressAnalysis
+      {
+          rigidModes
+          {
+              type          spring;
+              twistFactor   0.01;
+              lateral       true;
+              lateralFactor 1e-5;
+              lateralAnchor oldTime;
           }
       }

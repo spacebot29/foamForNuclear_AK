@@ -56,6 +56,12 @@ class RigidModes(FoamForNuclearDict):
         none | spring | perBody
     springFactor : float
         Spring coefficient relative to the matrix diagonal (type spring)
+    twistFactor : float | None
+        Spring factor of the twist (default springFactor)
+    lateralFactor : float | None
+        Spring factor of the lateral translation (default springFactor)
+    axialFactor : float | None
+        Spring factor of the axial translation (default springFactor)
     twist : bool
     lateral : bool
     lateralAnchor : str
@@ -68,6 +74,9 @@ class RigidModes(FoamForNuclearDict):
 
     type: str = "none"
     springFactor: float = 0.01
+    twistFactor: float | None = None
+    lateralFactor: float | None = None
+    axialFactor: float | None = None
     twist: bool = True
     lateral: bool = False
     lateralAnchor: str = "zero"

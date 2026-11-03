@@ -27,6 +27,8 @@ License
 #include "regionSplit.H"
 #include "emptyPolyPatch.H"
 #include "processorPolyPatch.H"
+#include "symmetryPlanePolyPatch.H"
+#include "symmetryPolyPatch.H"
 #include "Pstream.H"
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
@@ -40,6 +42,9 @@ Foam::rigidModeRemoval::rigidModeRemoval
     mesh_(mesh),
     type_(dict.lookupOrDefault<word>("type", "none")),
     springFactor_(dict.lookupOrDefault<scalar>("springFactor", 0.01)),
+    twistFactor_(dict.lookupOrDefault<scalar>("twistFactor", springFactor_)),
+    lateralFactor_(dict.lookupOrDefault<scalar>("lateralFactor", springFactor_)),
+    axialFactor_(dict.lookupOrDefault<scalar>("axialFactor", springFactor_)),
     body_(),
     nBodies_(0),
     twist_(dict.lookupOrDefault<bool>("twist", true)),
@@ -53,9 +58,18 @@ Foam::rigidModeRemoval::rigidModeRemoval
     centre_(),
     Jaxis_(),
     nCells_(),
-    trans_(),
+    twistBlocked_(),
+    axialBlocked_(),
+    nLateralBlocked_(),
+    lateralDir_(),
+    groupFactor_(),
+    groupTwist_(),
+    groupLateral_(),
+    groupAxial_(),
+    transLat_(),
+    transAx_(),
     omega_(),
-    springCoeff_(),
+    springDiag_(),
     anchor_(),
     warned_(false)
 {
@@ -161,27 +175,139 @@ Foam::rigidModeRemoval::rigidModeRemoval
         reduce(Jaxis_[bodyi], sumOp<scalar>());
     }
 
+    symmetryModes();
+
+    // Groups of the selected modes with the same spring factor: one implicit
+    // term per group (a single group when all factors are equal)
+    const boolList modeOn({twist_, lateral_, axial_});
+    const scalarList modeFactor({twistFactor_, lateralFactor_, axialFactor_});
+
+    forAll(modeOn, modei)
+    {
+        if (!modeOn[modei])
+        {
+            continue;
+        }
+
+        label groupi = -1;
+
+        forAll(groupFactor_, gi)
+        {
+            if (groupFactor_[gi] == modeFactor[modei])
+            {
+                groupi = gi;
+            }
+        }
+
+        if (groupi < 0)
+        {
+            groupi = groupFactor_.size();
+            groupFactor_.setSize(groupi + 1, modeFactor[modei]);
+            groupTwist_.setSize(groupi + 1, false);
+            groupLateral_.setSize(groupi + 1, false);
+            groupAxial_.setSize(groupi + 1, false);
+        }
+
+        if (modei == 0)
+        {
+            groupTwist_[groupi] = true;
+        }
+        else if (modei == 1)
+        {
+            groupLateral_[groupi] = true;
+        }
+        else
+        {
+            groupAxial_[groupi] = true;
+        }
+    }
+
     Info<< "rigidModes " << type_ << ": " << nBodies_ << " bodies, axis " << axis_
         << ", twist " << twist_ << ", lateral " << lateral_
         << ", axial " << axial_;
 
     if (type_ == "spring")
     {
-        Info<< ", springFactor " << springFactor_
+        Info<< ", twistFactor " << twistFactor_
+            << ", lateralFactor " << lateralFactor_
+            << ", axialFactor " << axialFactor_
             << ", lateralAnchor " << lateralAnchor_;
     }
 
     Info<< endl;
 
-    trans_ = vectorField(nBodies_, vector::zero);
+    transLat_ = vectorField(nBodies_, vector::zero);
+    transAx_ = vectorField(nBodies_, vector::zero);
     omega_ = scalarField(nBodies_, 0.0);
     anchor_ = vectorField(nBodies_, vector::zero);
 
     forAll(V_, bodyi)
     {
         Info<< "    body " << bodyi << ": " << nCells_[bodyi] << " cells, volume "
-            << V_[bodyi] << " m3, centre " << centre_[bodyi]
-            << (active_[bodyi] ? "" : ", not processed") << endl;
+            << V_[bodyi] << " m3, centre " << centre_[bodyi];
+
+        if (!active_[bodyi])
+        {
+            Info<< ", not processed" << endl;
+            continue;
+        }
+
+        // Modes treated for this body
+        Info<< ", treated:";
+
+        bool any(false);
+
+        if (twist_ && !twistBlocked_[bodyi])
+        {
+            Info<< " twist";
+            any = true;
+        }
+
+        if (lateral_ && nLateralBlocked_[bodyi] == 0)
+        {
+            Info<< " lateral";
+            any = true;
+        }
+        else if (lateral_ && nLateralBlocked_[bodyi] == 1)
+        {
+            Info<< " lateral " << lateralDir_[bodyi];
+            any = true;
+        }
+
+        if (axial_ && !axialBlocked_[bodyi])
+        {
+            Info<< " axial";
+            any = true;
+        }
+
+        if (!any)
+        {
+            Info<< " none";
+        }
+
+        if (twistBlocked_[bodyi] || axialBlocked_[bodyi] || nLateralBlocked_[bodyi] > 0)
+        {
+            Info<< " (symmetry planes block:";
+
+            if (twistBlocked_[bodyi])
+            {
+                Info<< " twist";
+            }
+
+            if (nLateralBlocked_[bodyi] > 0)
+            {
+                Info<< " " << nLateralBlocked_[bodyi] << " lateral direction(s)";
+            }
+
+            if (axialBlocked_[bodyi])
+            {
+                Info<< " axial";
+            }
+
+            Info<< ")";
+        }
+
+        Info<< endl;
     }
 }
 
@@ -194,10 +320,117 @@ Foam::rigidModeRemoval::~rigidModeRemoval()
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
+void Foam::rigidModeRemoval::symmetryModes()
+{
+    // Area-weighted normals of the symmetry faces of each body: the lateral
+    // part (plane containing the axis) and the axial part (plane normal to it)
+    const scalar tol(1e-6);
+
+    scalarField area(nBodies_, 0.0);
+    symmTensorField sLat(nBodies_, symmTensor::zero);
+    scalarField sAx(nBodies_, 0.0);
+
+    forAll(mesh_.boundary(), patchi)
+    {
+        const fvPatch& p = mesh_.boundary()[patchi];
+
+        if (!isA<symmetryPlanePolyPatch>(p.patch()) && !isA<symmetryPolyPatch>(p.patch()))
+        {
+            continue;
+        }
+
+        const vectorField& Sf = p.Sf();
+        const scalarField& magSf = p.magSf();
+        const labelUList& fc = p.faceCells();
+
+        forAll(Sf, facei)
+        {
+            const vector n(Sf[facei]/max(magSf[facei], VSMALL));
+            const scalar an(axis_ & n);
+
+            if (mag(an) > tol && mag(an) < 1 - tol)
+            {
+                FatalErrorInFunction
+                    << "Symmetry patch " << p.name() << " is neither parallel"
+                    << " nor normal to the rigidModes axis " << axis_
+                    << " (face normal " << n << ")." << exit(FatalError);
+            }
+
+            const label bodyi = body_[fc[facei]];
+            const vector nLat(n - axis_*an);
+
+            area[bodyi] += magSf[facei];
+            sLat[bodyi] += magSf[facei]*sqr(nLat);
+            sAx[bodyi] += magSf[facei]*sqr(an);
+        }
+    }
+
+    forAll(area, bodyi)
+    {
+        reduce(area[bodyi], sumOp<scalar>());
+        reduce(sLat[bodyi], sumOp<symmTensor>());
+        reduce(sAx[bodyi], sumOp<scalar>());
+    }
+
+    // Orthonormal basis (e1, e2) of the plane normal to the axis
+    const vector& a = axis_;
+    const vector v
+    (
+        (mag(a.x()) <= mag(a.y()) && mag(a.x()) <= mag(a.z())) ? vector(1, 0, 0)
+      : (mag(a.y()) <= mag(a.z()) ? vector(0, 1, 0) : vector(0, 0, 1))
+    );
+    vector e1(v - a*(a & v));
+    e1 /= mag(e1);
+    const vector e2(a ^ e1);
+
+    twistBlocked_ = boolList(nBodies_, false);
+    axialBlocked_ = boolList(nBodies_, false);
+    nLateralBlocked_ = labelList(nBodies_, 0);
+    lateralDir_ = vectorField(nBodies_, vector::zero);
+
+    forAll(area, bodyi)
+    {
+        if (area[bodyi] < VSMALL)
+        {
+            continue;
+        }
+
+        axialBlocked_[bodyi] = sAx[bodyi]/area[bodyi] > tol;
+
+        // Eigenvalues of the lateral normal tensor in the plane: the number
+        // of non-zero ones is the number of blocked lateral directions
+        const symmTensor S(sLat[bodyi]/area[bodyi]);
+        const vector Se1(S & e1);
+        const vector Se2(S & e2);
+        const scalar s11(e1 & Se1);
+        const scalar s12(e2 & Se1);
+        const scalar s22(e2 & Se2);
+        const scalar disc(sqrt(max(0.25*sqr(s11 - s22) + sqr(s12), 0.0)));
+        const scalar lMax(0.5*(s11 + s22) + disc);
+        const scalar lMin(0.5*(s11 + s22) - disc);
+
+        if (lMin > tol)
+        {
+            nLateralBlocked_[bodyi] = 2;
+        }
+        else if (lMax > tol)
+        {
+            // S = lMax n n: the blocked normal n is along S e1 or S e2
+            nLateralBlocked_[bodyi] = 1;
+            const vector n(mag(Se1) >= mag(Se2) ? Se1 : Se2);
+            lateralDir_[bodyi] = (a ^ n)/mag(a ^ n);
+        }
+
+        twistBlocked_[bodyi] = lMax > tol;
+    }
+}
+
+
 void Foam::rigidModeRemoval::rigidPart
 (
     const vectorField& d,
-    vectorField& trans,
+    vectorField& transLat,
+    vectorField& transAx,
     scalarField& omega
 ) const
 {
@@ -212,7 +445,8 @@ void Foam::rigidModeRemoval::rigidPart
         dMean[body_[celli]] += V[celli]*d[celli];
     }
 
-    trans = vectorField(nBodies_, vector::zero);
+    transLat = vectorField(nBodies_, vector::zero);
+    transAx = vectorField(nBodies_, vector::zero);
 
     forAll(dMean, bodyi)
     {
@@ -226,14 +460,20 @@ void Foam::rigidModeRemoval::rigidPart
 
         const vector axialPart(axis_*(axis_ & dMean[bodyi]));
 
-        if (lateral_)
+        // Lateral: the whole plane, the direction left free by one symmetry
+        // plane, or nothing
+        if (lateral_ && nLateralBlocked_[bodyi] == 0)
         {
-            trans[bodyi] += dMean[bodyi] - axialPart;
+            transLat[bodyi] = dMean[bodyi] - axialPart;
+        }
+        else if (lateral_ && nLateralBlocked_[bodyi] == 1)
+        {
+            transLat[bodyi] = lateralDir_[bodyi]*(lateralDir_[bodyi] & dMean[bodyi]);
         }
 
-        if (axial_)
+        if (axial_ && !axialBlocked_[bodyi])
         {
-            trans[bodyi] += axialPart;
+            transAx[bodyi] = axialPart;
         }
     }
 
@@ -249,7 +489,10 @@ void Foam::rigidModeRemoval::rigidPart
     forAll(omega, bodyi)
     {
         reduce(omega[bodyi], sumOp<scalar>());
-        omega[bodyi] = (twist_ && active_[bodyi]) ? omega[bodyi]/max(Jaxis_[bodyi], VSMALL) : 0.0;
+        omega[bodyi] =
+            (twist_ && active_[bodyi] && !twistBlocked_[bodyi])
+          ? omega[bodyi]/max(Jaxis_[bodyi], VSMALL)
+          : 0.0;
     }
 }
 
@@ -302,11 +545,12 @@ void Foam::rigidModeRemoval::report
         }
     }
 
-    // Spring force and torque on each body, -c (rigid part of D), from the
-    // coefficients of the last solve and the rigid part of the last apply
+    // Spring force and torque on each body, -c (rigid part of D) summed over
+    // the groups of modes, from the diagonal of the last solve and the rigid
+    // part of the last apply
     vectorField Fs(nBodies_, vector::zero);
     scalarField Ms(nBodies_, 0.0);
-    const bool spring(type_ == "spring" && springCoeff_.size() == mesh_.nCells());
+    const bool spring(type_ == "spring" && springDiag_.size() == mesh_.nCells());
 
     if (spring)
     {
@@ -322,14 +566,22 @@ void Foam::rigidModeRemoval::report
             }
 
             const vector r(C[celli] - centre_[bodyi]);
-            const vector f
-            (
-               -springCoeff_[celli]
-               *(trans_[bodyi] - anchor_[bodyi] + omega_[bodyi]*(axis_ ^ r))
-            );
 
-            Fs[bodyi] += f;
-            Ms[bodyi] += axis_ & (r ^ f);
+            forAll(groupFactor_, gi)
+            {
+                const vector f
+                (
+                   -groupFactor_[gi]*springDiag_[celli]
+                   *(
+                        (groupLateral_[gi] ? transLat_[bodyi] - anchor_[bodyi] : vector::zero)
+                      + (groupAxial_[gi] ? transAx_[bodyi] : vector::zero)
+                      + (groupTwist_[gi] ? omega_[bodyi] : 0.0)*(axis_ ^ r)
+                    )
+                );
+
+                Fs[bodyi] += f;
+                Ms[bodyi] += axis_ & (r ^ f);
+            }
         }
     }
 
@@ -350,7 +602,7 @@ void Foam::rigidModeRemoval::report
     forAll(F, bodyi)
     {
         Info<< "rigidModes: body " << bodyi << " " << action
-            << ": translation " << trans_[bodyi]
+            << ": translation " << transLat_[bodyi] + transAx_[bodyi]
             << " m, twist " << omega_[bodyi] << " rad;"
             << " net boundary force " << F[bodyi] << " N ("
             << mag(F[bodyi])/max(fScale[bodyi], VSMALL) << " of sum|f|), torque about axis "
@@ -372,8 +624,9 @@ void Foam::rigidModeRemoval::report
                     << "rigidModes spring on body " << bodyi << " carries "
                     << fRatio << " of the boundary force and " << mRatio
                     << " of the boundary moment (limit " << warnRatio
-                    << "): it holds a real load. Reduce springFactor or switch"
-                    << " off lateral for this body (printed once)." << endl;
+                    << "): it holds a real load. Reduce the spring factor or"
+                    << " switch off the mode for this body (printed once)."
+                    << endl;
 
                 warned_ = true;
             }
@@ -384,18 +637,21 @@ void Foam::rigidModeRemoval::report
 
 void Foam::rigidModeRemoval::apply(volVectorField& D)
 {
-    const vectorField& C = mesh_.C().primitiveField();
-    vectorField& d = D.primitiveFieldRef();
+    // Spring: the rigid part is only recorded for the report (read-only
+    // access, primitiveFieldRef would mark D as changed)
+    rigidPart(D.primitiveField(), transLat_, transAx_, omega_);
 
-    rigidPart(d, trans_, omega_);
-
-    // Spring: the rigid part is only recorded for the report
     if (type_ == "perBody" && (twist_ || lateral_ || axial_))
     {
+        const vectorField& C = mesh_.C().primitiveField();
+        vectorField& d = D.primitiveFieldRef();
+
         forAll(d, celli)
         {
             const label bodyi = body_[celli];
-            d[celli] -= trans_[bodyi] + omega_[bodyi]*(axis_ ^ (C[celli] - centre_[bodyi]));
+            d[celli] -=
+                transLat_[bodyi] + transAx_[bodyi]
+              + omega_[bodyi]*(axis_ ^ (C[celli] - centre_[bodyi]));
         }
 
         D.correctBoundaryConditions();
@@ -413,9 +669,10 @@ void Foam::rigidModeRemoval::constrain(fvVectorMatrix& DEqn)
     const vectorField& C = mesh_.C().primitiveField();
     const vectorField& d = DEqn.psi().primitiveField();
 
-    vectorField trans;
+    vectorField transLat;
+    vectorField transAx;
     scalarField omega;
-    rigidPart(d, trans, omega);
+    rigidPart(d, transLat, transAx, omega);
 
     // Lateral anchor: rigid lateral translation at the start of the time step
     // (D only: for an increment DD the zero anchor already is the start)
@@ -429,38 +686,70 @@ void Foam::rigidModeRemoval::constrain(fvVectorMatrix& DEqn)
                 << ". Use lateralAnchor zero." << exit(FatalError);
         }
 
+        vectorField transAx0;
         scalarField omega0;
-        rigidPart(DEqn.psi().oldTime().primitiveField(), anchor_, omega0);
-
-        forAll(anchor_, bodyi)
-        {
-            anchor_[bodyi] -= axis_*(axis_ & anchor_[bodyi]);
-        }
+        rigidPart(DEqn.psi().oldTime().primitiveField(), anchor_, transAx0, omega0);
     }
 
-    // Spring c (D - (D* - rigid part of D*) - anchor), D* the current
-    // iterate: at convergence only -c (rigid part of D - anchor) is left, a
-    // force on the free modes that does not act on the deformation
-    springCoeff_ = springFactor_*DEqn.diag();
-    const scalarField& c = springCoeff_;
+    // Spring c_g (D - (D* - rigid part of D*) - anchor) for each group g of
+    // modes, D* the current iterate: at convergence only -c_g (rigid part of
+    // D - anchor) is left, a force on the free modes that does not act on the
+    // deformation
+    springDiag_ = DEqn.diag();
 
-    forAll(d, celli)
+    forAll(groupFactor_, gi)
     {
-        const label bodyi = body_[celli];
+        const scalarField c(groupFactor_[gi]*springDiag_);
 
-        if (!active_[bodyi])
+        // Bodies on which the symmetry planes leave a mode of this group free
+        // (no term at all, not even c (D - D*), where every mode is blocked)
+        boolList groupOn(nBodies_, false);
+
+        forAll(groupOn, bodyi)
         {
-            continue;
+            groupOn[bodyi] =
+                active_[bodyi]
+             && (
+                    (groupTwist_[gi] && !twistBlocked_[bodyi])
+                 || (groupLateral_[gi] && nLateralBlocked_[bodyi] < 2)
+                 || (groupAxial_[gi] && !axialBlocked_[bodyi])
+                );
         }
 
-        const vector rigid
-        (
-            trans[bodyi] - anchor_[bodyi]
-          + omega[bodyi]*(axis_ ^ (C[celli] - centre_[bodyi]))
-        );
+        forAll(d, celli)
+        {
+            const label bodyi = body_[celli];
 
-        DEqn.diag()[celli] += c[celli];
-        DEqn.source()[celli] += c[celli]*(d[celli] - rigid);
+            if (!groupOn[bodyi])
+            {
+                continue;
+            }
+
+            vector trans(vector::zero);
+            vector anchor(vector::zero);
+
+            if (groupLateral_[gi])
+            {
+                trans += transLat[bodyi];
+                anchor = anchor_[bodyi];
+            }
+
+            if (groupAxial_[gi])
+            {
+                trans += transAx[bodyi];
+            }
+
+            const scalar omg(groupTwist_[gi] ? omega[bodyi] : 0.0);
+
+            const vector rigid
+            (
+                trans - anchor
+              + omg*(axis_ ^ (C[celli] - centre_[bodyi]))
+            );
+
+            DEqn.diag()[celli] += c[celli];
+            DEqn.source()[celli] += c[celli]*(d[celli] - rigid);
+        }
     }
 }
 

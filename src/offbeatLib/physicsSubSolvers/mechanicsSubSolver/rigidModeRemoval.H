@@ -29,10 +29,12 @@ Description
     lateral and axial translation) of a displacement field: a spring that acts
     only on these modes (spring) or removal after each solve (perBody).
     Bodies are the disconnected cell sets of the mesh (regionSplit, faces of
-    regionCoupledOFFBEAT patches do not connect bodies). Strains and stresses
-    are unchanged by the treated modes. The net boundary force and torque of
-    each body are reported once per outer iteration as the reaction the
-    treated modes would have to carry. Owned by the mechanics sub-solver.
+    regionCoupledOFFBEAT patches do not connect bodies). The modes that the
+    symmetry planes of a body block are not treated for that body; each mode
+    can have its own spring factor. Strains and stresses are unchanged by the
+    treated modes. The net boundary force and torque of each body are
+    reported once per outer iteration as the reaction the treated modes would
+    have to carry. Owned by the mechanics sub-solver.
 
 \par Documentation
     See rigidModeRemoval.yaml for full options reference.
@@ -75,6 +77,15 @@ class rigidModeRemoval
         //- Spring coefficient relative to the matrix diagonal of each cell
         scalar springFactor_;
 
+        //- Spring factor of the twist (default springFactor)
+        scalar twistFactor_;
+
+        //- Spring factor of the lateral translation (default springFactor)
+        scalar lateralFactor_;
+
+        //- Spring factor of the axial translation (default springFactor)
+        scalar axialFactor_;
+
         //- Body index of each cell
         labelList body_;
 
@@ -115,14 +126,44 @@ class rigidModeRemoval
         //- Number of cells of each body
         labelList nCells_;
 
-        //- Rigid translation of each body treated in the last apply (m)
-        vectorField trans_;
+        //- Twist of the body blocked by a symmetry plane containing the axis
+        boolList twistBlocked_;
+
+        //- Axial translation of the body blocked by a symmetry plane normal
+        //- to the axis
+        boolList axialBlocked_;
+
+        //- Number of lateral directions of the body blocked by symmetry
+        //- planes (0, 1 or 2)
+        labelList nLateralBlocked_;
+
+        //- Free lateral direction of a body with one blocked direction
+        vectorField lateralDir_;
+
+        //- Spring factor of each group of modes with the same factor
+        scalarList groupFactor_;
+
+        //- Group contains the twist
+        boolList groupTwist_;
+
+        //- Group contains the lateral translation
+        boolList groupLateral_;
+
+        //- Group contains the axial translation
+        boolList groupAxial_;
+
+        //- Rigid lateral translation of each body treated in the last apply (m)
+        vectorField transLat_;
+
+        //- Rigid axial translation of each body treated in the last apply (m)
+        vectorField transAx_;
 
         //- Rigid twist of each body treated in the last apply (rad)
         scalarField omega_;
 
-        //- Spring coefficient of each cell in the last constrain (N/m)
-        scalarField springCoeff_;
+        //- Matrix diagonal of each cell before the spring in the last
+        //- constrain (N/m)
+        scalarField springDiag_;
 
         //- Lateral spring anchor of each body in the last constrain (m)
         vectorField anchor_;
@@ -132,11 +173,16 @@ class rigidModeRemoval
 
     // Private Member Functions
 
-        //- Selected rigid modes of each body: translation and twist (rad)
+        //- Modes blocked by the symmetry planes of each body
+        void symmetryModes();
+
+        //- Selected free rigid modes of each body: lateral and axial
+        //- translation and twist (rad)
         void rigidPart
         (
             const vectorField& d,
-            vectorField& trans,
+            vectorField& transLat,
+            vectorField& transAx,
             scalarField& omega
         ) const;
 

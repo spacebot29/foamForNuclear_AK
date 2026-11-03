@@ -254,7 +254,10 @@ displacement after each solve; it leaves a small oscillation of the removed mode
 and needs an ``absErrD`` criterion to converge, so it is a diagnostic. Once per
 outer iteration the treated twist and translation and the net boundary force and
 torque of each body are printed: if the force or torque is not negligible the
-treated mode was carrying real load. Available
+treated mode was carrying real load. Modes blocked by a symmetry plane of a body
+(e.g. the twist and the translation normal to the plane of a half pellet) are
+not treated for that body. Each mode can have its own spring factor
+(``twistFactor``, ``lateralFactor``, ``axialFactor``). Available
 with ``smallStrain`` and ``smallStrainIncUpdated``.
 
 .. code-block:: c
@@ -265,6 +268,8 @@ with ``smallStrain`` and ``smallStrainIncUpdated``.
        {
            type         spring;   // none (default) | spring | perBody
            springFactor 0.01;     // spring, relative to the matrix diagonal (default 0.01)
+           // twistFactor 0.01; lateralFactor 1e-5; axialFactor 0.01;  per mode (default springFactor)
+           // lateralAnchor oldTime;  lateral spring towards the start of the step (default zero)
            twist        true;     // rotation about axis through the body centroid
            lateral      true;     // translation normal to axis (default false)
            axial        false;    // translation along axis (default false)
