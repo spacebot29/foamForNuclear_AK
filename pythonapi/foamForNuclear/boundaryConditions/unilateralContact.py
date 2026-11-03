@@ -75,6 +75,11 @@ class UnilateralContact(Patch):
         until the next step. 0: no limit.
         (default: 0; required: False)
 
+    keepOneClosed : bool
+        If all closed faces would open in one update, keep the one closest to
+        contact closed (the body never loses its whole support at once).
+        (default: False; required: False)
+
     report : bool
         Print closed area, maximum penetration and normal force once per step.
         (default: True; required: False)
@@ -99,6 +104,7 @@ class UnilateralContact(Patch):
             tolerance: float=None,
             gapPressure: bool=None,
             maxFlips: int=None,
+            keepOneClosed: bool=None,
             report: bool=None,
             gasOnClosedFaces: bool=None,
         ):
@@ -115,6 +121,7 @@ class UnilateralContact(Patch):
         self.tolerance = tolerance
         self.gapPressure = gapPressure
         self.maxFlips = maxFlips
+        self.keepOneClosed = keepOneClosed
         self.report = report
         self.gasOnClosedFaces = gasOnClosedFaces
 
@@ -243,6 +250,17 @@ class UnilateralContact(Patch):
         self._maxFlips = maxFlips
         if maxFlips is not None:
             self.__setitem__('maxFlips', maxFlips)
+
+    @property
+    def keepOneClosed(self):
+        return self._keepOneClosed
+
+    @keepOneClosed.setter
+    def keepOneClosed(self, keepOneClosed) -> None:
+        check_type("keepOneClosed", keepOneClosed, bool, none_ok=True)
+        self._keepOneClosed = keepOneClosed
+        if keepOneClosed is not None:
+            self.__setitem__('keepOneClosed', "true" if keepOneClosed else "false")
 
     @property
     def report(self):

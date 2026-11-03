@@ -94,6 +94,18 @@ options:
       time step, which stops contact chatter. Switches are counted at every
       update of the boundary condition (every displacement corrector).
 
+  - key: keepOneClosed
+    type: bool
+    required: false
+    default: false
+    description: |
+      If every face that was closed would open in one update, the previously
+      closed face closest to contact stays closed for that update. A body held
+      only by this patch then never loses its whole support at once, which
+      would leave its displacement along the plane normal undetermined (a
+      singular solve). Acts only in that situation; the converged answer is
+      unchanged when the body really separates over the following updates.
+
   - key: report
     type: bool
     required: false

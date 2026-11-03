@@ -69,6 +69,7 @@ unilateralContactFvPatchVectorField
     gapPressure_(false),
     gapPressureSet_(false),
     maxFlips_(0),
+    keepOneClosed_(false),
     nFlips_(p.size(), 0),
     closed_(p.size(), false),
     report_(false),
@@ -106,6 +107,7 @@ unilateralContactFvPatchVectorField
     gapPressure_(ptf.gapPressure_),
     gapPressureSet_(ptf.gapPressureSet_),
     maxFlips_(ptf.maxFlips_),
+    keepOneClosed_(ptf.keepOneClosed_),
     nFlips_(p.size(), 0),
     closed_(p.size(), false),
     report_(ptf.report_),
@@ -171,6 +173,7 @@ unilateralContactFvPatchVectorField
     gapPressure_(dict.lookupOrDefault<bool>("gapPressure", false)),
     gapPressureSet_(dict.found("gapPressure")),
     maxFlips_(dict.lookupOrDefault<label>("maxFlips", 0)),
+    keepOneClosed_(dict.lookupOrDefault<bool>("keepOneClosed", false)),
     nFlips_(p.size(), 0),
     closed_(p.size(), false),
     report_(dict.lookupOrDefault<bool>("report", true)),
@@ -360,6 +363,7 @@ unilateralContactFvPatchVectorField
     gapPressure_(ptf.gapPressure_),
     gapPressureSet_(ptf.gapPressureSet_),
     maxFlips_(ptf.maxFlips_),
+    keepOneClosed_(ptf.keepOneClosed_),
     nFlips_(ptf.nFlips_),
     closed_(ptf.closed_),
     report_(ptf.report_),
@@ -699,6 +703,52 @@ void unilateralContactFvPatchVectorField::updateCoeffs()
         closed_.setSize(w_.size(), false);
     }
 
+    // Guard: if every face that was closed would open in this update, the
+    // previously closed face closest to contact (largest gap + offset) stays
+    // closed, so the body never loses its whole support at once
+    if (keepOneClosed_)
+    {
+        label nWasClosed(0);
+        label nClosedNew(0);
+        scalar best(-GREAT);
+
+        forAll(wNew, facei)
+        {
+            if (wNew[facei] < 0.5*(1.0 + contactWeight[facei]))
+            {
+                nClosedNew++;
+            }
+
+            if (closed_[facei])
+            {
+                nWasClosed++;
+                best = max(best, gap[facei] + offset[facei]);
+            }
+        }
+
+        reduce(nWasClosed, sumOp<label>());
+        reduce(nClosedNew, sumOp<label>());
+        reduce(best, maxOp<scalar>());
+
+        if (nWasClosed > 0 && nClosedNew == 0)
+        {
+            forAll(wNew, facei)
+            {
+                if (closed_[facei] && gap[facei] + offset[facei] >= best)
+                {
+                    wNew[facei] = contactWeight[facei];
+                }
+            }
+
+            if (report_)
+            {
+                Info<< "unilateralContact " << patch().name()
+                    << ": all " << nWasClosed << " closed faces would open,"
+                    << " the one closest to contact is kept closed" << endl;
+            }
+        }
+    }
+
     // Count open/close switches; faces that switched more than maxFlips_
     // times in this time step keep their state until the next one
     forAll(wNew, facei)
@@ -824,6 +874,11 @@ void unilateralContactFvPatchVectorField::write(Ostream& os) const
     if (maxFlips_ > 0)
     {
         os.writeKeyword("maxFlips") << maxFlips_ << token::END_STATEMENT << nl;
+    }
+
+    if (keepOneClosed_)
+    {
+        os.writeKeyword("keepOneClosed") << "true" << token::END_STATEMENT << nl;
     }
 
     if (!report_)

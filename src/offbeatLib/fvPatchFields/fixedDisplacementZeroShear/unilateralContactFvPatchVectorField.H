@@ -131,6 +131,11 @@ protected:
         //  within one time step (0: off)
         label maxFlips_;
 
+        //- Never open every face of the patch in one update: if all faces
+        //  that were closed would open, the one closest to contact stays
+        //  closed
+        bool keepOneClosed_;
+
         //- Open/close switches of each face in the current time step
         labelList nFlips_;
 
