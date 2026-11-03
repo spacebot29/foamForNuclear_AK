@@ -247,17 +247,20 @@ void Foam::solvers::tritiumTransport::updateDiffusivity()
 {
     forAll(D_, celli)
     {
-        D_[celli] = tritium::arrhenius(D0_, ED_, T_[celli]);
+        D_[celli] =
+            alpha_[celli]*tritium::arrhenius(D0_, ED_, T_[celli]);
     }
 
     forAll(D_.boundaryField(), patchi)
     {
         fvPatchScalarField& Dp = D_.boundaryFieldRef()[patchi];
         const fvPatchScalarField& Tp = T_.boundaryField()[patchi];
+        const fvPatchScalarField& alphap = alpha_.boundaryField()[patchi];
 
         forAll(Dp, facei)
         {
-            Dp[facei] = tritium::arrhenius(D0_, ED_, Tp[facei]);
+            Dp[facei] =
+                alphap[facei]*tritium::arrhenius(D0_, ED_, Tp[facei]);
         }
     }
 
@@ -323,7 +326,8 @@ void Foam::solvers::tritiumTransport::updateFluxPotential
 Foam::tmp<Foam::surfaceScalarField>
 Foam::solvers::tritiumTransport::projectedFlux()
 {
-    tmp<surfaceScalarField> tphi(fvc::flux(U_()));
+    // Flux, multiply U by alpha
+    tmp<surfaceScalarField> tphi(fvc::flux(alpha_*U_()));
 
     // No flow through walls, whatever the boundary values of U
     forAll(mesh_.boundary(), patchi)
@@ -385,7 +389,7 @@ Foam::solvers::tritiumTransport::flowFlux()
 Foam::tmp<Foam::volScalarField>
 Foam::solvers::tritiumTransport::diffusivity() const
 {
-    tmp<volScalarField> tDeff(D_ + nut_/Sct_);
+    tmp<volScalarField> tDeff(D_ + alpha_*nut_/Sct_);
 
     volScalarField::Boundary& Deffb = tDeff.ref().boundaryFieldRef();
     forAll(Deffb, patchi)
@@ -495,9 +499,14 @@ Foam::scalar Foam::solvers::tritiumTransport::solveMobile
     );
     Su.field() = S;
 
+    // Decay and traps act in the medium, the fraction alpha of the cell;
+    // the sources and the uptake of the structures are per cell volume
+    const scalarField& alpha = alpha_.primitiveField();
+    Sp.field() *= alpha;
+
     forAll(traps_, i)
     {
-        traps_[i].addSink(Sp.field(), Su.field(), rDeltaT, lambda_);
+        traps_[i].addSink(Sp.field(), Su.field(), alpha, rDeltaT, lambda_);
     }
 
     forAll(structures_, i)
@@ -507,7 +516,7 @@ Foam::scalar Foam::solvers::tritiumTransport::solveMobile
 
     fvScalarMatrix CmEqn
     (
-        fvm::ddt(Cm_)
+        alpha_()*fvm::ddt(Cm_)
       - fvm::laplacian(diffusivity(), Cm_)
       + fvm::Sp(Sp, Cm_)
      ==
@@ -541,7 +550,8 @@ void Foam::solvers::tritiumTransport::writeBalance
     const label nIter
 )
 {
-    const scalarField& V = mesh_.V();
+    // Volume of the medium in every cell
+    const scalarField V(alpha_.primitiveField()*mesh_.V().field());
 
     const scalar mobile = gSum(Cm_.primitiveField()*V);
     scalar total0 = gSum(Cm_.oldTime().primitiveField()*V);
@@ -553,7 +563,7 @@ void Foam::solvers::tritiumTransport::writeBalance
         total0 += gSum(Ct.oldTime().primitiveField()*V);
     }
     const scalar total = mobile + sum(trapped);
-    const scalar source = gSum(S*V);
+    const scalar source = gSum(S*mesh_.V().field());
     const scalar decay = lambda_*total;
 
     // Diffusive plus convective flux leaving through each patch
@@ -715,6 +725,21 @@ Foam::solvers::tritiumTransport::tritiumTransport(dynamicFvMesh& mesh)
         ),
         mesh
     ),
+    alpha_
+    (
+        IOobject
+        (
+            "alpha",
+            runTime_.timeName(),
+            mesh,
+            IOobject::NO_READ,
+            IOobject::NO_WRITE,
+            IOobject::NO_REGISTER
+        ),
+        mesh,
+        dimensionedScalar(dimless, 1),
+        fvPatchFieldBase::zeroGradientType()
+    ),
     D_
     (
         IOobject
@@ -861,6 +886,37 @@ Foam::solvers::tritiumTransport::tritiumTransport(dynamicFvMesh& mesh)
         }
     }
 
+    // Volume fraction of the medium is 1 minus the volumeFraction
+    scalarField structureFraction(mesh.nCells(), Zero);
+    forAll(structures_, i)
+    {
+        structures_[i].addVolumeFraction(structureFraction);
+    }
+    alpha_.primitiveFieldRef() -= structureFraction;
+    alpha_.correctBoundaryConditions();
+
+    const scalar alphaMin = gMin(alpha_.primitiveField());
+    if (alphaMin <= 0)
+    {
+        FatalErrorInFunction
+            << "Region " << mesh.name() << ": the sub-scale structures fill"
+            << " the whole volume of some cells (alpha " << alphaMin
+            << "); their volume fractions must add up to less than one"
+            << exit(FatalError);
+    }
+
+    forAll(structures_, i)
+    {
+        structures_[i].setAlpha(alpha_.primitiveField());
+    }
+
+    if (alphaMin < 1)
+    {
+        Info<< "    medium volume fraction alpha between " << alphaMin
+            << " and "
+            << gMax(alpha_.primitiveField()) << endl;
+    }
+
     if (productionXS_ > 0)
     {
         Info<< "    production cross section " << productionXS_
@@ -941,6 +997,12 @@ void Foam::solvers::tritiumTransport::correctPhysics()
 
     updateDiffusivity();
 
+    // Molecular diffusivity, for the mass transfer to the structures
+    const scalarField Dmolecular
+    (
+        D_.primitiveField()/alpha_.primitiveField()
+    );
+
     forAll(traps_, i)
     {
         traps_[i].updateDensity(T_, damageRate_, rDeltaT);
@@ -949,8 +1011,8 @@ void Foam::solvers::tritiumTransport::correctPhysics()
     // Flow and thermal diffusion both act as a face flux
     tmp<surfaceScalarField> phi(flowFlux());
 
-    // Speed of the medium, for the mass transfer to the sub-scale
-    // structures
+    // Superficial speed of the medium (alpha times the interstitial
+    // one), for the mass transfer to the sub-scale structures
     scalarField magU(mesh_.nCells(), Zero);
     if (structures_.size() && phi.valid())
     {
@@ -992,7 +1054,7 @@ void Foam::solvers::tritiumTransport::correctPhysics()
                 CmPrev,
                 T_.primitiveField(),
                 magU,
-                D_.primitiveField(),
+                Dmolecular,
                 rDeltaT,
                 lambda_
             );

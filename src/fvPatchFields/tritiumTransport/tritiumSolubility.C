@@ -95,4 +95,40 @@ Foam::tmp<Foam::scalarField> Foam::tritiumSolubility::concentration
 }
 
 
+Foam::scalar Foam::tritiumSolubility::mixedFace
+(
+    const scalar G,
+    const scalar K,
+    const scalar n,
+    const scalar Gm,
+    const scalar Km,
+    const scalar CP,
+    const scalar cm,
+    scalar& dCfdCP
+)
+{
+    // Sieverts material (Cf = K x, cf = Km x^2):
+    //   Gm Km x^2 + G K x - (G CP + Gm cm) = 0
+    // Henry material (Cf = K x^2, cf = Km x):
+    //   G K x^2 + Gm Km x - (G CP + Gm cm) = 0
+    const bool sieverts = (n < 1);
+    const scalar a = sieverts ? Gm*Km : G*K;
+    const scalar b = sieverts ? G*K : Gm*Km;
+    const scalar c = max(G*CP + Gm*cm, scalar(0));
+
+    // Root free of cancellation
+    const scalar x = (c > 0) ? 2*c/(b + Foam::sqrt(sqr(b) + 4*a*c)) : 0;
+    const scalar dxdCP = G/max(2*a*x + b, VSMALL);
+
+    if (sieverts)
+    {
+        dCfdCP = K*dxdCP;
+        return K*x;
+    }
+
+    dCfdCP = 2*K*x*dxdCP;
+    return K*sqr(x);
+}
+
+
 // ************************************************************************* //

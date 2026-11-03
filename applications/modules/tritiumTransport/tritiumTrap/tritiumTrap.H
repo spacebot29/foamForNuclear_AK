@@ -194,11 +194,14 @@ public:
         );
 
         //- Add the trapping sink of the mobile equation: implicit
-        //  coefficient Sp [1/s] and explicit source Su [1/m3/s]
+        //  coefficient Sp [1/s] and explicit source Su [1/m3/s], per unit
+        //  volume of the cell (the traps are in the medium, the fraction
+        //  alpha of the cell)
         void addSink
         (
             scalarField& Sp,
             scalarField& Su,
+            const scalarField& alpha,
             const scalar rDeltaT,
             const scalar lambda
         ) const;

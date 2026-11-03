@@ -2,7 +2,8 @@ description: |-
   Base class of the structures too small to be meshed.
 
   They exchange tritium with the medium of a cell zone: the walls of pipes
-  in a coarse flow mesh, the tubes of a permeator or of a heat exchanger.
+  in a coarse flow mesh, the tubes of a permeator or of a heat exchanger,
+  the pebbles of a pebble bed.
 
   The exchange is an uptake :math:`q` per unit volume of the region
   [1/m3/s], positive into the structure, linearised in the local mobile
@@ -22,8 +23,10 @@ description: |-
   ``into_<zone>`` (uptake, an outflow of the region, included in the
   balance error), ``inventory_<zone>`` and ``release_<zone>``.
 
-  Available models: ``lumpedWall`` (steady permeation, no inventory) and
-  ``radialWall`` (wall resolved across its thickness, with traps).
+  Available models: ``lumpedWall`` (steady permeation, no inventory),
+  ``radialWall`` (wall resolved across its thickness, with traps) and
+  ``pebbleBed`` (spherical pebbles resolved along their radius, with traps
+  and a source).
 
   The structures are listed in the dictionary ``subScaleStructures`` of
   ``constant/<region>/tritiumTransportProperties``: one sub-dictionary per
@@ -35,7 +38,7 @@ options:
     type: word
     required: true
     default:
-    description: Model of the structure, ``lumpedWall`` or ``radialWall``.
+    description: Model of the structure, ``lumpedWall``, ``radialWall`` or ``pebbleBed``.
 
 usage:
   - comment: |-

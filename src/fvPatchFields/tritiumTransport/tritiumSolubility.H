@@ -129,6 +129,24 @@ public:
             const scalarField& T,
             const scalar p
         ) const;
+
+        //- Face where a material (C = K p^n) meets a medium following the
+        //  other law (c = Km p^nm): both are in equilibrium with the same
+        //  pressure at the face, and the flux from the material cell,
+        //  G (CP - Cf), enters the medium as Gm (cf - cm). Solved exactly
+        //  in x = p^(1/2), a quadratic, it returns the face value Cf and
+        //  its slope dCf/dCP
+        static scalar mixedFace
+        (
+            const scalar G,
+            const scalar K,
+            const scalar n,
+            const scalar Gm,
+            const scalar Km,
+            const scalar CP,
+            const scalar cm,
+            scalar& dCfdCP
+        );
 };
 
 

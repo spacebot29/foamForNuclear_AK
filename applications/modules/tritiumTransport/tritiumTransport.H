@@ -36,20 +36,33 @@ Description
     Transport of tritium (or any hydrogen isotope) dissolved in a material,
     solid or liquid. One region holds one material.
 
-    The mobile concentration Cm [1/m3] obeys
+    The mobile concentration Cm [1/m3 of medium] obeys
 
-        dCm/dt + div(u Cm) = div(D grad Cm + D Q* Cm grad T / (kB T^2))
-                           - sum_i (dCt_i/dt + lambda Ct_i) - lambda Cm + S
-                           - q
+        alpha dCm/dt + div(alpha u Cm)
+            = div(alpha D grad Cm + alpha D Q* Cm grad T / (kB T^2))
+            - alpha sum_i (dCt_i/dt + lambda Ct_i) - alpha lambda Cm
+            + S - q
 
+    - alpha: volume fraction of the cell filled by the medium, 1 minus the
+      volumeFraction of the sub-scale structures of the cell (added up
+      where they share cells), set once; one in a plain material
     - D = D0 exp(-ED/(kB T)): diffusivity
     - Q*: heat of transport, drives thermal diffusion (Soret effect)
     - Ct_i: concentration held in trap type i (see tritiumTrap)
     - lambda: radioactive decay constant of tritium
-    - u: velocity of a flowing medium (liquid metal)
-    - S: volumetric sources (given field, implantation, production)
-    - q: uptake by structures too small to be meshed, such as the walls of
-      pipes in a coarse flow mesh (see subScaleStructure)
+    - u: velocity of a flowing medium (liquid metal, purge gas), the
+      interstitial one in a porous region, as U of a porous fluid region
+    - S: volumetric sources per unit volume of the cell (given field,
+      implantation, production)
+    - q: uptake per unit volume of the cell by structures too small to be
+      meshed, such as the walls of pipes in a coarse flow mesh or the
+      pebbles of a pebble bed (see subScaleStructure)
+
+    Concentrations, traps and decay refer to the medium, so inventories are
+    integrals of alpha (Cm + Ct); fluxes cross the fraction alpha of a face.
+    The field D holds the effective diffusivity alpha D(T), the coefficient seen
+    by the boundary conditions, so surfaces, interfaces and closed gas
+    volumes stay conservative in a porous region.
 
     Each time step the trap equations are linearised cell by cell and
     substituted into the mobile equation, which is then solved implicitly;
@@ -62,7 +75,8 @@ Description
     Temperature comes from the 0/T file, possibly overwritten by a mapping
     from another region. A flowing medium is described by its velocity U
     (0/U file, or mapping from a fluid region). The interpolated face flux
-    of U is not exactly divergence-free on this mesh; it is projected, as in
+    of alpha U is not exactly divergence-free on this mesh; it is projected,
+    as in
     a pressure correction, by solving lap(psi) = div(phi) with psi = 0 on
     the outflow patches and subtracting the flux of grad(psi). The outflow
     patches follow the current flow; walls carry no flux.
@@ -118,6 +132,7 @@ Description
     Input fields, zero unless given in 0/ or mapped from another region:
     neutronFlux [1/m2/s] (e.g. mapped from oneGroupFlux of a neutronics
     region), damageRate [dpa/s], tritiumSource [1/m3/s] and nut [m2/s].
+    The velocity mapped from a porous fluid region is its interstitial U.
 
     Advection by the flow of a fluid region (0/U must exist in this region
     to receive the mapping):
@@ -202,7 +217,13 @@ class tritiumTransport
         //- Mobile concentration [1/m3]
         volScalarField Cm_;
 
-        //- Diffusivity [m2/s]
+        //- Volume fraction of the cell filled by the medium, 1 minus the
+        //  volumeFraction of the sub-scale structures (one elsewhere);
+        //  set once, not read, written or mapped
+        volScalarField alpha_;
+
+        //- Effective diffusivity alpha*D(T) [m2/s]: the coefficient of
+        //  the face fluxes, also seen by the boundary conditions
         volScalarField D_;
 
         //- Trap types
@@ -279,7 +300,7 @@ class tritiumTransport
         //- Open the balance file and write its header
         void openBalanceFile();
 
-        //- Update D from T
+        //- Update D from T and alpha
         void updateDiffusivity();
 
         //- Create the flux potential, fixed to zero on the outflow patches

@@ -47,6 +47,12 @@ Description
     kappa is 1 unless bulkSolubility is given. With cBulk = 0 the condition
     reduces to first-order desorption, J = h C.
 
+    The medium may follow the other solubility law (e.g. a Sieverts metal
+    cooled by a Henry molten salt): the face is then in equilibrium with
+    the medium at a common pressure, J = h (Kbulk p^nb - cBulk) with
+    C = K p^n, solved exactly on each face for the current cell value and
+    linearised in it.
+
 Usage
     \verbatim
     toCoolant

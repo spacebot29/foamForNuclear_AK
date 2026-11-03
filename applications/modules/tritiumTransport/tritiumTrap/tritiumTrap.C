@@ -193,16 +193,17 @@ void Foam::tritiumTrap::addSink
 (
     scalarField& Sp,
     scalarField& Su,
+    const scalarField& alpha,
     const scalar rDeltaT,
     const scalar lambda
 ) const
 {
-    // Use the computed coefficients to account for traps 
+    // Use the computed coefficients to account for traps
     // in the Cm matrix
     const scalarField& Ct0 = Ct_.oldTime().primitiveField();
 
-    Sp += (rDeltaT + lambda)*b_;
-    Su += rDeltaT*Ct0 - (rDeltaT + lambda)*a_;
+    Sp += alpha*((rDeltaT + lambda)*b_);
+    Su += alpha*(rDeltaT*Ct0 - (rDeltaT + lambda)*a_);
 }
 
 

@@ -16,6 +16,12 @@ description: |-
   :math:`c_{bulk} = 0` the condition is first-order desorption,
   :math:`J = h C`.
 
+  The medium may follow the other solubility law, e.g. a steel (Sieverts)
+  cooled by a molten salt (Henry). The face is then in equilibrium with
+  the medium at a common pressure, :math:`J = h (K_{bulk} p^{n_b} -
+  c_{bulk})` with :math:`C = K p^n`, solved exactly on each face for the
+  current cell value and linearised in it.
+
 options:
   - key: h
     type: scalar
@@ -35,8 +41,8 @@ options:
     default:
     description: |-
       Solubility of the medium: ``KS0``, ``ES`` and optionally
-      ``solubilityLaw``, as in the material dictionary. Both sides must
-      follow the same law (Sieverts or Henry).
+      ``solubilityLaw``, as in the material dictionary. The two sides may
+      follow different laws.
 
 usage:
   - comment: |-

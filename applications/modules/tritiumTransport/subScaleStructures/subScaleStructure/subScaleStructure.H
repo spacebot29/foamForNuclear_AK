@@ -35,9 +35,11 @@ Class
 Description
     A structure too small to be meshed that exchanges tritium with the
     medium of a cell zone: the walls of pipes in a coarse flow mesh, the
-    tubes of a permeator, a heat exchanger. The exchange is an uptake q per unit
-    volume of the region [1/m3/s], positive into the structure, linearised
-    in the local mobile concentration C at every iteration of the solver:
+    tubes of a permeator, a heat exchanger, the pebbles of a pebble bed
+    (see lumpedWall, radialWall, pebbleBed). The exchange is an uptake q
+    per unit volume of the region [1/m3/s], positive into the structure,
+    linearised in the local mobile concentration C at every iteration of
+    the solver:
 
         q = q0 + q1 C
 
@@ -110,6 +112,9 @@ protected:
 
         //- Uptake for the last solved concentration [1/m3/s]
         scalarField q_;
+
+        //- Volume fraction of the medium on the cells of the zone
+        scalarField alpha_;
 
 
 public:
@@ -193,6 +198,14 @@ public:
         //- Add the uptake to the coefficients of the mobile equation,
         //  implicit Sp [1/s] and explicit Su [1/m3/s]
         void addSink(scalarField& Sp, scalarField& Su) const;
+
+        //- Take the volume fraction of the medium (field on all cells)
+        void setAlpha(const scalarField& alpha);
+
+        //- Add the volumeFraction of the structure on the cells of the
+        //  zone; the medium fills the rest
+        virtual void addVolumeFraction(scalarField& fraction) const
+        {}
 
         //- Update the state of the structure for the solved concentration
         virtual void update(const scalarField& C) = 0;

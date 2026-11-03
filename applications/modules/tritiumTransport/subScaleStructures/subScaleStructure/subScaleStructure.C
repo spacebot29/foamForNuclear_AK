@@ -56,7 +56,8 @@ Foam::subScaleStructure::subScaleStructure
     cells_(),
     q0_(),
     q1_(),
-    q_()
+    q_(),
+    alpha_()
 {
     const label zonei = mesh.cellZones().findZoneID(name);
     if (zonei < 0)
@@ -73,6 +74,7 @@ Foam::subScaleStructure::subScaleStructure
     q0_.setSize(cells_.size(), Zero);
     q1_.setSize(cells_.size(), Zero);
     q_.setSize(cells_.size(), Zero);
+    alpha_.setSize(cells_.size(), scalar(1));
 }
 
 
@@ -112,6 +114,15 @@ void Foam::subScaleStructure::addSink(scalarField& Sp, scalarField& Su) const
     {
         Sp[cells_[i]] += q1_[i];
         Su[cells_[i]] -= q0_[i];
+    }
+}
+
+
+void Foam::subScaleStructure::setAlpha(const scalarField& alpha)
+{
+    forAll(cells_, i)
+    {
+        alpha_[i] = alpha[cells_[i]];
     }
 }
 

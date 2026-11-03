@@ -5,7 +5,8 @@ description: |-
   PbLi.
 
   At equilibrium both materials are in balance with the same gas pressure.
-  With :math:`C = K p^n` the activity :math:`a = C/K` is continuous, so the
+  With :math:`C = K p^n` and the same law on both sides, the activity
+  :math:`a = C/K` is continuous, so the
   concentration jumps by the ratio of the solubilities, and the flux is
   continuous:
 
@@ -17,8 +18,14 @@ description: |-
   Each side becomes a mixed condition, as for a conjugate heat transfer
   interface with the conductivity replaced by :math:`D K`. The solubilities
   are read from the ``tritiumTransportProperties`` of the two regions, so
-  nothing needs to be set here; both materials must follow the same
-  solubility law.
+  nothing needs to be set here.
+
+  The two materials may follow different laws, e.g. a steel (Sieverts)
+  wetted by a molten salt (Henry). The pressure at the face is then the
+  common quantity, :math:`C_1 = K_1 p^{1/2}` and :math:`C_2 = K_2 p`, and
+  each face is a quadratic in :math:`p^{1/2}`, solved exactly for the
+  current cell values and linearised in the own cell value; it converges
+  with the coupling iterations.
 
   The patch must be a mapped patch (e.g. ``mappedPatch`` or ``mappedWall``)
   pointing to the neighbour region, whose patch must use this condition as

@@ -6,7 +6,9 @@ description: |-
   of hydraulic diameter :math:`D_h` (a bundle of tubes if a cell holds
   several), whose walls of thickness :math:`t` separate it from the
   outside. The wetted area per unit volume of the medium is
-  :math:`4/D_h`.
+  :math:`4/D_h`, so :math:`4 \alpha/D_h` per unit volume of the cell,
+  with :math:`\alpha = 1 -` ``volumeFraction`` the fraction of the cells
+  filled by the medium.
 
   Mass transfer in the medium:
 
@@ -16,8 +18,9 @@ description: |-
   $$
 
   with :math:`D` the molecular diffusivity of the region and
-  :math:`|\mathbf{u}|` the speed of the medium reconstructed from its face
-  flux (zero without flow). At the inner surface the medium and the wall
+  :math:`|\mathbf{u}|` the speed of the medium in the tubes, the
+  interstitial one, reconstructed from its face flux (zero without flow).
+  At the inner surface the medium and the wall
   are in equilibrium with the same pressure, :math:`C/K = c/K_w` (Sieverts'
   law in both: a medium following Henry's law is refused). At the outer
   surface the wall meets either a gas at pressure :math:`p`
@@ -39,6 +42,14 @@ options:
     required: true
     default:
     description: Wall thickness [m].
+
+  - key: volumeFraction
+    type: scalar
+    required: false
+    default: 0
+    description: |-
+      Volume fraction of the cells of the zone filled by the tubes and
+      walls; the medium fills the rest (constant in time).
 
   - key: massTransfer
     type: dictionary

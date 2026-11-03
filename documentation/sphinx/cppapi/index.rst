@@ -1448,6 +1448,7 @@ Sub-scale structures
    :maxdepth: 1
 
    generated/modules/tritiumTransport/subScaleStructures/lumpedWall/lumpedWall
+   generated/modules/tritiumTransport/subScaleStructures/pebbleBed/pebbleBed
    generated/modules/tritiumTransport/subScaleStructures/pipeWall/pipeWall
    generated/modules/tritiumTransport/subScaleStructures/radialWall/radialWall
    generated/modules/tritiumTransport/subScaleStructures/subScaleStructure/subScaleStructure
@@ -1457,6 +1458,8 @@ Sub-scale structures
 
     * - :doc:`generated/modules/tritiumTransport/subScaleStructures/lumpedWall/lumpedWall`
       - Wall of a channel in steady permeation, with no inventory
+    * - :doc:`generated/modules/tritiumTransport/subScaleStructures/pebbleBed/pebbleBed`
+      - Bed of spherical pebbles in the medium of a cell zone
     * - :doc:`generated/modules/tritiumTransport/subScaleStructures/pipeWall/pipeWall`
       - Base of the sub-scale walls of a channel
     * - :doc:`generated/modules/tritiumTransport/subScaleStructures/radialWall/radialWall`

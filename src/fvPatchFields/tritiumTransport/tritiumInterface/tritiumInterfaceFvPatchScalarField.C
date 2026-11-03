@@ -133,19 +133,55 @@ void Foam::tritiumInterfaceFvPatchScalarField::updateCoeffs()
 
     const tritiumSolubility nbrSolubility(nbrMesh.thisDb());
 
-    if (nbrSolubility.exponent() != solubility.exponent())
-    {
-        FatalErrorInFunction
-            << "Regions " << internalField().mesh().name() << " and "
-            << nbrMesh.name() << " follow different solubility laws;"
-            << " the interface " << patch().name()
-            << " supports Sieverts-Sieverts or Henry-Henry only"
-            << exit(FatalError);
-    }
-
     const scalarField& nbrT = nbrPatch.lookupPatchField<volScalarField>("T");
     const scalarField& nbrD = nbrPatch.lookupPatchField<volScalarField>("D");
     const scalarField nbrK(nbrSolubility.K(nbrT));
+
+    if (nbrSolubility.exponent() != solubility.exponent())
+    {
+        // Sieverts on one side, Henry on the other: the pressure at the
+        // face is common, C/K and c/Km are not. Each face is solved
+        // exactly for the current cell values and linearised in the own
+        // cell value
+        scalarField nbrC
+        (
+            nbrPatch.lookupPatchField<volScalarField>(internalField().name())
+                .patchInternalField()
+        );
+        scalarField nbrGc(nbrD*nbrPatch.deltaCoeffs());
+        scalarField nbrKf(nbrK);
+
+        mpp.distribute(nbrC);
+        mpp.distribute(nbrGc);
+        mpp.distribute(nbrKf);
+
+        const scalarField CP(patchInternalField());
+        const scalarField Gc(D*patch().deltaCoeffs());
+        const scalar n = solubility.exponent();
+
+        // Face value Cf + slope (CP' - CP), slope = dCf/dCP
+        forAll(*this, facei)
+        {
+            scalar slope;
+            const scalar Cf =
+                tritiumSolubility::mixedFace
+                (
+                    Gc[facei], K[facei], n,
+                    nbrGc[facei], nbrKf[facei],
+                    CP[facei], nbrC[facei],
+                    slope
+                );
+
+            valueFraction()[facei] = 1 - slope;
+            refValue()[facei] = Cf;
+            refGrad()[facei] = patch().deltaCoeffs()[facei]*(Cf - CP[facei]);
+        }
+
+        mixedFvPatchScalarField::updateCoeffs();
+
+        UPstream::msgType(oldTag);
+        return;
+    }
 
     scalarField nbrActivity
     (

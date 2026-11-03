@@ -4,6 +4,7 @@ subScaleStructures/subScaleStructure/subScaleStructure.C
 subScaleStructures/pipeWall/pipeWall.C
 subScaleStructures/lumpedWall/lumpedWall.C
 subScaleStructures/radialWall/radialWall.C
+subScaleStructures/pebbleBed/pebbleBed.C
 
 tritiumTransport.C
 

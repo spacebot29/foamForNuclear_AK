@@ -49,15 +49,6 @@ Foam::massTransferFvPatchScalarField::kappa() const
     const scalarField& T = patch().lookupPatchField<volScalarField>("T");
     const tritiumSolubility solubility(db());
 
-    if (bulkSolubility_->exponent() != solubility.exponent())
-    {
-        FatalErrorInFunction
-            << "The bulk of patch " << patch().name() << " and region "
-            << internalField().mesh().name() << " follow different"
-            << " solubility laws; massTransfer supports Sieverts-Sieverts"
-            << " or Henry-Henry only" << exit(FatalError);
-    }
-
     return bulkSolubility_->K(T)/solubility.K(T);
 }
 
@@ -159,10 +150,50 @@ void Foam::massTransferFvPatchScalarField::updateCoeffs()
         return;
     }
 
-    // Balance D (Ccell - C) deltaCoeff = h (kappa C - cBulk) on each face
     const scalarField& D = patch().lookupPatchField<volScalarField>("D");
-    const scalarField k(kappa());
     const scalar cBulk = cBulk_->value(db().time().timeOutputValue());
+
+    if
+    (
+        bulkSolubility_
+     && bulkSolubility_->exponent() != tritiumSolubility(db()).exponent()
+    )
+    {
+        // Sieverts on one side, Henry on the other: the face is in
+        // equilibrium with the bulk at a common pressure. Each face is
+        // solved exactly for the current cell value and linearised in it
+        const tritiumSolubility solubility(db());
+        const scalarField& T = patch().lookupPatchField<volScalarField>("T");
+        const scalarField K(solubility.K(T));
+        const scalarField Kb(bulkSolubility_->K(T));
+        const scalarField CP(patchInternalField());
+        const scalarField Gc(D*patch().deltaCoeffs());
+        const scalar n = solubility.exponent();
+
+        // Face value Cf + slope (CP' - CP), slope = dCf/dCP
+        forAll(*this, facei)
+        {
+            scalar slope;
+            const scalar Cf =
+                tritiumSolubility::mixedFace
+                (
+                    Gc[facei], K[facei], n,
+                    h_, Kb[facei],
+                    CP[facei], cBulk,
+                    slope
+                );
+
+            valueFraction()[facei] = 1 - slope;
+            refValue()[facei] = Cf;
+            refGrad()[facei] = patch().deltaCoeffs()[facei]*(Cf - CP[facei]);
+        }
+
+        mixedFvPatchScalarField::updateCoeffs();
+        return;
+    }
+
+    // Balance D (Ccell - C) deltaCoeff = h (kappa C - cBulk) on each face
+    const scalarField k(kappa());
 
     valueFraction() = h_*k/(D*patch().deltaCoeffs() + h_*k);
     refValue() = cBulk/k;

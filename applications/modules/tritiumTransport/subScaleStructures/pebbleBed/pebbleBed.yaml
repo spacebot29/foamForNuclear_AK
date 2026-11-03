@@ -1,0 +1,172 @@
+description: |-
+  Bed of spherical pebbles in the medium of a cell zone.
+
+  For example the breeder or multiplier pebbles of a pebble bed blanket,
+  with the purge gas as the medium. The pebbles, of diameter :math:`d`,
+  fill the fraction :math:`\phi` of the volume of the bed. Every pebble is
+  resolved along its radius in ``nCells`` uniform cells, with diffusion,
+  McNabb-Foster traps, decay and a source:
+
+  $$
+      \frac{\partial c}{\partial t} + \sum_i \frac{\partial C_{t,i}}{\partial t}
+      = \frac{1}{r^2} \frac{\partial}{\partial r}
+        \left( r^2 D_p \frac{\partial c}{\partial r} \right)
+      - \lambda \left( c + \sum_i C_{t,i} \right) + S
+  $$
+
+  $$
+      \frac{\partial C_{t,i}}{\partial t} = k_i c (n_i - C_{t,i})
+      - p_i C_{t,i} - \lambda C_{t,i}
+  $$
+
+  :math:`S` [1/m3/s] is the source per unit volume of pebble, e.g. the
+  tritium bred in a lithium ceramic: the field ``tritiumSource.<zone>`` of
+  the region, created by the structure, zero unless given in
+  ``0/<region>`` or mapped from another region (e.g. the tritium
+  production of a neutronics region), and written at every output time.
+  The source of the bed is :math:`\phi S` per unit volume.
+
+  The pebbles exchange tritium with the medium through their surface,
+  :math:`6 \phi / d` per unit volume of the bed. The flux crosses the mass
+  transfer resistance in the medium,
+
+  $$
+      k = \frac{Sh\, D}{d}, \quad Sh = a + b\, Re^m Sc^n, \quad
+      Re = \frac{|\mathbf{u}| d}{\nu}, \quad Sc = \frac{\nu}{D}
+  $$
+
+  (e.g. Wakao and Funazkri: :math:`a = 2`, :math:`b = 1.1`, :math:`m =
+  0.6`, :math:`n = 1/3`, with :math:`|\mathbf{u}|` the superficial
+  speed, :math:`1 - \phi` times the interstitial one), and leaves the
+  pebble in
+  equilibrium with the medium at the same
+  pressure. The pebble material has its own solubility, Sieverts or Henry;
+  with the other law in the medium the surface is solved exactly for the
+  current state and linearised in it.
+
+  The medium fills the rest of the cell, :math:`\alpha = 1 - \phi` on
+  the cells of the zone (see ``tritiumTransport``), constant in time.
+
+  The pebbles take the temperature of the medium. They have no outside:
+  what they release goes to the medium, as a negative ``into_<zone>`` in
+  the balance file of the region, and ``release_<zone>`` is zero.
+
+  Each solver iteration linearises the traps and the surface and solves
+  the radial system of every cell twice, for the sources of the pebble and
+  for a unit concentration of the medium, so the uptake is exactly linear
+  in the concentration of the medium for its solve. The conductance
+  between radial cells is the one of a spherical shell,
+  :math:`4\pi D_p/(1/r_a - 1/r_b)`, exact for the steady profile without
+  source.
+
+  The state of the pebbles is written at every output time to
+  ``<time>/<region>/subScale_<zone>`` and read back on restart; an absent
+  file means empty pebbles.
+
+admonitions:
+  - kind: warning
+    body: |-
+      ``decomposePar`` and ``reconstructPar`` do not split or join the
+      state of the pebbles: restart a parallel run with the same
+      decomposition, or delete the files to restart with empty pebbles.
+
+options:
+  - key: diameter
+    type: scalar
+    required: true
+    default:
+    description: Pebble diameter [m].
+
+  - key: volumeFraction
+    type: scalar
+    required: true
+    default:
+    description: Volume of the pebbles per unit volume of the bed, between 0 and 1.
+
+  - key: nCells
+    type: label
+    required: true
+    default:
+    description: Number of radial cells in a pebble.
+
+  - key: massTransfer
+    type: dictionary
+    required: true
+    default:
+    description: |-
+      Coefficients ``a``, ``b``, ``m``, ``n`` of the Sherwood number (each
+      zero if absent), e.g. ``{ a 2; b 1.1; m 0.6; n 0.333; }``.
+
+  - key: nu
+    type: Function1
+    required: true
+    default:
+    description: Kinematic viscosity of the medium [m2/s], function of T.
+
+  - key: material
+    type: dictionary
+    required: true
+    default:
+    description: |-
+      Pebble material: diffusivity ``D0`` [m2/s], ``ED`` [eV], solubility
+      ``KS0`` [1/m3/Pa^n], ``ES`` [eV], optionally ``solubilityLaw``
+      (``sieverts`` or ``henry``) and ``traps``, one sub-dictionary per
+      trap type as in the solver.
+
+usage:
+  - comment: |-
+      Lithium ceramic pebbles in a helium purge gas, the region following
+      Henry's law:
+    snippet: |-
+      breeder
+      {
+          type            pebbleBed;
+          diameter        1e-3;
+          volumeFraction  0.63;
+          nCells          10;
+          massTransfer
+          {
+              a               2;
+              b               1.1;
+              m               0.6;
+              n               0.333;
+          }
+          nu              1e-4;
+          material
+          {
+              D0              1e-7;
+              ED              1;
+              KS0             1e22;
+              ES              0;
+          }
+      }
+
+  - comment: |-
+      Source of the pebbles of zone ``breeder``, uniform, in
+      ``0/<region>/tritiumSource.breeder``:
+    snippet: |-
+      dimensions      [0 -3 -1 0 0 0 0];
+      internalField   uniform 1e17;
+      boundaryField
+      {
+          ".*"
+          {
+              type            zeroGradient;
+          }
+      }
+
+  - comment: |-
+      Or mapped in ``system/regionsDict`` from a neutronics region that
+      computes the tritium production per unit volume of pebble:
+    snippet: |-
+      mappings
+      {
+          breederTritium
+          {
+              neutroRegion
+              {
+                  sourceFields    (tritiumProduction);
+                  targetFields    (tritiumSource.breeder);
+              }
+          }
+      }

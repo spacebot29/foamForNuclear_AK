@@ -135,13 +135,17 @@ void Foam::lumpedWall::linearise
     forAll(cells_, i)
     {
         const label celli = cells_[i];
-        const scalar k = massTransfer(T[celli], magU[celli], D[celli]);
+
+        // magU is U*alpha so need to divide
+        const scalar k =
+            massTransfer(T[celli], magU[celli]/alpha_[i], D[celli]);
+        const scalar awCell = alpha_[i]*aw;
 
         scalar J, dJdC;
         flux(C[celli], T[celli], k, J, dJdC);
 
-        q1_[i] = aw*dJdC;
-        q0_[i] = aw*J - q1_[i]*C[celli];
+        q1_[i] = awCell*dJdC;
+        q0_[i] = awCell*J - q1_[i]*C[celli];
     }
 }
 

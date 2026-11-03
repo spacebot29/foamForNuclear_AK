@@ -309,7 +309,7 @@ void Foam::radialWall::linearise
         // surface c_s; the first half cell carries Gi (c_s - c_0). Without
         // c_s: flux in = A C - B c_0
         const scalar h =
-            twoPi*ri*massTransfer(Ti, magU[celli], D[celli]);
+            twoPi*ri*massTransfer(Ti, magU[celli]/alpha_[i], D[celli]);
         const scalar e = h*K/Kwi;
         const scalar Gi = twoPi*Dwi/lnRatio_[0];
         const scalar A = (h > 0) ? Gi*h/(Gi + e) : 0;
@@ -376,9 +376,10 @@ void Foam::radialWall::linearise
             cb[j] = (rb[j] - upper[j]*cb[j + 1])/max(diag[j], VSMALL);
         }
 
-        // Uptake per unit volume of the medium, exactly linear in C
-        q0_[i] = -B*ca[0]/Am;
-        q1_[i] = (A - B*cb[0])/Am;
+        // Uptake per unit volume of the cell (the medium fills the
+        // fraction alpha), exactly linear in C
+        q0_[i] = alpha_[i]*(-B*ca[0]/Am);
+        q1_[i] = alpha_[i]*((A - B*cb[0])/Am);
     }
 }
 
@@ -449,7 +450,8 @@ Foam::scalar Foam::radialWall::inventory() const
             perLength += Vw_[j]*cTotal;
         }
 
-        total += perLength*V[cells_[i]]/Am;
+        // Length of tube in the cell: alpha V/Am
+        total += alpha_[i]*(perLength*V[cells_[i]]/Am);
     }
 
     return returnReduce(total, sumOp<scalar>());
@@ -467,7 +469,7 @@ Foam::scalar Foam::radialWall::release() const
         const scalar perLength =
             gamma_[i]*state_[i][nW_ - 1] - delta_[i];
 
-        total += perLength*V[cells_[i]]/Am;
+        total += alpha_[i]*(perLength*V[cells_[i]]/Am);
     }
 
     return returnReduce(total, sumOp<scalar>());

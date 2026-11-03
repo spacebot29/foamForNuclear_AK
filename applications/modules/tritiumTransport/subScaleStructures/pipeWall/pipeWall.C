@@ -98,6 +98,7 @@ Foam::pipeWall::pipeWall
     subScaleStructure(name, dict, mesh),
     Dh_(dict.get<scalar>("Dh")),
     thickness_(dict.get<scalar>("thickness")),
+    volumeFraction_(dict.getOrDefault<scalar>("volumeFraction", 0)),
     shA_(0),
     shB_(0),
     shM_(0),
@@ -118,6 +119,14 @@ Foam::pipeWall::pipeWall
         FatalIOErrorInFunction(dict)
             << "Sub-scale structure " << name_ << ": Dh and thickness must "
             << "be positive" << exit(FatalIOError);
+    }
+
+    if (volumeFraction_ < 0 || volumeFraction_ >= 1)
+    {
+        FatalIOErrorInFunction(dict)
+            << "Sub-scale structure " << name_ << ": volumeFraction "
+            << volumeFraction_ << " must be within [0, 1)"
+            << exit(FatalIOError);
     }
 
     // The wall and the medium are in equilibrium with the same pressure:
@@ -162,6 +171,17 @@ Foam::pipeWall::pipeWall
             << "Sub-scale structure " << name_ << ": outside type " << type
             << " unknown; use sieverts or recombination"
             << exit(FatalIOError);
+    }
+}
+
+
+// * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
+
+void Foam::pipeWall::addVolumeFraction(scalarField& fraction) const
+{
+    forAll(cells_, i)
+    {
+        fraction[cells_[i]] += volumeFraction_;
     }
 }
 

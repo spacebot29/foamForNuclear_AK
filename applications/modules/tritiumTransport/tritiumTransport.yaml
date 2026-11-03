@@ -4,17 +4,20 @@ description: |-
   Any hydrogen isotope can be modelled. One region holds one material;
   materials are joined with the ``tritiumInterface`` boundary condition.
 
-  The mobile concentration :math:`C_m` [1/m3] obeys
+  The mobile concentration :math:`C_m` [1/m3 of medium] obeys
 
   $$
-      \frac{\partial C_m}{\partial t} + \nabla \cdot (\mathbf{u} C_m)
-      = \nabla \cdot \left( D \nabla C_m
-        + \frac{D Q^*}{k_B T^2} C_m \nabla T \right)
-      - \sum_i \left( \frac{\partial C_{t,i}}{\partial t} + \lambda C_{t,i} \right)
-      - \lambda C_m + S - q
+      \alpha \frac{\partial C_m}{\partial t}
+      + \nabla \cdot (\alpha \mathbf{u} C_m)
+      = \nabla \cdot \left( \alpha D \nabla C_m
+        + \frac{\alpha D Q^*}{k_B T^2} C_m \nabla T \right)
+      - \alpha \sum_i \left( \frac{\partial C_{t,i}}{\partial t}
+        + \lambda C_{t,i} \right)
+      - \alpha \lambda C_m + S - q
   $$
 
-  with the diffusivity :math:`D = D_0 \exp(-E_D/k_B T)`, the heat of
+  with :math:`\alpha` the volume fraction of the cell filled by the
+  medium (see below, one in a plain material), the diffusivity :math:`D = D_0 \exp(-E_D/k_B T)`, the heat of
   transport :math:`Q^*` (thermal diffusion), the decay constant
   :math:`\lambda`, the sources :math:`S` and the uptake :math:`q` by
   sub-scale structures (see ``subScaleStructure``). Each trap type :math:`i`
@@ -57,7 +60,8 @@ description: |-
   A flowing medium (liquid metal) is described by its velocity ``U``: a
   file in ``0/``, or a mapping from a fluid region (the ``0/U`` file must
   then exist in this region to receive it, with ``zeroGradient`` or
-  ``fixedValue`` patches). The interpolated face flux of ``U`` is not
+  ``fixedValue`` patches). The interpolated face flux of
+  :math:`\alpha` ``U`` is not
   exactly divergence-free on this mesh, so it is projected first, as in a
   pressure correction: :math:`\nabla^2 \psi = \nabla \cdot \phi`, with
   :math:`\psi = 0` on the patches where the flow leaves and zero gradient
@@ -65,6 +69,22 @@ description: |-
   outflow patches follow the current flow; walls carry no flux. The solver
   of ``fluxPotential`` can be set in ``fvSolution`` (default PCG,
   tolerance 1e-12).
+
+  In a porous region (e.g. the purge gas of a pebble bed, or a coarse
+  flow mesh with tubes) the sub-scale structures take part of the cells:
+  each gives its ``volumeFraction`` (pebbles, tubes and walls), the
+  medium fills the rest, :math:`\alpha = 1 - \sum` ``volumeFraction``
+  (one without structures), as with the structures of the porous
+  thermal-hydraulics. It is set once, constant in time, neither read
+  nor mapped. A velocity mapped from
+  a porous fluid region is its interstitial ``U``. :math:`C_m`, the traps and the
+  decay refer to the medium, so the inventories are integrals of
+  :math:`\alpha (C_m + \sum_i C_{t,i})`; the advected flux is the one of
+  :math:`\alpha \mathbf{u}`, the flux the fluid region conserves; the
+  field ``D`` holds the effective diffusivity :math:`\alpha D`, the
+  coefficient seen by the boundary conditions, so surfaces, interfaces and
+  closed gas volumes stay conservative. The sources :math:`S` and the
+  uptake :math:`q` of the structures are per unit volume of the cell.
 
   In a turbulent flow the turbulent viscosity ``nut`` of the fluid region
   (mapped like ``U``) adds the turbulent diffusivity
@@ -146,8 +166,9 @@ options:
     description: |-
       Structures too small to be meshed that exchange tritium with the
       medium, one sub-dictionary per cell zone (e.g. the walls of tubes
-      crossing a coarse mesh): see ``subScaleStructure``, ``lumpedWall`` and
-      ``radialWall``. Their uptake is an implicit sink of the mobile
+      crossing a coarse mesh, the pebbles of a pebble bed): see
+      ``subScaleStructure``, ``lumpedWall``, ``radialWall`` and
+      ``pebbleBed``. Their uptake is an implicit sink of the mobile
       equation and an outflow ``into_<zone>`` of the balance.
 
   - key: heatOfTransport
@@ -320,7 +341,8 @@ usage:
 
   - comment: |-
       Tritium carried by the flow of a fluid region (``0/fluidTritium/U``
-      must exist):
+      must exist); in a porous ``onePhase`` region ``U`` is the interstitial
+      velocity, and :math:`\alpha` comes from the sub-scale structures:
     snippet: |-
       mappings
       {

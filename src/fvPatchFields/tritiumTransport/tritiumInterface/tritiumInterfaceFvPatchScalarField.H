@@ -37,9 +37,9 @@ Description
     tungsten armour on a steel wall, or a steel wall wetted by PbLi.
 
     At equilibrium the gas pressure that each material would be in balance
-    with is the same on both sides. With C = K p^n this means the activity
-    a = C/K is continuous, so the concentration jumps by the ratio of the
-    solubilities:
+    with is the same on both sides. With C = K p^n and the same law on both
+    sides this means the activity a = C/K is continuous, so the
+    concentration jumps by the ratio of the solubilities:
 
         C1/K1(T) = C2/K2(T)
 
@@ -50,8 +50,13 @@ Description
         a_face = (G1 a1 + G2 a2)/(G1 + G2),    G = D K deltaCoeff
 
     Both solubilities are read from the material dictionaries of the two
-    regions, so nothing needs to be set here. Both materials must follow
-    the same solubility law (Sieverts or Henry).
+    regions, so nothing needs to be set here.
+
+    The two materials may follow different laws (Sieverts on one side,
+    Henry on the other): the pressure at the face is then the common
+    quantity, C1 = K1 p^1/2 and C2 = K2 p, and the face is a quadratic in
+    p^1/2, solved exactly for the current cell values and linearised in
+    the own cell value. It converges with the coupling iterations.
 
     The patch must be a mapped patch pointing to the neighbour region, and
     the neighbour patch must also use this condition.

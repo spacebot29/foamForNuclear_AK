@@ -36,7 +36,11 @@ Description
     Base of the sub-scale walls of a channel: the medium flows in the cells
     of the zone, inside tubes of hydraulic diameter Dh (a bundle of tubes
     if the cells hold several), whose walls of thickness t separate it from
-    the outside. The wetted area per unit volume of the medium is 4/Dh.
+    the outside. The tubes and walls fill the volumeFraction of the cells
+    (default zero), the medium the rest, alpha = 1 - volumeFraction. The
+    wetted area per unit volume of the medium is 4/Dh, 4 alpha/Dh per unit
+    volume of the cell; |U| is the interstitial speed, the superficial one
+    divided by alpha.
 
     What the wall models share:
 
@@ -62,6 +66,7 @@ Usage
         type            radialWall;     // or lumpedWall
         Dh              0.05;           // [m]
         thickness       0.003;          // [m]
+        volumeFraction  0.6;            // tubes and walls, default 0
         massTransfer
         {
             a               0;
@@ -133,6 +138,10 @@ protected:
         //- Wall thickness [m]
         const scalar thickness_;
 
+        //- Volume fraction of the cells of the zone filled by the tubes and
+        //  walls
+        const scalar volumeFraction_;
+
         //- Sherwood number Sh = a + b Re^m Sc^n
         scalar shA_, shB_, shM_, shN_;
 
@@ -201,6 +210,13 @@ public:
 
     //- Destructor
     virtual ~pipeWall() = default;
+
+
+    // Member Functions
+
+        //- Add the volumeFraction of the tubes and walls on the cells of
+        //  the zone
+        virtual void addVolumeFraction(scalarField& fraction) const;
 };
 
 
