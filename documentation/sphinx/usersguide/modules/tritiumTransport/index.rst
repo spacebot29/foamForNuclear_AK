@@ -131,9 +131,14 @@ dictionary ``subScaleStructures`` of ``tritiumTransportProperties``.
    ../../../cppapi/generated/modules/tritiumTransport/subScaleStructures/pebbleBed/pebbleBed
 
 
-Tutorial
---------
+Tutorials
+---------
 
 :doc:`../../tutorials/featureCases/1D_tritiumPermeation`: permeation through
 a wall in six variants (gas equilibrium, recombination, closed gas volume,
 kinetic surface, plasma implantation and thermal diffusion).
+
+:doc:`../../tutorials/featureCases/1D_tritiumPebbleBed`: tritium bred in
+the pebbles of a pebble bed, released into a purge gas flowing with a given
+velocity and carried to the outlet (``pebbleBed``, porous region, Sieverts
+pebbles in a Henry gas).

@@ -32,6 +32,7 @@ tutorials="
     featureCases/1D_PSBT_SC/PhaseII_Ex1_01_5215
     featureCases/1D_PSBT_SC/PhaseII_Ex2_04_6770
     featureCases/1D_PSBT_SC/PhaseII_Ex3_11-0312_power_increase
+    featureCases/1D_tritiumPebbleBed
     featureCases/1D_tritiumPermeation
     featureCases/2D_cavityBoussinesq
     featureCases/2D_externalSourceDiffusion

@@ -1,0 +1,159 @@
+#!/bin/bash
+#----------------------------------------------------------------------------#
+#       ______          _   __           ______                              #
+#      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___    #
+#     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \   #
+#    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /   #
+#    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/    #
+#    Copyright (C) 2015 - 2026 EPFL                                          #
+#----------------------------------------------------------------------------#
+
+cd ${0%/*} || exit 1    # Run from this directory
+
+#==============================================================================*
+
+# Source tutorial run functions
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+#==============================================================================*
+
+# --- Initialize the output file
+resFile=test.out
+rm -rf $resFile
+touch $resFile
+
+caseName=pebbleBed
+balanceFile=./$caseName/postProcessing/purgeGas/0/tritiumBalance.dat
+
+# ==========================
+# Functions
+# ==========================
+
+checkConvergence()
+{
+    caseDir=$1
+    endString=$(tail -3 ./$caseDir/log.GeN-Foam 2>/dev/null | grep End)
+    if [ "$endString" = "End" ]; then
+        echo 0
+    else
+        echo 1
+    fi
+}
+
+# Value of a column of the balance file at the last time step
+extract_last()
+{
+    column=$1
+    awk -v c=$column '
+        /^# Time/ { for (i = 2; i <= NF; i++) if ($i == c) col = i - 1 }
+        !/^#/ { v = $col }
+        END { printf "%.4e\n", v }
+    ' $balanceFile 2>/dev/null
+}
+
+# Largest relative balance error over all the time steps
+extract_maxImbalance()
+{
+    awk '
+        /^# Time/ { for (i = 2; i <= NF; i++) if ($i == "imbalance") col = i - 1 }
+        !/^#/ { v = ($col < 0 ? -$col : $col); if (v > m) m = v; n++ }
+        END { if (n) printf "%.1e\n", m }
+    ' $balanceFile 2>/dev/null
+}
+
+# 0 if |value - ref| <= tolerance
+isWithin()
+{
+    awk -v a=$1 -v b=$2 -v tol=$3 \
+        'BEGIN { d = a - b; if (d < 0) d = -d; print (d <= tol) ? 0 : 1 }'
+}
+
+# ==========================
+# Run simulation
+# ==========================
+
+echo -e "Run tutorial 1D_tritiumPebbleBed ...\n" | tee -a $resFile
+./Allrun >> log.simulation
+echo -e "Done running tutorial 1D_tritiumPebbleBed ...\n" | tee -a $resFile
+
+overallStatus=0
+
+# ==========================
+# Steady state: what the pebbles breed leaves with the purge gas
+# ==========================
+
+# Production: volumeFraction 0.63 x source 1e18 [1/m3/s] x bed 0.2 m3
+production=1.26e17
+tolerance=$(awk -v p=$production 'BEGIN { print 1e-3*p }')
+
+release=$(awk -v v=$(extract_last into_breeder) 'BEGIN { printf "%.4e", -v }')
+outflow=$(awk -v a=$(extract_last out_outlet) -v b=$(extract_last out_inlet) \
+    'BEGIN { printf "%.4e", a + b }')
+
+echo "Steady state, tritium bred in the pebbles = $production [1/s]:" | tee -a $resFile
+echo "| Quantity                        | Simulation | Expected   | Error [%] | Status |" | tee -a $resFile
+echo "|:--------------------------------|:----------:|:----------:|:---------:|:------:|" | tee -a $resFile
+
+for row in "Release from the pebbles [1/s]:$release" \
+           "Outflow, outlet + inlet [1/s]:$outflow"; do
+    name=${row%%:*}
+    sim=${row##*:}
+
+    if [ -n "$sim" ] && [ $(isWithin $sim $production $tolerance) -eq 0 ]; then
+        status="OK"
+    else
+        status="FAIL"
+        overallStatus=1
+    fi
+
+    error=$(awk -v a=$sim -v b=$production 'BEGIN { printf "%+.3f", 100*(a - b)/b }')
+    printf "| %-31s | %10s | %10s | %9s | %6s |\n" \
+        "$name" "$sim" "$(awk -v b=$production 'BEGIN { printf "%.4e", b }')" \
+        "$error" "$status" | tee -a $resFile
+done
+
+# Outlet concentration and partial pressure, for information: the outlet
+# carries alpha U C (alpha = 0.37, U = 0.1 m/s), the gas holds C = K p
+cOut=$(awk -v o=$(extract_last out_outlet) 'BEGIN { printf "%.4e", o/(0.37*0.1) }')
+pOut=$(awk -v c=$cOut 'BEGIN { printf "%.4e", c/2.0694e20 }')
+echo "" | tee -a $resFile
+echo "Outlet: tritium concentration $cOut [1/m3], partial pressure $pOut [Pa]" | tee -a $resFile
+
+# ==========================
+# Tritium is conserved
+# ==========================
+
+balanceTolerance=1e-6
+
+echo "" | tee -a $resFile
+echo "Tritium balance error (largest over the run, exact value 0):" | tee -a $resFile
+echo "| Case      | Converged | Balance error | Status |" | tee -a $resFile
+echo "|:----------|:---------:|:-------------:|:------:|" | tee -a $resFile
+
+if [ $(checkConvergence $caseName) -eq 0 ]; then
+    converged="YES"
+else
+    converged="NO"
+fi
+
+imbalance=$(extract_maxImbalance)
+
+if [ "$converged" = "YES" ] && [ -n "$imbalance" ] \
+&& [ $(isWithin $imbalance 0 $balanceTolerance) -eq 0 ]; then
+    status="OK"
+else
+    status="FAIL"
+    overallStatus=1
+fi
+
+printf "| %-9s | %9s | %13s | %6s |\n" \
+    "$caseName" "$converged" "${imbalance:--}" "$status" | tee -a $resFile
+
+# ==========================
+# Exit
+# ==========================
+
+exit $overallStatus
+
+
+#==============================================================================*

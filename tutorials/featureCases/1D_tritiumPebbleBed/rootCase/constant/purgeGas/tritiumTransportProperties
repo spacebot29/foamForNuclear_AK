@@ -1,0 +1,59 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+|       ______          _   __           ______                               |
+|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
+|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
+|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
+|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
+|    Copyright (C) 2015 - 2026 EPFL                                           |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      tritiumTransportProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Purge gas (helium): tritium diffusivity in the gas
+D0              1e-4;
+ED              0;
+
+// Tritium carried as molecules by an ideal gas: C = 2 p/(kB T), Henry's law
+// with K = 2/(kB T), here at the uniform 700 K
+KS0             2.0694e20;
+ES              0;
+solubilityLaw   henry;
+
+decay           off;
+
+subScaleStructures
+{
+    // Lithium ceramic pebbles filling 63 % of the bed: the purge gas fills
+    // the rest, alpha = 0.37
+    breeder
+    {
+        type            pebbleBed;
+        diameter        1e-3;
+        volumeFraction  0.63;
+        nCells          20;
+        massTransfer                    // Wakao and Funazkri
+        {
+            a               2;
+            b               1.1;
+            m               0.6;
+            n               0.333;
+        }
+        nu              5e-4;           // helium at 700 K and about 1 bar
+        material
+        {
+            D0              1e-7;
+            ED              0.555;
+            KS0             1e22;
+            ES              0;
+            solubilityLaw   sieverts;
+        }
+    }
+}
+
+// ************************************************************************* //
