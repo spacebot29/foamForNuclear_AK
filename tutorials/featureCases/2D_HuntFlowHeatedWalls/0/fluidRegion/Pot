@@ -1,0 +1,68 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2506                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      Pot;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [1 2 -3 0 0 -1 0];
+
+// Electric potential [V]
+internalField   uniform 0;
+
+boundaryField
+{
+    inlet
+    {
+        type            cyclic;
+    }
+
+    outlet
+    {
+        type            cyclic;
+    }
+
+    // Insulating side walls
+    vertical_walls
+    {
+        type            zeroGradient;
+    }
+
+    // Hartmann walls: coupled to the potential of the electrical wall region
+    // wallE. The patches are mapped to the thermal wall region wallTM (for
+    // the temperature), so the potential names its own neighbour: the
+    // patch of wallE on the same faces (sampleRegion, samplePatch). The wall
+    // potential that the fluid receives is relaxed between the sweeps of a
+    // time step (IQN-ILS, fluid side only; README.md)
+    fluidRegion_to_heatedWall
+    {
+        type            electricallyCoupledMixed;
+        Potnbr          Pot;
+        relaxation      IQN-ILS;
+        sampleRegion    wallE;
+        samplePatch     heatedWall_to_fluidRegion;
+        value           uniform 0;
+    }
+
+    fluidRegion_to_cooledWall
+    {
+        type            electricallyCoupledMixed;
+        Potnbr          Pot;
+        relaxation      IQN-ILS;
+        sampleRegion    wallE;
+        samplePatch     cooledWall_to_fluidRegion;
+        value           uniform 0;
+    }
+}
+
+
+// ************************************************************************* //

@@ -10,6 +10,10 @@ thermalHydraulics/jumpDiscontinuousCyclicAMI/jumpDiscontinuousCyclicAMIFvPatchFi
 thermalHydraulics/pressureJumpAMI/pressureJumpAMIFvPatchScalarField.C
 thermalHydraulics/conditionalCyclicAMI/conditionalCyclicAMIFvPatchVectorField.C
 thermalHydraulics/pressureTank/pressureTankFvPatchScalarField.C
+MHD/electricallyCoupledMixed/electricallyCoupledMixedFvPatchScalarField.C
+MHD/integralHartmann/integralHartmannFvPatchField.C
+MHD/thinConductiveWall/thinConductiveWallFvPatchField.C
+
 
 
 neutronics/albedoSP3/albedoSP3FvPatchField.C

@@ -1,0 +1,50 @@
+EXE_INC = \
+    -I./.. \
+    -I./include \
+    -I./include/sigmaModel \
+    -I./onePhaseMHD \
+    -I./onePhaseMHD/include \
+    -I./onePhaseMHD/include/equations \
+    -I./../../../src/multiRegion/lnInclude \
+    -I./../../../src/porousMediaModels/lnInclude \
+    -I./../../../src/profiles/lnInclude \
+    -I./../../../src/interpolationModels/lnInclude \
+    -I./../../../src/solutionControl/lnInclude \
+    -I./../../../src/fvPatchFields/lnInclude \
+    -I./../../../src/patches/lnInclude \
+    -I$(LIB_SRC)/transportModels/compressible/lnInclude \
+    -I$(LIB_SRC)/thermophysicalModels/basic/lnInclude \
+    -I$(LIB_SRC)/transportModels/incompressible/transportModel \
+    -I$(LIB_SRC)/TurbulenceModels/compressible/lnInclude \
+    -I$(LIB_SRC)/TurbulenceModels/turbulenceModels/lnInclude \
+    -I$(LIB_SRC)/TurbulenceModels/phaseCompressible/lnInclude \
+    -I$(LIB_SRC)/finiteVolume/lnInclude \
+    -I$(LIB_SRC)/sampling/lnInclude \
+    -I$(LIB_SRC)/dynamicMesh/lnInclude \
+    -I$(LIB_SRC)/dynamicFvMesh/lnInclude \
+    -I$(LIB_SRC)/parallel/reconstruct/reconstruct/lnInclude \
+    -I$(LIB_SRC)/meshTools/lnInclude \
+
+LIB_LIBS = \
+    -L$(FOAM_USER_LIBBIN) \
+    -lFvPatchFields \
+    -lincompressibleTransportModels \
+    -lcompressibleTransportModels \
+    -lfluidThermophysicalModels \
+    -lspecie \
+    -lturbulenceModels \
+    -lcompressibleTurbulenceModels \
+    -lfiniteVolume \
+    -lfvOptions \
+    -lsampling \
+    -lsurfMesh \
+    -ldynamicMesh \
+    -ldynamicFvMesh \
+    -lreconstruct \
+    -lthermoTools \
+    -lmeshTools \
+
+ifneq (,$(findstring ECI4FOAM,$(LIB_ECI4FOAM)))
+    EXE_INC += -I$(LIB_ECI4FOAM)/src/externalComm/lnInclude
+    LIB_LIBS += -lexternalComm
+endif

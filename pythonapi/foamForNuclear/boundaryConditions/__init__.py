@@ -11,6 +11,7 @@ from .coupledUniformExternalValue import *
 from .customPatch import *
 from .cyclic import *
 from .cyclicAMI import *
+from .electricallyCoupledMixed import *
 from .empty import *
 from .epsilonWallFunction import *
 from .fixedDisplacementZeroShear import *
@@ -25,6 +26,7 @@ from .gapContact import *
 from .gapPressure import *
 from .implicitGapContact import *
 from .inletOutlet import *
+from .integralHartmann import *
 from .kqRWallFunction import *
 from .lumpedMassWallTemperature import *
 from .mappedPatch import *
@@ -45,9 +47,11 @@ from .prghTotalPressure import *
 from .resistiveGap import *
 from .symmetry import *
 from .slip import *
+from .thinConductiveWall import *
 from .topCladRingPressure import *
 from .totalPressure import *
 from .tractionDisplacement import *
+from .turbulentTemperatureCoupledBaffleMixed import *
 from .uniformFixedValue import *
 from .unilateralContact import *
 from .coolantChannel import *

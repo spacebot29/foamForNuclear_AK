@@ -1,0 +1,521 @@
+type_name: electricallyCoupledMixed
+
+description: |
+  Electric-potential boundary condition that couples two regions in electrical contact.
+
+  The condition imposes the continuity of the electric potential $\phi$ and
+  of the normal current $\sigma\,\partial\phi/\partial n$ across an interface
+  between two regions, typically an :ref:`onePhaseMHD <onePhaseMHD>` fluid
+  region and an :ref:`electricalConduction <electricalConduction>` wall region. It is the
+  electrical counterpart of
+  ``compressible::turbulentTemperatureCoupledBaffleMixed``. It is the most
+  general wall treatment: it makes no assumption on the wall thickness,
+  conductivity or geometry.
+
+  Requirements:
+
+  - the neighbour patch is found either from the patch, which is then a ``mappedWall`` (any ``mappedPatchBase`` patch) that maps onto the matching patch of the other region, e.g. as created by ``splitMeshRegions``, or from own sampling entries in the field entry (below); otherwise the run stops at start-up;
+  - the condition is used on both sides of the interface, with ``Potnbr`` naming the potential field of the other region;
+  - both regions register a field ``sigma``, as both MHD solvers do (:ref:`sigmaModel <sigmaModel>`);
+  - the fluid side is a no-slip wall, so that $(\mathbf{u}\times\mathbf{B}_0)\cdot\hat{\mathbf{n}} = 0$ there.
+
+  The coupling is explicit. The condition takes the potential of the
+  neighbour cells and the conductances of both sides each time it is
+  evaluated; the two regions exchange values when they solve their potential
+  equations. The convergence of the coupled potential, and the option
+  ``tightPotentialCoupling`` that iterates it within a time step, are
+  discussed in :ref:`usersguide_MHD_multiRegion`. The condition runs in
+  parallel, also with the interface cut by the decomposition.
+
+  Relaxation (optional, ``relaxation IQN-ILS``): the potential that the
+  fluid side receives can be relaxed by the interface quasi-Newton method
+  IQN-ILS, as in partitioned fluid-structure interaction, so that
+  ``picardLoopNoFluid`` converges the coupled potentials in far fewer
+  sweeps. The condition then also measures the coupling error, and the loop
+  can stop on it (formulation below). The converged solution is unchanged.
+  Two more entries, ``freeLevel`` and ``reuseSteps``, are meant for large
+  3-D interfaces, e.g. a breeding-blanket cell (formulation and tips below).
+
+  Own sampling: any of the ``mappedPatchBase`` keywords ``sampleRegion``,
+  ``samplePatch``, ``sampleMode``, ``sampleWorld``, ``coupleGroup`` and
+  ``sampleDatabase`` in the field entry makes the condition use its own
+  sampling instead of that of the patch, as OpenFOAM's ``mappedField`` does.
+  The patch then need not be mapped, or can be mapped to another region.
+  This is how a heated wall is modelled with two regions on the same mesh:
+  the fluid wall patch is mapped to the thermal wall region
+  (``extendedThermoMechanics``) for the temperature, while the fluid
+  potential samples the electrical wall region (``electricalConduction``).
+  Without these keywords the condition uses the patch, as before. The
+  neighbour patch must coincide with this patch (``sampleMode
+  nearestPatchFace``, the default, or ``nearestPatchFaceAMI``); the offset
+  keywords ``offsetMode``, ``offset``, ``offsets`` and ``distance`` stop the
+  run with an error, in any entry of the condition. The condition on the neighbour side is unchanged: it
+  uses its own patch, which maps back onto the fluid.
+
+formulation: |
+  The condition is a mixed condition with reference gradient zero, reference
+  value equal to the potential $\phi_{nb}$ of the neighbour-region cell next
+  to the face, and value fraction
+
+  $$
+  w = \frac{\sigma_{nb}\,\delta_{nb}}{\sigma_{nb}\,\delta_{nb} + \sigma_{own}\,\delta_{own}}
+  $$
+
+  where $\delta = 1/\Delta n$ is the inverse normal distance between face and
+  cell centre and $\sigma$ the boundary value of the field ``sigma`` on each
+  side. The face potential is
+
+  $$
+  \phi_f = w\,\phi_{nb} + (1-w)\,\phi_{own}
+  $$
+
+  which satisfies
+  $\sigma_{own}\delta_{own}(\phi_f - \phi_{own}) = \sigma_{nb}\delta_{nb}(\phi_{nb} - \phi_f)$,
+  i.e. the continuity of $\phi$ and of $\sigma\,\partial\phi/\partial n$ at
+  the interface.
+
+  **Relaxation.** Each sweep of the region loop maps the reference value
+  $x$ given to the relaxed side to the neighbour potential after the
+  neighbour's solve, $H(x)$; the residual is $r = H(x) - x$. Without
+  relaxation $x$ is the latest neighbour potential (a fixed-point
+  iteration, which converges slowly when the wall conductance is small
+  compared with the fluid's: about 0.97 per sweep in a duct test at
+  Ha = 500, $c = 0.01$). With ``relaxation IQN-ILS``, $x$ is updated once
+  per neighbour solve:
+
+  - a sequence starts with every call of the fluid solver's first sweep
+    (each time step, or each repetition of the loop); its first update sets
+    $x$ to the neighbour potential;
+  - IQN-ILS: $x \leftarrow H(x_k) + W c$, with $c$ the least-squares
+    solution of $V c = -r_k$; the columns of $V$ and $W$ are the
+    differences of $r$ and of $H(x)$ between successive updates, newest
+    first (at most ``maxColumns``, and at most half the faces of the patch;
+    a column whose part independent of the newer ones is below
+    ``filterTolerance`` of its norm is dropped). Without ``reuseSteps`` the
+    columns of the previous sequence are dropped;
+  - the second and third updates use $x \leftarrow x +$
+    ``initialRelaxation`` $r$: the first sweep of a sequence also solves
+    the flow, after the last potential solve of the fluid, so the second
+    update belongs to another map and starts no secant information. With
+    ``reuseSteps``, the kept columns give quasi-Newton steps from the second
+    update on; new differences still start at the fourth.
+
+  IQN-ILS works per relaxed patch: each patch keeps its own columns and
+  solves its own least-squares problem. For a linear coupling, as long as
+  no column is dropped, it is equivalent to GMRES for that patch. With
+  several relaxed patches in one field the update is block-diagonal, and it
+  converges more slowly than one update for all of them (tips below): where
+  the mesh allows it, couple a field through one patch. One patch may hold
+  several walls, as ``splitMeshRegions`` writes them.
+
+  At convergence $r = 0$ and $x$ equals the neighbour potential: the
+  converged solution is that of the condition without relaxation (with
+  ``freeLevel``, $r$ converges to a uniform value, as in the limit of the
+  unrelaxed iteration: below). The coupling residual is
+
+  $$
+  \varepsilon = \frac{\max\left(\max|\Delta x|,\ \max|r|\right)}{\max\left(\mathrm{range}_{patch}(x),\ 10^{-3}\,\mathrm{range}_{region}(\phi)\right)}
+  $$
+
+  from the fourth update of a sequence on, the first with secant
+  information (not known before: the change of a fixed-point step
+  understates the error by about $1/(1-\lambda)$ for a contraction factor
+  $\lambda$ per sweep, e.g. 30 times for 0.97). With
+  ``tightPotentialCoupling``, ``onePhaseMHD`` gives ``picardLoopNoFluid`` the
+  larger of $\varepsilon$ and the initial residual of its potential solve,
+  so the loop makes at least 4 sweeps. The coupling residual cannot fall
+  below the tolerance of the potential solves: keep ``maxResidual`` about
+  10 times above the tolerances of the potential solvers of both regions.
+
+  **Free potential level** (``freeLevel``). When no condition of the two
+  fields fixes the potential (no ``fixedValue``, no electrode), its level is
+  a free mode: $H(x + a) = H(x) + a$ for a uniform $a$. The current balances
+  of the two regions then make $\sum_f K_f\,|S_f|\,r_f$ over the patch the
+  same for every $x$, where $K_f$ is the conductance per area of the two
+  half cells next to the face in series. This sum is the net current that
+  enters the two regions through their other boundaries, e.g. through a
+  ``zeroGradient`` outlet, where the current density is
+  $\sigma(\mathbf{u}\times\mathbf{B}_0)\cdot\hat{\mathbf{n}}$. No iteration
+  can remove that part of the residual: at convergence $r$ is uniform, equal
+  to that current divided by $\sum_f K_f|S_f|$, as in the limit of the
+  unrelaxed iteration, whose level drifts by that amount in every sweep.
+  Without ``freeLevel``, IQN-ILS fits that part in its least squares, its
+  changes of $x$ grow erratic, and the coupling residual cannot fall below
+  it. With ``freeLevel``, the weighted mean of $r$ (weights $K_f|S_f|$) is
+  removed before the relaxation and the coupling residual, every update
+  after the first of a sequence keeps the weighted mean of $x$, and the log
+  line of each update prints the weighted sum as ``current imbalance``.
+
+  The sum is exactly the same for every $x$ only for converged solves, the
+  same face conductances $K_f$ in the two solves of a sweep, and matching
+  faces. It drifts a little with $x$ when a condition on another patch
+  depends on the interface potential, when the conductivities change
+  between the two solves ($\sigma(T)$ with the energy solved in the further
+  sweeps, or a wall conductivity mapped in every sweep, as in the tutorial
+  ``2D_HuntFlowHeatedWalls``), or with ``nearestPatchFaceAMI`` and faces
+  that do not match.
+
+  ``freeLevel`` needs exactly one ``electricallyCoupledMixed`` patch in each
+  of the two fields, the neighbour in the same world, and no condition of
+  the two fields that fixes a value (found from ``fixesValue()``, so a
+  condition that ties the level through a gradient is missed). These
+  preconditions are checked once, and the run stops with an error
+  otherwise; it also stops if the conductances of the exchange sum to zero.
+  The fluid and the walls must also form one connected conductor, each wall
+  touching the same connected fluid; this is not checked. ``freeLevel``
+  removes one weighted mean over the patch: if the patch holds the walls of
+  separate conductors (e.g. two ducts that touch no common fluid), each
+  conductor keeps part of its own imbalance and its own free level, so the
+  residual floor returns and the coupling stalls as without ``freeLevel``,
+  and IQN-ILS can move the levels of the conductors against each other. Do
+  not set ``freeLevel`` then.
+
+  **Columns of earlier time steps** (``reuseSteps``). The columns of the
+  last ``reuseSteps`` sequences (time steps) are kept for the next ones,
+  within ``maxColumns``; the oldest go first. The potential equations are
+  linear in the potential, and their matrices do not change from step to
+  step while the conductivities and the mesh do not. So the secant
+  information stays valid, and the columns gather the slowly converging
+  modes over the steps. With $\sigma(T)$ or a moving mesh the old columns
+  are approximate: the convergence slows, the converged solution is the
+  same. Set ``freeLevel`` with it when the level is free: the residual
+  differences cannot see the level, and columns of earlier steps make it
+  drift (a warning says so, for a neighbour in the same world).
+
+  **Cost.** The QR factorisation of the columns is rebuilt at every update,
+  with one global reduction per inner product: about $n^2/2$ reductions for
+  $n$ columns. With ``reuseSteps`` and a few hundred columns this costs
+  about a third more CPU time on 4 ranks (+35 % with 200 columns on a
+  breeding-blanket cell), and more on many ranks. A faster QR is planned.
+
+admonitions:
+  - kind: note
+    body: |
+      The normal current on the fluid side is :math:`\sigma\,\partial\phi/\partial n`
+      only at a no-slip wall. With a slip or moving wall the term
+      :math:`\sigma(\mathbf{u}\times\mathbf{B}_0)\cdot\hat{\mathbf{n}}` is
+      missing from the interface balance.
+  - kind: note
+    body: |
+      Restart: the condition writes ``refValue``, ``refGradient`` and
+      ``valueFraction`` and reads them back, so ``startFrom latestTime`` is
+      safe. Without these entries the first evaluation starts from a
+      fixed value equal to ``value``. With own sampling it also writes its
+      sampling entries (``sampleMode``, ``sampleRegion``, ``samplePatch``),
+      so the restarted run samples the same region. With
+      ``relaxation IQN-ILS`` it writes ``relaxation``, ``initialRelaxation``,
+      ``maxColumns`` and ``filterTolerance``, ``reuseSteps`` if it is above
+      0, and ``freeLevel`` if it is true; with ``none`` it writes none of
+      them. The relaxation state is not written: a restart starts it anew.
+      Without ``reuseSteps`` a restarted run therefore continues as the
+      uninterrupted one. With ``reuseSteps`` it drops the kept columns, so
+      the next steps warm up again and agree with the uninterrupted run only
+      within the loop tolerance.
+  - kind: tip
+    body: |
+      **Relaxation settings.** Use ``relaxation IQN-ILS`` on the fluid side,
+      with ``picardLoopNoFluid`` and ``tightPotentialCoupling`` in both
+      regions.
+      In a duct at Ha = 500 with :math:`c = 0.01` (October 2026 tests):
+
+      - transient, loop stopping at a coupling residual of
+        :math:`10^{-8}`: 17 sweeps per time step (median) against 153
+        without relaxation; the flow rate stayed within
+        :math:`2.3\cdot10^{-7}` of the converged coupling;
+      - steady state: 10 relaxed sweeps per step (``maxResidual 0``), or
+        ``maxResidual`` :math:`10^{-10}` with ``maxIterations 30`` (potential
+        solvers at :math:`10^{-11}` in the fluid and :math:`10^{-13}` in the
+        wall), reached :math:`10^{-6}` of the steady flow rate in 275 and 281
+        time steps, against 951 with 10 unrelaxed sweeps. A loop tolerance of
+        :math:`10^{-8}` was too loose near the steady state (1825 steps):
+        when the change of the interface potential within a step approaches
+        the noise of the linear solvers, the relaxation loses its
+        information and the loop stops after 4 sweeps.
+
+      The tutorial ``featureCases/2D_HuntFlowExplicitWalls`` (Ha = 1000,
+      :math:`c = 10^{-3}`) uses ``relaxation IQN-ILS`` with 6 sweeps per
+      time step (``maxIterations 6``, ``maxResidual 0``): its pressure-drop
+      coefficient is within 0.1 % of the converged value from step 763.
+
+      The coupling residual is printed from the fourth sweep of a time step.
+      With ``IQN-ILS`` the error of the interface potential was at most 0.8
+      times the coupling residual in single-step tests on the duct; without
+      secant information (``maxColumns 0``) it was up to 30 times larger. A
+      coupling error is amplified in the pressure drop: set ``maxResidual``
+      about 10 times below the accuracy wanted, and about 10 times above the
+      tolerances of the potential solvers.
+  - kind: tip
+    body: |
+      **One coupled patch per field.** The relaxation works per patch. In a
+      reduced 3-D duct with two floating walls (October 2026 tests), the
+      first four time steps needed 200 (the limit), 116, 75 and 62 sweeps to
+      reach a coupling residual of :math:`10^{-8}` with the walls on two
+      patches, against 200, 63, 40 and 37 with both walls on one patch. The
+      tutorial ``2D_HuntFlowExplicitWalls`` couples its two walls through
+      one patch.
+  - kind: tip
+    body: |
+      **Large 3-D interfaces.** On the three-dimensional WCLL
+      breeding-blanket cell (three regions, 4 MPI ranks, 23 784 interface
+      faces) the coupling did not converge in 50 sweeps per time step without
+      ``freeLevel`` and ``reuseSteps``. Current crosses the ``zeroGradient``
+      outlet, so part of the residual cannot be removed; and the exchange
+      contracts each mode of the interface potential by about
+      :math:`1/(1 + \sigma k/K)` per sweep, with :math:`k` its wavenumber
+      along the interface, :math:`\sigma` the conductivity of the fluid and
+      :math:`K`, about :math:`10^9` S/m², the conductance per area of the
+      two half cells next to the face in series, so the 2-D interface has
+      many slow modes. With ``freeLevel true; reuseSteps 8; maxColumns 200``
+      every step from the fifth reached a coupling residual of
+      :math:`10^{-6}`, in 25 to 32 sweeps from the 11th step on. The pressure drop stayed within
+      :math:`1.6\cdot10^{-5}` of the converged coupling in steps 5 to 13
+      (the steps of the reference run), and within :math:`7\cdot10^{-5}` in
+      steps 2 to 4. Without these entries the interface potential after 50
+      sweeps was about 0.8 % of its range from the converged coupling with
+      ``IQN-ILS``, and 3.4 % unrelaxed. At a coupling residual of
+      :math:`10^{-6}` the error was 7 times larger than the residual.
+
+options:
+  - key: Potnbr
+    type: word
+    required: true
+    default:
+    description: |
+      Name of the potential field in the neighbour region, normally ``Pot``.
+  - key: value
+    type: scalarField
+    required: true
+    default:
+    description: |
+      Initial face potential [V], e.g. ``uniform 0``.
+  - key: sampleRegion
+    type: word
+    required: false
+    default: the patch's neighbour
+    description: |
+      Own sampling: region of the neighbour patch, e.g. the electrical wall
+      region when the patch is mapped to the thermal wall region. Without
+      any sampling keyword the condition uses the ``mappedPatchBase`` of the
+      patch.
+  - key: samplePatch
+    type: word
+    required: false
+    default:
+    description: |
+      Own sampling: the neighbour patch in ``sampleRegion``. It must
+      coincide with this patch.
+  - key: sampleMode
+    type: word
+    required: false
+    default: nearestPatchFace
+    description: |
+      Own sampling: ``nearestPatchFace`` or ``nearestPatchFaceAMI``; the
+      other modes stop the run. ``sampleWorld``, ``coupleGroup`` and
+      ``sampleDatabase`` are also accepted, as in ``mappedPatchBase``.
+  - key: offsetMode, offset, offsets, distance
+    type:
+    required: false
+    default:
+    description: |
+      Not supported: the run stops with an error if any of them is given.
+  - key: relaxation
+    type: word
+    required: false
+    default: none
+    description: |
+      Relaxation of the neighbour potential that this side receives:
+      ``none`` or ``IQN-ILS`` (recommended). Use it on the fluid side only,
+      with ``picardLoopNoFluid`` and ``tightPotentialCoupling`` in both
+      regions. Without ``tightPotentialCoupling`` in the fluid it has no
+      effect (warning at start-up); without it in the wall, the condition
+      sees no new wall solve after the first sweep (warning in the third
+      sweep, once). With ``picardLoop`` it starts anew in every sweep and
+      has no effect, and no warning says so. With ``none``, the five entries
+      below (``initialRelaxation`` to ``freeLevel``) are not read, and a
+      warning names those that the field entry holds when the field is read
+      (``Patch <patch> of field Pot has no relaxation (relaxation none): its
+      entries (<entries>) are read only with relaxation IQN-ILS, and are
+      ignored.``).
+  - key: initialRelaxation
+    type: scalar
+    required: false
+    default: 1
+    description: |
+      ``IQN-ILS``: factor of the updates without secant information (without
+      columns): the second and third update of each sequence when no columns
+      are kept from earlier steps, every update with ``maxColumns 0``, and
+      any update whose columns were all dropped. Positive.
+  - key: maxColumns
+    type: label
+    required: false
+    default: 50
+    description: |
+      ``IQN-ILS``: largest number of columns kept, newest first; at most
+      half the number of faces of the patch are used. 0 gives a constant
+      relaxation by ``initialRelaxation``.
+  - key: filterTolerance
+    type: scalar
+    required: false
+    default: 0.01
+    description: |
+      ``IQN-ILS``: a column whose part independent of the newer columns is
+      below this fraction of its norm is dropped (QR filter). Between 0 and
+      1, both excluded.
+  - key: reuseSteps
+    type: label
+    required: false
+    default: 0
+    description: |
+      ``IQN-ILS``: keep the columns of this many earlier sequences (time
+      steps), within ``maxColumns``, the oldest dropped first. For large 3-D
+      interfaces, with ``freeLevel`` when no condition fixes the potential
+      (formulation; a warning says so otherwise). The cost of an update grows
+      with the square of the number of columns. 0 or more.
+  - key: freeLevel
+    type: bool
+    required: false
+    default: "false"
+    description: |
+      ``IQN-ILS``: for a free potential level (no condition fixes it). The
+      current imbalance, the part of the residual that no iteration can
+      remove, is left out of the relaxation and of the coupling residual,
+      and the updates keep the level (formulation). Needs no fixed value,
+      one coupled patch in each field and the neighbour in the same world
+      (checked: fatal error otherwise), and one connected conductor (not
+      checked).
+  - key: refValue, refGradient, valueFraction
+    type: scalarField
+    required: false
+    default:
+    description: |
+      Mixed-condition state written by the condition. Read on restart; give
+      all three or none.
+  - key: interpolationScheme
+    type: word
+    required: false
+    default:
+    description: |
+      Inherited from ``mappedPatchFieldBase``; required only if the mapped
+      patch uses ``sampleMode nearestCell``. Use ``nearestPatchFace`` for a
+      conformal interface. The other inherited entries (``field``,
+      ``setAverage``, ``average``) are not used.
+
+usage:
+  - title: Fluid-wall interface
+    comment: |
+      The same entry is used in ``0/<fluidRegion>/Pot`` on the fluid patch and
+      in ``0/<solidRegion>/Pot`` on the solid patch, here for the verified duct
+      with explicit Hartmann walls.
+    snippet: |
+      // 0/fluid/Pot
+      "(hartmann_top|hartmann_bottom)"
+      {
+          type            electricallyCoupledMixed;
+          Potnbr          Pot;
+          value           uniform 0;
+      }
+
+      // 0/hwall/Pot
+      "(hwall_top_to_fluid|hwall_bottom_to_fluid)"
+      {
+          type            electricallyCoupledMixed;
+          Potnbr          Pot;
+          value           uniform 0;
+      }
+  - title: Fluid potential coupled to an electrical wall region (own sampling)
+    comment: |
+      Heated wall modelled by two regions on the wall mesh: ``wallTM``
+      (``extendedThermoMechanics``) and ``wallE`` (``electricalConduction``).
+      The fluid patch ``hartmann_top`` is a ``mappedWall`` towards ``wallTM``
+      (temperature coupling); the potential samples ``wallE``. In ``wallE``
+      the patch maps back onto the fluid, so its entry needs no sampling
+      keywords.
+    snippet: |
+      // 0/fluid/Pot
+      hartmann_top
+      {
+          type            electricallyCoupledMixed;
+          Potnbr          Pot;
+          sampleRegion    wallE;
+          samplePatch     hwall_top_to_fluid;
+          value           uniform 0;
+      }
+
+      // 0/wallE/Pot
+      hwall_top_to_fluid
+      {
+          type            electricallyCoupledMixed;
+          Potnbr          Pot;
+          value           uniform 0;
+      }
+  - title: Relaxed coupling (fluid side)
+    comment: |
+      The fluid side relaxes the wall potential it receives; the wall side
+      stays unrelaxed. Both regions set ``tightPotentialCoupling``, and the
+      loop stops on the coupling residual (``system/regionsDict``). Keep the
+      tolerances of the potential solvers of both regions about 10 times
+      below ``maxResidual`` (here :math:`10^{-11}` or below).
+    snippet: |
+      // 0/fluid/Pot
+      "(hartmann_top|hartmann_bottom)"
+      {
+          type            electricallyCoupledMixed;
+          Potnbr          Pot;
+          relaxation      IQN-ILS;
+          value           uniform 0;
+      }
+
+      // system/regionsDict, Level_1
+      maxResidual     1e-10;    // coupling residual and potential residuals
+      maxIterations   30;
+
+      // system/fluid/fvSolution
+      onePhaseMHD { tightPotentialCoupling true; }
+
+      // system/wallE/fvSolution
+      electricalConduction { tightPotentialCoupling true; }
+  - title: Large 3-D interface (fluid side)
+    comment: |
+      Entries of the breeding-blanket cell of the tip above, in the
+      three-region set-up of :ref:`usersguide_MHD_multiRegion`: one patch
+      holds all the walls that touch the fluid, and no condition fixes the
+      potential.
+    snippet: |
+      // 0/pbli/Pot
+      pbli_to_steel
+      {
+          type            electricallyCoupledMixed;
+          Potnbr          Pot;
+          sampleRegion    steelE;
+          samplePatch     steel_to_pbli;
+          relaxation      IQN-ILS;
+          freeLevel       true;     // no condition fixes the potential
+          reuseSteps      8;        // keep the columns of 8 time steps
+          maxColumns      200;
+          value           uniform 0;
+      }
+  - title: Mapped patch on the solid side
+    comment: |
+      ``constant/hwall/polyMesh/boundary``: the patch maps onto the fluid patch
+      ``hartmann_top`` of the region ``fluid``.
+    snippet: |
+      hwall_top_to_fluid
+      {
+          type            mappedWall;
+          inGroups        2(wall mappedPatch);
+          nFaces          80;
+          startFace       158;
+          sampleMode      nearestPatchFace;
+          sampleRegion    fluid;
+          samplePatch     hartmann_top;
+      }
+  - title: Monitoring the interface current
+    comment: |
+      With the debug switch on, the condition prints the total current through
+      each interface patch and the range of the wall potential at every
+      evaluation (``system/controlDict``).
+    snippet: |
+      DebugSwitches
+      {
+          electricallyCoupledMixed    1;
+      }

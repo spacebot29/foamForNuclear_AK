@@ -1031,6 +1031,7 @@ Materials
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/PoissonRatio/PoissonRatioConstant
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/PoissonRatio/PoissonRatioMatproZircaloy
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/PoissonRatio/PoissonRatioModel
+   generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/PoissonRatio/PoissonRatioPolynomial
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/PoissonRatio/PoissonRatioTobbe1515Ti
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/PoissonRatio/constantPoissonRatioMolybdenum
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/PoissonRatio/constantPoissonRatioUO2
@@ -1046,6 +1047,7 @@ Materials
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/YoungModulus/YoungModulusParfumeBuffer
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/YoungModulus/YoungModulusParfumePyC
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/YoungModulus/YoungModulusParfumeSiC
+   generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/YoungModulus/YoungModulusPolynomial
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/YoungModulus/YoungModulusSckCenUPuO2
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/YoungModulus/YoungModulusSneadSiC
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/YoungModulus/YoungModulusTobbe1515Ti
@@ -1057,6 +1059,7 @@ Materials
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/conductivity/conductivityNfirUO2
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/conductivity/conductivityParfumeBuffer
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/conductivity/conductivityParfumeSiC
+   generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/conductivity/conductivityPolynomial
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/conductivity/conductivityRelapZircaloy
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/conductivity/conductivitySwindemanHastelloyN
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/conductivity/conductivityTobbe1515Ti
@@ -1072,11 +1075,13 @@ Materials
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/density/densityConstant
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/density/densityIaeaZircaloy
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/density/densityModel
+   generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/density/densityPolynomial
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/density/densitySchumann1515Ti
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/emissivity/constantEmissivityMolybdenum
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/emissivity/constantEmissivityZircaloy
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/emissivity/emissivityConstant
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/emissivity/emissivityModel
+   generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/emissivity/emissivityPolynomial
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/emissivity/emissivityRelapUO2
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/heatCapacity/heatCapacityBanerjee1515Ti
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/heatCapacity/heatCapacityConstant
@@ -1087,7 +1092,9 @@ Materials
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/heatCapacity/heatCapacityMatproZircaloy
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/heatCapacity/heatCapacityModel
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/heatCapacity/heatCapacityMolybdenum
+   generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/heatCapacity/heatCapacityPolynomial
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/heatCapacity/heatCapacitySneadSiC
+   generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/polynomialProperty/polynomialProperty
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/thermalExpansion/thermalExpansionConstant
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/thermalExpansion/thermalExpansionGehr1515Ti
    generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/thermalExpansion/thermalExpansionLemehovUPuO2
@@ -1206,6 +1213,8 @@ Materials
       - Model for Zircaloy Poisson's Ratio from Matprov11
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/PoissonRatio/PoissonRatioModel`
       - Mother class for PoissonRatio models
+    * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/PoissonRatio/PoissonRatioPolynomial`
+      - The `polynomial` PoissonRatio model gives the Poisson's ratio as a
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/PoissonRatio/PoissonRatioTobbe1515Ti`
       - Class modelling Poisson's ratio of 15-15 Ti cladding material based on Tobbe
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/PoissonRatio/constantPoissonRatioMolybdenum`
@@ -1236,6 +1245,8 @@ Materials
       - Class modelling Young Modulus of PyC from Parfume
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/YoungModulus/YoungModulusParfumeSiC`
       - Class modelling Young Modulus of SiC with the Interpolation from Parfume
+    * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/YoungModulus/YoungModulusPolynomial`
+      - The `polynomial` YoungModulus model gives the Young's modulus as a
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/YoungModulus/YoungModulusSckCenUPuO2`
       - Correlation for Young's modulus of (U,Pu)O2 MOX fuel from SCK-CEN
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/YoungModulus/YoungModulusSneadSiC`
@@ -1258,6 +1269,8 @@ Materials
       - The `BufferParfume` conductivity model provides the thermal conductivity of
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/conductivity/conductivityParfumeSiC`
       - The `SiCParfume` conductivity model provides a temperature-dependent thermal
+    * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/conductivity/conductivityPolynomial`
+      - The `polynomial` conductivity model gives the thermal conductivity as a
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/conductivity/conductivityRelapZircaloy`
       - The `ZircaloyRelap` conductivity model provides a temperature-dependent
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/conductivity/conductivitySwindemanHastelloyN`
@@ -1288,6 +1301,8 @@ Materials
       - Class modelling Zircaloy density from Iaea
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/density/densityModel`
       - Mother class for density models
+    * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/density/densityPolynomial`
+      - The `polynomial` density model gives the density as a polynomial of the
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/density/densitySchumann1515Ti`
       - Class modelling the density evolution of 15-15Ti cladding material through
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/emissivity/constantEmissivityMolybdenum`
@@ -1298,6 +1313,8 @@ Materials
       - Model for constant emissivity
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/emissivity/emissivityModel`
       - Mother class for emissivity models
+    * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/emissivity/emissivityPolynomial`
+      - The `polynomial` emissivity model gives the emissivity as a polynomial of
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/emissivity/emissivityRelapUO2`
       - UO2 emissivity model derived from Relap
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/heatCapacity/heatCapacityBanerjee1515Ti`
@@ -1318,8 +1335,12 @@ Materials
       - Mother class for heatCapacity models
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/heatCapacity/heatCapacityMolybdenum`
       - Heat capacity correlation model `Molybdenum`
+    * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/heatCapacity/heatCapacityPolynomial`
+      - The `polynomial` heatCapacity model gives the specific heat capacity as a
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/heatCapacity/heatCapacitySneadSiC`
       - Correlation for SiC heat capacity from Snead et al
+    * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/polynomialProperty/polynomialProperty`
+      - Polynomial of the temperature shared by the property models of type
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/thermalExpansion/thermalExpansionConstant`
       - Model for constant thermal expansion coefficient
     * - :doc:`generated/offbeatLib/materials/materialModel/thermoMechanicalPropertiesModels/thermalExpansion/thermalExpansionGehr1515Ti`
@@ -1412,10 +1433,13 @@ Global Options
    :hidden:
    :maxdepth: 1
 
+   generated/offbeatLib/globalOptions/fieldWriteSelection/fieldWriteSelection
 
 .. list-table::
     :widths: 50 50
 
+    * - :doc:`generated/offbeatLib/globalOptions/fieldWriteSelection/fieldWriteSelection`
+      - Opt-in selection of the fields that an OFFBEAT region writes at the write
 
 
 ----------------
@@ -1695,6 +1719,48 @@ Thermo-mechanics
       - Outlet boundary condition for porosity transport
     * - :doc:`generated/offbeatLib/fvPatchFields/zeroCurrent/zeroCurrentActinidesRedistributionFvPatchScalarField`
       - Zero-flux (zero-current) boundary condition for actinide redistribution
+
+
+Magnetohydrodynamics
+--------------------
+
+.. toctree::
+   :hidden:
+   :maxdepth: 1
+
+   generated/fvPatchFields/MHD/electricallyCoupledMixed/electricallyCoupledMixedFvPatchScalarField
+   generated/fvPatchFields/MHD/integralHartmann/integralHartmannFvPatchField
+   generated/fvPatchFields/MHD/thinConductiveWall/thinConductiveWallFvPatchField
+
+.. list-table::
+    :widths: 50 50
+
+    * - :doc:`generated/fvPatchFields/MHD/electricallyCoupledMixed/electricallyCoupledMixedFvPatchScalarField`
+      - Electric-potential boundary condition that couples two regions in electrical contact
+    * - :doc:`generated/fvPatchFields/MHD/integralHartmann/integralHartmannFvPatchField`
+      - Electric-potential boundary condition for a Hartmann wall with an unresolved Hartmann layer
+    * - :doc:`generated/fvPatchFields/MHD/thinConductiveWall/thinConductiveWallFvPatchField`
+      - Electric-potential boundary condition for a thin wall of finite electrical conductivity
+
+
+--------------------
+Magnetohydrodynamics
+--------------------
+
+.. toctree::
+   :hidden:
+   :maxdepth: 1
+
+   generated/modules/MHD/electricalConduction/electricalConduction
+   generated/modules/MHD/onePhaseMHD/onePhaseMHD
+
+.. list-table::
+    :widths: 50 50
+
+    * - :doc:`generated/modules/MHD/electricalConduction/electricalConduction`
+      - Region solver for charge conservation in an electrically conducting solid wall coupled to an MHD fluid region
+    * - :doc:`generated/modules/MHD/onePhaseMHD/onePhaseMHD`
+      - Region solver for the inductionless magnetohydrodynamics of a buoyant liquid metal
 
 
 ------------

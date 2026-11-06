@@ -1,7 +1,22 @@
 description: |-
   Prints the fgr% vs time.
 
-options: []
+options:
+  - key: region
+    type: word
+    required: false
+    default: region0
+    description: |
+      Region of the mesh that holds the SCIANTIX fields. The default is the
+      single region of a standalone OFFBEAT case; under GeN-Foam give the
+      fuel region (e.g. ``region fuelBehaviourRegion;``).
+  - key: fgrM3
+    type: bool
+    required: false
+    default: "false"
+    description: |
+      Write the released gas volume [m3] (360 deg rod, 293 K, 101325 Pa)
+      instead of the release fraction [%].
 
 usage:
   - comment: |

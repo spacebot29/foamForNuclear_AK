@@ -1,0 +1,53 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2506                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      Pot;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [1 2 -3 0 0 -1 0];
+
+// Electric potential [V]
+internalField   uniform 0;
+
+boundaryField
+{
+    inlet
+    {
+        type            cyclic;
+    }
+
+    outlet
+    {
+        type            cyclic;
+    }
+
+    // Insulating side walls
+    vertical_walls
+    {
+        type            zeroGradient;
+    }
+
+    // Hartmann walls: coupled to the potential of the wall region. The wall
+    // potential that the fluid receives is relaxed between the sweeps of a
+    // time step (IQN-ILS, fluid side only; README.md)
+    fluidRegion_to_wallRegion
+    {
+        type            electricallyCoupledMixed;
+        Potnbr          Pot;
+        relaxation      IQN-ILS;
+        value           uniform 0;
+    }
+}
+
+
+// ************************************************************************* //

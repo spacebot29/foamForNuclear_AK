@@ -116,7 +116,7 @@ Foam::solvers::extendedThermoMechanics::extendedThermoMechanics
 )
 :
     solver(mesh),
-    runTime_(static_cast<const offbeatTime&>(mesh.time())),
+    runTime_(mesh.time()),
     solverDict_(readInputDict(mesh)),
     globalOpt_(mesh, solverDict_),
     mat_(materials::New(mesh, solverDict_)),
@@ -136,7 +136,10 @@ Foam::solvers::extendedThermoMechanics::extendedThermoMechanics
     flow_(flowSubSolver::New(runTime_, solverDict_)),
     #endif
     nOuterIter_(0.0),
-    totalIterations_(0.0)
+    totalIterations_(0.0),
+    thermalResidual_(0),
+    mechanicsResidual_(0),
+    writeSelection_(mesh, solverDict_)
 {}
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -187,6 +190,15 @@ void Foam::solvers::extendedThermoMechanics::correctPhysicsImpl
     
     // True when time step is converged
     bool converged = false;
+
+    // Residuals reported to the region loops: the largest initial residuals
+    // of the solves of this call that OFFBEAT's own convergence check
+    // (stressAnalysis: T, relT, absErrT; D, relD, absErrD) does not accept.
+    // The normalised initial residual alone stays O(1) on a nearly uniform
+    // field however converged it is; the check also measures the change of
+    // the field in this call relative to its change over the time step.
+    thermalResidual_ = 0;
+    mechanicsResidual_ = 0;
 
     // Read from fvSolution dict the maximum number of outer iterations
     const dictionary& stressControl = 
@@ -281,6 +293,11 @@ void Foam::solvers::extendedThermoMechanics::correctPhysicsImpl
 
         fastFlux_->correct();
         thermal_->correct();
+        if (!thermal_->converged())
+        {
+            thermalResidual_ =
+                max(thermalResidual_, thermal_->initialResidual());
+        }
         mat_->correctBehavioralModels();
         // Outside the gate: may advance creep / swelling state
         rheo_->getAdditionalStrain();
@@ -288,6 +305,15 @@ void Foam::solvers::extendedThermoMechanics::correctPhysicsImpl
         if (includeMechanics)
         {
             mechanics_->correct();
+            if (!mechanics_->converged())
+            {
+                mechanicsResidual_ =
+                    max
+                    (
+                        mechanicsResidual_,
+                        cmptMax(mechanics_->initialResidual())
+                    );
+            }
         }
         elementTransport_->correct();
 
@@ -352,11 +378,19 @@ void Foam::solvers::extendedThermoMechanics::correctPhysicsImpl
     #ifdef OPENFOAMFOUNDATION
     flow_->finalise();
     #endif
+
+    // Keep only the selected fields (writeFields) for the next write,
+    // including the fields created during this call; before the failure
+    // check, which writes at once if it stops the run
+    writeSelection_.apply();
     
     // Check if failure occurred
     if (includeMechanics)
     {
         mat_->checkFailure();
+
+        // Also for failedMaterial, created at the first failure
+        writeSelection_.apply();
     }
 }
 

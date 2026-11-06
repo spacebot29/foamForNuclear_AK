@@ -21,4 +21,5 @@ post-processing.
    thermophysicalProperty
    thermalMechanicsModels
    thermalHydraulicsModels
+   mhd
    fmu

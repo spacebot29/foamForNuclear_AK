@@ -1,11 +1,27 @@
 from foamForNuclear.common import *
 from foamForNuclear.checkvalue import check_positive, check_type, check_value
 from foamForNuclear.solvers import Solver
+from foamForNuclear.solvers._solvers import check_region_solver
 
 
 _MULTIPHYSICS_LOOP_TYPES = {
     "picardLoop", "picardLoopNoFluid", "FSILoop", "CHTLoop", "multiScaleLoop"
 }
+
+# Methods of the region-to-region mapping (meshHandler), mapping entry
+# mapMethod: the names meshHandler accepts, and the method each one selects
+_MAP_METHOD_TYPES = {
+    "cellVolumeWeight": "cellVolumeWeight",
+    "volWeighted": "cellVolumeWeight",
+    "volumeWeighted": "cellVolumeWeight",
+    "correctedCellVolumeWeight": "correctedCellVolumeWeight",
+    "correctedVolWeighted": "correctedCellVolumeWeight",
+    "correctedVolumeWeighted": "correctedCellVolumeWeight",
+    "mapNearest": "mapNearest",
+    "nearest": "mapNearest",
+    "direct": "direct",
+}
+
 
 
 class FieldTransfer:
@@ -22,6 +38,13 @@ class FieldTransfer:
         Source field name to map data from.
     destinationField : str
         Destination field name to map data to.
+    mapMethod : str {"cellVolumeWeight", "correctedCellVolumeWeight", "mapNearest", "direct"}
+        Mapping method from the source to the destination region (entry
+        `mapMethod` of the mapping). Default `None`: not written, i.e.
+        `cellVolumeWeight`. The aliases that GeN-Foam accepts (`volWeighted`,
+        `volumeWeighted`, `correctedVolWeighted`, `correctedVolumeWeighted`,
+        `nearest`) are stored under the name of their method. All the
+        transfers between the same two regions share one method.
     """
 
     def __init__(
@@ -29,12 +52,14 @@ class FieldTransfer:
             sourceRegion: Solver,
             destinationRegion: Solver,
             sourceField: str,
-            destinationField: str
+            destinationField: str,
+            mapMethod: str=None
         ):
         self.sourceRegion: Solver = sourceRegion
         self.destinationRegion: Solver = destinationRegion
         self.sourceField = sourceField
         self.destinationField = destinationField
+        self.mapMethod = mapMethod
 
 
     def __repr__(self):
@@ -76,6 +101,18 @@ class FieldTransfer:
     def destinationField(self, destinationField) -> None:
         check_type("destinationField", destinationField, str, none_ok=True)
         self._destinationField = destinationField
+
+    @property
+    def mapMethod(self):
+        return self._mapMethod
+
+    @mapMethod.setter
+    def mapMethod(self, mapMethod) -> None:
+        check_type("mapMethod", mapMethod, str, none_ok=True)
+        if (mapMethod is not None):
+            check_value("mapMethod", mapMethod, set(_MAP_METHOD_TYPES))
+            mapMethod = _MAP_METHOD_TYPES[mapMethod]
+        self._mapMethod = mapMethod
 
 
 
@@ -146,6 +183,7 @@ class MultiPhysicsLoop(CheckedList):
         text += f"{2*tab}subSolvers\n"
         text += 2*tab + "{\n"
         for solver in self:
+            check_region_solver(solver.solver, solver.region)
             text += addParameter(solver.region, solver.solver, indent=3)
         text += 2*tab + "}\n"
         text += addParameter('maxResidual', self.maxResidual, indent=2)
@@ -583,12 +621,29 @@ class Coupling(CheckedList):
             sourceRegion: Solver,
             destinationRegion: Solver,
             sourceField: str,
-            destinationField: str
+            destinationField: str,
+            mapMethod: str=None
         ):
         """
         Add field transfer link between 2 solvers/regions. The sourceField from
         the sourceRegion is mapped onto the destinationRegion, overwriting the
         destinationField.
+
+        Parameters
+        ----------
+        sourceRegion : Solver
+            Solver of the region to map from.
+        destinationRegion : Solver
+            Solver of the region to map to.
+        sourceField : str
+            Name of the field of the source region.
+        destinationField : str
+            Name of the field of the destination region that it overwrites.
+        mapMethod : str {"cellVolumeWeight", "correctedCellVolumeWeight", "mapNearest", "direct"}
+            Mapping method between the two regions (default `None`: not
+            written, i.e. `cellVolumeWeight`; see :class:`FieldTransfer`).
+            E.g. `mapNearest` to map the temperature of a thermal wall region
+            onto the electrical wall region of the same mesh.
         """
         check_type("sourceRegion", sourceRegion, Solver)
         check_type("destinationRegion", destinationRegion, Solver)
@@ -598,7 +653,8 @@ class Coupling(CheckedList):
             sourceRegion,
             destinationRegion,
             sourceField,
-            destinationField
+            destinationField,
+            mapMethod
         ))
 
 
@@ -741,12 +797,22 @@ class Coupling(CheckedList):
                 text += 2*tab+"{\n"
 
                 sourceFields, targetFields = "", ""
-                for link in self.get_field_transfers(sourceRegion, destinationRegion):
+                links = self.get_field_transfers(sourceRegion, destinationRegion)
+                for link in links:
                     sourceFields += link.sourceField + " "
                     targetFields += link.destinationField + " "
 
                 text += f"{3*tab}{'sourceFields':15} ( {sourceFields});\n"
                 text += f"{3*tab}{'targetFields':15} ( {targetFields});\n"
+
+                mapMethods = {link.mapMethod for link in links if link.mapMethod is not None}
+                if (len(mapMethods) > 1):
+                    raise ValueError(
+                        f"Mapping {sourceRegion} -> {destinationRegion}: the field "
+                        f"transfers ask for different methods {sorted(mapMethods)}; "
+                        "one method per pair of regions")
+                if (len(mapMethods) == 1):
+                    text += f"{3*tab}{'mapMethod':15} {mapMethods.pop()};\n"
 
                 text += 2*tab+"}\n"
 
@@ -763,6 +829,7 @@ class Coupling(CheckedList):
         text += tab + "Level_0\n"
         text += tab +"{\n"
         for solver in self:
+            check_region_solver(solver.solver, solver.region)
             if (solver.solver != "none"):
                 text += f"{2*tab}{solver.region:15} {solver.solver};\n"
         text += tab + "}\n"
@@ -772,15 +839,16 @@ class Coupling(CheckedList):
 
 
     def export_to_openfoam(self):
+        # Build the text first: an error leaves no truncated file
+        text = openfoamHeader
+        text += openfoamFileHeader("regionsDict")
+        text += self.write_level0_solvers()
+        text += self.write_mesh_deformation_to_openfoam()
+        text += self.write_mapping_to_openfoam()
+        text += openfoamFooterLine
+
         with open(f"system/regionsDict", 'w') as f:
-            f.write(openfoamHeader)
-            f.write(openfoamFileHeader("regionsDict"))
-
-            f.write(self.write_level0_solvers())
-            f.write(self.write_mesh_deformation_to_openfoam())
-            f.write(self.write_mapping_to_openfoam())
-
-            f.write(openfoamFooterLine)
+            f.write(text)
 
 
     def plot_coupling_graph(self):

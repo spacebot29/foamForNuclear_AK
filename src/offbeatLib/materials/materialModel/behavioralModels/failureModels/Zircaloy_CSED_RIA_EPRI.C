@@ -156,8 +156,8 @@ bool Foam::Zircaloy_CSED_RIA_EPRI::isFailed
     // Calculate the slice-average values of SED
     const scalarField& SEDSliceAvg(mapper_->sliceAverage(SED_));
 
-    const offbeatTime& userRunTime(
-    refCast<const offbeatTime>(mesh_.time()));
+    // Plain Time under GeN-Foam: no cast to offbeatTime
+    const Time& userRunTime(mesh_.time());
 
     // Check if the avg SED per slice is greater than the critical value
     forAll(SEDSliceAvg, i)
@@ -175,7 +175,8 @@ bool Foam::Zircaloy_CSED_RIA_EPRI::isFailed
             failed_ = true;
 
             // Print out information about failure
-            Info << "Failed at time " <<  userRunTime.userTime() << userRunTime.unit() 
+            Info << "Failed at time " <<  userRunTime.timeOutputValue()
+                 << offbeatTime::userTimeUnit(userRunTime)
                  << ", in slice n. " << i 
                  << ", with slice-avg. SED = " 
                  << avgCSED

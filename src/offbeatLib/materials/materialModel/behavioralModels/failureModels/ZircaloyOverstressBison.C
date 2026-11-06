@@ -99,7 +99,8 @@ bool Foam::ZircaloyOverstressBison::isFailed
     const volSymmTensorField& sigmaCyl(mesh_.lookupObject<volSymmTensorField>("sigmaCyl"));
     
     // Reference to user run time
-    const offbeatTime& userRunTime(refCast<const offbeatTime>(mesh_.time()));
+    // Plain Time under GeN-Foam: no cast to offbeatTime
+    const Time& userRunTime(mesh_.time());
 
     // Set failure switch to false
     failed_ = false;
@@ -172,7 +173,8 @@ bool Foam::ZircaloyOverstressBison::isFailed
                 failed_ = true;
 
                 // Print out information about failure
-                Info << "\nFailed at time " <<  userRunTime.userTime() << userRunTime.unit() 
+                Info << "\nFailed at time " <<  userRunTime.timeOutputValue()
+                     << offbeatTime::userTimeUnit(userRunTime)
                      << " with local hoop stress = " << sigmaHoop[j]
                      << " on patch " << patchNames_[i]
                      << endl;

@@ -389,6 +389,35 @@ class SiCParfume(YoungModulus):
     temp4: float | int = 1600.0
 
 @ffn_define
+class Polynomial(YoungModulus):
+    """
+    The `polynomial` YoungModulus model gives the Young's modulus as a
+    polynomial of the temperature, in every cell of the material. It is meant
+    for materials without a dedicated correlation in the library, such as a
+    structural steel with temperature-dependent properties.
+
+    The coefficients are in SI units with the temperature in K: $a_i$ has the
+    unit of the Young's modulus (Pa) divided by $\\mathrm{K}^i$. A correlation
+    written in degrees Celsius is entered with `T0 273.15`. A single coefficient
+    gives a constant Young's modulus, identical to the `constant` model.
+
+
+    Options
+    -------
+    coeffs : list[scalar]
+        Coefficients (a0 a1 ... an) of the powers of (T - T0), in SI units
+        with T in K. At least one coefficient.
+        (required: True)
+
+    T0 : scalar
+        Temperature T0 about which the polynomial is written [K].
+        (default: 0; required: False)
+    """
+    TYPE: ClassVar[str] = 'polynomial'
+    coeffs: list[float | int]
+    T0: float | int = 0.0
+
+@ffn_define
 class UPuO2SckCen(YoungModulus):
     """
     Correlation for Young's modulus of (U,Pu)O2 MOX fuel from SCK-CEN

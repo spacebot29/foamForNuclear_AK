@@ -1,0 +1,60 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+|       ______          _   __           ______                               |
+|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
+|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
+|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
+|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
+|    Copyright (C) 2015 - 2022 EPFL                                           |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      p_rgh;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [1 -1 -2 0 0 0 0];
+
+// Periodic part of the pressure. The mean pressure gradient that drives the
+// flow is the source of meanVelocityForce (system/fluidRegion/fvOptions).
+// The fluid is incompressible, so the level is arbitrary: 0, as pRefValue
+// (fvSolution). In fully developed flow p_rgh is nearly uniform over the
+// cross section; at a level of 1e5 Pa its normalised residual is dominated
+// by round-off and the GAMG solver does not converge.
+internalField   uniform 0;
+
+boundaryField
+{
+    inlet
+    {
+        type            cyclic;
+    }
+
+    outlet
+    {
+        type            cyclic;
+    }
+
+    vertical_walls
+    {
+        type            fixedFluxPressure;
+        value           $internalField;
+    }
+
+    fluidRegion_to_heatedWall
+    {
+        type            fixedFluxPressure;
+        value           $internalField;
+    }
+
+    fluidRegion_to_cooledWall
+    {
+        type            fixedFluxPressure;
+        value           $internalField;
+    }
+}
+
+
+// ************************************************************************* //

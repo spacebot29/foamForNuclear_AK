@@ -59,6 +59,26 @@ Constant Material
     Constant
 
 
+Polynomial properties
+=====================
+
+Properties given as a polynomial of the temperature (`coeffs`, optional `T0`),
+for a material without a dedicated correlation, e.g. the steel of an MHD duct
+wall.
+
+.. autosummary::
+    :toctree: generated
+    :nosignatures:
+    :template: myclassinherit.rst
+
+    properties.conductivity.Polynomial
+    properties.density.Polynomial
+    properties.emissivity.Polynomial
+    properties.heat_capacity.Polynomial
+    properties.poisson_ratio.Polynomial
+    properties.young_modulus.Polynomial
+
+
 UO2
 ===
 

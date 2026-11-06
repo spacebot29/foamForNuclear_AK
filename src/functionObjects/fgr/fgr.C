@@ -29,7 +29,6 @@ License
 #include "pointFields.H"
 #include "OSspecific.H"
 #include "fgrSCIANTIX.H"
-#include "offbeatTime.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
@@ -50,10 +49,10 @@ namespace Foam
 
 bool Foam::fgr::writeData()
 {
-    const fvMesh& mesh = time_.lookupObject<fvMesh>("region0");
+    const fvMesh& mesh = time_.lookupObject<fvMesh>(regionName_);
     const word objName("SCIANTIX_Fields");
 
-    const offbeatTime& runTime = refCast<const offbeatTime>(time_);
+    const Time& runTime = time_;   // no cast to offbeatTime (GeN-Foam)
 
     if(mesh.foundObject<fgrSCIANTIX>(objName))
     {
@@ -64,7 +63,7 @@ bool Foam::fgr::writeData()
         // Write to file
         if (Pstream::master())
         {
-            historyFilePtr_() << runTime.userTime() << " " << fgr << endl;
+            historyFilePtr_() << runTime.timeOutputValue() << " " << fgr << endl;
         }
     }
     else
@@ -76,7 +75,7 @@ bool Foam::fgr::writeData()
         // Write to file
         if (Pstream::master())
         {
-            historyFilePtr_() << runTime.userTime() << " " << "-1" << endl;
+            historyFilePtr_() << runTime.timeOutputValue() << " " << "-1" << endl;
         }
     }
 
@@ -95,12 +94,16 @@ Foam::fgr::fgr
     functionObject(name),
     name_(name),
     time_(t),
+    regionName_
+    (
+        dict.lookupOrDefault<word>("region", polyMesh::defaultRegion)
+    ),
     fgrM3_(dict.lookupOrDefault<bool>("fgrM3", false)),
     historyFilePtr_()
 {
     Info<< "Creating " << this->name() << " function object" << endl;
 
-    const fvMesh& mesh = time_.lookupObject<fvMesh>("region0");
+    const fvMesh& mesh = time_.lookupObject<fvMesh>(regionName_);
 
     // Create history file if not already created
     if (historyFilePtr_.empty())
@@ -110,7 +113,7 @@ Foam::fgr::fgr
         {
             fileName historyDir;
 
-            const offbeatTime& runTime = refCast<const offbeatTime>(time_);
+            const Time& runTime = time_;   // no cast to offbeatTime (GeN-Foam)
             word startTimeName =
             runTime.timeName(runTime.timeToUserTime(time_.startTime().value()));
 

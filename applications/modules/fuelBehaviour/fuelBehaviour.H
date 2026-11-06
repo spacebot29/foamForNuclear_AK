@@ -42,6 +42,7 @@ SourceFiles
 // Include main fuelBehaviour classes
 #include "globalFieldLists.H"
 #include "globalOptions.H"
+#include "fieldWriteSelection.H"
 #include "offbeatTime.H"
 #include "thermalSubSolver.H"
 #include "mechanicsSubSolver.H"
@@ -83,7 +84,9 @@ class fuelBehaviour
 {
     // Private data
 
-        const offbeatTime& runTime_;
+        //- Time of the mesh: a plain Time under GeN-Foam, never cast to
+        //  offbeatTime (only Time members are used)
+        const Time& runTime_;
         fvMesh& mesh_;
         IOdictionary solverDict_;
         globalOptions globalOpt_;
@@ -100,6 +103,10 @@ class fuelBehaviour
         autoPtr<gapGasModel> gapGas_;
         autoPtr<corrosion> corrosion_;
         autoPtr<elementTransport> elementTransport_;
+
+        //- Fields written by the region: all of them, unless the entry
+        //  writeFields of solverDict_ selects some
+        fieldWriteSelection writeSelection_;
 
     // Private Member Functions
 

@@ -1,0 +1,153 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2506                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+//      3-----2     x2
+//     /|    /|     |
+//    / |   / |     +---x1
+//   /  0--/--1    /
+//  7-----6  /    x3
+//  | /   | /    
+//  |/    |/     
+//  4-----5    
+
+
+//           4 -- 3 -- 2        y
+//         / |    |    |        |
+//        /  5 -- 0 -- 1        +---x
+//       /   |    |    |       /
+//      /    6 -- 7 -- 8      z
+//     /              /
+//    /              /
+//   13-- 12-- 11   /
+//   | b1 | b0 |   /
+//   14-- 9 -- 10 /
+//   | b2 | b3 | /
+//   15-- 16-- 17
+
+
+scale   1;
+
+// Square duct of half-width a = 0.0125 m, one cell (10 mm) along the flow (z)
+zin     0.0;
+zout    0.01;
+
+L1      0.0125;     // a
+L2      -0.0125;    // -a
+C       0.0;
+
+nx      40;         // cells per half-width along x
+ny      40;         // cells per half-width along y
+nz      1;
+
+// Grading of each quadrant from the centre to the walls (last/first cell
+// size): about 4 cells in the Hartmann layer (a/Ha = 12.5 um) and 20 in the
+// side layer (a/sqrt(Ha) = 0.4 mm)
+r       0.001;
+r2      0.001;
+
+vertices
+(
+    ($C         $C      $zin)   // 0
+    ($L1        $C      $zin)   // 1
+    ($L1        $L1      $zin)   // 2
+    ($C         $L1      $zin)   // 3
+    ($L2        $L1       $zin)  // 4
+    ($L2        $C      $zin)  // 5
+    ($L2        $L2      $zin)  // 6
+    ($C         $L2      $zin)  // 7
+    ($L1        $L2      $zin)  // 8
+
+    ($C         $C      $zout)   // 9
+    ($L1        $C      $zout)   // 10
+    ($L1        $L1     $zout)   // 11
+    ($C         $L1     $zout)   // 12
+    ($L2        $L1      $zout)  // 13
+    ($L2        $C      $zout)  // 14
+    ($L2        $L2      $zout)  // 15
+    ($C         $L2      $zout)  // 16
+    ($L1        $L2      $zout)  // 17
+
+);
+
+blocks
+(
+    hex (0 1 2 3 9 10 11 12) ($nx $ny $nz) simpleGrading ($r $r2 1)
+    hex (0 3 4 5 9 12 13 14) ($ny $nx $nz) simpleGrading ($r2 $r 1)
+    hex (0 5 6 7 9 14 15 16) ($nx $ny $nz) simpleGrading ($r $r2 1)
+    hex (0 7 8 1 9 16 17 10) ($ny $nx $nz) simpleGrading ($r2 $r 1)
+);
+
+boundary
+(
+    // Periodic along the flow (fully developed flow)
+    inlet
+    {
+        type            cyclic;
+        neighbourPatch  outlet;
+        faces
+        (
+            (0 1 2 3)
+            (0 3 4 5)
+            (0 5 6 7)
+            (0 7 8 1)
+        );
+    }
+
+    outlet
+    {
+        type            cyclic;
+        neighbourPatch  inlet;
+        faces
+        (
+            (9 10 11 12)
+            (9 12 13 14)
+            (9 14 15 16)
+            (9 16 17 10)
+        );
+    }
+
+    // Side walls, x = +-a (parallel to B0)
+    vertical_walls
+    {
+        type            wall;
+        faces
+        (
+            (1 2 11 10)
+            (8 1 10 17)
+            (5 4 13 14)
+            (6 5 14 15)
+        );
+    }
+
+    // Hartmann walls, y = +-a (normal to B0)
+    horizontal_walls
+    {
+        type            wall;
+        faces
+        (
+            (2 3 12 11)
+            (3 4 13 12)
+            (8 7 16 17)
+            (7 6 15 16)
+        );
+    }
+);
+
+mergePatchPairs
+(
+);
+
+// ************************************************************************* //

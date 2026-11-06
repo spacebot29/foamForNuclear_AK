@@ -435,7 +435,14 @@ class Case:
         # Change directory to avoid manipulating all the file generation
         cwd = os.getcwd()
         os.chdir(self.caseFolder)
+        try:
+            self._export_in_case_folder()
+        finally:
+            # Return to the current directory, also after an error
+            os.chdir(cwd)
 
+    def _export_in_case_folder(self):
+        """Write the case files; the current directory is the case folder."""
         if (not os.path.exists("constant")):
             os.mkdir("constant")
         if (not os.path.exists("system")):
@@ -503,9 +510,6 @@ class Case:
         #     # export legacy case-level time folders
         #     for timeFolder in self.timeFolders:
         #         timeFolder.export_to_openfoam(region_meshes=region_meshes)
-
-        # Return to the current directory
-        os.chdir(cwd)
 
 
     def clean(self):
@@ -1416,3 +1420,11 @@ class OffbeatCase(Case):
     @stressAnalysis.setter
     def stressAnalysis(self, value):
         self.solver.stressAnalysis = value
+
+    @property
+    def writeFields(self):
+        return self.solver.writeFields
+
+    @writeFields.setter
+    def writeFields(self, value):
+        self.solver.writeFields = value

@@ -57,6 +57,8 @@ class Dimension:
         - Turbulent (eddy) kinematic viscosity : `nut` or `turbulentKinematicViscosity`
         - Turbulent (eddy) dynamic viscosity : `mut` or `turbulentDynamicViscosity`
         - Thermal eddy diffusivity : `alphat` or `thermalEddyDiffusivity`
+        - Electric potential : `Pot` or `electricPotential` (V)
+        - Magnetic flux density : `B` or `magneticFluxDensity` (T)
 
     mass : float
         Mass in kilogram
@@ -145,6 +147,10 @@ class Dimension:
             self.set_to_turbulent_dynamic_viscosity()
         elif (default in ["alphat", "thermalEddyDiffusivity"]):
             self.set_to_thermal_eddy_diffusivity()
+        elif (default in ["Pot", "electricPotential"]):
+            self.set_to_electric_potential()
+        elif (default in ["B", "magneticFluxDensity"]):
+            self.set_to_magnetic_flux_density()
 
 
     def __repr__(self):
@@ -288,6 +294,21 @@ class Dimension:
         self.mass = 1
         self.length = -1
         self.time = -1
+
+    def set_to_electric_potential(self):
+        """Volt: kg m^2 s^-3 A^-1."""
+        self.reset()
+        self.mass = 1
+        self.length = 2
+        self.time = -3
+        self.current = -1
+
+    def set_to_magnetic_flux_density(self):
+        """Tesla: kg s^-2 A^-1."""
+        self.reset()
+        self.mass = 1
+        self.time = -2
+        self.current = -1
 
 
 class Field(OpenFOAMFile):
@@ -594,6 +615,13 @@ class Field(OpenFOAMFile):
 
 
     def export_to_openfoam(self):
+        # Conditions that hold their own consistency check (e.g. the thin-wall
+        # conditions of the potential) are checked before the file is written
+        for patch in self.boundaryField.values():
+            check = getattr(patch, "check", None)
+            if callable(check):
+                check()
+
         with open(f"{self.folder}/{self.region}/{self.name}", 'w') as f:
             f.write(openfoamHeader)
             f.write(openfoamFileHeader(self.name, self.fieldType))
@@ -1016,6 +1044,85 @@ class p_rgh(Field):
         super().__init__(
             name="p_rgh",
             dimensions=Dimension(default="p"),
+            internalField=internalField,
+            boundaryField=boundaryField,
+            region=region,
+            default_bc=default_bc,
+            time=time
+        )
+
+# MHD Fields
+class Pot(Field):
+    """
+    Electric potential [V] of an MHD region (``onePhaseMHD`` or
+    ``electricalConduction``), read at start-up and written.
+
+    Parameters
+    ----------
+    internalField : int | float
+        Uniform initial value [V].
+    boundaryField : dict | OpenFOAMDict
+        Boundary conditions, e.g. `ZeroGradient` (insulating wall), `FixedValue`
+        (perfectly conducting wall), `ThinConductiveWall`, `IntegralHartmann`,
+        or `ElectricallyCoupledMixed` (wall solved as another region).
+    region : str
+        Name of the region.
+    default_bc : Patch
+        Condition of the patches left unset (default `ZeroGradient`, an
+        insulating wall).
+    time : int | float
+        Time folder of the field (default `0`).
+    """
+    def __init__(
+            self,
+            internalField: int | float =None,
+            boundaryField: dict | OpenFOAMDict=None,
+            region: str="",
+            default_bc: Patch = ZeroGradient(),
+            time: int | float = 0.0
+        ):
+        super().__init__(
+            name="Pot",
+            dimensions=Dimension(default="Pot"),
+            internalField=internalField,
+            boundaryField=boundaryField,
+            region=region,
+            default_bc=default_bc,
+            time=time
+        )
+
+
+class B0(Field):
+    """
+    Imposed, static magnetic flux density [T] of a ``onePhaseMHD`` region
+    (inductionless model), read once at start-up; the solver does not change
+    it. An ``electricalConduction`` region also reads it, for its optional
+    Lorentz-force output (`lorentzForce`).
+
+    Parameters
+    ----------
+    internalField : list[float] | Vector
+        Uniform value [T], e.g. `[0, 3.82, 0]`.
+    boundaryField : dict | OpenFOAMDict
+        Boundary conditions, normally `FixedValue` with the internal value.
+    region : str
+        Name of the region.
+    default_bc : Patch
+        Condition of the patches left unset (default `ZeroGradient`).
+    time : int | float
+        Time folder of the field (default `0`).
+    """
+    def __init__(
+            self,
+            internalField: Vector =None,
+            boundaryField: dict | OpenFOAMDict=None,
+            region: str="",
+            default_bc: Patch = ZeroGradient(),
+            time: int | float = 0.0
+        ):
+        super().__init__(
+            name="B0",
+            dimensions=Dimension(default="B"),
             internalField=internalField,
             boundaryField=boundaryField,
             region=region,

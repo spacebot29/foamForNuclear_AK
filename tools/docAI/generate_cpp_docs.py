@@ -1311,6 +1311,9 @@ def main():
             ("fvPatchFields/thermalHydraulics", "Thermal-hydraulics", 1, True),
             ("fvPatchFields/thermoMechanics", "Thermo-mechanics", 1, True),
             ("offbeatLib/fvPatchFields", "Thermo-mechanics", 1, True),
+            ("fvPatchFields/MHD", "Magnetohydrodynamics", 1, True),
+            # Magnetohydrodynamics
+            ("modules/MHD", "Magnetohydrodynamics", 0, True),
             # Multi-physics
             ("multiRegion", "Multi-region", 0, False),
             ("multiRegion/loop/loopModels", "Loop Models", 1, True),

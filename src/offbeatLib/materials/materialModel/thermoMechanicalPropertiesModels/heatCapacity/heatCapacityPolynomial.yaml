@@ -1,0 +1,78 @@
+description: |
+  The `polynomial` heatCapacity model gives the specific heat capacity as a
+  polynomial of the temperature, in every cell of the material. It is meant
+  for materials without a dedicated correlation in the library, such as a
+  structural steel with temperature-dependent properties.
+
+  The coefficients are in SI units with the temperature in K: $a_i$ has the
+  unit of the specific heat capacity (J/(kg K)) divided by $\mathrm{K}^i$. A
+  correlation written in degrees Celsius is entered with `T0 273.15`. A single
+  coefficient gives a constant specific heat capacity, identical to the
+  `constant` model.
+
+formulation: |
+  $$
+  c_p(T) = \sum_{i=0}^{n} a_i \, (T - T_0)^i
+  $$
+
+  evaluated by Horner's scheme.
+
+admonitions:
+  - kind: note
+    body: |
+      The model must be given in a `heatCapacity` sub-dictionary of the
+      material. An empty `coeffs` list stops the run with an error.
+  - kind: warning
+    body: |
+      A polynomial is not bounded: check that it stays physical over the
+      temperature range of the case. The examples below use generic
+      coefficients, not the data of a real material.
+
+options:
+  - key: coeffs
+    type: list[scalar]
+    required: true
+    description: |
+      Coefficients (a0 a1 ... an) of the powers of (T - T0), in SI units
+      with T in K. At least one coefficient.
+
+  - key: T0
+    type: scalar
+    required: false
+    default: 0
+    description: |
+      Temperature T0 about which the polynomial is written [K].
+
+usage:
+  - comment: |
+      A material of the `solverDict` (or of the `thermoMechanicalProperties`
+      of a GeN-Foam region) with a linear specific heat capacity, c_p = 450 +
+      0.28 T [J/(kg K)], T in K (generic coefficients).
+    snippet: |
+      materials
+      {
+          wall
+          {
+              type constant;
+
+              heatCapacity
+              {
+                  type    polynomial;
+                  coeffs  (450 0.28);
+              }
+
+              // ... the other properties of the material
+          }
+      }
+
+  - comment: |
+      A quadratic correlation written in degrees Celsius,
+      $a_0 + a_1 \theta + a_2 \theta^2$ with $\theta = T - 273.15$
+      (generic coefficients).
+    snippet: |
+      heatCapacity
+      {
+          type    polynomial;
+          coeffs  (470 0.25 -1e-4);
+          T0      273.15;
+      }

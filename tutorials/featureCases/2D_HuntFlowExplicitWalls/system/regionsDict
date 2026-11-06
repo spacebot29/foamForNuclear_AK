@@ -1,0 +1,57 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+|       ______          _   __           ______                               |
+|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
+|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
+|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
+|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
+|    Copyright (C) 2015 - 2022 EPFL                                           |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      regionsDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// The fluid and the wall are solved in turn in each sweep of the loop. The
+// first sweep solves the flow and the potential of the fluid, then the
+// potential of the wall. With tightPotentialCoupling, the further sweeps
+// solve the two potentials again (not the flow), until the residuals (both
+// potential residuals and, with the relaxation in 0/fluidRegion/Pot, the
+// coupling residual of the interface) are below maxResidual or after
+// maxIterations sweeps.
+regionSolvers
+{
+    Level_0
+    {
+        Level_1         picardLoopNoFluid;
+    }
+
+    Level_1
+    {
+        subSolvers
+        {
+            fluidRegion     onePhaseMHD;
+            wallRegion      electricalConduction;
+        }
+
+        maxResidual     0;        // 0: every time step makes maxIterations sweeps (README.md)
+        maxIterations   6;
+    }
+}
+
+mappings
+{
+    fluidRegion
+    {
+    }
+
+    wallRegion
+    {
+    }
+}
+
+
+// ************************************************************************* //

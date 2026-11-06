@@ -26,7 +26,6 @@ License
 #include "fpRelease.H"
 #include "addToRunTimeSelectionTable.H"
 #include "uniformDimensionedFields.H"
-#include "offbeatTime.H"
 #include "OSspecific.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
@@ -43,7 +42,7 @@ namespace Foam
 bool Foam::fpRelease::writeData()
 {
     const fvMesh& mesh = time_.lookupObject<fvMesh>(meshName_);
-    const offbeatTime& runTime = refCast<const offbeatTime>(time_);
+    const Time& runTime = time_;   // no cast to offbeatTime (GeN-Foam)
 
     // Auto-detect species on first call
     if (speciesNames_.empty())
@@ -80,7 +79,7 @@ bool Foam::fpRelease::writeData()
 
     if (Pstream::master())
     {
-        filePtr_() << runTime.userTime();
+        filePtr_() << runTime.timeOutputValue();
         for (const word& s : speciesNames_)
         {
             const word fieldName("fpRelease_" + s);
@@ -122,7 +121,7 @@ Foam::fpRelease::fpRelease
 
     if (Pstream::master())
     {
-        const offbeatTime& runTime = refCast<const offbeatTime>(time_);
+        const Time& runTime = time_;   // no cast to offbeatTime (GeN-Foam)
         const word startTimeName =
             runTime.timeName(runTime.timeToUserTime(time_.startTime().value()));
 

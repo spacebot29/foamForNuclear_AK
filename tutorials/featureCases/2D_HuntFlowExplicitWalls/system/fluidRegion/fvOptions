@@ -1,0 +1,36 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2506                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvOptions;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Drives the flow: the pressure-gradient source along z is adjusted at every
+// pressure correction so that the mean velocity is Ubar. The log prints it
+// ("pressure gradient = ...", in Pa/m: the momentum equation is solved for
+// rho*U); the Alltest computes K from it.
+momentumSource
+{
+    type            meanVelocityForce;
+    active          yes;
+
+    meanVelocityForceCoeffs
+    {
+        selectionMode   all;
+        fields          (U);
+        Ubar            (0 0 0.01);
+        relaxation      1;
+    }
+}
+
+
+// ************************************************************************* //

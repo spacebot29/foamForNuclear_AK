@@ -1,0 +1,194 @@
+type_name: integralHartmann
+
+description: |
+  Electric-potential boundary condition for a Hartmann wall with an unresolved Hartmann layer.
+
+  At high Hartmann number the flow outside the boundary layers (the core) is
+  inviscid and inertialess, and the Hartmann layer on a wall normal to the
+  magnetic field is very thin. This condition replaces the resolved Hartmann
+  layer by its integral effect. The layer carries current along the wall like
+  a thin wall of conductance $\sigma\,\delta_{Ha}$, which adds to the
+  conductance $\Sigma_w$ of the wall itself. The wall-normal potential
+  gradient is then imposed as in
+  :ref:`thinConductiveWall <thinConductiveWallFvPatchField>`. The mesh needs no
+  boundary-layer refinement toward these walls.
+
+  Use it with a ``slip`` velocity condition on the same patch, only on walls
+  with a large normal component of the magnetic field (Hartmann walls). Walls
+  parallel to the field, where the side layers form, still need a resolved
+  mesh or another condition. ``cwall uniform 0`` gives an insulating Hartmann
+  wall with the core-flow treatment: the Hartmann layer still carries current
+  along the wall.
+
+  The condition reads ``gradPot``, ``surfLap``, ``UxBf``, ``sigma`` and ``B0``
+  of its region, and the viscosity of the thermophysical model registered as
+  ``thermophysicalProperties``: it requires an
+  :ref:`onePhaseMHD <onePhaseMHD>` region. A missing ``gradPot`` is treated
+  as in :ref:`thinConductiveWall <thinConductiveWallFvPatchField>`: the
+  stored gradient is kept, with one warning per patch once the time index
+  has advanced (none in utilities). It uses the boundary values of ``B0``, of
+  the viscosity and of ``sigma`` on the patch. The choice of wall treatment
+  is discussed in :ref:`usersguide_MHD_wallTreatments`.
+
+formulation: |
+  With the unit normal $\hat{\mathbf{n}}$ pointing into the wall, the
+  Hartmann-layer thickness and the effective wall conductance are
+  (Bühler; Leboucher)
+
+  $$
+  \delta_{Ha} = \frac{1}{|\mathbf{B}_0\cdot\hat{\mathbf{n}}|}\sqrt{\frac{\mu}{\sigma_f}}, \qquad \Sigma_{\mathrm{eff}} = \Sigma_w + \sigma_f\,\delta_{Ha} = \Sigma_w + \frac{\sqrt{\sigma_f\,\mu}}{|\mathbf{B}_0\cdot\hat{\mathbf{n}}|}
+  $$
+
+  where $\mu$, $\sigma_f$ and $\mathbf{B}_0$ are the boundary values on the
+  wall face of the dynamic viscosity (from the thermophysical model), of
+  ``sigma`` and of ``B0``. $|\mathbf{B}_0\cdot\hat{\mathbf{n}}|$ is bounded
+  below by ``SMALL``. The imposed gradient is the thin-wall expression with
+  $\Sigma_{\mathrm{eff}}$ in place of $\Sigma_w$:
+
+  $$
+  \partial_n\phi\big|_f = r\,\partial_n\phi\big|_c + r\,\Delta n\,\nabla^2\phi\big|_c + (1-r)\left(\mathbf{u}\times\mathbf{B}_0\right)_f\cdot\hat{\mathbf{n}}, \qquad r = \frac{c_l}{1+c_l}, \qquad c_l = \frac{\Sigma_{\mathrm{eff}}}{\sigma_f\,\Delta n}
+  $$
+
+  With a slip wall, $(\mathbf{u}\times\mathbf{B}_0)_f\cdot\hat{\mathbf{n}}$ is
+  in general not zero. In terms of the local Hartmann number
+  $\mathrm{Ha}_n = L\,|\mathbf{B}_0\cdot\hat{\mathbf{n}}|\sqrt{\sigma/\mu}$,
+  $\delta_{Ha} = L/\mathrm{Ha}_n$.
+
+admonitions:
+  - kind: warning
+    body: |
+      **Field nearly parallel to the wall.** :math:`\delta_{Ha}` grows without
+      bound as :math:`\mathbf{B}_0\cdot\hat{\mathbf{n}} \to 0` and the face
+      tends to a perfectly conducting wall. Using the condition on walls
+      parallel to the field gave a flow rate 99.4 % too low in a duct test.
+      Use it only where
+      :math:`|\mathbf{B}_0\cdot\hat{\mathbf{n}}| \gtrsim 0.3\,|\mathbf{B}_0|`
+      (the bound recommended after the October 2026 tests, not a verified
+      threshold), and only where :math:`\delta_{Ha}` is small compared with
+      the wall-normal size of the wall cell.
+
+      The condition checks each patch once, at the first potential solution
+      of the run, and prints a warning, without stopping the run, for:
+
+      - faces with :math:`|\mathbf{B}_0\cdot\hat{\mathbf{n}}| < 0.3\,|\mathbf{B}_0|`
+        (``N faces of patch P have |B0.n| < 0.3|B0| ...``);
+      - faces where :math:`\delta_{Ha}` is larger than the wall-normal
+        distance from the face to the centre of the wall cell, i.e. a layer
+        resolved by the mesh, which the model would add a second time
+        (``N faces of patch P have a Hartmann layer thicker than the distance
+        to the first cell centre ...``); use ``thinConductiveWall`` or
+        ``zeroGradient`` there.
+
+      After the check, :math:`|\mathbf{B}_0\cdot\hat{\mathbf{n}}|` is
+      bounded below by ``SMALL`` without further messages.
+  - kind: warning
+    body: |
+      **Corners.** A cell with this condition on two faces, or with this
+      condition and a ``thinConductiveWall`` face with ``cwall`` > 0, is not
+      supported. The Hartmann layer conducts also with ``cwall uniform 0``,
+      so every face of this condition counts. ``onePhaseMHD`` stops at
+      start-up with a fatal error that names the patches, unless
+      ``allowThinWallCorners true;`` is set in the ``onePhaseMHD``
+      sub-dictionary of ``fvSolution``. The check, its warnings, what it does
+      not detect and the workarounds are described on the
+      :ref:`thinConductiveWall <thinConductiveWallFvPatchField>` page.
+  - kind: warning
+    body: |
+      **Non-orthogonal wall cells.** The condition imposes its gradient with
+      the formula of
+      :ref:`thinConductiveWall <thinConductiveWallFvPatchField>`, which
+      diverged from the first time step on wall cells not orthogonal to the
+      wall. ``integralHartmann`` was not tested on such cells: use cells
+      orthogonal to the wall.
+  - kind: note
+    body: |
+      **Accuracy.** The integral layer model has a bias of order
+      :math:`1/\mathrm{Ha}`. For insulating Hartmann walls it over-predicts
+      the flow rate by about :math:`2/\mathrm{Ha}` (+0.40 %, +0.20 % and
+      +0.04 % at Ha = 500, 1000 and 5000); the coarse-mesh runs gave +0.37 %,
+      +0.18 % and +0.03 %. With conducting walls the error is first order in
+      the cell size along the field: grade the mesh toward the Hartmann walls.
+      With 20 cells along :math:`\mathbf{B}_0` and a 10:1 grading the error
+      was within 0.35 % for :math:`c = 0.01` (Ha = 500-5000), against up to
+      2.1 % on a uniform mesh. On curved walls the thesis reports an
+      over-predicted velocity where :math:`\mathbf{B}_0\cdot\hat{\mathbf{n}}`
+      is small.
+  - kind: note
+    body: |
+      ``cwall`` must be written as a field (``cwall uniform 0;``); the
+      ``value`` entry is not read. A negative ``cwall`` is a fatal input
+      error. The lagged gradient is written as ``refGradient`` and read back
+      on restart and by ``mapFields``. The gradient is lagged by one potential
+      solution, as in :ref:`thinConductiveWall <thinConductiveWallFvPatchField>`, whose
+      convergence is slow at a large wall conductance; that of this condition
+      was not measured. The viscosity is taken on the patch
+      from the thermophysical model, so any ``fluidThermo`` model can be
+      used.
+
+options:
+  - key: cwall
+    type: scalarField
+    required: false
+    default:
+    description: |
+      Conductance of the wall itself, :math:`\Sigma_w = \sigma_w t_w` [S], as
+      ``uniform <value>`` or ``nonuniform List<scalar> ...``. Required unless
+      ``sigma_w`` and ``t`` are given. ``uniform 0`` gives an insulating
+      wall (the Hartmann layer still conducts); a negative value is a fatal
+      input error.
+  - key: sigma_w
+    type: scalar
+    required: false
+    default:
+    description: |
+      Electrical conductivity of the wall [S/m]. Used, with ``t``, when
+      ``cwall`` is absent.
+  - key: t
+    type: scalar
+    required: false
+    default:
+    description: |
+      Wall thickness [m]. Used, with ``sigma_w``, when ``cwall`` is absent.
+  - key: refGradient
+    type: scalarField
+    required: false
+    default: 0
+    description: |
+      Imposed normal gradient [V/m]. Written by the condition; read back on
+      restart.
+  - key: value
+    type: scalarField
+    required: false
+    default:
+    description: |
+      Not read; the boundary value is computed at construction.
+
+usage:
+  - title: Core-flow duct with conducting Hartmann walls
+    comment: |
+      ``0/fluidRegion/Pot`` and ``0/fluidRegion/U``, verified duct case
+      (:math:`c = 0.01`, Ha = 500-5000, 20 cells along
+      :math:`\mathbf{B}_0` graded 10:1 toward the Hartmann walls). The side
+      walls are insulating and resolved, with a ``noSlip`` velocity.
+    snippet: |
+      // 0/fluidRegion/Pot
+      hartmannWalls
+      {
+          type            integralHartmann;
+          cwall           uniform 98.625;     // sigma_w*t_w [S]
+          value           uniform 0;
+      }
+      sideWalls
+      {
+          type            zeroGradient;
+      }
+
+      // 0/fluidRegion/U
+      hartmannWalls
+      {
+          type            slip;
+      }
+      sideWalls
+      {
+          type            noSlip;
+      }

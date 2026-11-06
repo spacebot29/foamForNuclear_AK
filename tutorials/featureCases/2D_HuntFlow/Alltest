@@ -1,0 +1,78 @@
+#!/bin/bash
+#----------------------------------------------------------------------------#
+#       ______          _   __           ______                              #
+#      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___    #
+#     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \   #
+#    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /   #
+#    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/    #
+#    Copyright (C) 2015 - 2022 EPFL                                          #
+#----------------------------------------------------------------------------#
+#
+# Runs the tutorial and compares the MHD pressure-drop coefficient K, defined
+# by dp/dz = -(mu*u0/a^2)*K, with the analytical value for Hunt's flow at
+# Ha = 1000, K = 95860 (Morozov 2026, Table 4.1). The tolerance is explained
+# in README.md.
+
+cd "${0%/*}" || exit 1    # Run from this directory
+
+#==============================================================================*
+
+tutorial=2D_HuntFlow
+
+# --- Start from a clean case (Allrun does not re-run a step whose log exists)
+./Allclean
+
+# --- Initialize the output file
+resFile=test.out
+rm -f $resFile
+touch $resFile
+
+# --- Run the simulation
+echo -e "Run tutorial $tutorial ...\n" | tee -a $resFile
+./Allrun >> log.simulation 2>&1
+allrunStatus=$?
+echo -e "Done running tutorial $tutorial ...\n" | tee -a $resFile
+
+# --- Check it ran
+endString=$(tail -3 ./log.GeN-Foam 2>/dev/null | grep End)
+if [ $allrunStatus -eq 0 ] && [ "$endString" = "End" ]; then
+    echo -e "$tutorial has converged \n" | tee -a $resFile
+else
+    echo -e "$tutorial has NOT converged (Allrun exit status $allrunStatus) \n" | tee -a $resFile
+    exit 1
+fi
+
+# --- Recover the result: the last pressure-gradient source of meanVelocityForce
+# [Pa/m], and K = G*a^2/(mu*u0)
+export LC_ALL=C
+G=$(grep "pressure gradient =" log.GeN-Foam | tail -1 | sed 's/.*pressure gradient = //')
+a=0.0125            # half-width of the duct [m]
+mu=1.8e-3           # dynamic viscosity [Pa s]
+u0=0.01             # mean velocity [m/s]
+expectedK=95860     # Hunt's flow, Ha = 1000 (Morozov 2026, Table 4.1)
+error=0.015         # relative tolerance (README.md)
+
+K=$(awk -v G="$G" -v a=$a -v mu=$mu -v u0=$u0 'BEGIN { printf "%.1f", G*a*a/(mu*u0) }')
+relError=$(awk -v K="$K" -v r=$expectedK 'BEGIN { printf "%+.2f %%", 100*(K/r - 1) }')
+isInRange=$(awk -v G="$G" -v K="$K" -v r=$expectedK -v e=$error \
+    'BEGIN { d = K/r - 1; if (d < 0) d = -d; print (G != "" && d <= e) ? 0 : 1 }')
+
+# --- Check that the result is correct
+echo "Test of K with $error relative error" | tee -a $resFile
+if [ "$isInRange" -eq 0 ]
+then
+    echo "Within tolerance:" | tee -a $resFile
+else
+    echo "Divergent results:" | tee -a $resFile
+fi
+echo "|                         | Simulated | Expected | Error |" | tee -a $resFile
+echo "|:------------------------|:---------:|:--------:|:-----:|" | tee -a $resFile
+echo "| Pressure gradient [Pa/m] | $G | | |" | tee -a $resFile
+echo "| K                       | $K | $expectedK | $relError |" | tee -a $resFile
+
+[ "$isInRange" -eq 0 ] || exit 1
+
+# --- Exit successfully
+exit 0
+
+#==============================================================================*
