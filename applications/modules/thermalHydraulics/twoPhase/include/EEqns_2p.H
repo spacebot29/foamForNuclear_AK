@@ -291,14 +291,14 @@
     fvOptions_.constrain(E1Eqn);
     scalar E1EqnRes = E1Eqn.solve().max().initialResidual();
     residual_=max(residual_, E1EqnRes);
-    energyResidual_=max(residual_, E1EqnRes);
+    energyResidual_=max(energyResidual_, E1EqnRes);
     fvOptions_.correct(he1);
     he1.relax();
     E2Eqn.relax();
     fvOptions_.constrain(E2Eqn);
     scalar E2EqnRes = E2Eqn.solve().max().initialResidual();
     residual_=max(residual_, E2EqnRes);
-    energyResidual_=max(residual_, E2EqnRes);
+    energyResidual_=max(energyResidual_, E2EqnRes);
     fvOptions_.correct(he2);
     he2.relax(); 
 
