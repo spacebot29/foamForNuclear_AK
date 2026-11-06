@@ -30,6 +30,7 @@ from foamForNuclear.numerics import fvSolution, fvSolutionSolver
 from .._solvers import Solver
 from foamForNuclear.transport import TransportProperties
 from foamForNuclear.turbulence import TurbulenceProperties
+from foamForNuclear.fvOptions import FvOptions
 
 
 
@@ -54,6 +55,11 @@ class PimpleOptions(OpenFOAMDict):
         This limits the minimum magnitude of U that can be used in the
         calculation of the drag factor. Defaults to 0. Only (possibly) useful in
         certain two-phase scenarios.
+
+    An option set to `None` is not written: the solver then uses its own
+    default. The entries of these options follow the attributes, also after
+    an export: set them through the attributes, not as items of the
+    dictionary.
     """
 
     def __init__(
@@ -114,51 +120,23 @@ class PimpleOptions(OpenFOAMDict):
         self.__setitem__('nCorrectors', self.nCorrectors)
         self.__setitem__('nNonOrthogonalCorrectors', self.nNonOrthogonalCorrectors)
 
-        if (self.nOuterCorrectors is not None):
-            self.__setitem__('nOuterCorrectors', self.nOuterCorrectors)
-        if (self.solveEnergy is not None):
-            self.__setitem__('solveEnergy', self.solveEnergy)
-        if (self.solveFluidMechanics is not None):
-            self.__setitem__('solveFluidMechanics', self.solveFluidMechanics)
-        if (self.momentumMode is not None):
-            self.__setitem__('momentumMode', self.momentumMode)
-        if (self.correctUntilConvergence is not None):
-            self.__setitem__('correctUntilConvergence', self.correctUntilConvergence)
-        if (self.porousInterfaceSharpness is not None):
-            self.__setitem__('porousInterfaceSharpness', self.porousInterfaceSharpness)
-        if (self.minMagU is not None):
-            self.__setitem__('minMagU', self.minMagU)
-        if (self.pMin is not None):
-            self.__setitem__('pMin', self.pMin)
-        if (self.pRefCell is not None):
-            self.__setitem__('pRefCell', self.pRefCell)
-        if (self.pRefValue is not None):
-            self.__setitem__('pRefValue', self.pRefValue)
-        if (self.residualKd is not None):
-            self.__setitem__('residualKd', self.residualKd)
-
-        if (self.minNOuterCorrectors is not None):
-            self.__setitem__('minNOuterCorrectors', self.minNOuterCorrectors)
-
-        if (self.continuityErrorCompensationMode is not None):
-            self.__setitem__('continuityErrorCompensationMode', self.continuityErrorCompensationMode)
-        if (self.continuityErrorScaleFactor is not None):
-            self.__setitem__('continuityErrorScaleFactor', self.continuityErrorScaleFactor)
-
-        if (self.momentumPredictor is not None):
-            self.__setitem__('momentumPredictor', self.momentumPredictor)
-        if (self.partialEliminationMode is not None):
-            self.__setitem__('partialEliminationMode', self.partialEliminationMode)
-        if (self.massTransferSafetyFactor is not None):
-            self.__setitem__('massTransferSafetyFactor', self.massTransferSafetyFactor)
-        if (self.enthalpyStabilizationMode is not None):
-            self.__setitem__('enthalpyStabilizationMode', self.enthalpyStabilizationMode)
-        if (self.oscillationLimiterFraction is not None):
-            self.__setitem__('oscillationLimiterFraction', self.oscillationLimiterFraction)
-        if (self.maxTInterfaceDdt is not None):
-            self.__setitem__('maxTInterfaceDdt', self.maxTInterfaceDdt)
-        if (self.correctPhi is not None):
-            self.__setitem__('correctPhi', self.correctPhi)
+        # Same entries and order as before; an option set to None is removed,
+        # so that it is not written even after an earlier export
+        for key in (
+            'nOuterCorrectors', 'solveEnergy', 'solveFluidMechanics',
+            'momentumMode', 'correctUntilConvergence', 'porousInterfaceSharpness',
+            'minMagU', 'pMin', 'pRefCell', 'pRefValue', 'residualKd',
+            'minNOuterCorrectors',
+            'continuityErrorCompensationMode', 'continuityErrorScaleFactor',
+            'momentumPredictor', 'partialEliminationMode', 'massTransferSafetyFactor',
+            'enthalpyStabilizationMode', 'oscillationLimiterFraction',
+            'maxTInterfaceDdt', 'correctPhi',
+        ):
+            value = getattr(self, key)
+            if (value is not None):
+                self.__setitem__(key, value)
+            else:
+                self.pop(key, None)
 
         if (not self.residualControl.is_empty):
             self.__setitem__('residualControl', self.residualControl)
@@ -281,7 +259,7 @@ class PimpleOptions(OpenFOAMDict):
 
     @pMin.setter
     def pMin(self, pMin) -> None:
-        check_type("pMin", pMin, (float, int))
+        check_type("pMin", pMin, (float, int), none_ok=True)
         self._pMin = pMin
 
     @property
@@ -290,7 +268,7 @@ class PimpleOptions(OpenFOAMDict):
 
     @pRefCell.setter
     def pRefCell(self, pRefCell) -> None:
-        check_type("pRefCell", pRefCell, int)
+        check_type("pRefCell", pRefCell, int, none_ok=True)
         self._pRefCell = pRefCell
 
     @property
@@ -299,7 +277,7 @@ class PimpleOptions(OpenFOAMDict):
 
     @pRefValue.setter
     def pRefValue(self, pRefValue) -> None:
-        check_type("pRefValue", pRefValue, (float, int))
+        check_type("pRefValue", pRefValue, (float, int), none_ok=True)
         self._pRefValue = pRefValue
 
     @property
@@ -453,6 +431,13 @@ class ThermalHydraulicsSolver(Solver):
 
     Specialised solvers (one-phase, two-phase, compressibleInterFoam, ...)
     should inherit from this and only add their extra fields.
+
+    Attributes
+    ----------
+    fvOptions : FvOptions
+        Finite-volume options of the region (`system/<region>/fvOptions`),
+        e.g. :class:`foamForNuclear.fvOptions.MeanVelocityForce`. Written only
+        if it holds an option.
     """
     solver: str = field(default="none", init=False, on_setattr=attr.setters.frozen,)
     region: str = ""
@@ -463,6 +448,7 @@ class ThermalHydraulicsSolver(Solver):
     pMin: int | float = 10000
     pRefCell: int  = 0
     pRefValue: int | float = 100000
+    fvOptions: FvOptions = field(factory=FvOptions, kw_only=True)
 
     @solver.validator
     def _solver_allowed(self, _attr, value: str):
@@ -642,6 +628,11 @@ class ThermalHydraulicsSolver(Solver):
         raise NotImplementedError
 
     def export_to_openfoam(self):
+        if (not self.fvOptions.is_empty):
+            self.create_folders()
+            self.fvOptions.region = self.region
+            self.fvOptions.export_to_openfoam()
+
         return super().export_to_openfoam()
 
 

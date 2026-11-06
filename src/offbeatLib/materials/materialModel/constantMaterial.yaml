@@ -2,8 +2,12 @@ description: |
   The `constant` material model allows the user to prescribe constant
   thermomechanical properties directly in the input dictionary.
 
-  All thermophysical and mechanical properties are handled using constant
-  models and must be explicitly provided by the user.
+  Every property uses the `constant` model by default, and its value must be
+  provided by the user. A property can instead use another of its models,
+  for example `polynomial`, selected with a `type` entry in the
+  sub-dictionary of the property (`density`, `heatCapacity`,
+  `conductivity`, `emissivity`, `YoungModulus`, `PoissonRatio`,
+  `thermalExpansion`).
 
 options:
   - key: densityModel
@@ -11,49 +15,49 @@ options:
     required: false
     default: constant
     description: |
-      Density model. Always set to `constant`.
+      Density model. Default `constant`; deprecated, prefer the sub-dictionary of the property.
 
   - key: heatCapacityModel
     type: word
     required: false
     default: constant
     description: |
-      Heat capacity model. Always set to `constant`.
+      Heat capacity model. Default `constant`; deprecated, prefer the sub-dictionary of the property.
 
   - key: conductivityModel
     type: word
     required: false
     default: constant
     description: |
-      Thermal conductivity model. Always set to `constant`.
+      Thermal conductivity model. Default `constant`; deprecated, prefer the sub-dictionary of the property.
 
   - key: emissivityModel
     type: word
     required: false
     default: constant
     description: |
-      Emissivity model. Always set to `constant`.
+      Emissivity model. Default `constant`; deprecated, prefer the sub-dictionary of the property.
 
   - key: YoungModulusModel
     type: word
     required: false
     default: constant
     description: |
-      Young's modulus model. Always set to `constant`.
+      Young's modulus model. Default `constant`; deprecated, prefer the sub-dictionary of the property.
 
   - key: PoissonRatioModel
     type: word
     required: false
     default: constant
     description: |
-      Poisson's ratio model. Always set to `constant`.
+      Poisson's ratio model. Default `constant`; deprecated, prefer the sub-dictionary of the property.
 
   - key: thermalExpansionModel
     type: word
     required: false
     default: constant
     description: |
-      Thermal expansion model. Always set to `constant`.
+      Thermal expansion model. Default `constant`; deprecated, prefer the sub-dictionary of the property.
 
 usage:
   - comment: |

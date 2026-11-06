@@ -144,6 +144,14 @@ Foam::word Foam::offbeatTime::unit() const
 }
 
 
+Foam::word Foam::offbeatTime::userTimeUnit(const Time& runTime)
+{
+    const offbeatTime* offbeatTimePtr = isA<offbeatTime>(runTime);
+
+    return offbeatTimePtr ? offbeatTimePtr->unit() : word(" s");
+}
+
+
 Foam::scalar Foam::offbeatTime::userTimeToTime(const scalar t) const
 {
     scalar factor = conversionFactors_[timeUnit_];

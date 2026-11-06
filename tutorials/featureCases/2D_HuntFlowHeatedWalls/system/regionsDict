@@ -1,0 +1,76 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+|       ______          _   __           ______                               |
+|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
+|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
+|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
+|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
+|    Copyright (C) 2015 - 2022 EPFL                                           |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      regionsDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Three regions, solved in turn in each sweep of the loop:
+// - fluidRegion (onePhaseMHD): flow, potential and temperature of the fluid;
+// - wallTM (extendedThermoMechanics, OFFBEAT): heat conduction in the walls;
+// - wallE (electricalConduction): potential in the walls, with sigma(T).
+// The first sweep of a time step solves the flow and the energy equation of
+// the fluid, the temperature of the walls, and the two potentials. With
+// tightPotentialCoupling, the further sweeps solve the potentials and the
+// two temperatures again (not the flow), until the residuals (the potential
+// and energy residuals and, with the relaxation in 0/fluidRegion/Pot, the
+// coupling residuals of the interfaces) are below maxResidual or after
+// maxIterations sweeps.
+regionSolvers
+{
+    Level_0
+    {
+        Level_1         picardLoopNoFluid;
+    }
+
+    Level_1
+    {
+        subSolvers
+        {
+            fluidRegion     onePhaseMHD;
+            wallTM          extendedThermoMechanics;
+            wallE           electricalConduction;
+        }
+
+        maxResidual     0;        // 0: every time step makes maxIterations sweeps (README.md)
+        maxIterations   6;
+    }
+}
+
+// At the start of each sweep, the temperature of wallTM is copied to wallE
+// (the two regions have the same mesh). mapNearest copies cell by cell; the
+// default method (cellVolumeWeight) gives the same values but is slower to
+// set up, and direct does not work on the two separate walls of this mesh.
+mappings
+{
+    fluidRegion
+    {
+    }
+
+    wallTM
+    {
+    }
+
+    wallE
+    {
+        wallTM
+        {
+            sourceFields    (T);
+            targetFields    (T);
+            mapMethod       mapNearest;
+        }
+    }
+}
+
+
+// ************************************************************************* //

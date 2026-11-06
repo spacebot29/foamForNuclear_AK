@@ -45,6 +45,7 @@ Thermophysical property of Heavy Metals
     :template: myclassinherit.rst
 
     LeadBoussinesq
+    LiquidPolynomial
     SodiumConst
     SodiumBoussinesq
     SodiumPolynomial

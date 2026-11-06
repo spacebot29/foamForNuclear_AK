@@ -63,6 +63,8 @@ from foamForNuclear.externalSource import ExternalSource
 from . import fields
 
 from . import fmi
+
+from . import fvOptions
 # from foamForNuclear.fmi import FMPyContainer, FMPyMasterRunner, FMPyMasterRunnerParallel, PyFMIContainer, OMSimulatorContainer
 
 from . import functions

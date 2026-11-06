@@ -52,7 +52,7 @@ Foam::solvers::fuelBehaviour::fuelBehaviour
 )
 :
     solver(mesh),
-    runTime_(static_cast<const offbeatTime&>(mesh.time())),
+    runTime_(mesh.time()),
     mesh_(mesh),
     solverDict_
     (
@@ -78,7 +78,8 @@ Foam::solvers::fuelBehaviour::fuelBehaviour
     fgr_(fissionGasRelease::New(mesh_, mat_, solverDict_)),
     gapGas_(gapGasModel::New(mesh_, mat_, thermal_->T(), mechanics_->DorDD(), fgr_,  solverDict_)),
     corrosion_(corrosion::New(mesh_, mat_, solverDict_)),
-    elementTransport_(elementTransport::New(mesh_, mat_(), solverDict_))
+    elementTransport_(elementTransport::New(mesh_, mat_(), solverDict_)),
+    writeSelection_(mesh_, solverDict_)
 {
 
     // Check user parameters
@@ -192,8 +193,16 @@ void Foam::solvers::fuelBehaviour::correctPhysics()
     gapGas_->updateVariables();
     fgr_->updateVariables();
 
+    // Keep only the selected fields (writeFields) for the next write,
+    // including the fields created during this call; before the failure
+    // check, which writes at once if it stops the run
+    writeSelection_.apply();
+
     // Check if failure occurred
     mat_->checkFailure();
+
+    // Also for failedMaterial, created at the first failure
+    writeSelection_.apply();
 }
 
 void Foam::solvers::fuelBehaviour::correctTightlyCoupledPhysics()

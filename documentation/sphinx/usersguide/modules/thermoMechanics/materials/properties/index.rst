@@ -49,6 +49,28 @@ correlation.
 
 -------------------------------------------------------------------------------
 
+.. rubric:: Polynomial properties
+
+For a material without a dedicated correlation, such as a structural steel,
+the conductivity, heat capacity, density, emissivity, Young's modulus and
+Poisson's ratio can be given as polynomials of the temperature with the
+model ``polynomial``: :math:`f(T) = \sum_i a_i (T - T_0)^i`, with the
+coefficients in SI units and :math:`T` in K. With ``T0 273.15`` a
+correlation written in degrees Celsius is entered as it is.
+
+.. code-block:: cpp
+
+   conductivity
+   {
+       type    polynomial;
+       coeffs  (22 0.0105);    // k = 22 + 0.0105 T [W/m/K]
+   }
+
+The thermal expansion has no polynomial model: its models return the
+expansion strain relative to a reference temperature.
+
+-------------------------------------------------------------------------------
+
 The following pages describe the available thermo-mechanical
 property models.
 

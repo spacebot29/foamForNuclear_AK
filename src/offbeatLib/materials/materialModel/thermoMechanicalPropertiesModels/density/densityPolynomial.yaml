@@ -1,0 +1,77 @@
+description: |
+  The `polynomial` density model gives the density as a polynomial of the
+  temperature, in every cell of the material. It is meant for materials
+  without a dedicated correlation in the library, such as a structural steel
+  with temperature-dependent properties.
+
+  The coefficients are in SI units with the temperature in K: $a_i$ has the
+  unit of the density (kg/m3) divided by $\mathrm{K}^i$. A correlation written
+  in degrees Celsius is entered with `T0 273.15`. A single coefficient gives a
+  constant density, identical to the `constant` model.
+
+formulation: |
+  $$
+  \rho(T) = \sum_{i=0}^{n} a_i \, (T - T_0)^i
+  $$
+
+  evaluated by Horner's scheme.
+
+admonitions:
+  - kind: note
+    body: |
+      The model must be given in a `density` sub-dictionary of the material.
+      An empty `coeffs` list stops the run with an error.
+  - kind: warning
+    body: |
+      A polynomial is not bounded: check that it stays physical over the
+      temperature range of the case. The examples below use generic
+      coefficients, not the data of a real material.
+
+options:
+  - key: coeffs
+    type: list[scalar]
+    required: true
+    description: |
+      Coefficients (a0 a1 ... an) of the powers of (T - T0), in SI units
+      with T in K. At least one coefficient.
+
+  - key: T0
+    type: scalar
+    required: false
+    default: 0
+    description: |
+      Temperature T0 about which the polynomial is written [K].
+
+usage:
+  - comment: |
+      A material of the `solverDict` (or of the `thermoMechanicalProperties`
+      of a GeN-Foam region) with a linear density, rho = 7900 - 0.35 T
+      [kg/m3], T in K (generic coefficients).
+    snippet: |
+      materials
+      {
+          wall
+          {
+              type constant;
+
+              density
+              {
+                  type    polynomial;
+                  coeffs  (7900 -0.35);
+              }
+
+              // ... the other properties of the material
+          }
+      }
+
+  - comment: |
+      A quadratic correlation written in degrees Celsius,
+      $a_0 + a_1 \theta + a_2 \theta^2$ with $\theta = T - 273.15$
+      (generic coefficients).
+    snippet: |
+      density
+      {
+          type    polynomial;
+          coeffs  (7800 -0.3 -5e-5);
+          T0      273.15;
+      }

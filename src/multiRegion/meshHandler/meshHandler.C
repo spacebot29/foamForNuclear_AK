@@ -49,6 +49,8 @@ License
 #include "IOList.H"
 #include "IOmapDistribute.H"
 #include "localIOdictionary.H"
+#include "treeDataCell.H"
+#include "indexedOctree.H"
 
 namespace Foam
 {
@@ -413,6 +415,22 @@ Foam::meshHandler::meshHandler(const Time& runTime)
                     )
                     {
                         useCachedMapping_[mappingStorageI] = true;
+
+                        if
+                        (
+                            interpolationMethod
+                         == meshToMesh::interpolationMethod::imDirect
+                        )
+                        {
+                            checkDirectMapping
+                            (
+                                cachedSrcToTgtCellAddr_[mappingStorageI],
+                                meshes_[i],
+                                mappingSourceMesh,
+                                mappingSourceMeshName
+                            );
+                        }
+
                         Info<< "Read cached mapping " << mappingCacheName
                             << " for " << meshes_[j].name()
                             << " -> " << meshes_[i].name()
@@ -441,6 +459,21 @@ Foam::meshHandler::meshHandler(const Time& runTime)
                                 false
                             )
                         );
+
+                        if
+                        (
+                            interpolationMethod
+                         == meshToMesh::interpolationMethod::imDirect
+                        )
+                        {
+                            checkDirectMapping
+                            (
+                                mappingList_[i][j].srcToTgtCellAddr(),
+                                meshes_[i],
+                                mappingSourceMesh,
+                                mappingSourceMeshName
+                            );
+                        }
 
                         if (enableMappingCache && cacheableMapping)
                         {
@@ -590,6 +623,110 @@ Foam::word Foam::meshHandler::interpolationMethodName
                 << exit(FatalError);
             return "cellVolumeWeight";
     }
+}
+
+
+void Foam::meshHandler::checkDirectMapping
+(
+    const labelListList& tgtCellSources,
+    const fvMesh& tgtMesh,
+    const fvMesh& srcMesh,
+    const word& srcRegionName
+) const
+{
+    // Centres of the target cells that received no source cell
+    DynamicList<point> unmapped;
+    forAll(tgtCellSources, celli)
+    {
+        if (tgtCellSources[celli].empty())
+        {
+            unmapped.append(tgtMesh.cellCentres()[celli]);
+        }
+    }
+
+    const label nUnmapped(returnReduce(unmapped.size(), sumOp<label>()));
+
+    if (!nUnmapped)
+    {
+        return;
+    }
+
+    // Which of them lie inside the source mesh. In parallel every rank
+    // tests the unmapped centres of all ranks against its part of the
+    // source mesh (one gather, only of the unmapped cells)
+    List<pointField> procUnmapped(Pstream::nProcs());
+    procUnmapped[Pstream::myProcNo()] = unmapped;
+    Pstream::allGatherList(procUnmapped);
+
+    label nTotal(0);
+    forAll(procUnmapped, proci)
+    {
+        nTotal += procUnmapped[proci].size();
+    }
+
+    boolList inside(nTotal, false);
+    if (srcMesh.nCells())
+    {
+        const indexedOctree<treeDataCell>& srcTree = srcMesh.cellTree();
+
+        label i(0);
+        forAll(procUnmapped, proci)
+        {
+            for (const point& pt : procUnmapped[proci])
+            {
+                inside[i++] = (srcTree.findInside(pt) != -1);
+            }
+        }
+    }
+    Pstream::listCombineReduce(inside, orEqOp<bool>());
+
+    label nInside(0);
+    for (const bool in : inside)
+    {
+        if (in)
+        {
+            ++nInside;
+        }
+    }
+
+    const label nCells(returnReduce(tgtCellSources.size(), sumOp<label>()));
+    const word& tgtRegionName(tgtMesh.name());
+
+    if (nInside)
+    {
+        FatalErrorInFunction
+            << "Region mapping " << srcRegionName << " -> " << tgtRegionName
+            << " with mapMethod direct left " << nInside << " of "
+            << nCells << " cells of region " << tgtRegionName
+            << " without a source cell, although their centres lie inside"
+            << " region " << srcRegionName << ": they would keep their old"
+            << " values";
+        if (nUnmapped > nInside)
+        {
+            FatalError
+                << " (another " << nUnmapped - nInside << " unmapped cells"
+                << " lie outside region " << srcRegionName << ")";
+        }
+        FatalError
+            << "." << nl
+            << "    mapMethod direct walks the cells connected to its first"
+            << " seed and does not re-seed, so it misses mesh parts that are"
+            << " not connected to it (e.g. separate walls). In parallel, a"
+            << " piece of a processor domain that is not connected to the"
+            << " rest of it (e.g. a thin wall cut by the decomposition) can"
+            << " be missed in the same way." << nl
+            << "    Use mapMethod mapNearest (exact on identical meshes) or"
+            << " cellVolumeWeight in system/regionsDict, mappings "
+            << tgtRegionName << " { " << srcRegionName << " { ... } }."
+            << exit(FatalError);
+    }
+
+    WarningInFunction
+        << "Region mapping " << srcRegionName << " -> " << tgtRegionName
+        << " with mapMethod direct: " << nUnmapped << " of " << nCells
+        << " cells of region " << tgtRegionName << " lie outside region "
+        << srcRegionName << " and are not mapped (partial overlap of the"
+        << " meshes); they keep their values." << endl;
 }
 
 

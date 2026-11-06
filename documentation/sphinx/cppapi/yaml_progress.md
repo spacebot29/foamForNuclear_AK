@@ -3,7 +3,7 @@
 
 ## Status
 
-Number of `.yaml` files completed: **407/489 (83.2 %)**
+Number of `.yaml` files completed: **422/504 (83.7 %)**
 
 
 ## How to complete a file

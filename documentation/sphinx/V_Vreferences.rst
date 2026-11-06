@@ -175,6 +175,27 @@ Neutronics
     CROCUS reactor.
 
 
+--------------------
+Magnetohydrodynamics
+--------------------
+
+- I. Morozov, "Magnetohydrodynamic Solver Development for Liquid Metal Fusion
+  Blanket Simulation in foamForNuclear", MSc thesis, Department of Mechanical
+  and Process Engineering, ETH Zürich, 2026.
+
+  - Relevance - **foamForNuclear**. Verification of the MHD module against
+    analytical solutions of fully developed duct flow: Shercliff and Hunt
+    flows at Ha = 10-1000, and Hartmann walls of finite conductivity at
+    Ha = 1000 with explicit walls, the thin-wall condition and the integral
+    Hartmann-layer condition. Qualitative validation against experiments on
+    buoyant MHD flow around two differentially heated cylinders
+    (:math:`\mathrm{Gr} = 2.5\cdot10^7`, Ha = 502-2001).
+
+A verification against the duct-flow benchmark of Smolentsev et al. (2015),
+and conjugate heat-transfer tests of the solid region, carried out in 2026
+and not published, are summarised in :ref:`usersguide_MHD_VnV`.
+
+
 ----------------------------------------
 Multiphysics coupling and integral tests
 ----------------------------------------

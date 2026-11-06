@@ -1,0 +1,287 @@
+type_name: electricalConduction
+
+description: |
+  Region solver for charge conservation in an electrically conducting solid wall coupled to an MHD fluid region.
+
+  The solver represents the electrical part of an explicit conducting wall
+  (e.g. a steel duct wall) next to an :ref:`onePhaseMHD <onePhaseMHD>`
+  region. It solves the electric potential only. The solid is at rest, so
+  the current is purely conductive. The electrical conductivity
+  $\sigma(T)$ is given by :ref:`sigmaModel <sigmaModel>` and is updated
+  before every potential solve, in the cells and on the boundary faces, so
+  that the registered field ``sigma`` can be used by
+  :ref:`electricallyCoupledMixed <electricallyCoupledMixedFvPatchScalarField>`
+  on the fluid-solid interface (``Potnbr Pot`` on both sides).
+
+  Heat conduction and mechanics of the wall are not solved here. A wall
+  that is heated (e.g. nuclear heating), or whose temperature matters, is a
+  second region on the same mesh solved by ``extendedThermoMechanics``
+  (OFFBEAT): see :ref:`usersguide_MHD_multiRegion`.
+
+  Temperature: if ``<time>/<region>/T`` exists it is read, and $\sigma$
+  follows it. It is meant to be mapped from the thermal region through the
+  ``mappings`` of ``regionsDict`` (``mapMethod mapNearest`` on the identical
+  mesh); the mapping runs before every sweep of the coupling loop, so
+  $\sigma(T)$ uses the temperature of the previous sweep. Without the file,
+  $T$ is uniform: the entry ``uniformT`` of ``sigmaProperties``, which is
+  mandatory if $\sigma$ depends on $T$. A constant $\sigma$ needs neither.
+
+  Fields of the region (``0/<region>/``): ``Pot`` [V] is required; ``T``
+  [K] is optional (above). The solver writes ``Pot``, ``T`` if it was read,
+  and the optional outputs ``J``, ``jouleHeating`` and ``lorentzForce``;
+  ``sigma`` is registered but not written. The optional outputs are read
+  back on restart.
+
+  Behaviour in the coupling loops: ``correctPhysics()`` solves ``Pot``;
+  ``correctTightlyCoupledPhysics()`` (the further sweeps of
+  ``picardLoopNoFluid``) solves ``Pot`` again only with
+  ``tightPotentialCoupling``. ``getResidual()`` (used by ``picardLoop``)
+  returns the initial residual of the ``Pot`` solve of the last call, zero
+  if that call did not solve ``Pot``;
+  ``getThermalResidual()`` (used by ``picardLoopNoFluid``) returns the same
+  with ``tightPotentialCoupling``, else zero: the region has no thermal
+  equation. The solver sets no time-step limit.
+
+formulation: |
+  Charge conservation in the solid at rest ($\mathbf{j} = -\sigma\nabla\phi$):
+
+  $$
+  \nabla\cdot\left(\sigma(T)\,\nabla\phi\right) = 0
+  $$
+
+  At the interface with the fluid, ``electricallyCoupledMixed`` imposes the
+  continuity of $\phi$ and of the normal current $\sigma\,\partial\phi/\partial n$.
+
+  Optional outputs, updated after every potential solve so that they can be
+  mapped to other regions: the current density $\mathbf{j}$ ``J``
+  [A/m²], reconstructed from the face currents of the potential equation
+  (conservative in each cell); the Joule heating
+  $|\mathbf{j}|^2/\sigma$ ``jouleHeating`` [W/m³]; and the Lorentz force
+  density $\mathbf{j}\times\mathbf{B}_0$ ``lorentzForce`` [N/m³], with
+  $\mathbf{B}_0$ read from ``0/<region>/B0``.
+
+admonitions:
+  - kind: warning
+    body: |
+      The electric coupling with the fluid is explicit: each region sees the
+      potential of the other from its last solution. In a
+      ``picardLoopNoFluid`` loop the potentials are exchanged once per time
+      step, or at every sweep of the loop when ``tightPotentialCoupling`` is
+      set in the fluid and in the solid regions. In 2-D duct tests run
+      without this option, the coupled potential converged slowly (130 to
+      1300 time steps per e-fold) and a cold start (``Pot`` = 0) was
+      impractical. With the option in both regions and
+      ``relaxation IQN-ILS`` on the fluid side of
+      :ref:`electricallyCoupledMixed <electricallyCoupledMixedFvPatchScalarField>`,
+      the tutorial ``featureCases/2D_HuntFlowExplicitWalls`` starts cold and
+      its pressure-drop coefficient is within 0.1 % of the converged value
+      after about 760 time steps. For large cases, start from an
+      approximate solution, e.g. a thin-wall run. See
+      :ref:`usersguide_MHD_multiRegion`.
+  - kind: note
+    body: |
+      Interface conductivity: $\sigma$ on the interface faces follows the
+      boundary values of ``T`` in this region. With ``zeroGradient`` they are
+      the wall-cell temperatures (the volume mapping does not map boundary
+      values). For the exact face temperature, use on the interface patches
+      a ``mappedField`` condition for ``T`` that samples the thermal region
+      (``sampleRegion <thermal region>; samplePatch <same patch>; field T;``).
+      Do not copy ``0/<thermal region>/T`` here: its coupled conditions look
+      up the conductivity ``k`` of the thermal region.
+  - kind: note
+    body: |
+      Reference level: a wall coupled to the fluid takes its potential level
+      from the fluid. A wall whose potential boundaries are all
+      ``zeroGradient`` (e.g. a stand-alone test) needs ``PotRefCell`` (or
+      ``PotRefPoint``) and ``PotRefValue`` in the ``electricalConduction``
+      dictionary of ``fvSolution``; without them the run stops with a
+      message that says so.
+  - kind: note
+    body: |
+      Joule heating and the Lorentz force are not fed back by this solver:
+      map ``jouleHeating`` or ``lorentzForce`` to another region if needed
+      (one sweep of lag). The potential equation has no non-orthogonal
+      corrector loop: the correction of corrected Laplacian schemes is
+      updated at the next call.
+
+dictionary: constant/<region>/sigmaProperties
+
+options:
+  - key: sigmaCoeffs
+    type: list of 8 scalars
+    required: true
+    default:
+    description: |
+      Coefficients of :math:`\sigma(T)` [S/m]. See :ref:`sigmaModel <sigmaModel>`.
+  - key: uniformT
+    type: scalar
+    required: false
+    default:
+    description: |
+      Uniform temperature [K] used when ``<time>/<region>/T`` does not
+      exist. Mandatory in that case if :math:`\sigma` depends on
+      :math:`T` (any non-zero coefficient after the first); the run stops
+      otherwise.
+  - key: jouleHeating
+    type: bool
+    required: false
+    default: "false"
+    description: |
+      Compute and write ``J`` and ``jouleHeating`` = :math:`|\mathbf{j}|^2/\sigma` [W/m³].
+  - key: lorentzForce
+    type: bool
+    required: false
+    default: "false"
+    description: |
+      Compute and write ``J`` and ``lorentzForce`` = :math:`\mathbf{j}\times\mathbf{B}_0`
+      [N/m³]; reads ``0/<region>/B0`` [T].
+
+externalOptions:
+  - key: tightPotentialCoupling
+    path: system/<region>/fvSolution (sub-dictionary electricalConduction)
+    type: bool
+    required: false
+    default: "false"
+    description: |
+      Also solve ``Pot`` in ``correctTightlyCoupledPhysics()`` and return its
+      initial residual as the thermal residual, so that
+      ``picardLoopNoFluid`` iterates and checks the electric coupling. The
+      sub-dictionary is optional. Set the key of the same name in the fluid
+      region too (:ref:`onePhaseMHD <onePhaseMHD>`).
+  - key: PotRefCell, PotRefPoint, PotRefValue
+    path: system/<region>/fvSolution (sub-dictionary electricalConduction)
+    type: label, vector, scalar
+    required: false
+    default:
+    description: |
+      Reference level of ``Pot``, read only if no boundary condition fixes
+      it (e.g. all potential boundaries ``zeroGradient``).
+  - key: Pot
+    path: system/<region>/fvSolution (solvers)
+    type: dictionary
+    required: true
+    default:
+    description: |
+      Linear-solver settings for ``Pot``. The region has no PIMPLE loop, so
+      the ``Final`` variant is not used.
+
+usage:
+  - title: Isothermal wall (two regions)
+    comment: |
+      ``system/regionsDict`` for a PbLi region and an electrical wall region
+      ``steelE`` with constant :math:`\sigma`
+      (``constant/steelE/sigmaProperties``: ``sigmaCoeffs (1.07e6 0 0 0 0 0 0 0);``).
+      This is the former ``solidConduction`` set-up without ``T``,
+      ``solidProperties`` and ``fvOptions``. ``mappings`` needs one entry per
+      region. These loop settings converge the coupled potential slowly; the
+      recommended ones (``tightPotentialCoupling`` in both regions,
+      ``relaxation IQN-ILS`` on the fluid side and the loop settings) are in
+      :ref:`usersguide_MHD_multiRegion`, section 2.
+    snippet: |
+      regionSolvers
+      {
+          Level_0
+          {
+              Level_1     picardLoopNoFluid;
+          }
+          Level_1
+          {
+              subSolvers
+              {
+                  pbli        onePhaseMHD;
+                  steelE      electricalConduction;
+              }
+              // Slow settings: without tightPotentialCoupling the potentials
+              // are exchanged once per time step (see the comment above)
+              maxResidual     1e-05;
+              maxIterations   3;
+          }
+      }
+
+      mappings
+      {
+          pbli {}
+          steelE {}
+      }
+  - title: Heated wall (three regions)
+    comment: |
+      The wall mesh is used twice: ``steelTM`` (``extendedThermoMechanics``:
+      heat conduction, nuclear heating, mechanics) and ``steelE``
+      (``electricalConduction``). The fluid interface patch is a
+      ``mappedWall`` towards ``steelTM`` (temperature coupling); the
+      potential couples to ``steelE`` through the own sampling entries of
+      ``electricallyCoupledMixed`` (next example). The ``T`` mapping is
+      needed only if :math:`\sigma` depends on :math:`T`; never use
+      ``mapMethod direct`` for walls made of disconnected parts. The loop
+      settings are the slow ones of the previous example.
+    snippet: |
+      regionSolvers
+      {
+          Level_0
+          {
+              Level_1     picardLoopNoFluid;
+          }
+          Level_1
+          {
+              subSolvers
+              {
+                  pbli        onePhaseMHD;
+                  steelTM     extendedThermoMechanics;
+                  steelE      electricalConduction;
+              }
+              // Slow settings, as above: see section 2 of the user guide
+              // page "Coupling with solid walls" for the recommended ones
+              maxResidual     1e-05;
+              maxIterations   3;
+          }
+      }
+
+      mappings
+      {
+          pbli {}
+          steelTM {}
+          steelE
+          {
+              steelTM
+              {
+                  sourceFields    (T);
+                  targetFields    (T);
+                  mapMethod       mapNearest;     // only if sigma depends on T
+              }
+          }
+      }
+  - title: Interface conditions
+    comment: |
+      ``steel_to_pbli`` and ``pbli_to_steel`` are ``mappedWall`` patches: the
+      steel patch (in both wall regions) samples ``pbli``, the fluid patch
+      samples ``steelTM``. The fluid potential condition names the
+      electrical wall in its own sampling entries.
+    snippet: |
+      // 0/pbli/Pot
+      pbli_to_steel
+      {
+          type            electricallyCoupledMixed;
+          Potnbr          Pot;
+          sampleRegion    steelE;
+          samplePatch     steel_to_pbli;
+          value           uniform 0;
+      }
+
+      // 0/steelE/Pot
+      steel_to_pbli
+      {
+          type            electricallyCoupledMixed;
+          Potnbr          Pot;
+          value           uniform 0;
+      }
+
+      // 0/steelE/T (only with sigma(T)): exact interface temperature
+      steel_to_pbli
+      {
+          type            mappedField;
+          sampleMode      nearestPatchFace;
+          sampleRegion    steelTM;
+          samplePatch     steel_to_pbli;
+          field           T;
+          value           uniform 600;
+      }

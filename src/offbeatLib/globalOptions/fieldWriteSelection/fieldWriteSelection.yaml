@@ -1,0 +1,100 @@
+description: |
+  Opt-in selection of the fields that an OFFBEAT region writes at the write
+  times, through the entry `writeFields` of the OFFBEAT dictionary of the
+  region:
+
+  - `constant/solverDict` for the standalone `offbeat` solver;
+  - `constant/<region>/solverDict` (or, if there is no `solverDict`,
+    `thermoMechanicalProperties`) for an `extendedThermoMechanics` region of
+    GeN-Foam;
+  - `constant/<region>/solverDict` for a `fuelBehaviour` region.
+
+  Without the entry nothing changes: every field is written as before. With
+  it, only the fields whose names match the list are written. The list takes
+  names and regular expressions, as the field lists of the OpenFOAM function
+  objects. Each region has its own selection.
+
+  The selection is applied at the end of each solution of the region, so it
+  also covers the fields that models create after start-up. It only removes
+  fields: a listed field that the solver does not write (for example `rho`
+  or `Cp` without `writeMaterialProperties`) stays unwritten. The old-time
+  copies of a listed field (`T_0`, written with second-order time schemes)
+  are kept with it.
+
+  It concerns the volume, internal, surface and point fields of the standard
+  types (scalar, vector, sphericalTensor, symmTensor, tensor) registered on
+  the region mesh. The mesh, the `uniform` data and the other objects are
+  written as before. Two writes outside the time loop are not filtered: the
+  mapped fields written by `GeN-Foam -initializeMappedFields`, and
+  `failedMaterial`, which a failure model creates at the first failure and
+  writes at once if it stops the run (`stopIfFailed`).
+
+admonitions:
+  - kind: warning
+    body: |
+      **Restarts.** A restart reads its state from the fields of the start
+      time. A field left out of the list starts again from its default (zero
+      for most fields, 300 K for `T`), or stops the restart if it must be
+      read. Keep in the list, depending on the physics of the region:
+
+      - thermal solution (`solidConduction`): `T`;
+      - heat source `constant`: `Q`, which is read from the start time
+        (zero if absent), unless another region maps it at each step;
+      - `smallStrain` mechanics: `D`, and `gradD` and `sigma` for an exact
+        continuation (the first iteration after the restart uses them);
+      - `smallStrainIncrementalUpdated`: `D`, `gradD`, `sigma` and
+        `divSigmaExp`, which it accumulates from one time step to the next;
+      - `largeStrainUpdLag` and `largeStrainTotLag`: also `F`;
+      - plasticity: `"epsilonP.*"`; with `neoHookeanMisesPlasticity`, also
+        `bEbar`; with the `Fraptran` yield stress, also `epsilon`;
+      - creep: `"epsilonCreep.*"` (including the irradiation and thermal
+        components of the Tobbe models);
+      - SCIANTIX with `addToRegistry true`: `"SCIANTIX::.*"`;
+      - fuel rods (burnup, fission gas, gap, element transport): many more
+        fields; write everything at the times you may restart from.
+
+      A thermal wall with `mechanicsSolver constant` and a constant heat
+      source needs only `T` and `Q`.
+
+  - kind: note
+    body: |
+      An empty list, or a value that is not a list (such as
+      `writeFields true;`, the switch of some function objects), stops the
+      run with an error.
+
+options:
+  - key: writeFields
+    type: list[word]
+    required: false
+    description: |
+      Names of the fields to write (regular expressions allowed). If absent,
+      every field is written.
+
+usage:
+  - comment: |
+      Thermal wall of a GeN-Foam region (`extendedThermoMechanics`, no
+      mechanics) with a constant heat source: write only the temperature
+      and the heat source, which are also what a restart needs.
+    snippet: |
+      // constant/<region>/thermoMechanicalProperties (or solverDict)
+      writeFields     (T Q);
+
+      thermalSolver
+      {
+          type            solidConduction;
+      }
+      mechanicsSolver
+      {
+          type            constant;
+      }
+      heatSource
+      {
+          type            constant;
+      }
+
+  - comment: |
+      Standalone `offbeat` with elastic small-strain mechanics: the
+      temperature, the displacement and the stress fields.
+    snippet: |
+      // constant/solverDict
+      writeFields     (T D gradD "sigma.*");

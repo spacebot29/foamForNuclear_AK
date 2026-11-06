@@ -1,0 +1,226 @@
+type_name: thinConductiveWall
+
+description: |
+  Electric-potential boundary condition for a thin wall of finite electrical conductivity.
+
+  The condition represents a thin conducting wall with an insulating exterior
+  without meshing the wall. The current that enters the wall from the fluid
+  flows tangentially inside the wall and returns to the fluid elsewhere. The
+  wall is described by its conductance $\Sigma_w = \sigma_w t_w$, given as
+  ``cwall`` or as ``sigma_w`` and ``t``.
+
+  The condition is of Neumann type. It imposes the wall-normal potential
+  gradient of the thin-wall model, evaluated explicitly from the current
+  iterate. The gradient is updated at every evaluation of the boundary
+  condition, i.e. it lags by one solution of the potential equation (one
+  non-orthogonal or outer iteration), not by one time step. Use it with a
+  ``noSlip`` velocity condition.
+
+  The condition reads the fields ``gradPot``, ``surfLap``, ``UxBf`` and
+  ``sigma`` of its region, which only :ref:`onePhaseMHD <onePhaseMHD>`
+  registers. Without ``gradPot`` the condition keeps its stored gradient
+  (``refGradient``, or zero). Once the time index has advanced since the
+  field was read, i.e. in a solver that does not support the condition, it
+  also prints one warning per patch (``Field gradPot not found for patch
+  ...``). Utilities such as ``decomposePar`` or ``foamToVTK`` do not advance
+  the time index and print no warning. The fluid conductivity is the
+  boundary value of ``sigma`` on the wall face, the face value that the
+  potential equation also uses.
+
+  ``cwall`` is dimensional: $\Sigma_w$ in S. For a wall conductance ratio
+  $c = \sigma_w t_w/(\sigma_f L)$ with the characteristic half-width $L$,
+  ``cwall`` $= c\,\sigma_f L$. Validity, accuracy and the choice between wall
+  treatments are discussed in :ref:`usersguide_MHD_wallTreatments`.
+
+formulation: |
+  Thin-wall condition (Müller and Bühler), with $\hat{\mathbf{n}}$ the unit
+  normal pointing out of the fluid into the wall and $\nabla_t$ the tangential
+  gradient along the wall:
+
+  $$
+  j_n = -\nabla_t\cdot\left(\Sigma_w\nabla_t\phi\right) \;\approx\; -\Sigma_w\,\nabla_t^2\phi
+  $$
+
+  On the fluid side $j_n = \sigma\left(-\partial\phi/\partial n + (\mathbf{u}\times\mathbf{B}_0)\cdot\hat{\mathbf{n}}\right)$.
+  The tangential Laplacian at the wall face $f$ of the wall cell $c$ is
+  approximated as
+
+  $$
+  \nabla_t^2\phi\big|_f \approx \nabla^2\phi\big|_c - \frac{\partial_n\phi|_f - \partial_n\phi|_c}{\Delta n}
+  $$
+
+  Equating the two expressions of $j_n$ gives the imposed gradient
+
+  $$
+  \partial_n\phi\big|_f = r\,\partial_n\phi\big|_c + r\,\Delta n\,\nabla^2\phi\big|_c + (1-r)\left(\mathbf{u}\times\mathbf{B}_0\right)_f\cdot\hat{\mathbf{n}}, \qquad r = \frac{c_l}{1+c_l}, \qquad c_l = \frac{\Sigma_w}{\sigma_f\,\Delta n}
+  $$
+
+  The discrete quantities are:
+
+  \table
+      Symbol | In the code | Meaning
+      $\partial_n\phi\vert_c$ | ``gradPot`` | Gauss gradient of the potential in the wall cell, projected on the normal
+      $\nabla^2\phi\vert_c$ | ``surfLap`` | Laplacian of the potential in the wall cell (boundary value of its face interpolate)
+      $\Delta n$ | 1/``deltaCoeffs`` | normal distance from the cell centre to the face
+      $\sigma_f$ | ``sigma`` | fluid conductivity on the wall face (boundary value)
+      $(\mathbf{u}\times\mathbf{B}_0)_f$ | ``UxBf`` | zero at a no-slip wall
+  \endtable
+
+  The code evaluates $1-r$ as $1/(1+c_l)$. Limits: $\Sigma_w = 0$ gives $r = 0$
+  and $\partial_n\phi\big|_f = (\mathbf{u}\times\mathbf{B}_0)_f\cdot\hat{\mathbf{n}}$,
+  i.e. $j_n = 0$: an insulating wall, also where the wall velocity is not
+  zero (slip walls), where ``zeroGradient`` is not insulating. A large
+  $\Sigma_w$ gives a wall with uniform potential along it (perfect
+  conductor). A negative ``cwall`` stops the run when the field is read.
+
+admonitions:
+  - kind: warning
+    body: |
+      **Corners.** The tangential Laplacian is taken from the Laplacian of the
+      wall cell. In a cell with current-carrying thin-wall conditions on two
+      faces, the normal current of one wall is counted as tangential current
+      of the other, and the two wall currents are not connected. Such runs
+      diverged or converged to flow rates 55-62 % too low in duct tests.
+      Current-carrying thin-wall faces are ``integralHartmann`` faces and
+      ``thinConductiveWall`` faces with ``cwall`` > 0; faces with ``cwall``
+      0 are insulating and are not counted. ``onePhaseMHD`` checks the
+      potential conditions at start-up:
+
+      - a cell with two or more such faces stops the run with a fatal error
+        that gives the number of these cells, their patches and the
+        alternatives (``N cells have current-carrying thin-wall Pot
+        conditions (integralHartmann, or thinConductiveWall with cwall > 0)
+        on two or more faces, at corners of the patches (...)``). With
+        ``allowThinWallCorners true;`` in the ``onePhaseMHD`` sub-dictionary
+        of ``fvSolution`` the run continues with a warning;
+      - a cell with one such face and a face whose potential condition fixes
+        a value (e.g. ``fixedValue`` or ``electricallyCoupledMixed``) gives a
+        warning only: this configuration has not been verified;
+      - not detected: convex corners, where the two wall faces belong to
+        different cells, and thin-wall patches that end next to a fluid cell.
+
+      Workarounds: if the other wall is (nearly) insulating, make it
+      insulating over its whole length (``zeroGradient``, or this condition
+      with ``cwall uniform 0``); a cell with one thin-wall face and one
+      ``zeroGradient`` face is the verified duct configuration. If both walls conduct, model the walls that meet at the
+      corner as solid regions (:ref:`electricalConduction <electricalConduction>` with
+      :ref:`electricallyCoupledMixed <electricallyCoupledMixedFvPatchScalarField>`);
+      corners between solid regions have not been verified yet. Do not move
+      only the corner faces to an insulating patch to pass the check: the
+      wall current then leaks where the thin-wall patch ends, and the flow
+      rate changed by +94 % in a duct test.
+  - kind: warning
+    body: |
+      **Non-orthogonal wall cells.** Use cells orthogonal to the thin wall
+      (hexahedral or prism layers). In a 2-D duct whose cells next to the
+      thin wall were not orthogonal to it (6-29° of non-orthogonality, also
+      without skewness), the condition diverged from the first time step,
+      with or without the non-orthogonal correction of ``onePhaseMHD``. The
+      verification used orthogonal meshes only
+      (:ref:`usersguide_MHD_limitations`).
+  - kind: warning
+    body: |
+      **Slow convergence at a large wall conductance.** The wall-normal
+      gradient comes from the last potential solution, so the wall current
+      converges over many potential solves when the conductance ratio of the
+      wall cell, :math:`c_l = \Sigma_w/(\sigma_f \Delta n)`, is large, as on
+      meshes that resolve the Hartmann layer. With the flow frozen, on the
+      mesh of ``2D_HuntFlow`` (Ha = 1000, smallest wall cell 2 µm), the
+      potential residual decreased by a factor e every 122 solves at
+      :math:`c = 0.01` (:math:`c_l` = 125) and every 4300 solves at
+      :math:`c = 1` (:math:`c_l` = 12 500), against one solve with a perfectly
+      conducting wall. With 4 outer correctors per time step, a wall at
+      :math:`c = 1` then needs about 1000 time steps per factor e, and a
+      transient lags behind. An implicit formulation is planned
+      (:ref:`usersguide_MHD_limitations`).
+  - kind: warning
+    body: |
+      ``cwall`` is a field entry: write ``cwall uniform 98.625;``. A bare
+      number (``cwall 98.625;``) stops the run in OpenFOAM v2606
+      (``Expected keyword 'uniform' or 'nonuniform'``). The ``value`` entry is
+      not read: the boundary value is computed from the internal field.
+  - kind: note
+    body: |
+      Further limitations: the wall must be thin, uniform and insulated on
+      the outside; its radius of curvature must be large compared with its
+      thickness; :math:`\Sigma_w` must vary slowly along the wall. The
+      condition has no thermal counterpart and cannot be used on a mapped
+      interface. At a small conductance ratio (:math:`c = 10^{-3}`) the
+      side-jet peak in the thesis is about 10 % below the analytical profile
+      (read from its Fig. 4.5), while the pressure-drop coefficient is within
+      0.1 %. At :math:`c = 0.01` on a refined mesh the jet peak agreed within
+      0.2 % (October 2026 tests).
+  - kind: note
+    body: |
+      Restart: the lagged gradient is written as ``refGradient`` and read
+      back on restart and by ``mapFields``. The fields that the condition
+      reads (``gradPot``, ``surfLap``) are not written: at a restart the
+      solver rebuilds them from ``Pot`` and its boundary values, as it does
+      after each potential solution during the run.
+
+options:
+  - key: cwall
+    type: scalarField
+    required: false
+    default:
+    description: |
+      Wall conductance :math:`\Sigma_w = \sigma_w t_w` [S], as
+      ``uniform <value>`` or ``nonuniform List<scalar> ...``. ``uniform 0``
+      gives an insulating wall; a negative value is a fatal input error.
+      Required unless ``sigma_w`` and ``t`` are given; it takes precedence
+      over them.
+  - key: sigma_w
+    type: scalar
+    required: false
+    default:
+    description: |
+      Electrical conductivity of the wall [S/m]. Used, with ``t``, when
+      ``cwall`` is absent.
+  - key: t
+    type: scalar
+    required: false
+    default:
+    description: |
+      Wall thickness [m]. Used, with ``sigma_w``, when ``cwall`` is absent.
+  - key: refGradient
+    type: scalarField
+    required: false
+    default: 0
+    description: |
+      Imposed normal gradient [V/m]. Written by the condition; read back on
+      restart.
+  - key: value
+    type: scalarField
+    required: false
+    default:
+    description: |
+      Not read; the boundary value is computed at construction.
+
+usage:
+  - title: Conducting Hartmann walls of a duct
+    comment: |
+      ``0/fluidRegion/Pot``, verified duct case: :math:`c = 0.01`,
+      :math:`\sigma_f` = 7.89e5 S/m and half-width :math:`L` = 12.5 mm give
+      ``cwall`` = 98.625 S. The side walls are insulating and the
+      velocity is ``noSlip`` on all walls.
+    snippet: |
+      hartmannWalls
+      {
+          type            thinConductiveWall;
+          cwall           uniform 98.625;     // sigma_w*t_w [S]
+          value           uniform 0;
+      }
+
+      sideWalls
+      {
+          type            zeroGradient;
+      }
+  - title: Wall conductivity and thickness
+    snippet: |
+      hartmannWalls
+      {
+          type            thinConductiveWall;
+          sigma_w         1.0e6;              // [S/m]
+          t               0.001;              // [m]
+          value           uniform 0;
+      }

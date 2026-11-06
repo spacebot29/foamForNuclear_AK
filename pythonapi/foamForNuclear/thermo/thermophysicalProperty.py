@@ -20,7 +20,8 @@ class BaseThermophysicalProperty(OpenFOAMFile):
     region : str
         Name of the region
     pRef : float
-        Reference pressure
+        Reference pressure, written at the top level of the file if not
+        `None`
     """
 
     def __init__(self, region: str = "", ext: str = ""):
@@ -65,7 +66,8 @@ class BaseThermophysicalProperty(OpenFOAMFile):
         text = ""
         text += f"thermoType{self.thermoType!r}\n"
 
-        text += addParameter("pRef", self.pRef, isAddExtraLine=True)
+        if (self.pRef is not None):
+            text += addParameter("pRef", self.pRef, isAddExtraLine=True)
 
         if (self.description is not None):
             for line in self.description.split("\n"):

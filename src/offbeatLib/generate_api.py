@@ -557,7 +557,9 @@ def generate_class_code(py_class: str, base_py: str, type_name: str, y_local: di
     body = "\n".join(body_lines)
 
     if doc:
-        doc_block = f'"""\n{indent_block(doc)}\n    """'
+        # Backslashes of the YAML text (e.g. LaTeX in math) are escaped, so the
+        # docstring keeps them without an invalid escape sequence
+        doc_block = f'"""\n{indent_block(doc.replace(chr(92), chr(92) * 2))}\n    """'
         return f"""
 @ffn_define
 class {py_class}({base_py}):
