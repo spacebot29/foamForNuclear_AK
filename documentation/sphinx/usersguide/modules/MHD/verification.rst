@@ -5,9 +5,11 @@ Verification and validation
 
 This page summarises the evidence available for the MHD module: the
 verification and validation in the thesis of I. Morozov
-(:ref:`Morozov, 2026 <MOROZOV2026>`, chapter 4), and a verification against
+(:ref:`Morozov, 2026 <MOROZOV2026>`, chapter 4), a verification against
 the duct-flow benchmark of Smolentsev et al. (:ref:`2015 <SMOLENTSEV201565>`)
-carried out by the foamForNuclear developers in October 2026 (not published).
+carried out by the foamForNuclear developers in October 2026, and a
+comparison with the three-dimensional benchmark B2 of the same paper in
+November 2026 (both not published).
 The October 2026 tests were first run with the code of the
 ``developments/MHD`` branch with the first fixes of October 2026 (written
 pressure, :math:`p_{rgh}` fluxes and thin-wall restart in the fluid solver;
@@ -200,6 +202,82 @@ to within 0.05-0.64 % of the peak velocity.
 
 -------------------------------------------------------------------------------
 
+.. rubric:: Three-dimensional benchmark B2 (November 2026)
+
+Benchmark B2 of Smolentsev et al. (:ref:`2015 <SMOLENTSEV201565>`) is the
+flow out of a magnet measured in the ALEX facility at Argonne National
+Laboratory (:ref:`Reed et al., 1987 <REED1987>`;
+:ref:`Hua et al., 1988 <HUA1988TM228>`): NaK in a square stainless-steel
+duct of half-width :math:`a` = 4.39 cm, with walls 6.6 mm thick
+(:math:`c = 0.07`), leaving the fringing field of a dipole magnet at
+Ha = 2900 and :math:`N = \sigma a B_0^2/(\rho u_0) = 540`, both based on
+the field in the magnet, :math:`B_0` = 1.1 T.
+
+* **Model.** The measured field along the duct is imposed,
+  :math:`\mathbf{B}_0 = B_0 f(x/a)\,\hat{\mathbf{y}}`, with :math:`x = 0` at
+  the edge of the pole face. The fluid has the conductivity and density of
+  NaK, with the viscosity and the velocity set to give these Ha and
+  :math:`N`. The walls are an ``electricalConduction`` region of their real
+  thickness, coupled by ``IQN-ILS``: two thin walls are not connected where
+  they meet at a corner of the duct. A quarter of the duct is modelled, from
+  :math:`x = -25a` to :math:`15a`, with a plane of symmetry normal to the
+  field and a plane of antisymmetry of the potential (``Pot``
+  ``fixedValue 0``); the outlet carries no current (``thinConductiveWall``
+  with ``cwall uniform 0``). The mesh has 395 000 fluid and 93 000 wall
+  cells, with a first cell of :math:`3\cdot10^{-4}a` at the Hartmann walls
+  (about the thickness of the Hartmann layer) and axial cells of
+  :math:`0.1a` in the fringing field. The flow was advanced over 20 s, 3.7
+  flow-through times, with the MHD code of this guide (explicit walls: the
+  implicit thin-wall formulation does not change these results).
+* **Results**, against the measurements at :math:`N = 540` and the
+  three-dimensional inertialess code of the experimenters, both digitised
+  from :ref:`Hua et al. (1988) <HUA1988TM228>`:
+
+  .. list-table::
+     :widths: 46 18 18 18
+     :header-rows: 1
+
+     * - Quantity
+       - FFN
+       - 1988 code
+       - Measured
+     * - Axial pressure gradient at the side wall in the uniform field
+         [:math:`\sigma u_0 B_0^2`]
+       - 0.0508
+       - 0.0520
+       - 0.0551
+     * - Peak of the axial voltage along the side wall
+         [:math:`u_0 a B_0`], at :math:`x/a`
+       - 0.339 at 0.20
+       - 0.331 at 0.07
+       - 0.354 at −0.27
+     * - Peak of the pressure difference between the side wall and the
+         plane of antisymmetry [:math:`\sigma a u_0 B_0^2`]
+       - 0.0430 (0.0574 with the tap correction)
+       - 0.0496 (corrected)
+       - 0.0536
+
+  In the uniform field both computations lie below the measured pressure
+  gradient, FFN by 8 % and the 1988 code by 6 %. The voltage along the side
+  wall differs from the 1988 prediction by 2.6 % of the measured peak (rms
+  over :math:`-8 \le x/a \le 4.2`). The transverse pressure difference,
+  which vanishes in fully developed flow, is largely an effect of the
+  measurement: the side pressure was taken through a NaK-filled hole across
+  the side wall, along which the axial current of the wall and the field
+  produce a pressure difference. Estimated from the axial electric field in
+  the wall, with the current density in the hole reduced by the factor
+  :math:`2\sigma_w/(\sigma_w + \sigma)` of a cylindrical hole across a
+  uniform field, this correction raises the computed peak to 0.0574, 7 %
+  above the measured one; the 1988 code applied a correction of a form that
+  is not given.
+* **Mesh.** On a mesh with half the cells across the duct (104 000 fluid
+  cells) the three quantities change by 0.1 %, 0.6 % and 0.7 %. Finer
+  cross-sections diverged in the field-free outflow
+  (:ref:`usersguide_MHD_limitations`), so the mesh sensitivity is shown
+  only towards a coarser mesh.
+
+-------------------------------------------------------------------------------
+
 .. rubric:: Validation: buoyant flow around two heated cylinders (thesis)
 
 The thesis compares ``onePhaseMHD`` with the experiment of Courtessole et al.
@@ -231,9 +309,11 @@ and calls the result qualitative only.
    * - Covered
      - Not covered (yet)
    * - Fully developed duct flow, Ha = 10-1000 (resolved walls) and up to
-       5000 (``integralHartmann``)
-     - 3-D duct flows with quantitative error measures; time-accurate
-       transients; turbulent flows
+       5000 (``integralHartmann``); one 3-D duct flow out of a fringing
+       field, Ha = 2900 (benchmark B2), against measurements and the 3-D
+       code of the experimenters
+     - Other 3-D duct flows; refined meshes in the weakly damped outflow
+       of B2 (diverged); time-accurate transients; turbulent flows
    * - Insulating, perfectly conducting and thin conducting walls
        (:math:`c = 10^{-3}` to 10); explicit Hartmann walls, two-dimensional,
        with the relaxed coupling of ``electricallyCoupledMixed``; the

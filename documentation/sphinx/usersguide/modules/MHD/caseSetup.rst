@@ -228,9 +228,12 @@ Two set-ups are common for duct flows:
 .. note::
 
    In OpenFOAM v2606, ``meanVelocityForce`` writes its pressure gradient to
-   ``<time>/<region>/uniform`` but reads it from ``<time>/uniform``. In
-   GeN-Foam, where every region has its own folder, a restart therefore
-   starts from a zero gradient (log: ``Initial pressure gradient = 0``).
+   ``<time>/<region>/uniform`` but reads it from ``<time>/uniform``
+   (``meanVelocityForce.C``): the two are the same folder only for the
+   default region (``region0``), so the option is affected in a named region
+   of any solver. In GeN-Foam, where every region has its own folder, a
+   restart therefore starts from a zero gradient (log: ``Initial pressure
+   gradient = 0``).
    With ``relaxation 1``, as above, the first pressure correction restores
    it: ``2D_HuntFlow`` restarted from 10 s gave, at the end of each of the
    next 10 time steps, the same gradient as the uninterrupted run, to all

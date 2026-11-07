@@ -59,8 +59,10 @@ written with the Python API (:ref:`its MHD page <pythonapi_mhd>`).
 * Conducting walls: explicit solid regions, or thin-wall boundary conditions.
 * Steady states are reached by time marching.
 
-The verification covers fully developed duct flows up to Ha = 5000 and a
-conjugate heat-transfer test; the thesis also reports a qualitative
+The verification covers fully developed duct flows up to Ha = 5000, a
+three-dimensional duct flow out of a magnet at Ha = 2900 compared with
+measurements (benchmark B2), and a conjugate heat-transfer test; the
+thesis also reports a qualitative
 comparison with a buoyant MHD experiment up to Ha = 2001. See
 :ref:`usersguide_MHD_VnV`.
 
@@ -152,8 +154,10 @@ The MHD module was developed by Igor Morozov (EPFL) in his MSc thesis at ETH
 Zürich (:ref:`Morozov, 2026 <MOROZOV2026>`), with Giovanni Nervi (EPFL), who
 integrated it into foamForNuclear. In 2026 Carlo Fiorina (Texas A&M
 University) fixed it, prepared it for the merge into the ``develop``
-branch, and wrote the wall solver ``electricalConduction`` and the
-relaxation of the wall coupling. See :ref:`usersguide_MHD_references`.
+branch, and wrote the wall solver ``electricalConduction``, the
+relaxation of the wall coupling and the implicit thin-wall conditions,
+whose formulation Giovanni Nervi proposed. See
+:ref:`usersguide_MHD_references`.
 
 -------------------------------------------------------------------------------
 

@@ -105,10 +105,13 @@ admonitions:
       **Mesh.** The mesh requirements of
       :ref:`thinConductiveWall <thinConductiveWallFvPatchField>` apply: the
       wall cells of neighbouring wall faces must share a face, and the wall
-      may continue across processor and cyclic patches only. The implicit
-      thin-wall formulation was verified on non-orthogonal wall cells with
-      ``thinConductiveWall``; ``integralHartmann`` was not tested on such
-      cells.
+      may continue across processor and cyclic patches only. A few edges
+      whose wall cells share no face (kinks of a snapped surface) can be
+      left without wall conductance with ``maxUncoupledFraction``, as with
+      ``thinConductiveWall``. The implicit thin-wall formulation was
+      verified on non-orthogonal wall cells with ``thinConductiveWall``;
+      ``integralHartmann`` was not tested on such cells, nor with
+      ``maxUncoupledFraction``.
   - kind: note
     body: |
       **Accuracy.** The integral layer model has a bias of order
@@ -159,6 +162,17 @@ options:
     default:
     description: |
       Wall thickness [m]. Used, with ``sigma_w``, when ``cwall`` is absent.
+  - key: maxUncoupledFraction
+    type: scalar
+    required: false
+    default: 0
+    description: |
+      As in :ref:`thinConductiveWall <thinConductiveWallFvPatchField>`:
+      edges between two wall faces whose wall cells share no face get no
+      wall conductance, as long as their length is at most this fraction of
+      the length of all the edges between different wall cells of the patch
+      (all processors). 0 (default): the run stops at the first such edge.
+      Must be in [0, 1).
   - key: refGradient
     type: scalarField
     required: false
