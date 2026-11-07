@@ -125,7 +125,8 @@ SourceFiles
     the conservative face current, the non-orthogonal current correction,
     the iteration of the coupling with wall regions (tightPotentialCoupling,
     the coupling residual), the magnetic time-step limit, the thin-wall
-    corner check, the optional dictionary, and fixes
+    corner check, the solver side of the implicit thin walls, the optional
+    dictionary, and fixes
 
 \*---------------------------------------------------------------------------*/
 
@@ -272,16 +273,9 @@ class onePhaseMHD
         //- Imposed magnetic field [T], read once
         volVectorField B0_;
 
-        //- Gradient of the potential, read by the thin-wall conditions
-        volVectorField gradPot_;
-
         //- U x B0 on the faces, read by the potential equation and the
         //  thin-wall conditions
         surfaceVectorField UxBf_;
-
-        //- Face interpolate of the Laplacian of the potential, read by the
-        //  thin-wall conditions
-        surfaceScalarField surfLap_;
 
         //- Electrical conductivity model sigma(T)
         autoPtr<Foam::sigmaModel> pSigmaModel_;
@@ -335,7 +329,8 @@ class onePhaseMHD
 
         //- Stop if a cell has current-carrying thin-wall Pot conditions on
         //  two or more faces, unless allowThinWallCorners is set; warn if one
-        //  shares its cell with a fixed-value or coupled Pot face
+        //  shares its cell with a Pot face that fixes a value other than
+        //  fixedValue (e.g. an electrically coupled face)
         void checkThinWallCorners() const;
 
         //- On a 2-D mesh, warn once each if the velocity, or U x B0, has a

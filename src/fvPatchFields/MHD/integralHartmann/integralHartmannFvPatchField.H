@@ -55,13 +55,13 @@ Description
     $$
     where \sigma_f and \mu are the conductivity and the dynamic viscosity of
     the fluid on the wall face, and \hat{n} the unit normal of the wall. The
-    wall-normal gradient of the potential is imposed as in
-    thinConductiveWall, with \Sigma_{eff} in place of \Sigma_w. cwall 0 gives
-    an insulating wall, with the current of the Hartmann layer still
-    modelled.
+    condition derives from thinConductiveWall: the wall current is implicit
+    in the potential equation, with \Sigma_{eff} in place of \Sigma_w
+    (wallConductance()). cwall 0 gives an insulating wall, with the current
+    of the Hartmann layer still modelled.
 
-    The condition reads the fields gradPot, surfLap, UxBf, sigma and B0, and
-    the thermophysical model, of a onePhaseMHD region.
+    The condition reads the fields UxBf, sigma and B0, and the
+    thermophysical model, of a onePhaseMHD region.
 
     References:
     \verbatim
@@ -103,8 +103,10 @@ Notes
       sqrt(sigma_f mu)/|B.n| grows without bound as B.n tends to 0. Faces
       with |B.n| < 0.3|B| are reported once per patch
     - Corners: where a cell has this condition on two faces, or together with
-      thinConductiveWall (c_w > 0), the two wall currents are not connected,
-      and onePhaseMHD stops (override: allowThinWallCorners)
+      thinConductiveWall (cwall > 0), the two walls share the potential of
+      the cell (not verified), and onePhaseMHD stops (override:
+      allowThinWallCorners). The mesh requirements of thinConductiveWall
+      apply
     - Use a slip velocity condition on the same patch
     - Mesh refinement in the Hartmann layer is not necessary with this
       condition. A Hartmann layer resolved by the first cell would be
@@ -117,12 +119,17 @@ SourceFiles
     Igor Morozov <igor.morozov@epfl.ch; igoryau@gmail.com>, EPFL (Switzerland);
     Giovanni Nervi <giovanni.nervi@epfl.ch>, EPFL (Switzerland)
 
+\contribution
+    Carlo Fiorina <carlo.fiorina@tamu.edu>, Texas A&M University (USA), 2026:
+    the derivation from the implicit thinConductiveWall, the checks of the
+    field direction and of resolved layers, and fixes
+
 \*---------------------------------------------------------------------------*/
 
 #ifndef Foam_integralHartmannFvPatchField_H
 #define Foam_integralHartmannFvPatchField_H
 
-#include "fvPatchField.H"
+#include "thinConductiveWallFvPatchField.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -135,32 +142,22 @@ namespace Foam
 
 class integralHartmannFvPatchField
 :
-    public fvPatchField<scalar>
+    public thinConductiveWallFvPatchField
 {
     // Private Data
 
-        //- Value field
-        Field<scalar> refValue_;
-
-        //- Normal gradient field
-        Field<scalar> refGrad_;
-
-        //- Fraction (0-1) of value used for boundary condition
-        scalarField valueFraction_;
-
-        //- Wall conductance sigma_w t_w [S] of each face, without the
-        //  Hartmann layer
-        scalarField cwall_;
-
-        //- Warned that gradPot is missing during a run
-        bool warnedNoGradPot_ = false;
-
         //- Checked the field orientation and the Hartmann-layer resolution
-        bool checkedLayer_ = false;
+        mutable bool checkedLayer_ = false;
 
-        //- Time index at construction: solvers advance it, utilities read
-        //  the field without advancing it
-        label timeIndex0_;
+
+protected:
+
+    // Protected Member Functions
+
+        //- Wall conductance [S] of each face: cwall plus the conductance of
+        //  the Hartmann layer, sqrt(sigma_f mu)/|B0.n|
+        virtual tmp<scalarField> wallConductance() const;
+
 
 public:
 
@@ -177,8 +174,8 @@ public:
             const DimensionedField<scalar, volMesh>&
         );
 
-        //- Construct from patch and internal field,
-        //- initialise as zero-gradient
+        //- Construct from patch and internal field, initialise as
+        //- zero-gradient
         integralHartmannFvPatchField
         (
             const fvPatch&,
@@ -194,8 +191,8 @@ public:
             const dictionary&
         );
 
-        //- Construct by mapping the given integralHartmannFvPatchField
-        //- onto a new patch
+        //- Construct by mapping the given integralHartmannFvPatchField onto
+        //- a new patch
         integralHartmannFvPatchField
         (
             const integralHartmannFvPatchField&,
@@ -225,166 +222,6 @@ public:
         {
             return fvPatchField<scalar>::Clone(*this, iF);
         }
-
-
-    // Member Functions
-
-        //- False: this patch field does not fix a value.
-        virtual bool fixesValue() const { return false; }
-
-        //- False: this patch field is not altered by assignment.
-        virtual bool assignable() const { return false; }
-
-
-        // Return defining fields
-
-            //- Reference value, zero
-            virtual Field<scalar>& refValue()
-            {
-                return refValue_;
-            }
-
-            //- Reference value, zero (const access)
-            virtual const Field<scalar>& refValue() const
-            {
-                return refValue_;
-            }
-
-            //- Imposed wall-normal gradient of the potential
-            virtual Field<scalar>& refGrad()
-            {
-                return refGrad_;
-            }
-
-            //- Imposed wall-normal gradient of the potential (const access)
-            virtual const Field<scalar>& refGrad() const
-            {
-                return refGrad_;
-            }
-
-            //- Value fraction, zero: the condition is of Neumann type
-            virtual scalarField& valueFraction()
-            {
-                return valueFraction_;
-            }
-
-            //- Value fraction, zero (const access)
-            virtual const scalarField& valueFraction() const
-            {
-                return valueFraction_;
-            }
-
-            //- Wall conductance [S], without the Hartmann layer
-            virtual scalarField& cwall()
-            {
-                return cwall_;
-            }
-
-            //- Wall conductance [S] (const access)
-            virtual const scalarField& cwall() const
-            {
-                return cwall_;
-            }
-
-
-        // Mapping functions
-
-            //- Map (and resize as needed) from self given a mapping object
-            virtual void autoMap
-            (
-                const fvPatchFieldMapper&
-            );
-
-            //- Reverse map the given fvPatchField onto this fvPatchField
-            virtual void rmap
-            (
-                const fvPatchField<scalar>&,
-                const labelList&
-            );
-
-
-        // Evaluation functions
-
-            //- Return gradient at boundary
-            virtual tmp<Field<scalar>> snGrad() const;
-
-            //- Evaluate the patch field
-            virtual void evaluate
-            (
-                const Pstream::commsTypes commsType =
-                    Pstream::commsTypes::buffered
-            );
-
-            //- Update the imposed gradient from the fields of the fluid
-            //  region (gradPot, surfLap, UxBf, sigma, B0, and mu of the
-            //  thermophysical model); keep it if gradPot is not registered
-            virtual void updateCoeffs();
-
-            //- Return the matrix diagonal coefficients corresponding to the
-            //  evaluation of the value of this patchField with given weights
-            virtual tmp<Field<scalar>> valueInternalCoeffs
-            (
-                const tmp<scalarField>&
-            ) const;
-
-            //- Return the matrix source coefficients corresponding to the
-            //  evaluation of the value of this patchField with given weights
-            virtual tmp<Field<scalar>> valueBoundaryCoeffs
-            (
-                const tmp<scalarField>&
-            ) const;
-
-            //- Return the matrix diagonal coefficients corresponding to the
-            //  evaluation of the gradient of this patchField
-            virtual tmp<Field<scalar>> gradientInternalCoeffs() const;
-
-            //- Return the matrix source coefficients corresponding to the
-            //  evaluation of the gradient of this patchField
-            virtual tmp<Field<scalar>> gradientBoundaryCoeffs() const;
-
-
-        //- Write
-        virtual void write(Ostream&) const;
-
-
-    // Member Operators
-
-        // Assignments are ignored: the value is set by evaluate() only
-
-        //- Ignored
-        virtual void operator=(const UList<scalar>&) {}
-
-        //- Ignored
-        virtual void operator=(const fvPatchField<scalar>&) {}
-        //- Ignored
-        virtual void operator+=(const fvPatchField<scalar>&) {}
-        //- Ignored
-        virtual void operator-=(const fvPatchField<scalar>&) {}
-        //- Ignored
-        virtual void operator*=(const fvPatchField<scalar>&) {}
-        //- Ignored
-        virtual void operator/=(const fvPatchField<scalar>&) {}
-
-        //- Ignored
-        virtual void operator+=(const Field<scalar>&) {}
-        //- Ignored
-        virtual void operator-=(const Field<scalar>&) {}
-
-        //- Ignored
-        virtual void operator*=(const Field<scalar>&) {}
-        //- Ignored
-        virtual void operator/=(const Field<scalar>&) {}
-
-        //- Ignored
-        virtual void operator=(const scalar&) {}
-        //- Ignored
-        virtual void operator+=(const scalar&) {}
-        //- Ignored
-        virtual void operator-=(const scalar&) {}
-        //- Ignored
-        virtual void operator*=(const scalar) {}
-        //- Ignored
-        virtual void operator/=(const scalar) {}
 };
 
 

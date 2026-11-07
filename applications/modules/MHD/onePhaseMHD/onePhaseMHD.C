@@ -73,22 +73,24 @@ Foam::dictionary Foam::solvers::onePhaseMHD::MHDControls() const
 
 void Foam::solvers::onePhaseMHD::checkThinWallCorners() const
 {
-    // The thin-wall conditions take the tangential Laplacian of Pot from the
-    // cell Laplacian, which also contains the current through the other
-    // boundary faces of the cell. Where two current-carrying thin-wall faces
-    // share a cell, the two wall currents are not connected: verification
-    // runs diverged or converged to flow rates 55-62 % too low. A thin wall
-    // that shares its cell with a fixed-value or coupled Pot face has not
-    // been verified.
-    // Not detected: convex corners, where the two wall faces belong to
-    // different cells, and thin-wall patches that end next to a fluid cell.
+    // The thin-wall conditions take the potential of the wall from that of
+    // the wall cell. Where two current-carrying thin-wall faces share a cell
+    // (a concave corner), the two walls share its potential, and the current
+    // from one wall to the other crosses the cell as fluid current: such
+    // corners have not been verified. A thin wall that ends on a face of its
+    // cell that fixes the potential is linked to the boundary value of that
+    // face: verified for fixedValue (a plane of antisymmetry), not for other
+    // conditions (e.g. electricallyCoupledMixed, whose value is the last
+    // evaluated one). Convex corners stop the run in the thin-wall
+    // conditions.
 
     const fvBoundaryMesh& patches = mesh_.boundary();
     const label nPatches = mesh_.boundaryMesh().nNonProcessor();
 
     // Pot condition of a boundary face: 1 current-carrying thin wall
-    // (integralHartmann, thinConductiveWall with cwall > 0), 2 other
-    // current-carrying condition (fixed value, coupled wall), 0 otherwise
+    // (integralHartmann, thinConductiveWall with cwall > 0), 2 condition
+    // that fixes a value other than fixedValue (e.g. a coupled wall), 0
+    // otherwise
     auto faceKind = [&](const label patchi, const label facei) -> label
     {
         const fvPatchScalarField& pf = Pot_.boundaryField()[patchi];
@@ -109,7 +111,12 @@ void Foam::solvers::onePhaseMHD::checkThinWallCorners() const
               : 0
             );
         }
-        return pf.fixesValue() ? 2 : 0;
+        return
+        (
+            pf.fixesValue() && !isA<fixedValueFvPatchScalarField>(pf)
+          ? 2
+          : 0
+        );
     };
 
     // Per cell: current-carrying thin-wall faces and other current-carrying
@@ -218,15 +225,17 @@ void Foam::solvers::onePhaseMHD::checkThinWallCorners() const
                 << " conditions (integralHartmann, or thinConductiveWall with"
                 << " cwall > 0) on two or more faces, at corners of the"
                 << " patches " << flatOutput(cornerPatches) << "." << nl
-                << "    The two wall currents are not connected at such"
-                << " corners: in verification runs the solution diverged or"
-                << " converged to flow rates 55-62 % too low." << nl
+                << "    Thin walls have not been verified at such corners: the"
+                << " two walls share the potential of the corner cell, and"
+                << " the current from one wall to the other crosses that cell"
+                << " as fluid current." << nl
                 << "    Model the walls that meet at the corner as solid"
                 << " regions (electricallyCoupledMixed), or make one of them"
                 << " insulating over its whole length (zeroGradient, or"
                 << " thinConductiveWall with cwall 0). Moving only the corner"
-                << " faces to an insulating patch does not help: the wall"
-                << " current then leaks where the thin-wall patch ends." << nl
+                << " faces to an insulating patch changes the wall: it then"
+                << " ends before the corner, and its current returns through"
+                << " the fluid." << nl
                 << "    To run anyway, set allowThinWallCorners true; in the"
                 << " onePhaseMHD dictionary of fvSolution."
                 << exit(FatalError);
@@ -236,17 +245,20 @@ void Foam::solvers::onePhaseMHD::checkThinWallCorners() const
             << nCorner << " cells have current-carrying thin-wall Pot"
             << " conditions on two or more faces (patches "
             << flatOutput(cornerPatches) << "; allowThinWallCorners true):"
-            << " the wall currents are not connected in these cells." << endl;
+            << " not verified; the current from one wall to the other"
+            << " crosses these cells as fluid current." << endl;
     }
 
     if (nMixed)
     {
         WarningInFunction
             << nMixed << " cells have a current-carrying thin-wall Pot"
-            << " condition and a fixed-value or electrically coupled Pot face"
-            << " (patches " << flatOutput(mixedPatches) << "). Such corners"
-            << " have not been verified: check the results against a set-up"
-            << " without them." << endl;
+            << " condition and a Pot face that fixes a value other than"
+            << " fixedValue, e.g. electrically coupled (patches "
+            << flatOutput(mixedPatches) << "). Where the two faces share an"
+            << " edge, the wall current flows to the last evaluated boundary"
+            << " value of that face: not verified, check the results against"
+            << " a set-up without such corners." << endl;
     }
 }
 
@@ -819,19 +831,6 @@ Foam::solvers::onePhaseMHD::onePhaseMHD
         mesh_
     ),
 
-    gradPot_
-    (
-        IOobject
-        (
-            "gradPot",
-            mesh_.time().timeName(),
-            mesh_,
-            IOobject::NO_READ,
-            IOobject::NO_WRITE
-        ),
-        fvc::grad(Pot_)
-    ),
-
     UxBf_
     (
         IOobject
@@ -845,20 +844,6 @@ Foam::solvers::onePhaseMHD::onePhaseMHD
         ),
         // References as operands of ^ (see UEqn.H)
         fvc::interpolate(U_).cref() ^ fvc::interpolate(B0_).cref()
-    ),
-
-    surfLap_
-    (
-        IOobject
-        (
-            "surfLap",
-            mesh_.time().timeName(),
-            mesh_,
-            IOobject::NO_READ,
-            IOobject::NO_WRITE,
-            true
-        ),
-        fvc::interpolate(fvc::laplacian(Pot_))
     ),
 
     pSigmaModel_(new Foam::sigmaModel(mesh_)),

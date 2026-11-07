@@ -43,9 +43,9 @@ description: |
       ``JnonOrth`` | A/m² | if present | cell current of the non-orthogonal correction of the face current; written only with a ``corrected`` or ``limited`` Laplacian of ``Pot``; delete it after a mesh change
   \endtable
 
-  The surface fields ``Jn`` (face-normal current density), ``UxBf`` and
-  ``surfLap``, and the cell fields ``gradPot`` and ``sigma`` are registered but
-  not written. The potential boundary conditions look them up by name.
+  The surface fields ``Jn`` (face-normal current density) and ``UxBf``, and
+  the cell field ``sigma``, are registered but not written. The potential
+  boundary conditions look them up by name.
 
   In the option table below, ``fvSolution`` is ``system/<region>/fvSolution``
   and ``controlDict`` is ``system/controlDict``.
@@ -95,8 +95,11 @@ formulation: |
   potential solution in that cell, whatever the Laplacian scheme and the
   non-orthogonality of the mesh. One term of the matrix is not part of the
   flux: if no potential patch fixes a value, the reference cell
-  (``PotRefCell``) collects any net current through the boundary, e.g. while
-  the lagged thin-wall gradients converge. The potential equation is not
+  (``PotRefCell``) collects any net current through the boundary. The wall
+  conductances of the thin-wall conditions are part of the matrix, and their
+  current is moved to the wall faces (see
+  :ref:`thinConductiveWall <thinConductiveWallFvPatchField>`). The potential
+  equation is not
   under-relaxed: matching ``relaxationFactors`` entries are ignored, with a
   warning (see :ref:`usersguide_MHD_numerics`).
 
@@ -189,8 +192,8 @@ admonitions:
       ``corrected`` and ``limited`` keep OpenFOAM's correction, which is
       unstable there (the solver warns). For transients use at least 2
       non-orthogonal correctors or 2 outer correctors. Delete ``JnonOrth``
-      after a mesh change. The thin-wall conditions need wall cells
-      orthogonal to the wall (see
+      after a mesh change. The thin-wall conditions were verified on wall
+      cells up to 38.7° non-orthogonal (see
       :ref:`thinConductiveWall <thinConductiveWallFvPatchField>`).
   - kind: warning
     body: |
@@ -400,9 +403,9 @@ options:
       At start-up the solver stops if a cell has current-carrying thin-wall
       potential conditions on two or more faces (``integralHartmann``, or
       ``thinConductiveWall`` with ``cwall`` > 0). With ``true`` it prints a
-      warning and runs. Such corners
-      are not supported: see the
-      :ref:`thinConductiveWall <thinConductiveWallFvPatchField>` page.
+      warning and runs: the two walls then share the potential of the corner
+      cell, which has not been verified (see the
+      :ref:`thinConductiveWall <thinConductiveWallFvPatchField>` page).
   - key: adjustTimeStep
     location: controlDict
     type: bool

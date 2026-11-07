@@ -46,9 +46,6 @@ laplacianSchemes
 interpolationSchemes
 {
     default         linear;
-    // Surface Laplacian of the potential, read only by the thinConductiveWall
-    // and integralHartmann conditions
-    interpolate(laplacian(Pot))    cubic;
 }
 
 snGradSchemes

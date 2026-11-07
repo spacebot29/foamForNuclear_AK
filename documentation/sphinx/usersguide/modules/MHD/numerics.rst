@@ -78,17 +78,21 @@ on three meshes, at Ha = 500).
   beyond (section *Non-orthogonal correction of the face current* below).
   On skewed meshes the Lorentz force uses the interpolated cell centres
   instead of the face centres, an error of the order of the skewness.
-  Thin-wall conditions need wall cells orthogonal to the wall:
-  ``thinConductiveWall`` diverged from the first time step when the cells
-  next to the thin wall were not orthogonal to it (2-D duct, 6-29°, also
-  without skewness), with or without the non-orthogonal correction.
-  ``integralHartmann`` uses the same formula and was not tested on such
-  cells (:ref:`usersguide_MHD_limitations`).
+  The thin-wall conditions were verified on wall cells not orthogonal to
+  the wall: in a 2-D duct with sinusoidally distorted cells (5.7° to 38.7°)
+  ``thinConductiveWall`` gave the pressure gradient of the orthogonal mesh.
+  The wall cells of neighbouring thin-wall faces must share a face
+  (hexahedral or prism layers along the wall).
 * **Two-dimensional and symmetric models.** A mesh one cell thick with
   ``cyclic`` ends is valid for fully developed (quasi-2-D) duct flow. The
   thesis found symmetry planes and 2-D reductions generally invalid for MHD
   flows: the currents are not symmetric even when the velocity is, and the
-  end walls of real geometries produce jets that 2-D models miss.
+  end walls of real geometries produce jets that 2-D models miss. Where the
+  potential is antisymmetric, the plane needs ``Pot`` ``fixedValue`` (not
+  ``zeroGradient``): in the fully developed duct with :math:`\mathbf{B}_0`
+  along :math:`y`, a half duct cut by the plane :math:`x = 0`, with ``Pot``
+  ``fixedValue 0`` and ``U`` ``slip`` there, reproduced the full duct with
+  thin conducting Hartmann walls (velocity within :math:`5\cdot10^{-6}`).
 
 -------------------------------------------------------------------------------
 
@@ -182,9 +186,9 @@ on three meshes, at Ha = 500).
   potential and of the Lorentz force. Without them, the potential equation
   needs ``laplacian(interpolate(sigma),Pot)``,
   ``interpolate(sigma)``, ``interpolate(U)`` and ``interpolate(B0)``; the
-  fields read by the thin-wall conditions need ``grad(Pot)``,
-  ``laplacian(Pot)`` and ``interpolate(laplacian(Pot))``; the Lorentz force
-  needs ``interpolate(C)`` (cell centres).
+  Lorentz force needs ``interpolate(C)`` (cell centres); a restart without
+  ``JnonOrth`` with a ``corrected`` or ``limited`` Laplacian needs
+  ``grad(Pot)``.
 * With ``solveEnergy yes`` the energy equation needs ``div(phi,h)`` (or
   ``div(phi,e)`` and ``div(phiv,p)``) and ``div(phi,K)``.
 

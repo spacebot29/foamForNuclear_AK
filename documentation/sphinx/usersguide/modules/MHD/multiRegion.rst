@@ -499,7 +499,9 @@ within 0.1 % of the converged value from step 763. Further:
 
 * **Start from an approximate solution** for large cases. Run the fluid
   region alone first, with ``thinConductiveWall`` (``cwall``
-  :math:`= \sigma_w t_w`) on the interface patches. Use its ``U``,
+  :math:`= \sigma_w t_w`) on the interface patches (with
+  ``allowThinWallCorners true;`` where conducting walls meet at corners:
+  the start needs no verified corners). Use its ``U``,
   ``p_rgh`` and ``Pot`` as initial fields of the coupled case, and set the
   wall potential from the potential of the adjacent fluid faces (it is nearly
   uniform across a thin wall), e.g. with a short script. The verification
