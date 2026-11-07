@@ -557,7 +557,7 @@ class ElectricalConduction(Solver):
         Uniform temperature [K] at which sigma(T) is evaluated, if the region
         has no `T` field (written in `sigmaProperties`).
     jouleHeating : bool
-        Also compute the Joule heating |J|^2/sigma [W/m^3], field
+        Also compute the Joule heating ``|J|^2/sigma`` [W/m^3], field
         `jouleHeating`, e.g. to map it to a thermal region (default `None`:
         not written, solver default false).
     lorentzForce : bool

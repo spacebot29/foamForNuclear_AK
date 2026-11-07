@@ -100,6 +100,14 @@ class name are also given on the page of that class.
   the correction (cause not identified). 3-D and polyhedral meshes are not
   verified. ``uncorrected`` is inconsistent and unstable on non-orthogonal
   meshes (:ref:`usersguide_MHD_numerics`).
+* **Refined meshes in weakly damped flow.** In the three-dimensional
+  benchmark B2 (a duct leaving a magnet at Ha = 2900;
+  :ref:`usersguide_MHD_VnV`) the verification mesh and a coarser one
+  reached a steady state, but finer cross-sections, with every cell halved
+  or with the cells of the core and of the side layers halved and the wall
+  cells kept, diverged in the field-free outflow near the Hartmann wall,
+  where :math:`\mathrm{Re} = \mathrm{Ha}^2/N \approx 15\,600`, with time
+  steps of 20 and 5 ms. The cause has not been identified.
 * **Periodic ducts in parallel.** A periodic duct decomposed along its
   periodic direction gave wrong results: on the mesh of ``2D_HuntFlow`` with
   4 cells along the flow and perfectly conducting walls, the pressure
@@ -152,7 +160,8 @@ class name are also given on the page of that class.
   background mesh), whose wall cells share no face: ``maxUncoupledFraction``
   lets the run continue without the wall conductance across those edges,
   up to the given fraction of the length of all the edges between wall
-  cells (``thinConductiveWall`` only).
+  cells (an entry of ``thinConductiveWall``, which ``integralHartmann``
+  inherits; tested with ``thinConductiveWall`` only).
 * **Field nearly parallel to the wall** (``integralHartmann``). The condition
   is valid only on walls with a large normal field component. It warns once
   per patch about faces with
@@ -250,14 +259,23 @@ class name are also given on the page of that class.
   more CPU time on 4 ranks (+35 % with 200 columns on the WCLL cell), and
   more on many ranks. A faster QR is planned.
 * Resolving the boundary layers at fusion-relevant Ha leads to large meshes
-  and small time steps (:ref:`usersguide_MHD_numerics`). The 3-D validation
-  cases of the thesis needed up to about 14,000 CPU hours each.
+  (:ref:`usersguide_MHD_numerics`). The 3-D validation cases of the thesis,
+  transients of 500 s with time steps of about 5 ms on 7.3 million cells,
+  needed up to about 14,000 CPU hours each. Small time steps are needed
+  for transients only: a steady state can be marched with pseudo-time steps
+  far above the magnetic damping time, which the semi-implicit damping keeps
+  stable, and its cost is then set by the outer iterations that the slowest
+  modes of the flow need, not by the number of time steps
+  (:ref:`usersguide_MHD_numerics`, *Steady states*).
 
 -------------------------------------------------------------------------------
 
 .. rubric:: Related OpenFOAM limitation
 
 * ``meanVelocityForce`` (OpenFOAM v2606) does not read back its pressure
-  gradient at a restart of a GeN-Foam case: it starts from zero. With
-  ``relaxation 1`` the first pressure correction restores it; otherwise copy
-  its state file before restarting (:ref:`usersguide_MHD_caseSetup`).
+  gradient at a restart when it acts in a named region, as in every region
+  of a GeN-Foam case: it writes the gradient to ``<time>/<region>/uniform``
+  but reads it from ``<time>/uniform``, the same folder only for the
+  default region (``region0``). A restart then starts from zero. With
+  ``relaxation 1`` the first pressure correction restores it; otherwise
+  copy its state file before restarting (:ref:`usersguide_MHD_caseSetup`).

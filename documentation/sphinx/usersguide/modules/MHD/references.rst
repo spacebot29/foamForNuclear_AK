@@ -18,9 +18,12 @@ former ``solidConduction`` of I. Morozov and G. Nervi to its electrical part
 (heated walls are ``extendedThermoMechanics`` regions), and contributed to
 ``onePhaseMHD`` (the conservative face current, the non-orthogonal current
 correction, the iteration of the coupling with wall regions, the magnetic
-time-step limit, the thin-wall corner check) and to
+time-step limit, the thin-wall corner check), to
 ``electricallyCoupledMixed`` (the neighbour from the field entry, the
-relaxation of the neighbour potential and the coupling residual). He also
+relaxation of the neighbour potential and the coupling residual), and to
+``thinConductiveWall`` and ``integralHartmann`` (the implementation of the
+implicit wall current that G. Nervi proposed, and
+``maxUncoupledFraction``). He also
 wrote the OFFBEAT polynomial properties and output selection used by heated
 walls, MHD in the Python API, the tutorials and this documentation.
 
@@ -88,7 +91,29 @@ in :ref:`theory_references` (section *Magnetohydrodynamics*):
   Fusion Engineering and Design, vol. 100, pp. 65-72, 2015.
 
   - Relevance - Benchmark problems for MHD codes; case A (fully developed
-    duct flow, Table I) used for verification.
+    duct flow, Table I) and problem B2 (the ALEX duct leaving a magnet)
+    used for verification.
+
+.. _REED1987:
+
+- C. B. Reed, B. F. Picologlou, T. Q. Hua and J. S. Walker, "`ALEX results -
+  A comparison of measurements from a round and a rectangular duct with 3-D
+  code predictions <https://www.osti.gov/biblio/5332375>`_", 12th IEEE
+  Symposium on Fusion Engineering, Monterey, CA, 1987 (Argonne National
+  Laboratory report CONF-871007-90).
+
+  - Relevance - Field of the ALEX magnet along the duct, imposed in
+    benchmark B2.
+
+.. _HUA1988TM228:
+
+- T. Q. Hua, J. S. Walker, B. F. Picologlou and C. B. Reed,
+  "`Three-dimensional MHD flows in rectangular ducts of liquid-metal-cooled
+  blankets <https://www.osti.gov/biblio/6789158>`_", Argonne National
+  Laboratory, report ANL/FPP/TM-228, 1988.
+
+  - Relevance - Measurements and three-dimensional code predictions of
+    benchmark B2.
 
 .. _COURTESSOLE2024A6:
 
