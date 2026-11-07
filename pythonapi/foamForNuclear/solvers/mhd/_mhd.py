@@ -438,8 +438,7 @@ class OnePhaseMHD(ThermalHydraulicsSolver):
     def set_fvSchemes_default(self):
         """
         Default schemes: Euler in time, upwind convection, corrected
-        Laplacians; cubic interpolation of the surface Laplacian of the
-        potential, read by the thin-wall conditions.
+        Laplacians.
         """
         self.fvSchemes = fvSchemes()
 
@@ -452,7 +451,6 @@ class OnePhaseMHD(ThermalHydraulicsSolver):
         self.fvSchemes.divSchemes['div(phi,h)'] = 'Gauss upwind'
         self.fvSchemes.laplacianSchemes['default'] = 'Gauss linear corrected'
         self.fvSchemes.interpolationSchemes['default'] = 'linear'
-        self.fvSchemes.interpolationSchemes['interpolate(laplacian(Pot))'] = 'cubic'
         self.fvSchemes.snGradSchemes['default'] = 'corrected'
 
     def get_required_fields(self) -> list[str]:

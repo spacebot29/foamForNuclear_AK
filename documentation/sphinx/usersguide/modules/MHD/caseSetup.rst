@@ -263,7 +263,6 @@ Two set-ups are common for duct flows:
 
 ``Pot``, ``U``, ``p_rgh`` and ``T`` restart as usual.
 ``thinConductiveWall``, ``integralHartmann`` and ``electricallyCoupledMixed``
-write their state and read it back. The fields that the thin-wall conditions
-read (``gradPot``, ``surfLap``) are not written: at a restart the solver
-rebuilds them from ``Pot`` and its boundary values, as it does after each
-potential solution during the run.
+write their state and read it back. The thin-wall conditions write their
+wall-normal gradient (``refGradient``); it gives the boundary values of
+``Pot`` until the first potential solution, whose matrix does not use it.

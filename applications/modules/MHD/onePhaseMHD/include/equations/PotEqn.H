@@ -39,6 +39,10 @@
     // No equation relaxation: fvMatrix::relax() assumes a positive central
     // coefficient and would flip the sign of this Laplacian's diagonal
 
+    // Thin walls: their wall conductances between the wall cells
+    // (thinConductiveWall::manipulateMatrix)
+    PotEqn.boundaryManipulate(Pot_.boundaryFieldRef());
+
     if (Pot_.needReference())
     {
       PotEqn.setReference(PotRefCell_, PotRefValue_);
@@ -46,11 +50,37 @@
 
     potResidual_ = max(potResidual_, PotEqn.solve().initialResidual());
 
-    // Face current flux J.S
-    const surfaceScalarField Jflux
+    // Thin walls: the wall-normal gradient from the wall balance of the
+    // solution
+    forAll(Pot_.boundaryField(), patchi)
+    {
+        if (isA<thinConductiveWallFvPatchField>(Pot_.boundaryField()[patchi]))
+        {
+            refCast<thinConductiveWallFvPatchField>
+            (
+                Pot_.boundaryFieldRef()[patchi]
+            ).correctWallCurrent();
+        }
+    }
+
+    // Face current flux J.S. Thin walls move their wall path from the faces
+    // between wall cells to the wall faces: the balance of each cell, and
+    // so the divergence, are unchanged
+    surfaceScalarField Jflux
     (
         sigmaf*(UxBf_ & mesh_.Sf()) - PotEqn.flux()
     );
+
+    forAll(Pot_.boundaryField(), patchi)
+    {
+        if (isA<thinConductiveWallFvPatchField>(Pot_.boundaryField()[patchi]))
+        {
+            refCast<const thinConductiveWallFvPatchField>
+            (
+                Pot_.boundaryField()[patchi]
+            ).correctCurrentFlux(Jflux);
+        }
+    }
 
     // Note: with the current-consistent correction the initial residual of
     // the next sweep also contains the change of the (relaxed) cell current,
@@ -69,9 +99,5 @@
     }
 
     Pot_.correctBoundaryConditions();
-
-    // After the boundary update, so that a restart rebuilds the same fields
-    gradPot_ = fvc::grad(Pot_);
-    surfLap_ = fvc::interpolate(fvc::laplacian(Pot_));
   }
 }

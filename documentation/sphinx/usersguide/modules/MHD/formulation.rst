@@ -130,8 +130,12 @@ rebuilt at the cell centres from the face currents.
 
    * **Reference cell.** If no potential patch fixes a value, the level of
      :math:`\phi` is fixed in ``PotRefCell``. The reference cell then
-     collects any net current through the boundary, e.g. while the lagged
-     gradients of the thin-wall conditions converge.
+     collects any net current through the boundary.
+   * **Thin walls.** The conductances that the thin-wall conditions add
+     between wall cells are part of the matrix; their current is moved from
+     the faces between wall cells to the wall faces, where it is the current
+     into the wall. The balance of each cell is unchanged, and the Lorentz
+     force sees the fluid current only.
    * **Relaxation.** None: the potential equation is not under-relaxed, and
      matching relaxation factors are ignored
      (:ref:`usersguide_MHD_numerics`).
@@ -222,8 +226,10 @@ exterior carries the current that enters it along the wall:
 
    j_n = -\nabla_t\cdot\left(\Sigma_w\nabla_t\phi\right).
 
-:ref:`thinConductiveWall <thinConductiveWallFvPatchField>` turns this
-relation into a wall-normal gradient of the potential.
+:ref:`thinConductiveWall <thinConductiveWallFvPatchField>` discretises the
+wall on the faces of its patch, with the potential of each wall face taken
+from its wall cell, and adds the wall conductances between neighbouring wall
+cells to the potential matrix, so that the wall current is implicit.
 :ref:`integralHartmann <integralHartmannFvPatchField>` adds the conductance
 :math:`\sigma\,\delta_{Ha}` of an unresolved Hartmann layer, with
 :math:`\delta_{Ha} = \sqrt{\mu/\sigma}\,/\,|\mathbf{B}_0\cdot\hat{\mathbf{n}}|`
@@ -238,9 +244,10 @@ In each time step, ``onePhaseMHD`` runs ``nOuterCorrectors`` outer
 iterations. Each outer iteration:
 
 #. solves the potential equation inside the non-orthogonal corrector loop
-   (``nNonOrthogonalCorrectors``). After each solution it updates the
-   boundary values of the potential and then the fields read by the
-   thin-wall conditions (``gradPot``, ``surfLap``); in the last corrector it
+   (``nNonOrthogonalCorrectors``), with the wall conductances of the
+   thin-wall conditions in its matrix. After each solution the thin-wall
+   conditions set their wall-normal gradient from the wall balance, and the
+   boundary values of the potential are updated; in the last corrector it
    takes :math:`(j_n)_f` from the flux. Then it computes ``divJ`` and
    :math:`\mathbf{j}_c`;
 #. computes the Lorentz force, solves the momentum predictor (if

@@ -90,8 +90,8 @@ the explicit-wall run (smaller mesh, fewer iterations), and the core-flow run
   ``thinConductiveWall``; with ``integralHartmann`` the Hartmann layer still
   conducts.
 * The thesis verified the thin wall for :math:`c = 10^{-3}` and :math:`c = 10`
-  at Ha = 1000. The October 2026 tests cover :math:`c = 0.01` and
-  :math:`0.1` at Ha = 500-1000 with ``thinConductiveWall``, and
+  at Ha = 1000. The October 2026 tests cover :math:`c = 10^{-3}` to 10 at
+  Ha = 500-1000 with ``thinConductiveWall``, and
   :math:`c = 0` to :math:`0.05` at Ha = 500-5000 with ``integralHartmann``.
   In fusion blankets :math:`c` is of the order of 0.1 (thesis).
 * The wall thickness that the thin-wall model neglects is a small effect for
@@ -100,31 +100,35 @@ the explicit-wall run (smaller mesh, fewer iterations), and the core-flow run
   :math:`t_w = 0.02\,a` gave a pressure-drop coefficient 0.16 % below that
   of ``thinConductiveWall`` on the same fluid mesh, and :math:`t_w = 0.05\,a`
   about 0.6 % below.
-* The conditions need the fields of an ``onePhaseMHD`` region and cannot be
-  used on a mapped interface.
+* The conditions need an ``onePhaseMHD`` region, which adds their wall
+  conductances to its potential matrix, and cannot be used on a mapped
+  interface. The wall cells of neighbouring wall faces must share a face
+  (hexahedral or prism layers along the wall).
 
 .. warning::
 
-   **Corners.** A cell with current-carrying thin-wall conditions on two
+   **Corners.** In a cell with current-carrying thin-wall conditions on two
    faces (``integralHartmann``, or ``thinConductiveWall`` with ``cwall`` > 0)
-   is not supported: such runs diverged or converged to flow rates 55-62 %
-   too low. ``onePhaseMHD`` checks the potential conditions at start-up and
-   stops with a fatal error that gives the number of such cells and their
-   patches. ``allowThinWallCorners true;`` in the ``onePhaseMHD``
+   the two walls share the potential of the cell, and the current from one
+   wall to the other crosses the cell as fluid current. Such corners have
+   not been verified. ``onePhaseMHD`` checks the potential conditions at
+   start-up and stops with a fatal error that gives the number of such cells
+   and their patches. ``allowThinWallCorners true;`` in the ``onePhaseMHD``
    sub-dictionary of ``fvSolution`` lets the run continue with a warning. A
-   cell with one such face and a face whose potential condition fixes a value
-   (e.g. ``fixedValue`` or ``electricallyCoupledMixed``) gives a warning only:
-   this configuration has not been verified. The check does not detect
-   convex corners, where the two wall faces belong to different cells, or
-   thin-wall patches that end next to a fluid cell.
+   cell with one such face and a face whose potential condition fixes a
+   value other than ``fixedValue`` (e.g. ``electricallyCoupledMixed``) gives
+   a warning only: this configuration has not been verified. A thin wall
+   that ends on a ``fixedValue`` face of its wall cell, e.g. on a plane of
+   antisymmetry of the potential, is connected to that face (verified on a
+   half duct). The thin-wall conditions stop the run at convex corners.
 
-   A cell with one thin-wall face and one ``zeroGradient`` face (thin
-   conducting Hartmann walls, insulating side walls) is the verified
+   A cell with one thin-wall face and one insulating face (thin conducting
+   Hartmann walls; insulating side walls, ``zeroGradient`` or
+   ``thinConductiveWall`` with ``cwall uniform 0``) is the verified
    configuration. If two conducting walls meet at a corner, model them as
-   solid regions. Do not
-   move only the corner faces to an insulating patch to pass the check: the
-   wall current then leaks where the thin-wall patch ends (+94 % flow rate in
-   a test).
+   solid regions. Do not move only the corner faces to an insulating patch
+   to pass the check: the wall then ends before the corner, and its current
+   returns through the fluid.
 
 -------------------------------------------------------------------------------
 

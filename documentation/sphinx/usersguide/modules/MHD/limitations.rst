@@ -90,13 +90,24 @@ class name are also given on the page of that class.
 * **Non-orthogonal meshes.** The face currents are conservative on any mesh.
   With a ``corrected`` or ``limited`` Laplacian of the potential the solver
   is stable, and the flow rate is within 0.002 % of that of the orthogonal
-  mesh, in a 2-D duct up to 39° of non-orthogonality; beyond, it is not
+  mesh, in a 2-D duct with sinusoidally distorted cells up to 39° of
+  non-orthogonality. A 2-D duct mesh sheared uniformly was stable at 20°
+  but diverged after about 7 s at 28.8°, with thin conducting or insulating
+  Hartmann walls (cause not identified). Beyond 39° the solver is not
   verified: at 50-60° the potential coupling needs at least one
   non-orthogonal corrector, and a spurious in-plane flow of up to 3-6 times
   the mean velocity developed in the field-carrying runs, with or without
   the correction (cause not identified). 3-D and polyhedral meshes are not
   verified. ``uncorrected`` is inconsistent and unstable on non-orthogonal
   meshes (:ref:`usersguide_MHD_numerics`).
+* **Periodic ducts in parallel.** A periodic duct decomposed along its
+  periodic direction gave wrong results: on the mesh of ``2D_HuntFlow`` with
+  4 cells along the flow and perfectly conducting walls, the pressure
+  gradient was −11 445 Pa/m on 2 ranks against +11 338 Pa/m in serial.
+  Without a magnetic field the same decomposition reproduced the serial
+  run, and so did a decomposition across the duct with the field (cause not
+  identified). Do not decompose periodic MHD ducts along the periodic
+  direction.
 * **Time step.** The solver limits the Courant number and, optionally, the
   magnetic damping number (``maxMagneticDampingNumber``), only with
   ``adjustTimeStep yes`` and from the second time step on. No value of the
@@ -111,13 +122,37 @@ class name are also given on the page of that class.
 .. rubric:: Boundary conditions
 
 * **Corners** (``thinConductiveWall``, ``integralHartmann``). A cell with
-  current-carrying thin-wall conditions on two faces is not supported; the
-  run stops at start-up unless ``allowThinWallCorners`` is set. A cell with
-  one such face and a fixed-value or electrically coupled potential face
-  gives a warning only (not verified). Convex corners and thin-wall patches
-  that end next to a fluid cell are not detected. Model conducting walls
-  that meet at a corner as solid regions
+  current-carrying thin-wall conditions on two faces has not been verified:
+  the two walls share the potential of the cell, and the current between
+  them crosses the cell as fluid current. The run stops at start-up unless
+  ``allowThinWallCorners`` is set. A cell with one such face and a face
+  whose condition fixes the potential other than ``fixedValue`` (e.g.
+  ``electricallyCoupledMixed``) gives a warning only (not verified). Model
+  conducting walls that meet at a corner as solid regions
   (:ref:`usersguide_MHD_wallTreatments`).
+* **Mesh at thin walls** (``thinConductiveWall``, ``integralHartmann``). The
+  wall cells of neighbouring thin-wall faces must share a face (hexahedral
+  or prism layers along the wall), and a wall continues only across
+  processor and cyclic patches. The run stops at the first potential
+  solution at a convex corner, where a wall continues across another
+  coupled patch (e.g. ``cyclicAMI``), on another current-carrying thin-wall
+  patch with other wall cells (use one patch with a nonuniform ``cwall``),
+  or on a face of fixed potential of another cell. Non-orthogonal wall
+  cells were verified with ``thinConductiveWall`` (2-D duct, sinusoidally
+  distorted cells up to 38.7°), not with ``integralHartmann``.
+  ``snappyHexMesh`` meshes without layers fail the first requirement on
+  curved walls: snapping moves the points of the castellated wall onto the
+  surface but keeps its cells, so at each step of the castellation the
+  wall cells of the two faces that meet there share only an edge, and the
+  run stops at the first potential solution. Add a layer of prism cells
+  over the whole thin-wall patch (``addLayers``) and check in the
+  ``snappyHexMesh`` log that the layers cover all its faces. Even then,
+  snapping can leave a few kinks (two wall faces sharing two edges, e.g.
+  where a straight tube turns into a bend, on a surface tangent to the
+  background mesh), whose wall cells share no face: ``maxUncoupledFraction``
+  lets the run continue without the wall conductance across those edges,
+  up to the given fraction of the length of all the edges between wall
+  cells (``thinConductiveWall`` only).
 * **Field nearly parallel to the wall** (``integralHartmann``). The condition
   is valid only on walls with a large normal field component. It warns once
   per patch about faces with
@@ -126,34 +161,16 @@ class name are also given on the page of that class.
   Hartmann layer is resolved by the mesh; it does not stop the run.
 * **Integral-layer bias** (``integralHartmann``): of order
   :math:`1/\mathrm{Ha}` on the flow rate.
-* **Fields of onePhaseMHD** (thin-wall conditions). The conditions need the
-  fields registered by ``onePhaseMHD``. In a region of another solver they
-  keep their stored gradient and print one warning per patch once the time
-  index has advanced.
+* **onePhaseMHD only** (thin-wall conditions). ``onePhaseMHD`` adds the
+  wall conductances to its potential matrix and provides the field
+  ``UxBf``. In a region of another solver the wall current is not modelled;
+  the conditions keep their stored gradient and print one warning per
+  patch once the time index has advanced.
 * **Thin, uniform walls** (thin-wall conditions): no mapped interfaces, and a
   side-jet peak about 10 % low at :math:`c = 10^{-3}` in the thesis.
 * **Slip and moving walls** (``electricallyCoupledMixed``): the
   :math:`\mathbf{u}\times\mathbf{B}_0` part of the normal current is not in
   the interface balance.
-* **Thin walls on non-orthogonal wall cells** (``thinConductiveWall``,
-  ``integralHartmann``). ``thinConductiveWall`` diverged from the first time
-  step when the cells next to the thin wall were not orthogonal to it (2-D
-  duct, 6-29° of non-orthogonality, also without skewness), with or without
-  the non-orthogonal correction. ``integralHartmann`` uses the same formula
-  and was not tested on such cells. Use cells orthogonal to thin walls
-  (hexahedral or prism layers).
-* **Convergence of the thin-wall conditions** (``thinConductiveWall``,
-  ``integralHartmann``). The wall-normal gradient is set from the last
-  potential solution. When the conductance ratio of the wall cell,
-  :math:`c_l = \Sigma_w/(\sigma_f \Delta n)`, is large, as on meshes that
-  resolve the Hartmann layer, the wall current converges over many potential
-  solves: with the flow frozen, on the mesh of ``2D_HuntFlow`` (Ha = 1000),
-  the potential residual decreased by a factor e every 122 solves at
-  :math:`c = 0.01` and every 4300 solves at :math:`c = 1`, against one solve
-  with a perfectly conducting wall. Steady states need correspondingly more
-  iterations, and transients lag behind. ``integralHartmann`` uses the same
-  update (not measured). An implicit formulation, with the wall conduction in
-  the potential matrix, is planned.
 
 -------------------------------------------------------------------------------
 
@@ -223,8 +240,9 @@ class name are also given on the page of that class.
   neighbour values that ``cyclicAMI`` patches cache when their AMI is
   distributed over processors. The boundary conditions and
   ``electricalConduction`` use the field itself.
-* The thin-wall conditions are evaluated at every use: their coefficients
-  are recomputed each time the potential equation is assembled.
+* The thin-wall conditions recompute their wall conductances each time the
+  potential equation is assembled, with one exchange of wall data over the
+  coupled patches per thin-wall patch.
 * The relaxation of ``electricallyCoupledMixed`` rebuilds the QR
   factorisation of its columns at every update, with one global reduction
   per inner product: about :math:`n^2/2` reductions for :math:`n` columns.

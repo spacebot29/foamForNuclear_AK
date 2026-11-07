@@ -19,6 +19,11 @@ coupling loops, and with the walls of the explicit-wall cases converted to
 wall). The flow rates of the re-runs agree with the first runs to
 :math:`10^{-8}` or better, and their velocity and potential fields to
 :math:`4\cdot10^{-9}`: the October 2026 numbers below hold for this code.
+The thin-wall and ``integralHartmann`` cases were re-run once more after the
+change to the implicit thin-wall formulation. Their flow rates agree with
+the previous runs to :math:`3\cdot10^{-7}` or better, except an
+inlet/outlet duct at :math:`c = 0.1` that the previous formulation did not
+converge (not quoted here).
 The thesis results (first two tables and the validation) were obtained with
 the code of the thesis, before all these changes.
 
@@ -78,29 +83,38 @@ Finite-conductivity Hartmann walls at Ha = 1000, wall conductance ratio
 refinement.
 
 .. list-table::
-   :widths: 12 16 24 24 24
+   :widths: 10 13 19 19 20 19
    :header-rows: 1
 
    * - :math:`c`
      - :math:`K`, analytical
      - explicit wall
      - ``thinConductiveWall``
+     - ``thinConductiveWall``, re-run
      - ``integralHartmann``
    * - :math:`10^{-3}`
      - 2021
      - 1977 (−2.18 %)
      - 2019 (−0.10 %)
+     - 2012 (−0.44 %)
      - 2040 (+0.94 %)
    * - 10
      - 94980
      - 96110 (+1.19 %)
      - 95660 (+0.72 %)
+     - 95874 (+0.94 %)
      - 101900 (+7.29 %)
 
 At :math:`c = 10^{-3}` the thin-wall and core-flow velocity profiles
 under-predict the side-jet peak (thesis, Fig. 4.5). The explicit-wall value
 at :math:`c = 10` equals the Hunt value of the first table; this may be a
-transcription error in the thesis.
+transcription error in the thesis. The re-run column (October 2026) is the
+implicit thin-wall formulation on the mesh of ``2D_HuntFlow`` (80 × 80
+cells). At :math:`c = 10^{-3}` the earlier explicit formulation gave the
+same value. At :math:`c = 10` it had not converged after 1000 time steps
+(:math:`K` = 94942 at 50 s, still rising), while the implicit formulation
+converged from about 32 s; its +0.94 % is the error of the perfectly
+conducting case on this mesh (``2D_HuntFlow`` README).
 
 -------------------------------------------------------------------------------
 
@@ -227,18 +241,23 @@ and calls the result qualitative only.
        with ``freeLevel`` and ``reuseSteps`` (pressure drop against a
        converged-coupling reference, :ref:`usersguide_MHD_multiRegion`)
      - Explicit side walls; corners between explicit walls; thin-wall
-       conditions at corners (not supported) and on wall cells not
-       orthogonal to the wall (``thinConductiveWall`` diverged); convergence
-       of the relaxed coupling on other 3-D cases
+       conditions at corners (not verified); convergence of the relaxed
+       coupling on other 3-D cases
    * - Uniform :math:`\sigma`; orthogonal meshes; serial and 2 MPI ranks.
-       Non-orthogonal 2-D duct meshes up to 39°, with the flow rate within
-       0.002 % of that of the orthogonal mesh (tests of the fixes,
-       :ref:`usersguide_MHD_numerics`). Conservation of the current with
+       Non-orthogonal 2-D duct meshes with sinusoidally distorted cells up
+       to 39°, with the flow rate within 0.002 % of that of the orthogonal
+       mesh (tests of the fixes, :ref:`usersguide_MHD_numerics`), also with
+       thin conducting walls (38.7°). Thin walls on 2 MPI ranks (decomposed
+       across the walls), continued across cyclic patches, and ending on a
+       plane of antisymmetry of the potential (half duct). Conservation of
+       the current with
        :math:`\sigma(T)` varying by ±30 % in the fluid (face currents
        balanced to the solver tolerance; no reference solution)
      - Temperature-dependent :math:`\sigma` in the fluid against a reference
-       solution; non-orthogonal meshes beyond 39°; 3-D and polyhedral
-       meshes
+       solution; non-orthogonal meshes beyond 39°, and uniformly sheared
+       meshes beyond 20° (diverged at 28.8°); 3-D and polyhedral meshes;
+       periodic ducts decomposed along the periodic direction (wrong
+       results, :ref:`usersguide_MHD_limitations`)
    * - Buoyant MHD flow, qualitative (thesis); conjugate heat transfer
        without flow; heated walls with :math:`\sigma_w(T)` and conduction
        across a duct flow, without buoyancy (2-D tutorial)

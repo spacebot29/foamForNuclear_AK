@@ -8,10 +8,10 @@ description: |
   magnetic field is very thin. This condition replaces the resolved Hartmann
   layer by its integral effect. The layer carries current along the wall like
   a thin wall of conductance $\sigma\,\delta_{Ha}$, which adds to the
-  conductance $\Sigma_w$ of the wall itself. The wall-normal potential
-  gradient is then imposed as in
-  :ref:`thinConductiveWall <thinConductiveWallFvPatchField>`. The mesh needs no
-  boundary-layer refinement toward these walls.
+  conductance $\Sigma_w$ of the wall itself. The condition derives from
+  :ref:`thinConductiveWall <thinConductiveWallFvPatchField>`: the current
+  along the wall and the layer is implicit in the potential equation. The
+  mesh needs no boundary-layer refinement toward these walls.
 
   Use it with a ``slip`` velocity condition on the same patch, only on walls
   with a large normal component of the magnetic field (Hartmann walls). Walls
@@ -20,13 +20,13 @@ description: |
   wall with the core-flow treatment: the Hartmann layer still carries current
   along the wall.
 
-  The condition reads ``gradPot``, ``surfLap``, ``UxBf``, ``sigma`` and ``B0``
-  of its region, and the viscosity of the thermophysical model registered as
+  The condition reads ``UxBf``, ``sigma`` and ``B0`` of its region, and the
+  viscosity of the thermophysical model registered as
   ``thermophysicalProperties``: it requires an
-  :ref:`onePhaseMHD <onePhaseMHD>` region. A missing ``gradPot`` is treated
-  as in :ref:`thinConductiveWall <thinConductiveWallFvPatchField>`: the
-  stored gradient is kept, with one warning per patch once the time index
-  has advanced (none in utilities). It uses the boundary values of ``B0``, of
+  :ref:`onePhaseMHD <onePhaseMHD>` region. A missing ``UxBf`` is treated as
+  in :ref:`thinConductiveWall <thinConductiveWallFvPatchField>`: the stored
+  gradient is kept, with one warning per patch once the time index has
+  advanced (none in utilities). It uses the boundary values of ``B0``, of
   the viscosity and of ``sigma`` on the patch. The choice of wall treatment
   is discussed in :ref:`usersguide_MHD_wallTreatments`.
 
@@ -42,12 +42,19 @@ formulation: |
   where $\mu$, $\sigma_f$ and $\mathbf{B}_0$ are the boundary values on the
   wall face of the dynamic viscosity (from the thermophysical model), of
   ``sigma`` and of ``B0``. $|\mathbf{B}_0\cdot\hat{\mathbf{n}}|$ is bounded
-  below by ``SMALL``. The imposed gradient is the thin-wall expression with
-  $\Sigma_{\mathrm{eff}}$ in place of $\Sigma_w$:
+  below by ``SMALL``. The wall network, the potential matrix and the
+  wall-normal gradient are those of
+  :ref:`thinConductiveWall <thinConductiveWallFvPatchField>` with
+  $\Sigma_{\mathrm{eff}}$ in place of $\Sigma_w$: two neighbouring wall
+  faces $f$ and $g$ exchange the current
+  $G_{fg}\,(\phi_{P(f)} - \phi_{P(g)})$ through the wall and the layer, with
 
   $$
-  \partial_n\phi\big|_f = r\,\partial_n\phi\big|_c + r\,\Delta n\,\nabla^2\phi\big|_c + (1-r)\left(\mathbf{u}\times\mathbf{B}_0\right)_f\cdot\hat{\mathbf{n}}, \qquad r = \frac{c_l}{1+c_l}, \qquad c_l = \frac{\Sigma_{\mathrm{eff}}}{\sigma_f\,\Delta n}
+  G_{fg} = \frac{2\,\Sigma_{\mathrm{eff},f}\,\Sigma_{\mathrm{eff},g}}{\Sigma_{\mathrm{eff},f} + \Sigma_{\mathrm{eff},g}}\,\frac{l_e}{d_{fg}}
   $$
+
+  and the wall-normal gradient after the solve is
+  $\partial_n\phi|_f = (\mathbf{u}\times\mathbf{B}_0)_f\cdot\hat{\mathbf{n}} - I_f/(\sigma_f|\mathbf{S}_f|)$.
 
   With a slip wall, $(\mathbf{u}\times\mathbf{B}_0)_f\cdot\hat{\mathbf{n}}$ is
   in general not zero. In terms of the local Hartmann number
@@ -84,22 +91,24 @@ admonitions:
   - kind: warning
     body: |
       **Corners.** A cell with this condition on two faces, or with this
-      condition and a ``thinConductiveWall`` face with ``cwall`` > 0, is not
-      supported. The Hartmann layer conducts also with ``cwall uniform 0``,
-      so every face of this condition counts. ``onePhaseMHD`` stops at
-      start-up with a fatal error that names the patches, unless
-      ``allowThinWallCorners true;`` is set in the ``onePhaseMHD``
-      sub-dictionary of ``fvSolution``. The check, its warnings, what it does
-      not detect and the workarounds are described on the
+      condition and a ``thinConductiveWall`` face with ``cwall`` > 0, has not
+      been verified: the two walls share the potential of the cell. The
+      Hartmann layer conducts also with ``cwall uniform 0``, so every face of
+      this condition counts. ``onePhaseMHD`` stops at start-up with a fatal
+      error that names the patches, unless ``allowThinWallCorners true;`` is
+      set in the ``onePhaseMHD`` sub-dictionary of ``fvSolution``. The check,
+      its warnings, the set-ups that stop the run in the condition and the
+      workarounds are described on the
       :ref:`thinConductiveWall <thinConductiveWallFvPatchField>` page.
-  - kind: warning
+  - kind: note
     body: |
-      **Non-orthogonal wall cells.** The condition imposes its gradient with
-      the formula of
-      :ref:`thinConductiveWall <thinConductiveWallFvPatchField>`, which
-      diverged from the first time step on wall cells not orthogonal to the
-      wall. ``integralHartmann`` was not tested on such cells: use cells
-      orthogonal to the wall.
+      **Mesh.** The mesh requirements of
+      :ref:`thinConductiveWall <thinConductiveWallFvPatchField>` apply: the
+      wall cells of neighbouring wall faces must share a face, and the wall
+      may continue across processor and cyclic patches only. The implicit
+      thin-wall formulation was verified on non-orthogonal wall cells with
+      ``thinConductiveWall``; ``integralHartmann`` was not tested on such
+      cells.
   - kind: note
     body: |
       **Accuracy.** The integral layer model has a bias of order
@@ -117,13 +126,14 @@ admonitions:
     body: |
       ``cwall`` must be written as a field (``cwall uniform 0;``); the
       ``value`` entry is not read. A negative ``cwall`` is a fatal input
-      error. The lagged gradient is written as ``refGradient`` and read back
-      on restart and by ``mapFields``. The gradient is lagged by one potential
-      solution, as in :ref:`thinConductiveWall <thinConductiveWallFvPatchField>`, whose
-      convergence is slow at a large wall conductance; that of this condition
-      was not measured. The viscosity is taken on the patch
-      from the thermophysical model, so any ``fluidThermo`` model can be
-      used.
+      error. The wall-normal gradient of the last solution is written as
+      ``refGradient`` and read back on restart and by ``mapFields``. In the
+      verification cases (Ha = 500-5000) the converged flow rates equal those
+      of the earlier explicit formulation of the condition, within
+      :math:`10^{-8}`, in the same number of time steps (the conductance
+      ratio of the coarse wall cells is small). The viscosity is taken on the
+      patch from the thermophysical model, so any ``fluidThermo`` model can
+      be used.
 
 options:
   - key: cwall
@@ -154,8 +164,8 @@ options:
     required: false
     default: 0
     description: |
-      Imposed normal gradient [V/m]. Written by the condition; read back on
-      restart.
+      Wall-normal gradient of the potential [V/m] from the wall balance of
+      the last solution. Written by the condition; read back on restart.
   - key: value
     type: scalarField
     required: false
