@@ -24,6 +24,7 @@ License
 \*---------------------------------------------------------------------------*/
 
 #include "BakerJust.H"
+#include "addToRunTimeSelectionTable.H"
 
 namespace Foam
 {
@@ -31,6 +32,22 @@ namespace Foam
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
 defineTypeNameAndDebug(BakerJust, 0);
+
+addToRunTimeSelectionTable
+(
+    oxidationKineticsModel,
+    BakerJust,
+    dictionary
+);
+
+
+BakerJust::BakerJust
+(
+    const dictionary& dict
+)
+:
+    oxidationKineticsModel(dict)
+{}
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 

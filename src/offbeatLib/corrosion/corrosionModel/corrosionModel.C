@@ -24,7 +24,6 @@ License
 \*---------------------------------------------------------------------------*/
 
 #include "corrosionModel.H"
-#include "addToRunTimeSelectionTable.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
@@ -32,13 +31,6 @@ namespace Foam
 {
     defineTypeNameAndDebug(corrosionModel, 0);
     defineRunTimeSelectionTable(corrosionModel, dictionary);
-
-    addToRunTimeSelectionTable
-    (
-        corrosionModel,
-        corrosionModel,
-        dictionary
-    );
 }
 
 // * * * * * * * * * * * * * Static Member Functions * * * * * * * * * * * * //
@@ -83,7 +75,7 @@ Foam::corrosionModel::New
             << "Unknown corrosionModel type "
             << type << nl << nl
             << "Valid types are:" << endl
-            << dictionaryConstructorTablePtr_->toc()
+            << dictionaryConstructorTablePtr_->sortedToc()
             << exit(FatalError);
     }
 

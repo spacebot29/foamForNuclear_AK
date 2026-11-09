@@ -434,7 +434,7 @@ void Foam::mechanicsSubSolver::updateMesh
 }
 
 
-void Foam::mechanicsSubSolver::checkWedges(fvMesh& mesh)
+void Foam::mechanicsSubSolver::checkWedges(const fvMesh& mesh)
 {
 /*********** Derived from solids4Foam ***********/
 
@@ -506,7 +506,7 @@ void Foam::mechanicsSubSolver::checkWedges(fvMesh& mesh)
 
             if (mag(refNormal) < SMALL)
             {
-                FatalErrorIn("void Foam::mechanicsSubSolver::checkWedges() const")
+                FatalErrorInFunction
                     << "On wedge patch " << mesh.boundaryMesh()[patchI].name()
                     << " faces point in opposite directions - check wedge patch definition"
                     << abort(FatalError);
@@ -518,7 +518,7 @@ void Foam::mechanicsSubSolver::checkWedges(fvMesh& mesh)
             {
                 if ((nf[faceI] & refNormal) < 0)
                 {
-                    FatalErrorIn("void Foam::mechanicsSubSolver::checkWedges() const")
+                    FatalErrorInFunction
                         << "On wedge patch "
                         << mesh.boundaryMesh()[patchI].name() << " there are at "
                         << "least two faces with unit normals in the opposite "
@@ -689,100 +689,7 @@ void Foam::mechanicsSubSolver::forceSummary()
 
 void Foam::mechanicsSubSolver::checkWedges() const
 {
-    const fvMesh& mesh = this->mesh();
-
-    label  nWedgePatches(0);
-    vector wedgeDirVec(vector::zero);
-
-    forAll(mesh.boundaryMesh(), patchI)
-    {
-        if (isA<wedgePolyPatch>(mesh.boundaryMesh()[patchI]))
-        {
-            const wedgePolyPatch& wpp = refCast<const wedgePolyPatch>
-            (
-                mesh.boundaryMesh()[patchI]
-            );
-
-            nWedgePatches++;
-            wedgeDirVec += cmptMag(wpp.centreNormal());
-        }
-    }
-
-    reduce(nWedgePatches, maxOp<label>());
-
-    if (nWedgePatches)
-    {
-        Info<< nl << "Axisymmetric case: disabling the solution in the "
-            << "out-of-plane direction" << endl;
-
-        // We will use const_cast to disable the out-of-plane direction
-        Vector<label>& solD = const_cast<Vector<label>&>(mesh.solutionD());
-
-        reduce(wedgeDirVec, sumOp<vector>());
-
-        wedgeDirVec /= mag(wedgeDirVec);
-
-        for (direction cmpt=0; cmpt<vector::nComponents; cmpt++)
-        {
-            if (wedgeDirVec[cmpt] > 1e-6)
-            {
-                solD[cmpt] = -1;
-
-                wordList dirs(3);
-                dirs[0] = "x";
-                dirs[1] = "y";
-                dirs[2] = "z";
-                Info<< "    out-of-plane direction: " << dirs[cmpt] << nl
-                    << endl;
-            }
-        }
-    }
-
-    // Check all the face normals are in the same direction on the wedge patches
-    // This is to avoid the case where a wedge patch is composed of two
-    // disconnected regions with one on the front and one on the back
-    forAll(mesh.boundaryMesh(), patchI)
-    {
-        if (isA<wedgePolyPatch>(mesh.boundaryMesh()[patchI]))
-        {
-            // Unit face normals on processor
-            const vectorField nf = mesh.boundaryMesh()[patchI].faceNormals();
-
-            vector refNormal = vector::zero;
-
-            if (nf.size() > 0)
-            {
-                refNormal = nf[0];
-            }
-
-            reduce(refNormal, sumOp<vector>());
-
-            if (mag(refNormal) < SMALL)
-            {
-                FatalErrorIn("void Foam::mechanicsSubSolver::checkWedges() const")
-                    << "On wedge patch " << mesh.boundaryMesh()[patchI].name()
-                    << " faces point in opposite directions - check wedge patch definition"
-                    << abort(FatalError);
-            }
-
-            refNormal /= mag(refNormal);
-
-            forAll(nf, faceI)
-            {
-                if ((nf[faceI] & refNormal) < 0)
-                {
-                    FatalErrorIn("void Foam::mechanicsSubSolver::checkWedges() const")
-                        << "On wedge patch "
-                        << mesh.boundaryMesh()[patchI].name() << " there are at "
-                        << "least two faces with unit normals in the opposite "
-                        << "directions" << nl
-                        << "Please check that the wedge patches are correctly "
-                        << "defined"
-                        << abort(FatalError);
-                }
-            }
-        }
-    }
+    checkWedges(mesh());
 }
 
 
@@ -1041,9 +948,9 @@ void Foam::mechanicsSubSolver::correctCylindrical()
     }
 }
 
-void Foam::mechanicsSubSolver::readDf(const word& name)
+void Foam::mechanicsSubSolver::setupDf(const word& name)
 {
-    writeDf_ = true;
+    keepDf_ = true;
 
     IOobject header
     (
@@ -1355,12 +1262,13 @@ Foam::mechanicsSubSolver::correctedGradD
             ) / fvc::interpolate(twoMuLambda, "interpolate(" + D.name() + ")")
         );
 
-        // Store face displacement (used to move the mesh consistently)
-        if (Df_.valid())
+        // Store the face displacement in the solvers that move the mesh
+        // with it
+        if (keepDf_ && Df_.valid())
         {
             Df_.ref() = Df;
         }
-        else
+        else if (keepDf_)
         {
             Df_.reset
             (
@@ -1372,8 +1280,7 @@ Foam::mechanicsSubSolver::correctedGradD
                         mesh_.time().timeName(),
                         mesh_,
                         IOobject::NO_READ,
-                        writeDf_ ? IOobject::AUTO_WRITE : IOobject::NO_WRITE,
-                        writeDf_
+                        IOobject::AUTO_WRITE
                     ),
                     Df
                 )
@@ -1820,7 +1727,7 @@ Foam::mechanicsSubSolver::mechanicsSubSolver
     initialAbsErr_(0.0),
     refCell_(-1),
     multiMaterialCorrection_(false),
-    writeDf_(false),
+    keepDf_(false),
     forceSummary_(false),
     cylindricalStress_(false),
     sphericalStress_(false)

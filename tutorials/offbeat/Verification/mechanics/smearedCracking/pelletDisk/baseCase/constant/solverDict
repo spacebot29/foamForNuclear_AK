@@ -106,11 +106,8 @@ materials
         damage
         {
             type                    smearedCracking;
-            crackingStress          130e6;
+            crackingStress          { type Weibull; mean 130e6; modulus 10; referenceVolume 1e-12; seed 7; }
             fractureEnergy          11;
-            weibullModulus          10;
-            weibullReferenceVolume  1e-12;
-            seed                    7;
         }
     }
 }

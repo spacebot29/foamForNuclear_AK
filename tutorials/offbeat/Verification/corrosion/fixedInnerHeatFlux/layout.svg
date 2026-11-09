@@ -51,7 +51,7 @@
   <text x="86" y="43.0" font-size="3.4" fill="#c0392b">then linear to 100 W/cm at 1000 d</text>
   <text x="86" y="51.0" font-size="3.4">cladOuter: water 600 K, h = 2e4 W/m²/K,</text>
   <text x="86" y="56.0" font-size="3.4">coolant pressure 15.5 MPa</text>
-  <text x="86" y="61.0" font-size="3.4">oxide: EPRI-KWU-CE; resistiveLayer on k</text>
+  <text x="86" y="61.0" font-size="3.4">oxide: EpriKwuCe; resistiveLayer on k</text>
   <text x="86" y="66.0" font-size="3.4">runs: Kingery (default) and MATPRO</text>
   <text x="86" y="71.0" font-size="3.4">oxide conductivity</text>
   <text x="80" y="84" text-anchor="middle" font-size="3.2">Compared: oxide thickness at 1000 d vs calculateOxidation.py (21.86 and 23.99 µm, tol. 0.1%)</text>

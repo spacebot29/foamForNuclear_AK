@@ -110,7 +110,7 @@ warning.
 * Cells outside the cellZones of ``materials`` (e.g. the fuel) keep
   ``Css = Cpp = 0``, whatever the initial fields hold. A cellZone with hydrogen
   must not share faces with one without.
-* ``Css`` boundaries: ``hydrogenTransport`` with an imposed ingress flux
+* ``Css`` boundaries: ``hydrogenIngress`` with an imposed ingress flux
   ``ingressRate`` (wt.ppm m/s; default ``uniform 0`` closes the boundary), or
   ``oxidePickupFraction`` on a corroding patch, where the ingress comes from the
   oxide growth rate and the pickup fraction (``pickupFraction``, default 0.15;

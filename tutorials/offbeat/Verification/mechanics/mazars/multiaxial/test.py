@@ -16,6 +16,12 @@ epsT0, epsC0 = 1e-5, 1e-3
 k = 1.0
 dMax = 0.99
 
+# excludeAxialCmpt as set in constant/solverDict: the principal strain and
+# stress along z (here exactly z, as there is no xz or yz strain) do not
+# drive damage, and sigma_zz is not damaged
+excludeAxial = re.search(r'excludeAxialCmpt\s+(true|yes|on)\s*;',
+                         open('constant/solverDict').read()) is not None
+
 mu = E/(2*(1 + nu))
 lam = E*nu/((1 + nu)*(1 - 2*nu))
 
@@ -50,7 +56,15 @@ def reference(times):
 
     for t in times:
         eps = strain(t)
-        e = np.linalg.eigvalsh(eps)
+
+        # Principal strains, z last, and undamaged principal stresses
+        e = np.append(np.linalg.eigvalsh(eps[:2, :2]), eps[2, 2])
+        s = 2*mu*e + lam*e.sum()
+
+        if excludeAxial:
+            e[2] = 0
+            s[2] = 0
+
         I = e.sum()
         J = 0.5*((e[0] - e[1])**2 + (e[1] - e[2])**2 + (e[2] - e[0])**2)
 
@@ -61,7 +75,6 @@ def reference(times):
         Yc = max(Yc, epsC)
 
         # Triaxial factor from the effective principal stresses
-        s = 2*mu*e + lam*I
         r = min(np.maximum(s, 0).sum()/np.abs(s).sum(), 1) \
             if np.abs(s).max() > 1e-12*190e9 else 0
 
@@ -74,7 +87,13 @@ def reference(times):
         d = 1 - (1 - A)*Y0/Y - A*np.exp(-B*(Y - Y0))
         d = min(max(d, 0), dMax)
 
-        sigmas.append((1 - d)*(2*mu*eps + lam*np.trace(eps)*np.eye(3)))
+        sigma0 = 2*mu*eps + lam*np.trace(eps)*np.eye(3)
+        sigma = (1 - d)*sigma0
+
+        if excludeAxial:
+            sigma[2, 2] = sigma0[2, 2]
+
+        sigmas.append(sigma)
         ds.append(d)
         rs.append(r)
 
@@ -123,6 +142,8 @@ for t in range(1, 6):
         boundaryError = max(boundaryError,
                             np.max(np.abs(face - cell))/sigmaScale)
 
+if excludeAxial:
+    print('excludeAxialCmpt true')
 print('Maximum stress error / max|sigma|: %.2e' % stressError)
 print('Maximum damage error: %.2e' % damageError)
 print('Maximum boundary face stress deviation / max|sigma|: %.2e'
@@ -147,9 +168,11 @@ try:
     k = slice(None, None, 10)
 
     ax = axes[0]
-    for (i, j), lab, c in zip(
-            ((0, 0), (1, 1), (0, 1)),
-            (r'$\sigma_{xx}$', r'$\sigma_{yy}$', r'$\sigma_{xy}$'), colors):
+    components = [((0, 0), r'$\sigma_{xx}$'), ((1, 1), r'$\sigma_{yy}$'),
+                  ((0, 1), r'$\sigma_{xy}$')]
+    if excludeAxial:
+        components[2] = ((2, 2), r'$\sigma_{zz}$')
+    for ((i, j), lab), c in zip(components, colors):
         ax.plot(tRef, 1e-6*sigmaPath[:, i, j], color=c, lw=2,
                 label=lab + ' reference')
         ax.plot(time[k], 1e-6*sigma[k, i, j], 'o', ms=4, mfc='none',
@@ -181,7 +204,8 @@ try:
         for side in ('top', 'right'):
             ax.spines[side].set_visible(False)
     fig.tight_layout()
-    fig.savefig('stress_damage.png', dpi=150)
+    fig.savefig('stress_damage_excludeAxial.png' if excludeAxial
+                else 'stress_damage.png', dpi=150)
 except ImportError:
     print('matplotlib not found, no plot produced')
 

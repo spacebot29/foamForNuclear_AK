@@ -25,7 +25,7 @@ from .concentrationCoupled import *
 from .contact import *
 from .gapContact import *
 from .gapPressure import *
-from .hydrogenTransport import *
+from .hydrogenIngress import *
 from .implicitGapContact import *
 from .inletOutlet import *
 from .kqRWallFunction import *

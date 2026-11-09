@@ -1,0 +1,10 @@
+description: |
+  High-temperature (parabolic) oxidation kinetics of Zircaloy-4: the
+  Cathcart-Pawel correlation below 1800 K, the Prater-Courtright one above
+  1900 K and a log-linear interpolation in between, as recommended by Schanz
+  (FZKA 6827, 2003). Best estimate; default `highT` of the low-temperature
+  models. Selected alone it is used at all temperatures.
+
+usage:
+  - snippet: |
+      kinetics    CathcartPawelPraterCourtright;

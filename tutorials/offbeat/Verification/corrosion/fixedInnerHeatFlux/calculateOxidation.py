@@ -1,8 +1,8 @@
 """
 Reference oxide thickness for the fixedInnerHeatFlux case.
 
-Integrates the same equations as ZircaloyOuterCorrosion with the
-EPRI-KWU-CE kinetics, for a 1D steady heat flux through the oxide:
+Integrates the same equations as the oxideLayer corrosion model with the
+EpriKwuCe kinetics, for a 1D steady heat flux through the oxide:
 
 - heat flux at the cladding outer surface q = lhgr/(2 pi r_out), with the
   lhgr history of constant/solverDict;
@@ -12,7 +12,7 @@ EPRI-KWU-CE kinetics, for a 1D steady heat flux through the oxide:
 - oxide layer HTC corrected for the consumed metal (Pilling-Bedworth 1.56):
   alpha_ox = 1/(d/kox - d/(1.56 kMetal)), d = average of old and new thickness;
 - metal/oxide interface temperature Ti = Tb + q/alpha_ox;
-- EPRI-KWU-CE cubic pre-transition and linear post-transition kinetics.
+- EpriKwuCe cubic pre-transition and linear post-transition kinetics.
 
 The time step is small enough for the result to be independent of it.
 
@@ -37,7 +37,7 @@ lhgrPoints = [0.0, 130e2, 100e2, 100e2]
 endTime = 1000.0            # days
 dt = 0.01                   # days
 
-# EPRI-KWU-CE parameters (as in EPRI_KWU_CE.C)
+# EpriKwuCe parameters (as in EpriKwuCe.C)
 C1 = 1e-18*6.3e9                                    # m3/day
 C2 = 1e-6*(8.04e7 + 2.59e8*pow(7.46e-15*phi, 0.24)) # m/day
 Q1R = 32289/1.9872                                  # K
@@ -73,30 +73,47 @@ def kinetics(S0, Ti, dt):
     return S0 + C2*math.exp(-Q2R/Ti)*dt
 
 
-koxModel = sys.argv[1] if len(sys.argv) > 1 else "Kingery"
+def history(model="Kingery"):
+    """Oxide thickness [m] and interface temperature [K] every dt [days]."""
+    global koxModel
+    koxModel = model
 
-t = 0.0
-S = 0.0
-Ti = T0
+    t = 0.0
+    S = 0.0
+    Ti = T0
+    times, thickness, interfaceT = [0.0], [0.0], [T0]
 
-while t < endTime - 1e-9:
-    t += dt
+    while t < endTime - 1e-9:
+        t += dt
 
-    q = lhgr(t)/(2*math.pi*rOut)
-    Tb = T0 + q/h
-    kox = kOxide(Tb)
+        q = lhgr(t)/(2*math.pi*rOut)
+        Tb = T0 + q/h
+        kox = kOxide(Tb)
 
-    # Fixed-point iterations on the new thickness
-    S0 = S
-    for i in range(100):
-        Sprev = S
-        d = max(0.5*(S0 + S), 1e-15)
-        alphaOx = 1.0/(d/kox - d/(Rpb*kMetal))
-        Ti = Tb + q/alphaOx
-        S = kinetics(S0, Ti, dt)
+        # Fixed-point iterations on the new thickness
+        S0 = S
+        for i in range(100):
+            Sprev = S
+            d = max(0.5*(S0 + S), 1e-15)
+            alphaOx = 1.0/(d/kox - d/(Rpb*kMetal))
+            Ti = Tb + q/alphaOx
+            S = kinetics(S0, Ti, dt)
 
-        if abs(S - Sprev) <= 1e-12*S:
-            break
+            if abs(S - Sprev) <= 1e-12*S:
+                break
 
-print("Final oxide thickness: %.5e m" % S)
-print("Final interface temperature: %.3f K" % Ti)
+        times.append(t)
+        thickness.append(S)
+        interfaceT.append(Ti)
+
+    return times, thickness, interfaceT
+
+
+koxModel = "Kingery"
+
+if __name__ == "__main__":
+    times, thickness, interfaceT = history(
+        sys.argv[1] if len(sys.argv) > 1 else "Kingery")
+
+    print("Final oxide thickness: %.5e m" % thickness[-1])
+    print("Final interface temperature: %.3f K" % interfaceT[-1])

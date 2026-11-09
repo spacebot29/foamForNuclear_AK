@@ -22,11 +22,11 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::hydrogenTransportFvPatchScalarField
+    Foam::hydrogenIngressFvPatchScalarField
 
 Description
     Zero-current boundary condition for hydrogen transport, similar to
-    hydrogenTransport but without the heat-of-transport term. Applies a
+    hydrogenIngress but without the heat-of-transport term. Applies a
     hydrogen ingress flux from waterside corrosion using an explicit hydrogen
     pick-up fraction. An optional volume correction accounts for the growing
     oxide layer.
@@ -38,7 +38,7 @@ Description
         See oxidePickupFractionFvPatchScalarField.yaml for full options reference.
 
 SourceFiles
-    hydrogenTransportFvPatchScalarField.C
+    hydrogenIngressFvPatchScalarField.C
 
 \mainauthor
     M. Reymond - EPFL (ECOLE POLYTECHNIQUE FEDERALE DE LAUSANNE,
@@ -55,7 +55,7 @@ SourceFiles
 #ifndef oxidePickupFractionFvPatchScalarField_H
 #define oxidePickupFractionFvPatchScalarField_H
 
-#include "hydrogenTransportFvPatchScalarField.H"
+#include "hydrogenIngressFvPatchScalarField.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -68,7 +68,7 @@ namespace Foam
 
 class oxidePickupFractionFvPatchScalarField
 :
-    public hydrogenTransportFvPatchScalarField
+    public hydrogenIngressFvPatchScalarField
 {
 
     // Private Data

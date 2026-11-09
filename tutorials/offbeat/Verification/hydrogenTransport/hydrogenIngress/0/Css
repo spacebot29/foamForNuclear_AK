@@ -23,7 +23,7 @@ boundaryField
 {
     ".*"
     {
-        type            hydrogenTransport;
+        type            hydrogenIngress;
         ingressRate     uniform 0;
         value           uniform 0;
     }
@@ -34,7 +34,7 @@ boundaryField
     }
     cladOuter
     {
-        type            hydrogenTransport;
+        type            hydrogenIngress;
         ingressRate     uniform 1.6136e-9;
         value           uniform 0;
     }

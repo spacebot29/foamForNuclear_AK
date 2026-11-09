@@ -1,5 +1,5 @@
 description: |
-  `hydrogenTransport` boundary condition whose ingress flux comes from the
+  `hydrogenIngress` boundary condition whose ingress flux comes from the
   waterside corrosion of the patch: a fraction of the hydrogen released by
   the oxidation reaction (Zr + 2 H2O -> ZrO2 + 2 H2) enters the cladding.
   The ingress rate (wt.ppm m/s) is
@@ -12,7 +12,7 @@ description: |
   ratio, $M_H$ and $M_{Zr}$ the molar masses and $dS/dt$ the oxide growth
   rate of the patch (field `oxideThickness`, from the corrosion model).
 
-  The `value` option of `hydrogenTransport` also applies; `ingressRate` is
+  The `value` option of `hydrogenIngress` also applies; `ingressRate` is
   computed at each update and need not be given.
   Use `zeroGradient` for the `Ctot` and `Cpp` fields.
 

@@ -11,18 +11,25 @@ generation rate rises to 130 W/cm in one day and then decreases linearly to
 <figcaption>Layout of the 1D wedge rodlet: radii, linear heat generation rate history and waterside cooling</figcaption>
 </figure></div>
 
-The waterside oxide grows with the `EPRI-KWU-CE` kinetics. The oxide layer
+The waterside oxide grows with the `EpriKwuCe` kinetics. The oxide layer
 adds a thermal resistance (through the `resistiveLayer` condition that the
 corrosion model sets on `k`), so the metal/oxide interface temperature, and
 therefore the oxidation rate, increase as the oxide grows.
 
 The oxide thickness after 1000 days is compared with `calculateOxidation.py`,
 which integrates the same equations for a steady 1D heat flux through the
-oxide. `calculateOxidationMatpro.py` is an older simplified hand calculation
-(MATPRO oxide conductivity, no coolant film) kept only as a cross-check.
+oxide.
 
 The oxide conductivity is the default `Kingery` fit (about 2.0 W/m/K). The
 `Allrun` repeats the case with `oxideConductivity { type MATPRO; }` (linear
 fit, about 0.94 W/m/K): the interface is about 4 K hotter and the expected
 oxide thickness after 1000 days rises from 21.86 to 23.99 µm
 (`python3 calculateOxidation.py MATPRO`).
+
+<div style="text-align: center;"><figure>
+<img src="oxideThickness.png" alt="run test to generate figure" width="100%">
+<figcaption>Oxide thickness versus time for both oxide conductivities: OFFBEAT and the reference integration</figcaption>
+</figure></div>
+
+After 1000 days OFFBEAT gives 21.864 µm (Kingery) and 23.990 µm (MATPRO),
+within 0.005 % and 0.010 % of the reference (`test.py`, tolerance 0.1 %).

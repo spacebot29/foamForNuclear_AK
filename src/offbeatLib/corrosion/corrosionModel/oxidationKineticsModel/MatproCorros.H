@@ -22,7 +22,7 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::MATPRO_CORROS
+    Foam::MatproCorrosPwr, Foam::MatproCorrosBwr
 
 Description
     MATPRO 11 low-temperature oxidation model based on CORROS subcode.
@@ -31,15 +31,19 @@ Description
     A HANDBOOK OF MATERIALS PROPERTIES FOR USE IN THE ANALYSIS OF LIGHT
     WATER REACTOR FUEL ROD BEHAVIOR, NUREG/CR-0497, February 1979.
 
+    \par Documentation
+        See MatproCorrosPwr.yaml and MatproCorrosBwr.yaml for full options
+        reference.
+
 SourceFiles
-    MATPRO_CORROS.C
+    MatproCorros.C
 
 \*---------------------------------------------------------------------------*/
 
-#ifndef MATPRO_CORROS_H
-#define MATPRO_CORROS_H
+#ifndef MatproCorros_H
+#define MatproCorros_H
 
-#include "fieldTypes.H"
+#include "lowTemperatureOxidationKineticsModel.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -47,35 +51,43 @@ namespace Foam
 {
 
 /*---------------------------------------------------------------------------*\
-                          Class MATPRO_CORROS Declaration
+                       Class MatproCorrosPwr Declaration
 \*---------------------------------------------------------------------------*/
 
-class MATPRO_CORROS_PWR
+class MatproCorrosPwr
+:
+    public lowTemperatureOxidationKineticsModel
 {
 public:
 
     //- Runtime type information
-    ClassName("MATPRO-CORROS-PWR");
+    TypeName("MatproCorrosPwr");
 
-    //- Construct from dictionary
-    MATPRO_CORROS_PWR(const dictionary& dict) {}
-    
+    // Constructors
+
+        //- Construct from dictionary
+        MatproCorrosPwr(const dictionary& dict);
+
+    //- Destructor
+    virtual ~MatproCorrosPwr()
+    {}
+
     // Member Functions
 
         //- Correlation lower temperature limit
-        inline scalar lowerLimit() const
+        scalar lowerLimit() const
         {
             return 523.15;
         }
 
         //- Correlation upper temperature limit
-        inline scalar upperLimit() const
+        virtual scalar upperLimit() const
         {
             return 673.15;
         }
 
         //- Correct the oxide layer thickness [m]
-        void correctOxideThickness
+        virtual void correctOxideThickness
         (
             scalar& S,
             const scalar S0,
@@ -85,36 +97,49 @@ public:
             const scalar phi,
             const scalar dt
         ) const;
+
+        using lowTemperatureOxidationKineticsModel::correctOxideThickness;
 };
 
-// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-class MATPRO_CORROS_BWR
+/*---------------------------------------------------------------------------*\
+                       Class MatproCorrosBwr Declaration
+\*---------------------------------------------------------------------------*/
+
+class MatproCorrosBwr
+:
+    public lowTemperatureOxidationKineticsModel
 {
 public:
 
     //- Runtime type information
-    ClassName("MATPRO-CORROS-BWR");
+    TypeName("MatproCorrosBwr");
 
-    //- Construct from dictionary
-    MATPRO_CORROS_BWR(const dictionary& dict) {}
-    
+    // Constructors
+
+        //- Construct from dictionary
+        MatproCorrosBwr(const dictionary& dict);
+
+    //- Destructor
+    virtual ~MatproCorrosBwr()
+    {}
+
     // Member Functions
 
         //- Correlation lower temperature limit
-        inline scalar lowerLimit() const
+        scalar lowerLimit() const
         {
             return 523.15;
         }
 
         //- Correlation upper temperature limit
-        inline scalar upperLimit() const
+        virtual scalar upperLimit() const
         {
             return 673.15;
         }
 
         //- Correct the oxide layer thickness [m]
-        void correctOxideThickness
+        virtual void correctOxideThickness
         (
             scalar& S,
             const scalar S0,
@@ -124,7 +149,10 @@ public:
             const scalar phi,
             const scalar dt
         ) const;
+
+        using lowTemperatureOxidationKineticsModel::correctOxideThickness;
 };
+
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

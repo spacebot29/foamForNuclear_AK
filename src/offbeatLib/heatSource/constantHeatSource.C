@@ -131,21 +131,19 @@ void Foam::constantHeatSource::correct()
 
 Foam::scalar Foam::constantHeatSource::nextDeltaT()
 {
-    // Lazily sync currentTime_ with the real run time.  In parallel runs,
-    // non-owning procs skip correctPhysics() so correct() is never called and
-    // currentTime_ stays at its construction-time value.  Without this update
-    // nextTimeMarker() would look up the wrong table entry, returning a marker
-    // that real time has already passed → deltaTtoMarker ≤ 0 → 0/0 SIGFPE.
+    // Sync with the run time: in parallel, ranks without this material never
+    // call correct(), and an old currentTime_ would give a past marker
     currentTime_ = max(currentTime_, mesh_.time().value());
 
     // Calculate deltaT to next time marker
     scalar deltaTtoMarker = this->nextTimeMarker()
             - mesh_.time().value();
 
-    // Guard against floating-point coincidences exactly at the last table entry.
+    // Run time on the marker (round-off): no marker limit, the power change
+    // limit below still applies
     if (deltaTtoMarker <= SMALL)
     {
-        return GREAT;
+        deltaTtoMarker = GREAT;
     }
 
     // Starting deltaT for time steppin algorithm cannot be larger than

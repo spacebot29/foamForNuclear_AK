@@ -2,7 +2,7 @@
 Reference oxide thickness and interface temperature for the
 kineticsModels_lowT_01 case.
 
-Integrates the same equations as ZircaloyOuterCorrosion for a slab with a
+Integrates the same equations as the oxideLayer corrosion model for a slab with a
 fixed heat flux q on the left and a fixed temperature Tb on the right
 (oxide outer surface):
 
@@ -10,9 +10,9 @@ fixed heat flux q on the left and a fixed temperature Tb on the right
 - oxide layer HTC corrected for the consumed metal (Pilling-Bedworth 1.56):
   alpha_ox = 1/(d/kox - d/(1.56 kMetal)), d = average of old and new thickness;
 - metal/oxide interface temperature Ti = Tb + q/alpha_ox;
-- low temperature kinetics as in EPRI_KWU_CE.C, EPRI_SLI.C and MATPRO_CORROS.C.
+- low temperature kinetics as in EpriKwuCe.C, EpriSli.C and MatproCorros.C.
 
-EPRI-SLI uses the heat flux q through the oxide; the hydrogen effect is not
+EpriSli uses the heat flux q through the oxide; the hydrogen effect is not
 included (H = 0), as in the code.
 """
 
@@ -24,7 +24,7 @@ phi = 1e13          # fast flux
 Rpb = 1.56          # Pilling-Bedworth ratio
 endTime = 1000.0    # days
 
-# EPRI-SLI parameters of constant/solverDict
+# EpriSli parameters of constant/solverDict
 Li = 2.2
 Sn = 1.5
 Fe = 0.0
@@ -80,10 +80,10 @@ def cubicLinear(S0, dt, k1, k2, Strans, k1Trans):
 
 models = \
 {
-    "MATPRO-CORROS-PWR": MATPRO_CORROS(1.203e2*math.exp(-7.118e-3*Tb)),
-    "MATPRO-CORROS-BWR": MATPRO_CORROS(4.84e5*math.exp(-1.945e-2*Tb)),
-    "EPRI-KWU-CE": EPRI_KWU_CE,
-    "EPRI-SLI": EPRI_SLI,
+    "MatproCorrosPwr": MATPRO_CORROS(1.203e2*math.exp(-7.118e-3*Tb)),
+    "MatproCorrosBwr": MATPRO_CORROS(4.84e5*math.exp(-1.945e-2*Tb)),
+    "EpriKwuCe": EPRI_KWU_CE,
+    "EpriSli": EPRI_SLI,
 }
 
 

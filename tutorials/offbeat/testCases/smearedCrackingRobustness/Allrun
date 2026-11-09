@@ -21,7 +21,7 @@ do
 
     case $variant in
     seed*)
-        sed -i "s/^\( *seed *\)[0-9]*;/\1${variant#seed};/" \
+        sed -i "s/\( seed *\)[0-9]*;/\1${variant#seed};/" \
             $case/constant/solverDict
         ;;
     fine)

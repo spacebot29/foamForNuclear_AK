@@ -19,6 +19,9 @@ The comparison of results is shown in the figure below.
 <figcaption>Verification of high temperature oxidation models (2/2)</figcaption>
 </figure></div>
 
+The largest relative error against the rate laws is 2.3e-5 (Baker-Just),
+3.5e-6 (Cathcart-Pawel) and 3.4e-6 (Leistikow), tolerance 1e-3 (`test.py`).
+
 [^1]: FRAPTRAN-2.0: A Computer Code for the Transient Analysis of Oxide Fuel
       Rods, Technical Report PNNL-19400, Vol.1 Rev. 2, Pacific Northwest 
       National Laboratory, May 2016

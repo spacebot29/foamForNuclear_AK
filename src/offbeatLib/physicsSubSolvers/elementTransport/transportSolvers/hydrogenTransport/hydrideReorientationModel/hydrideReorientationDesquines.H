@@ -81,7 +81,7 @@ class hydrideReorientationDesquines
         volScalarField fractionalHydridesChange_;
 
         //- Temperature required to dissolve Ctot during heatup
-        volScalarField T_tssd_;
+        volScalarField dissolutionT_;
    
     // Private Member Functions
         

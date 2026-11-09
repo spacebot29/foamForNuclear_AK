@@ -8,5 +8,6 @@ rm -f log*
 rm -f results*
 rm -f test.out
 rm -f *.png
+rm -rf excludeAxial
 
 #------------------------------------------------------------------------------

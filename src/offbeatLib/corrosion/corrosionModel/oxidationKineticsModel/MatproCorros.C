@@ -23,7 +23,8 @@ License
 
 \*---------------------------------------------------------------------------*/
 
-#include "MATPRO_CORROS.H"
+#include "MatproCorros.H"
+#include "addToRunTimeSelectionTable.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -32,11 +33,27 @@ namespace Foam
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
-defineTypeNameAndDebug(MATPRO_CORROS_PWR, 0);
+defineTypeNameAndDebug(MatproCorrosPwr, 0);
+
+addToRunTimeSelectionTable
+(
+    oxidationKineticsModel,
+    MatproCorrosPwr,
+    dictionary
+);
+
+
+MatproCorrosPwr::MatproCorrosPwr
+(
+    const dictionary& dict
+)
+:
+    lowTemperatureOxidationKineticsModel(dict)
+{}
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
-void MATPRO_CORROS_PWR::correctOxideThickness
+void MatproCorrosPwr::correctOxideThickness
 (
     scalar& S,
     const scalar S0,
@@ -86,7 +103,26 @@ void MATPRO_CORROS_PWR::correctOxideThickness
 }
 
 
-void MATPRO_CORROS_BWR::correctOxideThickness
+defineTypeNameAndDebug(MatproCorrosBwr, 0);
+
+addToRunTimeSelectionTable
+(
+    oxidationKineticsModel,
+    MatproCorrosBwr,
+    dictionary
+);
+
+
+MatproCorrosBwr::MatproCorrosBwr
+(
+    const dictionary& dict
+)
+:
+    lowTemperatureOxidationKineticsModel(dict)
+{}
+
+
+void MatproCorrosBwr::correctOxideThickness
 (
     scalar& S,
     const scalar S0,

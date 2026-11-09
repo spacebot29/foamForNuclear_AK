@@ -22,7 +22,7 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::hydrogenTransportFvPatchScalarField
+    Foam::hydrogenIngressFvPatchScalarField
 
 Description
     Zero-current boundary condition for the dissolved hydrogen concentration
@@ -35,10 +35,10 @@ Description
     Ctot / Cpp fields.
 
     \par Documentation
-        See hydrogenTransportFvPatchScalarField.yaml for full options reference.
+        See hydrogenIngressFvPatchScalarField.yaml for full options reference.
 
 SourceFiles
-    hydrogenTransportFvPatchScalarField.C
+    hydrogenIngressFvPatchScalarField.C
 
 \mainauthor
     M. Reymond - EPFL (ECOLE POLYTECHNIQUE FEDERALE DE LAUSANNE, 
@@ -53,8 +53,8 @@ SourceFiles
 
 \*---------------------------------------------------------------------------*/
 
-#ifndef hydrogenTransportFvPatchScalarField_H
-#define hydrogenTransportFvPatchScalarField_H
+#ifndef hydrogenIngressFvPatchScalarField_H
+#define hydrogenIngressFvPatchScalarField_H
 
 #include "fvPatchFields.H"
 
@@ -64,10 +64,10 @@ namespace Foam
 {
 
 /*---------------------------------------------------------------------------*\
-        Class hydrogenTransportFvPatchScalarField Declaration
+        Class hydrogenIngressFvPatchScalarField Declaration
 \*---------------------------------------------------------------------------*/
 
-class hydrogenTransportFvPatchScalarField
+class hydrogenIngressFvPatchScalarField
 :
     public fvPatchScalarField
 {
@@ -94,20 +94,20 @@ protected:
 public:
 
     //- Runtime type information
-    TypeName("hydrogenTransport");
+    TypeName("hydrogenIngress");
 
 
     // Constructors
 
         //- Construct from patch and internal field
-        hydrogenTransportFvPatchScalarField
+        hydrogenIngressFvPatchScalarField
         (
             const fvPatch&,
             const DimensionedField<scalar, volMesh>&
         );
 
         //- Construct from patch, internal field and dictionary
-        hydrogenTransportFvPatchScalarField
+        hydrogenIngressFvPatchScalarField
         (
             const fvPatch&,
             const DimensionedField<scalar, volMesh>&,
@@ -116,18 +116,18 @@ public:
 
         //- Construct by mapping given
         //  zeroCurrentHDiffusion onto a new patch
-        hydrogenTransportFvPatchScalarField
+        hydrogenIngressFvPatchScalarField
         (
-            const hydrogenTransportFvPatchScalarField&,
+            const hydrogenIngressFvPatchScalarField&,
             const fvPatch&,
             const DimensionedField<scalar, volMesh>&,
             const fvPatchFieldMapper&
         );
 
         //- Construct as copy setting internal field reference
-        hydrogenTransportFvPatchScalarField
+        hydrogenIngressFvPatchScalarField
         (
-            const hydrogenTransportFvPatchScalarField&,
+            const hydrogenIngressFvPatchScalarField&,
             const DimensionedField<scalar, volMesh>&
         );
 
@@ -139,7 +139,7 @@ public:
         {
             return tmp<fvPatchScalarField>
             (
-                new hydrogenTransportFvPatchScalarField
+                new hydrogenIngressFvPatchScalarField
                 (
                     *this,
                     iF

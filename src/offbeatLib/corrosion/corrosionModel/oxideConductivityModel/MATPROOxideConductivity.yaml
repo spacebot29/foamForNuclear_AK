@@ -15,7 +15,4 @@ options: []
 
 usage:
   - snippet: |
-      oxideConductivity
-      {
-          type    MATPRO;
-      }
+      oxideConductivity  MATPRO;

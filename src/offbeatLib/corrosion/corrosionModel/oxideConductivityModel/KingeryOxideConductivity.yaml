@@ -16,7 +16,4 @@ options: []
 
 usage:
   - snippet: |
-      oxideConductivity
-      {
-          type    Kingery;
-      }
+      oxideConductivity  Kingery;

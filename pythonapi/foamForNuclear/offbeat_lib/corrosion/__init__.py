@@ -1,9 +1,5 @@
-from .models import (Corrosion, ByPatch, OxidationKinetics, CorrosionModel,
-                     ZircaloyOuterCorrosion, OxideConductivityModel,
-                     ConstantOxideConductivity, KingeryOxideConductivity,
-                     MATPROOxideConductivity)
+from . import kinetics, oxideConductivity
+from .models import CorrosionModel, OxideLayer, from_mapping
 
-__all__ = ("Corrosion", "ByPatch", "OxidationKinetics", "CorrosionModel",
-           "ZircaloyOuterCorrosion", "OxideConductivityModel",
-           "ConstantOxideConductivity", "KingeryOxideConductivity",
-           "MATPROOxideConductivity",)
+__all__ = ("CorrosionModel", "OxideLayer", "kinetics", "oxideConductivity",
+           "from_mapping",)

@@ -45,6 +45,11 @@ for timeName in timeNames:
     pyplot.legend()
     pyplot.tight_layout()
     pyplot.savefig(f'postProcessing/graphs/C_{timeName}.png', dpi=300)
+
+    # The last profile is shown in the README
+    if timeName == timeNames[-1]:
+        pyplot.savefig('C_profile.png', dpi=150)
+
     pyplot.close()
 
 
@@ -54,9 +59,14 @@ t = data1['# Time        '].to_numpy()
 Css = data1['volAverage(Css)'].to_numpy()
 Cpp = data1['volAverage(Cpp)'].to_numpy()
 
+# Mass balance: the fixed ingress rate gives a linear rise to 200 wt.ppm at
+# 1000 days
+CtotRef = 200.0*t/1000.0
+
 pyplot.plot(t, Css, label='Css')
 pyplot.plot(t, Cpp, label='Cpp')
 pyplot.plot(t, Css+Cpp, label='Ctot')
+pyplot.plot(t, CtotRef, 'k--', label='Ctot, mass balance')
 pyplot.ylabel('C (wt.ppm)')
 pyplot.xlabel('Time (day)')
 pyplot.legend()

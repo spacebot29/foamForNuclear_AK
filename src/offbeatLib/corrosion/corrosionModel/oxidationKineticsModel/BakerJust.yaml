@@ -1,0 +1,9 @@
+description: |
+  Baker-Just high-temperature (parabolic) oxidation kinetics of Zircaloy,
+  valid above 673 K; conservative, used in 10 CFR 50 Appendix K analyses.
+  Usually given as `highT` of a low-temperature model; selected alone it is
+  used at all temperatures.
+
+usage:
+  - snippet: |
+      kinetics    BakerJust;

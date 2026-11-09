@@ -2,7 +2,7 @@ from foamForNuclear.boundaryConditions.boundaryCondition import Patch
 from foamForNuclear.checkvalue import check_type
 
 
-class HydrogenTransport(Patch):
+class HydrogenIngress(Patch):
     """
     Boundary condition for the dissolved hydrogen concentration `Css`. It
     balances the diffusive flux from the cell next to the patch, the flux of
@@ -24,7 +24,7 @@ class HydrogenTransport(Patch):
     """
 
     def __init__(self, ingressRate: float | int = 0, value: float | int = None):
-        super().__init__(type="hydrogenTransport", value=value)
+        super().__init__(type="hydrogenIngress", value=value)
         self.ingressRate = ingressRate
 
     @property

@@ -1,0 +1,11 @@
+description: |
+  MATPRO-11 low-temperature oxidation kinetics of Zircaloy from the CORROS
+  subcode (NUREG/CR-0497, 1979), PWR coolant conditions, valid 523-673 K:
+  cubic growth up to the transition thickness, linear afterwards; the rate
+  constants depend on the oxide outer surface temperature. Above 673 K the
+  high-temperature model `highT` is also used (see
+  `lowTemperatureOxidationKineticsModel`).
+
+usage:
+  - snippet: |
+      kinetics    MatproCorrosPwr;

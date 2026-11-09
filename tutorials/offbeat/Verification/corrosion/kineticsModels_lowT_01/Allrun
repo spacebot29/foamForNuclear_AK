@@ -12,11 +12,11 @@ cp -f 0/T 0/T.orig
 
 rm -f *.out
 
-for MODEL in 'MATPRO-CORROS-PWR' 'MATPRO-CORROS-BWR' 'EPRI-KWU-CE' 'EPRI-SLI'
+for MODEL in 'MatproCorrosPwr' 'MatproCorrosBwr' 'EpriKwuCe' 'EpriSli'
 do
     echo $MODEL
-    # Replace the low temperature model in oxidationKinetics
-    sed -i -E "s/(type\s+\")[^\"|]*\|/\1$MODEL|/" constant/solverDict
+    # Replace the kinetics model
+    sed -i -E "/kinetics/,/\}/s/(type\s+)\w+;/\1$MODEL;/" constant/solverDict
     
     for Q in 0 50 80 100 150
     do
@@ -33,7 +33,7 @@ done
 
 # Same case with fixedTemperature on the outer surface: the oxide resistance
 # must be counted once, through the resistiveLayer condition set on k
-sed -i -E "s/(type\s+\")[^\"|]*\|/\1MATPRO-CORROS-PWR|/" constant/solverDict
+sed -i -E "/kinetics/,/\}/s/(type\s+)\w+;/\1MatproCorrosPwr;/" constant/solverDict
 sed -i -E "s/heatFlux\s+uniform\s+\S+\;/heatFlux uniform -150e4\;/" 0/T
 sed -i -E "/right/,/\}/s/type(\s+)fixedValue;/type\1fixedTemperature;/" 0/T
 foamListTimes -rm

@@ -36,7 +36,7 @@ usage:
   - snippet: |
       cladOuter
       {
-          type            hydrogenTransport;
+          type            hydrogenIngress;
           ingressRate     uniform 0;
           value           uniform 0;
       }

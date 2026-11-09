@@ -83,7 +83,8 @@ formulation: |
 
   where:
   - $O/F$ is oxygen release at end of irradiation (atoms/fission),
-  - $t$ is irradiation time (days),
+  - $t$ is irradiation time (days), counted from the start of the run
+    (kept on restart),
   - $T$ is time-averaged particle surface temperature (K).
 
   The oxygen release is limited by:

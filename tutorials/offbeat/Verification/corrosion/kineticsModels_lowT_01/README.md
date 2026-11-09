@@ -20,25 +20,25 @@ of `fixedValue`, to check that the oxide resistance is counted only once
 (through the `resistiveLayer` condition that the corrosion model sets on `k`).
 
 <div style="text-align: center;"><figure>
-<img src="heatFluxInfluence_EPRI-KWU-CE.png" alt="run test to generate figure" width="60%">
+<img src="heatFluxInfluence_EpriKwuCe.png" alt="run test to generate figure" width="60%">
 <figcaption>Calculated influence of heat flux on the oxide-metal interface temperature 
 and its effect on the corrosion rate for the EPRI KWU/CE model</figcaption>
 </figure></div>
 
 <div style="text-align: center;"><figure>
-<img src="heatFluxInfluence_EPRI-SLI.png" alt="run test to generate figure" width="60%">
+<img src="heatFluxInfluence_EpriSli.png" alt="run test to generate figure" width="60%">
 <figcaption>Calculated influence of heat flux on the oxide-metal interface temperature 
 and its effect on the corrosion rate for the EPRI SLI model</figcaption>
 </figure></div>
 
 <div style="text-align: center;"><figure>
-<img src="heatFluxInfluence_MATPRO-CORROS-PWR.png" alt="run test to generate figure" width="60%">
+<img src="heatFluxInfluence_MatproCorrosPwr.png" alt="run test to generate figure" width="60%">
 <figcaption>Calculated influence of heat flux on the oxide-metal interface temperature 
 and its effect on the corrosion rate for the MATPRO PWR model</figcaption>
 </figure></div>
 
 <div style="text-align: center;"><figure>
-<img src="heatFluxInfluence_MATPRO-CORROS-BWR.png" alt="run test to generate figure" width="60%">
+<img src="heatFluxInfluence_MatproCorrosBwr.png" alt="run test to generate figure" width="60%">
 <figcaption>Calculated influence of heat flux on the oxide-metal interface temperature 
 and its effect on the corrosion rate for the MATPRO BWR model</figcaption>
 </figure></div>

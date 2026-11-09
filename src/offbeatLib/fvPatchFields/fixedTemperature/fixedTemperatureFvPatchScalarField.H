@@ -83,11 +83,6 @@ protected:
         //- Temperature field imposed at the boundary
         mutable scalarField T_;
 
-    // Protected Member Functions
-
-        //- Impose T_ on the patch
-        virtual void updateSurfaceTemperature();
- 
 public:
  
     //- Runtime type information

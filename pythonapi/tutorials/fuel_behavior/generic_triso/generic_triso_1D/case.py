@@ -103,7 +103,7 @@ def build_case(
         wedge_angle=wedge_angle, scale=um,
         inner_radius=0.0,
         layers=layers,
-        gaps=[("Buffer", "bufferOuter", "ipycInner")],
+        gaps=[("Buffer", "IPyC")],
     )
 
     # %% 2) Fields and BCs

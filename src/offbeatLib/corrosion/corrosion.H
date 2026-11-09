@@ -25,10 +25,15 @@ Class
     Foam::corrosion
 
 Description
-    Base class for corrosion models, selected with the `corrosion` entry of
-    the solverDict. When `constant` is selected the oxide layer does not
-    evolve, but the field oxideThickness is created, read if present in the
-    starting time folder and written.
+    Corrosion of the patches listed in the `corrosion` dictionary of the
+    solverDict, keyed by patch name, with one corrosion model per patch
+    (selected with `type`). The field oxideThickness is always created, read
+    if present in the starting time folder and written; without a
+    `corrosion` dictionary it does not evolve.
+
+    A polyTopoChanger with layerAdditionRemoval modifiers is created when
+    patches are listed, to add or remove cell layers if a model requests a
+    mesh update.
 
     \par Documentation
         See corrosion.yaml for full options reference.
@@ -37,14 +42,14 @@ SourceFiles
     corrosion.C
 
 \mainauthor
-    A. Scolaro - EPFL (ECOLE POLYTECHNIQUE FEDERALE DE LAUSANNE, Switzerland, 
+    A. Scolaro - EPFL (ECOLE POLYTECHNIQUE FEDERALE DE LAUSANNE, Switzerland,
     Laboratory for Reactor Physics and Systems Behaviour)
 
 \contribution
     E. Brunetto, C. Fiorina - EPFL\n
     I. Clifford - PSI (Paul Scherrer Institut, Switzerland)
 
-\date 
+\date
     March 2022
 
 \*---------------------------------------------------------------------------*/
@@ -54,7 +59,10 @@ SourceFiles
 
 #include "primitiveFields.H"
 #include "volFields.H"
+#include "surfaceFields.H"
 #include "materials.H"
+#include "corrosionModel.H"
+#include "layerAdditionRemovalPolyTopoChanger.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -68,27 +76,12 @@ namespace Foam
 class corrosion
 {
     // Private data
-    
-    // Private Member Functions
 
-        //- Disallow default bitwise copy construct
-        corrosion(const corrosion&);
-
-        //- Disallow default bitwise assignment
-        void operator=(const corrosion&);
-
-protected:
-
-    // Protected data
-        
         //- Reference to mesh
         fvMesh& mesh_;
 
         //- Reference to the materials class
         const materials& mat_;
-
-        //- Corrosion options dictionary
-        const dictionary corrosionDict_;
 
         //- Oxide layer thickness
         surfaceScalarField oxideThickness_;
@@ -96,35 +89,41 @@ protected:
         //- Change in base material (metal) thickness
         surfaceScalarField DMetalThickness_;
 
-        //- Activate update of mesh with oxide thickness
-        Switch updateMesh_;
+        //- Corrosion models, one per patch
+        PtrList<corrosionModel> models_;
 
+        //- Patch index of each corrosion model
+        labelList patchIDs_;
+
+        //- Mesh topology changer (only with corrosion models)
+        autoPtr<layerAdditionRemovalPolyTopoChanger> polyTopoChanger_;
+
+        //- Time index of the last mesh update
+        label currentTimeIndex_;
+
+    // Private Member Functions
+
+        //- Patch dictionaries from the solverDict, converting the deprecated
+        //  forms `corrosion <type>;` and `corrosion { type byPatch; ... }`
+        static dictionary patchDicts(const dictionary& solverDict);
+
+        //- Move the mesh according to the change in metal thickness
+        void updateMesh();
+
+        //- Disallow default bitwise copy construct
+        corrosion(const corrosion&);
+
+        //- Disallow default bitwise assignment
+        void operator=(const corrosion&);
 
 public:
 
     //- Runtime type information
-    TypeName("none");
-
-
-    // Declare run-time constructor selection table
-
-        declareRunTimeSelectionTable
-        (
-            autoPtr,
-            corrosion,
-            dictionary,
-            (
-                fvMesh& mesh,
-                const materials& mat,
-                const dictionary& corrosionDict
-            ),
-            (mesh, mat, corrosionDict)
-        );
-
+    TypeName("corrosion");
 
     // Constructors
 
-        //- Construct from mesh, materials and dictionary
+        //- Construct from mesh, materials and the patch dictionaries
         corrosion
         (
             fvMesh& mesh,
@@ -132,10 +131,9 @@ public:
             const dictionary& corrosionDict
         );
 
-
     // Selectors
 
-        //- Select from dictionary
+        //- Select from the solverDict
         static autoPtr<corrosion> New
         (
             fvMesh& mesh,
@@ -143,10 +141,8 @@ public:
             const dictionary& solverDict
         );
 
-
     //- Destructor
     virtual ~corrosion();
-
 
     // Access Functions
 
@@ -162,14 +158,10 @@ public:
             return oxideThickness_;
         };
 
-
     // Member Functions
-    
-        //- Update the corrosion   
-        virtual void correct(){};
-    
-        //- Move mesh according to oxide layer thickness
-        virtual void updateMesh();
+
+        //- Update the corrosion
+        virtual void correct();
 };
 
 

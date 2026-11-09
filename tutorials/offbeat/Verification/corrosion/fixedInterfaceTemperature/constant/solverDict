@@ -48,19 +48,11 @@ sliceMapper
 
 corrosion
 {
-    type                byPatch;
-
-    patches
+    cladOuter
     {
-        cladOuter
-        {
-            type        ZircaloyOuterCorrosion;
+        type        oxideLayer;
 
-            oxidationKinetics
-            {
-                type    "MATPRO-CORROS-BWR|Cathcart-Pawel-Prater-Courtright";
-            }
-        }
+        kinetics    MatproCorrosBwr;
     }
 }
 

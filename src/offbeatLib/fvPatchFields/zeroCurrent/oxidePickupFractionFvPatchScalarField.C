@@ -43,7 +43,7 @@ oxidePickupFractionFvPatchScalarField::oxidePickupFractionFvPatchScalarField
     const DimensionedField<scalar, volMesh>& iF
 )
 :
-    hydrogenTransportFvPatchScalarField(p, iF),
+    hydrogenIngressFvPatchScalarField(p, iF),
     MH_(1.00784),
     MZr_(91.224),
     pickupFrac_(0.15)
@@ -56,7 +56,7 @@ oxidePickupFractionFvPatchScalarField::oxidePickupFractionFvPatchScalarField
     const dictionary& dict
 )
 :
-    hydrogenTransportFvPatchScalarField(p, iF, dict),
+    hydrogenIngressFvPatchScalarField(p, iF, dict),
     MH_(1.00784),
     MZr_(91.224),
     pickupFrac_(dict.lookupOrDefault<scalar>("pickupFraction", 0.15))
@@ -79,7 +79,7 @@ oxidePickupFractionFvPatchScalarField::oxidePickupFractionFvPatchScalarField
     const fvPatchFieldMapper& mapper
 )
 :
-    hydrogenTransportFvPatchScalarField(tdpvf, p, iF, mapper),
+    hydrogenIngressFvPatchScalarField(tdpvf, p, iF, mapper),
     MH_(1.00784),
     MZr_(91.224),
     pickupFrac_(tdpvf.pickupFrac_)
@@ -92,7 +92,7 @@ oxidePickupFractionFvPatchScalarField::oxidePickupFractionFvPatchScalarField
     const DimensionedField<scalar, volMesh>& iF
 )
 :
-    hydrogenTransportFvPatchScalarField(tdpvf, iF),
+    hydrogenIngressFvPatchScalarField(tdpvf, iF),
     MH_(tdpvf.MH_),
     MZr_(tdpvf.MZr_),
     pickupFrac_(tdpvf.pickupFrac_)
@@ -106,7 +106,7 @@ void oxidePickupFractionFvPatchScalarField::autoMap
     const fvPatchFieldMapper& m
 )
 {
-    hydrogenTransportFvPatchScalarField::autoMap(m);
+    hydrogenIngressFvPatchScalarField::autoMap(m);
 }
 
 
@@ -116,7 +116,7 @@ void oxidePickupFractionFvPatchScalarField::rmap
     const labelList& addr
 )
 {
-    hydrogenTransportFvPatchScalarField::rmap(ptf, addr);
+    hydrogenIngressFvPatchScalarField::rmap(ptf, addr);
 }
 
 
@@ -153,12 +153,12 @@ void oxidePickupFractionFvPatchScalarField::updateCoeffs()
             << endl;
     }
 
-    hydrogenTransportFvPatchScalarField::updateCoeffs();
+    hydrogenIngressFvPatchScalarField::updateCoeffs();
 }
 
 void oxidePickupFractionFvPatchScalarField::write(Ostream& os) const
 {
-    hydrogenTransportFvPatchScalarField::write(os);
+    hydrogenIngressFvPatchScalarField::write(os);
 #ifdef OPENFOAMFOUNDATION
     writeEntryIfDifferent<scalar>(os, "pickupFraction", 0.15, pickupFrac_);
 

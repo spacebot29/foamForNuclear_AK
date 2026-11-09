@@ -44,10 +44,7 @@ def sphere_1d(
     inner_radius: float = 0.0,
     layers: list[tuple[str, float, int]],
     sample_region: str | None = None,
-    gaps: list[tuple[str, str, str]] | None = None,
-    gap_width: float = 0.0,
-    neighbour_region: str = "region0",
-    updateAMI: bool = False,
+    gaps: list[tuple[str, str]] | None = None,
 ) -> Sphere1DBlockMesh:
     """
     Build a 1D spherical (TRISO-style) mesh with concentric layers.
@@ -72,20 +69,13 @@ def sphere_1d(
         ``sample_region`` in ``nearestCell`` mode.  Required for
         ``mappedFixedValue`` BCs (e.g. to read T from a macro compact mesh).
         When ``None`` (default), the outer patch is a plain ``patch``.
-    gaps : list of (layer, inner_patch, outer_patch) or None
-        Interfaces modelled as a gap, e.g.
-        ``[("Buffer", "bufferOuter", "ipycInner")]``. The outer surface of
-        ``layer`` becomes ``inner_patch`` (AMI owner) and the inner surface of
-        the next layer becomes ``outer_patch``, both ``regionCoupledOFFBEAT``.
-        The two surfaces are not merged, also for a zero gap.
-    gap_width : float
-        As-fabricated radial gap width (scale units), added between ``layer``
-        and the next layer for every gap (default 0). The outer radii in
-        ``layers`` are absolute, so they must already include it.
-    neighbour_region : str
-        Value of ``neighbourRegion`` in the gap patches (default ``region0``).
-    updateAMI : bool
-        Value of ``updateAMI`` in the gap patches (default ``False``).
+    gaps : list of (inner_layer, outer_layer) or None
+        Interfaces modelled as a gap of zero width, given as a pair of
+        neighbouring layers, e.g. ``[("Buffer", "IPyC")]``. The two surfaces are
+        not merged: they become a ``regionCoupledOFFBEAT`` patch pair named
+        after the layers (lower case): ``<inner_layer>Outer`` (AMI owner) and
+        ``<outer_layer>Inner``, here ``bufferOuter`` and ``ipycInner``. The
+        patch names are printed when the mesh is built.
 
     Returns
     -------
@@ -99,15 +89,13 @@ def sphere_1d(
 
     names = [name for (name, _, _) in layers]
     gaps = gaps or []
-    for (name, _, _) in gaps:
-        if name not in names[:-1]:
+    for (inner, outer) in gaps:
+        if inner not in names[:-1] or names[names.index(inner) + 1] != outer:
             raise ValueError(
-                f"Gap layer '{name}' must be one of {names[:-1]} "
-                "(a gap needs a layer outside it)."
+                f"Gap ('{inner}', '{outer}') must be a pair of neighbouring "
+                f"layers, innermost first; layers are {names}."
             )
-    if gap_width < 0.0:
-        raise ValueError("gap_width cannot be negative.")
-    gapLayers = [name for (name, _, _) in gaps]
+    gapLayers = [inner for (inner, _) in gaps]
 
     bm = Sphere1DBlockMesh(
         wedge_angle=wedge_angle,
@@ -131,7 +119,7 @@ def sphere_1d(
         )
         blocks.append(block)
         isDetached = name in gapLayers
-        r_in = r_out + (gap_width if isDetached else 0.0)
+        r_in = r_out
 
     # 4 wedge boundary patches (matching sphereMaker.py patch names)
     for patch_name, method in [
@@ -152,9 +140,12 @@ def sphere_1d(
         bm.add_boundary(bc_inner)
 
     # Gap patches (regionCoupled pair, inner side is the AMI owner)
-    update_ami_str = "true" if updateAMI else "false"
-    for (name, inner_patch, outer_patch) in gaps:
-        i = names.index(name)
+    for (inner, outer) in gaps:
+        inner_patch = f"{inner.lower()}Outer"
+        outer_patch = f"{outer.lower()}Inner"
+        print(f"sphere_1d gap {inner}/{outer}: patches {inner_patch} "
+              f"(owner), {outer_patch}")
+        i = names.index(inner)
         for (patch_name, nbr_name, owner, sub_face) in [
             (inner_patch, outer_patch, "true", blocks[i].rightFace()),
             (outer_patch, inner_patch, "false", blocks[i + 1].leftFace()),
@@ -164,9 +155,9 @@ def sphere_1d(
                 boundaryType="regionCoupledOFFBEAT",
                 extraParameters={
                     "neighbourPatch": nbr_name,
-                    "neighbourRegion": neighbour_region,
+                    "neighbourRegion": "region0",
                     "owner": owner,
-                    "updateAMI": update_ami_str,
+                    "updateAMI": "false",
                 },
             )
             bc_gap.add_sub_face(sub_face)

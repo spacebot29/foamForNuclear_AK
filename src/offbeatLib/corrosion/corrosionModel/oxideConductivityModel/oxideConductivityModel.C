@@ -54,7 +54,18 @@ oxideConductivityModel::New
     const dictionary& dict
 )
 {
-    const word type(dict.lookupOrDefault<word>("type", "Kingery"));
+    word type("Kingery");
+    dictionary modelDict;
+
+    if (dict.isDict("oxideConductivity"))
+    {
+        modelDict = dict.subDict("oxideConductivity");
+        type = modelDict.lookupOrDefault<word>("type", type);
+    }
+    else if (dict.found("oxideConductivity"))
+    {
+        type = dict.get<word>("oxideConductivity");
+    }
 
     Info << "Selecting oxideConductivityModel: " << type << endl;
 
@@ -67,11 +78,11 @@ oxideConductivityModel::New
             << "Unknown oxideConductivityModel type "
             << type << nl << nl
             << "Valid types are:" << nl
-            << dictionaryConstructorTablePtr_->toc() << endl
+            << dictionaryConstructorTablePtr_->sortedToc() << endl
             << exit(FatalError);
     }
 
-    return autoPtr<oxideConductivityModel>(cstrIter()(dict));
+    return autoPtr<oxideConductivityModel>(cstrIter()(modelDict));
 }
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

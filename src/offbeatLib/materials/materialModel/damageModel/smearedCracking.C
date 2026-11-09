@@ -43,6 +43,19 @@ namespace Foam
         smearedCracking,
         dictionary
     );
+
+    // Relative tolerance of the crack strain iterations
+    static const scalar crackStrainTol = 1e-12;
+
+    // Iteration caps: Newton on the softening curve of one plane,
+    // Gauss-Seidel over the three crack planes
+    static const label maxNewtonIter = 100;
+    static const label maxPlaneIter = 200;
+
+    // Weibull sampling: cell centres rounded to 1 nm, range of the 32-bit
+    // hash (2^32)
+    static const scalar centreRounding = 1e-9;
+    static const scalar hashRange = 4294967296.0;
 }
 
 
@@ -215,7 +228,7 @@ void Foam::smearedCracking::checkMesh() const
         FatalErrorInFunction
             << "Hoop cracks cannot localise on an axisymmetric (wedge) mesh: "
             << "their band would be the wedge arc." << nl
-            << "Use type smearedCrackingAxisymmetric with nRadialCracks."
+            << "Use type smearedCrackingAxisymmetric."
             << exit(FatalError);
     }
 }
@@ -249,11 +262,11 @@ void Foam::smearedCracking::setCrackingStress(const labelList& addr)
                 const int64_t x[4] =
                 {
                     int64_t(seed_),
-                    int64_t(std::llround(C[cellI].x()/1e-9)),
-                    int64_t(std::llround(C[cellI].y()/1e-9)),
-                    int64_t(std::llround(C[cellI].z()/1e-9))
+                    int64_t(std::llround(C[cellI].x()/centreRounding)),
+                    int64_t(std::llround(C[cellI].y()/centreRounding)),
+                    int64_t(std::llround(C[cellI].z()/centreRounding))
                 };
-                const scalar U = (Hasher(x, sizeof(x)) + 0.5)/4294967296.0;
+                const scalar U = (Hasher(x, sizeof(x)) + 0.5)/hashRange;
 
                 scalar sizeFactor = 1;
 
@@ -331,7 +344,7 @@ Foam::scalar Foam::smearedCracking::normalCrackStrain
     // (exact in one step on a linear branch)
     scalar e = eMaxOld;
 
-    for (label iter = 0; iter < 100; iter++)
+    for (label iter = 0; iter < maxNewtonIter; iter++)
     {
         const scalar de =
             (sigmaN - K*e - softening(e, sCr, eS))
@@ -339,7 +352,7 @@ Foam::scalar Foam::smearedCracking::normalCrackStrain
 
         e += de;
 
-        if (mag(de) <= 1e-12*(e + sCr/K))
+        if (mag(de) <= crackStrainTol*(e + sCr/K))
         {
             return e;
         }
@@ -369,7 +382,7 @@ Foam::vector Foam::smearedCracking::normalCrackStrains
     // Gauss-Seidel over the crack planes, coupled through lambda
     vector e(vector::zero);
 
-    for (label iter = 0; iter < 200; iter++)
+    for (label iter = 0; iter < maxPlaneIter; iter++)
     {
         scalar maxDe = 0;
 
@@ -383,7 +396,7 @@ Foam::vector Foam::smearedCracking::normalCrackStrains
             e[i] = eI;
         }
 
-        if (maxDe <= 1e-12*(cmptMax(e) + cmptMin(sCr)/K))
+        if (maxDe <= crackStrainTol*(cmptMax(e) + cmptMin(sCr)/K))
         {
             // Two or more cracks loading: tangent must stay positive
             if (softening_ != abruptSoftening)
@@ -480,23 +493,14 @@ Foam::smearedCracking::smearedCracking
     softening_(linearSoftening),
     h_(damageDict.lookupOrDefault<scalar>("characteristicLength", 0)),
     snapBack_(fatalSnapBack),
-    weibullModulus_(damageDict.lookupOrDefault<scalar>("weibullModulus", 0)),
-    weibullVolume_
-    (
-        damageDict.lookupOrDefault<scalar>("weibullReferenceVolume", 0)
-    ),
-    seed_(damageDict.lookupOrDefault<label>("seed", 0)),
+    weibullModulus_(0),
+    weibullVolume_(0),
+    seed_(0),
     beta_(damageDict.lookupOrDefault<scalar>("shearRetention", 1.0)),
     tol_(damageDict.lookupOrDefault<scalar>("convergenceTolerance", 1e-6)),
     maxChange_(0),
-    crackInitiation_
-    (
-        damageDict.lookupOrDefault<word>("crackInitiation", "iteration")
-    ),
-    initiationDeltaT_
-    (
-        damageDict.lookupOrDefault<scalar>("initiationDeltaT", GREAT)
-    ),
+    crackInitiation_(iterationInitiation),
+    initiationDeltaT_(GREAT),
     initiationAllowed_(mesh.nCells(), false),
     initiationBlocked_(mesh.nCells(), false),
     nBlocked_(0),
@@ -506,43 +510,108 @@ Foam::smearedCracking::smearedCracking
         damageDict.lookupOrDefault<scalar>("maxSofteningIncrement", 0.2)
     ),
     maxSoftening_(0),
-    maxOverstress_(damageDict.lookupOrDefault<scalar>("maxOverstress", 0.01)),
+    maxOverstress_(0.01),
     maxStressRatio_(0),
     maxStressRatioOld_(0),
     blockedField_(),
     stressRatioField_()
 {
-    if (crackInitiation_ != "iteration" and crackInitiation_ != "timeStep")
+    // Crack initiation: a word, or a dictionary with type and the time step
+    // limits of timeStep
+    word initiationName("iteration");
+
+    if (damageDict.isDict("initiation"))
+    {
+        const dictionary& initDict = damageDict.subDict("initiation");
+
+        initiationName = initDict.get<word>("type");
+        initiationDeltaT_ =
+            initDict.lookupOrDefault<scalar>("maxDeltaT", GREAT);
+        maxOverstress_ = initDict.lookupOrDefault<scalar>("maxOverstress", 0.01);
+    }
+    else
+    {
+        initiationName =
+            damageDict.lookupOrDefault<word>("initiation", "iteration");
+    }
+
+    if (initiationName == "timeStep")
+    {
+        crackInitiation_ = timeStepInitiation;
+    }
+    else if (initiationName != "iteration")
     {
         FatalIOErrorInFunction(damageDict)
-            << "crackInitiation " << crackInitiation_ << " unknown;"
+            << "initiation " << initiationName << " unknown;"
             << " valid: iteration timeStep"
             << exit(FatalIOError);
     }
 
-    damageDict.lookup("crackingStress") >> sigmaCr_;
-    damageDict.lookup("fractureEnergy") >> Gf_;
+    // Cracking stress: a number (uniform), or a dictionary with the
+    // distribution of the cell values
+    if (damageDict.isDict("crackingStress"))
+    {
+        const dictionary& sDict = damageDict.subDict("crackingStress");
+        const word distribution(sDict.get<word>("type"));
+
+        if (distribution != "Weibull")
+        {
+            FatalIOErrorInFunction(sDict)
+                << "crackingStress type " << distribution << " unknown;"
+                << " valid: Weibull" << exit(FatalIOError);
+        }
+
+        sigmaCr_ = sDict.get<scalar>("mean");
+        weibullModulus_ = sDict.get<scalar>("modulus");
+        weibullVolume_ = sDict.lookupOrDefault<scalar>("referenceVolume", 0);
+        seed_ = sDict.lookupOrDefault<label>("seed", 0);
+
+        if (weibullModulus_ <= 0 || weibullVolume_ < 0)
+        {
+            FatalIOErrorInFunction(sDict)
+                << "Weibull modulus must be positive and referenceVolume "
+                << "not negative." << exit(FatalIOError);
+        }
+    }
+    else
+    {
+        // Missing, or a word (often the dictionary form without braces):
+        // name both accepted forms
+        bool isNumber = false;
+
+        if (damageDict.found("crackingStress"))
+        {
+            token firstToken(damageDict.lookup("crackingStress"));
+            isNumber = firstToken.isNumber();
+        }
+
+        if (!isNumber)
+        {
+            FatalIOErrorInFunction(damageDict)
+                << "crackingStress missing or not a number. Give a number"
+                << " (Pa) or a dictionary, e.g." << nl
+                << "    crackingStress 130e6;" << nl
+                << "    crackingStress { type Weibull; mean 130e6;"
+                << " modulus 10; }" << exit(FatalIOError);
+        }
+
+        sigmaCr_ = damageDict.get<scalar>("crackingStress");
+    }
+
+    Gf_ = damageDict.get<scalar>("fractureEnergy");
 
     if (sigmaCr_ <= 0 || Gf_ <= 0)
     {
-        FatalErrorInFunction
-            << "crackingStress and fractureEnergy must be positive." << nl
-            << exit(FatalError);
+        FatalIOErrorInFunction(damageDict)
+            << "crackingStress (" << sigmaCr_ << ") and fractureEnergy ("
+            << Gf_ << ") must be positive." << exit(FatalIOError);
     }
 
     if (beta_ <= 0 || beta_ > 1)
     {
-        FatalErrorInFunction
-            << "shearRetention must be in (0, 1]." << nl
-            << exit(FatalError);
-    }
-
-    if (weibullModulus_ < 0 || weibullVolume_ < 0)
-    {
-        FatalErrorInFunction
-            << "weibullModulus and weibullReferenceVolume must not be "
-            << "negative." << nl
-            << exit(FatalError);
+        FatalIOErrorInFunction(damageDict)
+            << "shearRetention (" << beta_ << ") must be in (0, 1]."
+            << exit(FatalIOError);
     }
 
     const word softeningName
@@ -560,17 +629,16 @@ Foam::smearedCracking::smearedCracking
     }
     else if (softeningName != "linear")
     {
-        FatalErrorInFunction
-            << "Unknown softening " << softeningName << nl
-            << "Valid options are: linear exponential abrupt" << nl
-            << exit(FatalError);
+        FatalIOErrorInFunction(damageDict)
+            << "softening " << softeningName << " unknown;"
+            << " valid: linear exponential abrupt" << exit(FatalIOError);
     }
 
     if (damageDict.found("characteristicLength") and h_ <= 0)
     {
-        FatalErrorInFunction
-            << "characteristicLength must be positive." << nl
-            << exit(FatalError);
+        FatalIOErrorInFunction(damageDict)
+            << "characteristicLength (" << h_ << ") must be positive."
+            << exit(FatalIOError);
     }
 
     const word snapBackName
@@ -588,10 +656,9 @@ Foam::smearedCracking::smearedCracking
     }
     else if (snapBackName != "fatal")
     {
-        FatalErrorInFunction
-            << "Unknown snapBack " << snapBackName << nl
-            << "Valid options are: fatal reduceStrength abrupt" << nl
-            << exit(FatalError);
+        FatalIOErrorInFunction(damageDict)
+            << "snapBack " << snapBackName << " unknown;"
+            << " valid: fatal reduceStrength abrupt" << exit(FatalIOError);
     }
 
     // Cracking stress given as a field (input or restart)
@@ -605,7 +672,7 @@ Foam::smearedCracking::smearedCracking
 
     // State kept between time steps of the timeStep rule (written; values on
     // disk win on restart)
-    if (crackInitiation_ == "timeStep")
+    if (crackInitiation_ == timeStepInitiation)
     {
         blockedField_.reset
         (
@@ -758,6 +825,7 @@ void Foam::smearedCracking::correct
                     min(sigmaCrMin, maxCrackingStress(hMax_[cellI], muI));
             }
 
+            // Eigen-decomposition only in cells above the cheap bound
             if (sigmaBound > sigmaCrMin)
             {
                 // Eigenvectors are returned as rows
@@ -860,6 +928,8 @@ void Foam::smearedCracking::correct
                 }
             }
 
+            // Crack strains of the three planes (Gauss-Seidel, coupled
+            // through lambda)
             const vector e = normalCrackStrains
             (
                 vector(sigmaLocal.xx(), sigmaLocal.yy(), sigmaLocal.zz()),
@@ -904,6 +974,8 @@ void Foam::smearedCracking::correct
             // Shear across a crack plane: stress reduced to beta times the
             // uncracked shear stress
             const scalar fS = (1 - beta_)/(2*muI);
+
+            // Planes x, y, z of the crack frame cracked now or before
             const bool cx = eMaxNew.x() > 0;
             const bool cy = eMaxNew.y() > 0;
             const bool cz = eMaxNew.z() > 0;
@@ -924,12 +996,13 @@ void Foam::smearedCracking::correct
             nCracked = label(cx) + label(cy) + label(cz);
         }
 
-        // A new crack waits for the next time step (see correctInitiation)
+        // initiation timeStep: a cell cracking for the first time waits for
+        // the next time step (see correctInitiation)
         initiationBlocked_[cellI] = false;
 
         if
         (
-            crackInitiation_ == "timeStep"
+            crackInitiation_ == timeStepInitiation
         and nCracked > 0
         and nPlanes0[cellI] < 0.5
         and !initiationAllowed_[cellI]
@@ -949,10 +1022,6 @@ void Foam::smearedCracking::correct
         if (nCracked == 0)
         {
             maxStressRatio_ = max(maxStressRatio_, stressRatio);
-        }
-
-        if (nCracked == 0)
-        {
             R = tensor::zero;
         }
 
@@ -1021,6 +1090,7 @@ void Foam::smearedCracking::correct
     crackStrainMax_.correctBoundaryConditions();
     nCrackPlanes_.correctBoundaryConditions();
 
+    // Restart state of initiation timeStep, written with the fields
     if (blockedField_.valid())
     {
         scalarField& blocked = blockedField_.ref().primitiveFieldRef();
@@ -1085,7 +1155,7 @@ void Foam::smearedCracking::correctInitiation(const labelList& addr)
 {
     if
     (
-        crackInitiation_ != "timeStep"
+        crackInitiation_ != timeStepInitiation
      or mesh_.time().timeIndex() == initiationTimeIndex_
     )
     {
@@ -1114,7 +1184,7 @@ Foam::scalar Foam::smearedCracking::nextDeltaT(const labelList& addr)
             mesh_.time().deltaT().value()*maxSofteningIncrement_/maxSoftening_;
     }
 
-    if (crackInitiation_ == "timeStep")
+    if (crackInitiation_ == timeStepInitiation)
     {
         // New cracks start in the next time step
         if (nBlocked_ > 0)

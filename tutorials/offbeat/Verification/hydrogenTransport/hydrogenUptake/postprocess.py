@@ -45,6 +45,11 @@ for timeName in timeNames:
     pyplot.legend()
     pyplot.tight_layout()
     pyplot.savefig(f'postProcessing/graphs/C_{timeName}.png', dpi=300)
+
+    # The last profile is shown in the README
+    if timeName == timeNames[-1]:
+        pyplot.savefig('C_profile.png', dpi=150)
+
     pyplot.close()
 
 
@@ -54,9 +59,21 @@ t = data1['# Time        '].to_numpy()
 Css = data1['volAverage(Css)'].to_numpy()
 Cpp = data1['volAverage(Cpp)'].to_numpy()
 
+# Mass balance: 4 H atoms per oxidised Zr atom times the pickup fraction, so
+# the average concentration follows the oxide thickness
+pickupFraction = 0.2
+MH = 1.00784
+MZr = 91.224
+rOuter = np.hypot(5.324188977e-3, 0.09293406428e-3)
+rInner = np.hypot(4.574303205e-3, 0.07984475945e-3)
+oxideData = np.loadtxt('postProcessing/probes/0/oxideThickness')
+oxide = np.interp(t, oxideData[:, 0], oxideData[:, 1], left=0)
+CtotRef = 1e6*4*pickupFraction/1.56*MH/MZr*oxide*2*rOuter/(rOuter**2 - rInner**2)
+
 pyplot.plot(t, Css, label='Css')
 pyplot.plot(t, Cpp, label='Cpp')
 pyplot.plot(t, Css+Cpp, label='Ctot')
+pyplot.plot(t, CtotRef, 'k--', label='Ctot, mass balance')
 pyplot.ylabel('C (wt.ppm)')
 pyplot.xlabel('Time (day)')
 pyplot.legend()

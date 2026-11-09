@@ -21,47 +21,50 @@ changed: the oxide is a thin layer on the patch, not a meshed region.
 
 .. rubric:: Selection in ``solverDict``
 
+``corrosion`` holds one dictionary per corroding patch, named after the patch
+(like ``boundaryField``); ``type`` selects the patch model:
+
 .. code-block:: cpp
 
    corrosion
    {
-       type    byPatch;
-
-       patches
+       cladOuter
        {
-           cladOuter
-           {
-               type    ZircaloyOuterCorrosion;
+           type                oxideLayer;
+           kinetics            EpriKwuCe;
 
-               oxidationKinetics
-               {
-                   type    "EPRI-KWU-CE|Cathcart-Pawel-Prater-Courtright";
-               }
-
-               // Optional, default Kingery
-               oxideConductivity
-               {
-                   type    MATPRO;
-               }
-           }
+           // Optional, default Kingery
+           oxideConductivity   MATPRO;
        }
    }
 
-Without a ``corrosion`` dictionary (or with ``corrosion none;``, formerly
-``constant`` or ``fromLatestTime``) no oxide is computed and an oxide read from
-``oxideThickness`` has no effect. For a fixed oxide layer, e.g. a pre-oxidised
-rod, use ``ZircaloyOuterCorrosion`` with ``oxidationKinetics { type none; }``:
-the thickness of the start time is kept and its thermal resistance applied.
+A model with inputs is given as a dictionary with ``type``:
+
+.. code-block:: cpp
+
+   kinetics            { type EpriSli; highT BakerJust; Li 2.2; Sn 1.3; Fe 50; }
+   oxideConductivity   { type constant; k 1.5; }
+
+Without a ``corrosion`` dictionary (or with ``corrosion none;``) no oxide is
+computed and an oxide read from ``oxideThickness`` has no effect. For a fixed
+oxide layer, e.g. a pre-oxidised rod, use ``oxideLayer`` with
+``kinetics none;``: the thickness of the start time is kept and its thermal
+resistance applied.
+
+The former layout (``corrosion { type byPatch; patches { ... } }`` with
+``ZircaloyOuterCorrosion`` and ``oxidationKinetics { type "<lowT>|<highT>"; }``)
+is still read, with a deprecation warning that prints the new input.
 
 -------------------------------------------------------------------------------
 
 .. rubric:: What happens in each outer iteration
 
-For each patch listed in ``patches``, ``ZircaloyOuterCorrosion``:
+For each patch listed in ``corrosion``, ``oxideLayer``:
 
 #. computes the heat transfer coefficient of the oxide layer from its thickness
    and conductivity, counting the metal consumed by oxidation (one unit of
-   metal thickness becomes 1.56 units of oxide, the Pilling–Bedworth ratio);
+   metal thickness becomes 1.56 units of oxide for Zircaloy, the
+   Pilling–Bedworth ratio given by the kinetics model);
 #. passes it to the ``resistiveLayer`` boundary condition of the conductivity
    ``k`` on the patch, so that the oxide resistance enters the thermal
    solution. The model installs this condition itself: no ``0/k`` file is
@@ -80,10 +83,13 @@ The oxide thickness is relaxed with the ``oxideThickness`` relaxation factor of
 
 .. rubric:: Oxidation kinetics
 
-The kinetics are selected as ``"<lowT>|<highT>"``: a low-temperature model for
-normal operation and a high-temperature model for accidents. Below the upper
-limit of the low-temperature model only that model is used; above it both are
-evaluated and the larger oxide thickness is kept.
+``kinetics`` selects a low-temperature model for normal operation, with its
+option ``highT`` naming the high-temperature model for accidents (default
+``CathcartPawelPraterCourtright``, best estimate, printed in the log; set
+``BakerJust`` for 10 CFR 50 Appendix K analyses). Below the upper limit of the
+low-temperature model only that model is used; above it both are evaluated
+and the larger oxide thickness is kept. A high-temperature model can also be
+selected alone; it is then used at all temperatures.
 
 .. list-table::
    :header-rows: 1
@@ -92,19 +98,19 @@ evaluated and the larger oxide thickness is kept.
    * - Model
      - Range
      - Notes
-   * - ``EPRI-KWU-CE``
+   * - ``EpriKwuCe``
      - 500–673 K
      - cubic then linear growth; depends on the fast flux
-   * - ``EPRI-SLI``
+   * - ``EpriSli``
      - 500–673 K
      - needs ``Li`` (ppm), ``Sn`` (wt.%), ``Fe`` (%); uses the heat flux
        through the oxide; the effect of hydrogen in the cladding is not
        included
-   * - ``MATPRO-CORROS-PWR``, ``MATPRO-CORROS-BWR``
+   * - ``MatproCorrosPwr``, ``MatproCorrosBwr``
      - 523–673 K
      - cubic then linear growth
-   * - ``Baker-Just``, ``Cathcart-Pawel-Prater-Courtright``,
-       ``Leistikov-Prater-Courtright``
+   * - ``BakerJust``, ``CathcartPawelPraterCourtright``,
+       ``LeistikovPraterCourtright``
      - above 673 K
      - parabolic growth
 
@@ -112,7 +118,8 @@ evaluated and the larger oxide thickness is kept.
 
 .. rubric:: Oxide thermal conductivity
 
-``oxideConductivity`` selects the conductivity of the oxide layer:
+``oxideConductivity`` selects the conductivity of the oxide layer (a word, or
+a dictionary with ``type`` for ``constant``):
 
 * ``Kingery`` (default): cubic fit of the older MATPRO version to Kingery's
   data, about 2.0 W/m/K at 600 K;

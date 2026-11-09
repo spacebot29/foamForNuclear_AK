@@ -52,7 +52,7 @@ Foam::hydrideReorientationModel::hydrideReorientationModel
 :
     mesh_(mesh),
     lawDict_(lawDict),
-    fracRHy_
+    radialFraction_
     (
         createOrLookup<scalar>
         (

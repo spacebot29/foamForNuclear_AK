@@ -135,9 +135,7 @@ void Foam::timeDependentTemperatureFvPatchScalarField::updateCoeffs()
         )
     );
 
-    fixedTemperatureFvPatchScalarField::updateSurfaceTemperature();
-
-    fvPatchField<scalar>::updateCoeffs();
+    fixedTemperatureFvPatchScalarField::updateCoeffs();
 }
  
 void Foam::timeDependentTemperatureFvPatchScalarField::write(Ostream& os) const

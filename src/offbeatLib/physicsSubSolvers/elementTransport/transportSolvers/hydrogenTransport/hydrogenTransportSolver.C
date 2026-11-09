@@ -25,7 +25,7 @@ License
 \*---------------------------------------------------------------------------*/
 
 #include "hydrogenTransportSolver.H"
-#include "hydrogenTransportFvPatchScalarField.H"
+#include "hydrogenIngressFvPatchScalarField.H"
 #include "zeroGradientFvPatchFields.H"
 #include "calculatedFvPatchFields.H"
 #include "HashSet.H"
@@ -44,6 +44,183 @@ defineTypeNameAndDebug(hydrogenTransportSolver, 0);
 
 
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
+
+bool Foam::hydrogenTransportSolver::setZoneModels
+(
+    const dictionary& zonesDict
+)
+{
+    TSSdModel_.setSize(mesh_.cellZones().size());
+    TSSpModel_.setSize(mesh_.cellZones().size());
+
+    bool initFromDict = false;
+
+    // Keys that matched a cellZone (a regex key can match several)
+    wordHashSet matchedKeys;
+
+    forAll(mesh_.cellZones(), zoneI)
+    {
+        const word& zoneName = mesh_.cellZones()[zoneI].name();
+
+        if (!zonesDict.found(zoneName))
+        {
+            continue;
+        }
+
+        Info<< tab << "Hydrogen transport enabled in cellZone " << zoneName
+            << endl;
+
+        const dictionary& zoneDict = zonesDict.subDict(zoneName);
+
+        TSSdModel_.set(zoneI, TSSdModel::New(mesh_, mat_, zoneDict));
+        TSSpModel_.set(zoneI, TSSpModel::New(mesh_, mat_, zoneDict));
+
+        if (initFromCtot_)
+        {
+            initCells_.append(mesh_.cellZones()[zoneI]);
+        }
+        else if (setInitialHydrogen(zoneDict, zoneI))
+        {
+            initFromDict = true;
+        }
+
+        matchedKeys.insert
+        (
+            zonesDict.lookupEntry(zoneName, false, true).keyword()
+        );
+    }
+
+    if (matchedKeys.empty())
+    {
+        FatalIOErrorInFunction(zonesDict)
+            << "No cellZone found in which hydrogen transport is enabled."
+            << nl << "cellZones: " << mesh_.cellZones().names()
+            << exit(FatalIOError);
+    }
+
+    // Every entry of materials must name a cellZone
+    wordList unmatched;
+
+    for (const word& key : zonesDict.toc())
+    {
+        if (!matchedKeys.found(key))
+        {
+            unmatched.append(key);
+        }
+    }
+
+    if (unmatched.size())
+    {
+        FatalIOErrorInFunction(zonesDict)
+            << "Entries " << unmatched << " match no cellZone." << nl
+            << "cellZones: " << mesh_.cellZones().names()
+            << exit(FatalIOError);
+    }
+
+    return initFromDict;
+}
+
+
+bool Foam::hydrogenTransportSolver::setInitialHydrogen
+(
+    const dictionary& zoneDict,
+    const label zoneI
+)
+{
+    if (!zoneDict.found("initialHydrogen"))
+    {
+        return false;
+    }
+
+#ifdef OPENFOAMFOUNDATION
+    const scalar C0 = zoneDict.lookup<scalar>("initialHydrogen");
+#elif OPENFOAMESI
+    const scalar C0 = zoneDict.get<scalar>("initialHydrogen");
+#endif
+
+    const cellZone& zone = mesh_.cellZones()[zoneI];
+
+    // The fields win when they already hold hydrogen (e.g. restart)
+    const scalar maxC =
+        gMax(mag(scalarField(UIndirectList<scalar>(Ctot_, zone))));
+
+    if (maxC > 0)
+    {
+        Info<< tab << "initialHydrogen of cellZone " << zone.name()
+            << " ignored: the fields at time " << mesh_.time().timeName()
+            << " hold hydrogen" << endl;
+
+        return false;
+    }
+
+    UIndirectList<scalar>(Ctot_.primitiveFieldRef(), zone) = C0;
+    initCells_.append(zone);
+
+    Info<< tab << "Initial hydrogen " << C0 << " wt.ppm in cellZone "
+        << zone.name() << endl;
+
+    return true;
+}
+
+
+void Foam::hydrogenTransportSolver::setOutsideCells
+(
+    const dictionary& zonesDict
+)
+{
+    boolList isHydrogenCell(mesh_.nCells(), false);
+
+    forAll(TSSdModel_, zoneI)
+    {
+        if (TSSdModel_.set(zoneI))
+        {
+            UIndirectList<bool>(isHydrogenCell, mesh_.cellZones()[zoneI]) = true;
+        }
+    }
+
+    outsideCells_ = findIndices(isHydrogenCell, false);
+
+    // The Css equation is solved on the whole mesh with Css = 0 outside, so a
+    // face between a hydrogen and an outside cell would be a hydrogen sink
+    const labelUList& own = mesh_.owner();
+    const labelUList& nei = mesh_.neighbour();
+
+    // Neighbour cells across processor and cyclic patches
+    boolList neiIsHydrogenCell;
+    syncTools::swapBoundaryCellList(mesh_, isHydrogenCell, neiIsHydrogenCell);
+
+    label nShared = 0;
+
+    forAll(nei, faceI)
+    {
+        if (isHydrogenCell[own[faceI]] != isHydrogenCell[nei[faceI]])
+        {
+            nShared++;
+        }
+    }
+
+    forAll(neiIsHydrogenCell, bFaceI)
+    {
+        const label faceI = mesh_.nInternalFaces() + bFaceI;
+
+        // Counted from the hydrogen side only, so each face once
+        if (isHydrogenCell[own[faceI]] && !neiIsHydrogenCell[bFaceI])
+        {
+            nShared++;
+        }
+    }
+
+    reduce(nShared, sumOp<label>());
+
+    if (nShared > 0)
+    {
+        FatalIOErrorInFunction(zonesDict)
+            << "A hydrogen cellZone shares " << nShared << " faces with a "
+            << "cellZone without hydrogen. Add that cellZone to the "
+            << "materials subdict." << exit(FatalIOError);
+    }
+}
+
 
 void Foam::hydrogenTransportSolver::initConcentrations()
 {
@@ -207,7 +384,7 @@ Foam::hydrogenTransportSolver::hydrogenTransportSolver
         ),
         mesh_,
         dimensionedScalar("", dimless, 0.0),
-        hydrogenTransportFvPatchScalarField::typeName
+        hydrogenIngressFvPatchScalarField::typeName
     ),
     Cpp_
     (
@@ -346,150 +523,15 @@ Foam::hydrogenTransportSolver::hydrogenTransportSolver
     #endif
     }
         
-    //- Init TSSd and TSSp for each material(cellZone) after reading subDict "materials"
+    // TSS models and initial hydrogen of each cellZone listed in materials;
+    // the cells of the other cellZones are fixed at zero
     const dictionary& hydZonesDict = HDict.subDict("materials");
 
-    TSSdModel_.setSize(mesh_.cellZones().size());
-    TSSpModel_.setSize(mesh_.cellZones().size());
-
-    // initialHydrogen applied in at least one cellZone
-    bool initFromDict = false;
-
-    label nKeys = hydZonesDict.keys().size();
-    label nFoundZones = 0;
-    label nFoundKeys = 0;
-    wordHashSet matchedKeys(nKeys);
-
-    forAll(mesh_.cellZones(), zoneI)
-    {
-        const word& zoneName = mesh_.cellZones()[zoneI].name();
-        
-        if (hydZonesDict.found(zoneName))
-        {
-            Info << tab << "Hydrogen transport enabled in cellZone " << zoneName << endl;
-
-            const dictionary& currentZoneDict = hydZonesDict.subDict(zoneName);
-            TSSdModel_.set(zoneI, TSSdModel::New(mesh_, mat, currentZoneDict));
-            TSSpModel_.set(zoneI, TSSpModel::New(mesh_, mat, currentZoneDict));
-
-            const labelList& addr = mesh_.cellZones()[zoneI];
-
-            if (initFromCtot_)
-            {
-                initCells_.append(addr);
-            }
-            else if (currentZoneDict.found("initialHydrogen"))
-            {
-            #ifdef OPENFOAMFOUNDATION
-                const scalar C0 = currentZoneDict.lookup<scalar>("initialHydrogen");
-            #elif OPENFOAMESI
-                const scalar C0 = currentZoneDict.get<scalar>("initialHydrogen");
-            #endif
-
-                // The fields win when they already hold hydrogen (e.g. restart)
-                const scalar maxC = gMax
-                (
-                    mag(scalarField(UIndirectList<scalar>(Ctot_, addr)))
-                );
-
-                if (maxC <= 0)
-                {
-                    UIndirectList<scalar>(Ctot_.primitiveFieldRef(), addr) = C0;
-                    initCells_.append(addr);
-                    initFromDict = true;
-
-                    Info<< tab << "Initial hydrogen " << C0
-                        << " wt.ppm in cellZone " << zoneName << endl;
-                }
-                else
-                {
-                    Info<< tab << "initialHydrogen of cellZone " << zoneName
-                        << " ignored: the fields at time "
-                        << mesh_.time().timeName() << " hold hydrogen" << endl;
-                }
-            }
-
-
-            const word& keyword = hydZonesDict.lookupEntry(zoneName, false, true).keyword();
-
-            if (!matchedKeys.found(keyword))
-            {
-                matchedKeys.insert(keyword);
-                nFoundKeys++;
-            }
-
-            nFoundZones++;
-        }
-    }
-
-    if (nFoundKeys != nKeys)
-    {
-        FatalIOErrorInFunction(hydZonesDict)
-            << "Supplied entries don't seem to match the available cellZones."
-            << endl << abort(FatalIOError);
-    }
-
-    if (nFoundZones == 0)
-    {
-        FatalIOErrorInFunction(hydZonesDict)
-            << "No cellZones found in which hydrogen transport is enabled."
-            << endl << abort(FatalIOError);
-    }
+    const bool initFromDict = setZoneModels(hydZonesDict);
 
     initFromCtot_ = initFromCtot_ || initFromDict;
 
-    // Cells outside the hydrogen cellZones
-    boolList isHydrogenCell(mesh_.nCells(), false);
-
-    forAll(TSSdModel_, zoneI)
-    {
-        if (TSSdModel_.set(zoneI))
-        {
-            UIndirectList<bool>(isHydrogenCell, mesh_.cellZones()[zoneI]) = true;
-        }
-    }
-
-    outsideCells_ = findIndices(isHydrogenCell, false);
-
-    // A face between a hydrogen and an outside cell would be a sink at Css = 0
-    const labelUList& own = mesh_.owner();
-    const labelUList& nei = mesh_.neighbour();
-
-    // Neighbour cells across processor and cyclic patches
-    boolList neiIsHydrogenCell;
-    syncTools::swapBoundaryCellList(mesh_, isHydrogenCell, neiIsHydrogenCell);
-
-    label nShared = 0;
-
-    forAll(nei, faceI)
-    {
-        if (isHydrogenCell[own[faceI]] != isHydrogenCell[nei[faceI]])
-        {
-            nShared++;
-        }
-    }
-
-    forAll(neiIsHydrogenCell, bFaceI)
-    {
-        const label faceI = mesh_.nInternalFaces() + bFaceI;
-
-        // Counted from the hydrogen side only, so each face once
-        if (isHydrogenCell[own[faceI]] && !neiIsHydrogenCell[bFaceI])
-        {
-            nShared++;
-        }
-    }
-
-    reduce(nShared, sumOp<label>());
-
-    if (nShared > 0)
-    {
-        FatalIOErrorInFunction(hydZonesDict)
-            << "A hydrogen cellZone shares " << nShared << " faces with a "
-            << "cellZone without hydrogen. Add that cellZone to the "
-            << "materials subdict."
-            << endl << abort(FatalIOError);
-    }
+    setOutsideCells(hydZonesDict);
 
     HDiffusionCoefficientModel_ = HDiffusionCoefficientModel::New(mesh, mat, HDict);
 

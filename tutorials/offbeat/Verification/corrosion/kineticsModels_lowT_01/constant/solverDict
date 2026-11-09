@@ -53,23 +53,18 @@ sliceMapper
 
 corrosion
 {
-    type                byPatch;
-
-    patches
+    right
     {
-        right
+        type        oxideLayer;
+
+        kinetics
         {
-            type        ZircaloyOuterCorrosion;
+            type    EpriSli;
 
-            oxidationKinetics
-            {
-                type    "EPRI-SLI|Cathcart-Pawel-Prater-Courtright";
-
-                // Parameters of EPRI-SLI
-                Li      2.2;
-                Sn      1.5;
-                Fe      0;
-            }
+            // Inputs of EpriSli (not used by the other models)
+            Li      2.2;
+            Sn      1.5;
+            Fe      0;
         }
     }
 }

@@ -44,9 +44,9 @@
   <text x="80" y="35" font-size="3.3">right: T = 620 K (fixedValue), oxide grows</text>
   <text x="80" y="40" font-size="3.3">time step 1 day</text>
   <text x="80" y="48.0" font-size="3.3">Models run (each with every q"):</text>
-  <text x="80" y="53.0" font-size="3.3">MATPRO-CORROS-PWR, MATPRO-CORROS-BWR,</text>
-  <text x="80" y="58.0" font-size="3.3">EPRI-KWU-CE, EPRI-SLI (Li 2.2, Sn 1.5, Fe 0)</text>
-  <text x="80" y="66.0" font-size="3.3">MATPRO-CORROS-PWR at 150 W/cm² is rerun</text>
+  <text x="80" y="53.0" font-size="3.3">MatproCorrosPwr, MatproCorrosBwr,</text>
+  <text x="80" y="58.0" font-size="3.3">EpriKwuCe, EpriSli (Li 2.2, Sn 1.5, Fe 0)</text>
+  <text x="80" y="66.0" font-size="3.3">MatproCorrosPwr at 150 W/cm² is rerun</text>
   <text x="80" y="71.0" font-size="3.3">with fixedTemperature on the right face</text>
   <text x="80" y="93" text-anchor="middle" font-size="3.2">Compared: final oxide thickness (tol. 2e-4) and interface temperature (tol. 0.1 K)</text>
   <text x="80" y="97.5" text-anchor="middle" font-size="3.2">vs calculateOxidation.py</text>

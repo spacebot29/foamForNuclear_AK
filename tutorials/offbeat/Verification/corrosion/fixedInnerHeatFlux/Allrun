@@ -16,7 +16,7 @@ cp -f postProcessing/probes/0/oxideThickness oxide_Kingery.out
 # Same case with the MATPRO oxide conductivity
 cp -f constant/solverDict constant/solverDict.orig
 foamDictionary constant/solverDict \
-    -entry corrosion/patches/cladOuter/oxideConductivity -add "{ type MATPRO; }"
+    -entry corrosion/cladOuter/oxideConductivity -add MATPRO
 foamListTimes -rm
 rm -rf postProcessing
 runApplication -o offbeat

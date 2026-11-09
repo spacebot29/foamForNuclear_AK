@@ -12,13 +12,13 @@ cp -f 0/T 0/T.orig
 
 rm -f *.out
 
-for case in  "Baker-Just" "Cathcart-Pawel-Prater-Courtright" "Leistikov-Prater-Courtright"
+for case in BakerJust CathcartPawelPraterCourtright LeistikovPraterCourtright
 do
     foamListTimes -rm
     rm -rf postProcessing
     
-    # Replace the high temperature model in oxidationKinetics
-    sed -i -E "s/(type\s+\"[^\"|]*\|)[^\"]*\"/\1$case\"/" constant/solverDict
+    # Replace the high temperature model
+    sed -i -E "s/(highT\s+)\w+;/\1$case;/" constant/solverDict
     runApplication -o offbeat
     
     cp -f postProcessing/oxideThickness/0/oxideThickness $case.out

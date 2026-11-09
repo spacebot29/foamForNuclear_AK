@@ -1,10 +1,10 @@
-from foamForNuclear.boundaryConditions.hydrogenTransport import HydrogenTransport
+from foamForNuclear.boundaryConditions.hydrogenIngress import HydrogenIngress
 from foamForNuclear.checkvalue import check_type
 
 
-class OxidePickupFraction(HydrogenTransport):
+class OxidePickupFraction(HydrogenIngress):
     """
-    `hydrogenTransport` boundary condition whose ingress flux comes from the
+    `hydrogenIngress` boundary condition whose ingress flux comes from the
     waterside corrosion of the patch: a fraction `pickupFraction` of the
     hydrogen released by the oxidation enters the cladding. Needs a corrosion
     model on the patch (field `oxideThickness`).

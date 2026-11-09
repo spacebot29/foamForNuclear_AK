@@ -236,8 +236,10 @@ Foam::largeStrainUpdLag::largeStrainUpdLag
                 << "Are you re-starting a simulation?" << endl;
     }
 
+#ifdef OPENFOAMESI
     // Sign flips with the face orientation (decomposePar)
     faceForce_.setOriented();
+#endif
 
     // Without a stored face force (new case or restart from another build)
     // start from the face force of the current stress
@@ -258,7 +260,7 @@ Foam::largeStrainUpdLag::largeStrainUpdLag
     // start of the next step
     if (multiMaterialCorrection_)
     {
-        readDf("DDf");
+        setupDf("DDf");
     }
 
     // Store old time fields

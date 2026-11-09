@@ -41,9 +41,9 @@ six ways:
 - **macro**: cracking stress sampled per cell from a Weibull distribution
   (modulus 10). Each crack localizes in one row of cells and is resolved as
   a discrete radial crack. New cracks start only at the beginning of a time
-  step (`crackInitiation timeStep`), from the stresses of the previous
+  step (`initiation { type timeStep; }`), from the stresses of the previous
   converged step, and the step after each start is limited to 2 s
-  (`initiationDeltaT`); otherwise the time step adapts (up to 50 s). The
+  (`maxDeltaT 2` in `initiation`); otherwise the time step adapts (up to 50 s). The
   crack pattern then does not depend on the time step;
 - **micro**: the same slice as a 1D wedge with
   `smearedCrackingAxisymmetric`: 12 radial cracks smeared over the
@@ -63,7 +63,7 @@ six ways:
   eight radial rows of cells, one cell wide and 45° apart, and
   \( 10\,\sigma_{cr} \) elsewhere (`crackPaths.py` writes the
   `crackingStress` field into `0/`), so that exactly eight cracks form, at
-  known places. micro_N8 is abrupt micro with `nRadialCracks 8`. The full
+  known places. micro_N8 is abrupt micro with `crackPlanes { nRadial 8; }`. The full
   disk has no symmetry plane left: one cell is pinned (`referencePairs`)
   and the mean rigid rotation is removed after each solve
   (`removeRigidRotation`); without it the disk turns freely once it is

@@ -26,8 +26,7 @@ for model in models:
 
 success = True
 
-for model in ['MATPRO-CORROS-PWR', 'MATPRO-CORROS-BWR', 'EPRI-KWU-CE', 
-              'EPRI-SLI']:
+for model in ['MatproCorrosPwr', 'MatproCorrosBwr', 'EpriKwuCe', 'EpriSli']:
 
     # Plot of interface temperature versus oxide thickness
     pyplot.figure(layout='constrained', figsize=(5,4))
@@ -81,7 +80,7 @@ for model in ['MATPRO-CORROS-PWR', 'MATPRO-CORROS-BWR', 'EPRI-KWU-CE',
 
 # fixedTemperature on the outer surface must give the fixedValue result
 t,Ti,dOxide = np.array(list(logFileIter('fixedTemperature_Q150.out'))).T
-TiRef, dOxideRef = refValues['MATPRO-CORROS-PWR'][150]
+TiRef, dOxideRef = refValues['MatproCorrosPwr'][150]
 if not ((np.abs(Ti[-1] - TiRef) < 1e-1) and
         (np.abs(dOxide[-1]/dOxideRef - 1) < 2e-4)):
     success = False
@@ -91,8 +90,7 @@ if success:
     print('Test passed')
 else:
     data = {}
-    for model in ['MATPRO-CORROS-PWR', 'MATPRO-CORROS-BWR', 'EPRI-KWU-CE', 
-                  'EPRI-SLI']:
+    for model in ['MatproCorrosPwr', 'MatproCorrosBwr', 'EpriKwuCe', 'EpriSli']:
         data[model] = {}
         for Q in [0, 50, 80, 100, 150]:
             t,Ti,dOxide = np.array(list(logFileIter(f'{model}_Q{Q}.out'))).T

@@ -85,7 +85,7 @@ protected:
         const dictionary lawDict_;
 
         //- Fraction of radial hydrides
-        volScalarField& fracRHy_;
+        volScalarField& radialFraction_;
 
         //- Concentration of radial hydrides (wppm)
         volScalarField& radialHydrides_;

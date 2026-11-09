@@ -102,7 +102,10 @@ class Offbeat(Solver):
 
     fastFlux : FastFlux
 
-    corrosion : Corrosion
+    corrosion : dict[str, corrosion.CorrosionModel]
+        Corrosion model per patch, e.g.
+        `{"cladOuter": corrosion.OxideLayer(kinetics="EpriKwuCe")}`;
+        None (default) for no corrosion.
 
     gapGasModel : GapGasModel
 
@@ -143,7 +146,7 @@ class Offbeat(Solver):
     gapGasModel : GapGasModel
     heatSource : HeatSource
     fastFlux : FastFlux
-    corrosion : Corrosion
+    corrosion : dict[str, corrosion.CorrosionModel]
     burnup : Burnup
     sliceMapper : SliceMapper
     materials : OpenFOAMListDict
@@ -168,7 +171,11 @@ class Offbeat(Solver):
     heatSource: heat_source.HeatSource | None = field(factory=heat_source.Constant)
     burnup: burnup.Burnup | None = None
     fastFlux: fast_flux.FastFlux | None = None
-    corrosion: corrosion.Corrosion | None = None
+    corrosion: dict[str, corrosion.CorrosionModel] | None = field(
+        default=None,
+        converter=corrosion.models._to_patch_dict,
+        validator=attr.validators.optional(attr.validators.instance_of(dict)),
+    )
     gapGasModel: gap_gas.GapGasModel | None = None
     fissionGasRelease: fgr.FissionGasRelease | None = None
     sliceMapper: slice_mapper.SliceMapper | None = field(factory=slice_mapper.AutoAxialSlices)
@@ -376,8 +383,9 @@ class Offbeat(Solver):
             f"{path}/constant/solverDict", "elementTransport")
         self.gapGasModel = gap_gas.GapGasModel.import_from_openfoam(
             f"{path}/constant/solverDict", "gapGas")
-        self.corrosion = corrosion.Corrosion.import_from_openfoam(
-            f"{path}/constant/solverDict", "corrosion")
+        with foamlib.FoamFile(f"{path}/constant/solverDict") as foam_file:
+            self.corrosion = corrosion.from_mapping(
+                foam_file.get("corrosion"))
         self.heatSource = heat_source.HeatSource.import_from_openfoam(
             f"{path}/constant/solverDict", "heatSource")
         self.fast_flux = fast_flux.FastFlux.import_from_openfoam(

@@ -53,7 +53,7 @@
   <text x="86" y="38" font-size="3.3">cladOuter: water 600 K, h = 2e4 W/m²/K</text>
   <text x="86" y="46.0" font-size="3.3" fill="#c0392b">Css on cladOuter: oxidePickupFraction 0.2</text>
   <text x="86" y="51.0" font-size="3.3" fill="#c0392b">(20% of the H released by oxidation)</text>
-  <text x="86" y="56.0" font-size="3.3">oxide kinetics: EPRI-KWU-CE</text>
+  <text x="86" y="56.0" font-size="3.3">oxide kinetics: EpriKwuCe</text>
   <text x="86" y="61.0" font-size="3.3">other patches: no hydrogen flux</text>
   <text x="86" y="66.0" font-size="3.3">HNGD: TSSd, TSSp, D: Bison</text>
   <text x="80" y="86" text-anchor="middle" font-size="3.1">Compared: mean total H after 1000 d vs mass balance (4 H per oxidised Zr, tol. 0.1%); Css, Cpp regression</text>

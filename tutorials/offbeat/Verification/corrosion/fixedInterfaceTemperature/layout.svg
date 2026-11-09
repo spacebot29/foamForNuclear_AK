@@ -34,6 +34,6 @@
   <text x="25" y="59" text-anchor="middle" font-size="3.2">r = 4.575 mm</text>
   <text x="85" y="59" text-anchor="middle" font-size="3.2">r = 5.325 mm</text>
   <text x="10" y="66" font-size="3.4">Uniform T = 603.15 K, no heat flux; pressure 5 MPa inside, 15.5 MPa outside</text>
-  <text x="10" y="71.5" font-size="3.4">Models run: EPRI-KWU-CE, MATPRO-CORROS-PWR, MATPRO-CORROS-BWR</text>
+  <text x="10" y="71.5" font-size="3.4">Models run: EpriKwuCe, MatproCorrosPwr, MatproCorrosBwr</text>
   <text x="10" y="77" font-size="3.4">Compared: oxide thickness after 800 d vs analytic (cubic, then linear), tol. 0.1%</text>
 </svg>

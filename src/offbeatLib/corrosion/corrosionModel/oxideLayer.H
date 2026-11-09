@@ -22,20 +22,27 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::corrosionByPatch
+    Foam::oxideLayer
 
 Description
-    Creates one corrosionModel for each patch listed in the `patches`
-    sub-dictionary and corrects them at each outer iteration.
+    Waterside oxide layer on one patch. The oxide layer heat transfer
+    coefficient is passed to the resistiveLayer boundary condition of k
+    (installed by the model if missing), and the oxide thickness is updated
+    with the selected oxidation kinetics model using the metal/oxide
+    interface temperature. The oxide conductivity is given by the selected
+    oxide conductivity model, the Pilling-Bedworth ratio by the kinetics
+    model.
 
-    A polyTopoChanger with layerAdditionRemoval modifiers is created for each
-    patch, to add or remove cell layers if a model requests a mesh update.
+    Reference:
+        Dunbar et al, Fuel performance analysis of Cr-coated Zircaloy-4
+        cladding during a prototypical LOCA event using BISON, Annals of
+        Nuclear Energy 200 (2024), https://doi.org/10.1016/j.anucene.2024.110411.
 
     \par Documentation
-        See corrosionByPatch.yaml for full options reference.
+        See oxideLayer.yaml for full options reference.
 
 SourceFiles
-    corrosionByPatch.C
+    oxideLayer.C
 
 \mainauthor
     A. Scolaro - EPFL (ECOLE POLYTECHNIQUE FEDERALE DE LAUSANNE, Switzerland,
@@ -46,19 +53,16 @@ SourceFiles
     I. Clifford - PSI (Paul Scherrer Institut, Switzerland)
 
 \date
-    March 2022
+    November 2021
 
 \*---------------------------------------------------------------------------*/
 
-#ifndef corrosionByPatch_H
-#define corrosionByPatch_H
+#ifndef oxideLayer_H
+#define oxideLayer_H
 
-#include "corrosion.H"
-#include "volFields.H"
-#include "Table.H"
-#include "layerAdditionRemovalPolyTopoChanger.H"
-#include "polyTopoChange.H"
 #include "corrosionModel.H"
+#include "oxidationKineticsModel.H"
+#include "oxideConductivityModel.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -66,65 +70,76 @@ namespace Foam
 {
 
 /*---------------------------------------------------------------------------*\
-                         Class corrosionByPatch Declaration
+                         Class oxideLayer Declaration
 \*---------------------------------------------------------------------------*/
 
-class corrosionByPatch
+class oxideLayer
 :
-    public corrosion
+    public corrosionModel
 {
     // Private data
 
-        //- PolyTopoChanger
-        layerAdditionRemovalPolyTopoChanger polyTopoChanger_;
+        //- Oxidation kinetics model
+        autoPtr<oxidationKineticsModel> kinetics_;
 
-        //- PtrList of corrosion models per patch ("fromLatestTime" as default)
-        PtrList<corrosionModel> corrosionModels_;
-
-        //- List of addressing for corrosion models
-        labelList patchIDList_;
-
-        //- Current time index
-        int currentTimeIndex_;
-
-        //- Current outer iteration index
-        int nOuterIter_;
-
-protected:
+        //- Oxide thermal conductivity model
+        autoPtr<oxideConductivityModel> oxideConductivity_;
 
     // Private Member Functions
 
         //- Disallow default bitwise copy construct
-        corrosionByPatch(const corrosionByPatch&);
+        oxideLayer(const oxideLayer&);
 
         //- Disallow default bitwise assignment
-        void operator=(const corrosionByPatch&);
+        void operator=(const oxideLayer&);
+
+protected:
+
+    // Protected data
+
+    // Protected Member Functions
 
 public:
 
     //- Runtime type information
-    TypeName("byPatch");
+    TypeName("oxideLayer");
 
 
     // Constructors
 
-        //- Construct from mesh, materials and dict
-        corrosionByPatch
+        //- Construct from mesh, dictionary and patch index
+        oxideLayer
         (
-            fvMesh& mesh,
-            const materials& mat,
-            const dictionary& corrosionDict
+            const fvMesh& mesh,
+            const dictionary& dict,
+            const label patchID
         );
 
 
-    //- Destructor
-    ~corrosionByPatch();
+    // Destructors
+
+        virtual ~oxideLayer();
+
+
+    // Access functions
 
 
     // Member Functions
 
-        //- Update the corrosion
-        virtual void correct();
+        //- Update oxide thickness
+        virtual void correct
+        (
+            surfaceScalarField& oxideThickness,
+            const label& patchID
+        );
+
+        //- Update change in metal thickness over the time step
+        virtual void updateDMetalThickness
+        (
+            const surfaceScalarField& oxideThickness,
+            surfaceScalarField& DMetalThickness,
+            const label& patchID
+        );
 };
 
 

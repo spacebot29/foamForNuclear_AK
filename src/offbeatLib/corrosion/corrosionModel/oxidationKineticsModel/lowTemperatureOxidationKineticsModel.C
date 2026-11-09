@@ -23,40 +23,67 @@ License
 
 \*---------------------------------------------------------------------------*/
 
-#include "lowHighOxidationKineticsModel.H"
+#include "lowTemperatureOxidationKineticsModel.H"
+#include "noOxidationKineticsModel.H"
+#include "dictionary.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 namespace Foam
 {
 
-// * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
+defineTypeNameAndDebug(lowTemperatureOxidationKineticsModel, 0);
 
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-template<class Lo, class Hi>
-lowHighOxidationKineticsModel<Lo, Hi>::lowHighOxidationKineticsModel
+lowTemperatureOxidationKineticsModel::lowTemperatureOxidationKineticsModel
 (
     const dictionary& dict
 )
 :
     oxidationKineticsModel(dict),
-    lowTModel_(dict),
-    highTModel_(dict)
-{}
+    highT_()
+{
+    const word highTName
+    (
+        dict.lookupOrDefault<word>("highT", "CathcartPawelPraterCourtright")
+    );
+
+    Info<< "High-temperature oxidation kinetics (highT): " << highTName
+        << endl;
+
+    // Without highT, so that a low-temperature model given by mistake does
+    // not select itself again
+    dictionary highTDict(dict);
+    highTDict.remove("highT");
+
+    highT_ = oxidationKineticsModel::New(highTName, highTDict);
+
+    if
+    (
+        isA<lowTemperatureOxidationKineticsModel>(highT_())
+     || isA<noOxidationKineticsModel>(highT_())
+    )
+    {
+        FatalIOErrorInFunction(dict)
+            << "highT " << highTName << " is not a high-temperature model."
+            << " Valid: BakerJust CathcartPawelPraterCourtright"
+            << " LeistikovPraterCourtright"
+            << exit(FatalIOError);
+    }
+}
+
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
-template<class Lo, class Hi>
-lowHighOxidationKineticsModel<Lo, Hi>::~lowHighOxidationKineticsModel()
+lowTemperatureOxidationKineticsModel::~lowTemperatureOxidationKineticsModel()
 {}
+
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
-
-template<class Lo, class Hi>
-void lowHighOxidationKineticsModel<Lo, Hi>::correctOxideThickness
+void lowTemperatureOxidationKineticsModel::correctOxideThickness
 (
     scalarField& S,
     const scalarField& S0,
@@ -67,12 +94,14 @@ void lowHighOxidationKineticsModel<Lo, Hi>::correctOxideThickness
     const scalar dt
 ) const
 {
+    const scalar TLim = upperLimit();
+
     forAll(S, i)
     {
-        if (Ti[i] < lowTModel_.upperLimit())
+        if (Ti[i] < TLim)
         {
             // Normal operating conditions
-            lowTModel_.correctOxideThickness
+            correctOxideThickness
             (
                 S[i], S0[i], Ti[i], Tb[i], q[i], phi[i], dt
             );
@@ -83,15 +112,13 @@ void lowHighOxidationKineticsModel<Lo, Hi>::correctOxideThickness
             scalar sHi = S[i];
 
             // Low temperature model capped at its upper limit
-            const scalar TLim = lowTModel_.upperLimit();
-
-            lowTModel_.correctOxideThickness
+            correctOxideThickness
             (
                 sLo, S0[i], TLim, min(Tb[i], TLim), q[i], phi[i], dt
             );
 
             // High temperature model
-            highTModel_.correctOxideThickness
+            highT_->correctOxideThickness
             (
                 sHi, S0[i], Ti[i], Tb[i], q[i], phi[i], dt
             );
@@ -100,6 +127,7 @@ void lowHighOxidationKineticsModel<Lo, Hi>::correctOxideThickness
         }
     }
 }
+
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

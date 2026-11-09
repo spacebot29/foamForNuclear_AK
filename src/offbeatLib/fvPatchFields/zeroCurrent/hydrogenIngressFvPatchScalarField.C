@@ -23,7 +23,7 @@ License
 
 \*---------------------------------------------------------------------------*/
 
-#include "hydrogenTransportFvPatchScalarField.H"
+#include "hydrogenIngressFvPatchScalarField.H"
 #include "addToRunTimeSelectionTable.H"
 #include "volFields.H"
 #include "surfaceFields.H"
@@ -39,8 +39,8 @@ namespace Foam
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-hydrogenTransportFvPatchScalarField::
-hydrogenTransportFvPatchScalarField
+hydrogenIngressFvPatchScalarField::
+hydrogenIngressFvPatchScalarField
 (
     const fvPatch& p,
     const DimensionedField<scalar, volMesh>& iF
@@ -53,8 +53,8 @@ hydrogenTransportFvPatchScalarField
 {}
 
 
-hydrogenTransportFvPatchScalarField::
-hydrogenTransportFvPatchScalarField
+hydrogenIngressFvPatchScalarField::
+hydrogenIngressFvPatchScalarField
 (
     const fvPatch& p,
     const DimensionedField<scalar, volMesh>& iF,
@@ -85,10 +85,10 @@ hydrogenTransportFvPatchScalarField
 }
 
 
-hydrogenTransportFvPatchScalarField::
-hydrogenTransportFvPatchScalarField
+hydrogenIngressFvPatchScalarField::
+hydrogenIngressFvPatchScalarField
 (
-    const hydrogenTransportFvPatchScalarField& tdpvf,
+    const hydrogenIngressFvPatchScalarField& tdpvf,
     const fvPatch& p,
     const DimensionedField<scalar, volMesh>& iF,
     const fvPatchFieldMapper& mapper
@@ -101,10 +101,10 @@ hydrogenTransportFvPatchScalarField
 {}    
 
 
-hydrogenTransportFvPatchScalarField::
-hydrogenTransportFvPatchScalarField
+hydrogenIngressFvPatchScalarField::
+hydrogenIngressFvPatchScalarField
 (
-    const hydrogenTransportFvPatchScalarField& tdpvf,
+    const hydrogenIngressFvPatchScalarField& tdpvf,
     const DimensionedField<scalar, volMesh>& iF
 )
 :  
@@ -117,7 +117,7 @@ hydrogenTransportFvPatchScalarField
 
 // * * * * * * * * * * * * * Protected Member Functions  * * * * * * * * * * //
 
-tmp<scalarField> hydrogenTransportFvPatchScalarField::rDenom() const
+tmp<scalarField> hydrogenIngressFvPatchScalarField::rDenom() const
 {
     tmp<scalarField> trD(new scalarField(size(), 0));
     scalarField& rD = trD.ref();
@@ -138,7 +138,7 @@ tmp<scalarField> hydrogenTransportFvPatchScalarField::rDenom() const
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-void hydrogenTransportFvPatchScalarField::autoMap
+void hydrogenIngressFvPatchScalarField::autoMap
 (
     const fvPatchFieldMapper& m
 )
@@ -158,7 +158,7 @@ void hydrogenTransportFvPatchScalarField::autoMap
 }
 
 
-void hydrogenTransportFvPatchScalarField::rmap
+void hydrogenIngressFvPatchScalarField::rmap
 (
     const fvPatchScalarField& ptf,
     const labelList& addr
@@ -166,8 +166,8 @@ void hydrogenTransportFvPatchScalarField::rmap
 {
     fvPatchScalarField::rmap(ptf, addr);
 
-    const hydrogenTransportFvPatchScalarField& fgptf =
-        refCast<const hydrogenTransportFvPatchScalarField>(ptf);
+    const hydrogenIngressFvPatchScalarField& fgptf =
+        refCast<const hydrogenIngressFvPatchScalarField>(ptf);
 
     ingressRate_.rmap(fgptf.ingressRate_, addr);
     phi_.rmap(fgptf.phi_, addr);
@@ -175,7 +175,7 @@ void hydrogenTransportFvPatchScalarField::rmap
 }
 
 
-void hydrogenTransportFvPatchScalarField::updateCoeffs()
+void hydrogenIngressFvPatchScalarField::updateCoeffs()
 {
     if (updated())
     {
@@ -225,7 +225,7 @@ void hydrogenTransportFvPatchScalarField::updateCoeffs()
 }
 
 
-void hydrogenTransportFvPatchScalarField::evaluate
+void hydrogenIngressFvPatchScalarField::evaluate
 (
     const Pstream::commsTypes commsType
 )
@@ -267,7 +267,7 @@ void hydrogenTransportFvPatchScalarField::evaluate
 
 
 tmp<scalarField>
-hydrogenTransportFvPatchScalarField::valueInternalCoeffs
+hydrogenIngressFvPatchScalarField::valueInternalCoeffs
 (
     const tmp<scalarField>&
 ) const
@@ -277,7 +277,7 @@ hydrogenTransportFvPatchScalarField::valueInternalCoeffs
 
 
 tmp<scalarField>
-hydrogenTransportFvPatchScalarField::valueBoundaryCoeffs
+hydrogenIngressFvPatchScalarField::valueBoundaryCoeffs
 (
     const tmp<scalarField>&
 ) const
@@ -287,7 +287,7 @@ hydrogenTransportFvPatchScalarField::valueBoundaryCoeffs
 
 
 tmp<scalarField>
-hydrogenTransportFvPatchScalarField::gradientInternalCoeffs() const
+hydrogenIngressFvPatchScalarField::gradientInternalCoeffs() const
 {
     const scalarField& deltaCoeffs = patch().deltaCoeffs();
 
@@ -296,7 +296,7 @@ hydrogenTransportFvPatchScalarField::gradientInternalCoeffs() const
 
 
 tmp<scalarField>
-hydrogenTransportFvPatchScalarField::gradientBoundaryCoeffs() const
+hydrogenIngressFvPatchScalarField::gradientBoundaryCoeffs() const
 {
     const scalarField& deltaCoeffs = patch().deltaCoeffs();
 
@@ -304,7 +304,7 @@ hydrogenTransportFvPatchScalarField::gradientBoundaryCoeffs() const
 }
 
 
-void hydrogenTransportFvPatchScalarField::write(Ostream& os) const
+void hydrogenIngressFvPatchScalarField::write(Ostream& os) const
 {
     fvPatchScalarField::write(os);
 #ifdef OPENFOAMFOUNDATION
@@ -321,7 +321,7 @@ void hydrogenTransportFvPatchScalarField::write(Ostream& os) const
 makePatchTypeField
 (
     fvPatchScalarField,
-    hydrogenTransportFvPatchScalarField
+    hydrogenIngressFvPatchScalarField
 );
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

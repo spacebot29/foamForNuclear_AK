@@ -23,9 +23,8 @@ License
 
 \*---------------------------------------------------------------------------*/
 
-#include "EPRI_SLI.H"
-#include "scalar.H"
-#include "dictionary.H"
+#include "EpriKwuCe.H"
+#include "addToRunTimeSelectionTable.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -34,22 +33,27 @@ namespace Foam
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
-defineTypeNameAndDebug(EPRI_SLI, 0);
+defineTypeNameAndDebug(EpriKwuCe, 0);
 
-// * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
+addToRunTimeSelectionTable
+(
+    oxidationKineticsModel,
+    EpriKwuCe,
+    dictionary
+);
 
-EPRI_SLI::EPRI_SLI
+
+EpriKwuCe::EpriKwuCe
 (
     const dictionary& dict
 )
 :
-    Li_(readScalar(dict.lookup("Li"))),
-    Sn_(readScalar(dict.lookup("Sn"))),
-    Fe_(readScalar(dict.lookup("Fe")))
+    lowTemperatureOxidationKineticsModel(dict)
 {}
 
+// * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
-void EPRI_SLI::correctOxideThickness
+void EpriKwuCe::correctOxideThickness
 (
     scalar& S,
     const scalar S0,
@@ -61,60 +65,38 @@ void EPRI_SLI::correctOxideThickness
 ) const
 {
     // Correlation parameters
-    const scalar dt = dt_seconds / (3600*24);   // Time in days (d)
-    const scalar R = 1.987;                     // Ideal gas constant (cal/mol.K)
-    
-    // Hydrogen at the metal-oxide interface (ppm), not coupled yet
-    const scalar H2 = 0;
+    const scalar dt = dt_seconds / (3600*24);                           // Time in days
+    const scalar C1 = 1e-18*6.3e9;										// [m3/day]
+    const scalar C2 = 1e-6*(8.04e7 + 2.59e8*pow(7.46e-15*phi,0.24));	// [m/day]
+    const scalar Q1R = 32289 / 1.9872;      							// [K], R = 1.9872 cal/mol.K
+    const scalar Q2R = 27354 / 1.9872;									// [K], R = 1.9872 cal/mol.K
+    const scalar Q3R = 10763 / 1.9872;									// [K], R = 1.9872 cal/mol.K
 
-    // Heat flux through the oxide (W/m2)
-    const scalar QA = q;
-
-    const scalar S_trans = 2e-6;                // Transition thickness (m)
-    const scalar C1 = 1e-18*5.867e10;           // (m3/day)
-    const scalar C2 = 1e-6*7.619e6;             // (m/day)
-    const scalar C_Li = 0.65;
-    const scalar C_Fe = 2e-2;
-    const scalar C_phi = 1.2e-4;
-    const scalar P0 = 0.24;
-    const scalar Q1R = 33662.7 / R;
+    const scalar S_trans = 21.4*exp(-Q3R/Ti - 0.0117*Ti);               // Transition thickness
     
-    const scalar F_Li1 = exp(C_Li*(0.12*Li_ - 23.0*Li_ / Tb));
-    const scalar F_Li2 = exp(C_Li*(0.17*Li_ - 20.4*Li_ / Tb));
-    const scalar F_Fe = C_Fe*Fe_;
-    const scalar F_Sn = min(1.25*(Sn_-1.38) + 1, 0.75*(Sn_-1.38) + 1);
-    const scalar F_phi = C_phi*pow(phi, P0);
-    const scalar F_QA = 1 + 8.81e-8*QA;
-    const scalar F_H2 = (H2 > 400 ? min(0.699*log(H2/400), 2.691) : 0);
-
-    // Post-transition activation energy, from 24825 to 9135.6 cal/mol
-    const scalar Q2R = (24825 + (9135.6 - 24825)*F_H2/2.691) / R;
-    
-    const scalar k1 = C1*F_Li1*(1 + F_Fe);
-    const scalar k2 = C2*F_Li2*F_Sn*F_QA*(1 + F_H2 + F_Fe + F_phi);
 
     // Compute oxide thickness
     if (S0 < S_trans)
     {
-        scalar dt_trans = (pow(S_trans, 3.0) - pow(S0, 3.0))/(k1*exp(-Q1R/Ti));
+        scalar dt_trans = (pow(S_trans, 3.0) - pow(S0, 3.0))/(C1*exp(-Q1R/Ti));
     
         if (dt_trans >= dt)
         {
             // Pre-transition regime
-            S = pow(k1*exp(-Q1R/Ti)*dt + pow(S0, 3.0), 1.0/3.0);
+            S = pow(C1*exp(-Q1R/Ti)*dt + pow(S0, 3.0), 1.0/3.0);
         }
         else
         {
             // Transitioning
             scalar dt_post = dt - dt_trans;
             
-            S = S_trans + k2*exp(-Q2R/Ti)*dt_post;            
+            S = S_trans + C2*exp(-Q2R/Ti)*dt_post;            
         }
     }
     else
     {
         // Post-transition regime
-        S = S0 + k2*exp(-Q2R/Ti)*dt;
+        S = S0 + C2*exp(-Q2R/Ti)*dt;
     }
 }
 

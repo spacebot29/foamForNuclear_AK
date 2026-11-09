@@ -31,16 +31,6 @@ License
 namespace Foam
 {
  
-//* * * * * * * * * * * * * Protected member functions  * * * * * * * * * * *//
- 
-void Foam::fixedTemperatureFvPatchScalarField::updateSurfaceTemperature()
-{
-    // The oxide layer resistance, if any, is accounted for by the
-    // resistiveLayer condition that the corrosion model sets on k
-    fvPatchField<scalar>::operator==(T_);
-}
-
-
 //  * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * //
  
 fixedTemperatureFvPatchScalarField::fixedTemperatureFvPatchScalarField
@@ -146,7 +136,9 @@ void Foam::fixedTemperatureFvPatchScalarField::updateCoeffs()
         return;
     }
 
-    updateSurfaceTemperature();
+    // The oxide layer resistance, if any, is accounted for by the
+    // resistiveLayer condition that the corrosion model sets on k
+    fvPatchField<scalar>::operator==(T_);
 
     fvPatchField<scalar>::updateCoeffs();
 }

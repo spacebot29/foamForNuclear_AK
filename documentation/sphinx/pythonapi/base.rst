@@ -144,15 +144,22 @@ Corrosion and hydrogen
    :nosignatures:
    :template: myclass.rst
 
-   foamForNuclear.offbeat_lib.corrosion.Corrosion
-   foamForNuclear.offbeat_lib.corrosion.ByPatch
    foamForNuclear.offbeat_lib.corrosion.CorrosionModel
-   foamForNuclear.offbeat_lib.corrosion.ZircaloyOuterCorrosion
-   foamForNuclear.offbeat_lib.corrosion.OxidationKinetics
-   foamForNuclear.offbeat_lib.corrosion.OxideConductivityModel
-   foamForNuclear.offbeat_lib.corrosion.KingeryOxideConductivity
-   foamForNuclear.offbeat_lib.corrosion.MATPROOxideConductivity
-   foamForNuclear.offbeat_lib.corrosion.ConstantOxideConductivity
+   foamForNuclear.offbeat_lib.corrosion.OxideLayer
+   foamForNuclear.offbeat_lib.corrosion.kinetics.OxidationKinetics
+   foamForNuclear.offbeat_lib.corrosion.kinetics.LowTemperature
+   foamForNuclear.offbeat_lib.corrosion.kinetics.EpriKwuCe
+   foamForNuclear.offbeat_lib.corrosion.kinetics.EpriSli
+   foamForNuclear.offbeat_lib.corrosion.kinetics.MatproCorrosPwr
+   foamForNuclear.offbeat_lib.corrosion.kinetics.MatproCorrosBwr
+   foamForNuclear.offbeat_lib.corrosion.kinetics.BakerJust
+   foamForNuclear.offbeat_lib.corrosion.kinetics.CathcartPawelPraterCourtright
+   foamForNuclear.offbeat_lib.corrosion.kinetics.LeistikovPraterCourtright
+   foamForNuclear.offbeat_lib.corrosion.kinetics.NoOxidation
+   foamForNuclear.offbeat_lib.corrosion.oxideConductivity.OxideConductivity
+   foamForNuclear.offbeat_lib.corrosion.oxideConductivity.Kingery
+   foamForNuclear.offbeat_lib.corrosion.oxideConductivity.MATPRO
+   foamForNuclear.offbeat_lib.corrosion.oxideConductivity.Constant
    foamForNuclear.offbeat_lib.element_transport.HNGD
    foamForNuclear.offbeat_lib.element_transport.HydrogenMaterial
    foamForNuclear.offbeat_lib.element_transport.HDiffusionCoefficientModel

@@ -158,23 +158,35 @@ Foam::smearedCrackingAxisymmetric::smearedCrackingAxisymmetric
     (
         mesh.lookupObject<globalOptions>("globalOptions").pinDirection()
     ),
-    radialCracks_(damageDict.lookupOrDefault<bool>("radialCracks", true)),
-    circumferentialCracks_
-    (
-        damageDict.lookupOrDefault<bool>("circumferentialCracks", true)
-    ),
+    radialCracks_(true),
+    circumferentialCracks_(true),
     transverseCracks_(false)
 {
     axis_ /= mag(axis_);
 
+    // Crack types and number of radial cracks
+    const dictionary planesDict(damageDict.subOrEmptyDict("crackPlanes"));
+
+    radialCracks_ = planesDict.lookupOrDefault<bool>("radial", true);
+    circumferentialCracks_ =
+        planesDict.lookupOrDefault<bool>("circumferential", true);
+
     if (radialCracks_)
     {
-        damageDict.lookup("nRadialCracks") >> nRadialCracks_;
+        if (!planesDict.found("nRadial"))
+        {
+            FatalIOErrorInFunction(damageDict)
+                << "Number of radial cracks missing: give "
+                << "crackPlanes { nRadial <N>; } or crackPlanes { radial off; }"
+                << exit(FatalIOError);
+        }
+
+        nRadialCracks_ = planesDict.get<label>("nRadial");
 
         if (nRadialCracks_ < 1)
         {
             FatalErrorInFunction
-                << "nRadialCracks must be at least 1." << nl
+                << "crackPlanes nRadial must be at least 1." << nl
                 << exit(FatalError);
         }
     }
@@ -200,12 +212,12 @@ Foam::smearedCrackingAxisymmetric::smearedCrackingAxisymmetric
     const bool axialSolved = mesh.solutionD()[iAxis] > 0;
 
     transverseCracks_ =
-        damageDict.lookupOrDefault<bool>("transverseCracks", axialSolved);
+        planesDict.lookupOrDefault<bool>("transverse", axialSolved);
 
     if (transverseCracks_ and !axialSolved)
     {
         FatalErrorInFunction
-            << "transverseCracks needs a solved axial direction; the mesh "
+            << "crackPlanes transverse needs a solved axial direction; the mesh "
             << "is empty along the pin axis." << exit(FatalError);
     }
 }

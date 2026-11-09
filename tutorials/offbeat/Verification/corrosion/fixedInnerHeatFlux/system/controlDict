@@ -61,7 +61,7 @@ runTimeModifiable true;
 
 DebugSwitches
 {
-    ZircaloyOuterCorrosion  1;
+    oxideLayer              1;
 }
 
 functions

@@ -12,6 +12,19 @@ rm -rf postProcessing
 runApplication -o offbeat
 
 python3 test.py | tee results
-exit $?
+status=$?
+
+# Same case with excludeAxialCmpt true
+rm -rf excludeAxial
+mkdir excludeAxial
+cp -r 0 constant system excludeAxial
+foamDictionary -entry materials/fuel/damage/excludeAxialCmpt -set true \
+    excludeAxial/constant/solverDict > /dev/null
+(cd excludeAxial && runApplication -o offbeat > /dev/null && python3 ../test.py) \
+    | tee -a results
+[ $? -eq 0 ] || status=1
+cp excludeAxial/stress_damage_excludeAxial.png . 2>/dev/null
+
+exit $status
 
 #------------------------------------------------------------------------------

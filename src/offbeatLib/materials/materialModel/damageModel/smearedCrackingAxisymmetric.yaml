@@ -1,6 +1,6 @@
 description: |
-  Smeared crack model for axisymmetric meshes (1D wedge, 1.5D, r-z), where
-  the hoop direction is not resolved. It extends `smearedCracking`; all its
+  Smeared crack model for axisymmetric meshes, where the hoop direction is
+  not resolved (1D wedge, 1.5D, r-z). It extends `smearedCracking`; all its
   options apply.
 
   Three crack types are distinguished by their normal:
@@ -16,35 +16,50 @@ description: |
 
   Circumferential and transverse cracks follow the principal directions in
   the r-z plane and use the band width of `smearedCracking` (cell size or
-  `characteristicLength`). Each crack type can be switched off. Transverse
-  cracks are off by default when the mesh is empty along the pin axis (1D,
-  1.5D) and cannot be switched on there.
+  `characteristicLength`). Each crack type can be switched off in the
+  `crackPlanes` dictionary. Transverse cracks are off by default when the
+  mesh is empty along the pin axis (1D, 1.5D) and cannot be switched on
+  there.
 
   The run stops if the mesh has no wedge patch: on 2D r-theta and 3D meshes
   the cracks localise, use `smearedCracking`.
 
 options:
-  - key: nRadialCracks
+  - key: crackPlanes
+    type: dict
+    required: false
+    py:
+      type: CrackPlanes
+      factory: CrackPlanes
+    description: |
+      Crack types and number of radial cracks (options below). Required in
+      practice, for `nRadial`, unless radial cracks are switched off.
+
+  - key: nRadial
+    location: crackPlanes
     type: label
     required: false
     description: |
-      Number of radial cracks $N$; required unless ``radialCracks off``.
+      Number of radial cracks $N$; required unless ``radial off``.
 
-  - key: radialCracks
+  - key: radial
+    location: crackPlanes
     type: bool
     required: false
     default: true
     description: |
       Allow radial cracks (normal along the hoop direction).
 
-  - key: circumferentialCracks
+  - key: circumferential
+    location: crackPlanes
     type: bool
     required: false
     default: true
     description: |
       Allow circumferential cracks (normal in the r-z plane, closer to r).
 
-  - key: transverseCracks
+  - key: transverse
+    location: crackPlanes
     type: bool
     required: false
     description: |
@@ -70,12 +85,15 @@ usage:
                     // required
                     crackingStress          130e6;
                     fractureEnergy          11;
-                    nRadialCracks           12;
 
-                    // optional
-                    radialCracks            on;
-                    circumferentialCracks   on;
-                    transverseCracks        off;
+                    // crack types and number of radial cracks
+                    crackPlanes
+                    {
+                        nRadial         12;
+                        radial          on;
+                        circumferential on;
+                        transverse      off;
+                    }
                 }
             }
         }

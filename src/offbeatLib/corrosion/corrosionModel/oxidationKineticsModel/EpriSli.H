@@ -22,23 +22,26 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::EPRI_SLI
+    Foam::EpriSli
 
 Description
     EPRI/SLI model taken from EPRI PFCC Theory Manual.
-    
-    EPRI PWR Fuel Cladding Corrosion (PFCC) Model, Volume 1: Theory and 
+
+    EPRI PWR Fuel Cladding Corrosion (PFCC) Model, Volume 1: Theory and
     User's Manual, EPRI TR-105387-V1, December 1995.
 
+    \par Documentation
+        See EpriSli.yaml for full options reference.
+
 SourceFiles
-    EPRI_SLI.C
+    EpriSli.C
 
 \*---------------------------------------------------------------------------*/
 
-#ifndef EPRI_SLI_H
-#define EPRI_SLI_H
+#ifndef EpriSli_H
+#define EpriSli_H
 
-#include "fieldTypes.H"
+#include "lowTemperatureOxidationKineticsModel.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -46,47 +49,55 @@ namespace Foam
 {
 
 /*---------------------------------------------------------------------------*\
-                          Class EPRI_SLI Declaration
+                           Class EpriSli Declaration
 \*---------------------------------------------------------------------------*/
 
-class EPRI_SLI
+class EpriSli
+:
+    public lowTemperatureOxidationKineticsModel
 {
-private:
+    // Private data
 
-    //- Coolant lithium concentration (ppm)
-    scalar Li_;
-    
-    //- Cladding tin content (%wt)
-    scalar Sn_;
-    
-    //- Fraction of iron particles dissolved (%), given an initial particle 
-    //- size distribution
-    scalar Fe_;
-        
+        //- Coolant lithium concentration (ppm)
+        scalar Li_;
+
+        //- Cladding tin content (%wt)
+        scalar Sn_;
+
+        //- Fraction of iron particles dissolved (%), given an initial
+        //  particle size distribution
+        scalar Fe_;
+
 public:
 
     //- Runtime type information
-    ClassName("EPRI-SLI");
+    TypeName("EpriSli");
 
-    //- Construct from dictionary
-    EPRI_SLI(const dictionary& dict);
-    
+    // Constructors
+
+        //- Construct from dictionary
+        EpriSli(const dictionary& dict);
+
+    //- Destructor
+    virtual ~EpriSli()
+    {}
+
     // Member Functions
 
         //- Correlation lower temperature limit
-        inline scalar lowerLimit() const
+        scalar lowerLimit() const
         {
             return 500;
         }
 
         //- Correlation upper temperature limit
-        inline scalar upperLimit() const
+        virtual scalar upperLimit() const
         {
             return 673;
         }
 
         //- Correct the oxide layer thickness [m]
-        void correctOxideThickness
+        virtual void correctOxideThickness
         (
             scalar& S,
             const scalar S0,
@@ -96,6 +107,8 @@ public:
             const scalar phi,
             const scalar dt
         ) const;
+
+        using lowTemperatureOxidationKineticsModel::correctOxideThickness;
 };
 
 

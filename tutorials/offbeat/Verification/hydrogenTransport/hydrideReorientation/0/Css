@@ -22,7 +22,7 @@ boundaryField
 {
     ".*"
     {
-        type            hydrogenTransport;
+        type            hydrogenIngress;
         gradient        uniform 0;
         ingressRate     uniform 0;
         value           uniform 0;

@@ -62,7 +62,7 @@ functions
 
 DebugSwitches
 {
-    ZircaloyOuterCorrosion  1;
+    oxideLayer              1;
 }
 
 // ************************************************************************* //

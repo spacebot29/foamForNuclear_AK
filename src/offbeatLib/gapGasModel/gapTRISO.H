@@ -200,6 +200,9 @@ protected:
         //- Theoretical (solid) density of the buffer [kg/m3]
         scalar bufferRhoTD_;
 
+        //- Cell zone of the buffer (bufferZones)
+        label bufferID_;
+
         //- Volume of gas inside the Buffer [m3]
         scalar bufferV_;
 
@@ -234,6 +237,9 @@ protected:
 
         //- Value of current time
         scalar currentTime2_;
+
+        //- Start time of the irradiation [s] (Proksch CO model)
+        scalar startTime_;
 
         //- Value of total fission (fission)
         scalar total_fission_;

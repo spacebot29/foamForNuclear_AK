@@ -25,9 +25,8 @@ Class
     Foam::corrosionModel
 
 Description
-    Base class for patch-specific corrosion models.
-    The parent class typeName is "fromLatestTime". If selected the corrosion and
-    the oxide layer does not evolve.
+    Base class for the corrosion models of one patch, selected with the
+    keyword `type` of the patch dictionary in `corrosion`.
 
 SourceFiles
     corrosionModel.C
@@ -90,7 +89,7 @@ protected:
 public:
 
     //- Runtime type information
-    TypeName("fromLatestTime");
+    TypeName("corrosionModel");
 
 
     // Declare run-time constructor selection table

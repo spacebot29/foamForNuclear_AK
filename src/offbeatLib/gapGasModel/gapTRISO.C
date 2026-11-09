@@ -451,12 +451,9 @@ void Foam::gapTRISO::correctGap(const pointField& points)
 
 void Foam::gapTRISO::correctBuffer(const pointField& points)
 {
-    word bufferName(gapGasDict_.lookupOrDefault<word>("bufferZones", "Buffer"));
-    label bufferID(mesh_.cellZones().findZoneID(bufferName));
-
     //- Current buffer cell volumes from the displaced mesh points:
     //  1/3 sum of x.S over the cell faces (outward)
-    const labelList& addrBuffer(mesh_.cellZones()[bufferID]);
+    const labelList& addrBuffer(mesh_.cellZones()[bufferID_]);
     const labelList& own = mesh_.faceOwner();
 
     scalarField volumeBuffer(addrBuffer.size(), 0.0);
@@ -508,9 +505,8 @@ void Foam::gapTRISO::correctBuffer(const pointField& points)
 }
 
 
-//- Override the same functions in gapGasModel. Beacuse in the case of TRISO, the
-//- amount of gas could be very small at the beginning. So here instead of using
-//- "SMALL" to verify the quantities, the "0.0" is used here.
+// With gapOverlap, a free volume <= 0 is floored for one time step; a second
+// time step without free volume stops the run
 void Foam::gapTRISO::checkFreeVolume()
 {
     if (!gapOverlap_)
@@ -560,11 +556,9 @@ void Foam::gapTRISO::correctMassFractions()
 
     if (Ytot < 0.0) //modified part
     {
-        FatalErrorIn
-        (
-            "Foam::gapFrapcon::correctMassFractions"
-        ) << "Sum of mass fractions is zero or negative"
-          << exit(FatalError);
+        FatalErrorInFunction
+            << "Sum of mass fractions is negative"
+            << exit(FatalError);
     }
     else if (Ytot == 0.0)
     {
@@ -594,11 +588,9 @@ void Foam::gapTRISO::correctMolFractions()
 
     if (molTot < 0.0) //modified part
     {
-        FatalErrorIn
-        (
-            "Foam::gapFrapcon::correctMolFractions"
-        ) << "Sum of molar fractions is zero or negative"
-          << exit(FatalError);
+        FatalErrorInFunction
+            << "Sum of molar fractions is negative"
+            << exit(FatalError);
     }
     else if (molTot == 0.0)
     {
@@ -673,10 +665,10 @@ void Foam::gapTRISO::correctMass()
 
             if(!found)
             {
-                FatalErrorIn("gapGasModel::correctMass")
+                FatalErrorInFunction
                 << "Gas component "
                 << gasNames[gasNameI] << nl
-                << " not found in gapFrapcon" << abort(FatalError);
+                << " not found in the gap gas species" << abort(FatalError);
             }
     }
 
@@ -729,7 +721,10 @@ void Foam::gapTRISO::productionCO()
     COprod = 0.0;
   }
 
-  total_CO = total_fission_ * COprod / 6.02214076e23;
+  // Avogadro constant, exact SI value (OpenFOAM's NA is the 2006 value)
+  static const scalar avogadro = 6.02214076e23;
+
+  total_CO = total_fission_ * COprod / avogadro;
 
   Mco_ = total_CO;
 }
@@ -800,13 +795,16 @@ Foam::scalar Foam::gapTRISO::ProkschModel()
     return 0.0;
   }
 
-  TintAv = Tint_ / max(currentTime2_, SMALL);
+  // Irradiation time
+  const scalar tIrr = currentTime2_ - startTime_;
+
+  TintAv = Tint_ / max(tIrr, SMALL);
 
   //- O/F capped at 0.40 f_U + 0.85 f_Pu
   COprod = min
   (
       0.40*fU_ + 0.85*fPu_,
-      pow(currentTime2_, 2)/(1.211e10*pow(10.0, 8500.0/TintAv))
+      pow(tIrr, 2)/(1.211e10*pow(10.0, 8500.0/TintAv))
   );
 
   return COprod;
@@ -846,6 +844,7 @@ Foam::gapTRISO::gapTRISO
     porosityGiven_(gapGasDict.found("bufferPorosity")),
     porosity_(gapGasDict.lookupOrDefault<scalar>("bufferPorosity", 0.0)),
     bufferRhoTD_(0.0),
+    bufferID_(-1),
     crackT_(290),
     reserveT_(290),
     bufferT_(290),
@@ -855,6 +854,7 @@ Foam::gapTRISO::gapTRISO
     bufferVoverT_(0),
     currentTime1_(mesh_.time().value()),
     currentTime2_(mesh_.time().value()),
+    startTime_(mesh_.time().value()),
     total_fission_(0),
     total_fission0_(0),
     Tint_(0),
@@ -876,11 +876,11 @@ Foam::gapTRISO::gapTRISO
     }
 
     word bufferName(gapGasDict_.lookupOrDefault<word>("bufferZones", "Buffer"));
-    label bufferID(mesh_.cellZones().findZoneID(bufferName));
+    bufferID_ = mesh_.cellZones().findZoneID(bufferName);
     word kernelName(gapGasDict_.lookupOrDefault<word>("kernelZones", "Kernel"));
     label kernelID(mesh_.cellZones().findZoneID(kernelName));
 
-    if (bufferID == -1)
+    if (bufferID_ == -1)
     {
         FatalErrorIn("gapTRISO::gapTRISO")
             << "cellZone " << bufferName << " (bufferZones) not found."
@@ -889,7 +889,7 @@ Foam::gapTRISO::gapTRISO
 
     //- Buffer solid density, as in the PARFUME buffer conductivity
     bufferRhoTD_ =
-        mat_.materialsList()[bufferID].materialModelDict()
+        mat_.materialsList()[bufferID_].materialModelDict()
         .lookupOrDefault<scalar>("theoreticalDensity", 2250.0);
 
     if (kernelID == -1 && (CO_method_ == "GA" || recoilRange_ > 0))
@@ -920,8 +920,8 @@ Foam::gapTRISO::gapTRISO
 
         if
         (
-            (zo == kernelID && zn == bufferID)
-         || (zo == bufferID && zn == kernelID)
+            (zo == kernelID && zn == bufferID_)
+         || (zo == bufferID_ && zn == kernelID)
         )
         {
             kernelFaces.append(faceI);
@@ -952,8 +952,8 @@ Foam::gapTRISO::gapTRISO
 
             if
             (
-                (zo == kernelID && zn == bufferID)
-             || (zo == bufferID && zn == kernelID)
+                (zo == kernelID && zn == bufferID_)
+             || (zo == bufferID_ && zn == kernelID)
             )
             {
                 kernelPatchFaces.append(labelPair(patchI, i));
@@ -1519,6 +1519,13 @@ bool Foam::gapTRISO::readData(Istream& is)
     Tint0_ = dict.lookupOrDefault<scalar>("integratedTemperature", 0.0);
     Tint_ = Tint0_;
 
+    // Restart files written before irradiationStartTime existed started at 0
+    startTime_ = dict.lookupOrDefault<scalar>
+    (
+        "irradiationStartTime",
+        Tint0_ > 0 ? 0.0 : startTime_
+    );
+
     Info<< "Gap conditions:" << endl
         << tab << "Gap volume: " << gapV_ << endl
         << tab << "Gap temperature: " << gapT_ << endl
@@ -1594,6 +1601,8 @@ bool Foam::gapTRISO::writeData(Ostream& os) const
     os.writeKeyword("gasMass") << gasM_ << token::END_STATEMENT << nl;
     os.writeKeyword("totalFission") << total_fission_ << token::END_STATEMENT << nl;
     os.writeKeyword("integratedTemperature") << Tint_ << token::END_STATEMENT << nl;
+    os.writeKeyword("irradiationStartTime") << startTime_
+        << token::END_STATEMENT << nl;
 
     return os.good();
 }

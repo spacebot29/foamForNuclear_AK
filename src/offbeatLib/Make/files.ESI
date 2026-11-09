@@ -361,18 +361,17 @@ topoChanger = corrosion/layerAdditionRemovalPolyTopoChanger
 $(topoChanger)/layerAdditionRemovalPolyTopoChanger.C
 
 corrosion/corrosion.C
-corrosion/corrosionByPatch.C
 corrosionModel = corrosion/corrosionModel
-$(corrosionModel)/ZircaloyOuterCorrosion.C
+$(corrosionModel)/oxideLayer.C
 $(corrosionModel)/corrosionModel.C
 $(corrosionModel)/oxidationKineticsModel/oxidationKineticsModel.C
-$(corrosionModel)/oxidationKineticsModel/oxidationKineticsModels.C
+$(corrosionModel)/oxidationKineticsModel/lowTemperatureOxidationKineticsModel.C
 $(corrosionModel)/oxidationKineticsModel/BakerJust.C
 $(corrosionModel)/oxidationKineticsModel/CathcartPawelPraterCourtright.C
-$(corrosionModel)/oxidationKineticsModel/EPRI_KWU_CE.C
+$(corrosionModel)/oxidationKineticsModel/EpriKwuCe.C
 $(corrosionModel)/oxidationKineticsModel/LeistikovPraterCourtright.C
-$(corrosionModel)/oxidationKineticsModel/MATPRO_CORROS.C
-$(corrosionModel)/oxidationKineticsModel/EPRI_SLI.C
+$(corrosionModel)/oxidationKineticsModel/MatproCorros.C
+$(corrosionModel)/oxidationKineticsModel/EpriSli.C
 $(corrosionModel)/oxidationKineticsModel/noOxidationKineticsModel.C
 $(corrosionModel)/oxideConductivityModel/oxideConductivityModel.C
 $(corrosionModel)/oxideConductivityModel/constantOxideConductivity.C
@@ -472,7 +471,7 @@ fvPatchFields/extrapolatedFixedValue/extrapolatedFixedValueFvPatchScalarField.C
 
 fvPatchFields/zeroCurrent/zeroCurrentActinidesRedistributionFvPatchScalarField.C
 fvPatchFields/zeroCurrent/porosityOutletFvPatchScalarField.C
-fvPatchFields/zeroCurrent/hydrogenTransportFvPatchScalarField.C
+fvPatchFields/zeroCurrent/hydrogenIngressFvPatchScalarField.C
 fvPatchFields/zeroCurrent/oxidePickupFractionFvPatchScalarField.C
 
 fvPatchFields/resistiveLayer/resistiveLayerFvPatchScalarField.C

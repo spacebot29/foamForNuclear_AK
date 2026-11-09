@@ -52,9 +52,18 @@ Type Foam::harmonicTensor<Type>::normalHarmonic
     const scalar w
 )
 {
+    const scalar KoN = n & Ko & n;
+    const scalar KnN = n & Kn & n;
+
     // Series resistances of the two half-cells; w is the linear owner
-    // weight, so the owner resistance scales with 1 - w
-    const scalar Gh = 1.0/((1.0 - w)/(n & Ko & n) + w/(n & Kn & n));
+    // weight, so the owner resistance scales with 1 - w. A zero coefficient
+    // on either side blocks the face (no division by zero)
+    scalar Gh = 0;
+
+    if (KoN > VSMALL && KnN > VSMALL)
+    {
+        Gh = 1.0/((1.0 - w)/KoN + w/KnN);
+    }
 
     return Kf + (Gh - (n & Kf & n))*Type(sqr(n));
 }

@@ -24,6 +24,7 @@ License
 \*---------------------------------------------------------------------------*/
 
 #include "LeistikovPraterCourtright.H"
+#include "addToRunTimeSelectionTable.H"
 
 namespace Foam
 {
@@ -31,6 +32,22 @@ namespace Foam
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
 defineTypeNameAndDebug(LeistikovPraterCourtright, 0);
+
+addToRunTimeSelectionTable
+(
+    oxidationKineticsModel,
+    LeistikovPraterCourtright,
+    dictionary
+);
+
+
+LeistikovPraterCourtright::LeistikovPraterCourtright
+(
+    const dictionary& dict
+)
+:
+    oxidationKineticsModel(dict)
+{}
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 

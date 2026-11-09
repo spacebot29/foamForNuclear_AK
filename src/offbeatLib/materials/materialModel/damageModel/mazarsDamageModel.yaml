@@ -1,12 +1,13 @@
 description: |
-  Mazars mu damage model (Mazars, Hamon and Grange, Mater. Struct. 48, 2015).
-  Isotropic damage with separate tension (cracking) and compression
-  (crushing) variables, so that stiffness is recovered when a crack closes.
+  Mazars mu damage model with separate tension and compression variables.
+  The damage is isotropic; tension (cracking) and compression (crushing) are
+  tracked separately, so that stiffness is recovered when a crack closes
+  (Mazars, Hamon and Grange, Mater. Struct. 48, 2015).
   By default the parameters are the UO2 correlations of M. Reymond et al.;
   constant parameters can be given in the `parameters` subdictionary.
 
   Written fields: `damage`, `triaxialFactor`, `mazars::Yt`, `mazars::Yc` and
-  `mazars::Y`.
+  `mazars::Y`; with `excludeAxialCmpt` also `damageTensor`.
 
 formulation: |
   The stress is $\sigma = (1 - d) \, C : \varepsilon_{el}$. Two equivalent
@@ -45,7 +46,8 @@ options:
       type: "dict[str, float | int]"
     description: |
       Constant model parameters, replacing the UO2 correlations. Keys (all
-      required): `At`, `Bt`, `Ac`, `Bc`, `epsilonT0` and `epsilonC0`.
+      required): `At`, `Bt`, `Ac`, `Bc`, `epsilonT0` and `epsilonC0`;
+      `Bt`, `Bc`, `epsilonT0` and `epsilonC0` must be positive.
 
   - key: k
     type: scalar
@@ -60,22 +62,39 @@ options:
     required: false
     default: false
     description: |
-      If true, excludes the axial stress/strain component from the equivalent
-      strain used to drive damage.
+      If true, the principal direction closest to the global $z$ axis is
+      removed from the equivalent strains and the triaxial factor, and the
+      damage is not applied to $\sigma_{zz}$ (it is applied to all other
+      components, including $\sigma_{rz}$). Meant for 1.5D and coarse 2D
+      r-z rods, where axial tension should not open cracks normal to the
+      axis. Limits:
+
+      - the axis must be the global $z$ axis;
+      - the damage stays one scalar: radial and hoop stresses soften
+        together, so a radial crack also lowers $\sigma_{rr}$; for cracks
+        with a direction use `smearedCracking` or
+        `smearedCrackingAxisymmetric`;
+      - removing a compressive axial strain raises the strain trace, so the
+        tension damage can grow (multiaxial verification: 0.44 -> 0.56);
+      - like the model itself, no length scale: the softening localises in
+        one row of cells and the result depends on the mesh.
+
+      A damage acting only on the hoop stiffness would be the consistent
+      axisymmetric form (future work).
 
   - key: relaxDamage
     type: scalar
     required: false
     default: 1.0
     description: |
-      Relaxation factor applied to the damage update.
+      Relaxation factor applied to the damage update, in (0, 1].
 
   - key: damageMax
     type: scalar
     required: false
     default: 0.99
     description: |
-      Maximum allowed value for damage variable.
+      Maximum allowed value for damage variable, in [0, 1].
 
   - key: temperatureFragmentationThreshold
     type: scalar

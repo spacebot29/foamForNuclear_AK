@@ -49,7 +49,7 @@ Foam::constantCreepPrincipalStress::constantCreepPrincipalStress
 )
 :
     linearIrradiationCreepModel(mesh, lawDict),
-    K_(readScalar(lawDict.lookup("creepCoefficient")))
+    K_(lawDict.get<scalar>("creepCoefficient"))
 {}
 
 

@@ -49,8 +49,16 @@ Foam::correlationCreepPrincipalStress::correlationCreepPrincipalStress
 )
 :
     linearIrradiationCreepModel(mesh, lawDict),
-    A_(lawDict.lookup("coefficientList"))
-{}
+    A_(lawDict.get<scalarField>("coefficientList"))
+{
+    if (A_.size() != 3)
+    {
+        FatalIOErrorInFunction(lawDict)
+            << "coefficientList needs 3 entries (a0 a1 a2 of"
+            << " a0 + a1 T + a2 T^2, T in C), got " << A_.size()
+            << exit(FatalIOError);
+    }
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //

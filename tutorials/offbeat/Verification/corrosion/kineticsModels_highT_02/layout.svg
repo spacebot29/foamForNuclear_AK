@@ -33,9 +33,9 @@
   <text x="12" y="45" text-anchor="end" font-size="3.2">1 cm</text>
   <text x="86" y="34" font-size="3.3">uniform T = 1073.15 K (fixedValue)</text>
   <text x="86" y="39" font-size="3.3">oxidation for 10000 s, time step 100 s</text>
-  <text x="86" y="47.0" font-size="3.3">Models: Baker-Just,</text>
-  <text x="86" y="52.0" font-size="3.3">Cathcart-Pawel-Prater-Courtright,</text>
-  <text x="86" y="57.0" font-size="3.3">Leistikov-Prater-Courtright</text>
-  <text x="86" y="62.0" font-size="3.3">(MATPRO-CORROS-PWR at low T)</text>
+  <text x="86" y="47.0" font-size="3.3">Models: BakerJust,</text>
+  <text x="86" y="52.0" font-size="3.3">CathcartPawelPraterCourtright,</text>
+  <text x="86" y="57.0" font-size="3.3">LeistikovPraterCourtright</text>
+  <text x="86" y="62.0" font-size="3.3">(MatproCorrosPwr at low T)</text>
   <text x="80" y="78" text-anchor="middle" font-size="3.2">Compared: oxide thickness vs time vs analytic (tol. 0.1%); cf. FRAPTRAN Fig. F.2</text>
 </svg>

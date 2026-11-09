@@ -4,7 +4,7 @@ Reference oxide thickness for the fixedInterfaceTemperature case.
 The cladding temperature is uniform and constant, so the metal/oxide
 interface temperature is known and the low temperature kinetics have an
 analytic solution: cubic growth up to the transition thickness, then linear
-growth. The correlations are those of EPRI_KWU_CE.C and MATPRO_CORROS.C.
+growth. The correlations are those of EpriKwuCe.C and MatproCorros.C.
 """
 
 import math
@@ -30,21 +30,22 @@ def MATPRO_CORROS(A):
     return k1, k2, Strans
 
 
-def oxide(k1, k2, Strans):
+def oxide(k1, k2, Strans, t=endTime):
     tTrans = Strans**3/k1
 
-    if endTime <= tTrans:
-        return (k1*endTime)**(1.0/3.0)
+    if t <= tTrans:
+        return (k1*t)**(1.0/3.0)
 
-    return Strans + k2*(endTime - tTrans)
+    return Strans + k2*(t - tTrans)
 
 
 models = \
 {
-    "EPRI-KWU-CE": EPRI_KWU_CE(),
-    "MATPRO-CORROS-PWR": MATPRO_CORROS(1.203e2*math.exp(-7.118e-3*T)),
-    "MATPRO-CORROS-BWR": MATPRO_CORROS(4.84e5*math.exp(-1.945e-2*T)),
+    "EpriKwuCe": EPRI_KWU_CE(),
+    "MatproCorrosPwr": MATPRO_CORROS(1.203e2*math.exp(-7.118e-3*T)),
+    "MatproCorrosBwr": MATPRO_CORROS(4.84e5*math.exp(-1.945e-2*T)),
 }
 
-for name, coeffs in models.items():
-    print("%s: %.5e m" % (name, oxide(*coeffs)))
+if __name__ == "__main__":
+    for name, coeffs in models.items():
+        print("%s: %.5e m" % (name, oxide(*coeffs)))

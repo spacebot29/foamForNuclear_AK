@@ -83,6 +83,18 @@ class hydrogenTransportSolver
 
         //- Disallow default bitwise assignment
         void operator=(const hydrogenTransportSolver&);
+
+        //- Select the TSS models of each cellZone listed in zonesDict and
+        //  apply initialHydrogen; true if initialHydrogen set any cell
+        bool setZoneModels(const dictionary& zonesDict);
+
+        //- Set Ctot = initialHydrogen in one cellZone unless the fields
+        //  already hold hydrogen; true if set
+        bool setInitialHydrogen(const dictionary& zoneDict, const label zoneI);
+
+        //- Find the cells outside the hydrogen cellZones; stop if a hydrogen
+        //  cellZone shares a face with one
+        void setOutsideCells(const dictionary& zonesDict);
         
 protected:
     

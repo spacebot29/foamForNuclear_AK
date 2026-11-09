@@ -4,6 +4,7 @@ cd ${0%/*} || exit 1    # run from this directory
 cases="plateHole 
        beamBending 
        contact
+       flangeTorsion
        multiMaterial 
        thickCylinderExpansion 
        volumeConservationLargeStrain

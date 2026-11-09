@@ -7,7 +7,7 @@ timeStepInitiation()
     # New cracks start only at the beginning of a time step, with a 2 s step
     # after each start; adaptive steps otherwise, fitted to the 500 s output
     # times
-    sed -i "s/^\( *fractureEnergy .*\)$/\1\n            crackInitiation         timeStep;\n            initiationDeltaT        2;/" \
+    sed -i "s/^\( *fractureEnergy .*\)$/\1\n            initiation              { type timeStep; maxDeltaT 2; }/" \
         $1/constant/solverDict
     sed -i "s/^adjustTimeStep .*/adjustTimeStep  true;\nmaxDeltaT       50;\nminDeltaT       0.1;\nmaxRelativeDeltaTIncrease 10;/; \
         s/^writeControl .*/writeControl    adjustableRunTime;/" $1/system/controlDict

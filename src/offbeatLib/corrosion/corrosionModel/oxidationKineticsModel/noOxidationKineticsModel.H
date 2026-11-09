@@ -52,7 +52,8 @@ SourceFiles
 namespace Foam
 {
 
-/*---------------------------------------------------------------------------*                    Class noOxidationKineticsModel Declaration
+/*---------------------------------------------------------------------------*\
+                    Class noOxidationKineticsModel Declaration
 \*---------------------------------------------------------------------------*/
 
 class noOxidationKineticsModel
@@ -78,8 +79,23 @@ public:
 
     // Member Functions
 
+        //- Keep the old oxide layer thickness [m] in one face
+        virtual void correctOxideThickness
+        (
+            scalar& S,
+            const scalar S0,
+            const scalar Ti,
+            const scalar Tb,
+            const scalar q,
+            const scalar phi,
+            const scalar dt
+        ) const
+        {
+            S = S0;
+        }
+
         //- Keep the old oxide layer thickness [m]
-        void correctOxideThickness
+        virtual void correctOxideThickness
         (
             scalarField& S,
             const scalarField& S0,

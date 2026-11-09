@@ -22,22 +22,28 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::EPRI_KWU_CE
+    Foam::lowTemperatureOxidationKineticsModel
 
 Description
-    EPRI/KWU/C-E low-temperature oxidation model, taken from EPRI NP-2789.
-    
-    Waterside Corrosion of Zircaloy Fuel Rods, EPRI NP-2789, December 1982.
+    Base class for the low-temperature (normal operation) oxidation kinetics
+    models. Above the upper limit of the low-temperature correlation, the
+    high-temperature model given by the keyword `highT` is also evaluated
+    and the larger oxide thickness is kept.
+
+    \par Documentation
+        See lowTemperatureOxidationKineticsModel.yaml for full options
+        reference.
 
 SourceFiles
-    EPRI_KWU_CE.C
+    lowTemperatureOxidationKineticsModel.C
 
 \*---------------------------------------------------------------------------*/
 
-#ifndef EPRI_KWU_CE_H
-#define EPRI_KWU_CE_H
+#ifndef lowTemperatureOxidationKineticsModel_H
+#define lowTemperatureOxidationKineticsModel_H
 
-#include "fieldTypes.H"
+#include "oxidationKineticsModel.H"
+#include "autoPtr.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -45,44 +51,50 @@ namespace Foam
 {
 
 /*---------------------------------------------------------------------------*\
-                          Class EPRI_KWU_CE Declaration
+              Class lowTemperatureOxidationKineticsModel Declaration
 \*---------------------------------------------------------------------------*/
 
-class EPRI_KWU_CE
+class lowTemperatureOxidationKineticsModel
+:
+    public oxidationKineticsModel
 {
+    // Private data
+
+        //- High temperature oxidation model
+        autoPtr<oxidationKineticsModel> highT_;
+
 public:
 
     //- Runtime type information
-    ClassName("EPRI-KWU-CE");
+    TypeName("lowTemperatureOxidationKineticsModel");
 
-    //- Construct from dictionary
-    EPRI_KWU_CE(const dictionary& dict) {}
-    
+    // Constructors
+
+        //- Construct from dictionary
+        lowTemperatureOxidationKineticsModel
+        (
+            const dictionary& dict
+        );
+
+    //- Destructor
+    virtual ~lowTemperatureOxidationKineticsModel();
+
     // Member Functions
 
-        //- Correlation lower temperature limit
-        inline scalar lowerLimit() const
-        {
-            return 500;
-        }
-
-        //- Correlation upper temperature limit
-        inline scalar upperLimit() const
-        {
-            return 673;
-        }
-
-        //- Correct the oxide layer thickness [m]
-        void correctOxideThickness
+        //- Correct the oxide layer thickness [m] on all faces of a patch,
+        //  switching to the high temperature model above upperLimit()
+        virtual void correctOxideThickness
         (
-            scalar& S,
-            const scalar S0,
-            const scalar Ti,
-            const scalar Tb,
-            const scalar q,
-            const scalar phi,
+            scalarField& S,
+            const scalarField& S0,
+            const scalarField& Ti,
+            const scalarField& Tb,
+            const scalarField& q,
+            const scalarField& phi,
             const scalar dt
         ) const;
+
+        using oxidationKineticsModel::correctOxideThickness;
 };
 
 

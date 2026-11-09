@@ -20,7 +20,7 @@ rho = 0.72
 
 # Reference: the code advances the oxide in steps of dt and, above 673.15 K,
 # keeps at each step the larger of the high temperature model and of the low
-# temperature model (MATPRO-CORROS-PWR) evaluated at 673.15 K
+# temperature model (MatproCorrosPwr) evaluated at 673.15 K
 dt = 100
 TLo = 673.15
 ALo = 1.203e2*np.exp(-7.118e-3*TLo)
@@ -59,7 +59,7 @@ T = np.linspace(700, 2500, 100)
 dOxide = 1e6*np.sqrt(1.883e-4*t*np.exp(-45500/R/T))
 pyplot.plot(1e4/T, dOxide, 'b', label='Baker-Just')
 
-T1, dOxide1 = np.loadtxt('Baker-Just.out').T
+T1, dOxide1 = np.loadtxt('BakerJust.out').T
 dOxide1 *= 1e6
 pyplot.plot(1e4/T1, dOxide1, 'bx', mfc="none", label='OFFBEAT', markevery=3)
 
@@ -73,7 +73,7 @@ T = np.linspace(1800, 2500, 10)
 dOxide = 1e6*np.sqrt(2.98116e-3*t*np.exp(-28420/T))
 pyplot.plot(1e4/T, dOxide, 'r--', label='Prater-Courtright')
 
-T2, dOxide2 = np.loadtxt('Cathcart-Pawel-Prater-Courtright.out').T
+T2, dOxide2 = np.loadtxt('CathcartPawelPraterCourtright.out').T
 dOxide2 *= 1e6
 pyplot.plot(1e4/T2, dOxide2, 'ro', mfc="none", label='OFFBEAT', markevery=(1,3))
 
@@ -82,7 +82,7 @@ T = np.linspace(700, 1900, 10)
 dOxide = 1e6*np.sqrt(7.82e-6*t*np.exp(-20214/T))
 pyplot.plot(1e4/T, dOxide, 'g--', label='Leistikow')
 
-T3, dOxide3 = np.loadtxt('Leistikov-Prater-Courtright.out').T
+T3, dOxide3 = np.loadtxt('LeistikovPraterCourtright.out').T
 dOxide3 *= 1e6
 pyplot.plot(1e4/T3, dOxide3, 'gd', mfc="none", label='OFFBEAT', markevery=(2,3))
 

@@ -62,7 +62,7 @@ _PATCH_TYPES = {
     "fixedDisplacementZeroShear", "plenumSpringPressure", "topCladRingPressure",
     "implicitGapContact", "gapPressure",
     "unilateralContact",
-    "hydrogenTransport", "oxidePickupFraction",
+    "hydrogenIngress", "oxidePickupFraction",
     "coolantChannel", "coolantChannelRIA",
     # FMU4FOAM
     "coupledUniformExternalValue", "coupledFlowRateInletVelocity",

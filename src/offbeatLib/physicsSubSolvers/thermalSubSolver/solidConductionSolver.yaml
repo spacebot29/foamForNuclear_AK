@@ -54,6 +54,16 @@ formulation: |
   temperature boundary conditions use the normal conductivity
   $\vec{N}\cdot\mathbf{K}_0\cdot\vec{N}$.
 
+  Density convention: $\rho c_p$ is the heat capacity per unit MESH volume.
+  Small strain and total Lagrangian take $\rho$ as the material models give
+  it, so the density models must give the reference (as-fabricated) density
+  for mass to be conserved. Updated Lagrangian rescales the model density by
+  the reference/current cell volume ratio (current density) and multiplies
+  $\rho c_p$ by the relative $J$. Density models that include the thermal
+  expansion (`densityIaeaZircaloy`, `densitySchumann1515Ti`) therefore lower
+  $\rho c_p$ with temperature in small strain and total Lagrangian, and count
+  the expansion twice in updated Lagrangian.
+
   The tensor term uses the scheme of `laplacian(k,T)` in `fvSchemes`; with
   `harmonic` the normal conductivity on each face is the series-resistance
   mean of the two cells (see `harmonicTensor`).

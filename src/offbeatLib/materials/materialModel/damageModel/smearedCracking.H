@@ -110,6 +110,13 @@ protected:
             abruptSnapBack
         };
 
+        //- Crack initiation rules
+        enum initiationType
+        {
+            iterationInitiation,
+            timeStepInitiation
+        };
+
 
     // Protected data
 
@@ -174,11 +181,10 @@ protected:
         //- Maximum crack strain change in the last update
         scalar maxChange_;
 
-        //- When a new crack may start: at any inner iteration (iteration)
-        //  or at the next time step (timeStep)
-        word crackInitiation_;
+        //- Crack initiation rule
+        initiationType crackInitiation_;
 
-        //- Largest time step after new cracks were found (timeStep)
+        //- Option maxDeltaT of initiation timeStep [s]
         scalar initiationDeltaT_;
 
         //- Cells allowed to start cracking in this time step
@@ -194,30 +200,28 @@ protected:
         //- Time index of the initiation lists
         label initiationTimeIndex_;
 
-        //- Largest drop of a crack's normal stress along the softening law
-        //  per time step, as a fraction of the cracking stress
+        //- Option maxSofteningIncrement
         scalar maxSofteningIncrement_;
 
         //- Largest drop of a crack's normal stress along the softening law
         //  in the last update, as a fraction of the cracking stress
         scalar maxSoftening_;
 
-        //- Largest stress above the strength that an uncracked cell may
-        //  reach in a time step, as a fraction of the strength (timeStep)
+        //- Option maxOverstress of initiation timeStep
         scalar maxOverstress_;
 
         //- Largest ratio of maximum principal stress to strength of the
-        //  uncracked cells in the last update
+        //  uncracked cells in the last update (one global value)
         scalar maxStressRatio_;
 
         //- Same ratio at the end of the previous time step
         scalar maxStressRatioOld_;
 
-        //- Restart state of crackInitiation timeStep: blocked cells (0/1)
+        //- Restart state of initiation timeStep: blocked cells (0/1)
         autoPtr<volScalarField> blockedField_;
 
-        //- Restart state of crackInitiation timeStep: maxStressRatio_ in
-        //  every cell
+        //- Restart state of initiation timeStep: the global maxStressRatio_
+        //  written to every cell
         autoPtr<volScalarField> stressRatioField_;
 
 

@@ -23,7 +23,7 @@ License
 
 \*---------------------------------------------------------------------------*/
 
-#include "ZircaloyOuterCorrosion.H"
+#include "oxideLayer.H"
 #include "addToRunTimeSelectionTable.H"
 #include "resistiveLayerFvPatchScalarField.H"
 
@@ -31,12 +31,12 @@ License
 
 namespace Foam
 {
-    defineTypeNameAndDebug(ZircaloyOuterCorrosion, 0);
+    defineTypeNameAndDebug(oxideLayer, 0);
 
     addToRunTimeSelectionTable
     (
         corrosionModel,
-        ZircaloyOuterCorrosion,
+        oxideLayer,
         dictionary
     );
 }
@@ -53,7 +53,7 @@ namespace Foam
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
-Foam::ZircaloyOuterCorrosion::ZircaloyOuterCorrosion
+Foam::oxideLayer::oxideLayer
 (
     const fvMesh& mesh,
     const dictionary& dict,
@@ -61,32 +61,9 @@ Foam::ZircaloyOuterCorrosion::ZircaloyOuterCorrosion
 )
 :
     corrosionModel(mesh, dict, patchID),
-    kineticsModel_(),
-    oxideConductivity_
-    (
-        oxideConductivityModel::New(dict.subOrEmptyDict("oxideConductivity"))
-    )
+    kinetics_(oxidationKineticsModel::New(dict)),
+    oxideConductivity_(oxideConductivityModel::New(dict))
 {
-    // Select the oxidation kinetics model
-    word kineticsType;
-    dictionary kineticsDict(dict);
-
-    if (dict.found("oxidationKineticsModel"))
-    {
-        dict.lookup("oxidationKineticsModel") >> kineticsType;
-
-        WarningIn("ZircaloyOuterCorrosion::ZircaloyOuterCorrosion(const fvMesh&, const dictionary&, const label)")
-            << "Keyword 'oxidationKineticsModel' is deprecated. "
-            << "Please create an 'oxidationKinetics' dictionary instead, where the typeName of the model is expressed via a keyword 'type'." << nl << endl;
-    }
-    else
-    {
-        kineticsDict = dict.subDict("oxidationKinetics");
-        kineticsDict.lookup("type") >> kineticsType;
-    }
-
-    kineticsModel_ = oxidationKineticsModel::New(kineticsType, kineticsDict);
-
     // The oxide resistance enters the thermal problem through the boundary
     // conductivity: install a resistiveLayer patch on k if not already set
     volScalarField& k = mesh_.lookupObjectRef<volScalarField>("k");
@@ -114,13 +91,13 @@ Foam::ZircaloyOuterCorrosion::ZircaloyOuterCorrosion
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
-Foam::ZircaloyOuterCorrosion::~ZircaloyOuterCorrosion()
+Foam::oxideLayer::~oxideLayer()
 {}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
-void Foam::ZircaloyOuterCorrosion::correct
+void Foam::oxideLayer::correct
 (
     surfaceScalarField& oxideThickness,
     const label& patchID
@@ -158,8 +135,8 @@ void Foam::ZircaloyOuterCorrosion::correct
     resistiveLayerFvPatchScalarField& kb =
         refCast<resistiveLayerFvPatchScalarField>(k.boundaryFieldRef()[patchID]);
 
-    // Pilling-Bedworth ratio for Zr
-    const scalar Rpb = 1.56;
+    // Pilling-Bedworth ratio
+    const scalar Rpb = kinetics_->PillingBedworthRatio();
 
     const scalarField kp = kb.patchInternalField();
     scalarField Ti(Tb.size());
@@ -223,21 +200,21 @@ void Foam::ZircaloyOuterCorrosion::correct
     // Heat flux through the oxide (W/m2, positive outwards)
     const scalarField q(alpha_ox*(Ti - Tb));
 
-    kineticsModel_->correctOxideThickness(S, Sold, Ti, Tb, q, phi, deltaT);
+    kinetics_->correctOxideThickness(S, Sold, Ti, Tb, q, phi, deltaT);
 
     updateMesh_ = false;
 };
 
 
-void Foam::ZircaloyOuterCorrosion::updateDMetalThickness
+void Foam::oxideLayer::updateDMetalThickness
 (
     const surfaceScalarField& oxideThickness,
     surfaceScalarField& DMetalThickness,
     const label& patchID
 )
 {
-    // Pilling-Bedworth ratio for Zr
-    const scalar Rpb = 1.56;
+    // Pilling-Bedworth ratio
+    const scalar Rpb = kinetics_->PillingBedworthRatio();
 
     // Oxide layer increase over the time step
     const scalarField& S(oxideThickness.boundaryField()[patchID]);

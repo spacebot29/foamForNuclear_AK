@@ -22,24 +22,25 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::lowHighOxidationKineticsModel
+    Foam::EpriKwuCe
 
 Description
-    Oxidation kinetics combining a low-temperature and a high-temperature
-    model, selected as "<lowT>|<highT>".
+    EPRI/KWU/C-E low-temperature oxidation model, taken from EPRI NP-2789.
+
+    Waterside Corrosion of Zircaloy Fuel Rods, EPRI NP-2789, December 1982.
 
     \par Documentation
-        See lowHighOxidationKineticsModel.yaml for full options reference.
+        See EpriKwuCe.yaml for full options reference.
 
 SourceFiles
-    lowHighOxidationKineticsModel.C
+    EpriKwuCe.C
 
 \*---------------------------------------------------------------------------*/
 
-#ifndef lowHighOxidationKineticsModel_H
-#define lowHighOxidationKineticsModel_H
+#ifndef EpriKwuCe_H
+#define EpriKwuCe_H
 
-#include "oxidationKineticsModel.H"
+#include "lowTemperatureOxidationKineticsModel.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -47,63 +48,60 @@ namespace Foam
 {
 
 /*---------------------------------------------------------------------------*\
-                          Class lowHighOxidationKineticsModel Declaration
+                          Class EpriKwuCe Declaration
 \*---------------------------------------------------------------------------*/
 
-template<class LowTemperatureModel,class HighTemperatureModel>
-class lowHighOxidationKineticsModel
+class EpriKwuCe
 :
-    public oxidationKineticsModel
+    public lowTemperatureOxidationKineticsModel
 {
-
-    // Private data
-
-        //- Low Temperature oxidation model
-        LowTemperatureModel lowTModel_;
-
-        //- High Temperature oxidation model
-        HighTemperatureModel highTModel_;
-
 public:
 
     //- Runtime type information
-    TypeName("lowHighOxidationKineticsModel");
+    TypeName("EpriKwuCe");
 
     // Constructors
 
         //- Construct from dictionary
-        lowHighOxidationKineticsModel
-        (
-            const dictionary& dict
-        );
+        EpriKwuCe(const dictionary& dict);
 
     //- Destructor
-    ~lowHighOxidationKineticsModel();
-
+    virtual ~EpriKwuCe()
+    {}
 
     // Member Functions
 
+        //- Correlation lower temperature limit
+        scalar lowerLimit() const
+        {
+            return 500;
+        }
+
+        //- Correlation upper temperature limit
+        virtual scalar upperLimit() const
+        {
+            return 673;
+        }
+
         //- Correct the oxide layer thickness [m]
-        void correctOxideThickness
+        virtual void correctOxideThickness
         (
-            scalarField& S,
-            const scalarField& S0,
-            const scalarField& Ti,
-            const scalarField& Tb,
-            const scalarField& q,
-            const scalarField& phi,
+            scalar& S,
+            const scalar S0,
+            const scalar Ti,
+            const scalar Tb,
+            const scalar q,
+            const scalar phi,
             const scalar dt
         ) const;
+
+        using lowTemperatureOxidationKineticsModel::correctOxideThickness;
 };
 
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 } // End namespace Foam
-
-// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-
-#include "lowHighOxidationKineticsModel.C"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

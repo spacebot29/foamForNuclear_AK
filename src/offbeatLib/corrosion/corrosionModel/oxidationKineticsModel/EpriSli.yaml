@@ -1,0 +1,38 @@
+description: |
+  EPRI/SLI low-temperature oxidation kinetics of Zircaloy from the EPRI PWR
+  Fuel Cladding Corrosion (PFCC) model (EPRI TR-105387-V1, 1995), valid
+  500-673 K: cubic growth up to 2 um, linear afterwards. The rates depend on
+  the coolant lithium, the tin content, the dissolved iron particles, the
+  fast flux and the heat flux through the oxide (computed by the corrosion
+  model). The effect of hydrogen in the cladding is not included (H = 0).
+  Above 673 K the high-temperature model `highT` is also used (see
+  `lowTemperatureOxidationKineticsModel`).
+
+options:
+  - key: Li
+    type: scalar
+    required: true
+    description: |
+      Coolant lithium concentration (ppm).
+
+  - key: Sn
+    type: scalar
+    required: true
+    description: |
+      Cladding tin content (wt.%).
+
+  - key: Fe
+    type: scalar
+    required: true
+    description: |
+      Fraction of dissolved iron particles (%).
+
+usage:
+  - snippet: |
+      kinetics
+      {
+          type    EpriSli;
+          Li      2.2;
+          Sn      1.3;
+          Fe      50;
+      }

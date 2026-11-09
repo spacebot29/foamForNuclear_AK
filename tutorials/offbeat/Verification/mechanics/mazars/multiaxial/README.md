@@ -35,9 +35,29 @@ time steps.
 <figcaption>Stresses (left), damage and triaxial factor (right) versus time</figcaption>
 </figure></div>
 
+## Same history with `excludeAxialCmpt true`
+
+`Allrun` repeats the case in `excludeAxial/` with `excludeAxialCmpt true`.
+The principal direction closest to \( z \) (here exactly \( z \), as there
+is no \( xz \) or \( yz \) strain) is removed from the equivalent strains
+and the triaxial factor, and \( \sigma_{zz} \) is not damaged. `test.py`
+reads the switch from `constant/solverDict` and applies the same rules to
+the reference. The switch changes the result: in the first tension stage
+the axial strain is compressive (\( \varepsilon_{zz} \) = -1.5e-4), so
+removing it raises the strain trace and the damage grows from 0.44 to 0.56
+at \( t \) = 1 s, while \( \sigma_{zz} \) stays undamaged (52 MPa instead
+of 29 MPa).
+
+<div style="text-align: center;"><figure>
+<img src="stress_damage_excludeAxial.png" alt="run test to generate figure" width="100%">
+<figcaption>With excludeAxialCmpt true: stresses (left, sigma_zz undamaged), damage and triaxial factor (right)</figcaption>
+</figure></div>
+
 ## Verification thresholds
 
 The test passes if the largest difference of any stress component from the
 reference is below 1e-6 of the largest stress, the largest damage
 difference is below 1e-6, and the boundary face stresses equal the cell
 stress to 1e-8 of the largest stress.
+
+Both runs match the reference to about 1e-11 (stress) and 5e-12 (damage).

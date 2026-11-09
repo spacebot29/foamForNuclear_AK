@@ -83,19 +83,11 @@ sliceMapper
 
 corrosion
 {
-    type                byPatch;
-
-    patches
+    cladOuter
     {
-        cladOuter
-        {
-            type        ZircaloyOuterCorrosion;
+        type        oxideLayer;
 
-            oxidationKinetics
-            {
-                type    "EPRI-KWU-CE|Cathcart-Pawel-Prater-Courtright";
-            }
-        }
+        kinetics    EpriKwuCe;
     }
 }
 

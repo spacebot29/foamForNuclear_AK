@@ -315,12 +315,34 @@ Foam::mazarsDamageModel::mazarsDamageModel
     {
         const dictionary& dict = damageDict.subDict("parameters");
 
-        dict.lookup("At") >> At_;
-        dict.lookup("Bt") >> Bt_;
-        dict.lookup("Ac") >> Ac_;
-        dict.lookup("Bc") >> Bc_;
-        dict.lookup("epsilonT0") >> epsilonT0_;
-        dict.lookup("epsilonC0") >> epsilonC0_;
+        At_ = dict.get<scalar>("At");
+        Bt_ = dict.get<scalar>("Bt");
+        Ac_ = dict.get<scalar>("Ac");
+        Bc_ = dict.get<scalar>("Bc");
+        epsilonT0_ = dict.get<scalar>("epsilonT0");
+        epsilonC0_ = dict.get<scalar>("epsilonC0");
+
+        if (Bt_ <= 0 || Bc_ <= 0 || epsilonT0_ <= 0 || epsilonC0_ <= 0)
+        {
+            FatalIOErrorInFunction(dict)
+                << "Bt (" << Bt_ << "), Bc (" << Bc_ << "), epsilonT0 ("
+                << epsilonT0_ << ") and epsilonC0 (" << epsilonC0_
+                << ") must be positive." << exit(FatalIOError);
+        }
+    }
+
+    if (d_max_ < 0 || d_max_ > 1)
+    {
+        FatalIOErrorInFunction(damageDict)
+            << "damageMax (" << d_max_ << ") must be in [0, 1]."
+            << exit(FatalIOError);
+    }
+
+    if (relax_ <= 0 || relax_ > 1)
+    {
+        FatalIOErrorInFunction(damageDict)
+            << "relaxDamage (" << relax_ << ") must be in (0, 1]."
+            << exit(FatalIOError);
     }
 }
 

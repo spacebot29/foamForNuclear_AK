@@ -25,7 +25,11 @@ Class
     Foam::oxidationKineticsModel
 
 Description
-    Base class for oxidation kinetics model
+    Base class for the oxide growth kinetics of the oxideLayer corrosion
+    model, selected with the keyword `kinetics` of the patch dictionary,
+    either as a word (`kinetics EpriKwuCe;`) or as a dictionary with the
+    keyword `type` when the model has inputs. The model also gives the
+    Pilling-Bedworth ratio of the oxidised metal.
 
 SourceFiles
     oxidationKineticsModel.C
@@ -49,6 +53,10 @@ namespace Foam
 
 class oxidationKineticsModel
 {
+    // Private Member Functions
+
+        //- Model name of the deprecated hyphenated form (e.g. "Baker-Just")
+        static word convertOldName(const word& oldName);
 
 public:
 
@@ -78,7 +86,13 @@ public:
 
     // Selectors
 
-        //- Select from dictionary
+        //- Select the model given by the keyword `kinetics` of dict
+        static autoPtr<oxidationKineticsModel> New
+        (
+            const dictionary& dict
+        );
+
+        //- Select by type name with the model inputs in dict
         static autoPtr<oxidationKineticsModel> New
         (
             const word& type,
@@ -88,12 +102,36 @@ public:
     //- Destructor
     virtual ~oxidationKineticsModel();
 
-
     // Member Functions
 
-        //- Correct the oxide layer thickness [m] from the old thickness S0,
-        //  interface and outer temperatures Ti, Tb [K], oxide heat flux
-        //  q [W/m2] and fast flux phi over the time step dt [s]
+        //- Upper temperature limit of the correlation [K]
+        virtual scalar upperLimit() const
+        {
+            return GREAT;
+        }
+
+        //- Pilling-Bedworth ratio, oxide over consumed metal volume
+        //  (Zircaloy for all current models)
+        virtual scalar PillingBedworthRatio() const
+        {
+            return 1.56;
+        }
+
+        //- Correct the oxide layer thickness [m] in one face from the old
+        //  thickness S0, interface and outer temperatures Ti, Tb [K], oxide
+        //  heat flux q [W/m2] and fast flux phi over the time step dt [s]
+        virtual void correctOxideThickness
+        (
+            scalar& S,
+            const scalar S0,
+            const scalar Ti,
+            const scalar Tb,
+            const scalar q,
+            const scalar phi,
+            const scalar dt
+        ) const = 0;
+
+        //- Correct the oxide layer thickness [m] on all faces of a patch
         virtual void correctOxideThickness
         (
             scalarField& S,
@@ -103,8 +141,9 @@ public:
             const scalarField& q,
             const scalarField& phi,
             const scalar dt
-        ) const = 0;
+        ) const;
 };
+
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

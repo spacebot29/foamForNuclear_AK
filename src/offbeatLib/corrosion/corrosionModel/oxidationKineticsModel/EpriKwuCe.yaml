@@ -1,0 +1,10 @@
+description: |
+  EPRI/KWU/C-E low-temperature oxidation kinetics of Zircaloy (EPRI NP-2789,
+  1982), valid 500-673 K: cubic growth up to a temperature-dependent
+  transition thickness, linear afterwards; the post-transition rate grows
+  with the fast flux. Above 673 K the high-temperature model `highT` is
+  also used (see `lowTemperatureOxidationKineticsModel`).
+
+usage:
+  - snippet: |
+      kinetics    EpriKwuCe;

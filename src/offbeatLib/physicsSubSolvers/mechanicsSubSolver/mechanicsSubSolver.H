@@ -200,9 +200,9 @@ protected:
         //- Face displacement used in the last corrected gradient
         mutable autoPtr<surfaceVectorField> Df_;
 
-        //- Write the face displacement (needed to restart a mesh motion
-        //  with face displacements)
-        bool writeDf_;
+        //- Store and write the face displacement (solvers that move the
+        //  mesh with it; needed to restart that mesh motion)
+        bool keepDf_;
 
         //- Flag to determine if force summary should be printed
         Switch forceSummary_;
@@ -272,9 +272,9 @@ protected:
         //- Calculate stress and displacement in spherical coordinates
         void correctSpherical();
 
-        //- Keep the face displacement written and read the one of the
+        //- Store and write the face displacement and read the one of the
         //  previous run, if any (restart)
-        void readDf(const word& name);
+        void setupDf(const word& name);
 
         //- Part of sigmaExp linear in grad(D) (elastic operator beyond the
         //  scalar laplacian)
@@ -600,7 +600,7 @@ public:
         //- Disable solution in the out-of-plane direction for wedge cases
         static void checkWedges
         (
-            fvMesh& mesh
+            const fvMesh& mesh
         );
 
 };

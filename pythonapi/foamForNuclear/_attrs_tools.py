@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from typing import get_origin, get_args, Union, Dict
+from typing import get_origin, get_args, Union, Dict, Literal
 from types import UnionType
 import attrs as attr
 from attrs import validators as v
 from functools import partial
 from foamForNuclear.common import List, Vector, _resolve_type, CheckedOpenFOAMDict, CheckedOpenFOAMList
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 
 
 # CheckedList and CheckedDict assumed imported / defined above
@@ -51,6 +51,65 @@ def _make_list_converter(elem_type, container_type):
     return _conv
 
 
+def _make_ffn_field_tools(t, field_name: str):
+    """
+    Converter and validator for a field holding a FoamForNuclearDict class:
+    a choice (`kinetics`, `initiation`), possibly also given as a word or a
+    number, or a bundle (`crackPlanes`). A plain dict is converted to the
+    class and checked (unknown type or key raises an error listing the valid
+    ones); a word is checked against the Literal values if any.
+    Returns None if the field holds no FoamForNuclearDict class.
+    """
+    from foamForNuclear.common import FoamForNuclearDict
+
+    origin = get_origin(t)
+    args = get_args(t) if origin in (Union, UnionType) else (t,)
+
+    ffn = [a for a in args if isinstance(a, type) and issubclass(a, FoamForNuclearDict)]
+    if not ffn:
+        return None
+    ffn_cls = ffn[0]
+
+    literals = [x for a in args if get_origin(a) is Literal for x in get_args(a)]
+    has_none = type(None) in args
+    others = tuple(
+        a for a in args
+        if isinstance(a, type) and a is not type(None)
+        and not issubclass(a, FoamForNuclearDict)
+    )
+    takes_word = bool(literals) or str in others
+
+    def conv(value):
+        if value is None or isinstance(value, ffn_cls):
+            return value
+        if isinstance(value, Mapping) and not isinstance(value, FoamForNuclearDict):
+            return ffn_cls._from_mapping(value, key_path=(field_name,), strict=True)
+        if isinstance(value, str):
+            if literals and value not in literals:
+                raise ValueError(f"{field_name}: '{value}' is not valid; valid: {literals}")
+            if not takes_word:
+                # A choice without inputs given by name only
+                return ffn_cls._from_mapping({"type": value}, key_path=(field_name,), strict=True)
+        return value
+
+    def validator(inst, attribute, value):
+        if value is None and has_none:
+            return
+        if isinstance(value, ffn_cls):
+            return
+        if isinstance(value, str) and takes_word:
+            return
+        if others and isinstance(value, others) and not isinstance(value, str):
+            return
+        valid = [ffn_cls.__name__] + [a.__name__ for a in others]
+        if literals:
+            valid.append(f"one of {literals}")
+        raise TypeError(f"{attribute.name} must be {' or '.join(valid)}, "
+                        f"got {type(value).__name__}: {value!r}")
+
+    return conv, validator
+
+
 def auto_type_validator(_cls, fields):
     """
     Field transformer that auto-attaches a type validator to every field:
@@ -73,8 +132,32 @@ def auto_type_validator(_cls, fields):
             out.append(f)
             continue
 
+        # --- SPECIAL CASE: FoamForNuclearDict class (choice or bundle) -----
+        ffn_tools = _make_ffn_field_tools(t, f.name)
+        if ffn_tools is not None:
+            conv, validator = ffn_tools
+            f = f.evolve(
+                validator=validator,
+                converter=conv if f.converter is None else f.converter,
+            )
+            out.append(f)
+            continue
+        # -----------------------------------------------------------------
+
         origin = get_origin(t)
         args   = get_args(t)
+
+        # --- SPECIAL CASE: Literal[...] (optionally | None) -> one of values -
+        lit_args = args if origin in (Union, UnionType) else (t,)
+        if lit_args and all(get_origin(a) is Literal or a is type(None) for a in lit_args):
+            values = [x for a in lit_args if get_origin(a) is Literal for x in get_args(a)]
+            validator = v.in_(values)
+            if type(None) in lit_args:
+                validator = v.optional(validator)
+            f = f.evolve(validator=validator)
+            out.append(f)
+            continue
+        # -----------------------------------------------------------------
 
         # --- SPECIAL CASE: Dict[K, V] -> CheckedOpenFOAMDict ----------------
         if origin in (dict, Dict):

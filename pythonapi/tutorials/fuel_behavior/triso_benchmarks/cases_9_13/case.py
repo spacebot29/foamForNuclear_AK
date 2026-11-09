@@ -64,8 +64,7 @@ def build_case(case_id: str = "case_10", endTime: float = None,
     # %% Mesh: zero-width gaps kernel/buffer and buffer/IPyC
     sphere_mesh = mesh.sphere_1d(
         wedge_angle=wedge_angle, scale=um, inner_radius=0.0, layers=layers,
-        gaps=[("Kernel", "kernelOuter", "bufferInner"),
-              ("Buffer", "bufferOuter", "ipycInner")],
+        gaps=[("Kernel", "Buffer"), ("Buffer", "IPyC")],
     )
 
     # %% Fields: T is held at the irradiation temperature (no gap conductance)

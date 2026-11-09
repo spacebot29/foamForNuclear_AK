@@ -1,0 +1,10 @@
+description: |
+  High-temperature (parabolic) oxidation kinetics of Zircaloy-4: the
+  Leistikov correlation below 1800 K, the Prater-Courtright one above 1900 K
+  and a log-linear interpolation in between, as recommended by Schanz
+  (FZKA 6827, 2003). Usually given as `highT` of a low-temperature model;
+  selected alone it is used at all temperatures.
+
+usage:
+  - snippet: |
+      kinetics    LeistikovPraterCourtright;

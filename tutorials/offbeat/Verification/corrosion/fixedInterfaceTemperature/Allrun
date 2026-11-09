@@ -14,8 +14,8 @@ function testModel()
 {
     loTModel=$1
 
-    # Replace the low temperature model in oxidationKinetics
-    sed -i -E "s/(type\s+\")[^\"|]*\|/\1$loTModel|/" constant/solverDict
+    # Replace the kinetics model
+    sed -i -E "s/(kinetics\s+)\w+;/\1$loTModel;/" constant/solverDict
     
     foamListTimes -rm
     rm -rf postProcessing
@@ -25,7 +25,7 @@ function testModel()
     cp -f postProcessing/probes/0/oxideThickness "oxide_$loTModel.out"
 }
 
-for model in 'EPRI-KWU-CE' 'MATPRO-CORROS-PWR' 'MATPRO-CORROS-BWR'
+for model in EpriKwuCe MatproCorrosPwr MatproCorrosBwr
 do
     testModel $model
 done

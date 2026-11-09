@@ -75,14 +75,7 @@ class ParfumeBufferCreepModel
     // Private data
 
         //- Creep amplification coefficient (2 in PARFUME)
-        const scalar C_amp;
-
-        //- Model parameters
-        const scalar par1;
-        const scalar par2;
-        const scalar par3;
-        const scalar par4;
-        const scalar par5;
+        const scalar creepAmp_;
 
 
     // Private Member Functions

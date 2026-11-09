@@ -26,8 +26,9 @@ Class
 
 Description
     Base class for the thermal conductivity of the waterside oxide layer.
-    The model is selected with the keyword `type` in the `oxideConductivity`
-    dictionary of the corrosion model (default `Kingery`).
+    The model is selected with the keyword `oxideConductivity` of the
+    oxideLayer corrosion model, as a word or as a dictionary with the keyword
+    `type` (default `Kingery`).
 
 SourceFiles
     oxideConductivityModel.C
@@ -90,7 +91,8 @@ public:
 
     // Selectors
 
-        //- Select from dictionary
+        //- Select the model given by the keyword `oxideConductivity` of
+        //  dict, a word or a dictionary with `type` (default Kingery)
         static autoPtr<oxideConductivityModel> New(const dictionary& dict);
 
     //- Destructor

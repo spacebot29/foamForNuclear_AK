@@ -1362,9 +1362,16 @@ Corrosion and Oxidation Models
    :maxdepth: 1
 
    generated/offbeatLib/corrosion/corrosion
-   generated/offbeatLib/corrosion/corrosionByPatch
-   generated/offbeatLib/corrosion/corrosionModel/ZircaloyOuterCorrosion
-   generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/lowHighOxidationKineticsModel
+   generated/offbeatLib/corrosion/corrosionModel/oxideLayer
+   generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/lowTemperatureOxidationKineticsModel
+   generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/EpriKwuCe
+   generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/EpriSli
+   generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/MatproCorrosPwr
+   generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/MatproCorrosBwr
+   generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/BakerJust
+   generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/CathcartPawelPraterCourtright
+   generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/LeistikovPraterCourtright
+   generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/noOxidationKineticsModel
    generated/offbeatLib/corrosion/corrosionModel/oxideConductivityModel/KingeryOxideConductivity
    generated/offbeatLib/corrosion/corrosionModel/oxideConductivityModel/MATPROOxideConductivity
    generated/offbeatLib/corrosion/corrosionModel/oxideConductivityModel/constantOxideConductivity
@@ -1373,13 +1380,27 @@ Corrosion and Oxidation Models
     :widths: 50 50
 
     * - :doc:`generated/offbeatLib/corrosion/corrosion`
-      - Base corrosion class
-    * - :doc:`generated/offbeatLib/corrosion/corrosionByPatch`
-      - Creates one corrosion model for each patch listed in the `patches`
-    * - :doc:`generated/offbeatLib/corrosion/corrosionModel/ZircaloyOuterCorrosion`
-      - Water-side oxidation of Zircaloy cladding on one patch
-    * - :doc:`generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/lowHighOxidationKineticsModel`
-      - Oxidation kinetics built from a low-temperature and a high-temperature
+      - Corrosion of the cladding surfaces, one model per patch
+    * - :doc:`generated/offbeatLib/corrosion/corrosionModel/oxideLayer`
+      - Waterside oxide layer on one patch
+    * - :doc:`generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/lowTemperatureOxidationKineticsModel`
+      - Common part of the low-temperature oxidation kinetics (option highT)
+    * - :doc:`generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/EpriKwuCe`
+      - EPRI/KWU/C-E low-temperature oxidation kinetics
+    * - :doc:`generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/EpriSli`
+      - EPRI/SLI low-temperature oxidation kinetics (EPRI PFCC)
+    * - :doc:`generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/MatproCorrosPwr`
+      - MATPRO-11 CORROS low-temperature kinetics, PWR
+    * - :doc:`generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/MatproCorrosBwr`
+      - MATPRO-11 CORROS low-temperature kinetics, BWR
+    * - :doc:`generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/BakerJust`
+      - Baker-Just high-temperature oxidation kinetics
+    * - :doc:`generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/CathcartPawelPraterCourtright`
+      - Cathcart-Pawel / Prater-Courtright high-temperature kinetics
+    * - :doc:`generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/LeistikovPraterCourtright`
+      - Leistikov / Prater-Courtright high-temperature kinetics
+    * - :doc:`generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/noOxidationKineticsModel`
+      - No oxide growth (pre-oxidised rod)
     * - :doc:`generated/offbeatLib/corrosion/corrosionModel/oxideConductivityModel/KingeryOxideConductivity`
       - Thermal conductivity of the waterside oxide layer from the older MATPRO
     * - :doc:`generated/offbeatLib/corrosion/corrosionModel/oxideConductivityModel/MATPROOxideConductivity`
@@ -1604,7 +1625,7 @@ Thermo-mechanics
    generated/offbeatLib/fvPatchFields/tractionDisplacement/plenumSpringPressureFvPatchVectorField
    generated/offbeatLib/fvPatchFields/tractionDisplacement/topCladRingPressureFvPatchVectorField
    generated/offbeatLib/fvPatchFields/tractionDisplacement/tractionDisplacementFvPatchVectorField
-   generated/offbeatLib/fvPatchFields/zeroCurrent/hydrogenTransportFvPatchScalarField
+   generated/offbeatLib/fvPatchFields/zeroCurrent/hydrogenIngressFvPatchScalarField
    generated/offbeatLib/fvPatchFields/zeroCurrent/oxidePickupFractionFvPatchScalarField
    generated/offbeatLib/fvPatchFields/zeroCurrent/porosityOutletFvPatchScalarField
    generated/offbeatLib/fvPatchFields/zeroCurrent/zeroCurrentActinidesRedistributionFvPatchScalarField
@@ -1708,10 +1729,10 @@ Thermo-mechanics
       - Applies a pressure on an annular (ring) surface defined by inner and outer
     * - :doc:`generated/offbeatLib/fvPatchFields/tractionDisplacement/tractionDisplacementFvPatchVectorField`
       - Applies a fixed or time-dependent traction (force per unit area) and/or
-    * - :doc:`generated/offbeatLib/fvPatchFields/zeroCurrent/hydrogenTransportFvPatchScalarField`
+    * - :doc:`generated/offbeatLib/fvPatchFields/zeroCurrent/hydrogenIngressFvPatchScalarField`
       - Boundary condition for the dissolved hydrogen concentration field `Css`
     * - :doc:`generated/offbeatLib/fvPatchFields/zeroCurrent/oxidePickupFractionFvPatchScalarField`
-      - `hydrogenTransport` boundary condition whose ingress flux comes from the
+      - `hydrogenIngress` boundary condition whose ingress flux comes from the
     * - :doc:`generated/offbeatLib/fvPatchFields/zeroCurrent/porosityOutletFvPatchScalarField`
       - Outlet boundary condition for porosity transport
     * - :doc:`generated/offbeatLib/fvPatchFields/zeroCurrent/zeroCurrentActinidesRedistributionFvPatchScalarField`

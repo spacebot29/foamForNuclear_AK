@@ -158,9 +158,7 @@ fmiAxialProfileFvPatchScalarField
         }
     }
 
-    fixedTemperatureFvPatchScalarField::updateSurfaceTemperature();
-
-    fvPatchField<scalar>::updateCoeffs();
+    fixedTemperatureFvPatchScalarField::updateCoeffs();
 }
 
 
@@ -264,9 +262,7 @@ void Foam::fmiAxialProfileFvPatchScalarField::updateCoeffs()
         }
     }
 
-    fixedTemperatureFvPatchScalarField::updateSurfaceTemperature();
-
-    fvPatchField<scalar>::updateCoeffs();
+    fixedTemperatureFvPatchScalarField::updateCoeffs();
 
     dict_.set("initialData", axialProfile);
 }

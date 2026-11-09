@@ -48,17 +48,14 @@ sliceMapper
 
 corrosion
 {
-    type                byPatch;
-
-    patches
+    right
     {
-        right
-        {
-            type        ZircaloyOuterCorrosion;
+        type        oxideLayer;
 
-            oxidationKinetics
-            {
-                type    "MATPRO-CORROS-PWR|Leistikov-Prater-Courtright";            }
+        kinetics
+        {
+            type    MatproCorrosPwr;
+            highT   LeistikovPraterCourtright;
         }
     }
 }

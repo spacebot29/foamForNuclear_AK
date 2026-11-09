@@ -1,0 +1,103 @@
+description: |
+  Waterside oxide layer on one patch. At each outer iteration the model:
+
+  - computes the heat transfer coefficient of the oxide layer, accounting for
+    the metal consumed by oxidation (Pilling-Bedworth ratio given by the
+    kinetics model, 1.56 for Zircaloy), with the oxide conductivity from the
+    selected oxide conductivity model;
+  - passes it to the `resistiveLayer` boundary condition of `k` on the patch,
+    so that the oxide resistance enters the thermal solution;
+  - computes the metal/oxide interface temperature and updates the oxide
+    thickness with the selected oxidation kinetics model.
+
+  The patch temperature is the outer surface temperature of the oxide.
+
+formulation: |
+  The oxide layer heat transfer coefficient is
+
+  $$
+  \alpha_{ox} = \left( \frac{\delta_{ox}}{k_{ox}}
+              - \frac{\delta_{ox}/R_{PB}}{k_{m}} \right)^{-1}
+  $$
+
+  where $\delta_{ox}$ is the oxide thickness (average of old and new time),
+  $k_{ox}$ the oxide conductivity at the patch temperature, $k_m$ the metal
+  conductivity of the cells next to the patch and $R_{PB}$ the
+  Pilling-Bedworth ratio (1.56 for Zircaloy). The interface temperature is
+
+  $$
+  T_i = \beta T_b + (1 - \beta) T_p, \qquad
+  \beta = \frac{\alpha_{ox}}{\alpha_{ox} + k_m \Delta^{-1}}
+  $$
+
+  with $T_b$ the patch temperature, $T_p$ the temperature of the cells next
+  to the patch and $\Delta^{-1}$ the patch delta coefficients.
+
+admonitions:
+  - kind: note
+    body: |
+      If `k` does not already use the `resistiveLayer` boundary condition on
+      the patch, the model installs it at construction. No `0/k` file is
+      needed.
+
+  - kind: note
+    body: |
+      The fields `T`, `k` and `fastFlux` must exist.
+
+  - kind: note
+    body: |
+      The older forms `oxidationKinetics { type "<lowT>|<highT>"; }` and
+      `oxidationKineticsModel "<lowT>|<highT>";` with the hyphenated model
+      names (e.g. `"EPRI-KWU-CE|Baker-Just"`) are still accepted, with a
+      deprecation warning.
+
+options:
+  - key: kinetics
+    type: word|dict
+    required: true
+    py:
+      type: "kinetics.KineticsName | kinetics.OxidationKinetics"
+      imports:
+        - "from . import kinetics"
+    description: |
+      Oxidation kinetics model, a word (`kinetics EpriKwuCe;`) or a
+      dictionary with the keyword `type` when the model has inputs.
+      Low-temperature models (with the option `highT`): `EpriKwuCe`,
+      `EpriSli`, `MatproCorrosPwr`, `MatproCorrosBwr`. High-temperature
+      models: `BakerJust`, `CathcartPawelPraterCourtright`,
+      `LeistikovPraterCourtright`. `none` keeps the oxide thickness of the
+      start time (pre-oxidised rod).
+
+  - key: oxideConductivity
+    type: word|dict
+    required: false
+    default: Kingery
+    py:
+      type: "oxideConductivity.OxideConductivityName | oxideConductivity.OxideConductivity"
+      imports:
+        - "from . import oxideConductivity"
+    description: |
+      Oxide thermal conductivity model, a word or a dictionary with the
+      keyword `type`: `Kingery` (default, older MATPRO cubic fit, about
+      2.0 W/m/K at 600 K), `MATPRO` (linear fit for black oxide, about
+      0.94 W/m/K at 600 K) or `constant` (keyword `k`).
+
+usage:
+  - snippet: |
+      cladOuter
+      {
+          type                oxideLayer;
+          kinetics            EpriKwuCe;
+          oxideConductivity   MATPRO;
+      }
+
+  - comment: |
+      Appendix K setting: Baker-Just above the upper limit of the
+      low-temperature model.
+    snippet: |
+      cladOuter
+      {
+          type                oxideLayer;
+          kinetics            { type EpriSli; highT BakerJust; Li 2.2; Sn 1.3; Fe 50; }
+          oxideConductivity   { type constant; k 1.5; }
+      }

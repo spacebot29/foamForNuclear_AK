@@ -8,8 +8,8 @@ set -o pipefail
 
 uniformStrength()
 {
-    # Remove the Weibull lines of the damage dictionary
-    sed -i "/weibullModulus\|weibullReferenceVolume\|seed  /d" \
+    # Uniform cracking stress equal to the Weibull mean
+    sed -i "s/^\( *crackingStress *\){.* mean *\([^;]*\);.*}$/\1\2;/" \
         $1/constant/solverDict
 }
 
@@ -17,7 +17,7 @@ axisymmetricDamage()
 {
     # $2 smeared radial cracks on the wedge, extra damage entries in $3
     sed -i "s/^\( *type *\)smearedCracking;/\1smearedCrackingAxisymmetric;/; \
-        s/^\( *fractureEnergy .*\)$/\1\n            nRadialCracks           $2;$3/" \
+        s/^\( *fractureEnergy .*\)$/\1\n            crackPlanes             { nRadial $2; }$3/" \
         $1/constant/solverDict
 }
 

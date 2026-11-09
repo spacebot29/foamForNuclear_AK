@@ -148,7 +148,7 @@ Foam::smallStrainIncUpdated::smallStrainIncUpdated
     // start of the next step
     if (multiMaterialCorrection_)
     {
-        readDf("DDf");
+        setupDf("DDf");
     }
 
     if(updateMesh_)
