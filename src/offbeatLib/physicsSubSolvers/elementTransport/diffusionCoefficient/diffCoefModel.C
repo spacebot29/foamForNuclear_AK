@@ -123,4 +123,33 @@ Foam::diffCoefModel::~diffCoefModel()
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
+void Foam::diffCoefModel::setCracked
+(
+    volScalarField& sf,
+    const labelList& addr
+) const
+{
+    // Diffusion coefficient of a cracked layer [m2/s]
+    static const scalar Dcracked = 1e-6;
+
+    forAll(addr, i)
+    {
+        const label cellI = addr[i];
+        sf[cellI] = Dcracked;
+
+        const cell& c = mesh_.cells()[cellI];
+        forAll(c, faceI)
+        {
+            const label patchID = mesh_.boundaryMesh().whichPatch(c[faceI]);
+            if (patchID > -1 && sf.boundaryField()[patchID].size())
+            {
+                const label faceID =
+                    mesh_.boundaryMesh()[patchID].whichFace(c[faceI]);
+                sf.boundaryFieldRef()[patchID][faceID] = Dcracked;
+            }
+        }
+    }
+}
+
+
 // ************************************************************************* //

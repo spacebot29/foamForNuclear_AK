@@ -114,9 +114,9 @@ const
         // constant temperature equal to Tref
         if
         (
-            nominalValue.xx() < 1e-7 &&
-            nominalValue.yy() < 1e-7 &&
-            nominalValue.zz() < 1e-7
+            mag(nominalValue.xx()) < 1e-7 &&
+            mag(nominalValue.yy()) < 1e-7 &&
+            mag(nominalValue.zz()) < 1e-7
         )
         {
             nominalValue *= 0;

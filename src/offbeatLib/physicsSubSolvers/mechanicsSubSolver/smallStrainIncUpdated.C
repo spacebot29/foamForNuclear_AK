@@ -144,6 +144,13 @@ Foam::smallStrainIncUpdated::smallStrainIncUpdated
                 << "Are you re-starting a simulation?" << endl;
     }
 
+    // Face displacement of the last step: the mesh moves with it at the
+    // start of the next step
+    if (multiMaterialCorrection_)
+    {
+        readDf("DDf");
+    }
+
     if(updateMesh_)
     {
         referenceMesh_.reset
@@ -239,7 +246,7 @@ void Foam::smallStrainIncUpdated::correct()
     // Apply multi-material corrections
     if (multiMaterialCorrection_)
     {
-        materialInterface_->correct();
+        materialInterface_->update();
     }
 
     List<Tuple2<label, vector> > refPairs;

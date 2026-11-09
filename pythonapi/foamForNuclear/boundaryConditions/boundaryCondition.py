@@ -58,7 +58,7 @@ _PATCH_TYPES = {
     "epsilonWallFunction", "kqRWallFunction", "nutkWallFunction",
     "fixedMassFlowRate",
     # OFFBEAT
-    "resistiveGap", "fuelRodGap", "fuelRodGapFalcon", "gapContact", "tractionDisplacement", "coolantPressure",
+    "resistiveGap", "fuelRodGap", "fuelRodGapFalcon", "trisoGap", "concentrationCoupled", "contact", "gapContact", "tractionDisplacement", "coolantPressure",
     "fixedDisplacementZeroShear", "plenumSpringPressure", "topCladRingPressure",
     "implicitGapContact", "gapPressure",
     "unilateralContact",

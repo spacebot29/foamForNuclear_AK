@@ -13,6 +13,14 @@ from _config import MAT, CASES, T_IRRAD, T_IRRAD_END, VHGR, FAST_FLUX_RATE
 um = 1e-6
 
 
+def _sic_diffusion(cfg: dict, species: list, **kw):
+    """SiC model; with "sic_cs" the Cs coefficient is a doubleArrhenius."""
+    if cfg.get("sic_cs") is None:
+        return dm.SiCArrhenius(**kw)
+    return {sp: dm.DoubleArrhenius(**cfg["sic_cs"]) if sp == "Cs" else dm.SiCArrhenius(**kw)
+            for sp in species}
+
+
 def _temperature_table(cfg: dict) -> list:
     """Irradiation at T_IRRAD for 500 efpd, then step(s) to heating temperature(s)."""
     T_heat = cfg["T_heat"]
@@ -78,15 +86,15 @@ def build_case(case_id: str = "case_4a"):
         if name == "Kernel":
             mat_list.append(materials.UO2(
                 name="Kernel",
-                enrichment=0.025,
+                enrichment=0.08,
                 rGrain=6e-6,
-                densityFraction=0.95,
+                densityFraction=10810.0/10960.0,   # 10.81 g/cm3 (TECDOC Table 10.2)
                 theoreticalDensity=10960.0,
                 isotopes={
                     "U": ActinideDict(
                         ratioOverMetal=1.0,
                         massNumbers=[235, 238],
-                        weightFractions=[0.025, 0.975],
+                        weightFractions=[0.08, 0.92],
                     )
                 },
             ))
@@ -115,7 +123,7 @@ def build_case(case_id: str = "case_4a"):
         materials=zone_names,
     )
 
-    sic_model = dm.SiCArrhenius(failureTime=cfg.get("sic_failure_time"))
+    sic_kw = dict(failureTime=cfg.get("sic_failure_time"))
     pyc_model = dm.PyCArrhenius(failureTime=cfg.get("pyc_failure_time"))
 
     if cfg.get("include_kr"):
@@ -125,7 +133,7 @@ def build_case(case_id: str = "case_4a"):
                 "Kernel":    dm.UO2Arrhenius(),
                 "Buffer":    dm.SingleArrhenius(d1=1e-8, q1=0.0),
                 "IPyC|OPyC": pyc_model,
-                "SiC":       sic_model,
+                "SiC":       _sic_diffusion(cfg, ["Cs", "Kr"], **sic_kw),
             },
             yield_={
                 "Kernel": {
@@ -141,7 +149,7 @@ def build_case(case_id: str = "case_4a"):
                 "Kernel":    dm.UO2Arrhenius(),
                 "Buffer":    dm.SingleArrhenius(d1=1e-8, q1=0.0),
                 "IPyC|OPyC": pyc_model,
-                "SiC":       sic_model,
+                "SiC":       _sic_diffusion(cfg, ["Cs", "Ag"], **sic_kw),
             },
             yield_={
                 "Kernel": {

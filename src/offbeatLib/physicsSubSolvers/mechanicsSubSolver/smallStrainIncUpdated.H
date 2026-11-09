@@ -214,7 +214,8 @@ public:
                 (
                     mesh_, 
                     DD_,
-                    !rheo_.modifiedPlaneStrain()
+                    !rheo_.modifiedPlaneStrain(),
+                    Df_.valid() ? Df_.get() : nullptr
                 );
             }
         }; 

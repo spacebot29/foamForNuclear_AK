@@ -29,6 +29,8 @@ License
 #include "mechanicsSubSolver.H"
 #include "fvc.H"
 #include "reverseLinear.H"
+#include "harmonic.H"
+#include "linear.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -116,27 +118,10 @@ Foam::mechanicsSubSolver::correctedDivSigmaExp
     // Multi-material derivation imposes a RhieChow approach
     if (multiMaterialCorrection_)
     {
-        // Normal vectors
-        surfaceVectorField nf = mesh().Sf()/mesh().magSf();  
-
-        // Delta vectors
-        surfaceVectorField deltaf = mesh().delta();
-
-        // Non-orthogonal correction vectors
-        surfaceVectorField k = (nf - deltaf/(nf&deltaf));
-
-        // Reverse-linear interpolated surface gradient 
-        surfaceTensorField gradDf = 
-            reverseLinear<tensor>(mesh()).interpolate(gradD);
-
-        // Reverse-linear interpolated explicit stress component
-        // (the sigmaExp BCs have been set to zeroGradient)
-        surfaceTensorField sigma_f = 
-        twoMuLambda_f
-        *reverseLinear<tensor>(mesh()).interpolate(sigmaExp/twoMuLambda);
-        
-        divSigmaExp = fvc::div( mesh().Sf() & sigma_f) 
-        + fvc::div(twoMuLambda_f*mesh().magSf()* k & gradDf);
+        divSigmaExp = fvc::div
+        (
+            multiMaterialSigmaExpFlux(sigmaExp, twoMuLambda, twoMuLambda_f, gradD)
+        );
     }
     else if (RhieChowCorrection_)
     {

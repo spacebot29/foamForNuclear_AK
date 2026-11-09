@@ -29,6 +29,13 @@ License
 #include "UO2.H"
 #include "wordRe.H"
 #include "uniformDimensionedFields.H"
+#include "processorPolyPatch.H"
+#include "cyclicPolyPatch.H"
+#include "wedgePolyPatch.H"
+#include "emptyPolyPatch.H"
+#include "symmetryPolyPatch.H"
+#include "symmetryPlanePolyPatch.H"
+#include "globalOptions.H"
 
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
@@ -43,7 +50,6 @@ namespace Foam
         dictionary
     );
 
-    static const scalar eJPerFission = 3.2e-11;   // J per fission event
     static const scalar Na           = 6.0221408e23; // Avogadro constant
 }
 
@@ -55,7 +61,10 @@ void Foam::fissionProductsDiffusionSolver::updateCoefficients()
     scalarField Bu(mesh_.nCells(), scalar(0));
     if (Bu_) Bu = scalarField(Bu_->primitiveField());
 
-    const scalarField  f  = Q_.primitiveField() / eJPerFission;
+    const globalOptions& globalOpt
+    (mesh_.lookupObject<globalOptions>("globalOptions"));
+
+    const scalarField  f  = Q_.primitiveField() / globalOpt.energyPerFission();
 
     const labelListList& matAddrList = mat_.matAddrList();
 
@@ -100,18 +109,48 @@ void Foam::fissionProductsDiffusionSolver::outputInfo()
 
     forAll(FpNames_, i)
     {
-        Fpleft_[i]    = gSum(volume * Fp_[i]());
+        const volScalarField& Fp = Fp_[i]();
+
+        Fpleft_[i]    = gSum(volume * Fp);
         totalProd_[i] = totalProdPrev_[i]
                       + gSum(volume * s_[i]()) * dT;
 
-        const scalar inventoryOld =
-            gSum(volume * Fp_[i]().oldTime().internalField());
+        // Decay inside the domain (implicit: end-of-step inventory)
+        decayed_[i] = decayedPrev_[i] + lambda_[i]*Fpleft_[i]*dT;
 
-        const scalar deltaReleased =
-            inventoryOld - Fpleft_[i] + gSum(volume * s_[i]()) * dT;
+        // Outflow through the physical boundaries, with the same face
+        // diffusivity and normal gradient as the laplacian
+        scalar outflow(0);
+        forAll(Fp.boundaryField(), patchI)
+        {
+            const polyPatch& pp = mesh_.boundaryMesh()[patchI];
 
-        releasedInc_[i] = deltaReleased / max(dT, SMALL);
-        released_[i]    = releasedPrev_[i] + deltaReleased;
+            if
+            (
+                isA<processorPolyPatch>(pp)
+             || isA<cyclicPolyPatch>(pp)
+             || isA<wedgePolyPatch>(pp)
+             || isA<emptyPolyPatch>(pp)
+             || isA<symmetryPolyPatch>(pp)
+             || isA<symmetryPlanePolyPatch>(pp)
+             || Fp.boundaryField()[patchI].coupled()
+            )
+            {
+                continue;
+            }
+
+            outflow -= sum
+            (
+                diff_[i]().boundaryField()[patchI]
+               *Fp.boundaryField()[patchI].snGrad()
+               *mesh_.magSf().boundaryField()[patchI]
+            );
+        }
+        reduce(outflow, sumOp<scalar>());
+
+        releasedInc_[i]  = outflow;
+        releasedRaw_[i]  = releasedRawPrev_[i] + outflow*dT;
+        released_[i]     = releasedPrev_[i]*exp(-lambda_[i]*dT) + outflow*dT;
     }
 }
 
@@ -148,7 +187,19 @@ Foam::fissionProductsDiffusionSolver::fissionProductsDiffusionSolver
     totalProdPrev_(),
     Fpleft_(),
     enrichment_(0),
-    FpNames_()
+    FpNames_(),
+    state_
+    (
+        IOobject
+        (
+            "fissionProductsDiffusion",
+            mesh.time().timeName(),
+            "uniform",
+            mesh,
+            IOobject::READ_IF_PRESENT,
+            IOobject::AUTO_WRITE
+        )
+    )
 {
     const dictionary FpDict =
         elementTransportDict.subOrEmptyDict("FpDiffusionOptions");
@@ -239,6 +290,18 @@ Foam::fissionProductsDiffusionSolver::fissionProductsDiffusionSolver
     releasedInc_.resize(nSpec, 0);
     releasedPrev_.resize(nSpec, 0);
     released_.resize(nSpec, 0);
+    decayed_.resize(nSpec, 0);
+    decayedPrev_.resize(nSpec, 0);
+    releasedRaw_.resize(nSpec, 0);
+    releasedRawPrev_.resize(nSpec, 0);
+
+    // Decay constants [1/s], keyed by species (default 0: no decay)
+    const dictionary& decayDict = FpDict.subOrEmptyDict("decayConstant");
+    lambda_.resize(nSpec, 0);
+    forAll(FpNames_, k)
+    {
+        lambda_[k] = decayDict.lookupOrDefault<scalar>(FpNames_[k], 0);
+    }
     totalInitial_.resize(nSpec, 0);
     totalProd_.resize(nSpec, 0);
     totalProdPrev_.resize(nSpec, 0);
@@ -326,6 +389,27 @@ Foam::fissionProductsDiffusionSolver::fissionProductsDiffusionSolver
         Fp_[k]().correctBoundaryConditions();
     }
 
+    // Restart: the stored values replace the recomputed initial inventory
+    if (state_.found("species"))
+    {
+        if (wordList(state_.lookup("species")) != FpNames_)
+        {
+            FatalIOErrorInFunction(state_)
+                << "Species " << wordList(state_.lookup("species"))
+                << " on disk differ from " << FpNames_
+                << exit(FatalIOError);
+        }
+
+        state_.readEntry("released", released_);
+        state_.readEntry("releasedRaw", releasedRaw_);
+        state_.readEntry("decayed", decayed_);
+        state_.readEntry("totalProd", totalProd_);
+        state_.readEntry("totalInitial", totalInitial_);
+
+        Info<< "Fission products diffusion: inventories read from "
+            << state_.objectPath() << endl;
+    }
+
     updateCoefficients();
 
     // Register uniformDimensionedScalarFields per species for function-object access
@@ -373,7 +457,8 @@ void Foam::fissionProductsDiffusionSolver::correctFp
 (
     volScalarField& Fp,
     const volScalarField& diffFp,
-    const volScalarField& s
+    const volScalarField& s,
+    const scalar lambda
 )
 {
     label nInnerIter = 0;
@@ -388,6 +473,7 @@ void Foam::fissionProductsDiffusionSolver::correctFp
         (
               fvm::ddt(Fp)
             - fvm::laplacian(diffFp, Fp, "laplacianFp")
+            + fvm::Sp(dimensionedScalar(dimless/dimTime, lambda), Fp)
          ==
             s
         );
@@ -429,15 +515,17 @@ void Foam::fissionProductsDiffusionSolver::correct()
 
     if (mesh_.time().timeIndex() != timeIndex_)
     {
-        releasedPrev_ = released_;
-        totalProdPrev_ = totalProd_;
-        timeIndex_    = mesh_.time().timeIndex();
+        releasedPrev_    = released_;
+        releasedRawPrev_ = releasedRaw_;
+        decayedPrev_     = decayed_;
+        totalProdPrev_   = totalProd_;
+        timeIndex_       = mesh_.time().timeIndex();
     }
 
     scalarList residualFp(FpNames_.size());
     forAll(FpNames_, i)
     {
-        correctFp(Fp_[i](), diff_[i](), s_[i]());
+        correctFp(Fp_[i](), diff_[i](), s_[i](), lambda_[i]);
         residualFp[i] = initialResidual_;
     }
 
@@ -445,18 +533,36 @@ void Foam::fissionProductsDiffusionSolver::correct()
 
     outputInfo();
 
+    // Inventories to be written
+    state_.set("species", FpNames_);
+    state_.set("released", released_);
+    state_.set("releasedRaw", releasedRaw_);
+    state_.set("decayed", decayed_);
+    state_.set("totalProd", totalProd_);
+    state_.set("totalInitial", totalInitial_);
+
     Info << "Fission products transport:" << endl;
     forAll(FpNames_, i)
     {
+        // Fraction of the existing amount that is outside the domain
+        // (equal to released/(initial + produced) without decay)
         const scalar releaseFraction = min
         (
             max
             (
-                released_[i] / max(VSMALL, totalProd_[i] + totalInitial_[i]),
+                released_[i] / max(VSMALL, released_[i] + Fpleft_[i]),
                 scalar(0)
             ),
             scalar(1)
         );
+
+        // Mass balance check: initial + produced - decayed - inventory
+        // - outflow, relative to initial + produced
+        const scalar balanceError =
+            (
+                totalInitial_[i] + totalProd_[i] - decayed_[i]
+              - Fpleft_[i] - releasedRaw_[i]
+            )/max(VSMALL, totalInitial_[i] + totalProd_[i]);
 
         // Keep registered scalars current so function objects and the app can read them
         mesh_.lookupObjectRef<uniformDimensionedScalarField>
@@ -473,7 +579,9 @@ void Foam::fissionProductsDiffusionSolver::correct()
              << tab << "Production of " << FpNames_[i] << ": "       << totalProd_[i]   << nl
              << tab << "Released "  << FpNames_[i] << " amount: "    << released_[i]    << nl
              << tab << "Remained "  << FpNames_[i] << " amount: "    << Fpleft_[i]      << nl
-             << tab << "Fraction of " << FpNames_[i] << " release: " << releaseFraction << nl;
+             << tab << "Decayed "   << FpNames_[i] << " amount: "    << decayed_[i]     << nl
+             << tab << "Fraction of " << FpNames_[i] << " release: " << releaseFraction << nl
+             << tab << "Mass balance error " << FpNames_[i] << ": "  << balanceError    << nl;
     }
     Info << endl;
 }

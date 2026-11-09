@@ -104,6 +104,10 @@ protected:
         
         //- Density [kg/m3]
         volScalarField rho_;
+
+        //- Reference density before volume rescaling [kg/m3]
+        //  (registered only with updated-mesh solvers)
+        autoPtr<volScalarField> rhoRef_;
         
         //- Specific heat capacity [J/kg.K]
         volScalarField Cp_;

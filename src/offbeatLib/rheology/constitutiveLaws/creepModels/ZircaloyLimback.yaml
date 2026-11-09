@@ -18,14 +18,14 @@ options:
     required: false
     default: fastFlux
     description: |
-      Name of the fast neutron flux field (n/m²·s) in the mesh registry.
+      Name of the fast neutron flux field (n/cm²/s) in the mesh registry.
 
   - key: fastFluenceName
     type: word
     required: false
     default: fastFluence
     description: |
-      Name of the cumulated fast neutron fluence field (n/m²) in the mesh
+      Name of the cumulated fast neutron fluence field (n/cm²) in the mesh
       registry.
 
   - key: cladType

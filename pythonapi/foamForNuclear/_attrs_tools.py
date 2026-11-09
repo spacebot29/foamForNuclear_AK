@@ -230,7 +230,13 @@ def auto_type_validator(_cls, fields):
 
                 field_name = f.name  # bind now (avoid late-binding closure bug)
 
-                def conv(value):
+                def conv(
+                    value,
+                    key_type=key_type,
+                    value_type=value_type,
+                    has_None=has_None,
+                    field_name=field_name,
+                ):
                     if value is None:
                         return None if has_None else value
                     if isinstance(value, CheckedOpenFOAMDict):
@@ -292,7 +298,12 @@ def auto_type_validator(_cls, fields):
 
                 field_name = f.name  # bind now (avoid late-binding closure bug)
 
-                def conv(value):
+                def conv(
+                    value,
+                    elem_type=elem_type,
+                    has_None=has_None,
+                    field_name=field_name,
+                ):
                     if value is None:
                         return None if has_None else value
                     if isinstance(value, CheckedOpenFOAMList):
@@ -336,21 +347,21 @@ def auto_type_validator(_cls, fields):
 
                     validator = v.optional(base_validator)
 
-                    def conv(value):
+                    def conv(value, elem_type=elem_type, field_name=f.name):
                         if value is None:
                             return None
                         if isinstance(value, CheckedOpenFOAMList):
                             return value
                         if isinstance(value, (list, tuple, set)):
-                            return CheckedOpenFOAMList(elem_type, f.name, value)
+                            return CheckedOpenFOAMList(elem_type, field_name, value)
                         if isinstance(elem_type, type) and isinstance(value, elem_type):
-                            return CheckedOpenFOAMList(elem_type, f.name, [value])
+                            return CheckedOpenFOAMList(elem_type, field_name, [value])
                         try:
-                            return CheckedOpenFOAMList(elem_type, f.name, list(value))
+                            return CheckedOpenFOAMList(elem_type, field_name, list(value))
                         except TypeError:
                             raise TypeError(
                                 f"Cannot convert value {value!r} to "
-                                f"CheckedOpenFOAMList[{elem_type}] for field '{f.name}'"
+                                f"CheckedOpenFOAMList[{elem_type}] for field '{field_name}'"
                             )
 
                     f = f.evolve(
@@ -383,19 +394,24 @@ def auto_type_validator(_cls, fields):
 
                     validator = v.optional(base_validator)
 
-                    def conv(value):
+                    def conv(
+                        value,
+                        key_type=key_type,
+                        value_type=value_type,
+                        field_name=f.name,
+                    ):
                         if value is None:
                             return None
                         if isinstance(value, CheckedOpenFOAMDict):
                             return value
                         if isinstance(value, dict):
-                            return CheckedOpenFOAMDict(key_type, value_type, f.name, value)
+                            return CheckedOpenFOAMDict(key_type, value_type, field_name, value)
                         try:
-                            return CheckedOpenFOAMDict(key_type, value_type, f.name, dict(value))
+                            return CheckedOpenFOAMDict(key_type, value_type, field_name, dict(value))
                         except TypeError:
                             raise TypeError(
                                 f"Cannot convert value {value!r} to "
-                                f"CheckedOpenFOAMDict[{key_type}, {value_type}] for field '{f.name}'"
+                                f"CheckedOpenFOAMDict[{key_type}, {value_type}] for field '{field_name}'"
                             )
 
                     f = f.evolve(

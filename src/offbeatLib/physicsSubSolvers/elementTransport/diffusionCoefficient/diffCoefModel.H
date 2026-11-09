@@ -89,6 +89,9 @@ protected:
             return crackFp_ || mesh_.time().value() >= failureTime_;
         }
 
+        //- Set the cracked-layer diffusion coefficient in cells and faces
+        void setCracked(volScalarField& sf, const labelList& addr) const;
+
         wordList FpNamesMat_;
 
         scalarList d1_;

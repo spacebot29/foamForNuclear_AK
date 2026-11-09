@@ -4,6 +4,10 @@ description: |
   - `defaultWeights` for internal faces within a cellZone
   - `interfaceWeights` for interface faces between different cellZones
 
+  The weight also sets the face modulus: 1 is the harmonic average of 2mu+lambda,
+  0 the linear average. Bonded material interfaces need `interfaceWeights 1`;
+  a lower value gives a warning at start-up.
+
 options:
   - key: defaultWeights
     type: scalar

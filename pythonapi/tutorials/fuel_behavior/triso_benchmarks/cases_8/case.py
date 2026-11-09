@@ -96,7 +96,11 @@ def build_case(case_id: str = "case_8"):
     ]
 
     case.thermalSolver   = offbeat.thermal_solver.SolidConduction()
-    case.mechanicsSolver = offbeat.mechanics_solver.SmallStrain(cylindricalStress=True)
+    case.mechanicsSolver = offbeat.mechanics_solver.LargeStrainTotLag(cylindricalStress=True, strainTensor="Hencky")
+    # Tight outer-loop tolerance: the SiC stress is a small difference of large
+    # PyC terms (default 1e-6 leaves ~0.3 MPa iteration error in case 7)
+    case.solver.stressAnalysis.D = [1e-9, 1, 1e-9]
+    case.solver.stressAnalysis.absErrD = 1e-12
     case.rheology        = offbeat.rheology.Standard(thermalExpansion=False)
 
     case.fastFlux = offbeat.fast_flux.TimeDependentAxialProfile(
@@ -108,13 +112,18 @@ def build_case(case_id: str = "case_8"):
     r_in  = cfg["inner_radius"] * um
     r_out = r_in + sum(t for _, t, _ in cfg["layers"]) * um
 
-    case.functions = [functions.Graph(
-        name="radialProfile", start=[r_in - 1e-6, 0.0, 0.0], end=[r_out + 1e-6, 0.0, 0.0],
-        graph_type="midPoint",
-        fields=["T", "sigma"], nPoints=50, axis="x",
-        writeControl="timeStep",
-        interpolationScheme="cellPointFace",
-    )]
+    case.functions = [
+        functions.Graph(
+            name="radialProfile", start=[r_in - 1e-6, 0.0, 0.0], end=[r_out + 1e-6, 0.0, 0.0],
+            graph_type="midPoint",
+            fields=["T", "sigma"], nPoints=50, axis="x",
+            writeControl="timeStep",
+            interpolationScheme="cellPointFace",
+        ),
+        # Radial stress at the IPyC/SiC interface every step (debonding check)
+        functions.WeibullFailure(name="interfaceStress",
+                                 interfaces=[("IPyC", "SiC")]),
+    ]
 
     case.settings.endTime       = cfg["endTime"]
     case.settings.deltaT        = cfg["deltaT"]

@@ -71,6 +71,7 @@ SERIES_STYLE = {
     "Japan":  dict(color="#7f7f7f", lw=1.5),   # Japan
     "Turkey": dict(color="#bcbd22", lw=1.5),   # Turkey
     "Russia": dict(color="#17becf", lw=1.5),   # Russia
+    "German": dict(color="#000000", lw=1.5),   # Germany (cases 9-13)
 }
 
 # Aliases: known spelling/formatting variants → canonical name above.

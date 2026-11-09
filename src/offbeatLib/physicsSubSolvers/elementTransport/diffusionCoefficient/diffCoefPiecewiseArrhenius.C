@@ -78,6 +78,12 @@ void Foam::diffCoefPiecewiseArrhenius::updateCoef
     const word /*FpName*/
 )
 {
+    if (isCracked())
+    {
+        setCracked(sf, addr);
+        return;
+    }
+
     forAll(addr, i)
     {
         const label cellI = addr[i];

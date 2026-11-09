@@ -4,11 +4,26 @@ description: |
 
   .. math::
 
-     \frac{\partial C}{\partial t} - \nabla \cdot (D \nabla C) = S
+     \frac{\partial C}{\partial t} - \nabla \cdot (D \nabla C) + \lambda C = S
 
   Diffusion coefficients :math:`D` are provided by material-zone-specific
   ``diffCoefModel`` sub-classes. Source terms :math:`S` (fission yields) are
-  provided by per-zone ``fpYieldModel`` sub-classes.
+  provided by per-zone ``fpYieldModel`` sub-classes. :math:`\lambda` is the
+  optional decay constant of each species.
+
+  The released amount is the outflow through the physical boundaries
+  (:math:`-D \, \partial C/\partial n`, with the face diffusivity and normal
+  gradient of the laplacian; coupled patches such as a gap pair are not
+  counted); released atoms decay with the same
+  :math:`\lambda`. The release fraction is the released amount divided by the
+  released amount plus the inventory in the domain (without decay: released
+  divided by initial plus produced). A mass balance error (initial + produced
+  - decayed - inventory - outflow, relative to initial + produced) is printed
+  every time step; it should be close to zero when the equations are converged.
+
+  A gap between two meshes (e.g. the buffer-IPyC gap of a TRISO particle)
+  needs ``concentrationCoupled`` on both patches of each ``N_<species>``
+  field.
 
   Configuration uses a material-first format: the ``diffusion`` and ``yield``
   sub-dictionaries are keyed by zone name (or ``wordRe`` patterns), and
@@ -28,6 +43,13 @@ options:
       is a zone name (or regex pattern) mapping to a ``diffCoefModel`` sub-dictionary
       (``type`` + model-specific parameters). Per-species overrides can be nested
       inside the zone sub-dictionary.
+
+  - key: decayConstant
+    type: dict
+    required: false
+    description: |
+      Decay constant [1/s] per species, e.g. ``decayConstant { Cs 7.30e-10;
+      Ag 3.21e-8; }``. Species not listed do not decay (default 0).
 
   - key: yield
     type: dict

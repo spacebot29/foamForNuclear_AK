@@ -116,7 +116,8 @@ void Foam::diffCoefSiC::updateKrCoef
   {
       const label cellI = addr[i];
       scalar nominalValue;
-      if (T[cellI] < 1673.15)//Parfume:1626K, INL report: 1673.15K
+      // PARFUME switch (the two branches cross at 1626 K)
+      if (T[cellI] < 1626.0)
       {
         nominalValue = 8.6e-10 * exp(-326e3/8.31446/T[cellI]);
       }
@@ -137,7 +138,7 @@ void Foam::diffCoefSiC::updateKrCoef
           const label faceID = mesh_.boundaryMesh()[patchID].whichFace(c[faceI]);
           scalarField& diffP(sf.boundaryFieldRef()[patchID]);
           scalar nominalValueP;
-          if (Tp[faceID] < 1673.15)
+          if (Tp[faceID] < 1626.0)
           {
             nominalValueP = 8.6e-10 * exp(-326e3/8.31446/Tp[faceID]);
           }
@@ -225,33 +226,9 @@ void Foam::diffCoefSiC::updateCoef
     const word FpName
 )
 {
-  //1. If the material is considered broken, then the diffCoefs for all the species
-  //are set to 1e-6. //For Iaea benchmark Cases;
   if (isCracked())
   {
-    forAll(addr, i)
-    {
-      const label cellI = addr[i];
-      scalar nominalValue;
-      nominalValue = 1e-6;
-      sf[cellI] = nominalValue ;
-
-      const cell& c = mesh_.cells()[cellI];
-      forAll(c, faceI)
-      {
-        const label patchID = mesh_.boundaryMesh().whichPatch(c[faceI]);
-
-        if (patchID > -1 and sf.boundaryField()[patchID].size())
-        {
-          // Take references to patch fields
-          const label faceID = mesh_.boundaryMesh()[patchID].whichFace(c[faceI]);
-          scalarField& diffP(sf.boundaryFieldRef()[patchID]);
-          scalar nominalValueP;
-          nominalValueP = 1e-6;
-          diffP[faceID] = nominalValueP;
-          }
-       }
-    }
+    setCracked(sf, addr);
     return;
   }
   //2. If the parameters are provided by users, then use them even for Cs, Ag..(input has privilege)

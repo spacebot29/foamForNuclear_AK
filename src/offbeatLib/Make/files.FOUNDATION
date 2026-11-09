@@ -13,6 +13,8 @@ OpenFOAMNumerics/regionCoupledBaseOFFBEATGAMGInterface.C
 OpenFOAMNumerics/regionCoupledOFFBEATGAMGInterface.C
 OpenFOAMNumerics/regionCoupledOFFBEATGAMGInterfaceField.C
 
+OpenFOAMNumerics/interpolationSchemes/harmonicTensor/harmonicTensor.C
+
 OpenFOAMNumerics/logVolFields/eig3.C
 OpenFOAMNumerics/logVolFields/eig3Field.C
 OpenFOAMNumerics/logVolFields/logVolFields.C
@@ -198,6 +200,7 @@ $(constitutiveLaws)/creepModels/Steel1515TiAim1Tobbe.C
 $(constitutiveLaws)/creepModels/TobbeDINCreepModel.C
 $(constitutiveLaws)/creepModels/MatproCreepModel.C
 $(constitutiveLaws)/creepModels/creepModel.C
+$(constitutiveLaws)/creepModels/linearIrradiationCreepModel.C
 $(constitutiveLaws)/creepModels/ParfumeBufferCreepModel.C
 $(constitutiveLaws)/creepModels/ParfumePyCCreepModel.C
 $(constitutiveLaws)/creepModels/MonolithicSiCCreepModel.C
@@ -418,6 +421,7 @@ fvPatchFields/temperatureCoupled/resistiveGapFvPatchScalarField.C
 fvPatchFields/temperatureCoupled/fuelRodGapFvPatchScalarField.C
 fvPatchFields/temperatureCoupled/fuelRodGapFalconFvPatchScalarField.C
 fvPatchFields/temperatureCoupled/trisoGapFvPatchScalarField.C
+fvPatchFields/concentrationCoupled/concentrationCoupledFvPatchScalarField.C
 
 fvPatchFields/fixedTemperature/fixedTemperatureFvPatchScalarField.C
 fvPatchFields/fixedTemperature/timeDependentTemperatureFvPatchScalarField.C

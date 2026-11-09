@@ -102,3 +102,18 @@ def read_fp_release_at(case_id: str, t: float) -> dict[str, float]:
     species, arr = _read_fp_dat(case_id)
     idx = int(np.argmin(np.abs(arr[:, 0] - t)))
     return {sp: arr[idx, i + 1] for i, sp in enumerate(species)}
+
+
+def read_fp_history(case_id: str) -> tuple[np.ndarray, dict[str, np.ndarray]]:
+    """Return (times, {sp: release history})."""
+    species, arr = _read_fp_dat(case_id)
+    return arr[:, 0], {sp: arr[:, i + 1] for i, sp in enumerate(species)}
+
+
+def assert_within_factor(val: float, ref: float, factor: float, what: str):
+    """Assert ref/factor <= val <= ref*factor (for values read off log plots)."""
+    ratio = val / ref
+    assert 1.0/factor <= ratio <= factor, (
+        f"{what} = {val:.4g}, expected {ref:.4g} within a factor {factor} "
+        f"(ratio = {ratio:.3g})"
+    )

@@ -91,6 +91,24 @@ options:
     description: |
       Selects the pore velocity model used by the `UO2` material.
 
+  - key: oxygenMetalRatio
+    type: scalar
+    required: false
+    default: 2.0
+    description: |
+      Initial oxygen to metal ratio. Enters the fuel molar mass (heavy-metal and
+      oxygen number densities `N_<element>`, `N_O16`) and the `oxygenMetalRatio` field.
+
+  - key: carbonMetalRatio
+    type: scalar
+    required: false
+    default: 0.0
+    description: |
+      Carbon to metal ratio, for UCO kernels (e.g. UC$_{0.36}$O$_{1.51}$). Enters the
+      fuel molar mass, hence the heavy-metal number densities; if positive, the
+      carbon number density is written to `N_C12`. Thermo-mechanical properties stay
+      the UO$_2$ correlations (as in PARFUME, for lack of UCO data).
+
 usage:
   - comment: |
       Example of a `solverDict` materials entry using the `UO2` material model

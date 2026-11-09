@@ -196,6 +196,11 @@ Foam::trisoGapFvPatchScalarField::hGap() const
             hRad[i] = constant::physicoChemical::sigma.value()*
                       (T1 + T2)*(T1*T1 + T2*T2)/(1/eps1 + 1/eps2 - 1);
 
+            // Concentric spheres: radiative heat flow scales with the inner
+            // surface area, written here per unit area of this patch
+            const scalar rIn = min(r1_[i], r2_[i]);
+            hRad[i] *= sqr(rIn/max(r1_[i], SMALL));
+
         }
         // Contact HTC
         {
@@ -234,7 +239,22 @@ Foam::trisoGapFvPatchScalarField::hGap() const
         }
     }
 
-    hGap_ = relax_*(hGas + hRad + hContact) + (1 - relax_)*hGap_;
+    // Large strain: conductance per unit mesh area, da/dA = J|F^-T N|
+    // (F total Lagrangian, relF updated Lagrangian)
+    scalarField areaRatio(this->size(), 1.0);
+
+    const bool updatedMesh = db().foundObject<fvMesh>("referenceMesh");
+    const word FName(updatedMesh ? "relF" : "F");
+
+    if (db().foundObject<volTensorField>(FName))
+    {
+        const tensorField& Fp =
+            patch.lookupPatchField<volTensorField, tensor>(FName);
+
+        areaRatio = det(Fp)*mag(inv(Fp)().T() & patch.nf());
+    }
+
+    hGap_ = relax_*(hGas + hRad + hContact)*areaRatio + (1 - relax_)*hGap_;
 
     return (hGap_);
 }

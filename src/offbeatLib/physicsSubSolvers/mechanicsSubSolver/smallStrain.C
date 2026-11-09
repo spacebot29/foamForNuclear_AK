@@ -119,7 +119,7 @@ void Foam::smallStrain::correct()
     // Apply multi-material corrections
     if (multiMaterialCorrection_)
     {
-        materialInterface_->correct();
+        materialInterface_->update();
     }
     
     List<Tuple2<label, vector> > refPairs;

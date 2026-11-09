@@ -172,6 +172,23 @@ Foam::largeStrainUpdLag::largeStrainUpdLag
         ),
         det(relF_)
     ),
+    faceForce_
+    (
+        IOobject
+        (
+            "faceForce",
+            mesh_.time().timeName(),
+            mesh_,
+            IOobject::READ_IF_PRESENT,
+            (
+                multiMaterialCorrection_ && !rheo.modifiedPlaneStrain()
+              ? IOobject::AUTO_WRITE
+              : IOobject::NO_WRITE
+            )
+        ),
+        mesh_,
+        dimensionedVector("zero", dimForce, Zero)
+    ),
     referenceMesh_
     (        
        IOobject
@@ -219,12 +236,39 @@ Foam::largeStrainUpdLag::largeStrainUpdLag
                 << "Are you re-starting a simulation?" << endl;
     }
 
+    // Sign flips with the face orientation (decomposePar)
+    faceForce_.setOriented();
+
+    // Without a stored face force (new case or restart from another build)
+    // start from the face force of the current stress
+    if
+    (
+        multiMaterialCorrection_
+     && !rheo.modifiedPlaneStrain()
+     && !IOobject
+        (
+            "faceForce", mesh_.time().timeName(), mesh_, IOobject::NO_READ
+        ).typeHeaderOk<surfaceVectorField>(true)
+    )
+    {
+        faceForce_ = mesh_.Sf() & fvc::interpolate(sigma_);
+    }
+
+    // Face displacement of the last step: the mesh moves with it at the
+    // start of the next step
+    if (multiMaterialCorrection_)
+    {
+        readDf("DDf");
+    }
+
     // Store old time fields
     D_.oldTime();
     DD_.oldTime();
     F_.oldTime();
     J_.oldTime();
     gradD_.oldTime();
+    sigma_.oldTime();
+    faceForce_.oldTime();
             
     if
     (
@@ -295,7 +339,7 @@ void Foam::largeStrainUpdLag::correct()
     // Apply multi-material corrections
     if (multiMaterialCorrection_)
     {
-        materialInterface_->correct();
+        materialInterface_->update();
     }
     
     List<Tuple2<label, vector> > refPairs;
@@ -315,6 +359,11 @@ void Foam::largeStrainUpdLag::correct()
     // New cracks may start where the previous time step ended above the
     // strength
     rheo_.correctDamageInitiation();
+
+    // Incremental equation with the stored face force of the previous step
+    // (needs the multi-material face fluxes)
+    const bool storedFaceForce =
+        multiMaterialCorrection_ && !rheo_.modifiedPlaneStrain();
 
     // Inner loop convergence variables
     int nInnerIter(0);
@@ -342,9 +391,40 @@ void Foam::largeStrainUpdLag::correct()
             (relJ_*(relFinv_ & sigma_))(), twoMuLambda, gradDD_);
 
         // Update the divergence of the explicit component of the stress
-        divSigmaExp_ = 
-        mechanicsSubSolver::correctedDivSigmaExp
-        (sigmaExp_, (relJ_*(relFinv_ & sigma_))(), twoMuLambda, twoMuLambda_f, DD_, gradDD_);        
+        if (storedFaceForce)
+        {
+            // Old face force of the previous step (compact, internal faces)
+            // plus the explicit increment; boundary faces take the old
+            // stress at the face
+            surfaceVectorField oldForce(faceForce_.oldTime());
+            forAll(oldForce.boundaryField(), patchi)
+            {
+                // Processor and cyclic faces keep the stored force
+                if (!oldForce.boundaryField()[patchi].coupled())
+                {
+                    oldForce.boundaryFieldRef()[patchi] =
+                        mesh_.Sf().boundaryField()[patchi]
+                      & sigma_.oldTime().boundaryField()[patchi];
+                }
+            }
+
+            divSigmaExp_ =
+                fvc::div
+                (
+                    multiMaterialSigmaExpFlux
+                    (
+                        (sigmaExp_ - sigma_.oldTime())(),
+                        twoMuLambda, twoMuLambda_f, gradDD_
+                    )
+                )
+              + fvc::div(oldForce);
+        }
+        else
+        {
+            divSigmaExp_ =
+            mechanicsSubSolver::correctedDivSigmaExp
+            (sigmaExp_, (relJ_*(relFinv_ & sigma_))(), twoMuLambda, twoMuLambda_f, DD_, gradDD_);
+        }
 
         // Couple implicit contact boundaries (if present)
         coupleBoundaries(DD_, true);
@@ -395,7 +475,16 @@ void Foam::largeStrainUpdLag::correct()
         D_ = D_.oldTime() + DD_;
         
         // Calculate gradient of incremental displacement
-        gradDD_ = mechanicsSubSolver::correctedGradD(twoMuLambda, DD_, gradDD_, sigmaExp_);
+        // (with the stored face force the interface correction uses only the
+        // explicit stress increment: the jump of the old stress is not part
+        // of the increment DD)
+        gradDD_ = mechanicsSubSolver::correctedGradD
+        (
+            twoMuLambda,
+            DD_,
+            gradDD_,
+            storedFaceForce ? (sigmaExp_ - sigma_.oldTime())() : sigmaExp_
+        );
         
         // Calculate gradient of total displacement
         gradD_ = gradD_.oldTime() + gradDD_;
@@ -486,6 +575,27 @@ void Foam::largeStrainUpdLag::correct()
         && nInnerIter < nCorrectors
     );
    
+    // Face force at the end of the step: old force plus the increment
+    if (storedFaceForce)
+    {
+        const volTensorField sigmaExpInc
+        (
+            mechanicsSubSolver::correctedSigmaExp
+            (
+                (relJ_*(relFinv_ & sigma_))(), twoMuLambda, gradDD_
+            )
+          - sigma_.oldTime()
+        );
+
+        faceForce_ =
+            faceForce_.oldTime()
+          + multiMaterialLaplacianFlux(twoMuLambda_f, DD_)
+          + multiMaterialSigmaExpFlux
+            (
+                sigmaExpInc, twoMuLambda, twoMuLambda_f, gradDD_
+            );
+    }
+
     // Transform stress and displacement in cyl. coord. (for output)
     correctCylindrical();
     // Transform stress and displacement in sph. coord. (for output)

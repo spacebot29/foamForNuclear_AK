@@ -2,9 +2,11 @@ description: |
   The `BufferParfume` conductivity model provides the thermal conductivity of
   the TRISO buffer layer as a function of its density.
 
-  The model reads the density field (by default `rho`) and uses an initial and a
-  theoretical density, together with an initial conductivity and a conductivity
-  at theoretical density.
+  The current density is the density field (by default `rho`); the initial
+  density is `initialDensity` if given, otherwise the reference density
+  (`rhoRef` with updated-mesh solvers, else the density field). Together with the theoretical density, the
+  initial conductivity and the conductivity at theoretical density, they
+  give the buffer conductivity.
 
   Theoretical density can be provided as an optional override in the
   `conductivity` sub-dictionary. If not provided there, it is expected in the
@@ -21,9 +23,9 @@ options:
   - key: initialDensity
     type: scalar
     required: false
-    default: 1000.0
     description: |
-      Initial density of the buffer material used by the model.
+      Initial density of the buffer material (kg/m3). If not given, the
+      reference (as-fabricated) density of the material is used.
 
   - key: theoreticalDensity
     type: scalar

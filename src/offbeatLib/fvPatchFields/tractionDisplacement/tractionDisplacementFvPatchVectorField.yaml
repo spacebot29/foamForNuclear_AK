@@ -10,6 +10,13 @@ description: |
   and :math:`p` is the pressure (positive = compressive, acting against the
   outward normal :math:`\hat{n}`).
 
+  With the large-strain solvers both are given on the deformed surface and
+  applied per unit mesh area with Nanson's formula
+  :math:`\hat{n}\,da = J\mathbf{F}^{-T}\mathbf{N}\,dA`: the imposed traction
+  is :math:`(da/dA)\,\boldsymbol{\tau}`, with :math:`\hat{n}` and
+  :math:`da/dA = J|\mathbf{F}^{-T}\mathbf{N}|` from ``F`` (total Lagrangian)
+  or ``relF`` (updated Lagrangian).
+
   Optionally a **plane-strain** or **flat-surface** approximation can be
   activated, and a **spring-dashpot** system can be attached to the patch for
   convergence stability.

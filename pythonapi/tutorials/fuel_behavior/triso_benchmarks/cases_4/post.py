@@ -169,7 +169,7 @@ def post(case_id: str):
             ax_ref.plot(x_real, y_real, **get_series_style(curve_name),
                         label=curve_name)
 
-        # ax_ref.plot(fluence / 1e25, all_series[series_key], **OFFBEAT_STYLE, label="OFFBEAT")
+        ax_ref.plot(fluence / 1e25, all_series[series_key], **OFFBEAT_STYLE, label="OFFBEAT")
         ax_ref.set_xlim(axes["xlim"])
         ax_ref.set_ylim(axes["ylim"])
         if "ytick_step" in axes:

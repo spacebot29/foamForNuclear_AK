@@ -21,6 +21,8 @@ from .fixedMassFlowRate import *
 from .fixedValue import *
 from .flowRateInletVelocity import *
 from .fuelRodGap import *
+from .concentrationCoupled import *
+from .contact import *
 from .gapContact import *
 from .gapPressure import *
 from .hydrogenTransport import *
@@ -50,6 +52,7 @@ from .slip import *
 from .topCladRingPressure import *
 from .totalPressure import *
 from .tractionDisplacement import *
+from .trisoGap import *
 from .uniformFixedValue import *
 from .unilateralContact import *
 from .coolantChannel import *

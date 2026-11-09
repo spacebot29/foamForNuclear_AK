@@ -165,8 +165,9 @@ void Foam::fuelMaterial::initFuelIsotopesField()
     // Define avogadro number
     const scalar nAvo(6.022e23);
 
-    // Define molar mass oxygen in g/mol;
+    // Define molar mass oxygen and carbon in g/mol;
     const scalar MMO(16);
+    const scalar MMC(12.011);
 
     // Compute density of this material
     const scalar TD(readScalar(materialModelDict_.lookup("theoreticalDensity")));
@@ -215,8 +216,8 @@ void Foam::fuelMaterial::initFuelIsotopesField()
         MM_HM += metalWeightFrac * list_MM_HM[i];
     }
 
-    // Add oxygen MM to MM fuel (only metals have been added for the moment)
-    const scalar MM_compound = MM_HM + OM_ * MMO;
+    // Add oxygen and carbon MM to MM fuel (only metals have been added for the moment)
+    const scalar MM_compound = MM_HM + OM_ * MMO + CM_ * MMC;
 
     // Compute number of moles per cm3 of the compound (HM)O2 - this is equal to number of moles of HM
     const scalar n_HM = (rho * 1000 / 1e6) / MM_compound;
@@ -325,6 +326,26 @@ void Foam::fuelMaterial::initFuelIsotopesField()
         const label cellI(addr_[k]);
         Noxygen[cellI] = N_O;
     }
+
+    // Carbon field only for carbide-containing fuel (UCO)
+    if (CM_ > 0)
+    {
+        volScalarField& Ncarbon =
+        createOrLookup<scalar>
+        (
+            mesh_,
+            "N_C12",
+            dimless/dimVolume,
+            0.0,
+            "zeroGradient"
+        );
+
+        forAll(addr_, k)
+        {
+            const label cellI(addr_[k]);
+            Ncarbon[cellI] = CM_ * N_HM;
+        }
+    }
 }
 
 // * * * * * * * * * * * * Protected Member Functions  * * * * * * * * * * * //
@@ -359,6 +380,7 @@ Foam::fuelMaterial::fuelMaterial
             "zeroGradient"
         )
     ),
+    CM_(materialModelDict_.lookupOrDefault("carbonMetalRatio", 0.0)),
     densityFrac_(readScalar(materialModelDict_.lookup("densityFraction"))),
     porosity_
     (

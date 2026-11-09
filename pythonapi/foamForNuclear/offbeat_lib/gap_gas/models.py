@@ -193,6 +193,7 @@ class TimeTabulated(GapGasModel):
     conductivity_A: dict[str, float] | None = None
     conductivity_B: dict[str, float] | None = None
 
+# === MANUAL BEGIN ===
 @ffn_define
 class TRISO(GapGasModel):
     """
@@ -202,18 +203,14 @@ class TRISO(GapGasModel):
     The gap gas state at the initial time (pressure and composition) must
     be separately provided via the gapGas file.
 
-    The model is similar to the Frapcon gap gas model in terms of assumptions
-    and gap volume evaluation strategy (ideal gas, free volume decomposition,
-    and volume estimation from bounding surfaces). See Frapcon documentation
-    for details on the gap volume algorithm.
+    The model is similar to the Frapcon gap gas model in terms of free volume
+    decomposition and volume estimation from bounding surfaces (see Frapcon
+    documentation for the gap volume algorithm). The gas follows the ideal gas
+    law or the Redlich-Kwong equation of state.
 
 
     Options
     -------
-    bufferPorosity : scalar
-        Porosity of the buffer layer.
-        (required: True)
-
     gapPatches : list[word]
         Patches defining the TRISO gap (e.g. bufferOuter ipycInner).
         (required: True)
@@ -231,12 +228,46 @@ class TRISO(GapGasModel):
         (default: 'Q'; required: False)
 
     COProductionModel : word
-        CO production model: 'Proksch' (default) or 'GA'.
+        CO production model: 'Proksch' (default), 'GA' or 'none' (no CO).
         (default: 'Proksch'; required: False)
 
-    model3D : bool
-        If true, interpret the modeled configuration as 3D.
+    recoilRange : scalar
+        Fission fragment range in the kernel (m). A fraction 3x/4 - x^3/16,
+        x = recoilRange/kernel radius, of the Xe and Kr produced goes directly
+        to the buffer; the rest follows the fgr model release. 0: no recoil.
+        (default: 0.0; required: False)
+
+    gapOverlap : bool
+        If true, a negative gap volume (buffer outer surface beyond the IPyC
+        inner surface) is kept and subtracted from the buffer pores: free volume
+        = IPyC cavity - kernel - buffer solid. For a buffer without contact.
         (default: False; required: False)
+
+    fissionFractionU : scalar
+        Fraction of fissions in U-235 (Proksch cap 0.40 fU + 0.85 fPu).
+        (default: 1.0; required: False)
+
+    fissionFractionPu : scalar
+        Fraction of fissions in Pu-239 and Pu-241 (Proksch cap).
+        (default: 0.0; required: False)
+
+    equationOfState : word
+        Equation of state of the gas: 'idealGas' (default) or 'RedlichKwong'.
+        (default: 'idealGas'; required: False)
+
+    criticalTemperature : dictionary[str, scalar]
+        Override the default critical temperatures (K) for RedlichKwong.
+        (required: False)
+
+    criticalPressure : dictionary[str, scalar]
+        Override the default critical pressures (Pa) for RedlichKwong.
+        (required: False)
+
+    bufferPorosity : scalar
+        Constant porosity of the buffer layer. If not given, the buffer gas
+        volume is the current buffer volume minus the buffer mass over the
+        theoreticalDensity of the buffer material.
+        (required: False)
 
     bufferZones : word
         Name of the cellZone corresponding to the buffer material.
@@ -245,11 +276,6 @@ class TRISO(GapGasModel):
     kernelZones : word
         Name of the cellZone corresponding to the fuel kernel material.
         (default: 'Kernel'; required: False)
-
-    bufferOuterPatches : word
-        Name of the patch on the outer buffer surface, used to compute buffer
-        volume via the divergence theorem.
-        (default: 'bufferOuter'; required: False)
 
     OuterPatch : word
         Name of the outer boundary patch of the TRISO particle, used by the
@@ -282,19 +308,25 @@ class TRISO(GapGasModel):
         (required: False)
     """
     TYPE: ClassVar[str] = 'TRISO'
-    bufferPorosity: float | int
     gapPatches: list[str]
     gapVolumeOffset: float | int
     gasReserveVolume: float | int
     heatSourceName: str = 'Q'
     COProductionModel: str = 'Proksch'
-    model3D: bool = False
+    recoilRange: float | int = 0.0
+    gapOverlap: bool = False
+    fissionFractionU: float | int = 1.0
+    fissionFractionPu: float | int = 0.0
+    equationOfState: str = 'idealGas'
+    criticalTemperature: dict[str, float] | None = None
+    criticalPressure: dict[str, float] | None = None
+    bufferPorosity: float | int | None = None
     bufferZones: str = 'Buffer'
     kernelZones: str = 'Kernel'
-    bufferOuterPatches: str = 'bufferOuter'
     OuterPatch: str = 'outer'
     gasReserveTemperature: float | int | None = None
     gasReserveTemperatureList: OffbeatTimeProfile | None = None
     speciesW: dict[str, float] | None = None
     conductivity_A: dict[str, float] | None = None
     conductivity_B: dict[str, float] | None = None
+# === MANUAL END ===

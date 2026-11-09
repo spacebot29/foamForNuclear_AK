@@ -834,6 +834,27 @@ class Displacement(Field):
         )
 
 
+class IncrementalDisplacement(Field):
+    """Incremental displacement `DD`, solved by the updated mechanics solvers."""
+    def __init__(
+            self,
+            internalField: Vector=None,
+            boundaryField: dict | OpenFOAMDict=None,
+            region: str="",
+            default_bc: Patch = ZeroGradient(),
+            time: int | float = 0.0
+        ):
+        super().__init__(
+            name="DD",
+            dimensions=Dimension(default="D"),
+            internalField=internalField,
+            boundaryField=boundaryField,
+            region=region,
+            default_bc=default_bc,
+            time=time
+        )
+
+
 # ffn Fields
 class Tliquid(Field):
     def __init__(

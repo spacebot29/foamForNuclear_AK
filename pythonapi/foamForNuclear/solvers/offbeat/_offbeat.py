@@ -12,6 +12,7 @@ from foamForNuclear.common import *
 from foamForNuclear.numerics import fvSchemes
 from foamForNuclear.numerics import fvSolution, fvSolutionSolver
 from foamForNuclear.mesh import Mesh
+from foamForNuclear.fields import GapGas
 from .._solvers import Solver
 from foamForNuclear.timeFolder import TimeFolder
 
@@ -22,6 +23,9 @@ from foamForNuclear._attrs_tools import auto_type_validator
 from io import StringIO
 
 import foamlib
+
+# Mechanics solvers that solve for the incremental displacement DD
+_INCREMENTAL_MECHANICS_SOLVERS = ("largeStrainUpdLag", "smallStrainIncrementalUpdated")
 
 def _register_transport_fvSolution(inst, value):
     """Add the fvSolution entries of the element transport fields when the
@@ -39,8 +43,11 @@ def _register_transport_fvSolution(inst, value):
         return
 
     if isinstance(value, FpDiffusion) and "N_.*" not in fvSol.solvers:
+        # Fully converged linear solve, no relaxation: the transport equation is
+        # linear in N and the release is accounted from the converged field
         fvSol.solvers["N_.*"] = copy(fvSol.solvers["T"])
-        inst.add_relaxation_on_field("N_.*", 0.9)
+        fvSol.solvers["N_.*"].relTol = 0
+        fvSol.solvers["N_.*"].tolerance = 1e-14
 
     # Css is asymmetric (Soret flux); Cpp only has a diagonal
     if isinstance(value, HNGD):
@@ -288,7 +295,7 @@ class Offbeat(Solver):
         if (self.mechanicsSolver is not None and
             self.mechanicsSolver.TYPE != "fromLatestTime" and
             self.mechanicsSolver.TYPE != "constant"):
-            solverFields += ["D"]
+            solverFields += [self.displacement_field_name]
         if (self.is_offbeat_solver):
             solverFields += []
         if (self.is_extended_thermomechanics_solver):
@@ -463,8 +470,58 @@ class Offbeat(Solver):
             f.write(buf.getvalue())
 
 
+    @property
+    def displacement_field_name(self) -> str:
+        """Displacement field solved by the mechanics solver: `DD` for the
+        updated (incremental) solvers, `D` otherwise."""
+        if (self.mechanicsSolver is not None and
+            self.mechanicsSolver.TYPE in _INCREMENTAL_MECHANICS_SOLVERS):
+            return "DD"
+        return "D"
+
+
+    def _set_displacement_numerics(self):
+        """Move the default `D` numerics (linear solver, relaxation,
+        fluxRequired, convergence tolerance) to `DD` for the updated solvers.
+        Entries already set by the user for `DD` are kept."""
+        if (self.displacement_field_name != "DD"):
+            return
+
+        if ("D" in self.fvSolution.solvers):
+            solverD = self.fvSolution.solvers.pop("D")
+            if ("DD" not in self.fvSolution.solvers):
+                self.fvSolution.solvers["DD"] = solverD
+
+        relaxFields = self.fvSolution.relaxationFactors["fields"]
+        if ("D" in relaxFields):
+            relaxD = relaxFields.pop("D")
+            if ("DD" not in relaxFields):
+                relaxFields["DD"] = relaxD
+
+        if ("D" in self.fvSchemes.fluxRequired):
+            self.fvSchemes.fluxRequired.pop("D")
+            self.fvSchemes.fluxRequired["DD"] = None
+
+        if (self.stressAnalysis.DD is None):
+            self.stressAnalysis.DD = self.stressAnalysis.D
+
+
+    def _set_gap_gas_species(self):
+        """gapTRISO tracks CO: add it to the gapGas mass fractions if missing."""
+        if (not isinstance(self.gapGasModel, gap_gas.TRISO)):
+            return
+
+        for fld in self.fields:
+            if (isinstance(fld, GapGas) and "CO" not in fld.massFractions):
+                fld.massFractions["CO"] = 0
+
+
     def export_to_openfoam(self):
         self.create_folders()
+
+        self._set_displacement_numerics()
+
+        self._set_gap_gas_species()
 
         self.export_properties_to_openfoam()
 

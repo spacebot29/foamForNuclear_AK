@@ -29,6 +29,7 @@ _FUNCTION_OBJECT_TYPES = {
     'fgr',
     'fpRelease',
     'rodPressure',
+    'weibullFailure',
 }
 _FUNCTION_OBJECT_LIBS = {
     "fieldFunctionObjects", "libfieldFunctionObjects.so", "libsampling.so",
@@ -1431,6 +1432,135 @@ class FpRelease(FunctionObject):
                     data[sp][t] = float(val)
 
         return data
+
+
+@define(
+    slots=True,
+    on_setattr=[attr.setters.convert, attr.setters.validate],
+    field_transformer=auto_type_validator,
+    repr=False,
+    kw_only=True,
+)
+class WeibullFailure(FunctionObject):
+    """
+    weibullFailure functionObject — Weibull failure probability of coating
+    layers (cellZones) vs time, tensile principal stresses only.
+
+    ``layers`` maps each cellZone to its options: ``weibullModulus`` and
+    ``strength`` (required), ``method`` ("volume" or "maxStress"),
+    ``strengthDefinition`` ("characteristic", "median" or "mean") and
+    ``stressComponent`` ("principal" or "tangential" about ``centre``), e.g.::
+
+        WeibullFailure(name="weibullFailure", layers={
+            "SiC": dict(weibullModulus=6, strength=9.64e6),
+            "IPyC": dict(weibullModulus=5, strength=200e6,
+                         method="maxStress", strengthDefinition="median"),
+        })
+
+    ``interfaces`` lists pairs of cellZones, e.g. ``[("IPyC", "SiC")]``: the
+    largest radial stress on their common faces is written (debonding check).
+
+    Output ``postProcessing/weibullFailure/<startTime>/<name>.dat``: time,
+    then Pf, PfMax and sigmaMax for each layer, then sigmaRR_<zone1>_<zone2>
+    for each interface.
+    """
+    name: str
+    layers: dict | None = None
+    interfaces: list | None = None
+
+    stress: str | None = None
+    centre: list | None = None
+    writeControl: str | None = None
+    writeInterval: float | int | None = None
+    writeFields: bool | None = None
+    log: bool | None = None
+    region: str | None = None
+
+    _LAYER_KEYS = ("weibullModulus", "strength", "method", "strengthDefinition",
+                   "stressComponent")
+
+    def __attrs_post_init__(self):
+        super().__init__(
+            self.name,
+            "weibullFailure",
+            "libFFNFunctionObjects.so",
+            self.log,
+            self.writeFields,
+            self.writeControl,
+            self.writeInterval,
+            self.region,
+            regionType=None,
+            regionName=None,
+            scaleFactor=None,
+        )
+        layers = self.layers or {}
+        for zone, options in layers.items():
+            for key in ("weibullModulus", "strength"):
+                if key not in options:
+                    raise ValueError(f"WeibullFailure layer {zone}: {key} is required")
+            unknown = set(options) - set(self._LAYER_KEYS)
+            if unknown:
+                raise ValueError(f"WeibullFailure layer {zone}: unknown {sorted(unknown)}")
+            check_value("method", options.get("method", "volume"),
+                        {"volume", "maxStress"})
+            check_value("strengthDefinition",
+                        options.get("strengthDefinition", "characteristic"),
+                        {"characteristic", "median", "mean"})
+            check_value("stressComponent",
+                        options.get("stressComponent", "principal"),
+                        {"principal", "tangential"})
+        if layers:
+            self["layers"] = OpenFOAMDict(
+                {zone: OpenFOAMDict(dict(options), name=zone)
+                 for zone, options in layers.items()},
+                name="layers")
+        if self.interfaces:
+            for pair in self.interfaces:
+                if len(pair) != 2:
+                    raise ValueError(f"WeibullFailure interface {pair}: need two cellZones")
+            self["interfaces"] = "(" + " ".join(
+                f"({a} {b})" for a, b in self.interfaces) + ")"
+        if self.stress is not None:
+            self["stress"] = self.stress
+        if self.centre is not None:
+            self["centre"] = Vector(*self.centre)
+        if self.region is not None:
+            self["region"] = self.region
+        if self.log is not None:
+            self["log"] = self.log
+        if self.writeFields is not None:
+            self["writeFields"] = self.writeFields
+        if self.writeControl is not None:
+            self["writeControl"] = self.writeControl
+        if self.writeInterval is not None:
+            self["writeInterval"] = self.writeInterval
+
+    def read_from_case(
+            self,
+            startTime: float,
+            caseFolder: str | None = None,
+    ):
+        """
+        Read the probabilities written by this function object.
+
+        Returns
+        -------
+        data : dict[str, numpy.ndarray]
+            ``data["Time"]`` and ``data["Pf_<zone>"]``, ``data["PfMax_<zone>"]``,
+            ``data["sigmaMax_<zone>"]``, ``data["sigmaRR_<zone1>_<zone2>"]``
+        """
+        if caseFolder is None:
+            caseFolder = getattr(self, "caseFolder", None)
+        if caseFolder is None:
+            raise ValueError("Need caseFolder or a bound caseFolder on this functionObject.")
+
+        fpath = os.path.join(
+            caseFolder, "postProcessing", "weibullFailure", str(startTime), f"{self.name}.dat"
+        )
+        with open(fpath) as f:
+            header = f.readline().lstrip("#").split()
+        values = np.loadtxt(fpath, comments="#", ndmin=2)
+        return {key: values[:, i] for i, key in enumerate(header)}
 
 
 class MassFlow(FunctionObject):

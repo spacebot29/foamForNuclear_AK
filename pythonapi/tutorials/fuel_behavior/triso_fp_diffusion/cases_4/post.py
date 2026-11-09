@@ -30,7 +30,7 @@ s_per_h = 3600.0
 REFERENCE_FIGS = {
     "heating": dict(
         file=os.path.join(REFDIR, "case_4_fractional_Cs_0h_400h_1e-8_1_log.png"),
-        cases=frozenset({"case_4a", "case_4b", "case_4c", "case_4d"}),
+        cases=frozenset({"case_4a", "case_4b", "case_4c", "case_4d", "case_4a_fresco"}),
         xlim=(0, 400),
         ylim=(1e-8, 1),
         xtick_step=100,
@@ -53,7 +53,14 @@ _OVERLAY_STYLE = {
     "case_4b": dict(color="black", ls="-.",              lw=2.5),
     "case_4c": dict(color="black", ls=":",               lw=2.5),
     "case_4d": dict(color="black", ls=(0, (5, 2)),       lw=2.5),
+    # D_SiC,Cs used by FRESCO-II (see _config.py); Ag is unchanged, Cs only
+    "case_4a_fresco": dict(color="tab:purple", ls="--", lw=2.0),
 }
+
+_OVERLAY_LABEL = {
+    "case_4a_fresco Cs": "case_4a Cs, D_SiC used by FRESCO-II (1.477e-16 at 1600 °C)",
+}
+_OVERLAY_SPECIES = {"case_4a_fresco": ["Cs"]}
 
 
 def _find_dat(case_id: str) -> str:
@@ -201,8 +208,11 @@ def post_overlay(
         mask = times_h >= 0 if time_shift_h > 0 else np.ones(len(times_h), dtype=bool)
         style = _OVERLAY_STYLE.get(case_id, dict(color="black", ls="--", lw=2.5))
         for sp, fracs in data.items():
+            if sp not in _OVERLAY_SPECIES.get(case_id, [sp]):
+                continue
             y = np.log10(np.where(fracs[mask] > 0, fracs[mask], np.nan)) if is_log else fracs[mask]
-            ax.plot(times_h[mask], y, **style, label=f"{case_id} {sp}", zorder=2)
+            label = _OVERLAY_LABEL.get(f"{case_id} {sp}", f"{case_id} {sp}")
+            ax.plot(times_h[mask], y, **style, label=label, zorder=2)
 
     ax.set_xlim(ref["xlim"])
     ax.set_ylim(plot_ylim)
@@ -219,7 +229,8 @@ def post_overlay(
     ax.set_ylabel(ref.get("ylabel", "Release fraction [−]"))
     case_ids_str = " & ".join(sorted(case_data.keys()))
     ax.set_title(f"IAEA FP diffusion benchmark — {case_ids_str} (overlay)")
-    ax.legend(fontsize=8, loc="lower right")
+    # Legend below the axes so it does not hide the reference curves
+    ax.legend(fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.13), ncol=2)
 
     os.makedirs("figures", exist_ok=True)
     stem = os.path.splitext(os.path.basename(ref["file"]))[0]

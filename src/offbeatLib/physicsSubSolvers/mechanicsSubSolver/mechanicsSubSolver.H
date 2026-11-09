@@ -197,6 +197,13 @@ protected:
         //- Selection of faces for explicit multi-material corrections
         autoPtr<multiMaterialInterface> materialInterface_;
 
+        //- Face displacement used in the last corrected gradient
+        mutable autoPtr<surfaceVectorField> Df_;
+
+        //- Write the face displacement (needed to restart a mesh motion
+        //  with face displacements)
+        bool writeDf_;
+
         //- Flag to determine if force summary should be printed
         Switch forceSummary_;
 
@@ -265,6 +272,17 @@ protected:
         //- Calculate stress and displacement in spherical coordinates
         void correctSpherical();
 
+        //- Keep the face displacement written and read the one of the
+        //  previous run, if any (restart)
+        void readDf(const word& name);
+
+        //- Part of sigmaExp linear in grad(D) (elastic operator beyond the
+        //  scalar laplacian)
+        tmp<volTensorField> sigmaExpGradPart
+        (
+            const volTensorField& gradD
+        ) const;
+
         //- Return $2*\mu + \lambda$ at the faces including corrections
         tmp<surfaceScalarField> correctedTwoMuLambdaF
         (
@@ -304,6 +322,24 @@ protected:
             const volVectorField& D,
             const word& laplacianName
         ) const;    
+
+        //- Face force (Sf & traction) of the explicit stress component with
+        //  multi-material corrections
+        tmp<surfaceVectorField> multiMaterialSigmaExpFlux
+        (
+            const volTensorField& sigmaExp,
+            const volScalarField& twoMuLambda,
+            const surfaceScalarField& twoMuLambda_f,
+            const volTensorField& gradD
+        ) const;
+
+        //- Face force of the implicit (laplacian) component with
+        //  multi-material corrections, evaluated explicitly
+        tmp<surfaceVectorField> multiMaterialLaplacianFlux
+        (
+            const surfaceScalarField& twoMuLambda_f,
+            const volVectorField& D
+        ) const;
 
         //- Return the corrected explicit component of the traction
         template<class Type>
@@ -551,11 +587,14 @@ public:
      // Public static member functions
 
         //- Update mesh
+        //  If movingDf is given, points are shifted so that the mean
+        //  displacement of each face matches movingDf
         static void updateMesh
         (
             fvMesh& mesh,
             const volVectorField& movingD,
-            const bool& keepFlatEmptyFaces = true
+            const bool& keepFlatEmptyFaces = true,
+            const surfaceVectorField* movingDf = nullptr
         );
 
         //- Disable solution in the out-of-plane direction for wedge cases

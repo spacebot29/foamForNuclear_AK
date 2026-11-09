@@ -73,7 +73,8 @@ Foam::multiMaterialInterface::multiMaterialInterface
         ),
         mesh_,
         dimensionedScalar(word(), dimless, 0.0)
-    )
+    ),
+    zonesChecked_(false)
 {}
 
 
@@ -113,6 +114,51 @@ Foam::multiMaterialInterface::~multiMaterialInterface()
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
+
+void Foam::multiMaterialInterface::update()
+{
+    correct();
+
+    if (zonesChecked_)
+    {
+        return;
+    }
+    zonesChecked_ = true;
+
+    // Faces between two different cellZones with a partial correction
+    labelList zoneIDs(mesh_.nCells(), -1);
+
+    forAll(mesh_.cellZones(), zoneI)
+    {
+        UIndirectList<label>(zoneIDs, mesh_.cellZones()[zoneI]) = zoneI;
+    }
+
+    const labelList& owner = mesh_.owner();
+    const labelList& neighbour = mesh_.neighbour();
+    const scalarField& wGrad = weightsGrad_.primitiveField();
+
+    label nPartial = 0;
+
+    forAll(neighbour, faceI)
+    {
+        if (zoneIDs[owner[faceI]] != zoneIDs[neighbour[faceI]] && wGrad[faceI] < 1)
+        {
+            nPartial++;
+        }
+    }
+
+    reduce(nPartial, sumOp<label>());
+
+    if (nPartial)
+    {
+        WarningInFunction
+            << nPartial << " faces between two different cellZones have a "
+            << "gradient weight below 1. Bonded material interfaces need "
+            << "weight 1 (e.g. interfaceWeights 1 for type cellZone): below 1 "
+            << "the modulus 2mu+lambda is averaged linearly and the traction "
+            << "continuity is lost." << endl;
+    }
+}
 
 
 

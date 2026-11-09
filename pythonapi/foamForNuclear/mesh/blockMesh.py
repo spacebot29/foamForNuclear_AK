@@ -79,6 +79,20 @@ class Point(Vector):
         self._isIndexed = isIndexed
 
 
+class DetachedPoint(Point):
+    """
+    Point that is never merged with a coincident point, even when
+    `isMergeCoincidentPoints` is set: it is equal only to itself. Used for the
+    two sides of a zero-width interface that must stay two boundary patches
+    (e.g. the regionCoupled buffer/IPyC gap of a TRISO particle).
+    """
+    def __eq__(self, value):
+        return(self is value)
+
+    def __hash__(self):
+        return(id(self))
+
+
 def isEqualSubFace(face1: list[Point], face2: list[Point]) -> bool:
     """
     Check whether two sub-faces share coinciding set of points.
@@ -1118,6 +1132,9 @@ class BlockMesh(OpenFOAMFile, Mesh):
         self.cylinders: list[dict] = []
         self.cones: list[dict] = []
 
+        # Faces given by their points, projected onto a geometry
+        self.projectedFaces: list[tuple[list[Point], str]] = []
+
         self.pipeWallBC = Face("pipeWall", boundaryType="wall")
         self.add_boundary(self.pipeWallBC)
 
@@ -1250,6 +1267,26 @@ class BlockMesh(OpenFOAMFile, Mesh):
             'radius1': radius1,
             'radius2': radius2
         })
+
+
+    def add_face_projection(self, face: list[Point], geometryName: str) -> None:
+        """
+        Project a face given by its points onto a geometry. Unlike
+        `Block.add_face_projection`, the face is written by its vertices, so
+        a face shared by two blocks is curved for both (a face added twice
+        is written once).
+
+        Parameters
+        ----------
+        face : list[Point]
+            Ordered list of the 4 points of the face.
+        geometryName : str
+            Name of the geometry (see `add_sphere`, `add_cylinder`,
+            `add_cone`).
+        """
+        check_type("face", face, list)
+        check_type("geometryName", geometryName, str)
+        self.projectedFaces.append((face, geometryName))
 
 
     def create_block(
@@ -2299,6 +2336,7 @@ class BlockMesh(OpenFOAMFile, Mesh):
             isAddWedgeBC: bool=False,
             isAddInnerBC: bool=False,
             isAddOuterBC: bool=False,
+            isDetachedInner: bool=False,
         ):
         """
         Create a 1D sphere along the X-axis using 1 block. See image below.
@@ -2329,6 +2367,10 @@ class BlockMesh(OpenFOAMFile, Mesh):
             If True, create new inner radius boundary condition (default `False`).
         isAddOuterBC : bool
             If True, create new outer radius boundary condition (default `False`).
+        isDetachedInner : bool
+            If True, the inner-surface points are `DetachedPoint` and are not
+            merged with the outer surface of the previous block, so the two
+            surfaces stay separate patches even for a zero gap (default `False`).
 
         Return
         ------
@@ -2354,17 +2396,19 @@ class BlockMesh(OpenFOAMFile, Mesh):
         riYZ = riX * tant
         roYZ = roX * tant
 
+        Pi = DetachedPoint if isDetachedInner else Point
+
         block = self.create_block(
             name=name,
             points=[
-                Point(x + riX, y - riYZ, z - riYZ),
+                Pi(x + riX, y - riYZ, z - riYZ),
                 Point(x + roX, y - roYZ, z - roYZ),
                 Point(x + roX, y + roYZ, z - roYZ),
-                Point(x + riX, y + riYZ, z - riYZ),
-                Point(x + riX, y - riYZ, z + riYZ),
+                Pi(x + riX, y + riYZ, z - riYZ),
+                Pi(x + riX, y - riYZ, z + riYZ),
                 Point(x + roX, y - roYZ, z + roYZ),
                 Point(x + roX, y + roYZ, z + roYZ),
-                Point(x + riX, y + riYZ, z + riYZ),
+                Pi(x + riX, y + riYZ, z + riYZ),
             ],
             nx=nr, ny=1, nz=1,
             gradx=gradr, grady=1, gradz=1
@@ -7573,6 +7617,13 @@ class BlockMesh(OpenFOAMFile, Mesh):
         for i, block in enumerate(self.blocks):
             for faceProjection in block.faceProjection:
                 text += f"{tab}project ({i} {faceProjection['faceId']}) {faceProjection['geometryName']}\n"
+        written = []
+        for face, geometryName in self.projectedFaces:
+            ids = frozenset(p.id for p in face)
+            if ids in written:
+                continue
+            written.append(ids)
+            text += f"{tab}project ({' '.join(p.name for p in face)}) {geometryName}\n"
         text += ");\n"
         return(text)
 

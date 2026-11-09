@@ -268,8 +268,8 @@ void Foam::MonolithicSiCCreepModel::correctCreep
                         max(min
                         (
                             sqrt((3.0/2.0)
-                            *magSqr(dev(sigmaI)))
-                            - 3*mu[cellI]*DepsilonCreepEq_.internalField()[cellI]
+                            *magSqr(dev(sigmaPI)))
+                            - 3*muP[faceID]*DepsilonCreepEqP[faceID]
                             , 3e10
                         ),
                         0);

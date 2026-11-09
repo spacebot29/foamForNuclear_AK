@@ -33,6 +33,8 @@ Description
     model structure is identical to ParfumeBufferCreepModel but targets
     the denser PyC layer with potentially different coefficient values.
 
+    The creep law and its options are those of linearIrradiationCreepModel.
+
     \par Documentation
         See ParfumePyCCreepModel.yaml for full options reference.
 
@@ -53,10 +55,10 @@ SourceFiles
 
 \*---------------------------------------------------------------------------*/
 
-#ifndef ParfumeBufferCreepModel_H
-#define ParfumeBufferCreepModel_H
+#ifndef ParfumePyCCreepModel_H
+#define ParfumePyCCreepModel_H
 
-#include "creepModel.H"
+#include "linearIrradiationCreepModel.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -64,42 +66,27 @@ namespace Foam
 {
 
 /*---------------------------------------------------------------------------*\
-                         Class thermoMechanicsSolver Declaration
+                     Class ParfumePyCCreepModel Declaration
 \*---------------------------------------------------------------------------*/
 
 class ParfumePyCCreepModel
 :
-    public creepModel
+    public linearIrradiationCreepModel
 {
-    // Private Member Functions
+    // Private data
 
-        scalar timeIndex_;
-
-        scalar relax_;
-
-        //- Name for density field
-        const word densityName_;
-        //- Name used for the fastFlux field
-        const word fastFluxName_;
-
-        //- Creep amplification coefficient, the default value is 2.0 to better fit
-        //- experimental data.
+        //- Creep amplification coefficient (2 in PARFUME)
         const scalar C_amp;
 
-        //-Poisson’s ratio for creep
-        const scalar vc_;
-
-        //- Flux conversion factor. Normally the fast neutron is defined as the neutron
-        //- with energy(E) more than 0.1 MeV. However in this model, the neutron (E > 0.18 MeV)
-        //- flux is used. So the conversion between flux(>0.1 MeV) to flux(>0.18 MeV) is needed.
-        const scalar fcf_;
-
-        //- Model variables
+        //- Model parameters
         const scalar par1;
         const scalar par2;
         const scalar par3;
         const scalar par4;
         const scalar par5;
+
+
+    // Private Member Functions
 
         //- Disallow default bitwise copy construct
         ParfumePyCCreepModel(const ParfumePyCCreepModel&);
@@ -107,45 +94,35 @@ class ParfumePyCCreepModel
         //- Disallow default bitwise assignment
         void operator=(const ParfumePyCCreepModel&);
 
+
 public:
 
     //- Runtime type information
     TypeName("PyCParfume");
 
+
     // Constructors
 
-        //- Construct from mesh and thermo-mechanical properties
+        //- Construct from mesh and law dictionary
         ParfumePyCCreepModel
         (
             const fvMesh& mesh,
             const dictionary& lawDict
         );
 
+
     //- Destructor
-    ~ParfumePyCCreepModel();
+    virtual ~ParfumePyCCreepModel();
 
 
     // Member Functions
 
-
-        //- Update mechanical properties according to rheology model
-        virtual void correctCreep
+        //- Creep coefficient [1/(Pa n/m2)] at T [K] and rho [kg/m3]
+        virtual scalar creepCoefficient
         (
-            volSymmTensorField& epsilonEl,
-            const labelList& addr
-        );
-
-        //- Compute the principal stress. If they can not be solve, the value 0.0
-        //- will be used and solved = false. stressPrinciple1 > stressPrinciple2 > stressPrinciple3
-        void computePrincipalStress
-        (
-            symmTensor s,
-            scalar& stressPrinciple1,
-            scalar& stressPrinciple2,
-            scalar& stressPrinciple3,
-            bool& solved
-        );
-
+            const scalar T,
+            const scalar rho
+        ) const;
 };
 
 

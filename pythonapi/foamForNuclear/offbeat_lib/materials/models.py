@@ -336,7 +336,7 @@ class SiC(Material):
 
 @ffn_define
 class Buffer(Material):
-    TYPE: ClassVar[str] = "buffer"
+    TYPE: ClassVar[str] = "Buffer"
 
     theoreticalDensity: float | int = 2250.0
     density: float | int | properties.density.Density = field(
@@ -401,6 +401,7 @@ class FuelMaterial(Material):
     densityFraction: float | int
     theoreticalDensity: float | int
     oxygenMetalRatio: float | int
+    carbonMetalRatio: float | int
     rGrain: float
     dishFraction: float | int
     GdContent: float | int
@@ -433,6 +434,7 @@ class UO2(FuelMaterial):
     densityFraction: float | int = 0.95
     theoreticalDensity: float | int = 10960.0
     oxygenMetalRatio: float | int = 2.0
+    carbonMetalRatio: float | int = 0.0
     rGrain: float = 10e-6
     dishFraction: float | int = 0.0
     GdContent: float | int = 0.0

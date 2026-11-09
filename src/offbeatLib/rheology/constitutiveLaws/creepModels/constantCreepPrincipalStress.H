@@ -25,13 +25,9 @@ Class
     Foam::constantCreepPrincipalStress
 
 Description
-    Irradiation creep model based on principal stresses with a constant
-    creep coefficient.
-
-    Computes the creep strain increment from the principal stress tensor
-    components using a constant user-supplied creep coefficient
-    creepCoefficient (K). The model applies an effective Poisson ratio
-    for creep and optionally normalises the fast flux by a conversion factor.
+    Linear irradiation creep model with a constant user-supplied creep
+    coefficient creepCoefficient (K) in 1/(MPa 1e25 n/m2), and creep Poisson's
+    ratio poissonRationForCreep (see linearIrradiationCreepModel).
 
     \par Documentation
         See constantCreepPrincipalStress.yaml for full options reference.
@@ -53,10 +49,10 @@ SourceFiles
 
 \*---------------------------------------------------------------------------*/
 
-#ifndef ParfumeBufferCreepModel_H
-#define ParfumeBufferCreepModel_H
+#ifndef constantCreepPrincipalStress_H
+#define constantCreepPrincipalStress_H
 
-#include "creepModel.H"
+#include "linearIrradiationCreepModel.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -64,33 +60,20 @@ namespace Foam
 {
 
 /*---------------------------------------------------------------------------*\
-                         Class thermoMechanicsSolver Declaration
+                 Class constantCreepPrincipalStress Declaration
 \*---------------------------------------------------------------------------*/
 
 class constantCreepPrincipalStress
 :
-    public creepModel
+    public linearIrradiationCreepModel
 {
-    // Private Member Functions
+    // Private data
 
-        scalar timeIndex_;
-
-        scalar relax_;
-
-        //- Name used for the fastFlux field
-        const word fastFluxName_;
-
-        //-Poisson’s ratio for creep
-        const scalar vc_;
-
-        //- Flux conversion factor. Normally the fast neutron is defined as the neutron
-        //- with energy(E) more than 0.1 MeV. However in this model, the neutron (E > 0.18 MeV)
-        //- flux is used. So the conversion between flux(>0.1 MeV) to flux(>0.18 MeV) is needed.
-        const scalar fcf_;
-
-        //- Creep coefficient. Provided by users in unit of /(MPa 10^25n/m²)
+        //- Creep coefficient [1/(MPa 1e25 n/m2)]
         const scalar K_;
 
+
+    // Private Member Functions
 
         //- Disallow default bitwise copy construct
         constantCreepPrincipalStress(const constantCreepPrincipalStress&);
@@ -98,45 +81,35 @@ class constantCreepPrincipalStress
         //- Disallow default bitwise assignment
         void operator=(const constantCreepPrincipalStress&);
 
+
 public:
 
     //- Runtime type information
     TypeName("constantPrincipalStress");
 
+
     // Constructors
 
-        //- Construct from mesh and thermo-mechanical properties
+        //- Construct from mesh and law dictionary
         constantCreepPrincipalStress
         (
             const fvMesh& mesh,
             const dictionary& lawDict
         );
 
+
     //- Destructor
-    ~constantCreepPrincipalStress();
+    virtual ~constantCreepPrincipalStress();
 
 
     // Member Functions
 
-
-        //- Update mechanical properties according to rheology model
-        virtual void correctCreep
+        //- Creep coefficient [1/(Pa n/m2)] at T [K] and rho [kg/m3]
+        virtual scalar creepCoefficient
         (
-            volSymmTensorField& epsilonEl,
-            const labelList& addr
-        );
-
-        //- Compute the principal stress. If they can not be solve, the value 0.0
-        //- will be used and solved = false. stressPrinciple1 > stressPrinciple2 > stressPrinciple3
-        void computePrincipalStress
-        (
-            symmTensor s,
-            scalar& stressPrinciple1,
-            scalar& stressPrinciple2,
-            scalar& stressPrinciple3,
-            bool& solved
-        );
-
+            const scalar T,
+            const scalar rho
+        ) const;
 };
 
 

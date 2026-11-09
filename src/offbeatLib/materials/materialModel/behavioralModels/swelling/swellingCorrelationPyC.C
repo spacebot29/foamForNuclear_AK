@@ -70,13 +70,40 @@ Foam::swellingCorrelationPyC::swellingCorrelationPyC
     sp_(dict.lookupOrDefault("sphereCoordinate", true)),
     fcf_(dict.lookupOrDefault("fluxConversionFactor", 1.0)),
     Ar_(dict.lookup("radialCoefficients")),
-    At_(dict.lookup("tangentialCoefficients"))
-{}
+    At_(dict.lookup("tangentialCoefficients")),
+    phiT_(dict.lookupOrDefault<scalar>("transitionFluence", GREAT)),
+    ArHigh_(),
+    AtHigh_()
+{
+    if (phiT_ < GREAT)
+    {
+        ArHigh_ = scalarField(dict.lookup("radialCoefficientsHigh"));
+        AtHigh_ = scalarField(dict.lookup("tangentialCoefficientsHigh"));
+    }
+}
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 Foam::swellingCorrelationPyC::~swellingCorrelationPyC()
 {}
+
+// * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
+
+Foam::scalar Foam::swellingCorrelationPyC::integral
+(
+    const scalarField& A,
+    const scalar phi
+) const
+{
+    scalar eps = 0;
+    forAll(A, i)
+    {
+        eps += A[i]/(i + 1.0)*pow(phi, i + 1);
+    }
+
+    return eps;
+}
+
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
@@ -114,12 +141,15 @@ void Foam::swellingCorrelationPyC::correct
         //- The model requires 1e25 n/m^2,
         const scalar phi = phii[cellI]*1e4/1e25*fcf_;
 
-        const scalar epsilon_r = Ar_[0]*phi + Ar_[1]/2.0*phi*phi + Ar_[2]/3.0*pow(phi,3)
-                               + Ar_[3]/4.0*pow(phi,4) + Ar_[4]/5.0*pow(phi,5)
-                               + Ar_[5]/6.0*pow(phi,6);
-        const scalar epsilon_t = At_[0]*phi + At_[1]/2.0*phi*phi + At_[2]/3.0*pow(phi,3)
-                               + At_[3]/4.0*pow(phi,4) + At_[4]/5.0*pow(phi,5)
-                               + At_[5]/6.0*pow(phi,6);
+        scalar epsilon_r = integral(Ar_, min(phi, phiT_));
+        scalar epsilon_t = integral(At_, min(phi, phiT_));
+
+        // High-fluence branch, continuous in strain at phiT_
+        if (phi > phiT_)
+        {
+            epsilon_r += integral(ArHigh_, phi) - integral(ArHigh_, phiT_);
+            epsilon_t += integral(AtHigh_, phi) - integral(AtHigh_, phiT_);
+        }
 
         //- Strain in spherical coordinate. Radial strain is firstly given
         symmTensor nominalValue_sphere = epsilon_r * I;
@@ -156,7 +186,7 @@ void Foam::swellingCorrelationPyC::correct
           else
           {
             theta = acos(z_coord/R);
-            phi_angle = atan(y_coord/x_coord);
+            phi_angle = atan2(y_coord, x_coord);
           }
           //- Transformation matrix. According to :
           //- https://www.brown.edu/Departments/Engineering/Courses/En221/Notes/Polar_Coords/Polar_Coords.htm

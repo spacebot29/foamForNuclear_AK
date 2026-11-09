@@ -54,7 +54,7 @@ Foam::temperatureCoupledFvPatchScalarField::weights() const
         (
             regionCoupledPatch_.regionCoupledPatch().interpolate
             (
-                nbrPatch.lookupPatchField<volScalarField, scalar>(kappaName_)
+                patchKappa(nbrPatch)()
             )
         );
 
@@ -85,6 +85,22 @@ Foam::temperatureCoupledFvPatchScalarField::weights() const
     {
         return patch().weights();
     }
+}
+
+Foam::tmp<Foam::scalarField>
+Foam::temperatureCoupledFvPatchScalarField::patchKappa(const fvPatch& p) const
+{
+    if (db().foundObject<volTensorField>("kTensor"))
+    {
+        const fvPatchTensorField& kp =
+            p.lookupPatchField<volTensorField, tensor>("kTensor");
+
+        const vectorField n(p.nf());
+
+        return (n & (kp & n));
+    }
+
+    return p.lookupPatchField<volScalarField, scalar>(kappaName_);
 }
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //

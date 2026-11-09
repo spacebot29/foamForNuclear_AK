@@ -4,12 +4,23 @@ cyclic irradiation then optional post-irradiation heating).
 
 Usage
 -----
-    python post.py                    # run (case_5b only)
+    python post.py                    # case_5b and case_5b_1250
     python post.py case_5b            # explicit
 
-Two reference-figure overlays are produced when both cases are available:
-  1. Full timeline 0–25 000 h (irradiation + heating).
-  2. Heating phase only 0–200 h (time-shifted, case_5b only).
+Two reference-figure overlays are produced:
+  1. Irradiation 0–24 000 h (case 5a part of both runs).
+  2. Heating phase only 0–200 h (time-shifted, both runs + case 3a/4a).
+Dashed OFFBEAT lines: 1000°C cycles; solid: 1250°C cycles.
+Purple: Cs with the D_SiC used by FRESCO-II (1.477e-16 m²/s at 1600°C).
+
+Note on the reference figures (TECDOC-1674 Figs 10.6 and 10.7, FRESCO-II):
+  - the thick Cs and Ag curves are a FRESCO-II rerun of case 5 with a maximum
+    cycle temperature of 1250 °C, not the 1000 °C of the benchmark;
+  - the thin blue "Silver 1000" curve is Ag for the benchmark case 5;
+  - in Fig. 10.7 the middle and lower red curves are Cs for case 4a and 3a.
+The OFFBEAT curves are labelled with the reference curve they compare to;
+case 3a and 4a are read from ../cases_3 and ../cases_4 when available.
+The benchmark values for case 5 are in Table 10.10 (used by the tests).
 """
 
 import sys
@@ -26,12 +37,22 @@ REFDIR = os.path.join(HERE, "..", "reference_figures")
 
 s_per_h = 3600.0
 
+# OFFBEAT curve labels: the reference curve each one compares to
+_LABELS = {
+    "case_5b Ag":      "OFFBEAT 1000 °C Ag (compare: thin Silver 1000)",
+    "case_5b Cs":      "OFFBEAT 1000 °C Cs (no reference curve)",
+    "case_5b_1250 Ag": "OFFBEAT 1250 °C Ag (compare: thick Silver)",
+    "case_5b_1250 Cs": "OFFBEAT 1250 °C Cs (compare: thick Cesium)",
+    "case_5b_fresco Cs":      "OFFBEAT 1000 °C Cs, FRESCO-II D_SiC",
+    "case_5b_1250_fresco Cs": "OFFBEAT 1250 °C Cs, FRESCO-II D_SiC (compare: thick Cesium)",
+}
+
 # ── Reference figure definitions ─────────────────────────────────────────────
 REFERENCE_FIGS = {
     # Full timeline (irradiation 0–24 000 h + heating)
     "full": dict(
         file=os.path.join(REFDIR, "case_5_fractional_Cs_0h_24000h_1e-8_1_log.png"),
-        cases=frozenset({"case_5b"}),
+        cases=frozenset({"case_5b", "case_5b_1250", "case_5b_fresco", "case_5b_1250_fresco"}),
         xlim=(0, 24000),
         ylim=(1e-8, 1),
         xtick_step=5000,
@@ -39,11 +60,13 @@ REFERENCE_FIGS = {
         ylabel="Cs / Ag fractional release  [−]",
         yscale="log",
         time_shift=0.0,
+        title="case 5a, 1000 °C and 1250 °C cycles",
+        labels=_LABELS,
     ),
     # Heating phase only: x-axis shifted so 0 = start of heating
     "heating": dict(
         file=os.path.join(REFDIR, "case_5_fractional_Cs_0h_200h_1e-8_1_log.png"),
-        cases=frozenset({"case_5b"}),
+        cases=frozenset({"case_5b", "case_5b_1250", "case_5b_fresco", "case_5b_1250_fresco"}),
         xlim=(0, 200),
         ylim=(1e-8, 1),
         xtick_step=50,
@@ -51,16 +74,35 @@ REFERENCE_FIGS = {
         ylabel="Cs / Ag fractional release  [−]",
         yscale="log",
         time_shift=T_IRRAD_END,
+        title="case 5b, 1000 °C and 1250 °C cycles",
+        labels=_LABELS,
+        # Other benchmark cases drawn in the same figure: (dir, case, species,
+        # heating start [s], label)
+        extra=[
+            (os.path.join(HERE, "..", "cases_4"), "case_4a", "Cs", 500*86400.0,
+             "OFFBEAT 4a Cs", "--", "black"),
+            (os.path.join(HERE, "..", "cases_4"), "case_4a_fresco", "Cs", 500*86400.0,
+             "OFFBEAT 4a Cs, FRESCO-II D_SiC (compare: Cesium case 4a)", "--", "tab:purple"),
+            (os.path.join(HERE, "..", "cases_3"), "case_3a", "Cs", 0.0,
+             "OFFBEAT 3a Cs", ":", "black"),
+            (os.path.join(HERE, "..", "cases_3"), "case_3a_fresco", "Cs", 0.0,
+             "OFFBEAT 3a Cs, FRESCO-II D_SiC (compare: Cesium case 3a)", ":", "tab:purple"),
+        ],
     ),
 }
 
 _CASE_STYLES = {
-    "case_5b": dict(color="tab:blue", ls="-", lw=2.0),
+    "case_5b":      dict(color="tab:blue", ls="--", lw=2.0),
+    "case_5b_1250": dict(color="tab:blue", ls="-",  lw=2.0),
+    # FRESCO-II D_SiC variants: Ag is unchanged, so Cs only
+    "case_5b_fresco":      dict(color="tab:purple", ls="--", lw=2.0, species=["Cs"]),
+    "case_5b_1250_fresco": dict(color="tab:purple", ls="-",  lw=2.0, species=["Cs"]),
 }
 
+# Colours chosen to stand out from the red/blue reference curves
 _SP_COLORS = {
-    "Cs": "tab:blue",
-    "Ag": "tab:red",
+    "Cs": "gold",
+    "Ag": "cyan",
 }
 
 
@@ -231,10 +273,25 @@ def post_overlay(
         mask = times_h >= 0 if time_shift_h > 0 else np.ones(len(times_h), dtype=bool)
         style = _CASE_STYLES.get(case_id, dict(color="black", ls="--", lw=2.0))
         for sp, fracs in data.items():
-            sp_color = _SP_COLORS.get(sp, style["color"])
+            if sp not in style.get("species", [sp]):
+                continue
+            sp_color = style["color"] if "species" in style else _SP_COLORS.get(sp, style["color"])
             y = np.log10(np.where(fracs[mask] > 0, fracs[mask], np.nan)) if is_log else fracs[mask]
+            label = ref.get("labels", {}).get(f"{case_id} {sp}", f"{case_id} {sp}")
             ax.plot(times_h[mask], y, color=sp_color, ls=style["ls"], lw=style["lw"],
-                    label=f"{case_id} {sp}", zorder=2)
+                    label=label, zorder=2)
+
+    # Other benchmark cases drawn in the same reference figure
+    for group_dir, case_id, sp, t0, label, ls, color in ref.get("extra", []):
+        try:
+            times, data = _read_dat(_find_dat(os.path.join(group_dir, case_id)))
+        except FileNotFoundError:
+            print(f"  [overlay] {case_id} not found in {group_dir}, skipped")
+            continue
+        th = (times - t0) / s_per_h
+        mask = th >= 0
+        y = np.log10(np.where(data[sp][mask] > 0, data[sp][mask], np.nan)) if is_log else data[sp][mask]
+        ax.plot(th[mask], y, color=color, ls=ls, lw=1.5, label=label, zorder=2)
 
     ax.set_xlim(ref["xlim"])
     ax.set_ylim(plot_ylim)
@@ -247,8 +304,14 @@ def post_overlay(
     ax.set_xlabel(ref.get("xlabel", "Time [h]"))
     ax.set_ylabel(ref.get("ylabel", "Release fraction [−]"))
     case_ids_str = " & ".join(sorted(case_data.keys()))
-    ax.set_title(f"IAEA FP diffusion benchmark — {case_ids_str} (overlay)")
-    ax.legend(fontsize=8, loc="lower right")
+    ax.set_title(
+        f"IAEA FP diffusion benchmark — {ref.get('title', case_ids_str)} (overlay)\n"
+        "thick reference curves: FRESCO-II case 5 with 1250 °C cycles; "
+        "FRESCO-II used D_SiC,Cs = 1.477e-16 m²/s at 1600 °C (Eq. 10.9: 1.011e-16)",
+        fontsize=10,
+    )
+    # Legend below the axes so it does not hide the reference curves
+    ax.legend(fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.13), ncol=2)
 
     os.makedirs("figures", exist_ok=True)
     stem = os.path.splitext(os.path.basename(ref["file"]))[0]
@@ -258,7 +321,6 @@ def post_overlay(
 
 
 if __name__ == "__main__":
-    # Only case_5b is run; it covers the full history.
     case_ids = sys.argv[1:] if len(sys.argv) > 1 else list(_CASES.keys())
 
     results: dict[str, tuple[np.ndarray, dict]] = {}

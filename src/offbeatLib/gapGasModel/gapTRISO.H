@@ -31,10 +31,10 @@ Description
     The gap gas state at the initial time (pressure and composition) must
     be separately provided via the gapGas file.
 
-    Uses the same assumptions and gap volume evaluation strategy as the
-    Frapcon model (ideal gas, free volume decomposition, bounding surface
-    integration). Additionally computes CO production using either the
-    GA or Proksch model.
+    Uses the same free volume decomposition and bounding surface integration
+    as the Frapcon model, with an ideal gas or Redlich-Kwong equation of
+    state. Additionally computes CO production with the GA or Proksch model
+    (or none).
 
     \par Documentation
         See gapTRISO.yaml for full options reference.
@@ -86,17 +86,45 @@ class gapTRISO
         //- Calculate the initial gas mass
         virtual void calcInitialMass();
 
-        //- Return the mixture density calculated with ideal gas law
-        virtual scalar rhoMixture(const scalar&, const scalar&) const;
+        //- Molar fractions from the current mass fractions
+        scalarField molFractionsFromY() const;
+
+        //- Redlich-Kwong compressibility factor of the mixture at p and T
+        scalar compressibility
+        (
+            const scalarField& x,
+            const scalar p,
+            const scalar T
+        ) const;
+
+        //- Moles of gas in all the free volumes at pressure p
+        scalar moles(const scalar p) const;
+
+        //- Pressure of molN moles of gas in all the free volumes
+        scalar pressure(const scalar molN) const;
 
         //- Find patch IDs for patches grouped under given name
         virtual void findPatchIDs(const word groupName);
 
+        //- Current mesh points: points + interpolated displacement
+        //  (D, or DD on the updated mesh)
+        tmp<pointField> deformedPoints() const;
+
+        //- Face centre dot face area vector of a face for the given points
+        scalar xDotS(const label faceI, const pointField& points) const;
+
         //- Estimate the current gap quantities (volume, temperature, VoverT)
-        virtual void correctGap();
+        //  from the current mesh points
+        void correctGap(const pointField& points);
 
         //- Estimate the volume of gas inside the Buffer
-        virtual void correctBuffer();
+        //  from the current mesh points
+        void correctBuffer(const pointField& points);
+
+        //- With gapOverlap: warn and keep a small positive free volume while
+        //  the iterations of a time step run, abort if the volume is still
+        //  gone in a later time step
+        void checkFreeVolume();
 
         //- Override the same functions in gapGasModel.
         virtual void correctMassFractions();
@@ -128,7 +156,33 @@ protected:
         const word heatSourceName_;
 
         const word CO_method_;
-        const bool is3D_;
+
+        //- Equation of state: idealGas or RedlichKwong
+        const word EOS_;
+
+        //- Fission fractions of U-235 and Pu-239/241 (Proksch O/F cap)
+        const scalar fU_;
+        const scalar fPu_;
+
+        //- Internal faces between the kernel and buffer zones
+        labelList kernelSurfaceFaces_;
+
+        //- Faces on coupled (processor, cyclic) boundaries between the kernel
+        //  and buffer zones, owner side only: (patch, face in patch)
+        List<labelPair> kernelPatchFaces_;
+
+        //- Time index at which the free volume first vanished (-1: none)
+        label overlapTimeIndex_;
+
+        //- Fission fragment range in the kernel [m] (0: no recoil)
+        const scalar recoilRange_;
+
+        //- Fraction of the produced fission gas recoiled into the buffer
+        scalar recoilFraction_;
+
+        //- Keep a negative gap volume (buffer surface beyond the IPyC surface,
+        //  buffer without contact): free volume = cavity - kernel - buffer solid
+        const Switch gapOverlap_;
 
         //- Cracks volume [m3]
         scalar crackV_;
@@ -139,8 +193,12 @@ protected:
         //- Additional gas reserve volume [m3]
         scalar reserveV_;
 
-        //- The porosity of Buffer
+        //- Buffer porosity: constant if given, else from the buffer mass
+        const bool porosityGiven_;
         scalar porosity_;
+
+        //- Theoretical (solid) density of the buffer [kg/m3]
+        scalar bufferRhoTD_;
 
         //- Volume of gas inside the Buffer [m3]
         scalar bufferV_;
@@ -203,6 +261,10 @@ protected:
 
         //- Read Bs parameters for Frapcon conductivity model
         scalarList conductivityBs_;
+
+        //- Critical temperature [K] and pressure [Pa] per species
+        scalarList criticalT_;
+        scalarList criticalP_;
 
         //- Type of pressureModel: calculated or read from a list?
         word gasPType_;

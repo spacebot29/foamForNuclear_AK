@@ -48,12 +48,15 @@ options:
     required: false
     py:
       type: multi_material.MultiMaterialInterface
-      factory: "lambda: multi_material.Uniform(defaultWeights=1, defaultWeightsGrad=0)"
+      factory: "lambda: multi_material.Uniform(defaultWeights=1, defaultWeightsGrad=1)"
       imports:
         - "from . import multi_material"
     description: |
       Optional sub-dictionary activating a custom discretization for
-      multi-material interfaces.
+      multi-material interfaces. The Python API default applies the full
+      correction on every face (`uniform` type, both weights 1): with weights
+      below 1 inside a material, cells next to boundaries and interfaces are
+      only first-order accurate where the inelastic strain varies.
 
 usage:
   - comment: |

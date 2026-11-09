@@ -6,6 +6,21 @@ description: |
   from a user-supplied polynomial correlation defined by the list
   ``coefficientList``.
 
+  Creep law (linear in stress, creep Poisson's ratio :math:`\nu_c` =
+  ``poissonRationForCreep``):
+
+  .. math::
+
+     \dot{\boldsymbol\varepsilon}_{cr} = K\,\phi\,\left[(1+\nu_c)\boldsymbol\sigma
+     - \nu_c\,\mathrm{tr}(\boldsymbol\sigma)\mathbf{I}\right]
+
+  with :math:`\phi` the fast flux times ``fluxConversionFactor``. For
+  :math:`\nu_c = 0.5` the creep is incompressible (deviatoric); for other values
+  :math:`\nu_c` acts on both parts (at 0.4 the shear creep is 7 % smaller and a
+  volumetric creep of :math:`0.2\,K\phi\,\mathrm{tr}(\boldsymbol\sigma)` appears).
+  Creep also acts in compression. The equivalent creep strain used for the time
+  step control is the von Mises equivalent of the creep strain increment.
+
 options:
   - key: coefficientList
     type: List
@@ -15,6 +30,12 @@ options:
       variable) dependence of the creep coefficient K. The number and
       interpretation of coefficients depend on the correlation formulation
       implemented in this model.
+
+  - key: densityName
+    type: word
+    required: false
+    default: rho
+    description: Name of the density field (kg/m³) in the mesh registry.
 
   - key: relax
     type: scalar
@@ -27,7 +48,7 @@ options:
     required: false
     default: fastFlux
     description: |
-      Name of the fast neutron flux field (n/m²·s) in the mesh registry.
+      Name of the fast neutron flux field (n/cm²/s) in the mesh registry.
 
   - key: poissonRationForCreep
     type: scalar

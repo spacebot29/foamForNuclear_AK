@@ -48,15 +48,15 @@ def build_case(case_id: str = "case_1a"):
         if name == "Kernel":
             mat_list.append(materials.UO2(
                 name="Kernel",
-                enrichment=0.025,
+                enrichment=0.08,
                 rGrain=6e-6,
-                densityFraction=0.95,
+                densityFraction=10810.0/10960.0,   # 10.81 g/cm3 (TECDOC Table 10.2)
                 theoreticalDensity=10960.0,
                 isotopes={
                     "U": ActinideDict(
                         ratioOverMetal=1.0,
                         massNumbers=[235, 238],
-                        weightFractions=[0.025, 0.975],
+                        weightFractions=[0.08, 0.92],
                     )
                 },
             ))

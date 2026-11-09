@@ -387,16 +387,26 @@ void unilateralContactFvPatchVectorField::updateCoeffs()
     // Patch normal 
     vectorField n(patch().nf());
     vectorField nCurrent(n);
-    
+
+    // Deformed over reference face area (Nanson: n da = J F^-T N dA)
+    scalarField areaRatio(patch().size(), 1.0);
+
     if(patch().boundaryMesh().mesh().foundObject<volTensorField>("Finv"))
     {
-        const tensorField& Finv =
-        patch().boundaryMesh().mesh().foundObject<fvMesh>("referenceMesh") ?
+        const bool updatedMesh =
+            patch().boundaryMesh().mesh().foundObject<fvMesh>("referenceMesh");
+
+        const tensorField& Finv = updatedMesh ?
         patch().lookupPatchField<volTensorField, tensor>("relFinv") :
         patch().lookupPatchField<volTensorField, tensor>("Finv");
-        
+
+        const scalarField& J = updatedMesh ?
+        patch().lookupPatchField<volScalarField, scalar>("relJ") :
+        patch().lookupPatchField<volScalarField, scalar>("J");
+
         // Patch unit normals (deformed configuration)
         nCurrent = (Finv.T() & n);
+        areaRatio = J*mag(nCurrent);
         nCurrent /= mag(nCurrent);
     };
 
@@ -410,7 +420,8 @@ void unilateralContactFvPatchVectorField::updateCoeffs()
         pressure_ = gapGas.p();
     }
 
-    totalTraction_ = traction_ - pressure_*nCurrent;
+    // Traction per reference area (first Piola-Kirchhoff)
+    totalTraction_ = areaRatio*(traction_ - pressure_*nCurrent);
     vectorField deltaTraction(patch().size(), vector::zero);
     if(smallStrainIncUpdated)
     {        

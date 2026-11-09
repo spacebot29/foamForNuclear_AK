@@ -5,24 +5,59 @@ description: |
   The gap gas state at the initial time (pressure and composition) must
   be separately provided via the `gapGas` file.
 
-  The model is similar to the `Frapcon` gap gas model in terms of assumptions
-  and gap volume evaluation strategy (ideal gas, free volume decomposition,
-  and volume estimation from bounding surfaces). See `Frapcon` documentation
-  for details on the gap volume algorithm.
+  The model is similar to the `Frapcon` gap gas model in terms of free volume
+  decomposition and volume estimation from bounding surfaces (see `Frapcon`
+  documentation for the gap volume algorithm). The gas follows the ideal gas
+  law or the Redlich-Kwong equation of state.
 
 
 formulation: |
-  The model is similar to the `Frapcon` gap gas model in terms of assumptions
-  and gap volume evaluation strategy (ideal gas, free volume decomposition,
-  and volume estimation from bounding surfaces). See `Frapcon` documentation
-  for details on the gap volume algorithm.
+  The model is similar to the `Frapcon` gap gas model in terms of free volume
+  decomposition and volume estimation from bounding surfaces. See `Frapcon`
+  documentation for details on the gap volume algorithm.
+
+  The gap volume is $\frac{1}{3}\oint \mathbf{x}\cdot\mathbf{n}\,da$ over the
+  gap patches, with the current faces built from the displaced mesh points
+  (points plus the point-interpolated displacement: `D`, or `DD` on the
+  updated mesh). The buffer gas volume is the current buffer volume $V_b$
+  (sum of the displaced cell volumes of the `bufferZones` cells)
+  minus the volume of the buffer solid:
+
+  $$
+  V_{b,gas} = V_b - \frac{\sum \rho_{ref} V_{ref}}{\rho_{TD}}
+  $$
+
+  with $\rho_{ref}$ the as-fabricated density, $V_{ref}$ the reference cell
+  volumes and $\rho_{TD}$ the `theoreticalDensity` of the buffer material
+  (default 2250 kg/m$^3$). Densification of the buffer then removes pore
+  volume at constant solid volume. If `bufferPorosity` is given, the buffer
+  gas volume is instead `bufferPorosity` $\times V_b$ (constant porosity).
+
+  **Equation of state**
+
+  With `idealGas` the pressure is $p = nR/\sum_j V_j/T_j$ over the free
+  volumes $j$ (gap, gap offset, buffer pores, reserve). With `RedlichKwong`
+  the pressure is the same in all volumes and solves
+  $n = \sum_j p V_j/(Z_j R T_j)$, where $Z_j$ is the largest root of
+
+  $$
+  Z^3 - Z^2 + (A - B - B^2)Z - AB = 0,\quad
+  A = \frac{a p}{R^2 T_j^{2.5}},\quad B = \frac{b p}{R T_j}
+  $$
+
+  with $a = (\sum_i x_i \sqrt{a_i})^2$, $b = \sum_i x_i b_i$,
+  $a_i = 0.42748 R^2 T_{c,i}^{2.5}/p_{c,i}$, $b_i = 0.08664 R T_{c,i}/p_{c,i}$
+  ($x_i$ molar fractions, $T_c$, $p_c$ critical temperature and pressure).
+  For Xe at 30 MPa and 1273 K, Redlich-Kwong gives about 6 % more pressure
+  than the ideal gas.
 
   \warning
   The volumes calculated and printed are in m$^3$ and refer to the modeled
-  geometry.
+  geometry. The whole-particle values use the `angularFraction` of
+  `globalOptions` (solid angle/4$\pi$ for a 1D sphere).
 
   In addition, the model computes the production of CO in the gas using either
-  the `GA` or `Proksch` models.
+  the `GA` or `Proksch` models (`none`: no CO, e.g. UCO kernels).
 
   **GA model**
 
@@ -34,8 +69,9 @@ formulation: |
 
   where:
   - $CO_{prod}$ is produced CO per fission (atoms/fission),
-  - $T$ is temperature (K),
-  - $0.625$ is an upper limit (as in PARFUME).
+  - $T$ is the area-averaged temperature of the kernel surface (faces between
+    the `kernelZones` and `bufferZones` cells) (K),
+  - $0.625$ is an upper limit.
 
   **Proksch model**
 
@@ -58,8 +94,8 @@ formulation: |
   \end{aligned}
   $$
 
-  where $f_U$ and $f_{Pu}$ are the fission fractions of $^{235}U$ and
-  $^{239}Pu + ^{241}Pu$, respectively.
+  where $f_U$ (`fissionFractionU`) and $f_{Pu}$ (`fissionFractionPu`) are the
+  fission fractions of $^{235}U$ and $^{239}Pu + ^{241}Pu$, respectively.
 
   All released oxygen is assumed to form carbon monoxide, hence $CO_{prod}=O/F$.
 
@@ -88,22 +124,91 @@ options:
     required: false
     default: Proksch
     description: |
-      CO production model selection: `Proksch` (default) or `GA`.
+      CO production model selection: `Proksch` (default), `GA` or `none`
+      (no CO; `CO` is then not needed in the gapGas mass fractions).
 
-  - key: model3D
+  - key: recoilRange
+    location: gapGasOptions
+    type: scalar
+    required: false
+    default: 0.0
+    description: |
+      Range of the fission fragments in the kernel (m). A fraction
+      $F = 3x/4 - x^3/16$, $x = \lambda/a$, of the Xe and Kr produced is
+      recoiled directly into the buffer (sphere of radius $a = 3V/S$ from the
+      kernel cells and the kernel-buffer faces, uniform source); the rest
+      follows the release of the fission gas release model:
+      $\Delta n = (1-F)\,\Delta n_{released} + F\,\Delta n_{produced}$.
+      0 switches recoil off. Needs a fission gas release model that gives the
+      production (`SCIANTIX`).
+
+  - key: gapOverlap
     location: gapGasOptions
     type: bool
     required: false
     default: false
     description: |
-      If true, interpret the modeled configuration as 3D.
+      If true, a negative gap volume (buffer outer surface beyond the IPyC
+      inner surface) is kept and subtracted from the buffer pores, so the
+      free volume is the IPyC cavity minus the kernel and the buffer solid.
+      For a buffer without contact on the IPyC (e.g. CRP-6 cases 9-13). If
+      false, the gap volume is clamped at zero face by face.
+      The run stops when the whole free volume (gap, offset, buffer pores,
+      reserve, cracks) is gone. Within the iterations of a time step this only
+      gives a warning and the pressure uses a free volume of 1e-12 m3; the run
+      stops if it is still gone in the next time step.
+
+  - key: fissionFractionU
+    location: gapGasOptions
+    type: scalar
+    required: false
+    default: 1.0
+    description: |
+      Fraction of fissions in U-235, $f_U$ in the `Proksch` cap
+      $(O/F)_{max} = 0.40 f_U + 0.85 f_{Pu}$.
+
+  - key: fissionFractionPu
+    location: gapGasOptions
+    type: scalar
+    required: false
+    default: 0.0
+    description: |
+      Fraction of fissions in Pu-239 and Pu-241, $f_{Pu}$ in the `Proksch` cap.
+
+  - key: equationOfState
+    location: gapGasOptions
+    type: word
+    required: false
+    default: idealGas
+    description: |
+      Equation of state of the gas: `idealGas` (default) or `RedlichKwong`.
+
+  - key: criticalTemperature
+    location: gapGasOptions
+    type: dictionary[str, scalar]
+    required: false
+    description: |
+      Override the default critical temperatures (K) used by `RedlichKwong`
+      (Xe 289.73, Kr 209.46, Ar 150.87, Ne 44.4, He 5.19, Rn 377, CO 132.86;
+      CRC Handbook). If given, it must list all species.
+
+  - key: criticalPressure
+    location: gapGasOptions
+    type: dictionary[str, scalar]
+    required: false
+    description: |
+      Override the default critical pressures (Pa) used by `RedlichKwong`
+      (Xe 5.84e6, Kr 5.50e6, Ar 4.898e6, Ne 2.76e6, He 0.227e6, Rn 6.28e6,
+      CO 3.494e6; CRC Handbook). If given, it must list all species.
 
   - key: bufferPorosity
     location: gapGasOptions
     type: scalar
-    required: true
+    required: false
     description: |
-      Porosity of the buffer layer.
+      Constant porosity of the buffer layer. If not given, the buffer gas
+      volume is the current buffer volume minus the solid volume (buffer mass
+      over the `theoreticalDensity` of the buffer material).
 
   - key: bufferZones
     location: gapGasOptions
@@ -119,7 +224,10 @@ options:
     required: false
     default: Kernel
     description: |
-      Name of the cellZone corresponding to the fuel kernel material.
+      Name of the cellZone corresponding to the fuel kernel material. The
+      faces between this zone and `bufferZones` (also on processor
+      boundaries) are the kernel surface of the `GA` CO model and of the
+      recoil. Required if `COProductionModel GA` or `recoilRange` > 0.
 
   - key: gapPatches
     location: gapGasOptions
@@ -127,15 +235,6 @@ options:
     required: true
     description: |
       Patches defining the TRISO gap (e.g. `bufferOuter ipycInner`).
-
-  - key: bufferOuterPatches
-    location: gapGasOptions
-    type: word
-    required: false
-    default: bufferOuter
-    description: |
-      Name of the patch on the outer surface of the buffer layer, used to
-      compute the buffer volume via the divergence theorem.
 
   - key: OuterPatch
     location: gapGasOptions
@@ -219,7 +318,8 @@ externalOptions:
     required: true
     description: |
       Initial gas mass fractions. Required species: `Ar`, `He`, `Kr`, `Ne`,
-      `Rn`, `Xe`, and `CO` (carbon monoxide produced during irradiation).
+      `Rn`, `Xe`, and `CO` (carbon monoxide produced during irradiation; not
+      needed with `COProductionModel none`).
 
   - key: gasPressureType
     path: <timeDirectory>.uniform.gapGas
@@ -290,12 +390,13 @@ usage:
           type TRISO;
 
           gapPatches    ( bufferOuter ipycInner );
-          bufferPorosity  0.4054;
           bufferZones     Buffer;
           kernelZones     Kernel;
 
+          equationOfState   RedlichKwong;
           COProductionModel Proksch;
-          model3D           false;
+          fissionFractionU  1.0;
+          fissionFractionPu 0.0;
 
           gapVolumeOffset  0.0;
           gasReserveVolume 0.0;

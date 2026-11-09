@@ -54,6 +54,7 @@ public
 pythonapi/build
 pythonapi/tutorials/**/CoreFMU
 pythonapi/tutorials/**/FuelPinFMU[0123456789]*
+pythonapi/tutorials/fuel_behavior/triso_benchmarks/cases_*/case_*/
 archive
 
 # FMU installation

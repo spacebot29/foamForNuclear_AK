@@ -33,13 +33,14 @@ fast (no irradiation phase) and carry no `slow` marker.
 
 ---
 
-### `cases_3` — Irradiation + constant-temperature heating (400 h)
+### `cases_3` — Heating of an unirradiated particle (200 h / 400 h)
 
-**Physics:** Cs diffusion through full five-layer TRISO geometry. Cases cover a range of
-burnup levels and heating temperatures.
+**Physics:** Cs diffusion through the full five-layer TRISO geometry, no irradiation
+(Γ = 0). 3a/3b: 200 h at 1600 °C / 1800 °C; 3c–3e: 200 h at 1600 °C then 200 h at
+1800 °C, with coating failures in 3d/3e.
 
-**Verification:** final fractional release compared to IAEA reference values. Tests are
-marked `@pytest.mark.slow` because they include an irradiation phase.
+**Verification:** final fractional release compared to IAEA reference values (Table 10.8).
+The 400 h cases (3c–3e) are marked `@pytest.mark.slow`.
 
 ---
 
@@ -60,11 +61,40 @@ irradiation followed by a 200 h post-irradiation heating test.
 
 - **case_5a snapshot** — fractional release at end of irradiation (t = 24 000 h).
   IAEA reference has large participant spread; no assertion made.
-- **case_5b** — fractional release at end of post-irradiation heating (200 h @ 1600 K).
+- **case_5b** — fractional release at end of post-irradiation heating (200 h @ 1600 °C).
   IAEA reference: Cs ≈ 6.5×10⁻⁴ (±80 %).
+
+- **case_5b_1250** — same history with 1250 °C cycle maximum. Not a benchmark case: it
+  is the FRESCO-II rerun drawn with thick lines in Figs 10.6/10.7.
 
 **Verification:** end-of-heating release compared to IAEA reference. Tests are
 marked `@pytest.mark.slow`.
+
+---
+
+### SiC Cs diffusion variants (cases 3a, 4a, 5b)
+
+Cs release at 1600 °C is in the release-front regime (L²/D in SiC ≈ 3700 h ≫ 200 h),
+so it is very sensitive to D_SiC,Cs: ×1.1 in D gives ×1.7 in release. TECDOC-1674 §10
+states that FRESCO-II, which produced the reference curves in the figures, used
+D = 1.477×10⁻¹⁶ m²/s at 1600 °C instead of the Eq. 10.9 value 1.011×10⁻¹⁶ (Γ = 2).
+The variants replace the built-in SiC Cs correlation by a `doubleArrhenius` with the
+Eq. 10.9 coefficients at Γ = 2 (fluence fixed), scaled ×1.46 for FRESCO-II:
+
+| Case | D_SiC,Cs at 1600 °C | Compare with |
+|---|---|---|
+| case_3a | 9.23e-17 (spec, Γ = 0) | Table 10.8 |
+| case_3a_G2 | 1.011e-16 (Eq. 10.9, Γ = 2) | Fig. 10.3 dotted "analytical'" curve |
+| case_3a_fresco | 1.477e-16 (FRESCO-II) | Fig. 10.3 Germany, Fig. 10.7 "Cesium case 3a" |
+| case_4a_fresco | 1.477e-16 | Fig. 10.7 "Cesium case 4a" |
+| case_5b_fresco | 1.477e-16 | no reference curve |
+| case_5b_1250_fresco | 1.477e-16 | thick "Cesium" curve, heating phase |
+
+Tests check each variant against the curve it corresponds to. The known mismatches are
+`xfail(strict=True)`: spec D against FRESCO-II curves, and the 1250 °C FRESCO-II variant at
+the end of irradiation (the ×1.46 and Γ = 2 are applied at all temperatures and during the
+whole irradiation, while FRESCO-II's D is higher mainly near 1600 °C). Only the Cs
+coefficient changes, so Ag must be identical in all variants.
 
 ---
 
@@ -76,7 +106,7 @@ triso_fp_diffusion/
 ├── test_cases_1_2.py          # automated tests for cases 1 & 2
 ├── test_cases_3.py            # automated tests for cases 3a–3e
 ├── test_cases_4.py            # automated tests for cases 4a–4d
-├── test_cases_5.py            # automated tests for case 5b
+├── test_cases_5.py            # automated tests for case 5 (5a, 5b, 1250 °C, D_SiC variants)
 ├── clean.py                   # top-level clean: delegates to group cleaners
 │
 ├── reference_figures/         # IAEA CRP-6 reference figures (committed)

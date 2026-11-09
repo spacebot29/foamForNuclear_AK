@@ -146,10 +146,14 @@ public:
 
         // Access
         
+            //- Return the conductivity normal to patch p: n & kTensor & n if
+            //  the large-strain conductivity tensor is registered, else kappa
+            tmp<scalarField> patchKappa(const fvPatch& p) const;
+
             //- Return kappa
             inline tmp<scalarField> kappa() const
             {
-                return patch().lookupPatchField<volScalarField, scalar>(kappaName_);
+                return patchKappa(patch());
             }
 
         // Evaluation functions

@@ -1,12 +1,13 @@
 description: |
-  Explicit penalty-based contact boundary condition for a pair of
-  ``regionCoupledOFFBEAT`` patches coupled via AMI. Extends
-  ``tractionDisplacement`` with gap-contact physics: normal contact pressure
-  via a penalty, optional Coulomb friction, and independent relaxation of
-  normal and frictional contributions.
+  Penalty-based contact boundary condition for a pair of
+  ``regionCoupledOFFBEAT`` patches coupled via AMI. Same as ``contact`` (same
+  options), with the gap gas pressure of the ``gapGas`` model added to the
+  contact pressure.
 
-  See ``contact`` for the implicit variant and ``implicitGapContact`` for the
-  implicit penalty formulation.
+  Use ``contact`` on a surface that the gas should not load, e.g. the outer
+  surface of an open-porous TRISO buffer, whose pores hold the gas.
+
+  See ``implicitGapContact`` for the implicit penalty formulation.
 
 options: []
 

@@ -1,0 +1,52 @@
+description: |
+  Coupled concentration boundary condition for a pair of
+  ``regionCoupledOFFBEAT`` patches mapped through AMI, e.g. the fission
+  product concentrations ``N_<species>`` of the ``FpDiffusion`` solver across
+  the buffer-IPyC gap of a TRISO particle. The diffusive flux
+  :math:`D\,\partial C/\partial n` is the same on both sides.
+
+  Without ``transferCoefficient`` the concentration is continuous across the
+  interface (no resistance, as in PARFUME). With a transfer coefficient
+  :math:`h` the flux is :math:`h\,(C_1 - C_2)`, in series with the diffusion
+  in the two half cells. The owner patch holds the coefficient of the pair.
+
+  Both patches of the pair must use this condition.
+
+options:
+  - key: value
+    type: scalar
+    required: true
+    description: Initial concentration on the patch.
+
+  - key: patchType
+    type: word
+    required: false
+    default: '"regionCoupledOFFBEAT"'
+    description: Must be set to ``regionCoupledOFFBEAT``.
+
+  - key: diffusivity
+    type: word
+    required: false
+    default: '"diff<field name>"'
+    description: |
+      Name of the diffusivity field (m2/s), e.g. ``diffN_Cs`` for the field
+      ``N_Cs`` of the ``FpDiffusion`` solver.
+
+  - key: transferCoefficient
+    type: scalar
+    required: false
+    default: none (no resistance)
+    description: |
+      Transfer coefficient across the interface (m/s), read on the owner
+      patch. Must be positive. If omitted, there is no resistance
+      (continuous concentration).
+
+usage:
+  - title: No resistance across the buffer-IPyC gap
+    snippet: |
+      "bufferOuter|ipycInner"
+      {
+          type        concentrationCoupled;
+          patchType   regionCoupledOFFBEAT;
+          value       $internalField;
+      }

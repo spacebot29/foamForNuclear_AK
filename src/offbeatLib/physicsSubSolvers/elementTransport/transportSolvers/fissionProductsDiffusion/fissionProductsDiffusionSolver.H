@@ -143,13 +143,13 @@ class fissionProductsDiffusionSolver
         //- Yield (source) models, one per FP species
         List<autoPtr<fpYieldModel>> yieldModels_;
 
-        //- Release rate (from mass balance) [mol/s]
+        //- Release rate: outflow through the physical boundaries [mol/s]
         scalarList releasedInc_;
 
-        //- Cumulative release at the previous timestep [mol]
+        //- Released amount at the previous timestep [mol]
         scalarList releasedPrev_;
 
-        //- Cumulative release [mol]
+        //- Released amount still present (decaying after release) [mol]
         scalarList released_;
 
         //- Time index at which releasedPrev_ / totalProdPre_ were last stored
@@ -165,11 +165,26 @@ class fissionProductsDiffusionSolver
         //- Remaining inventory in domain [mol]
         scalarList Fpleft_;
 
+        //- Decay constant per species [1/s] (decayConstant, default 0)
+        scalarList lambda_;
+
+        //- Cumulative decay inside the domain [mol]
+        scalarList decayed_;
+        scalarList decayedPrev_;
+
+        //- Cumulative outflow through the boundaries, without decay [mol]
+        scalarList releasedRaw_;
+        scalarList releasedRawPrev_;
+
         //- Enrichment of the UO2 kernel (atom fraction)
         scalar enrichment_;
 
         //- FP species names (keys of fissionProducts subdict)
         wordList FpNames_;
+
+        //- Inventories kept between time steps, written to
+        //  <time>/uniform/fissionProductsDiffusion and read on restart
+        IOdictionary state_;
 
     // Private Member Functions
 
@@ -218,7 +233,8 @@ public:
         (
             volScalarField& Fp,
             const volScalarField& diffFp,
-            const volScalarField& s
+            const volScalarField& s,
+            const scalar lambda
         );
 
         //- Correct all FP species
