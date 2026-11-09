@@ -40,16 +40,16 @@ timeFormat                  general;
 timePrecision               6;
 writePrecision              6;
 
-adjustableTimeStep          false;
+adjustTimeStep              false;
 runTimeModifiable           true;
 
 functions
 {
     oxideThickness
     {
-        type            patchProbes
+        type            patchProbes;
         libs            (sampling);
-        patchName       right;
+        patch           right;
         fields          ( T oxideThickness );
         probeLocations
         (
@@ -62,7 +62,7 @@ functions
 
 DebugSwitches
 {
-    ZircaloyOuterCorrosion  1;
+    oxideLayer              1;
 }
 
 // ************************************************************************* //

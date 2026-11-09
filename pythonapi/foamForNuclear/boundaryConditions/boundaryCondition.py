@@ -61,10 +61,11 @@ _PATCH_TYPES = {
     # GeN-Foam MHD (electric potential Pot)
     "thinConductiveWall", "integralHartmann", "electricallyCoupledMixed",
     # OFFBEAT
-    "resistiveGap", "fuelRodGap", "fuelRodGapFalcon", "gapContact", "tractionDisplacement", "coolantPressure",
+    "resistiveGap", "fuelRodGap", "fuelRodGapFalcon", "trisoGap", "concentrationCoupled", "contact", "gapContact", "tractionDisplacement", "coolantPressure",
     "fixedDisplacementZeroShear", "plenumSpringPressure", "topCladRingPressure",
     "implicitGapContact", "gapPressure",
     "unilateralContact",
+    "hydrogenIngress", "oxidePickupFraction",
     "coolantChannel", "coolantChannelRIA",
     # FMU4FOAM
     "coupledUniformExternalValue", "coupledFlowRateInletVelocity",

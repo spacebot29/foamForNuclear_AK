@@ -25,7 +25,10 @@ Class
     Foam::BakerJust
 
 Description
-    Baker-Just high temperature oxidation model
+    Baker-Just high temperature oxidation model of Zircaloy.
+
+    \par Documentation
+        See BakerJust.yaml for full options reference.
 
 SourceFiles
     BakerJust.C
@@ -35,7 +38,7 @@ SourceFiles
 #ifndef BakerJust_H
 #define BakerJust_H
 
-#include "fieldTypes.H"
+#include "oxidationKineticsModel.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -43,43 +46,48 @@ namespace Foam
 {
 
 /*---------------------------------------------------------------------------*\
-                          Class EPRI_KWU_CE Declaration
+                          Class BakerJust Declaration
 \*---------------------------------------------------------------------------*/
 
 class BakerJust
+:
+    public oxidationKineticsModel
 {
 public:
 
     //- Runtime type information
-    ClassName("Baker-Just");
+    TypeName("BakerJust");
 
-    //- Construct from dictionary
-    BakerJust(const dictionary& dict) {}
-    
+    // Constructors
+
+        //- Construct from dictionary
+        BakerJust(const dictionary& dict);
+
+    //- Destructor
+    virtual ~BakerJust()
+    {}
+
     // Member Functions
 
         //- Correlation lower temperature limit
-        inline scalar lowerLimit() const
+        scalar lowerLimit() const
         {
             return 673;
         }
 
-        //- Correlation upper temperature limit
-        inline scalar upperLimit() const
-        {
-            return GREAT;
-        }
-
         //- Correct the oxide layer thickness [m]
-        void correctOxideThickness
+        virtual void correctOxideThickness
         (
             scalar& S,
             const scalar S0,
             const scalar Ti,
             const scalar Tb,
+            const scalar q,
             const scalar phi,
             const scalar dt
         ) const;
+
+        using oxidationKineticsModel::correctOxideThickness;
 };
 
 

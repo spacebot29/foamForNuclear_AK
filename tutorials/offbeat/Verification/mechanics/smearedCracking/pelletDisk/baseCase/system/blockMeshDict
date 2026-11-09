@@ -1,0 +1,79 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2512                                  |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Quarter of a pellet slice (K11 pellet radius), O-grid with a central square
+convertToMeters 1e-3;
+
+R       4.0965;
+Rc      #eval{ $R*cos(degToRad(45)) };
+Rm0     #eval{ $R*cos(degToRad(22.5)) };
+Rm1     #eval{ $R*sin(degToRad(22.5)) };
+a       1.6;    // central square side
+b       1.45;   // central square corner
+t       0.1;    // slice thickness
+
+nT      30;     // cells per 45 deg along the surface
+nR      30;     // radial cells between square and surface
+
+vertices
+(
+    (0   0   0) ($a 0   0) ($b $b 0) (0 $a 0)
+    ($R  0   0) ($Rc $Rc 0) (0 $R 0)
+    (0   0   $t) ($a 0   $t) ($b $b $t) (0 $a $t)
+    ($R  0   $t) ($Rc $Rc $t) (0 $R $t)
+);
+
+blocks
+(
+    hex (0 1 2 3 7 8 9 10)      fuel ($nT $nT 1) simpleGrading (1 1 1)
+    hex (1 4 5 2 8 11 12 9)     fuel ($nR $nT 1) simpleGrading (1 1 1)
+    hex (2 5 6 3 9 12 13 10)    fuel ($nR $nT 1) simpleGrading (1 1 1)
+);
+
+edges
+(
+    arc 4 5   ($Rm0 $Rm1 0)
+    arc 5 6   ($Rm1 $Rm0 0)
+    arc 11 12 ($Rm0 $Rm1 $t)
+    arc 12 13 ($Rm1 $Rm0 $t)
+);
+
+boundary
+(
+    bottom
+    {
+        type patch;
+        faces ((0 1 8 7) (1 4 11 8));
+    }
+    left
+    {
+        type patch;
+        faces ((3 0 7 10) (6 3 10 13));
+    }
+    outer
+    {
+        type patch;
+        faces ((4 5 12 11) (5 6 13 12));
+    }
+    frontBack
+    {
+        type empty;
+        faces ((0 3 2 1) (1 2 5 4) (2 3 6 5) (7 8 9 10) (8 11 12 9) (9 12 13 10));
+    }
+);
+
+// ************************************************************************* //

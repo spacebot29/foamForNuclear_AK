@@ -62,7 +62,8 @@ Foam::densityIaeaZircaloy::densityIaeaZircaloy
     par1(6595.2),
     par2(0.1477),
     par3(6690.0),
-    par4(0.1855)
+    par4(0.1855),
+    rhoRef_(0)
 {
     // This part is kept only for retro-compatibility.
     // In the future, parameters are either eliminated or looked for by default 
@@ -78,6 +79,8 @@ Foam::densityIaeaZircaloy::densityIaeaZircaloy
         par3 = densityDict.lookupOrDefault<scalar>("par3", 6690.0);
         par4 = densityDict.lookupOrDefault<scalar>("par4", 0.1855);
     }
+
+    rhoRef_ = density(referenceTemperature(dict));
 }
 
 // * * * * * * * * * * * * * * * * Selectors * * * * * * * * * * * * * * * * //
@@ -90,49 +93,45 @@ Foam::densityIaeaZircaloy::~densityIaeaZircaloy()
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
+Foam::scalar Foam::densityIaeaZircaloy::density(const scalar T) const
+{
+    const scalar rho1 = par1 - par2*T;
+    const scalar rho2 = par3 - par4*T;
+
+    if (T < 1083)
+    {
+        return rho1;
+    }
+    else if (T < 1144)
+    {
+        return rho1 + (rho2 - rho1)*(T - 1083)/(1144 - 1083);
+    }
+    else if (T < 1800)
+    {
+        return rho2;
+    }
+
+    FatalErrorInFunction
+        << "Reference temperature " << T << " K above the maximum of 1800 K"
+        << exit(FatalError);
+
+    return 0;
+}
+
+
 void Foam::densityIaeaZircaloy::correct
 (
-    scalarField& sf, 
-    const scalarField& T, 
+    scalarField& sf,
+    const scalarField&,
     const labelList& addr
 )
 const
-{    
+{
+    // Constant: mass per reference volume (see the class description)
     forAll(addr, i)
-    {   
-        const label cellI = addr[i];
-
-        const scalar Ti = T[cellI];   
-        
-        scalar rho1 = par1 - par2*Ti;
-        scalar rho2 = par3 - par4*Ti; 
-
-        scalar nominalValue(0.0);
-        
-        if (Ti < 1083)
-        {
-            nominalValue = rho1;
-        }
-        else if (Ti < 1144)
-        {
-            nominalValue = rho1 + (rho2-rho1)*(Ti-1083)/(1144-1083);
-        }
-        else if (Ti < 1800)
-        {
-            nominalValue = rho2;
-        }
-        else
-        {
-            WarningInFunction
-                << "Supplied temperature, " << Ti << ", above maximum of 1800 K";
-            
-            nominalValue = 0;
-        }
-
-        sf[cellI] = nominalValue;
+    {
+        sf[addr[i]] = rhoRef_;
     }
 }
-
-    
 
 // ************************************************************************* //

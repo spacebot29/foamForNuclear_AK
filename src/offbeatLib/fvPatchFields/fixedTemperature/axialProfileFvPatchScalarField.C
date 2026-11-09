@@ -97,9 +97,7 @@ axialProfileFvPatchScalarField
         T_[i] = table_(zRef_[i]);
     }
 
-    fixedTemperatureFvPatchScalarField::updateSurfaceTemperature();
-
-    fvPatchField<scalar>::updateCoeffs();
+    fixedTemperatureFvPatchScalarField::updateCoeffs();
  }
  
  

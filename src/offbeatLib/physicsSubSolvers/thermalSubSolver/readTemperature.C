@@ -74,7 +74,8 @@ Foam::readTemperature::readTemperature
 
 void Foam::readTemperature::correct()
 {
-	T_.storeOldTime();
+    // T_.oldTime() exists since the constructor, so the old-time field is
+    // stored automatically at the first change of T_ in each time step
 
     // Read from timeDependentInput folder (if present)
     volScalarField T_read

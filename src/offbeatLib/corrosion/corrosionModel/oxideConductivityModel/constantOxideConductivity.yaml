@@ -1,0 +1,19 @@
+description: |
+  Constant thermal conductivity of the waterside oxide layer. For example,
+  the NFIR in-pile measurements (Halden) give 2.7 W/m/K, independent of
+  temperature and thickness between 240 and 300 °C (as used in FALCON).
+
+options:
+  - key: k
+    type: scalar
+    required: true
+    description: |
+      Oxide thermal conductivity (W/m/K).
+
+usage:
+  - snippet: |
+      oxideConductivity
+      {
+          type    constant;
+          k       2.7;
+      }

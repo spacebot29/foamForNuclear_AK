@@ -29,8 +29,10 @@ Description
     stiffness as \f$E_\mathrm{eff} = (1-D)\,E\f$, where \f$D \in [0,1]\f$ is a
     scalar damage variable driven by an equivalent strain measure.
 
-    The model follows the Mazars u-model, parametrised by M. Reymond et al.
-    for laser-heating experiments on UO2 representative of RIA conditions. The
+    The model follows the Mazars mu-model (Mazars, Hamon and Grange, Mater.
+    Struct. 48, 2015), parametrised by M. Reymond et al. for laser-heating
+    experiments on UO2 representative of RIA conditions. Constant parameters
+    can be given instead in the optional parameters subdictionary. The
     resulting damage field can also drive transient fission gas release (see
     ``fgrSCIANTIXRIA``).
 
@@ -107,6 +109,17 @@ protected:
 
         //- Asymptotic shear
         scalar k_;
+
+        //- True if constant parameters are given (else UO2 correlations)
+        bool userParameters_;
+
+        //- Constant parameters (used if userParameters_)
+        scalar At_;
+        scalar Bt_;
+        scalar Ac_;
+        scalar Bc_;
+        scalar epsilonT0_;
+        scalar epsilonC0_;
 
         //- Dmax value
         scalar d_max_;

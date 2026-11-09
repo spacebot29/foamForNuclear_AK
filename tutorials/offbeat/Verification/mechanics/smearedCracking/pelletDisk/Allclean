@@ -1,0 +1,10 @@
+#!/bin/sh
+cd ${0%/*} || exit 1    # Run from this directory
+
+rm -rf onset macro micro_abrupt micro_linear micro_gps full_N8 full_N8_3D micro_N8
+rm -f log*
+rm -f results*
+rm -f test.out
+rm -f *.png
+
+#------------------------------------------------------------------------------

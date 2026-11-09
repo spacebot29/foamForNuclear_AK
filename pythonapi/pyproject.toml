@@ -42,7 +42,10 @@ dependencies = [
     "tqdm",
     "tabulate",
     "pytest",
-    "pytest-xdist"
+    "pytest-xdist",
+    # used by the tutorial check scripts (tutorials/Alltest)
+    "scipy",     # offbeat/Verification/waterCoolantChannel
+    "openpyxl"   # offbeat/Verification/hydrogenTransport/laCroixBenchmark
 ]
 
 [project.optional-dependencies]

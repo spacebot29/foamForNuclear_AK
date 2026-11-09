@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 import attrs as attr
 from attrs import define, field, validators as v
 from foamlib import FoamFile
-from typing import Mapping, Optional, Union, get_args, get_origin
+from typing import Literal, Mapping, Optional, Union, get_args, get_origin
 from types import UnionType
 
 import sys
@@ -162,6 +162,19 @@ def _find_by_TYPE(base, type_name: Optional[str]):
             best = c
     return best or base
 
+def _valid_TYPEs(base) -> list:
+    """TYPE names of the selectable subclasses of base (and base itself)."""
+    names = []
+    for c in [base, *_all_subclasses(base)]:
+        typ = c.__dict__.get("TYPE")
+        if isinstance(typ, str) and typ not in names:
+            names.append(typ)
+    return names
+
+def _is_choice_base(cls) -> bool:
+    """True if cls has no TYPE of its own but selectable subclasses."""
+    return getattr(cls, "TYPE", None) is None and bool(_valid_TYPEs(cls))
+
 def _resolve_type(t, cls):
     """Resolve string annotations (PEP 563 / future annotations) to real types."""
     if not isinstance(t, str):
@@ -266,13 +279,41 @@ class FoamForNuclearDict:
         section: Mapping[str, object],
         file_path: Optional[str] = None,
         key_path: tuple = (),
+        strict: bool = False,
     ) -> "FoamForNuclearDict":
+        """
+        Build the class from a plain mapping (import of a dictionary file,
+        or a plain dict given where a class is expected). With strict, an
+        unknown type or key raises an error listing the valid ones; an empty
+        mapping gives the defaults of a bundle class.
+        """
+        where = "/".join(key_path) or cls.__name__
 
         if not bool(section):
-            return None
+            if not strict:
+                return None
+            if _is_choice_base(cls):
+                raise ValueError(f"{where}: give 'type', one of {_valid_TYPEs(cls)}")
+            return cls()
 
         type_name = section.get("type") if isinstance(section, Mapping) else None
         concrete = _find_by_TYPE(cls, type_name)
+
+        if strict:
+            typ = getattr(concrete, "TYPE", None)
+            if type_name is not None and (
+                    not isinstance(typ, str)
+                    or typ.strip().lower() != str(type_name).strip().lower()):
+                raise ValueError(f"{where}: unknown type '{type_name}', valid: {_valid_TYPEs(cls)}")
+            if type_name is None and _is_choice_base(cls):
+                raise ValueError(f"{where}: give 'type', one of {_valid_TYPEs(cls)}")
+
+            valid = [f.name for f in attr.fields(concrete)
+                     if not f.metadata.get("ffn_internal", False) and f.name != "name"]
+            unknown = [k for k in section if k != "type" and k not in valid]
+            if unknown:
+                raise ValueError(f"{where}: unknown key(s) {unknown} for "
+                                 f"{concrete.__name__}; valid keys: {valid}")
 
         kwargs = {}
         for f in attr.fields(concrete):
@@ -291,14 +332,17 @@ class FoamForNuclearDict:
             args = get_args(t)
 
             if origin in (Union, UnionType):
-                # 1) FoamForNuclearDict takes precedence
+                # 1) FoamForNuclearDict takes precedence for a dictionary
+                #    (a word or number goes to the other types, e.g. the short
+                #    form `kinetics EpriKwuCe;`)
                 offbeat_cls = next(
                     (a for a in args if isinstance(a, type) and issubclass(a, FoamForNuclearDict)),
                     None,
                 )
-                if offbeat_cls is not None:
+                if offbeat_cls is not None and (isinstance(raw, Mapping) or len(args) == 2 and type(None) in args):
                     kwargs[f.name] = offbeat_cls._from_mapping(
-                        raw, file_path=file_path, key_path=key_path + (f.name,)
+                        raw, file_path=file_path, key_path=key_path + (f.name,),
+                        strict=strict,
                     )
                     continue
 
@@ -310,7 +354,13 @@ class FoamForNuclearDict:
                         kwargs[f.name] = Table(raw, "")
                     continue
 
-                # 3) Fallback converters
+                # 3) A word for a choice given by name (str or Literal)
+                if isinstance(raw, str) and any(
+                        a is str or get_origin(a) is Literal for a in args):
+                    kwargs[f.name] = raw
+                    continue
+
+                # 4) Fallback converters
                 for a in args:
                     try:
                         kwargs[f.name] = a(raw)
@@ -321,7 +371,8 @@ class FoamForNuclearDict:
 
             if isinstance(t, type) and issubclass(t, FoamForNuclearDict):
                 kwargs[f.name] = t._from_mapping(
-                    raw, file_path=file_path, key_path=key_path + (f.name,)
+                    raw, file_path=file_path, key_path=key_path + (f.name,),
+                    strict=strict,
                 )
                 continue
 

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="160mm" height="82mm" viewBox="0 0 160 82"
+     font-family="Helvetica, Arial, sans-serif" font-size="3.6">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="4" markerHeight="4"
+            orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#000"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="4" markerHeight="4"
+            orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#c0392b"/>
+    </marker>
+    <pattern id="hatch" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="2" stroke="#000" stroke-width="0.4"/>
+    </pattern>
+    <linearGradient id="grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#cfe3f4"/><stop offset="1" stop-color="#f4c7a1"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="160" height="82" fill="#fff"/>
+  <text x="80" y="7" text-anchor="middle" font-size="4.2">Oxidation at a fixed interface temperature, 800 days</text>
+  <rect x="25" y="22" width="60" height="14" fill="#cfe3f4" stroke="#000" stroke-width="0.4" />
+  <rect x="85" y="22" width="2" height="14" fill="#9e9e9e" stroke="#000" stroke-width="0.4" />
+  <rect x="22" y="22" width="3" height="14" fill="url(#hatch)" stroke="#000" stroke-width="0.3"/>
+  <text x="55.0" y="30.5" text-anchor="middle">Zircaloy cladding, wedge 1 mm high</text>
+  <text x="87" y="19" text-anchor="end" font-size="3.2">cladOuter: T = 603.15 K</text>
+  <text x="22" y="41" font-size="3.2">cladInner: no heat flux</text>
+  <line x1="86" y1="36" x2="88" y2="41" stroke="#000" stroke-width="0.25" />
+  <text x="88.5" y="42" font-size="3.2">oxide (grows)</text>
+  <line x1="25" y1="52" x2="85" y2="52" stroke="#000" stroke-width="0.3" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <line x1="25" y1="49" x2="25" y2="55" stroke="#000" stroke-width="0.2" />
+  <line x1="85" y1="49" x2="85" y2="55" stroke="#000" stroke-width="0.2" />
+  <text x="55.0" y="50.5" text-anchor="middle" font-size="3.2">0.75 mm, 20 graded cells</text>
+  <text x="25" y="59" text-anchor="middle" font-size="3.2">r = 4.575 mm</text>
+  <text x="85" y="59" text-anchor="middle" font-size="3.2">r = 5.325 mm</text>
+  <text x="10" y="66" font-size="3.4">Uniform T = 603.15 K, no heat flux; pressure 5 MPa inside, 15.5 MPa outside</text>
+  <text x="10" y="71.5" font-size="3.4">Models run: EpriKwuCe, MatproCorrosPwr, MatproCorrosBwr</text>
+  <text x="10" y="77" font-size="3.4">Compared: oxide thickness after 800 d vs analytic (cubic, then linear), tol. 0.1%</text>
+</svg>

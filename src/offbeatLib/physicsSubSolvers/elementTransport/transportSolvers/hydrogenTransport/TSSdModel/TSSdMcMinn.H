@@ -27,39 +27,8 @@ Class
 Description
     varying yield stress as a function of plastic strain
 
-Usage
-
-    \verbatim
-    rheology byMaterial;
-    
-    ...
-
-    // List of materials, one per cellZone.
-    materials
-    {
-        ...
-
-        clad
-        {
-            material Zircaloy;
-            ...
-
-            rheologyModel misesPlasticity;
-
-            rheologyModelOptions
-            {   
-                yieldStressModel    TSSdMCMINN;
-                plasticStrainVsYieldStress
-                (
-                    (0.0 200e6)
-                    (0.005 250e6)
-                    (0.01 300e6)
-                );
-                creepModel	none;
-            }
-        }
-    }
-    \endverbatim
+    \par Documentation
+        See TSSdMcMinn.yaml for full options reference.
 
 SourceFiles
     yieldStress.C
@@ -108,7 +77,7 @@ protected:
 public:
  
     //- Runtime type information
-    TypeName("TSSdMcMinn");
+    TypeName("McMinn");
 
     // Constructors
 
@@ -125,6 +94,9 @@ public:
 
     // Member Functions    
     
+    //- TSSd (wt.ppm) at temperature T (K)
+    virtual scalar TSSd(const scalar T) const;
+
     //- Update TSSd
     virtual void correctTSSd
     (

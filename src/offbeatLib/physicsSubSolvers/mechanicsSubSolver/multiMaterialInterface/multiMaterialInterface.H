@@ -80,6 +80,9 @@ protected:
         //- Face correction weights for the gradient
         //  part of sigmaExp
         surfaceScalarField weightsGrad_;
+
+        //- True once the faces between cellZones have been checked
+        bool zonesChecked_;
         
         
     // Protected Member Functions
@@ -150,6 +153,10 @@ public:
         //- Correct the face weights
         virtual void correct()
         {}
+
+        //- Correct the face weights; the first time also warn about faces
+        //  between two cellZones that are not fully corrected
+        void update();
 };
 
 

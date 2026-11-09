@@ -1,0 +1,30 @@
+#!/bin/bash
+cd ${0%/*} || exit 1    # Run from this directory
+set -o pipefail
+
+# Source tutorial run functions
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"
+
+runApplication -o blockMesh
+runApplication -o foamListTimes -rm
+rm -rf postProcessing
+
+runApplication -o offbeat
+
+python3 test.py | tee results
+status=$?
+
+# Same case with excludeAxialCmpt true
+rm -rf excludeAxial
+mkdir excludeAxial
+cp -r 0 constant system excludeAxial
+foamDictionary -entry materials/fuel/damage/excludeAxialCmpt -set true \
+    excludeAxial/constant/solverDict > /dev/null
+(cd excludeAxial && runApplication -o offbeat > /dev/null && python3 ../test.py) \
+    | tee -a results
+[ $? -eq 0 ] || status=1
+cp excludeAxial/stress_damage_excludeAxial.png . 2>/dev/null
+
+exit $status
+
+#------------------------------------------------------------------------------

@@ -79,6 +79,9 @@ public thermalSubSolver
         //- Gas gap heat conductance
         volScalarField hGap_;
 
+        //- Conductivity tensor on the mesh, J k F^-1 F^-T (large strain only)
+        autoPtr<volTensorField> kTensor_;
+
         // Private Member Functions
 
         //- Disallow default bitwise copy construct

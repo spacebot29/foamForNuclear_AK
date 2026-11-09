@@ -24,6 +24,7 @@ License
 \*---------------------------------------------------------------------------*/
 
 #include "CathcartPawelPraterCourtright.H"
+#include "addToRunTimeSelectionTable.H"
 
 namespace Foam
 {
@@ -31,6 +32,22 @@ namespace Foam
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
 defineTypeNameAndDebug(CathcartPawelPraterCourtright, 0);
+
+addToRunTimeSelectionTable
+(
+    oxidationKineticsModel,
+    CathcartPawelPraterCourtright,
+    dictionary
+);
+
+
+CathcartPawelPraterCourtright::CathcartPawelPraterCourtright
+(
+    const dictionary& dict
+)
+:
+    oxidationKineticsModel(dict)
+{}
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
@@ -40,6 +57,7 @@ void CathcartPawelPraterCourtright::correctOxideThickness
     const scalar S0,
     const scalar Ti,
     const scalar Tb,
+    const scalar q,
     const scalar phi,
     const scalar dt
 ) const

@@ -74,8 +74,6 @@ class swellingParfumeBuffer
         //- Name used for the density field
         const word densityName_;
 
-        //- Reference to density field
-        const volScalarField* rho_;
 
         //- Name used for the fast neutron fluence field
         const word fastFluenceName_;

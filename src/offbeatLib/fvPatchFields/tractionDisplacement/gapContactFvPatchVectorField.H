@@ -25,14 +25,11 @@ Class
     Foam::gapContactFvPatchVectorField
 
 Description
-    Explicit penalty-based contact boundary condition for a pair of
-    regionCoupledOFFBEAT patches coupled via AMI. Extends
-    tractionDisplacement with gap-contact physics: normal contact pressure
-    via a penalty, optional Coulomb friction, and independent relaxation of
-    normal and frictional contributions.
+    Penalty-based contact boundary condition for a pair of
+    regionCoupledOFFBEAT patches coupled via AMI. Same as contact, with the
+    gap gas pressure of the gapGas model added to the contact pressure.
 
-    See contact for the implicit variant and implicitGapContact for the
-    implicit penalty formulation.
+    See implicitGapContact for the implicit penalty formulation.
 
     \par Documentation
         See gapContactFvPatchVectorField.yaml for full options reference.

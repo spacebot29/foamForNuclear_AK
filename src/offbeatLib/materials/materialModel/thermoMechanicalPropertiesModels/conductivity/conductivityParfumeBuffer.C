@@ -61,7 +61,8 @@ Foam::conductivityParfumeBuffer::conductivityParfumeBuffer
     conductivityModel(mesh, dict, baseDict, defaultModel),
     densityName_(dict.lookupOrDefault<word>("densityName", "rho" )),
     rho_(nullptr),
-    rho_init_(dict.lookupOrDefault("initialDensity", 1000.0)),
+    rhoInitGiven_(dict.found("initialDensity")),
+    rhoInit_(dict.lookupOrDefault<scalar>("initialDensity", 0.0)),
     rho_theo_
     (
         dict.lookupOrDefault<scalar>
@@ -91,20 +92,26 @@ void Foam::conductivityParfumeBuffer::correct
     const labelList& addr
 )
 {
+    if (rho_ == nullptr)
+    {
+        rho_ = &mesh_.lookupObject<volScalarField>(densityName_);
+    }
+
+    const volScalarField& rhoI = *rho_;
+
+    //- Reference (as-fabricated) density, used if no initial density is given
+    const volScalarField& rho0 =
+        mesh_.foundObject<volScalarField>("rhoRef")
+      ? mesh_.lookupObject<volScalarField>("rhoRef")
+      : rhoI;
 
     forAll(addr, i)
     {
         const label cellI = addr[i];
+        const scalar rhoInit = rhoInitGiven_ ? rhoInit_ : rho0[cellI];
 
-        if (rho_ == nullptr)
-        {
-            rho_ = &mesh_.lookupObject<volScalarField>(densityName_);
-        }
-
-        const volScalarField& rhoI = *rho_;
-
-        const scalar nominalValue =  k_init_*k_theo_*rho_theo_*(rho_theo_-rho_init_) /
-                                     (k_theo_*rho_theo_*(rho_theo_-rhoI[cellI])+k_init_*rhoI[cellI]*(rhoI[cellI]-rho_init_));
+        const scalar nominalValue =  k_init_*k_theo_*rho_theo_*(rho_theo_-rhoInit) /
+                                     (k_theo_*rho_theo_*(rho_theo_-rhoI[cellI])+k_init_*rhoI[cellI]*(rhoI[cellI]-rhoInit));
 
         sf[cellI] = nominalValue;
     }

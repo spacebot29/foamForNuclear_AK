@@ -24,7 +24,6 @@ License
 \*---------------------------------------------------------------------------*/
 
 #include "corrosionModel.H"
-#include "addToRunTimeSelectionTable.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
@@ -32,13 +31,6 @@ namespace Foam
 {
     defineTypeNameAndDebug(corrosionModel, 0);
     defineRunTimeSelectionTable(corrosionModel, dictionary);
-
-    addToRunTimeSelectionTable
-    (
-        corrosionModel,
-        corrosionModel,
-        dictionary
-    );
 }
 
 // * * * * * * * * * * * * * Static Member Functions * * * * * * * * * * * * //
@@ -55,11 +47,13 @@ namespace Foam
 Foam::corrosionModel::corrosionModel
 (
     const fvMesh& mesh,
-    const dictionary& dict
+    const dictionary& dict,
+    const label patchID
 )
 :
     mesh_(mesh),
-    updateMesh_(false)
+    updateMesh_(false),
+    patchID_(patchID)
 {}
 
 // * * * * * * * * * * * * * * * * Selectors * * * * * * * * * * * * * * * * //
@@ -69,7 +63,8 @@ Foam::corrosionModel::New
 (
     const word& type,
     const fvMesh& mesh,
-    const dictionary& dict
+    const dictionary& dict,
+    const label patchID
 )
 {
     auto cstrIter = dictionaryConstructorTablePtr_->find(type);
@@ -80,13 +75,13 @@ Foam::corrosionModel::New
             << "Unknown corrosionModel type "
             << type << nl << nl
             << "Valid types are:" << endl
-            << dictionaryConstructorTablePtr_->toc()
+            << dictionaryConstructorTablePtr_->sortedToc()
             << exit(FatalError);
     }
 
     Info<< "Selecting corrosionModel type " << type << endl;
 
-    return autoPtr<corrosionModel>(cstrIter()(mesh, dict));
+    return autoPtr<corrosionModel>(cstrIter()(mesh, dict, patchID));
 }
 
 

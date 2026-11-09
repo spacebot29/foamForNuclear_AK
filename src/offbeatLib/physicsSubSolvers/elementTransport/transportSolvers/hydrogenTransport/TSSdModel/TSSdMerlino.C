@@ -74,6 +74,15 @@ Foam::TSSdMerlino::~TSSdMerlino()
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
+Foam::scalar Foam::TSSdMerlino::TSSd(const scalar T) const
+{
+    const scalar TSSd0 = 106000;
+    const scalar Qd = 36000;
+
+    return TSSd0 * exp(-Qd / (8.31446 * T));
+}
+
+
 void Foam::TSSdMerlino::correctTSSd
 (
     const labelList& addr
@@ -82,14 +91,11 @@ void Foam::TSSdMerlino::correctTSSd
     const volScalarField& T_(mesh_.lookupObject<volScalarField>("T"));
     const scalarField& Ti = T_.internalField();
 
-    const scalar TSSd0 = 106000;
-    const scalar Qd = 36000;
-
     forAll(addr, addrI)
     {
         const label cellI = addr[addrI];
 
-        TSSd_[cellI] = TSSd0 * exp(-Qd / (8.31446 * Ti[cellI]));
+        TSSd_[cellI] = TSSd(Ti[cellI]);
 
         const cell& c = mesh_.cells()[cellI];  
         forAll(c, faceI)
@@ -104,7 +110,7 @@ void Foam::TSSdMerlino::correctTSSd
                 scalarField& TSSdP(TSSd_.boundaryFieldRef()[patchID]);
                     
                 const scalarField& Tp(T_.boundaryField()[patchID]);
-                TSSdP[faceID] = TSSd0 * exp(-Qd / (8.31446 * Tp[faceID]));
+                TSSdP[faceID] = TSSd(Tp[faceID]);
             }
         }
     }

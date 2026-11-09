@@ -183,9 +183,7 @@ void Foam::timeDependentAzimuthalProfileFvPatchScalarField::updateCoeffs()
         T_[i] = thetaTable(thetaRef_[i]);
     }
 
-    fixedTemperatureFvPatchScalarField::updateSurfaceTemperature();
-
-    fvPatchField<scalar>::updateCoeffs();
+    fixedTemperatureFvPatchScalarField::updateCoeffs();
 }
  
 void Foam::timeDependentAzimuthalProfileFvPatchScalarField::write(Ostream& os) const

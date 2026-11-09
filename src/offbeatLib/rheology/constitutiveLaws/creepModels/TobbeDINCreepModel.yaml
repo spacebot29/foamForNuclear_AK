@@ -11,7 +11,7 @@ options:
     required: false
     default: fastFlux
     description: |
-      Name of the fast neutron flux field (n/m²·s) in the mesh registry.
+      Name of the fast neutron flux field (n/cm²/s) in the mesh registry.
 
   - key: relax
     type: scalar

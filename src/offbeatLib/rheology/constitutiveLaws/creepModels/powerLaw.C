@@ -167,13 +167,19 @@ void Foam::powerLaw::correctCreep
             const symmTensor sigmaI = 2*mu[cellI]*epsilonEl[cellI] + lambda[cellI]*tr(epsilonEl[cellI])*I;
 
             //- Calculate the von Mises stress [Pa]
+            // Not negative: a negative value would reverse the creep
+            // direction, which is normalised by sigmaEff
             const scalar sigmaEff = 
-            min
+            max
             (
-                sqrt((3.0/2.0)
-                *magSqr(dev(sigmaI))) 
-                - 3*mu[cellI]*DepsilonCreepEq_[cellI] 
-                , 3e10
+                min
+                (
+                    sqrt((3.0/2.0)
+                    *magSqr(dev(sigmaI))) 
+                    - 3*mu[cellI]*DepsilonCreepEq_[cellI] 
+                    , 3e10
+                ),
+                0
             );
             
             maxStress = max(sigmaEff, maxStress);
@@ -238,7 +244,7 @@ void Foam::powerLaw::correctCreep
                         const symmTensor sigmaPI = 
                         2*muP[faceID]*epsilonElP[faceID] + lambdaP[faceID]*tr(epsilonElP[faceID])*I;
 
-                        const scalar sigmaEff = min(sqrt((3.0/2.0)*magSqr(dev(sigmaPI))) - 3*muP[faceID]*DepsilonCreepEqP[faceID], 3e10);
+                        const scalar sigmaEff = max(min(sqrt((3.0/2.0)*magSqr(dev(sigmaPI))) - 3*muP[faceID]*DepsilonCreepEqP[faceID], 3e10), 0);
 
                         // * # * # * # * # * # * # * # * # * # * # * # * # * # * # * # * #
 

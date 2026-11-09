@@ -1,5 +1,4 @@
 import matplotlib.pyplot as plt
-from matplotlib.cm import get_cmap
 import numpy as np
 import pandas as pd
 

@@ -26,12 +26,15 @@ Class
 
 Description
     High temperature oxidation of Zircaloy-4 combining the intermediate
-    temperature model of Leistikov with high temperature model of Prater 
+    temperature model of Leistikov with high temperature model of Prater
     and Courtright as recommended by Schanz.
 
     G. Schanz, Recommendations and Supporting Information on the Choice of
     Zirconium Oxidation Models in Severe Accident Codes, Technical report
     FZKA 6827, Forschungszentrum Karlsruhe, 2003.
+
+    \par Documentation
+        See LeistikovPraterCourtright.yaml for full options reference.
 
 SourceFiles
     LeistikovPraterCourtright.C
@@ -41,7 +44,7 @@ SourceFiles
 #ifndef LeistikovPraterCourtright_H
 #define LeistikovPraterCourtright_H
 
-#include "fieldTypes.H"
+#include "oxidationKineticsModel.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -49,43 +52,48 @@ namespace Foam
 {
 
 /*---------------------------------------------------------------------------*\
-                          Class LeistikovPraterCourtright Declaration
+                  Class LeistikovPraterCourtright Declaration
 \*---------------------------------------------------------------------------*/
 
 class LeistikovPraterCourtright
+:
+    public oxidationKineticsModel
 {
 public:
 
     //- Runtime type information
-    ClassName("Leistikov-Prater-Courtright");
+    TypeName("LeistikovPraterCourtright");
 
-    //- Construct from dictionary
-    LeistikovPraterCourtright(const dictionary& dict) {}
-    
+    // Constructors
+
+        //- Construct from dictionary
+        LeistikovPraterCourtright(const dictionary& dict);
+
+    //- Destructor
+    virtual ~LeistikovPraterCourtright()
+    {}
+
     // Member Functions
 
         //- Correlation lower temperature limit
-        inline scalar lowerLimit() const
+        scalar lowerLimit() const
         {
             return 673;
         }
 
-        //- Correlation upper temperature limit
-        inline scalar upperLimit() const
-        {
-            return GREAT;
-        }
-
         //- Correct the oxide layer thickness [m]
-        void correctOxideThickness
+        virtual void correctOxideThickness
         (
             scalar& S,
             const scalar S0,
             const scalar Ti,
             const scalar Tb,
+            const scalar q,
             const scalar phi,
             const scalar dt
         ) const;
+
+        using oxidationKineticsModel::correctOxideThickness;
 };
 
 

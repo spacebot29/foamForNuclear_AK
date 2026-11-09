@@ -103,6 +103,8 @@ class MalyginMOXCreepModel
 
 
         //- Model variables
+
+        //- Energy per fission (J, globalOptions)
         const scalar Efission_;
         const scalar KB_;
         const scalar DH_;

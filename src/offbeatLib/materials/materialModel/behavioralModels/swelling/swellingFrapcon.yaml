@@ -50,6 +50,14 @@ options:
     default: 3.211e-23
     description: |
       Correlation parameter.
+  - key: gasSwelling
+    type: bool
+    required: false
+    default: true
+    description: |
+      Add the intra- and intergranular gas swelling computed by SCIANTIX
+      (fissionGasRelease SCIANTIX) to the solid swelling. If false, or without
+      SCIANTIX, only the FRAPCON solid fission-product swelling is used.
 
 usage:
   - comment: |
@@ -72,6 +80,7 @@ usage:
                     // par4 2.315e-23;
                     // par5 86.4;
                     // par6 3.211e-23;
+                    // gasSwelling true;
                 }
             }
         }

@@ -207,53 +207,6 @@ class UO2Nfir(Conductivity):
     GdContent: float | int | None = None
 
 @ffn_define
-class BufferParfume(Conductivity):
-    """
-    The `BufferParfume` conductivity model provides the thermal conductivity of
-    the TRISO buffer layer as a function of its density.
-
-    The model reads the density field (by default `rho`) and uses an initial and a
-    theoretical density, together with an initial conductivity and a conductivity
-    at theoretical density.
-
-    Theoretical density can be provided as an optional override in the
-    `conductivity` sub-dictionary. If not provided there, it is expected in the
-    material base/composition dictionary.
-
-
-    Options
-    -------
-    densityName : word
-        Name of the density field looked up in the mesh.
-        (default: 'rho'; required: False)
-
-    initialDensity : scalar
-        Initial density of the buffer material used by the model.
-        (default: 1000.0; required: False)
-
-    theoreticalDensity : scalar
-        Theoretical density of the buffer material.
-
-        Optional override: if not provided in the `conductivity` sub-dictionary,
-        it is read from the material base/composition dictionary (recommended).
-        (required: False)
-
-    initialConductivity : scalar
-        Initial thermal conductivity of the buffer material.
-        (default: 0.5; required: False)
-
-    theoreticalConductivity : scalar
-        Thermal conductivity at theoretical density.
-        (default: 4.0; required: False)
-    """
-    TYPE: ClassVar[str] = 'BufferParfume'
-    densityName: str = 'rho'
-    initialDensity: float | int = 1000.0
-    theoreticalDensity: float | int | None = None
-    initialConductivity: float | int = 0.5
-    theoreticalConductivity: float | int = 4.0
-
-@ffn_define
 class SiCParfume(Conductivity):
     """
     The `SiCParfume` conductivity model provides a temperature-dependent thermal
@@ -551,3 +504,55 @@ class UPuO2Philipponeau(Conductivity):
     """
     TYPE: ClassVar[str] = 'UPuO2Philipponeau'
     densityFraction: float | int = 0.95
+
+# === MANUAL BEGIN ===
+@ffn_define
+class BufferParfume(Conductivity):
+    """
+    The `BufferParfume` conductivity model provides the thermal conductivity of
+    the TRISO buffer layer as a function of its density.
+
+    The current density is the density field (by default `rho`); the initial
+    density is `initialDensity` if given, otherwise the reference density
+    (`rhoRef` with updated-mesh solvers, else the density field). Together with the theoretical density, the
+    initial conductivity and the conductivity at theoretical density, they
+    give the buffer conductivity.
+
+    Theoretical density can be provided as an optional override in the
+    `conductivity` sub-dictionary. If not provided there, it is expected in the
+    material base/composition dictionary.
+
+
+    Options
+    -------
+    densityName : word
+        Name of the density field looked up in the mesh.
+        (default: 'rho'; required: False)
+
+    initialDensity : scalar
+        Initial density of the buffer material (kg/m3). If not given, the
+        reference (as-fabricated) density of the material is used.
+        (required: False)
+
+    theoreticalDensity : scalar
+        Theoretical density of the buffer material.
+
+        Optional override: if not provided in the `conductivity` sub-dictionary,
+        it is read from the material base/composition dictionary (recommended).
+        (required: False)
+
+    initialConductivity : scalar
+        Initial thermal conductivity of the buffer material.
+        (default: 0.5; required: False)
+
+    theoreticalConductivity : scalar
+        Thermal conductivity at theoretical density.
+        (default: 4.0; required: False)
+    """
+    TYPE: ClassVar[str] = 'BufferParfume'
+    densityName: str = 'rho'
+    initialDensity: float | int | None = None
+    theoreticalDensity: float | int | None = None
+    initialConductivity: float | int = 0.5
+    theoreticalConductivity: float | int = 4.0
+# === MANUAL END ===

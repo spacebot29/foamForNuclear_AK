@@ -11,3 +11,4 @@ rm -f *.png
 rm -f *.OpenFOAM
 rm -f *.foam
 rm -f input_check.txt
+rm -f test.out

@@ -106,7 +106,11 @@ def build_case(case_id: str = "case_4a"):
     ]
 
     case.thermalSolver   = offbeat.thermal_solver.SolidConduction()
-    case.mechanicsSolver = offbeat.mechanics_solver.SmallStrain(cylindricalStress=True)
+    case.mechanicsSolver = offbeat.mechanics_solver.LargeStrainTotLag(cylindricalStress=True, strainTensor="Hencky")
+    # Tight outer-loop tolerance: the SiC stress is a small difference of large
+    # PyC terms (default 1e-6 leaves ~0.3 MPa iteration error in case 7)
+    case.solver.stressAnalysis.D = [1e-9, 1, 1e-9]
+    case.solver.stressAnalysis.absErrD = 1e-12
     case.rheology        = offbeat.rheology.Standard(thermalExpansion=False)
 
     case.fastFlux = offbeat.fast_flux.TimeDependentAxialProfile(

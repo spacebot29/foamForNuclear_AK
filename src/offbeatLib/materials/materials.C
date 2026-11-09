@@ -272,6 +272,44 @@ void Foam::materials::updateDensity()
         const fvMesh& refMesh =  mesh_.lookupObject<fvMesh>("referenceMesh");
         const scalarField& Vref =  refMesh.V();
 
+        //- Store the density given by the material models (first call
+        //  only); written with the fields and read back on restart, where
+        //  the models may give another density
+        if (!rhoRef_.valid())
+        {
+            IOobject rhoRefHeader
+            (
+                "rhoRef",
+                mesh_.time().timeName(),
+                mesh_,
+                IOobject::MUST_READ,
+                IOobject::AUTO_WRITE
+            );
+
+            if (rhoRefHeader.typeHeaderOk<volScalarField>(true))
+            {
+                rhoRef_.reset(new volScalarField(rhoRefHeader, mesh_));
+            }
+            else
+            {
+                rhoRef_.reset
+                (
+                    new volScalarField
+                    (
+                        IOobject
+                        (
+                            "rhoRef",
+                            mesh_.time().timeName(),
+                            mesh_,
+                            IOobject::NO_READ,
+                            IOobject::AUTO_WRITE
+                        ),
+                        rho_
+                    )
+                );
+            }
+        }
+
         forAll(mesh_.cellZones(), zoneI)
         {
             const labelList& addr = mesh_.cellZones()[zoneI];

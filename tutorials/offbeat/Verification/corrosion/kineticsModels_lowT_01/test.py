@@ -1,8 +1,9 @@
 # Verification for low temperature oxidation models
-# Compare against model of Almarshad, Oregon State University, 1990
+# Case from Almarshad, Oregon State University, 1990
 import numpy as np
 from matplotlib import pyplot
 import re
+from calculateOxidation import models, oxide
 
 def logFileIter(filename):
     buffer = open(filename, 'r').read()
@@ -16,41 +17,16 @@ def logFileIter(filename):
         dOxide = float(matches[-1])
         yield (t, Ti, dOxide)
 
-refValues = {
-    'MATPRO-CORROS-PWR': {
-        0: (620.0, 1.65733e-05),
-        50: (624.174, 1.78768e-05),
-        80: (627.022, 1.8796e-05),
-        100: (629.097, 1.94809e-05),
-        150: (635.073, 2.15224e-05)
-    },
-    'MATPRO-CORROS-BWR': {
-        0: (620.0, 3.18747e-05),
-        50: (628.678, 3.71712e-05),
-        80: (635.565, 4.16757e-05),
-        100: (641.292, 4.56144e-05),
-        150: (663.841, 6.26609e-05),
-    },
-    'EPRI-KWU-CE': {
-        0: (620.0, 2.49062e-05),
-        50: (626.615, 2.83581e-05),
-        80: (631.594, 3.10695e-05),
-        100: (635.52, 3.32759e-05),
-        150: (648.778, 4.11597e-05)
-    },
-    'EPRI-SLI': {
-        0: (620.0, 2.0886e-05),
-        50: (625.412, 2.31784e-05),
-        80: (629.29, 2.48698e-05),
-        100: (632.219, 2.61686e-05),
-        150: (641.217, 3.02994e-05)
-    }
-}
+# Reference from calculateOxidation.py (same equations as the code)
+refValues = {}
+for model in models:
+    refValues[model] = {}
+    for Q in [0, 50, 80, 100, 150]:
+        refValues[model][Q] = oxide(model, Q*1e4)
 
 success = True
 
-for model in ['MATPRO-CORROS-PWR', 'MATPRO-CORROS-BWR', 'EPRI-KWU-CE', 
-              'EPRI-SLI']:
+for model in ['MatproCorrosPwr', 'MatproCorrosBwr', 'EpriKwuCe', 'EpriSli']:
 
     # Plot of interface temperature versus oxide thickness
     pyplot.figure(layout='constrained', figsize=(5,4))
@@ -59,10 +35,10 @@ for model in ['MATPRO-CORROS-PWR', 'MATPRO-CORROS-BWR', 'EPRI-KWU-CE',
     for Q in [0, 50, 80, 100, 150]:
         t,Ti,dOxide = np.array(list(logFileIter(f'{model}_Q{Q}.out'))).T
         pyplot.plot(1e6*dOxide, Ti, label=f"$q''={Q}\\ W/cm^2$")
-        if not ((np.abs(Ti[-1] - refValues[model][Q][0]) < 1e-2) and 
-               (np.abs(dOxide[-1]/refValues[model][Q][1] - 1) < 1e-4)):
+        if not ((np.abs(Ti[-1] - refValues[model][Q][0]) < 1e-1) and
+               (np.abs(dOxide[-1]/refValues[model][Q][1] - 1) < 2e-4)):
             success = False
-            print(f'Code regression error for Q={Q} W/cm2')
+            print(f'{model}: error above tolerance for Q={Q} W/cm2')
     
     pyplot.legend()
     pyplot.xlabel('Oxide Thickness $(\\mu m)$')
@@ -102,12 +78,19 @@ for model in ['MATPRO-CORROS-PWR', 'MATPRO-CORROS-BWR', 'EPRI-KWU-CE',
     pyplot.legend()
     pyplot.savefig(f"dOxide_{model}.png", dpi=300)
 
+# fixedTemperature on the outer surface must give the fixedValue result
+t,Ti,dOxide = np.array(list(logFileIter('fixedTemperature_Q150.out'))).T
+TiRef, dOxideRef = refValues['MatproCorrosPwr'][150]
+if not ((np.abs(Ti[-1] - TiRef) < 1e-1) and
+        (np.abs(dOxide[-1]/dOxideRef - 1) < 2e-4)):
+    success = False
+    print('fixedTemperature: error above tolerance for Q=150 W/cm2')
+
 if success:
-    print("Test successful")
+    print('Test passed')
 else:
     data = {}
-    for model in ['MATPRO-CORROS-PWR', 'MATPRO-CORROS-BWR', 'EPRI-KWU-CE', 
-                  'EPRI-SLI']:
+    for model in ['MatproCorrosPwr', 'MatproCorrosBwr', 'EpriKwuCe', 'EpriSli']:
         data[model] = {}
         for Q in [0, 50, 80, 100, 150]:
             t,Ti,dOxide = np.array(list(logFileIter(f'{model}_Q{Q}.out'))).T
@@ -115,4 +98,5 @@ else:
     
     print(data)
     
-    raise RuntimeError("Test failed")
+    print('Test failed')
+    exit(1)

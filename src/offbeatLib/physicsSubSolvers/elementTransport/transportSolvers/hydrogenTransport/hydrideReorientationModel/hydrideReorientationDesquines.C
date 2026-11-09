@@ -102,7 +102,7 @@ Foam::hydrideReorientationDesquines::hydrideReorientationDesquines
         dimensionedScalar("", dimless, 0.0),
         zeroGradientFvPatchField<scalar>::typeName
     ),
-    T_tssd_
+    dissolutionT_
     (
         IOobject
         (
@@ -127,71 +127,70 @@ Foam::hydrideReorientationDesquines::~hydrideReorientationDesquines()
 
 void Foam::hydrideReorientationDesquines::correctReorientation
 (
-    const labelList& addr
+    const labelList& addr,
+    const TSSdModel& TSSd
 )
 {
-    // Using Kammenzind's coefficients
-    const scalar TSSd_A = 66000;
-    const scalar TSSd_Q = 32144;
-    //const scalar mu_H0 = -656;
+    if (!mesh_.foundObject<volSymmTensorField>("sigmaCyl"))
+    {
+        FatalErrorInFunction
+            << "Hydride reorientation needs the cylindrical stress sigmaCyl: "
+            << "set cylindricalStress on in the mechanicsSolver dictionary."
+            << abort(FatalError);
+    }
 
-    //Using Une's coefficients
-    //const scalar TSSd_A = 7.8029e4;
-    //const scalar TSSd_Q = 32620;
-    
     const volScalarField& T_(mesh_.lookupObject<volScalarField>("T"));
     const volScalarField& Ctot_(mesh_.lookupObject<volScalarField>("Ctot"));
     const volScalarField& Cpp_(mesh_.lookupObject<volScalarField>("Cpp"));
-    // hydrideChange_ is Cpp_ - Cpp_.oldTime()
-    const volScalarField& hydrideChange_(mesh_.lookupObject<volScalarField>("hydrideChange"));
-    const volSymmTensorField& sigmaCyl_(mesh_.lookupObject<volSymmTensorField>("sigmaCyl"));
-    // Take hoop component of the stress
-    volScalarField sigmaHoop_(sigmaCyl_.component(symmTensor::YY));
+    const volScalarField& Cpp0 = Cpp_.oldTime();
+
+    const volSymmTensorField& sigmaCyl_
+    (
+        mesh_.lookupObject<volSymmTensorField>("sigmaCyl")
+    );
+
+    // Hoop component of the stress (Pa)
+    const scalarField sigmaHoop_(sigmaCyl_.primitiveField().component(symmTensor::YY));
 
     const volScalarField& OldRadialHydrides = radialHydrides_.oldTime();
-    const volScalarField& OldFracRHy =  fracRHy_.oldTime();
+    const volScalarField& OldFracRHy =  radialFraction_.oldTime();
 
     forAll(addr, addrI)
     {    
         const label cellI = addr[addrI];
 
-        fractionalHydridesChange_[cellI] = 0;
-        // reorientation only if tensile stress
-        if (sigmaHoop_[cellI] < 0)
-        {
-            fractionalHydridesChange_[cellI] = 0;
-        }
+        // Hydrides precipitated (> 0) or dissolved (< 0) in this time step
+        const scalar hydrideChange = Cpp_[cellI] - Cpp0[cellI];
 
-        else if (sigmaHoop_[cellI] > 0 && hydrideChange_[cellI] > 0)
+        fractionalHydridesChange_[cellI] = 0;
+
+        if (hydrideChange < 0)
+        {
+            // Radial and circumferential hydrides dissolve in proportion
+            fractionalHydridesChange_[cellI] = hydrideChange*OldFracRHy[cellI];
+        }
+        else if (sigmaHoop_[cellI] > 0 && hydrideChange > 0)
         {
             //- Stress value for 100% radial hydrides (MPa)
             sigma100_[cellI] = 65*(1- exp(-Ctot_[cellI]/65)) + 110;
 
-            //- Temperature required to dissolve Ctot during heatup (°C)
-            T_tssd_[cellI] = -(TSSd_Q / 8.31446 / log(Ctot_[cellI]/TSSd_A)) - 273.15;
-
-            //T_tssd_[cellI] = (-TSSd_Q + mu_H0) / 8.31446 / log(Ctot_[cellI]/TSSd_A) - 273.15;
+            // Temperature at which Ctot is dissolved during heat-up (°C)
+            dissolutionT_[cellI] = TSSd.dissolutionTemperature(Ctot_[cellI]) - 273.15;
 
             //- Threshold stress value for radial reorientation (MPa)
-            sigma0_[cellI] = 0.02*Ctot_[cellI] - 0.3862*min(T_[cellI]-273.15, T_tssd_[cellI]) + 186.9;
+            sigma0_[cellI] = 0.02*Ctot_[cellI] - 0.3862*min(T_[cellI]-273.15, dissolutionT_[cellI]) + 186.9;
 
-            fractionalHydridesChange_[cellI] =  (sigmaHoop_[cellI]/1e6  - sigma0_[cellI]) / (sigma100_[cellI] - sigma0_[cellI]) * hydrideChange_[cellI];
+            fractionalHydridesChange_[cellI] =  (sigmaHoop_[cellI]/1e6  - sigma0_[cellI]) / (sigma100_[cellI] - sigma0_[cellI]) * hydrideChange;
             if(sigmaHoop_[cellI]/1e6 < sigma0_[cellI])
             {
                 fractionalHydridesChange_[cellI] = 0;
             }
             else if(sigmaHoop_[cellI]/1e6 > sigma100_[cellI])
             {
-                fractionalHydridesChange_[cellI] = hydrideChange_[cellI];
+                fractionalHydridesChange_[cellI] = hydrideChange;
             }
         }
 
-        else if (hydrideChange_[cellI] < 0)
-        {
-            fractionalHydridesChange_[cellI] = hydrideChange_[cellI]*OldFracRHy[cellI];
-            //radialHydrides_[cellI] = OldRadialHydrides[cellI] - (hydrideChange_[cellI] * OldfracRHy_[cellI]);
-        }
-        
         radialHydrides_[cellI] = OldRadialHydrides[cellI] + fractionalHydridesChange_[cellI];
         if (radialHydrides_[cellI] <= 0)
         {
@@ -200,23 +199,23 @@ void Foam::hydrideReorientationDesquines::correctReorientation
 
         if (Cpp_[cellI] <= 0)
         {
-            fracRHy_[cellI] = 0;
+            radialFraction_[cellI] = 0;
         } 
         else
         {
-            fracRHy_[cellI] = radialHydrides_[cellI]/Cpp_[cellI];
+            radialFraction_[cellI] = radialHydrides_[cellI]/Cpp_[cellI];
         }
 
-        if (fracRHy_[cellI] > 1)
+        if (radialFraction_[cellI] > 1)
         {
-            fracRHy_[cellI] = 1;
+            radialFraction_[cellI] = 1;
         }
-        else if (fracRHy_[cellI] <= 0)
+        else if (radialFraction_[cellI] <= 0)
         {
-            fracRHy_[cellI] = 0;
+            radialFraction_[cellI] = 0;
         }
     }
-    fracRHy_.correctBoundaryConditions();
+    radialFraction_.correctBoundaryConditions();
     radialHydrides_.correctBoundaryConditions();
 }
 

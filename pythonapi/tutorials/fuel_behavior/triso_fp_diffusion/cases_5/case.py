@@ -16,12 +16,20 @@ from _config import (MAT, CASES,
 um = 1e-6
 
 
+def _sic_diffusion(cfg: dict, species: list, **kw):
+    """SiC model; with "sic_cs" the Cs coefficient is a doubleArrhenius."""
+    if cfg.get("sic_cs") is None:
+        return dm.SiCArrhenius(**kw)
+    return {sp: dm.DoubleArrhenius(**cfg["sic_cs"]) if sp == "Cs" else dm.SiCArrhenius(**kw)
+            for sp in species}
+
+
 def _cyclic_T_table(cfg: dict) -> list:
     """Cyclic irradiation: linear ramp T_LOW→T_HIGH each cycle, instant drop between cycles."""
     rows = [[0, T_IRRAD_LOW]]
     for k in range(N_CYCLES):
         t_end = (k + 1) * CYCLE_DURATION
-        rows.append([t_end, T_IRRAD_HIGH])
+        rows.append([t_end, cfg.get("T_high", T_IRRAD_HIGH)])
         if k < N_CYCLES - 1:
             rows.append([t_end + 3600, T_IRRAD_LOW])
     if cfg.get("t_heating") is not None:
@@ -76,15 +84,15 @@ def build_case(case_id: str = "case_5b"):
         if name == "Kernel":
             mat_list.append(materials.UO2(
                 name="Kernel",
-                enrichment=0.025,
+                enrichment=0.08,
                 rGrain=6e-6,
-                densityFraction=0.95,
+                densityFraction=10810.0/10960.0,   # 10.81 g/cm3 (TECDOC Table 10.2)
                 theoreticalDensity=10960.0,
                 isotopes={
                     "U": ActinideDict(
                         ratioOverMetal=1.0,
                         massNumbers=[235, 238],
-                        weightFractions=[0.025, 0.975],
+                        weightFractions=[0.08, 0.92],
                     )
                 },
             ))
@@ -130,7 +138,7 @@ def build_case(case_id: str = "case_5b"):
             "Kernel":    dm.UO2Arrhenius(),
             "Buffer":    dm.SingleArrhenius(d1=1e-8, q1=0.0),
             "IPyC|OPyC": dm.PyCArrhenius(),
-            "SiC":       dm.SiCArrhenius(),
+            "SiC":       _sic_diffusion(cfg, ["Cs", "Ag"]),
         },
         yield_={
             "Kernel": {

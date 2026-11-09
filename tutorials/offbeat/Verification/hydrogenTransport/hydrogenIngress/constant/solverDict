@@ -15,95 +15,155 @@ FoamFile
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-//- Thermal and Mechanical solver selection:
-thermalSolver           solidConduction;
-mechanicsSolver         smallStrain;
-neutronicsSolver        none;
-elementTransport        byList;
-
-//- Material and rhelogy treatment:
-materialProperties      byZone;
-rheology                byMaterial;
-
-heatSource              timeDependentLhgr;
-burnup                  constant;
-fastFlux                constant;
-gapGas                  FRAPCON;
-fgr                     none;
-sliceMapper             byMaterial;
-corrosion               byPatch;
-
-globalOptions
+thermalSolver
 {
-    pinDirection            (0 0 1);
-    reactorType             "LWR";
+    type                solidConduction;
 }
 
-rheologyOptions
+mechanicsSolver
 {
-    modifiedPlaneStrain  off;
-}
-
-mechanicsSolverOptions
-{
-    forceSummary        off;  
+    type                smallStrain;
+    forceSummary        off;
     cylindricalStress   on;
 }
 
-gapGasOptions
+rheology
 {
-    gapPatches ( fuelOuter cladInner );
-    holePatches ();
-    topFuelPatches    ( fuelTop);
-    bottomFuelPatches ( fuelBottom);
-
-    gapVolumeOffset 0.0;
-    gasReserveVolume 0.0;
-    gasReserveTemperature 290;
+    type                byMaterial;
+    modifiedPlaneStrain off;
 }
 
-heatSourceOptions
+heatSource
 {
-    timePoints  ( 0  1000 1e6);
-    lhgr        ( 230e2 180e2 180e2);
+    type                timeDependentLhgr;
+
+    timePoints          ( 0      1000   1e6 );
+    lhgr                ( 230e2  180e2  180e2 );
     timeInterpolationMethod linear;
 
     axialProfile
     {
-        type    flat;
+        type            flat;
     }
 
     radialProfile
     {
-        type    flat;
+        type            flat;
     }
 
-    materials ( fuel );
+    materials           ( fuel );
 }
 
-corrosionOptions
+burnup
 {
-    patches
+    type                constant;
+}
+
+fastFlux
+{
+    type                constant;
+}
+
+gapGas
+{
+    type                Frapcon;
+
+    gapPatches          ( fuelOuter cladInner );
+    holePatches         ();
+    topFuelPatches      ( fuelTop );
+    bottomFuelPatches   ( fuelBottom );
+
+    gapVolumeOffset     0.0;
+    gasReserveVolume    0.0;
+    gasReserveTemperature 290;
+}
+
+sliceMapper
+{
+    type                byMaterial;
+}
+
+corrosion
+{
+    cladOuter
     {
-        cladOuter
+        type        oxideLayer;
+
+        kinetics    EpriKwuCe;
+    }
+}
+
+elementTransport
+{
+    type                byList;
+    solvers             ( HNGD );
+
+    HSolverOptions
+    {
+        stressDrivenDiffusion   false;
+        Q*                  25500;
+        V_H                 1.7e-6;
+
+        diffusionCoefficient
         {
-            corrosionModel ZircaloyOuterCorrosion;
-            oxidationKineticsModel EPRI-KWU-CE|Cathcart-Pawel;
+            type            Bison;
+        }
+
+        materials
+        {
+            cladding
+            {
+                TSSd
+                {
+                    type    Bison;
+                }
+
+                TSSp
+                {
+                    type    Bison;
+                }
+            }
         }
     }
-    updateMesh  no;
+}
+
+globalOptions
+{
+    pinDirection        (0 0 1);
+    reactorType         "LWR";
 }
 
 materials
 {
     fuel
     {
-        material                    UO2;
-        Tref                        Tref [ 0 0 0 1 0 ] 293;
+        type                        UO2;
 
-        densificationModel          UO2FRAPCON;
-        swellingModel               UO2FRAPCON;
-        relocationModel             UO2FRAPCON;
+        densification
+        {
+            type                    UO2Frapcon;
+            resinteringDensityChange 0.3;
+        }
+
+        swelling
+        {
+            type                    UO2Frapcon;
+        }
+
+        relocation
+        {
+            type                    UO2Frapcon;
+            GapCold                 0.075e-3;
+            DiamCold                9.0e-3;
+            recoveryFraction        0.5;
+            outerPatch              "fuelOuter";
+        }
+
+        damage
+        {
+            type                    isotropicCracking;
+            nCracksMax              12;
+        }
 
         enrichment                  0.045;
         rGrain                      2.8e-05;
@@ -111,61 +171,33 @@ materials
         theoreticalDensity          10960;
         densityFraction             0.95;
         dishFraction                0.0;
-
-        resinteringDensityChange    0.3;
-        GapCold                     0.075e-3;
-        DiamCold                    9.0e-3;
-        recoveryFraction            0.5;
-        outerPatch                  "fuelOuter";
-
-        isotropicCracking           on;
-        nCracksMax                  12;
-
         nSlices                     1;
 
-        rheologyModel               elasticity;
+        constitutiveLaw
+        {
+            type                    elasticity;
+        }
     }
 
     cladding
     {
-        material                zircaloy;
-        Tref                    Tref [ 0 0 0 1 0 ] 293;
+        type                        Zircaloy;
+        nSlices                     1;
 
-        nSlices                 1;
-
-        rheologyModel   misesPlasticCreep;
-        rheologyModelOptions
+        constitutiveLaw
         {
-            plasticStrainVsYieldStress table
-            (
-                (0    250e6)
-            );
+            type                    misesPlasticCreep;
 
-            creepModel LimbackCreepModel;
-            relax 1.0;
-        }
-    }
-}
-
-elementTransportOptions
-{
-    solvers ( HNGD );
-    
-    HSolverOptions
-    {
-        effectiveTSSp   false;
-        stressDrivenDiffusion   false;
-	    Q*        25500;
- 		V_H       1.7e-6;     
-
-		HDiffusionCoefficientModel  HDiffusionCoefficientBISON;
-	                                 
-        materials
-        {
-            cladding
+            yieldStress
             {
-                TSSdModel   TSSdBISON;
-				TSSpModel   TSSpBISON;
+                type                constant;
+                sigmaY              250e6;
+            }
+
+            creep
+            {
+                type                ZircaloyLimback;
+                relax               1.0;
             }
         }
     }

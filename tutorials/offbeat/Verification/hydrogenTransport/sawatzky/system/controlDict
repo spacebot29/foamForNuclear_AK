@@ -28,7 +28,7 @@ endTime         3542400;
 
 deltaT          0.1;
 
-adjustableTimeStep  yes;
+adjustTimeStep      yes;
 maxDeltaT           600;
 minDeltaT           0.01;
 maxRelativeDeltaTIncrease 1.25;
@@ -61,12 +61,24 @@ functions
 {
     graphs
     {
-        start           (0.0254 0.005 0.005);
-        end             (0 0.005 0.005);
-        nPoints         201;
-        fields          ( T Css Cpp Ctot KG KN KD TSSp TSSd );
-        axis            distance;
-        #includeEtc "caseDicts/postProcessing/graphs/graphUniform.cfg"
+        type                sets;
+        libs                (sampling);
+        writeControl        writeTime;
+        interpolationScheme cellPoint;
+        setFormat           raw;
+        fields              ( T Css Cpp Ctot KG KN KD TSSp TSSd );
+
+        sets
+        {
+            line
+            {
+                type        uniform;
+                axis        distance;
+                start       (0.0254 0.005 0.005);
+                end         (0 0.005 0.005);
+                nPoints     201;
+            }
+        }
     }
 }
 

@@ -40,16 +40,16 @@ runTimeModifiable           true;
 
 DebugSwitches
 {
-    ZircaloyOuterCorrosion  1;
+    oxideLayer              1;
 }
 
 functions
 {
     oxideThickness
     {
-        type            patchProbes
+        type            patchProbes;
         libs            (sampling);
-        patchName       right;
+        patch           right;
         fields          ( T oxideThickness );
         probeLocations
         (

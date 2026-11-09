@@ -1,0 +1,78 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  https://openfoam.org
+    \\  /    A nd           | Version:  9
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      controlDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+application     offbeat;
+
+startFrom       startTime;
+
+startTime       0;
+
+stopAt          endTime;
+
+endTime         3000000;
+
+deltaT          1000;
+
+adjustTimeStep  no;
+
+writeControl    runTime;
+
+writeInterval   100000;
+
+purgeWrite      0;
+
+writeFormat     ascii;
+
+writePrecision  8;
+
+writeCompression off;
+
+timeFormat      general;
+
+timePrecision   8;
+
+runTimeModifiable true;
+
+DebugSwitches
+{
+    HNGD            1;
+}
+
+functions
+{
+    graphs
+    {
+        type                sets;
+        libs                (sampling);
+        writeControl        writeTime;
+        interpolationScheme cell;
+        setFormat           raw;
+        fields              ( Css Cpp TSSd TSSp );
+
+        sets
+        {
+            line
+            {
+                type        midPoint;
+                axis        x;
+                start       (0 0.0005 0.0005);
+                end         (0.01 0.0005 0.0005);
+            }
+        }
+    }
+}
+
+// ************************************************************************* //

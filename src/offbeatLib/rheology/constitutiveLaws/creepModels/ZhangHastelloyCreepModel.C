@@ -203,13 +203,14 @@ void Foam::ZhangHastelloyCreepModel::correctCreep
 
                 //- Calculate the von Mises stress [Pa]
                 const scalar sigmaEff = 
-                min
+                max(min
                 (
                     sqrt((3.0/2.0)
                     *magSqr(dev(sigmaI))) 
                     - 3*mu[cellI]*DepsilonCreepEq_[cellI] 
                     , 3e10
-                );
+                ),
+                0);
                 
                 maxStress = max(sigmaEff, maxStress);
 
@@ -309,7 +310,7 @@ void Foam::ZhangHastelloyCreepModel::correctCreep
                             const symmTensor sigmaPI = 
                             2*muP[faceID]*epsilonElP[faceID] + lambdaP[faceID]*tr(epsilonElP[faceID])*I;
 
-                            const scalar sigmaEff = min(sqrt((3.0/2.0)*magSqr(dev(sigmaPI))) - 3*muP[faceID]*DepsilonCreepEqP[faceID], 3e10);
+                            const scalar sigmaEff = max(min(sqrt((3.0/2.0)*magSqr(dev(sigmaPI))) - 3*muP[faceID]*DepsilonCreepEqP[faceID], 3e10), 0);
 
                             const scalar DepsilonCreepEqPPrev = 
                             DepsilonCreepEqP[faceID];

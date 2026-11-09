@@ -15,36 +15,31 @@ FoamFile
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-//- Select the physics to solve for
-thermalSolver           solidConduction;
-mechanicsSolver         smallStrain;
-neutronicsSolver        none;
-elementTransport        byList;
-
-materialProperties      byZone;
-rheology                byMaterial;
-
-heatSource              timeDependentVhgr;
-burnup                  constant;
-fastFlux                constant;
-fgr                     none;
-gapGas                  none;
-sliceMapper             none;
-corrosion               constant;
-
-globalOptions
+thermalSolver
 {
-    reactorType         none;
-    pinDirection        (0 0 1);
+    type                solidConduction;
+    heatFluxSummary     off;
 }
 
-heatSourceOptions
+mechanicsSolver
 {
-    materials
-    (
-        sample
-    );
-    
+    type                smallStrain;
+    forceSummary        off;
+    cylindricalStress   off;
+    RhieChowCorrection  off;
+}
+
+rheology
+{
+    type                byMaterial;
+    thermalExpansion    off;
+}
+
+heatSource
+{
+    type                timeDependentVhgr;
+    materials           ( sample );
+
     // Zero heat source is specified only to ensure time stepping
     // is consistent with the time-dependent temperature profiles.
     timePoints
@@ -70,6 +65,7 @@ heatSourceOptions
         10829.6
         12001.0
     );
+
     vhgr
     (
         0
@@ -95,59 +91,69 @@ heatSourceOptions
     );
 }
 
-thermalSolverOptions
+burnup
 {
-    heatFluxSummary     off;
+    type                constant;
 }
 
-rheologyOptions
+fastFlux
 {
-    thermalExpansion    off;
+    type                constant;
 }
 
-mechanicsSolverOptions
+elementTransport
 {
-    forceSummary        off;  
-    cylindricalStress   off;
+    type                byList;
+    solvers             ( HNGD );
 
-    RhieChowCorrection  off;
+    HSolverOptions
+    {
+        stressDrivenDiffusion   false;
+        Q*                  25500;
+        V_H                 1.7e-6;
+
+        diffusionCoefficient
+        {
+            type            Bison;
+        }
+
+        materials
+        {
+            sample
+            {
+                TSSd
+                {
+                    type    Generic;
+                    TSSd0   16.552e5;
+                    Qd      50660;
+                }
+
+                TSSp
+                {
+                    type    Generic;
+                    TSSp0   6.8e4;
+                    Qp      29770;
+                }
+            }
+        }
+    }
+}
+
+globalOptions
+{
+    reactorType         none;
+    pinDirection        (0 0 1);
 }
 
 materials
 {
     sample
     {
-        material                Zircaloy;
-        Tref                    Tref [ 0 0 0 1 0 ] 293;
+        type                Zircaloy;
 
-        rheologyModel           elasticity;
-    }
-}
-
-elementTransportOptions
-{
-    solvers ( HNGD );
-    
-    HSolverOptions
-    {
-        effectiveTSSp   false;
-        stressDrivenDiffusion   false;
-	    Q*        25500;
- 		V_H       1.7e-6;     
-
-		HDiffusionCoefficientModel  HDiffusionCoefficientBison;
-	                                 
-        materials
+        constitutiveLaw
         {
-            sample
-            {
-                TSSdModel   TSSdGeneric;
-				TSSpModel   TSSpGeneric;
-                TSSd0       16.552e5;
-                Qd          50660;
-                TSSp0       6.8e4;
-                Qp          29770;
-            }
+            type            elasticity;
         }
     }
 }

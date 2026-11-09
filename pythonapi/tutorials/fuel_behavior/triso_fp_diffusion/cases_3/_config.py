@@ -9,13 +9,15 @@ Cases 3c/3d/3e — two-phase heating: 200 h at 1600°C then 200 h at 1800°C (40
 Reference: Table 10.8 of the IAEA HTGR FP diffusion benchmark.
 """
 
+import math
+
 MAT = {
     "Buffer": dict(
-        density=1880, conductivity=4.0, heatCapacity=720, emissivity=1.0,
+        density=1000, conductivity=4.0, heatCapacity=720, emissivity=1.0,
         YoungModulus=3.96e10, PoissonRatio=0.33, thermalExpansion=5.5e-6, Tref=1608,
     ),
     "IPyC|OPyC": dict(
-        density=1880, conductivity=4.0, heatCapacity=720, emissivity=1.0,
+        density=1900, conductivity=4.0, heatCapacity=720, emissivity=1.0,
         YoungModulus=3.96e10, PoissonRatio=0.33, thermalExpansion=5.5e-6, Tref=1608,
     ),
     "SiC": dict(
@@ -88,3 +90,21 @@ CASES = {
         "expected":  {"Cs": 1.0, "Kr": 1.0},  # all coatings fail → both → 1
     },
 }
+
+# ── SiC Cs diffusion variants (not benchmark cases; see test_cases_*.py) ─────
+# TECDOC-1674 §10: Eq. 10.9 gives D_SiC,Cs(1600°C, Γ=2) = 1.011e-16 m²/s, but the
+# FRESCO-II results (reference curves in the figures) used D = 1.477e-16 m²/s.
+# "sic_cs" replaces the built-in SiC Cs correlation by a doubleArrhenius with
+# Eq. 10.9 at Γ = 2 (fluence fixed, also during irradiation), optionally scaled.
+_FRESCO = 1.477e-16/1.011e-16
+
+
+def _sic_cs(scale=1.0):
+    """Eq. 10.9 at Γ = 2 (10²⁵ n/m², E > 0.1 MeV), times scale."""
+    return dict(d1=5.5e-14*math.exp(2/5)*scale, q1=125e3, d2=1.6e-2*scale, q2=514e3)
+
+
+CASES["case_3a_G2"] = {k: v for k, v in CASES["case_3a"].items() if k != "expected"}
+CASES["case_3a_G2"]["sic_cs"] = _sic_cs()                # Eq. 10.9 value
+CASES["case_3a_fresco"] = {k: v for k, v in CASES["case_3a"].items() if k != "expected"}
+CASES["case_3a_fresco"]["sic_cs"] = _sic_cs(_FRESCO)     # FRESCO-II value

@@ -1,5 +1,11 @@
 description: |
-  Class modelling Zircaloy density from Iaea.
+  Zircaloy density from the IAEA correlation (6595.2 - 0.1477 T below the
+  alpha/beta transition at 1083 K), evaluated once at the reference
+  temperature `Tref` of the material (the one of the thermal expansion,
+  default 293 K) and kept constant. The fall of the correlation with T is
+  thermal expansion; it enters through the thermal strain (and the moving
+  mesh of the updated-mesh solvers), so that the mass per reference volume
+  stays constant. Density convention: see `solidConductionSolver.yaml`.
 
 options:
   - key: par1

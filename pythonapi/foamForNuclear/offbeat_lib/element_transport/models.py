@@ -25,6 +25,7 @@ class FpDiffusion(ElementTransportSolver):
     fissionProducts: list = field(factory=list, metadata={"ffn_internal": True})
     diffusion: dict       = field(factory=dict, metadata={"ffn_internal": True})
     yield_: dict          = field(factory=dict, metadata={"ffn_internal": True})
+    decayConstant: dict   = field(factory=dict, metadata={"ffn_internal": True})
 
     def _update_fields(self) -> None:
         self._of.clear()
@@ -36,5 +37,7 @@ class FpDiffusion(ElementTransportSolver):
         fp_opts["diffusion"] = _zone_dict(self.diffusion)
         if self.yield_:
             fp_opts["yield"] = _zone_dict(self.yield_)
+        if self.decayConstant:
+            fp_opts["decayConstant"] = OpenFOAMDict(self.decayConstant)
 
         self._of["FpDiffusionOptions"] = fp_opts

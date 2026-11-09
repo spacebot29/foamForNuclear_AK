@@ -7,6 +7,11 @@ from attrs import field
 from foamForNuclear._attrs_tools import ffn_define
 from foamForNuclear.common import FoamForNuclearDict
 
+# === MANUAL BEGIN ===
+# Choice namespaces of smearedCracking (crackingStress, initiation)
+from . import crackingStress, initiation
+# === MANUAL END ===
+
 @ffn_define
 class DamageModel(FoamForNuclearDict):
     """
@@ -45,22 +50,42 @@ class IsotropicCracking(Damage):
 @ffn_define
 class Mazars(Damage):
     """
-    Mazars scalar damage model.
+    Mazars mu damage model (Mazars, Hamon and Grange, Mater. Struct. 48, 2015).
+    Isotropic damage with separate tension (cracking) and compression
+    (crushing) variables, so that stiffness is recovered when a crack closes.
+    By default the parameters are the UO2 correlations of M. Reymond et al.;
+    constant parameters can be given in the `parameters` subdictionary.
+
+    Written fields: `damage`, `triaxialFactor`, `mazars::Yt`, `mazars::Yc` and
+    `mazars::Y`; with `excludeAxialCmpt` also `damageTensor`.
 
 
     Options
     -------
+    parameters : dict
+        Constant model parameters, replacing the UO2 correlations. Keys (all
+        required): `At`, `Bt`, `Ac`, `Bc`, `epsilonT0` and `epsilonC0`;
+        `Bt`, `Bc`, `epsilonT0` and `epsilonC0` must be positive.
+        (required: False)
+
+    k : scalar
+        Shape parameter of $A$ for mixed stress states, $k = A(r = 0.5)/A_t$
+        (residual shear stress).
+        (default: 1.0; required: False)
+
     excludeAxialCmpt : bool
-        If true, excludes the axial stress/strain component from the equivalent
-        strain used to drive damage.
+        If true, the principal direction closest to the global z axis does
+        not drive damage and sigma_zz is not damaged (1.5D and coarse r-z
+        rods). Limits (scalar damage, global z axis, no length scale): see
+        mazarsDamageModel.yaml.
         (default: False; required: False)
 
     relaxDamage : scalar
-        Relaxation factor applied to the damage update.
+        Relaxation factor applied to the damage update, in (0, 1].
         (default: 1.0; required: False)
 
     damageMax : scalar
-        Maximum allowed value for damage variable.
+        Maximum allowed value for damage variable, in [0, 1].
         (default: 0.99; required: False)
 
     temperatureFragmentationThreshold : scalar
@@ -77,9 +102,242 @@ class Mazars(Damage):
         (default: 0.1; required: False)
     """
     TYPE: ClassVar[str] = 'mazars'
+    parameters: dict[str, float | int] | None = None
+    k: float | int = 1.0
     excludeAxialCmpt: bool = False
     relaxDamage: float | int = 1.0
     damageMax: float | int = 0.99
     temperatureFragmentationThreshold: float | int = 1500.0
     equivalentStrainRateThreshold: bool = False
     strainRateThreshold: float | int = 0.1
+
+@ffn_define
+class SmearedCracking(Damage):
+    """
+    Fixed smeared crack model with up to three orthogonal cracks per cell.
+
+    The first crack opens normal to the maximum principal stress once it
+    exceeds the cracking stress. This sets the crack frame (the principal
+    directions), in which the second and third cracks can open later when the
+    normal stress on their plane reaches the cracking stress. Cracks are stored
+    as an inelastic crack strain, removed from the elastic strain like creep
+    strain, so creep and other laws see the cracked stress. The crack frame can
+    change during the outer iterations of a time step and is fixed from the
+    next time step on.
+
+    The crack band width is the cell size along the crack normal, or the
+    constant `characteristicLength` if given. No crack opens normal to a
+    non-solved (empty) direction, e.g. normal to z in a 2D r-theta case.
+    The cracking stress of each cell is read from the `crackingStress` field
+    if present in the start time folder, else uniform (`crackingStress` given
+    as a number) or sampled from a Weibull distribution (`crackingStress`
+    given as a dictionary).
+
+    For 2D r-theta and 3D meshes. On axisymmetric (wedge) meshes the hoop
+    direction is not resolved and the run stops: use
+    `smearedCrackingAxisymmetric`.
+
+    For a crack to localise in one cell, activate `multiMaterialCorrection`
+    (type `uniform`, weight 1) in `mechanicsSolverOptions`: the face
+    displacements then account for the crack strain jump between cells.
+    Without it the cell strains are smoothed over the neighbours and the crack
+    spreads over several cells.
+
+    Written fields: `crackStrain` (global frame), `crackFrame` (rows are the
+    crack normals), `crackStrainLocal` and `crackStrainMax` (one component per
+    crack plane), `nCrackPlanes` and `crackingStress`.
+
+
+    Options
+    -------
+    crackingStress : scalar | crackingStress.CrackingStress
+        Tensile stress at which a crack opens [Pa]: a number for a uniform
+        cracking stress, or a distribution of `damage.crackingStress`
+        (`crackingStress.Weibull(mean=..., modulus=...)`). Not used if the
+        `crackingStress` field is read from the start time folder.
+        (required: True)
+
+    fractureEnergy : scalar
+        Fracture energy per unit crack area [J/m2].
+        (required: True)
+
+    characteristicLength : scalar
+        Constant crack band width [m]. 0 (default) uses the cell width along
+        the crack normal.
+        (default: 0; required: False)
+
+    softening : word
+        Softening law of the normal stress across a crack: ``linear``,
+        ``exponential`` or ``abrupt``.
+        (default: 'linear'; required: False)
+
+    snapBack : word
+        Action if the crack band is too wide for the softening law: ``fatal``
+        (stop and give the largest allowed width), ``reduceStrength`` (lower
+        the cracking stress of that crack plane) or ``abrupt`` (that crack
+        plane drops its stress to zero at the cracking stress; the other
+        planes keep their softening law). `smearedCrackingAxisymmetric` uses
+        ``abrupt`` when the keyword is absent.
+        (default: 'fatal'; required: False)
+
+    shearRetention : scalar
+        Shear retention factor beta in (0, 1]: shear stress on a cracked plane
+        relative to the uncracked shear stress. 1 keeps full shear transfer.
+        (default: 1.0; required: False)
+
+    convergenceTolerance : scalar
+        Outer-loop convergence tolerance on the maximum change of the crack
+        strain tensor between two rheology updates.
+        (default: 1e-06; required: False)
+
+    initiation : str | initiation.Initiation
+        When a cell that has never cracked may start cracking: `"iteration"`
+        (any inner iteration in which its stress exceeds the cracking
+        stress) or `initiation.TimeStep(maxDeltaT=..., maxOverstress=...)`
+        (only in the time step after a converged time step that ended above
+        the cracking stress; use with adjustTimeStep).
+        (default: 'iteration'; required: False)
+
+    maxSofteningIncrement : scalar
+        Largest drop of the normal stress of a crack along the softening law
+        in a time step, as a fraction of the cracking stress; the next time
+        step is scaled to it (adjustTimeStep on). Cracks that open fully are
+        not counted.
+        (default: 0.2; required: False)
+    """
+    TYPE: ClassVar[str] = 'smearedCracking'
+    crackingStress: float | int | crackingStress.CrackingStress
+    fractureEnergy: float | int
+    characteristicLength: float | int | None = None
+    softening: str = 'linear'
+    snapBack: str | None = None
+    shearRetention: float | int = 1.0
+    convergenceTolerance: float | int = 1e-06
+    initiation: initiation.InitiationName | initiation.Initiation = 'iteration'
+    maxSofteningIncrement: float | int = 0.2
+
+@ffn_define
+class CrackPlanes(FoamForNuclearDict):
+    """
+    Crack types of smearedCrackingAxisymmetric (`crackPlanes` dictionary).
+
+
+    Options
+    -------
+    nRadial : label
+        Number of radial cracks; required unless `radial` is False.
+        (required: False)
+
+    radial : bool
+        Allow radial cracks (normal along the hoop direction).
+        (default: True; required: False)
+
+    circumferential : bool
+        Allow circumferential cracks (normal in the r-z plane, closer to r).
+        (default: True; required: False)
+
+    transverse : bool
+        Allow transverse cracks (normal in the r-z plane, closer to the pin
+        axis). Default on if the axial direction is solved (r-z), off
+        otherwise (1D, 1.5D).
+        (required: False)
+    """
+    nRadial: int | None = None
+    radial: bool = True
+    circumferential: bool = True
+    transverse: bool | None = None
+
+@ffn_define
+class SmearedCrackingAxisymmetric(SmearedCracking):
+    """
+    Smeared crack model for axisymmetric meshes (1D wedge, 1.5D, r-z), where
+    the hoop direction is not resolved. It extends `smearedCracking`; all its
+    options apply.
+
+    Three crack types are distinguished by their normal:
+
+    - radial cracks (normal along the hoop direction): $N$ cracks share the
+    circumference, so they are smeared with band width 2 pi r/N, r
+    being the distance from the pin axis (through the origin along
+    `pinDirection`). This band is far beyond the snap-back limit, so by
+    default (keyword `snapBack` absent, unlike `fatal` in `smearedCracking`) they
+    open abruptly at the cracking stress (`snapBack abrupt`);
+    - circumferential cracks (normal in the r-z plane, closer to r);
+    - transverse cracks (normal in the r-z plane, closer to the pin axis).
+
+    Circumferential and transverse cracks follow the principal directions in
+    the r-z plane and use the band width of `smearedCracking` (cell size or
+    `characteristicLength`). Each crack type can be switched off in the
+    `crackPlanes` dictionary. Transverse cracks are off by default when the
+    mesh is empty along the pin axis (1D, 1.5D) and cannot be switched on
+    there.
+
+    The run stops if the mesh has no wedge patch: on 2D r-theta and 3D meshes
+    the cracks localise, use `smearedCracking`.
+
+    Options (inherited)
+    -------------------
+    crackingStress : scalar | crackingStress.CrackingStress
+        Tensile stress at which a crack opens [Pa]: a number for a uniform
+        cracking stress, or a distribution of `damage.crackingStress`
+        (`crackingStress.Weibull(mean=..., modulus=...)`). Not used if the
+        `crackingStress` field is read from the start time folder.
+        (required: True)
+
+    fractureEnergy : scalar
+        Fracture energy per unit crack area [J/m2].
+        (required: True)
+
+    characteristicLength : scalar
+        Constant crack band width [m]. 0 (default) uses the cell width along
+        the crack normal.
+        (default: 0; required: False)
+
+    softening : word
+        Softening law of the normal stress across a crack: ``linear``,
+        ``exponential`` or ``abrupt``.
+        (default: 'linear'; required: False)
+
+    snapBack : word
+        Action if the crack band is too wide for the softening law: ``fatal``
+        (stop and give the largest allowed width), ``reduceStrength`` (lower
+        the cracking stress of that crack plane) or ``abrupt`` (that crack
+        plane drops its stress to zero at the cracking stress; the other
+        planes keep their softening law). `smearedCrackingAxisymmetric` uses
+        ``abrupt`` when the keyword is absent.
+        (default: 'fatal'; required: False)
+
+    shearRetention : scalar
+        Shear retention factor beta in (0, 1]: shear stress on a cracked plane
+        relative to the uncracked shear stress. 1 keeps full shear transfer.
+        (default: 1.0; required: False)
+
+    convergenceTolerance : scalar
+        Outer-loop convergence tolerance on the maximum change of the crack
+        strain tensor between two rheology updates.
+        (default: 1e-06; required: False)
+
+    initiation : str | initiation.Initiation
+        When a cell that has never cracked may start cracking: `"iteration"`
+        (any inner iteration in which its stress exceeds the cracking
+        stress) or `initiation.TimeStep(maxDeltaT=..., maxOverstress=...)`
+        (only in the time step after a converged time step that ended above
+        the cracking stress; use with adjustTimeStep).
+        (default: 'iteration'; required: False)
+
+    maxSofteningIncrement : scalar
+        Largest drop of the normal stress of a crack along the softening law
+        in a time step, as a fraction of the cracking stress; the next time
+        step is scaled to it (adjustTimeStep on). Cracks that open fully are
+        not counted.
+        (default: 0.2; required: False)
+
+    Options
+    -------
+    crackPlanes : CrackPlanes
+        Crack types and number of radial cracks; created with the defaults,
+        set its options as attributes (`sc.crackPlanes.nRadial = 12`) or
+        give `crackPlanes=dict(nRadial=12)`.
+    """
+    TYPE: ClassVar[str] = 'smearedCrackingAxisymmetric'
+    crackPlanes: CrackPlanes = field(factory=lambda: CrackPlanes())

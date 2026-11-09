@@ -53,14 +53,8 @@ Description:
         Make the hypotheses that during a temperature hold, H migrates into matrix inhomogeneities reducing as such the 
         precipitation limit.
 
-Usage
-    In solverDict:
-    \verbatim
-    elementTransportOptions
-    {
-        elements        (H);
-    }
-    \endverbatim
+    \par Documentation
+        See HNGD.yaml for full options reference.
 
 SourceFiles
     HNGD.C
@@ -128,9 +122,6 @@ class HNGD
 
         //- Compute hydride formation energy
         virtual scalar hydrideFormationEnergy(const scalar&);
-
-        //- Convert concentration (wt.ppm) to atomic fraction
-        virtual scalar convertToAtomFrac(const scalar&);
 
         //- compute volume fraction of alpha phase
         virtual scalar fAlpha(const scalar&, const scalar&, const scalar&, const scalar&);

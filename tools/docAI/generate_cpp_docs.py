@@ -1153,10 +1153,12 @@ def generate_cppapi_index(
                 if (sectionKey in relpath):
                     cppapi_index += f"    * - :doc:`{relpath}`\n"
 
-                    # Read description from ABS path
+                    # Read description from ABS path: the first sentence
+                    # of the first paragraph (joined over its lines)
+                    paragraph = []
                     with open(class_entries[name], 'r', encoding='utf-8') as f:
                         for i, line in enumerate(f):
-                            if (
+                            if not paragraph and (
                                 i < 5
                                 or line == "\n"
                                 or "===" in line
@@ -1165,15 +1167,25 @@ def generate_cppapi_index(
                             ):
                                 continue
 
-                            if ("Options" in line):
-                                description = ""
+                            if not paragraph and "Options" in line:
                                 break
 
-                            description = line.replace("\n", "")
-                            if ('.' in line):
-                                description = line.split('.')[0]
+                            if line.strip() == "":
+                                break
 
-                            break
+                            paragraph.append(line.strip())
+
+                    description = " ".join(paragraph)
+
+                    # First sentence: a '.' before a space or the end, not in
+                    # a number or an abbreviation
+                    end = re.search(
+                        r"(?<!\be\.g)(?<!\bi\.e)(?<!\bal)(?<!\bvs)"
+                        r"\.(\s|$)",
+                        description
+                    )
+                    if end:
+                        description = description[:end.start()]
 
                     cppapi_index += f"      - {description}\n"
 

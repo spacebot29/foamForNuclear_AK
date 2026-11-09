@@ -15,71 +15,86 @@ FoamFile
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-//- Thermal and Mechanical solver selection:
-thermalSolver           solidConduction;
-mechanicsSolver         constant;
-neutronicsSolver        none;
-elementTransport        none;
+thermalSolver
+{
+    type                solidConduction;
+}
 
-//- Material and rhelogy treatment:
-materialProperties      byZone;
-rheology                byMaterial;
+mechanicsSolver
+{
+    type                constant;
+}
 
-heatSource              constant;
-burnup                  constant;
-fastFlux                constant;
-gapGas                  none;
-fgr                     none;
-sliceMapper             byMaterial;
-corrosion               byPatch;
+rheology
+{
+    type                byMaterial;
+    modifiedPlaneStrain off;
+}
+
+heatSource
+{
+    type                constant;
+}
+
+burnup
+{
+    type                constant;
+}
+
+fastFlux
+{
+    type                constant;
+}
+
+sliceMapper
+{
+    type                byMaterial;
+}
+
+corrosion
+{
+    right
+    {
+        type        oxideLayer;
+
+        kinetics
+        {
+            type    EpriSli;
+
+            // Inputs of EpriSli (not used by the other models)
+            Li      2.2;
+            Sn      1.5;
+            Fe      0;
+        }
+    }
+}
 
 globalOptions
 {
-    pinDirection            (0 0 1);
-    reactorType             "LWR";
-}
-
-rheologyOptions
-{
-    modifiedPlaneStrain  off;
-}
-
-corrosionOptions
-{
-    patches
-    {
-        right
-        {
-            corrosionModel ZircaloyOuterCorrosion;
-            oxidationKineticsModel EPRI-SLI|Cathcart-Pawel-Prater-Courtright;
-            // Parameters for EPRI/SLI correlation
-            Li  2.2;
-            Sn  1.5;
-            Fe  0;
-        }
-    }
+    pinDirection        (0 0 1);
+    reactorType         "LWR";
 }
 
 materials
 {
     cladding
     {
-        material        constant;
-        rho             rho [ 1 -3 0 0 0 ] 6560;
-        Cp              Cp [ 0 2 -2 -1 0 ] 285;
-        k               k [ 1 1 3 -1 0 ] 21.5;
-        emissivity      emissivity [ 0 0 0 0 0 ] 0;
-        E               E [ 1 -1 -2 0 0 ] 1.10501e+10;
-        nu              nu [ 0 0 0 0 0 ] 0.454;
-        G               G [ 1 -1 -2 0 0 ] 3.8e+09;
-        alpha           alpha [ 0 0 0 0 0 ] 0;
-        Tref            Tref [ 0 0 0 1 0 ] 293;
-        
+        type            constant;
+
+        density             { type constant; value 6560; }
+        heatCapacity        { type constant; value 285; }
+        conductivity        { type constant; value 21.5; }
+        emissivity          { type constant; value 0; }
+        YoungModulus        { type constant; value 1.10501e+10; }
+        PoissonRatio        { type constant; value 0.454; }
+        thermalExpansion    { type constant; value 0; }
 
         nSlices         1;
 
-        rheologyModel   elasticity;
-        rheologyModelOptions {}
+        constitutiveLaw
+        {
+            type        elasticity;
+        }
     }
 }
 

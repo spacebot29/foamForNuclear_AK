@@ -1,6 +1,14 @@
 description: |
   Multi-material correction class that applies a uniform multi-material correction.
 
+  The weight also sets the face modulus: weight 1 uses the harmonic average of
+  2mu+lambda (series resistances, traction continuous across a bonded
+  interface), weight 0 the linear average. A weight below 1 is meant for
+  regions of a single material (e.g. a beam on a skewed mesh). Bonded interfaces
+  between materials need weight 1, for example 2mu+lambda of PyC and SiC
+  (40 and 600 GPa) averages to 75 GPa harmonically but 320 GPa linearly. The
+  solver prints a warning if faces between two cellZones have a weight below 1.
+
 options:
   - key: defaultWeights
     type: scalar

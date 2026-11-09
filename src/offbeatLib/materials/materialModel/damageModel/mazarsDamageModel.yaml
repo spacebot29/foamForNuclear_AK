@@ -1,28 +1,100 @@
 description: |
-  Mazars scalar damage model.
+  Mazars mu damage model with separate tension and compression variables.
+  The damage is isotropic; tension (cracking) and compression (crushing) are
+  tracked separately, so that stiffness is recovered when a crack closes
+  (Mazars, Hamon and Grange, Mater. Struct. 48, 2015).
+  By default the parameters are the UO2 correlations of M. Reymond et al.;
+  constant parameters can be given in the `parameters` subdictionary.
+
+  Written fields: `damage`, `triaxialFactor`, `mazars::Yt`, `mazars::Yc` and
+  `mazars::Y`; with `excludeAxialCmpt` also `damageTensor`.
+
+formulation: |
+  The stress is $\sigma = (1 - d) \, C : \varepsilon_{el}$. Two equivalent
+  strains are computed from the principal elastic strains,
+
+  $$
+  \varepsilon_t = \frac{I_\varepsilon}{2(1-2\nu)} + \frac{\sqrt{J_\varepsilon}}{2(1+\nu)},
+  \qquad
+  \varepsilon_c = \frac{I_\varepsilon}{5(1-2\nu)} + \frac{6\sqrt{J_\varepsilon}}{5(1+\nu)}
+  $$
+
+  with $I_\varepsilon$ the trace and
+  $J_\varepsilon = \tfrac{1}{2}\sum_{i<j} (\varepsilon_i - \varepsilon_j)^2$.
+  $Y_t$ and $Y_c$ are their maximum values over the history, starting from
+  $\varepsilon_{t0}$ and $\varepsilon_{c0}$ ($Y_c$ grows only above
+  `temperatureFragmentationThreshold`). With the triaxial factor
+  $r = \sum \langle \tilde\sigma_i \rangle_+ / \sum |\tilde\sigma_i|$ of the
+  undamaged principal stresses,
+
+  $$
+  Y = r Y_t + (1-r) Y_c,
+  \qquad
+  d = 1 - \frac{(1-A) Y_0}{Y} - A \exp\left(-B (Y - Y_0)\right)
+  $$
+
+  where $Y_0 = r \varepsilon_{t0} + (1-r) \varepsilon_{c0}$,
+  $A = A_t (2r^2(1-2k) - r(1-4k)) + A_c (2r^2 - 3r + 1)$ and
+  $B = r^{r^2-2r+2} B_t + (1 - r^{r^2-2r+2}) B_c$. The damage is limited to
+  [0, `damageMax`].
 
 options:
+  - key: parameters
+    type: dict
+    required: false
+    py:
+      type: "dict[str, float | int]"
+    description: |
+      Constant model parameters, replacing the UO2 correlations. Keys (all
+      required): `At`, `Bt`, `Ac`, `Bc`, `epsilonT0` and `epsilonC0`;
+      `Bt`, `Bc`, `epsilonT0` and `epsilonC0` must be positive.
+
+  - key: k
+    type: scalar
+    required: false
+    default: 1.0
+    description: |
+      Shape parameter of $A$ for mixed stress states, $k = A(r = 0.5)/A_t$
+      (residual shear stress).
+
   - key: excludeAxialCmpt
     type: bool
     required: false
     default: false
     description: |
-      If true, excludes the axial stress/strain component from the equivalent
-      strain used to drive damage.
+      If true, the principal direction closest to the global $z$ axis is
+      removed from the equivalent strains and the triaxial factor, and the
+      damage is not applied to $\sigma_{zz}$ (it is applied to all other
+      components, including $\sigma_{rz}$). Meant for 1.5D and coarse 2D
+      r-z rods, where axial tension should not open cracks normal to the
+      axis. Limits:
+
+      - the axis must be the global $z$ axis;
+      - the damage stays one scalar: radial and hoop stresses soften
+        together, so a radial crack also lowers $\sigma_{rr}$; for cracks
+        with a direction use `smearedCracking` or
+        `smearedCrackingAxisymmetric`;
+      - removing a compressive axial strain raises the strain trace, so the
+        tension damage can grow (multiaxial verification: 0.44 -> 0.56);
+      - like the model itself, no length scale: the softening localises in
+        one row of cells and the result depends on the mesh.
+
+      A damage acting only on the hoop stiffness would be the consistent
+      axisymmetric form (future work).
 
   - key: relaxDamage
     type: scalar
     required: false
     default: 1.0
     description: |
-      Relaxation factor applied to the damage update.
+      Relaxation factor applied to the damage update, in (0, 1].
 
   - key: damageMax
     type: scalar
     required: false
     default: 0.99
     description: |
-      Maximum allowed value for damage variable.
+      Maximum allowed value for damage variable, in [0, 1].
 
   - key: temperatureFragmentationThreshold
     type: scalar
@@ -67,8 +139,28 @@ usage:
                     temperatureFragmentationThreshold 1500;
                     // equivalentStrainRateThreshold false;
                     // strainRateThreshold 0.1;
-
-
                 }
+            }
+        }
+
+  - comment: |
+      Constant parameters, here for concrete (Kupfer tests, Mazars et al.
+      2015). A threshold of 0 K lets compression damage grow at any
+      temperature.
+    snippet: |
+        damage
+        {
+            type mazars;
+
+            temperatureFragmentationThreshold 0;
+
+            parameters
+            {
+                At          1;
+                Bt          1e4;
+                Ac          1.25;
+                Bc          517;
+                epsilonT0   1.1e-4;
+                epsilonC0   3e-4;
             }
         }

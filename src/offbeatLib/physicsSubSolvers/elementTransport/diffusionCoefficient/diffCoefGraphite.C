@@ -204,33 +204,9 @@ void Foam::diffCoefGraphite::updateCoef
     const word FpName
 )
 {
-  //1. If the material is considered broken, then the diffCoefs for all the species
-  //are set to 1e-6. //For Iaea benchmark Cases;
   if (isCracked())
   {
-    forAll(addr, i)
-    {
-      const label cellI = addr[i];
-      scalar nominalValue;
-      nominalValue = 1e-6;
-      sf[cellI] = nominalValue ;
-
-      const cell& c = mesh_.cells()[cellI];
-      forAll(c, faceI)
-      {
-        const label patchID = mesh_.boundaryMesh().whichPatch(c[faceI]);
-
-        if (patchID > -1 and sf.boundaryField()[patchID].size())
-        {
-          // Take references to patch fields
-          const label faceID = mesh_.boundaryMesh()[patchID].whichFace(c[faceI]);
-          scalarField& diffP(sf.boundaryFieldRef()[patchID]);
-          scalar nominalValueP;
-          nominalValueP = 1e-6;
-          diffP[faceID] = nominalValueP;
-          }
-       }
-    }
+    setCracked(sf, addr);
     return;
   }
 

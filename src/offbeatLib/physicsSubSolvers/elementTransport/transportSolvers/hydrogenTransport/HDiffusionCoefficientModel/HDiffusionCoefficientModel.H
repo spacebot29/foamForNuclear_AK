@@ -87,6 +87,7 @@ protected:
         //- diffusion coefficient field
         volScalarField& diffH_;
 
+        //- Reduce the diffusion coefficient by the hydride volume fraction
         bool effectiveDiffCoeff_;
 
         virtual void correctEffectiveDiffusionCoefficient(const labelList& addr);

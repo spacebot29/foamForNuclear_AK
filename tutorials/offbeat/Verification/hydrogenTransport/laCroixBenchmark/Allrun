@@ -6,16 +6,7 @@ set -o pipefail
 . "$WM_PROJECT_DIR/bin/tools/RunFunctions"
 
 runApplication -o blockMesh
-
-rm -f results
-STATUS=0
-
-runApplication -o foamDictionary constant/solverDict -entry mechanicsSolver -set $solver
-runApplication -o foamListTimes -rm
-rm -rf postProcessing
-
 runApplication -o offbeat
 
-python postprocess.py | tee -a results
-
-#------------------------------------------------------------------------------
+python3 postprocess.py > log.postprocess 2>&1
+python3 test.py | tee results

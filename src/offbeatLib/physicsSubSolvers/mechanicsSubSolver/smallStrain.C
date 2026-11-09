@@ -119,7 +119,7 @@ void Foam::smallStrain::correct()
     // Apply multi-material corrections
     if (multiMaterialCorrection_)
     {
-        materialInterface_->correct();
+        materialInterface_->update();
     }
     
     List<Tuple2<label, vector> > refPairs;
@@ -127,6 +127,10 @@ void Foam::smallStrain::correct()
     {
         refPairs = List<Tuple2<label, vector> >(stressControl.lookup("referencePairs"));
     }
+
+    // Free bodies: keep the rigid rotation out of the solution
+    const bool removeRotation =
+        stressControl.lookupOrDefault<bool>("removeRigidRotation", false);
 
     // Calculate twoMuLambda and twoMuLambdaf fields
     const volScalarField& mu(mat_.mu());
@@ -137,6 +141,10 @@ void Foam::smallStrain::correct()
     
     // Reference to old time
     const volVectorField& DOld(D_.oldTime());
+
+    // New cracks may start where the previous time step ended above the
+    // strength
+    rheo_.correctDamageInitiation();
 
     // Inner loop convergence variables
     int nInnerIter(0);
@@ -204,6 +212,11 @@ void Foam::smallStrain::correct()
 
         // Relax field
         D_.relax();
+
+        if (removeRotation)
+        {
+            mechanicsSubSolver::removeRigidRotation(D_);
+        }
 
         // Apply acceleration scheme
         if (accelScheme.valid())

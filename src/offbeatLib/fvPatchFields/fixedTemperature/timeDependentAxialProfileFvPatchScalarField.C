@@ -223,9 +223,7 @@ void Foam::timeDependentAxialProfileFvPatchScalarField::updateCoeffs()
         T_[i] = zTable(z_[i]);
     }
 
-    fixedTemperatureFvPatchScalarField::updateSurfaceTemperature();
-
-    fvPatchField<scalar>::updateCoeffs();
+    fixedTemperatureFvPatchScalarField::updateCoeffs();
 }
 
 

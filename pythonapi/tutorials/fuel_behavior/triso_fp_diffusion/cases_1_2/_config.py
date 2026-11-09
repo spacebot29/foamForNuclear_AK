@@ -11,11 +11,11 @@ Case 2  (Table 10.7) — kernel + Buffer + IPyC, 200 h:
 
 MAT = {
     "Buffer": dict(
-        density=1880, conductivity=4.0, heatCapacity=720, emissivity=1.0,
+        density=1000, conductivity=4.0, heatCapacity=720, emissivity=1.0,
         YoungModulus=3.96e10, PoissonRatio=0.33, thermalExpansion=5.5e-6, Tref=1608,
     ),
     "IPyC|OPyC": dict(
-        density=1880, conductivity=4.0, heatCapacity=720, emissivity=1.0,
+        density=1900, conductivity=4.0, heatCapacity=720, emissivity=1.0,
         YoungModulus=3.96e10, PoissonRatio=0.33, thermalExpansion=5.5e-6, Tref=1608,
     ),
 }

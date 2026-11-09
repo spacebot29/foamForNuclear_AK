@@ -1,0 +1,10 @@
+#!/bin/sh
+cd ${0%/*} || exit 1    # Run from this directory
+
+rm -rf seed1 seed2 seed3 seed7 fine full
+rm -f log*
+rm -f results*
+rm -f test.out
+rm -f *.png
+
+#------------------------------------------------------------------------------

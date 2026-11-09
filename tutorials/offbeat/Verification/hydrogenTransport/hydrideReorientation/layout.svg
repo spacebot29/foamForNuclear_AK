@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="160mm" height="90mm" viewBox="0 0 160 90"
+     font-family="Helvetica, Arial, sans-serif" font-size="3.6">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="4" markerHeight="4"
+            orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#000"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="4" markerHeight="4"
+            orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#c0392b"/>
+    </marker>
+    <pattern id="hatch" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="2" stroke="#000" stroke-width="0.4"/>
+    </pattern>
+  </defs>
+
+  <rect x="0" y="0" width="160" height="90" fill="#fff"/>
+
+  <!-- Block (top view, x-y plane), 1 cm = 50 units; origin (z axis) at (20, 70) -->
+  <rect x="20" y="20" width="50" height="50" fill="#e6e6e6" stroke="#000" stroke-width="0.4"/>
+  <g stroke="#999" stroke-width="0.15">
+    <line x1="25" y1="20" x2="25" y2="70"/><line x1="30" y1="20" x2="30" y2="70"/>
+    <line x1="35" y1="20" x2="35" y2="70"/><line x1="40" y1="20" x2="40" y2="70"/>
+    <line x1="45" y1="20" x2="45" y2="70"/><line x1="50" y1="20" x2="50" y2="70"/>
+    <line x1="55" y1="20" x2="55" y2="70"/><line x1="60" y1="20" x2="60" y2="70"/>
+    <line x1="65" y1="20" x2="65" y2="70"/>
+    <line x1="20" y1="25" x2="70" y2="25"/><line x1="20" y1="30" x2="70" y2="30"/>
+    <line x1="20" y1="35" x2="70" y2="35"/><line x1="20" y1="40" x2="70" y2="40"/>
+    <line x1="20" y1="45" x2="70" y2="45"/><line x1="20" y1="50" x2="70" y2="50"/>
+    <line x1="20" y1="55" x2="70" y2="55"/><line x1="20" y1="60" x2="70" y2="60"/>
+    <line x1="20" y1="65" x2="70" y2="65"/>
+  </g>
+
+  <!-- Symmetry planes x = 0 and y = 0 -->
+  <rect x="17" y="20" width="3" height="50" fill="url(#hatch)" stroke="#000" stroke-width="0.3"/>
+  <rect x="20" y="70" width="50" height="3" fill="url(#hatch)" stroke="#000" stroke-width="0.3"/>
+  <text x="15" y="45" text-anchor="middle" transform="rotate(-90 15 45)">symmetry x = 0</text>
+  <text x="45" y="77" text-anchor="middle">symmetry y = 0</text>
+
+  <!-- Traction on x = 1 cm -->
+  <g stroke="#c0392b" stroke-width="0.5" marker-end="url(#arrowRed)">
+    <line x1="71" y1="25" x2="81" y2="25"/><line x1="71" y1="35" x2="81" y2="35"/>
+    <line x1="71" y1="45" x2="81" y2="45"/><line x1="71" y1="55" x2="81" y2="55"/>
+    <line x1="71" y1="65" x2="81" y2="65"/>
+  </g>
+  <text x="83" y="46" fill="#c0392b">300 MPa</text>
+
+  <!-- z axis and angle theta; probe cell at 45 degrees -->
+  <circle cx="20" cy="70" r="1.2" fill="#000"/>
+  <text x="12" y="79" text-anchor="middle" font-size="3.2">z axis</text>
+  <line x1="20" y1="70" x2="44.5" y2="45.5" stroke="#000" stroke-width="0.3" stroke-dasharray="1,1"/>
+  <path d="M 30 70 A 10 10 0 0 0 27.07 62.93" fill="none" stroke="#000" stroke-width="0.3"/>
+  <text x="31" y="66">θ</text>
+  <rect x="40" y="45" width="5" height="5" fill="none" stroke="#2471a3" stroke-width="0.6"/>
+  <text x="46.5" y="44" fill="#2471a3" font-size="3.2">probe cell (45°)</text>
+
+  <!-- Dimensions -->
+  <line x1="20" y1="14" x2="70" y2="14" stroke="#000" stroke-width="0.3"
+        marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="45" y="12" text-anchor="middle">1 cm, 10 × 10 × 1 cells</text>
+
+  <!-- Data -->
+  <g font-size="3.4">
+    <text x="98" y="22">Zircaloy, elastic, no thermal expansion</text>
+    <text x="98" y="28">z: symmetry at z = 0, free at z = 1 cm</text>
+    <text x="98" y="34">σ<tspan font-size="2.4" dy="0.8">xx</tspan><tspan dy="-0.8"> = 300 MPa (uniaxial)</tspan></text>
+    <text x="98" y="40">hoop stress σ<tspan font-size="2.4" dy="0.8">θθ</tspan><tspan dy="-0.8"> = 300 sin²θ MPa</tspan></text>
+    <text x="98" y="49">Ctot = 200 wt.ppm, no hydrogen flux</text>
+    <text x="98" y="55">TSSd, TSSp: Kammenzind</text>
+    <text x="98" y="64">uniform T:</text>
+    <text x="98" y="70">673 K → 373 K at 1 K/min, hold 1 h</text>
+    <text x="98" y="76">→ 573 K at 1 K/min → 373 K at 1 K/min</text>
+  </g>
+</svg>

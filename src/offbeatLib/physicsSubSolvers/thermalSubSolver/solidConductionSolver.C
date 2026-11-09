@@ -74,7 +74,8 @@ Foam::solidConductionSolver::solidConductionSolver
         ),
         mesh_,
         dimensionedScalar("hGap", dimless, 0)
-    )
+    ),
+    kTensor_(nullptr)
 {}
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -103,12 +104,64 @@ void Foam::solidConductionSolver::correct()
         mat_.correctThermoMechProperties(); 
         
         volScalarField rhoCp("rhoCp", mat_.rho()*mat_.Cp());
-        
+
+        // Large strain: deformation gradient from the mesh to the current
+        // configuration (F total Lagrangian, relF updated Lagrangian)
+        const bool updatedMesh = mesh_.foundObject<fvMesh>("referenceMesh");
+        const word FName(updatedMesh ? "relF" : "F");
+
+        if (mesh_.foundObject<volTensorField>(FName))
+        {
+            const volTensorField& F = mesh_.lookupObject<volTensorField>(FName);
+            const volTensorField Finv(inv(F));
+            const volScalarField J(det(F));
+
+            // Heat flux through the current face area (Nanson) with the
+            // current gradient: q.n da = -(J k F^-1 F^-T grad0(T)).N dA
+            if (!kTensor_.valid())
+            {
+                kTensor_.reset
+                (
+                    new volTensorField
+                    (
+                        IOobject
+                        (
+                            "kTensor",
+                            mesh_.time().timeName(),
+                            mesh_,
+                            IOobject::NO_READ,
+                            IOobject::NO_WRITE
+                        ),
+                        J*mat_.k()*(Finv & Finv.T())
+                    )
+                );
+            }
+            else
+            {
+                kTensor_() = J*mat_.k()*(Finv & Finv.T());
+            }
+
+            kTensor_().correctBoundaryConditions();
+
+            // Updated Lagrangian: rho is the current density
+            if (updatedMesh)
+            {
+                rhoCp *= J;
+            }
+        }
+
         // Heat conduction equation
         fvScalarMatrix TEqn
         (
-            fvm::ddt(rhoCp, T_)
-           - fvm::laplacian(mat_.k(), T_)
+            kTensor_.valid()
+          ? fvm::ddt(rhoCp, T_)
+          - fvm::laplacian
+            (
+                kTensor_(),
+                T_,
+                "laplacian(" + mat_.k().name() + ',' + T_.name() + ')'
+            )
+          : fvm::ddt(rhoCp, T_) - fvm::laplacian(mat_.k(), T_)
         );
 
         if(Q_ != nullptr)

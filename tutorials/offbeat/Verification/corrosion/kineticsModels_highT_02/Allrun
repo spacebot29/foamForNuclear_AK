@@ -1,21 +1,30 @@
 #!/bin/bash
+cd "${0%/*}" || exit 1
+set -o pipefail
 
 # Source tutorial run functions
 . "$WM_PROJECT_DIR/bin/tools/RunFunctions"
 
-runApplication -o blockMesh 
+runApplication -o blockMesh
+
+cp -f constant/solverDict constant/solverDict.orig
+cp -f 0/T 0/T.orig
 
 rm -f *.out
 
-for case in  "Baker-Just" "Cathcart-Pawel-Prater-Courtright" "Leistikov-Prater-Courtright"
+for case in BakerJust CathcartPawelPraterCourtright LeistikovPraterCourtright
 do
     foamListTimes -rm
     rm -rf postProcessing
     
-    sed -i "s/oxidationKineticsModel .*;/oxidationKineticsModel MATPRO-CORROS-PWR|$case;/gm" constant/solverDict;
+    # Replace the high temperature model
+    sed -i -E "s/(highT\s+)\w+;/\1$case;/" constant/solverDict
     runApplication -o offbeat
     
     cp -f postProcessing/oxideThickness/0/oxideThickness $case.out
 done
 
-python test.py
+mv -f constant/solverDict.orig constant/solverDict
+mv -f 0/T.orig 0/T
+
+python3 test.py | tee results

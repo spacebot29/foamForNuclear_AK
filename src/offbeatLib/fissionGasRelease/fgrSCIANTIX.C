@@ -28,6 +28,7 @@ License
 #include "gapGasModel.H"
 #include "zeroGradientFvPatchFields.H"
 #include "globalFieldLists.H"
+#include "globalOptions.H"
 #include <string>
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
@@ -387,7 +388,8 @@ Foam::fgrSCIANTIX::fgrSCIANTIX
     inputRead_(false),
     fgrPercent_(0),
     fgrM3_(0),
-    fgpM3_(0)
+    fgpM3_(0),
+    molProduced_(0)
 { 
     // Create grain modes scalar fields
     //  To simplify the costructor these fileds are created as a PtrList.
@@ -611,6 +613,10 @@ void Foam::fgrSCIANTIX::correct()
         const scalarField& Q = Q_->internalField();
         const scalarField& QOld = Q_->oldTime().internalField();
 
+        // Energy per fission [J]
+        const scalar Ef =
+            mesh_.lookupObject<globalOptions>("globalOptions").energyPerFission();
+
         // Hydrostatic stress
         const symmTensorField& sigma = sigma_->internalField();
         const symmTensorField& sigmaOld = sigma_->oldTime().internalField();
@@ -628,6 +634,7 @@ void Foam::fgrSCIANTIX::correct()
         scalar molFGRprev_(molFGR_);
         molHe_ *= 0;
         molFGR_ *= 0;
+        molProduced_ = 0;
 
         const labelListList& matAddrList(mat_.matAddrList());
 
@@ -646,8 +653,8 @@ void Foam::fgrSCIANTIX::correct()
                     Temperature_input[0] = TiOld[cellI];
                     Temperature_input[1] = Ti[cellI];
 
-                    Fissionrate_input[0] = max(QOld[cellI]/312.0e-13, SMALL);
-                    Fissionrate_input[1] = Q[cellI]/312.0e-13;
+                    Fissionrate_input[0] = max(QOld[cellI]/Ef, SMALL);
+                    Fissionrate_input[1] = Q[cellI]/Ef;
 
                     Hydrostaticstress_input[0] = sigmaHOld[cellI];
                     Hydrostaticstress_input[1] = sigmaH[cellI];
@@ -683,11 +690,19 @@ void Foam::fgrSCIANTIX::correct()
                         - Gas_releasedOld[cellI]
                     )*V[cellI]/6.02e23;   
 
+                    //**** Total gas produced *****//
+                    molProduced_ +=
+                    (
+                        Sciantix_variables[1]
+                        - Gas_produced_[cellI]
+                    )*V[cellI]/6.02e23;
+
                 }
             }
         }
 
         reduce(molFGR_, sumOp<scalar>());
+        reduce(molProduced_, sumOp<scalar>());
 
         molFGR_ = (1- relax_)*molFGRprev_ + relax_*molFGR_;
     }
@@ -729,6 +744,10 @@ void Foam::fgrSCIANTIX::updateVariables()
     const scalarField& Q = Q_->internalField();
     const scalarField& QOld = Q_->oldTime().internalField();
 
+    // Energy per fission [J]
+    const scalar Ef =
+        mesh_.lookupObject<globalOptions>("globalOptions").energyPerFission();
+
     //Hydrostatic stress
     const symmTensorField& sigma = sigma_->internalField();
     const symmTensorField& sigmaOld = sigma_->oldTime().internalField();
@@ -757,8 +776,8 @@ void Foam::fgrSCIANTIX::updateVariables()
                 Temperature_input[0] = TiOld[cellI];
                 Temperature_input[1] = Ti[cellI];
 
-                Fissionrate_input[0] = max(QOld[cellI]/312.0e-13, SMALL);
-                Fissionrate_input[1] = Q[cellI]/312.0e-13;
+                Fissionrate_input[0] = max(QOld[cellI]/Ef, SMALL);
+                Fissionrate_input[1] = Q[cellI]/Ef;
 
                 Hydrostaticstress_input[0] = sigmaHOld[cellI];
                 Hydrostaticstress_input[1] = sigmaH[cellI];
@@ -876,6 +895,18 @@ const Foam::scalarList Foam::fgrSCIANTIX::gasMols() const
         gasMol[2] = HeMols_;
         
         return gasMol;
+}
+
+
+const Foam::scalarList Foam::fgrSCIANTIX::gasProducedMols() const
+{
+    // Same Xe/Kr split as gasMols(); helium is not a fission product
+    scalarList gasMol(3, 0.0);
+
+    gasMol[0] = (0.268/0.301)*molProduced_;
+    gasMol[1] = (0.033/0.301)*molProduced_;
+
+    return gasMol;
 }
 
 

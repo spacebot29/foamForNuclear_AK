@@ -26,6 +26,7 @@ License
 #include "RoutbortFastMOXCreepModel.H"
 #include "addToRunTimeSelectionTable.H"
 #include "globalFieldLists.H"
+#include "globalOptions.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * *//
 
@@ -73,7 +74,10 @@ Foam::RoutbortFastMOXCreepModel::RoutbortFastMOXCreepModel
     Q1_(92500),
     Q2_(136800),
     R_(1.987),
-    Efission_(3.204e-11),
+    Efission_
+    (
+        mesh.lookupObject<globalOptions>("globalOptions").energyPerFission()
+    ),
     irradiationCreep_(lawDict.lookupOrDefault<bool>("irradiationCreep", true )),
     timeIndex_(-1),
     relax_(lawDict.lookupOrDefault<scalar>("relax", 1.0 )),

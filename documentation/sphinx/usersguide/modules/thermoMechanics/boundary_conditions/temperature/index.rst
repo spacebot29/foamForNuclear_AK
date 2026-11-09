@@ -9,10 +9,11 @@ the OpenFOAM documentation for more information.
 Fixed Temperature (Dirichlet) Boundary Conditions
 --------------------------------------------------
 
-The ``fixedTemperature`` base class is similar to OpenFOAM's ``fixedValue``,
-with the added capability of incorporating the oxide layer thermal resistance
-when used on an outer cladding surface. Derived classes add time-dependent and
-spatially-varying profiles.
+The ``fixedTemperature`` base class is similar to OpenFOAM's ``fixedValue``.
+Derived classes add time-dependent and spatially-varying profiles. With a
+corrosion model, the imposed value is the outer oxide surface temperature: the
+oxide thermal resistance enters through the ``resistiveLayer`` condition that
+the corrosion model sets on ``k``.
 
 .. toctree::
    :maxdepth: 1

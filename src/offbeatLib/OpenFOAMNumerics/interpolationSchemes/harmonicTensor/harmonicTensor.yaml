@@ -1,0 +1,46 @@
+description: |
+  Harmonic face interpolation for a tensor or symmTensor coefficient, selected
+  with the name `harmonic` in `fvSchemes` (OpenFOAM's own `harmonic` exists
+  only for scalars). Used by any Gauss laplacian whose coefficient is a cell
+  tensor field, e.g. the large-strain conductivity tensor of the
+  `solidConduction` solver through `laplacian(k,T)`.
+
+formulation: |
+  On a face with unit normal $\vec{N}$ between an owner cell with tensor
+  $\mathbf{K}_o$ and a neighbour cell with $\mathbf{K}_n$, the normal
+  conductivities $\Gamma_o = \vec{N}\cdot\mathbf{K}_o\cdot\vec{N}$ and
+  $\Gamma_n = \vec{N}\cdot\mathbf{K}_n\cdot\vec{N}$ are combined as two
+  resistances in series (same weights as the scalar `harmonic` scheme):
+
+  $$
+  \Gamma_f = \left(\frac{1-w}{\Gamma_o} + \frac{w}{\Gamma_n}\right)^{-1}
+  $$
+
+  with $w$ the linear (distance) weight of the owner cell. The face tensor is
+  the linear average with its normal component replaced:
+
+  $$
+  \mathbf{K}_f = \overline{\mathbf{K}} +
+  \left(\Gamma_f - \vec{N}\cdot\overline{\mathbf{K}}\cdot\vec{N}\right)
+  \vec{N}\otimes\vec{N}
+  $$
+
+  Heat (or mass) crossing the face goes through both half-cells in series
+  (harmonic); flow along the face goes through them in parallel (linear). The
+  mixed normal-tangential components are also kept linear, which is exact only
+  when they vanish (isotropic or face-aligned tensors, e.g. stretch without
+  shear). Processor and cyclic faces are treated as internal faces; on other
+  boundaries the patch value is used. For a scalar coefficient the result
+  equals OpenFOAM's `harmonic`.
+
+options: []
+
+usage:
+  - comment: |
+      Large-strain heat conduction with a harmonic face conductivity
+      (`system/fvSchemes`).
+    snippet: |
+      laplacianSchemes
+      {
+          laplacian(k,T)  Gauss harmonic corrected;
+      }

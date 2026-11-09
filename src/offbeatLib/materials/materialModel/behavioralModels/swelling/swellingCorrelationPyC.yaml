@@ -25,12 +25,34 @@ options:
     type: list[scalar]
     required: true
     description: |
-      Model data table.
+      Radial strain-rate coefficients A_i of d(epsilon)/d(phi) = sum_i A_i phi^i,
+      phi = fast fluence in 1e25 n/m2 (E > 0.18 MeV); any number of terms.
   - key: tangentialCoefficients
     type: list[scalar]
     required: true
     description: |
-      Model data table.
+      Tangential strain-rate coefficients A_i of d(epsilon)/d(phi) = sum_i A_i phi^i,
+      phi = fast fluence in 1e25 n/m2 (E > 0.18 MeV); any number of terms.
+  - key: transitionFluence
+    type: scalar
+    required: false
+    default: none (no transition)
+    description: |
+      Fast fluence (1e25 n/m2, E > 0.18 MeV) above which the high-fluence
+      coefficients apply (piecewise correlations such as CRP-6 correlation (e),
+      TECDOC-1674 Table 9.8). The strain is continuous at the transition.
+  - key: radialCoefficientsHigh
+    type: list[scalar]
+    required: false
+    description: |
+      Radial strain-rate coefficients above transitionFluence. Required if
+      transitionFluence is given.
+  - key: tangentialCoefficientsHigh
+    type: list[scalar]
+    required: false
+    description: |
+      Tangential strain-rate coefficients above transitionFluence. Required if
+      transitionFluence is given.
 
 usage:
   - comment: |
@@ -50,6 +72,9 @@ usage:
                     // fluxConversionFactor 1.0;
                     radialCoefficients <required>;
                     tangentialCoefficients <required>;
+                    // transitionFluence GREAT;
+                    // radialCoefficientsHigh (...);
+                    // tangentialCoefficientsHigh (...);
                 }
             }
         }

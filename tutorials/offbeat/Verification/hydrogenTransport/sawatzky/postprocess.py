@@ -3,6 +3,7 @@
 from matplotlib import pyplot
 import numpy as np
 import os
+import glob
 
 # Kinetics parameters
 e = 1.6022e-19
@@ -30,13 +31,24 @@ def is_float(s):
     
     return True
 
+
+def readLine(timeName):
+    """Distance and sampled fields on the line; the field order is the one in
+    the file name (ESI sorts the fields alphabetically)."""
+    path = glob.glob(f'postProcessing/graphs/{timeName}/line_*.xy')[0]
+    names = os.path.basename(path)[len('line_'):-len('.xy')].split('_')
+    data = np.loadtxt(path).T
+    return data[0], dict(zip(names, data[1:]))
+
+
 root = 'postProcessing/graphs'
 subdirs = [f.name for f in os.scandir(root) if f.is_dir() and is_float(f.name)]
 timeNames = sorted(subdirs, key=lambda x: float(x))
 
 for timeName in timeNames:
     print(f'Creating graph for t={timeName} s')
-    x, T, Css, Cpp, Ctot, KG, KN, KD, TSSp, TSSd = np.loadtxt(f'postProcessing/graphs/{timeName}/line_T_Css_Cpp_Ctot_KG_KN_KD_TSSp_TSSd.xy').T
+    x, f = readLine(timeName)
+    T, Css, Cpp, Ctot, TSSp, TSSd = (f[n] for n in ['T', 'Css', 'Cpp', 'Ctot', 'TSSp', 'TSSd'])
     x = 100*(L-x)
     t = float(timeName)
     Tmin = min(T)

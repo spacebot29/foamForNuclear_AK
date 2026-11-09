@@ -234,6 +234,33 @@ Example
        referencePairsThermal   ( (13579 600) );
    }
 
+A body held only by one fixed cell (``referencePairs``) can still turn
+about it. Since the displacement components are solved one at a time, a
+small rigid rotation can then build up from one iteration to the next, and
+the solution may stop converging (for example a fully cracked disk). With
+``removeRigidRotation true;`` the mean rigid rotation about the centroid,
+:math:`\boldsymbol{\omega} = \mathbf{I}^{-1} \sum V\, \mathbf{r}_c \times \mathbf{D}`
+(:math:`\mathbf{I}` inertia tensor about the centroid, :math:`\mathbf{r}_c`
+position from the centroid), is subtracted from the displacement after each
+solve. A small rigid rotation causes no strain, so the stresses do not
+change. Use it only when nothing else in the case holds the rotation (no
+symmetry plane, fixed patch or contact): it removes one rotation for the
+whole mesh, and next to a fixed-value or symmetry patch the cells rotate but
+the patch values do not, which gives a false strain (a warning is printed).
+In 2D planar meshes only the rotation about the empty axis is removed; 3D
+meshes use the full rotation. Wedge (axisymmetric) and 1D meshes stop with an
+error: there the rotation is not rigid or does not exist. Small-strain
+solvers only (``smallStrain``, ``smallStrainIncUpdated``); the large-strain
+solvers ignore the keyword with a warning. Default ``false``.
+
+.. code-block:: c
+
+   stressAnalysis
+   {
+       referencePairs          ( (0 (0 0 0)) );
+       removeRigidRotation     true;
+   }
+
 -------------------------------------------------------------------------------
 
 ``nCorrectors``
@@ -315,6 +342,8 @@ Summary of keys in ``stressAnalysis``
      - Absolute error threshold
    * - ``referencePairs``
      - Fixed displacement locations
+   * - ``removeRigidRotation``
+     - Subtract the mean rigid rotation from the displacement (small strain)
    * - ``referencePairsThermal``
      - Fixed temperature locations
 

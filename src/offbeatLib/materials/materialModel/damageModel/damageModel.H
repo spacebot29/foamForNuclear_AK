@@ -146,6 +146,37 @@ public:
             const labelList& addr
         ){};
 
+        //- Remove the damage (crack) strain from the elastic strain
+        virtual void correctEpsilonEl
+        (
+            volSymmTensorField& epsilonEl,
+            const labelList& addr
+        ){};
+
+        //- Add the damage (crack) strain to the given additional strain
+        virtual void correctAdditionalStrain
+        (
+            volSymmTensorField& additionalStrain,
+            const labelList& addr
+        ){};
+
+        //- Start of an outer iteration: update the cells allowed to start
+        //  cracking
+        virtual void correctInitiation(const labelList& addr)
+        {};
+
+        //- Return the largest next time step allowed by the damage model
+        virtual scalar nextDeltaT(const labelList& addr)
+        {
+            return GREAT;
+        };
+
+        //- Return true if the damage state has converged
+        virtual bool converged() const
+        {
+            return true;
+        }
+
 
     // Access Functions
 

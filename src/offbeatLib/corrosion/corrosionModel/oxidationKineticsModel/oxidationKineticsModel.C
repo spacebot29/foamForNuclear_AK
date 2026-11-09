@@ -24,6 +24,7 @@ License
 \*---------------------------------------------------------------------------*/
 
 #include "oxidationKineticsModel.H"
+#include "dictionary.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -33,7 +34,32 @@ namespace Foam
 defineTypeNameAndDebug(oxidationKineticsModel, 0);
 defineRunTimeSelectionTable(oxidationKineticsModel, dictionary);
 
+
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
+
+word oxidationKineticsModel::convertOldName(const word& oldName)
+{
+    static const char* names[7][2] =
+    {
+        {"EPRI-KWU-CE", "EpriKwuCe"},
+        {"EPRI-SLI", "EpriSli"},
+        {"MATPRO-CORROS-PWR", "MatproCorrosPwr"},
+        {"MATPRO-CORROS-BWR", "MatproCorrosBwr"},
+        {"Baker-Just", "BakerJust"},
+        {"Cathcart-Pawel-Prater-Courtright", "CathcartPawelPraterCourtright"},
+        {"Leistikov-Prater-Courtright", "LeistikovPraterCourtright"}
+    };
+
+    for (label i = 0; i < 7; i++)
+    {
+        if (oldName == names[i][0])
+        {
+            return names[i][1];
+        }
+    }
+
+    return oldName;
+}
 
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
@@ -44,6 +70,7 @@ oxidationKineticsModel::oxidationKineticsModel
 )
 {}
 
+
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
 oxidationKineticsModel::~oxidationKineticsModel()
@@ -51,6 +78,68 @@ oxidationKineticsModel::~oxidationKineticsModel()
 
 
 // * * * * * * * * * * * * * * * * Selectors * * * * * * * * * * * * * * * * //
+
+autoPtr<oxidationKineticsModel>
+oxidationKineticsModel::New
+(
+    const dictionary& dict
+)
+{
+    word type;
+    dictionary modelDict;
+
+    if (dict.isDict("kinetics"))
+    {
+        modelDict = dict.subDict("kinetics");
+        type = modelDict.get<word>("type");
+    }
+    else if (dict.found("kinetics"))
+    {
+        type = dict.get<word>("kinetics");
+    }
+    else
+    {
+        // Deprecated forms: oxidationKinetics { type "<lowT>|<highT>"; } or
+        // oxidationKineticsModel "<lowT>|<highT>";
+        string oldType;
+
+        if (dict.isDict("oxidationKinetics"))
+        {
+            modelDict = dict.subDict("oxidationKinetics");
+            oldType = modelDict.get<string>("type");
+        }
+        else
+        {
+            oldType = dict.get<string>("oxidationKineticsModel");
+            modelDict = dict;
+        }
+
+        const string::size_type pos = oldType.find('|');
+        type = convertOldName(oldType.substr(0, pos));
+
+        if (pos != string::npos)
+        {
+            modelDict.set("highT", convertOldName(oldType.substr(pos + 1)));
+        }
+
+        string newInput("kinetics { type " + type);
+
+        if (modelDict.found("highT"))
+        {
+            newInput += "; highT " + modelDict.get<word>("highT");
+        }
+
+        newInput += "; }";
+
+        WarningInFunction
+            << "Oxidation kinetics \"" << oldType.c_str() << "\" given with a "
+            << "deprecated keyword. Use instead" << nl
+            << "    " << newInput.c_str() << nl << endl;
+    }
+
+    return New(type, modelDict);
+}
+
 
 autoPtr<oxidationKineticsModel>
 oxidationKineticsModel::New
@@ -70,12 +159,33 @@ oxidationKineticsModel::New
             << "Unknown oxidationKineticsModel type "
             << type << nl << nl
             << "Valid types are:" << nl
-            << dictionaryConstructorTablePtr_->toc() << endl
+            << dictionaryConstructorTablePtr_->sortedToc() << endl
             << exit(FatalError);
     }
 
     return autoPtr<oxidationKineticsModel>(cstrIter()(dict));
 }
+
+
+// * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
+
+void oxidationKineticsModel::correctOxideThickness
+(
+    scalarField& S,
+    const scalarField& S0,
+    const scalarField& Ti,
+    const scalarField& Tb,
+    const scalarField& q,
+    const scalarField& phi,
+    const scalar dt
+) const
+{
+    forAll(S, i)
+    {
+        correctOxideThickness(S[i], S0[i], Ti[i], Tb[i], q[i], phi[i], dt);
+    }
+}
+
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

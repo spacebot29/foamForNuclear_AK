@@ -166,6 +166,8 @@ OFFBEAT Boundary Conditions
     CoolantPressure
     FuelRodGap
     GapContact
+    HydrogenIngress
+    OxidePickupFraction
     TractionDisplacement
 
 

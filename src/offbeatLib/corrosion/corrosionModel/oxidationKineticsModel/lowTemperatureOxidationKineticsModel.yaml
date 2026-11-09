@@ -1,0 +1,30 @@
+description: |
+  Common part of the low-temperature (normal operation) oxidation kinetics
+  models `EpriKwuCe`, `EpriSli`, `MatproCorrosPwr` and `MatproCorrosBwr`
+  (cubic pre-transition, linear post-transition growth).
+
+  Below the upper limit of the low-temperature correlation (673 K) only the
+  low-temperature model is used; below its lower limit it is extrapolated.
+  Above the upper limit both the low-temperature model (capped at its upper
+  limit) and the high-temperature model `highT` are evaluated, and the
+  larger oxide thickness is kept. The selected high-temperature model is
+  printed in the log.
+
+options:
+  - key: highT
+    type: word
+    required: false
+    default: CathcartPawelPraterCourtright
+    description: |
+      High-temperature (parabolic) kinetics used above the upper limit:
+      `CathcartPawelPraterCourtright` (default, best estimate),
+      `LeistikovPraterCourtright` or `BakerJust` (conservative, e.g. for
+      10 CFR 50 Appendix K analyses).
+
+usage:
+  - snippet: |
+      kinetics
+      {
+          type    MatproCorrosPwr;
+          highT   BakerJust;
+      }

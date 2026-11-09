@@ -62,16 +62,6 @@ scalar HNGD::hydrideFormationEnergy
 }
 
 
-//- Convert concentration to atomic Fraction
-scalar HNGD::convertToAtomFrac
-(
-    const scalar& c
-)
-{
-     return c / (MH_ * (c/MH_ + (1e6 - c)/MZr_));
-}
-
-
 //- Compute volume fraction of alpha phase
 scalar HNGD::fAlpha
 (
@@ -81,16 +71,7 @@ scalar HNGD::fAlpha
     const scalar& Ctot
 )
 {
-    //- TSSd atomic fraction
-    const scalar TSSd_at = convertToAtomFrac(TSSd);
-
-    //- Hydride atomic fraction
-    const scalar xhydride = convertToAtomFrac(Cpp);
-
-    //- boundary fraction
-    const scalar xdelta = hydrideBoundaryFraction(T);
-
-    return 1 - min(xhydride /(xdelta - TSSd_at), 1); 
+    return 1 - hydrideVolFrac(T, Cpp, TSSd);
 }
 
 
@@ -131,13 +112,17 @@ scalar HNGD::KG
     const scalar Kth0 = 1.6e-5;
     const scalar Eg = 0.9 * e * NA;
 
-    const scalar Kmob = Kmob0 * max(fAlpha(T, TSSd, Cpp, Ctot), SMALL)  
-                        * leverRule(T, TSSd, Ctot) * exp(-Eg/ (R*T));
+    // Alpha phase fraction and lever rule, common to both limits
+    const scalar f = max(fAlpha(T, TSSd, Cpp, Ctot), SMALL)
+                   * max(leverRule(T, TSSd, Ctot), 0);
 
-    const scalar Kth = Kth0 *  max(fAlpha(T, TSSd, Cpp, Ctot), SMALL) * leverRule(T, TSSd, Ctot) 
-    * exp(-hydrideFormationEnergy(T) / (R*T));
+    const scalar Kmob = Kmob0 * exp(-Eg/ (R*T));
 
-    return pow((1/Kmob) + (1/Kth), -1);
+    const scalar Kth = Kth0 * exp(-hydrideFormationEnergy(T) / (R*T));
+
+    // Harmonic combination of the mobility and thermodynamic limits; zero at
+    // Ctot = TSSd
+    return f*Kmob*Kth/(Kmob + Kth);
 }
 
 
@@ -389,14 +374,6 @@ void HNGD::correct()
     updateCoefficients();
     updateRates();
 
-    const dictionary& stressControl =  mesh_.solutionDict().subDict("stressAnalysis");
-    const int nCorr = stressControl.lookupOrDefault<int>("nCorrectors", 1);
-
-    int nInnerIter = 0;
-
-    bool convergedInnerCss(false);
-    bool convergedInnerCpp(false);
-
     // Interpolate gradT at faces
     surfaceVectorField gradTf = fvc::interpolate(gradT_);
 
@@ -421,186 +398,155 @@ void HNGD::correct()
         ) * fvc::snGrad(sigmaHyd_) * mesh_.magSf();
     }
 
-    scalar residualCss = 0;
-    scalar residualCpp = 0;
-    scalar initialResidualCss;
-    scalar initialResidualCpp;
-    
     Css_.correctBoundaryConditions();
-    
-    volScalarField alpha
-    (
-        IOobject
-        (
-            "Kss_::relax",
-            mesh_.time().timeName(),
-            mesh_
-        ),
-        mesh_,
-        dimensionedScalar("", dimless, 1.0)
-    );
-    
+
+    const volScalarField& Cpp0 = Cpp_.oldTime();
+    const scalar deltaT = mesh_.time().deltaTValue();
+
+    // Store prev iter values for rel residual
+    Css_.storePrevIter();
+    Cpp_.storePrevIter();
+
+    // Cells whose hydrides all dissolve in this time step
+    boolList exhausted(mesh_.nCells(), false);
+    label nExhausted = 0;
+    label nNewExhausted = 0;
+
     do
     {
-        // Store prev iter values for rel residual
-        Css_.storePrevIter();
-        Cpp_.storePrevIter();
+        // Equation for Concentration in Solid Solution
+        fvScalarMatrix CssEqn
+        (
+            fvm::ddt(Css_)
+          - fvm::laplacian(diffH_, Css_)
+          - fvm::div(phi, Css_, "div(phi,Css)") // phi has contribution from the Soret term as well as the Stress driven diffusion(if present)
+          - fvm::Sp(Kss_, Css_)
+          - S_
+        );
 
+        fixOutsideCells(CssEqn);
+
+        const scalar residual = CssEqn.solve().initialResidual();
+
+        if (nExhausted == 0)
         {
-            // Equation for Concentration in Solid Solution
-            fvScalarMatrix CssEqn
-            (
-                fvm::ddt(Css_)
-              - fvm::laplacian(diffH_, Css_)
-              - fvm::div(phi, Css_, "div(phi,Css)") // phi has contribution from the Soret term as well as the Stress driven diffusion(if present)
-              - fvm::Sp(alpha*Kss_, Css_)
-              - S_
-            );
+            residual_ = residual;
+            initialResidual_ = residual_;
+        }
 
-            initialResidual_ = CssEqn.solve().initialResidual();
+        if (debug > 1)
+        {
+            surfaceScalarField flux = CssEqn.flux();
 
-            if (debug > 1)
+            Info<< "Hydrogen flux summary:" << nl;
+
+            forAll(flux.boundaryField(), patchI)
             {
-                surfaceScalarField flux = CssEqn.flux();
+                const scalarField& pf = flux.boundaryField()[patchI];
 
-                Info<< "Hydrogen flux summary:" << nl;
-
-                forAll(flux.boundaryField(), patchI)
-                {
-                    const scalarField& pf = flux.boundaryField()[patchI];
-
-                    Info<< tab << mesh_.boundaryMesh()[patchI].name() << ": " << gSum(pf) << nl;
-                }
-
-                Info<< endl;
+                Info<< tab << mesh_.boundaryMesh()[patchI].name() << ": " << gSum(pf) << nl;
             }
 
-            // Correct concentration in precipitation hydrides
-            residualCpp = solve
-            (
-                fvm::ddt(Cpp_)
-              + alpha*Kss_*Css_
-              + S_
-            ).initialResidual();
-                        
-            // Correct for overshoots
-            const volScalarField& Css0 = Css_.oldTime();
-            
-            forAll(Css_, cellI)
+            Info<< endl;
+        }
+
+        // Correct concentration in precipitation hydrides
+        fvScalarMatrix CppEqn
+        (
+            fvm::ddt(Cpp_)
+          + Kss_*Css_
+          + S_
+        );
+
+        fixOutsideCells(CppEqn);
+
+        CppEqn.solve();
+
+        // Where Cpp went negative, dissolve all hydrides at a constant rate
+        nNewExhausted = 0;
+
+        forAll(Cpp_, cellI)
+        {
+            if (Cpp_[cellI] < 0 && !exhausted[cellI])
             {
-                scalar dC;
-                
-                if (Css0[cellI] > TSSd_[cellI])
-                {
-                    if (Css0[cellI] > Css_[cellI])
-                    {
-                        // Overshoot Tssd from growth region
-                        alpha[cellI] = min((Css0[cellI] - TSSd_[cellI])
-                                            / max(Css0[cellI] - Css_[cellI], SMALL)*alpha[cellI],
-                                            1.0);
-                        
-                        dC = max(TSSd_[cellI] - Css_[cellI], 0);
+                exhausted[cellI] = true;
+                Kss_[cellI] = 0;
+                S_[cellI] = Cpp0[cellI]/deltaT;
 
-                        Css_[cellI] += dC;
-                        Cpp_[cellI] -= dC;
-                    }
-                    else
-                    {
-                        alpha[cellI] = 1;
-                    }
-                }
-                else
-                {
-                    if (Css0[cellI] > Css_[cellI])
-                    {
-                        // Overshoot Tssd from dissolution region
-                        alpha[cellI] = min((TSSd_[cellI] - Css0[cellI])
-                                            / max((Css_[cellI] - Css0[cellI]), SMALL)*alpha[cellI],
-                                            1.0);
-                                           
-                        dC = max(Css_[cellI] - TSSd_[cellI], 0);
-
-                        Css_[cellI] -= dC;
-                        Cpp_[cellI] += dC;
-                    }
-                    else
-                    {
-                        alpha[cellI] = 1;
-                    }
-                }
-                
-                //- Negative concentrations
-                dC = (min(Css_[cellI], 0))
-                          - (min(Cpp_[cellI], 0));
-
-                Css_[cellI] -= dC;
-                Cpp_[cellI] += dC;
+                nNewExhausted++;
             }
-                        
-            //hydrideChange needed for hydride reorientation model
-            hydrideChange_ = Cpp_ - Cpp_.oldTime(); //Kss_*Css_ + S_;
-
-            Css_.correctBoundaryConditions();
-            Cpp_.correctBoundaryConditions();
-            hydrideChange_.correctBoundaryConditions();
         }
 
-        computeCtot();
-        updateCoefficients();
-        updateRates();
+        reduce(nNewExhausted, sumOp<label>());
+        nExhausted += nNewExhausted;
 
-        // Store initial residual if in first inner iteration
-        if(nInnerIter == 0)
+    } while (nNewExhausted > 0);
+
+    // Round-off of Cpp0 - deltaT*Cpp0/deltaT
+    forAll(exhausted, cellI)
+    {
+        if (exhausted[cellI])
         {
-            initialResidualCss = residualCss; 
-            initialResidualCpp = residualCpp; 
+            Cpp_[cellI] = 0;
         }
+    }
 
-        // Calculate a different residual based on the relative change -- Css
-        scalar denomCss = gMax(mag(Css_.primitiveField() 
-                                   - Css_.oldTime().primitiveField()));
-        
-        scalar numCss = gMax(mag(Css_.primitiveField() 
-                                 - Css_.prevIter().internalField()));
+    if (debug)
+    {
+        Info<< "HNGD: hydrides fully dissolved in " << nExhausted
+            << " cells" << endl;
+    }
 
-        if (denomCss < SMALL)
-        {
-            denomCss = max(gMax(Css_.primitiveField()), SMALL);
-        }
-        
-        scalar relResidualCss = numCss/denomCss;
+    //hydrideChange needed for hydride reorientation model
+    hydrideChange_ = Cpp_ - Cpp_.oldTime(); //Kss_*Css_ + S_;
 
-        if(denomCss < 1e-5)
-        {
-            relResidualCss = VSMALL;
-        }
+    Css_.correctBoundaryConditions();
+    Cpp_.correctBoundaryConditions();
+    hydrideChange_.correctBoundaryConditions();
 
-        Info << "relResidualCss " << relResidualCss << endl;
-        convergedInnerCss = converged(Css_.name());
+    computeCtot();
 
-        // Calculate a different residual based on the relative change -- Cpp
-        scalar denomCpp = gMax(mag(Cpp_.primitiveField() 
-                                   - Cpp_.oldTime().primitiveField()));
-        
-        scalar numCpp = gMax(mag(Cpp_.primitiveField() 
-                                 - Cpp_.prevIter().internalField()));
+    // Calculate a different residual based on the relative change -- Css
+    scalar denomCss = gMax(mag(Css_.primitiveField() 
+                               - Css_.oldTime().primitiveField()));
+    
+    scalar numCss = gMax(mag(Css_.primitiveField() 
+                             - Css_.prevIter().internalField()));
 
-        if (denomCpp < SMALL)
-        {
-             denomCpp = max(gMax(Cpp_.primitiveField()), SMALL);
-        }
-        
-        scalar relResidualCpp_ = numCpp/max(denomCpp, SMALL);
+    if (denomCss < SMALL)
+    {
+        denomCss = max(gMax(Css_.primitiveField()), SMALL);
+    }
+    
+    scalar relResidualCss = numCss/denomCss;
 
-        Info << "relResidualCpp " << relResidualCpp_ << endl;
-        
-    } while 
-    (
-        (not(convergedInnerCss)) 
-        && (++nInnerIter < nCorr)
-    );
+    if(denomCss < 1e-5)
+    {
+        relResidualCss = VSMALL;
+    }
 
-    initialResidual_ = max(initialResidualCss, initialResidualCpp);
+    relResidual_ = relResidualCss;
+
+    Info << "relResidualCss " << relResidualCss << endl;
+
+    // Calculate a different residual based on the relative change -- Cpp
+    scalar denomCpp = gMax(mag(Cpp_.primitiveField() 
+                               - Cpp_.oldTime().primitiveField()));
+    
+    scalar numCpp = gMax(mag(Cpp_.primitiveField() 
+                             - Cpp_.prevIter().internalField()));
+
+    if (denomCpp < SMALL)
+    {
+         denomCpp = max(gMax(Cpp_.primitiveField()), SMALL);
+    }
+    
+    scalar relResidualCpp = numCpp/max(denomCpp, SMALL);
+
+    Info << "relResidualCpp " << relResidualCpp << endl;
+
+    // Radial hydrides from the converged precipitation of this time step
+    correctReorientation();
 }
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

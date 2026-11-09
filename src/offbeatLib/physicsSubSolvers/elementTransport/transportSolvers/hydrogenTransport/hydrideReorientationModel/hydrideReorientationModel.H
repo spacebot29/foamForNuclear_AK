@@ -25,29 +25,12 @@ Class
     Foam::hydrideReorientationModel
 
 Description:
-    Parent class for Hydride reorientation.
-    The parent class typeName is "none". If selected in the solverDict the
-    hydride reorientation is not considered.
+    Parent class for hydride reorientation. Active only when the
+    hydrideReorientation entry is given in HSolverOptions; it needs the
+    cylindrical stress sigmaCyl from the mechanics solver.
 
-Usage
-    In solverDict:
-    \verbatim
-    elementTransportOptions
-    {
-        solvers ( HNGD );
-
-        HSolverOptions
-        {
-            stressDrivenDiffusion   true;
-            hydrideReorientationModel   none;
-
-            materials
-            {
-                ...
-            }
-        }
-    }
-    \endverbatim
+    \par Documentation
+        See hydrideReorientationModel.yaml for full options reference.
 
 SourceFiles
     hydrideReorientationModel.C
@@ -70,6 +53,7 @@ SourceFiles
 #include "volFields.H"
 #include "surfaceFields.H"
 #include "fuelMaterial.H"
+#include "TSSdModel.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -101,7 +85,7 @@ protected:
         const dictionary lawDict_;
 
         //- Fraction of radial hydrides
-        volScalarField& fracRHy_;
+        volScalarField& radialFraction_;
 
         //- Concentration of radial hydrides (wppm)
         volScalarField& radialHydrides_;
@@ -151,10 +135,11 @@ public:
 
     // Member Functions
     
-    //- Correct
+    //- Correct the radial hydrides in the cells addr
     virtual void correctReorientation
     (
-        const labelList& addr
+        const labelList& addr,
+        const TSSdModel& TSSd
     ) = 0;
 };
 

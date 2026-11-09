@@ -70,26 +70,56 @@ Foam::TSSpModel::New
     const dictionary& lawDict
 )
 {
-    word TSSpModelName;
-    TSSpModelName = lawDict.lookupOrDefault<word>("TSSpModel", "TSSpBison");
+    // Default type
+    word modelName("Bison");
+
+    // Model dict
+    dictionary modelDict(lawDict.subOrEmptyDict("TSSp"));
+
+    if (lawDict.found("TSSpModel"))
+    {
+        lawDict.lookup("TSSpModel") >> modelName;
+
+        // Old type names carry the family prefix
+        if (modelName.substr(0, 4) == "TSSp")
+        {
+            modelName = modelName.substr(4);
+        }
+
+        // Coefficients are read from the parent dict
+        modelDict = lawDict;
+
+        WarningIn("TSSpModel::New(const fvMesh&, const materials&, const dictionary&)")
+            << "Keyword 'TSSpModel' is deprecated. "
+            << "Please create a 'TSSp' dictionary instead, where the "
+            << "typeName of the model is expressed via a keyword 'type' "
+            << "(e.g. type " << modelName << ";)." << nl << endl;
+    }
+    else if (lawDict.found("TSSp"))
+    {
+        modelName = modelDict.lookupOrDefault<word>("type", modelName);
+    }
+    else
+    {
+        modelDict = lawDict;
+    }
 
     auto cstrIter
-        = dictionaryConstructorTablePtr_->find(TSSpModelName);
+        = dictionaryConstructorTablePtr_->find(modelName);
 
     if (cstrIter == dictionaryConstructorTablePtr_->end())
     {
-        FatalErrorIn("TSSpModel::New(const fvMesh&, const dictionary&, const labelList&)")
-            << "Unknown TSSpModel type "
-            << TSSpModelName << nl << nl
+        FatalErrorIn("TSSpModel::New(const fvMesh&, const materials&, const dictionary&)")
+            << "Unknown TSSp type "
+            << modelName << nl << nl
             << "Valid types are:" << endl
             << dictionaryConstructorTablePtr_->toc()
             << exit(FatalError);
     }
 
-    Info<< tab << tab << "Selecting TSSpModel type:  "
-    << TSSpModelName << endl;
+    Info<< tab << tab << "Selecting TSSp type " << modelName << endl;
 
-    return autoPtr<TSSpModel>(cstrIter()(mesh, mat, lawDict));
+    return autoPtr<TSSpModel>(cstrIter()(mesh, mat, modelDict));
 }
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //

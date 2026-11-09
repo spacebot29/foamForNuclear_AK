@@ -224,6 +224,15 @@ public:
           return emptyList;
         };
 
+        //- Return ordered list of gas mixture component mols produced
+        //  during the current time step (empty if not available)
+        virtual const scalarList gasProducedMols() const
+        {
+          const scalarList emptyList;
+
+          return emptyList;
+        };
+
         virtual scalar nextDeltaT(); 
 };
 

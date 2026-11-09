@@ -9,6 +9,12 @@ description: |
   where all three components account for the spherical geometry and use
   the gap gas properties from the ``gapGasModel``.
 
+  The gas term uses the current radii of the two surfaces (spherical shell)
+  and the radiative term is the one of concentric spheres, per unit area of
+  the inner surface:
+  :math:`h_\text{rad} = \sigma (T_1 + T_2)(T_1^2 + T_2^2)/(1/\epsilon_\text{in} + (A_\text{in}/A_\text{out})(1/\epsilon_\text{out} - 1))`. With the large-strain solvers the conductance is
+  given per unit mesh area, multiplied by :math:`da/dA = J|\mathbf{F}^{-T}\mathbf{N}|`.
+
   Must be applied symmetrically to a pair of ``regionCoupledOFFBEAT`` patches.
 
 options:

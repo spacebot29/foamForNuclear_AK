@@ -172,6 +172,9 @@ class fgrSCIANTIX
         //- FG produced (m3) in the 360 deg rod @ T= 293 K and P=101325 Pa
         scalar fgpM3_;
 
+        //- Mols of fission gas produced during the current time step
+        scalar molProduced_;
+
     // Private Member Functions
 
         //- Read input sciantix
@@ -246,6 +249,10 @@ public:
        //  The mols are the total released mols since the start of the simulation.
        //  Necessary for supplying the mass source to the gap gas model
        virtual const scalarList gasMols() const;            
+
+       //- Return ordered list of gas mixture component mols produced
+       //  during the current time step
+       virtual const scalarList gasProducedMols() const;
            
 
     // IO

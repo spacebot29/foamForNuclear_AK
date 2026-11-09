@@ -31,25 +31,8 @@ Description:
     “Influence of temperature and hydrogen content on stress-induced radial hydride precipitation in Zircaloy-4 cladding”
     Journal of Nuclear Materials, vol. 453, no. 1, pp. 131–150, 2014
 
-Usage
-    In solverDict:
-    \verbatim
-    elementTransportOptions
-    {
-        solvers ( HNGD );
-
-        HSolverOptions
-        {
-            stressDrivenDiffusion   true;
-            hydrideReorientationModel   hydrideReorientationDesquines;
-
-            materials
-            {
-                ...
-            }
-        }
-    }
-    \endverbatim
+    \par Documentation
+        See hydrideReorientationDesquines.yaml for full options reference.
 
 SourceFiles
     hydrideReorientationDesquines.C
@@ -98,7 +81,7 @@ class hydrideReorientationDesquines
         volScalarField fractionalHydridesChange_;
 
         //- Temperature required to dissolve Ctot during heatup
-        volScalarField T_tssd_;
+        volScalarField dissolutionT_;
    
     // Private Member Functions
         
@@ -115,7 +98,7 @@ protected:
 public:
 
     //- Runtime type information
-    TypeName("hydrideReorientationDesquines");
+    TypeName("Desquines");
 
     // Constructors
 
@@ -135,10 +118,11 @@ public:
 
     // Member Functions
 
-    //- Correct
+    //- Correct the radial hydrides in the cells addr
     virtual void correctReorientation
     (
-        const labelList& addr
+        const labelList& addr,
+        const TSSdModel& TSSd
     );
 
     //- Calculate hydride reorientation

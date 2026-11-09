@@ -60,7 +60,7 @@ Foam::uniformDirectionalMultiMaterialInterface::uniformDirectionalMultiMaterialI
     const dictionary& dict
 )
 :
-    uniformMultiMaterialInterface(mesh, dict),
+    multiMaterialInterface(mesh, dict),
     rotate_(readBool(dict.lookup("rotated"))),
     rotation_(),
     defaultWeightEps_(dict.lookup("defaultWeights")),
@@ -120,8 +120,6 @@ Foam::uniformDirectionalMultiMaterialInterface::~uniformDirectionalMultiMaterial
 //- Return a surfaceScalarField of interface weights
 void Foam::uniformDirectionalMultiMaterialInterface::correct()
 {
-    Foam::uniformMultiMaterialInterface::correct();
-
     const fvMesh& referenceMesh = ( 
         mesh_.foundObject<fvMesh>("referenceMesh")
     ) ? (
@@ -148,6 +146,30 @@ void Foam::uniformDirectionalMultiMaterialInterface::correct()
 
     weightsEps_.field() = mag(cmptMultiply(nf,defaultWeightEps_));
     weightsGrad_.field() = mag(cmptMultiply(nf,defaultWeightGrad_));
+
+    // Boundary weights from the patch normals
+    forAll(weightsEps_.boundaryField(), patchI)
+    {
+        vectorField nfp
+        (
+            referenceMesh.Sf().boundaryField()[patchI]
+           /referenceMesh.magSf().boundaryField()[patchI]
+        );
+
+        if (rotate_)
+        {
+        #ifdef OPENFOAMFOUNDATION
+            nfp = rotation_->invTransform(nfp);
+        #elif OPENFOAMESI
+            nfp = (rotation_->R().T() & nfp);
+        #endif
+        }
+
+        weightsEps_.boundaryFieldRef()[patchI] =
+            mag(cmptMultiply(nfp, defaultWeightEps_));
+        weightsGrad_.boundaryFieldRef()[patchI] =
+            mag(cmptMultiply(nfp, defaultWeightGrad_));
+    }
 }
 
 // ************************************************************************* //

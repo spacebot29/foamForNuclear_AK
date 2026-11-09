@@ -32,6 +32,6 @@ checkTol() {   # label, computed, reference, tolerancePercent
 }
 
 STATUS=0
-checkTol "Creep strain snapshot"      "$creepSimulation" "0.203875" 0.05 || STATUS=1
+checkTol "Creep strain snapshot"      "$creepSimulation" "0.203874" 0.05 || STATUS=1
 checkTol "Creep strain vs analytical" "$creepSimulation" "$creepExpected" 0.1 || STATUS=1
 exit $STATUS

@@ -97,7 +97,9 @@ class Constant(Density):
 @ffn_define
 class ZircaloyIaea(Density):
     """
-    Class modelling Zircaloy density from Iaea.
+    Zircaloy density from the IAEA correlation, evaluated once at the
+    reference temperature Tref of the material and kept constant (the thermal
+    expansion enters through the strain). See densityIaeaZircaloy.yaml.
 
 
     Options
@@ -156,8 +158,10 @@ class Polynomial(Density):
 @ffn_define
 class Steel1515TiSchumann(Density):
     """
-    Class modelling the density evolution of 15-15Ti cladding material through
-    the Schumann (1970) correlation.
+    15-15Ti density from the Schumann (1970) correlation, evaluated once at
+    the reference temperature Tref of the material and kept constant (the
+    thermal expansion enters through the strain). See
+    densitySchumann1515Ti.yaml.
 
 
     Options

@@ -14,6 +14,7 @@ from ._functions import (
     FGR,
     FpRelease,
     RodPressure,
+    WeibullFailure,
 )
 
 __all__ = (
@@ -32,4 +33,5 @@ __all__ = (
     "FGR",
     "FpRelease",
     "RodPressure",
+    "WeibullFailure",
 )

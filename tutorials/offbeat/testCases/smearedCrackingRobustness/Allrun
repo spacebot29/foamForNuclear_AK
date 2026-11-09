@@ -1,0 +1,54 @@
+#!/bin/bash
+cd ${0%/*} || exit 1    # Run from this directory
+set -o pipefail
+
+# Source tutorial run functions
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"
+
+# The macro run of pelletDisk (quarter disk, Weibull cracking stress, seed 7)
+# repeated with other seeds, a finer mesh and the full disk. Each run is a
+# copy of the pelletDisk baseCase with a few changes.
+baseCase=../../Verification/mechanics/smearedCracking/pelletDisk/baseCase
+
+. $baseCase/../diskFunctions
+
+for variant in seed1 seed2 seed3 seed7 fine full
+do
+    case=$variant
+    rm -rf $case
+    cp -r $baseCase $case
+    timeStepInitiation $case
+
+    case $variant in
+    seed*)
+        sed -i "s/\( seed *\)[0-9]*;/\1${variant#seed};/" \
+            $case/constant/solverDict
+        ;;
+    fine)
+        # Twice as many cells in each direction (0.05 mm at the surface)
+        sed -i "s/^nT .*/nT      60;/; s/^nR .*/nR      60;/" \
+            $case/system/blockMeshDict
+        ;;
+    full)
+        # The full disk with cells twice as large (0.2 mm at the surface)
+        sed -i "s/^nT .*/nT      15;/; s/^nR .*/nR      15;/" \
+            $case/system/blockMeshDict
+        ;;
+    esac
+
+    if [ $variant = full ]
+    then
+        fullDisk $case
+    else
+        runApplication -s $case -o blockMesh -case $case
+    fi
+
+    runApplication -s $case -o postProcess -func writeCellCentres -time 0 \
+        -case $case
+    runApplication -s $case -o offbeat -case $case
+done
+
+python3 test.py | tee results
+exit $?
+
+#------------------------------------------------------------------------------

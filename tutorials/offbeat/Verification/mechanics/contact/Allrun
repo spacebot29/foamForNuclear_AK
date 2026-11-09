@@ -7,11 +7,12 @@ cd ${0%/*} || exit 1    # run from this directory
 rm -f results
 touch results
 
-cases="forceConservation"
+cases="forceConservation
+       hertzContact"
 
 for case in $cases
 do
-    case_full=mechanics/$case
+    case_full=mechanics/contact/$case
     
     cd $case
     echo -e "Running case ${GREEN}${case_full}${NC} ..."

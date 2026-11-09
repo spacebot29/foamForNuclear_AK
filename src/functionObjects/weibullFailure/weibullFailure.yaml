@@ -1,0 +1,157 @@
+description: |-
+  Writes the Weibull failure probability of coating layers vs time, e.g. the
+  SiC and IPyC of a TRISO particle. Each layer is a cellZone. Only tensile
+  principal stresses of the Cauchy stress contribute. With ``method volume``
+  (principle of independent action, as in PARFUME):
+
+  .. math::
+
+     P_f = 1 - \exp\left[-\int_V \sum_{i=1}^{3}
+           \left(\frac{\langle\sigma_i\rangle}{\sigma_0}\right)^m dV\right]
+
+  with :math:`\sigma_0` the characteristic strength (Pa m^(3/m)). The volume
+  is the whole body: for a sector or wedge the cell volumes are divided by the
+  angular fraction of ``globalOptions``. With ``method maxStress`` (as in the
+  German pressure vessel model and the IAEA CRP-6 cases 9-13):
+
+  .. math::
+
+     P_f = 1 - \exp\left[-c\left(\frac{\sigma_{max}}{\sigma_s}\right)^m\right]
+
+  with :math:`\sigma_{max}` the largest tensile principal stress of the layer,
+  :math:`c = \ln 2` for a median strength and :math:`c = 1` otherwise; a mean
+  strength is converted to the scale :math:`\sigma_s/\Gamma(1 + 1/m)`.
+
+  With ``stressComponent tangential`` the tangential stress of a sphere,
+  :math:`\sigma_t = (\mathrm{tr}\,\sigma - \sigma_{rr})/2` with the radial
+  direction from ``centre``, replaces the principal stresses (both tangential
+  directions in the volume integral, none radial), as in the German model of
+  the IAEA CRP-6 cases 9-13.
+
+  With ``interfaces`` the radial stress (radial direction from ``centre``) on
+  the internal faces between two cellZones is written, linearly interpolated
+  from the two cell stresses; the largest value over the faces, tension
+  positive. Compared with a bond strength it gives the IPyC/SiC debonding
+  check of PARFUME. Faces on processor boundaries are not included.
+
+  Output ``postProcessing/weibullFailure/<startTime>/<name>.dat``: time, then
+  for each layer the current probability ``Pf``, the largest value so far
+  ``PfMax`` (a failed particle stays failed) and ``sigmaMax`` (Pa), then for
+  each interface ``sigmaRR_<zone1>_<zone2>`` (Pa).
+
+  ``PfMax`` is stored in ``<time>/uniform/functionObjects/functionObjectProperties`` and read
+  back on restart.
+
+options:
+  - key: stress
+    type: word
+    required: false
+    default: '"sigma"'
+    description: Name of the Cauchy stress field.
+
+  - key: region
+    type: word
+    required: false
+    default: '"region0"'
+    description: Mesh region.
+
+  - key: centre
+    type: vector
+    required: false
+    default: (0 0 0)
+    description: Particle centre, for the radial direction of ``stressComponent tangential`` and ``interfaces``.
+
+  - key: layers
+    type: dictionary
+    required: false
+    description: One subdictionary per layer, named as its cellZone.
+
+  - key: interfaces
+    type: List<Pair<word>>
+    required: false
+    default: ()
+    description: |
+      Pairs of cellZones, e.g. ``((IPyC SiC))``; the radial stress on their
+      common faces is written.
+
+  - key: weibullModulus
+    type: scalar
+    required: true
+    location: layers/<cellZone>
+    description: Weibull modulus m.
+
+  - key: strength
+    type: scalar
+    required: true
+    location: layers/<cellZone>
+    description: |
+      Characteristic strength sigma_0 in Pa m^(3/m) for ``method volume``;
+      strength of the layer in Pa for ``method maxStress``.
+
+  - key: method
+    type: word
+    required: false
+    default: '"volume"'
+    location: layers/<cellZone>
+    description: "``volume`` (PIA volume integral) or ``maxStress``."
+
+  - key: stressComponent
+    type: word
+    required: false
+    default: '"principal"'
+    location: layers/<cellZone>
+    description: |
+      ``principal`` (tensile principal stresses) or ``tangential`` (tensile
+      tangential stress of a sphere centred at ``centre``).
+
+  - key: strengthDefinition
+    type: word
+    required: false
+    default: '"characteristic"'
+    location: layers/<cellZone>
+    description: |
+      Meaning of ``strength``: ``characteristic`` (Pf = 63.2 %),
+      ``median`` (Pf = 50 %) or ``mean``. Only ``characteristic`` with
+      ``method volume``.
+
+usage:
+  - comment: |
+      SiC as in PARFUME (volume integral) and IPyC with a median strength on
+      the maximum stress:
+    snippet: |
+      functions
+      {
+          weibullFailure
+          {
+              type    weibullFailure;
+              libs    ("libFFNFunctionObjects.so");
+              layers
+              {
+                  SiC
+                  {
+                      weibullModulus  6;
+                      strength        9.64e6;
+                  }
+                  IPyC
+                  {
+                      weibullModulus      5;
+                      strength            200e6;
+                      method              maxStress;
+                      strengthDefinition  median;
+                  }
+              }
+          }
+      }
+
+  - comment: |
+      Radial stress at the IPyC/SiC interface only (debonding check):
+    snippet: |
+      functions
+      {
+          interfaceStress
+          {
+              type        weibullFailure;
+              libs        ("libFFNFunctionObjects.so");
+              interfaces  ((IPyC SiC));
+          }
+      }

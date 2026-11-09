@@ -3,3 +3,30 @@ description: |
   whether hydrides precipitate in the radial (circumferential) or tangential
   (hoop) direction based on the local stress state, thereby affecting the
   mechanical properties of the cladding during subsequent loading.
+
+options:
+  - key: hydrideReorientation
+    type: dict
+    required: false
+    description: |
+      Hydride reorientation model, selected with the keyword ``type`` in the
+      ``hydrideReorientation`` sub-dictionary of ``HSolverOptions``. Without
+      this entry no reorientation is computed. It needs the hoop stress from
+      ``sigmaCyl``: set ``cylindricalStress on;`` in ``mechanicsSolver``.
+
+admonitions:
+  - kind: note
+    body: |
+      The keyword ``hydrideReorientationModel <name>;`` is still accepted,
+      with a deprecation warning.
+
+usage:
+  - snippet: |
+      HSolverOptions
+      {
+          hydrideReorientation
+          {
+              type    Desquines;
+          }
+          ...
+      }

@@ -1,0 +1,108 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2.3.0                                 |
+|   \\  /    A nd           | Web:      www.OpenFOAM.org                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      solverDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+thermalSolver
+{
+    type                solidConduction;
+    heatFluxSummary     off;
+}
+
+mechanicsSolver
+{
+    type                smallStrain;
+    forceSummary        on;
+    cylindricalStress   on;
+    RhieChowCorrection  true;
+
+    multiMaterialCorrection
+    {
+        type            uniform;
+        defaultWeights  1;
+    }
+}
+
+rheology
+{
+    type                byMaterial;
+    thermalExpansion    off;
+}
+
+heatSource
+{
+    type                constant;
+}
+
+burnup
+{
+    type                constant;
+}
+
+fastFlux
+{
+    type                constant;
+}
+
+elementTransport
+{
+    type                byList;
+    solvers             ( HNGD );
+
+    HSolverOptions
+    {
+        materials
+        {
+            cladding
+            {
+                TSSd
+                {
+                    type    Kammenzind;
+                }
+
+                TSSp
+                {
+                    type    Kammenzind;
+                }
+            }
+        }
+
+        hydrideReorientation
+        {
+            type    Desquines;
+        }
+    }
+}
+
+globalOptions
+{
+    reactorType         none;
+    pinDirection        (0 0 1);
+}
+
+materials
+{
+    cladding
+    {
+        type                Zircaloy;
+
+        constitutiveLaw
+        {
+            type            elasticity;
+        }
+    }
+}
+
+// ************************************************************************* //

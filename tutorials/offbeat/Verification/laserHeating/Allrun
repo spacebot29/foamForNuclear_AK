@@ -6,7 +6,15 @@ cd "${0%/*}" || exit 1
 # Source tutorial run functions
 . "$WM_PROJECT_DIR/bin/tools/RunFunctions"
 
-runApplication -o blockMesh 
+# The sampled-set type differs between forks: Foundation's lineCellFace is
+# midPointAndFace on ESI (same points here, as the line runs through the
+# cell centres of the 1x1x500 mesh)
+case "$WM_PROJECT_VERSION" in
+    v*) cp axialIntensity_ESI        system/axialIntensity ;;
+    *)  cp axialIntensity_FOUNDATION system/axialIntensity ;;
+esac
+
+runApplication -o blockMesh
 runApplication -o offbeat 
 runApplication -o postProcess -func axialIntensity -time 1
 python3 plot.py

@@ -187,24 +187,9 @@ void Foam::diffCoefUO2::updateCoef
     const word FpName
 )
 {
-    // If cracked: infinite diffusivity
     if (isCracked())
     {
-        forAll(addr, i)
-        {
-            const label cellI = addr[i];
-            sf[cellI] = 1e-6;
-            const cell& c = mesh_.cells()[cellI];
-            forAll(c, faceI)
-            {
-                const label patchID = mesh_.boundaryMesh().whichPatch(c[faceI]);
-                if (patchID > -1 && sf.boundaryField()[patchID].size())
-                {
-                    const label faceID = mesh_.boundaryMesh()[patchID].whichFace(c[faceI]);
-                    sf.boundaryFieldRef()[patchID][faceID] = 1e-6;
-                }
-            }
-        }
+        setCracked(sf, addr);
         return;
     }
 

@@ -47,42 +47,6 @@ class ConstantRate(Swelling):
     fastFluenceName: str = 'fastFluence'
 
 @ffn_define
-class PyCCorrelation(Swelling):
-    """
-    Class handling irradiation-induced dimensional change eigenstrain phenomenon
-    for PyC with the correlation below for both radial and tangential directions.
-
-
-    Options
-    -------
-    fastFluenceName : word
-        Name of the fast fluence field.
-        (default: 'fastFluence'; required: False)
-
-    sphereCoordinate : bool
-        If true, interpret coordinates as spherical.
-        (default: True; required: False)
-
-    fluxConversionFactor : scalar
-        Conversion factor applied to the flux/fluence input.
-        (default: 1.0; required: False)
-
-    radialCoefficients : dict
-        Model data table.
-        (required: True)
-
-    tangentialCoefficients : dict
-        Model data table.
-        (required: True)
-    """
-    TYPE: ClassVar[str] = 'PyCCorrelation'
-    fastFluenceName: str = 'fastFluence'
-    sphereCoordinate: bool = True
-    fluxConversionFactor: float | int = 1.0
-    radialCoefficients: list[float]
-    tangentialCoefficients: list[float]
-
-@ffn_define
 class UPuO2Fbr(Swelling):
     """
     Class modelling swelling strain for FBR MOX fuel from Dienst at al.
@@ -148,56 +112,6 @@ class FeCrAl(Swelling):
     TYPE: ClassVar[str] = 'FeCrAl'
     fastFluenceName: str = 'fastFluence'
     par1: float | int = 4.5e-29
-
-@ffn_define
-class UO2Frapcon(Swelling):
-    """
-    Class modelling swelling phenomenon derived from Frapcon.
-
-
-    Options
-    -------
-    burnupName : word
-        Name of the burnup field.
-        (default: 'Bu'; required: False)
-
-    densityName : word
-        Name of the density field.
-        (default: 'rho'; required: False)
-
-    par1 : scalar
-        Correlation parameter.
-        (default: 6000; required: False)
-
-    par2 : scalar
-        Correlation parameter.
-        (default: 80000; required: False)
-
-    par3 : scalar
-        Correlation parameter.
-        (default: 29740000000.0; required: False)
-
-    par4 : scalar
-        Correlation parameter.
-        (default: 2.315e-23; required: False)
-
-    par5 : scalar
-        Correlation parameter.
-        (default: 86.4; required: False)
-
-    par6 : scalar
-        Correlation parameter.
-        (default: 3.211e-23; required: False)
-    """
-    TYPE: ClassVar[str] = 'UO2Frapcon'
-    burnupName: str = 'Bu'
-    densityName: str = 'rho'
-    par1: float | int = 6000.0
-    par2: float | int = 80000.0
-    par3: float | int = 29740000000.0
-    par4: float | int = 2.315e-23
-    par5: float | int = 86.4
-    par6: float | int = 3.211e-23
 
 @ffn_define
 class Steel1515TiAim1(Swelling):
@@ -402,189 +316,6 @@ class UO2Matpro(Swelling):
     par6: float | int = -0.0178
 
 @ffn_define
-class BufferParfume(Swelling):
-    """
-    Class handling irradiation-induced dimensional change phenomenon for Buffer
-    derived from Parfume manual.
-
-
-    Options
-    -------
-    densityName : word
-        Name of the density field.
-        (default: 'rho'; required: False)
-
-    fastFluenceName : word
-        Name of the fast fluence field.
-        (default: 'fastFluence'; required: False)
-
-    fastFluxName : word
-        Name of the fast flux field.
-        (default: 'fastFlux'; required: False)
-
-    fluxConversionFactor : scalar
-        Conversion factor applied to the flux/fluence input.
-        (default: 1.0; required: False)
-
-    tempValues : list[scalar]
-        Model data table.
-        (required: True)
-
-    BAFValues_r : list[scalar]
-        Model data table.
-        (required: True)
-
-    densityValues : list[scalar]
-        Model data table.
-        (required: True)
-
-    strain_iso : list[scalar]
-        Model option.
-        (required: True)
-
-    a1_r : list[scalar]
-        Model data table.
-        (required: True)
-
-    a2_r : list[scalar]
-        Model data table.
-        (required: True)
-
-    a3_r : list[scalar]
-        Model data table.
-        (required: True)
-
-    a4_r : list[scalar]
-        Model data table.
-        (required: True)
-    """
-    TYPE: ClassVar[str] = 'BufferParfume'
-    densityName: str = 'rho'
-    fastFluenceName: str = 'fastFluence'
-    fastFluxName: str = 'fastFlux'
-    fluxConversionFactor: float | int = 1.0
-    tempValues: list[float]
-    BAFValues_r: list[float]
-    densityValues: list[float]
-    strain_iso: list[float]
-    a1_r: list[float]
-    a2_r: list[float]
-    a3_r: list[float]
-    a4_r: list[float]
-
-@ffn_define
-class PyCParfume(Swelling):
-    """
-    Class handling irradiation-induced dimensional change eigenstrain phenomenon
-    for PyC derived from Parfume manual. This class is the general situation for
-    the class: swellingParfumeBuffer (BAF=1).
-
-
-    Options
-    -------
-    densityName : word
-        Name of the density field.
-        (default: 'rho'; required: False)
-
-    fastFluenceName : word
-        Name of the fast fluence field.
-        (default: 'fastFluence'; required: False)
-
-    fastFluxName : word
-        Name of the fast flux field.
-        (default: 'fastFlux'; required: False)
-
-    asFabricatedAnisotropy : scalar
-        Model option.
-        (default: 1.0; required: False)
-
-    sphereCoordinate : bool
-        If true, interpret coordinates as spherical.
-        (default: True; required: False)
-
-    fluxConversionFactor : scalar
-        Conversion factor applied to the flux/fluence input.
-        (default: 1.0; required: False)
-
-    tempValues : list[scalar]
-        Model data table.
-        (required: True)
-
-    BAFValues_r : list[scalar]
-        Model data table.
-        (required: True)
-
-    BAFValues_t : list[scalar]
-        Model data table.
-        (required: True)
-
-    densityValues : list[scalar]
-        Model data table.
-        (required: True)
-
-    strain_iso : list[scalar]
-        Model option.
-        (required: True)
-
-    strain_r_t : list[scalar]
-        Model data table.
-        (required: True)
-
-    a1_r : list[scalar]
-        Model data table.
-        (required: True)
-
-    a2_r : list[scalar]
-        Model data table.
-        (required: True)
-
-    a3_r : list[scalar]
-        Model data table.
-        (required: True)
-
-    a4_r : list[scalar]
-        Model data table.
-        (required: True)
-
-    a1_t : list[scalar]
-        Model data table.
-        (required: True)
-
-    a2_t : list[scalar]
-        Model data table.
-        (required: True)
-
-    a3_t : list[scalar]
-        Model data table.
-        (required: True)
-
-    a4_t : list[scalar]
-        Model data table.
-        (required: True)
-    """
-    TYPE: ClassVar[str] = 'PyCParfume'
-    densityName: str = 'rho'
-    fastFluenceName: str = 'fastFluence'
-    fastFluxName: str = 'fastFlux'
-    asFabricatedAnisotropy: float | int = 1.0
-    sphereCoordinate: bool = True
-    fluxConversionFactor: float | int = 1.0
-    tempValues: list[float]
-    BAFValues_r: list[float]
-    BAFValues_t: list[float]
-    densityValues: list[float]
-    strain_iso: list[float]
-    strain_r_t: list[float]
-    a1_r: list[float]
-    a2_r: list[float]
-    a3_r: list[float]
-    a4_r: list[float]
-    a1_t: list[float]
-    a2_t: list[float]
-    a3_t: list[float]
-    a4_t: list[float]
-
-@ffn_define
 class HastelloyNWrightSham(Swelling):
     """
     Class modelling the void swelling phenomenon for HastelloyN cladding
@@ -619,3 +350,196 @@ class HastelloyNWrightSham(Swelling):
     par2: float | int = 0.4385
     par3: float | int = -0.981
     par4: float | int = 490.0
+
+# === MANUAL BEGIN ===
+@ffn_define
+class PyCCorrelation(Swelling):
+    """
+    Class handling irradiation-induced dimensional change eigenstrain phenomenon
+    for PyC with the correlation below for both radial and tangential directions.
+
+
+    Options
+    -------
+    fastFluenceName : word
+        Name of the fast fluence field.
+        (default: 'fastFluence'; required: False)
+
+    sphereCoordinate : bool
+        If true, interpret coordinates as spherical.
+        (default: True; required: False)
+
+    fluxConversionFactor : scalar
+        Conversion factor applied to the flux/fluence input.
+        (default: 1.0; required: False)
+
+    radialCoefficients : list[scalar]
+        Radial strain-rate coefficients A_i of d(epsilon)/d(phi) = sum_i A_i phi^i,
+        phi = fast fluence in 1e25 n/m2 (E > 0.18 MeV); any number of terms.
+        (required: True)
+
+    tangentialCoefficients : list[scalar]
+        Tangential strain-rate coefficients A_i of d(epsilon)/d(phi) = sum_i A_i phi^i,
+        phi = fast fluence in 1e25 n/m2 (E > 0.18 MeV); any number of terms.
+        (required: True)
+
+    transitionFluence : scalar
+        Fast fluence (1e25 n/m2, E > 0.18 MeV) above which the high-fluence
+        coefficients apply (piecewise correlations such as CRP-6 correlation (e),
+        TECDOC-1674 Table 9.8). The strain is continuous at the transition.
+        (default: GREAT; required: False)
+
+    radialCoefficientsHigh : list[scalar]
+        Radial strain-rate coefficients above transitionFluence. Required if
+        transitionFluence is given.
+        (required: False)
+
+    tangentialCoefficientsHigh : list[scalar]
+        Tangential strain-rate coefficients above transitionFluence. Required if
+        transitionFluence is given.
+        (required: False)
+    """
+    TYPE: ClassVar[str] = 'PyCCorrelation'
+    fastFluenceName: str = 'fastFluence'
+    sphereCoordinate: bool = True
+    fluxConversionFactor: float | int = 1.0
+    radialCoefficients: list[float]
+    tangentialCoefficients: list[float]
+    transitionFluence: float | int | None = None
+    radialCoefficientsHigh: list[float] | None = None
+    tangentialCoefficientsHigh: list[float] | None = None
+
+@ffn_define
+class UO2Frapcon(Swelling):
+    """
+    Class modelling swelling phenomenon derived from Frapcon.
+
+
+    Options
+    -------
+    burnupName : word
+        Name of the burnup field.
+        (default: 'Bu'; required: False)
+
+    densityName : word
+        Name of the density field.
+        (default: 'rho'; required: False)
+
+    par1 : scalar
+        Correlation parameter.
+        (default: 6000; required: False)
+
+    par2 : scalar
+        Correlation parameter.
+        (default: 80000; required: False)
+
+    par3 : scalar
+        Correlation parameter.
+        (default: 29740000000.0; required: False)
+
+    par4 : scalar
+        Correlation parameter.
+        (default: 2.315e-23; required: False)
+
+    par5 : scalar
+        Correlation parameter.
+        (default: 86.4; required: False)
+
+    par6 : scalar
+        Correlation parameter.
+        (default: 3.211e-23; required: False)
+
+    gasSwelling : bool
+        Add the intra- and intergranular gas swelling computed by SCIANTIX
+        (fissionGasRelease SCIANTIX) to the solid swelling. If false, or without
+        SCIANTIX, only the FRAPCON solid fission-product swelling is used.
+        (default: True; required: False)
+    """
+    TYPE: ClassVar[str] = 'UO2Frapcon'
+    burnupName: str = 'Bu'
+    densityName: str = 'rho'
+    par1: float | int = 6000.0
+    par2: float | int = 80000.0
+    par3: float | int = 29740000000.0
+    par4: float | int = 2.315e-23
+    par5: float | int = 86.4
+    par6: float | int = 3.211e-23
+    gasSwelling: bool = True
+
+@ffn_define
+class BufferParfume(Swelling):
+    """
+    Class handling irradiation-induced dimensional change phenomenon for Buffer
+    derived from Parfume manual. The swelling tables (PARFUME Table 7-2) are
+    built into the C++ model.
+
+
+    Options
+    -------
+    densityName : word
+        Name of the density field.
+        (default: 'rho'; required: False)
+
+    fastFluenceName : word
+        Name of the fast fluence field.
+        (default: 'fastFluence'; required: False)
+
+    fastFluxName : word
+        Name of the fast flux field.
+        (default: 'fastFlux'; required: False)
+
+    fluxConversionFactor : scalar
+        Conversion factor applied to the flux/fluence input.
+        (default: 1.0; required: False)
+
+    """
+    TYPE: ClassVar[str] = 'BufferParfume'
+    densityName: str = 'rho'
+    fastFluenceName: str = 'fastFluence'
+    fastFluxName: str = 'fastFlux'
+    fluxConversionFactor: float | int = 1.0
+
+@ffn_define
+class PyCParfume(Swelling):
+    """
+    Class handling irradiation-induced dimensional change eigenstrain phenomenon
+    for PyC derived from Parfume manual. This class is the general situation for
+    the class: swellingParfumeBuffer (BAF=1).
+    The swelling tables (PARFUME Table 7-2) are built into the C++ model.
+
+
+    Options
+    -------
+    densityName : word
+        Name of the density field.
+        (default: 'rho'; required: False)
+
+    fastFluenceName : word
+        Name of the fast fluence field.
+        (default: 'fastFluence'; required: False)
+
+    fastFluxName : word
+        Name of the fast flux field.
+        (default: 'fastFlux'; required: False)
+
+    asFabricatedAnisotropy : scalar
+        Model option.
+        (default: 1.0; required: False)
+
+    sphereCoordinate : bool
+        If true, interpret coordinates as spherical.
+        (default: True; required: False)
+
+    fluxConversionFactor : scalar
+        Conversion factor applied to the flux/fluence input.
+        (default: 1.0; required: False)
+
+    """
+    TYPE: ClassVar[str] = 'PyCParfume'
+    densityName: str = 'rho'
+    fastFluenceName: str = 'fastFluence'
+    fastFluxName: str = 'fastFlux'
+    asFabricatedAnisotropy: float | int = 1.0
+    sphereCoordinate: bool = True
+    fluxConversionFactor: float | int = 1.0
+# === MANUAL END ===

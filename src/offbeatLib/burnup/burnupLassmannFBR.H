@@ -107,11 +107,11 @@ class burnupLassmannFBR
         //- HashTable for nuclides decay coefficient
         HashTable<scalar> nuclLambdas_;
 
-        //- Ptr list of volScalarFields for nuclides conc. [1/cm3]
-        PtrList<volScalarField> nuclPtrList_;
+        //- Nuclide concentration fields [1/cm3] (owned by createOrLookup)
+        UPtrList<volScalarField> nuclPtrList_;
 
-        //- Ptr list of volScalarFields for elements conc (tot. U, Pu) [1/cm3]
-        PtrList<volScalarField> elemPtrList_;
+        //- Element concentration fields (tot. U, Pu) [1/cm3] (owned by createOrLookup)
+        UPtrList<volScalarField> elemPtrList_;
 
         //- Microscopic fission cross section
         scalarField sf_;

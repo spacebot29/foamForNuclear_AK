@@ -424,7 +424,7 @@ void fmiAxialProfileHTCfvPatchScalarField::write(Ostream& os) const
         os.writeEntryIfDifferent<word>("kappa", "k", kappaName_);
         os.writeEntry("T0"   , T0_);
         os.writeEntry("h"    , h_);
-        os.writeEntry("value", *this);
+        this->writeEntry("value", os);
     }
 #endif
 }

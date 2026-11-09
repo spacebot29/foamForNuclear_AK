@@ -3,6 +3,10 @@ GREEN='\033[1;32m'
 NC='\033[0m' # No Color
 
 cases="heatingCooling
+       hydrogenIngress
+       hydrogenUptake
+       hydrideOvershoot
+       hydrideReorientation
        laCroixBenchmark
        sawatzky"
 

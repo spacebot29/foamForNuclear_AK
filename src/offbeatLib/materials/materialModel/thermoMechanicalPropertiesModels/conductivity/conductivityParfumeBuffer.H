@@ -77,8 +77,11 @@ class conductivityParfumeBuffer
     //- Reference to density field
     const volScalarField* rho_;
 
-    //- Initial density of Buffer
-    scalar rho_init_;
+    //- True if an initial density is given in the dictionary
+    const bool rhoInitGiven_;
+
+    //- Initial density of Buffer, if given [kg/m3]
+    const scalar rhoInit_;
 
     //- Theoretical density of Buffer
     scalar rho_theo_;

@@ -32,7 +32,8 @@ Description
     11th International Symposium on Zirconium in the Nuclear Industry, 
     ASTM STP1295 (1997), p. 338, 10.2172/10181237
 
-Usage
+    \par Documentation
+        See HDiffusionCoefficientKammenzind.yaml for full options reference.
 
 SourceFiles
     HDiffusionCoefficientKammenzind.C
@@ -80,7 +81,7 @@ protected:
 public:
  
     //- Runtime type information
-    TypeName("HDiffusionCoefficientKammenzind");
+    TypeName("Kammenzind");
 
     // Constructors
 

@@ -209,6 +209,15 @@ public:
         //- Update total fields at the end of time step
         virtual void updateTotalFields()
         {};
+
+        //- Start of an outer iteration for the damage models
+        void correctDamageInitiation()
+        {
+            forAll(mat_.materialsList(), i)
+            {
+                mat_.materialsListRef()[i].correctDamageInitiation();
+            }
+        };
         
         //- Return planeStress_ switch
         inline const Switch& planeStress() const

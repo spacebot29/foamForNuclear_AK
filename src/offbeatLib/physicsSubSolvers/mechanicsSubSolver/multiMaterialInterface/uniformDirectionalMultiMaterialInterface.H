@@ -37,7 +37,7 @@ SourceFiles
 #ifndef uniformDirectionalMultiMaterialInterface_H
 #define uniformDirectionalMultiMaterialInterface_H
 
-#include "uniformMultiMaterialInterface.H"
+#include "multiMaterialInterface.H"
 #include "coordinateRotation.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -51,7 +51,7 @@ namespace Foam
 
 class uniformDirectionalMultiMaterialInterface
 :
-    public uniformMultiMaterialInterface
+    public multiMaterialInterface
 {
     // Private data
 

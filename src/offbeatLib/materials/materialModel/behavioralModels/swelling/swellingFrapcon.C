@@ -71,7 +71,8 @@ Foam::swellingFrapcon::swellingFrapcon
     par3(2.974e+10),
     par4(2.315e-23),
     par5(86.4),
-    par6(3.211e-23)
+    par6(3.211e-23),
+    gasSwelling_(dict.lookupOrDefault<Switch>("gasSwelling", true))
 {
     // This part is kept only for retro-compatibility.
     // In the future, parameters are either eliminated or looked for by default 
@@ -158,7 +159,11 @@ void Foam::swellingFrapcon::correct
         swellingI[cellI] = nominalValue * I;
     }
 
-    if(mesh_.foundObject<volSymmTensorField>("intragranularGasSwelling"))
+    if
+    (
+        gasSwelling_
+     && mesh_.foundObject<volSymmTensorField>("intragranularGasSwelling")
+    )
     {
         const symmTensorField& Intragranular_gas_swelling = 
         mesh_.lookupObject<volSymmTensorField>("intragranularGasSwelling").internalField();

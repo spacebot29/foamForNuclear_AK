@@ -89,7 +89,11 @@ Foam::HDiffusionCoefficientModel::HDiffusionCoefficientModel
     mesh_(mesh),
     mat_(mat),
     lawDict_(lawDict),
-    diffH_(createOrLookup<scalar>(mesh, "DH", dimless))
+    diffH_(createOrLookup<scalar>(mesh, "DH", dimless)),
+    effectiveDiffCoeff_
+    (
+        lawDict.lookupOrDefault<bool>("effectiveDiffusionCoefficient", false)
+    )
 {
    
 }
@@ -104,26 +108,56 @@ Foam::HDiffusionCoefficientModel::New
     const dictionary& lawDict
 )
 {
-    word HDiffusionCoefficientModelName;
-    HDiffusionCoefficientModelName = lawDict.lookupOrDefault<word>("HDiffusionCoefficientModel", "HDiffusionCoefficientBison");
+    // Default type
+    word modelName("Bison");
+
+    // Model dict
+    dictionary modelDict(lawDict.subOrEmptyDict("diffusionCoefficient"));
+
+    if (lawDict.found("HDiffusionCoefficientModel"))
+    {
+        lawDict.lookup("HDiffusionCoefficientModel") >> modelName;
+
+        // Old type names carry the family prefix
+        if (modelName.substr(0, 21) == "HDiffusionCoefficient")
+        {
+            modelName = modelName.substr(21);
+        }
+
+        // Coefficients are read from the parent dict
+        modelDict = lawDict;
+
+        WarningIn("HDiffusionCoefficientModel::New(const fvMesh&, const materials&, const dictionary&)")
+            << "Keyword 'HDiffusionCoefficientModel' is deprecated. "
+            << "Please create a 'diffusionCoefficient' dictionary instead, where the "
+            << "typeName of the model is expressed via a keyword 'type' "
+            << "(e.g. type " << modelName << ";)." << nl << endl;
+    }
+    else if (lawDict.found("diffusionCoefficient"))
+    {
+        modelDict.lookup("type") >> modelName;
+    }
+    else
+    {
+        modelDict = lawDict;
+    }
 
     auto cstrIter
-        = dictionaryConstructorTablePtr_->find(HDiffusionCoefficientModelName);
+        = dictionaryConstructorTablePtr_->find(modelName);
 
     if (cstrIter == dictionaryConstructorTablePtr_->end())
     {
-        FatalErrorIn("HDiffusionCoefficientModel::New(const fvMesh&, const dictionary&, const labelList&)")
-            << "Unknown HDiffusionCoefficientModel type "
-            << HDiffusionCoefficientModelName << nl << nl
+        FatalErrorIn("HDiffusionCoefficientModel::New(const fvMesh&, const materials&, const dictionary&)")
+            << "Unknown diffusionCoefficient type "
+            << modelName << nl << nl
             << "Valid types are:" << endl
             << dictionaryConstructorTablePtr_->toc()
             << exit(FatalError);
     }
 
-    Info<< tab << "Selecting HDiffusionCoefficientModel type:  "
-        << HDiffusionCoefficientModelName << endl;
+    Info<< tab << "Selecting diffusionCoefficient type " << modelName << endl;
 
-    return autoPtr<HDiffusionCoefficientModel>(cstrIter()(mesh, mat, lawDict));
+    return autoPtr<HDiffusionCoefficientModel>(cstrIter()(mesh, mat, modelDict));
 }
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //

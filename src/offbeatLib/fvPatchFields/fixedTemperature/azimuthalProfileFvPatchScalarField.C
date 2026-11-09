@@ -111,9 +111,7 @@ azimuthalProfileFvPatchScalarField
         T_[i] = table_(thetaRef_[i]);
     }
 
-    fixedTemperatureFvPatchScalarField::updateSurfaceTemperature();
-
-    fvPatchField<scalar>::updateCoeffs();
+    fixedTemperatureFvPatchScalarField::updateCoeffs();
  }
  
  

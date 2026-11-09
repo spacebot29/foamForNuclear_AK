@@ -28,30 +28,8 @@ Description
     TSSD model for the Zr-2 substrate (used in Inner liner claddings)
     From Une et al.(2009) https://doi.org/10.1016/j.jnucmat.2009.01.017
 
-Usage
-
-    \verbatim
-    elementTransportOptions
-    {
-        ...
-
-        HSolverOptions
-        {
-            ...
-            materials
-            {
-                cladding
-                {
-                    TSSdModel   TSSpUneZr2;
-                }
-                liner
-                {
-                    TSSdModel   TSSpUneZrLiner;
-                }
-            }
-        }
-    }
-    \endverbatim
+    \par Documentation
+        See TSSdUneZr2.yaml for full options reference.
 
 SourceFiles
     TSSdUneZr2.C
@@ -100,7 +78,7 @@ protected:
 public:
  
     //- Runtime type information
-    TypeName("TSSdUneZr2");
+    TypeName("UneZr2");
 
     // Constructors
 
@@ -117,6 +95,9 @@ public:
 
     // Member Functions    
     
+    //- TSSd (wt.ppm) at temperature T (K)
+    virtual scalar TSSd(const scalar T) const;
+
     //- Update TSSd
     virtual void correctTSSd
     (

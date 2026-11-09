@@ -12,6 +12,7 @@ from foamForNuclear.common import *
 from foamForNuclear.numerics import fvSchemes
 from foamForNuclear.numerics import fvSolution, fvSolutionSolver
 from foamForNuclear.mesh import Mesh
+from foamForNuclear.fields import GapGas
 from .._solvers import Solver
 from foamForNuclear.timeFolder import TimeFolder
 
@@ -23,20 +24,41 @@ from io import StringIO
 
 import foamlib
 
-def _register_fp_fvSolution(inst, value):
-    """Add N_.* solver entry to fvSolution when FpDiffusion is assigned."""
+# Mechanics solvers that solve for the incremental displacement DD
+_INCREMENTAL_MECHANICS_SOLVERS = ("largeStrainUpdLag", "smallStrainIncrementalUpdated")
+
+def _register_transport_fvSolution(inst, value):
+    """Add the fvSolution entries of the element transport fields when the
+    solver is assigned: N_.* for FpDiffusion, Css and Cpp for HNGD."""
     from foamForNuclear.offbeat_lib.element_transport.models import FpDiffusion
+    from foamForNuclear.offbeat_lib.element_transport.hydrogen_models import HNGD
     from copy import copy
-    if not isinstance(value, FpDiffusion):
+    if not isinstance(value, (FpDiffusion, HNGD)):
         return
     try:
         fvSol = inst.fvSolution
     except AttributeError:
         return  # fvSolution not yet initialised (constructor path; __attrs_post_init__ handles it)
-    if fvSol is None or "N_.*" in fvSol.solvers:
+    if fvSol is None:
         return
-    fvSol.solvers["N_.*"] = copy(fvSol.solvers["T"])
-    inst.add_relaxation_on_field("N_.*", 0.9)
+
+    if isinstance(value, FpDiffusion) and "N_.*" not in fvSol.solvers:
+        # Fully converged linear solve, no relaxation: the transport equation is
+        # linear in N and the release is accounted from the converged field
+        fvSol.solvers["N_.*"] = copy(fvSol.solvers["T"])
+        fvSol.solvers["N_.*"].relTol = 0
+        fvSol.solvers["N_.*"].tolerance = 1e-14
+
+    # Css is asymmetric (Soret flux); Cpp only has a diagonal
+    if isinstance(value, HNGD):
+        if "Css" not in fvSol.solvers:
+            fvSol.solvers["Css"] = fvSolutionSolver(
+                solver="PBiCGStab", preconditioner="DILU", tolerance=1e-8,
+                relTol=0, minIter=1)
+        if "Cpp" not in fvSol.solvers:
+            fvSol.solvers["Cpp"] = fvSolutionSolver(
+                solver="PCG", preconditioner="DIC", tolerance=1e-8,
+                relTol=0, minIter=1)
 
 
 def _validate_write_fields(inst, attribute, value) -> None:
@@ -117,7 +139,10 @@ class Offbeat(Solver):
 
     fastFlux : FastFlux
 
-    corrosion : Corrosion
+    corrosion : dict[str, corrosion.CorrosionModel]
+        Corrosion model per patch, e.g.
+        `{"cladOuter": corrosion.OxideLayer(kinetics="EpriKwuCe")}`;
+        None (default) for no corrosion.
 
     gapGasModel : GapGasModel
 
@@ -174,7 +199,7 @@ class Offbeat(Solver):
     gapGasModel : GapGasModel
     heatSource : HeatSource
     fastFlux : FastFlux
-    corrosion : Corrosion
+    corrosion : dict[str, corrosion.CorrosionModel]
     burnup : Burnup
     sliceMapper : SliceMapper
     materials : OpenFOAMListDict
@@ -191,7 +216,7 @@ class Offbeat(Solver):
         on_setattr=attr.setters.pipe(
             attr.setters.convert,
             attr.setters.validate,
-            lambda inst, attrib, value: _register_fp_fvSolution(inst, value) or value,
+            lambda inst, attrib, value: _register_transport_fvSolution(inst, value) or value,
         ),
     )
     materials: list[materials.Material] = field(factory=list)
@@ -199,7 +224,11 @@ class Offbeat(Solver):
     heatSource: heat_source.HeatSource | None = field(factory=heat_source.Constant)
     burnup: burnup.Burnup | None = None
     fastFlux: fast_flux.FastFlux | None = None
-    corrosion: corrosion.Corrosion | None = None
+    corrosion: dict[str, corrosion.CorrosionModel] | None = field(
+        default=None,
+        converter=corrosion.models._to_patch_dict,
+        validator=attr.validators.optional(attr.validators.instance_of(dict)),
+    )
     gapGasModel: gap_gas.GapGasModel | None = None
     fissionGasRelease: fgr.FissionGasRelease | None = None
     sliceMapper: slice_mapper.SliceMapper | None = field(factory=slice_mapper.AutoAxialSlices)
@@ -227,7 +256,7 @@ class Offbeat(Solver):
             self.set_fvSchemes_default()
 
         # Construction-time path: on_setattr fired before fvSolution existed
-        _register_fp_fvSolution(self, self.elementTransportSolver)
+        _register_transport_fvSolution(self, self.elementTransportSolver)
 
         super().__attrs_post_init__()
 
@@ -331,7 +360,7 @@ class Offbeat(Solver):
         if (self.mechanicsSolver is not None and
             self.mechanicsSolver.TYPE != "fromLatestTime" and
             self.mechanicsSolver.TYPE != "constant"):
-            solverFields += ["D"]
+            solverFields += [self.displacement_field_name]
         if (self.is_offbeat_solver):
             solverFields += []
         if (self.is_extended_thermomechanics_solver):
@@ -412,8 +441,9 @@ class Offbeat(Solver):
             f"{path}/constant/solverDict", "elementTransport")
         self.gapGasModel = gap_gas.GapGasModel.import_from_openfoam(
             f"{path}/constant/solverDict", "gapGas")
-        self.corrosion = corrosion.Corrosion.import_from_openfoam(
-            f"{path}/constant/solverDict", "corrosion")
+        with foamlib.FoamFile(f"{path}/constant/solverDict") as foam_file:
+            self.corrosion = corrosion.from_mapping(
+                foam_file.get("corrosion"))
         self.heatSource = heat_source.HeatSource.import_from_openfoam(
             f"{path}/constant/solverDict", "heatSource")
         self.fast_flux = fast_flux.FastFlux.import_from_openfoam(
@@ -511,8 +541,58 @@ class Offbeat(Solver):
             f.write(buf.getvalue())
 
 
+    @property
+    def displacement_field_name(self) -> str:
+        """Displacement field solved by the mechanics solver: `DD` for the
+        updated (incremental) solvers, `D` otherwise."""
+        if (self.mechanicsSolver is not None and
+            self.mechanicsSolver.TYPE in _INCREMENTAL_MECHANICS_SOLVERS):
+            return "DD"
+        return "D"
+
+
+    def _set_displacement_numerics(self):
+        """Move the default `D` numerics (linear solver, relaxation,
+        fluxRequired, convergence tolerance) to `DD` for the updated solvers.
+        Entries already set by the user for `DD` are kept."""
+        if (self.displacement_field_name != "DD"):
+            return
+
+        if ("D" in self.fvSolution.solvers):
+            solverD = self.fvSolution.solvers.pop("D")
+            if ("DD" not in self.fvSolution.solvers):
+                self.fvSolution.solvers["DD"] = solverD
+
+        relaxFields = self.fvSolution.relaxationFactors["fields"]
+        if ("D" in relaxFields):
+            relaxD = relaxFields.pop("D")
+            if ("DD" not in relaxFields):
+                relaxFields["DD"] = relaxD
+
+        if ("D" in self.fvSchemes.fluxRequired):
+            self.fvSchemes.fluxRequired.pop("D")
+            self.fvSchemes.fluxRequired["DD"] = None
+
+        if (self.stressAnalysis.DD is None):
+            self.stressAnalysis.DD = self.stressAnalysis.D
+
+
+    def _set_gap_gas_species(self):
+        """gapTRISO tracks CO: add it to the gapGas mass fractions if missing."""
+        if (not isinstance(self.gapGasModel, gap_gas.TRISO)):
+            return
+
+        for fld in self.fields:
+            if (isinstance(fld, GapGas) and "CO" not in fld.massFractions):
+                fld.massFractions["CO"] = 0
+
+
     def export_to_openfoam(self):
         self.create_folders()
+
+        self._set_displacement_numerics()
+
+        self._set_gap_gas_species()
 
         self.export_properties_to_openfoam()
 

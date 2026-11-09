@@ -1,0 +1,40 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2512                                  |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      setFieldsDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+defaultFieldValues
+(
+    volScalarFieldValue crackingStress 130e6
+);
+
+// Weak cell (5 % lower cracking stress): the cell whose centre lies in
+// [0.1 mm, 0.1 mm + 0.99 h] (xMax set by Allrun)
+xMax    1.495e-4;
+
+regions
+(
+    boxToCell
+    {
+        box (1e-4 -1 -1) ($xMax 1 1);
+
+        fieldValues
+        (
+            volScalarFieldValue crackingStress 123.5e6
+        );
+    }
+);
+
+// ************************************************************************* //

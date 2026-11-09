@@ -43,12 +43,9 @@ oxidePickupFractionFvPatchScalarField::oxidePickupFractionFvPatchScalarField
     const DimensionedField<scalar, volMesh>& iF
 )
 :
-    hydrogenTransportFvPatchScalarField(p, iF),
+    hydrogenIngressFvPatchScalarField(p, iF),
     MH_(1.00784),
     MZr_(91.224),
-    volFactorFlag_(false),
-    rInner_(4.565),
-    rOuter_(5.315),
     pickupFrac_(0.15)
 {}
 
@@ -59,23 +56,18 @@ oxidePickupFractionFvPatchScalarField::oxidePickupFractionFvPatchScalarField
     const dictionary& dict
 )
 :
-    hydrogenTransportFvPatchScalarField(p, iF, dict),
+    hydrogenIngressFvPatchScalarField(p, iF, dict),
     MH_(1.00784),
     MZr_(91.224),
-    volFactorFlag_(dict.lookupOrDefault<bool>("volFactor", false)),
-    rInner_(4.5),
-    rOuter_(5.32),
     pickupFrac_(dict.lookupOrDefault<scalar>("pickupFraction", 0.15))
 {
-    if (volFactorFlag_)
+    if (dict.lookupOrDefault<bool>("volFactor", false))
     {
-    #ifdef OPENFOAMFOUNDATION
-        rInner_ = dict.lookup<scalar>("rInner");
-        rOuter_ = dict.lookup<scalar>("rOuter");
-    #elif OPENFOAMESI
-        rInner_ = dict.get<scalar>("rInner");
-        rOuter_ = dict.get<scalar>("rOuter");
-    #endif
+        FatalIOErrorInFunction(dict)
+            << "volFactor is no longer available: it multiplied the ingress "
+            << "rate by the oxide/metal area ratio (0.06 at 30 um of oxide). "
+            << "Remove volFactor, rInner and rOuter."
+            << exit(FatalIOError);
     }
 }
 
@@ -87,13 +79,10 @@ oxidePickupFractionFvPatchScalarField::oxidePickupFractionFvPatchScalarField
     const fvPatchFieldMapper& mapper
 )
 :
-    hydrogenTransportFvPatchScalarField(tdpvf, p, iF, mapper),
+    hydrogenIngressFvPatchScalarField(tdpvf, p, iF, mapper),
     MH_(1.00784),
     MZr_(91.224),
-    volFactorFlag_(false),
-    rInner_(4.565),
-    rOuter_(5.315),
-    pickupFrac_(0.15)
+    pickupFrac_(tdpvf.pickupFrac_)
 {}
 
 
@@ -103,12 +92,9 @@ oxidePickupFractionFvPatchScalarField::oxidePickupFractionFvPatchScalarField
     const DimensionedField<scalar, volMesh>& iF
 )
 :
-    hydrogenTransportFvPatchScalarField(tdpvf, iF),
+    hydrogenIngressFvPatchScalarField(tdpvf, iF),
     MH_(tdpvf.MH_),
     MZr_(tdpvf.MZr_),
-    volFactorFlag_(tdpvf.volFactorFlag_),
-    rInner_(tdpvf.rInner_),
-    rOuter_(tdpvf.rOuter_),
     pickupFrac_(tdpvf.pickupFrac_)
 {}
 
@@ -120,7 +106,7 @@ void oxidePickupFractionFvPatchScalarField::autoMap
     const fvPatchFieldMapper& m
 )
 {
-    hydrogenTransportFvPatchScalarField::autoMap(m);
+    hydrogenIngressFvPatchScalarField::autoMap(m);
 }
 
 
@@ -130,7 +116,7 @@ void oxidePickupFractionFvPatchScalarField::rmap
     const labelList& addr
 )
 {
-    hydrogenTransportFvPatchScalarField::rmap(ptf, addr);
+    hydrogenIngressFvPatchScalarField::rmap(ptf, addr);
 }
 
 
@@ -142,12 +128,12 @@ void oxidePickupFractionFvPatchScalarField::updateCoeffs()
     }
 
     //- Entering hydrogen flux from oxydation rate of the clad outer wall
-    // Reference to dOxide patch field
-    const scalarField& dOx =
-        this->patch().lookupPatchField<surfaceScalarField, scalar>("DOxideThickness");
-    // Reference to Oxide patch field
-    const scalarField& oxTh =
-        this->patch().lookupPatchField<surfaceScalarField, scalar>("oxideThickness");
+    // Oxide thickness and its increase over the time step
+    const surfaceScalarField& oxide =
+        this->db().lookupObject<surfaceScalarField>("oxideThickness");
+    const label patchi = this->patch().index();
+    const scalarField& oxTh = oxide.boundaryField()[patchi];
+    const scalarField dOx(oxTh - oxide.oldTime().boundaryField()[patchi]);
 
     //- Oxide thickness growthRate
     const scalar dt = this->db().time().deltaTValue();
@@ -156,18 +142,6 @@ void oxidePickupFractionFvPatchScalarField::updateCoeffs()
     // Ingress rate from Courty, Motta, et al.
     // Pilling-Bedworth ratio for Zr = 1.56
     ingressRate_ = 1e6 * 4 * pickupFrac_ / 1.56 * MH_ / MZr_ * growthRate;
-
-    if(volFactorFlag_)
-    {
-        //- Oxide thickness average
-        scalarField oxAvg = (oxTh + (oxTh - dOx)) / 2;
-        scalar cladTh = rOuter_ - rInner_;
-
-        scalarField volFactor = (2*rOuter_*oxAvg - pow(oxAvg, 2)) /
-            (2*rOuter_ * (cladTh-oxAvg) - pow(cladTh, 2) + pow(oxAvg, 2));
-
-        ingressRate_ *= volFactor;
-    }
 
     if (debug)
     {
@@ -179,30 +153,16 @@ void oxidePickupFractionFvPatchScalarField::updateCoeffs()
             << endl;
     }
 
-    hydrogenTransportFvPatchScalarField::updateCoeffs();
+    hydrogenIngressFvPatchScalarField::updateCoeffs();
 }
 
 void oxidePickupFractionFvPatchScalarField::write(Ostream& os) const
 {
-    hydrogenTransportFvPatchScalarField::write(os);
+    hydrogenIngressFvPatchScalarField::write(os);
 #ifdef OPENFOAMFOUNDATION
-    if (volFactorFlag_)
-    {
-        writeEntryIfDifferent<bool>(os, "volFactor", false, volFactorFlag_);
-        writeEntryIfDifferent<scalar>(os, "rInner", 4.565, rInner_);
-        writeEntryIfDifferent<scalar>(os, "rOuter", 5.315, rOuter_);
-    }
-
     writeEntryIfDifferent<scalar>(os, "pickupFraction", 0.15, pickupFrac_);
 
 #elif OPENFOAMESI
-    if (volFactorFlag_)
-    {
-        os.writeEntryIfDifferent<bool>("volFactor", false, volFactorFlag_);
-        os.writeEntryIfDifferent<scalar>("rInner", 4.565, rInner_);
-        os.writeEntryIfDifferent<scalar>("rOuter", 5.315, rOuter_);
-    }
-
     os.writeEntryIfDifferent<scalar>("pickupFraction", 0.15, pickupFrac_);
 #endif
 }

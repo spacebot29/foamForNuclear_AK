@@ -26,7 +26,12 @@ Class
 
 Description
     This class reads global options from the main solver dictionary. It also
-    calculates or read the angular fraction of the model.
+    calculates or read the angular fraction of the model, i.e. the fraction
+    of the whole body that is modelled: angle/360 for wedges around one axis
+    (rod, 2D axisymmetric sphere), solid angle/4pi for wedges around two axes
+    (1D sphere), or the angularFraction keyword if given. The energy per
+    fission (energyPerFission, default 3.2e-11 J) is shared by the models
+    that convert power to fission rate.
 
     The options are assumed to be stored in a subDictionary named globalOptions.
     These options are made accessible with access functions.
@@ -106,6 +111,9 @@ protected:
         //- (e.g. 0.25 for a quarter of a pin, or 2/360 for a 2degree wedge )
         mutable scalar angularFraction_;
 
+        //- Energy released per fission [J]
+        const scalar energyPerFission_;
+
         void calcAngularFraction(const dictionary& dict) const;
 
 public:
@@ -155,6 +163,11 @@ public:
             }
 
             return angularFraction_;
+        }
+
+        scalar energyPerFission() const
+        {
+            return energyPerFission_;
         }
 
 

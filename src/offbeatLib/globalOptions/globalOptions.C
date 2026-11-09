@@ -26,6 +26,7 @@ License
 #include "globalOptions.H"
 #include "wedgePolyPatch.H"
 #include "unitConversion.H"
+#include "mathematicalConstants.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
@@ -59,26 +60,63 @@ void Foam::globalOptions::calcAngularFraction
     else
     {
         const polyBoundaryMesh& patches = mesh_.boundaryMesh();
-        forAll(mesh_.boundaryMesh(), i)
+
+        //- Half-angles of the wedges around the first two distinct axes
+        DynamicList<vector> axes(2);
+        DynamicList<scalar> halfAngles(2);
+
+        forAll(patches, i)
         {
             if
             (
-                patches[i].size()
+                returnReduce(patches[i].size(), sumOp<label>())
                 && isType<wedgePolyPatch>(patches[i])
             )
             {
-                 const wedgePolyPatch& pp =
-                     refCast<const wedgePolyPatch>(patches[i]);
-                scalar wedgeAngle = acos(pp.cosAngle());
-                angularFraction_ = 2*radToDeg(wedgeAngle)/360;
-                Info << "The model is axisymmetric (wedge patches are used)." << nl
-                << "Angular fraction calculated by "
-                << "timeDependentRadialAxialProfile::calcAngularFraction:" << nl
-                << tab << angularFraction_<< nl << endl;
-                return;
+                const wedgePolyPatch& pp =
+                    refCast<const wedgePolyPatch>(patches[i]);
+
+                bool newAxis(true);
+                forAll(axes, j)
+                {
+                    if (mag(axes[j] ^ pp.axis()) < 0.5)
+                    {
+                        newAxis = false;
+                    }
+                }
+
+                if (newAxis && axes.size() < 2)
+                {
+                    axes.append(pp.axis());
+                    halfAngles.append(acos(pp.cosAngle()));
+                }
             }
         }
-        FatalErrorIn("timeDependentRadialAxialProfile::calcAngularFraction")
+
+        if (axes.size() == 1)
+        {
+            angularFraction_ = 2*radToDeg(halfAngles[0])/360;
+            Info << "The model is axisymmetric (wedge patches are used)." << nl
+            << "Angular fraction calculated by "
+            << "globalOptions::calcAngularFraction:" << nl
+            << tab << angularFraction_<< nl << endl;
+            return;
+        }
+        else if (axes.size() == 2)
+        {
+            //- Solid angle of a cone with rectangular section
+            const scalar solidAngle =
+                4*asin(sin(halfAngles[0])*sin(halfAngles[1]));
+
+            angularFraction_ = solidAngle/(4*constant::mathematical::pi);
+            Info << "The model is a 1D sphere (wedges around two axes)." << nl
+            << "Angular fraction (solid angle/4pi) calculated by "
+            << "globalOptions::calcAngularFraction:" << nl
+            << tab << angularFraction_<< nl << endl;
+            return;
+        }
+
+        FatalErrorIn("globalOptions::calcAngularFraction")
             << "The model does not contain wedge patches and automatic " << nl
             << "calculation of model angularFraction is not possible." << nl
             << "Please provide angularFraction keyword in the globalOptions dict"
@@ -120,7 +158,8 @@ Foam::globalOptions::globalOptions
     reactorType_(globalOptDict_.lookupOrDefault<word>("reactorType", "LWR")),
     pinDirection_(globalOptDict_.lookupOrDefault<vector>("pinDirection", Foam::vector(0, 0, 1))),
     radialDirection_(globalOptDict_.lookupOrDefault<vector>("radialDirection", Foam::vector(1, 0, 0))),
-    angularFraction_(-1)
+    angularFraction_(-1),
+    energyPerFission_(globalOptDict_.lookupOrDefault<scalar>("energyPerFission", 3.2e-11))
 {
     pinDirection_ /= mag(pinDirection_);
     radialDirection_ /= mag(radialDirection_);

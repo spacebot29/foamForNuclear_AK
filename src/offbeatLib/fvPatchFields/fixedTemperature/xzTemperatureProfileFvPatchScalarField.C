@@ -161,9 +161,7 @@ void Foam::xzTemperatureProfileFvPatchScalarField::updateCoeffs()
         T_[i] = zTable(z);
     }  
 
-    fixedTemperatureFvPatchScalarField::updateSurfaceTemperature();
-
-    fvPatchField<scalar>::updateCoeffs();
+    fixedTemperatureFvPatchScalarField::updateCoeffs();
 }
  
 void Foam::xzTemperatureProfileFvPatchScalarField::write(Ostream& os) const

@@ -203,7 +203,7 @@ tractionDisplacementFvPatchVectorField
             (
                 new scalarTable
                 (
-                    "pressureList", dict.subDict("pressureList")
+                    "pressureList", dict.subDict(listCoeffsName)
                 )
             );
 #endif
@@ -460,19 +460,30 @@ void tractionDisplacementFvPatchVectorField::updateCoeffs()
     vectorField n(patch().nf());
     vectorField nCurrent(n);
 
+    // Deformed over reference face area (Nanson: n da = J F^-T N dA)
+    scalarField areaRatio(patch().size(), 1.0);
+
     if(patch().boundaryMesh().mesh().foundObject<volTensorField>("Finv"))
     {
-        const tensorField& Finv =
-        patch().boundaryMesh().mesh().foundObject<fvMesh>("referenceMesh") ?
+        const bool updatedMesh =
+            patch().boundaryMesh().mesh().foundObject<fvMesh>("referenceMesh");
+
+        const tensorField& Finv = updatedMesh ?
         patch().lookupPatchField<volTensorField, tensor>("relFinv") :
         patch().lookupPatchField<volTensorField, tensor>("Finv");
 
+        const scalarField& J = updatedMesh ?
+        patch().lookupPatchField<volScalarField, scalar>("relJ") :
+        patch().lookupPatchField<volScalarField, scalar>("J");
+
         // Patch unit normals (deformed configuration)
         nCurrent = (Finv.T() & n);
+        areaRatio = J*mag(nCurrent);
         nCurrent /= mag(nCurrent);
     };
 
-    totalTraction_ = traction_ - pressure_*nCurrent;
+    // Traction per reference area (first Piola-Kirchhoff)
+    totalTraction_ = areaRatio*(traction_ - pressure_*nCurrent);
     vectorField deltaTraction(patch().size(), vector::zero);
     if(smallStrainIncUpdated)
     {        
@@ -521,11 +532,8 @@ void tractionDisplacementFvPatchVectorField::updateCoeffs()
     // fixedSpring cases, but kept in all cases for consistency)
     scalarField Rp = 1/patch().deltaCoeffs()/(max(2*mu + lambda, VSMALL));
 
-    // Boundary-specified force per unit area
-    vectorField Fb = traction_ - pressure_*nCurrent;
-
     // Update total force on patch
-    Ftot_ = gSum(Fb*magSf);
+    Ftot_ = gSum(totalTraction_*magSf);
 
     // Calculate the new gradient R_P*deltaCoeff is equivalent to 1/twoMuLambda
     // for cases with no planeStrain or cases where RP is uniform

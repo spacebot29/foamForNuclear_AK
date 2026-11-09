@@ -24,6 +24,7 @@ License
 \*---------------------------------------------------------------------------*/
 
 #include "gapTRISO.H"
+#include "mechanicsSubSolver.H"
 #include "addToRunTimeSelectionTable.H"
 #include "physicoChemicalConstants.H"
 #include "regionCoupledOFFBEATFvPatch.H"
@@ -34,6 +35,8 @@ License
 #include "polyMesh.H"
 #include "polyTopoChange.H"
 #include "fvc.H"
+#include "syncTools.H"
+#include "coupledPolyPatch.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
@@ -55,52 +58,158 @@ namespace Foam
 
 void Foam::gapTRISO::calcInitialMass()
 {
-    //- Total volume available to the gas
-    const scalar Vtot =
-    gapV_ + gapOffsetV_ + bufferV_ + (reserveV_) + crackV_;
+    //- Mixture molar mass [kg/mol]
+    const scalarField x(molFractionsFromY());
 
-    //- Volume weighted gas temperature in the rod
-    const scalar gasT =
-    (
-        gapV_*gapT_ + gapOffsetV_*gapT_ + bufferV_*bufferT_
-        + reserveV_*reserveT_ + crackV_*crackT_)/Vtot;
-
-    //- Gas density using ideal gas law
-    scalar rho = rhoMixture(gasP_, gasT);
+    scalar W(0.0);
+    forAll(x, i)
+    {
+        W += x[i]*speciesW_[i]/1000;
+    }
 
     //- Gas initial mass, in kg
-    gasM0_ = rho*Vtot ;
+    gasM0_ = moles(gasP_)*W;
 
     //- Update gas mass
     gasM_ = gasM0_;
 }
 
 
-Foam::scalar Foam::gapTRISO::rhoMixture
+Foam::scalarField Foam::gapTRISO::molFractionsFromY() const
+{
+    scalarField x(species_.size(), 0.0);
+
+    forAll(x, i)
+    {
+        x[i] = Y_[i]/speciesW_[i];
+    }
+
+    const scalar molTot = sum(x);
+
+    if (molTot > 0)
+    {
+        x /= molTot;
+    }
+
+    return x;
+}
+
+
+Foam::scalar Foam::gapTRISO::compressibility
 (
-    const scalar& gasP,
-    const scalar& gasT
+    const scalarField& x,
+    const scalar p,
+    const scalar T
 ) const
 {
-    scalar rhoMixture(0.0);
-    scalar R_mixture(0.0);
-    scalar R = Foam::constant::physicoChemical::R.value();
+    const scalar R = Foam::constant::physicoChemical::R.value();
 
-    forAll(species_, i)
+    //- Mixture parameters: a = (sum x_i sqrt(a_i))^2, b = sum x_i b_i
+    scalar sqrtA(0.0);
+    scalar b(0.0);
+
+    forAll(x, i)
     {
-        R_mixture += R/speciesW_[i]*1000*Y_[i];
+        const scalar Tc = criticalT_[i];
+        const scalar Pc = criticalP_[i];
+
+        sqrtA += x[i]*sqrt(0.42748*sqr(R)*pow(Tc, 2.5)/Pc);
+        b += x[i]*0.08664*R*Tc/Pc;
     }
 
-    if (R_mixture == 0.0)
+    const scalar A = sqr(sqrtA)*p/(sqr(R)*pow(T, 2.5));
+    const scalar B = b*p/(R*T);
+
+    //- Largest root of Z^3 - Z^2 + (A - B - B^2) Z - A B = 0. Newton from
+    //  Z = 1 + B, which lies above all roots on the convex branch
+    scalar Z = 1 + B;
+
+    for (label iter = 0; iter < 100; iter++)
     {
-      rhoMixture = 0.0;
-    }
-    else
-    {
-      rhoMixture = gasP/(R_mixture*gasT);
+        const scalar c1 = A - B - sqr(B);
+        const scalar f = ((Z - 1)*Z + c1)*Z - A*B;
+        const scalar df = (3*Z - 2)*Z + c1;
+        const scalar dZ = f/df;
+
+        Z -= dZ;
+
+        if (mag(dZ) < 1e-12*Z)
+        {
+            break;
+        }
     }
 
-    return rhoMixture;
+    return Z;
+}
+
+
+Foam::scalar Foam::gapTRISO::moles(const scalar p) const
+{
+    const scalar R = Foam::constant::physicoChemical::R.value();
+
+    //- Free volumes [m3] and gas temperatures [K]: gap (V over sum V/T),
+    //  gap offset, buffer pores, reserve, cracks
+    const scalar gapTeff = mag(gapVoverT_) > 0 ? gapV_/gapVoverT_ : gapT_;
+
+    const scalarList V({gapV_, gapOffsetV_, bufferV_, reserveV_, crackV_});
+    const scalarList T({gapTeff, gapT_, bufferT_, reserveT_, crackT_});
+
+    const scalarField x(molFractionsFromY());
+
+    scalar molN(0.0);
+
+    //- A negative gap volume (gapOverlap) removes gas from the buffer pores
+    forAll(V, i)
+    {
+        if (V[i] > 0 || (i == 0 && gapOverlap_ && V[i] < 0))
+        {
+            const scalar Z =
+                EOS_ == "RedlichKwong" ? compressibility(x, p, T[i]) : 1.0;
+
+            molN += p*V[i]/(Z*R*T[i]);
+        }
+    }
+
+    return molN;
+}
+
+
+Foam::scalar Foam::gapTRISO::pressure(const scalar molN) const
+{
+    if (molN <= 0)
+    {
+        return 0;
+    }
+
+    //- Ideal gas pressure (moles(p) is linear in p)
+    scalar p = molN/max(moles(1.0), VSMALL);
+
+    if (EOS_ == "idealGas")
+    {
+        return p;
+    }
+
+    //- Redlich-Kwong: Newton iterations on p from the ideal gas pressure
+    for (label iter = 0; iter < 50; iter++)
+    {
+        const scalar n = moles(p);
+        const scalar dp = 1e-6*p;
+        const scalar dndp = (moles(p + dp) - n)/dp;
+        const scalar deltaP = (n - molN)/dndp;
+
+        p -= deltaP;
+
+        if (mag(deltaP) < 1e-10*p)
+        {
+            return p;
+        }
+    }
+
+    FatalErrorIn("gapTRISO::pressure(const scalar)")
+        << "Redlich-Kwong pressure not converged in 50 iterations"
+        << exit(FatalError);
+
+    return p;
 }
 
 
@@ -211,7 +320,47 @@ void Foam::gapTRISO::findPatchIDs(const word groupName)
     }
 }
 
-void Foam::gapTRISO::correctGap()
+Foam::tmp<Foam::pointField> Foam::gapTRISO::deformedPoints() const
+{
+    // The points the mesh motion uses, with the face displacement of the
+    // solvers that keep it (multi-material correction)
+    const word DfName(DorDD_.name() + "f");
+
+    const surfaceVectorField* DfPtr =
+        mesh_.foundObject<surfaceVectorField>(DfName)
+      ? &mesh_.lookupObject<surfaceVectorField>(DfName)
+      : nullptr;
+
+    return mechanicsSubSolver::displacedPoints
+    (
+        mesh_,
+        mesh_.points(),
+        DorDD_,
+        true,
+        DfPtr
+    );
+}
+
+
+Foam::scalar Foam::gapTRISO::xDotS
+(
+    const label faceI,
+    const pointField& points
+) const
+{
+    const face& f = mesh_.faces()[faceI];
+
+#ifdef OPENFOAMFOUNDATION
+    const vector S = f.area(points);
+#elif OPENFOAMESI
+    const vector S = f.areaNormal(points);
+#endif
+
+    return f.centre(points) & S;
+}
+
+
+void Foam::gapTRISO::correctGap(const pointField& points)
 {
     //- Initialize useful quantities
     scalar volume(0);
@@ -234,17 +383,21 @@ void Foam::gapTRISO::correctGap()
         const regionCoupledOFFBEATFvPatch& nbrPatch
             = refCast<const regionCoupledOFFBEATFvPatch>(patch.nbrPatch());
 
-        //- Current patch quantities
-
-        //- Patch center face vectors, displacement and temperature fields
-        const vectorField& cf = patch.Cf();
-        const fvPatchVectorField& Df = DorDD_.boundaryField()[patchID];
         const fvPatchScalarField& T = T_.boundaryField()[patchID];
 
-        //- Patch normal vectors
-        // TODO: apply F to rotate normal in case of large strain
-        const vectorField nf = patch.nf();
+        //- x.S of the current faces per unit mesh face area
+        scalarField xS(patch.size());
+        forAll(xS, i)
+        {
+            xS[i] = xDotS(patch.start() + i, points)/patch.magSf()[i];
+        }
 
+        scalarField nbrXS(nbrPatch.size());
+        forAll(nbrXS, i)
+        {
+            nbrXS[i] =
+                xDotS(nbrPatch.start() + i, points)/nbrPatch.magSf()[i];
+        }
 
         //- Take face areas from AMI as it is more precise than the patch
         // (only if updateAMI is true, otherwise it gives the same value)
@@ -260,23 +413,8 @@ void Foam::gapTRISO::correctGap()
         scalarField factors = scalingFactors_[patchID];
         magSf = magSf*factors;
 
-        //- Neihgbor patch quantities
-
-        const word nbrPatchName = nbrPatch.name();
         const label nbrPatchID =
-        mesh_.boundaryMesh().findPatchID(nbrPatchName);
-
-        const vectorField nbrCf =
-        patch.regionCoupledPatch().interpolate(nbrPatch.Cf());
-
-        const vectorField nbrDf =
-        patch.regionCoupledPatch().interpolate
-        (
-            nbrPatch.lookupPatchField<volVectorField, vector>(DorDD_.name())
-        );
-
-        const vectorField nbrNf =
-        patch.regionCoupledPatch().interpolate(nbrPatch.nf());
+        mesh_.boundaryMesh().findPatchID(nbrPatch.name());
 
         //- The nbr face areas are obtained by scaling the owner areas by the
         //  fraction of target face covered by source faces
@@ -292,15 +430,18 @@ void Foam::gapTRISO::correctGap()
 
         //- A closed volume can be calculated as:
         // 1/3*surfIntegral(S*n dS)
-        scalarField ownVolHole =
-        -(1/3.0)*(((cf + Df) & nf * magSf));
+        scalarField ownVolHole = -(1/3.0)*xS*magSf;
 
         scalarField nbrVolHole =
-        -(1/3.0)*(((nbrCf + nbrDf) & nbrNf * nbrMagSf));
+        -(1/3.0)*patch.regionCoupledPatch().interpolate(nbrXS)*nbrMagSf;
 
         //- The volume is calculated as the difference between the volume inside
         //  the current patch minus the volume inside the nbr patch.
-        scalarField volHole =  max(nbrVolHole + ownVolHole, 0.0);
+        scalarField volHole = nbrVolHole + ownVolHole;
+        if (!gapOverlap_)
+        {
+            volHole = max(volHole, 0.0);
+        }
 
         //- As the previous volume is calculated on both sides of the gap
         //  we need to divide by 2 when summing
@@ -317,76 +458,130 @@ void Foam::gapTRISO::correctGap()
     gapVoverT_ = VoverT;
 }
 
-void Foam::gapTRISO::correctBuffer()
+void Foam::gapTRISO::correctBuffer(const pointField& points)
 {
-    //- Initialize useful quantities
-    scalar temperature(0.0);
+    //- Current buffer cell volumes from the displaced mesh points:
+    //  1/3 sum of x.S over the cell faces (outward)
+    const labelList& addrBuffer(mesh_.cellZones()[bufferID_]);
+    const labelList& own = mesh_.faceOwner();
 
-    word bufferOuterName(gapGasDict_.lookupOrDefault<word>("bufferOuterPatches", "bufferOuter"));
-    word bufferName(gapGasDict_.lookupOrDefault<word>("bufferZones", "Buffer"));
-    label bufferOuterID(mesh_.boundaryMesh().findPatchID(bufferOuterName));
-    label bufferID(mesh_.cellZones().findZoneID(bufferName));
-
-    const scalarField T = T_.internalField();
-
-    //- Beacuse the gas is inside the Buffer, so the volume-average temperature is used.
-    const labelList& addrBuffer(mesh_.cellZones()[bufferID]);
-    scalarField volumeBuffer(mesh_.V(), addrBuffer);
-    scalarField temperatureBuffer(T, addrBuffer);
-    temperature = gSum(temperatureBuffer*volumeBuffer);
-
-    const fvPatch& p = mesh_.boundary()[bufferOuterID];
-    const regionCoupledOFFBEATFvPatch& patch
-        = refCast<const regionCoupledOFFBEATFvPatch>(p);
-
-    //- Patch center face vectors, displacement and temperature fields
-    const vectorField& cf = patch.Cf();
-    const fvPatchVectorField& Df = DorDD_.boundaryField()[bufferOuterID];
-    const vectorField& Sf = patch.Sf();
-
-    //- A closed volume can be calculated as:
-    // 1/3*surfIntegral(S*n dS)
-    scalarField VBufferKernel = mag(1/3.0*((cf + Df) & Sf));
-
-    // for the inner faces collected in facezone
-    const surfaceVectorField& meshCf(mesh_.Cf());
-    const surfaceVectorField& meshSf(mesh_.Sf());
-    const surfaceVectorField meshDf(fvc::interpolate(DorDD_));
-    scalar VKernel = 0.0;
-
-
-
-    forAll(mesh_.faceZones()[0], i)
+    scalarField volumeBuffer(addrBuffer.size(), 0.0);
+    forAll(addrBuffer, i)
     {
+        const label cellI = addrBuffer[i];
+        const labelList& cFaces = mesh_.cells()[cellI];
 
-      label faceID(mesh_.faceZones()[0][i]);
-      VKernel += mag(1/3.0*((meshCf[faceID] + meshDf[faceID]) & meshSf[faceID]));
+        forAll(cFaces, j)
+        {
+            const label faceI = cFaces[j];
+            const scalar sign = own[faceI] == cellI ? 1.0 : -1.0;
 
+            volumeBuffer[i] += sign*xDotS(faceI, points)/3.0;
+        }
     }
 
-    //- Handle parallelisation
-    reduce(VKernel, sumOp<scalar>());
+    //- The gas is inside the buffer: use the volume-average temperature
+    const scalarField temperatureBuffer(T_.primitiveField(), addrBuffer);
+    const scalar volume = gSum(volumeBuffer);
 
-    bufferV_ = max(gSum(VBufferKernel) - VKernel, 0.0) * porosity_;
-    bufferT_ = temperature/max(gSum(volumeBuffer), SMALL);
+    if (!porosityGiven_)
+    {
+        //- Solid volume = buffer mass/theoretical density, with the mass from
+        //  the reference density and reference cell volumes
+        const volScalarField& rho0 =
+            mesh_.foundObject<volScalarField>("rhoRef")
+          ? mesh_.lookupObject<volScalarField>("rhoRef")
+          : mat_.rho();
+
+        const scalarField& Vref =
+            mesh_.foundObject<fvMesh>("referenceMesh")
+          ? mesh_.lookupObject<fvMesh>("referenceMesh").V().field()
+          : mesh_.V().field();
+
+        const scalar solidV =
+            gSum
+            (
+                scalarField(rho0.primitiveField(), addrBuffer)
+               *scalarField(Vref, addrBuffer)
+            )/bufferRhoTD_;
+
+        porosity_ = max(volume - solidV, 0.0)/max(volume, VSMALL);
+    }
+
+    bufferV_ = volume*porosity_;
+    bufferT_ = gSum(temperatureBuffer*volumeBuffer)/max(volume, VSMALL);
     bufferVoverT_ = bufferV_ / bufferT_;
 }
 
 
-//- Override the same functions in gapGasModel. Beacuse in the case of TRISO, the
-//- amount of gas could be very small at the beginning. So here instead of using
-//- "SMALL" to verify the quantities, the "0.0" is used here.
+// With gapOverlap, a free volume <= 0 is floored for one time step; a second
+// time step without free volume stops the run
+void Foam::gapTRISO::checkFreeVolume()
+{
+    if (!gapOverlap_)
+    {
+        return;
+    }
+
+    const scalar freeV = gapV_ + gapOffsetV_ + bufferV_ + reserveV_ + crackV_;
+
+    if (freeV > 0)
+    {
+        if (freeV0_ < 0)
+        {
+            freeV0_ = freeV;
+        }
+
+        overlapTimeIndex_ = -1;
+        return;
+    }
+
+    const label timeIndex = mesh_.time().timeIndex();
+
+    if (overlapTimeIndex_ >= 0 && timeIndex > overlapTimeIndex_)
+    {
+        FatalErrorInFunction
+            << "gapOverlap: no free volume left (gap " << gapV_
+            << " m3, offset " << gapOffsetV_ << " m3, buffer pores " << bufferV_
+            << " m3, reserve " << reserveV_ << " m3, cracks " << crackV_
+            << " m3) in two consecutive time steps"
+            << abort(FatalError);
+    }
+
+    overlapTimeIndex_ = timeIndex;
+
+    // Small positive free volume for the gas pressure of this iteration,
+    // relative to the start, so that the pressure rises as the space closes
+    if (freeV0_ <= 0)
+    {
+        FatalErrorInFunction
+            << "gapOverlap: no free volume (" << freeV << " m3) at the start"
+            << abort(FatalError);
+    }
+
+    static const scalar minFreeVFraction = 1e-3;
+    const scalar minFreeV = minFreeVFraction*freeV0_;
+
+    WarningInFunction
+        << "gapOverlap: no free volume left (" << freeV << " m3), using "
+        << minFreeV << " m3 for the gas pressure" << endl;
+
+    gapV_ += minFreeV - freeV;
+
+    // Floored gap volume at the gap temperature (moles() uses gapV_/gapVoverT_)
+    gapVoverT_ = gapV_/gapT_;
+}
+
+
 void Foam::gapTRISO::correctMassFractions()
 {
     scalar Ytot = sum(Y_);
 
     if (Ytot < 0.0) //modified part
     {
-        FatalErrorIn
-        (
-            "Foam::gapFrapcon::correctMassFractions"
-        ) << "Sum of mass fractions is zero or negative"
-          << exit(FatalError);
+        FatalErrorInFunction
+            << "Sum of mass fractions is negative"
+            << exit(FatalError);
     }
     else if (Ytot == 0.0)
     {
@@ -416,11 +611,9 @@ void Foam::gapTRISO::correctMolFractions()
 
     if (molTot < 0.0) //modified part
     {
-        FatalErrorIn
-        (
-            "Foam::gapFrapcon::correctMolFractions"
-        ) << "Sum of molar fractions is zero or negative"
-          << exit(FatalError);
+        FatalErrorInFunction
+            << "Sum of molar fractions is negative"
+            << exit(FatalError);
     }
     else if (molTot == 0.0)
     {
@@ -439,7 +632,32 @@ void Foam::gapTRISO::correctMass()
     const wordList& gasNames(fgr_.gasComponents());
 
     //- Obtain mol of gas released as calculated by fgr model
-    const scalarList& deltaGasMol(fgr_.gasMols());
+    scalarList deltaGasMol(fgr_.gasMols());
+
+    //- Recoil: a fraction of the produced gas goes directly to the buffer,
+    //  the rest follows the release of the fgr model
+    if (recoilFraction_ > 0)
+    {
+        const scalarList producedGasMol(fgr_.gasProducedMols());
+
+        if (producedGasMol.size() != deltaGasMol.size())
+        {
+            FatalErrorIn("gapTRISO::correctMass")
+                << "recoilRange needs the gas production of the fgr model"
+                << abort(FatalError);
+        }
+
+        const wordList& names(fgr_.gasComponents());
+
+        forAll(deltaGasMol, i)
+        {
+            if (names[i] == "Xe" || names[i] == "Kr")
+            {
+                deltaGasMol[i] = (1 - recoilFraction_)*deltaGasMol[i]
+                    + recoilFraction_*producedGasMol[i];
+            }
+        }
+    }
 
     //- Rescale mass fraction list using old time values
     Y_ = Y0_*gasM0_;
@@ -470,19 +688,22 @@ void Foam::gapTRISO::correctMass()
 
             if(!found)
             {
-                FatalErrorIn("gapGasModel::correctMass")
+                FatalErrorInFunction
                 << "Gas component "
                 << gasNames[gasNameI] << nl
-                << " not found in gapFrapcon" << abort(FatalError);
+                << " not found in the gap gas species" << abort(FatalError);
             }
     }
 
     // CO
     // After the update of fission gas, the update of CO is conducted here.
-    label index = findIndex(species_, "CO");
-    gasM_ -= Y_[index];
-    Y_[index] = Mco_*speciesW_[index]/1000;
-    gasM_ += Y_[index];
+    if (CO_method_ != "none")
+    {
+        label index = findIndex(species_, "CO");
+        gasM_ -= Y_[index];
+        Y_[index] = Mco_*speciesW_[index]/1000;
+        gasM_ += Y_[index];
+    }
 
     correctMassFractions();
     correctMolFractions();
@@ -500,7 +721,9 @@ void Foam::gapTRISO::productionCO()
   scalarField Q(heatSource);
 
   //- Do we need do the correction of volume ?
-  total_fission_rate = gSum(Q*mesh_.V()/3.2e-11);
+  const globalOptions& globalOpt
+  (mesh_.lookupObject<globalOptions>("globalOptions"));
+  total_fission_rate = gSum(Q*mesh_.V()/globalOpt.energyPerFission());
 
   if (mesh_.time().value() > currentTime1_ && total_fission_rate != 0.0)
   {
@@ -518,16 +741,13 @@ void Foam::gapTRISO::productionCO()
   }
   else
   {
-    FatalErrorIn("gapGasModel::productionCO()")
-    << "The available CO production model are " << nl
-    << "{" << nl << " Proksch" << nl << " GA" << nl << "}" << nl
-    << "Please choose the correct one" << exit(FatalError);
+    COprod = 0.0;
   }
 
+  // Avogadro constant, exact SI value (OpenFOAM's NA is the 2006 value)
+  static const scalar avogadro = 6.02214076e23;
 
-
-
-  total_CO = total_fission_ * COprod / 6.02214076e23;
+  total_CO = total_fission_ * COprod / avogadro;
 
   Mco_ = total_CO;
 }
@@ -535,23 +755,32 @@ void Foam::gapTRISO::productionCO()
 Foam::scalar Foam::gapTRISO::GAmodel()
 {
   const surfaceScalarField& meshSf(mesh_.magSf());
-  const surfaceScalarField& TKernelOuter(fvc::interpolate(T_));
+  const surfaceScalarField TKernelOuter(fvc::interpolate(T_));
 
   scalar temperature = 0.0;
   scalar area = 0.0;
   scalar Tav; // Surface average temperature of Kernel outer patch
   scalar COprod; //The production of CO (atoms/fission)
   //- Calculated the average surfacc temperatur of Kernel
-  forAll(mesh_.faceZones()[0], i)
+  forAll(kernelSurfaceFaces_, i)
   {
-    label faceID(mesh_.faceZones()[0][i]);
+    label faceID(kernelSurfaceFaces_[i]);
     temperature += TKernelOuter[faceID] * meshSf[faceID];
     area += meshSf[faceID];
+  }
+  forAll(kernelPatchFaces_, i)
+  {
+    const label patchI = kernelPatchFaces_[i].first();
+    const label faceI = kernelPatchFaces_[i].second();
+    const scalar magSf = meshSf.boundaryField()[patchI][faceI];
+
+    temperature += TKernelOuter.boundaryField()[patchI][faceI]*magSf;
+    area += magSf;
   }
   //- Handle parallelisation
   reduce(temperature, sumOp<scalar>());
   reduce(area, sumOp<scalar>());
-  Tav = temperature / area;
+  Tav = temperature / max(area, VSMALL);
   COprod = min(0.625,  1.64*exp(-3311.0/Tav));
 
   return COprod;
@@ -589,9 +818,17 @@ Foam::scalar Foam::gapTRISO::ProkschModel()
     return 0.0;
   }
 
-  TintAv = Tint_ / max(currentTime2_, SMALL);
+  // Irradiation time
+  const scalar tIrr = currentTime2_ - startTime_;
 
-  COprod = min(0.4,  pow(currentTime2_, 2)/(1.211e10*pow(10.0, 8500.0/TintAv)));
+  TintAv = Tint_ / max(tIrr, SMALL);
+
+  //- O/F capped at 0.40 f_U + 0.85 f_Pu
+  COprod = min
+  (
+      0.40*fU_ + 0.85*fPu_,
+      pow(tIrr, 2)/(1.211e10*pow(10.0, 8500.0/TintAv))
+  );
 
   return COprod;
 }
@@ -615,11 +852,23 @@ Foam::gapTRISO::gapTRISO
     gapGasModel(mesh, mat, T, DorDD, fgr, gapGasDict),
     heatSourceName_(gapGasDict.lookupOrDefault<word>("heatSourceName", "Q" )),
     CO_method_(gapGasDict.lookupOrDefault<word>("COProductionModel", "Proksch")),
-    is3D_(gapGasDict.lookupOrDefault<bool>("model3D", false)),
+    EOS_(gapGasDict.lookupOrDefault<word>("equationOfState", "idealGas")),
+    fU_(gapGasDict.lookupOrDefault<scalar>("fissionFractionU", 1.0)),
+    fPu_(gapGasDict.lookupOrDefault<scalar>("fissionFractionPu", 0.0)),
+    kernelSurfaceFaces_(),
+    kernelPatchFaces_(),
+    overlapTimeIndex_(-1),
+    freeV0_(-1),
+    recoilRange_(gapGasDict.lookupOrDefault<scalar>("recoilRange", 0.0)),
+    recoilFraction_(0.0),
+    gapOverlap_(gapGasDict.lookupOrDefault<Switch>("gapOverlap", false)),
     crackV_(0.0),
     gapOffsetV_(readScalar(gapGasDict.lookup("gapVolumeOffset"))),
     reserveV_(readScalar(gapGasDict.lookup("gasReserveVolume"))),
-    porosity_(readScalar(gapGasDict.lookup("bufferPorosity"))),
+    porosityGiven_(gapGasDict.found("bufferPorosity")),
+    porosity_(gapGasDict.lookupOrDefault<scalar>("bufferPorosity", 0.0)),
+    bufferRhoTD_(0.0),
+    bufferID_(-1),
     crackT_(290),
     reserveT_(290),
     bufferT_(290),
@@ -629,63 +878,162 @@ Foam::gapTRISO::gapTRISO
     bufferVoverT_(0),
     currentTime1_(mesh_.time().value()),
     currentTime2_(mesh_.time().value()),
+    startTime_(mesh_.time().value()),
     total_fission_(0),
     total_fission0_(0),
     Tint_(0),
     Tint0_(0),
     Mco_(0.0)
 {
-  //***************************************************************************
-  // Creat a faceZone between Buffer and Kernel;
-  fvMesh& meshRef =  const_cast<fvMesh&>(mesh_);
-
-  //- Find zone interfaces
-  labelList zoneIDs(meshRef.nCells(), -1);
-  //- Initialize index for faceZones
-  label nFaceZones(meshRef.faceZones().size());
-
-  forAll(meshRef.cellZones(), zoneI)
-  {
-      IndirectList<label>(zoneIDs, meshRef.cellZones()[zoneI]) = zoneI;
-  }
-
-  const labelList& owner = meshRef.owner();
-  const labelList& neighbour = meshRef.neighbour();
-
-  word bufferName(gapGasDict_.lookupOrDefault<word>("bufferZones", "Buffer"));
-  label bufferID(mesh_.cellZones().findZoneID(bufferName));
-  word kernelName(gapGasDict_.lookupOrDefault<word>("kernelZones", "Kernel"));
-  label kernelID(mesh_.cellZones().findZoneID(kernelName));
-
-
-  labelList interface;
-
-  forAll(owner, faceI)
-  {
-    if (zoneIDs[owner[faceI]] == kernelID || zoneIDs[owner[faceI]] == bufferID)
+    if (CO_method_ != "Proksch" && CO_method_ != "GA" && CO_method_ != "none")
     {
-      if (zoneIDs[owner[faceI]] != zoneIDs[neighbour[faceI]])
-      {
-            interface.append(faceI);
-      }
+        FatalErrorIn("gapTRISO::gapTRISO")
+            << "COProductionModel " << CO_method_ << " not known." << nl
+            << "Use Proksch, GA or none." << exit(FatalError);
     }
-  }
-  boolList flipList(interface.size(), true);
 
-  meshRef.faceZones().setSize(nFaceZones+1);
-  meshRef.faceZones().set
-  (
-    nFaceZones,
-    new faceZone
-    (
-      "bufferInner",
-      interface,
-      flipList,
-      nFaceZones,
-      meshRef.faceZones()
-    )
-  );
-  //***************************************************************************
+    if (EOS_ != "idealGas" && EOS_ != "RedlichKwong")
+    {
+        FatalErrorIn("gapTRISO::gapTRISO")
+            << "equationOfState " << EOS_ << " not known." << nl
+            << "Use idealGas or RedlichKwong." << exit(FatalError);
+    }
+
+    word bufferName(gapGasDict_.lookupOrDefault<word>("bufferZones", "Buffer"));
+    bufferID_ = mesh_.cellZones().findZoneID(bufferName);
+    word kernelName(gapGasDict_.lookupOrDefault<word>("kernelZones", "Kernel"));
+    label kernelID(mesh_.cellZones().findZoneID(kernelName));
+
+    if (bufferID_ == -1)
+    {
+        FatalErrorIn("gapTRISO::gapTRISO")
+            << "cellZone " << bufferName << " (bufferZones) not found."
+            << exit(FatalError);
+    }
+
+    //- Buffer solid density, as in the PARFUME buffer conductivity
+    bufferRhoTD_ =
+        mat_.materialsList()[bufferID_].materialModelDict()
+        .lookupOrDefault<scalar>("theoreticalDensity", 2250.0);
+
+    if (kernelID == -1 && (CO_method_ == "GA" || recoilRange_ > 0))
+    {
+        FatalErrorIn("gapTRISO::gapTRISO")
+            << "cellZone " << kernelName << " (kernelZones) not found."
+            << exit(FatalError);
+    }
+
+    //- Kernel surface for the GA model and the recoil: faces between the
+    //  kernel and the buffer zones, internal and on coupled boundaries
+    labelList zoneIDs(mesh_.nCells(), -1);
+
+    forAll(mesh_.cellZones(), zoneI)
+    {
+        UIndirectList<label>(zoneIDs, mesh_.cellZones()[zoneI]) = zoneI;
+    }
+
+    const labelList& owner = mesh_.owner();
+    const labelList& neighbour = mesh_.neighbour();
+
+    DynamicList<label> kernelFaces;
+
+    forAll(neighbour, faceI)
+    {
+        const label zo = zoneIDs[owner[faceI]];
+        const label zn = zoneIDs[neighbour[faceI]];
+
+        if
+        (
+            (zo == kernelID && zn == bufferID_)
+         || (zo == bufferID_ && zn == kernelID)
+        )
+        {
+            kernelFaces.append(faceI);
+        }
+    }
+
+    kernelSurfaceFaces_.transfer(kernelFaces);
+
+    // Zone of the cell on the other side of the boundary faces
+    labelList neiZoneIDs;
+    syncTools::swapBoundaryCellList(mesh_, zoneIDs, neiZoneIDs);
+
+    DynamicList<labelPair> kernelPatchFaces;
+
+    forAll(mesh_.boundaryMesh(), patchI)
+    {
+        const polyPatch& pp = mesh_.boundaryMesh()[patchI];
+
+        if (!isA<coupledPolyPatch>(pp) || !refCast<const coupledPolyPatch>(pp).owner())
+        {
+            continue;
+        }
+
+        forAll(pp, i)
+        {
+            const label zo = zoneIDs[pp.faceCells()[i]];
+            const label zn = neiZoneIDs[pp.start() + i - mesh_.nInternalFaces()];
+
+            if
+            (
+                (zo == kernelID && zn == bufferID_)
+             || (zo == bufferID_ && zn == kernelID)
+            )
+            {
+                kernelPatchFaces.append(labelPair(patchI, i));
+            }
+        }
+    }
+
+    kernelPatchFaces_.transfer(kernelPatchFaces);
+
+    const label nKernelFaces =
+        returnReduce
+        (
+            kernelSurfaceFaces_.size() + kernelPatchFaces_.size(),
+            sumOp<label>()
+        );
+
+    if (CO_method_ == "GA" && nKernelFaces == 0)
+    {
+        FatalErrorIn("gapTRISO::gapTRISO")
+            << "GA CO model: no faces between the cellZones "
+            << kernelName << " and " << bufferName << exit(FatalError);
+    }
+
+    //- Recoil fraction of a sphere of radius a = 3V/S with uniform source
+    //  and isotropic fragments of range lambda: 3x/4 - x^3/16, x = lambda/a
+    if (recoilRange_ > 0)
+    {
+        scalar kernelS = 0;
+        forAll(kernelSurfaceFaces_, i)
+        {
+            kernelS += mesh_.magSf()[kernelSurfaceFaces_[i]];
+        }
+        forAll(kernelPatchFaces_, i)
+        {
+            kernelS += mesh_.magSf().boundaryField()
+                [kernelPatchFaces_[i].first()][kernelPatchFaces_[i].second()];
+        }
+        reduce(kernelS, sumOp<scalar>());
+
+        const scalar kernelV =
+            gSum(scalarField(mesh_.V(), mesh_.cellZones()[kernelID]));
+
+        if (kernelS <= 0)
+        {
+            FatalErrorIn("gapTRISO::gapTRISO")
+                << "recoilRange: no faces between the cellZones "
+                << kernelName << " and " << bufferName << exit(FatalError);
+        }
+
+        const scalar x = min(recoilRange_/(3*kernelV/kernelS), 2.0);
+        recoilFraction_ = 0.75*x - pow3(x)/16;
+
+        Info<< "gapTRISO: kernel radius " << 3*kernelV/kernelS
+            << " m, recoil fraction " << recoilFraction_ << endl;
+    }
+
     if(gapGasDict.found("gasReserveTemperatureList"))
     {
 #ifdef OPENFOAMFOUNDATION        
@@ -736,6 +1084,14 @@ Foam::gapTRISO::gapTRISO
     forAll(dictMassFr.toc(), entryI)
     {
         species_.append(dictMassFr.toc()[entryI]);
+    }
+
+    if (CO_method_ != "none" && findIndex(species_, "CO") == -1)
+    {
+        FatalErrorIn("gapTRISO::gapTRISO")
+            << "CO not found in massFractions of the gapGas file." << nl
+            << "gapTRISO needs CO in the list (it can be 0)."
+            << exit(FatalError);
     }
 
     //- Read (or build default) dictionary for molar masses
@@ -841,10 +1197,65 @@ Foam::gapTRISO::gapTRISO
         }
     }
 
+    //- Critical temperature [K] and pressure [Pa] for Redlich-Kwong
+    //  (CRC Handbook of Chemistry and Physics)
+    dictionary dictTc("criticalTemperature");
+    dictionary dictPc("criticalPressure");
+    if(gapGasDict.found("criticalTemperature"))
+    {
+        dictTc = gapGasDict.subDict("criticalTemperature");
+    }
+    else
+    {
+        dictTc.add("Xe", 289.73);
+        dictTc.add("Ne", 44.4);
+        dictTc.add("Ar", 150.87);
+        dictTc.add("Kr", 209.46);
+        dictTc.add("Rn", 377.0);
+        dictTc.add("He", 5.19);
+        dictTc.add("CO", 132.86);
+    }
+    if(gapGasDict.found("criticalPressure"))
+    {
+        dictPc = gapGasDict.subDict("criticalPressure");
+    }
+    else
+    {
+        dictPc.add("Xe", 5.84e6);
+        dictPc.add("Ne", 2.76e6);
+        dictPc.add("Ar", 4.898e6);
+        dictPc.add("Kr", 5.50e6);
+        dictPc.add("Rn", 6.28e6);
+        dictPc.add("He", 0.227e6);
+        dictPc.add("CO", 3.494e6);
+    }
+
+    criticalT_.setSize(species_.size(), 0.0);
+    criticalP_.setSize(species_.size(), 1.0);
+    if (EOS_ == "RedlichKwong")
+    {
+        forAll(species_, i)
+        {
+            if(!dictTc.found(species_[i]) || !dictPc.found(species_[i]))
+            {
+                FatalErrorIn("gapTRISO::gapTRISO")
+                << "Gas component " << species_[i] << nl
+                << " not found in criticalTemperature/criticalPressure"
+                << exit(FatalError);
+            }
+            criticalT_[i] = readScalar(dictTc.lookup(species_[i]));
+            criticalP_[i] = readScalar(dictPc.lookup(species_[i]));
+        }
+    }
+
     //- Read current mass, mass fractions, pressure
     //  and calculate molar fractions and gap gas volumes
     readData(readStream(this->typeName));
     close();
+
+    //- Write to <time>/uniform/gapGas, where a restart reads it
+    fileName& localPath = const_cast<fileName&>(this->local());
+    localPath = "uniform";
 }
 
 
@@ -938,8 +1349,14 @@ void Foam::gapTRISO::correct()
     //  mass fractions and molar fractions
     productionCO();
     correctMass();
-    correctGap();
-    correctBuffer();
+    {
+        //- Current mesh points, shared by the gap and buffer volumes
+        tmp<pointField> tPoints(deformedPoints());
+        correctGap(tPoints());
+        correctBuffer(tPoints());
+    }
+
+    checkFreeVolume();
 
 
     //- Update reserve temperature (if time list was given)
@@ -962,12 +1379,8 @@ void Foam::gapTRISO::correct()
             molN += Y_[nuclideI]*gasM_/(speciesW_[nuclideI]/1000);
         }
 
-        //- Universal gas constant
-        scalar R = Foam::constant::physicoChemical::R.value();
-
-        //- Update pressure (ideal gas)
-        gasP_ = molN*R/(gapVoverT_ + gapOffsetV_/max(gapT_,VSMALL)
-                      + bufferVoverT_ + reserveV_/reserveT_ + crackVoverT_);
+        //- Update pressure (ideal gas or Redlich-Kwong)
+        gasP_ = pressure(molN);
     }
     else if(gasPType_ == "fromList")
     {
@@ -997,6 +1410,7 @@ void Foam::gapTRISO::correct()
         << tab << "Gap volume: " << gapV_ << endl
         << tab << "Gap temperature: " << gapT_ << endl
         << tab << "Buffer gas volume: " << bufferV_ << endl
+        << tab << "Buffer porosity: " << porosity_ << endl
         << tab << "Buffer gas average temperature: " << bufferT_ << endl
         << tab << "Reserve volume: " << reserveV_ << endl
         << tab << "Reserve temperature: " << reserveT_ << endl
@@ -1062,8 +1476,24 @@ bool Foam::gapTRISO::readData(Istream& is)
 
 
     // Gap volume, temperature and V/T contribution
-    correctGap();
-    correctBuffer();
+    {
+        //- Current mesh points, shared by the gap and buffer volumes
+        tmp<pointField> tPoints(deformedPoints());
+        correctGap(tPoints());
+        correctBuffer(tPoints());
+    }
+
+    if
+    (
+        gapOverlap_
+     && gapV_ + gapOffsetV_ + bufferV_ + reserveV_ + crackV_ <= 0
+    )
+    {
+        FatalErrorInFunction
+            << "gapOverlap: no free volume left (gap " << gapV_
+            << " m3, buffer pores " << bufferV_ << " m3)"
+            << abort(FatalError);
+    }
     // FatalErrorIn("gapTRISO:readData")
     // << "Here" << exit(FatalError);
 
@@ -1113,10 +1543,20 @@ bool Foam::gapTRISO::readData(Istream& is)
     Tint0_ = dict.lookupOrDefault<scalar>("integratedTemperature", 0.0);
     Tint_ = Tint0_;
 
+    freeV0_ = dict.lookupOrDefault<scalar>("initialFreeVolume", -1);
+
+    // Restart files written before irradiationStartTime existed started at 0
+    startTime_ = dict.lookupOrDefault<scalar>
+    (
+        "irradiationStartTime",
+        Tint0_ > 0 ? 0.0 : startTime_
+    );
+
     Info<< "Gap conditions:" << endl
         << tab << "Gap volume: " << gapV_ << endl
         << tab << "Gap temperature: " << gapT_ << endl
         << tab << "Buffer gas volume: " << bufferV_ << endl
+        << tab << "Buffer porosity: " << porosity_ << endl
         << tab << "Buffer gas average temperature: " << bufferT_ << endl
         << tab << "Reserve volume: " << reserveV_ << endl
         << tab << "Reserve temperature: " << reserveT_ << endl
@@ -1137,19 +1577,8 @@ bool Foam::gapTRISO::writeData(Ostream& os) const
     const globalOptions& globalOpt
     (mesh_.lookupObject<globalOptions>("globalOptions"));
 
-    // Obtain model angular fraction to calculate the gap info for the
-    // corresponding  3-D sphere
-    scalar fraction = 1.0;
-    if (is3D_ == false)
-    {
-      scalar angularFraction = globalOpt.angularFraction();
-      fraction = pow(degToRad(angularFraction*360),2)/4/M_PI;
-    }
-    else
-    {
-      // TO DO: other cases, e.x, a quarter.
-      fraction = 1.0/8.0;
-    }
+    // Fraction of the whole particle in the model
+    const scalar fraction = globalOpt.angularFraction();
 
     dictionary data;
 
@@ -1176,6 +1605,8 @@ bool Foam::gapTRISO::writeData(Ostream& os) const
     os.writeKeyword("BufferGasVolume (in the corresponding whole sphere)")
     << bufferV_ / fraction << token::END_STATEMENT << nl;
     os.writeKeyword("BufferGasTemperature") << bufferT_ << token::END_STATEMENT
+    << nl;
+    os.writeKeyword("bufferPorosity") << porosity_ << token::END_STATEMENT
     << nl << nl;
 
     os.writeKeyword("reserveVolume (in the OFFBEAT model)")
@@ -1196,6 +1627,14 @@ bool Foam::gapTRISO::writeData(Ostream& os) const
     os.writeKeyword("gasMass") << gasM_ << token::END_STATEMENT << nl;
     os.writeKeyword("totalFission") << total_fission_ << token::END_STATEMENT << nl;
     os.writeKeyword("integratedTemperature") << Tint_ << token::END_STATEMENT << nl;
+    os.writeKeyword("irradiationStartTime") << startTime_
+        << token::END_STATEMENT << nl;
+
+    if (freeV0_ > 0)
+    {
+        os.writeKeyword("initialFreeVolume") << freeV0_
+            << token::END_STATEMENT << nl;
+    }
 
     return os.good();
 }

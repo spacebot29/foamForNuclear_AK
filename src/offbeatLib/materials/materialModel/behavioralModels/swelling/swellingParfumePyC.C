@@ -65,7 +65,6 @@ Foam::swellingParfumePyC::swellingParfumePyC
 :
     swellingModel(mesh, dict, baseDict),
     densityName_(dict.lookupOrDefault<word>("densityName", "rho" )),
-    rho_(nullptr),
     fastFluenceName_(dict.lookupOrDefault<word>("fastFluenceName", "fastFluence" )),
     fastFluence_(nullptr),
     fastFluxName_(dict.lookupOrDefault<word>("fastFluxName", "fastFlux")),
@@ -160,11 +159,10 @@ void Foam::swellingParfumePyC::correct
 
     const fvMesh& mesh_ = epsilonSwelling_.mesh();
 
-    if(fastFluence_ == nullptr or rho_==nullptr or fastFlux_ == nullptr)
+    if(fastFluence_ == nullptr or fastFlux_ == nullptr)
     {
         fastFluence_ = &mesh_.lookupObject<volScalarField>(fastFluenceName_);
         fastFlux_ = &mesh_.lookupObject<volScalarField>(fastFluxName_);
-        rho_ = &mesh_.lookupObject<volScalarField>(densityName_);
     }
 
     const symmTensorField& swellingIOld = epsilonSwelling_.oldTime().internalField();
@@ -172,10 +170,12 @@ void Foam::swellingParfumePyC::correct
     symmTensorField& swellingI = epsilonSwelling_.ref();
 
     const volScalarField& phii = *fastFluence_;
-    const volScalarField& rhooo = *rho_;
     const volScalarField& fluxx = *fastFlux_;
-    //Only read the inital density
-    static scalarField rhoo = rhooo;
+    //- Reference (as-fabricated) density, also with updated-mesh solvers
+    const volScalarField& rho0 =
+        mesh_.foundObject<volScalarField>("rhoRef")
+      ? mesh_.lookupObject<volScalarField>("rhoRef")
+      : mesh_.lookupObject<volScalarField>(densityName_);
 
     //- Reference to the bulit table
     const scalarFieldInterpolateTable& table_a1_r_ref(table_a1_r_());
@@ -199,7 +199,7 @@ void Foam::swellingParfumePyC::correct
         //- Fast flux in unit 1e25n/m²/s
         const scalar flux = fluxx[cellI]*1e4/1e25*fcf_;
         //- Density in g/cm3
-        const scalar rho = rhoo[cellI]/1e3;
+        const scalar rho = rho0[cellI]/1e3;
         //- Temperature in Celsius
         const scalar Ti = T[cellI] - 273.15;
         //- Do the interpolation for the temperature
@@ -295,7 +295,7 @@ void Foam::swellingParfumePyC::correct
           else
           {
             theta = acos(z_coord/R);
-            phi_angle = atan(y_coord/x_coord);
+            phi_angle = atan2(y_coord, x_coord);
           }
           //- Transformation matrix. According to :
           //- https://www.brown.edu/Departments/Engineering/Courses/En221/Notes/Polar_Coords/Polar_Coords.htm

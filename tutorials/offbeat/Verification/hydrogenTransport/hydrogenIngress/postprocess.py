@@ -3,6 +3,7 @@
 from matplotlib import pyplot
 import numpy as np
 import os
+import glob
 import pandas
 
 def is_float(s):
@@ -13,6 +14,16 @@ def is_float(s):
     
     return True
 
+
+def readLine(timeName):
+    """Distance and sampled fields on the line; the field order is the one in
+    the file name (ESI sorts the fields alphabetically)."""
+    path = glob.glob(f'postProcessing/graphs/{timeName}/line_*.xy')[0]
+    names = os.path.basename(path)[len('line_'):-len('.xy')].split('_')
+    data = np.loadtxt(path).T
+    return data[0], dict(zip(names, data[1:]))
+
+
 # Plots of concentration profiles
 root = 'postProcessing/graphs'
 subdirs = [f.name for f in os.scandir(root) if f.is_dir() and is_float(f.name)]
@@ -20,7 +31,8 @@ timeNames = sorted(subdirs, key=lambda x: float(x))
 
 for timeName in timeNames:
     print(f'Creating plot for t={timeName}s')
-    x, T, Css, Cpp, Ctot, KG, KN, KD, TSSp, TSSd = np.loadtxt(f'postProcessing/graphs/{timeName}/line_T_Css_Cpp_Ctot_KG_KN_KD_TSSp_TSSd.xy').T
+    x, f = readLine(timeName)
+    T, Css, Cpp, Ctot, TSSp, TSSd = (f[n] for n in ['T', 'Css', 'Cpp', 'Ctot', 'TSSp', 'TSSd'])
     x *= 1000
 
     pyplot.plot(x, Cpp, label='$C_{pp}$')
@@ -33,6 +45,11 @@ for timeName in timeNames:
     pyplot.legend()
     pyplot.tight_layout()
     pyplot.savefig(f'postProcessing/graphs/C_{timeName}.png', dpi=300)
+
+    # The last profile is shown in the README
+    if timeName == timeNames[-1]:
+        pyplot.savefig('C_profile.png', dpi=150)
+
     pyplot.close()
 
 
@@ -42,38 +59,17 @@ t = data1['# Time        '].to_numpy()
 Css = data1['volAverage(Css)'].to_numpy()
 Cpp = data1['volAverage(Cpp)'].to_numpy()
 
+# Mass balance: the fixed ingress rate gives a linear rise to 200 wt.ppm at
+# 1000 days
+CtotRef = 200.0*t/1000.0
+
 pyplot.plot(t, Css, label='Css')
 pyplot.plot(t, Cpp, label='Cpp')
 pyplot.plot(t, Css+Cpp, label='Ctot')
+pyplot.plot(t, CtotRef, 'k--', label='Ctot, mass balance')
 pyplot.ylabel('C (wt.ppm)')
 pyplot.xlabel('Time (day)')
 pyplot.legend()
 pyplot.tight_layout()
 pyplot.savefig(f'timePlot.png', dpi=300)
 pyplot.close()
-
-# Check final concentration value
-C_ref = 200.0
-Css_ref = 183.8244
-Cpp_ref = 200 - Css_ref
-Css_final = Css[-1]*1000/t[-1]
-Cpp_final = Cpp[-1]*1000/t[-1]
-C_final = Css_final + Cpp_final
-
-print(f'Final Css: {Css_final:.5f} wt.ppm')
-print(f'Final Cpp: {Cpp_final:.5f} wt.ppm')
-print(f'Final total hydrogen concentration: {C_final:.5f} wt.ppm')
-print(f'Expected average value: {C_ref} wt.ppm')
-print(f'Average Error: {100*abs(C_final/C_ref - 1):g}%')
-
-if abs(C_final/C_ref - 1) > 1e-3:
-    raise RuntimeError(f'Final total concentration should equal {C_ref} wt.ppm')
-
-if abs(Css_final/Css_ref - 1) > 1e-3:
-    raise RuntimeError(f'Final Css should equal {Css_ref} wt.ppm')
-
-if abs(Cpp_final/Cpp_ref - 1) > 1e-3:
-    raise RuntimeError(f'Final Cpp should equal {Cpp_ref} wt.ppm')
-
-print("Test successful")
-

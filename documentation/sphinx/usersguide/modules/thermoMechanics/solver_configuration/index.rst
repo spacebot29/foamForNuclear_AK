@@ -160,6 +160,7 @@ The following pages describe the available models for each physics.
    fast_flux
    fission_gas_release
    gap_gas
+   corrosion
    element_transport/index
    rheology
    slice_mapper

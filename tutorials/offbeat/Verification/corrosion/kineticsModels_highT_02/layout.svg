@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="160mm" height="85mm" viewBox="0 0 160 85"
+     font-family="Helvetica, Arial, sans-serif" font-size="3.6">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="4" markerHeight="4"
+            orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#000"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="4" markerHeight="4"
+            orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#c0392b"/>
+    </marker>
+    <pattern id="hatch" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="2" stroke="#000" stroke-width="0.4"/>
+    </pattern>
+    <linearGradient id="grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#cfe3f4"/><stop offset="1" stop-color="#f4c7a1"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="160" height="85" fill="#fff"/>
+  <text x="80" y="7" text-anchor="middle" font-size="4.2">High temperature oxidation at constant temperature (2/2)</text>
+  <rect x="20" y="24" width="40" height="40" fill="#cfe3f4" stroke="#000" stroke-width="0.4" />
+  <rect x="60" y="24" width="2" height="40" fill="#9e9e9e" stroke="#000" stroke-width="0.4" />
+  <text x="40" y="45" text-anchor="middle">Zircaloy</text>
+  <text x="40" y="50" text-anchor="middle">T = 1073.15 K</text>
+  <text x="40" y="55" text-anchor="middle">(800 °C)</text>
+  <line x1="61" y1="30" x2="68" y2="22" stroke="#000" stroke-width="0.25" />
+  <text x="69" y="22" font-size="3.2">right: oxidising face</text>
+  <text x="69" y="26" font-size="3.2">(oxide grows)</text>
+  <line x1="20" y1="18" x2="60" y2="18" stroke="#000" stroke-width="0.3" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="40" y="16" text-anchor="middle" font-size="3.2">1 cm, 1 cell</text>
+  <line x1="14" y1="24" x2="14" y2="64" stroke="#000" stroke-width="0.3" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="12" y="45" text-anchor="end" font-size="3.2">1 cm</text>
+  <text x="86" y="34" font-size="3.3">uniform T = 1073.15 K (fixedValue)</text>
+  <text x="86" y="39" font-size="3.3">oxidation for 10000 s, time step 100 s</text>
+  <text x="86" y="47.0" font-size="3.3">Models: BakerJust,</text>
+  <text x="86" y="52.0" font-size="3.3">CathcartPawelPraterCourtright,</text>
+  <text x="86" y="57.0" font-size="3.3">LeistikovPraterCourtright</text>
+  <text x="86" y="62.0" font-size="3.3">(MatproCorrosPwr at low T)</text>
+  <text x="80" y="78" text-anchor="middle" font-size="3.2">Compared: oxide thickness vs time vs analytic (tol. 0.1%); cf. FRAPTRAN Fig. F.2</text>
+</svg>

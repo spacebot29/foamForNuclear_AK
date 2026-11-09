@@ -85,7 +85,17 @@ class swellingCorrelationPyC
         scalarField Ar_;
         scalarField At_;
 
+        //- Fluence (1e25 n/m2) above which the high-fluence coefficients apply
+        scalar phiT_;
+
+        //- Radial and tangential coefficients above phiT_
+        scalarField ArHigh_;
+        scalarField AtHigh_;
+
     // Private Member Functions
+
+        //- Strain sum_i A_i phi^(i+1)/(i+1) (integral of the strain rate)
+        scalar integral(const scalarField& A, const scalar phi) const;
 
         //- Disallow default bitwise copy construct
         swellingCorrelationPyC(const swellingCorrelationPyC&);

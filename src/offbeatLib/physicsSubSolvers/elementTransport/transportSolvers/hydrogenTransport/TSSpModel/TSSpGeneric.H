@@ -27,39 +27,8 @@ Class
 Description
     varying yield stress as a function of plastic strain
 
-Usage
-
-    \verbatim
-    rheology byMaterial;
-    
-    ...
-
-    // List of materials, one per cellZone.
-    materials
-    {
-        ...
-
-        clad
-        {
-            material Zircaloy;
-            ...
-
-            rheologyModel misesPlasticity;
-
-            rheologyModelOptions
-            {   
-                yieldStressModel    TSSpGeneric;
-                plasticStrainVsYieldStress
-                (
-                    (0.0 200e6)
-                    (0.005 250e6)
-                    (0.01 300e6)
-                );
-                creepModel	none;
-            }
-        }
-    }
-    \endverbatim
+    \par Documentation
+        See TSSpGeneric.yaml for full options reference.
 
 SourceFiles
     yieldStress.C
@@ -110,7 +79,7 @@ protected:
 public:
  
     //- Runtime type information
-    TypeName("TSSpGeneric");
+    TypeName("Generic");
 
     // Constructors
 

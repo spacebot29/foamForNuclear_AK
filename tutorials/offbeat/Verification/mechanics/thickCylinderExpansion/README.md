@@ -40,3 +40,12 @@ each with RhieChow and multiMaterial pressure corrections. Each is checked
 against a physically-set error ceiling and against the last known-good
 snapshot (0.01 percentage points), since no author-set acceptance threshold
 existed for these errors originally.
+
+The error of the small-strain (`misesPlasticity`) row with the multiMaterial
+correction depends on the time step: at the inner radius it is
+$e = e_{space} + c\,\Delta t$ with $c \approx -4.8\ \%/\mathrm{s}$ (same for the
+previous solver version), measured with the pressure increment scaled with
+$\Delta t$. With $\Delta t = 0.5$ s the spatial error of $+0.44\ \%$ and the time
+error of $-2.4\ \%$ give the reported value; the spatial error itself does not
+change with the mesh (80 or 160 cells). The neoHookean rows do not show this
+time-step dependence.

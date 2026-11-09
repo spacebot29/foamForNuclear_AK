@@ -51,7 +51,7 @@ Foam::resistiveGapFvPatchScalarField::weights() const
         (
             regionCoupledPatch_.regionCoupledPatch().interpolate
             (
-                nbrPatch.lookupPatchField<volScalarField, scalar>(kappaName_)
+                patchKappa(nbrPatch)()
             )
         );
 

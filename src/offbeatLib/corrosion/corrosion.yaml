@@ -1,0 +1,59 @@
+description: |
+  Corrosion of the cladding surfaces. The `corrosion` dictionary of the
+  solverDict holds one sub-dictionary per corroding patch, named after the
+  patch (like `boundaryField`); each selects the patch corrosion model with
+  the keyword `type` (e.g. `oxideLayer`) and contains its options. Without a
+  `corrosion` dictionary there is no corrosion.
+
+  At each outer iteration the patch models update the oxide thickness, which
+  is relaxed with the `oxideThickness` relaxation factor of `fvSolution` (if
+  present). The oxide thickness is stored in the face field `oxideThickness`,
+  which is always created, read from the start time folder if present and
+  written; only the values on the corroding patches are used. Without a
+  corrosion model, a non-zero oxide read from file has no effect (warning):
+  for a fixed oxide layer, e.g. a pre-oxidised rod, use `oxideLayer` with
+  `kinetics none;`.
+
+admonitions:
+  - kind: note
+    body: |
+      Older inputs are still accepted with a deprecation warning:
+      `corrosion byPatch;` or `corrosion { type byPatch; patches { ... } }`
+      (the `patches` entries are used), `corrosion fromLatestTime;` and
+      `corrosion constant;` (no corrosion), the keyword `corrosionModel` in
+      place of `type`, and the type name `ZircaloyOuterCorrosion` for
+      `oxideLayer`. `corrosion none;` is the same as no `corrosion`
+      dictionary.
+
+options:
+  - key: <patchName>
+    type: dict
+    required: false
+    py:
+      type: "dict[str, CorrosionModel]"
+    description: |
+      Corrosion model of the patch, selected with the keyword `type`:
+      `oxideLayer`.
+
+usage:
+  - snippet: |
+      corrosion
+      {
+          cladOuter
+          {
+              type                oxideLayer;
+              kinetics            EpriKwuCe;
+          }
+      }
+
+  - comment: Kinetics and oxide conductivity with inputs.
+    snippet: |
+      corrosion
+      {
+          cladOuter
+          {
+              type                oxideLayer;
+              kinetics            { type EpriSli; highT BakerJust; Li 2.2; Sn 1.3; Fe 50; }
+              oxideConductivity   { type constant; k 1.5; }
+          }
+      }

@@ -47,7 +47,6 @@ thermalSolverOptions
 gapGasOptions
 {
     gapPatches ( bufferOuter ipycInner );
-    bufferOuterPatches bufferOuter;
     COProductionModel  Proksch;
     bufferPorosity  0.4599;
     gapVolumeOffset 0.0;

@@ -22,8 +22,11 @@ from .fixedMassFlowRate import *
 from .fixedValue import *
 from .flowRateInletVelocity import *
 from .fuelRodGap import *
+from .concentrationCoupled import *
+from .contact import *
 from .gapContact import *
 from .gapPressure import *
+from .hydrogenIngress import *
 from .implicitGapContact import *
 from .inletOutlet import *
 from .integralHartmann import *
@@ -38,6 +41,7 @@ from .mappedVelocityFluxFixedValue import *
 from .mixed import *
 from .movingWallVelocity import *
 from .noSlip import *
+from .oxidePickupFraction import *
 from .nutkWallFunction import *
 from .plenumSpringPressure import *
 from .pressureInletOutletVelocity import *
@@ -51,6 +55,7 @@ from .thinConductiveWall import *
 from .topCladRingPressure import *
 from .totalPressure import *
 from .tractionDisplacement import *
+from .trisoGap import *
 from .turbulentTemperatureCoupledBaffleMixed import *
 from .uniformFixedValue import *
 from .unilateralContact import *

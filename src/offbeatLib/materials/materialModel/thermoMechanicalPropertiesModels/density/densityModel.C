@@ -41,6 +41,33 @@ namespace Foam
 
 // * * * * * * * * * * * * Protected Member Functions  * * * * * * * * * * * //
 
+Foam::scalar Foam::densityModel::referenceTemperature(const dictionary& dict)
+{
+    // Material dictionary: dict, or the parent of its density subdictionary
+    const dictionary& matDict =
+        dict.dictName() == "density" ? dict.parent() : dict;
+
+    scalar Tref = 293.0;
+
+    if (matDict.isDict("thermalExpansion"))
+    {
+        const dictionary& expDict = matDict.subDict("thermalExpansion");
+
+        if (expDict.found("Tref"))
+        {
+            expDict.lookup("Tref") >> Tref;
+            return Tref;
+        }
+    }
+
+    if (matDict.found("Tref"))
+    {
+        Tref = dimensionedScalar(matDict.lookup("Tref")).value();
+    }
+
+    return Tref;
+}
+
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 

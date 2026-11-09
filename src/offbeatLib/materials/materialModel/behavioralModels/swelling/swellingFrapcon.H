@@ -87,6 +87,9 @@ class swellingFrapcon
         scalar par5;
         scalar par6;
 
+        //- Add the SCIANTIX intra- and intergranular gas swelling if available
+        const Switch gasSwelling_;
+
     // Private Member Functions
 
         //- Disallow default bitwise copy construct

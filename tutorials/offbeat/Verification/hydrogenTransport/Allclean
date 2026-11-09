@@ -1,6 +1,10 @@
 #!/bin/bash
 
 cases="heatingCooling
+       hydrogenIngress
+       hydrogenUptake
+       hydrideOvershoot
+       hydrideReorientation
        laCroixBenchmark
        sawatzky"
 

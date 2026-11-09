@@ -114,6 +114,118 @@ def _gen_regression_rst(alltest_path: str) -> str:
 
     return rst
 
+# ── README rendering for the verification case pages ─────────────────────────
+
+# Figure block of the tutorial READMEs (AGENT_RULES / mechanics style):
+# <div ...><figure><img src=".." alt=".." width=".."><figcaption>..</figcaption>
+# </figure></div>. Raw HTML is not processed by Sphinx (the image would not be
+# copied), so it becomes a MyST figure directive.
+_FIGURE_BLOCK = re.compile(
+    r'<div[^>]*>\s*<figure>\s*<img\s+([^>]*?)/?>\s*'
+    r'(?:<figcaption>(.*?)</figcaption>)?\s*</figure>\s*</div>',
+    re.DOTALL,
+)
+_IMG_TAG = re.compile(r'(<img\s[^>]*?src=")([^"]+)(")')
+_MD_IMAGE = re.compile(r'(!\[[^\]]*\]\()([^)\s]+)(\))')
+_README_LINK = re.compile(r'(?<!!)(\[[^\]]*\]\()([^)\s]*README\.md)(\))')
+
+
+def _is_local(path: str) -> bool:
+    return not re.match(r'^[a-z]+://', path) and not path.startswith('/')
+
+
+def _copy_figure(src: str, src_dir: str, dst_dir: str, prefix: str,
+                 expected: set) -> str | None:
+    """
+    Copy one figure file referenced by a README into the docs tree. Returns
+    the path to write in the page, or None when the file does not exist (a
+    result plot that only the run produces).
+    """
+    src_file = os.path.normpath(os.path.join(src_dir, src))
+    if not os.path.isfile(src_file):
+        return None
+
+    # Keep sub-folders (images/x.png); files outside the case folder by name
+    rel = src if '..' not in src.split('/') else os.path.basename(src)
+    rel = os.path.normpath(os.path.join(prefix, rel))
+    dst = os.path.join(dst_dir, rel)
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    if not (os.path.exists(dst) and filecmp.cmp(src_file, dst, shallow=False)):
+        shutil.copyfile(src_file, dst)
+    expected.add(os.path.abspath(dst))
+    return rel
+
+
+def _render_readme(text: str, src_dir: str, page_path: str, prefix: str,
+                   page_map: dict, expected: set) -> str:
+    """
+    README text for a docs page: figure blocks as MyST figures, local images
+    copied next to the page (under prefix), links to other READMEs pointing
+    to their pages.
+    """
+    dst_dir = os.path.dirname(page_path)
+
+    def figure(m):
+        attrs, caption = m.group(1), (m.group(2) or '').strip()
+        src = re.search(r'src="([^"]*)"', attrs)
+        if not src:
+            return m.group(0)
+        src = src.group(1)
+        width = re.search(r'width="([^"]*)"', attrs)
+        path = _copy_figure(src, src_dir, dst_dir, prefix, expected) \
+            if _is_local(src) else src
+        if path is None:
+            name = os.path.basename(src)
+            return (f"*Figure `{name}` ({caption.rstrip('.')}) is produced "
+                    "when the case is run.*")
+        opts = f":width: {width.group(1)}\n" if width else ""
+        return (f"```{{figure}} {path}\n{opts}:align: center\n\n"
+                f"{caption}\n```")
+
+    def image(m):
+        src = m.group(2)
+        if not _is_local(src):
+            return m.group(0)
+        path = _copy_figure(src, src_dir, dst_dir, prefix, expected)
+        return m.group(1) + (path or src) + m.group(3)
+
+    def link(m):
+        target = os.path.normpath(
+            os.path.join(src_dir, os.path.dirname(m.group(2))))
+        page = page_map.get(target)
+        if page is None:
+            return m.group(0)
+        return m.group(1) + os.path.relpath(page, dst_dir) + m.group(3)
+
+    # Tag badges as plain images (the tags are read from the README itself;
+    # the empty link target only gives a warning)
+    text = re.sub(r'\[(!\[badge\]\([^)]*\))\]\(\)', r'\1', text)
+
+    text = _FIGURE_BLOCK.sub(figure, text)
+    text = _IMG_TAG.sub(image, text)
+    text = _MD_IMAGE.sub(image, text)
+    text = _README_LINK.sub(link, text)
+    return text
+
+
+def _case_dirs(group_path: str) -> list[str]:
+    """All folders below group_path that hold a README.md, sorted."""
+    found = []
+    for root, dirs, files in os.walk(group_path):
+        dirs.sort()
+        if root != group_path and "README.md" in files:
+            found.append(root)
+    return found
+
+
+def _parent_page_dir(case_dir: str, pages: dict, group_path: str) -> str:
+    """Nearest ancestor folder with a page (the group folder at the top)."""
+    parent = os.path.dirname(case_dir)
+    while parent != group_path and parent not in pages:
+        parent = os.path.dirname(parent)
+    return parent
+
+
 #==============================================================================*
 
 
@@ -155,6 +267,12 @@ cases_toctree_entries = ""
 # toctree entries for _gen_verification_toctree.rst (direct case pages)
 verif_toctree_entries = ""
 
+# Verification case pages: README folder -> page, generated files, groups
+verif_pages: dict = {}
+verif_page_map: dict = {}
+verif_files: set = set()
+verif_groups: list = []
+
 # Track generated paths so stale pages (removed tutorials/sections) can be cleaned
 expected_sections: set[str] = set()
 expected_pages: set[str] = set()
@@ -168,6 +286,7 @@ def _process_case(
     sub_path: str | None = None,
     *,
     is_verification: bool = False,
+    render=None,
 ) -> None:
     """
     Process one tutorial/verification case directory.
@@ -177,6 +296,7 @@ def _process_case(
 
     sub_path: optional extra path segment between section and case_name that
     forms the :doc: path (e.g. "Verification" for offbeat/Verification/*).
+    render: optional function of the README text giving the page text.
     """
     global rows_tutorials, rows_verification, badges_tutorials, badges_verification
 
@@ -194,7 +314,10 @@ def _process_case(
         with open(readme_path, "r") as f:
             readme_content = f.read()
 
-        write_if_changed(case_rst_path, readme_content)
+        write_if_changed(
+            case_rst_path,
+            render(readme_content) if render else readme_content
+        )
 
         tags  = getTagsFromMarkdown(readme_content, doc_path)
         title = getTitleFromMarkdown(readme_content)
@@ -212,11 +335,11 @@ def _process_case(
             rows_tutorials    += row
             badges_tutorials  += badge_defs + '\n\n'
     else:
-        write_if_changed(
-            case_rst_path,
+        text = (
             f"# {case_name}\n\n"
             "**This tutorial does not have a description yet.**\n"
         )
+        write_if_changed(case_rst_path, render(text) if render else text)
 
     # Copy images if present
     src_images = os.path.join(case_path, "images")
@@ -301,6 +424,47 @@ for section in sorted(os.listdir(tutorials_dir)):
                 if not os.path.isdir(sub_case_path):
                     continue
 
+                # Case pages below the group page: every folder with a
+                # README.md, at Verification/<group>/<path>/index.md, nested
+                # under the nearest ancestor page
+                group_page = os.path.join(docs_verif_path, f"{sub_case}.md")
+                pages = {sub_case_path: group_page}
+                for case_dir in _case_dirs(sub_case_path):
+                    rel = os.path.relpath(case_dir, sub_case_path)
+                    pages[case_dir] = os.path.join(
+                        docs_verif_path, sub_case, rel, "index.md")
+                verif_pages.update(pages)
+
+                children = {d: [] for d in pages}
+                for case_dir in pages:
+                    if case_dir != sub_case_path:
+                        children[_parent_page_dir(
+                            case_dir, pages, sub_case_path)].append(case_dir)
+
+                # Defaults bind this group's values (called after the loop)
+                def render(text, case_dir, page, children=children,
+                           pages=pages, group=sub_case,
+                           group_path=sub_case_path):
+                    prefix = group if case_dir == group_path else ""
+                    text = _render_readme(text, case_dir, page, prefix,
+                                          verif_page_map, verif_files)
+                    if children[case_dir]:
+                        text = text.rstrip("\n") + "\n\n```{toctree}\n"
+                        text += ":hidden:\n:maxdepth: 1\n\n"
+                        for child in children[case_dir]:
+                            entry = os.path.relpath(
+                                pages[child], os.path.dirname(page))
+                            text += entry[:-len(".md")] + "\n"
+                        text += "```\n"
+                    return text
+
+                verif_groups.append(
+                    (sub_case, sub_case_path, pages, render))
+
+            # Pages are written once all are known (links between groups)
+            verif_page_map.update(verif_pages)
+
+            for sub_case, sub_case_path, pages, render in verif_groups:
                 _process_case(
                     sub_case,
                     sub_case_path,
@@ -308,8 +472,30 @@ for section in sorted(os.listdir(tutorials_dir)):
                     section,
                     sub_path="Verification",
                     is_verification=True,
+                    render=lambda t, d=sub_case_path, p=pages[sub_case_path],
+                        r=render: r(t, d, p),
                 )
                 verif_toctree_entries += f"    offbeat/Verification/{sub_case}\n"
+
+                for case_dir, page in pages.items():
+                    if case_dir == sub_case_path:
+                        continue
+                    os.makedirs(os.path.dirname(page), exist_ok=True)
+                    with open(os.path.join(case_dir, "README.md")) as f:
+                        text = f.read()
+                    write_if_changed(page, render(text, case_dir, page))
+                    verif_files.add(os.path.abspath(page))
+
+            # Remove generated case files and folders that are gone
+            for root, dirs, files in os.walk(docs_verif_path, topdown=False):
+                if root == docs_verif_path:
+                    continue
+                for name in files:
+                    path = os.path.abspath(os.path.join(root, name))
+                    if path not in verif_files:
+                        os.remove(path)
+                if not os.listdir(root):
+                    os.rmdir(root)
 
             continue
 

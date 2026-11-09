@@ -1,0 +1,312 @@
+description: |
+  Fixed smeared crack model with up to three orthogonal cracks per cell.
+
+  The first crack opens normal to the maximum principal stress once it
+  exceeds the cracking stress. This sets the crack frame (the principal
+  directions), in which the second and third cracks can open later when the
+  normal stress on their plane reaches the cracking stress. Cracks are stored
+  as an inelastic crack strain, removed from the elastic strain like creep
+  strain, so creep and other laws see the cracked stress. The crack frame can
+  change during the outer iterations of a time step and is fixed from the
+  next time step on.
+
+  The crack band width is the cell size along the crack normal, or the
+  constant `characteristicLength` if given. No crack opens normal to a
+  non-solved (empty) direction, e.g. normal to z in a 2D r-theta case.
+  The cracking stress of each cell is read from the `crackingStress` field
+  if present in the start time folder, else uniform (`crackingStress` given
+  as a number) or sampled from a Weibull distribution (`crackingStress`
+  given as a dictionary).
+
+  For 2D r-theta and 3D meshes. On axisymmetric (wedge) meshes the hoop
+  direction is not resolved and the run stops: use
+  `smearedCrackingAxisymmetric`.
+
+  For a crack to localise in one cell, activate `multiMaterialCorrection`
+  (type `uniform`, weight 1) in `mechanicsSolverOptions`: the face
+  displacements then account for the crack strain jump between cells.
+  Without it the cell strains are smoothed over the neighbours and the crack
+  spreads over several cells.
+
+  Written fields: `crackStrain` (global frame), `crackFrame` (rows are the
+  crack normals), `crackStrainLocal` and `crackStrainMax` (one component per
+  crack plane), `nCrackPlanes` and `crackingStress`.
+
+formulation: |
+  In the crack frame with normals $n_i$, the crack strain is
+  $\varepsilon_{cr} = \sum_i e_i \, n_i \otimes n_i$ plus shear terms on the
+  cracked planes. The normal stress across crack $i$ follows a softening law
+  $\sigma_{ii} = f(e_i)$, either linear
+
+  $$
+  f(e) = \sigma_{cr} \left( 1 - \frac{e}{e_u} \right),
+  \qquad
+  e_u = \frac{2 G_f}{\sigma_{cr} h}
+  $$
+
+  or exponential
+
+  $$
+  f(e) = \sigma_{cr} \exp\left( -\frac{e}{e_f} \right),
+  \qquad
+  e_f = \frac{G_f}{\sigma_{cr} h}
+  $$
+
+  or abrupt ($f = 0$ once cracked, no energy criterion), where
+  $\sigma_{cr}$ is the cracking stress, $G_f$ the fracture energy and $h$
+  the crack band width, so that a cell of width $h$ releases $G_f$ per
+  unit crack area. Unloading and reloading follow the secant to the origin
+  from the maximum crack strain reached; a closed crack ($e_i = 0$) carries
+  the full compressive stress. The normal crack strains of the three planes
+  are coupled through $\lambda$ and solved together in each cell.
+
+  On a plane between directions $i$ and $j$, if either is cracked, the shear
+  stress is $\beta$ times the uncracked shear stress ($\beta$ = shear
+  retention). Closing a crack does not heal it: the shear stress across a
+  closed crack stays at $\beta$ times the uncracked value.
+
+  For each update the stress is corrected elastically,
+  $\sigma = \sigma_{law} - C : (\varepsilon_{cr} - \varepsilon_{cr}^{prev})$,
+  and the coupling with creep is converged by the outer iterations.
+
+  The steepest softening slope $H$ ($\sigma_{cr}^2 h / 2 G_f$ linear,
+  $\sigma_{cr}^2 h / G_f$ exponential) must stay below $\lambda + 2\mu$ with
+  one crack opening and below $2\mu$ with several; otherwise the run stops
+  (snap-back) and gives the largest allowed $h$. With
+  `snapBack reduceStrength` the cracking stress of a crack plane is instead
+  lowered to the value giving $H = 0.9 \cdot 2\mu$, which keeps $G_f$ but
+  cracks earlier. With `snapBack abrupt` the plane cracks at $\sigma_{cr}$
+  and its stress drops to zero at once: the elastic energy released by a
+  band that wide is already larger than $G_f$, so the crack opens
+  unstably. This is the default for radial cracks in
+  `smearedCrackingAxisymmetric` (spacing $2\pi r/N$ of a few mm against a
+  limit of about 0.35 mm for UO2).
+
+  Weibull sampling: $\sigma_{cr,cell} = s \, (V_0/V)^{1/m} (-\ln U)^{1/m}$
+  with modulus $m$, scale $s = \bar\sigma_{cr} / \Gamma(1 + 1/m)$ (mean
+  $\bar\sigma_{cr}$ without size effect), cell volume $V$, reference volume
+  $V_0$ and $U$ uniform in (0, 1), computed from the cell centre and the
+  seed so that it is the same in serial and parallel.
+
+options:
+  - key: crackingStress
+    type: scalar|dict
+    required: true
+    py:
+      type: "float | int | crackingStress.CrackingStress"
+      imports:
+        - "from . import crackingStress"
+    description: |
+      Tensile stress at which a crack opens [Pa]: a number for a uniform
+      cracking stress, or a dictionary selecting a distribution with
+      `type` (`Weibull`, options below). Not used if the `crackingStress`
+      field is read from the start time folder.
+
+  - key: mean
+    location: crackingStress
+    type: scalar
+    required: true
+    description: |
+      `Weibull`: mean cracking stress $\bar\sigma_{cr}$ [Pa] without size
+      effect.
+
+  - key: modulus
+    location: crackingStress
+    type: scalar
+    required: true
+    description: |
+      `Weibull`: Weibull modulus $m$ (> 0).
+
+  - key: referenceVolume
+    location: crackingStress
+    type: scalar
+    required: false
+    default: 0.0
+    description: |
+      `Weibull`: reference volume $V_0$ of the size effect [m3]; 0 gives no
+      size effect.
+
+  - key: seed
+    location: crackingStress
+    type: label
+    required: false
+    default: 0
+    description: |
+      `Weibull`: seed of the sampling.
+
+  - key: fractureEnergy
+    type: scalar
+    required: true
+    description: |
+      Fracture energy per unit crack area [J/m2].
+
+  - key: characteristicLength
+    type: scalar
+    required: false
+    default: 0
+    description: |
+      Constant crack band width [m]. 0 (default) uses the cell width along
+      the crack normal.
+
+  - key: softening
+    type: word
+    required: false
+    default: linear
+    description: |
+      Softening law of the normal stress across a crack: ``linear``,
+      ``exponential`` or ``abrupt``.
+
+  - key: snapBack
+    type: word
+    required: false
+    default: fatal
+    description: |
+      Action if the crack band is too wide for the softening law: ``fatal``
+      (stop and give the largest allowed width), ``reduceStrength`` (lower
+      the cracking stress of that crack plane) or ``abrupt`` (that crack
+      plane drops its stress to zero at the cracking stress; the other
+      planes keep their softening law). `smearedCrackingAxisymmetric` uses
+      ``abrupt`` when the keyword is absent.
+
+  - key: shearRetention
+    type: scalar
+    required: false
+    default: 1.0
+    description: |
+      Shear retention factor beta in (0, 1]: shear stress on a cracked plane
+      relative to the uncracked shear stress. 1 keeps full shear transfer.
+
+  - key: convergenceTolerance
+    type: scalar
+    required: false
+    default: 1.0e-6
+    description: |
+      Outer-loop convergence tolerance on the maximum change of the crack
+      strain tensor between two rheology updates.
+
+  - key: initiation
+    type: word|dict
+    required: false
+    default: iteration
+    py:
+      type: "str | initiation.Initiation"
+      imports:
+        - "from . import initiation"
+    description: |
+      When a cell that has never cracked may start cracking, a word or a
+      dictionary with `type`. ``iteration``: in any inner iteration in which
+      its stress exceeds the cracking stress. ``timeStep``: only in the time
+      step after a converged time step that ended above the cracking stress;
+      the crack then starts from a converged stress field, and the crack
+      pattern does not depend on the solver iterations. Use ``timeStep``
+      with adjustTimeStep and the options below.
+
+  - key: maxDeltaT
+    location: initiation
+    type: scalar
+    required: false
+    default: 1.0e15
+    description: |
+      ``timeStep``: largest time step [s] after a time step that found new
+      cracks (adjustTimeStep on); the default sets no limit.
+
+  - key: maxOverstress
+    location: initiation
+    type: scalar
+    required: false
+    default: 0.01
+    description: |
+      ``timeStep``: largest stress above the cracking stress, as a fraction
+      of it, that an uncracked cell is predicted to reach in a time step;
+      the time step is limited from the growth of the largest
+      stress-to-strength ratio in the previous time step (adjustTimeStep
+      on).
+
+  - key: maxSofteningIncrement
+    type: scalar
+    required: false
+    default: 0.2
+    description: |
+      Largest drop of the normal stress of a crack along the softening law
+      in a time step, as a fraction of the cracking stress; the next time
+      step is scaled to it (adjustTimeStep on). Cracks that open fully are
+      not counted.
+
+usage:
+  - comment: |
+      Example selection of the smeared cracking model for UO2.
+    snippet: |
+        materials
+        {
+            fuel
+            {
+                type UO2;
+
+                damage
+                {
+                    type smearedCracking;
+
+                    // required
+                    crackingStress          130e6;
+                    fractureEnergy          11;
+
+                    // optional
+                    softening               linear;
+                    snapBack                fatal;
+                    shearRetention          1.0;
+                    convergenceTolerance    1e-6;
+                }
+            }
+        }
+
+  - comment: |
+      All options, grouped (the setting of the pelletDisk verification
+      case with time-step crack initiation): Weibull cracking stress,
+      softening and band width, convergence, crack initiation and time
+      step control.
+    snippet: |
+        damage
+        {
+            type                    smearedCracking;
+
+            // Cracking stress: number (uniform) or distribution
+            crackingStress
+            {
+                type            Weibull;
+                mean            130e6;
+                modulus         10;
+                referenceVolume 1e-12;
+                seed            7;
+            }
+
+            // Softening and crack band
+            fractureEnergy          11;
+            softening               linear;
+            characteristicLength    0;
+            snapBack                fatal;
+            shearRetention          1.0;
+
+            // Convergence of the crack strain
+            convergenceTolerance    1e-6;
+
+            // Crack initiation and time step control (adjustTimeStep on)
+            initiation
+            {
+                type            timeStep;
+                maxDeltaT       2;
+                maxOverstress   0.01;
+            }
+            maxSofteningIncrement   0.2;
+        }
+
+  - comment: |
+      Mechanics solver setting needed for the crack to localise in one cell.
+    snippet: |
+        mechanicsSolverOptions
+        {
+            multiMaterialCorrection
+            {
+                type            uniform;
+                defaultWeights  1;
+            }
+        }

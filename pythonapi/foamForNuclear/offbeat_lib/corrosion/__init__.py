@@ -1,3 +1,5 @@
-from .models import (Corrosion, ByPatch)
+from . import kinetics, oxideConductivity
+from .models import CorrosionModel, OxideLayer, from_mapping
 
-__all__ = ("Corrosion", "ByPatch",)
+__all__ = ("CorrosionModel", "OxideLayer", "kinetics", "oxideConductivity",
+           "from_mapping",)

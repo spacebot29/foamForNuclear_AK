@@ -3,7 +3,10 @@ GREEN='\033[1;32m'
 NC='\033[0m' # No Color
 
 cases="fixedInnerHeatFlux
-       fixedInterfaceTemperature"
+       fixedInterfaceTemperature
+       kineticsModels_lowT_01
+       kineticsModels_highT_01
+       kineticsModels_highT_02"
 
 ./Allclean
 

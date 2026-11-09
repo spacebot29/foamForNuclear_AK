@@ -1,0 +1,61 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2512                                  |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volVectorField;
+    location    "0";
+    object      D;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 1 0 0 0 0 0];
+
+internalField   uniform (0 0 0);
+
+boundaryField
+{
+    "left|bottom|back"
+    {
+        type            fixedDisplacementZeroShear;
+        value           uniform (0 0 0);
+    }
+
+    // Imposed displacement: strain history times the cell size (1e-4 m)
+    right
+    {
+        type            fixedDisplacementZeroShear;
+        displacementSeries
+        {
+            type    table;
+            values
+            (
+                (0      (0       0 0))
+                (60     (-1e-7   0 0))
+                (5000   (-1e-7   0 0))
+                (5060   (0       0 0))
+                (12000  (0       0 0))
+                (12060  (-1e-7   0 0))
+                (14000  (-1e-7   0 0))
+                (21200  (3e-7    0 0))
+            );
+        }
+        value           uniform (0 0 0);
+    }
+
+    "top|front"
+    {
+        type            tractionDisplacement;
+        traction        uniform (0 0 0);
+        pressure        uniform 0;
+        value           uniform (0 0 0);
+    }
+}
+
+// ************************************************************************* //

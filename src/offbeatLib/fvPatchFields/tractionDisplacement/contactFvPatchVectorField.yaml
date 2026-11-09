@@ -4,10 +4,9 @@ description: |
   Enforces non-penetration in the normal direction and optional Coulomb
   friction in the tangential directions.
 
-  When no penetration is detected the gap pressure is applied; when penetration
-  occurs an additional contact pressure proportional to the penetration depth is
-  added. Both normal and friction contributions can be under-relaxed
-  independently.
+  The contact pressure is proportional to the penetration depth and zero while
+  the gap is open. No gap gas pressure is applied (see gapContact). Both normal
+  and friction contributions can be under-relaxed independently.
 
   It is recommended to assign the ``owner`` role to the smaller of the two
   coupled surfaces (e.g. ``fuelOuter`` in a fuel-rod model).

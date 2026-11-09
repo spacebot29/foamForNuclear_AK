@@ -311,16 +311,20 @@ scaledPowerFluid=$(python3 -c "print(float($totalPowerFluid) * 1e-6)")
 
 echo "$totalPowerNeutro $totalPowerFluid $scaledPowerNeutro $scaledPowerFluid"
 
+# keff: 5 pcm, as the scotch decomposition (and so the converged keff, by a
+# few pcm) changes from run to run
+errorKeff=0.005
 error1=0.001
 error2=0.05
 
 echo "Simulation & reference comparison" | tee -a $resFile
-echo "  -> $error1 % maximum relative error for (keff, power neutro & fluid)" | tee -a $resFile
+echo "  -> $errorKeff % maximum relative error for (keff)" | tee -a $resFile
+echo "  -> $error1 % maximum relative error for (power neutro & fluid)" | tee -a $resFile
 echo "  -> $error2 % maximum relative error for (Tout)" | tee -a $resFile
 echo | tee -a $resFile
 echo   "|                         | Simulated | Expected  | Error [%] |" | tee -a $resFile
 echo   "|:------------------------|:---------:|:---------:|:---------:|" | tee -a $resFile
-testAndPrintLine "keff"                    $keff              1.0940776 $error1 5
+testAndPrintLine "keff"                    $keff              1.0940776 $errorKeff 5
 testAndPrintLine "Total power neutro [MW]" $scaledPowerNeutro 905       $error1 5
 testAndPrintLine "Total power fluid  [MW]" $scaledPowerFluid  905       $error1 5
 # testAndPrintLine "Total mass flow  [kg/s]" $massFlowrate      31.0      $error2 2

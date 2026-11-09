@@ -25,9 +25,8 @@ Class
     Foam::corrosionModel
 
 Description
-    Base class for patch-specific corrosion models.
-    The parent class typeName is "fromLatestTime". If selected the corrosion and
-    the oxide layer does not evolve.
+    Base class for the corrosion models of one patch, selected with the
+    keyword `type` of the patch dictionary in `corrosion`.
 
 SourceFiles
     corrosionModel.C
@@ -84,10 +83,13 @@ protected:
         //- Update mesh or not
         bool updateMesh_;
 
+        //- Index of the corroding patch
+        const label patchID_;
+
 public:
 
     //- Runtime type information
-    TypeName("fromLatestTime");
+    TypeName("corrosionModel");
 
 
     // Declare run-time constructor selection table
@@ -99,19 +101,21 @@ public:
             dictionary,
             (
                 const fvMesh& mesh,
-                const dictionary& dict
+                const dictionary& dict,
+                const label patchID
             ),
-            (mesh, dict)
+            (mesh, dict, patchID)
         );
 
 
     // Constructors
 
-        //- Construct from dictionary
+        //- Construct from mesh, dictionary and patch index
         corrosionModel
         (
             const fvMesh& mesh,
-            const dictionary& dict
+            const dictionary& dict,
+            const label patchID
         );
 
 
@@ -122,7 +126,8 @@ public:
         (
             const word& type,
             const fvMesh& mesh,
-            const dictionary& dict
+            const dictionary& dict,
+            const label patchID
         );
 
 
@@ -146,14 +151,13 @@ public:
         virtual void correct
         (
             surfaceScalarField& oxideThickness,
-            surfaceScalarField& DOxideThickness,
             const label& patchID
         ) {};
 
-        //- Update change in metal thickness
+        //- Update change in metal thickness over the time step
         virtual void updateDMetalThickness
         (
-            const surfaceScalarField& DOxideThickness,
+            const surfaceScalarField& oxideThickness,
             surfaceScalarField& DMetalThickness,
             const label& patchID
         ) {};

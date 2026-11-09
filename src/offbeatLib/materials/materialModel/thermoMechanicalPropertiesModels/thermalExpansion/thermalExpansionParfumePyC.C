@@ -132,9 +132,9 @@ const
         // constant temperature equal to Tref
         if
         (
-          nominalValue_sphere.xx() < 1e-7 &&
-          nominalValue_sphere.yy() < 1e-7 &&
-          nominalValue_sphere.zz() < 1e-7
+          mag(nominalValue_sphere.xx()) < 1e-7 &&
+          mag(nominalValue_sphere.yy()) < 1e-7 &&
+          mag(nominalValue_sphere.zz()) < 1e-7
         )
         {
             nominalValue_sphere *= 0;
@@ -155,8 +155,8 @@ const
           const scalar R = sqrt(pow(x_coord,2)+pow(y_coord,2)+pow(z_coord,2));
 
           //- Calculate the angels theta and phi in sphere coordinate
-          const scalar theta = acos(z_coord/R);
-          const scalar phi = atan(y_coord/x_coord);
+          const scalar theta = acos(z_coord/max(R, SMALL));
+          const scalar phi = atan2(y_coord, x_coord);
           //- Transformation matrix. According to :
           //- https://www.brown.edu/Departments/Engineering/Courses/En221/Notes/Polar_Coords/Polar_Coords.htm
           const tensor T1(sin(theta)*cos(phi), cos(theta)*cos(phi), -sin(phi),

@@ -37,11 +37,19 @@ License
 #include "addToRunTimeSelectionTable.H"
 #include "twoDPointCorrector.H"
 #include "symmetryPolyPatch.H"
+#include "symmetryPlanePolyPatch.H"
+#include "emptyPolyPatch.H"
+#include "syncTools.H"
+#include "coupledPolyPatch.H"
+#include "pointConstraints.H"
+#include "pointMesh.H"
 #include "surfaceInterpolation.H"
 #include "harmonic.H"
 #include "linear.H"
+#include "reverseLinear.H"
 #include "snGradScheme.H"
 #include "uncorrectedSnGrad.H"
+#include "correctedSnGrad.H"
 #include "gaussLaplacianScheme.H"
 
 
@@ -161,70 +169,216 @@ void Foam::mechanicsSubSolver::relax
 }
 
 
-void Foam::mechanicsSubSolver::updateMesh
-(
-    fvMesh& mesh,
-    const volVectorField& movingD,
-    const bool& keepFlatEmptyFaces
-) 
+void Foam::mechanicsSubSolver::removeRigidRotation(volVectorField& D)
 {
-    Info << "Updating mesh with " << movingD.name() << "..." << endl;
+    const fvMesh& mesh = D.mesh();
 
+    // A wedge turns the radial direction into the axial one: a rotation about
+    // the empty axis is not rigid there. A 1D mesh has no rotation to remove
+    forAll(mesh.boundaryMesh(), patchI)
+    {
+        if (isA<wedgePolyPatch>(mesh.boundaryMesh()[patchI]))
+        {
+            FatalErrorInFunction
+                << "removeRigidRotation is not available on wedge "
+                << "(axisymmetric) meshes."
+                << exit(FatalError);
+        }
+    }
+
+    const Vector<label>& solD = mesh.solutionD();
+    const label nSolD =
+        label(solD.x() > 0) + label(solD.y() > 0) + label(solD.z() > 0);
+
+    if (nSolD < 2)
+    {
+        FatalErrorInFunction
+            << "removeRigidRotation is not available on 1D meshes."
+            << exit(FatalError);
+    }
+
+    // Rotation about a fixed or symmetry boundary rotates the cells but not
+    // the patch values, which gives a false strain next to the patch
+    static bool warned = false;
+
+    if (!warned)
+    {
+        warned = true;
+
+        forAll(D.boundaryField(), patchI)
+        {
+            if
+            (
+                D.boundaryField()[patchI].fixesValue()
+             || isA<symmetryPolyPatch>(mesh.boundaryMesh()[patchI])
+            )
+            {
+                WarningInFunction
+                    << "removeRigidRotation with fixed-value or symmetry patch "
+                    << mesh.boundaryMesh()[patchI].name()
+                    << ": the rotation is removed from the cells but not "
+                    << "from the patch values, which gives a false strain "
+                    << "near the patch."
+                    << endl;
+
+                break;
+            }
+        }
+    }
+
+    const scalarField& V = mesh.V().field();
+    vectorField& d = D.primitiveFieldRef();
+
+    const scalar sumV = gSum(V);
+    const vector c = gSum(V*mesh.C().primitiveField())/sumV;
+    const vector dMean = gSum(V*d)/sumV;
+    const vectorField rc(mesh.C().primitiveField() - c);
+
+    // Rotation omega whose field omega ^ rc has the same angular momentum
+    // about c as D: I & omega = sum V rc ^ D
+    const symmTensor I
+    (
+        gSum(V*(magSqr(rc)*symmTensor::I - sqr(rc)))
+    );
+    const vector L = gSum(V*(rc ^ (d - dMean)));
+
+    vector omega = Zero;
+
+    if (nSolD == 3)
+    {
+        omega = inv(I) & L;
+    }
+    else
+    {
+        // Planar 2D: rotation about the empty axis only
+        direction ax = 0;
+
+        for (direction i = 0; i < 3; i++)
+        {
+            if (solD[i] < 0)
+            {
+                ax = i;
+            }
+        }
+
+        const scalar Iax = (ax == 0) ? I.xx() : (ax == 1) ? I.yy() : I.zz();
+
+        omega[ax] = L[ax]/Iax;
+    }
+
+    d -= (omega ^ rc);
+
+    D.correctBoundaryConditions();
+}
+
+
+Foam::tmp<Foam::pointField> Foam::mechanicsSubSolver::displacedPoints
+(
+    const fvMesh& mesh,
+    const pointField& points,
+    const volVectorField& D,
+    const bool keepFlatEmptyFaces,
+    const surfaceVectorField* DfPtr
+)
+{
     //- Constant reference to class for mesh point interpolation
-    const volPointInterpolation& meshPointInterpolation = 
+    const volPointInterpolation& meshPointInterpolation =
         volPointInterpolation::New(mesh);
 
     //- Compute the displacement of the points (due to deltaD)
-    pointVectorField pointsDisplacement = 
-        meshPointInterpolation.interpolate(movingD);
+    pointVectorField pointsDisplacement =
+        meshPointInterpolation.interpolate(D);
 
     vectorField& pointsDisplacementI = pointsDisplacement.ref();
 
+    // Shift points so that the mean displacement of each face matches the
+    // face displacement used in the gradient (e.g. multi-material corrected)
+    if (DfPtr)
+    {
+        const surfaceVectorField& Df = *DfPtr;
+        const faceList& faces = mesh.faces();
+
+        vectorField sumCorr(mesh.nPoints(), vector::zero);
+        scalarField nCorr(mesh.nPoints(), scalar(0));
+
+        // Faces used: internal faces and non-constraint boundary faces
+        DynamicList<label> faceIDs(mesh.nFaces());
+        DynamicList<vector> faceDs(mesh.nFaces());
+
+        for (label faceI = 0; faceI < mesh.nInternalFaces(); faceI++)
+        {
+            faceIDs.append(faceI);
+            faceDs.append(Df[faceI]);
+        }
+
+        forAll(mesh.boundaryMesh(), patchI)
+        {
+            const polyPatch& pp = mesh.boundaryMesh()[patchI];
+
+            if
+            (
+                isA<wedgePolyPatch>(pp)
+             || isA<emptyPolyPatch>(pp)
+             || isA<symmetryPolyPatch>(pp)
+             || isA<symmetryPlanePolyPatch>(pp)
+            )
+            {
+                continue;
+            }
+
+            // Each coupled face counts once: owner side only
+            if (isA<coupledPolyPatch>(pp) && !refCast<const coupledPolyPatch>(pp).owner())
+            {
+                continue;
+            }
+
+            const fvsPatchField<vector>& Dfp = Df.boundaryField()[patchI];
+
+            forAll(Dfp, i)
+            {
+                faceIDs.append(pp.start() + i);
+                faceDs.append(Dfp[i]);
+            }
+        }
+
+        forAll(faceIDs, i)
+        {
+            const face& f = faces[faceIDs[i]];
+
+            vector meanPointD(vector::zero);
+            forAll(f, fp)
+            {
+                meanPointD += pointsDisplacementI[f[fp]];
+            }
+            meanPointD /= f.size();
+
+            const vector corr(faceDs[i] - meanPointD);
+            forAll(f, fp)
+            {
+                sumCorr[f[fp]] += corr;
+                nCorr[f[fp]] += 1;
+            }
+        }
+
+        syncTools::syncPointList(mesh, sumCorr, plusEqOp<vector>(), vector::zero);
+        syncTools::syncPointList(mesh, nCorr, plusEqOp<scalar>(), scalar(0));
+
+        forAll(pointsDisplacementI, pointI)
+        {
+            if (nCorr[pointI] > 0)
+            {
+                pointsDisplacementI[pointI] += sumCorr[pointI]/nCorr[pointI];
+            }
+        }
+    }
+
+    // Keep the points of symmetry, wedge and empty patches in their planes
+    pointConstraints::New(pointMesh::New(mesh))
+       .constrainDisplacement(pointsDisplacement);
+
     forAll(mesh.boundaryMesh(), patchI)
     {
-        if (isA<symmetryPolyPatch>(mesh.boundaryMesh()[patchI]))
-        {
-            // const labelList& meshPoints =
-            //     mesh().boundaryMesh()[patchI].meshPoints();
-
-            // if
-            // (
-            //     returnReduce(mesh().boundaryMesh()[patchI].size(), sumOp<int>())
-            // )
-            // {
-            //     continue;
-            // }
-
-            // const vector avgN =
-            //     gAverage(mesh().boundaryMesh()[patchI].pointNormals());
-
-            // const vector i(1, 0, 0);
-            // const vector j(0, 1, 0);
-            // const vector k(0, 0, 1);
-
-            // if (mag(avgN & i) > 0.95)
-            // {
-            //     forAll(meshPoints, pI)
-            //     {
-            //         pointDDI[meshPoints[pI]].x() = 0;
-            //     }
-            // }
-            // else if (mag(avgN & j) > 0.95)
-            // {
-            //     forAll(meshPoints, pI)
-            //     {
-            //         pointDDI[meshPoints[pI]].y() = 0;
-            //     }
-            // }
-            // else if (mag(avgN & k) > 0.95)
-            // {
-            //     forAll(meshPoints, pI)
-            //     {
-            //         pointDDI[meshPoints[pI]].z() = 0;
-            //     }
-            // }
-        }
-        else if (
+        if (
             isA<emptyPolyPatch>(mesh.boundaryMesh()[patchI])
             and keepFlatEmptyFaces)
         {
@@ -254,15 +408,42 @@ void Foam::mechanicsSubSolver::updateMesh
         }
     }
 
-    //- Calculate the new position of the displaced mesh points
-    vectorField pointsDisplaced = 
-        mesh.oldPoints()
-    +   pointsDisplacement.internalField();
+    //- Displaced points, kept in the plane of 2D meshes
+    tmp<pointField> tPoints
+    (
+        new pointField(points + pointsDisplacement.primitiveField())
+    );
 
     twoDPointCorrector twoDCorrector(mesh);
-    twoDCorrector.correctPoints(pointsDisplaced);
+    twoDCorrector.correctPoints(tPoints.ref());
+
+    return tPoints;
+}
+
+
+void Foam::mechanicsSubSolver::updateMesh
+(
+    fvMesh& mesh,
+    const volVectorField& movingD,
+    const bool& keepFlatEmptyFaces,
+    const surfaceVectorField* movingDf
+)
+{
+    Info << "Updating mesh with " << movingD.name() << "..." << endl;
 
     //- Move the points of the mesh to the new positions
+    const pointField pointsDisplaced
+    (
+        displacedPoints
+        (
+            mesh,
+            mesh.oldPoints(),
+            movingD,
+            keepFlatEmptyFaces,
+            movingDf
+        )
+    );
+
     mesh.movePoints(pointsDisplaced);
 
     mesh.moving(true);
@@ -279,7 +460,7 @@ void Foam::mechanicsSubSolver::updateMesh
 }
 
 
-void Foam::mechanicsSubSolver::checkWedges(fvMesh& mesh)
+void Foam::mechanicsSubSolver::checkWedges(const fvMesh& mesh)
 {
 /*********** Derived from solids4Foam ***********/
 
@@ -340,33 +521,30 @@ void Foam::mechanicsSubSolver::checkWedges(fvMesh& mesh)
             // Unit face normals on processor
             const vectorField nf = mesh.boundaryMesh()[patchI].faceNormals();
 
-            if (nf.size() == 0)
+            vector refNormal = vector::zero;
+
+            if (nf.size() > 0)
             {
-                FatalErrorIn("void Foam::mechanicsSubSolver::checkWedges() const")
-                    << "There are no faces on the wedge patch "
-                    << mesh.boundaryMesh()[patchI].name() << " on this processor:"
-                    << nl << "Every processor should have at least one face on "
-                    << "each wedge patch"
+                refNormal = nf[0];
+            }
+
+            reduce(refNormal, sumOp<vector>());
+
+            if (mag(refNormal) < SMALL)
+            {
+                FatalErrorInFunction
+                    << "On wedge patch " << mesh.boundaryMesh()[patchI].name()
+                    << " faces point in opposite directions - check wedge patch definition"
                     << abort(FatalError);
             }
 
-            // Check that all the wedge face normals point in the same direction
-
-            vector firstFaceNOnMasterProc = vector::zero;
-
-            if (Pstream::master())
-            {
-                firstFaceNOnMasterProc = nf[0];
-            }
-
-            // Sync in parallel so that all processors have the master vector
-            reduce(firstFaceNOnMasterProc, sumOp<vector>());
+            refNormal /= mag(refNormal);
 
             forAll(nf, faceI)
             {
-                if ((nf[faceI] & firstFaceNOnMasterProc) < 0)
+                if ((nf[faceI] & refNormal) < 0)
                 {
-                    FatalErrorIn("void Foam::mechanicsSubSolver::checkWedges() const")
+                    FatalErrorInFunction
                         << "On wedge patch "
                         << mesh.boundaryMesh()[patchI].name() << " there are at "
                         << "least two faces with unit normals in the opposite "
@@ -537,103 +715,7 @@ void Foam::mechanicsSubSolver::forceSummary()
 
 void Foam::mechanicsSubSolver::checkWedges() const
 {
-    const fvMesh& mesh = this->mesh();
-
-    label  nWedgePatches(0);
-    vector wedgeDirVec(vector::zero);
-
-    forAll(mesh.boundaryMesh(), patchI)
-    {
-        if (isA<wedgePolyPatch>(mesh.boundaryMesh()[patchI]))
-        {
-            const wedgePolyPatch& wpp = refCast<const wedgePolyPatch>
-            (
-                mesh.boundaryMesh()[patchI]
-            );
-
-            nWedgePatches++;
-            wedgeDirVec += cmptMag(wpp.centreNormal());
-        }
-    }
-
-    reduce(nWedgePatches, maxOp<label>());
-
-    if (nWedgePatches)
-    {
-        Info<< nl << "Axisymmetric case: disabling the solution in the "
-            << "out-of-plane direction" << endl;
-
-        // We will use const_cast to disable the out-of-plane direction
-        Vector<label>& solD = const_cast<Vector<label>&>(mesh.solutionD());
-
-        reduce(wedgeDirVec, sumOp<vector>());
-
-        wedgeDirVec /= mag(wedgeDirVec);
-
-        for (direction cmpt=0; cmpt<vector::nComponents; cmpt++)
-        {
-            if (wedgeDirVec[cmpt] > 1e-6)
-            {
-                solD[cmpt] = -1;
-
-                wordList dirs(3);
-                dirs[0] = "x";
-                dirs[1] = "y";
-                dirs[2] = "z";
-                Info<< "    out-of-plane direction: " << dirs[cmpt] << nl
-                    << endl;
-            }
-        }
-    }
-
-    // Check all the face normals are in the same direction on the wedge patches
-    // This is to avoid the case where a wedge patch is composed of two
-    // disconnected regions with one on the front and one on the back
-    forAll(mesh.boundaryMesh(), patchI)
-    {
-        if (isA<wedgePolyPatch>(mesh.boundaryMesh()[patchI]))
-        {
-            // Unit face normals on processor
-            const vectorField nf = mesh.boundaryMesh()[patchI].faceNormals();
-
-            if (nf.size() == 0)
-            {
-                FatalErrorIn("void Foam::mechanicsSubSolver::checkWedges() const")
-                    << "There are no faces on the wedge patch "
-                    << mesh.boundaryMesh()[patchI].name() << " on this processor:"
-                    << nl << "Every processor should have at least one face on "
-                    << "each wedge patch"
-                    << abort(FatalError);
-            }
-
-            // Check that all the wedge face normals point in the same direction
-
-            vector firstFaceNOnMasterProc = vector::zero;
-
-            if (Pstream::master())
-            {
-                firstFaceNOnMasterProc = nf[0];
-            }
-
-            // Sync in parallel so that all processors have the master vector
-            reduce(firstFaceNOnMasterProc, sumOp<vector>());
-
-            forAll(nf, faceI)
-            {
-                if ((nf[faceI] & firstFaceNOnMasterProc) < 0)
-                {
-                    FatalErrorIn("void Foam::mechanicsSubSolver::checkWedges() const")
-                        << "On wedge patch "
-                        << mesh.boundaryMesh()[patchI].name() << " there are at "
-                        << "least two faces with unit normals in the opposite "
-                        << "directions" << nl
-                        << "Please check that the wedge patches are correctly "
-                        << "defined"
-                        << abort(FatalError);
-                }
-            }
-        }
-    }
+    checkWedges(mesh());
 }
 
 
@@ -892,6 +974,39 @@ void Foam::mechanicsSubSolver::correctCylindrical()
     }
 }
 
+void Foam::mechanicsSubSolver::setupDf(const word& name)
+{
+    keepDf_ = true;
+
+    IOobject header
+    (
+        name,
+        mesh_.time().timeName(),
+        mesh_,
+        IOobject::NO_READ
+    );
+
+    if (header.typeHeaderOk<surfaceVectorField>(true))
+    {
+        Df_.reset
+        (
+            new surfaceVectorField
+            (
+                IOobject
+                (
+                    name,
+                    mesh_.time().timeName(),
+                    mesh_,
+                    IOobject::MUST_READ,
+                    IOobject::AUTO_WRITE
+                ),
+                mesh_
+            )
+        );
+    }
+}
+
+
 void Foam::mechanicsSubSolver::correctSpherical()
 {
     if (sphericalStress_)
@@ -1043,6 +1158,19 @@ void Foam::mechanicsSubSolver::correctSpherical()
     }
 }
 
+Foam::tmp<Foam::volTensorField>
+Foam::mechanicsSubSolver::sigmaExpGradPart
+(
+    const volTensorField& gradD
+) const
+{
+    const volScalarField& mu(mat_.mu());
+    const volScalarField& lambda(mat_.lambda());
+
+    return mu*gradD.T() - (mu + lambda)*gradD + lambda*tr(gradD)*I;
+}
+
+
 Foam::tmp<Foam::surfaceScalarField>
 Foam::mechanicsSubSolver::correctedTwoMuLambdaF
 (
@@ -1051,7 +1179,12 @@ Foam::mechanicsSubSolver::correctedTwoMuLambdaF
 {
     if (multiMaterialCorrection_)
     {
-        return harmonic(mesh()).interpolate(twoMuLambda);
+        // Half-cell (harmonic) where weightsGrad = 1, linear where 0
+        const surfaceScalarField& w = materialInterface_->weightsGrad();
+
+        return
+            w*harmonic(mesh()).interpolate(twoMuLambda)
+          + (1 - w)*linear<scalar>(mesh()).interpolate(twoMuLambda);
     }
     else
     {
@@ -1121,10 +1254,20 @@ Foam::mechanicsSubSolver::correctedGradD
         surfaceVectorField k = (nf - deltaf/(nf&deltaf));
         
         // Split sigmaExp into gradient and (in-elastic) strain parts
-        const volScalarField& mu(mat_.mu());
-        const volScalarField& lambda(mat_.lambda());
-        volTensorField sigmaExpGrad = mu*gradD.T() - (mu + lambda)*gradD + lambda*tr(gradD)*I;
-        volTensorField sigmaExpEps = sigmaExp - sigmaExpGrad;
+        const volTensorField sigmaExpGrad(sigmaExpGradPart(gradD));
+        const volTensorField sigmaExpEps(sigmaExp - sigmaExpGrad);
+
+        // Jump of the strain part across faces
+        const surfaceVectorField epsJump
+        (
+            nf & fv::uncorrectedSnGrad<tensor>(mesh()).snGrad(sigmaExpEps)
+        );
+
+        // Jump of the gradient part across faces
+        const surfaceVectorField gradJump
+        (
+            nf & fv::uncorrectedSnGrad<tensor>(mesh()).snGrad(sigmaExpGrad)
+        );
 
         // Interpolate the displacement field to the faces and apply
         // multi-material interface corrections
@@ -1134,22 +1277,43 @@ Foam::mechanicsSubSolver::correctedGradD
             ( 
                 fvc::interpolate(twoMuLambda*D, "interpolate(" + D.name() + ")")
                 + 
-                w_eps*beta*(1-beta)/(rDelta*rDelta)*
-                (
-                    (nf & fv::uncorrectedSnGrad<tensor>(mesh()).snGrad(sigmaExpEps))
-                )
+                w_eps*beta*(1-beta)/(rDelta*rDelta)*epsJump
                 +
                 w_grad*beta*(1-beta)/(rDelta*rDelta)*
                 (
-                    (nf & fv::uncorrectedSnGrad<tensor>(mesh()).snGrad(sigmaExpGrad)) 
+                    gradJump
                     + (k & fv::uncorrectedSnGrad<tensor>(mesh()).snGrad
                         ((twoMuLambda*gradD)()))
                 )
-            ) / fvc::interpolate(twoMuLambda, "interpolate(" + D.name() + ")") 
+            ) / fvc::interpolate(twoMuLambda, "interpolate(" + D.name() + ")")
         );
 
+        // Store the face displacement in the solvers that move the mesh
+        // with it
+        if (keepDf_ && Df_.valid())
+        {
+            Df_.ref() = Df;
+        }
+        else if (keepDf_)
+        {
+            Df_.reset
+            (
+                new surfaceVectorField
+                (
+                    IOobject
+                    (
+                        D.name() + "f",
+                        mesh_.time().timeName(),
+                        mesh_,
+                        IOobject::NO_READ,
+                        IOobject::AUTO_WRITE
+                    ),
+                    Df
+                )
+            );
+        }
+
         // Calculate gradient of displacement
-        
         tmp<volTensorField> tGrad
         (
             new volTensorField
@@ -1162,20 +1326,16 @@ Foam::mechanicsSubSolver::correctedGradD
                     IOobject::NO_READ,
                     IOobject::NO_WRITE
                 ),
-                // fvc::grad(Df) 
                 fvc::leastSquaresGradf(Df, D, "grad(D" + D.name() + ")")
             )
         );
-
-        volTensorField& tGradRef(tGrad.ref());
-
-        // fv::gaussGrad<vector>::correctBoundaryConditions(D, tGradRef);
 
         // Force x-y gradient for 1.5D simulations
         // The slice-wise constant epsilonZZ value  is then added by the 
         // correctModifiedPlaneStrain() function in rheology
         if(rheo_.modifiedPlaneStrain())
         {
+            volTensorField& tGradRef(tGrad.ref());
             tensor planeStrainTensor = Foam::tensor(1, 0, 0, 0, 1, 0, 0, 0, 0);
             tGradRef = (planeStrainTensor & (tGradRef & planeStrainTensor));
         }
@@ -1234,6 +1394,79 @@ Foam::mechanicsSubSolver::correctedGradDD
 }
 
 
+Foam::tmp<Foam::surfaceVectorField>
+Foam::mechanicsSubSolver::multiMaterialSigmaExpFlux
+(
+    const volTensorField& sigmaExp,
+    const volScalarField& twoMuLambda,
+    const surfaceScalarField& twoMuLambda_f,
+    const volTensorField& gradD
+) const
+{
+    // Normal vectors
+    surfaceVectorField nf = mesh().Sf()/mesh().magSf();
+
+    // Delta vectors
+    surfaceVectorField deltaf = mesh().delta();
+
+    // Non-orthogonal correction vectors
+    surfaceVectorField k = (nf - deltaf/(nf&deltaf));
+
+    // Reverse-linear interpolated surface gradient
+    surfaceTensorField gradDf =
+        reverseLinear<tensor>(mesh()).interpolate(gradD);
+
+    // Face weights: half-cell model where 1, linear interpolation where 0
+    const surfaceScalarField& wEps = materialInterface_->weightsEps();
+    const surfaceScalarField& wGrad = materialInterface_->weightsGrad();
+
+    // Split sigmaExp into gradient and (in-elastic) strain parts
+    // (boundary values of sigmaExp come from the boundary strains)
+    const volTensorField sigmaExpGrad(sigmaExpGradPart(gradD));
+    const volTensorField sigmaExpEps(sigmaExp - sigmaExpGrad);
+
+    // Half-cell value: compliance-weighted (reverse-linear) average
+    const surfaceScalarField gammaH
+    (
+        harmonic(mesh()).interpolate(twoMuLambda)
+    );
+    const reverseLinear<tensor> revLin(mesh());
+    const linear<tensor> lin(mesh());
+
+    surfaceTensorField sigma_f
+    (
+        wEps*gammaH*revLin.interpolate(sigmaExpEps/twoMuLambda)
+      + (1 - wEps)*lin.interpolate(sigmaExpEps)
+      + wGrad*gammaH*revLin.interpolate(sigmaExpGrad/twoMuLambda)
+      + (1 - wGrad)*lin.interpolate(sigmaExpGrad)
+    );
+
+    return
+        (mesh().Sf() & sigma_f)
+      + wGrad*twoMuLambda_f*mesh().magSf()*(k & gradDf);
+}
+
+
+Foam::tmp<Foam::surfaceVectorField>
+Foam::mechanicsSubSolver::multiMaterialLaplacianFlux
+(
+    const surfaceScalarField& twoMuLambda_f,
+    const volVectorField& D
+) const
+{
+    // Same face terms as fvmLaplacianD (uncorrected snGrad plus the
+    // non-orthogonal correction where weightsGrad < 1)
+    const surfaceScalarField& w = materialInterface_->weightsGrad();
+
+    return
+        twoMuLambda_f*mesh().magSf()
+       *(
+            fv::uncorrectedSnGrad<vector>(mesh()).snGrad(D)
+          + (1 - w)*fv::correctedSnGrad<vector>(mesh()).correction(D)
+        );
+}
+
+
 Foam::tmp<Foam::fvVectorMatrix>
 Foam::mechanicsSubSolver::fvmLaplacianD
 (
@@ -1261,9 +1494,24 @@ Foam::mechanicsSubSolver::fvmLaplacianD
         tmp<fv::snGradScheme<vector>> 
         tsnGradScheme(new fv::uncorrectedSnGrad<vector>(mesh()));
 
-        return fv::gaussLaplacianScheme<vector, scalar>(
-            mesh(), tinterpGammaScheme, tsnGradScheme).fvmLaplacian
-            (twoMuLambda_f, D);
+        tmp<fvVectorMatrix> tEqn
+        (
+            fv::gaussLaplacianScheme<vector, scalar>(
+                mesh(), tinterpGammaScheme, tsnGradScheme).fvmLaplacian
+                (twoMuLambda_f, D)
+        );
+
+        // Non-orthogonal part of the corrected snGrad where weightsGrad < 1
+        // (where weightsGrad = 1 it is in the explicit k-term instead)
+        const surfaceScalarField& w = materialInterface_->weightsGrad();
+
+        tEqn.ref() += fvc::div
+        (
+            (1 - w)*twoMuLambda_f*mesh().magSf()
+           *fv::correctedSnGrad<vector>(mesh()).correction(D)
+        );
+
+        return tEqn;
     }
     else
     {
@@ -1505,6 +1753,7 @@ Foam::mechanicsSubSolver::mechanicsSubSolver
     initialAbsErr_(0.0),
     refCell_(-1),
     multiMaterialCorrection_(false),
+    keepDf_(false),
     forceSummary_(false),
     cylindricalStress_(false),
     sphericalStress_(false)

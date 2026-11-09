@@ -7,5 +7,6 @@ patchScalarFieldValue/patchScalarFieldValue.C
 fgr/fgr.C
 fpRelease/fpRelease.C
 rodPressure/rodPressure.C
+weibullFailure/weibullFailure.C
 
 LIB = $(FOAM_USER_LIBBIN)/libFFNFunctionObjects

@@ -1,0 +1,101 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2512                                  |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      solverDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+thermalSolver   fromLatestTime;
+
+mechanicsSolver smallStrain;
+
+neutronicsSolver fromLatestTime;
+
+elementTransport fromLatestTime;
+
+materialProperties byZone;
+
+rheology        byMaterial;
+
+heatSource      fromLatestTime;
+
+burnup          fromLatestTime;
+
+fastFlux        fromLatestTime;
+
+fgr             none;
+
+gapGas          none;
+
+sliceMapper     none;
+
+corrosion       fromLatestTime;
+
+globalOptions
+{
+    reactorType     none;
+    pinDirection    ( 0 0 1 );
+}
+
+thermalSolverOptions
+{
+    heatFluxSummary off;
+}
+
+rheologyOptions
+{
+    thermalExpansion off;
+}
+
+mechanicsSolverOptions
+{
+    forceSummary    off;
+    cylindricalStress off;
+}
+
+materials
+{
+    fuel
+    {
+        type            constant;
+
+        rho             rho         [1 -3 0 0 0]    10960;
+        Cp              Cp          [0 2 -2 -1 0]   300;
+        k               k           [1 1 -3 -1 0]   3;
+        emissivity      emissivity  [0 0 0 0 0]     0.8;
+        E               E           [1 -1 -2 0 0]   2e11;
+        nu              nu          [0 0 0 0 0]     0.3;
+        alpha           alpha       [0 0 0 0 0]     0;
+        Tref            Tref        [0 0 0 1 0]     300;
+
+        constitutiveLaw
+        {
+            type        elasticity;
+        }
+
+        // Crack band width = cell size (0.5 mm), above the 0.35 mm snap-back
+        // limit of linear softening; Allrun switches softening to abrupt for
+        // the second run
+        damage
+        {
+            type                    smearedCracking;
+            crackingStress          130e6;
+            fractureEnergy          11;
+            softening               linear;
+            snapBack                reduceStrength;
+            convergenceTolerance    1e-9;
+        }
+    }
+}
+
+// ************************************************************************* //

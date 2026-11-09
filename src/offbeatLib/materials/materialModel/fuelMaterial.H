@@ -121,6 +121,9 @@ protected:
         //- Field oxygenMetal ratio
         volScalarField& oxygenMetalRatio_;
 
+        //- Carbon to metal ratio (UCO kernels)
+        const scalar CM_;
+
         //- Density Fraction
         const scalar densityFrac_;
 
@@ -163,6 +166,12 @@ public:
         virtual scalar oxygenMetalRatio() const
         {
             return OM_;
+        }
+
+        //- Return the carbon to metal ratio
+        virtual scalar carbonMetalRatio() const
+        {
+            return CM_;
         }
 
         //- Return dict with HM constituents of fuel

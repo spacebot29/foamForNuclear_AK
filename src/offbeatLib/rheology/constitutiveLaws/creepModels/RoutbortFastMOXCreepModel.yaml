@@ -11,7 +11,10 @@ options:
     type: word
     required: false
     default: Q
-    description: Name of the volumetric heat source field (W/m³) in the mesh.
+    description: |
+      Name of the volumetric heat source field (W/m³) in the mesh. The
+      fission rate is the heat source divided by `energyPerFission` of
+      `globalOptions` (default 3.2e-11 J).
 
   - key: grainRadiusName
     type: word

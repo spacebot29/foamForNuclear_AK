@@ -22,7 +22,8 @@ REFDIR = os.path.join(HERE, "..", "reference_figures")
 s_per_h = 3600.0
 
 REFERENCE_FIGS = {
-    frozenset({"case_3a", "case_3b", "case_3c", "case_3d", "case_3e"}): dict(
+    frozenset({"case_3a", "case_3b", "case_3c", "case_3d", "case_3e",
+               "case_3a_G2", "case_3a_fresco"}): dict(
         file=os.path.join(REFDIR, "case_3_fractional_Cs_0h_400h_1e-8_1_log.png"),
         xlim=(0, 400),
         ylim=(1e-8, 1),
@@ -47,6 +48,14 @@ _OVERLAY_STYLE = {
     "case_3c": dict(color="black", ls=":",               lw=2.5),
     "case_3d": dict(color="black", ls=(0, (5, 2)),       lw=2.5),
     "case_3e": dict(color="black", ls=(0, (3, 1, 1, 1)), lw=2.5),
+    # SiC Cs diffusion variants (see _config.py)
+    "case_3a_G2":     dict(color="tab:orange",  ls="--", lw=2.0),
+    "case_3a_fresco": dict(color="tab:purple", ls="--", lw=2.0),
+}
+
+_OVERLAY_LABEL = {
+    "case_3a_G2":     "case_3a, D_SiC of Eq. 10.9 (Γ = 2)",
+    "case_3a_fresco": "case_3a, D_SiC used by FRESCO-II (1.477e-16 at 1600 °C)",
 }
 
 
@@ -151,7 +160,8 @@ def post_overlay(case_data, ref):
         style = _OVERLAY_STYLE.get(case_id, dict(color="black", ls="--", lw=2.5))
         for fracs in data.values():
             y = np.log10(np.where(fracs > 0, fracs, np.nan)) if is_log else fracs
-            ax.plot(times / s_per_h, y, **style, label=case_id, zorder=2)
+            ax.plot(times / s_per_h, y, **style,
+                    label=_OVERLAY_LABEL.get(case_id, case_id), zorder=2)
     ax.set_xlim(ref["xlim"])
     ax.set_ylim(plot_ylim)
     ax.set_xticks(np.arange(ref["xlim"][0], ref["xlim"][1] + 1, ref["xtick_step"]))
@@ -162,7 +172,8 @@ def post_overlay(case_data, ref):
     ax.set_xlabel(ref["xlabel"])
     ax.set_ylabel(ref["ylabel"])
     ax.set_title("IAEA FP diffusion — cases 3a–3e (overlay)")
-    ax.legend(fontsize=8, loc="lower right")
+    # Legend below the axes so it does not hide the reference curves
+    ax.legend(fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.13), ncol=2)
     os.makedirs("figures", exist_ok=True)
     stem = os.path.splitext(os.path.basename(ref["file"]))[0]
     out = os.path.join("figures", f"{stem}_overlay.png")

@@ -1,0 +1,99 @@
+#!/bin/bash
+# Functions shared by Allrun here and by
+# testCases/smearedCrackingRobustness/Allrun (need RunFunctions)
+
+timeStepInitiation()
+{
+    # New cracks start only at the beginning of a time step, with a 2 s step
+    # after each start; adaptive steps otherwise, fitted to the 500 s output
+    # times
+    sed -i "s/^\( *fractureEnergy .*\)$/\1\n            initiation              { type timeStep; maxDeltaT 2; }/" \
+        $1/constant/solverDict
+    sed -i "s/^adjustTimeStep .*/adjustTimeStep  true;\nmaxDeltaT       50;\nminDeltaT       0.1;\nmaxRelativeDeltaTIncrease 10;/; \
+        s/^writeControl .*/writeControl    adjustableRunTime;/" $1/system/controlDict
+}
+
+mirror()
+{
+    # Mirror the mesh of case $1 about the plane through the axis with
+    # normal $2
+    cat > $1/system/mirrorMeshDict <<MIRROR
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      mirrorMeshDict;
+}
+
+planeType           pointAndNormal;
+
+pointAndNormalDict
+{
+    point   (0 0 0);
+    normal  $2;
+}
+
+planeTolerance      1e-06;
+MIRROR
+    runApplication -s $1$3 -o mirrorMesh -overwrite -case $1
+}
+
+allCellsZone()
+{
+    # mirrorMesh leaves the new cells out of the fuel cell zone: rebuild it
+    cat > $1/system/topoSetDict <<TOPOSET
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      topoSetDict;
+}
+
+actions
+(
+    {
+        name    fuel;
+        type    cellSet;
+        action  new;
+        source  boxToCell;
+        box     (-1 -1 -1) (1 1 1);
+    }
+    {
+        name    fuel;
+        type    cellZoneSet;
+        action  new;
+        source  setToCellZone;
+        set     fuel;
+    }
+);
+TOPOSET
+    runApplication -s $1 -o topoSet -case $1
+}
+
+fullDisk()
+{
+    # Mesh case $1 as the full disk (the quarter mirrored twice). No
+    # displacement constraint is left: one cell is pinned, which fixes the
+    # rigid translation, and the mean rigid rotation is removed after each
+    # solve; neither loads the disk
+    sed -i "s/^\( *referencePairs *\).*;/\1( (0 (0 0 0)) );\n    removeRigidRotation true;/" \
+        $1/system/fvSolution
+
+    runApplication -s $1 -o blockMesh -case $1
+    mirror $1 "(1 0 0)" x
+    mirror $1 "(0 1 0)" y
+    allCellsZone $1
+}
+
+extrude()
+{
+    # Case $1 as a 3D cylinder of $2 layers of cells, 0.2 mm each, between
+    # two planes that slide but do not move axially (plane strain)
+    sed -i "s/^t .*/t       #eval{ 0.2*$2 };/; s/ 1) simpleGrading/ $2) simpleGrading/; \
+        s/type empty;/type patch;/" $1/system/blockMeshDict
+    sed -i "s/^\( *\)type  *empty;/\1type            fixedDisplacementZeroShear;\n\1value           uniform (0 0 0);/" \
+        $1/0/D
+    sed -i "s/^\( *type  *\)empty;/\1zeroGradient;/" $1/0/T
+}

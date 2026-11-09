@@ -62,9 +62,9 @@ checkCeiling() {   # label, computed, ceiling(percentage points)
 }
 
 baselineSS_RC=1.103987
-baselineSS_MM=1.024173
+baselineSS_MM=1.968072
 baselineLS_RC=17.897673
-baselineLS_MM=1.456558
+baselineLS_MM=0.441600
 
 STATUS=0
 checkSnapshot "SmallStrain/RhieChow snapshot"      "$maxRelErrSS_RC" "$baselineSS_RC" 0.01 || STATUS=1

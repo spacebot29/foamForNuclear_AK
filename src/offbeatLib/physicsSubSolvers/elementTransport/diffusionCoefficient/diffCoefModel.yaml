@@ -11,7 +11,7 @@ options:
     default: GREAT
     description: |
       Simulated time (s) at which this layer is considered failed. After
-      failure the diffusion coefficient is set to a very large value,
+      failure the diffusion coefficient is set to 1e-6 m²/s,
       effectively removing the diffusion barrier. Used to model SiC or PyC
       layer failure in TRISO fuel particles.
 

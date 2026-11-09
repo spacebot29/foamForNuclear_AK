@@ -15,66 +15,63 @@ FoamFile
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-//- Thermal and Mechanical solver selection:
-thermalSolver           constant;
-mechanicsSolver         constant;
-neutronicsSolver        none;
-elementTransport        none;
+thermalSolver
+{
+    type                constant;
+}
 
-//- Material and rhelogy treatment:
-materialProperties      byZone;
-rheology                byMaterial;
+mechanicsSolver
+{
+    type                constant;
+}
 
-heatSource              fromLatestTime;
-burnup                  constant;
-fastFlux                constant;
-gapGas                  none;
-fgr                     none;
-sliceMapper             byMaterial;
-corrosion               byPatch;
+rheology
+{
+    type                byMaterial;
+    modifiedPlaneStrain off;
+}
+
+burnup
+{
+    type                constant;
+}
+
+fastFlux
+{
+    type                constant;
+}
+
+sliceMapper
+{
+    type                byMaterial;
+}
+
+corrosion
+{
+    cladOuter
+    {
+        type        oxideLayer;
+
+        kinetics    MatproCorrosBwr;
+    }
+}
 
 globalOptions
 {
-    pinDirection            (0 0 1);
-    reactorType             "LWR";
-}
-
-rheologyOptions
-{
-    modifiedPlaneStrain  off;
-}
-
-corrosionOptions
-{
-    patches
-    {
-        cladOuter
-        {
-            corrosionModel ZircaloyOuterCorrosion;
-            oxidationKineticsModel MATPRO-CORROS-BWR|Cathcart-Pawel-Prater-Courtright;
-        }
-    }
+    pinDirection        (0 0 1);
+    reactorType         "LWR";
 }
 
 materials
 {
     cladding
     {
-        material                zircaloy;
-        Tref                    Tref [ 0 0 0 1 0 ] 293;
+        type                        Zircaloy;
+        nSlices                     1;
 
-        nSlices                 1;
-
-        rheologyModel   misesPlasticCreep;
-        rheologyModelOptions
+        constitutiveLaw
         {
-            plasticStrainVsYieldStress table
-            (
-                (0    250e6)
-            );
-
-            creepModel LimbackCreepModel;
-            relax 1.0;
+            type                    elasticity;
         }
     }
 }

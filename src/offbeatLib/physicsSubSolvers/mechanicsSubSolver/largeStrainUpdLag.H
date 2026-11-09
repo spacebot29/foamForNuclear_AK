@@ -117,6 +117,11 @@ protected:
         //- Relative Jacobian: Jacobian of the relative deformation gradient
         volScalarField relJ_;
 
+        //- Face force (Sf & traction) at the end of the step: the old part of
+        //  the face traction in the incremental multi-material equation
+        //  (written for restarts)
+        surfaceVectorField faceForce_;
+
         //- Reference mesh read from the initial points. The remaining elements 
         //- of the mesh (i.e. the connectivity) can be derived from the main 
         //- mesh.
@@ -197,7 +202,8 @@ public:
             (
                 mesh_, 
                 DD_,
-                !rheo_.modifiedPlaneStrain()
+                !rheo_.modifiedPlaneStrain(),
+                Df_.valid() ? Df_.get() : nullptr
             );
         }; 
 

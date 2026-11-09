@@ -28,30 +28,8 @@ Description
     TSSP model for the pure Zirconium inner liner
     From Une et al.(2004) https://doi.org/10.1080/18811248.2004.9715569
 
-Usage
-
-    \verbatim
-    elementTransportOptions
-    {
-        ...
-
-        HSolverOptions
-        {
-            ...
-            materials
-            {
-                cladding
-                {
-                    TSSpModel   TSSpUneZr2;
-                }
-                liner
-                {
-                    TSSpModel   TSSpUneZrLiner;
-                }
-            }
-        }
-    }
-    \endverbatim
+    \par Documentation
+        See TSSpUneZrLiner.yaml for full options reference.
 
 SourceFiles
     TSSpUneZrLiner.C
@@ -100,7 +78,7 @@ protected:
 public:
  
     //- Runtime type information
-    TypeName("TSSpUneZrLiner");
+    TypeName("UneZrLiner");
 
     // Constructors
 

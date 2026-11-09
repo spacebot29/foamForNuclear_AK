@@ -15,6 +15,8 @@ OpenFOAMNumerics/faceAreaWeightAMIOFFBEAT/advancingFrontAMIOFFBEAT.C
 OpenFOAMNumerics/faceAreaWeightAMIOFFBEAT/advancingFrontAMIOFFBEATParallelOps.C
 OpenFOAMNumerics/faceAreaWeightAMIOFFBEAT/faceAreaWeightAMIOFFBEAT.C
 
+OpenFOAMNumerics/interpolationSchemes/harmonicTensor/harmonicTensor.C
+
 OpenFOAMNumerics/logVolFields/eig3.C
 OpenFOAMNumerics/logVolFields/eig3Field.C
 OpenFOAMNumerics/logVolFields/logVolFields.C
@@ -137,6 +139,8 @@ damageModel = $(materialModel)/damageModel
 $(damageModel)/damageModel.C
 $(damageModel)/mazarsDamageModel.C
 $(damageModel)/isotropicCracking.C
+$(damageModel)/smearedCracking.C
+$(damageModel)/smearedCrackingAxisymmetric.C
 
 behavioralModels = $(materialModel)/behavioralModels
 
@@ -206,6 +210,7 @@ $(constitutiveLaws)/creepModels/Steel1515TiAim1Tobbe.C
 $(constitutiveLaws)/creepModels/TobbeDINCreepModel.C
 $(constitutiveLaws)/creepModels/MatproCreepModel.C
 $(constitutiveLaws)/creepModels/creepModel.C
+$(constitutiveLaws)/creepModels/linearIrradiationCreepModel.C
 $(constitutiveLaws)/creepModels/ParfumeBufferCreepModel.C
 $(constitutiveLaws)/creepModels/ParfumePyCCreepModel.C
 $(constitutiveLaws)/creepModels/MonolithicSiCCreepModel.C
@@ -322,6 +327,9 @@ $(TSSdModels)/TSSdMcMinn.C
 $(TSSdModels)/TSSdKammenzind.C
 $(TSSdModels)/TSSdMerlino.C
 $(TSSdModels)/TSSdGeneric.C
+$(TSSdModels)/TSSdDXD4Liner.C
+$(TSSdModels)/TSSdUneZr2.C
+$(TSSdModels)/TSSdUneZrLiner.C
 
 TSSpModels = $(hydrogenTransportModels)/TSSpModel
 $(TSSpModels)/TSSpModel.C
@@ -331,6 +339,9 @@ $(TSSpModels)/TSSpKammenzind.C
 $(TSSpModels)/TSSpMerlinoExp.C
 $(TSSpModels)/TSSpMerlinoValue.C
 $(TSSpModels)/TSSpGeneric.C
+$(TSSpModels)/TSSpDXD4Liner.C
+$(TSSpModels)/TSSpUneZr2.C
+$(TSSpModels)/TSSpUneZrLiner.C
 
 HDiffusionCoefficientModels = $(hydrogenTransportModels)/HDiffusionCoefficientModel
 $(HDiffusionCoefficientModels)/HDiffusionCoefficientModel.C
@@ -358,18 +369,22 @@ topoChanger = corrosion/layerAdditionRemovalPolyTopoChanger
 $(topoChanger)/layerAdditionRemovalPolyTopoChanger.C
 
 corrosion/corrosion.C
-corrosion/corrosionByPatch.C
 corrosionModel = corrosion/corrosionModel
-$(corrosionModel)/ZircaloyOuterCorrosion.C
+$(corrosionModel)/oxideLayer.C
 $(corrosionModel)/corrosionModel.C
 $(corrosionModel)/oxidationKineticsModel/oxidationKineticsModel.C
-$(corrosionModel)/oxidationKineticsModel/oxidationKineticsModels.C
+$(corrosionModel)/oxidationKineticsModel/lowTemperatureOxidationKineticsModel.C
 $(corrosionModel)/oxidationKineticsModel/BakerJust.C
 $(corrosionModel)/oxidationKineticsModel/CathcartPawelPraterCourtright.C
-$(corrosionModel)/oxidationKineticsModel/EPRI_KWU_CE.C
+$(corrosionModel)/oxidationKineticsModel/EpriKwuCe.C
 $(corrosionModel)/oxidationKineticsModel/LeistikovPraterCourtright.C
-$(corrosionModel)/oxidationKineticsModel/MATPRO_CORROS.C
-$(corrosionModel)/oxidationKineticsModel/EPRI_SLI.C
+$(corrosionModel)/oxidationKineticsModel/MatproCorros.C
+$(corrosionModel)/oxidationKineticsModel/EpriSli.C
+$(corrosionModel)/oxidationKineticsModel/noOxidationKineticsModel.C
+$(corrosionModel)/oxideConductivityModel/oxideConductivityModel.C
+$(corrosionModel)/oxideConductivityModel/constantOxideConductivity.C
+$(corrosionModel)/oxideConductivityModel/KingeryOxideConductivity.C
+$(corrosionModel)/oxideConductivityModel/MATPROOxideConductivity.C
 
 fastFlux/fastFlux.C
 fastFlux/constantFastFlux.C
@@ -418,6 +433,7 @@ fvPatchFields/temperatureCoupled/resistiveGapFvPatchScalarField.C
 fvPatchFields/temperatureCoupled/fuelRodGapFvPatchScalarField.C
 fvPatchFields/temperatureCoupled/fuelRodGapFalconFvPatchScalarField.C
 fvPatchFields/temperatureCoupled/trisoGapFvPatchScalarField.C
+fvPatchFields/concentrationCoupled/concentrationCoupledFvPatchScalarField.C
 
 fvPatchFields/fixedTemperature/fixedTemperatureFvPatchScalarField.C
 fvPatchFields/fixedTemperature/timeDependentTemperatureFvPatchScalarField.C
@@ -464,7 +480,7 @@ fvPatchFields/extrapolatedFixedValue/extrapolatedFixedValueFvPatchScalarField.C
 
 fvPatchFields/zeroCurrent/zeroCurrentActinidesRedistributionFvPatchScalarField.C
 fvPatchFields/zeroCurrent/porosityOutletFvPatchScalarField.C
-fvPatchFields/zeroCurrent/hydrogenTransportFvPatchScalarField.C
+fvPatchFields/zeroCurrent/hydrogenIngressFvPatchScalarField.C
 fvPatchFields/zeroCurrent/oxidePickupFractionFvPatchScalarField.C
 
 fvPatchFields/resistiveLayer/resistiveLayerFvPatchScalarField.C

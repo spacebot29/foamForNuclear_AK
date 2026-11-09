@@ -28,32 +28,8 @@ Description
     TSSP model for the DXD4 outer liner
     From Gong et al.(2019) https://doi.org/10.1016/j.jnucmat.2019.151757
 
-Usage
-
-    \verbatim
-    elementTransportOptions
-    {
-        ...
-
-        HSolverOptions
-        {
-            ...
-            materials
-            {
-                cladding
-                {
-                    TSSdModel   TSSdKammenzind;
-                    TSSpModel   TSSpKammenzind;
-                }
-                liner
-                {
-                    TSSdModel   TSSdDXD4Liner;
-                    TSSpModel   TSSpDXD4Liner;
-                }
-            }
-        }
-    }
-    \endverbatim
+    \par Documentation
+        See TSSpDXD4Liner.yaml for full options reference.
 
 SourceFiles
     TSSpDXD4Liner.C
@@ -102,7 +78,7 @@ protected:
 public:
  
     //- Runtime type information
-    TypeName("TSSpDXD4Liner");
+    TypeName("DXD4Liner");
 
     // Constructors
 
