@@ -1,0 +1,126 @@
+#!/bin/bash
+cd ${0%/*} || exit 1    # Run from this directory
+set -o pipefail
+
+# Source tutorial run functions
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"
+. ./diskFunctions
+
+uniformStrength()
+{
+    # Remove the Weibull lines of the damage dictionary
+    sed -i "/weibullModulus\|weibullReferenceVolume\|seed  /d" \
+        $1/constant/solverDict
+}
+
+axisymmetricDamage()
+{
+    # $2 smeared radial cracks on the wedge, extra damage entries in $3
+    sed -i "s/^\( *type *\)smearedCracking;/\1smearedCrackingAxisymmetric;/; \
+        s/^\( *fractureEnergy .*\)$/\1\n            nRadialCracks           $2;$3/" \
+        $1/constant/solverDict
+}
+
+modifiedPlaneStrain()
+{
+    # Zero net axial force on the slice instead of zero axial strain
+    sed -i "s/^sliceMapper .*/sliceMapper     byMaterial;/; \
+        s/^\( *thermalExpansion on;\)$/\1\n    modifiedPlaneStrain on;\n    springModulus   0;\n    coolantPressureList\n    {\n        values  ( (0 0) (1e10 0) );\n    }/" \
+        $1/constant/solverDict
+}
+
+# Each run is a copy of baseCase with a few changes
+
+# 1) Onset: uniform cracking stress, dT up to 80 K in 10 K steps, then 1 K
+rm -rf onset
+cp -r baseCase onset
+uniformStrength onset
+sed -i "s/^endTime .*/endTime         800;/; s/^deltaT .*/deltaT          100;/; \
+    s/^writeInterval .*/writeInterval   100;/" onset/system/controlDict
+
+runApplication -s onset -o blockMesh -case onset
+runApplication -s onset -o postProcess -func writeCellCentres -time 0 \
+    -case onset
+runApplication -s onset1 -o offbeat -case onset
+
+sed -i "s/^startFrom .*/startFrom       latestTime;/; \
+    s/^endTime .*/endTime         1000;/; s/^deltaT .*/deltaT          10;/; \
+    s/^writeInterval .*/writeInterval   10;/" onset/system/controlDict
+runApplication -s onset2 -o offbeat -case onset
+
+# 2) Macro: Weibull cracking stress, discrete cracks one cell wide, new
+#    cracks only at the start of a time step
+rm -rf macro
+cp -r baseCase macro
+timeStepInitiation macro
+
+runApplication -s macro -o blockMesh -case macro
+runApplication -s macro -o postProcess -func writeCellCentres -time 0 \
+    -case macro
+runApplication -s macro -o offbeat -case macro
+
+# 3) Micro: same slice as a 1D wedge, cracks smeared over the circumference;
+#    gps: abrupt, generalized plane strain (modifiedPlaneStrain)
+for variant in abrupt linear gps
+do
+    case=micro_$variant
+    rm -rf $case
+    cp -r baseCase $case
+    mv $case/system/blockMeshDict.wedge $case/system/blockMeshDict
+
+    uniformStrength $case
+
+    if [ $variant = linear ]
+    then
+        axisymmetricDamage $case 12 "\n            snapBack                reduceStrength;"
+    else
+        # Default for radial cracks: snapBack abrupt
+        axisymmetricDamage $case 12 ""
+    fi
+
+    if [ $variant = gps ]
+    then
+        modifiedPlaneStrain $case
+    fi
+
+    runApplication -s $case -o blockMesh -case $case
+    runApplication -s $case -o postProcess -func writeCellCentres -time 0 \
+        -case $case
+    runApplication -s $case -o offbeat -case $case
+done
+
+# 4) Eight resolved cracks on the full disk (0.2 mm cells): cracking stress
+#    of baseCase on 8 radial rows of cells, ten times higher elsewhere; the
+#    same on a 3D cylinder of two layers in plane strain; and on the wedge
+#    with 8 smeared radial cracks
+rm -rf full_N8 full_N8_3D micro_N8
+for case in full_N8 full_N8_3D
+do
+    cp -r baseCase $case
+    uniformStrength $case
+    timeStepInitiation $case
+    sed -i "s/^nT .*/nT      15;/; s/^nR .*/nR      15;/" \
+        $case/system/blockMeshDict
+    [ $case = full_N8_3D ] && extrude $case 2
+    fullDisk $case
+    runApplication -s $case -o postProcess -func writeCellCentres -time 0 \
+        -case $case
+    runApplication -s $case -o postProcess -func writeCellVolumes -time 0 \
+        -case $case
+    python3 crackPaths.py $case 8 > log.crackPaths.$case 2>&1
+    runApplication -s $case -o offbeat -case $case
+done
+
+cp -r baseCase micro_N8
+mv micro_N8/system/blockMeshDict.wedge micro_N8/system/blockMeshDict
+uniformStrength micro_N8
+axisymmetricDamage micro_N8 8 ""
+runApplication -s micro_N8 -o blockMesh -case micro_N8
+runApplication -s micro_N8 -o postProcess -func writeCellCentres -time 0 \
+    -case micro_N8
+runApplication -s micro_N8 -o offbeat -case micro_N8
+
+python3 test.py | tee results
+exit $?
+
+#------------------------------------------------------------------------------

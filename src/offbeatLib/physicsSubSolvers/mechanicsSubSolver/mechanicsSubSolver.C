@@ -161,6 +161,109 @@ void Foam::mechanicsSubSolver::relax
 }
 
 
+void Foam::mechanicsSubSolver::removeRigidRotation(volVectorField& D)
+{
+    const fvMesh& mesh = D.mesh();
+
+    // A wedge turns the radial direction into the axial one: a rotation about
+    // the empty axis is not rigid there. A 1D mesh has no rotation to remove
+    forAll(mesh.boundaryMesh(), patchI)
+    {
+        if (isA<wedgePolyPatch>(mesh.boundaryMesh()[patchI]))
+        {
+            FatalErrorInFunction
+                << "removeRigidRotation is not available on wedge "
+                << "(axisymmetric) meshes."
+                << exit(FatalError);
+        }
+    }
+
+    const Vector<label>& solD = mesh.solutionD();
+    const label nSolD =
+        label(solD.x() > 0) + label(solD.y() > 0) + label(solD.z() > 0);
+
+    if (nSolD < 2)
+    {
+        FatalErrorInFunction
+            << "removeRigidRotation is not available on 1D meshes."
+            << exit(FatalError);
+    }
+
+    // Rotation about a fixed or symmetry boundary rotates the cells but not
+    // the patch values, which gives a false strain next to the patch
+    static bool warned = false;
+
+    if (!warned)
+    {
+        warned = true;
+
+        forAll(D.boundaryField(), patchI)
+        {
+            if
+            (
+                D.boundaryField()[patchI].fixesValue()
+             || isA<symmetryPolyPatch>(mesh.boundaryMesh()[patchI])
+            )
+            {
+                WarningInFunction
+                    << "removeRigidRotation with fixed-value or symmetry patch "
+                    << mesh.boundaryMesh()[patchI].name()
+                    << ": the rotation is removed from the cells but not "
+                    << "from the patch values, which gives a false strain "
+                    << "near the patch."
+                    << endl;
+
+                break;
+            }
+        }
+    }
+
+    const scalarField& V = mesh.V().field();
+    vectorField& d = D.primitiveFieldRef();
+
+    const scalar sumV = gSum(V);
+    const vector c = gSum(V*mesh.C().primitiveField())/sumV;
+    const vector dMean = gSum(V*d)/sumV;
+    const vectorField rc(mesh.C().primitiveField() - c);
+
+    // Rotation omega whose field omega ^ rc has the same angular momentum
+    // about c as D: I & omega = sum V rc ^ D
+    const symmTensor I
+    (
+        gSum(V*(magSqr(rc)*symmTensor::I - sqr(rc)))
+    );
+    const vector L = gSum(V*(rc ^ (d - dMean)));
+
+    vector omega = Zero;
+
+    if (nSolD == 3)
+    {
+        omega = inv(I) & L;
+    }
+    else
+    {
+        // Planar 2D: rotation about the empty axis only
+        direction ax = 0;
+
+        for (direction i = 0; i < 3; i++)
+        {
+            if (solD[i] < 0)
+            {
+                ax = i;
+            }
+        }
+
+        const scalar Iax = (ax == 0) ? I.xx() : (ax == 1) ? I.yy() : I.zz();
+
+        omega[ax] = L[ax]/Iax;
+    }
+
+    d -= (omega ^ rc);
+
+    D.correctBoundaryConditions();
+}
+
+
 void Foam::mechanicsSubSolver::updateMesh
 (
     fvMesh& mesh,

@@ -1,0 +1,81 @@
+description: |
+  Smeared crack model for axisymmetric meshes (1D wedge, 1.5D, r-z), where
+  the hoop direction is not resolved. It extends `smearedCracking`; all its
+  options apply.
+
+  Three crack types are distinguished by their normal:
+
+  - radial cracks (normal along the hoop direction): $N$ cracks share the
+    circumference, so they are smeared with band width 2 pi r/N, r
+    being the distance from the pin axis (through the origin along
+    `pinDirection`). This band is far beyond the snap-back limit, so by
+    default (keyword `snapBack` absent, unlike `fatal` in `smearedCracking`) they
+    open abruptly at the cracking stress (`snapBack abrupt`);
+  - circumferential cracks (normal in the r-z plane, closer to r);
+  - transverse cracks (normal in the r-z plane, closer to the pin axis).
+
+  Circumferential and transverse cracks follow the principal directions in
+  the r-z plane and use the band width of `smearedCracking` (cell size or
+  `characteristicLength`). Each crack type can be switched off. Transverse
+  cracks are off by default when the mesh is empty along the pin axis (1D,
+  1.5D) and cannot be switched on there.
+
+  The run stops if the mesh has no wedge patch: on 2D r-theta and 3D meshes
+  the cracks localise, use `smearedCracking`.
+
+options:
+  - key: nRadialCracks
+    type: label
+    required: false
+    description: |
+      Number of radial cracks $N$; required unless ``radialCracks off``.
+
+  - key: radialCracks
+    type: bool
+    required: false
+    default: true
+    description: |
+      Allow radial cracks (normal along the hoop direction).
+
+  - key: circumferentialCracks
+    type: bool
+    required: false
+    default: true
+    description: |
+      Allow circumferential cracks (normal in the r-z plane, closer to r).
+
+  - key: transverseCracks
+    type: bool
+    required: false
+    description: |
+      Allow transverse cracks (normal in the r-z plane, closer to the pin
+      axis). Default on if the axial direction is solved (r-z), off
+      otherwise (1D, 1.5D).
+
+usage:
+  - comment: |
+      1D or r-z UO2 pellet with 12 radial cracks; the other options of
+      `smearedCracking` (Weibull cracking stress, softening, ...) also apply.
+    snippet: |
+        materials
+        {
+            fuel
+            {
+                type UO2;
+
+                damage
+                {
+                    type smearedCrackingAxisymmetric;
+
+                    // required
+                    crackingStress          130e6;
+                    fractureEnergy          11;
+                    nRadialCracks           12;
+
+                    // optional
+                    radialCracks            on;
+                    circumferentialCracks   on;
+                    transverseCracks        off;
+                }
+            }
+        }

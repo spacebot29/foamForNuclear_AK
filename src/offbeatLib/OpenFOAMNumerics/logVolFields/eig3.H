@@ -57,15 +57,14 @@ public:
 
     // Static member functions
 
-        //- Symmetric matrix A => eigenvectors in columns of V, corresponding
-        //  eigenvalues in d.
-
         static void tql2(tensor& V, vector& d, vector& e);
 
         static double hypot2(double x, double y);
 
         static void tred2(tensor& V, vector& d, vector& e);
 
+        //- Symmetric matrix A => eigenvectors in the ROWS of V
+        //  (V.x(), V.y(), V.z()), corresponding eigenvalues in d.
         static void eigen_decomposition(const tensor& A, tensor& V, vector& d);
 
         static void eigen_decomposition

@@ -6,7 +6,9 @@ cases="plateHole
        contact
        multiMaterial 
        thickCylinderExpansion 
-       volumeConservationLargeStrain"
+       volumeConservationLargeStrain
+       smearedCracking
+       mazars"
 
 for case in $cases
 do

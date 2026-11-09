@@ -254,11 +254,12 @@ void Foam::rheologyByMaterial::correct
     volScalarField sigmaHydExplicit(sigmaHyd_);
     
     // Correct the elastic strain tesnor removing oldTime copmonents of plastic
-    // strains
+    // strains and the damage (crack) strain
     forAll(mat_.materialsList(), i)
     {       
         const labelList& addr(matAddrList[i]);
         lawsList_[i].correctEpsilonEl(epsEl_, addr);
+        mat_.materialsListRef()[i].correctDamageEpsilonEl(epsEl_);
     }
     
     // Correct material rheology laws. It calculates the hydrostatic and deviatoric
@@ -327,6 +328,10 @@ Foam::volSymmTensorField Foam::rheologyByMaterial::getLawsAdditionalStrain()
     {
         const labelList& addr(matAddrList[i]);
         lawsList_[i].correctAdditionalStrain(lawsAdditionalStrain, addr);
+        mat_.materialsListRef()[i].correctDamageAdditionalStrain
+        (
+            lawsAdditionalStrain
+        );
     }
 
     return lawsAdditionalStrain;
@@ -1112,6 +1117,8 @@ Foam::scalar Foam::rheologyByMaterial::nextDeltaT()
         const labelList& addr(matAddrList[i]);
         deltaT = 
         min(deltaT, lawsList_[i].nextDeltaT(addr));
+        deltaT =
+        min(deltaT, mat_.materialsListRef()[i].damageNextDeltaT());
     }
 
     return deltaT;
@@ -1159,6 +1166,7 @@ bool Foam::rheologyByMaterial::converged()
     forAll(mat_.materialsList(), i)
     {
         converged = converged and lawsList_[i].converged();
+        converged = converged and mat_.materialsList()[i].damageConverged();
     }
 
     return converged;

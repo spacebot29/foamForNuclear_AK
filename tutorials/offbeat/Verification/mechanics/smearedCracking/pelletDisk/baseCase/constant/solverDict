@@ -1,0 +1,118 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2512                                  |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      solverDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+thermalSolver   solidConduction;
+
+mechanicsSolver smallStrain;
+
+neutronicsSolver fromLatestTime;
+
+elementTransport fromLatestTime;
+
+materialProperties byZone;
+
+rheology        byMaterial;
+
+heatSource      timeDependentVhgr;
+
+burnup          fromLatestTime;
+
+fastFlux        fromLatestTime;
+
+fgr             none;
+
+gapGas          none;
+
+sliceMapper     none;
+
+corrosion       fromLatestTime;
+
+globalOptions
+{
+    reactorType     none;
+    pinDirection    ( 0 0 1 );
+}
+
+thermalSolverOptions
+{
+    heatFluxSummary off;
+}
+
+// Uniform heat source: centre-to-surface temperature difference
+// dT = q R^2/(4 k), rising by 1 K every 10 s
+heatSourceOptions
+{
+    timePoints      ( 0 4000 );
+    vhgr            ( 0 2.8603e8 );
+    timeInterpolationMethod linear;
+
+    materials       ( fuel );
+}
+
+rheologyOptions
+{
+    thermalExpansion on;
+}
+
+mechanicsSolverOptions
+{
+    forceSummary    off;
+    cylindricalStress on;
+
+    // Face displacements account for the crack strain jump between cells,
+    // so that a crack can localise in one cell
+    multiMaterialCorrection
+    {
+        type            uniform;
+        defaultWeights  1;
+    }
+}
+
+materials
+{
+    fuel
+    {
+        type            constant;
+
+        rho             rho         [1 -3 0 0 0]    10960;
+        // Small heat capacity: the temperature follows the steady profile
+        Cp              Cp          [0 2 -2 -1 0]   1;
+        k               k           [1 1 -3 -1 0]   3;
+        emissivity      emissivity  [0 0 0 0 0]     0.8;
+        E               E           [1 -1 -2 0 0]   2e11;
+        nu              nu          [0 0 0 0 0]     0.3;
+        alpha           alpha       [0 0 0 0 0]     1e-5;
+        Tref            Tref        [0 0 0 1 0]     600;
+
+        constitutiveLaw
+        {
+            type        elasticity;
+        }
+
+        damage
+        {
+            type                    smearedCracking;
+            crackingStress          130e6;
+            fractureEnergy          11;
+            weibullModulus          10;
+            weibullReferenceVolume  1e-12;
+            seed                    7;
+        }
+    }
+}
+
+// ************************************************************************* //

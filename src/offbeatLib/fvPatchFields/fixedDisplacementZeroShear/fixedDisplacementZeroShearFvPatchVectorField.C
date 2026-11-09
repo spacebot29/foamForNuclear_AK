@@ -115,10 +115,7 @@ fixedDisplacementZeroShearFvPatchVectorField
 #elif OPENFOAMESI            
             dispSeries_.reset
             ( 
-                Function1<vector>::New
-                (
-                    "displacementSeries", dict.subDict("displacementSeries")
-                )
+                Function1<vector>::New("displacementSeries", dict, &db())
             );
 #endif  
 
@@ -299,14 +296,14 @@ void fixedDisplacementZeroShearFvPatchVectorField::write(Ostream& os) const
 
     if (dispSeries_.valid())
     {
+#ifdef OPENFOAMFOUNDATION
         os.writeKeyword("displacementSeries") << nl;
         os << token::BEGIN_BLOCK << nl;
-#ifdef OPENFOAMFOUNDATION        
         dispSeries_->write(os);
-#elif OPENFOAMESI        
-        dispSeries_->writeData(os);
-#endif        
         os << token::END_BLOCK << nl;
+#elif OPENFOAMESI
+        dispSeries_->writeData(os);
+#endif
     }
 
 }

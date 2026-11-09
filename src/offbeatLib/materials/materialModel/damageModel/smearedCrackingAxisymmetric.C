@@ -1,0 +1,220 @@
+/*---------------------------------------------------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     |
+    \\  /    A nd           | Copyright (C) 2013 OpenFOAM Foundation
+     \\/     M anipulation  |
+-------------------------------------------------------------------------------
+License
+    This file is part of OpenFOAM.
+
+    OpenFOAM is free software: you can redistribute it and/or modify it
+    under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    OpenFOAM is distributed in the hope that it will be useful, but WITHOUT
+    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+    for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+
+\*---------------------------------------------------------------------------*/
+
+#include "smearedCrackingAxisymmetric.H"
+#include "addToRunTimeSelectionTable.H"
+#include "globalOptions.H"
+
+// * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
+
+namespace Foam
+{
+    defineTypeNameAndDebug(smearedCrackingAxisymmetric, 0);
+    addToRunTimeSelectionTable
+    (
+        damageModel,
+        smearedCrackingAxisymmetric,
+        dictionary
+    );
+}
+
+
+// * * * * * * * * * * * * Protected Member Functions  * * * * * * * * * * * //
+
+Foam::scalar Foam::smearedCrackingAxisymmetric::radius
+(
+    const label cellI
+) const
+{
+    const vector& C = mesh_.C()[cellI];
+
+    return mag(C - (C & axis_)*axis_);
+}
+
+
+bool Foam::smearedCrackingAxisymmetric::hoopNormal
+(
+    const label cellI,
+    const vector& n
+) const
+{
+    const vector& C = mesh_.C()[cellI];
+    const vector r = C - (C & axis_)*axis_;
+    const scalar magR = mag(r);
+
+    return magR > SMALL and mag(n & (axis_ ^ r/magR)) > sqrt(0.5);
+}
+
+
+Foam::scalar Foam::smearedCrackingAxisymmetric::bandWidth
+(
+    const label cellI,
+    const vector& n
+) const
+{
+    // N radial cracks share the circumference
+    if (hoopNormal(cellI, n))
+    {
+        return 2*constant::mathematical::pi*radius(cellI)/nRadialCracks_;
+    }
+
+    return smearedCracking::bandWidth(cellI, n);
+}
+
+
+Foam::scalar Foam::smearedCrackingAxisymmetric::maxBandWidth
+(
+    const label cellI
+) const
+{
+    scalar h = smearedCracking::maxBandWidth(cellI);
+
+    if (radialCracks_)
+    {
+        h = max
+        (
+            h,
+            2*constant::mathematical::pi*radius(cellI)/nRadialCracks_
+        );
+    }
+
+    return h;
+}
+
+
+bool Foam::smearedCrackingAxisymmetric::crackAllowed
+(
+    const label cellI,
+    const vector& n
+) const
+{
+    if (hoopNormal(cellI, n))
+    {
+        return radialCracks_;
+    }
+
+    if (!smearedCracking::crackAllowed(cellI, n))
+    {
+        return false;
+    }
+
+    // Normal in the r-z plane: transverse if closer to the axis than to r
+    if (mag(n & axis_) > sqrt(0.5))
+    {
+        return transverseCracks_;
+    }
+
+    return circumferentialCracks_;
+}
+
+
+void Foam::smearedCrackingAxisymmetric::checkMesh() const
+{
+    if (!axisymmetric())
+    {
+        FatalErrorInFunction
+            << "No wedge patch found: smearedCrackingAxisymmetric is for "
+            << "1D, 1.5D and r-z meshes." << nl
+            << "On 2D r-theta and 3D meshes the cracks localise: use type "
+            << "smearedCracking." << exit(FatalError);
+    }
+}
+
+
+// * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
+
+Foam::smearedCrackingAxisymmetric::smearedCrackingAxisymmetric
+(
+    const fvMesh& mesh,
+    const dictionary& damageDict,
+    const dictionary& baseDict
+)
+:
+    smearedCracking(mesh, damageDict, baseDict),
+    nRadialCracks_(0),
+    axis_
+    (
+        mesh.lookupObject<globalOptions>("globalOptions").pinDirection()
+    ),
+    radialCracks_(damageDict.lookupOrDefault<bool>("radialCracks", true)),
+    circumferentialCracks_
+    (
+        damageDict.lookupOrDefault<bool>("circumferentialCracks", true)
+    ),
+    transverseCracks_(false)
+{
+    axis_ /= mag(axis_);
+
+    if (radialCracks_)
+    {
+        damageDict.lookup("nRadialCracks") >> nRadialCracks_;
+
+        if (nRadialCracks_ < 1)
+        {
+            FatalErrorInFunction
+                << "nRadialCracks must be at least 1." << nl
+                << exit(FatalError);
+        }
+    }
+
+    // Radial cracks are spaced far beyond the snap-back limit: by default
+    // they open abruptly at the cracking stress
+    if (!damageDict.found("snapBack"))
+    {
+        snapBack_ = abruptSnapBack;
+    }
+
+    // Transverse cracks only if the axial direction is solved
+    direction iAxis = 0;
+
+    for (direction d = 1; d < vector::nComponents; d++)
+    {
+        if (mag(axis_[d]) > mag(axis_[iAxis]))
+        {
+            iAxis = d;
+        }
+    }
+
+    const bool axialSolved = mesh.solutionD()[iAxis] > 0;
+
+    transverseCracks_ =
+        damageDict.lookupOrDefault<bool>("transverseCracks", axialSolved);
+
+    if (transverseCracks_ and !axialSolved)
+    {
+        FatalErrorInFunction
+            << "transverseCracks needs a solved axial direction; the mesh "
+            << "is empty along the pin axis." << exit(FatalError);
+    }
+}
+
+
+// * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
+
+Foam::smearedCrackingAxisymmetric::~smearedCrackingAxisymmetric()
+{}
+
+
+// ************************************************************************* //

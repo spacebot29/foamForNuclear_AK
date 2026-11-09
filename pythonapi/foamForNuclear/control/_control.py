@@ -8,7 +8,7 @@ from foamForNuclear.checkvalue import check_type
 
 import attrs as attr
 from attrs import define, field, validators as v
-from foamForNuclear._attrs_tools import auto_type_validator
+from foamForNuclear._attrs_tools import auto_type_validator, _to_List_float
 from foamForNuclear.solvers._solvers import Solvers
 
 
@@ -66,6 +66,11 @@ class SimulationParametersFMI(OpenFOAMFile):
         text += addParameter("STDLAP", self.STDLAP, isAddExtraLine=True)
 
         return(text)
+
+
+def _check_times_ge_zero(instance, attribute, value):
+    if any(t < 0 for t in value):
+        raise ValueError(f"{attribute.name}: times must be >= 0")
 
 
 @define(
@@ -379,6 +384,16 @@ class ControlDictOffbeat(ControlDict):
         default=None,
         validator=v.optional(v.and_(v.instance_of((float, int)), v.ge(0.0)))
     )
+    # Time steps are shortened to land on these times, where fields are written
+    adjustWriteTimeStep: bool | None = field(
+        default=None,
+        validator=v.optional(v.instance_of(bool))
+    )
+    writeTimeStepList: list | List | None = field(
+        default=None,
+        converter=attr.converters.optional(_to_List_float),
+        validator=v.optional(_check_times_ge_zero)
+    )
 
     # def __attrs_post_init__(self):
     #     super().__init__()
@@ -420,5 +435,9 @@ class ControlDictOffbeat(ControlDict):
             text += addParameter('maxMaximumCreep', self.maxMaximumCreep, isAddExtraLine=True)
         if (self.maxFGR is not None):
             text += addParameter('maxFGR', self.maxFGR, isAddExtraLine=True)
+        if (self.adjustWriteTimeStep is not None):
+            text += addParameter('adjustWriteTimeStep', self.adjustWriteTimeStep, isAddExtraLine=True)
+        if (self.writeTimeStepList is not None):
+            text += addParameter('writeTimeStepList', self.writeTimeStepList, isAddExtraLine=True)
 
         return text

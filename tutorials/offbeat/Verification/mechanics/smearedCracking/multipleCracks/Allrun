@@ -1,0 +1,17 @@
+#!/bin/bash
+cd ${0%/*} || exit 1    # Run from this directory
+set -o pipefail
+
+# Source tutorial run functions
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"
+
+runApplication -o blockMesh
+runApplication -o foamListTimes -rm
+rm -rf postProcessing
+
+runApplication -o offbeat
+
+python3 test.py | tee results
+exit $?
+
+#------------------------------------------------------------------------------

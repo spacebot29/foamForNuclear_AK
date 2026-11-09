@@ -1,0 +1,27 @@
+#!/bin/bash
+cd ${0%/*} || exit 1    # Run from this directory
+set -o pipefail
+
+# Source tutorial run functions
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"
+
+# Same bar on 4, 8 and 16 cells, each run a copy of baseCase
+for n in 4 8 16
+do
+    rm -rf N$n
+    cp -r baseCase N$n
+
+    # Weak cell: centre in [0.1 mm, 0.1 mm + 0.99 h]
+    xMax=$(awk -v n=$n 'BEGIN { printf "%.6e", 1e-4 + 0.99*2e-4/n }')
+    sed -i "s/^nCells .*/nCells  $n;/" N$n/system/blockMeshDict
+    sed -i "s/^xMax .*/xMax    $xMax;/" N$n/system/setFieldsDict
+
+    runApplication -s N$n -o blockMesh -case N$n
+    runApplication -s N$n -o setFields -case N$n
+    runApplication -s N$n -o offbeat -case N$n
+done
+
+python3 test.py | tee results
+exit $?
+
+#------------------------------------------------------------------------------

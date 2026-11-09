@@ -1,0 +1,65 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2512                                  |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Same pellet slice as a 1D wedge (no hoop direction): radial cracks are
+// smeared over the circumference
+convertToMeters 1e-3;
+
+R       4.0965;
+Rx      #eval{ $R*cos(degToRad(1)) };
+Ry      #eval{ $R*sin(degToRad(1)) };
+Rym     #eval{ -$R*sin(degToRad(1)) };
+t       0.1;    // slice thickness
+
+nR      60;
+
+vertices
+(
+    (0 0 0) ($Rx $Rym 0) ($Rx $Ry 0) (0 0 0)
+    (0 0 $t) ($Rx $Rym $t) ($Rx $Ry $t) (0 0 $t)
+);
+
+blocks
+(
+    hex (0 1 2 3 4 5 6 7) fuel ($nR 1 1) simpleGrading (1 1 1)
+);
+
+boundary
+(
+    outer
+    {
+        type patch;
+        faces ((1 2 6 5));
+    }
+    sides
+    {
+        type wedge;
+        faces ((0 1 5 4));
+    }
+    sides2
+    {
+        type wedge;
+        faces ((3 7 6 2));
+    }
+    frontBack
+    {
+        type empty;
+        faces ((0 3 2 1) (4 5 6 7));
+    }
+);
+
+// ************************************************************************* //

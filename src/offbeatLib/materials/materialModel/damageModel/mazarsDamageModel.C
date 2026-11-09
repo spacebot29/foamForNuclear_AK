@@ -58,6 +58,11 @@ Foam::scalar Foam::mazarsDamageModel::At
     const scalar& T
 )
 {
+    if (userParameters_)
+    {
+        return At_;
+    }
+
     return 3.5;
 }
 
@@ -67,6 +72,11 @@ Foam::scalar Foam::mazarsDamageModel::Ac
     const scalar& T
 )
 {
+    if (userParameters_)
+    {
+        return Ac_;
+    }
+
     // Parameters by M. Reymond
     if(T<1373)
     {
@@ -103,6 +113,11 @@ Foam::scalar Foam::mazarsDamageModel::Bt
     const scalar& T
 )
 {
+    if (userParameters_)
+    {
+        return Bt_;
+    }
+
     return 1750;
 }
 
@@ -112,6 +127,11 @@ Foam::scalar Foam::mazarsDamageModel::Bc
     const scalar& T
 )
 {
+    if (userParameters_)
+    {
+        return Bc_;
+    }
+
     // Parameters by M. Reymond
     if(T < 1373)
     {
@@ -139,6 +159,11 @@ Foam::scalar Foam::mazarsDamageModel::epsilonEqt0
     const scalar& T
 )
 {
+    if (userParameters_)
+    {
+        return epsilonT0_;
+    }
+
     return 0.00001;
 }
 
@@ -148,6 +173,11 @@ Foam::scalar Foam::mazarsDamageModel::epsilonEqc0
     const scalar& T
 )
 {
+    if (userParameters_)
+    {
+        return epsilonC0_;
+    }
+
     // Parameters by M. Reymond
     // if(T < 1373)
     // {
@@ -263,17 +293,36 @@ Foam::mazarsDamageModel::mazarsDamageModel
         zeroGradientFvPatchField<scalar>::typeName)),
     r_(createOrLookup<scalar>(mesh, "triaxialFactor", dimless, 0.0, 
         zeroGradientFvPatchField<scalar>::typeName)),
-    k_(1.0),
+    k_(damageDict.lookupOrDefault<scalar>("k", 1.0)),
+    userParameters_(damageDict.found("parameters")),
+    At_(0),
+    Bt_(0),
+    Ac_(0),
+    Bc_(0),
+    epsilonT0_(0),
+    epsilonC0_(0),
     d_max_(damageDict.lookupOrDefault("damageMax", 0.99)),
     temperatureThreshold_(
-        damageDict.lookupOrDefault("temperatureFragmentationThreshold", 1500)),
+        damageDict.lookupOrDefault<scalar>("temperatureFragmentationThreshold", 1500)),
     equivalentStrainRateThreshold_(
         damageDict.lookupOrDefault("equivalentStrainRateThreshold", false)),
     strainRateThreshold_(damageDict.lookupOrDefault("strainRateThreshold", 0.1)),
     excludeAxialCmpt_(damageDict.lookupOrDefault<bool>("excludeAxialCmpt", false)),
     relax_(damageDict.lookupOrDefault<scalar>("relaxDamage", 1.0)),
     currentTime_(mesh_.time().value())
-{}
+{
+    if (userParameters_)
+    {
+        const dictionary& dict = damageDict.subDict("parameters");
+
+        dict.lookup("At") >> At_;
+        dict.lookup("Bt") >> Bt_;
+        dict.lookup("Ac") >> Ac_;
+        dict.lookup("Bc") >> Bc_;
+        dict.lookup("epsilonT0") >> epsilonT0_;
+        dict.lookup("epsilonC0") >> epsilonC0_;
+    }
+}
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
@@ -315,23 +364,6 @@ void Foam::mazarsDamageModel::correct
             symmTensor epsilonEli = epsilonEl[cellI];
             symmTensor epsilonEl0i = epsilonEl0[cellI];
 
-            // Eliminate shear strains in x-z and y-z
-            if(excludeAxialCmpt_)
-            {
-                // Store zz cmpt
-                scalar zCmpt = epsilonEli.zz();
-                scalar zCmptOld = epsilonEl0i.zz();
-
-                // Kill all -z components
-                tensor R = Foam::tensor(1,0,0,0,1,0,0,0,1);
-                epsilonEli = symm((R&epsilonEl[cellI])&R.T());
-                epsilonEl0i = symm((R&epsilonEl0[cellI])&R.T());
-
-                // Re-introduce zz component
-                epsilonEli.zz() = zCmpt;
-                epsilonEl0i.zz() = zCmptOld;
-            }
-
             // Principal strains
             vector eigenVal = Foam::vector::zero;
             tensor eigenVec = tensor::zero;
@@ -355,8 +387,8 @@ void Foam::mazarsDamageModel::correct
             // Remove axial component
             if (excludeAxialCmpt_)
             {
+                // Rows of eigenVec are the eigenvectors
                 int zAlignedIndex = 0;
-                eigenVec = eigenVec.T();
                 scalar maxZComponent = std::abs(eigenVec.vectorComponent(0)[2]);
 
                 for (int i = 1; i < 3; ++i) 
@@ -371,7 +403,6 @@ void Foam::mazarsDamageModel::correct
 
                 // The index `zAlignedIndex` now points to the 
                 // eigenvector most aligned with the z-direction
-                eigenVec = eigenVec.T();
                 sigmaEigenVal[zAlignedIndex] *= 0;
                 eigenVal[zAlignedIndex] *= 0;
             }
@@ -491,23 +522,6 @@ void Foam::mazarsDamageModel::correct
                     symmTensor epsilonElpf = epsilonElp[faceID];
                     symmTensor epsilonEl0pf = epsilonEl0p[faceID];   
 
-                    // Eliminate shear strains in x-z and y-z
-                    if(excludeAxialCmpt_)
-                    {
-                        // Store zz cmpt
-                        scalar zCmpt = epsilonElpf.zz();
-                        scalar zCmptOld = epsilonEl0pf.zz();
-
-                        // Kill all -z components
-                        tensor R = Foam::tensor(1,0,0,0,1,0,0,0,1);
-                        epsilonElpf = symm((R&epsilonElp[faceID])&R.T());
-                        epsilonEl0pf = symm((R&epsilonEl0p[faceID])&R.T());
-
-                        // Re-introduce zz component
-                        epsilonElpf.zz() = zCmpt;
-                        epsilonEl0pf.zz() = zCmptOld;
-                    }
-
                     // Principal strains
                     vector eigenVal = Foam::vector::zero;
                     tensor eigenVec = tensor::zero;
@@ -531,8 +545,8 @@ void Foam::mazarsDamageModel::correct
                     // Remove axial component
                     if (excludeAxialCmpt_)
                     {
+                        // Rows of eigenVec are the eigenvectors
                         int zAlignedIndex = 0;
-                        eigenVec = eigenVec.T();
                         scalar maxZComponent = std::abs(eigenVec.vectorComponent(0)[2]);
 
                         for (int i = 1; i < 3; ++i) 
@@ -547,7 +561,6 @@ void Foam::mazarsDamageModel::correct
 
                         // The index `zAlignedIndex` now points to the 
                         // eigenvector most aligned with the z-direction
-                        eigenVec = eigenVec.T();
                         sigmaEigenVal[zAlignedIndex] *= 0;
                         eigenVal[zAlignedIndex] *= 0;
                     }
@@ -617,7 +630,7 @@ void Foam::mazarsDamageModel::correct
                     const scalar A = this->A(rp[faceID], At, Ac, k_);
                     const scalar B = this->B(rp[faceID], Bt, Bc);  
                     const scalar Y0 = rp[faceID]*epsilonEqt0 + (1-rp[faceID])*epsilonEqc0;
-                    Yp[faceID] = rp[faceID]*Ytp[faceID];
+                    Yp[faceID] = rp[faceID]*Ytp[faceID] + (1-rp[faceID])*Ycp[faceID];
 
                     // Updated damage value
                     scalar d_new(

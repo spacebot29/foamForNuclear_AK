@@ -249,6 +249,10 @@ void Foam::smallStrainIncUpdated::correct()
         refPairs = List<Tuple2<label, vector> >(stressControl.lookup("referencePairs"));
     }
 
+    // Free bodies: keep the rigid rotation out of the solution
+    const bool removeRotation =
+        stressControl.lookupOrDefault<bool>("removeRigidRotation", false);
+
     // Intermediate fields
     const volScalarField& mu(mat_.mu());
     const volScalarField& lambda(mat_.lambda());
@@ -258,6 +262,10 @@ void Foam::smallStrainIncUpdated::correct()
 
     // Reference to old time
     // const volVectorField& DDOld(DD_.oldTime());
+
+    // New cracks may start where the previous time step ended above the
+    // strength
+    rheo_.correctDamageInitiation();
 
     // Inner loop convergence variables
     int nInnerIter(0);
@@ -329,6 +337,11 @@ void Foam::smallStrainIncUpdated::correct()
 
         // Relax field
         DD_.relax();
+
+        if (removeRotation)
+        {
+            mechanicsSubSolver::removeRigidRotation(DD_);
+        }
 
         // Apply acceleration scheme
         if (accelScheme.valid())

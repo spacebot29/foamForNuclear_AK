@@ -53,6 +53,9 @@ class StressAnalysis(FoamForNuclearDict):
     nCorrectors : int | dict[str, int]
     maxOuterIter : int
     referencePairs : List | list | np.ndarray
+    removeRigidRotation : bool
+        Remove the mean rigid rotation after each solve (small strain, 2D
+        planar or 3D only; error on wedge and 1D meshes).
     D : Vector
     T : float
     relD : float
@@ -62,6 +65,7 @@ class StressAnalysis(FoamForNuclearDict):
     nCorrectors: dict[str, int] | int = 1
     maxOuterIter: int = 100
     referencePairs: list | List = field(factory=list, converter=_to_List_tuple2_float)
+    removeRigidRotation: bool | None = None
     D: list | List = field(default=attr.Factory(lambda self: List([1e-5, 1e-5, 1e-5]), takes_self=True), converter=_to_List_float)
     T: float = 1e-5
     neutronFlux0: float = 1e-5

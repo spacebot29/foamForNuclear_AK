@@ -301,4 +301,40 @@ void Foam::materialModel::correctDamage
     damageModel_->correct(sigmaHyd, sigmaDev, epsilonEl, addr_);
 }
 
+
+void Foam::materialModel::correctDamageEpsilonEl
+(
+    volSymmTensorField& epsilonEl
+)
+{
+    damageModel_->correctEpsilonEl(epsilonEl, addr_);
+}
+
+
+void Foam::materialModel::correctDamageAdditionalStrain
+(
+    volSymmTensorField& additionalStrain
+)
+{
+    damageModel_->correctAdditionalStrain(additionalStrain, addr_);
+}
+
+
+void Foam::materialModel::correctDamageInitiation()
+{
+    damageModel_->correctInitiation(addr_);
+}
+
+
+Foam::scalar Foam::materialModel::damageNextDeltaT()
+{
+    return damageModel_->nextDeltaT(addr_);
+}
+
+
+bool Foam::materialModel::damageConverged() const
+{
+    return damageModel_->converged();
+}
+
 // ************************************************************************* //

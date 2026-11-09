@@ -1,0 +1,28 @@
+#!/bin/bash
+cd ${0%/*} || exit 1    # Run from this directory
+set -o pipefail
+
+# Source tutorial run functions
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"
+
+# Linear softening with lowered cracking stress, and abrupt softening,
+# each run a copy of baseCase
+for variant in reduceStrength abrupt
+do
+    rm -rf $variant
+    cp -r baseCase $variant
+
+    if [ $variant = abrupt ]
+    then
+        sed -i "s/^\( *softening *\)linear;/\1abrupt;/" \
+            $variant/constant/solverDict
+    fi
+
+    runApplication -s $variant -o blockMesh -case $variant
+    runApplication -s $variant -o offbeat -case $variant
+done
+
+python3 test.py | tee results
+exit $?
+
+#------------------------------------------------------------------------------

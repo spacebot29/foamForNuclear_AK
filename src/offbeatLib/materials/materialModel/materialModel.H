@@ -273,6 +273,24 @@ public:
         volSymmTensorField& epsilonEl
     );
 
+    //- Remove the damage strain from the elastic strain
+    virtual void correctDamageEpsilonEl(volSymmTensorField& epsilonEl);
+
+    //- Add the damage strain to the given additional strain
+    virtual void correctDamageAdditionalStrain
+    (
+        volSymmTensorField& additionalStrain
+    );
+
+    //- Start of an outer iteration for the damage model
+    virtual void correctDamageInitiation();
+
+    //- Return the largest next time step allowed by the damage model
+    virtual scalar damageNextDeltaT();
+
+    //- Return true if the damage state has converged
+    virtual bool damageConverged() const;
+
     //- Apply user parameters to given field
     template<class T>
     void applyParameters

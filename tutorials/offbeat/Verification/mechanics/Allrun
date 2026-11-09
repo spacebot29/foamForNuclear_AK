@@ -13,7 +13,9 @@ cases="plateHole
        flangeTorsion
        multiMaterial 
        thickCylinderExpansion 
-       volumeConservationLargeStrain"
+       volumeConservationLargeStrain
+       smearedCracking
+       mazars"
 
 for case in $cases
 do

@@ -56,6 +56,16 @@ def indent_block(text: str, n: int = 4) -> str:
 
 _NUM_RE = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$")
 
+# OpenFOAM scalar constants allowed as YAML defaults (double precision)
+_FOAM_CONSTANTS = {
+    "GREAT": "1e15",
+    "VGREAT": "1e300",
+    "ROOTVGREAT": "1e150",
+    "SMALL": "1e-15",
+    "VSMALL": "1e-300",
+    "ROOTVSMALL": "1e-150",
+}
+
 
 def py_string_literal(declared_type: str, val: Any) -> str:
     t = declared_type.strip()
@@ -84,6 +94,9 @@ def py_string_literal(declared_type: str, val: Any) -> str:
     if t == "float":
         if isinstance(val, str):
             s = val.replace("_", "")
+            sign = s[0] if s[:1] in ("+", "-") else ""
+            if s.lstrip("+-") in _FOAM_CONSTANTS:
+                return sign + _FOAM_CONSTANTS[s.lstrip("+-")]
             if not _NUM_RE.match(s):
                 raise ValueError(f"Invalid float literal: {val!r}")
             return s

@@ -120,6 +120,10 @@ protected:
             const vectorField& psi00
         );
 
+        //- Subtract the mean rigid rotation about the centroid from a
+        //- (small) displacement field; strains and stresses are unchanged
+        static void removeRigidRotation(volVectorField& D);
+
         //- Reference to mesh
         fvMesh& mesh_;
 

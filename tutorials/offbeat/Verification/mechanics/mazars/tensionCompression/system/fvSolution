@@ -1,0 +1,58 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2512                                  |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "system";
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+solvers
+{
+    "D|DD"
+    {
+        solver          PCG;
+        preconditioner  DIC;
+        tolerance       1e-12;
+        relTol          0;
+    }
+
+    DFinal
+    {
+        $D;
+    }
+
+    T
+    {
+        solver          PCG;
+        preconditioner  DIC;
+        tolerance       1e-10;
+        relTol          0;
+    }
+}
+
+stressAnalysis
+{
+    nCorrectors     1000;
+    maxOuterIter    100;
+
+    referencePairs  ();
+    DD              (1e-10 1e-10 1e-10);
+    D               (1e-10 1e-10 1e-10);
+    T               1e-8;
+    relT            1e-8;
+    relD            1e-10;
+}
+
+relaxationFactors
+{}
+
+// ************************************************************************* //

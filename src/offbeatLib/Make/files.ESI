@@ -129,6 +129,8 @@ damageModel = $(materialModel)/damageModel
 $(damageModel)/damageModel.C
 $(damageModel)/mazarsDamageModel.C
 $(damageModel)/isotropicCracking.C
+$(damageModel)/smearedCracking.C
+$(damageModel)/smearedCrackingAxisymmetric.C
 
 behavioralModels = $(materialModel)/behavioralModels
 

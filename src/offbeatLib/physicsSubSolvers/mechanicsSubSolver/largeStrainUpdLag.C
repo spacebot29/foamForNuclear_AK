@@ -254,6 +254,20 @@ void Foam::largeStrainUpdLag::correct()
     const dictionary& stressControl =
     mesh_.solutionDict().subDict("stressAnalysis");
 
+    if (stressControl.found("removeRigidRotation"))
+    {
+        static bool warned = false;
+
+        if (!warned)
+        {
+            warned = true;
+
+            WarningInFunction
+                << "removeRigidRotation is ignored by the large-strain "
+                << "solvers (small strain only)." << endl;
+        }
+    }
+
     // Maximum inner iterations
     const int nCorrectors = mechanicsSubSolver::nCorrectors(D_.name());
 
@@ -298,6 +312,10 @@ void Foam::largeStrainUpdLag::correct()
     surfaceScalarField twoMuLambda_f
         = mechanicsSubSolver::correctedTwoMuLambdaF(twoMuLambda);
     
+    // New cracks may start where the previous time step ended above the
+    // strength
+    rheo_.correctDamageInitiation();
+
     // Inner loop convergence variables
     int nInnerIter(0);
     bool convergedInner(false);

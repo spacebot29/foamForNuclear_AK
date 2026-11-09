@@ -177,13 +177,14 @@ void Foam::MonolithicSiCCreepModel::correctCreep
 
             //- Calculate the von Mises stress [Pa]
             const scalar sigmaEff =
-            min
+            max(min
             (
                 sqrt((3.0/2.0)
                 *magSqr(dev(sigmaI)))
                 - 3*mu[cellI]*DepsilonCreepEq_.internalField()[cellI]
                 , 3e10
-            );
+            ),
+            0);
 
             const scalar DepsilonCreepEqPrev = DepsilonCreepEq_.ref()[cellI];
 
@@ -264,13 +265,14 @@ void Foam::MonolithicSiCCreepModel::correctCreep
 
                         //- Calculate the von Mises stress [Pa]
                         const scalar sigmaEff =
-                        min
+                        max(min
                         (
                             sqrt((3.0/2.0)
                             *magSqr(dev(sigmaI)))
                             - 3*mu[cellI]*DepsilonCreepEq_.internalField()[cellI]
                             , 3e10
-                        );
+                        ),
+                        0);
 
                         const scalar DepsilonCreepEqPPrev = DepsilonCreepEqP[faceID];
                         // * # * # * # * # * # * # * # * # * # * # * # * # * # * # * # * #
