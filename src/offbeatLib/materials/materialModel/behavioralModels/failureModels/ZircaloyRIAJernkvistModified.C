@@ -232,8 +232,8 @@ bool Foam::ZircaloyRIAJernkvistModified::isFailed
 
     // Info << epsilonPSliceAvg << endl;
 
-    const offbeatTime& userRunTime(
-        refCast<const offbeatTime>(mesh_.time()));
+    // Plain Time under GeN-Foam: no cast to offbeatTime
+    const Time& userRunTime(mesh_.time());
 
     // Check if the avg epsilonP per slice overcmes the hoop strain
     forAll(epsilonPSliceAvg, i)
@@ -302,7 +302,8 @@ bool Foam::ZircaloyRIAJernkvistModified::isFailed
             failed_ = true;
 
             // Print out information about failure
-            Info << "Failed at time " <<  userRunTime.userTime() << userRunTime.unit() 
+            Info << "Failed at time " <<  userRunTime.timeOutputValue()
+                 << offbeatTime::userTimeUnit(userRunTime)
                  << ", in slice n. " << i 
                  << ", with slice-avg. creep hoop strain = " 
                  << e.component(symmTensor::YY)

@@ -61,6 +61,43 @@ def _register_transport_fvSolution(inst, value):
                 relTol=0, minIter=1)
 
 
+def _validate_write_fields(inst, attribute, value) -> None:
+    """writeFields: None, or a non-empty list of field names/regexes."""
+    if value is None:
+        return
+    if isinstance(value, (str, bool)) or not isinstance(value, (list, tuple)):
+        raise TypeError(
+            "writeFields must be a list of field names (regular expressions "
+            f"allowed), e.g. ['T', 'Q'], not {value!r}")
+    if len(value) == 0:
+        raise ValueError(
+            "writeFields: an empty list would write no field of the region "
+            "(and stop restarts); give the fields to write, or None to write all")
+    for name in value:
+        if not isinstance(name, str) or name == "":
+            raise TypeError(f"writeFields: field names must be strings, got {name!r}")
+
+
+# Characters that make a name look like a regular expression: such a name is
+# written quoted, which OpenFOAM reads as a regular expression. "." and
+# parentheses are not among them: field names such as T.fuel and grad(T) are
+# written as words, which OpenFOAM reads literally.
+_REGEX_CHARACTERS = set('*+?|[]{}^$\\') | set(' \t')
+
+
+def _foam_word_or_regex(name: str) -> str:
+    """
+    A field name of writeFields: quoted (a regular expression) if the user
+    quoted it or if it looks like a regular expression, else written as is
+    (a literal name).
+    """
+    if name.startswith('"') and name.endswith('"'):
+        return name
+    if any(ch in _REGEX_CHARACTERS for ch in name):
+        return f'"{name}"'
+    return name
+
+
 #==============================================================================*
 # OFFBEAT Main Solver
 
@@ -116,6 +153,22 @@ class Offbeat(Solver):
     globalOptions: GlobalOptions
 
     couplingOptions: ThermoMechanicsCouplingOptions
+
+    writeFields : list[str]
+        Fields that the region writes at the write times, the entry
+        `writeFields` of the OFFBEAT dictionary of the region (`solverDict`,
+        or `thermoMechanicalProperties` for `extendedThermoMechanics`), e.g.
+        `["T", "Q", "sigma.*"]`. A name that looks like a regular expression
+        (it holds one of ``* + ? | [ ] { } ^ $``, a backslash or a blank) is
+        written quoted, i.e. as a regular expression; other names are
+        written as words, which OpenFOAM reads literally (`T.fuel`,
+        `grad(T)`). Quote a name yourself (`'"T.*"'`) to force a regular
+        expression; a literal name with one of those characters can be
+        selected only by a regular expression that matches it.
+        Default `None`: every field is written. A restart reads its state from
+        the written fields: keep in the list what the physics of the region
+        needs (e.g. `T` and `Q` for a thermal wall with a constant heat
+        source).
 
     removeBaffles : bool
         Default `False`
@@ -190,6 +243,11 @@ class Offbeat(Solver):
     isSetFvSchemesToDefault: bool = True
 
     stressAnalysis: StressAnalysis = field(factory=StressAnalysis)
+    writeFields: list[str] | None = field(
+        default=None,
+        converter=lambda value: list(value) if isinstance(value, tuple) else value,
+        validator=_validate_write_fields,
+    )
 
     def __attrs_post_init__(self):
         if self.isSetFvSolutionToDefault:
@@ -455,6 +513,11 @@ class Offbeat(Solver):
         # Header
         buf.write(openfoamHeader)
         buf.write(openfoamFileHeader(filename))
+
+        # Output selection (fieldWriteSelection)
+        if (self.writeFields is not None):
+            names = " ".join(_foam_word_or_regex(name) for name in self.writeFields)
+            buf.write(f"writeFields     ({names});\n\n")
 
         # Dynamic blocks (skip empties, keep order)
         for key, val in candidates.items():

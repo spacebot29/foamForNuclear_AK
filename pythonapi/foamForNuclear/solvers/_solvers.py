@@ -18,6 +18,35 @@ from foamForNuclear.preprocessing import SetFieldRegion, SetFieldsDict
 from foamForNuclear.timeFolder import TimeFolder
 
 
+# Region solvers that GeN-Foam no longer runs: selecting one stops the run at
+# start-up. The API refuses to write them in system/regionsDict.
+_REMOVED_REGION_SOLVERS = {
+    "solidConduction": (
+        "The MHD region solver solidConduction has been removed. Model a "
+        "conducting wall with foamForNuclear.solvers.mhd.ElectricalConduction "
+        "(charge conservation) and, if it is heated or its temperature "
+        "matters, a second region on the same mesh solved by "
+        "foamForNuclear.solvers.offbeat.Offbeat (extendedThermoMechanics); "
+        "map T from the thermal region to the electrical one only if sigma "
+        "depends on T (mapMethod mapNearest). OFFBEAT's thermal solver "
+        "solidConduction (offbeat_lib.thermal_solver.SolidConduction) is a "
+        "different model and is not affected."
+    ),
+}
+
+
+def check_region_solver(solverName: str, regionName: str="") -> None:
+    """
+    Stop if `solverName` is a region solver that GeN-Foam no longer runs
+    (e.g. the removed MHD `solidConduction`), with the migration recipe.
+    """
+    if (solverName in _REMOVED_REGION_SOLVERS):
+        where = f" (region '{regionName}')" if regionName else ""
+        raise ValueError(
+            f"Region solver '{solverName}'{where}: "
+            f"{_REMOVED_REGION_SOLVERS[solverName]}")
+
+
 @define(
     slots=True,
     on_setattr=[attr.setters.validate, call_method_on_change("propagate_region", "region")],
@@ -96,6 +125,8 @@ class Solver:
         _propagate_region_to(self, new_value, "fvSchemes", "fvSolution")
 
     def __attrs_post_init__(self):
+        check_region_solver(self.solver, self.region)
+
         if self.mesh is not None:
             mesh_region = getattr(self.mesh, "region", None)
 

@@ -1,0 +1,50 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2506                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volVectorField;
+    object      U;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 1 -1 0 0 0 0];
+
+// Mean velocity 0.01 m/s along z, kept by the meanVelocityForce of
+// system/fluidRegion/fvOptions
+internalField   uniform (0 0 0.01);
+
+boundaryField
+{
+    // Periodic along the flow: fully developed flow
+    inlet
+    {
+        type            cyclic;
+    }
+
+    outlet
+    {
+        type            cyclic;
+    }
+
+    // Side walls (x = +-a, parallel to B0)
+    vertical_walls
+    {
+        type            noSlip;
+    }
+
+    // Hartmann walls (y = +-a, normal to B0)
+    horizontal_walls
+    {
+        type            noSlip;
+    }
+}
+
+
+// ************************************************************************* //

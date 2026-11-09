@@ -1,0 +1,574 @@
+type_name: onePhaseMHD
+
+description: |
+  Region solver for the inductionless magnetohydrodynamics of a buoyant liquid metal.
+
+  The solver couples the flow and heat transfer of an electrically conducting
+  liquid (e.g. PbLi) to an imposed magnetic field $\mathbf{B}_0$. It solves
+  mass, momentum and energy with a PIMPLE algorithm in the $p_{rgh}$ form of
+  ``buoyantPimpleFoam`` (variable density, buoyancy). The electric potential
+  $\phi$ is solved at every outer iteration and, with
+  ``tightPotentialCoupling``, in the further sweeps of a region-coupling loop.
+  The current density is computed
+  on the cell faces and the Lorentz force is rebuilt at the cell centres from
+  the face currents, with the current-conservative scheme of Ni et al.
+  arranged as in Siriano et al. Joule heating enters the energy equation.
+
+  The solver is selected for a region in ``system/regionsDict``, alone or in a
+  coupling loop with :ref:`electricalConduction <electricalConduction>`
+  regions (and ``extendedThermoMechanics`` regions for heated walls) for
+  explicit conducting walls. The electrical conductivity $\sigma(T)$ is given
+  by :ref:`sigmaModel <sigmaModel>`. The wall conditions for the potential are
+  ``zeroGradient`` (insulating wall), ``fixedValue`` (perfectly conducting wall
+  at a known potential), :ref:`thinConductiveWall <thinConductiveWallFvPatchField>`,
+  :ref:`integralHartmann <integralHartmannFvPatchField>` and
+  :ref:`electricallyCoupledMixed <electricallyCoupledMixedFvPatchScalarField>`.
+  The choice is explained in :ref:`usersguide_MHD_wallTreatments`.
+
+  Fields of the region (``0/<region>/``), all written by the solver:
+
+  \table
+      Field | Unit | Read at start | Content
+      ``U`` | m/s | required | velocity
+      ``p_rgh`` | Pa | required | pressure minus the hydrostatic part
+      ``p`` | Pa | required | pressure, read by the thermophysical model
+      ``T`` | K | required | temperature, read by the thermophysical model
+      ``Pot`` | V | required | electric potential, dimensions [1 2 -3 0 0 -1 0]
+      ``B0`` | T | required | imposed magnetic field, dimensions [1 0 -2 0 0 -1 0]
+      ``rho`` | kg/m³ | if present | density, otherwise from the thermophysical model
+      ``phi`` | kg/s | if present | mass flux, otherwise from ``U``
+      ``Jc`` | A/m² | no | cell-centre current density
+      ``divJ`` | A/m³ | no | divergence of the face currents (diagnostic)
+      ``lorentz`` | N/m³ | no | cell-centre Lorentz force
+      ``JnonOrth`` | A/m² | if present | cell current of the non-orthogonal correction of the face current; written only with a ``corrected`` or ``limited`` Laplacian of ``Pot``; delete it after a mesh change
+  \endtable
+
+  The surface fields ``Jn`` (face-normal current density) and ``UxBf``, and
+  the cell field ``sigma``, are registered but not written. The potential
+  boundary conditions look them up by name.
+
+  In the option table below, ``fvSolution`` is ``system/<region>/fvSolution``
+  and ``controlDict`` is ``system/controlDict``.
+
+  Other input files of the region: ``constant/<region>/thermophysicalProperties``
+  (any ``fluidThermo``, e.g. ``heRhoThermo`` with ``icoPolynomial``),
+  ``turbulenceProperties`` (``laminar`` is recommended), ``g``, ``hRef``
+  (optional), ``sigmaProperties`` (:ref:`sigmaModel <sigmaModel>`) and,
+  optionally, ``fvOptions``.
+
+  The user guide (:ref:`usersguide_MHD`) gives the full formulation, the
+  set-up of multi-region cases, mesh and time-step guidance, and the
+  verification. The module is described in the MSc thesis of I. Morozov
+  (:ref:`Morozov, 2026 <MOROZOV2026>`).
+
+formulation: |
+  Inductionless approximation ($\mathrm{Rm} \ll 1$): the magnetic field is the
+  imposed field $\mathbf{B}_0$, read once from ``0/<region>/B0`` and not
+  updated in time. Ohm's law and charge conservation read
+
+  $$
+  \mathbf{j} = \sigma\left(-\nabla\phi + \mathbf{u}\times\mathbf{B}_0\right), \qquad \nabla\cdot\mathbf{j} = 0
+  $$
+
+  **Electric potential.** With face values of $\sigma$, $\mathbf{u}$ and
+  $\mathbf{B}_0$ given by the interpolation schemes of ``fvSchemes``
+  (subscript $f$; ``linear`` in the verification cases), the potential
+  equation is
+
+  $$
+  \nabla\cdot\left(\sigma_f\nabla\phi\right) = \nabla\cdot\left[\sigma_f\left(\mathbf{u}_f\times\mathbf{B}_{0,f}\right)\right]
+  $$
+
+  The same face conductivity $\sigma_f$ appears in the operator, on the
+  right-hand side and in the face current, so that the scheme stays
+  conservative when $\sigma$ depends on temperature. The equation is solved
+  inside the non-orthogonal corrector loop of PIMPLE. The face-normal current
+  density is
+
+  $$
+  (j_n)_f = \sigma_f\left[-\left(\nabla_n\phi\right)_f + \left(\mathbf{u}_f\times\mathbf{B}_{0,f}\right)\cdot\hat{\mathbf{n}}_f\right]
+  $$
+
+  where $\sigma_f(\nabla_n\phi)_f|\mathbf{S}_f|$ is the flux of the potential
+  equation in its last non-orthogonal corrector, non-orthogonal correction
+  included. The face currents of a cell then sum to the residual of the
+  potential solution in that cell, whatever the Laplacian scheme and the
+  non-orthogonality of the mesh. One term of the matrix is not part of the
+  flux: if no potential patch fixes a value, the reference cell
+  (``PotRefCell``) collects any net current through the boundary. The wall
+  conductances of the thin-wall conditions are part of the matrix, and their
+  current is moved to the wall faces (see
+  :ref:`thinConductiveWall <thinConductiveWallFvPatchField>`). The potential
+  equation is not
+  under-relaxed: matching ``relaxationFactors`` entries are ignored, with a
+  warning (see :ref:`usersguide_MHD_numerics`).
+
+  **Lorentz force.** It is rebuilt at the cell centre $\mathbf{r}_c$ from the
+  face currents (Ni et al.; Siriano et al., eq. 5):
+
+  $$
+  \mathbf{F}_{L} = \frac{1}{V_c}\sum_f (j_n)_f\,|\mathbf{S}_f|\,\left(\mathbf{r}_f-\mathbf{r}_c\right)\times\mathbf{B}_{0,f}
+  $$
+
+  Here $\mathbf{r}_f$ is the linear interpolate of the cell centres, equal to
+  the face centre on boundary faces and on non-skewed meshes. The cell-centre
+  current $\mathbf{j}_c$ (field ``Jc``) is reconstructed from the face currents
+  with ``fvc::reconstruct``.
+
+  **Non-orthogonal correction of the face current.** With a ``corrected`` or
+  ``limited`` Laplacian of ``Pot``, the non-orthogonal part of
+  $\partial\phi/\partial n$ in $(j_n)_f$ uses the cell gradient of Ohm's law,
+  $\nabla\phi = \mathbf{u}\times\mathbf{B}_0 - \mathbf{j}/\sigma$, with the cell
+  current $\mathbf{j} = \frac{1}{V_c}\sum_f (j_n)_f|\mathbf{S}_f|(\mathbf{r}_f-\mathbf{r}_c)$
+  (face centres) under-relaxed from sweep to sweep (``nonOrthCurrentRelaxation``)
+  and stored in ``JnonOrth``. OpenFOAM's ``corrected`` scheme takes the Gauss
+  gradient of $\phi$ instead. In the core of the flow the current is a small
+  difference of $\mathbf{u}\times\mathbf{B}_0$ and $\nabla\phi$, and that
+  correction drove grid-scale velocity modes through the Lorentz force: the
+  solver was unstable on non-orthogonal meshes, at a rate that grows with
+  $Ha^2$ and with the non-orthogonality. The fixed point is the same for any
+  relaxation; on orthogonal meshes the results change only by round-off.
+
+  **Momentum.** With $p = p_{rgh} + \rho\,gh$ and $gh = \mathbf{g}\cdot\mathbf{r} + |\mathbf{g}|\,h_{ref}$:
+
+  $$
+  \frac{\partial(\rho\mathbf{u})}{\partial t} + \nabla\cdot(\rho\mathbf{u}\mathbf{u}) - \nabla\cdot\boldsymbol{\tau}_{\mathrm{eff}} + \sigma|\mathbf{B}_0|^2\,\mathbf{u} = -\nabla p_{rgh} - gh\,\nabla\rho + \mathbf{F}_L + \sigma|\mathbf{B}_0|^2\,\mathbf{u}^{*} + \mathbf{S}_U
+  $$
+
+  The term $\sigma|\mathbf{B}_0|^2\mathbf{u}$ is implicit on the left-hand
+  side and explicit, with the latest iterate $\mathbf{u}^{*}$, on the
+  right-hand side. The pair cancels at convergence and stabilises the coupling
+  between velocity and Lorentz force. It is isotropic: it also acts on the
+  velocity component parallel to $\mathbf{B}_0$.
+
+  **Energy and mass.**
+
+  $$
+  \frac{\partial(\rho h)}{\partial t} + \nabla\cdot(\rho\mathbf{u}h) + \frac{\partial(\rho K)}{\partial t} + \nabla\cdot(\rho\mathbf{u}K) - \frac{\partial p}{\partial t} - \nabla\cdot\left(\alpha_{\mathrm{eff}}\nabla h\right) = \frac{\mathbf{j}_c\cdot\mathbf{j}_c}{\sigma} + S_h
+  $$
+
+  $$
+  \frac{\partial\rho}{\partial t} + \nabla\cdot(\rho\mathbf{u}) = 0, \qquad \rho = \rho(p, T)
+  $$
+
+  with $K = |\mathbf{u}|^2/2$. If the energy variable is the internal energy,
+  the pressure-work term is $\nabla\cdot(p\,\mathbf{u})$. After each energy
+  solution the thermophysical model and $\sigma(T)$ are updated.
+
+  **Sequence of one outer (PIMPLE) iteration.**
+
+  - potential equation, then $(j_n)_f$, ``divJ`` and $\mathbf{j}_c$;
+  - Lorentz force, momentum predictor (if ``momentumPredictor`` is on), ``nCorrectors`` pressure correctors, update of $\mathbf{u}_f\times\mathbf{B}_{0,f}$;
+  - energy equation, if ``solveEnergy`` is on.
+
+  In the further sweeps of a region-coupling loop
+  (``correctTightlyCoupledPhysics()``, called by ``picardLoopNoFluid``) the
+  solver solves the potential equation with the ``PotFinal`` solver settings
+  and recomputes $(j_n)_f$, ``divJ`` and $\mathbf{j}_c$, only if
+  ``tightPotentialCoupling`` is on; then the energy equation, if
+  ``solveEnergy`` is on. The flow is not solved in these sweeps.
+
+  **Time step.** When ``adjustTimeStep`` is on, ``maxDeltaT()`` limits the
+  Courant number $\mathrm{Co} = \tfrac{1}{2}\,\Delta t\,\max_c \sum_f |\dot{m}_f| / (\rho_c V_c)$ to
+  ``maxCo`` and the step to ``maxDeltaT``. The step grows by at most a factor 1.2.
+  If ``maxMagneticDampingNumber`` is set, the step is also limited by the
+  magnetic damping time $\tau_m = \rho/(\sigma|\mathbf{B}_0|^2)$: it is at most
+  ``maxMagneticDampingNumber`` divided by $\max_c\left(\sigma_c|\mathbf{B}_{0,c}|^2/\rho_c\right)$,
+  the largest cell value of $1/\tau_m$ in the region. GeN-Foam calls
+  ``maxDeltaT()`` after each time step to set the next one, so neither limit
+  acts on the first time step of a run.
+
+admonitions:
+  - kind: warning
+    body: |
+      Non-orthogonal meshes: the non-orthogonal correction of the face current
+      was verified in a 2-D duct (Ha 250-1000): stable, with the flow rate
+      within 0.002 % of that of the orthogonal mesh, up to 39° with any number
+      of non-orthogonal correctors. At 50-60° the potential coupling stays stable
+      only with ``nNonOrthogonalCorrectors`` of 1 or more, and a spurious
+      in-plane flow developed there with or without the correction (cause not
+      identified): beyond 39° the solver is not verified. The solver warns beyond 39°. ``uncorrected`` is
+      inconsistent and unstable on non-orthogonal meshes; schemes other than
+      ``corrected`` and ``limited`` keep OpenFOAM's correction, which is
+      unstable there (the solver warns). For transients use at least 2
+      non-orthogonal correctors or 2 outer correctors. Delete ``JnonOrth``
+      after a mesh change. The thin-wall conditions were verified on wall
+      cells up to 38.7° non-orthogonal (see
+      :ref:`thinConductiveWall <thinConductiveWallFvPatchField>`).
+  - kind: warning
+    body: |
+      The imposed field ``B0`` is read once. A field that varies in space is
+      supported; a field that varies in time is not. The user must provide a
+      field with :math:`\nabla\cdot\mathbf{B}_0 = 0` (and
+      :math:`\nabla\times\mathbf{B}_0 = 0` inside the fluid if it is produced
+      by external coils).
+  - kind: warning
+    body: |
+      The Lorentz force enters the cell-centre momentum equation but not the
+      face fluxes of the pressure equation. With a magnetic field oblique to
+      the walls this produces a spurious secondary flow. In a duct at
+      Ha = 1000 with :math:`\mathbf{B}_0` tilted by 30° in the cross-section,
+      the secondary velocity, which should be zero, reached 5-7 % of the mean
+      velocity. Check the secondary flow when :math:`\mathbf{B}_0` is not
+      aligned with the walls.
+  - kind: note
+    body: |
+      The residuals returned to the region-coupling loops are the largest
+      initial residuals of the current sweep: ``getResidual()`` (used by
+      ``picardLoop``) that of the :math:`p_{rgh}` and energy equations,
+      ``getThermalResidual()`` (used by ``picardLoopNoFluid``) that of the
+      energy equation. With ``tightPotentialCoupling`` the largest initial
+      residual of the potential equation is added to both, and
+      ``getThermalResidual()`` also includes the coupling residual of the
+      :ref:`electricallyCoupledMixed <electricallyCoupledMixedFvPatchScalarField>`
+      patches that relax their neighbour potential. See
+      :ref:`usersguide_MHD_multiRegion`.
+  - kind: note
+    body: |
+      The log line ``Total current divergence error`` prints
+      :math:`\sum_c |\mathrm{divJ}_c|/\sigma_c` without volume weighting.
+      Small cells dominate it. Normalise it before quoting it. Since the face
+      current is taken from the flux of the potential equation, this sum
+      measures only the residual of the potential solution, plus the
+      reference-cell term when the potential has a reference cell. It does
+      not reveal inconsistent boundary conditions: check those with the
+      pressure drop or flow rate and the initial residual of ``Pot``.
+  - kind: warning
+    body: |
+      **2-D meshes.** OpenFOAM does not solve the velocity along an
+      ``empty`` direction: a duct cross-section, with the flow normal to the
+      plane, needs one ``cyclic`` cell along the flow, as in the tutorials.
+      No current flows along an ``empty`` direction either, so the part of
+      :math:`\mathbf{u}\times\mathbf{B}_0` along it gives no Lorentz force:
+      a flow in the plane, across an in-plane field, is not braked. The
+      solver warns once for each case, at start-up or when the flow develops
+      it, above 1 % (``Region ... has a 2-D mesh ...``). A ``cyclic`` third
+      direction carries the current but short-circuits its net value
+      (:ref:`usersguide_MHD_limitations`).
+  - kind: note
+    body: |
+      Restriction of the inductionless model: :math:`\mathrm{Rm} \ll 1`. It
+      is not valid for plasma transients. No MHD turbulence model is
+      implemented; the flow is normally laminar (``simulationType laminar``).
+      The standard OpenFOAM turbulence models can be selected; the solver
+      updates them after the pressure correctors. They have no MHD damping
+      and are not validated with a field (:ref:`usersguide_MHD_limitations`).
+
+
+options:
+  - key: solveEnergy
+    location: fvSolution/PIMPLE
+    type: bool
+    required: false
+    default: "false"
+    description: |
+      Solve the energy equation, then update the thermophysical model and
+      :math:`\sigma(T)`. Without it, :math:`\sigma` is evaluated once from
+      the initial temperature. Read at every time step. Without the key the
+      energy equation is not solved, and the solver says so at start-up
+      (``onePhaseMHD: no solveEnergy in PIMPLE: the energy equation is not
+      solved``). The default is that of the ``solveEnergy`` switch of the
+      legacy ``controlDict``; the other fluid solvers of foamForNuclear
+      require the key.
+  - key: nOuterCorrectors
+    location: fvSolution/PIMPLE
+    type: label
+    required: false
+    default: 1
+    description: |
+      Outer iterations per time step. Each one solves the potential, the
+      flow and (optionally) the energy equation.
+  - key: nCorrectors
+    location: fvSolution/PIMPLE
+    type: label
+    required: false
+    default: 1
+    description: Pressure correctors per outer iteration.
+  - key: nNonOrthogonalCorrectors
+    location: fvSolution/PIMPLE
+    type: label
+    required: false
+    default: 0
+    description: |
+      Non-orthogonal correctors. The loop is applied to both the
+      :math:`p_{rgh}` and the potential equations.
+  - key: momentumPredictor
+    location: fvSolution/PIMPLE
+    type: bool
+    required: false
+    default: "true"
+    description: |
+      Solve the momentum predictor. The verification cases and the tutorial
+      use ``false``.
+  - key: pRefCell
+    location: fvSolution/PIMPLE
+    type: label
+    required: false
+    default:
+    description: |
+      Reference cell for the pressure (or ``pRefPoint``, a point). Required,
+      together with ``pRefValue``, when no :math:`p_{rgh}` patch fixes a value
+      (closed or periodic domains). The solver does not compute
+      :math:`p_{rgh}` from :math:`p` at start-up: give consistent initial
+      fields, :math:`p = p_{rgh} + \rho\,gh`.
+  - key: pRefValue
+    location: fvSolution/PIMPLE
+    type: scalar
+    required: false
+    default:
+    description: Pressure value in the reference cell [Pa]. Required with ``pRefCell``.
+  - key: rhoMin
+    location: fvSolution/PIMPLE
+    type: scalar
+    required: false
+    default: 0
+    description: Lower density limit [kg/m³].
+  - key: rhoMax
+    location: fvSolution/PIMPLE
+    type: scalar
+    required: false
+    default: GREAT
+    description: Upper density limit [kg/m³].
+  - key: pMin, pMax
+    location: fvSolution/PIMPLE
+    type: scalar
+    required: false
+    default:
+    description: |
+      Optional pressure limits [Pa] (OpenFOAM ``pressureControl``; also
+      ``pMinFactor`` and ``pMaxFactor``).
+  - key: PotRefCell
+    location: fvSolution/onePhaseMHD
+    type: label
+    required: false
+    default:
+    description: |
+      Reference cell for the potential (or ``PotRefPoint``, a point).
+      Required, together with ``PotRefValue``, when no potential patch fixes
+      a value (no ``fixedValue``, and no ``electricallyCoupledMixed`` at a
+      coupled wall), e.g. when all walls are ``zeroGradient``,
+      ``thinConductiveWall`` or ``integralHartmann``: the potential is then
+      defined only up to a constant. If they are missing then, the solver
+      stops with a message that says so. They are ignored otherwise. The
+      sub-dictionary ``onePhaseMHD`` is optional: all its keys have
+      defaults or are needed only in this case.
+  - key: PotRefValue
+    location: fvSolution/onePhaseMHD
+    type: scalar
+    required: false
+    default:
+    description: Potential in the reference cell [V], usually 0. Required with ``PotRefCell``.
+  - key: tightPotentialCoupling
+    location: fvSolution/onePhaseMHD
+    type: bool
+    required: false
+    default: "false"
+    description: |
+      Iterate the electric coupling with the neighbouring regions in a
+      region-coupling loop. The potential is then also solved in the further
+      sweeps of ``picardLoopNoFluid`` (``correctTightlyCoupledPhysics()``),
+      with the ``PotFinal`` solver settings, and the largest initial residual
+      of the potential equation in the sweep is added to ``getResidual()``
+      and ``getThermalResidual()`` (the latter also takes the coupling
+      residual of the potential patches with ``relaxation``). With
+      ``picardLoop``, which solves the potential in every sweep anyway, only
+      the residual changes. The flow is not solved again in the further
+      sweeps. Set the key of the same name in the ``electricalConduction``
+      regions too (:ref:`usersguide_MHD_multiRegion`). Needed for the
+      ``relaxation`` of
+      :ref:`electricallyCoupledMixed <electricallyCoupledMixedFvPatchScalarField>`.
+  - key: nonOrthCurrentRelaxation
+    location: fvSolution/onePhaseMHD
+    type: scalar
+    required: false
+    default: "min(0.5, cos² of the largest non-orthogonality of the mesh)"
+    description: |
+      Under-relaxation, in (0, 1], of the cell current ``JnonOrth`` in the
+      non-orthogonal correction of the face current (``corrected`` or
+      ``limited`` Laplacian of ``Pot`` only). The default is 0.5 up to 45° of
+      non-orthogonality and cos²θ beyond; at start-up the solver prints the
+      largest non-orthogonality and this default, also when this key sets
+      another value (which is then used). Unrelaxed, the correction
+      overshoots from sweep to sweep; 0.7 diverged on a 39° mesh with
+      ``nNonOrthogonalCorrectors 0``. The value changes the convergence of the
+      sweeps, not the converged solution. The initial residual of the
+      potential also contains the change of the relaxed current, so a
+      ``tightPotentialCoupling`` loop may need more sweeps.
+  - key: allowThinWallCorners
+    location: fvSolution/onePhaseMHD
+    type: bool
+    required: false
+    default: "false"
+    description: |
+      At start-up the solver stops if a cell has current-carrying thin-wall
+      potential conditions on two or more faces (``integralHartmann``, or
+      ``thinConductiveWall`` with ``cwall`` > 0). With ``true`` it prints a
+      warning and runs: the two walls then share the potential of the corner
+      cell, which has not been verified (see the
+      :ref:`thinConductiveWall <thinConductiveWallFvPatchField>` page).
+  - key: adjustTimeStep
+    location: controlDict
+    type: bool
+    required: false
+    default: "false"
+    description: |
+      Read by GeN-Foam. When on, the time step is limited by the
+      ``maxDeltaT()`` of all region solvers.
+  - key: maxCo
+    location: controlDict
+    type: scalar
+    required: false
+    default: 1
+    description: Maximum Courant number used by ``maxDeltaT()``.
+  - key: maxDeltaT
+    location: controlDict
+    type: scalar
+    required: false
+    default: GREAT
+    description: Maximum time step [s].
+  - key: maxMagneticDampingNumber
+    location: controlDict
+    type: scalar
+    required: false
+    default: GREAT
+    description: |
+      Upper limit of the magnetic damping number
+      :math:`\Delta t\,\sigma|\mathbf{B}_0|^2/\rho`, the time step over the
+      magnetic damping time :math:`\rho/(\sigma|\mathbf{B}_0|^2)`, taken
+      with the largest cell value in the region. The default, GREAT, sets no
+      limit. ``maxDeltaT()`` returns the smallest of the Courant limit,
+      ``maxDeltaT`` and this limit. Like ``maxCo``, it acts only with
+      ``adjustTimeStep`` on and not on the first time step. Without
+      ``adjustTimeStep`` the key has no effect and the solver prints a
+      warning at start-up. A value :math:`\le 0` is a fatal input error,
+      raised at start-up. While the limit is active the log prints
+      ``Magnetic damping number max`` after every time step.
+
+externalOptions:
+  - key: sigmaCoeffs
+    path: constant/<region>/sigmaProperties
+    type: list of 8 scalars
+    required: true
+    default:
+    description: |
+      Coefficients of :math:`\sigma(T)` [S/m]. See :ref:`sigmaModel <sigmaModel>`.
+  - key: value
+    path: constant/<region>/g
+    type: vector
+    required: true
+    default:
+    description: |
+      Gravitational acceleration [m/s²].
+  - key: value
+    path: constant/<region>/hRef
+    type: scalar
+    required: false
+    default: 0
+    description: |
+      Reference height of the hydrostatic pressure [m].
+
+usage:
+  - title: Single fluid region
+    comment: |
+      ``system/regionsDict`` of the tutorial ``featureCases/2D_HuntFlow``:
+    snippet: |
+      regionSolvers
+      {
+          Level_0
+          {
+              fluidRegion     onePhaseMHD;
+          }
+      }
+
+      mappings
+      {
+          fluidRegion
+          {
+          }
+      }
+  - title: Solution controls
+    comment: |
+      ``system/fluidRegion/fvSolution``, as in the verification cases. The
+      potential is symmetric: use ``PCG`` or ``GAMG``. ``PotFinal`` is used in
+      the last outer iteration, and in the further sweeps of a coupling loop
+      with ``tightPotentialCoupling``. ``PotRefCell`` and ``PotRefValue`` are
+      needed here because no potential patch fixes a value. The potential
+      equation is not under-relaxed.
+    snippet: |
+      solvers
+      {
+          p_rgh
+          {
+              solver          GAMG;
+              smoother        DIC;
+              tolerance       1e-9;
+              relTol          0.01;
+          }
+          p_rghFinal
+          {
+              $p_rgh;
+              relTol          0;
+          }
+          Pot
+          {
+              solver          PCG;
+              preconditioner  DIC;
+              tolerance       1e-10;
+              relTol          0.001;
+          }
+          PotFinal
+          {
+              $Pot;
+              relTol          0;
+          }
+          "rho.*"
+          {
+              solver          diagonal;
+          }
+      }
+
+      PIMPLE
+      {
+          momentumPredictor        false;
+          nOuterCorrectors         4;
+          nCorrectors              4;
+          nNonOrthogonalCorrectors 0;
+          pRefCell                 0;
+          pRefValue                0;
+          solveEnergy              false;
+      }
+
+      onePhaseMHD
+      {
+          PotRefCell      0;
+          PotRefValue     0;
+      }
+
+      relaxationFactors
+      {
+          equations   { "U|UFinal"  0.7; }
+          fields      { "p_rgh|p_rghFinal"  0.3; }
+      }
+  - title: Imposed magnetic field
+    comment: |
+      ``0/fluidRegion/B0``: uniform field of 3.82 T along y (Ha = 1000 for the
+      PbLi duct of the tutorial). The boundary values are used on the boundary
+      faces (face interpolation, ``integralHartmann``): give the physical
+      field there. Constraint patches (``cyclic``, ``empty``) keep their type.
+    snippet: |
+      dimensions      [1 0 -2 0 0 -1 0];
+
+      internalField   uniform (0 3.82 0);
+
+      boundaryField
+      {
+          "(inlet|outlet)"
+          {
+              type            cyclic;
+          }
+          "(horizontal_walls|vertical_walls)"
+          {
+              type            fixedValue;
+              value           $internalField;
+          }
+      }

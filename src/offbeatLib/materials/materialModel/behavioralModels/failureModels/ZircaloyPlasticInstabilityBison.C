@@ -107,7 +107,8 @@ bool Foam::ZircaloyPlasticInstabilityBison::isFailed
     const volScalarField effPlasticStrainRate = sqrt(2.0/3.0*magSqr(plasticDefRate));
 
     // User run time 
-    const offbeatTime& userRunTime(refCast<const offbeatTime>(mesh_.time()));
+    // Plain Time under GeN-Foam: no cast to offbeatTime
+    const Time& userRunTime(mesh_.time());
     
     // Set failure switch to false
     failed_ = false;
@@ -140,7 +141,8 @@ bool Foam::ZircaloyPlasticInstabilityBison::isFailed
                 failed_ = true;
 
                 // Print out information about failure
-                Info << "\nFailed at time " <<  userRunTime.userTime() << userRunTime.unit() 
+                Info << "\nFailed at time " <<  userRunTime.timeOutputValue()
+                     << offbeatTime::userTimeUnit(userRunTime)
                      << " with a plastic strain rate of " 
                      << eRateP << " 1/s on patch " <<  patchNames_[i]
                      << endl;

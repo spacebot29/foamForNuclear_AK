@@ -127,6 +127,35 @@ class ZircaloyIaea(Density):
     par4: float | int = 0.1855
 
 @ffn_define
+class Polynomial(Density):
+    """
+    The `polynomial` density model gives the density as a polynomial of the
+    temperature, in every cell of the material. It is meant for materials
+    without a dedicated correlation in the library, such as a structural steel
+    with temperature-dependent properties.
+
+    The coefficients are in SI units with the temperature in K: $a_i$ has the
+    unit of the density (kg/m3) divided by $\\mathrm{K}^i$. A correlation written
+    in degrees Celsius is entered with `T0 273.15`. A single coefficient gives a
+    constant density, identical to the `constant` model.
+
+
+    Options
+    -------
+    coeffs : list[scalar]
+        Coefficients (a0 a1 ... an) of the powers of (T - T0), in SI units
+        with T in K. At least one coefficient.
+        (required: True)
+
+    T0 : scalar
+        Temperature T0 about which the polynomial is written [K].
+        (default: 0; required: False)
+    """
+    TYPE: ClassVar[str] = 'polynomial'
+    coeffs: list[float | int]
+    T0: float | int = 0.0
+
+@ffn_define
 class Steel1515TiSchumann(Density):
     """
     15-15Ti density from the Schumann (1970) correlation, evaluated once at

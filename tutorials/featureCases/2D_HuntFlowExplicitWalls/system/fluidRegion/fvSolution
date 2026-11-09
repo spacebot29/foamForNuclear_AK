@@ -1,0 +1,96 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2506                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+solvers
+{
+    p_rgh
+    {
+        solver          GAMG;
+        smoother        DIC;
+        tolerance       1e-8;
+        relTol          0.01;
+    }
+
+    p_rghFinal
+    {
+        $p_rgh;
+        relTol          0;
+    }
+
+    Pot
+    {
+        solver          PCG;
+        preconditioner  DIC;
+        tolerance       1e-10;
+        relTol          0.001;
+    }
+
+    PotFinal
+    {
+        solver          PCG;
+        preconditioner  DIC;
+        tolerance       1e-10;
+        relTol          0;
+    }
+
+    "rho.*"
+    {
+        $p_rgh;
+        tolerance       1e-05;
+        relTol          0;
+    }
+}
+
+PIMPLE
+{
+    momentumPredictor   false;
+    // One outer corrector per time step: with the wall coupling it reaches the
+    // steady state faster than 4 (README.md)
+    nOuterCorrectors    1;
+    nCorrectors         4;
+    nNonOrthogonalCorrectors 0;
+    // p_rgh needs a reference: no boundary fixes its level (periodic duct)
+    pRefCell            0;
+    pRefValue           0;
+    solveEnergy         false;
+}
+
+onePhaseMHD
+{
+    // Used only if no boundary fixes the level of the potential, e.g. with
+    // zeroGradient (insulating) Hartmann walls
+    PotRefCell      0;
+    PotRefValue     0;
+
+    // Also solve the potential in the further sweeps of the region loop, so
+    // that the electric coupling with the wall is iterated within the time step
+    tightPotentialCoupling  true;
+}
+
+relaxationFactors
+{
+    equations
+    {
+        "U|UFinal"            0.7;
+    }
+    fields
+    {
+        "p_rgh|p_rghFinal"        0.3;
+    }
+}
+
+
+// ************************************************************************* //

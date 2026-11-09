@@ -1,0 +1,116 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+|       ______          _   __           ______                               |
+|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
+|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
+|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
+|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
+|    Copyright (C) 2015 - 2022 EPFL                                           |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+application     GeN-Foam;
+
+startFrom       startTime;
+
+startTime       0;
+
+stopAt          endTime;
+
+// 800 time steps (see README.md)
+endTime         40;
+
+deltaT          0.05;
+
+writeControl    adjustableRunTime;
+
+writeInterval   10;
+
+purgeWrite      0;
+
+writeFormat     ascii;
+
+writePrecision  6;
+
+writeCompression off;
+
+timeFormat      general;
+
+timePrecision   6;
+
+runTimeModifiable true;
+
+adjustTimeStep  false;
+
+// Values of the wall temperature solution at every time step, read by the
+// Alltest (postProcessing/wallTM/<name>/0/): the area-averaged temperature
+// of three patches of wallTM, the heat flux through the outer face of the
+// cooled wall, and the power of the heat source
+functions
+{
+    // Outer face of the heated wall (insulated): its peak temperature
+    TheatedOuter
+    {
+        type            surfaceFieldValue;
+        libs            (fieldFunctionObjects);
+        region          wallTM;
+        regionType      patch;
+        name            heatedWall_outer;
+        operation       areaAverage;
+        fields          (T);
+        writeFields     false;
+        log             false;
+        writeControl    timeStep;
+        writeInterval   1;
+        writePrecision  12;
+    }
+
+    // Interface between the heated wall and the fluid
+    TheatedInterface
+    {
+        $TheatedOuter;
+        name            heatedWall_to_fluidRegion;
+    }
+
+    // Interface between the fluid and the cooled wall
+    TcooledInterface
+    {
+        $TheatedOuter;
+        name            cooledWall_to_fluidRegion;
+    }
+
+    // Heat flux through the outer face of the cooled wall [W/m2]: the patch
+    // values of the field heatFlux of OFFBEAT (heatFluxSummary in
+    // constant/wallTM/thermoMechanicalProperties), positive out of the wall
+    qCooledOuter
+    {
+        $TheatedOuter;
+        name            cooledWall_outer;
+        fields          (heatFlux);
+    }
+
+    // Power of the heat source [W]: volume integral of Q
+    powerHeatSource
+    {
+        type            volFieldValue;
+        libs            (fieldFunctionObjects);
+        region          wallTM;
+        regionType      all;
+        operation       volIntegrate;
+        fields          (Q);
+        writeFields     false;
+        log             false;
+        writeControl    timeStep;
+        writeInterval   1;
+        writePrecision  12;
+    }
+}
+
+
+// ************************************************************************* //

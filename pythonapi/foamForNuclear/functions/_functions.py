@@ -552,6 +552,11 @@ class VolFieldValue(FunctionObject):
         )
         self.fields = fields
         self.operation = operation
+        if (self.regionType == "cellZone" and self.regionName is None):
+            raise ValueError(
+                f"volFieldValue '{name}': regionType cellZone needs regionName, "
+                "the name of the cell zone (or regionType 'all' for the whole "
+                "mesh)")
 
     @property
     def fields(self):
@@ -569,9 +574,13 @@ class VolFieldValue(FunctionObject):
 
     @regionName.setter
     def regionName(self, regionName):
-        check_type("regionName", regionName, str)
+        # None: no name, e.g. with regionType all (the whole mesh)
+        check_type("regionName", regionName, str, none_ok=True)
         self._regionName = regionName
-        self.__setitem__("name", regionName)
+        if (regionName is not None):
+            self.__setitem__("name", regionName)
+        else:
+            self.pop("name", None)
 
     @property
     def operation(self):
@@ -1159,7 +1168,22 @@ class Graph(FunctionObject):
 )
 class FGR(FunctionObject):
     """
-    fgr functionObject
+    fgr functionObject: the fission gas release of the SCIANTIX model
+    (fgrSCIANTIX) versus time, as a fraction [%] or, with `fgrM3`, as the
+    released gas volume [m3].
+
+    Parameters
+    ----------
+    name : str
+        Name of the function object, also the name of its output file.
+    region : str
+        Region of the mesh that holds the SCIANTIX fields. Default `None`
+        (not written): `region0`, the single region of a standalone OFFBEAT
+        case. Under GeN-Foam give the fuel region (e.g. `fuelBehaviourRegion`).
+    fgrM3 : bool
+        Write the released gas volume [m3] (360 deg rod, 293 K, 101325 Pa)
+        instead of the release fraction [%]. Default `None` (not written:
+        false).
 
     Example output:
         fgr
@@ -1175,6 +1199,7 @@ class FGR(FunctionObject):
     writeFields: bool | None = None
     log: bool | None = None
     region: str | None = None
+    fgrM3: bool | None = None
 
     def __attrs_post_init__(self):
         super().__init__(
@@ -1190,19 +1215,41 @@ class FGR(FunctionObject):
             regionName=None,
             scaleFactor=None,
         )
+        self._sync_entries()
+
+    def _sync_entries(self) -> None:
+        """
+        Copy the options into the dictionary. With slots=True, the attrs
+        fields shadow the property setters of FunctionObject, so the options
+        never reach __setitem__ by themselves (as in FpRelease). Called at
+        construction and before each print, so later changes are written too;
+        an option set to None is removed.
+        """
+        for key in ("log", "writeFields", "writeControl", "writeInterval", "region", "fgrM3"):
+            value = getattr(self, key)
+            if value is None:
+                self.pop(key, None)
+            else:
+                self[key] = value
+
+    def __repr__(self, depth=0):
+        self._sync_entries()
+        return super().__repr__(depth)
 
     def read_from_case(
             self,
             startTime: float,
             caseFolder: str | None = None,
-            filename: str = "fgr",
+            filename: str | None = None,
         ):
         """
-        Read FGR time series from:
-            postProcessing/<self.name>/<region>/<startTime>/<filename>
+        Read the FGR time series that the function object writes to:
+            postProcessing/fgr/<startTime>/<name>.dat
+        (the same path whatever the region; in a parallel run, the case
+        folder). `filename` overrides `<name>`.
 
         File format:
-            # Time fgr(%)
+            # Time fgr(%)        (or fgr(m3) with fgrM3)
             t0  v0
             t1  v1
             ...
@@ -1217,8 +1264,9 @@ class FGR(FunctionObject):
         if caseFolder is None:
             raise ValueError("Need caseFolder or a bound caseFolder on this functionObject.")
 
-        region = "" if self.region is None else self.region
-        fpath = f"{caseFolder}/postProcessing/{self.name}/{region}/{startTime}/{filename}.dat"
+        if filename is None:
+            filename = self.name
+        fpath = f"{caseFolder}/postProcessing/fgr/{startTime}/{filename}.dat"
 
         data = {}
 

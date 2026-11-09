@@ -65,3 +65,4 @@ while fields and numerical behaviour are defined in ``0/`` and ``system/``.
    materials/index
    numerics/solution_control
    numerics/schemes
+   mhdWall

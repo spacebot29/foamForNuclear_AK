@@ -209,6 +209,77 @@ Structural mechanics and fuel performance
   - Relevance - **OFFBEAT**. Description of the implicit contact boundary condition.
 
 
+--------------------
+Magnetohydrodynamics
+--------------------
+
+.. _MOROZOV2026:
+
+- I. Morozov, "Magnetohydrodynamic Solver Development for Liquid Metal Fusion
+  Blanket Simulation in foamForNuclear", MSc thesis, Department of Mechanical
+  and Process Engineering, ETH Zürich, 2026.
+
+  - Relevance - **foamForNuclear**. Main reference for the MHD module
+    (``onePhaseMHD``, the solid wall solver ``solidConduction``, now
+    ``electricalConduction``, and the boundary conditions for the
+    electric potential): inductionless formulation, current-conservative
+    discretisation, thin-wall and integral Hartmann-layer conditions,
+    verification and validation. See :ref:`usersguide_MHD`.
+  - Warning - A few equations of the thesis differ from the code (Lorentz
+    force, cell-centre current). The user guide gives the equations as
+    implemented.
+
+.. _NI2007205:
+
+- M.-J. Ni, R. Munipalli, P. Huang, N. B. Morley, and M. A. Abdou, "`A current
+  density conservative scheme for incompressible MHD flows at a low magnetic
+  Reynolds number. Part II: On an arbitrary collocated mesh
+  <https://doi.org/10.1016/j.jcp.2007.07.023>`_", Journal of Computational
+  Physics, vol. 227, no. 1, pp. 205-228, 2007.
+
+  - Relevance - **foamForNuclear**. Face-based current density and Lorentz
+    force used in ``onePhaseMHD``.
+
+.. _SIRIANO2024114216:
+
+- S. Siriano, L. Melchiorri, S. Pignatiello, and A. Tassone, "`A multi-region
+  and a multiphase MHD OpenFOAM solver for fusion reactor analysis
+  <https://doi.org/10.1016/j.fusengdes.2024.114216>`_", Fusion Engineering
+  and Design, vol. 200, 114216, 2024.
+
+  - Relevance - **foamForNuclear**. Sequence of potential, face current and
+    Lorentz force followed by ``onePhaseMHD``.
+
+.. _MULLER2001:
+
+- U. Müller and L. Bühler, "Magnetofluiddynamics in Channels and
+  Containers", Springer, Berlin, Heidelberg, 2001.
+
+  - Relevance - **foamForNuclear**. MHD duct flows: boundary layers,
+    thin-wall condition, analytical pressure-drop coefficients used for the
+    verification.
+
+.. _BUHLER1995:
+
+- L. Bühler, "`Magnetohydrodynamic flows in arbitrary geometries in strong,
+  nonuniform magnetic fields - a numerical code for the design of fusion
+  reactor blankets <https://doi.org/10.13182/FST95-A30346>`_", Fusion
+  Technology, vol. 27, no. 1, pp. 3-24, 1995.
+
+  - Relevance - **foamForNuclear**. Core-flow approximation and integral
+    treatment of the Hartmann layers (``integralHartmann``).
+
+.. _LEBOUCHER1999181:
+
+- L. Leboucher, "`Monotone scheme and boundary conditions for finite volume
+  simulation of magnetohydrodynamic internal flows at high Hartmann number
+  <https://doi.org/10.1006/jcph.1998.6170>`_", Journal of Computational
+  Physics, vol. 150, no. 1, pp. 181-198, 1999.
+
+  - Relevance - **foamForNuclear**. Integral Hartmann-layer condition;
+    time-step limit of MHD duct flows.
+
+
 ---------------------
 Multiphysics coupling
 ---------------------

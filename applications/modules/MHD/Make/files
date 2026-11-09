@@ -1,0 +1,7 @@
+onePhaseMHD/onePhaseMHD.C
+include/sigmaModel/sigmaModel.C
+
+electricalConduction/electricalConduction.C
+solidConduction/solidConduction.C
+
+LIB = $(FOAM_USER_LIBBIN)/libMHDSolvers

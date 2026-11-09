@@ -1,0 +1,180 @@
+#!/bin/bash
+#----------------------------------------------------------------------------#
+#       ______          _   __           ______                              #
+#      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___    #
+#     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \   #
+#    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /   #
+#    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/    #
+#    Copyright (C) 2015 - 2022 EPFL                                          #
+#----------------------------------------------------------------------------#
+#
+# Runs the tutorial and checks the coupled chain heat source -> wall
+# temperature -> mapping to the electrical wall -> sigma_w(T) -> wall
+# potential -> pressure drop:
+#  1. the wall temperatures and the heat flux through the outer face of the
+#     cooled wall, against the analytical 1-D solution;
+#  2. the energy balance: power of the heat source against the power that
+#     leaves through the outer face of the cooled wall;
+#  3. the MHD pressure-drop coefficient K, dp/dz = -(mu*u0/a^2)*K, against a
+#     two-region reference with the same, frozen, wall conductivity;
+#  4. K against 2D_HuntFlowExplicitWalls (uniform wall at 600 K): the relative
+#     difference, against the thin-wall series solution.
+# The analytical solutions and the tolerances are explained in README.md.
+
+cd "${0%/*}" || exit 1    # Run from this directory
+
+#==============================================================================*
+
+tutorial=2D_HuntFlowHeatedWalls
+
+# --- Start from a clean case (Allrun does not re-run a step whose log exists)
+./Allclean
+
+# --- Initialize the output file
+resFile=test.out
+rm -f $resFile
+touch $resFile
+
+# --- Run the simulation
+echo -e "Run tutorial $tutorial ...\n" | tee -a $resFile
+./Allrun >> log.simulation 2>&1
+allrunStatus=$?
+echo -e "Done running tutorial $tutorial ...\n" | tee -a $resFile
+
+# --- Check it ran
+endString=$(tail -3 ./log.GeN-Foam 2>/dev/null | grep End)
+if [ $allrunStatus -eq 0 ] && [ "$endString" = "End" ]; then
+    echo -e "$tutorial has converged \n" | tee -a $resFile
+else
+    echo -e "$tutorial has NOT converged (Allrun exit status $allrunStatus) \n" | tee -a $resFile
+    exit 1
+fi
+
+export LC_ALL=C
+
+# --- Recover the results
+# Last value written by a function object of wallTM (system/controlDict):
+# lastValue NAME FILE FORMAT
+lastValue()
+{
+    tail -1 "postProcessing/wallTM/$1/0/$2.dat" 2>/dev/null \
+        | awk -v f="$3" 'NF >= 2 { printf f, $2 }'
+}
+Tpeak=$(lastValue TheatedOuter surfaceFieldValue %.6f)      # [K]
+Tih=$(lastValue TheatedInterface surfaceFieldValue %.6f)    # [K]
+Tic=$(lastValue TcooledInterface surfaceFieldValue %.6f)    # [K]
+qOut=$(lastValue qCooledOuter surfaceFieldValue %.3f)       # [W/m2], outward
+Pin=$(lastValue powerHeatSource volFieldValue %.9f)         # [W]
+Aout=$(awk '/^# Area/ {print $4}' \
+    postProcessing/wallTM/qCooledOuter/0/surfaceFieldValue.dat 2>/dev/null)
+
+# Last pressure-gradient source of meanVelocityForce [Pa/m]
+G=$(grep "pressure gradient =" log.GeN-Foam | tail -1 | sed 's/.*pressure gradient = //')
+
+# --- Expected values
+# Analytical 1-D temperature (README.md): heat flux q'' = q''' tw through the
+# fluid and the cooled wall; Kirchhoff variable Phi(T) = k0 T + k1 T^2/2 of
+# the wall conductivity k_w = k0 + k1 T
+q3=5e8              # heat source of the heated wall [W/m3]
+tw=0.00025          # wall thickness [m]
+a=0.0125            # half-width of the duct [m]
+kf=14.5             # thermal conductivity of the fluid [W/m/K]
+k0=22               # k_w = k0 + k1 T [W/m/K]
+k1=0.0105
+T0=600              # temperature of the outer face of the cooled wall [K]
+read -r TicRef TihRef TpeakRef qRef <<< "$(awk -v q3=$q3 -v tw=$tw -v a=$a \
+    -v kf=$kf -v k0=$k0 -v k1=$k1 -v T0=$T0 '
+    function Phi(T) { return k0*T + 0.5*k1*T*T }
+    function Tinv(F) { return (-k0 + sqrt(k0*k0 + 2*k1*F))/k1 }
+    BEGIN {
+        q2  = q3*tw                           # heat flux [W/m2]
+        Tic = Tinv(Phi(T0) + q2*tw)           # fluid / cooled wall
+        Tih = Tic + q2*2*a/kf                 # heated wall / fluid
+        Tp  = Tinv(Phi(Tih) + q3*tw*tw/2)     # outer face of the heated wall
+        printf "%.6f %.6f %.6f %.3f\n", Tic, Tih, Tp, q2
+    }')"
+
+# K = G a^2/(mu u0)
+mu=1.8e-3           # dynamic viscosity [Pa s]
+u0=0.01             # mean velocity [m/s]
+K=$(awk -v G="$G" -v a=$a -v mu=$mu -v u0=$u0 \
+    'BEGIN { if (G != "") printf "%.3f", G*a*a/(mu*u0) }')
+KFrozen=1904.566    # two-region reference with the same, frozen, sigma_w,
+                    # at 40 s (README.md)
+KUniform=2010.816   # 2D_HuntFlowExplicitWalls at 40 s: sigma_w = 39450 S/m
+dKRef=-5.293        # (K/KUniform - 1) [%], thin-wall series (README.md)
+
+# Tolerances (README.md)
+errT=1e-2           # temperatures [K]
+errQ=1e-4           # heat flux and energy balance, relative
+errKFrozen=2e-4     # K against the frozen-sigma reference, relative
+errdK=0.1           # (K/KUniform - 1) [%], absolute
+
+# --- Check that the results are correct
+nFail=0
+# check NAME SIMULATED EXPECTED DEVIATION TOLERANCE
+check()
+{
+    local ok result
+    ok=$(awk -v s="$2" -v d="$4" -v e="$5" \
+        'BEGIN { if (d < 0) d = -d; print (s != "" && d != "nan" && d <= e) ? 0 : 1 }')
+    if [ "$ok" -eq 0 ]; then
+        result="ok"
+    else
+        result="FAILED"
+        nFail=$((nFail + 1))
+    fi
+    printf "| %-36s | %14s | %14s | %10s | %9s | %-6s |\n" \
+        "$1" "$2" "$3" "$4" "$5" "$result" | tee -a $resFile
+}
+# dev SIMULATED EXPECTED: difference; rdev: relative difference
+dev()
+{
+    awk -v s="$1" -v r="$2" 'BEGIN { if (s == "") print "nan"; else printf "%+.2e", s - r }'
+}
+rdev()
+{
+    awk -v s="$1" -v r="$2" 'BEGIN { if (s == "") print "nan"; else printf "%+.2e", s/r - 1 }'
+}
+
+echo "Tests (tolerances in README.md):" | tee -a $resFile
+echo "| Quantity                             |      Simulated |       Expected |  Deviation | Tolerance | Result |" | tee -a $resFile
+echo "|:-------------------------------------|---------------:|---------------:|-----------:|----------:|:------:|" | tee -a $resFile
+
+# 1. Temperatures [K] and heat flux [W/m2] against the analytical solution
+check "1. Peak T, heated wall [K]" "$Tpeak" "$TpeakRef" \
+    "$(dev "$Tpeak" "$TpeakRef")" $errT
+check "1. T, heated wall/fluid [K]" "$Tih" "$TihRef" \
+    "$(dev "$Tih" "$TihRef")" $errT
+check "1. T, fluid/cooled wall [K]" "$Tic" "$TicRef" \
+    "$(dev "$Tic" "$TicRef")" $errT
+check "1. Heat flux, cooled face [W/m2]" "$qOut" "$qRef" \
+    "$(rdev "$qOut" "$qRef")" $errQ
+
+# 2. Energy balance [W]
+Pout=$(awk -v q="$qOut" -v A="$Aout" \
+    'BEGIN { if (q != "" && A != "") printf "%.9f", q*A }')
+check "2. Power out, cooled face [W]" "$Pout" "$Pin" \
+    "$(rdev "$Pout" "$Pin")" $errQ
+
+# 3. K against the frozen-sigma reference
+check "3. K" "$K" "$KFrozen" "$(rdev "$K" "$KFrozen")" $errKFrozen
+
+# 4. K against the uniform wall of 2D_HuntFlowExplicitWalls [%]
+dK=$(awk -v K="$K" -v r=$KUniform \
+    'BEGIN { if (K != "") printf "%.3f", 100*(K/r - 1) }')
+check "4. K/K(uniform wall) - 1 [%]" "$dK" "$dKRef" \
+    "$(awk -v s="$dK" -v r=$dKRef \
+        'BEGIN { if (s == "") print "nan"; else printf "%+.3f", s - r }')" $errdK
+
+if [ $nFail -eq 0 ]; then
+    echo -e "\nAll results within tolerance" | tee -a $resFile
+else
+    echo -e "\nDivergent results: $nFail test(s) out of tolerance" | tee -a $resFile
+    exit 1
+fi
+
+# --- Exit successfully
+exit 0
+
+#==============================================================================*

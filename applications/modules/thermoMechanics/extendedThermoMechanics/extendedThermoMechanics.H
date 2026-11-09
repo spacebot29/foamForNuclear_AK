@@ -40,6 +40,7 @@ SourceFiles
 #include "SortableList.H"
 
 #include "globalOptions.H"
+#include "fieldWriteSelection.H"
 #include "offbeatTime.H"
 #include "thermalSubSolver.H"
 #include "mechanicsSubSolver.H"
@@ -91,8 +92,9 @@ class extendedThermoMechanics
 
     // Private data
 
-        //- Vustom time
-        const offbeatTime& runTime_;
+        //- Time of the mesh: a plain Time under GeN-Foam, never cast to
+        //  offbeatTime (the user time comes from Time::timeToUserTime)
+        const Time& runTime_;
 
         //- Main dictionary
         IOdictionary solverDict_;
@@ -149,6 +151,20 @@ class extendedThermoMechanics
 
         //- Total number of iterations from start to finish
         scalar totalIterations_;
+
+        //- Largest initial residual of the temperature solves of the last
+        //  call (correctPhysics or correctTightlyCoupledPhysics) that
+        //  OFFBEAT's convergence check did not accept; zero if it accepted
+        //  them all
+        scalar thermalResidual_;
+
+        //- The same for the mechanics solves (largest component); zero if
+        //  the call did not solve the mechanics
+        scalar mechanicsResidual_;
+
+        //- Fields written by the region: all of them, unless the entry
+        //  writeFields of solverDict_ selects some
+        fieldWriteSelection writeSelection_;
 
     // Private Member Functions
 
@@ -215,12 +231,20 @@ public:
             return nOuterIter_;
         }
 
-        //- Give back current residual
-        // TODO: change to obtain real residual
+        //- Residual of the last call for the region loops: the largest
+        //  initial residual of its temperature and mechanics solves that
+        //  OFFBEAT's convergence check did not accept, zero if converged
         virtual scalar getResidual()
         {
-            return 0;
-        };
+            return max(thermalResidual_, mechanicsResidual_);
+        }
+
+        //- Thermal residual of the last call for the region loops: the same
+        //  for the temperature solves only
+        virtual scalar getThermalResidual()
+        {
+            return thermalResidual_;
+        }
 
 };
 

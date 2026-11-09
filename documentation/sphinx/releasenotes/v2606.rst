@@ -1,0 +1,117 @@
+-------------------
+What's New in v2606
+-------------------
+
+.. currentmodule:: foamForNuclear
+
+
+New Features
+============
+
+- **Magnetohydrodynamics (MHD) module** for liquid-metal flows in an imposed
+  magnetic field, in the inductionless approximation, developed for fusion
+  breeding blankets (:ref:`usersguide_MHD`):
+
+  - ``onePhaseMHD``: region solver for a buoyant, variable-density liquid
+    metal with Lorentz force and Joule heating, with a current-conservative
+    discretisation;
+  - ``electricalConduction``: region solver for charge conservation in solid
+    walls; the heat conduction of a heated wall is solved by
+    ``extendedThermoMechanics`` in a second region on the same mesh, and
+    ``electricallyCoupledMixed`` can sample a region other than the one its
+    patch is mapped to;
+  - ``sigmaModel``: electrical conductivity as a polynomial of temperature;
+  - boundary conditions for the electric potential: ``thinConductiveWall``,
+    ``integralHartmann`` and ``electricallyCoupledMixed``;
+  - optional relaxation of the interface potential in
+    ``electricallyCoupledMixed`` (``relaxation IQN-ILS``), with a coupling
+    residual on which ``picardLoopNoFluid`` can stop: on 2-D ducts the
+    coupled potentials of the fluid and an explicit wall converge in far
+    fewer sweeps per time step. With the entries ``freeLevel`` and
+    ``reuseSteps`` the coupling also converges on a 3-D breeding-blanket cell
+    (:ref:`usersguide_MHD_multiRegion`);
+  - tutorials ``featureCases/2D_HuntFlow`` (Hunt's flow, periodic duct),
+    ``featureCases/2D_HuntFlowExplicitWalls`` (the same duct with Hartmann
+    walls of finite conductivity as an ``electricalConduction`` region) and
+    ``featureCases/2D_HuntFlowHeatedWalls`` (heated walls, with a thermal
+    region by ``extendedThermoMechanics`` and :math:`\sigma_w(T)` in the
+    electrical region), each with an ``Alltest`` in the fast regression
+    list.
+
+- **Python API: MHD cases** (:ref:`MHD page of the Python API <pythonapi_mhd>`): the region solvers
+  ``onePhaseMHD`` and ``electricalConduction``, the conductivity model, the
+  potential boundary conditions with their sampling and relaxation entries,
+  the fields ``Pot`` and ``B0``, the ``meanVelocityForce`` fvOption and the
+  ``mapMethod`` of field transfers; the coupled temperature condition
+  ``compressible::turbulentTemperatureCoupledBaffleMixed`` and
+  ``volFieldValue`` over the whole mesh; Python versions of the three MHD
+  tutorials (``pythonapi/tutorials/featureCases``).
+
+- **OFFBEAT: polynomial material properties.** The model ``polynomial``
+  gives the density, heat capacity, thermal conductivity, Young's modulus,
+  Poisson's ratio or emissivity as a polynomial of the temperature,
+  :math:`f(T) = \sum_i a_i (T - T_0)^i` (``coeffs``, optional ``T0``). It
+  is available in the Python API too.
+
+- **OFFBEAT: selection of the written fields.** The optional entry
+  ``writeFields`` (names or regular expressions) limits the fields that an
+  OFFBEAT region writes at the write times, in the standalone ``offbeat``
+  solver and in the GeN-Foam regions ``extendedThermoMechanics`` and
+  ``fuelBehaviour``. Without the entry every field is written, as before.
+
+
+Bug Fixes
+=========
+
+- ``picardLoopNoFluid``: ``maxIterations`` now counts all sweeps of the
+  loop, the first one included, as in ``picardLoop``. Before, the loop made
+  at most ``maxIterations`` − 1 sweeps, and none beyond the first with
+  ``maxIterations 2``. Cases that do not converge within the old limit now
+  make one more sweep per time step.
+
+- ``extendedThermoMechanics``: the region now reports its residuals to the
+  coupling loops (``picardLoop``, ``picardLoopNoFluid``): the largest
+  initial residual of the solves that OFFBEAT's own convergence check does
+  not accept, and zero once it accepts them. Before, it reported zero, and a
+  loop could end before the temperature of the solid had converged.
+
+- ``meshHandler``: a ``mapMethod direct`` mapping that leaves target cells
+  inside the source mesh unmapped now stops the run at start-up. OpenFOAM's
+  direct method maps only the cells connected to its first cell, so the
+  other parts of a region made of disconnected parts kept their old values
+  silently. Use ``mapNearest`` or ``cellVolumeWeight`` for such regions.
+
+- ``extendedThermoMechanics``, ``fuelBehaviour`` and the OFFBEAT failure
+  models and function objects no longer cast the GeN-Foam time to the
+  OFFBEAT time class, which was undefined behaviour and made ``fgr`` and
+  ``fpRelease`` abort under GeN-Foam. ``fgr`` reads the keyword ``region``,
+  as ``fpRelease`` does.
+
+- **Python API.** Changes that existing scripts may notice:
+
+  - ``functions.FGR`` now writes its options ``region``, ``writeControl``,
+    ``writeInterval``, ``log`` and ``writeFields``, and the new ``fgrM3``.
+    Before, these options were dropped silently, and the function object
+    used its defaults (e.g. the region ``region0``, that of a standalone
+    OFFBEAT case). Under GeN-Foam, set ``region`` to the fuel region.
+  - ``FGR.read_from_case`` reads ``postProcessing/fgr/<startTime>/<name>.dat``,
+    where the function object writes. Before, it read
+    ``postProcessing/<name>/<region>/<startTime>/fgr.dat``. Its argument
+    ``filename`` now defaults to the name of the function object.
+  - ``PimpleOptions``: an option set to ``None`` is not written, also after
+    an earlier export; before, the entry of the earlier export stayed.
+    ``pMin``, ``pRefCell`` and ``pRefValue`` now accept ``None``.
+  - Thermophysical properties: ``pRef`` set to ``None`` is no longer
+    written; before, the file got ``pRef None;``.
+
+
+Contributors
+============
+
+This release contains contributions from the following people:
+
+- Igor Morozov (EPFL): MHD module
+- Giovanni Nervi (EPFL): MHD module
+- Carlo Fiorina (Texas A&M University): MHD integration and fixes, the
+  wall-region coupling and its relaxation, OFFBEAT polynomial properties and
+  output selection, MHD in the Python API, tutorials and documentation

@@ -171,8 +171,8 @@ void Foam::failureModel::checkFailure
     const labelList& addr
 )
 {
-    const offbeatTime& userRunTime(
-        static_cast<const offbeatTime&>(mesh_.time()));
+    // Plain Time under GeN-Foam: no cast to offbeatTime
+    const Time& userRunTime(mesh_.time());
 
     // Call function to return bool to understand if material is failed or no
     // call it isFailed() returning a bool
@@ -187,7 +187,8 @@ void Foam::failureModel::checkFailure
         InfoIn("Foam::failureModel::checkFailure(const labelList& addr)") << nl  
             << tab << "Failure occurred in the material."            << nl
             << tab << "Failure criterion : " << criterionName()      << nl
-            << tab << "Time of failure : "   << userRunTime.userTime() << userRunTime.unit() << nl;
+            << tab << "Time of failure : "   << userRunTime.timeOutputValue()
+                << offbeatTime::userTimeUnit(userRunTime) << nl;
     }
 }
 

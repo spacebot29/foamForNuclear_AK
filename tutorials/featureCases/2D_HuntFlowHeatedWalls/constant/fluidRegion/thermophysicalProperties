@@ -1,0 +1,59 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2506                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      thermophysicalProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+thermoType
+{
+    type            heRhoThermo;
+    mixture         pureMixture;
+    transport       polynomial;
+    thermo          hPolynomial;
+    equationOfState icoPolynomial;
+    specie          specie;
+    energy          sensibleEnthalpy;
+}
+
+// PbLi-like liquid metal with constant properties. The specific heat is 1000
+// times smaller than that of PbLi (192.45 J/kg/K): this shortens the thermal
+// transient (about a minute of physical time with the real value) to a few
+// time steps, and leaves the steady state unchanged, because the
+// temperature does not act on the flow here (README.md)
+mixture
+{
+    specie
+    {
+        nMoles          1;
+        molWeight       207;
+    }
+    equationOfState
+    {
+        rhoCoeffs<8>       (9402 0 0 0 0 0 0 0);    // density [kg/m3]
+    }
+    thermodynamics
+    {
+        CpCoeffs<8>        (0.19245 0 0 0 0 0 0 0); // [J/kg/K], 192.45 x 1e-3
+        Hf             0;
+        Sf             0;
+    }
+    transport
+    {
+        muCoeffs<8>        (0.0018 0 0 0 0 0 0 0);  // dynamic viscosity [Pa s]
+        kappaCoeffs<8>     (14.5 0 0 0 0 0 0 0);    // thermal conductivity [W/m/K]
+    }
+}
+
+
+
+// ************************************************************************* //

@@ -103,6 +103,13 @@ public:
             //- Return time unit
             virtual word unit() const;
 
+            //- Time unit of any Time, for messages: unit() of an
+            //  offbeatTime, else " s" (e.g. the plain Time of GeN-Foam, whose
+            //  user time is the time). Code that may run under GeN-Foam must
+            //  not cast its Time to offbeatTime: it takes the user time from
+            //  the virtual Time::timeToUserTime (e.g. timeOutputValue())
+            static word userTimeUnit(const Time& runTime);
+
             //- Current user time
             inline scalar userTime() const
             {

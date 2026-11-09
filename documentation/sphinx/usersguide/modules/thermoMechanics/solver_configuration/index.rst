@@ -116,7 +116,37 @@ Conceptually:
 * materials → define **how matter behaves locally**
 
 -------------------------------------------------------------------------------
- 
+
+.. rubric:: Output selection
+
+By default every field of the region is written at each write time: about
+25 fuel-performance and mechanics fields, even when only the temperature is
+solved. The optional entry ``writeFields`` of ``solverDict`` (or of
+``thermoMechanicalProperties`` for a GeN-Foam ``extendedThermoMechanics``
+region without ``solverDict``) limits the output to the listed fields.
+Names and regular expressions are accepted; each region has its own
+selection; without the entry nothing changes.
+
+.. code-block:: cpp
+
+    // Thermal wall: write only the temperature and the heat source
+    writeFields     (T Q);
+
+The selection is applied after each solution of the region, so it also
+covers fields created after start-up. It only removes fields: the mesh, the
+``uniform`` data and other non-field objects are written as before.
+
+.. warning::
+
+   A restart reads its state from the fields of the start time, so they must
+   be in the list. For example ``T``, and ``Q`` with ``heatSource constant``,
+   for a thermal wall; ``D`` and the history fields of the mechanics and of
+   the material models when the mechanics is solved. The list for each
+   solver and model is on the page of :ref:`fieldWriteSelection`. When in
+   doubt, do not restrict the output at the times you may restart from.
+
+-------------------------------------------------------------------------------
+
 The following pages describe the available models for each physics.
 
 .. toctree::

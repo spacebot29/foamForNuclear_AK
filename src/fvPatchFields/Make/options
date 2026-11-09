@@ -14,6 +14,9 @@ EXE_INC = \
     -I./thermalHydraulics/tJunctionJumpAMI \
     -I./thermalHydraulics/scaledDiscontinuousCyclicAMI \
     -I./thermalHydraulics/pressureTank \
+    -I./MHD/electricallyCoupledMixed \
+    -I./MHD/integralHartmann \
+    -I./MHD/thinConductiveWall \
     -I./neutronics/albedoSP3 \
     -I./thermoMechanics/tractionDisplacement \
     -I./../porousMediaModels/lnInclude \

@@ -76,6 +76,10 @@ class fgr
         //- Reference to main object registry
         const Time& time_;
 
+        //- Region of the mesh that holds the SCIANTIX fields (keyword
+        //  region, default region0 as in standalone OFFBEAT)
+        const word regionName_;
+
         //- Switch FGR (m3) in the 360 deg rod @ T= 293 K and P=101325 Pa
         Switch fgrM3_;
 

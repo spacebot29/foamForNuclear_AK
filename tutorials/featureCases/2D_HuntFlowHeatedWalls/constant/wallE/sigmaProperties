@@ -1,0 +1,27 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+|       ______          _   __           ______                               |
+|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
+|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
+|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
+|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
+|    Copyright (C) 2015 - 2022 EPFL                                           |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      sigmaProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Electrical conductivity of the wall [S/m], sigma(T) = sum_i sigmaCoeffs[i] T^i
+// (exactly 8 coefficients), T in K: sigma = 39450 S/m at 600 K, as the
+// constant sigma of 2D_HuntFlowExplicitWalls (wall conductance ratio
+// c = sigma_w tw/(sigma a) = 1e-3), decreasing by 0.1 % per K, as the
+// conductivity of a steel does (illustrative coefficients, README.md):
+// sigma(T) = 39450 (1 - 1e-3 (T - 600))
+sigmaCoeffs     (63120 -39.45 0 0 0 0 0 0);
+
+
+// ************************************************************************* //

@@ -130,6 +130,23 @@ The projection algorithm can be selected per mapping with the optional
 - ``mapNearest``,
 - ``direct``.
 
+.. warning::
+
+   ``direct`` is meant for identical source and target meshes. OpenFOAM's
+   ``directMethod`` walks from one seed cell over cell neighbours and does not
+   re-seed, so it maps only the part of the target mesh connected to the seed:
+   in a region made of disconnected parts (e.g. separate walls), the cells of
+   the other parts would silently keep their old values. In parallel, a piece
+   of a processor domain that is not connected to the rest of it (e.g. a thin
+   wall cut by the decomposition) can be missed in the same way. GeN-Foam
+   therefore stops at start-up, with an error naming the mapping, if
+   ``direct`` leaves without a source cell a target cell whose centre lies
+   inside the source mesh. Use ``mapNearest`` (exact on identical meshes, and
+   cheap to set up) or ``cellVolumeWeight`` instead. Target cells outside the
+   source mesh (a partial overlap, e.g. a neutronics mesh larger than the
+   fluid mesh with coinciding cells in the overlap) are not mapped and keep
+   their values; GeN-Foam only warns about them.
+
 GeN-Foam stores the computed region-to-region addressing, weights, and any
 needed processor-distribution map as OpenFOAM IO objects, with metadata held in
 a processor-local dictionary, and tries to read them with ``READ_IF_PRESENT``

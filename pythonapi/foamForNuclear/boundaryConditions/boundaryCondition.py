@@ -45,6 +45,7 @@ _PATCH_TYPES = {
     "fixedJumpAMI", "fixedJump", "mappedField", "mappedFixedInternalValue",
     "mappedFixedPushedInternalValue", "mappedFixedValue", "mappedFlowRate",
     "mappedVelocityFluxFixedValue", "swirlFanVelocity", "temperatureCoupledBase",
+    "compressible::turbulentTemperatureCoupledBaffleMixed",
     "timeVaryingMappedFixedValue", "uniformJumpAMI", "uniformJump",
     # Generic
     "mapped", "mappedVelocityFlux",
@@ -57,6 +58,8 @@ _PATCH_TYPES = {
     "albedoSP3", "NusseltThermalBaffle1D",
     "epsilonWallFunction", "kqRWallFunction", "nutkWallFunction",
     "fixedMassFlowRate",
+    # GeN-Foam MHD (electric potential Pot)
+    "thinConductiveWall", "integralHartmann", "electricallyCoupledMixed",
     # OFFBEAT
     "resistiveGap", "fuelRodGap", "fuelRodGapFalcon", "trisoGap", "concentrationCoupled", "contact", "gapContact", "tractionDisplacement", "coolantPressure",
     "fixedDisplacementZeroShear", "plenumSpringPressure", "topCladRingPressure",

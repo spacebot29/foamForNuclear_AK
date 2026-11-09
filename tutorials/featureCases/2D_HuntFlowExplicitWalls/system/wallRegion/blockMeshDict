@@ -1,0 +1,142 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+|       ______          _   __           ______                               |
+|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
+|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
+|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
+|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
+|    Copyright (C) 2015 - 2022 EPFL                                           |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+scale   1;
+
+// The two Hartmann walls of the duct of 2D_HuntFlow, of thickness tw, on top
+// (y = a ... a + tw) and at the bottom (y = -a - tw ... -a), for |x| < a.
+// One cell (10 mm) along z, as the fluid; empty front and back (2-D wall).
+a       0.0125;
+ma      -0.0125;
+tw      0.00025;    // wall thickness (tw/a = 0.02)
+yo      #eval{ $a + $tw };
+myo     #eval{ -$a - $tw };
+zin     0.0;
+zout    0.01;
+
+nx      40;         // cells per half-width along x, as the fluid: the
+                    // interface faces match the faces of the fluid
+nw      1;          // cells across the wall
+r       0.001;      // grading toward the side walls, as the fluid
+ri      1000;       // 1/r
+
+vertices
+(
+    ($ma $a   $zin)       // 0
+    (0   $a   $zin)       // 1
+    ($a  $a   $zin)       // 2
+    ($ma $yo  $zin)       // 3
+    (0   $yo  $zin)       // 4
+    ($a  $yo  $zin)       // 5
+    ($ma $a   $zout)      // 6
+    (0   $a   $zout)      // 7
+    ($a  $a   $zout)      // 8
+    ($ma $yo  $zout)      // 9
+    (0   $yo  $zout)      // 10
+    ($a  $yo  $zout)      // 11
+
+    ($ma $myo $zin)       // 12
+    (0   $myo $zin)       // 13
+    ($a  $myo $zin)       // 14
+    ($ma $ma  $zin)       // 15
+    (0   $ma  $zin)       // 16
+    ($a  $ma  $zin)       // 17
+    ($ma $myo $zout)      // 18
+    (0   $myo $zout)      // 19
+    ($a  $myo $zout)      // 20
+    ($ma $ma  $zout)      // 21
+    (0   $ma  $zout)      // 22
+    ($a  $ma  $zout)      // 23
+);
+
+blocks
+(
+    // top wall, x = -a ... 0 and 0 ... a
+    hex (0 1 4 3 6 7 10 9)        ($nx $nw 1) simpleGrading ($ri 1 1)
+    hex (1 2 5 4 7 8 11 10)       ($nx $nw 1) simpleGrading ($r 1 1)
+    // bottom wall
+    hex (12 13 16 15 18 19 22 21) ($nx $nw 1) simpleGrading ($ri 1 1)
+    hex (13 14 17 16 19 20 23 22) ($nx $nw 1) simpleGrading ($r 1 1)
+);
+
+boundary
+(
+    // Interface with the fluid, y = +-a
+    wallRegion_to_fluidRegion
+    {
+        type            mappedWall;
+        sampleMode      nearestPatchFace;
+        sampleRegion    fluidRegion;
+        samplePatch     fluidRegion_to_wallRegion;
+        faces
+        (
+            (0 1 7 6)
+            (1 2 8 7)
+            (15 21 22 16)
+            (16 22 23 17)
+        );
+    }
+
+    // Outer surfaces, y = +-(a + tw)
+    outer
+    {
+        type            wall;
+        faces
+        (
+            (3 9 10 4)
+            (4 10 11 5)
+            (12 13 19 18)
+            (13 14 20 19)
+        );
+    }
+
+    // Ends of the walls at the side walls of the duct, x = +-a
+    ends
+    {
+        type            wall;
+        faces
+        (
+            (0 6 9 3)
+            (2 5 11 8)
+            (12 18 21 15)
+            (14 17 23 20)
+        );
+    }
+
+    frontAndBack
+    {
+        type            empty;
+        faces
+        (
+            (0 3 4 1)
+            (1 4 5 2)
+            (12 15 16 13)
+            (13 16 17 14)
+            (6 7 10 9)
+            (7 8 11 10)
+            (18 19 22 21)
+            (19 20 23 22)
+        );
+    }
+);
+
+mergePatchPairs
+(
+);
+
+
+// ************************************************************************* //

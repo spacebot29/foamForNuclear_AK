@@ -539,17 +539,17 @@ implicitGapContactFvPatchVectorField
     regionCoupledPatch_(refCast<const regionCoupledBaseOFFBEATFvPatch>(p)),
     wC_(patch().weights()),
     wC_t_(patch().weights()),
-    penaltyFact_(rcpvf.penaltyFact_),
-    penaltyFact_t_(rcpvf.penaltyFact_t_),
-    valueExp_(rcpvf.valueExp_),
-    laplacianExp_(rcpvf.laplacianExp_),
-    pressure_(rcpvf.pressure_),
-    interfaceP_(rcpvf.interfaceP_),
+    penaltyFact_(mapper(rcpvf.penaltyFact_)),
+    penaltyFact_t_(mapper(rcpvf.penaltyFact_t_)),
+    valueExp_(mapper(rcpvf.valueExp_)),
+    laplacianExp_(mapper(rcpvf.laplacianExp_)),
+    pressure_(mapper(rcpvf.pressure_)),
+    interfaceP_(mapper(rcpvf.interfaceP_)),
     gapWidth_(this->size(), 0),
     gapCalculated_(false),
-    frictionToStickRatio_(rcpvf.frictionToStickRatio_),
-    slip_(rcpvf.slip_),
-    slip0_(rcpvf.slip0_),
+    frictionToStickRatio_(mapper(rcpvf.frictionToStickRatio_)),
+    slip_(mapper(rcpvf.slip_)),
+    slip0_(mapper(rcpvf.slip0_)),
     frictionCoeff_(rcpvf.frictionCoeff_),
     penaltyScaleFact_(rcpvf.penaltyScaleFact_),
     penaltyScaleFactFriction_(rcpvf.penaltyScaleFactFriction_),
@@ -757,6 +757,8 @@ void Foam::implicitGapContactFvPatchVectorField::rmap
     interfaceP_.rmap(dmptf.interfaceP_, addr);
     gapWidth_.rmap(dmptf.gapWidth_, addr);
     frictionToStickRatio_.rmap(dmptf.frictionToStickRatio_, addr);
+    slip_.rmap(dmptf.slip_, addr);
+    slip0_.rmap(dmptf.slip0_, addr);
 }
 
 

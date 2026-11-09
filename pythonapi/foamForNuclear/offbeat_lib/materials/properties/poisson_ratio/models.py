@@ -163,6 +163,35 @@ class ZircaloyMatpro(PoissonRatio):
     par9: float | int = 3.49e10
 
 @ffn_define
+class Polynomial(PoissonRatio):
+    """
+    The `polynomial` PoissonRatio model gives the Poisson's ratio as a
+    polynomial of the temperature, in every cell of the material. It is meant
+    for materials without a dedicated correlation in the library, such as a
+    structural steel with temperature-dependent properties.
+
+    The coefficients are in SI units with the temperature in K: $a_i$ has the
+    unit of the Poisson's ratio (-) divided by $\\mathrm{K}^i$. A correlation
+    written in degrees Celsius is entered with `T0 273.15`. A single coefficient
+    gives a constant Poisson's ratio, identical to the `constant` model.
+
+
+    Options
+    -------
+    coeffs : list[scalar]
+        Coefficients (a0 a1 ... an) of the powers of (T - T0), in SI units
+        with T in K. At least one coefficient.
+        (required: True)
+
+    T0 : scalar
+        Temperature T0 about which the polynomial is written [K].
+        (default: 0; required: False)
+    """
+    TYPE: ClassVar[str] = 'polynomial'
+    coeffs: list[float | int]
+    T0: float | int = 0.0
+
+@ffn_define
 class Steel1515TiTobbe(PoissonRatio):
     """
     Class modelling Poisson's ratio of 15-15 Ti cladding material based on Tobbe

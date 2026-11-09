@@ -36,6 +36,8 @@ finiteVolume/fvc/leastSquaresGradfVectors.C
 materialModel = materials/materialModel
 materialProperties = $(materialModel)/thermoMechanicalPropertiesModels
 
+$(materialProperties)/polynomialProperty/polynomialProperty.C
+
 density = $(materialProperties)/density
 $(density)/constantDensityUO2.C
 $(density)/constantDensityUPuO2.C
@@ -43,6 +45,7 @@ $(density)/constantDensityMolybdenum.C
 $(density)/densityIaeaZircaloy.C
 $(density)/densitySchumann1515Ti.C
 $(density)/densityConstant.C
+$(density)/densityPolynomial.C
 $(density)/densityModel.C
 
 
@@ -55,6 +58,7 @@ $(heatCapacity)/heatCapacityIaeaZircaloy.C
 $(heatCapacity)/heatCapacityMatproZircaloy.C
 $(heatCapacity)/heatCapacityBanerjee1515Ti.C
 $(heatCapacity)/heatCapacityConstant.C
+$(heatCapacity)/heatCapacityPolynomial.C
 $(heatCapacity)/heatCapacityModel.C
 $(heatCapacity)/heatCapacitySneadSiC.C
 
@@ -71,6 +75,7 @@ $(conductivity)/conductivityRelapZircaloy.C
 $(conductivity)/conductivityTobbe1515Ti.C
 $(conductivity)/conductivityUO2IFA601.C
 $(conductivity)/conductivityConstant.C
+$(conductivity)/conductivityPolynomial.C
 $(conductivity)/conductivityModel.C
 $(conductivity)/conductivityParfumeBuffer.C
 $(conductivity)/conductivityParfumeSiC.C
@@ -79,6 +84,7 @@ $(conductivity)/conductivitySwindemanHastelloyN.C
 emissivity = $(materialProperties)/emissivity
 $(emissivity)/emissivityRelapUO2.C
 $(emissivity)/emissivityConstant.C
+$(emissivity)/emissivityPolynomial.C
 $(emissivity)/constantEmissivityZircaloy.C
 $(emissivity)/constantEmissivityMolybdenum.C
 $(emissivity)/emissivityModel.C
@@ -92,6 +98,7 @@ $(YoungModulus)/YoungModulusTobbe1515Ti.C
 $(YoungModulus)/YoungModulusHofmanD9.C
 $(YoungModulus)/YoungModulusMolybdenum.C
 $(YoungModulus)/YoungModulusConstant.C
+$(YoungModulus)/YoungModulusPolynomial.C
 $(YoungModulus)/YoungModulusModel.C
 $(YoungModulus)/YoungModulusParfumeBuffer.C
 $(YoungModulus)/YoungModulusParfumePyC.C
@@ -107,6 +114,7 @@ $(PoissonRatio)/PoissonRatioMatproZircaloy.C
 $(PoissonRatio)/constantPoissonRatioZircaloy.C
 $(PoissonRatio)/PoissonRatioTobbe1515Ti.C
 $(PoissonRatio)/PoissonRatioConstant.C
+$(PoissonRatio)/PoissonRatioPolynomial.C
 $(PoissonRatio)/PoissonRatioModel.C
 
 thermalExpansion = $(materialProperties)/thermalExpansion
@@ -403,6 +411,7 @@ sliceMapper/sliceMapperByPellets.C
 sliceMapper/sliceMapperAutoAxialSlices.C
 
 globalOptions/globalOptions.C
+globalOptions/fieldWriteSelection/fieldWriteSelection.C
 global/userParameters/userParameters.C
 global/globalFieldLists/globalFieldLists.C
 

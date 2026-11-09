@@ -1,0 +1,65 @@
+type_name: sigmaModel
+
+description: |
+  Helper class that gives the electrical conductivity of a region as a polynomial of temperature.
+
+  The conductivity $\sigma(T)$ [S/m] is a polynomial of degree 7 in the
+  temperature $T$ [K]. It is evaluated in every cell and on every boundary
+  face, from the boundary values of ``T``. The result is the registered field
+  ``sigma`` (not written). The coefficients are read from
+  ``constant/<region>/sigmaProperties``; the file is re-read when it changes
+  during the run (``runTimeModifiable``).
+
+  Both MHD region solvers use the class:
+  :ref:`onePhaseMHD <onePhaseMHD>` updates $\sigma$ at start-up and after
+  every energy solution (only if ``solveEnergy`` is on);
+  :ref:`electricalConduction <electricalConduction>` updates it at start-up
+  and before every potential solution, from its (possibly mapped) field ``T``. The potential boundary conditions read the
+  field ``sigma`` of their region (and of the neighbour region for
+  :ref:`electricallyCoupledMixed <electricallyCoupledMixedFvPatchScalarField>`).
+
+formulation: |
+  $$
+  \sigma(T) = \sum_{i=0}^{7} a_i\,T^i
+  $$
+
+  with the coefficients $a_i$ given by ``sigmaCoeffs``.
+
+admonitions:
+  - kind: note
+    body: |
+      ``sigmaCoeffs`` holds 1 to 8 coefficients, lowest degree first; the
+      missing ones are zero, so a constant conductivity is one number. An
+      empty list or more than 8 coefficients stops the run at start-up.
+
+dictionary: constant/<region>/sigmaProperties
+
+options:
+  - key: sigmaCoeffs
+    type: list of 1 to 8 scalars
+    required: true
+    default:
+    description: |
+      Polynomial coefficients :math:`a_0 \ldots a_7` of :math:`\sigma(T)`,
+      in S/m, S/(m K), ..., lowest degree first; the missing ones are zero.
+
+usage:
+  - title: Constant conductivity
+    comment: |
+      ``constant/fluidRegion/sigmaProperties`` with :math:`\sigma` = 7.89e5 S/m
+      (PbLi, as in the tutorial ``featureCases/2D_HuntFlow``).
+    snippet: |
+      FoamFile
+      {
+          version     2.0;
+          format      ascii;
+          class       dictionary;
+          object      sigmaProperties;
+      }
+
+      sigmaCoeffs     (7.89e5);
+  - title: Linear temperature dependence
+    comment: |
+      Illustrative coefficients for :math:`\sigma(T) = a_0 + a_1 T`.
+    snippet: |
+      sigmaCoeffs     (1.2e6 -600);

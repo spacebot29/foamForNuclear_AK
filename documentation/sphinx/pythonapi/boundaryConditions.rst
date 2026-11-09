@@ -103,6 +103,7 @@ Coupled Boundary Conditions
     MappedPatch
     MappedVelocityFluxFixedValue
     TemperatureCoupledBase
+    TurbulentTemperatureCoupledBaffleMixed
 
 
 Generic Boundary Conditions
@@ -136,6 +137,22 @@ GeN-Foam Boundary Conditions
     FixedMassFlowRate
     KqRWallFunction
     NutkWallFunction
+
+
+MHD Boundary Conditions
+=======================
+
+Conditions of the electric potential `Pot` of the MHD regions (see
+:ref:`pythonapi_mhd`).
+
+.. autosummary::
+    :toctree: generated
+    :nosignatures:
+    :template: myclassinherit.rst
+
+    ThinConductiveWall
+    IntegralHartmann
+    ElectricallyCoupledMixed
 
 
 OFFBEAT Boundary Conditions

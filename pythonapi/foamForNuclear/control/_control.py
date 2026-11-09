@@ -238,7 +238,15 @@ class ControlDict(OpenFOAMFile):
 class ControlDictFfn(ControlDict):
     """
     The controlDict file for foamForNuclear (i.e. GeN-Foam) simulations that
-    contains the main parameter settings.
+    contains the main parameter settings, in addition to those of
+    :class:`ControlDict`.
+
+    Parameters
+    ----------
+    maxMagneticDampingNumber : float | int
+        MHD (``onePhaseMHD``): upper limit of deltaT sigma |B0|^2/rho, the time
+        step over the magnetic damping time, used with `adjustTimeStep`.
+        Default `None`: not written (no limit).
     """
     adjustTimeStep: bool = False
     maxDeltaT: float | int = field(
@@ -269,6 +277,12 @@ class ControlDictFfn(ControlDict):
     writeRestartFields: bool = field(default=None, validator=v.optional(v.instance_of(bool)))
     writeContinuityErrors: bool = field(default=None, validator=v.optional(v.instance_of(bool)))
     includeKineticEnergy: bool = field(default=None, validator=v.optional(v.instance_of(bool)))
+    maxMagneticDampingNumber: float | int | None = field(
+        default=None,
+        validator=v.optional(v.and_(
+            v.not_(v.instance_of(bool), msg="maxMagneticDampingNumber must be a number, not a bool"),
+            v.instance_of((float, int)), v.gt(0.0)))
+    )
 
     # def __attrs_post_init__(self):
     #     super().__init__()
@@ -303,6 +317,8 @@ class ControlDictFfn(ControlDict):
             text += addParameter('maxAlphaCo', self.maxAlphaCo, isAddExtraLine=True)
         if (self.maxCoTwoPhase is not None):
             text += addParameter('maxCoTwoPhase', self.maxCoTwoPhase, isAddExtraLine=True)
+        if (self.maxMagneticDampingNumber is not None):
+            text += addParameter('maxMagneticDampingNumber', self.maxMagneticDampingNumber, isAddExtraLine=True)
 
         if (self.marginToPhaseChange is not None):
             text += addParameter('marginToPhaseChange', self.marginToPhaseChange, isAddExtraLine=True)

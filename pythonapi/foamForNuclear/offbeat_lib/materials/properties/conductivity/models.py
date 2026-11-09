@@ -231,6 +231,36 @@ class SiCParfume(Conductivity):
     par2: float | int = 2.0
 
 @ffn_define
+class Polynomial(Conductivity):
+    """
+    The `polynomial` conductivity model gives the thermal conductivity as a
+    polynomial of the temperature, in every cell of the material. It is meant
+    for materials without a dedicated correlation in the library, such as a
+    structural steel with temperature-dependent properties.
+
+    The coefficients are in SI units with the temperature in K: $a_i$ has the
+    unit of the thermal conductivity (W/(m K)) divided by $\\mathrm{K}^i$. A
+    correlation written in degrees Celsius is entered with `T0 273.15`. A single
+    coefficient gives a constant thermal conductivity, identical to the
+    `constant` model.
+
+
+    Options
+    -------
+    coeffs : list[scalar]
+        Coefficients (a0 a1 ... an) of the powers of (T - T0), in SI units
+        with T in K. At least one coefficient.
+        (required: True)
+
+    T0 : scalar
+        Temperature T0 about which the polynomial is written [K].
+        (default: 0; required: False)
+    """
+    TYPE: ClassVar[str] = 'polynomial'
+    coeffs: list[float | int]
+    T0: float | int = 0.0
+
+@ffn_define
 class ZircaloyRelap(Conductivity):
     """
     The `ZircaloyRelap` conductivity model provides a temperature-dependent
@@ -273,7 +303,7 @@ class HastelloyNSwindeman(Conductivity):
     The correlation is linear in temperature and is expressed as:
 
     $$
-    k = \mathrm{par1} + \mathrm{par2} \cdot (T - 273.15)
+    k = \\mathrm{par1} + \\mathrm{par2} \\cdot (T - 273.15)
     $$
 
 

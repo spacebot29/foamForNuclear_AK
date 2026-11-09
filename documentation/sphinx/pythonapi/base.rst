@@ -200,6 +200,7 @@ Post-processing
    foamForNuclear.functions.Probes
    foamForNuclear.functions.MassFlow
    foamForNuclear.functions.TBulk
+   foamForNuclear.functions.FGR
    foamForNuclear.functions.FMUSimulator
    foamForNuclear.functions.FunctionObjects
 

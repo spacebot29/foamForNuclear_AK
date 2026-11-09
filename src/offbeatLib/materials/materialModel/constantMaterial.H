@@ -25,9 +25,10 @@ Class
     Foam::constantMaterial
 
 Description
-    Material with user-prescribed constant thermomechanical properties. All
-    property models are fixed to ``constant``; the user supplies dimensioned
-    values directly in the material dictionary.
+    Material with user-prescribed thermomechanical properties. Every property
+    model defaults to ``constant``, with the dimensioned values given directly
+    in the material dictionary; another model of a property (e.g.
+    ``polynomial``) can be selected in the sub-dictionary of that property.
 
 \par Documentation
     See constantMaterial.yaml for full options reference.

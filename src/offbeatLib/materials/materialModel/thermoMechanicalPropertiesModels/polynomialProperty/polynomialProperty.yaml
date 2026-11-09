@@ -1,0 +1,75 @@
+description: |
+  Polynomial of the temperature shared by the property models of type
+  `polynomial`: conductivity, heatCapacity, density, YoungModulus,
+  PoissonRatio and emissivity. It is not selected on its own: each of these
+  models reads its keys from the sub-dictionary of its property in the
+  material dictionary, and evaluates the polynomial in every cell of the
+  material.
+
+  The coefficients are in SI units with the temperature in K: $a_i$ has the
+  unit of the property divided by $\mathrm{K}^i$. A correlation written in degrees
+  Celsius is entered with `T0 273.15`.
+
+  There is no polynomial thermal expansion: the thermal expansion models
+  return the strain relative to a reference temperature as a tensor, not a
+  pointwise coefficient.
+
+formulation: |
+  $$
+  f(T) = \sum_{i=0}^{n} a_i \, (T - T_0)^i
+  $$
+
+  evaluated by Horner's scheme. A single coefficient is returned unchanged,
+  so `coeffs (a0)` gives the same values as the `constant` model.
+
+admonitions:
+  - kind: note
+    body: |
+      The keys must be in the sub-dictionary of the property (for example
+      `conductivity { type polynomial; ... }`); the deprecated selection by
+      `conductivityModel polynomial;` in the material dictionary stops the
+      run with an error. An empty `coeffs` list stops the run too.
+
+options:
+  - key: coeffs
+    type: list[scalar]
+    required: true
+    description: |
+      Coefficients (a0 a1 ... an) of the powers of (T - T0), in SI units with
+      T in K. At least one coefficient.
+
+  - key: T0
+    type: scalar
+    required: false
+    default: 0
+    description: |
+      Temperature T0 about which the polynomial is written [K].
+
+usage:
+  - comment: |
+      A wall material of a thermo-mechanical region with polynomial
+      conductivity and heat capacity, the latter written in degrees Celsius
+      (generic coefficients, not the data of a real material).
+    snippet: |
+      materials
+      {
+          wall
+          {
+              type constant;
+
+              conductivity
+              {
+                  type    polynomial;
+                  coeffs  (22 0.0105);
+              }
+
+              heatCapacity
+              {
+                  type    polynomial;
+                  coeffs  (470 0.25 -1e-4);
+                  T0      273.15;
+              }
+
+              // ... the other properties of the material
+          }
+      }

@@ -1,0 +1,55 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  v2506                                 |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      thermophysicalProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+thermoType
+{
+    type            heRhoThermo;
+    mixture         pureMixture;
+    transport       polynomial;
+    thermo          hPolynomial;
+    equationOfState icoPolynomial;
+    specie          specie;
+    energy          sensibleEnthalpy;
+}
+
+// PbLi-like liquid metal with constant properties
+mixture
+{
+    specie
+    {
+        nMoles          1;
+        molWeight       207;
+    }
+    equationOfState
+    {
+        rhoCoeffs<8>       (9402 0 0 0 0 0 0 0);    // density [kg/m3]
+    }
+    thermodynamics
+    {
+        CpCoeffs<8>        (192.45 0 0 0 0 0 0 0);  // [J/kg/K]
+        Hf             0;
+        Sf             0;
+    }
+    transport
+    {
+        muCoeffs<8>        (0.0018 0 0 0 0 0 0 0);  // dynamic viscosity [Pa s]
+        kappaCoeffs<8>     (14.5 0 0 0 0 0 0 0);    // thermal conductivity [W/m/K]
+    }
+}
+
+
+
+// ************************************************************************* //

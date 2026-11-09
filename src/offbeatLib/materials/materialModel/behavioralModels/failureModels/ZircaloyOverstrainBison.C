@@ -89,7 +89,8 @@ bool Foam::ZircaloyOverstrainBison::isFailed
     const volSymmTensorField& epsilonCreep(mesh_.lookupObject<volSymmTensorField>("epsilonCreep"));
 
     // User run time
-    const offbeatTime& userRunTime(refCast<const offbeatTime>(mesh_.time()));
+    // Plain Time under GeN-Foam: no cast to offbeatTime
+    const Time& userRunTime(mesh_.time());
 
     // Set failure switch to false
     failed_ = false;
@@ -130,7 +131,8 @@ bool Foam::ZircaloyOverstrainBison::isFailed
             if ( epsCreepCylP[j].component(symmTensor::YY) >= hoopStrainLimit_ )
             {
                 // Print out information about failure
-                Info << "Failed at time " <<  userRunTime.userTime() << userRunTime.unit() 
+                Info << "Failed at time " <<  userRunTime.timeOutputValue()
+                     << offbeatTime::userTimeUnit(userRunTime)
                      << ", with creep hoop strain = " << epsCreepCylP[j].component(symmTensor::YY)
                      << " on patch " << patchNames_[i]
                      << endl;

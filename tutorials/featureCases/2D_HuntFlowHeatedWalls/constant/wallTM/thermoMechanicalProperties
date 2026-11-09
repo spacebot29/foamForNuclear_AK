@@ -1,0 +1,86 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+|       ______          _   __           ______                               |
+|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
+|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
+|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
+|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
+|    Copyright (C) 2015 - 2022 EPFL                                           |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      thermoMechanicalProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Heat conduction in the walls, by OFFBEAT (extendedThermoMechanics region
+// solver, no mechanics). The material properties are illustrative, of the
+// magnitude of a steel, not the data of a real material (README.md).
+
+// Write only the temperature at the write times (OFFBEAT also creates the
+// conductivity, the heat source and other fields). T is also all that a
+// restart needs: the heat source is recomputed from heatSource below.
+writeFields     (T);
+
+thermalSolver
+{
+    type            solidConduction;
+
+    // Print the heat flow through each patch at each solution ("Boundary
+    // power summary", in W), and keep the field heatFlux, whose patch values
+    // are the heat flux through the faces [W/m2]: the Alltest reads it on
+    // the outer face of the cooled wall (system/controlDict)
+    heatFluxSummary true;
+}
+
+mechanicsSolver
+{
+    type            constant;           // no mechanics
+}
+
+// Volumetric heat source q''' = 5e8 W/m3 in the cells of the heated wall,
+// constant in time
+heatSource
+{
+    type            timeDependentVhgr;
+    timePoints      (0 1e6);            // [s]
+    vhgr            (5e8 5e8);          // [W/m3]
+    timeInterpolationMethod linear;
+    materials       (heatedWall);       // cell zone(s) of the heat source
+}
+
+// One material per cell zone of the mesh (system/wallTM/blockMeshDict)
+materials
+{
+    heatedWall
+    {
+        type            constant;
+
+        // k(T) = 22 + 0.0105 T [W/m/K], T in K
+        conductivity    { type polynomial;  coeffs (22 0.0105); }
+
+        // rho*cp = 7750 x 0.65 J/m3/K: cp 1000 times smaller than that of a
+        // steel (650 J/kg/K), like the fluid, to shorten the transient
+        density         { type constant;    value 7750; }
+        heatCapacity    { type constant;    value 0.65; }
+
+        // Not used here (no mechanics, no radiation), but the constant
+        // material reads them
+        YoungModulus    { type constant;    value 2e+11; }
+        PoissonRatio    { type constant;    value 0.3; }
+        thermalExpansion { type constant;   value 1e-5;  Tref 300; }
+        emissivity      { type constant;    value 0; }
+        constitutiveLaw { type elasticity; }
+    }
+
+    // The same material
+    cooledWall
+    {
+        $heatedWall;
+    }
+}
+
+
+// ************************************************************************* //

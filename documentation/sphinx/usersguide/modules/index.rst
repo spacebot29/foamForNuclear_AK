@@ -26,5 +26,6 @@ classes can make use of specialized libraries (e.g., cross sections).
    thermalHydraulics/index
    neutronics/index
    thermoMechanics/index
+   MHD/index
    openfoamImportedSolvers
 

@@ -1,0 +1,29 @@
+#!/bin/bash
+#----------------------------------------------------------------------------#
+#       ______          _   __           ______                              #
+#      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___    #
+#     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \   #
+#    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /   #
+#    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/    #
+#    Copyright (C) 2015 - 2022 EPFL                                          #
+#----------------------------------------------------------------------------#
+
+cd "${0%/*}" || exit 1    # Run from this directory
+
+#==============================================================================*
+
+# Source tutorial run functions
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"
+
+#==============================================================================*
+
+# Meshes of the fluid and of the wall region
+# (log.blockMesh.fluidRegion, log.blockMesh.wallRegion)
+runApplication -s fluidRegion blockMesh -region fluidRegion || exit 1
+runApplication -s wallRegion blockMesh -region wallRegion || exit 1
+
+# Run GeN-Foam (log.GeN-Foam; follow it with: tail -f log.GeN-Foam).
+# The script returns the exit status of the solver.
+runApplication GeN-Foam || exit 1
+
+#==============================================================================*

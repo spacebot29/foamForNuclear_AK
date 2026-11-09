@@ -146,6 +146,20 @@ class meshHandler
             const meshToMesh::interpolationMethod interpolationMethod
         ) const;
 
+        //- Check of a mapping with mapMethod direct, whose addressing
+        //  lists the source cells of each target cell. directMethod does
+        //  not re-seed, so it skips the mesh parts not connected to its
+        //  seed. Fatal error if a target cell without a source cell has its
+        //  centre inside the source mesh; a warning if they all lie outside
+        //  it (partial overlap of the meshes, legitimate)
+        void checkDirectMapping
+        (
+            const labelListList& tgtCellSources,
+            const fvMesh& tgtMesh,
+            const fvMesh& srcMesh,
+            const word& srcRegionName
+        ) const;
+
         boolList cellZoneMask
         (
             const fvMesh& mesh,

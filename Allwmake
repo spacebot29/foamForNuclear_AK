@@ -75,6 +75,7 @@ libDirs="
     ./applications/modules/thermoMechanics
     ./applications/modules/fuelBehaviour
     ./applications/modules/openFoamImported
+    ./applications/modules/MHD
 "
 
 # Directories whose wmake failed, reported at the end
