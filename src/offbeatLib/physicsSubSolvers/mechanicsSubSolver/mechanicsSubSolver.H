@@ -586,6 +586,19 @@ public:
 
      // Public static member functions
 
+        //- Points displaced by D (point interpolation; with Df the points
+        //  are shifted so that the mean displacement of each face matches
+        //  *DfPtr; points kept in symmetry, wedge, empty and 2D planes). The
+        //  same points as the mesh motion of updateMesh
+        static tmp<pointField> displacedPoints
+        (
+            const fvMesh& mesh,
+            const pointField& points,
+            const volVectorField& D,
+            const bool keepFlatEmptyFaces = true,
+            const surfaceVectorField* DfPtr = nullptr
+        );
+
         //- Update mesh
         //  If movingDf is given, points are shifted so that the mean
         //  displacement of each face matches movingDf

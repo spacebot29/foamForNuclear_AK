@@ -25,8 +25,9 @@ Class
     Foam::densitySchumann1515Ti
 
 Description
-    Class modelling the density evolution of 15-15Ti cladding material through 
-    the Schumann (1970) correlation.
+    15-15Ti density from the Schumann (1970) correlation, evaluated at the
+    reference temperature of the material (constant): the thermal expansion
+    enters through the strain or the moving mesh.
 
 SourceFiles
     densitySchumann1515Ti.C
@@ -67,7 +68,13 @@ class densitySchumann1515Ti
         //- Model parameters
         scalar rho0_;
 
+        //- Density at the reference temperature of the material
+        scalar rhoRef_;
+
     // Private Member Functions
+
+        //- Density of the correlation at temperature T
+        scalar density(const scalar T) const;
 
         //- Disallow default bitwise copy construct
         densitySchumann1515Ti(const densitySchumann1515Ti&);

@@ -78,6 +78,14 @@ protected:
         //- Reference to object mesh
         const fvMesh& mesh_;
 
+
+    // Protected Member Functions
+
+        //- Reference temperature of the material (K), as read by the
+        //  thermal expansion model: thermalExpansion { Tref } or the
+        //  material Tref, default 293 K
+        static scalar referenceTemperature(const dictionary& dict);
+
 public:
 
     //- Runtime type information

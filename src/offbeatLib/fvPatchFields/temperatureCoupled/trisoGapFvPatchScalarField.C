@@ -193,12 +193,21 @@ Foam::trisoGapFvPatchScalarField::hGap() const
             const scalar eps1 = max(eps[i], SMALL);
             const scalar eps2 = max(nbrEps[i], SMALL);
 
-            hRad[i] = constant::physicoChemical::sigma.value()*
-                      (T1 + T2)*(T1*T1 + T2*T2)/(1/eps1 + 1/eps2 - 1);
-
-            // Concentric spheres: radiative heat flow scales with the inner
-            // surface area, written here per unit area of this patch
+            // Concentric spheres: 1/epsIn + (AIn/AOut)(1/epsOut - 1), per
+            // unit area of the inner surface
             const scalar rIn = min(r1_[i], r2_[i]);
+            const scalar rOut = max(r1_[i], r2_[i]);
+            const bool thisInner = r1_[i] <= r2_[i];
+            const scalar epsIn = thisInner ? eps1 : eps2;
+            const scalar epsOut = thisInner ? eps2 : eps1;
+            const scalar areaRatio = sqr(rIn/max(rOut, SMALL));
+
+            hRad[i] = constant::physicoChemical::sigma.value()*
+                      (T1 + T2)*(T1*T1 + T2*T2)
+                     /(1/epsIn + areaRatio*(1/epsOut - 1));
+
+            // Radiative heat flow scales with the inner surface area, written
+            // here per unit area of this patch
             hRad[i] *= sqr(rIn/max(r1_[i], SMALL));
 
         }

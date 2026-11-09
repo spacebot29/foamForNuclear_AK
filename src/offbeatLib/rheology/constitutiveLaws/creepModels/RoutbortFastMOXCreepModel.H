@@ -102,7 +102,7 @@ class RoutbortFastMOXCreepModel
         const scalar Q2_;
         const scalar R_;
 
-        //- Energy of fission event
+        //- Energy per fission (J, globalOptions)
         const scalar Efission_;
 
         //- Switch for irradiation creep

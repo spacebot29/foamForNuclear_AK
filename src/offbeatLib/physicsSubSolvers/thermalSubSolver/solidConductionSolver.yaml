@@ -59,10 +59,9 @@ formulation: |
   it, so the density models must give the reference (as-fabricated) density
   for mass to be conserved. Updated Lagrangian rescales the model density by
   the reference/current cell volume ratio (current density) and multiplies
-  $\rho c_p$ by the relative $J$. Density models that include the thermal
-  expansion (`densityIaeaZircaloy`, `densitySchumann1515Ti`) therefore lower
-  $\rho c_p$ with temperature in small strain and total Lagrangian, and count
-  the expansion twice in updated Lagrangian.
+  $\rho c_p$ by the relative $J$. The density models are therefore constant in
+  time: `ZircaloyIaea` and `Steel1515TiSchumann` evaluate their temperature
+  correlation once, at the reference temperature `Tref` of the material.
 
   The tensor term uses the scheme of `laplacian(k,T)` in `fvSchemes`; with
   `harmonic` the normal conductivity on each face is the series-resistance

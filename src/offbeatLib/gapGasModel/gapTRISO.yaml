@@ -156,8 +156,10 @@ options:
       false, the gap volume is clamped at zero face by face.
       The run stops when the whole free volume (gap, offset, buffer pores,
       reserve, cracks) is gone. Within the iterations of a time step this only
-      gives a warning and the pressure uses a free volume of 1e-12 m3; the run
-      stops if it is still gone in the next time step.
+      gives a warning and the pressure uses 1e-3 of the free volume at the
+      start (so it rises as the space closes); the run stops if it is still
+      gone in the next time step. The start free volume is kept on restart
+      (`initialFreeVolume` in `uniform/gapGas`).
 
   - key: fissionFractionU
     location: gapGasOptions

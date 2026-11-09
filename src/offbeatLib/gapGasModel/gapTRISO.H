@@ -106,8 +106,8 @@ class gapTRISO
         //- Find patch IDs for patches grouped under given name
         virtual void findPatchIDs(const word groupName);
 
-        //- Current mesh points: points + interpolated displacement
-        //  (D, or DD on the updated mesh)
+        //- Deformed points: points displaced by D (DD on the updated mesh),
+        //  as the mesh motion moves them (mechanicsSubSolver::displacedPoints)
         tmp<pointField> deformedPoints() const;
 
         //- Face centre dot face area vector of a face for the given points
@@ -173,6 +173,10 @@ protected:
 
         //- Time index at which the free volume first vanished (-1: none)
         label overlapTimeIndex_;
+
+        //- Free volume at the start [m3] (gapOverlap; -1: not known yet),
+        //  sets the floor of the free volume; kept on restart
+        scalar freeV0_;
 
         //- Fission fragment range in the kernel [m] (0: no recoil)
         const scalar recoilRange_;

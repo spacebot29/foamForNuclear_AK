@@ -24,6 +24,7 @@ License
 \*---------------------------------------------------------------------------*/
 
 #include "gapTRISO.H"
+#include "mechanicsSubSolver.H"
 #include "addToRunTimeSelectionTable.H"
 #include "physicoChemicalConstants.H"
 #include "regionCoupledOFFBEATFvPatch.H"
@@ -321,14 +322,22 @@ void Foam::gapTRISO::findPatchIDs(const word groupName)
 
 Foam::tmp<Foam::pointField> Foam::gapTRISO::deformedPoints() const
 {
-    const pointVectorField pointD
-    (
-        volPointInterpolation::New(mesh_).interpolate(DorDD_)
-    );
+    // The points the mesh motion uses, with the face displacement of the
+    // solvers that keep it (multi-material correction)
+    const word DfName(DorDD_.name() + "f");
 
-    return tmp<pointField>
+    const surfaceVectorField* DfPtr =
+        mesh_.foundObject<surfaceVectorField>(DfName)
+      ? &mesh_.lookupObject<surfaceVectorField>(DfName)
+      : nullptr;
+
+    return mechanicsSubSolver::displacedPoints
     (
-        new pointField(mesh_.points() + pointD.primitiveField())
+        mesh_,
+        mesh_.points(),
+        DorDD_,
+        true,
+        DfPtr
     );
 }
 
@@ -518,6 +527,11 @@ void Foam::gapTRISO::checkFreeVolume()
 
     if (freeV > 0)
     {
+        if (freeV0_ < 0)
+        {
+            freeV0_ = freeV;
+        }
+
         overlapTimeIndex_ = -1;
         return;
     }
@@ -536,8 +550,17 @@ void Foam::gapTRISO::checkFreeVolume()
 
     overlapTimeIndex_ = timeIndex;
 
-    // Small positive free volume (m3) for the gas pressure of this iteration
-    static const scalar minFreeV = 1e-12;
+    // Small positive free volume for the gas pressure of this iteration,
+    // relative to the start, so that the pressure rises as the space closes
+    if (freeV0_ <= 0)
+    {
+        FatalErrorInFunction
+            << "gapOverlap: no free volume (" << freeV << " m3) at the start"
+            << abort(FatalError);
+    }
+
+    static const scalar minFreeVFraction = 1e-3;
+    const scalar minFreeV = minFreeVFraction*freeV0_;
 
     WarningInFunction
         << "gapOverlap: no free volume left (" << freeV << " m3), using "
@@ -835,6 +858,7 @@ Foam::gapTRISO::gapTRISO
     kernelSurfaceFaces_(),
     kernelPatchFaces_(),
     overlapTimeIndex_(-1),
+    freeV0_(-1),
     recoilRange_(gapGasDict.lookupOrDefault<scalar>("recoilRange", 0.0)),
     recoilFraction_(0.0),
     gapOverlap_(gapGasDict.lookupOrDefault<Switch>("gapOverlap", false)),
@@ -1519,6 +1543,8 @@ bool Foam::gapTRISO::readData(Istream& is)
     Tint0_ = dict.lookupOrDefault<scalar>("integratedTemperature", 0.0);
     Tint_ = Tint0_;
 
+    freeV0_ = dict.lookupOrDefault<scalar>("initialFreeVolume", -1);
+
     // Restart files written before irradiationStartTime existed started at 0
     startTime_ = dict.lookupOrDefault<scalar>
     (
@@ -1603,6 +1629,12 @@ bool Foam::gapTRISO::writeData(Ostream& os) const
     os.writeKeyword("integratedTemperature") << Tint_ << token::END_STATEMENT << nl;
     os.writeKeyword("irradiationStartTime") << startTime_
         << token::END_STATEMENT << nl;
+
+    if (freeV0_ > 0)
+    {
+        os.writeKeyword("initialFreeVolume") << freeV0_
+            << token::END_STATEMENT << nl;
+    }
 
     return os.good();
 }

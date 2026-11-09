@@ -26,6 +26,7 @@ License
 #include "MalyginMOXCreepModel.H"
 #include "addToRunTimeSelectionTable.H"
 #include "globalFieldLists.H"
+#include "globalOptions.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * *//
 
@@ -70,7 +71,10 @@ Foam::MalyginMOXCreepModel::MalyginMOXCreepModel
     youngModulusName_(lawDict.lookupOrDefault<word>("youngModulusName", "E" )),
     porosityName_(lawDict.lookupOrDefault<word>("porosityName", "porosity" )),
     PuConc_(readScalar(lawDict.lookup("PuConcentration"))),
-    Efission_(3.204e-11),
+    Efission_
+    (
+        mesh.lookupObject<globalOptions>("globalOptions").energyPerFission()
+    ),
     KB_(8.6173303e-5),
     DH_(2.5),
     Q_(0.9),

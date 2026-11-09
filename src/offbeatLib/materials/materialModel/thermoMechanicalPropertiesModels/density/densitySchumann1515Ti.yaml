@@ -1,6 +1,11 @@
 description: |
-  Class modelling the density evolution of 15-15Ti cladding material through
-  the Schumann (1970) correlation.
+  15-15Ti density from the Schumann (1970) correlation,
+  rho0/(1 + eps_th(T))^3, evaluated once at the reference temperature `Tref`
+  of the material (the one of the thermal expansion, default 293 K) and kept
+  constant. The fall with T is thermal expansion; it enters through the
+  thermal strain (and the moving mesh of the updated-mesh solvers), so that
+  the mass per reference volume stays constant. Density convention: see
+  `solidConductionSolver.yaml`.
 
 options:
   - key: par1

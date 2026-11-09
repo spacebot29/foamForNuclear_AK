@@ -272,31 +272,30 @@ void Foam::mechanicsSubSolver::removeRigidRotation(volVectorField& D)
 }
 
 
-void Foam::mechanicsSubSolver::updateMesh
+Foam::tmp<Foam::pointField> Foam::mechanicsSubSolver::displacedPoints
 (
-    fvMesh& mesh,
-    const volVectorField& movingD,
-    const bool& keepFlatEmptyFaces,
-    const surfaceVectorField* movingDf
+    const fvMesh& mesh,
+    const pointField& points,
+    const volVectorField& D,
+    const bool keepFlatEmptyFaces,
+    const surfaceVectorField* DfPtr
 )
 {
-    Info << "Updating mesh with " << movingD.name() << "..." << endl;
-
     //- Constant reference to class for mesh point interpolation
     const volPointInterpolation& meshPointInterpolation =
         volPointInterpolation::New(mesh);
 
     //- Compute the displacement of the points (due to deltaD)
     pointVectorField pointsDisplacement =
-        meshPointInterpolation.interpolate(movingD);
+        meshPointInterpolation.interpolate(D);
 
     vectorField& pointsDisplacementI = pointsDisplacement.ref();
 
     // Shift points so that the mean displacement of each face matches the
     // face displacement used in the gradient (e.g. multi-material corrected)
-    if (movingDf)
+    if (DfPtr)
     {
-        const surfaceVectorField& Df = *movingDf;
+        const surfaceVectorField& Df = *DfPtr;
         const faceList& faces = mesh.faces();
 
         vectorField sumCorr(mesh.nPoints(), vector::zero);
@@ -409,15 +408,42 @@ void Foam::mechanicsSubSolver::updateMesh
         }
     }
 
-    //- Calculate the new position of the displaced mesh points
-    vectorField pointsDisplaced = 
-        mesh.oldPoints()
-    +   pointsDisplacement.internalField();
+    //- Displaced points, kept in the plane of 2D meshes
+    tmp<pointField> tPoints
+    (
+        new pointField(points + pointsDisplacement.primitiveField())
+    );
 
     twoDPointCorrector twoDCorrector(mesh);
-    twoDCorrector.correctPoints(pointsDisplaced);
+    twoDCorrector.correctPoints(tPoints.ref());
+
+    return tPoints;
+}
+
+
+void Foam::mechanicsSubSolver::updateMesh
+(
+    fvMesh& mesh,
+    const volVectorField& movingD,
+    const bool& keepFlatEmptyFaces,
+    const surfaceVectorField* movingDf
+)
+{
+    Info << "Updating mesh with " << movingD.name() << "..." << endl;
 
     //- Move the points of the mesh to the new positions
+    const pointField pointsDisplaced
+    (
+        displacedPoints
+        (
+            mesh,
+            mesh.oldPoints(),
+            movingD,
+            keepFlatEmptyFaces,
+            movingDf
+        )
+    );
+
     mesh.movePoints(pointsDisplaced);
 
     mesh.moving(true);

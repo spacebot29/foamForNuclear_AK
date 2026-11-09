@@ -59,7 +59,8 @@ Foam::densitySchumann1515Ti::densitySchumann1515Ti
 )
 :
     densityModel(mesh, dict, baseDict, defaultModel),       
-    rho0_(7900.0)
+    rho0_(7900.0),
+    rhoRef_(0)
 {
     // This part is kept only for retro-compatibility.
     // In the future, parameters are either eliminated or looked for by default 
@@ -72,6 +73,8 @@ Foam::densitySchumann1515Ti::densitySchumann1515Ti
 
         rho0_ = densityDict.lookupOrDefault<scalar>("par1", 7900.0);
     }
+
+    rhoRef_ = density(referenceTemperature(dict));
 }
 
 // * * * * * * * * * * * * * * * * Selectors * * * * * * * * * * * * * * * * //
@@ -84,31 +87,29 @@ Foam::densitySchumann1515Ti::~densitySchumann1515Ti()
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
+Foam::scalar Foam::densitySchumann1515Ti::density(const scalar T) const
+{
+    const scalar Tc = T - 273.15;
+
+    const scalar linExpCoeff = -3.101e-4 + 1.545e-5*Tc + 2.75e-9*pow(Tc, 2);
+
+    return rho0_*pow(1/(1 + linExpCoeff), 3);
+}
+
+
 void Foam::densitySchumann1515Ti::correct
 (
-    scalarField& sf, 
-    const scalarField& T, 
+    scalarField& sf,
+    const scalarField&,
     const labelList& addr
 )
 const
 {
-    scalar linExpCoeff;
-    
+    // Constant: mass per reference volume (see the class description)
     forAll(addr, i)
-    {   
-        const label cellI = addr[i];
-
-        const scalar Ti = T[cellI] - 273.15;
-
-        linExpCoeff = -3.101e-4 + 1.545e-5*Ti + 2.75e-9*pow(Ti,2);
-
-        const scalar nominalValue =
-        rho0_ * pow(1/(1+linExpCoeff),3);
-
-        sf[cellI] = nominalValue;
+    {
+        sf[addr[i]] = rhoRef_;
     }
 }
-
-    
 
 // ************************************************************************* //

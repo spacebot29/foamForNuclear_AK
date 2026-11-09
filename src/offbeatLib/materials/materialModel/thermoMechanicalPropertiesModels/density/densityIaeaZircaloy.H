@@ -25,7 +25,9 @@ Class
     Foam::densityIaeaZircaloy
 
 Description
-    Class modelling Zircaloy density from Iaea.
+    Zircaloy density from the IAEA correlation, evaluated at the reference
+    temperature of the material (constant): the thermal expansion enters
+    through the strain or the moving mesh.
 
 SourceFiles
     densityIaeaZircaloy.C
@@ -68,8 +70,14 @@ class densityIaeaZircaloy
         scalar par2;
         scalar par3;
         scalar par4;
-        
+
+        //- Density at the reference temperature of the material
+        scalar rhoRef_;
+
     // Private Member Functions
+
+        //- Density of the correlation at temperature T
+        scalar density(const scalar T) const;
 
         //- Disallow default bitwise copy construct
         densityIaeaZircaloy(const densityIaeaZircaloy&);
