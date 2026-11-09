@@ -5,15 +5,16 @@ analytical Beer-Lambert solution \( I(z) = I_0 \cdot e^{-\alpha z} \). The
 test samples intensity `I` along the axial line and checks the RMSE against
 the analytical profile against a 0.5% tolerance.
 
-> **Known issue:** `system/axialIntensity` uses `type lineCellFace;` for its
-> sampled line set, which is not a registered `sampledSet` type on OpenFOAM
-> ESI (only on Foundation OpenFOAM, which this dict appears to have been
-> written for) — `postProcess -func axialIntensity` fails outright on ESI
-> builds. Unlike other cases in this suite (e.g. `mechanics/plateHole`,
-> `porosityDynamicMesh`), `Allrun` has no ESI/Foundation branching at all, so
-> this case is currently broken on ESI. Needs an ESI-compatible sample-set
-> type (e.g. `midPoint`/`midPointAndFace`/`polyLine`) chosen and verified by
-> someone who can confirm it samples equivalently — left unfixed here rather
-> than guessed.
+> **Known issues:**
+> - The whole `0/` folder was never committed (missing since the case was
+>   imported). The solvers are set to `fromLatestTime`, so they read their
+>   fields (`I`, `T`, `D`, ...) from `0/`; `offbeat` stops at the first one,
+>   `cannot find file "0/I"`. The case is excluded from `tutorials/Alltest`
+>   until `0/` is restored from the original case.
+> - Fixed: `Allrun` now picks the sampled-set type per fork
+>   (`axialIntensity_FOUNDATION` uses `lineCellFace`, `axialIntensity_ESI`
+>   uses `midPointAndFace`; same points here, since the line runs through the
+>   cell centres of the 1x1x500 mesh), and the empty `enrichment` entry in
+>   `constant/solverDict` is set to 0.045.
 
 Tags: [![badge](https://img.shields.io/badge/OFFBEAT-thermalConduction-purple.svg)]()

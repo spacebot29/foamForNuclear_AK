@@ -16,5 +16,6 @@ cleanCase
 
 rm -f *.png
 rm -f results
+rm -f system/axialIntensity
 
 #------------------------------------------------------------------------------

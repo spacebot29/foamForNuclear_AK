@@ -55,7 +55,7 @@ materials
         densificationModel  none;
         swellingModel       none;
         relocationModel     none;
-        enrichment          ;
+        enrichment          0.045;
         rGrain              6e-06;
         theoreticalDensity  10662;
         densityFraction     1.00;
