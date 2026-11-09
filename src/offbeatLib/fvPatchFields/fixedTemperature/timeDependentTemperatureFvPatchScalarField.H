@@ -27,8 +27,7 @@ Class
 Description
     Imposes a time-dependent uniform temperature on a patch, read from a
     (time, temperature) table. Analogous to OpenFOAM's
-    uniformFixedValue but supports the oxide-layer thermal resistance when
-    a corrosion model is present.
+    uniformFixedValue.
 
     \par Documentation
         See timeDependentTemperatureFvPatchScalarField.yaml for full options reference.

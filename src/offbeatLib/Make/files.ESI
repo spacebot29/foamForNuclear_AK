@@ -314,6 +314,9 @@ $(TSSdModels)/TSSdMcMinn.C
 $(TSSdModels)/TSSdKammenzind.C
 $(TSSdModels)/TSSdMerlino.C
 $(TSSdModels)/TSSdGeneric.C
+$(TSSdModels)/TSSdDXD4Liner.C
+$(TSSdModels)/TSSdUneZr2.C
+$(TSSdModels)/TSSdUneZrLiner.C
 
 TSSpModels = $(hydrogenTransportModels)/TSSpModel
 $(TSSpModels)/TSSpModel.C
@@ -323,6 +326,9 @@ $(TSSpModels)/TSSpKammenzind.C
 $(TSSpModels)/TSSpMerlinoExp.C
 $(TSSpModels)/TSSpMerlinoValue.C
 $(TSSpModels)/TSSpGeneric.C
+$(TSSpModels)/TSSpDXD4Liner.C
+$(TSSpModels)/TSSpUneZr2.C
+$(TSSpModels)/TSSpUneZrLiner.C
 
 HDiffusionCoefficientModels = $(hydrogenTransportModels)/HDiffusionCoefficientModel
 $(HDiffusionCoefficientModels)/HDiffusionCoefficientModel.C
@@ -362,6 +368,11 @@ $(corrosionModel)/oxidationKineticsModel/EPRI_KWU_CE.C
 $(corrosionModel)/oxidationKineticsModel/LeistikovPraterCourtright.C
 $(corrosionModel)/oxidationKineticsModel/MATPRO_CORROS.C
 $(corrosionModel)/oxidationKineticsModel/EPRI_SLI.C
+$(corrosionModel)/oxidationKineticsModel/noOxidationKineticsModel.C
+$(corrosionModel)/oxideConductivityModel/oxideConductivityModel.C
+$(corrosionModel)/oxideConductivityModel/constantOxideConductivity.C
+$(corrosionModel)/oxideConductivityModel/KingeryOxideConductivity.C
+$(corrosionModel)/oxideConductivityModel/MATPROOxideConductivity.C
 
 fastFlux/fastFlux.C
 fastFlux/constantFastFlux.C

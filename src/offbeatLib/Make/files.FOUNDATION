@@ -364,6 +364,11 @@ $(corrosionModel)/oxidationKineticsModel/EPRI_KWU_CE.C
 $(corrosionModel)/oxidationKineticsModel/LeistikovPraterCourtright.C
 $(corrosionModel)/oxidationKineticsModel/MATPRO_CORROS.C
 $(corrosionModel)/oxidationKineticsModel/EPRI_SLI.C
+$(corrosionModel)/oxidationKineticsModel/noOxidationKineticsModel.C
+$(corrosionModel)/oxideConductivityModel/oxideConductivityModel.C
+$(corrosionModel)/oxideConductivityModel/constantOxideConductivity.C
+$(corrosionModel)/oxideConductivityModel/KingeryOxideConductivity.C
+$(corrosionModel)/oxideConductivityModel/MATPROOxideConductivity.C
 
 fastFlux/fastFlux.C
 fastFlux/constantFastFlux.C

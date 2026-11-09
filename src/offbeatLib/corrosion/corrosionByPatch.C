@@ -97,12 +97,25 @@ Foam::corrosionByPatch::corrosionByPatch
 
         // Set corrosion model
         const dictionary& currentPatchDict = patchDict.subDict(name);
-        word type(currentPatchDict.lookup("corrosionModel"));
+        word type;
+
+        if (currentPatchDict.found("corrosionModel"))
+        {
+            currentPatchDict.lookup("corrosionModel") >> type;
+
+            WarningIn("corrosionByPatch::corrosionByPatch(fvMesh&, const materials&, const dictionary&)")
+                << "Keyword 'corrosionModel' is deprecated. "
+                << "Please use the keyword 'type' instead." << nl << endl;
+        }
+        else
+        {
+            currentPatchDict.lookup("type") >> type;
+        }
 
         corrosionModels_.set
         (
             i,
-            corrosionModel::New(type, mesh_, currentPatchDict)
+            corrosionModel::New(type, mesh_, currentPatchDict, patchID)
         );
     }
 
@@ -122,13 +135,12 @@ void Foam::corrosionByPatch::correct()
 
     // Store oxide thickness for relaxing
     oxideThickness_.storePrevIter();
-    DOxideThickness_.storePrevIter();
 
     // Correct models and decide whether to update the mesh or not
     forAll(corrosionModels_, i)
     {
         const label& patchID(patchIDList_[i]);
-        corrosionModels_[i].correct(oxideThickness_, DOxideThickness_, patchID);
+        corrosionModels_[i].correct(oxideThickness_, patchID);
 
         const scalarField& S = oxideThickness_.boundaryField()[patchID];
         const scalarField& magSf = mesh_.boundary()[patchID].magSf();
@@ -145,14 +157,13 @@ void Foam::corrosionByPatch::correct()
     }
 
     oxideThickness_.relax();
-    DOxideThickness_.relax();
 
-    // Update variation of metal thickness (not identical to DOxideThickness_)
+    // Update variation of metal thickness
     forAll(corrosionModels_, i)
     {
         const label& patchID(patchIDList_[i]);
         corrosionModels_[i].updateDMetalThickness(
-            DOxideThickness_, DMetalThickness_, patchID);
+            oxideThickness_, DMetalThickness_, patchID);
     }
 
     if (updateMesh && (currentTimeIndex_ != mesh_.time().timeIndex()))

@@ -23,6 +23,7 @@ from .flowRateInletVelocity import *
 from .fuelRodGap import *
 from .gapContact import *
 from .gapPressure import *
+from .hydrogenTransport import *
 from .implicitGapContact import *
 from .inletOutlet import *
 from .kqRWallFunction import *
@@ -36,6 +37,7 @@ from .mappedVelocityFluxFixedValue import *
 from .mixed import *
 from .movingWallVelocity import *
 from .noSlip import *
+from .oxidePickupFraction import *
 from .nutkWallFunction import *
 from .plenumSpringPressure import *
 from .pressureInletOutletVelocity import *

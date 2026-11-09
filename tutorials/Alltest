@@ -210,6 +210,18 @@ tutorials=(
     "offbeat/Verification/neutronics/hollowPellet/testDifferentRadii                     0.2"
     "offbeat/Verification/porosity                                                       0.2"
     "offbeat/Verification/porosityDynamicMesh                                            0.2"
+    "offbeat/Verification/corrosion/fixedInnerHeatFlux                                   0.2"
+    "offbeat/Verification/corrosion/fixedInterfaceTemperature                            0.2"
+    "offbeat/Verification/corrosion/kineticsModels_lowT_01                               0.2"
+    "offbeat/Verification/corrosion/kineticsModels_highT_01                              0.2"
+    "offbeat/Verification/corrosion/kineticsModels_highT_02                              0.2"
+    "offbeat/Verification/hydrogenTransport/heatingCooling                               0.2"
+    "offbeat/Verification/hydrogenTransport/hydrideOvershoot                             0.2"
+    "offbeat/Verification/hydrogenTransport/hydrideReorientation                         0.2"
+    "offbeat/Verification/hydrogenTransport/hydrogenIngress                              0.2"
+    "offbeat/Verification/hydrogenTransport/hydrogenUptake                               0.2"
+    "offbeat/Verification/hydrogenTransport/laCroixBenchmark                             0.2"
+    "offbeat/Verification/hydrogenTransport/sawatzky                                     0.2"
 )
 
 # Add FMU tutorials only if GeN-Foam has been built with FMU4FOAM

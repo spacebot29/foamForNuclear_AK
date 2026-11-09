@@ -3,3 +3,22 @@ description: |
   stress-based reorientation criterion from Desquines et al., predicting the
   fraction of radially-oriented hydrides as a function of the applied hoop
   stress, temperature, and cooling rate during hydride precipitation.
+
+  Hydrides precipitated in a time step become radial in the fraction
+  (sigma_hoop - sigma0)/(sigma100 - sigma0), clipped to [0, 1], with
+  sigma100 = 65 (1 - exp(-Ctot/65)) + 110 MPa and
+  sigma0 = 0.02 Ctot - 0.3862 min(T, T_TSSd) + 186.9 MPa (T in °C). T_TSSd is
+  the temperature at which the selected TSSd model equals Ctot. Dissolving
+  hydrides remove radial and circumferential hydrides in proportion.
+  Writes ``radialHydrides`` (wt.ppm) and ``fracRHy`` (radial fraction).
+
+usage:
+  - snippet: |
+      HSolverOptions
+      {
+          hydrideReorientation
+          {
+              type    Desquines;
+          }
+          ...
+      }

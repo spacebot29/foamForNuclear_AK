@@ -55,11 +55,13 @@ namespace Foam
 Foam::corrosionModel::corrosionModel
 (
     const fvMesh& mesh,
-    const dictionary& dict
+    const dictionary& dict,
+    const label patchID
 )
 :
     mesh_(mesh),
-    updateMesh_(false)
+    updateMesh_(false),
+    patchID_(patchID)
 {}
 
 // * * * * * * * * * * * * * * * * Selectors * * * * * * * * * * * * * * * * //
@@ -69,7 +71,8 @@ Foam::corrosionModel::New
 (
     const word& type,
     const fvMesh& mesh,
-    const dictionary& dict
+    const dictionary& dict,
+    const label patchID
 )
 {
     auto cstrIter = dictionaryConstructorTablePtr_->find(type);
@@ -86,7 +89,7 @@ Foam::corrosionModel::New
 
     Info<< "Selecting corrosionModel type " << type << endl;
 
-    return autoPtr<corrosionModel>(cstrIter()(mesh, dict));
+    return autoPtr<corrosionModel>(cstrIter()(mesh, dict, patchID));
 }
 
 

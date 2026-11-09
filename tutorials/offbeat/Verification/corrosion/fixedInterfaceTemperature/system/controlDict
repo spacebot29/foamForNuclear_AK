@@ -40,7 +40,7 @@ timeFormat                  general;
 timePrecision               20;
 writePrecision              6;
 
-adjustableTimeStep          false;
+adjustTimeStep              false;
 runTimeModifiable           true;
 
 DebugSwitches
@@ -60,7 +60,7 @@ functions
         );
 
         fields  ( oxideThickness );
-        patchName   cladOuter;
+        patch       cladOuter;
         
         executeControl  timeStep;
         writeControl    timeStep;

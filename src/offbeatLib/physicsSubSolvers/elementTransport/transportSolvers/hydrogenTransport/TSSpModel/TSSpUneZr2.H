@@ -28,30 +28,8 @@ Description
     TSSP model for the Zr-2 substrate (used in Inner liner claddings)
     From Une et al.(2009) https://doi.org/10.1016/j.jnucmat.2009.01.017
 
-Usage
-
-    \verbatim
-    elementTransportOptions
-    {
-        ...
-
-        HSolverOptions
-        {
-            ...
-            materials
-            {
-                cladding
-                {
-                    TSSpModel   TSSpUneZr2;
-                }
-                liner
-                {
-                    TSSpModel   TSSpUneZrLiner;
-                }
-            }
-        }
-    }
-    \endverbatim
+    \par Documentation
+        See TSSpUneZr2.yaml for full options reference.
 
 SourceFiles
     TSSpUneZr2.C
@@ -100,7 +78,7 @@ protected:
 public:
  
     //- Runtime type information
-    TypeName("TSSpUneZr2");
+    TypeName("UneZr2");
 
     // Constructors
 

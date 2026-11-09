@@ -35,7 +35,7 @@ timeFormat                  general;
 timePrecision               20;
 writePrecision              6;
 
-adjustableTimeStep          false;
+adjustTimeStep              false;
 runTimeModifiable           true;
 
 DebugSwitches
@@ -47,12 +47,21 @@ functions
 {
     oxideThickness
     {
-        fields              ( T oxideThickness );
-        patch               cladOuter;
-        interpolate false;
-        
-        #includeEtc "caseDicts/postProcessing/surface/patchSurface.cfg"
+        type                surfaces;
+        libs                (sampling);
+        writeControl        writeTime;
         surfaceFormat       raw;
+        fields              ( T oxideThickness );
+
+        surfaces
+        {
+            patch
+            {
+                type        patch;
+                patches     ( cladOuter );
+                interpolate false;
+            }
+        }
     }
 }
 

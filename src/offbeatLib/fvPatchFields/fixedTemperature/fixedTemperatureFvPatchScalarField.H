@@ -26,8 +26,9 @@ Class
 
 Description
     Fixes the temperature on a patch to a constant value. Similar to OpenFOAM's
-    fixedValue but, when a corrosion/oxidation model is active, it accounts
-    for the additional thermal resistance of the oxide layer.
+    fixedValue; base class of the OFFBEAT temperature profile conditions.
+    With a corrosion model the value is the outer oxide surface temperature:
+    the oxide resistance enters through the resistiveLayer condition on k.
 
     \par Documentation
         See fixedTemperatureFvPatchScalarField.yaml for full options reference.
@@ -80,20 +81,11 @@ protected:
     // Protected Data
 
         //- Temperature field imposed at the boundary
-        //  NOTE: the distinction between "oxideTemperature" and "value" becomes
-        //  necessary when an oxide layer is present. In this case, "value" is 
-        //  the temperature of the oxide/material interface, while "oxideTemperature"
-        //  is the outer oxide temperature. If the oxide is absent, the two are
-        //  the same, i.e. the outer material temperature. This might change
-        //  if we include the oxide layer in the model explicitly.
         mutable scalarField T_;
-    
-        //- Name of conductivity field
-        word kappaName_;
 
     // Protected Member Functions
 
-        //- Updates surface temperature (includes oxide treatement if present)
+        //- Impose T_ on the patch
         virtual void updateSurfaceTemperature();
  
 public:

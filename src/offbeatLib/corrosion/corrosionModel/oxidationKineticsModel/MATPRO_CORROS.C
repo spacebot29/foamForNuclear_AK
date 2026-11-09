@@ -42,6 +42,7 @@ void MATPRO_CORROS_PWR::correctOxideThickness
     const scalar S0,
     const scalar Ti,
     const scalar Tb,
+    const scalar q,
     const scalar phi,
     const scalar dt_second
 ) const
@@ -91,6 +92,7 @@ void MATPRO_CORROS_BWR::correctOxideThickness
     const scalar S0,
     const scalar Ti,
     const scalar Tb,
+    const scalar q,
     const scalar phi,
     const scalar dt_second
 ) const

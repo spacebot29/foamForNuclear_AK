@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="160mm" height="95mm" viewBox="0 0 160 95"
+     font-family="Helvetica, Arial, sans-serif" font-size="3.6">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="4" markerHeight="4"
+            orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#000"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="4" markerHeight="4"
+            orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#c0392b"/>
+    </marker>
+    <pattern id="hatch" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="2" stroke="#000" stroke-width="0.4"/>
+    </pattern>
+    <linearGradient id="grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#cfe3f4"/><stop offset="1" stop-color="#f4c7a1"/>
+    </linearGradient>
+  </defs>
+  <rect x="0" y="0" width="160" height="95" fill="#fff"/>
+  <text x="80" y="7" text-anchor="middle" font-size="4.2">La Croix benchmark: hydrogen in Zircaloy-4 under heating and cooling</text>
+  <rect x="20" y="27" width="40" height="40" fill="#e6e6e6" stroke="#000" stroke-width="0.4" />
+  <g stroke="#999" stroke-width="0.15"><line x1="28.0" y1="27" x2="28.0" y2="67"/><line x1="20" y1="35.0" x2="60" y2="35.0"/><line x1="36.0" y1="27" x2="36.0" y2="67"/><line x1="20" y1="43.0" x2="60" y2="43.0"/><line x1="44.0" y1="27" x2="44.0" y2="67"/><line x1="20" y1="51.0" x2="60" y2="51.0"/><line x1="52.0" y1="27" x2="52.0" y2="67"/><line x1="20" y1="59.0" x2="60" y2="59.0"/></g>
+  <rect x="17" y="27" width="3" height="40" fill="url(#hatch)" stroke="#000" stroke-width="0.3"/>
+  <rect x="60" y="27" width="3" height="40" fill="url(#hatch)" stroke="#000" stroke-width="0.3"/>
+  <rect x="20" y="24" width="40" height="3" fill="url(#hatch)" stroke="#000" stroke-width="0.3"/>
+  <rect x="20" y="67" width="40" height="3" fill="url(#hatch)" stroke="#000" stroke-width="0.3"/>
+  <text x="40" y="45.5" text-anchor="middle">Zircaloy</text>
+  <text x="40" y="50" text-anchor="middle" font-size="3.2">Css = 0</text>
+  <text x="40" y="54" text-anchor="middle" font-size="3.2">Cpp = 254 wt.ppm</text>
+  <line x1="20" y1="18" x2="60" y2="18" stroke="#000" stroke-width="0.3" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  <text x="40" y="15.5" text-anchor="middle" font-size="3.2">1 cm, 5 × 5 × 5 cells</text>
+  <text x="40" y="75" text-anchor="middle" font-size="3.2">all faces closed: no hydrogen flux</text>
+  <text x="40" y="79" text-anchor="middle" font-size="3.2">uniform T(t) on all faces</text>
+  <line x1="100" y1="60" x2="155" y2="60" stroke="#000" stroke-width="0.3" marker-end="url(#arrow)"/>
+  <line x1="100" y1="60" x2="100" y2="23" stroke="#000" stroke-width="0.3" marker-end="url(#arrow)"/>
+  <polyline points="100.00,60.00 108.56,26.00 111.34,26.00 116.79,47.67 119.26,47.67 123.83,29.48 126.43,29.48 128.55,37.90 133.41,37.90 136.40,26.00 138.95,26.00 144.43,47.77 144.54,51.38 144.78,52.95 144.99,54.38 145.31,55.57 145.73,56.61 146.21,57.39 146.92,58.18 152.00,60.00" fill="none" stroke="#c0392b" stroke-width="0.5"/>
+  <text x="98.5" y="28" text-anchor="end" font-size="3">698 K</text>
+  <text x="98.5" y="61" text-anchor="end" font-size="3">298 K</text>
+  <text x="100" y="65" text-anchor="middle" font-size="3">0</text>
+  <text x="152" y="65" text-anchor="middle" font-size="3">12000 s</text>
+  <text x="126.0" y="21" text-anchor="middle" font-size="3.1">T(t): 698 / 443 / 657 / 558 / 698 K</text>
+  <text x="126.0" y="24.5" text-anchor="middle" font-size="3.1">plateaus, then cooling to 298 K</text>
+  <text x="10" y="86" font-size="3.1">TSSp: TSSp0 = 6.8e4, Qp = 29770; TSSd: TSSd0 = 1.6552e6, Qd = 50660 (Generic). HNGD, Q* = 25500 J/mol</text>
+  <text x="10" y="91" font-size="3.1">Compared: Css vs measurements (165 points): RMS &lt; 12 wt.ppm; Css + Cpp = 254 wt.ppm within 0.02%</text>
+</svg>

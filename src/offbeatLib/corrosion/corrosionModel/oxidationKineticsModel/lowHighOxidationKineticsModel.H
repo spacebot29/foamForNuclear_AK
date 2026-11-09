@@ -25,8 +25,11 @@ Class
     Foam::lowHighOxidationKineticsModel
 
 Description
-    Base class for low and high temperature oxidation kinetics models,
-    templated for performance.
+    Oxidation kinetics combining a low-temperature and a high-temperature
+    model, selected as "<lowT>|<highT>".
+
+    \par Documentation
+        See lowHighOxidationKineticsModel.yaml for full options reference.
 
 SourceFiles
     lowHighOxidationKineticsModel.C
@@ -87,6 +90,7 @@ public:
             const scalarField& S0,
             const scalarField& Ti,
             const scalarField& Tb,
+            const scalarField& q,
             const scalarField& phi,
             const scalar dt
         ) const;

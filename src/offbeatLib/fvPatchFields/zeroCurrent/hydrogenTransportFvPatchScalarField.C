@@ -62,10 +62,27 @@ hydrogenTransportFvPatchScalarField
 )
 :
     fvPatchScalarField(p, iF),
-    ingressRate_("ingressRate", dict, p.size()),
+    ingressRate_(p.size(), 0),
     phi_(p.size(), 0),
     deltaCoeffsD_(p.size(), 0)
-{}
+{
+    if (dict.found("ingressRate"))
+    {
+        ingressRate_ = scalarField("ingressRate", dict, p.size());
+    }
+
+    if (dict.found("value"))
+    {
+        fvPatchScalarField::operator=
+        (
+            scalarField("value", dict, p.size())
+        );
+    }
+    else
+    {
+        fvPatchScalarField::operator=(patchInternalField());
+    }
+}
 
 
 hydrogenTransportFvPatchScalarField::
@@ -96,6 +113,27 @@ hydrogenTransportFvPatchScalarField
     phi_(tdpvf.phi_),
     deltaCoeffsD_(tdpvf.deltaCoeffsD_)
 {}
+
+
+// * * * * * * * * * * * * * Protected Member Functions  * * * * * * * * * * //
+
+tmp<scalarField> hydrogenTransportFvPatchScalarField::rDenom() const
+{
+    tmp<scalarField> trD(new scalarField(size(), 0));
+    scalarField& rD = trD.ref();
+
+    forAll(rD, faceI)
+    {
+        const scalar denom = deltaCoeffsD_[faceI] + phi_[faceI];
+
+        if (mag(denom) > VSMALL)
+        {
+            rD[faceI] = 1/denom;
+        }
+    }
+
+    return trD;
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -151,37 +189,38 @@ void hydrogenTransportFvPatchScalarField::updateCoeffs()
         );
     
     const word& diffusionCoeffName = model.diffH().name();
-    const word& TName = model.T().name();
-    //scalar Q = model.Q().value();
-        
+
     //- diffusion coefficient patch
     const fvPatchScalarField& diffHf =
         patch().lookupPatchField<volScalarField, scalar>(diffusionCoeffName);
 
-    // Reference to temperature gradient patch field
-    const fvPatchScalarField& Tf = 
-        patch().lookupPatchField<volScalarField, scalar>(TName);
-    scalarField snGradTf = Tf.snGrad();
-
-    // Build Soret term
-     //scalar R = constant::physicoChemical::R.value();
-     //phi_ = diffHf*Q / (R*pow(Tf, 2))*snGradTf;
-
-    //const transportSolver& stressDrivenDiff = this->patch().boundaryMesh().mesh().lookupObject<transportSolver>(HNGD::typeName);
-    //bool StressDrivenDiffusion_ = stressDrivenDiff.lookupOrDefault<bool>("stressDrivenDiffusion", false);
-    /*
-    if(stressDrivenDiffusion)
-    {
-        phi_ -= diffHf * V_H / (R*Tf)* snGradsigmaHydf;
-    }
-    */
-
-    // Reference to flux patch field
-    //Flux (phi) from Soret term and Stress diffusion (if present)
+    // Flux from the Soret and stress-driven terms of the transport solver
     phi_ = patch().lookupPatchField<surfaceScalarField, scalar>("phiH") / patch().magSf();
 
     deltaCoeffsD_ = diffHf * patch().deltaCoeffs();
-    
+
+    // The patch value is unbounded where phiH outweighs the diffusion term
+    label nUnbounded = 0;
+
+    forAll(phi_, faceI)
+    {
+        if (deltaCoeffsD_[faceI] + phi_[faceI] <= 0)
+        {
+            nUnbounded++;
+        }
+    }
+
+    reduce(nUnbounded, sumOp<label>());
+
+    if (nUnbounded > 0)
+    {
+        WarningInFunction
+            << nUnbounded << " faces of patch " << patch().name()
+            << " have a Soret flux larger than the diffusion term: their "
+            << "value is unbounded. Refine the cells next to the patch."
+            << endl;
+    }
+
     fvPatchScalarField::updateCoeffs();
 }
 
@@ -219,10 +258,9 @@ void hydrogenTransportFvPatchScalarField::evaluate
     }
 #endif
     
-    fvPatchScalarField::operator=(
-        (deltaCoeffsD_*patchInternalField() + ingressRate_)
-      / (deltaCoeffsD_ + phi_)
-    );
+    const scalarField Ci(patchInternalField());
+
+    fvPatchScalarField::operator=(Ci + (ingressRate_ - phi_*Ci)*rDenom());
     
     fvPatchScalarField::evaluate();
 }
@@ -234,8 +272,7 @@ hydrogenTransportFvPatchScalarField::valueInternalCoeffs
     const tmp<scalarField>&
 ) const
 {
-    return deltaCoeffsD_ / (deltaCoeffsD_ + phi_);
-    //return tmp<scalarField>(new scalarField(size(), 0.0));
+    return 1 - phi_*rDenom();
 }
 
 
@@ -245,8 +282,7 @@ hydrogenTransportFvPatchScalarField::valueBoundaryCoeffs
     const tmp<scalarField>&
 ) const
 {
-    return ingressRate_ / (deltaCoeffsD_ + phi_);
-    //return tmp<scalarField>(new scalarField(size(), 0.0));
+    return ingressRate_*rDenom();
 }
 
 
@@ -255,8 +291,7 @@ hydrogenTransportFvPatchScalarField::gradientInternalCoeffs() const
 {
     const scalarField& deltaCoeffs = patch().deltaCoeffs();
 
-    return -phi_*deltaCoeffs / (deltaCoeffsD_ + phi_);
-    //return tmp<scalarField>(new scalarField(size(), 0.0));
+    return -phi_*deltaCoeffs*rDenom();
 }
 
 
@@ -265,8 +300,7 @@ hydrogenTransportFvPatchScalarField::gradientBoundaryCoeffs() const
 {
     const scalarField& deltaCoeffs = patch().deltaCoeffs();
 
-    return ingressRate_*deltaCoeffs / (deltaCoeffsD_ + phi_);
-    //return ingressRate_*deltaCoeffs / deltaCoeffsD_;
+    return ingressRate_*deltaCoeffs*rDenom();
 }
 
 
@@ -277,8 +311,8 @@ void hydrogenTransportFvPatchScalarField::write(Ostream& os) const
     writeEntry(os, "ingressRate", ingressRate_);
     writeEntry(os, "value", *this);
 #elif OPENFOAMESI    
-    os.writeEntry("ingressRate", ingressRate_);
-    os.writeEntry("value", *this);
+    ingressRate_.writeEntry("ingressRate", os);
+    this->writeEntry("value", os);
 #endif
 }
 

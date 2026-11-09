@@ -192,7 +192,8 @@ Foam::fissionProductsDiffusionSolver::fissionProductsDiffusionSolver
             )
         );
 
-        Fp_[i]().storeOldTime();
+        // Create the old-time field (saved once per time step)
+        Fp_[i]().oldTime();
 
 
         diff_[i].set

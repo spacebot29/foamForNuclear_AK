@@ -14,7 +14,7 @@ usage:
           HSolverOptions
           {
               Q*                          25500;
-              HDiffusionCoefficientModel  Kammenzind;
+              diffusionCoefficient { type Kammenzind; }
               materials
               {
                   cladding

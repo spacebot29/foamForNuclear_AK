@@ -1,0 +1,13 @@
+description: |
+  Oxidation kinetics without growth: the oxide keeps the thickness of the
+  `oxideThickness` field at the start time. Use it with
+  `ZircaloyOuterCorrosion` for a pre-oxidised rod: the oxide thermal
+  resistance is applied through the `resistiveLayer` boundary condition of
+  `k`, and `oxidePickupFraction` gives no hydrogen ingress.
+
+usage:
+  - snippet: |
+      oxidationKinetics
+      {
+          type    none;
+      }

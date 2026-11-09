@@ -91,13 +91,16 @@ public:
 
     // Member Functions
 
-        //- Correct the oxide layer thickness [m]
+        //- Correct the oxide layer thickness [m] from the old thickness S0,
+        //  interface and outer temperatures Ti, Tb [K], oxide heat flux
+        //  q [W/m2] and fast flux phi over the time step dt [s]
         virtual void correctOxideThickness
         (
             scalarField& S,
             const scalarField& S0,
             const scalarField& Ti,
             const scalarField& Tb,
+            const scalarField& q,
             const scalarField& phi,
             const scalar dt
         ) const = 0;

@@ -44,7 +44,7 @@ writePrecision   6;
 
 
 //- Adjustable time step options:
-adjustableTimeStep true;
+adjustTimeStep     true;
 
 maxDeltaT         1;
 minDeltaT         0.01;
@@ -76,7 +76,6 @@ functions
         );
 
         fields  ( oxideThickness );
-        patchName   cladOuter;
         patch      cladOuter;
         
         executeControl  timeStep;

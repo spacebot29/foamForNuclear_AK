@@ -9,7 +9,7 @@ options:
     required: true
     description: |
       List of transport solver type names to activate, e.g.
-      ``(FpDiffusion porosityTransport HSolver)``.
+      ``(FpDiffusion porosityTransport HNGD)``.
 
 usage:
   - snippet: |

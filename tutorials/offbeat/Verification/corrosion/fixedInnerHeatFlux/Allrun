@@ -1,7 +1,8 @@
-#!/bin/sh
+#!/bin/bash
 
 # Run from this directory
 cd "${0%/*}" || exit 1
+set -o pipefail
 
 # Source tutorial run functions
 . "$WM_PROJECT_DIR/bin/tools/RunFunctions"
@@ -10,15 +11,18 @@ runApplication -o blockMesh
 runApplication -o changeDictionary 
 runApplication -o offbeat
 
-oxideSimulation=$(tail -n1 postProcessing/probes/0/oxideThickness | awk '{print $2}')
+cp -f postProcessing/probes/0/oxideThickness oxide_Kingery.out
 
-oxideExptected=3.09346e-05
+# Same case with the MATPRO oxide conductivity
+cp -f constant/solverDict constant/solverDict.orig
+foamDictionary constant/solverDict \
+    -entry corrosion/patches/cladOuter/oxideConductivity -add "{ type MATPRO; }"
+foamListTimes -rm
+rm -rf postProcessing
+runApplication -o offbeat
+cp -f log.offbeat log.offbeat.MATPRO
+mv -f constant/solverDict.orig constant/solverDict
 
-echo "Oxide thickness value: $oxideSimulation" >> results
-echo "Expected oxide thickness: $oxideExptected" >> results
+cp -f postProcessing/probes/0/oxideThickness oxide_MATPRO.out
 
-relError=$(awk -v var1="$oxideSimulation" \
-               -v var2="$oxideExptected" \
-               'BEGIN {print (100*(var1-var2)/var2)}')
-
-echo "Relative error: $relError%" >> results
+python3 test.py | tee results

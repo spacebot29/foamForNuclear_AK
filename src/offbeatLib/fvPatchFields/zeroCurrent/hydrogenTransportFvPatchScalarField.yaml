@@ -1,62 +1,42 @@
 description: |
-  Zero-current boundary condition for the dissolved hydrogen concentration
-  field ``Css``. By default imposes zero hydrogen flux. When hydrogen
-  pick-up from waterside corrosion is activated (``HPickUp true``), adds an
-  inward flux proportional to the corrosion rate. An optional volume-factor
-  correction accounts for the reduced metal volume as the oxide layer grows.
+  Boundary condition for the dissolved hydrogen concentration field `Css`.
+  It balances, on each face, the diffusive flux from the cell next to the
+  patch, the hydrogen flux carried by the thermal (Soret) and stress terms of
+  the transport solver (`phiH`) and an imposed ingress flux:
 
-  Apply to the outer cladding surface only; use ``zeroGradient`` for
-  ``Ctot`` / ``Cpp`` fields.
+  $$
+  C_b = \frac{D \Delta^{-1} C_p + J_{in}}{D \Delta^{-1} + \phi_H}
+  $$
+
+  with $C_b$ the patch value, $C_p$ the value in the cell next to the patch,
+  $D$ the hydrogen diffusion coefficient, $\Delta^{-1}$ the patch delta
+  coefficients, $\phi_H$ the transport-solver flux per unit area and
+  $J_{in}$ the ingress rate. With `ingressRate uniform 0` the net hydrogen
+  flux through the patch is zero.
+
+  Use `zeroGradient` for the `Ctot` and `Cpp` fields. For an ingress flux
+  computed from the waterside corrosion rate use `oxidePickupFraction`.
 
 options:
+  - key: ingressRate
+    type: scalarField
+    required: false
+    default: uniform 0
+    description: |
+      Hydrogen ingress flux into the cladding (wt.ppm m/s, positive inwards).
+
   - key: value
-    type: scalar
-    required: true
-    description: Initial field value on the patch.
-
-  - key: HPickUp
-    type: bool
+    type: scalarField
     required: false
-    default: false
-    description: Activate the hydrogen pick-up ingress flux from waterside corrosion.
-
-  - key: volFactor
-    type: bool
-    required: false
-    default: false
     description: |
-      Apply a volume correction for the shrinking metal cross-section.
-      Requires ``rinner`` and ``router`` when true.
-
-  - key: rinner
-    type: scalar
-    required: false
-    description: Cladding inner radius (m). Required when ``volFactor true``.
-
-  - key: router
-    type: scalar
-    required: false
-    description: Cladding outer radius (m). Required when ``volFactor true``.
-
-  - key: fH
-    type: scalar
-    required: false
-    default: 0.15
-    description: |
-      Hydrogen pick-up fraction (dimensionless). Typical values:
-      Zircaloy-4 0.15–0.2, ZIRLO 0.25, M5 0.15.
-
-  - key: Q*
-    type: scalar
-    required: false
-    description: Heat of transport (J/mol). Must match the value used in the transport solver.
+      Initial patch value. If missing, the values of the cells next to the
+      patch are used.
 
 usage:
   - snippet: |
       cladOuter
       {
-          type    hydrogenTransport;
-          HPickUp true;
-          fH      0.15;
-          value   uniform 0;
+          type            hydrogenTransport;
+          ingressRate     uniform 0;
+          value           uniform 0;
       }

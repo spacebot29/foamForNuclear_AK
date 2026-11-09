@@ -22,11 +22,6 @@ options:
       ``timeInterpolationMethod``, ``axialInterpolationMethod``,
       ``azimuthalInterpolationMethod``).
 
-  - key: outerOxideTemperature
-    type: scalar
-    required: false
-    description: Initial outer oxide temperature (K). Defaults to ``value``.
-
 usage:
   - snippet: |
       fuelOuter

@@ -130,12 +130,36 @@ Thermal-mechanics and Fuel Performance
    foamForNuclear.offbeat_lib.TimeDependentVhgrHeatSourceOptions
    foamForNuclear.offbeat_lib.FastFluxOptions
    foamForNuclear.offbeat_lib.TimeDependentFastFluxOptions
-   foamForNuclear.offbeat_lib.CorrosionOptions
    foamForNuclear.offbeat_lib.SliceMapperOptions
    foamForNuclear.offbeat_lib.ByMaterialSliceMapperOptions
    foamForNuclear.offbeat_lib.AutoAxialSliceMapperOptions
    foamForNuclear.offbeat_lib.ByPelletSliceMapperOptions
 
+
+Corrosion and hydrogen
+======================
+
+.. autosummary::
+   :toctree: generated
+   :nosignatures:
+   :template: myclass.rst
+
+   foamForNuclear.offbeat_lib.corrosion.Corrosion
+   foamForNuclear.offbeat_lib.corrosion.ByPatch
+   foamForNuclear.offbeat_lib.corrosion.CorrosionModel
+   foamForNuclear.offbeat_lib.corrosion.ZircaloyOuterCorrosion
+   foamForNuclear.offbeat_lib.corrosion.OxidationKinetics
+   foamForNuclear.offbeat_lib.corrosion.OxideConductivityModel
+   foamForNuclear.offbeat_lib.corrosion.KingeryOxideConductivity
+   foamForNuclear.offbeat_lib.corrosion.MATPROOxideConductivity
+   foamForNuclear.offbeat_lib.corrosion.ConstantOxideConductivity
+   foamForNuclear.offbeat_lib.element_transport.HNGD
+   foamForNuclear.offbeat_lib.element_transport.HydrogenMaterial
+   foamForNuclear.offbeat_lib.element_transport.HDiffusionCoefficientModel
+   foamForNuclear.offbeat_lib.element_transport.TSSdModel
+   foamForNuclear.offbeat_lib.element_transport.TSSpModel
+   foamForNuclear.offbeat_lib.element_transport.HydrideReorientationModel
+   foamForNuclear.offbeat_lib.element_transport.HydrideReorientationDesquines
 
 Coupling
 ========

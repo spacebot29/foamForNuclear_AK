@@ -29,7 +29,7 @@ endTime         12000
 
 deltaT          0.01;
 
-adjustableTimeStep          yes;
+adjustTimeStep              yes;
 maxDeltaT                   100;
 minDeltaT                   0.01;
 maxRelativeDeltaTIncrease   1.25;

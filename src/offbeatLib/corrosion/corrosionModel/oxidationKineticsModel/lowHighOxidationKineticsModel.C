@@ -62,44 +62,40 @@ void lowHighOxidationKineticsModel<Lo, Hi>::correctOxideThickness
     const scalarField& S0,
     const scalarField& Ti,
     const scalarField& Tb,
+    const scalarField& q,
     const scalarField& phi,
     const scalar dt
 ) const
 {
     forAll(S, i)
     {
-        // Normal operating conditions
-        lowTModel_.correctOxideThickness
-        (
-            S[i], S0[i], Ti[i], Tb[i], phi[i], dt
-        );
-        
         if (Ti[i] < lowTModel_.upperLimit())
         {
             // Normal operating conditions
             lowTModel_.correctOxideThickness
             (
-                S[i], S0[i], Ti[i], Tb[i], phi[i], dt
+                S[i], S0[i], Ti[i], Tb[i], q[i], phi[i], dt
             );
         }
         else
         {
-            scalar sHi=S[i];
             scalar sLo = S[i];
-            
-            // Normal operating conditions
+            scalar sHi = S[i];
+
+            // Low temperature model capped at its upper limit
+            const scalar TLim = lowTModel_.upperLimit();
+
             lowTModel_.correctOxideThickness
             (
-                sLo, S0[i], lowTModel_.upperLimit(), min(Tb[i], lowTModel_.upperLimit()), phi[i], dt
+                sLo, S0[i], TLim, min(Tb[i], TLim), q[i], phi[i], dt
             );
-        
-            // High temperature model:
-            // Normal operating conditions
+
+            // High temperature model
             highTModel_.correctOxideThickness
             (
-                sHi, S0[i], Ti[i], Tb[i], phi[i], dt
+                sHi, S0[i], Ti[i], Tb[i], q[i], phi[i], dt
             );
-            
+
             S[i] = max(sLo, sHi);
         }
     }

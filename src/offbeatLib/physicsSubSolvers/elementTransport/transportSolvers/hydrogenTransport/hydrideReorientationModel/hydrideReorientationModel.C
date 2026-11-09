@@ -52,8 +52,22 @@ Foam::hydrideReorientationModel::hydrideReorientationModel
 :
     mesh_(mesh),
     lawDict_(lawDict),
-    fracRHy_(createOrLookup<scalar>(mesh, "fracRHy", dimless, 0.0)),
-    radialHydrides_(createOrLookup<scalar>(mesh, "radialHydrides", dimless, 0.0))
+    fracRHy_
+    (
+        createOrLookup<scalar>
+        (
+            mesh, "fracRHy", dimless, 0.0,
+            zeroGradientFvPatchField<scalar>::typeName
+        )
+    ),
+    radialHydrides_
+    (
+        createOrLookup<scalar>
+        (
+            mesh, "radialHydrides", dimless, 0.0,
+            zeroGradientFvPatchField<scalar>::typeName
+        )
+    )
 {}
 
 // * * * * * * * * * * * * * * * * Selectors  * * * * * * * * * * * * * * * * //
@@ -65,28 +79,56 @@ Foam::hydrideReorientationModel::New
     const dictionary& lawDict
 )
 {
-    word hydrideReorientationModelName;
+    // Default type
+    word modelName("Desquines");
 
-    hydrideReorientationModelName =
-        lawDict.lookupOrDefault<word>("hydrideReorientationModel", "hydrideReorientationDesquines");
+    // Model dict
+    dictionary modelDict(lawDict.subOrEmptyDict("hydrideReorientation"));
 
-    auto cstrIter =
-        dictionaryConstructorTablePtr_->find(hydrideReorientationModelName);
+    if (lawDict.found("hydrideReorientationModel"))
+    {
+        lawDict.lookup("hydrideReorientationModel") >> modelName;
+
+        // Old type names carry the family prefix
+        if (modelName.substr(0, 20) == "hydrideReorientation")
+        {
+            modelName = modelName.substr(20);
+        }
+
+        // Coefficients are read from the parent dict
+        modelDict = lawDict;
+
+        WarningIn("hydrideReorientationModel::New(const fvMesh&, const dictionary&)")
+            << "Keyword 'hydrideReorientationModel' is deprecated. "
+            << "Please create a 'hydrideReorientation' dictionary instead, where the "
+            << "typeName of the model is expressed via a keyword 'type' "
+            << "(e.g. type " << modelName << ";)." << nl << endl;
+    }
+    else if (lawDict.found("hydrideReorientation"))
+    {
+        modelDict.lookup("type") >> modelName;
+    }
+    else
+    {
+        modelDict = lawDict;
+    }
+
+    auto cstrIter
+        = dictionaryConstructorTablePtr_->find(modelName);
 
     if (cstrIter == dictionaryConstructorTablePtr_->end())
     {
-        FatalErrorIn("hydrideReorientationModel::New(const fvMesh&, const dictionary&, const labelList&)")
-            << "Unknown hydrideReorientationModel type "
-            << hydrideReorientationModelName << nl << nl
+        FatalErrorIn("hydrideReorientationModel::New(const fvMesh&, const dictionary&)")
+            << "Unknown hydrideReorientation type "
+            << modelName << nl << nl
             << "Valid types are:" << endl
             << dictionaryConstructorTablePtr_->toc()
             << exit(FatalError);
     }
 
-    Info<< tab << "Selecting hydride reorientation model "
-        << hydrideReorientationModelName << endl;
+    Info<< tab << "Selecting hydrideReorientation type " << modelName << endl;
 
-    return autoPtr<hydrideReorientationModel>(cstrIter()(mesh, lawDict));
+    return autoPtr<hydrideReorientationModel>(cstrIter()(mesh, modelDict));
 }
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //

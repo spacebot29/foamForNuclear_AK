@@ -1,26 +1,42 @@
 description: |
   Base class for hydrogen diffusion coefficient models in Zircaloy cladding.
   Provides the interface for computing the temperature-dependent hydrogen
-  diffusivity :math:`D_H(T)` used by the hydrogen transport solvers
-  (``HSolver``, ``HSolverEq``, ``HNGD``).
+  diffusivity :math:`D_H(T)` used by the hydrogen transport solver ``HNGD``.
 
 options:
-  - key: HDiffusionCoefficientModel
-    type: word
+  - key: diffusionCoefficient
+    type: dict
     required: false
-    default: HDiffusionCoefficientBison
+    default: Bison
     description: |
-      Selects the hydrogen diffusion coefficient correlation. Set in the top
-      level of ``HSolverOptions`` (not in a sub-dict). Concrete implementations
-      are listed in the class reference below.
+      Hydrogen diffusion coefficient correlation, selected with the keyword
+      ``type`` in the ``diffusionCoefficient`` sub-dictionary of
+      ``HSolverOptions``. Concrete implementations are listed in the class
+      reference below.
+
+  - key: effectiveDiffusionCoefficient
+    type: bool
+    required: false
+    default: false
+    description: |
+      Multiply the diffusion coefficient by (1 - hydride volume fraction),
+      so that hydrogen does not diffuse through hydrides. Set inside the
+      ``diffusionCoefficient`` sub-dictionary.
+
+admonitions:
+  - kind: note
+    body: |
+      The keyword ``HDiffusionCoefficientModel <name>;`` (with the old type
+      names, e.g. ``HDiffusionCoefficientBison``) is still accepted, with a
+      deprecation warning.
 
 usage:
-  - comment: |
-      ``HDiffusionCoefficientModel`` is a bare keyword in ``HSolverOptions``,
-      not a sub-dict with ``type``.
-    snippet: |
+  - snippet: |
       HSolverOptions
       {
-          HDiffusionCoefficientModel  Kammenzind;
+          diffusionCoefficient
+          {
+              type    Kammenzind;
+          }
           ...
       }

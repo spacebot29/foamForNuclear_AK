@@ -9,27 +9,56 @@ FoamFile
 {
     version     2.0;
     format      ascii;
-    class       volScalarField;
-    location    "0";
-    object      k;
+    class       dictionary;
+    location    "system";
+    object      fvSchemes;
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-dimensions      [1 1 -3 -1 0 0 0];
-
-internalField   uniform 0;
-
-boundaryField
+d2dt2Schemes
 {
-    ".*"
-    {
-        type            zeroGradient;
-    }
-    right
-    {
-        type            resistiveLayer;
-        value           $internalField;
-    }
+    default         Euler;
+}
+
+ddtSchemes
+{
+    default         Euler;
+}
+
+gradSchemes
+{
+    default         leastSquares;
+}
+
+divSchemes
+{
+    div(phi,Css)    Gauss limitedLinear 0.5;
+    default         Gauss linear;
+}
+
+laplacianSchemes
+{
+    laplacian(k,T)  Gauss harmonic corrected;
+    laplacian(DD,D) Gauss harmonic corrected;
+    laplacian(DH,Css) Gauss harmonic corrected;
+}
+
+interpolationSchemes
+{
+    default linear;
+}
+
+snGradSchemes
+{
+    default         uncorrected;
+}
+
+fluxRequired
+{
+    default         no;
+    D;
+    T;
+    Css;
 }
 
 

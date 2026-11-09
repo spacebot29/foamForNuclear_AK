@@ -84,6 +84,9 @@ protected:
         //- Update mesh or not
         bool updateMesh_;
 
+        //- Index of the corroding patch
+        const label patchID_;
+
 public:
 
     //- Runtime type information
@@ -99,19 +102,21 @@ public:
             dictionary,
             (
                 const fvMesh& mesh,
-                const dictionary& dict
+                const dictionary& dict,
+                const label patchID
             ),
-            (mesh, dict)
+            (mesh, dict, patchID)
         );
 
 
     // Constructors
 
-        //- Construct from dictionary
+        //- Construct from mesh, dictionary and patch index
         corrosionModel
         (
             const fvMesh& mesh,
-            const dictionary& dict
+            const dictionary& dict,
+            const label patchID
         );
 
 
@@ -122,7 +127,8 @@ public:
         (
             const word& type,
             const fvMesh& mesh,
-            const dictionary& dict
+            const dictionary& dict,
+            const label patchID
         );
 
 
@@ -146,14 +152,13 @@ public:
         virtual void correct
         (
             surfaceScalarField& oxideThickness,
-            surfaceScalarField& DOxideThickness,
             const label& patchID
         ) {};
 
-        //- Update change in metal thickness
+        //- Update change in metal thickness over the time step
         virtual void updateDMetalThickness
         (
-            const surfaceScalarField& DOxideThickness,
+            const surfaceScalarField& oxideThickness,
             surfaceScalarField& DMetalThickness,
             const label& patchID
         ) {};

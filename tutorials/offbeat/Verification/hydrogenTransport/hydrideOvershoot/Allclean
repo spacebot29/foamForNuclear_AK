@@ -1,0 +1,12 @@
+#!/bin/bash
+cd ${0%/*} || exit 1    # run from this directory
+
+foamListTimes -rm
+rm -rf 0
+rm -rf constant/polyMesh
+rm -rf smallStep
+rm -rf postProcessing
+rm -f log*
+rm -f results*
+rm -f *.png
+rm -f test.out

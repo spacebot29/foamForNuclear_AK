@@ -133,7 +133,14 @@ public:
 
 
     //- Member Functions    
-    //- Update Yield Stress Value
+
+    //- TSSd (wt.ppm) at temperature T (K)
+    virtual scalar TSSd(const scalar T) const = 0;
+
+    //- Temperature (K) at which TSSd equals the concentration C (wt.ppm)
+    scalar dissolutionTemperature(const scalar C) const;
+
+    //- Update TSSd
    virtual void correctTSSd
    (
         const labelList& addr

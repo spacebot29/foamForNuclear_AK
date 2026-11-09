@@ -1,8 +1,7 @@
 description: |
   Imposes a time-dependent uniform temperature on a patch, read from a
   ``(time, temperature)`` table. Analogous to OpenFOAM's
-  ``uniformFixedValue`` but supports the oxide-layer thermal resistance when
-  a corrosion model is present.
+  ``uniformFixedValue``.
 
 options:
   - key: value
@@ -18,11 +17,6 @@ options:
 
       * ``values`` — list of ``(time temperature)`` pairs.
       * ``interpolationScheme`` — ``linear`` (default) or ``step``.
-
-  - key: outerOxideTemperature
-    type: scalar
-    required: false
-    description: Initial outer oxide temperature (K). Defaults to ``value``.
 
 usage:
   - snippet: |

@@ -48,25 +48,8 @@ Description:
     during which the kinetic of precipitation is negligeable.
     
 
-Usage
-    In solverDict:
-    \verbatim
-    elementTransportOptions
-    {
-        solvers
-        (
-            HRedistribution
-        );
-        HSolverOptions
-        {
-            precipitationKinetic off; //- switch off the kinetic of precipitation for diffusion driven problems
-                                      //- set to on by default
-            hardCodedInitialProfile on;  //- advanced users. possibility to hard code the initial profiles (Css/Cpp). Set to off by default.
-                                      //- in the solver. The use of codeStream in the /0/Css and /0/Cpp is recommanded for custom initial profiles
-        }
-    }
-
-    \endverbatim
+    \par Documentation
+        See HSolver.yaml for full options reference.
 
 SourceFiles
     HSolver.C

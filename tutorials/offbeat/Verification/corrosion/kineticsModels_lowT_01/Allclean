@@ -13,3 +13,5 @@ rm -f *.foam
 rm -f input_check.txt
 rm -f *.out
 
+rm -rf __pycache__
+rm -f constant/*.orig 0/*.orig

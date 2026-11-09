@@ -43,9 +43,9 @@ laplacianSchemes
 
 interpolationSchemes
 {
-	default linear;
+    default                 linear;
     interpolate(k)          harmonic;
- 
+}
 
 snGradSchemes
 {

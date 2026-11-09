@@ -1,0 +1,21 @@
+description: |
+  Thermal conductivity of the waterside oxide layer from MATPRO, a linear fit
+  based mainly on data from black oxide layers. It gives about 0.94 W/m/K at
+  600 K, about half the `Kingery` value. This is the MATPRO option of FALCON
+  (FALCON MOD01 theory manual, Eq. 5-36).
+
+formulation: |
+  $$
+  k_{ox} = 0.835 + 1.81 \cdot 10^{-4}\, T
+  $$
+
+  with $k_{ox}$ in W/m/K and $T$ in K.
+
+options: []
+
+usage:
+  - snippet: |
+      oxideConductivity
+      {
+          type    MATPRO;
+      }

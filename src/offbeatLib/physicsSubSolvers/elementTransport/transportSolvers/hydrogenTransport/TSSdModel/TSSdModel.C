@@ -72,27 +72,56 @@ Foam::TSSdModel::New
     const dictionary& lawDict
 )
 {
-    word TSSdModelName;
-    TSSdModelName = lawDict.lookupOrDefault<word>("TSSdModel", "TSSdBison");
+    // Default type
+    word modelName("Bison");
+
+    // Model dict
+    dictionary modelDict(lawDict.subOrEmptyDict("TSSd"));
+
+    if (lawDict.found("TSSdModel"))
+    {
+        lawDict.lookup("TSSdModel") >> modelName;
+
+        // Old type names carry the family prefix
+        if (modelName.substr(0, 4) == "TSSd")
+        {
+            modelName = modelName.substr(4);
+        }
+
+        // Coefficients are read from the parent dict
+        modelDict = lawDict;
+
+        WarningIn("TSSdModel::New(const fvMesh&, const materials&, const dictionary&)")
+            << "Keyword 'TSSdModel' is deprecated. "
+            << "Please create a 'TSSd' dictionary instead, where the "
+            << "typeName of the model is expressed via a keyword 'type' "
+            << "(e.g. type " << modelName << ";)." << nl << endl;
+    }
+    else if (lawDict.found("TSSd"))
+    {
+        modelName = modelDict.lookupOrDefault<word>("type", modelName);
+    }
+    else
+    {
+        modelDict = lawDict;
+    }
 
     auto cstrIter
-        = dictionaryConstructorTablePtr_->find(TSSdModelName);
+        = dictionaryConstructorTablePtr_->find(modelName);
 
     if (cstrIter == dictionaryConstructorTablePtr_->end())
     {
-        FatalErrorIn("TSSdModel::New(const fvMesh&, const dictionary&, const labelList&)")
-            << "Unknown TSSdModel type "
-            << TSSdModelName << nl << nl
+        FatalErrorIn("TSSdModel::New(const fvMesh&, const materials&, const dictionary&)")
+            << "Unknown TSSd type "
+            << modelName << nl << nl
             << "Valid types are:" << endl
             << dictionaryConstructorTablePtr_->toc()
             << exit(FatalError);
     }
 
-    //Info << endl;
-    Info << tab << tab << "Selecting TSSdModel type:  "
-    << TSSdModelName << endl;
+    Info<< tab << tab << "Selecting TSSd type " << modelName << endl;
 
-    return autoPtr<TSSdModel>(cstrIter()(mesh, mat, lawDict));
+    return autoPtr<TSSdModel>(cstrIter()(mesh, mat, modelDict));
 }
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
@@ -101,6 +130,39 @@ Foam::TSSdModel::~TSSdModel()
 {}
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
+
+Foam::scalar Foam::TSSdModel::dissolutionTemperature(const scalar C) const
+{
+    // Secant method on ln(TSSd) versus 1/T: exact in one step for an
+    // Arrhenius law
+    scalar x0 = 1.0/300.0;
+    scalar x1 = 1.0/600.0;
+    scalar f0 = log(TSSd(1.0/x0)/C);
+    scalar f1 = log(TSSd(1.0/x1)/C);
+
+    for (label iter = 0; iter < 20; iter++)
+    {
+        if (mag(f1 - f0) < VSMALL)
+        {
+            break;
+        }
+
+        const scalar x2 = x1 - f1*(x1 - x0)/(f1 - f0);
+
+        x0 = x1;
+        f0 = f1;
+        x1 = x2;
+        f1 = log(TSSd(1.0/x1)/C);
+
+        if (mag(f1) < 1e-10)
+        {
+            break;
+        }
+    }
+
+    return 1.0/x1;
+}
+
 
 // ************************************************************************* //
 

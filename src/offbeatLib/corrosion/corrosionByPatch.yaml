@@ -1,0 +1,51 @@
+description: |
+  Creates one corrosion model for each patch listed in the `patches`
+  sub-dictionary. At each outer iteration the patch models update the oxide
+  thickness, which is relaxed with the `oxideThickness` relaxation factor of
+  `fvSolution` (if present).
+
+  The oxide thickness is stored in the face field `oxideThickness`; only the
+  values on the corroding patches are used.
+
+options:
+  - key: patches
+    type: dict
+    required: true
+    description: |
+      One sub-dictionary per corroding patch, named after the patch. Each
+      sub-dictionary selects the patch corrosion model with the keyword
+      `type` (e.g. `ZircaloyOuterCorrosion`) and contains its options.
+
+  - key: updateMesh
+    type: bool
+    required: false
+    default: false
+    description: |
+      Move the mesh according to the change in metal thickness. Currently not
+      used: no corrosion model requests a mesh update.
+
+admonitions:
+  - kind: note
+    body: |
+      The keyword `corrosionModel` inside a patch sub-dictionary is still
+      accepted in place of `type`, with a deprecation warning.
+
+usage:
+  - snippet: |
+      corrosion
+      {
+          type    byPatch;
+
+          patches
+          {
+              cladOuter
+              {
+                  type    ZircaloyOuterCorrosion;
+
+                  oxidationKinetics
+                  {
+                      type    "EPRI-KWU-CE|Cathcart-Pawel-Prater-Courtright";
+                  }
+              }
+          }
+      }

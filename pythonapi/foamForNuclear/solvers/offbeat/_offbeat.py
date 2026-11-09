@@ -23,20 +23,35 @@ from io import StringIO
 
 import foamlib
 
-def _register_fp_fvSolution(inst, value):
-    """Add N_.* solver entry to fvSolution when FpDiffusion is assigned."""
+def _register_transport_fvSolution(inst, value):
+    """Add the fvSolution entries of the element transport fields when the
+    solver is assigned: N_.* for FpDiffusion, Css and Cpp for HNGD."""
     from foamForNuclear.offbeat_lib.element_transport.models import FpDiffusion
+    from foamForNuclear.offbeat_lib.element_transport.hydrogen_models import HNGD
     from copy import copy
-    if not isinstance(value, FpDiffusion):
+    if not isinstance(value, (FpDiffusion, HNGD)):
         return
     try:
         fvSol = inst.fvSolution
     except AttributeError:
         return  # fvSolution not yet initialised (constructor path; __attrs_post_init__ handles it)
-    if fvSol is None or "N_.*" in fvSol.solvers:
+    if fvSol is None:
         return
-    fvSol.solvers["N_.*"] = copy(fvSol.solvers["T"])
-    inst.add_relaxation_on_field("N_.*", 0.9)
+
+    if isinstance(value, FpDiffusion) and "N_.*" not in fvSol.solvers:
+        fvSol.solvers["N_.*"] = copy(fvSol.solvers["T"])
+        inst.add_relaxation_on_field("N_.*", 0.9)
+
+    # Css is asymmetric (Soret flux); Cpp only has a diagonal
+    if isinstance(value, HNGD):
+        if "Css" not in fvSol.solvers:
+            fvSol.solvers["Css"] = fvSolutionSolver(
+                solver="PBiCGStab", preconditioner="DILU", tolerance=1e-8,
+                relTol=0, minIter=1)
+        if "Cpp" not in fvSol.solvers:
+            fvSol.solvers["Cpp"] = fvSolutionSolver(
+                solver="PCG", preconditioner="DIC", tolerance=1e-8,
+                relTol=0, minIter=1)
 
 
 #==============================================================================*
@@ -138,7 +153,7 @@ class Offbeat(Solver):
         on_setattr=attr.setters.pipe(
             attr.setters.convert,
             attr.setters.validate,
-            lambda inst, attrib, value: _register_fp_fvSolution(inst, value) or value,
+            lambda inst, attrib, value: _register_transport_fvSolution(inst, value) or value,
         ),
     )
     materials: list[materials.Material] = field(factory=list)
@@ -169,7 +184,7 @@ class Offbeat(Solver):
             self.set_fvSchemes_default()
 
         # Construction-time path: on_setattr fired before fvSolution existed
-        _register_fp_fvSolution(self, self.elementTransportSolver)
+        _register_transport_fvSolution(self, self.elementTransportSolver)
 
         super().__attrs_post_init__()
 

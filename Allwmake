@@ -57,6 +57,36 @@ checkCompletionLib()
 }
 
 
+# Libraries and modules shared by GeN-Foam and OFFBEAT, in build order
+libDirs="
+    ./thirdParty/SCIANTIX
+    ./src/offbeatLib
+    ./src/interpolationModels
+    ./src/solutionControl
+    ./src/profiles
+    ./src/crossSections
+    ./src/patches
+    ./src/fvPatchFields
+    ./src/porousMediaModels
+    ./src/thermophysicalProperties
+    ./src/multiRegion
+    ./src/functionObjects
+    ./applications/modules/thermalHydraulics
+    ./applications/modules/neutronics
+    ./applications/modules/thermoMechanics
+    ./applications/modules/fuelBehaviour
+    ./applications/modules/openFoamImported
+"
+
+makeLibs()
+{
+    for lib in $libDirs
+    do
+        wmake -j$num_jobs $lib
+    done
+}
+
+
 #==============================================================================*
 # Usage and help
 
@@ -210,9 +240,8 @@ then
     echo    "Allwmake OFFBEAT"
     echo -e "---------------\n"
 
-    # Make OFFBEAT deps
-    wmake -j$num_jobs ./thirdParty/SCIANTIX
-    wmake -j$num_jobs ./src/offbeatLib
+    # Make libs and modules (the offbeat app links all of them)
+    makeLibs
 
     # Make OFFBEAT app
     wmake -j$num_jobs ./applications/solvers/offbeat
@@ -232,29 +261,8 @@ then
 
     echo -e "-----------------\n"
 
-    # Make OFFBEAT libs (keep if GeN-Foam depends on them)
-    wmake -j$num_jobs ./thirdParty/SCIANTIX
-    wmake -j$num_jobs ./src/offbeatLib
-
-    # Make src libs
-    wmake -j$num_jobs ./src/interpolationModels
-    wmake -j$num_jobs ./src/solutionControl
-    wmake -j$num_jobs ./src/profiles
-    wmake -j$num_jobs ./src/crossSections
-    wmake -j$num_jobs ./src/patches
-    wmake -j$num_jobs ./src/fvPatchFields
-    wmake -j$num_jobs ./src/porousMediaModels
-    wmake -j$num_jobs ./src/thermophysicalProperties
-    wmake -j$num_jobs ./src/multiRegion
-    wmake -j$num_jobs ./src/functionObjects
-
-
-    # Make modules
-    wmake -j$num_jobs ./applications/modules/thermalHydraulics
-    wmake -j$num_jobs ./applications/modules/neutronics
-    wmake -j$num_jobs ./applications/modules/thermoMechanics
-    wmake -j$num_jobs ./applications/modules/fuelBehaviour
-    wmake -j$num_jobs ./applications/modules/openFoamImported
+    # Make libs and modules
+    makeLibs
 
     # Make apps
     wmake -j$num_jobs ./applications/solvers/GeN-Foam
@@ -340,31 +348,22 @@ fi
 
 if [ "$apps_flag" = "offbeat" ]
 then
-    checkCompletionLib ./thirdParty/SCIANTIX
-    checkCompletionLib ./src/offbeatLib
+    for lib in $libDirs
+    do
+        checkCompletionLib $lib
+    done
+
+    echo
 
     checkCompletionApplication offbeat
 fi
 
 if [ "$apps_flag" = "all" ] || [ "$apps_flag" = "genfoam" ]
 then
-    checkCompletionLib ./thirdParty/SCIANTIX
-    checkCompletionLib ./src/offbeatLib
-    checkCompletionLib ./src/interpolationModels
-    checkCompletionLib ./src/solutionControl
-    checkCompletionLib ./src/profiles
-    checkCompletionLib ./src/crossSections
-    checkCompletionLib ./src/patches
-    checkCompletionLib ./src/fvPatchFields
-    checkCompletionLib ./src/porousMediaModels
-    checkCompletionLib ./src/thermophysicalProperties
-    checkCompletionLib ./src/multiRegion
-    checkCompletionLib ./src/functionObjects
-    checkCompletionLib ./applications/modules/thermalHydraulics
-    checkCompletionLib ./applications/modules/neutronics
-    checkCompletionLib ./applications/modules/thermoMechanics
-    checkCompletionLib ./applications/modules/fuelBehaviour
-    checkCompletionLib ./applications/modules/openFoamImported
+    for lib in $libDirs
+    do
+        checkCompletionLib $lib
+    done
 
     echo
 

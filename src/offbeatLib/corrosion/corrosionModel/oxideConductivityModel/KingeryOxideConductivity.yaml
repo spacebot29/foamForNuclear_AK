@@ -1,0 +1,22 @@
+description: |
+  Thermal conductivity of the waterside oxide layer from the older MATPRO
+  ZOTCON correlation, a cubic fit of the Kingery data for calcia-stabilised
+  zirconia between 100 and 1400 °C. It gives about 2.0 W/m/K at 600 K. This
+  is the default oxide conductivity model.
+
+formulation: |
+  $$
+  k_{ox} = 1.9599 - 2.41 \cdot 10^{-4}\, T + 6.43 \cdot 10^{-7}\, T^2
+         - 1.946 \cdot 10^{-10}\, T^3
+  $$
+
+  with $k_{ox}$ in W/m/K and $T$ in K (MATPRO, Eq. B-2.4).
+
+options: []
+
+usage:
+  - snippet: |
+      oxideConductivity
+      {
+          type    Kingery;
+      }

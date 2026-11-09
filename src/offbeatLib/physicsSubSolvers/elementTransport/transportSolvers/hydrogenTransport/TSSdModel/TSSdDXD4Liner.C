@@ -72,6 +72,18 @@ Foam::TSSdDXD4Liner::~TSSdDXD4Liner()
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
+Foam::scalar Foam::TSSdDXD4Liner::TSSd(const scalar T) const
+{
+    //Using Kammenzind's expression for TSSd substrate
+    const scalar TSSd0 = 66000;
+    const scalar Qd = 32144;
+    //chemical potential difference from experimental results of Wong et al. (Uncertainty of ~42%)
+    const scalar mu_H0 = -656; // [J/mol]
+
+    return (TSSd0 * exp(-Qd / (8.31446 * T))) * exp(mu_H0 / (8.31446 * T));
+}
+
+
 void Foam::TSSdDXD4Liner::correctTSSd
 (
     const labelList& addr
@@ -80,17 +92,11 @@ void Foam::TSSdDXD4Liner::correctTSSd
     const volScalarField& T_(mesh_.lookupObject<volScalarField>("T"));
     const scalarField& Ti = T_.internalField();
 
-    //Using Kammenzind's expression for TSSd substrate
-    const scalar TSSd0 = 66000;
-    const scalar Qd = 32144;
-    //chemical potential difference from experimental results of Wong et al. (Uncertainty of ~42%)
-    const scalar mu_H0 = -656; // [J/mol]
-    
     forAll(addr, addrI)
     {
         const label cellI = addr[addrI];
         // TSSd_liner = TSSd_substrate * exp(mu_H0/RT)
-        TSSd_[cellI] = (TSSd0 * exp(-Qd / (8.31446 * Ti[cellI]))) * exp(mu_H0 / (8.31446 * Ti[cellI]));
+        TSSd_[cellI] = TSSd(Ti[cellI]);
 
         const cell& c = mesh_.cells()[cellI];  
         forAll(c, faceI)
@@ -105,7 +111,7 @@ void Foam::TSSdDXD4Liner::correctTSSd
                 scalarField& TSSdP(TSSd_.boundaryFieldRef()[patchID]);
                     
                 const scalarField& Tp(T_.boundaryField()[patchID]);
-                TSSdP[faceID] = (TSSd0 * exp(-Qd / (8.31446 * Tp[faceID]))) * exp(mu_H0 / (8.31446 * Tp[faceID]));
+                TSSdP[faceID] = TSSd(Tp[faceID]);
             }
         }
     }

@@ -15,22 +15,71 @@ FoamFile
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-//- Select the physics to solve for
-thermalSolver           solidConduction;
-mechanicsSolver         smallStrain;
-neutronicsSolver        fromLatestTime;
-elementTransport        byList;
+thermalSolver
+{
+    type                solidConduction;
+    heatFluxSummary     off;
+}
 
-materialProperties      byZone;
-rheology                byMaterial;
+mechanicsSolver
+{
+    type                smallStrain;
+    forceSummary        on;
+    cylindricalStress   on;
+    RhieChowCorrection  true;
 
-heatSource              fromLatestTime;
-burnup                  fromLatestTime;
-fastFlux                fromLatestTime;
-fgr                     none;
-gapGas                  none;
-sliceMapper             none;
-corrosion               fromLatestTime;
+    multiMaterialCorrection
+    {
+        type            uniform;
+        defaultWeights  1;
+    }
+}
+
+rheology
+{
+    type                byMaterial;
+    thermalExpansion    off;
+}
+
+heatSource
+{
+    type                constant;
+}
+
+burnup
+{
+    type                constant;
+}
+
+fastFlux
+{
+    type                constant;
+}
+
+elementTransport
+{
+    type                byList;
+    solvers             ( HNGD );
+
+    HSolverOptions
+    {
+        materials
+        {
+            left
+            {
+                TSSd
+                {
+                    type    Bison;
+                }
+
+                TSSp
+                {
+                    type    Bison;
+                }
+            }
+        }
+    }
+}
 
 globalOptions
 {
@@ -38,54 +87,15 @@ globalOptions
     pinDirection        (0 0 1);
 }
 
-thermalSolverOptions
-{
-    heatFluxSummary     off;
-}
-
-rheologyOptions
-{
-    thermalExpansion    off;
-}
-
-mechanicsSolverOptions
-{
-    forceSummary        on;  
-    cylindricalStress   on;
-
-    RhieChowCorrection   true;
-    
-    multiMaterialCorrection
-    {
-        type                    uniform;
-        defaultWeights          1;
-    }
-}
-
 materials
 {
     left
     {
-        material                Zircaloy;
-        Tref                    Tref [ 0 0 0 1 0 ] 293;
+        type                Zircaloy;
 
-        rheologyModel           elasticity;
-    }
-}
-
-elementTransportOptions
-{
-    solvers ( HNGD );
-    
-    HSolverOptions
-    {
-        materials
+        constitutiveLaw
         {
-            left
-            {
-                TSSdModel   TSSdBison;
-				TSSpModel   TSSpBison;
-            }
+            type            elasticity;
         }
     }
 }

@@ -86,6 +86,11 @@ protected:
         //- DH*deltaCoeffs
         scalarField deltaCoeffsD_;
 
+    // Protected Member Functions
+
+        //- 1/(deltaCoeffsD + phi); 0 where no flux crosses the face (DH = 0)
+        tmp<scalarField> rDenom() const;
+
 public:
 
     //- Runtime type information

@@ -1,0 +1,32 @@
+description: |
+  Base corrosion class (`none`): no corrosion. The field `oxideThickness` is
+  still created and written at each write time. If it is present in the
+  starting time folder it is read from there, otherwise it is initialised to
+  0 m; a non-zero oxide read from file has no effect (warning). For a fixed
+  oxide layer, e.g. a pre-oxidised rod, use `byPatch` with
+  `ZircaloyOuterCorrosion` and `oxidationKinetics { type none; }`.
+
+  This is the default choice when no corrosion model is selected.
+
+admonitions:
+  - kind: note
+    body: |
+      For backward compatibility `fromLatestTime` and `constant` are still
+      accepted as type names and mapped to `none`, with a deprecation
+      warning.
+
+options:
+  - key: updateMesh
+    type: bool
+    required: false
+    default: false
+    description: |
+      Move the mesh according to the change in metal thickness. Currently not
+      used: no corrosion model requests a mesh update.
+
+usage:
+  - snippet: |
+      corrosion
+      {
+          type    none;
+      }

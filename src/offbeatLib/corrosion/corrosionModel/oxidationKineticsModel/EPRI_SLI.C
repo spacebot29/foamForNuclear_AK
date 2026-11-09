@@ -55,6 +55,7 @@ void EPRI_SLI::correctOxideThickness
     const scalar S0,
     const scalar Ti,
     const scalar Tb,
+    const scalar q,
     const scalar phi,
     const scalar dt_seconds
 ) const
@@ -63,13 +64,12 @@ void EPRI_SLI::correctOxideThickness
     const scalar dt = dt_seconds / (3600*24);   // Time in days (d)
     const scalar R = 1.987;                     // Ideal gas constant (cal/mol.K)
     
-    //- TODO: Include correct hydrogen concentration
-    const scalar H2 = 0;                        // Assume zero hydrogen (ppm)
-    //- TODO: Include correct heat flux
-    const scalar kox = 0.94;
-    const scalar QA = kox / max(S0, SMALL) * (Ti - Tb); // Approximate heat flux from temperature difference
-    //const scalar QA = 0;
-    
+    // Hydrogen at the metal-oxide interface (ppm), not coupled yet
+    const scalar H2 = 0;
+
+    // Heat flux through the oxide (W/m2)
+    const scalar QA = q;
+
     const scalar S_trans = 2e-6;                // Transition thickness (m)
     const scalar C1 = 1e-18*5.867e10;           // (m3/day)
     const scalar C2 = 1e-6*7.619e6;             // (m/day)
@@ -78,7 +78,6 @@ void EPRI_SLI::correctOxideThickness
     const scalar C_phi = 1.2e-4;
     const scalar P0 = 0.24;
     const scalar Q1R = 33662.7 / R;
-    const scalar Q2R = max(24825 + (9135.6 - 24825)*H2, 9135.6) / R;
     
     const scalar F_Li1 = exp(C_Li*(0.12*Li_ - 23.0*Li_ / Tb));
     const scalar F_Li2 = exp(C_Li*(0.17*Li_ - 20.4*Li_ / Tb));
@@ -86,7 +85,10 @@ void EPRI_SLI::correctOxideThickness
     const scalar F_Sn = min(1.25*(Sn_-1.38) + 1, 0.75*(Sn_-1.38) + 1);
     const scalar F_phi = C_phi*pow(phi, P0);
     const scalar F_QA = 1 + 8.81e-8*QA;
-    const scalar F_H2 = (H2 > 400 ? 0.699*log(H2/400) : 0);
+    const scalar F_H2 = (H2 > 400 ? min(0.699*log(H2/400), 2.691) : 0);
+
+    // Post-transition activation energy, from 24825 to 9135.6 cal/mol
+    const scalar Q2R = (24825 + (9135.6 - 24825)*F_H2/2.691) / R;
     
     const scalar k1 = C1*F_Li1*(1 + F_Fe);
     const scalar k2 = C2*F_Li2*F_Sn*F_QA*(1 + F_H2 + F_Fe + F_phi);
@@ -94,7 +96,7 @@ void EPRI_SLI::correctOxideThickness
     // Compute oxide thickness
     if (S0 < S_trans)
     {
-        scalar dt_trans = (pow(S_trans, 3.0) - pow(S0, 3.0))/(C1*exp(-Q1R/Ti));
+        scalar dt_trans = (pow(S_trans, 3.0) - pow(S0, 3.0))/(k1*exp(-Q1R/Ti));
     
         if (dt_trans >= dt)
         {

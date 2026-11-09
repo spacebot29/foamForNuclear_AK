@@ -4,3 +4,33 @@ description: |
   below which dissolved hydrogen precipitates as zirconium hydride. Used by
   the hydrogen transport solvers to determine the solid-solution / hydride
   partitioning during cool-down.
+
+options:
+  - key: TSSp
+    type: dict
+    required: false
+    default: Bison
+    description: |
+      TSSp model, selected with the keyword ``type`` in the ``TSSp``
+      sub-dictionary of each cellZone entry of ``HSolverOptions/materials``.
+      Model coefficients (e.g. for ``Generic``) go in the same sub-dictionary.
+
+admonitions:
+  - kind: note
+    body: |
+      The keyword ``TSSpModel <name>;`` (with the old type names, e.g.
+      ``TSSpBison``) is still accepted, with a deprecation warning. Its
+      coefficients are then read from the cellZone dictionary.
+
+usage:
+  - snippet: |
+      materials
+      {
+          cladding
+          {
+              TSSp
+              {
+                  type    Kammenzind;
+              }
+          }
+      }

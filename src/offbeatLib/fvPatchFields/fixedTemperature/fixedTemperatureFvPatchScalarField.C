@@ -27,7 +27,6 @@ License
 #include "scalarFieldFieldINew.H"
 #include "addToRunTimeSelectionTable.H"
 #include "volFields.H"
-#include "surfaceFields.H"
 
 namespace Foam
 {
@@ -36,54 +35,9 @@ namespace Foam
  
 void Foam::fixedTemperatureFvPatchScalarField::updateSurfaceTemperature()
 {
-    if
-    (
-        patch().boundaryMesh().mesh().foundObject<surfaceScalarField>
-        ("oxideThickness")
-    )
-    {
-        //- Current patch temperature 
-        scalarField Tp(*this);
-
-        //- Oxide thicnkess
-        const scalarField& S
-        = patch().lookupPatchField<surfaceScalarField, scalar>("oxideThickness");
-
-        //- Internal field
-        const scalarField Ti(patchInternalField());
-        
-        //- Material conductivity
-        const scalarField& k
-        = patch().lookupPatchField<volScalarField, scalar>(kappaName_);
-
-        //- Compute oxide conductivity (Matpro)
-        const scalarField kox = 0.835 + 1.81e-4 * Tp; 
-
-        //- Inverse cell to patch face distances
-        const scalarField d = patch().deltaCoeffs();  
-
-        //- Thermal resistances
-        scalarField R(1/d/k);
-        scalarField Rox(S/kox);
-        scalarField Reff(R + Rox);
-
-        //- Loop over all the faces of the boundary patch
-        forAll(patch(), i)
-        {    
-            //- Compute Fourier heat flux
-            const scalar q = -(T_[i] - Ti[i])/Reff[i];
-
-            //- Compute outer cladding or metal/oxide interface temperature
-            Tp[i] = (T_[i] + q*S[i]/kox[i]);
-        }
-        
-        fvPatchField<scalar>::operator==(Tp);
-    }
-    else
-    {
-        
-        fvPatchField<scalar>::operator==(T_);
-    }
+    // The oxide layer resistance, if any, is accounted for by the
+    // resistiveLayer condition that the corrosion model sets on k
+    fvPatchField<scalar>::operator==(T_);
 }
 
 
@@ -96,8 +50,7 @@ fixedTemperatureFvPatchScalarField::fixedTemperatureFvPatchScalarField
 )
 :
     fixedValueFvPatchField<scalar>(p, iF),
-    T_(*this),
-    kappaName_("k")
+    T_(*this)
 {}
 
 fixedTemperatureFvPatchScalarField::fixedTemperatureFvPatchScalarField
@@ -109,36 +62,25 @@ fixedTemperatureFvPatchScalarField::fixedTemperatureFvPatchScalarField
 )
 :
     fixedValueFvPatchField<scalar>(p, iF, dict, false),
-    T_(*this),
-    kappaName_(dict.lookupOrDefault<word>("kappa", "k"))
+    T_(*this)
 {
-    if(valueRequired)
+    if (dict.found("materialOxideInterfaceTemperature"))
+    {
+        WarningInFunction
+            << "Keyword 'materialOxideInterfaceTemperature' on patch "
+            << p.name() << " is deprecated and ignored: the oxide layer "
+            << "resistance is accounted for by the resistiveLayer condition "
+            << "on k set by the corrosion model." << endl;
+    }
+
+    if (valueRequired)
     {
         T_ = scalarField("value", dict, p.size());
-
-        // If outer oxide temperature is specified, then the fixed T_ field is 
-        // equal to materialOxideInterfaceTemperature
-        if(dict.found("materialOxideInterfaceTemperature"))
-        {
-            fvPatchField<scalar>::operator==
-            (
-                scalarField
-                (
-                    "materialOxideInterfaceTemperature",
-                    dict,
-                    p.size()
-                )
-            );
-        }
-        // Otherwise initial value of T_ is equal to "value"
-        else
-        {
-            fvPatchField<scalar>::operator==(T_);
-        }
+        fvPatchField<scalar>::operator==(T_);
     }
 }
 
- 
+
 fixedTemperatureFvPatchScalarField::fixedTemperatureFvPatchScalarField
 (
     const fixedTemperatureFvPatchScalarField& ptf,
@@ -148,8 +90,7 @@ fixedTemperatureFvPatchScalarField::fixedTemperatureFvPatchScalarField
 )
 :
     fixedValueFvPatchField<scalar>(ptf, p, iF, mapper),
-    T_(mapper(ptf.T_)),
-    kappaName_(ptf.kappaName_)
+    T_(mapper(ptf.T_))
 {}
  
  
@@ -161,8 +102,7 @@ fixedTemperatureFvPatchScalarField
 )
 :
     fixedValueFvPatchField<scalar>(ptf, iF),
-    T_(ptf.T_),
-    kappaName_(ptf.kappaName_)
+    T_(ptf.T_)
 {}
  
 
@@ -215,24 +155,13 @@ void Foam::fixedTemperatureFvPatchScalarField::updateCoeffs()
 void Foam::fixedTemperatureFvPatchScalarField::write(Ostream& os) const
 {
     fvPatchScalarField::write(os);
-
     #ifdef OPENFOAMFOUNDATION
-    writeEntryIfDifferent<scalarField>(os, 
-        "materialOxideInterfaceTemperature", T_, *this);
-
     writeEntry(os, "value", T_);
-    
-    writeEntryIfDifferent<word>(os, "kappa", "k", kappaName_);
-    
     #elif OPENFOAMESI
-    os.writeEntryIfDifferent<scalarField>(
-            "materialOxideInterfaceTemperature", T_, *this);
-
     T_.writeEntry("value", os);
-    
-    os.writeEntryIfDifferent<word>("kappa", "k", kappaName_);
-    #endif    
+    #endif
 }
+
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

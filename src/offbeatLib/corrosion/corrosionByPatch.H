@@ -25,43 +25,14 @@ Class
     Foam::corrosionByPatch
 
 Description
-    A corrosion model is created for each patch listed in the
-    corrosionOptions dictionary.
+    Creates one corrosionModel for each patch listed in the `patches`
+    sub-dictionary and corrects them at each outer iteration.
 
-    A polyTopoChanger is created with layerAdditionRemoval polyMeshModifiers
-    for each patch is created.
+    A polyTopoChanger with layerAdditionRemoval modifiers is created for each
+    patch, to add or remove cell layers if a model requests a mesh update.
 
-    At each iteration:
-        - the patch corrosion models are corrected
-        - the patch face points are moved with the metal thickness change
-        - if it is the first iteration of the current time step, the
-          polyTopoChanger checks whether the topology should be updated by
-          removing or adding a cell layer.
-
-    TODO:
-    -   Allow corrosion models on faceZones instead than patches?
-
-Usage
-    In solverDict file:
-    \verbatim
-    corrosion byPatch;
-
-    corrosionOptions
-    {
-        // The updateMesh switch is set to true by default
-        updateMesh     true;
-
-        // The subdictionary must contain at least one patch
-        patches
-        {
-            cladOuter
-            {
-                corrosionModel          zircaloyOuterCorrosion;
-                oxidationKineticsModel  EPRI-KWU-CE|Cathcart-Pawel;
-            }
-        }
-    }
-    \endverbatim
+    \par Documentation
+        See corrosionByPatch.yaml for full options reference.
 
 SourceFiles
     corrosionByPatch.C

@@ -22,12 +22,16 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::creepModel
+    Foam::HDiffusionCoefficientGeneric
 
 Description
+    Arrhenius hydrogen diffusion coefficient with user-given parameters.
 
+    \par Documentation
+        See HDiffusionCoefficientGeneric.yaml for full options reference.
 
-Usage
+SourceFiles
+    HDiffusionCoefficientGeneric.C
 
 \mainauthor
     Matthieu Reymond - EPFL
@@ -75,7 +79,7 @@ protected:
 public:
  
     //- Runtime type information
-    TypeName("HDiffusionCoefficientGeneric");
+    TypeName("Generic");
 
     // Constructors
 

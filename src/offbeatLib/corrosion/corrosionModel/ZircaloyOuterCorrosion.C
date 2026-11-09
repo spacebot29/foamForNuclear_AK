@@ -56,19 +56,58 @@ namespace Foam
 Foam::ZircaloyOuterCorrosion::ZircaloyOuterCorrosion
 (
     const fvMesh& mesh,
-    const dictionary& dict
+    const dictionary& dict,
+    const label patchID
 )
 :
-    corrosionModel(mesh, dict),
-    kineticsModel_
+    corrosionModel(mesh, dict, patchID),
+    kineticsModel_(),
+    oxideConductivity_
     (
-        oxidationKineticsModel::New
-        (
-            word(dict.lookup("oxidationKineticsModel")),
-            dict
-        )
+        oxideConductivityModel::New(dict.subOrEmptyDict("oxideConductivity"))
     )
-{}
+{
+    // Select the oxidation kinetics model
+    word kineticsType;
+    dictionary kineticsDict(dict);
+
+    if (dict.found("oxidationKineticsModel"))
+    {
+        dict.lookup("oxidationKineticsModel") >> kineticsType;
+
+        WarningIn("ZircaloyOuterCorrosion::ZircaloyOuterCorrosion(const fvMesh&, const dictionary&, const label)")
+            << "Keyword 'oxidationKineticsModel' is deprecated. "
+            << "Please create an 'oxidationKinetics' dictionary instead, where the typeName of the model is expressed via a keyword 'type'." << nl << endl;
+    }
+    else
+    {
+        kineticsDict = dict.subDict("oxidationKinetics");
+        kineticsDict.lookup("type") >> kineticsType;
+    }
+
+    kineticsModel_ = oxidationKineticsModel::New(kineticsType, kineticsDict);
+
+    // The oxide resistance enters the thermal problem through the boundary
+    // conductivity: install a resistiveLayer patch on k if not already set
+    volScalarField& k = mesh_.lookupObjectRef<volScalarField>("k");
+
+    if (!isA<resistiveLayerFvPatchScalarField>(k.boundaryField()[patchID_]))
+    {
+        Info<< "Setting " << resistiveLayerFvPatchScalarField::typeName
+            << " boundary condition for k on patch "
+            << mesh_.boundary()[patchID_].name() << endl;
+
+        const scalarField kb(k.boundaryField()[patchID_]);
+
+        k.boundaryFieldRef().set
+        (
+            patchID_,
+            new resistiveLayerFvPatchScalarField(mesh_.boundary()[patchID_], k)
+        );
+
+        k.boundaryFieldRef()[patchID_] = kb;
+    }
+}
 
 // * * * * * * * * * * * * * * * * Selectors * * * * * * * * * * * * * * * * //
 
@@ -84,7 +123,6 @@ Foam::ZircaloyOuterCorrosion::~ZircaloyOuterCorrosion()
 void Foam::ZircaloyOuterCorrosion::correct
 (
     surfaceScalarField& oxideThickness,
-    surfaceScalarField& DOxideThickness,
     const label& patchID
 )
 {
@@ -98,17 +136,13 @@ void Foam::ZircaloyOuterCorrosion::correct
     scalarField& S(oxideThickness.boundaryFieldRef()[patchID]);
     const scalarField& Sold(oxideThickness.oldTime().boundaryField()[patchID]);
 
-    // Oxide layer increase
-    scalarField& DS(DOxideThickness.boundaryFieldRef()[patchID]);
-
     // Delta time
     scalar deltaT = mesh_.time().deltaTValue();
 
     // Inverse cell to patch face distances
-    // Inverse cell to patch face distances
     const scalarField d = patch.deltaCoeffs();
 
-    // Temperature on the patch (= metal/oxide interface temperature)
+    // Temperature on the patch (= oxide outer surface temperature)
     const fvPatchScalarField& Tb
         = patch.lookupPatchField<volScalarField, scalar>("T");
 
@@ -120,10 +154,9 @@ void Foam::ZircaloyOuterCorrosion::correct
         = patch.lookupPatchField<volScalarField, scalar>("fastFlux");
 
     // Thermal conductivity
-    fvPatchScalarField& kb = const_cast<fvPatchScalarField&>
-    (
-        patch.lookupPatchField<volScalarField, scalar>("k")
-    );
+    volScalarField& k = mesh_.lookupObjectRef<volScalarField>("k");
+    resistiveLayerFvPatchScalarField& kb =
+        refCast<resistiveLayerFvPatchScalarField>(k.boundaryFieldRef()[patchID]);
 
     // Pilling-Bedworth ratio for Zr
     const scalar Rpb = 1.56;
@@ -137,31 +170,41 @@ void Foam::ZircaloyOuterCorrosion::correct
     // interface temperature
     forAll(patch, i)
     {
-        // Oxide thermal properties
-        // Dollins (1983) correlation
-        kox[i] = 1.9599-(2.41e-4 - (6.43e-7 - 1.94e-10*Tb[i])*Tb[i])*Tb[i];
-        
-        // MATPRO correlation
-        //kox[i] = 0.835 + 0.000181*Tb[i];
+        // Oxide conductivity at the oxide outer surface temperature
+        kox[i] = oxideConductivity_->k(Tb[i]);
+
         const scalar dox = max(0.5*(Sold[i] + S[i]), SMALL);
 
         // Eroded metal thickness
         const scalar dmetal = dox/Rpb;
 
         // Effective HTC of oxide layer minus the eroded metal
-        alpha_ox[i] = 1/(dox/kox[i] - dmetal/kp[i]);
+        const scalar rOx = dox/kox[i] - dmetal/kp[i];
+
+        if (rOx <= 0)
+        {
+            FatalErrorInFunction
+                << "Oxide conductivity " << kox[i] << " W/m/K is not below "
+                << Rpb << " times the cladding conductivity " << kp[i]
+                << " W/m/K on patch " << patch.name()
+                << ": the oxide resistance would be negative."
+                << abort(FatalError);
+        }
+
+        alpha_ox[i] = 1/rOx;
 
         // Effective HTC
         const scalar alpha_m = kp[i]*d[i];
         const scalar beta = alpha_ox[i] / (alpha_ox[i] + alpha_m);
 
-        //- Correct the boundary conductivity
-        kb[i] = beta*kp[i];
-
         // Interface temperature
         Ti[i] = beta*Tb[i] + (1-beta)*Tp[i];
     }
-    
+
+    // Correct the boundary conductivity with the oxide layer HTC
+    kb.alpha() = alpha_ox;
+    kb = kp;
+
     if (debug)
     {
         const scalarField& Ap = patch.magSf();
@@ -177,25 +220,10 @@ void Foam::ZircaloyOuterCorrosion::correct
             << endl;
     }
 
-    if (isA<resistiveLayerFvPatchScalarField>(kb))
-    {
-        resistiveLayerFvPatchScalarField& pf = refCast<resistiveLayerFvPatchScalarField>(kb);
-        pf.alpha() = alpha_ox;
-    }
-    else
-    {
-        FatalErrorInFunction()
-            << "Patch " << patch.name() << " on field "
-            << kb.internalField().name() << " must be of type "
-            << resistiveLayerFvPatchScalarField::typeName
-            << " to model the oxide interface temperature"
-            << " correctly. Current type is " << kb.type()
-            << "." << endl << abort(FatalError);
-    }
+    // Heat flux through the oxide (W/m2, positive outwards)
+    const scalarField q(alpha_ox*(Ti - Tb));
 
-    kineticsModel_->correctOxideThickness(S, Sold, Ti, Tb, phi, deltaT);
-
-    DS = S - Sold;
+    kineticsModel_->correctOxideThickness(S, Sold, Ti, Tb, q, phi, deltaT);
 
     updateMesh_ = false;
 };
@@ -203,7 +231,7 @@ void Foam::ZircaloyOuterCorrosion::correct
 
 void Foam::ZircaloyOuterCorrosion::updateDMetalThickness
 (
-    const surfaceScalarField& DOxideThickness,
+    const surfaceScalarField& oxideThickness,
     surfaceScalarField& DMetalThickness,
     const label& patchID
 )
@@ -211,11 +239,12 @@ void Foam::ZircaloyOuterCorrosion::updateDMetalThickness
     // Pilling-Bedworth ratio for Zr
     const scalar Rpb = 1.56;
 
-    // Oxide layer increase
-    const scalarField& DS_oxide(DOxideThickness.boundaryField()[patchID]);
-    scalarField& DS_metal =(DMetalThickness.boundaryFieldRef()[patchID]);
+    // Oxide layer increase over the time step
+    const scalarField& S(oxideThickness.boundaryField()[patchID]);
+    const scalarField& Sold(oxideThickness.oldTime().boundaryField()[patchID]);
+    scalarField& DS_metal = DMetalThickness.boundaryFieldRef()[patchID];
 
-    DS_metal = DS_oxide/Rpb;
+    DS_metal = (S - Sold)/Rpb;
 };
 
 // ************************************************************************* //

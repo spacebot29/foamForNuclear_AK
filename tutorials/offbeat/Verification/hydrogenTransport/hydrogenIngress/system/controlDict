@@ -43,7 +43,7 @@ timePrecision   12;
 writePrecision   6;
 
 //- Adjustable time step options:
-adjustableTimeStep true;
+adjustTimeStep     true;
 
 maxDeltaT         10;
 minDeltaT         0.05;
@@ -65,12 +65,24 @@ functions
 {
     graphs
     {
-        start           (4.574303205e-3 0 0.5e-3);
-        end             (5.324188977e-3 0 0.5e-3);
-        nPoints         61;
-        fields          ( T Css Cpp Ctot KG KN KD TSSp TSSd );
-        axis            distance;
-        #includeEtc     "caseDicts/postProcessing/graphs/graphUniform.cfg"
+        type                sets;
+        libs                (sampling);
+        writeControl        writeTime;
+        interpolationScheme cellPoint;
+        setFormat           raw;
+        fields              ( T Css Cpp Ctot KG KN KD TSSp TSSd );
+
+        sets
+        {
+            line
+            {
+                type        uniform;
+                axis        distance;
+                start       (4.574303205e-3 0 0.5e-3);
+                end         (5.324188977e-3 0 0.5e-3);
+                nPoints     61;
+            }
+        }
     }
 
     average

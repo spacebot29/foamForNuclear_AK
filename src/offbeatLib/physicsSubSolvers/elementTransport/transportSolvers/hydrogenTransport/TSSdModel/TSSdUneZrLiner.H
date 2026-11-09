@@ -28,30 +28,8 @@ Description
     TSSD model for the pure Zirconium inner liner
     From Une et al.(2004) https://doi.org/10.1080/18811248.2004.9715569
 
-Usage
-
-    \verbatim
-    elementTransportOptions
-    {
-        ...
-
-        HSolverOptions
-        {
-            ...
-            materials
-            {
-                cladding
-                {
-                    TSSdModel   TSSpUneZr2;
-                }
-                liner
-                {
-                    TSSdModel   TSSpUneZrLiner;
-                }
-            }
-        }
-    }
-    \endverbatim
+    \par Documentation
+        See TSSdUneZrLiner.yaml for full options reference.
 
 SourceFiles
     TSSdUneZrLiner.C
@@ -100,7 +78,7 @@ protected:
 public:
  
     //- Runtime type information
-    TypeName("TSSdUneZrLiner");
+    TypeName("UneZrLiner");
 
     // Constructors
 
@@ -117,6 +95,9 @@ public:
 
     // Member Functions    
     
+    //- TSSd (wt.ppm) at temperature T (K)
+    virtual scalar TSSd(const scalar T) const;
+
     //- Update TSSd
     virtual void correctTSSd
     (

@@ -29,8 +29,8 @@ Description
     is interpolated along the axial direction from a user-supplied list of
     absolute axial locations (in m) and corresponding temperature values (in K).
 
-    When a corrosion model is active, the oxide thermal resistance is included
-    automatically.
+    With a corrosion model, the profile is the outer oxide surface temperature:
+    the oxide resistance enters through the resistiveLayer condition on k.
 
     .. warning::
        Axial locations are absolute (m), not normalised.

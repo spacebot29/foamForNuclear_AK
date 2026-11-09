@@ -29,6 +29,7 @@ License
 #include "zeroGradientFvPatchFields.H"
 #include "calculatedFvPatchFields.H"
 #include "HashSet.H"
+#include "syncTools.H"
 // #include "HSolverOneTSS.H"
 
 
@@ -46,56 +47,29 @@ defineTypeNameAndDebug(hydrogenTransportSolver, 0);
 
 void Foam::hydrogenTransportSolver::initConcentrations()
 {
-//     bool hasOneTss = isType<HSolverOneTSS>(*this);
+    scalarField& Css = Css_.primitiveFieldRef();
+    scalarField& Cpp = Cpp_.primitiveFieldRef();
+    const scalarField& Ctot = Ctot_.primitiveField();
+    const scalarField& TSSd = TSSd_.primitiveField();
 
-    scalarField& Css = Css_.field();
-    scalarField& Cpp = Cpp_.field();
-    const scalarField& Ctot = Ctot_.field();
-    const scalarField& Tssp = TSSp_.field();
-//     const scalarField& Tssd = TSSd_.field();
-
-    Css = 0.0;
-    Cpp = 0.0;
-
-    const labelListList& matAddrList(mat_.matAddrList());
-
-    forAll(matAddrList, i)
+    // Hydrogen above TSSd starts as hydrides
+    forAll(initCells_, i)
     {
-        if (TSSdModel_.set(i))
-        {
-            const labelList& addr(matAddrList[i]);
-            forAll(addr, addrI)
-            {
-                const label cellI = addr[addrI];
-                Css[cellI] = Tssp[cellI];
-                Cpp[cellI] = Ctot[cellI] - Tssp[cellI];
+        const label cellI = initCells_[i];
 
-//                 if(hasOneTss)
-//                 {
-//                     Css[cellI] = Tssd[cellI];
-//                     Cpp[cellI] = Ctot[cellI] - Tssd[cellI];
-//                 }
-//                 else
-//                 {
-//                     Css[cellI] = Tssp[cellI];
-//                     Cpp[cellI] = Ctot[cellI] - Tssp[cellI];
-//                 }
-            }
-        }
+        Css[cellI] = min(Ctot[cellI], TSSd[cellI]);
+        Cpp[cellI] = Ctot[cellI] - Css[cellI];
     }
 
-    //- Update all boundary values
-    forAll(mesh_.boundaryMesh(), patchI)
-    {
-        fvPatchScalarField& pCss = Css_.boundaryFieldRef()[patchI];
-        fvPatchScalarField& pCpp = Cpp_.boundaryFieldRef()[patchI];
-
-        pCss = pCss.patchInternalField();
-        pCpp = pCpp.patchInternalField();
-    }
-
-    Css_.correctBoundaryConditions();
+    // The Css boundary conditions need phiH: the solver updates them
     Cpp_.correctBoundaryConditions();
+
+    // The first time step starts from the split values
+    Css_.oldTime() == Css_;
+    Cpp_.oldTime() == Cpp_;
+
+    Info<< "Hydrogen: Css and Cpp initialised from Ctot with "
+        << "Css = min(Ctot, TSSd)" << nl << endl;
 }
 
 
@@ -138,6 +112,38 @@ void Foam::hydrogenTransportSolver::computeCtot()
 }
 
 
+void Foam::hydrogenTransportSolver::correctReorientation()
+{
+    if (!hydrideReorientationModel_.valid())
+    {
+        return;
+    }
+
+    const labelListList& matAddrList(mat_.matAddrList());
+
+    forAll(mat_.materialsList(), i)
+    {
+        if (TSSdModel_.set(i))
+        {
+            hydrideReorientationModel_->correctReorientation
+            (
+                matAddrList[i],
+                TSSdModel_[i]
+            );
+        }
+    }
+}
+
+
+Foam::scalar Foam::hydrogenTransportSolver::convertToAtomFrac
+(
+    const scalar& c
+) const
+{
+    return c/(MH_*(c/MH_ + (1e6 - c)/MZr_));
+}
+
+
 Foam::scalar Foam::hydrogenTransportSolver::hydrideBoundaryFraction
 (
     const scalar& T
@@ -155,14 +161,15 @@ Foam::scalar Foam::hydrogenTransportSolver::hydrideVolFrac
 )
 {
     //- TSSd atomic fraction
-    const scalar xalpha = TSSd / MH_ / ( TSSd/MH_ + (1e6 - TSSd/MZr_));
+    const scalar xalpha = convertToAtomFrac(TSSd);
 
     //- boundary fraction
     const scalar xdelta = hydrideBoundaryFraction(T);
 
-    const scalar term1 = Cpp / MH_ / ((Cpp / MH_) + ((1e6 - Cpp)/MZr_)); 
+    // Hydride atomic fraction
+    const scalar xhydride = convertToAtomFrac(Cpp);
 
-    return min(term1 / (xdelta - xalpha), 1);
+    return min(xhydride/(xdelta - xalpha), 1);
 }
 
 // * * * * * * * * * * * * Protected Member Functions  * * * * * * * * * * * //
@@ -301,16 +308,27 @@ Foam::hydrogenTransportSolver::hydrogenTransportSolver
             IOobject::AUTO_WRITE
         ),
         mesh_,
-        dimensionedScalar("", dimensionSet(0, 0, -1, 0, 0, 0, 0), 0.0),
+        dimensionedScalar("", dimless, 0.0),
         calculatedFvPatchField<scalar>::typeName
     ),
-    radialHydrides_(),
-    fracRHy_(),
     //- Gas constant
     Q_("Q*", dimEnergy/dimMoles, 25500),
     MH_(1.00784),
-    MZr_(91.224)
+    MZr_(91.224),
+    initFromCtot_(false)
 {
+    // Initial hydrogen given as Ctot only
+    IOobject CtotHeader("Ctot", mesh_.time().timeName(), mesh_, IOobject::NO_READ);
+    IOobject CppHeader("Cpp", mesh_.time().timeName(), mesh_, IOobject::NO_READ);
+
+    initFromCtot_ =
+        CtotHeader.typeHeaderOk<volScalarField>()
+     && !CppHeader.typeHeaderOk<volScalarField>();
+
+    // Old-time fields, saved once per time step from now on
+    Css_.oldTime();
+    Cpp_.oldTime();
+
     //- Read options for the hydrogen solver
     dictionary HDict
     (
@@ -334,6 +352,9 @@ Foam::hydrogenTransportSolver::hydrogenTransportSolver
     TSSdModel_.setSize(mesh_.cellZones().size());
     TSSpModel_.setSize(mesh_.cellZones().size());
 
+    // initialHydrogen applied in at least one cellZone
+    bool initFromDict = false;
+
     label nKeys = hydZonesDict.keys().size();
     label nFoundZones = 0;
     label nFoundKeys = 0;
@@ -350,6 +371,43 @@ Foam::hydrogenTransportSolver::hydrogenTransportSolver
             const dictionary& currentZoneDict = hydZonesDict.subDict(zoneName);
             TSSdModel_.set(zoneI, TSSdModel::New(mesh_, mat, currentZoneDict));
             TSSpModel_.set(zoneI, TSSpModel::New(mesh_, mat, currentZoneDict));
+
+            const labelList& addr = mesh_.cellZones()[zoneI];
+
+            if (initFromCtot_)
+            {
+                initCells_.append(addr);
+            }
+            else if (currentZoneDict.found("initialHydrogen"))
+            {
+            #ifdef OPENFOAMFOUNDATION
+                const scalar C0 = currentZoneDict.lookup<scalar>("initialHydrogen");
+            #elif OPENFOAMESI
+                const scalar C0 = currentZoneDict.get<scalar>("initialHydrogen");
+            #endif
+
+                // The fields win when they already hold hydrogen (e.g. restart)
+                const scalar maxC = gMax
+                (
+                    mag(scalarField(UIndirectList<scalar>(Ctot_, addr)))
+                );
+
+                if (maxC <= 0)
+                {
+                    UIndirectList<scalar>(Ctot_.primitiveFieldRef(), addr) = C0;
+                    initCells_.append(addr);
+                    initFromDict = true;
+
+                    Info<< tab << "Initial hydrogen " << C0
+                        << " wt.ppm in cellZone " << zoneName << endl;
+                }
+                else
+                {
+                    Info<< tab << "initialHydrogen of cellZone " << zoneName
+                        << " ignored: the fields at time "
+                        << mesh_.time().timeName() << " hold hydrogen" << endl;
+                }
+            }
 
 
             const word& keyword = hydZonesDict.lookupEntry(zoneName, false, true).keyword();
@@ -378,48 +436,72 @@ Foam::hydrogenTransportSolver::hydrogenTransportSolver
             << endl << abort(FatalIOError);
     }
 
+    initFromCtot_ = initFromCtot_ || initFromDict;
+
+    // Cells outside the hydrogen cellZones
+    boolList isHydrogenCell(mesh_.nCells(), false);
+
+    forAll(TSSdModel_, zoneI)
+    {
+        if (TSSdModel_.set(zoneI))
+        {
+            UIndirectList<bool>(isHydrogenCell, mesh_.cellZones()[zoneI]) = true;
+        }
+    }
+
+    outsideCells_ = findIndices(isHydrogenCell, false);
+
+    // A face between a hydrogen and an outside cell would be a sink at Css = 0
+    const labelUList& own = mesh_.owner();
+    const labelUList& nei = mesh_.neighbour();
+
+    // Neighbour cells across processor and cyclic patches
+    boolList neiIsHydrogenCell;
+    syncTools::swapBoundaryCellList(mesh_, isHydrogenCell, neiIsHydrogenCell);
+
+    label nShared = 0;
+
+    forAll(nei, faceI)
+    {
+        if (isHydrogenCell[own[faceI]] != isHydrogenCell[nei[faceI]])
+        {
+            nShared++;
+        }
+    }
+
+    forAll(neiIsHydrogenCell, bFaceI)
+    {
+        const label faceI = mesh_.nInternalFaces() + bFaceI;
+
+        // Counted from the hydrogen side only, so each face once
+        if (isHydrogenCell[own[faceI]] && !neiIsHydrogenCell[bFaceI])
+        {
+            nShared++;
+        }
+    }
+
+    reduce(nShared, sumOp<label>());
+
+    if (nShared > 0)
+    {
+        FatalIOErrorInFunction(hydZonesDict)
+            << "A hydrogen cellZone shares " << nShared << " faces with a "
+            << "cellZone without hydrogen. Add that cellZone to the "
+            << "materials subdict."
+            << endl << abort(FatalIOError);
+    }
+
     HDiffusionCoefficientModel_ = HDiffusionCoefficientModel::New(mesh, mat, HDict);
 
-    if (mesh.foundObject<volScalarField>("sigmaCyl"))
+    // Reorientation only when selected; it needs sigmaCyl from mechanics
+    if
+    (
+        HDict.found("hydrideReorientation")
+     || HDict.found("hydrideReorientationModel")
+    )
     {
-        radialHydrides_.set
-        (
-            new volScalarField
-            (
-                IOobject
-                (
-                    "radialHydrides",
-                    mesh_.time().timeName(),
-                    mesh_,
-                    IOobject::READ_IF_PRESENT,
-                    IOobject::AUTO_WRITE
-                ),
-                mesh_,
-                dimensionedScalar("", dimless, 0.0),
-                zeroGradientFvPatchField<scalar>::typeName
-            )
-        );
-
-        fracRHy_.set
-        (
-            new volScalarField
-            (
-                IOobject
-                (
-                    "fracRHy",
-                    mesh_.time().timeName(),
-                    mesh_,
-                    IOobject::NO_READ,
-                    IOobject::AUTO_WRITE
-                ),
-                mesh_,
-                dimensionedScalar("", dimless, 0.0),
-                zeroGradientFvPatchField<scalar>::typeName
-            )
-        );
-
         hydrideReorientationModel_ = hydrideReorientationModel::New(mesh, HDict);
-    };
+    }
 }
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
 
@@ -431,9 +513,12 @@ Foam::hydrogenTransportSolver::~hydrogenTransportSolver()
 void Foam::hydrogenTransportSolver::correct()
 {
     const scalarField& Cpp = Cpp_.oldTime().field();
-    const scalarField& Css = Css_.oldTime().field();
     const scalarField& TSSd = TSSd_.field();
-    const scalarField& TSSp = TSSp_.field();
+    scalarField& TSSp = TSSp_.field();
+
+    // The fitted TSSd and TSSp curves cross at 900-1100 K: above that all
+    // hydrogen is in solution, below it TSSd > TSSp is an input error
+    static const scalar TcrossMin = 700;
 
     const labelListList& matAddrList(mat_.matAddrList());
 
@@ -454,10 +539,16 @@ void Foam::hydrogenTransportSolver::correct()
 
                 if (TSSd[cellI] > TSSp[cellI])
                 {
-                    FatalErrorInFunction()
-                        << "TSSd is greater than TSSp in cell " << cellI
-                        << ". This suggests an input error. Please check."
-                        << endl << abort(FatalError);
+                    if (T_[cellI] < TcrossMin)
+                    {
+                        FatalErrorInFunction()
+                            << "TSSd is greater than TSSp in cell " << cellI
+                            << " at T = " << T_[cellI] << " K. This suggests "
+                            << "an input error. Please check."
+                            << endl << abort(FatalError);
+                    }
+
+                    TSSp[cellI] = TSSd[cellI];
                 }
             }
         }
@@ -465,6 +556,13 @@ void Foam::hydrogenTransportSolver::correct()
 
     TSSd_.correctBoundaryConditions();
     TSSp_.correctBoundaryConditions();
+
+    if (initFromCtot_)
+    {
+        initConcentrations();
+        initFromCtot_ = false;
+        initCells_.clear();
+    }
 
     forAll(mat_.materialsList(), i)
     {
@@ -482,13 +580,24 @@ void Foam::hydrogenTransportSolver::correct()
 
                 hydrideVolFrac_[cellI] = hydrideVolFrac(T_[cellI], Cpp[cellI], TSSd[cellI]);
             }
-
-            //- Update hydride orientation
-            if (hydrideReorientationModel_.valid())
-            {
-                hydrideReorientationModel_->correctReorientation(addr);
-            }
         }
+    }
+}
+
+
+void Foam::hydrogenTransportSolver::fixOutsideCells(fvScalarMatrix& eqn) const
+{
+    eqn.setValues(outsideCells_, scalarField(outsideCells_.size(), 0));
+
+    // Keep their rows (DH = 1 by default) out of the residual normalisation
+    const scalarField& V = mesh_.V().field();
+    const scalar deltaT = mesh_.time().deltaTValue();
+
+    forAll(outsideCells_, i)
+    {
+        const label cellI = outsideCells_[i];
+
+        eqn.diag()[cellI] = V[cellI]/deltaT;
     }
 }
 

@@ -2,5 +2,5 @@ description: |
   BISON hydrogen diffusion coefficient correlation for Zircaloy. Uses the
   Arrhenius parameters from the BISON fuel performance code (INL), which are
   widely used in LWR cladding hydrogen transport simulations. This is the
-  default model when no ``HDiffusionCoefficientModel`` entry is specified.
+  default model when no ``diffusionCoefficient`` entry is specified.
   No user input required.

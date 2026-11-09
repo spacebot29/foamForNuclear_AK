@@ -76,19 +76,6 @@ Foam::corrosion::corrosion
         mesh_,
         dimensionedScalar("oxideThickness", dimLength, 0.0)
     ),
-    DOxideThickness_
-    (
-        IOobject
-        (
-            "DOxideThickness",
-            mesh.time().timeName(),
-            mesh,
-            IOobject::READ_IF_PRESENT,
-            IOobject::AUTO_WRITE
-        ),
-        mesh_,
-        dimensionedScalar("DOxideThickness", dimLength, 0.0)
-    ),
     DMetalThickness_
     (
         IOobject
@@ -104,7 +91,9 @@ Foam::corrosion::corrosion
     ),
     updateMesh_(corrosionDict_.lookupOrDefault<bool>("updateMesh", false))
 {
-    oxideThickness_.storeOldTime();
+    // Create the old-time field now, so that it is stored at the start of
+    // the first time step and not after its first outer iteration
+    oxideThickness_.oldTime();
 }
 
 // * * * * * * * * * * * * * * * * Selectors * * * * * * * * * * * * * * * * //
@@ -117,21 +106,39 @@ Foam::corrosion::New
     const dictionary& solverDict
 )
 {
+    // Default pick type
+    word type("none");
+
+    // Prepare options dict
     dictionary corrosionOptDict
     (
         solverDict.subOrEmptyDict("corrosionOptions")
     );
 
-    word type = solverDict.lookupOrDefault<word>("corrosion", "constant");
-    
-    // Map deprecated `fromLatestTime` into new name `constant`
-    if (type == "fromLatestTime")
+    if (solverDict.found("corrosion"))
     {
-        WarningIn("elementTransport::New(fvMesh&, const materials&, const dictinoary&)")
-            << "Type 'fromLatestTime' for `corrosion` is deprecated. " 
-            << "Please use 'constant' instead." << endl;
-        
-        type = "constant";
+        if (solverDict.isDict("corrosion"))
+        {
+            // Case 1: corrosion is a dictionary
+            corrosionOptDict = solverDict.subDict("corrosion");
+            corrosionOptDict.lookup("type") >> type;
+        }
+        else
+        {
+            // Case 2: corrosion is a word (type)
+            solverDict.lookup("corrosion") >> type;
+            // corrosionOptDict stays as corrosionOptions
+        }
+    }
+    
+    // Map deprecated `fromLatestTime` and `constant` into new name `none`
+    if (type == "fromLatestTime" || type == "constant")
+    {
+        WarningIn("corrosion::New(fvMesh&, const materials&, const dictionary&)")
+            << "Type '" << type << "' for `corrosion` is deprecated. "
+            << "Please use 'none' instead." << endl;
+
+        type = "none";
     }
 
     Info << "Selecting corrosion: " << type << endl;
@@ -154,12 +161,24 @@ Foam::corrosion::New
             << type << endl;
     }
     
-    return autoPtr<corrosion>(cstrIter()
-        (
-            mesh, 
-            mat, 
-            corrosionOptDict
-        ));
+    autoPtr<corrosion> corrosionPtr
+    (
+        cstrIter()(mesh, mat, corrosionOptDict)
+    );
+
+    // Without a corrosion model an oxide read from file has no effect
+    const scalar maxS = max(mag(corrosionPtr->oxideThickness())).value();
+
+    if (type == typeName && maxS > 0)
+    {
+        WarningIn("corrosion::New(fvMesh&, const materials&, const dictionary&)")
+            << "oxideThickness holds an oxide (max " << maxS << " m), but "
+            << "corrosion 'none' applies no oxide thermal resistance. For a "
+            << "fixed oxide use 'byPatch' with ZircaloyOuterCorrosion and "
+            << "oxidationKinetics { type none; }." << endl;
+    }
+
+    return corrosionPtr;
 }
 
 

@@ -1,50 +1,44 @@
 description: |
-  Zero-current boundary condition for hydrogen transport, similar to
-  ``hydrogenTransport`` but without the heat-of-transport term. Applies a
-  hydrogen ingress flux from waterside corrosion using an explicit hydrogen
-  pick-up fraction. An optional volume correction accounts for the growing
-  oxide layer.
+  `hydrogenTransport` boundary condition whose ingress flux comes from the
+  waterside corrosion of the patch: a fraction of the hydrogen released by
+  the oxidation reaction (Zr + 2 H2O -> ZrO2 + 2 H2) enters the cladding.
+  The ingress rate (wt.ppm m/s) is
 
-  Apply to the outer cladding surface; use ``zeroGradient`` for ``Ctot`` /
-  ``Cpp`` fields.
+  $$
+  J_{in} = 10^6 \, \frac{4 f_H}{R_{PB}} \frac{M_H}{M_{Zr}} \frac{dS}{dt}
+  $$
+
+  with $f_H$ the pick-up fraction, $R_{PB} = 1.56$ the Pilling-Bedworth
+  ratio, $M_H$ and $M_{Zr}$ the molar masses and $dS/dt$ the oxide growth
+  rate of the patch (field `oxideThickness`, from the corrosion model).
+
+  The `value` option of `hydrogenTransport` also applies; `ingressRate` is
+  computed at each update and need not be given.
+  Use `zeroGradient` for the `Ctot` and `Cpp` fields.
+
+admonitions:
+  - kind: warning
+    body: |
+      The mesh does not follow the oxide front: the metal consumed by
+      oxidation (oxide thickness / 1.56) stays in the mesh, so the hydrogen
+      is spread over more metal than in reality. The average concentration
+      is about 1 % low at 10 um of oxide, 3 % at 30 um and 11 % at 100 um
+      (4.75 mm outer radius, 0.57 mm wall).
 
 options:
-  - key: value
-    type: scalar
-    required: true
-    description: Initial field value on the patch.
-
-  - key: volFactor
-    type: bool
-    required: false
-    default: false
-    description: |
-      Apply a volume correction for the shrinking metal cross-section.
-      Requires ``rinner`` and ``router`` when true.
-
-  - key: rinner
-    type: scalar
-    required: false
-    description: Cladding inner radius (m). Required when ``volFactor true``.
-
-  - key: router
-    type: scalar
-    required: false
-    description: Cladding outer radius (m). Required when ``volFactor true``.
-
   - key: pickupFraction
     type: scalar
     required: false
     default: 0.15
     description: |
-      Hydrogen pick-up fraction (dimensionless). Typical values:
-      Zircaloy-4 0.15–0.2, ZIRLO 0.25, M5 0.15.
+      Hydrogen pick-up fraction $f_H$. Typical values: Zircaloy-4 0.15-0.2,
+      ZIRLO 0.25, M5 0.15.
 
 usage:
   - snippet: |
       cladOuter
       {
-          type           oxidePickupFraction;
-          pickupFraction 0.15;
-          value          uniform 0;
+          type            oxidePickupFraction;
+          pickupFraction  0.2;
+          value           uniform 0;
       }

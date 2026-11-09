@@ -2,6 +2,18 @@
 import numpy as np
 from matplotlib import pyplot
 
+
+passed = True
+
+
+def check(label, error, tol):
+    """Maximum relative error of one model against its rate law."""
+    global passed
+    ok = error < tol
+    passed = passed and ok
+    print(f'Max relative error {label}: {error:.3g} (tolerance {tol:g})'
+          + ('' if ok else '  <-- FAILED'))
+
 R = 1.987
 t = np.linspace(0,10000,500)
 T = 1073.15
@@ -40,14 +52,18 @@ pyplot.savefig('dOxide.png', dpi=300)
 
 dOxide = (1e6*np.sqrt(1.883e-4*t1*np.exp(-45500/R/T)))
 e1 = (dOxide1-dOxide)/np.maximum(dOxide, 1e-12)
-assert np.max(np.abs(e1)) < 1e-3
+check('Baker-Just', np.max(np.abs(e1)), 1e-3)
 
 dOxide = (1e6*np.sqrt(2*1.12569e-6*np.exp(-18062/T)*t2))
 e2 = (dOxide2-dOxide)/np.maximum(dOxide, 1e-12)
-assert np.max(np.abs(e2[:35])) < 1e-3
+check('Cathcart-Pawel', np.max(np.abs(e2[:35])), 1e-3)
 
 dOxide = (1e6*np.sqrt(7.82e-6*t3*np.exp(-20214/T)))
 e3 = (dOxide3-dOxide)/np.maximum(dOxide, 1e-12)
-assert np.max(np.abs(e3[:35])) < 1e-3
+check('Leistikow', np.max(np.abs(e3[:35])), 1e-3)
 
-print("Success")
+if passed:
+    print('Test passed')
+else:
+    print('Test failed')
+    exit(1)

@@ -83,15 +83,6 @@ protected:
         //- Atomic mass of zirconium
         const scalar MZr_;
 
-        //- Set true to apply a volumetric scaling
-        bool volFactorFlag_;
-
-        //- Cladding dimensions, used if volFactorFlag is true
-        scalar rInner_;
-
-        //- Cladding dimensions, used if volFactorFlag is true
-        scalar rOuter_;
-
         //- Hydrogen pick up fraction
         scalar pickupFrac_;
 

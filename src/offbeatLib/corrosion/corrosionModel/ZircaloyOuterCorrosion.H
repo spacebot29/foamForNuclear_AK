@@ -25,17 +25,20 @@ Class
     Foam::ZircaloyOuterCorrosion
 
 Description
-    Water-side corrosion for Zircaloy cladding.
-	Currently hardcoded for the EPRI/KWU/C-E low-temperature oxidation
-	model and Cathcart-Pawel high temperature oxidation model.
-	Model constants are taken from (Dunbar et al, 2024).
+    Water-side oxidation of Zircaloy cladding on one patch. The oxide layer
+    heat transfer coefficient is passed to the resistiveLayer boundary
+    condition of k (installed by the model if missing), and the oxide
+    thickness is updated with the selected oxidation kinetics model using the
+    metal/oxide interface temperature. The oxide conductivity is given by the
+    selected oxide conductivity model.
 
-	Dunbar et al, Fuel performance analysis of Cr-coated Zircaloy-4 cladding
-	during a prototypical LOCA event using BISON, Annals of Nuclear Energy
-	Volume 200, 1 June 2024, https://doi.org/10.1016/j.anucene.2024.110411.
+    Reference:
+        Dunbar et al, Fuel performance analysis of Cr-coated Zircaloy-4
+        cladding during a prototypical LOCA event using BISON, Annals of
+        Nuclear Energy 200 (2024), https://doi.org/10.1016/j.anucene.2024.110411.
 
-Usage
-    See Foam::corrosionByPatch
+    \par Documentation
+        See ZircaloyOuterCorrosion.yaml for full options reference.
 
 SourceFiles
     ZircaloyOuterCorrosion.C
@@ -58,6 +61,7 @@ SourceFiles
 
 #include "corrosionModel.H"
 #include "oxidationKineticsModel.H"
+#include "oxideConductivityModel.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -75,6 +79,9 @@ class ZircaloyOuterCorrosion
     // Private data
 
         autoPtr<oxidationKineticsModel> kineticsModel_;
+
+        //- Oxide thermal conductivity model
+        autoPtr<oxideConductivityModel> oxideConductivity_;
 
     // Private Member Functions
 
@@ -98,11 +105,12 @@ public:
 
     // Constructors
 
-        //- Construct from dictionary
+        //- Construct from mesh, dictionary and patch index
         ZircaloyOuterCorrosion
         (
             const fvMesh& mesh,
-            const dictionary& dict
+            const dictionary& dict,
+            const label patchID
         );
 
 
@@ -120,14 +128,13 @@ public:
         virtual void correct
         (
             surfaceScalarField& oxideThickness,
-            surfaceScalarField& DOxideThickness,
             const label& patchID
         );
 
-        //- Update change in metal thickness
+        //- Update change in metal thickness over the time step
         virtual void updateDMetalThickness
         (
-            const surfaceScalarField& DOxideThickness,
+            const surfaceScalarField& oxideThickness,
             surfaceScalarField& DMetalThickness,
             const label& patchID
         );

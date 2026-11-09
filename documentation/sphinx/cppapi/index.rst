@@ -819,7 +819,7 @@ Physics Sub-Solvers
     * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HDiffusionCoefficientModel/HDiffusionCoefficientModel`
       - Base class for hydrogen diffusion coefficient models in Zircaloy cladding
     * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HNGD`
-      - Hydrogen transport solver using the Non-equilibrium Grain Boundary
+      - Hydrogen transport solver with the hydride nucleation-growth-dissolution
     * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HSolver`
       - Simplified hydrogen transport solver based on a local solid-solution /
     * - :doc:`generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/HSolverEq`
@@ -1361,10 +1361,31 @@ Corrosion and Oxidation Models
    :hidden:
    :maxdepth: 1
 
+   generated/offbeatLib/corrosion/corrosion
+   generated/offbeatLib/corrosion/corrosionByPatch
+   generated/offbeatLib/corrosion/corrosionModel/ZircaloyOuterCorrosion
+   generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/lowHighOxidationKineticsModel
+   generated/offbeatLib/corrosion/corrosionModel/oxideConductivityModel/KingeryOxideConductivity
+   generated/offbeatLib/corrosion/corrosionModel/oxideConductivityModel/MATPROOxideConductivity
+   generated/offbeatLib/corrosion/corrosionModel/oxideConductivityModel/constantOxideConductivity
 
 .. list-table::
     :widths: 50 50
 
+    * - :doc:`generated/offbeatLib/corrosion/corrosion`
+      - Base corrosion class
+    * - :doc:`generated/offbeatLib/corrosion/corrosionByPatch`
+      - Creates one corrosion model for each patch listed in the `patches`
+    * - :doc:`generated/offbeatLib/corrosion/corrosionModel/ZircaloyOuterCorrosion`
+      - Water-side oxidation of Zircaloy cladding on one patch
+    * - :doc:`generated/offbeatLib/corrosion/corrosionModel/oxidationKineticsModel/lowHighOxidationKineticsModel`
+      - Oxidation kinetics built from a low-temperature and a high-temperature
+    * - :doc:`generated/offbeatLib/corrosion/corrosionModel/oxideConductivityModel/KingeryOxideConductivity`
+      - Thermal conductivity of the waterside oxide layer from the older MATPRO
+    * - :doc:`generated/offbeatLib/corrosion/corrosionModel/oxideConductivityModel/MATPROOxideConductivity`
+      - Thermal conductivity of the waterside oxide layer from MATPRO, a linear fit
+    * - :doc:`generated/offbeatLib/corrosion/corrosionModel/oxideConductivityModel/constantOxideConductivity`
+      - Constant thermal conductivity of the waterside oxide layer
 
 
 Gap Gas Models
@@ -1688,9 +1709,9 @@ Thermo-mechanics
     * - :doc:`generated/offbeatLib/fvPatchFields/tractionDisplacement/tractionDisplacementFvPatchVectorField`
       - Applies a fixed or time-dependent traction (force per unit area) and/or
     * - :doc:`generated/offbeatLib/fvPatchFields/zeroCurrent/hydrogenTransportFvPatchScalarField`
-      - Zero-current boundary condition for the dissolved hydrogen concentration
+      - Boundary condition for the dissolved hydrogen concentration field `Css`
     * - :doc:`generated/offbeatLib/fvPatchFields/zeroCurrent/oxidePickupFractionFvPatchScalarField`
-      - Zero-current boundary condition for hydrogen transport, similar to
+      - `hydrogenTransport` boundary condition whose ingress flux comes from the
     * - :doc:`generated/offbeatLib/fvPatchFields/zeroCurrent/porosityOutletFvPatchScalarField`
       - Outlet boundary condition for porosity transport
     * - :doc:`generated/offbeatLib/fvPatchFields/zeroCurrent/zeroCurrentActinidesRedistributionFvPatchScalarField`

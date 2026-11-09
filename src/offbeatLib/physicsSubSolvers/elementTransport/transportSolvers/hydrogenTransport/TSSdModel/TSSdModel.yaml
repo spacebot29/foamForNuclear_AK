@@ -4,3 +4,33 @@ description: |
   above which dissolved hydrogen is supersaturated and hydrides dissolve.
   Used by the hydrogen transport solvers to determine the solid-solution /
   hydride partitioning during heat-up.
+
+options:
+  - key: TSSd
+    type: dict
+    required: false
+    default: Bison
+    description: |
+      TSSd model, selected with the keyword ``type`` in the ``TSSd``
+      sub-dictionary of each cellZone entry of ``HSolverOptions/materials``.
+      Model coefficients (e.g. for ``Generic``) go in the same sub-dictionary.
+
+admonitions:
+  - kind: note
+    body: |
+      The keyword ``TSSdModel <name>;`` (with the old type names, e.g.
+      ``TSSdBison``) is still accepted, with a deprecation warning. Its
+      coefficients are then read from the cellZone dictionary.
+
+usage:
+  - snippet: |
+      materials
+      {
+          cladding
+          {
+              TSSd
+              {
+                  type    Kammenzind;
+              }
+          }
+      }

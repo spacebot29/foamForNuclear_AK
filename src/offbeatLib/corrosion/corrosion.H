@@ -25,37 +25,13 @@ Class
     Foam::corrosion
 
 Description
-    Base class for handling corrosion models. The user can select the corrosion 
-    model specifying the keyword "corrosion" in the solver dictionary 
-    (solverDict).
+    Base class for corrosion models, selected with the `corrosion` entry of
+    the solverDict. When `constant` is selected the oxide layer does not
+    evolve, but the field oxideThickness is created, read if present in the
+    starting time folder and written.
 
-    The parent class typeName is "constant". If selected in the solverDict
-    the corrosion does not evolve. However, the two corrosion fields 
-    ('oxideThickness' and 'DOxideThickness') are created, added to the registry 
-    and written at the end of the time step. 
-
-    If the files are present in the starting time folder, the internal field 
-    and boundary conditions are set according to the file.
-
-    Otherwise, the fields are set to 0 m in each cell, with zeroGradient BCs 
-    in all non-empty/-wedge patches.
-
-    \warning
-    For backward-compatibility, `fromLatestTime` can be still used as the typename
-    for the `constant` corrosion model. However, its use is deprecated. **The class
-    needs to be updated so that the `constant` class actually does not create oxide fields
-
-Usage
-    In solverDict file:
-    \verbatim
-    corrosion constant;
-
-    corrosionOptions
-    {
-        // The updateMesh switch is set to true by default
-        updateMesh     true;
-    }
-    \endverbatim
+    \par Documentation
+        See corrosion.yaml for full options reference.
 
 SourceFiles
     corrosion.C
@@ -117,11 +93,7 @@ protected:
         //- Oxide layer thickness
         surfaceScalarField oxideThickness_;
 
-        //- Increment in oxide layer thickness
-        surfaceScalarField DOxideThickness_;
-
         //- Change in base material (metal) thickness
-        //  (not necessarily identical to DOxideThickness_)
         surfaceScalarField DMetalThickness_;
 
         //- Activate update of mesh with oxide thickness
@@ -131,7 +103,7 @@ protected:
 public:
 
     //- Runtime type information
-    TypeName("constant");
+    TypeName("none");
 
 
     // Declare run-time constructor selection table
@@ -188,12 +160,6 @@ public:
         const surfaceScalarField& oxideThickness()
         {
             return oxideThickness_;
-        };
-
-        //- Return oxideThickness increment
-        const surfaceScalarField& DOxideThickness()
-        {
-            return DOxideThickness_;
         };
 
 

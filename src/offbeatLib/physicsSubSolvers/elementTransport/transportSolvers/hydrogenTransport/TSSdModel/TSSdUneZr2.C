@@ -71,6 +71,15 @@ Foam::TSSdUneZr2::~TSSdUneZr2()
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
+Foam::scalar Foam::TSSdUneZr2::TSSd(const scalar T) const
+{
+    const scalar TSSd0 = 1.43e5;
+    const scalar Qd = 36686;
+
+    return TSSd0 * exp(-Qd / (8.31446 * T));
+}
+
+
 void Foam::TSSdUneZr2::correctTSSd
 (
     const labelList& addr
@@ -79,14 +88,11 @@ void Foam::TSSdUneZr2::correctTSSd
     const volScalarField& T_(mesh_.lookupObject<volScalarField>("T"));
     const scalarField& Ti = T_.internalField();
 
-    const scalar TSSd0 = 1.43e5;
-    const scalar Qd = 36686;
-
     forAll(addr, addrI)
     {
         const label cellI = addr[addrI];
 
-        TSSd_[cellI] = TSSd0 * exp(-Qd / (8.31446 * Ti[cellI]));
+        TSSd_[cellI] = TSSd(Ti[cellI]);
 
         const cell& c = mesh_.cells()[cellI];  
         forAll(c, faceI)
@@ -101,7 +107,7 @@ void Foam::TSSdUneZr2::correctTSSd
                 scalarField& TSSdP(TSSd_.boundaryFieldRef()[patchID]);
                     
                 const scalarField& Tp(T_.boundaryField()[patchID]);
-                TSSdP[faceID] = TSSd0 * exp(-Qd / (8.31446 * Tp[faceID]));
+                TSSdP[faceID] = TSSd(Tp[faceID]);
             }
         }
     }

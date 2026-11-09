@@ -47,6 +47,7 @@ SourceFiles
 
 #include "fvMesh.H"
 #include "volFields.H"
+#include "fvMatrices.H"
 #include "materials.H"
 #include "regIOobject.H"
 #include "IOdictionary.H"
@@ -131,13 +132,6 @@ protected:
         //- Volume fraction of hydrides
         volScalarField hydrideVolFrac_;
 
-        //- Amount of radial hydrides (wt. ppm)
-        //- Only available if using cylindrical coordinates
-        autoPtr<volScalarField> radialHydrides_;
-
-        //- Fraction of radial hydrides
-        autoPtr<volScalarField> fracRHy_;
-
         //- Molar heat of transport [J/mol]
         dimensionedScalar Q_;
 
@@ -147,13 +141,31 @@ protected:
         //- Molar mass of zircaloy
         scalar MZr_;
 
+        //- Split the initial Ctot into Css and Cpp at the first correct
+        bool initFromCtot_;
+
+        //- Cells where the initial Ctot is split
+        labelList initCells_;
+
+        //- Cells outside the hydrogen cellZones (Css = Cpp = 0, no flux)
+        labelList outsideCells_;
+
     //- Protected functions
         
-        //- Initialise the hydrogen concentration fields
+        //- Initialise Css and Cpp from Ctot in initCells_: Css = min(Ctot, TSSd)
         virtual void initConcentrations();
         
         //- Calculate and report total hydrogen content
         void computeCtot();
+
+        //- Update the radial hydrides after the hydrogen solve
+        void correctReorientation();
+
+        //- Fix the equation to 0 in the cells outside the hydrogen cellZones
+        void fixOutsideCells(fvScalarMatrix&) const;
+
+        //- Convert concentration (wt.ppm) to atomic fraction
+        scalar convertToAtomFrac(const scalar&) const;
 
         //- Compute atomic fraction of H at the (delta / (alpha + delta)) boundary
         virtual scalar hydrideBoundaryFraction(const scalar&);

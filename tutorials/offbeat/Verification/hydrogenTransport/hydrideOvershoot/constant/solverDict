@@ -1,0 +1,97 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  https://openfoam.org
+    \\  /    A nd           | Version:  9
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    format      ascii;
+    class       dictionary;
+    location    "constant";
+    object      solverDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+thermalSolver
+{
+    type                constant;
+}
+
+mechanicsSolver
+{
+    type                constant;
+}
+
+rheology
+{
+    type                byMaterial;
+    thermalExpansion    off;
+}
+
+heatSource
+{
+    type                constant;
+}
+
+burnup
+{
+    type                constant;
+}
+
+fastFlux
+{
+    type                constant;
+}
+
+elementTransport
+{
+    type                byList;
+    solvers             ( HNGD );
+
+    HSolverOptions
+    {
+        diffusionCoefficient
+        {
+            type            Bison;
+        }
+
+        materials
+        {
+            sample
+            {
+                TSSd
+                {
+                    type    Bison;
+                }
+
+                TSSp
+                {
+                    type    Bison;
+                }
+            }
+        }
+    }
+}
+
+globalOptions
+{
+    reactorType         none;
+    pinDirection        (0 0 1);
+}
+
+materials
+{
+    sample
+    {
+        type                Zircaloy;
+
+        constitutiveLaw
+        {
+            type            elasticity;
+        }
+    }
+}
+
+// ************************************************************************* //
