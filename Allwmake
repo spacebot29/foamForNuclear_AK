@@ -20,7 +20,6 @@ num_jobs=1
 fmi_flag=false
 doc_flag=false
 api_flag=false
-apps_flag="all"   # {all|genfoam|offbeat}
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -78,11 +77,22 @@ libDirs="
     ./applications/modules/openFoamImported
 "
 
+# Directories whose wmake failed, reported at the end
+failedDirs=""
+
+makeDir()
+{
+    if ! wmake -j$num_jobs $1
+    then
+        failedDirs="$failedDirs $1"
+    fi
+}
+
 makeLibs()
 {
     for lib in $libDirs
     do
-        wmake -j$num_jobs $lib
+        makeDir $lib
     done
 }
 
@@ -91,9 +101,8 @@ makeLibs()
 # Usage and help
 
 usage() {
-    echo "Usage: $0 [-j N|--jobs N] [--apps {all|genfoam|offbeat}] [--fmi] [--doc] [--api] [--help]"
+    echo "Usage: $0 [-j N|--jobs N] [--fmi] [--doc] [--api] [--help]"
     echo "    -j N|--jobs N     Number of processor used for compilation"
-    echo "    --apps            What to build: all, genfoam, offbeat (default: all)"
     echo "    --fmi             Activate compilation with FMI features"
     echo "    --doc             Change OpenFOAM version in READMEs and in header"
     echo "                      files based on WM_PROJECT_VERSION env variable."
@@ -104,7 +113,7 @@ usage() {
 }
 
 # Parse options using getopt
-PARSED_OPTIONS=$(getopt -n "$0" -o j:h --long jobs:,apps:,fmi,doc,api,help -- "$@")
+PARSED_OPTIONS=$(getopt -n "$0" -o j:h --long jobs:,fmi,doc,api,help -- "$@")
 if [ $? -ne 0 ]; then
     usage
 fi
@@ -117,10 +126,6 @@ while true; do
     case "$1" in
         -j | --jobs)
             num_jobs="$2"
-            shift 2
-            ;;
-        --apps)
-            apps_flag="$2"
             shift 2
             ;;
         --fmi)
@@ -148,14 +153,8 @@ while true; do
     esac
 done
 
-# Validate apps option
-case "$apps_flag" in
-    all|genfoam|offbeat) ;;
-    *)
-        printf "${RED}Error${NC}: --apps must be one of {all|genfoam|offbeat}\n"
-        exit 1
-        ;;
-esac
+# Solvers (both link all libraries and modules)
+apps="GeN-Foam offbeat"
 
 echo "===================="
 echo "Build foamForNuclear"
@@ -166,7 +165,6 @@ echo
 echo "Options"
 echo "-------"
 echo "    Number of jobs: $num_jobs"
-echo "    Apps: $apps_flag"
 echo "    FMI flag: $fmi_flag"
 echo "    Doc flag: $doc_flag"
 echo "    API flag: $api_flag"
@@ -235,68 +233,40 @@ fi
 #==============================================================================*
 # Make applications
 
-if [ "$apps_flag" = "offbeat" ]
-then
-    echo    "Allwmake OFFBEAT"
-    echo -e "---------------\n"
+echo    "Allwmake foamForNuclear"
+echo -e "-----------------\n"
 
-    # Make libs and modules (the offbeat app links all of them)
-    makeLibs
+# Make libs and modules
+makeLibs
 
-    # Make OFFBEAT app
-    wmake -j$num_jobs ./applications/solvers/offbeat
-fi
-
-if [ "$apps_flag" = "all" ] || [ "$apps_flag" = "genfoam" ]
-then
-    if [ "$apps_flag" = "all" ]
-    then
-        echo    "Allwmake foamForNuclear"
-    fi
-
-    if [ "$apps_flag" = "genfoam" ]
-    then
-        echo    "Allwmake GeN-Foam"
-    fi
-
-    echo -e "-----------------\n"
-
-    # Make libs and modules
-    makeLibs
-
-    # Make apps
-    wmake -j$num_jobs ./applications/solvers/GeN-Foam
-    if [ "$apps_flag" = "all" ]
-    then
-        wmake -j$num_jobs ./applications/solvers/offbeat
-    fi
-fi
+# Make apps
+for app in $apps
+do
+    makeDir ./applications/solvers/$app
+done
 
 
 #==============================================================================*
-# Make utilities (OpenFOAM only, built for any --apps)
+# Make utilities
 
 echo
 echo    "Make utilities"
 echo -e "--------------\n"
 
-wmake -j$num_jobs ./applications/utilities/reconstructParSMP
+makeDir ./applications/utilities/reconstructParSMP
 
 
 #==============================================================================*
 # Make tests
 
-if [ "$apps_flag" = "all" ] || [ "$apps_flag" = "genfoam" ]
-then
-    echo
-    echo    "Make tests"
-    echo -e "----------\n"
+echo
+echo    "Make tests"
+echo -e "----------\n"
 
-    wmake -j$num_jobs ./tests/hydrogenThermophysicalProperties
-    wmake -j$num_jobs ./tests/radialBasisFunctions
+makeDir ./tests/hydrogenThermophysicalProperties
+makeDir ./tests/radialBasisFunctions
 
-    echo -e "\nMake tests completed\n"
-fi
+echo -e "\nMake tests completed\n"
 
 
 #==============================================================================*
@@ -346,38 +316,29 @@ fi
 #==============================================================================*
 # Info and checks
 
-if [ "$apps_flag" = "offbeat" ]
+# A library or application left from an earlier build would pass the checks
+# below, so any failed wmake stops here
+if [ -n "$failedDirs" ]
 then
-    for lib in $libDirs
+    for dir in $failedDirs
     do
-        checkCompletionLib $lib
+        printf "${RED}Error${NC}: wmake failed in $dir\n"
     done
-
-    echo
-
-    checkCompletionApplication offbeat
+    exit 1
 fi
 
-if [ "$apps_flag" = "all" ] || [ "$apps_flag" = "genfoam" ]
-then
-    for lib in $libDirs
-    do
-        checkCompletionLib $lib
-    done
+for lib in $libDirs
+do
+    checkCompletionLib $lib
+done
 
-    echo
+echo
 
-    checkCompletionApplication GeN-Foam
+for app in $apps reconstructParSMP
+do
+    checkCompletionApplication $app
+done
 
-    if [ "$apps_flag" = "all" ]
-    then
-        checkCompletionApplication offbeat
-    fi
-
-    echo
-fi
-
-checkCompletionApplication reconstructParSMP
 echo
 
 # Build the Python API

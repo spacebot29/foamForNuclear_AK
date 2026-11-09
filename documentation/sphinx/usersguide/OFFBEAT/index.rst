@@ -33,6 +33,5 @@ academic and research institutions.
    sensitivity
    tools/index
    tutorials/index
-   test_cases/index
    contributors
    references

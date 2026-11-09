@@ -156,6 +156,11 @@ Class Reference
 
    ../../../../../../cppapi/generated/offbeatLib/physicsSubSolvers/elementTransport/transportSolvers/hydrogenTransport/*
 
+**Boundary conditions for Css**
+
+* :doc:`hydrogenIngress <../../../../../../cppapi/generated/offbeatLib/fvPatchFields/zeroCurrent/hydrogenIngressFvPatchScalarField>`
+* :doc:`oxidePickupFraction <../../../../../../cppapi/generated/offbeatLib/fvPatchFields/zeroCurrent/oxidePickupFractionFvPatchScalarField>`
+
 **Hydrogen diffusion coefficient models**
 
 .. toctree::
