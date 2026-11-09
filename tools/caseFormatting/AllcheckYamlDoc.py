@@ -145,6 +145,8 @@ for i, filepath in enumerate(files_not_completed):
 # with open("documentation/yaml_progress.md", 'w') as f:
 #     f.write(progress_text_repo)
 
+# cppapi/ holds only generated files (untracked): absent in a fresh clone
+os.makedirs("documentation/sphinx/cppapi", exist_ok=True)
 with open("documentation/sphinx/cppapi/yaml_progress.md", 'w') as f:
     f.write(progress_text_doc)
 
