@@ -54,6 +54,10 @@ download and install foamForNuclear by entering the following commands in a term
    # Compile the project and build the foamForNuclear Python API
    ./Allwmake -j<N> --api
 
+The build includes SCIANTIX 2.5 (fission gas release ``type SCIANTIX2``), a git
+submodule in ``thirdParty/SCIANTIX2``. To build without it, add ``--no-sciantix2``
+to the ``Allwmake`` command. SCIANTIX 1.4 (``type SCIANTIX``) is always built.
+
 Building the Python API
 =======================
 

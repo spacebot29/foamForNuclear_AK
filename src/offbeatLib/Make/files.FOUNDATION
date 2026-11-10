@@ -352,6 +352,7 @@ $(hydrideReorientationModels)/hydrideReorientationDesquines.C
 
 fissionGasRelease/fissionGasRelease.C
 fissionGasRelease/fgrSCIANTIX.C
+fissionGasRelease/fgrSCIANTIX2.C
 fissionGasRelease/fgrSCIANTIXRIA.C
 
 burnup/burnup.C

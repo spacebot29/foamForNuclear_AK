@@ -96,3 +96,11 @@ ifneq (,$(findstring v,$(WM_PROJECT_VERSION)))
         EXE_LIBS += -L$(FOAM_USER_LIBBIN) -lFMUControl
     endif
 endif
+
+/* SCIANTIX 2.5 (type SCIANTIX2): only if the submodule thirdParty/SCIANTIX2 is checked out
+   and FFN_NO_SCIANTIX2 is not set (Allwmake --no-sciantix2 sets it) */
+ifneq (,$(wildcard ../../../thirdParty/SCIANTIX2/src/Sciantix.C))
+ifeq (,$(FFN_NO_SCIANTIX2))
+    EXE_LIBS += -lsciantix2
+endif
+endif

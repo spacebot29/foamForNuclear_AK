@@ -29,6 +29,9 @@ License
 #include "pointFields.H"
 #include "OSspecific.H"
 #include "fgrSCIANTIX.H"
+#ifdef FFN_SCIANTIX2
+    #include "fgrSCIANTIX2.H"
+#endif
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
@@ -66,6 +69,20 @@ bool Foam::fgr::writeData()
             historyFilePtr_() << runTime.timeOutputValue() << " " << fgr << endl;
         }
     }
+#ifdef FFN_SCIANTIX2
+    else if(mesh.foundObject<fgrSCIANTIX2>(objName))
+    {
+        const scalar fgr = (fgrM3_) 
+        ? mesh.lookupObject<fgrSCIANTIX2>(objName).fgrM3()
+        : mesh.lookupObject<fgrSCIANTIX2>(objName).fgrPercent();
+
+        // Write to file
+        if (Pstream::master())
+        {
+            historyFilePtr_() << runTime.timeOutputValue() << " " << fgr << endl;
+        }
+    }
+#endif
     else
     {
         WarningIn("Foam::fgr::writeData()") << nl  
