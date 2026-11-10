@@ -53,11 +53,20 @@ results are summarized in
     # To add fmi cases to be run, works in parallel
     ./Alltest --fmi
 
-    # To run only fast cases, works in parallel (< 1 min per case)
+    # To run only fast cases: a small GeN-Foam subset and the
+    # offbeat/Verification cases (about 10 min with -j 20)
     ./Alltest --fast
+
+    # TEMPORARY, until the tutorials are split into verification and
+    # validation cases: all cases except the multi-hour ones (listed in
+    # slowTutorials in Alltest), under 1 h on a free ~30-core node with -j 20.
+    # The skipped cases keep their previous result in regressionResults.md,
+    # marked as not re-run, with the date and commit of that run
+    ./Alltest --quick
 
     # To run only the offbeat/Verification cases, results go to
     # regressionResults-offbeat.md instead of overwriting regressionResults.md
+    # (combined with --fast: the fast offbeat/Verification cases)
     ./Alltest --offbeat
 
     # To run with the minimum information printed on the terminal

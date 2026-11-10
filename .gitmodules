@@ -2,3 +2,7 @@
 	path = thirdParty/FMU4FOAM
 	url = https://gitlab.com/foam-for-nuclear/FMU4FOAM.git
 	branch = develop
+[submodule "SCIANTIX2"]
+	path = thirdParty/SCIANTIX2
+	url = https://github.com/sciantix/sciantix-official.git
+	branch = offbeat-coupling

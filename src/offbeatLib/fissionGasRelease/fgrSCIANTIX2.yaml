@@ -1,0 +1,424 @@
+description: |
+  Fission gas release (FGR) model that couples OFFBEAT with SCIANTIX 2.5
+  (pre-release), next to the SCIANTIX 1.4 coupling selected with `type SCIANTIX`.
+
+formulation: |
+  SCIANTIX runs in each fuel cell with the local temperature, fission rate,
+  hydrostatic stress and burnup, and returns the gas in the grains, at the grain
+  boundaries and released, and the intra- and intergranular gaseous swelling.
+  Xe, Kr and He are tracked separately, using 20 spectral diffusion modes per
+  gas; the modes kept for each cell depend on `iDiffusionSolver` (1 or 2).
+
+  The SCIANTIX state of every cell is kept between time steps and written in
+  `uniform/SCIANTIX_Fields` at each write time, so a restart continues from it.
+  Released Xe, Kr and He go to the gap gas.
+
+admonitions:
+  - kind: warning
+    body: |
+      Inputs are read only from the `SCIANTIX` sub-dictionary (no
+      `input_settings.txt`). Unknown entries and missing options stop the
+      simulation. The values used are listed in `input_check.txt` in the case
+      folder.
+
+  - kind: warning
+    body: |
+      HBS, chromium, densification, stoichiometry deviation, radioactive gases,
+      thermochemistry and MOX are not verified in this coupling: their options
+      must be 0. `fgrSCIANTIXRIA` still uses SCIANTIX 1.4.
+
+  - kind: note
+    body: |
+      SCIANTIX 2.5 is the git submodule `thirdParty/SCIANTIX2`
+      (sciantix-official, branch `offbeat-coupling`). `./Allwmake` downloads
+      and builds it by default; `type SCIANTIX2` is available only if the
+      submodule is checked out. `./Allwmake --no-sciantix2` builds
+      foamForNuclear without it. Option names of SCIANTIX 1.4 and 2.5:
+
+      | SCIANTIX 1.4 (`type SCIANTIX`) | SCIANTIX 2.5 (`type SCIANTIX2`) |
+      |---|---|
+      | `igrain_growth` | `iGrainGrowth` |
+      | `igas_diffusion_coefficient` | `iFissionProductDiffusivity` |
+      | `isolver` | `iDiffusionSolver` |
+      | `iintra_bubble_evolution` | `iIntraGranularBubbleBehavior` |
+      | `iresolution_rate` | `iResolutionRate` |
+      | `itrapping_rate` | `iTrappingRate` |
+      | `inucleation_rate` | `iNucleationRate` |
+      | `igrain_boundary_vacancy_diffusion_coefficient` | `iGrainBoundaryVacancyDiffusivity` |
+      | `igrain_boundary_behaviour` | `iGrainBoundaryBehaviour` |
+      | `igrain_boundary_micro_cracking` | `iGrainBoundaryMicroCracking` |
+      | `igas_sweeping` | `iGrainBoundarySweeping` |
+      | `ifuel_reactor_type` | `iFuelMatrix` (must be 0) |
+      | - | `iReleaseMode`, `iGrainBoundaryVenting`, `iHelium`, `iHeDiffusivity`, `iHeliumProductionRate`, `iBubbleDiffusivity`, `Initial_composition_U` |
+
+      `ibubble_radius`, `iinert_gas_behavior`, `igas_effective_coefficient`,
+      `iverification`, `iformat_output`, `igrain_recrystallization` and
+      `imicro_cracking_span` no longer exist.
+
+optionsLocations:
+  - name: fgrOptions
+    in: solverDict
+
+options:
+  - key: relax
+    type: scalar
+    required: false
+    default: 1
+    description: |
+      Relaxation factor of the released gas and the gaseous swelling between
+      outer iterations.
+
+  - key: nFrequency
+    type: int
+    required: false
+    default: 1
+    description: |
+      SCIANTIX runs every `nFrequency` outer iterations.
+
+  - key: addToRegistry
+    type: bool
+    required: false
+    default: false
+    description: |
+      Register the SCIANTIX state as volume fields, written in the time folders
+      (for ParaView or probes). Otherwise it is written only in
+      `uniform/SCIANTIX_Fields`.
+
+  - key: refabricatedRod
+    type: bool
+    required: false
+    default: false
+    description: |
+      FGR in % of the gas inventory at the start of the run instead of the total
+      produced (refabricated rods restarted from a base irradiation).
+
+  - key: SCIANTIX
+    type: dictionary
+    required: true
+    py:
+      type: Sciantix2Dict
+    description: |
+      SCIANTIX 2.5 model switches, scaling factors and initial composition
+      (options below with location `fissionGasRelease/SCIANTIX`).
+
+  - key: iGrainGrowth
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: true
+    description: |
+      SCIANTIX switch: grain growth model (1 = Ainscough et al., 1973).
+
+  - key: iFissionProductDiffusivity
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: true
+    description: |
+      SCIANTIX switch: fission gas diffusivity (1 = Turnbull et al., 1988).
+
+  - key: iDiffusionSolver
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: true
+    description: |
+      SCIANTIX switch: intragranular diffusion solver: 1 = SDA, quasi-stationary; 2 = solution and bubbles solved separately. Only 1 and 2 are accepted; it sets which spectral mode blocks are stored per cell.
+
+  - key: iIntraGranularBubbleBehavior
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: true
+    description: |
+      SCIANTIX switch: intragranular bubble evolution (1 = Pizzocri et al., 2018).
+
+  - key: iResolutionRate
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: true
+    description: |
+      SCIANTIX switch: re-solution rate (1 = Turnbull, 1971).
+
+  - key: iTrappingRate
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: true
+    description: |
+      SCIANTIX switch: trapping rate (1 = Ham, 1958).
+
+  - key: iNucleationRate
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: true
+    description: |
+      SCIANTIX switch: nucleation rate (1 = Olander and Wongsawaeng, 2006).
+
+  - key: iGrainBoundaryVacancyDiffusivity
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: true
+    description: |
+      SCIANTIX switch: grain-boundary vacancy diffusivity (1 = Reynolds and Burton, 1979).
+
+  - key: iGrainBoundaryBehaviour
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: true
+    description: |
+      SCIANTIX switch: grain-boundary bubble behaviour (1 = Pastore et al., 2013).
+
+  - key: iGrainBoundaryMicroCracking
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: true
+    description: |
+      SCIANTIX switch: grain-boundary micro-cracking (1 = Barani et al., 2017).
+
+  - key: iGrainBoundaryVenting
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: true
+    description: |
+      SCIANTIX switch: grain-boundary venting (0 = no model).
+
+  - key: iHelium
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: true
+    description: |
+      SCIANTIX switch: helium behaviour (1 = on).
+
+  - key: iHeDiffusivity
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: true
+    description: |
+      SCIANTIX switch: helium diffusivity (1 = Luzzi et al., 2018).
+
+  - key: iGrainBoundarySweeping
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: true
+    description: |
+      SCIANTIX switch: grain-boundary sweeping by grain growth (1 = TRANSURANUS swept volume).
+
+  - key: iHeliumProductionRate
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: true
+    description: |
+      SCIANTIX switch: helium production rate (1 = ternary fissions).
+
+  - key: iBubbleDiffusivity
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: true
+    description: |
+      SCIANTIX switch: bubble diffusivity (1 = volume diffusivity).
+
+  - key: iReleaseMode
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: true
+    description: |
+      SCIANTIX switch: release mode (0 = coalescence, White, 2004).
+
+  - key: iOutput
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: false
+    default: 0
+    description: |
+      Not verified in this coupling: must be 0 (any other value stops the run).
+
+  - key: iFuelMatrix
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: false
+    default: 0
+    description: |
+      Not verified in this coupling: must be 0 (any other value stops the run).
+
+  - key: iRadioactiveFissionGas
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: false
+    default: 0
+    description: |
+      Not verified in this coupling: must be 0 (any other value stops the run).
+
+  - key: iHighBurnupStructureFormation
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: false
+    default: 0
+    description: |
+      Not verified in this coupling: must be 0 (any other value stops the run).
+
+  - key: iHighBurnupStructurePorosity
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: false
+    default: 0
+    description: |
+      Not verified in this coupling: must be 0 (any other value stops the run).
+
+  - key: iStoichiometryDeviation
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: false
+    default: 0
+    description: |
+      Not verified in this coupling: must be 0 (any other value stops the run).
+
+  - key: iChromiumSolubility
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: false
+    default: 0
+    description: |
+      Not verified in this coupling: must be 0 (any other value stops the run).
+
+  - key: iDensification
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: false
+    default: 0
+    description: |
+      Not verified in this coupling: must be 0 (any other value stops the run).
+
+  - key: iThermochimica
+    location: fissionGasRelease/SCIANTIX
+    type: int
+    required: false
+    default: 0
+    description: |
+      Not verified in this coupling: must be 0 (any other value stops the run).
+
+  - key: sf_resolution_rate
+    location: fissionGasRelease/SCIANTIX
+    type: scalar
+    required: false
+    default: 1
+    description: |
+      SCIANTIX scaling factor `resolution_rate` (sensitivity studies).
+
+  - key: sf_trapping_rate
+    location: fissionGasRelease/SCIANTIX
+    type: scalar
+    required: false
+    default: 1
+    description: |
+      SCIANTIX scaling factor `trapping_rate` (sensitivity studies).
+
+  - key: sf_nucleation_rate
+    location: fissionGasRelease/SCIANTIX
+    type: scalar
+    required: false
+    default: 1
+    description: |
+      SCIANTIX scaling factor `nucleation_rate` (sensitivity studies).
+
+  - key: sf_diffusivity
+    location: fissionGasRelease/SCIANTIX
+    type: scalar
+    required: false
+    default: 1
+    description: |
+      SCIANTIX scaling factor `diffusivity` (sensitivity studies).
+
+  - key: sf_temperature
+    location: fissionGasRelease/SCIANTIX
+    type: scalar
+    required: false
+    default: 1
+    description: |
+      SCIANTIX scaling factor `temperature` (sensitivity studies).
+
+  - key: sf_fission_rate
+    location: fissionGasRelease/SCIANTIX
+    type: scalar
+    required: false
+    default: 1
+    description: |
+      SCIANTIX scaling factor `fission_rate` (sensitivity studies).
+
+  - key: sf_diffusion_based_release
+    location: fissionGasRelease/SCIANTIX
+    type: scalar
+    required: false
+    default: 1
+    description: |
+      SCIANTIX scaling factor `diffusion_based_release` (sensitivity studies).
+
+  - key: sf_helium_production_rate
+    location: fissionGasRelease/SCIANTIX
+    type: scalar
+    required: false
+    default: 1
+    description: |
+      SCIANTIX scaling factor `helium_production_rate` (sensitivity studies).
+
+  - key: sf_grain_boundary_energy
+    location: fissionGasRelease/SCIANTIX
+    type: scalar
+    required: false
+    default: 1
+    description: |
+      SCIANTIX scaling factor `grain_boundary_energy` (sensitivity studies).
+
+  - key: sf_fabricated_porosity
+    location: fissionGasRelease/SCIANTIX
+    type: scalar
+    required: false
+    default: 1
+    description: |
+      SCIANTIX scaling factor `fabricated_porosity` (sensitivity studies).
+
+  - key: sf_cs_production
+    location: fissionGasRelease/SCIANTIX
+    type: scalar
+    required: false
+    default: 1
+    description: |
+      SCIANTIX scaling factor `cs_production` (sensitivity studies).
+
+  - key: Initial_composition_U
+    location: fissionGasRelease/SCIANTIX
+    type: scalarList
+    required: true
+    description: |
+      Initial U234, U235, U236, U237, U238 content (wt%), five values,
+      consistent with the fuel enrichment.
+
+usage:
+  - comment: |
+      SCIANTIX 2.5 with the switches of the SCIANTIX 1.4 default setup, helium on.
+    snippet: |
+      fissionGasRelease
+      {
+          type        SCIANTIX2;
+          relax       1;
+          nFrequency  1;
+
+          SCIANTIX
+          {
+              iGrainGrowth                        1;
+              iFissionProductDiffusivity          1;
+              iDiffusionSolver                    1;
+              iIntraGranularBubbleBehavior        1;
+              iResolutionRate                     1;
+              iTrappingRate                       1;
+              iNucleationRate                     1;
+              iGrainBoundaryVacancyDiffusivity    1;
+              iGrainBoundaryBehaviour             1;
+              iGrainBoundaryMicroCracking         1;
+              iReleaseMode                        0;
+              iGrainBoundaryVenting               0;
+              iGrainBoundarySweeping              1;
+              iHelium                             1;
+              iHeDiffusivity                      1;
+              iHeliumProductionRate               1;
+              iBubbleDiffusivity                  1;
+
+              // U234 U235 U236 U237 U238 (wt%)
+              Initial_composition_U               (0 4.5 0 0 95.5);
+          }
+      }

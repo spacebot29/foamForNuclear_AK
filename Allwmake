@@ -18,6 +18,7 @@ clear
 
 num_jobs=1
 fmi_flag=false
+sciantix2_flag=true
 doc_flag=false
 api_flag=false
 
@@ -102,9 +103,11 @@ makeLibs()
 # Usage and help
 
 usage() {
-    echo "Usage: $0 [-j N|--jobs N] [--fmi] [--doc] [--api] [--help]"
+    echo "Usage: $0 [-j N|--jobs N] [--fmi] [--no-sciantix2] [--doc] [--api] [--help]"
     echo "    -j N|--jobs N     Number of processor used for compilation"
     echo "    --fmi             Activate compilation with FMI features"
+    echo "    --no-sciantix2    Do not download and build SCIANTIX 2.5"
+    echo "                      (fission gas release type SCIANTIX2)"
     echo "    --doc             Change OpenFOAM version in READMEs and in header"
     echo "                      files based on WM_PROJECT_VERSION env variable."
     echo "                      Only used by developers and maintainers."
@@ -114,7 +117,7 @@ usage() {
 }
 
 # Parse options using getopt
-PARSED_OPTIONS=$(getopt -n "$0" -o j:h --long jobs:,fmi,doc,api,help -- "$@")
+PARSED_OPTIONS=$(getopt -n "$0" -o j:h --long jobs:,fmi,no-sciantix2,doc,api,help -- "$@")
 if [ $? -ne 0 ]; then
     usage
 fi
@@ -131,6 +134,10 @@ while true; do
             ;;
         --fmi)
             fmi_flag=true
+            shift
+            ;;
+        --no-sciantix2)
+            sciantix2_flag=false
             shift
             ;;
         --doc)
@@ -167,6 +174,7 @@ echo "Options"
 echo "-------"
 echo "    Number of jobs: $num_jobs"
 echo "    FMI flag: $fmi_flag"
+echo "    SCIANTIX 2.5: $sciantix2_flag"
 echo "    Doc flag: $doc_flag"
 echo "    API flag: $api_flag"
 echo
@@ -175,8 +183,46 @@ echo
 #==============================================================================*
 # Submodules
 
-# Collect all submodules
-git submodule update --init --recursive
+# Collect all submodules (SCIANTIX 2.5 only if wanted)
+if [ $sciantix2_flag = 'true' ]
+then
+    git submodule update --init --recursive
+else
+    git -c submodule.SCIANTIX2.update=none submodule update --init --recursive
+fi
+
+# SCIANTIX 2.5 (type SCIANTIX2) only if wanted and its submodule is checked out.
+# FFN_NO_SCIANTIX2 switches it off in Make/options.
+if [ $sciantix2_flag = 'false' ]
+then
+    export FFN_NO_SCIANTIX2=1
+    echo "SCIANTIX 2.5 switched off (--no-sciantix2): type SCIANTIX2 will not be available"
+elif [ -f ./thirdParty/SCIANTIX2/src/Sciantix.C ]
+then
+    unset FFN_NO_SCIANTIX2
+    libDirs="./thirdParty/sciantix2Build $libDirs"
+else
+    echo "SCIANTIX 2.5 not found in thirdParty/SCIANTIX2: type SCIANTIX2 will not be available"
+fi
+
+# wmake does not recompile when Make/options change: when SCIANTIX 2.5 is
+# switched on or off since the last build (or that is unknown), recompile the
+# files that use it
+if [ -z "$FFN_NO_SCIANTIX2" ] && [ -f ./thirdParty/SCIANTIX2/src/Sciantix.C ]
+then
+    sciantix2Mode=on
+else
+    sciantix2Mode=off
+fi
+
+sciantix2Stamp="$FOAM_USER_LIBBIN/foamForNuclear-sciantix2"
+if [ ! -f "$sciantix2Stamp" ] || [ "$(cat "$sciantix2Stamp")" != $sciantix2Mode ]
+then
+    touch \
+        ./src/offbeatLib/fissionGasRelease/fgrSCIANTIX2.C \
+        ./src/functionObjects/fgr/fgr.C
+fi
+mkdir -p "$FOAM_USER_LIBBIN" && echo $sciantix2Mode > "$sciantix2Stamp"
 
 # Build with FMI option
 if [ $fmi_flag = 'true' ]

@@ -1,0 +1,20 @@
+/* SCIANTIX 2.5 lives next to SCIANTIX 1.4 in the same process, and both define
+   globals with the same names but different sizes: keep every symbol private.
+   Only the functions in sciantix2Interface.H are exported.
+   SCIANTIX_N_DIFFUSION_MODES must match SCIANTIX2_N_MODES in that header. */
+EXE_INC = \
+    -std=c++17 \
+    -Wno-old-style-cast -Wno-unused-parameter -Wno-extra \
+    -fvisibility=hidden -fvisibility-inlines-hidden \
+    -DSCIANTIX_VERSION=\"2.5\" \
+    -DSCIANTIX_N_DIFFUSION_MODES=20 \
+    -Iinclude \
+    -Iinclude/classes \
+    -Iinclude/coupling \
+    -Iinclude/file_manager \
+    -Iinclude/models \
+    -Iinclude/namespaces \
+    -Iinclude/operations
+
+LIB_LIBS = \
+    -Wl,-Bsymbolic

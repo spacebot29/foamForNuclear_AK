@@ -26,7 +26,16 @@ NC='\033[0m'
 
 # Function to display help
 usage() {
-    echo "Usage: $0 [-j N|--jobs N] [--fmi] [--fast] [--offbeat] [--help]"
+    echo "Usage: $0 [-j N|--jobs N] [--fmi] [--fast] [--quick] [--offbeat] [--help]"
+    echo "  --fast     small hand-picked GeN-Foam subset + the offbeat/Verification"
+    echo "             cases (about 10 min on a free node with -j 20)"
+    echo "  --quick    TEMPORARY, until the tutorials are split into verification"
+    echo "             and validation cases:"
+    echo "             all cases except the multi-hour ones listed in slowTutorials"
+    echo "             (under 1 h on a free ~30-core node with -j 20); results go"
+    echo "             to the main results file, the skipped cases keep their"
+    echo "             previous result, marked as not re-run"
+    echo "  --offbeat  only the offbeat/Verification cases (of the selection)"
     exit 1
 }
 
@@ -48,11 +57,12 @@ echoCmd()
 num_jobs=1
 fmi_flag=false
 fast_flag=false
+quick_flag=false
 offbeat_flag=false
 quiet_flag=false
 
 # Parse options using getopt
-PARSED_OPTIONS=$(getopt -n "$0" -o j:h --long jobs:,fmi,fast,offbeat,quiet,help -- "$@")
+PARSED_OPTIONS=$(getopt -n "$0" -o j:h --long jobs:,fmi,fast,quick,offbeat,quiet,help -- "$@")
 if [ $? -ne 0 ]; then
     usage
 fi
@@ -73,6 +83,10 @@ while true; do
             ;;
         --fast)
             fast_flag=true
+            shift
+            ;;
+        --quick)
+            quick_flag=true
             shift
             ;;
         --offbeat)
@@ -96,12 +110,6 @@ while true; do
     esac
 done
 
-if [ $fast_flag = 'true' ] && [ $offbeat_flag = 'true' ]
-then
-    echo "--fast and --offbeat cannot be combined: the --fast subset contains no offbeat/Verification cases"
-    usage
-fi
-
 # Script logic
 echo "FMI flag: $fmi_flag"
 
@@ -113,6 +121,7 @@ then
 fi
 
 echo "Quiet flag: $quiet_flag"
+echo "Quick flag: $quick_flag"
 echo "Offbeat-only flag: $offbeat_flag"
 
 echoCmd "Run all cases\n" "Run fast cases only\n" $fast_flag
@@ -247,6 +256,14 @@ then
 fi
 
 
+# Complete list, before any selection (used by --fast and by --quick)
+allTutorials=("${tutorials[@]}")
+
+# offbeat/Verification cases left out of --fast because they are slow
+fastExcluded=(
+    "offbeat/Verification/waterCoolantChannel/Case_ABWR"   # ~16 min
+)
+
 # Overwrite tutorial list to fast tutorials
 if [ $fast_flag = 'true' ]
 then
@@ -266,6 +283,48 @@ then
         "featureCases/2D_onePhaseAndPointKineticsCoupling               0.2"
         "reactorCases/1D_thermalMSR_pointKinetics                       0.2"
     )
+
+    # plus the offbeat/Verification cases (fast), except fastExcluded
+    for tutorial_i in "${allTutorials[@]}"
+    do
+        tutorialObj=($tutorial_i)
+        if [[ "${tutorialObj[0]}" == offbeat/Verification/* ]] \
+        && [[ ! " ${fastExcluded[*]} " =~ " ${tutorialObj[0]} " ]]
+        then
+            tutorials+=("$tutorial_i")
+        fi
+    done
+fi
+
+# TEMPORARY: --quick and this list are a stopgap that splits the suite by run
+# time only. They are to be replaced by a proper split of the tutorials into
+# verification and validation cases; remove both once that split exists.
+#
+# Cases that take hours (wall time measured on lclrs83, 10 jobs, Nov 2026).
+# --quick runs everything else.
+slowTutorials=(
+    "featureCases/1D_PSBT_SC/PhaseII_Ex2_04_6770"    # 4.0 h
+    "featureCases/2D_KNS37-L22"                       # > 8.5 h (stopped)
+    "reactorCases/2D_FFTF"                            # > 8.5 h (stopped, transient ~19 h more)
+    "reactorCases/3D_genericParticleBedNTP"           # 7.2 h
+    "reactorCases/3D_HTR-10"                          # 5.0 h
+    "reactorCases/3D_KIWI-B-4E"                       # 8.1 h
+    "reactorCases/3D_NTPfuelAssembly"                 # 7.7 h
+    "reactorCases/Godiva_SN"                          # 4.5 h
+)
+
+if [ $quick_flag = 'true' ]
+then
+    quickTutorials=()
+    for tutorial_i in "${tutorials[@]}"
+    do
+        tutorialObj=($tutorial_i)
+        if [[ ! " ${slowTutorials[*]} " =~ " ${tutorialObj[0]} " ]]
+        then
+            quickTutorials+=("$tutorial_i")
+        fi
+    done
+    tutorials=("${quickTutorials[@]}")
 fi
 
 # Restrict tutorial list to just the offbeat/Verification cases
@@ -290,6 +349,12 @@ badgeSuccess="https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-s
 badgePending="https://img.shields.io/badge/Alltest-pending-grey.svg?style=flat-square"
 badgeFailed="https://img.shields.io/badge/Alltest-failed-red.svg?style=flat-square"
 badgeMemoryOverflow="https://img.shields.io/badge/MemoryOverflow-failed-red.svg?style=flat-square"
+# --quick: overall badge, and the badges of the cases not re-run
+badgePartial="https://img.shields.io/badge/Alltest-passed%20(partial)-yellow.svg?style=flat-square"
+badgePassedOld="https://img.shields.io/badge/passed-not%20re--run-yellow.svg?style=flat-square"
+badgeFailedOld="https://img.shields.io/badge/failed-not%20re--run-orange.svg?style=flat-square"
+badgeOverflowOld="https://img.shields.io/badge/MemoryOverflow-not%20re--run-orange.svg?style=flat-square"
+badgeNoResult="https://img.shields.io/badge/Alltest-no%20previous%20result-lightgrey.svg?style=flat-square"
 
 # Current folder path
 rootPath=$(pwd)
@@ -307,6 +372,17 @@ then
     resFile="./regressionResults-offbeat.md"
 fi
 
+# --quick (alone) updates the main results file: the cases it skips keep the
+# row and section of their previous result, marked as not re-run
+carry_flag=false
+if [ $quick_flag = 'true' ] && [ $fast_flag = 'false' ] && [ $offbeat_flag = 'false' ]
+then
+    carry_flag=true
+fi
+
+# Commit tested (set by run_tests.sh; the run folder is not a git clone)
+commit=${FFN_COMMIT:-$(git -C "$rootPath" rev-parse --short HEAD 2>/dev/null)}
+
 # Counting variables
 nbTutoTotal=${#tutorials[@]}
 
@@ -321,12 +397,27 @@ resParts="$rootPath/.${resFile##*/}.parts"
 rm -rf "$resParts"
 mkdir -p "$resParts"
 
+# --quick: keep the previous results file, the source of the skipped cases
+nbCarried=0
+if [ $carry_flag = 'true' ]
+then
+    [ -f "$resFile" ] && cp "$resFile" "$resParts/previous.md"
+    nbCarried=$(( ${#allTutorials[@]} - nbTutoTotal ))
+fi
+
 # Header of the results file
 {
     echo -e "# GeN-Foam regression test suite\n"
     echo -e "Regression test of `date +"%d-%b-%Y - %H:%M:%S"`  "
     echo -e "OpenFOAM Version: $WM_PROJECT_VERSION  "
-    echo -e "Tutorials successfully completed: 0/$nbTutoTotal  [![regressionTest]($badgePending)]()  "
+    [ -n "$commit" ] && echo -e "Commit: $commit  "
+    if [ $carry_flag = 'true' ]
+    then
+        echo -e "Tutorials successfully completed: 0/$nbTutoTotal re-run  [![regressionTest]($badgePending)]()  "
+        echo -e "Partial run (--quick): $nbCarried slow cases were not re-run; they show their last result, marked *not re-run*, with the date and commit of that run.  "
+    else
+        echo -e "Tutorials successfully completed: 0/$nbTutoTotal  [![regressionTest]($badgePending)]()  "
+    fi
 
     summaryTable="## Summary\n\n| Tutorial | Status | Time | GeN-Foam memory usage [Gb] |\n|:---------|:------:|:-:|:-:|"
     echo -e "\n$summaryTable"
@@ -554,28 +645,100 @@ done
 # Wait for all remaining jobs to finish
 wait
 
+# --quick: where the previous result of a skipped case came from
+prevFile="$resParts/previous.md"
+prevRun=
+if [ -f "$prevFile" ]
+then
+    prevDate=$(sed -n 's/^Regression test of \([^ ]*\).*/\1/p' "$prevFile" | head -1)
+    prevCommit=$(sed -n 's/^Commit: \([^ ]*\).*/\1/p' "$prevFile" | head -1)
+    prevRun="${prevDate:-unknown date}${prevCommit:+, commit $prevCommit}"
+fi
+
+# Summary row of a case not re-run: its previous row with a "not re-run"
+# badge and the date/commit of that run (a row already carried over keeps
+# its original date)
+carriedRow()
+{
+    local name=$1 old
+    old=$( [ -f "$prevFile" ] && grep -m1 -F "| $name " "$prevFile" | grep -m1 "^| ")
+    if [ -z "$old" ] || [[ $old == *Alltest-pending* ]]
+    then
+        echo "| $name | [![No previous result]($badgeNoResult)]() | | |"
+    elif [[ $old == *not%20re--run* ]]
+    then
+        echo "| $name |${old#|*|}"
+    else
+        local badge=$badgeFailedOld
+        [[ $old == *Alltest-passed* ]] && badge=$badgePassedOld
+        [[ $old == *MemoryOverflow-failed* ]] && badge=$badgeOverflowOld
+        echo "$old" | awk -F'|' -v n="$name" -v b="$badge" -v r="$prevRun" \
+            '{ printf "| %s | [![not re-run](%s)]() %s |%s|%s|\n", n, b, r, $4, $5 }'
+    fi
+}
+
+# Section of a case not re-run: its previous section, with a note on top
+carriedSection()
+{
+    local name=$1
+    sectionHeader $name
+    [ -f "$prevFile" ] || return
+    awk -v h="## $name" -v r="$prevRun" '
+        $0 == h          { f = 1; next }
+        f && /^-{20,}$/  { exit }
+        f && !noted && /^$/ { next }
+        f && !noted      { print ""
+                           if ($0 !~ /^> Not re-run/) {
+                               print "> Not re-run in this partial (--quick) run: result of the run of " r "."
+                               print ""
+                           }
+                           noted = 1 }
+        f                { print }' "$prevFile"
+}
+
 # Assemble the results file: header, summary rows and sections in the order of
-# the tutorial list (a tutorial whose job wrote nothing stays pending)
+# the tutorial list (a tutorial whose job wrote nothing stays pending; with
+# --quick the skipped cases are carried over from the previous results file)
+if [ $carry_flag = 'true' ]
+then
+    listed=("${allTutorials[@]}")
+else
+    listed=("${tutorials[@]}")
+fi
+
+declare -A runIndex
+i=0
+for tutorial_i in "${tutorials[@]}"
+do
+    tutorialObj=($tutorial_i)
+    ((i++))
+    runIndex[${tutorialObj[0]}]=$i
+done
+
 {
     cat "$resParts/header"
-    i=0
-    for tutorial_i in "${tutorials[@]}"
+    for tutorial_i in "${listed[@]}"
     do
         tutorialObj=($tutorial_i)
-        ((i++))
-        if [ -f "$resParts/$i.row" ]
+        i=${runIndex[${tutorialObj[0]}]}
+        if [ -z "$i" ]
+        then
+            carriedRow ${tutorialObj[0]}
+        elif [ -f "$resParts/$i.row" ]
         then
             cat "$resParts/$i.row"
         else
             pendingRow ${tutorialObj[0]}
         fi
     done
-    i=0
-    for tutorial_i in "${tutorials[@]}"
+    for tutorial_i in "${listed[@]}"
     do
         tutorialObj=($tutorial_i)
-        ((i++))
-        if [ -f "$resParts/$i.section" ]
+        i=${runIndex[${tutorialObj[0]}]}
+        if [ -z "$i" ]
+        then
+            carriedSection ${tutorialObj[0]}
+        elif [ -f "$resParts/$i.section" ]
         then
             cat "$resParts/$i.section"
         else
@@ -596,7 +759,11 @@ sed -i "s|0/$nbTutoTotal|$nbTutoSuccess/$nbTutoTotal|" $resFile
 printf "\nRegression test completed, $nbTutoSuccess/$nbTutoTotal cases completed: "
 
 # Update the badge
-if [ $nbTutoSuccess -eq $nbTutoTotal ]
+if [ $nbTutoSuccess -eq $nbTutoTotal ] && [ $carry_flag = 'true' ]
+then
+    sed -i "s,$badgePending,$badgePartial," $resFile
+    printf "${GREEN}Success$NC ($nbCarried slow cases not re-run)\n"
+elif [ $nbTutoSuccess -eq $nbTutoTotal ]
 then
     sed -i "s,$badgePending,$badgeSuccess," $resFile
     printf "${GREEN}Success$NC\n"
