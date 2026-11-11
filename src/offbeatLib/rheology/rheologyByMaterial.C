@@ -31,6 +31,7 @@ License
 #include "addToRunTimeSelectionTable.H"
 #include "emptyFvPatchFields.H"
 #include "gapGasModel.H"
+#include "volPointInterpolation.H"
 
 #include "Time.H"
 #include "regionCoupledOFFBEATFvPatch.H"
@@ -592,8 +593,30 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
     const scalarField& twoMuLambdaEpsAddZ_1D(mapper_->sliceAverage(twoMuLambdaEpsAddZ));
     const scalarField& epsilonOldZ_1D(mapper_->sliceAverage(epsilonOldZ));
 
-    // Mesh volumes
-    const scalarField& V(mesh_.V());
+    // Slice volumes in the current configuration.
+    // sigma is the Cauchy stress (largeStrainTotLag solves for J*Finv & sigma),
+    // so the axial force balance needs the current slice cross-section
+    // V/(angularFraction*h), with h from the deformed points below.
+    // If the mesh does not move (total Lagrangian), mesh_.V() is the reference
+    // volume and must be scaled by J.
+    // If the mesh moves (updated Lagrangian), mesh_.V() is already current.
+    // If J is not registered (small-strain solvers), the reference volume is
+    // used, as the small-strain assumption implies.
+    scalarField V(mesh_.V());
+
+    if
+    (
+        !mesh_.foundObject<fvMesh>("referenceMesh")
+     && mesh_.foundObject<volScalarField>("J")
+    )
+    {
+        const volScalarField& J = mesh_.lookupObject<volScalarField>("J");
+
+        forAll(V, cellI)
+        {
+            V[cellI] *= J.internalField()[cellI];
+        }
+    }
 
     // Slice type + volumes
     labelList isFuel(nSlices, 0);
@@ -614,16 +637,23 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
    // Slice heights (computed from points)
    scalarField sliceHeights(nSlices, 0.0);
 
-   const vectorField& points = mesh_.points();
+   // Points in the current (deformed) configuration: mesh points + D.
+   // If the mesh moves, D is the increment of the current step, so the sum
+   // is still the current position.
+   const volPointInterpolation& pointInterp = volPointInterpolation::New(mesh_);
+   const pointVectorField pointD(pointInterp.interpolate(D));
+   const vectorField points(mesh_.points() + pointD.primitiveField());
    const labelListList& cellPoints = mesh_.cellPoints();
 
    const scalarField z = (points & pinDirection);
    const scalarField r = mag(points - (z*pinDirection));
 
+   // Outer radius of the top fuel slice (friction area)
    scalar fuelTopMaxR(0);
-   scalar fuelTopMinR(0);
-   scalar cladTopMaxR(0);
-   scalar cladTopMinR(0);
+
+   // Min and max radius of each slice (pressure forces)
+   scalarField sliceMaxR(nSlices, 0.0);
+   scalarField sliceMinR(nSlices, 0.0);
 
    forAll(sliceAddrList, sliceID)
    {
@@ -660,13 +690,10 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
        if (isFuel[sliceID])
        {
            fuelTopMaxR = rMax;
-           fuelTopMinR = rMin;
        }
-       else
-       {
-           cladTopMaxR = rMax;
-           cladTopMinR = rMin;
-       }
+
+       sliceMaxR[sliceID] = rMax;
+       sliceMinR[sliceID] = rMin;
 
        sliceHeights[sliceID] = zMax - zMin;
    }
@@ -1066,8 +1093,9 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
             {
                 springForce_()[sliceID] = -springModulus_*springDisp;
 
-                const scalar rMax = fuelTopMaxR;
-                const scalar rMin = fuelTopMinR;
+                // Radii of this slice
+                const scalar rMax = sliceMaxR[sliceID];
+                const scalar rMin = sliceMinR[sliceID];
 
                 pressureForce_()[sliceID] =
                     -gapGas.p()*pi*(pow(rMax, 2.0) - pow(rMin, 2.0));
@@ -1076,8 +1104,9 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
             {
                 springForce_()[sliceID] = springModulus_*springDisp;
 
-                const scalar rMax = cladTopMaxR;
-                const scalar rMin = cladTopMinR;
+                // Radii of this slice
+                const scalar rMax = sliceMaxR[sliceID];
+                const scalar rMin = sliceMinR[sliceID];
 
                 pressureForce_()[sliceID] =
                     gapGas.p()*pi*(pow(rMin, 2.0)) - pFluid*pi*(pow(rMax, 2.0));
