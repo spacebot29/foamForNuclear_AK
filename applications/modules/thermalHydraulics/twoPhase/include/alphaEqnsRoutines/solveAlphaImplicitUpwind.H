@@ -71,12 +71,17 @@ auto solveAlpha = [&]
         }
     }
 
-    // Just upwind everything and enjoy first-order boundedness
-    upwind<scalar> upwindScheme(mesh_, phi_);
+    // Just upwind everything and enjoy first-order boundedness. Upwind by
+    // the flux of the solved phase, which is the flux that carries it: by
+    // the mixture flux, a phase that moves against the mixture on a face
+    // (e.g. vapour rising in a downward flow) is carried with the downwind
+    // phase fraction, which can empty the upwind cell below zero, and the
+    // bounding below then creates that phase
+    upwind<scalar> upwindScheme(mesh_, solveFluid.phi());
     Foam::fv::gaussConvectionScheme<scalar> gaussUpwindScheme
     (
         mesh_,
-        phi_,
+        solveFluid.phi(),
         upwindScheme
     );
 
@@ -113,11 +118,15 @@ auto solveAlpha = [&]
         otherFluid.alphaPhi()
     );
 
-    //- For consistency, interpolate the rhos in an upwind manner too
+    //- For consistency, interpolate the rhos in an upwind manner too, each
+    //  by the direction of the flux of its own phase
     solveFluid.alphaRhoPhi() =
         upwindScheme.interpolate(solveFluid.rho())*solveFluid.alphaPhi();
     otherFluid.alphaRhoPhi() =
-        upwindScheme.interpolate(otherFluid.rho())*otherFluid.alphaPhi();
+        upwind<scalar>(mesh_, otherFluid.alphaPhi()).interpolate
+        (
+            otherFluid.rho()
+        )*otherFluid.alphaPhi();
 };
 
 word solvePhase

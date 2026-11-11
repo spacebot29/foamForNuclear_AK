@@ -12,6 +12,11 @@ description: |-
   q'''(r, t+dt) = q'''(r, t) \times \frac{P(t+dt)}{P(t)}
   $$
 
+  so that $q'''(r, t) = q'''(r, t_0) P(t)/P(t_0)$, with $q'''(r, t_0)$ the
+  ``powerDensity`` at the start time $t_0$. $P$ cannot be 0 at the start of
+  a time step: a ramp starts from a small value, with the ``powerDensity``
+  of that value.
+
   The temperature $T$ is updated once per iteration of the fluid, with the
   heat transfer coefficients $H_j$ of the fluid-structure pairs (with their
   contact fractions) at the temperature $T^*$ of the previous update:

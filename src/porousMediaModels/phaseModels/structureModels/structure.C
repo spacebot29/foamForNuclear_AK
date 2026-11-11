@@ -839,6 +839,17 @@ Foam::structure::structure
     iAact_.correctBoundaryConditions();
     Tact_.correctBoundaryConditions();
 
+    // Initial wall temperature, set as in correctTemperatures. Twall is not
+    // read, so without this the models that read it (e.g. the boiling
+    // closures) would see 0 K until the first update of the structure,
+    // i.e. at the first evaluation after every start or restart
+    forAll(cells_, i)
+    {
+        const label& celli(cells_[i]);
+        Twall_[celli] = Tact_[celli];
+    }
+    Twall_.correctBoundaryConditions();
+
     this->constructHeatExchangers();
 }
 

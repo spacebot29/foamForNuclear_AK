@@ -95,7 +95,10 @@ structureProperties
 
             /*
             // This is an example on how to provide a linear variation of power
-            // from zero to nominal
+            // from 1 % of the nominal to the nominal. The profile scales the
+            // power density by its ratio at t and t - dt, so it cannot start
+            // from 0, and powerDensity above must then be the one at the
+            // start, #eval{ 1943301220 * 0.01 }
             powerTimeProfile
             {
                 type                            table;
@@ -107,7 +110,7 @@ structureProperties
                 //  above
                 table       table
                 (
-                    (   0   #eval{ 1943301220 * 0 }  )
+                    (   0   #eval{ 1943301220 * 0.01 }  )
                     (   0.6   #eval{ 1943301220 * 1 }   )
 
                 );

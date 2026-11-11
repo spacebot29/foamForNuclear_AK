@@ -87,7 +87,10 @@ Foam::scalar Foam::subCooledBoilingFractionModels::SahaZuber::value
 
     const scalar& Tsati(FFPairPtr_->iT()[celli]);
 
-    //  Minimum liquid tempreature for bubble detachment
+    //  Minimum liquid temperature for bubble detachment: saturation minus
+    //  the subcooling of Saha and Zuber (1974), q*Dh/(455*kappa) for
+    //  Pe < 70000 (Nu = 455) and q/(0.0065*G*Cp) = q*Dh/(0.0065*Pe*kappa)
+    //  above (St = 0.0065), with the conductivity of the liquid
     scalar Tldi =
         max
         (
@@ -99,6 +102,7 @@ Foam::scalar Foam::subCooledBoilingFractionModels::SahaZuber::value
                     pair_.Re()[celli]*pair_.fluidRef().Pr()[celli],
                     7e4
                 )
+               *pair_.fluidRef().kappa()[celli]
             ),
             0.0
         );
