@@ -186,6 +186,13 @@ Foam::powerModels::fixedPower::fixedPower
             );
 
             timeDependent_[regioni] = true;
+
+            // Create the old-time power density here, so that it is stored
+            // at the start of every time step. Created at the first update,
+            // it was stored again, already scaled, at the next update of the
+            // same time step: the factor of the first time step was applied
+            // twice, and the power stayed off by it for the whole run
+            powerDensity_.oldTime();
         }
     }
 
@@ -263,6 +270,18 @@ void Foam::powerModels::fixedPower::powerUpdate()
 
             scalar timeDependentPowerDensityOld(
                 timeProfile_[regioni].value(tOld));
+
+            if (mag(timeDependentPowerDensityOld) < VSMALL)
+            {
+                FatalErrorInFunction
+                    << "The powerTimeProfile of region " << region
+                    << " is 0 at t = " << tOld << ". The power density is"
+                    << " scaled by the ratio of the profile at t and t - dt,"
+                    << " so it cannot be scaled from 0: start the profile"
+                    << " from a non-zero value, with the powerDensity of"
+                    << " that value"
+                    << exit(FatalError);
+            }
 
             forAll(regionCells, i)
             {
