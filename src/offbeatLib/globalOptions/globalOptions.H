@@ -85,6 +85,9 @@ class globalOptions
 
         //- GlobalOptions dictionary
         const dictionary globalOptDict_;
+
+        //- DryStorage dictionary
+        const dictionary dryStorageDict_;
     
     // Private Member Functions
 
@@ -137,6 +140,11 @@ public:
         const dictionary globalOptDict()
         {
             return globalOptDict_;
+        }
+
+        const dictionary& dryStorageDict() const
+        {
+            return dryStorageDict_;
         }
 
         const word reactorType() const
