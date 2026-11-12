@@ -59,26 +59,22 @@ options:
       Temperature jump distance between surfaces (m). If provided, must be
       set on both patches. If absent, computed internally.
 
-  - key: alpha
-    type: scalar
-    required: false
-    description: |
-      Initial gap conductance (W/m²/K) used as a starting point. Overwritten
-      by the dynamic model once running.
-
   - key: relax
     type: scalar
     required: false
     default: 1.0
     description: Under-relaxation factor for the gap conductance update.
 
-  - key: relaxGapWidth
-    type: scalar
+  - key: hGap
+    type: scalarField
     required: false
-    default: 1.0
     description: |
-      Under-relaxation factor for the gap width update. A value of 1 applies
-      the computed gap width without under-relaxation.
+      Gap conductance of this side (W/m2/K), computed by the model and written
+      for restart; in the initial conditions it is an optional starting value
+      (old keyword ``alpha``, deprecated). With ``relax`` < 1 the first update
+      is relaxed against it; without it the first update takes the computed
+      conductance, not relaxed. The conductance used at the interface
+      is the average of the two sides; it is shown in the ``hGap`` field.
 
 usage:
   - snippet: |

@@ -99,9 +99,6 @@ class trisoGapFvPatchScalarField
         //- Relaxation factor for hGap
         scalar relax_;
 
-        //- Relaxation factor for gapWidth
-        scalar relaxGapWidth_;
-
         //- The radii of gap patchs
         mutable scalarField r1_;
         mutable scalarField r2_;

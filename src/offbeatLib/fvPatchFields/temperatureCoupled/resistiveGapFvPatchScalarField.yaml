@@ -18,11 +18,14 @@ options:
     default: '"regionCoupledOFFBEAT"'
     description: Must be set to ``regionCoupledOFFBEAT``.
 
-  - key: alpha
-    type: scalar
-    required: false
-    default: 5000.0
-    description: Fixed gap conductance (W/m²/K).
+  - key: hGap
+    type: scalarField
+    required: true
+    description: |
+      Fixed gap conductance (W/m²/K). The old keyword ``alpha`` is still read,
+      with a deprecation warning. The derived gap models (``fuelRodGap``,
+      ``fuelRodGapFalcon``, ``trisoGap``) compute it: there ``hGap`` is the
+      conductance of each side, written for restart.
 
   - key: kappa
     type: word
@@ -42,6 +45,6 @@ usage:
       {
           type        resistiveGap;
           patchType   regionCoupledOFFBEAT;
-          alpha       uniform 1000;
+          hGap        uniform 1000;
           value       $internalField;
       }

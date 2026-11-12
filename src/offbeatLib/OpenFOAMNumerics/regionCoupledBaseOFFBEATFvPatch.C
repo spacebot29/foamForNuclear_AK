@@ -94,14 +94,24 @@ void Foam::regionCoupledBaseOFFBEATFvPatch::updateAMI() const
     const scalarField slipNormal = slip & patch_.nf();
     const vectorField slipTangential = slip - patch_.nf()*slipNormal;
 
-    // --- Initialize reference (first call)
+    // --- Initialize reference (first call). Small strain: the AMI was built
+    // on the mesh, i.e. with zero slip, so at a restart (displacement read
+    // from file) the check below rebuilds it on the displaced surfaces.
+    // Moving frame: the mesh is already the displaced one.
     if (!slipReferenceInitialized_)
     {
-        slipNormal0_ = slipNormal;
-        slipTangential0_ = slipTangential;
         slipReferenceTimeValue_ = timeValue;
         slipReferenceInitialized_ = true;
-        return;
+
+        if (movingFrame)
+        {
+            slipNormal0_ = slipNormal;
+            slipTangential0_ = slipTangential;
+            return;
+        }
+
+        slipNormal0_ = scalarField(slipNormal.size(), 0.0);
+        slipTangential0_ = vectorField(slipTangential.size(), Zero);
     }
 
     // --- New time step in moving-frame mode → reset baseline

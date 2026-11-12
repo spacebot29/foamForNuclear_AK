@@ -1,4 +1,4 @@
-from .misc import (ThermoMechanicsCouplingOptions, GlobalOptions, ElementTransportSolver, ByListElementTransportSolver, StressAnalysis)
+from .misc import (ThermoMechanicsCouplingOptions, GlobalOptions, ElementTransportSolver, ByListElementTransportSolver, StressAnalysis, AndersonMixing)
 
 from . import burnup
 from . import corrosion

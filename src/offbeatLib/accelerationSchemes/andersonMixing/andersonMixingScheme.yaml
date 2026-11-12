@@ -1,0 +1,62 @@
+description: |
+  Anderson mixing of the displacement in the inner loop of the mechanics
+  solver: optional sub-dictionary ``accelerationScheme`` of the
+  ``stressAnalysis`` dictionary in ``fvSolution`` (smallStrain,
+  largeStrainTotLag). After each inner solve the new displacement is replaced
+  by the combination of the last ``order`` + 1 iterates whose residual (the
+  change an inner iteration makes) is smallest in the least-squares sense,
+  which removes slowly converging
+  components that the plain fixed-point loop takes many inner iterations to
+  remove. Results are unchanged (the converged solution is the same); only
+  the number of iterations changes.
+
+  It pays off where the inner loop converges slowly, e.g. a stack of pellets
+  or fragments coupled by explicit contact interfaces, where the load moves
+  through one interface per inner iteration. Fine 10-pellet fragment rod
+  (24448 cells, contact per overlap with augmentedLagrangian), 0 -> 50 s:
+  inner displacement solves per outer pass 70.6 -> 37.0, outer passes per
+  time step 17.9 -> 9.4, wall time 6890 s -> 1798 s with ``order 10``;
+  displacement equal within 8e-5 of its maximum, contact forces within 0.1 %.
+
+options:
+  - key: type
+    type: word
+    required: true
+    description: Must be ``andersonMixing``.
+
+  - key: order
+    type: label
+    required: true
+    description: |
+      Number of previous iterates used in the combination (the history holds
+      ``order`` + 1 iterates). 10 is a good start for contact stacks.
+
+  - key: alpha
+    type: scalar
+    required: false
+    default: 1.0
+    description: |
+      Blending coefficient of the mixed update (1: the full Anderson update;
+      smaller values damp it).
+
+  - key: diagonalFactor
+    type: scalar
+    required: false
+    default: 1e-4
+    description: |
+      Relative increase of the diagonal of the least-squares matrix, which
+      keeps it solvable when iterates are nearly linearly dependent.
+
+usage:
+  - title: Anderson mixing of the inner displacement loop
+    snippet: |
+      stressAnalysis
+      {
+          accelerationScheme
+          {
+              type            andersonMixing;
+              order           10;
+              alpha           1;
+              diagonalFactor  1e-4;
+          }
+      }

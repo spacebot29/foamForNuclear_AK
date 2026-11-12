@@ -51,8 +51,8 @@ def build_case():
     T = fields.Temperature(
         internalField=T0,
         boundaryField=dict(
-            fuelOuter = bc.ResistiveGap(value=T0, alpha=h_gap),
-            cladInner = bc.ResistiveGap(value=T0, alpha=h_gap),
+            fuelOuter = bc.ResistiveGap(value=T0, hGap=h_gap),
+            cladInner = bc.ResistiveGap(value=T0, hGap=h_gap),
             cladOuter = bc.FixedValue(value=Tcold),
             )
         )
