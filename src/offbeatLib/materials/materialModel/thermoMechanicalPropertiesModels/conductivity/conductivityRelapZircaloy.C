@@ -97,6 +97,9 @@ void Foam::conductivityRelapZircaloy::correct
     const labelList& addr
 )
 {    
+    label nOutOfRange = 0;
+    scalar TMin = GREAT;
+    scalar TMax = -GREAT;
 
     forAll(addr, i)
     {   
@@ -108,13 +111,23 @@ void Foam::conductivityRelapZircaloy::correct
         //- for rounding errors
         if (Ti < 290 || Ti > 1801)
         {
-            WarningInFunction
-                << "Supplied temperature, " << Ti << ", out of range 290 < T < 1800 K";
+            nOutOfRange++;
+            TMin = min(TMin, Ti);
+            TMax = max(TMax, Ti);
         }
        
         const scalar nominalValue =  par1 + par2*Ti - par3*Ti*Ti + par4*Ti*Ti*Ti;
 
         sf[cellI] = nominalValue;
+    }
+    if (nOutOfRange > 0)
+    {
+        WarningInFunction
+            << "conductivityRelapZircaloy: "
+            << nOutOfRange << " cells out of range [290, 1800] K"
+            << " (Tmin=" << TMin << ", Tmax=" << TMax << ")"
+            << " at time " << mesh_.time().timeName()
+            << endl;
     }
 }
 

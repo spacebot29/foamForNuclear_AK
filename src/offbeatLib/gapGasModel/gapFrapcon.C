@@ -966,8 +966,7 @@ Foam::gapFrapcon::gapFrapcon
             ( 
                 Function1<scalar>::New
                 (
-                    "gasReserveTemperatureList", 
-                    gapGasDict.subDict("gasReserveTemperatureList")
+                    "table", gapGasDict_.subDict("gasReserveTemperatureList"), "table"
                 )
             );
     #endif

@@ -100,6 +100,9 @@ void Foam::phaseTransitionZircaloyDynamic::correct
     scalar relax = mesh_.relaxField(betaFraction_.name()) ? 
     mesh_.fieldRelaxationFactor(betaFraction_.name()) : 1.0;
 
+    label nRateExceeded = 0;
+    scalar maxRate = 0.0;
+
     forAll(addr, addrI)
     {
         const label cellI = addr[addrI];
@@ -142,12 +145,8 @@ void Foam::phaseTransitionZircaloyDynamic::correct
         
         if( mag(Q) > 100 )
         {
-            // Warning for validity bounds correlation
-            WarningIn("void Foam::phaseTransitionZircaloyDynamic::correct") << nl  
-            << "    Rate of change of temperature overcomes the validity bounds" 
-            << " for this correlation."             << nl
-            << " Max. acceptable rate : 100 K/s"    << nl
-            << " Current rate : " << Q << " K/s"    << nl << endl;
+            nRateExceeded++;
+            maxRate = max(maxRate, mag(Q));
         }
 
         if ( Ti > Tba )
@@ -270,6 +269,15 @@ void Foam::phaseTransitionZircaloyDynamic::correct
                 }
             }
         }
+    }
+    if (nRateExceeded > 0)
+    {
+        WarningInFunction
+            << "phaseTransitionZircaloyDynamic: "
+            << nRateExceeded << " cells exceed max dT/dt of 100 K/s"
+            << " (max rate=" << maxRate << " K/s)"
+            << " at time " << mesh_.time().timeName()
+            << endl;
     }
 }
 

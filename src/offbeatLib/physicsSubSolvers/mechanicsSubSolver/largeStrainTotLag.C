@@ -227,6 +227,39 @@ void Foam::largeStrainTotLag::correct()
         storedPrevIter_ = true;
     }
 
+    // Correct the constitutive laws once before the inner loop, so that the
+    // first iteration starts from the stress at the current temperature
+    // (without it, the step can converge before the thermal strain is
+    // applied). rheo_.correct() may need DEqnA (pressure equation), so a
+    // provisional matrix is built here; DEqnA goes out of scope before
+    // the loop registers it again.
+    {
+        sigmaExp_ =
+            mechanicsSubSolver::correctedSigmaExp
+            (
+                (J_*(Finv_ & sigma_))(), twoMuLambda, gradD_
+            );
+
+        divSigmaExp_ =
+            mechanicsSubSolver::correctedDivSigmaExp
+            (
+                sigmaExp_, (J_*(Finv_ & sigma_))(),
+                twoMuLambda, twoMuLambda_f, D_, gradD_
+            );
+
+        fvVectorMatrix DEqnPre
+        (
+            fvm::d2dt2(mat_.rho(), D_)
+          ==
+            fvmLaplacianD(twoMuLambda_f, D_, "laplacian(DD,D)")
+          + divSigmaExp_
+        );
+
+        const volScalarField DEqnA("DEqnA", DEqnPre.A());
+
+        rheo_.correct(sigma(), epsilon(), D());
+    }
+
     do
     {
         // Previous-previous iteration for inertial relaxation

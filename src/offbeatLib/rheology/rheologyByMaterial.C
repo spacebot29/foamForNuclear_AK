@@ -31,7 +31,7 @@ License
 #include "addToRunTimeSelectionTable.H"
 #include "emptyFvPatchFields.H"
 #include "gapGasModel.H"
-
+#include "volPointInterpolation.H"
 #include "Time.H"
 #include "regionCoupledOFFBEATFvPatch.H"
 #include "PrimitivePatchInterpolation.H"
@@ -595,6 +595,26 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
     // Mesh volumes
     const scalarField& V(mesh_.V());
 
+    // Current cell volumes: in largeStrainTotLag the mesh is not moved and
+    // mesh_.V() is the undeformed volume, scaled here by J = det(F) so that
+    // the slice area V/(angularFraction*H) is the current area (Cauchy
+    // stress balance). Solvers that move the mesh, and the small-strain
+    // solvers (no J field), use mesh_.V() unchanged.
+    scalarField Vcurrent(V);
+
+    if
+    (
+        !mesh_.foundObject<fvMesh>("referenceMesh")
+     && mesh_.foundObject<volScalarField>("J")
+    )
+    {
+        const volScalarField& J = mesh_.lookupObject<volScalarField>("J");
+        forAll(Vcurrent, cellI)
+        {
+            Vcurrent[cellI] *= J.internalField()[cellI];
+        }
+    }
+
     // Slice type + volumes
     labelList isFuel(nSlices, 0);
     scalarField volumePerSlice(nSlices, 0.0);
@@ -607,23 +627,30 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
 
         isFuel[sliceID] = mapper_->isFuel()[sliceID];
 
-        scalarField Vaddr(V, addr);
+        scalarField Vaddr(Vcurrent, addr);
         volumePerSlice[sliceID] = gSum(Vaddr);
     }
 
    // Slice heights (computed from points)
    scalarField sliceHeights(nSlices, 0.0);
 
-   const vectorField& points = mesh_.points();
+   // Current (deformed) geometry: mesh points + displacement passed to
+   // this function (D for smallStrain and largeStrainTotLag, DD for the
+   // solvers that move the mesh at the start of each time step)
+   const volPointInterpolation& pointInterp = volPointInterpolation::New(mesh_);
+   pointVectorField pointD = pointInterp.interpolate(D);
+   vectorField pointsDeformed(mesh_.points() + pointD.internalField());
+   const vectorField& points = pointsDeformed;
+
    const labelListList& cellPoints = mesh_.cellPoints();
 
    const scalarField z = (points & pinDirection);
    const scalarField r = mag(points - (z*pinDirection));
 
-   scalar fuelTopMaxR(0);
-   scalar fuelTopMinR(0);
-   scalar cladTopMaxR(0);
-   scalar cladTopMinR(0);
+   // Radii of each slice, for the pressure force and the friction
+   // contact area of that slice
+   scalarField sliceMaxR(nSlices, 0.0);
+   scalarField sliceMinR(nSlices, 0.0);
 
    forAll(sliceAddrList, sliceID)
    {
@@ -657,16 +684,8 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
        reduce(rMin, minOp<scalar>());
        reduce(rMax, maxOp<scalar>());
 
-       if (isFuel[sliceID])
-       {
-           fuelTopMaxR = rMax;
-           fuelTopMinR = rMin;
-       }
-       else
-       {
-           cladTopMaxR = rMax;
-           cladTopMinR = rMin;
-       }
+       sliceMaxR[sliceID] = rMax;
+       sliceMinR[sliceID] = rMin;
 
        sliceHeights[sliceID] = zMax - zMin;
    }
@@ -988,7 +1007,12 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
         {
             if (gapWidth_1D[sliceID] < 0.0)
             {
-                const scalar sliceA = 2*pi*fuelTopMaxR*sliceHeights[sliceID];
+                // Contact radius of this slice: outer radius of a fuel
+                // slice, inner radius of a cladding slice
+                const scalar rContact =
+                    isFuel[sliceID] ? sliceMaxR[sliceID] : sliceMinR[sliceID];
+
+                const scalar sliceA = 2*pi*rContact*sliceHeights[sliceID];
 
                 const scalar muEff = min(muOwn_1D[sliceID], muNbr_1D[sliceID]);
 
@@ -1066,8 +1090,8 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
             {
                 springForce_()[sliceID] = -springModulus_*springDisp;
 
-                const scalar rMax = fuelTopMaxR;
-                const scalar rMin = fuelTopMinR;
+                const scalar rMax = sliceMaxR[sliceID];
+                const scalar rMin = sliceMinR[sliceID];
 
                 pressureForce_()[sliceID] =
                     -gapGas.p()*pi*(pow(rMax, 2.0) - pow(rMin, 2.0));
@@ -1076,8 +1100,8 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
             {
                 springForce_()[sliceID] = springModulus_*springDisp;
 
-                const scalar rMax = cladTopMaxR;
-                const scalar rMin = cladTopMinR;
+                const scalar rMax = sliceMaxR[sliceID];
+                const scalar rMin = sliceMinR[sliceID];
 
                 pressureForce_()[sliceID] =
                     gapGas.p()*pi*(pow(rMin, 2.0)) - pFluid*pi*(pow(rMax, 2.0));

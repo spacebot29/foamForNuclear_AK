@@ -122,6 +122,11 @@ void Foam::YoungModulusMatproZircaloy::correct
         }
     }
 
+    // Track out-of-range temperatures
+    label nOutOfRange = 0;
+    scalar TMin = GREAT;
+    scalar TMax = -GREAT;
+
     forAll(addr, i)
     {   
         const label cellI = addr[i];        
@@ -139,8 +144,9 @@ void Foam::YoungModulusMatproZircaloy::correct
         // for rounding errors
         if (Ti < 290 || Ti > 1801)
         {
-            WarningInFunction
-                << "Supplied temperature, " << Ti << ", is out of range 290 < T < 1800 K";
+            nOutOfRange++;
+            TMin = min(TMin, Ti);
+            TMax = max(TMax, Ti);
         }
 
         scalar nominalValue(0.0);
@@ -184,6 +190,16 @@ void Foam::YoungModulusMatproZircaloy::correct
         }
 
         sf[cellI] = nominalValue;
+    }
+
+    if (nOutOfRange > 0)
+    {
+        WarningInFunction
+            << "YoungModulusMatproZircaloy: "
+            << nOutOfRange << " cells out of range [290, 1800] K"
+            << " (Tmin=" << TMin << ", Tmax=" << TMax << ")"
+            << " at time " << mesh_.time().timeName()
+            << endl;
     }
 }
 
