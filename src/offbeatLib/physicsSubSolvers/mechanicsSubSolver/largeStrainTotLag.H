@@ -51,7 +51,8 @@ SourceFiles
     I. Clifford - PSI (Paul Scherrer Institut, Switzerland)
 
 \contribution
-    C. Fiorina - EPFL
+    C. Fiorina - EPFL\n
+    H. Fuentes - PSI (Paul Scherrer Institut, Switzerland)
 
 \date 
     November 2021

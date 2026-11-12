@@ -99,6 +99,7 @@ SourceFiles
 \contribution
     E. Brunetto, C. Fiorina - EPFL\n
     I. Clifford - PSI (Paul Scherrer Institut, Switzerland)\n
+    H. Fuentes - PSI (Paul Scherrer Institut, Switzerland)
 
 \date 
     November 2021

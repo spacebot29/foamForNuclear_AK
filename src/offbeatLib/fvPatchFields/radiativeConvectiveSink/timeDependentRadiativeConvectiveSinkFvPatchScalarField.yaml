@@ -1,0 +1,173 @@
+description: |
+  Heat-sink boundary condition for the solid temperature combining convective
+  and radiative heat transfer, with separate convective and radiative sink
+  temperatures. The convective coefficient, the emissivity and the two sink
+  temperatures can each be given as a static field or as a time table.
+
+  Convection exchanges with the fluid touching the surface (sink
+  $T_{0,conv}$, the surrounding gas), radiation with the surfaces the body
+  sees (sink $T_{0,rad}$, the surrounding wall). In an enclosure where the gas
+  and the wall are not at the same temperature, using a single sink for both
+  is only an approximation; this condition lets the two be given
+  independently. A vacuum is the limiting case ``alpha 0``: only the
+  radiative term remains.
+
+  If only ``T0`` (or ``T0Series``) is given, it is used for both sinks, which
+  reproduces :ref:`radiativeConvectiveSink <radiativeConvectiveSinkFvPatchScalarField>`.
+
+  Derived from radiativeConvectiveSink, following the time-series pattern of
+  :ref:`timeDependentTemperature <timeDependentTemperatureFvPatchScalarField>`.
+
+formulation: |
+  Heat flux leaving the surface:
+
+  $$
+  q'' = h\,(T_w - T_{0,conv}) + \varepsilon\sigma\,(T_w^4 - T_{0,rad}^4)
+  $$
+
+  The radiative term is linearised about the radiative sink,
+  $h_{rad} = \varepsilon\sigma\,(T_w^2 + T_{0,rad}^2)(T_w + T_{0,rad})$, so
+  that the total loss is $\alpha_N (T_w - T_{0,eff})$ with
+
+  $$
+  \alpha_N = h + h_{rad}, \qquad T_{0,eff} = \frac{h\,T_{0,conv} + h_{rad}\,T_{0,rad}}{\alpha_N}
+  $$
+
+  and the wall temperature is the mixed value
+  $T_w = f\,T_{int} + (1 - f)\,T_{0,eff}$ with $f = \alpha_P/(\alpha_P + \alpha_N)$,
+  $\alpha_P$ the conduction coefficient of the boundary cell. With
+  $T_{0,conv} = T_{0,rad}$ this is the single-sink form of
+  radiativeConvectiveSink.
+
+options:
+  - key: alpha
+    type: scalarField
+    required: false
+    description: |
+      Convective heat transfer coefficient $h$ (W/m²/K), ``uniform`` or
+      ``nonuniform``. Required unless ``alphaSeries`` is given.
+
+  - key: alphaSeries
+    type: dict
+    required: false
+    description: |
+      Time table of $h$ (W/m²/K), uniform on the patch. Sub-dictionary with
+      ``values`` (list of ``(time value)`` pairs), ``outOfBounds`` (``clamp``
+      recommended) and ``interpolationScheme`` (default ``linear``). Used
+      instead of ``alpha`` when present.
+
+  - key: emissivity
+    type: scalarField
+    required: false
+    description: |
+      Surface emissivity (0–1), ``uniform`` or ``nonuniform``. Required unless
+      ``emissivitySeries`` is given.
+
+  - key: emissivitySeries
+    type: dict
+    required: false
+    description: |
+      Time table of the emissivity, same sub-dictionary format as
+      ``alphaSeries``. Used instead of ``emissivity`` when present.
+
+  - key: T0convection
+    type: scalarField
+    required: false
+    description: |
+      Convective sink temperature (K), the surrounding gas.
+
+  - key: T0convectionSeries
+    type: dict
+    required: false
+    description: |
+      Time table of the convective sink temperature (K), same format as
+      ``alphaSeries``. Has priority over ``T0convection``.
+
+  - key: T0radiation
+    type: scalarField
+    required: false
+    description: |
+      Radiative sink temperature (K), the surrounding wall.
+
+  - key: T0radiationSeries
+    type: dict
+    required: false
+    description: |
+      Time table of the radiative sink temperature (K), same format as
+      ``alphaSeries``. Has priority over ``T0radiation``.
+
+  - key: T0
+    type: scalarField
+    required: false
+    description: |
+      Shared sink temperature (K), used for each sink whose own keyword
+      (``T0convection[Series]`` or ``T0radiation[Series]``) is absent.
+
+  - key: T0Series
+    type: dict
+    required: false
+    description: |
+      Time table of the shared sink temperature (K), same format as
+      ``alphaSeries``. Used before ``T0`` for a sink without its own keyword.
+
+  - key: kappa
+    type: word
+    required: false
+    default: '"k"'
+    description: |
+      Name of the thermal conductivity field.
+
+  - key: value
+    type: scalarField
+    required: false
+    description: |
+      Initial temperature (K) on the patch.
+
+usage:
+  - title: Separate sinks
+    comment: |
+      Convection to a time-dependent gas temperature, radiation to a wall at
+      a fixed temperature.
+    snippet: |
+      claddingOuterSurface
+      {
+          type            timeDependentRadiativeConvectiveSink;
+          alpha           uniform <value>;   // h [W/m2/K]
+          emissivity      uniform <value>;
+          T0convectionSeries
+          {
+              values #include "$FOAM_CASE/constant/lists/T0convectionList";
+              outOfBounds         clamp;
+              interpolationScheme linear;
+          }
+          T0radiation     uniform <value>;   // [K]
+          value           $internalField;
+      }
+
+  - title: Single sink
+    comment: |
+      Both convection and radiation use ``T0``, as in radiativeConvectiveSink.
+    snippet: |
+      claddingOuterSurface
+      {
+          type            timeDependentRadiativeConvectiveSink;
+          alpha           uniform <value>;
+          emissivity      uniform <value>;
+          T0              uniform <value>;
+          value           $internalField;
+      }
+
+  - title: Radiation only
+    comment: |
+      No medium around the surface (``alpha 0``): only the radiation to the
+      wall remains.
+    snippet: |
+      claddingOuterSurface
+      {
+          type            timeDependentRadiativeConvectiveSink;
+          alpha           uniform 0;
+          emissivity      uniform <value>;
+          T0radiation     uniform <value>;
+          T0convection    uniform <value>;
+          value           $internalField;
+      }

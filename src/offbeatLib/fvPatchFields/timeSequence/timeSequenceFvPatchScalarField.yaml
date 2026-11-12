@@ -1,0 +1,68 @@
+description: |
+  Scalar boundary condition that chains N ≥ 2 boundary conditions in time.
+  Each stage holds any registered scalar boundary condition (``bc``
+  sub-dictionary). Stage $k$ is used while $t <$ ``until`` of that stage
+  (first such stage); the last stage has no ``until`` and runs to the end.
+
+  The condition contains no physics: ``updateCoeffs``, ``evaluate``, the
+  matrix coefficients, the mapping and the output are forwarded to the active
+  stage. Inactive stages are not updated: their internal state (e.g. the
+  lumped nodes of
+  :ref:`timeDependentLumpedFluidSink <timeDependentLumpedFluidSinkFvPatchScalarField>`)
+  stays at its initial value until their stage starts.
+
+admonitions:
+  - kind: note
+    body: |
+      Checked at construction: at least two stages, every stage but the last
+      has ``until``, the last has none, and the ``until`` values strictly
+      increase. One log line per patch when the active stage changes.
+
+options:
+  - key: stages
+    type: list
+    required: true
+    description: |
+      List of named stages ``name { until <t>; bc { type ...; ... } }``, in
+      time order. Stage names are free.
+
+  - key: until
+    type: scalar
+    required: true
+    location: stages/<name>
+    description: |
+      End time of the stage (s). Required for every stage except the last,
+      which must not have it.
+
+  - key: bc
+    type: dict
+    required: true
+    location: stages/<name>
+    description: |
+      Boundary condition of the stage: a complete patch dictionary (``type``
+      and its own keywords, ``value``).
+
+  - key: value
+    type: scalarField
+    required: false
+    description: |
+      Not read: at construction the patch value is taken from the active
+      stage. Written at the output times.
+
+usage:
+  - comment: |
+      Three stages on the cladding outer surface: a lumped liquid sink, a
+      prescribed heat transfer during an intermediate phase, then a lumped
+      gas sink.
+    snippet: |
+      "claddingOuterSurface|cladBottom_.*|cladTop_.*"
+      {
+          type            timeSequence;
+          stages
+          (
+              water    { until <t1>; bc { type timeDependentLumpedFluidSink; fluid liquid; ... value $internalField; } }
+              blowdown { until <t2>; bc { type timeDependentAxialProfileHTC; ... value $internalField; } }
+              gas      {             bc { type timeDependentLumpedFluidSink; fluid gas;    ... value $internalField; } }
+          );
+          value           $internalField;
+      }

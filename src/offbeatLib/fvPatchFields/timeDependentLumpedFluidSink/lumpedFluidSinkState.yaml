@@ -1,0 +1,59 @@
+description: |
+  Writes, every time step, the lumped state of the cladding sink boundary
+  condition
+  :ref:`timeDependentLumpedFluidSink <timeDependentLumpedFluidSinkFvPatchScalarField>`:
+  fluid temperature, crucible temperature, for a liquid the pressure and the
+  saturation temperature, the two convective coefficients $h_r$ and $h_c$ and
+  the emissivity used at that step. It only reads the state of the boundary
+  condition and changes nothing.
+
+  The boundary patches of the temperature field are searched for the first
+  one carrying the sink, applied directly or inside a
+  :ref:`timeSequence <timeSequenceFvPatchScalarField>` wrapper. Three
+  groups of columns are written: ACTIVE (the stage used at the current time),
+  BEFORE and AFTER (the first and the last stage that are a sink). Without a
+  wrapper the single boundary condition is reported in the three groups.
+
+  Output file ``postProcessing/<name>/<startTime>/lumpedFluidSinkState.dat``,
+  one line per time step:
+
+  * 1: time (s)
+  * 2: ``activeBranch``, index of the active ``timeSequence`` stage (2 without a wrapper)
+  * 3–6, 7–10, 11–14: ACTIVE, BEFORE, AFTER: ``Tfluid`` (K), ``Tcrucible`` (K), ``p`` (Pa), ``Tsat`` (K)
+  * 15–16, 17–18, 19–20: ACTIVE, BEFORE, AFTER: ``hRod`` and ``hWall`` (W/m²/K)
+  * 21–23: emissivity of ACTIVE, BEFORE, AFTER
+
+admonitions:
+  - kind: note
+    body: |
+      ``p`` and ``Tsat`` (IAPWS-IF97 Eq. 31 at ``p``) are written only in
+      liquid mode, otherwise ``nan``. The ACTIVE columns are ``nan`` when the
+      active stage is not a sink (e.g. a prescribed heat transfer table).
+      $h_r$ and $h_c$ are the values of the last lumped step of each stage;
+      an inactive stage shows its values at construction, or at the last step
+      it was active.
+
+options:
+  - key: field
+    type: word
+    required: false
+    default: '"T"'
+    description: |
+      Name of the temperature field whose boundary conditions are searched.
+
+usage:
+  - comment: |
+      In the ``functions`` sub-dictionary of ``system/controlDict``. The
+      function object is compiled in ``liboffbeat``; add
+      ``libs ("liboffbeat.so");`` if the solver does not load it.
+    snippet: |
+      functions
+      {
+          lumpedFluidSinkState
+          {
+              type            lumpedFluidSinkState;
+              writeControl    timeStep;
+              writeInterval   1;
+              field           T;
+          }
+      }
