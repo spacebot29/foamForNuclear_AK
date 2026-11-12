@@ -131,7 +131,8 @@ Foam::gapGasModel::gapGasModel
     Y_(),
     Y0_(),
     M_(),
-    M0_()
+    M0_(),
+    commitTimeIndex_(-1)
 {
 }
 
@@ -218,15 +219,28 @@ Foam::gapGasModel::~gapGasModel()
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
 void Foam::gapGasModel::updateVariables()
+{}
+
+
+void Foam::gapGasModel::commitPreviousTimeStep()
 {
-    gasM0_ = gasM_;
-    Y0_ = Y_;
-    M0_ = M_;
+    if (mesh_.time().timeIndex() != commitTimeIndex_)
+    {
+        gasM0_ = gasM_;
+        Y0_ = Y_;
+        M0_ = M_;
+
+        commitTimeIndex_ = mesh_.time().timeIndex();
+    }
 }
 
 
 void Foam::gapGasModel::correctMass()
 {  
+    // The fgr model gives the moles released since the start of the time
+    // step: add them to the gas at its start
+    commitPreviousTimeStep();
+
     // Obtain list of gas components included in the fgr model
     const wordList& gasNames(fgr_.gasComponents());
 

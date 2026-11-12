@@ -446,6 +446,40 @@ Foam::fgrSCIANTIX::fgrSCIANTIX
     Temperature_input.resize(Input_history_points);
     Fissionrate_input.resize(Input_history_points);
     Hydrostaticstress_input.resize(Input_history_points);
+
+    // State advanced by updateVariables (updateSCIANTIXVariables), restored
+    // when the model is called again within a time step
+    addStateField(timeStepNumber_);
+    forAll(grainModes_, i)
+    {
+        addStateField(grainModes_[i]);
+    }
+    addStateField(grainRadius_.primitiveFieldRef());
+    addStateField(Gas_produced_);
+    addStateField(Gas_grain_);
+    addStateField(Gas_grain_solution_);
+    addStateField(Gas_grain_bubbles_);
+    addStateField(Gas_boundary_);
+    addStateField(Gas_released_);
+    addStateField(Effective_burn_up_);
+    addStateField(oxygenMetalRatio_.primitiveFieldRef());
+    addStateField(Helium_produced_);
+    addStateField(Helium_grain_);
+    addStateField(Helium_grain_solution_);
+    addStateField(Helium_grain_bubbles_);
+    addStateField(Helium_boundary_);
+    addStateField(Helium_released_);
+    addStateField(Intragranular_bubble_concentration_);
+    addStateField(Intragranular_bubble_radius_);
+    addStateField(Intergranular_bubble_concentration_);
+    addStateField(Intergranular_atoms_per_bubble_);
+    addStateField(Intergranular_vacancies_per_bubble_);
+    addStateField(Intergranular_bubble_radius_);
+    addStateField(Intergranular_bubble_area_);
+    addStateField(Intergranular_bubble_volume_);
+    addStateField(Intergranular_fractional_coverage_);
+    addStateField(Intergranular_saturation_fractional_coverage_);
+    addStateField(Intergranular_fractional_intactness_);
 }
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
@@ -573,6 +607,12 @@ void Foam::fgrSCIANTIX::correct()
 
     intragranularGasSwelling_.storeOldTimes();
     intergranularGasSwelling_.storeOldTimes();
+
+    // Every call of a time step starts from the state at its start
+    if (startOfStepState())
+    {
+        outerIteration_ = 0;
+    }
 
     if(mesh_.time().value() > time_)
     {
@@ -712,6 +752,9 @@ void Foam::fgrSCIANTIX::correct()
 
 void Foam::fgrSCIANTIX::updateVariables()
 {    
+    // Every call of a time step starts from the state at its start
+    startOfStepState();
+
     if(mesh_.time().value() > time_)
     {
         Time_input[0] = time_/3600;
@@ -865,6 +908,9 @@ void Foam::fgrSCIANTIX::updateVariables()
     oxygenMetalRatio_.correctBoundaryConditions();
     intergranularGasSwelling_.correctBoundaryConditions();
     intragranularGasSwelling_.correctBoundaryConditions();
+
+    // The state now holds the end of the time step
+    stateAdvanced();
 }
 
 

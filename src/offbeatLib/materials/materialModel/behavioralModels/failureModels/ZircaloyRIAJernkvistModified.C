@@ -141,8 +141,9 @@ bool Foam::ZircaloyRIAJernkvistModified::isFailed
         mapper_ = &mesh_.lookupObject<sliceMapper>("sliceMapper");
     }
 
-    phiValue_ *= 1e25;
-    
+    // Fast neutron fluence in n/m2 (the input phi is in 1e25 n/m2)
+    const scalar phi = 1e25*phiValue_;
+
     // Constant reference to the epsilonP field
     const volSymmTensorField& epsilonP(mesh_.lookupObject<volSymmTensorField>("epsilonP"));
     const volSymmTensorField& epsilonEl(mesh_.lookupObject<volSymmTensorField>("epsEl"));
@@ -168,6 +169,11 @@ bool Foam::ZircaloyRIAJernkvistModified::isFailed
         const scalar hoopStrainRate = (DEpsP[cellI].component(symmTensor::YY)
         +(epsilonEl[cellI] - epsilonElOld[cellI]).component(symmTensor::YY)) / currentDeltaT;
 
+        //- f1 and gamma take the log10 of the strain rate. A zero rate (no
+        //  strain change in the step, e.g. at the first step) gives the
+        //  limits of a vanishing rate: f1 = 1 and gamma -> -inf, i.e. f2 = 1
+        const scalar magRate = mag(hoopStrainRate);
+
         //- Base value of the critical hoop strain
         scalar epsf0 = (2.82 + 1.22e-2 * T[cellI]) / 100;
 
@@ -177,23 +183,32 @@ bool Foam::ZircaloyRIAJernkvistModified::isFailed
         scalar f2 = 1;
         scalar f3 = 1;
         //- f1 calculation
-        if(mag(hoopStrainRate) <= 1)
-        {
-            f1 = 0.046 - 0.31*log10(mag(hoopStrainRate));
-            f1=min(1, f1);
-        }
-        else
+        if(magRate > 1)
         {
             f1 = 0.046;
         }
+        else if(magRate > 0)
+        {
+            f1 = 0.046 - 0.31*log10(magRate);
+            f1=min(1, f1);
+        }
 
         //- gamma coefficient
-        scalar gamma = 6.52e-4 + 2.21e-3 * (6+log10(mag(hoopStrainRate))) * (1 - tanh((T[cellI] - 450 )/50));
         const scalar TSS = 99000 * exp(-34523/R*T[cellI]);
         const scalar Cpp = max(0, CH_ - TSS);
 
-        f2 = min(1, 0.01 + 0.99 * exp(- gamma * Cpp));
-        f3 = min(1, 0.05 + 0.95 * exp(-2.89e-24*phiValue_));
+        if(magRate > 0)
+        {
+            scalar gamma = 6.52e-4 + 2.21e-3 * (6+log10(magRate)) * (1 - tanh((T[cellI] - 450 )/50));
+
+            // f2 = 1 for gamma <= 0 (the exponential is then >= 1); not
+            // evaluating it there avoids its overflow at very low rates
+            if(gamma > 0)
+            {
+                f2 = min(1, 0.01 + 0.99 * exp(- gamma * Cpp));
+            }
+        }
+        f3 = min(1, 0.05 + 0.95 * exp(-2.89e-24*phi));
         //hoopStrainLimit_[cellI] = 3 * epsf0 * SRecovery * f1*f2*f3 / (f1*f2 + f1*f3 + f2*f3);
         hoopStrainLimit_[cellI] = 3 * epsf0 * f1*f2*f3 / (f1*f2 + f1*f3 + f2*f3);
     }
@@ -243,7 +258,7 @@ bool Foam::ZircaloyRIAJernkvistModified::isFailed
         const scalar dTSlice = dTSliceAvg[i];
 
         //- List of cladd cells of current axialSlice
-        const labelList addrSlice = mapper_->sliceAddrList()[1];
+        const labelList& addrSlice = mapper_->sliceAddrList()[i];
 
         if(useRimThicknessReductionFactor_)
         {   
@@ -269,7 +284,7 @@ bool Foam::ZircaloyRIAJernkvistModified::isFailed
             criticalValue *= SRecovery;
             forAll(addrSlice, addrI)
             {
-                const label cellI = addr[addrI];
+                const label cellI = addrSlice[addrI];
                 if(dTSlice > 0)
                 {
                     CFP_[cellI] = max(e.component(symmTensor::YY)/criticalValue ,0) > CFP_.oldTime().internalField()[cellI] ? 
@@ -282,7 +297,7 @@ bool Foam::ZircaloyRIAJernkvistModified::isFailed
             // get z of the current axialSlice
             forAll(addrSlice, addrI)
             {
-                const label cellI = addr[addrI];
+                const label cellI = addrSlice[addrI];
                 if(dTSlice > 0)
                 {
                     CFP_[cellI] = max(e.component(symmTensor::YY)/criticalValue ,0) > CFP_.oldTime().internalField()[cellI] ? 

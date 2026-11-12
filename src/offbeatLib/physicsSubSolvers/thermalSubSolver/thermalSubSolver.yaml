@@ -32,7 +32,13 @@ options:
     default: false
     description: |
       Activates the calculation of the enthalpy deposited in the fuel materials
-      (useful for RIA cases).
+      (useful for RIA cases): the field `enthalpy`, the specific enthalpy [J/kg]
+      gained since the start of the simulation. At every time step it is the
+      value at the start of the step plus the mean `Cp` of the step times the
+      temperature change, so it does not depend on the number of iterations.
+      It is read back on a restart (delete it from the restart time directory to
+      start from zero). Only the `solidConduction` solver updates it; with the
+      other thermal solvers it keeps its initial value.
 
 usage:
   - comment: |

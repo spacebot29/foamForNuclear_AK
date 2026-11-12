@@ -1,6 +1,9 @@
 description: |
   Dynamic-mesh variant of ``porosityTransportSolver``. Couples pore migration
   to a mesh motion solver (``displacementLaplacianFvMotionSolver``) to account
-  for the volume changes resulting from porosity redistribution.
+  for the volume changes resulting from porosity redistribution. The mesh
+  (the central hole) moves once per time step, at the first call; repeated
+  calls within a time step (e.g. the Picard sweeps of a GeN-Foam region)
+  leave it as it is.
 
   Inherits all options from ``porosityTransportSolver``.

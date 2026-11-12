@@ -120,6 +120,12 @@ void Foam::neoHookeanMisesPlasticity::correct
     const labelList& addr
 )
 {
+    //- Yield stress at the start of the time step. updateTotalFields adds
+    //  DSigmaY at the end of a call: every call starts again from the start
+    //  value, so that a repeated call within the time step (e.g. a Picard
+    //  sweep of a GeN-Foam region) does not harden the material twice.
+    volScalarField& sigmaY0 = sigmaY_.oldTime();
+
     //- Adjust sigmaY if it is first time (sigmaY = 0.0)
     forAll(addr, addrI)
     {
@@ -134,6 +140,13 @@ void Foam::neoHookeanMisesPlasticity::correct
             stressPlasticStrainSeries_->value(epsilonPEqI[cellI]);
         }
 
+        //- At the first time step the start value is the initial one
+        if (sigmaY0[cellI] == 0.0)
+        {
+            sigmaY0.ref()[cellI] = sigmaY_[cellI];
+        }
+        sigmaY_.ref()[cellI] = sigmaY0[cellI];
+
         const cell& c = mesh_.cells()[cellI];  
 
         forAll(c, faceI)
@@ -147,6 +160,7 @@ void Foam::neoHookeanMisesPlasticity::correct
                 mesh_.boundaryMesh()[patchID].whichFace(c[faceI]);
 
                 scalarField& sigmaYP(sigmaY_.boundaryFieldRef()[patchID]);
+                scalarField& sigmaY0P(sigmaY0.boundaryFieldRef()[patchID]);
                 
                 const scalarField& epsilonPEqP
                 (
@@ -158,6 +172,12 @@ void Foam::neoHookeanMisesPlasticity::correct
                     sigmaYP[faceID] = 
                     stressPlasticStrainSeries_->value(epsilonPEqP[faceID]);
                 }
+
+                if (sigmaY0P[faceID] == 0.0)
+                {
+                    sigmaY0P[faceID] = sigmaYP[faceID];
+                }
+                sigmaYP[faceID] = sigmaY0P[faceID];
             }
         }
     }

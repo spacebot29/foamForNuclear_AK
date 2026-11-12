@@ -36,6 +36,9 @@ Description
     postProcessing/fpRelease/<startTime>/fpRelease.dat
     \endverbatim
 
+    The detection is repeated at every time step until a field is found.
+    If none is found, the function object warns once and writes no data.
+
 Usage
     In controlDict:
     \verbatim
@@ -85,6 +88,9 @@ class fpRelease
 
         //- Species names, populated on the first execute() call
         wordList speciesNames_;
+
+        //- True once the warning that no species was found has been printed
+        bool warnedNoSpecies_;
 
 
     // Private Member Functions

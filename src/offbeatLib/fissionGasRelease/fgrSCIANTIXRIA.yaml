@@ -12,6 +12,9 @@ formulation: |
   Instead, it reads the SCIANTIX internal fields (grain and grain-boundary gas
   inventories) stored during the base irradiation and applies **instantaneous
   release rules** based on burnup, temperature, and damage criteria.
+  When the model is called more than once per time step (e.g. in the Picard
+  sweeps of a GeN-Foam region), every call starts from the inventories at the
+  start of the step.
 
   During each iteration, the model checks whether a fuel cell satisfies one of
   the following conditions:

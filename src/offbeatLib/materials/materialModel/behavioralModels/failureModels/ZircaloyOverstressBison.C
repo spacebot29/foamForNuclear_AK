@@ -116,8 +116,12 @@ bool Foam::ZircaloyOverstressBison::isFailed
             << exit(FatalError); 
         }
 
-        // Take hoop component of the stress
-        const scalarField& sigmaHoop(sigmaCyl.component(symmTensor::YY)->boundaryField()[patchID]);
+        // Take hoop component of the stress on the patch. By value:
+        // component() returns a temporary, which a reference would outlive
+        const scalarField sigmaHoop
+        (
+            sigmaCyl.boundaryField()[patchID].component(symmTensor::YY)
+        );
 
         // Constant reference to the T field
         const scalarField& T(mesh_.lookupObject<volScalarField>("T").boundaryField()[patchID]);

@@ -142,6 +142,15 @@ protected:
     //- Old time molarFraction [-]
     scalarList M0_;        
 
+    //- Time index of the last commit of the old-time values (-1: none yet)
+    label commitTimeIndex_;
+
+    //- Commit the gas of the previous time step as the old-time values
+    //  (gasM0_, Y0_, M0_). Done once per time step, at its first mass
+    //  correction, so that repeated calls within a time step (e.g. the
+    //  Picard sweeps of a GeN-Foam region) all start from the same gas.
+    void commitPreviousTimeStep();
+
     //- Correct the mass fractions to sum to 1
     virtual void correctMassFractions();
     
@@ -291,7 +300,9 @@ public:
     //- Correct the gas thermodynamic properties
     virtual void correct() {}; 
 
-    //- Update variables at the end of time step
+    //- Update variables at the end of time step. The old-time gas is
+    //  committed at the first mass correction of the next time step
+    //  (commitPreviousTimeStep), so this does nothing.
     virtual void updateVariables(); 
         
     // IO

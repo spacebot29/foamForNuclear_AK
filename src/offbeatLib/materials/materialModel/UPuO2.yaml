@@ -6,6 +6,13 @@ description: |
   pore velocity). If not specified in the material dictionary, default models
   are used.
 
+  The number densities of the fuel nuclides (`N_<element>`, `N_<element><A>`
+  and `N_O16`, in 1/cm$^3$) are set in the fuel cells from the composition
+  (`isotopes`, or `enrichment`), `densityFraction` and `theoreticalDensity`.
+  A field present in the start time (a restart) keeps the values read, so the
+  burnup chain continues. To start from the fresh-fuel composition instead,
+  delete these fields from the start time.
+
 options:
   - key: densityModel
     type: word

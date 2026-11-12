@@ -121,6 +121,9 @@ public transportSolver
 
         //- Use direction pore velocity (inverse) for the expansion of central hole
         Switch useDirectionPV_;
+
+        //- Time index of the last mesh update (-1: none yet)
+        label meshUpdateTimeIndex_;
         
     // Private Member Functions
         

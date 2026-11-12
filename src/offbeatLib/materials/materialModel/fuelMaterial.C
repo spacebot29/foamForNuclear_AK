@@ -228,6 +228,19 @@ void Foam::fuelMaterial::initFuelIsotopesField()
     // Compute number density of oxigen nuclides (1/cm3) - this is "OM times" the number density of HM
     const scalar N_O = OM_ * N_HM;
 
+    // A field read from the start time (a restart) keeps its values: the
+    // fresh-fuel number densities are set only in fields that were not read
+    auto readFromStartTime = [this](const volScalarField& N)
+    {
+        return IOobject
+        (
+            N.name(),
+            mesh_.time().timeName(),
+            mesh_,
+            IOobject::NO_READ
+        ).typeHeaderOk<volScalarField>(true);
+    };
+
     // Now create fields for each of this nuclides
     forAll(list_metalsName, i)
     {
@@ -276,10 +289,13 @@ void Foam::fuelMaterial::initFuelIsotopesField()
         const scalar N_el = x_el * N_HM;
 
         // Assign number densities of nuclides per cell (1/cm3)
-        forAll(addr_, k)
+        if (!readFromStartTime(N_element))
         {
-            const label cellI(addr_[k]);
-            N_element[cellI] = N_el;
+            forAll(addr_, k)
+            {
+                const label cellI(addr_[k]);
+                N_element[cellI] = N_el;
+            }
         }
 
         forAll(massNumbers, j)
@@ -302,10 +318,13 @@ void Foam::fuelMaterial::initFuelIsotopesField()
             );
 
             // Assign number densities of nuclides per cell (1/cm3)
-            forAll(addr_, k)
+            if (!readFromStartTime(N_isotope))
             {
-                const label cellI(addr_[k]);
-                N_isotope[cellI] = x_iso * N_el;
+                forAll(addr_, k)
+                {
+                    const label cellI(addr_[k]);
+                    N_isotope[cellI] = x_iso * N_el;
+                }
             }
         }
     }
@@ -321,10 +340,13 @@ void Foam::fuelMaterial::initFuelIsotopesField()
         "zeroGradient"
     );
     // Assign number densities of nuclides per cell (1/cm3)
-    forAll(addr_, k)
+    if (!readFromStartTime(Noxygen))
     {
-        const label cellI(addr_[k]);
-        Noxygen[cellI] = N_O;
+        forAll(addr_, k)
+        {
+            const label cellI(addr_[k]);
+            Noxygen[cellI] = N_O;
+        }
     }
 
     // Carbon field only for carbide-containing fuel (UCO)
