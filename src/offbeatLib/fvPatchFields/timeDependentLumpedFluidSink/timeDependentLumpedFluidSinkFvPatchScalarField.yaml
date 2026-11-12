@@ -1,0 +1,542 @@
+description: |
+  Cladding outer-surface heat-sink boundary condition that predicts online
+  the temperature $T_f(t)$ of the fluid around the rod (a gas mixture or
+  liquid water, keyword ``fluid``) and, optionally, the temperature $T_c(t)$
+  of an insulated crucible, by integrating a coupled 0-D energy balance at
+  every time step. The new temperatures are then applied as the convective
+  and radiative sinks of a Robin condition on the cladding faces.
+
+  The rod temperature and area are taken from the cladding surface itself
+  (area-weighted). Everything else (fluid nature and volume, fill state,
+  crucible material and geometry, coefficients) is read from the patch
+  dictionary, so the model needs no other input.
+
+  * ``fluid gas``: ideal Ar–H₂O mixture of fixed mass (heat capacity
+    $m_g c_{v,mix}(T)$; properties in ``gasMixture.H``).
+  * ``fluid liquid``: pure water at an imposed pressure, constant or a time
+    table, with IAPWS-IF97 properties (heat capacity $m_l c_p(T, p)$, mass
+    fixed at the start; ``waterLiquid.H``).
+  * ``gasScope shared``: one fluid node (and crucible) driven by all the
+    patches of the sink group; ``local``: one node per patch.
+  * ``crucible off``: the fluid exchanges with a fixed wall at
+    ``wallTemperature``, which is also the radiative sink.
+
+  The coefficients $h_r$ (rod–fluid), $h_c$ (fluid–wall) and the emissivity
+  are each a constant, a time table, or computed by the boundary condition:
+  Churchill–Chu free convection in liquid or gas (``churchillChu.H``,
+  ``gasChurchillChu.H``) with an optional curvature factor and own lengths
+  for thermocouple collars, Rohsenow nucleate boiling on the cladding
+  (``rohsenow.H``), and an emissivity from the oxide layer thickness. Gamma
+  heating of the water can be added. The same values are used in the lumped
+  step and in the Robin condition of the step.
+
+  The fields ``hRodFluid`` (and ``rodFluidRegime`` with boiling) can be
+  written for post-processing; the state of the nodes is written by the
+  function object :ref:`lumpedFluidSinkState <lumpedFluidSinkState>`. The
+  condition can be a stage of
+  :ref:`timeSequence <timeSequenceFvPatchScalarField>` (then give
+  ``sinkPatches`` in ``shared`` mode).
+
+formulation: |
+  Lumped nodes, advanced by one implicit (backward) Euler step per time step,
+  with the radiation term $T_c^4$ taken at the previous value (a 2×2 linear
+  system):
+
+  $$
+  C_f(T_f)\,\frac{dT_f}{dt} = h_r A_r (\langle T_{rod}\rangle - T_f) - h_c A_c (T_f - T_c) + Q_\gamma
+  $$
+
+  $$
+  m_w c_w\,\frac{dT_c}{dt} = \varepsilon\sigma A_r (\langle T_{rod}^4\rangle - T_c^4) + h_c A_c (T_f - T_c)
+  $$
+
+  The crucible has no cooling. With ``crucible off``, $T_c$ is replaced by
+  ``wallTemperature``. With a computed $h_r$ (Churchill–Chu), the rod term
+  becomes $\sum_i h_{r,i} A_i (T_i - T_f)$ over the cladding faces.
+
+  On each cladding face the heat flux leaving the solid is
+
+  $$
+  q'' = h_r (T_w - T_f) + \varepsilon\sigma (T_w^4 - T_c^4)
+  $$
+
+  applied as a mixed (Robin) condition with the radiative term linearised,
+  $h_{rad} = \varepsilon\sigma (T_w^2 + T_c^2)(T_w + T_c)$.
+
+  Churchill–Chu: $h = Nu\,k/L$, $Nu = f(Ra, Pr)$,
+  $Ra = g\beta |T_w - T_f| L^3/(\nu\alpha)$, properties at the film
+  temperature $(T_w + T_f)/2$ (or at $T_f$ with ``properties bulk``),
+  coefficients evaluated once per step at the start of the step. Cebeci
+  curvature factor on the cladding faces: $1 + 0.3\,\xi^{0.909}$,
+  $\xi = \sqrt{32}\,Gr_L^{-1/4} L/D$.
+
+  Nucleate boiling (Rohsenow): a face boils when
+  $q_{NB} = \mathrm{Rohsenow}(T_i - T_{sat}(p)) > h_{CC,i}(T_i - T_f)$; the
+  boiling flux is linearised around $T_i$,
+  $q = q_{NB,i} + h_{t,i}(T_b - T_i)$ with $h_{t,i} = 3 q_{NB,i}/(T_i - T_{sat})$,
+  and all of it goes to the water node (subcooled boiling).
+
+  Gamma heating: $Q_\gamma = \mathrm{PCF}\,\langle P\rangle_{\Delta t}\,V \cdot 10^6$
+  (W), with $\langle P\rangle_{\Delta t}$ the exact time average of the
+  reactor power table over the step and $V$ = ``fluidVolume``.
+
+admonitions:
+  - kind: note
+    body: |
+      Liquid-mode diagnostics (warnings printed once per run; the run
+      continues): emissivity > 0 (liquid water is opaque to thermal
+      radiation), fluid temperature ≥ $T_{sat}(p)$, maximum wall temperature
+      > $T_{sat}(p)$ (boiling may start at the wall), fluid temperature
+      outside 273.15–623.15 K (IF97 Region 1). With boiling: $q_{NB}$ above
+      the Zuber–Lienhard critical heat flux, water within 10 K of $T_{sat}$.
+
+  - kind: note
+    body: |
+      The condition writes its node state (``Tgas``, ``Tcrucible``,
+      ``tPrev`` and, for a liquid, ``liquidMass``) in the field files and
+      reads it back at a restart.
+
+  - kind: warning
+    body: |
+      Constraints checked at construction: ``fluid liquid`` needs
+      ``liquidPressure`` or ``liquidPressureSeries``; ``boilingModel``
+      needs ``fluid liquid`` and ``hConvRodFluidModel churchillChu``;
+      ``gammaHeating`` is liquid only; ``ringCorrection`` needs
+      ``hConvRodFluidModel churchillChu``; ``emissivityOxide`` cannot be
+      combined with ``emissivitySeries``; every emissivity lies in [0, 1].
+
+options:
+  - key: fluid
+    type: word
+    required: false
+    default: '"gas"'
+    description: |
+      Nature of the fluid around the rod, ``gas`` or ``liquid``.
+
+  - key: hConvRodFluid
+    type: scalar
+    required: false
+    default: 13
+    description: |
+      Constant rod–fluid coefficient $h_r$ (W/m²/K). Alternative name
+      ``hConvRodGas``. Ignored if ``hConvRodFluidSeries`` is given or
+      ``hConvRodFluidModel churchillChu``.
+
+  - key: hConvRodFluidSeries
+    type: dict
+    required: false
+    description: |
+      Time table of $h_r$: ``values ((t h) ...)``, ``outOfBounds`` (``clamp``
+      recommended), ``interpolationScheme`` (default ``linear``). Evaluated
+      once per step at the current time.
+
+  - key: hConvFluidWall
+    type: scalar
+    required: false
+    default: 13
+    description: |
+      Constant fluid–wall coefficient $h_c$ (W/m²/K); the wall is the
+      crucible, or the fixed wall with ``crucible off``. Alternative name
+      ``hConvGasCrucible``.
+
+  - key: hConvFluidWallSeries
+    type: dict
+    required: false
+    description: |
+      Time table of $h_c$, same format as ``hConvRodFluidSeries``.
+
+  - key: emissivity
+    type: scalar
+    required: false
+    default: 0.8
+    description: |
+      Effective rod–crucible (or rod–wall) emissivity, in [0, 1].
+
+  - key: emissivitySeries
+    type: dict
+    required: false
+    description: |
+      Time table of the emissivity, same format as ``hConvRodFluidSeries``.
+
+  - key: hConvRodFluidModel
+    type: word
+    required: false
+    default: '"input"'
+    description: |
+      ``input`` ($h_r$ from ``hConvRodFluid[Series]``) or ``churchillChu``
+      (one $h_r$ per cladding face, liquid or gas).
+
+  - key: hConvFluidWallModel
+    type: word
+    required: false
+    default: '"input"'
+    description: |
+      ``input`` or ``churchillChu`` (one $h_c$ for the crucible node).
+
+  - key: gasScope
+    type: word
+    required: false
+    default: '"shared"'
+    description: |
+      ``shared``: one fluid node for all the patches of the sink group;
+      ``local``: one node per patch, from its own faces.
+
+  - key: sinkPatches
+    type: list[wordRe]
+    required: false
+    description: |
+      ``shared`` mode only: the sink group is the patches whose name matches
+      this list, instead of the patches whose type is this condition.
+      Required when the condition is inside a wrapper such as
+      ``timeSequence``.
+
+  - key: crucible
+    type: bool
+    required: false
+    default: true
+    description: |
+      Crucible node on, or a fixed wall at ``wallTemperature``.
+
+  - key: wedgeFactor
+    type: scalar
+    required: false
+    default: 14400
+    description: |
+      Full circle divided by the angle of the mesh wedge.
+
+  - key: xH2O
+    type: scalar
+    required: false
+    default: 0
+    description: |
+      Gas only: H₂O mole fraction (0 argon … 1 steam).
+
+  - key: fluidVolume
+    type: scalar
+    required: false
+    default: 5.969e-3
+    description: |
+      Volume of the fluid (m³); for a liquid, the volume at the start.
+      Alternative name ``gasVolume``.
+
+  - key: fillPressure
+    type: scalar
+    required: false
+    default: 7.7555389e5
+    description: |
+      Gas only: fill pressure (Pa); with ``initialTemperature`` it sets the
+      gas mass.
+
+  - key: initialTemperature
+    type: scalar
+    required: false
+    default: 301.15
+    description: |
+      Initial temperature of the fluid and of the crucible (K).
+
+  - key: liquidPressure
+    type: scalar
+    required: false
+    description: |
+      Liquid only, required (or ``liquidPressureSeries``): imposed pressure
+      (Pa).
+
+  - key: liquidPressureSeries
+    type: dict
+    required: false
+    description: |
+      Time table of the liquid pressure (Pa), same format as ``hConvRodFluidSeries``.
+
+  - key: crucibleDensity
+    type: scalar
+    required: false
+    default: 5720
+    description: |
+      Crucible density (kg/m³).
+
+  - key: crucibleCp
+    type: scalar
+    required: false
+    default: 400
+    description: |
+      Crucible specific heat (J/kg/K).
+
+  - key: crucibleInnerRadius
+    type: scalar
+    required: false
+    default: 2.69e-2
+    description: |
+      Crucible inner radius (m); also sets the fluid–wall exchange area.
+
+  - key: crucibleOuterRadius
+    type: scalar
+    required: false
+    default: 3.769e-2
+    description: |
+      Crucible outer radius (m).
+
+  - key: crucibleHeight
+    type: scalar
+    required: false
+    default: 33.1e-2
+    description: |
+      Crucible height (m).
+
+  - key: wallTemperature
+    type: scalar
+    required: false
+    default: 308
+    description: |
+      Fixed wall temperature (K), used only with ``crucible off``.
+
+  - key: writeLog
+    type: bool
+    required: false
+    default: false
+    description: |
+      One log line per time step (t, $T_f$, $T_c$, $h_r$, $h_c$ and, for a
+      liquid, $p$, $T_{sat}$, $m$) and replay lines of the lumped step.
+
+  - key: writeHField
+    type: bool
+    required: false
+    default: '``true`` if ``hConvRodFluidModel churchillChu``, else ``false``'
+    description: |
+      Creates the field ``hRodFluid`` (W/m²/K): the $h_r$ used on each
+      sink face, 0 elsewhere (radiation not included). Output only.
+
+  - key: boilingModel
+    type: word
+    required: false
+    default: '"none"'
+    description: |
+      ``none`` or ``Rohsenow`` (nucleate boiling on the cladding faces).
+
+  - key: Csf
+    type: scalar
+    required: false
+    default: 0.013
+    description: |
+      Rohsenow surface–fluid constant.
+
+  - key: kappa
+    type: word
+    required: false
+    default: '"k"'
+    description: |
+      Name of the thermal conductivity field.
+
+  - key: value
+    type: scalarField
+    required: false
+    description: |
+      Initial temperature on the patch (K).
+
+  - key: form
+    type: word
+    required: false
+    default: '"laminar"'
+    location: churchillChu
+    description: |
+      ``laminar`` (Ra ≤ 1e9) or ``allRa``.
+
+  - key: properties
+    type: word
+    required: false
+    default: '"film"'
+    location: churchillChu
+    description: |
+      ``film``: properties at $(T_w + T_f)/2$; ``bulk``: at $T_f$.
+
+  - key: lengthRod
+    type: scalar
+    required: false
+    location: churchillChu
+    description: |
+      Length $L$ of the rod correlation (m); required with ``hConvRodFluidModel churchillChu``.
+
+  - key: lengthWall
+    type: scalar
+    required: false
+    location: churchillChu
+    description: |
+      Length $L$ of the wall correlation (m); required with ``hConvFluidWallModel churchillChu``.
+
+  - key: curvature
+    type: word
+    required: false
+    default: '"none"'
+    location: churchillChu
+    description: |
+      ``none`` or ``cebeci`` (curvature factor on the cladding faces; warning if ξ > 5).
+
+  - key: diameter
+    type: scalar
+    required: false
+    location: churchillChu
+    description: |
+      Outer cladding diameter (m); required with ``curvature cebeci``.
+
+  - key: pcfFluid
+    type: scalar
+    required: true
+    location: gammaHeating
+    description: |
+      Power coupling factor of the water (W per MW of reactor power per cm³ of water).
+
+  - key: reactorPowerSeries
+    type: dict
+    required: true
+    location: gammaHeating
+    description: |
+      Reactor power $P(t)$ (MW), Function1 table ``values ((t P) ...)``.
+
+  - key: field
+    type: word
+    required: false
+    default: '"oxideThickness"'
+    location: emissivityOxide
+    description: |
+      Oxide thickness field (surfaceScalarField) of the corrosion model; faces
+      of patches without corrosion have $S = 0$.
+
+  - key: values
+    type: list
+    required: true
+    location: emissivityOxide
+    description: |
+      Table ``((S eps) ...)`` of the emissivity versus the oxide thickness
+      $S$ (m), with ``outOfBounds`` and ``interpolationScheme``. Replaces the
+      emissivity face by face, in the Robin condition and in the radiation
+      to the crucible node.
+
+  - key: hFactor
+    type: scalar
+    required: false
+    default: 1
+    location: ringCorrection
+    description: |
+      Factor on the Churchill–Chu $h$ of every ring face.
+
+  - key: shoulderLength
+    type: word
+    required: false
+    default: '"width"'
+    location: ringCorrection
+    description: |
+      Length of the two shoulders: ``width`` (rOuter − rInner) or ``height``
+      (zMax − zMin).
+
+  - key: tolerance
+    type: scalar
+    required: false
+    default: 1e-6
+    location: ringCorrection
+    description: |
+      Geometric tolerance (m) for the face classification.
+
+  - key: rings
+    type: list
+    required: true
+    location: ringCorrection
+    description: |
+      Thermocouple collars ``name { rInner <m>; rOuter <m>; zMin <m>; zMax <m>; }``.
+      The faces of each collar use its own size as Churchill–Chu length
+      (outer face: zMax − zMin; shoulders: see ``shoulderLength``). Written
+      fields ``ringFaceRC``, ``ringKindRL``, ``ringLengthRL``.
+
+usage:
+  - title: Gas, constant coefficients
+    comment: The keywords not shown take their defaults.
+    snippet: |
+      claddingOuterSurface
+      {
+          type               timeDependentLumpedFluidSink;
+          fluid              gas;
+          hConvRodFluid      <value>;
+          hConvFluidWall     <value>;
+          xH2O               <value>;
+          fluidVolume        <value>;
+          fillPressure       <value>;
+          initialTemperature <value>;
+          value              $internalField;
+      }
+
+  - title: Gas, h_r as a time table
+    snippet: |
+      claddingOuterSurface
+      {
+          type               timeDependentLumpedFluidSink;
+          fluid              gas;
+          hConvRodFluidSeries
+          {
+              values ( (t1 h1) (t2 h2) ... );
+              outOfBounds         clamp;
+              interpolationScheme linear;
+          }
+          hConvFluidWall     <value>;
+          xH2O               <value>;
+          fluidVolume        <value>;
+          fillPressure       <value>;
+          initialTemperature <value>;
+          value              $internalField;
+      }
+
+  - title: Liquid water, constant coefficients
+    snippet: |
+      claddingOuterSurface
+      {
+          type               timeDependentLumpedFluidSink;
+          fluid              liquid;
+          hConvRodFluid      <value>;
+          hConvFluidWall     <value>;
+          emissivity         0;
+          fluidVolume        <value>;
+          liquidPressure     <value>;
+          initialTemperature <value>;
+          value              $internalField;
+      }
+
+  - title: Liquid water, Churchill–Chu and nucleate boiling
+    snippet: |
+      claddingOuterSurface
+      {
+          type                timeDependentLumpedFluidSink;
+          fluid               liquid;
+          hConvRodFluidModel  churchillChu;
+          hConvFluidWallModel churchillChu;
+          churchillChu
+          {
+              form        laminar;
+              properties  film;
+              lengthRod   <m>;
+              lengthWall  <m>;
+          }
+          boilingModel        Rohsenow;
+          emissivity          0;
+          fluidVolume         <value>;
+          liquidPressure      <value>;
+          initialTemperature  <value>;
+          value               $internalField;
+      }
+
+  - title: Gas, emissivity from the oxide layer
+    snippet: |
+      claddingOuterSurface
+      {
+          type               timeDependentLumpedFluidSink;
+          fluid              gas;
+          hConvRodFluid      <value>;
+          hConvFluidWall     <value>;
+          emissivityOxide
+          {
+              values ( (S1 eps1) (S2 eps2) ... );
+              outOfBounds         clamp;
+              interpolationScheme linear;
+          }
+          xH2O               <value>;
+          fluidVolume        <value>;
+          fillPressure       <value>;
+          initialTemperature <value>;
+          value              $internalField;
+      }

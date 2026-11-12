@@ -32,8 +32,8 @@ Description
     It contains no physics: every child is built from its 'bc' dictionary
     (any registered scalar BC) and updateCoeffs / evaluate / matrix
     coefficients / mapping / write are forwarded to the active child.
-    Inactive children are not updated: their internal state (e.g. a lumped
-    node integrated in time by the child) stays at its initial value until
+    Inactive children are not updated: their internal state (e.g. the lumped
+    nodes of timeDependentLumpedFluidSink) stays at its initial value until
     their stage starts.
 
     Checks at construction: at least two stages, every stage but the last
@@ -45,13 +45,14 @@ Description
 
 Usage
     \verbatim
-    claddingOuterSurface
+    "claddingOuterSurface|cladBottom_.*|cladTop_.*"
     {
         type            timeSequence;
         stages
         (
-            wet { until <t1>; bc { type timeDependentAxialProfileHTC; ... value $internalField; } }
-            dry {             bc { type timeDependentRadiativeConvectiveSink; ... value $internalField; } }
+            water    { until <t1>; bc { type timeDependentLumpedFluidSink; fluid liquid; ... value $internalField; } }
+            blowdown { until <t2>; bc { type timeDependentAxialProfileHTC; ... value $internalField; } }
+            gas      {             bc { type timeDependentLumpedFluidSink; fluid gas;    ... value $internalField; } }
         );
         value           $internalField;
     }

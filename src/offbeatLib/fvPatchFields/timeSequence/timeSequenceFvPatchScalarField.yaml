@@ -6,9 +6,10 @@ description: |
 
   The condition contains no physics: ``updateCoeffs``, ``evaluate``, the
   matrix coefficients, the mapping and the output are forwarded to the active
-  stage. Inactive stages are not updated: their internal state (e.g. a
-  lumped node integrated in time by the condition) stays at its initial
-  value until their stage starts.
+  stage. Inactive stages are not updated: their internal state (e.g. the
+  lumped nodes of
+  :ref:`timeDependentLumpedFluidSink <timeDependentLumpedFluidSinkFvPatchScalarField>`)
+  stays at its initial value until their stage starts.
 
 admonitions:
   - kind: note
@@ -50,16 +51,18 @@ options:
 
 usage:
   - comment: |
-      Two stages on the cladding outer surface: a prescribed heat transfer
-      table, then convection and radiation to separate sinks.
+      Three stages on the cladding outer surface: a lumped liquid sink, a
+      prescribed heat transfer during an intermediate phase, then a lumped
+      gas sink.
     snippet: |
-      claddingOuterSurface
+      "claddingOuterSurface|cladBottom_.*|cladTop_.*"
       {
           type            timeSequence;
           stages
           (
-              wet { until <t1>; bc { type timeDependentAxialProfileHTC; ... value $internalField; } }
-              dry {             bc { type timeDependentRadiativeConvectiveSink; ... value $internalField; } }
+              water    { until <t1>; bc { type timeDependentLumpedFluidSink; fluid liquid; ... value $internalField; } }
+              blowdown { until <t2>; bc { type timeDependentAxialProfileHTC; ... value $internalField; } }
+              gas      {             bc { type timeDependentLumpedFluidSink; fluid gas;    ... value $internalField; } }
           );
           value           $internalField;
       }
