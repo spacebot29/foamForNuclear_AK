@@ -497,5 +497,6 @@ timeHandling/offbeatTime.C
 
 accelerationSchemes/accelerationSchemes.C
 accelerationSchemes/andersonMixing/andersonMixingSchemes.C
+accelerationSchemes/oscillationRelaxation/oscillationRelaxation.C
 
 LIB = $(FOAM_USER_LIBBIN)/liboffbeat
