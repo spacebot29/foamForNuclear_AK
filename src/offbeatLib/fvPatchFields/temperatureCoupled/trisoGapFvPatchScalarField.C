@@ -263,7 +263,17 @@ Foam::trisoGapFvPatchScalarField::hGap() const
         areaRatio = det(Fp)*mag(inv(Fp)().T() & patch.nf());
     }
 
-    hGap_ = relax_*(hGas + hRad + hContact)*areaRatio + (1 - relax_)*hGap_;
+    const scalarField hNew((hGas + hRad + hContact)*areaRatio);
+
+    // Relaxed against the last value; the first update without a stored or
+    // given value takes the computed conductance
+    forAll(hGap_, i)
+    {
+        hGap_[i] =
+            hGap_[i] > 0
+          ? relax_*hNew[i] + (1 - relax_)*hGap_[i]
+          : hNew[i];
+    }
 
     return (hGap_);
 }
@@ -286,7 +296,6 @@ trisoGapFvPatchScalarField
     emissivityName_("emissivity"),
     gapGasModelName_("gapGas"),
     relax_(1),
-    relaxGapWidth_(1),
     r1_(this->size(),0),
     r2_(this->size(),0)
 {}
@@ -302,14 +311,13 @@ trisoGapFvPatchScalarField
 )
 :
     resistiveGapFvPatchScalarField(ptf, p, iF, mapper),
-    gapWidth_(ptf.gapWidth_),
-    hGap_(ptf.hGap_),
-    R_(ptf.R_),
-    jd_(ptf.jd_),
+    gapWidth_(mapper(ptf.gapWidth_)),
+    hGap_(mapper(ptf.hGap_)),
+    R_(mapper(ptf.R_)),
+    jd_(mapper(ptf.jd_)),
     emissivityName_(ptf.emissivityName_),
     gapGasModelName_(ptf.gapGasModelName_),
-    relax_(ptf.relax_),
-    relaxGapWidth_(ptf.relaxGapWidth_)
+    relax_(ptf.relax_)
 {}
 
 
@@ -328,12 +336,13 @@ trisoGapFvPatchScalarField
     jd_(this->size(), -1),
     emissivityName_(dict.lookupOrDefault<word>("emissivity", "emissivity")),
     gapGasModelName_(dict.lookupOrDefault<word>("gapGasModel", "gapGas")),
-    relax_(dict.lookupOrDefault<scalar>("relax", 1.0)),
-    relaxGapWidth_(dict.lookupOrDefault<scalar>("relaxGapWidth", 1.0))
+    relax_(dict.lookupOrDefault<scalar>("relax", 1.0))
 {
-    if( dict.found("alpha") )
+    // Conductance of this side at the last update (restart), read by
+    // resistiveGap as hGap (or the deprecated alpha)
+    if (dict.found("hGap") || dict.found("alpha"))
     {
-        alpha_gap_ = scalarField("alpha", dict, p.size());
+        hGap_ = alpha();
     }
 
     if( dict.found("jumpDistance") )
@@ -359,8 +368,7 @@ trisoGapFvPatchScalarField
     jd_(ptf.jd_),
     emissivityName_(ptf.emissivityName_),
     gapGasModelName_(ptf.gapGasModelName_),
-    relax_(ptf.relax_),
-    relaxGapWidth_(ptf.relaxGapWidth_)
+    relax_(ptf.relax_)
 {}
 
 
@@ -398,6 +406,7 @@ void Foam::trisoGapFvPatchScalarField::rmap
         refCast<const trisoGapFvPatchScalarField>(ptf);
 
     gapWidth_.rmap(dmptf.gapWidth_, addr);
+    hGap_.rmap(dmptf.hGap_, addr);
     R_.rmap(dmptf.R_, addr);
     jd_.rmap(dmptf.jd_, addr);
 }
@@ -420,7 +429,6 @@ void Foam::trisoGapFvPatchScalarField::updateCoeffs()
 
     if (regionCoupledPatch_.owner())
     {
-        scalarField oldgapwidth = gapWidth_;
         // Update the gap width
         gapWidth_ =
         (
@@ -430,26 +438,6 @@ void Foam::trisoGapFvPatchScalarField::updateCoeffs()
               + patch.regionCoupledPatch().interpolate(nbr.gapWidth())
             )
         ) ;
-
-        forAll(gapWidth_, faceI)
-        {
-            scalar r = 1;
-            if(gapWidth_[faceI] > 5e-5)
-            {
-                r = 1;
-            }
-            else if (gapWidth_[faceI] > 0.5e-5)
-            {
-                r = -0.5e-5/4.5e-5 + relaxGapWidth_*5/4.5 + (1 - relaxGapWidth_)*gapWidth_[faceI]/(4.5e-5);
-            }
-            else
-            {
-                r = relaxGapWidth_;
-            }
-
-            gapWidth_[faceI] = r*gapWidth_[faceI] + (1-r)*oldgapwidth[faceI];
-
-        }
 
         // Update the neighbour gap width
         nbr.gapWidth_ = nbrPatch.regionCoupledPatch().interpolate(gapWidth_);
@@ -495,7 +483,9 @@ void Foam::trisoGapFvPatchScalarField::updateCoeffs()
 
 void Foam::trisoGapFvPatchScalarField::write(Ostream& os) const
 {
-    resistiveGapFvPatchScalarField::write(os);
+    // hGap is the conductance of this side: the interface value (hGap
+    // field) is recomputed from both sides
+    temperatureCoupledFvPatchScalarField::write(os);
 
 #ifdef OPENFOAMFOUNDATION        
     writeEntryIfDifferent<word>(os, "emissivity", "emissivity", emissivityName_);
@@ -503,14 +493,14 @@ void Foam::trisoGapFvPatchScalarField::write(Ostream& os) const
     writeEntry(os, "roughness", R_);
     writeEntry(os, "jumpDistance", jd_);
     writeEntryIfDifferent<scalar>(os, "relax", 1, relax_);
-    writeEntryIfDifferent<scalar>(os, "relaxGapWidth", 1, relaxGapWidth_);
+    writeEntry(os, "hGap", hGap_);
 #elif OPENFOAMESI
     os.writeEntryIfDifferent<word>("emissivity", "emissivity", emissivityName_);
     os.writeEntryIfDifferent<word>("gapGasModel", "gapGas", gapGasModelName_);
     R_.writeEntry("roughness", os);
     jd_.writeEntry("jumpDistance", os);
     os.writeEntryIfDifferent<scalar>("relax", 1, relax_);
-    os.writeEntryIfDifferent<scalar>("relaxGapWidth", 1, relaxGapWidth_);
+    hGap_.writeEntry("hGap", os);
 #endif    
 }
 

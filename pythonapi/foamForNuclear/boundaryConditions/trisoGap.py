@@ -22,10 +22,6 @@ class TrisoGap(FuelRodGap):
         given on both patches. If None, it is computed from the gas
         properties and pressure (FRAPCON).
         (default: None; required: False)
-
-    relaxGapWidth : scalar
-        Relaxation factor for the gap width update.
-        (default: 1; required: False)
     """
 
     def __init__(
@@ -38,8 +34,7 @@ class TrisoGap(FuelRodGap):
             kappa: str="k",
             emissivity: str="emissivity",
             gapGasModel: str="gapGas",
-            relax: float=1,
-            relaxGapWidth: float=1
+            relax: float=1
         ):
         super().__init__(
             value=value,
@@ -53,7 +48,6 @@ class TrisoGap(FuelRodGap):
         )
         self.type = "trisoGap"
         self.jumpDistance = jumpDistance
-        self.relaxGapWidth = relaxGapWidth
 
 
     @property
@@ -67,13 +61,3 @@ class TrisoGap(FuelRodGap):
         if (jumpDistance is not None):
             self.__setitem__('jumpDistance', f"uniform {jumpDistance}")
 
-
-    @property
-    def relaxGapWidth(self):
-        return self._relaxGapWidth
-
-    @relaxGapWidth.setter
-    def relaxGapWidth(self, relaxGapWidth) -> None:
-        check_type("relaxGapWidth", relaxGapWidth, (int, float))
-        self._relaxGapWidth = relaxGapWidth
-        self.__setitem__('relaxGapWidth', relaxGapWidth)
