@@ -62,7 +62,7 @@ solidDirectionMixedFvPatchVectorField::solidDirectionMixedFvPatchVectorField
 :
     directionMixedFvPatchVectorField(ptf, p, iF, mapper),
     limitCoeff_(ptf.limitCoeff_),
-    w_(ptf.w_)
+    w_(mapper(ptf.w_))
 {}
 
 
@@ -88,7 +88,7 @@ solidDirectionMixedFvPatchVectorField::solidDirectionMixedFvPatchVectorField
 :
     directionMixedFvPatchVectorField(ptf, iF),
     limitCoeff_(ptf.limitCoeff_),
-    w_(ptf.size(), 1.0)
+    w_(ptf.w_)
 {
 }
 
@@ -102,6 +102,12 @@ void solidDirectionMixedFvPatchVectorField::autoMap
 )
 {
     directionMixedFvPatchVectorField::autoMap(m);
+
+#ifdef OPENFOAMFOUNDATION
+    m(w_, w_);
+#elif OPENFOAMESI
+    w_.autoMap(m);
+#endif
 }
 
 
@@ -113,6 +119,11 @@ void solidDirectionMixedFvPatchVectorField::rmap
 )
 {
     directionMixedFvPatchVectorField::rmap(ptf, addr);
+
+    const solidDirectionMixedFvPatchVectorField& dmptf =
+        refCast<const solidDirectionMixedFvPatchVectorField>(ptf);
+
+    w_.rmap(dmptf.w_, addr);
 }
 
 
