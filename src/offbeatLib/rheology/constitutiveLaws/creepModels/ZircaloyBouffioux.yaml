@@ -1,0 +1,223 @@
+description: |
+  Bouffioux creep model for zirconium-alloy cladding in dry storage.
+
+  Empirical correlation for the hoop creep strain of heated, internally
+  pressurized cladding tubes, derived from the EDF experiments of
+  Bouffioux [1]. The strain is the sum of a logarithmic primary-creep term and
+  a linear secondary-creep term. Only the hoop component is given by the
+  correlation. The full creep strain tensor is rebuilt with the
+  Prandtl-Reuss flow rule.
+
+  The hoop creep strain (in %) is [1, 2]:
+
+  $$
+  \varepsilon_{\theta} = \varepsilon_0(\sigma_{\theta}, T) \, f_{\varepsilon_0}(\phi t) \, \ln(1 + \nu t) + K(\sigma_{\theta}, T) \, f_K(\phi t) \, t
+  $$
+
+  with
+
+  $$
+  \varepsilon_0 = A_1 \, \sigma_{\theta}^{n_1} \exp\left(-\frac{Q_1}{T}\right),
+  \qquad
+  f_{\varepsilon_0} = P_1 + P_2 \exp\left(-\alpha_p \, \phi t\right)
+  $$
+
+  $$
+  K = A_2 \left[\sinh\left(a_0 \, \sigma_{\theta}\right)\right]^{n_2} \exp\left(-\frac{Q_2}{T}\right),
+  \qquad
+  f_K = S_1 + S_2 \exp\left(-\beta_s \, \phi t\right)
+  $$
+
+  where $\sigma_{\theta}$ is the corrected hoop stress (MPa, see below),
+  $T$ the temperature (K), $\phi t$ the fast fluence (n/cm²) and $t$ the
+  time elapsed since the start of dry storage (h). The increment over a time
+  step is $\varepsilon_{\theta}(t_2) - \varepsilon_{\theta}(t_1)$.
+
+  \table
+      Coefficient | Zircaloy-4 | ZIRLO        | Optimized-ZIRLO
+      nu          | 0.13244    | 5.0          | 0.0601
+      A1          | 20867.2    | 1.0e9        | 1.0e4
+      n1          | 1.986      | 1.61613      | 1.2086
+      Q1          | 13748      | 20348.74     | 11056.3
+      A2          | 1.386e14   | 4.789345e15  | 1.117049e9
+      n2          | 1.715      | 2.62750      | 1.8019
+      Q2          | 27628.7    | 25845.11     | 15000
+      a0          | 0.01453    | 0.003790     | 0.001
+  \endtable
+
+  The fluence coefficients are the Zircaloy-4 values for all materials:
+  $P_1$ = 0.0879, $P_2$ = 0.9121, $\alpha_p$ = 5.722e-22,
+  $S_1$ = 0.00305, $S_2$ = 0.99695, $\beta_s$ = 3.246e-22.
+
+  The ZIRLO and Optimized-ZIRLO coefficients were fitted on unirradiated
+  creep data of Andersson et al. [3]:
+  all 8 curves of Fig. 8(a) for ZIRLO; 4 curves of Figs. 6(b)-(c) for
+  Optimized-ZIRLO (380 °C at 130 and 180 MPa, 400 °C at 60 and 80 MPa).
+
+  **Full creep tensor.** The equivalent creep increment is obtained from
+  the hoop increment and the local deviatoric stress $S_{ij}$:
+
+  $$
+  \Delta \bar{\varepsilon}_c = \frac{2}{3} \, \frac{\bar{\sigma}}{S_{\theta\theta}} \, \Delta \varepsilon_{\theta},
+  \qquad
+  \Delta \varepsilon_{ij} = \frac{3}{2} \, \frac{\Delta \bar{\varepsilon}_c}{\bar{\sigma}} \, S_{ij}
+  $$
+
+  with $\bar{\sigma}$ the von Mises stress.
+
+  **Thin-wall stress correction.** The experimental correlation links the
+  creep measured at the outer surface to the nominal thin-wall hoop stress.
+  OFFBEAT evaluates creep cell by cell with the local stress, which is
+  lower at the outer surface. The local hoop stress is therefore corrected
+  so that, at the outer radius, it equals the thin-wall stress:
+
+  $$
+  \sigma_{\theta}^{corr}(r) = \frac{r_o + r_i}{2 \, r_i} \left( \sigma_{\theta}(r) + P_o \right)
+  $$
+
+  $r_i$ and $r_o$ are the radii of the inner and outer cladding patches and
+  $P_o$ the pressure on the external-pressure patch. These patches are set
+  in ``globalOptions/dryStorage/thinWallCorrection`` (see usage).
+
+  **Stress-state applicability.** The correlation is applied in a cell
+  only if the stress state is close to that of a pressurized tube.
+  Otherwise no creep increment is computed in that cell:
+
+  $$
+  \sigma_{\theta\theta} > 0,
+  \qquad
+  \frac{\sqrt{\sigma_{r\theta}^2 + \sigma_{\theta z}^2 + \sigma_{rz}^2}}{|\sigma_{\theta\theta}|} < \mathrm{shearTolerance},
+  \qquad
+  \frac{\max(|\sigma_{rr}|, |\sigma_{zz}|)}{|\sigma_{\theta\theta}|} < \mathrm{hoopTolerance}
+  $$
+
+  The radial, hoop and axial components are the ``xx``, ``yy`` and ``zz``
+  components of the stress tensor.
+
+  Validity range of the reference correlation (Zircaloy-4): stress
+  55-230 MPa, temperature 350-420 °C, fast fluence 0-9e21 n/cm²,
+  time 0-16000 h [2].
+
+  References
+  ----------
+
+  1.  Bouffioux, Transportation and Interim Storage of PWR's Spent Fuel,
+      EDF technical report HT25-C2005-192/PBF (2005)
+
+  2.  Konarski, Cozzo, Khvostov, Ferroukhi, Spent nuclear fuel in dry
+      storage conditions - current trends in fuel performance modeling,
+      Journal of Nuclear Materials (2021)
+
+  3.  Andersson, Anghel, Jinnestrand, Dry storage of spent nuclear fuel,
+      Proc. 13th Int. Conf. on WWER Fuel Performance, Modelling and
+      Experimental Support, pp. 426-433 (2020)
+
+  4.  Rezchikova, Stuckert, Sievers, Kilger, SPIZWURZ Benchmark Phase 1 -
+      Blind Benchmark Report, GRS-856 (2026)
+
+admonitions:
+  - kind: warning
+    body: |
+      Only for axisymmetric wedge meshes. The run stops if the mesh has no
+      wedge patch.
+  - kind: warning
+    body: |
+      Requires the ``dryStorage`` subdictionary in ``globalOptions``.
+      ``timeStartDryStorage`` must be non-negative and must not be later
+      than the time at which the model is constructed. Use the model only
+      in the dry-storage phase (e.g. switch the creep model at restart).
+  - kind: warning
+    body: |
+      The ZIRLO and Optimized-ZIRLO coefficients have no estimated validity
+      range and need further validation. For Optimized-ZIRLO, the fitted
+      subset of curves was chosen using SPIZWURZ [4] Rod 5, so a comparison
+      with SPIZWURZ is not an independent validation. No ZIRLO rod is
+      included in SPIZWURZ.
+
+options:
+  - key: cladType
+    type: word
+    required: false
+    default: Zircaloy-4
+    description: |
+      Cladding alloy. Selects the coefficient set. If the entry is absent,
+      the reference Zircaloy-4 coefficients are used. Accepted values:
+      - ``ZIRLO``
+      - ``Optimized-ZIRLO``
+
+  - key: shearTolerance
+    type: scalar
+    required: false
+    default: 0.05
+    description: |
+      Maximum ratio of the shear stress magnitude to the hoop stress for
+      the correlation to be applied in a cell. Must be positive. A warning
+      is printed if it is 0.5 or larger.
+
+  - key: hoopTolerance
+    type: scalar
+    required: false
+    default: 0.9
+    description: |
+      Maximum ratio of the largest radial or axial normal stress to the
+      hoop stress for the correlation to be applied in a cell. Must be
+      positive. A warning is printed if it is 1.0 or larger.
+
+  - key: fastFluenceName
+    type: word
+    required: false
+    default: fastFluence
+    description: |
+      Name of the fast neutron fluence field (n/cm²) in the mesh registry.
+
+usage:
+  - comment: |
+      Inside the constitutive law dict (e.g. ``misesPlasticCreep``):
+    snippet: |
+      materials
+      {
+          cladding
+          {
+              // ...
+              constitutiveLaw
+              {
+                  type  misesPlasticCreep;
+                  // ...
+                  creep
+                  {
+                      type             ZircaloyBouffioux;
+                      cladType         "Optimized-ZIRLO";
+                      shearTolerance   0.05;
+                      hoopTolerance    0.9;
+                  }
+              }
+          }
+      }
+
+  - comment: |
+      Required dry-storage options in ``globalOptions`` (``solverDict``).
+      Patch names must match those of the mesh. ``timeStartDryStorage`` is
+      in seconds.
+    snippet: |
+      globalOptions
+      {
+          // ...
+          dryStorage
+          {
+              timeStartDryStorage  0;
+
+              thinWallCorrection
+              {
+                  externalPressure
+                  {
+                      patch  claddingOuter;
+                  }
+
+                  geometry
+                  {
+                      innerPatch  claddingInner;
+                      outerPatch  claddingOuter;
+                  }
+              }
+          }
+      }
