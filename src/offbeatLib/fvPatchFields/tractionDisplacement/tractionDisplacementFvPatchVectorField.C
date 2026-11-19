@@ -79,14 +79,33 @@ tractionDisplacementFvPatchVectorField
     stressName_(tdpvf.stressName_),
     planeStrain_(tdpvf.planeStrain_),
     flatSurface_(tdpvf.flatSurface_),
-    pressureList_(tdpvf.pressureList_),
-    tractionList_(tdpvf.tractionList_),
+    pressureList_(),
+    tractionList_(),
     fixedSpring_(tdpvf.fixedSpring_),
     fixedSpringModulus_(tdpvf.fixedSpringModulus_),
     dashpotModulus_(tdpvf.dashpotModulus_),
     // w_(tdpvf.w_),
     currentTime_(tdpvf.currentTime_)
 {
+    // Deep copy of the tables (autoPtr copy would take them from tdpvf)
+    if (tdpvf.pressureList_.valid())
+    {
+#ifdef OPENFOAMFOUNDATION
+        pressureList_.set(new Function1s::Table<scalar>(tdpvf.pressureList_()));
+#elif OPENFOAMESI
+        pressureList_.reset(new scalarTable(tdpvf.pressureList_()));
+#endif
+    }
+
+    if (tdpvf.tractionList_.valid())
+    {
+#ifdef OPENFOAMFOUNDATION
+        tractionList_.set(new Function1s::Table<vector>(tdpvf.tractionList_()));
+#elif OPENFOAMESI
+        tractionList_.reset(new vectorTable(tdpvf.tractionList_()));
+#endif
+    }
+
     if (mappingRequired)
     {
         if (mapper.hasUnmapped())
@@ -327,7 +346,26 @@ tractionDisplacementFvPatchVectorField
     dashpotModulus_(tdpvf.dashpotModulus_),
     // w_(tdpvf.w_),
     currentTime_(tdpvf.currentTime_)
-{}
+{
+    // Deep copy of the tables (autoPtr copy would take them from tdpvf)
+    if (tdpvf.pressureList_.valid())
+    {
+#ifdef OPENFOAMFOUNDATION
+        pressureList_.set(new Function1s::Table<scalar>(tdpvf.pressureList_()));
+#elif OPENFOAMESI
+        pressureList_.reset(new scalarTable(tdpvf.pressureList_()));
+#endif
+    }
+
+    if (tdpvf.tractionList_.valid())
+    {
+#ifdef OPENFOAMFOUNDATION
+        tractionList_.set(new Function1s::Table<vector>(tdpvf.tractionList_()));
+#elif OPENFOAMESI
+        tractionList_.reset(new vectorTable(tdpvf.tractionList_()));
+#endif
+    }
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //

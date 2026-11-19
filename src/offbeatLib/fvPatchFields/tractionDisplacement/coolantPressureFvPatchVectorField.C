@@ -61,10 +61,26 @@ coolantPressureFvPatchVectorField
 )
 :
     tractionDisplacementFvPatchVectorField(tvtdpvf, p, iF, mapper),
-    coolantPressure_(tvtdpvf.coolantPressure_),
+    coolantPressure_(tvtdpvf.coolantPressure_, mapper),
     mappedPressure_(tvtdpvf.mappedPressure_),
     pName_(tvtdpvf.pName_)
-{}
+{
+    // Deep copy of the table (autoPtr copy would take it from tvtdpvf)
+    if (tvtdpvf.coolantPressureList_.valid())
+    {
+#ifdef OPENFOAMFOUNDATION
+        coolantPressureList_.set
+        (
+            new Function1s::Table<scalar>(tvtdpvf.coolantPressureList_())
+        );
+#elif OPENFOAMESI
+        coolantPressureList_.reset
+        (
+            new scalarTable(tvtdpvf.coolantPressureList_())
+        );
+#endif
+    }
+}
 
 
 coolantPressureFvPatchVectorField::
@@ -158,7 +174,23 @@ coolantPressureFvPatchVectorField
     coolantPressure_(tvtdpvf.coolantPressure_),
     mappedPressure_(tvtdpvf.mappedPressure_),
     pName_(tvtdpvf.pName_)
-{}
+{
+    // Deep copy of the table (autoPtr copy would take it from tvtdpvf)
+    if (tvtdpvf.coolantPressureList_.valid())
+    {
+#ifdef OPENFOAMFOUNDATION
+        coolantPressureList_.set
+        (
+            new Function1s::Table<scalar>(tvtdpvf.coolantPressureList_())
+        );
+#elif OPENFOAMESI
+        coolantPressureList_.reset
+        (
+            new scalarTable(tvtdpvf.coolantPressureList_())
+        );
+#endif
+    }
+}
 
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -169,6 +201,11 @@ void coolantPressureFvPatchVectorField::autoMap
 )
 {
     tractionDisplacementFvPatchVectorField::autoMap(m);
+#ifdef OPENFOAMFOUNDATION
+    m(coolantPressure_, coolantPressure_);
+#elif OPENFOAMESI
+    coolantPressure_.autoMap(m);
+#endif
 }
 
 
@@ -179,6 +216,11 @@ void coolantPressureFvPatchVectorField::rmap
 )
 {
     tractionDisplacementFvPatchVectorField::rmap(ptf, addr);
+
+    const coolantPressureFvPatchVectorField& cpptf =
+        refCast<const coolantPressureFvPatchVectorField>(ptf);
+
+    coolantPressure_.rmap(cpptf.coolantPressure_, addr);
 }
 
 
