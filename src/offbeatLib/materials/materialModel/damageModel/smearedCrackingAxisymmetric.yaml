@@ -18,8 +18,13 @@ description: |
   the r-z plane and use the band width of `smearedCracking` (cell size or
   `characteristicLength`). Each crack type can be switched off in the
   `crackPlanes` dictionary. Transverse cracks are off by default when the
-  mesh is empty along the pin axis (1D, 1.5D) and cannot be switched on
-  there.
+  mesh is empty along the pin axis (1D, 1.5D). Switched on there, a crack
+  in a cell relieves its axial tension while the axial strain stays the
+  one of the slice (`modifiedPlaneStrain`): a tension cut-off standing for
+  the pellet-pellet interfaces and transverse pellet cracks, without
+  localisation along the axis. The band width is the cell height along
+  the axis (or `characteristicLength`); with the default abrupt opening
+  it does not change the result.
 
   The run stops if the mesh has no wedge patch: on 2D r-theta and 3D meshes
   the cracks localise, use `smearedCracking`.
@@ -65,7 +70,8 @@ options:
     description: |
       Allow transverse cracks (normal in the r-z plane, closer to the pin
       axis). Default on if the axial direction is solved (r-z), off
-      otherwise (1D, 1.5D).
+      otherwise (1D, 1.5D), where it can be switched on (tension cut-off
+      of the axial stress of each cell).
 
 usage:
   - comment: |

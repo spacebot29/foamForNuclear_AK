@@ -1,5 +1,5 @@
 description: |
-  Cconstitutive law for the `fastNeutron`-GPLS model (Guisson–Poussard–Le Saux)
+  Constitutive law for the `fastNeutron`-GPLS model (Guisson–Poussard–Le Saux)
   for Zircaloy-4 under RIA loading conditions (also used in ALCYONE; not intended 
   for base irradiation).
 
@@ -26,34 +26,61 @@ options:
     description: |
       Non-physical normalised axial position along the full rod (0 bottom, 1 top).
 
+  - key: stressUpdate
+    type: word
+    required: false
+    default: implicit
+    description: |
+      Stress at which the viscoplastic strain rate of a time step is evaluated.
+      `implicit`: at the stress after the plastic increment (backward Euler return
+      mapping along the flow direction of the elastic trial stress); stable for any
+      time step. `trialStress`: at the elastic trial stress, i.e. before any plastic
+      relaxation. With the very high rate exponent
+      of the law (1/m up to ~78 below ~690 K) it becomes unstable when a time step
+      carries a large plastic increment (increment ~1e18, then a floating-point
+      error, seen in an NSRR FK-1 run).
+
   - key: error
     type: scalar
     required: false
     default: 1e-8
     description: |
-      Newton–Raphson tolerance.
+      Newton–Raphson tolerance on the increment (only with `stressUpdate trialStress`).
 
   - key: max_iter
     type: label
     required: false
     default: 2500
     description: |
-      Maximum Newton–Raphson iterations.
+      Maximum Newton–Raphson iterations (only with `stressUpdate trialStress`).
 
   - key: relax
     type: scalar
     required: false
     default: 0.1
     description: |
-      Relaxation factor for Newton–Raphson iterations.
+      Relaxation factor for Newton–Raphson iterations (only with `stressUpdate trialStress`).
 
   - key: theta
     type: scalar
     required: false
-    default: 1
+    default: 0.5
     description: |
-      Integration scheme parameter (0..1):
-      0 explicit (Forward Euler), 1 implicit (Backward Euler), 0.5 midpoint / Crank–Nicolson.
+      Time-weighting (0..1) of the temperature and of the hardening strain within
+      the time step: 0 start of the step, 1 end of the step, 0.5 midpoint.
+
+  - key: creep
+    type: creep
+    required: true
+    py:
+      type: creep.Creep
+      factory: creep.FromLatestTime
+      imports:
+        - "from . import creep"
+    description: |
+      Creep model added to the viscoplastic strain of the law. The type
+      `fromLatestTime` adds no creep and keeps the creep strain of the
+      previous calculation (e.g. the base irradiation).
 
 usage:
   - comment: |
@@ -75,11 +102,14 @@ usage:
             phi   1;
             zeta  0.5;
 
-            // optional NR / integration controls
-            error    1e-8;
-            max_iter 2500;
-            relax    0.1;
-            theta    1;
+            // optional integration controls
+            stressUpdate implicit;
+            theta        0.5;
+
+            creep
+            {
+                type fromLatestTime;
+            }
           }
         }
 

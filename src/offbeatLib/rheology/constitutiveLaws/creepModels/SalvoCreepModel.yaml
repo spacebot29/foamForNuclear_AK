@@ -1,0 +1,91 @@
+description: |
+  Hyperbolic-sine viscoplastic law for UO2 at high temperature and high
+  strain rate (Salvo et al., J. Nucl. Mater. 456 (2015) 54-67), in its form
+  without pore compressibility (their eq. 9 and 10):
+
+  .. math::
+
+     \dot{\varepsilon}^{cr} = K \exp\left(-\frac{Q}{RT}\right)
+       \sinh\left(\frac{\sigma_{eff}}{\sigma_0}\right),
+     \qquad Q = \max(Q_0,\; Q_1 - Q_2 T)
+
+  with :math:`\sigma_{eff}` the von Mises stress, an isotropic (von Mises)
+  flow rule and no dependence on fission rate, grain size or density.
+  Fitted on strain-rate-controlled compression tests of unirradiated UO2
+  pellets (1100-1700 C, 1e-4 to 1e-1 /s) and checked against 231 creep tests:
+  meant for transients such as RIA, where the power-law creep of MATPRO
+  needs unrealistic stresses (several hundred MPa to GPa) to reach strain
+  rates of 0.01-1 /s. The sinh law caps the stress at about 60-200 MPa at
+  those rates. Outside 1100-1700 C it is an extrapolation; the paper's
+  model with porosity evolution (alpha, beta) is not included.
+
+  The paper prints Q1 - 0.0025 T (kJ/mol), which cannot give its own value
+  of 546 kJ/mol at 1100 C; Q2 = 240 J/mol/K does, and is the default.
+
+  The creep increment is solved implicitly in each cell for the end-of-step
+  stress, since the law is very stiff (sigma0 = 5 MPa).
+
+options:
+  - key: K
+    type: scalar
+    required: false
+    default: 29130
+    description: Pre-exponential factor (1/s).
+
+  - key: sigma0
+    type: scalar
+    required: false
+    default: 5e6
+    description: Reference stress (Pa).
+
+  - key: Q0
+    type: scalar
+    required: false
+    default: 482e3
+    description: Activation energy at high temperature (J/mol).
+
+  - key: Q1
+    type: scalar
+    required: false
+    default: 876e3
+    description: |
+      Low-temperature activation energy Q1 - Q2 T (J/mol); it applies below
+      (Q1 - Q0)/Q2 = 1642 K with the defaults (Peierls-type lattice
+      resistance).
+
+  - key: Q2
+    type: scalar
+    required: false
+    default: 240
+    description: Temperature coefficient of the low-temperature activation energy (J/mol/K).
+
+  - key: relax
+    type: scalar
+    required: false
+    default: 1.0
+    description: |
+      Under-relaxation factor applied to the creep strain increment between
+      outer iterations.
+
+usage:
+  - comment: |
+      Inside the constitutive law dict (e.g. ``misesPlasticCreep``), all
+      parameters at the values of Salvo et al. (2015):
+    snippet: |
+      materials
+      {
+          fuel
+          {
+              // ...
+              constitutiveLaw
+              {
+                  type  misesPlasticCreep;
+                  // ...
+                  creep
+                  {
+                      type    UO2Salvo;
+                      relax   1;
+                  }
+              }
+          }
+      }

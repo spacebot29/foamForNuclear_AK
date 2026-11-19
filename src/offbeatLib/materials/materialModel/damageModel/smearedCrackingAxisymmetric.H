@@ -32,8 +32,9 @@ Description
     the cracking stress. Circumferential (normal close to r) and transverse
     (normal close to the pin axis) cracks follow the principal directions
     in the r-z plane, with the band width of smearedCracking. Each crack
-    type can be switched off; transverse cracks are off when the axial
-    direction is not solved.
+    type can be switched off; transverse cracks are off by default when the
+    axial direction is not solved (1D, 1.5D), where they act on the axial
+    stress of each cell.
 
 \par Documentation
     See smearedCrackingAxisymmetric.yaml for full options reference.

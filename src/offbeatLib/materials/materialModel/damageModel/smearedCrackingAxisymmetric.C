@@ -115,15 +115,17 @@ bool Foam::smearedCrackingAxisymmetric::crackAllowed
         return radialCracks_;
     }
 
-    if (!smearedCracking::crackAllowed(cellI, n))
-    {
-        return false;
-    }
-
-    // Normal in the r-z plane: transverse if closer to the axis than to r
+    // Normal in the r-z plane: transverse if closer to the axis than to r.
+    // With the axis not solved (1D, 1.5D) the crack strain relieves the
+    // axial stress of the cell, the axial strain comes from the slice
     if (mag(n & axis_) > sqrt(0.5))
     {
         return transverseCracks_;
+    }
+
+    if (!smearedCracking::crackAllowed(cellI, n))
+    {
+        return false;
     }
 
     return circumferentialCracks_;
@@ -198,7 +200,7 @@ Foam::smearedCrackingAxisymmetric::smearedCrackingAxisymmetric
         snapBack_ = abruptSnapBack;
     }
 
-    // Transverse cracks only if the axial direction is solved
+    // Transverse cracks by default only if the axial direction is solved
     direction iAxis = 0;
 
     for (direction d = 1; d < vector::nComponents; d++)
@@ -214,11 +216,13 @@ Foam::smearedCrackingAxisymmetric::smearedCrackingAxisymmetric
     transverseCracks_ =
         planesDict.lookupOrDefault<bool>("transverse", axialSolved);
 
+    // Axis not solved: one axial crack strain per cell (no band along the
+    // axis), opening abruptly unless snapBack is given
     if (transverseCracks_ and !axialSolved)
     {
-        FatalErrorInFunction
-            << "crackPlanes transverse needs a solved axial direction; the mesh "
-            << "is empty along the pin axis." << exit(FatalError);
+        Info<< "smearedCrackingAxisymmetric: transverse cracks with the pin "
+            << "axis not solved; band width = cell height along the axis"
+            << endl;
     }
 }
 

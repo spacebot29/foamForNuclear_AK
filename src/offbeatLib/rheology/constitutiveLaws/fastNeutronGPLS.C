@@ -276,6 +276,165 @@ Foam::scalar Foam::fastNeutronGPLS::dF
    return 1 + term1 * dL * theta;
 }
 
+
+Foam::scalar Foam::fastNeutronGPLS::trialStressIncrement
+(
+    const scalar sigmaEq,
+    const scalar Tm,
+    const scalar p0,
+    const scalar deltaT,
+    const word& location
+)
+{
+    // The trial stress is the first estimate: dEpsilonPEq(t) ~ dEpsilonPEq(t+dt)
+    scalar dp = 0;
+
+    scalar i = 0;
+    scalar error = 10;
+
+    do
+    {
+        const scalar F_n = F(sigmaEq, Tm, phiValue_, zetaValue_, p0, dp, deltaT, theta_);
+        const scalar dF_n = dF(sigmaEq, Tm, phiValue_, zetaValue_, p0, dp, deltaT, theta_);
+
+        const scalar dpNew = dp - F_n/dF_n;
+
+        error = mag(dpNew - dp);
+
+        dp = relax_*dpNew + (1 - relax_)*dp;
+
+        i++;
+    } while (error > tol_ && i < maxIter_);
+
+    if (i >= maxIter_)
+    {
+        Info<< "WARNING GPLS INTEGRATOR" << nl
+            << "max iterations for the NR method reached (" << location << ")" << nl
+            << "With a value error of: " << error << nl
+            << "Number of iterations: " << i << nl
+            << "Value of the increment: " << dp << nl << endl;
+    }
+
+    return dp;
+}
+
+
+Foam::scalar Foam::fastNeutronGPLS::implicitResidual
+(
+    const symmTensor& sigmaTrial,
+    const symmTensor& N,
+    const vector& Ci,
+    const scalar mu,
+    const scalar Tm,
+    const scalar p0,
+    const scalar dp,
+    const scalar deltaT
+)
+{
+    // Stress after the plastic increment dp along the trial flow direction
+    const symmTensor sigma = sigmaTrial - 2.0*mu*N*dp;
+    const scalar sigmaEq = sigmaEq_func(cylSig(sigma, Ci), Tm, phiValue_);
+
+    return dp - deltaT*G(sigmaEq, Tm, phiValue_, zetaValue_, p0 + theta_*dp);
+}
+
+
+Foam::scalar Foam::fastNeutronGPLS::implicitIncrement
+(
+    const symmTensor& sigmaTrial,
+    const symmTensor& N,
+    const vector& Ci,
+    const scalar mu,
+    const scalar Tm,
+    const scalar p0,
+    const scalar deltaT,
+    const word& location
+)
+{
+    // Upper bound: the increment that brings the Hill stress to its minimum along
+    // -N. sigmaEq^2 is quadratic in dp: fit it through dp = 0, h and 2h, with h
+    // the increment that unloads a von Mises material completely.
+    const scalar s0 = sigmaEq_func(cylSig(sigmaTrial, Ci), Tm, phiValue_);
+    const scalar h = s0/(3.0*mu);
+
+    const scalar s1 =
+        sigmaEq_func(cylSig(sigmaTrial - 2.0*mu*N*h, Ci), Tm, phiValue_);
+    const scalar s2 =
+        sigmaEq_func(cylSig(sigmaTrial - 4.0*mu*N*h, Ci), Tm, phiValue_);
+
+    const scalar c = (sqr(s2) - 2.0*sqr(s1) + sqr(s0))/(2.0*sqr(h));
+    const scalar b = (sqr(s1) - sqr(s0))/h - c*h;
+
+    scalar dpMax = h;
+    if (c > SMALL*mag(b)/h)
+    {
+        dpMax = max(-b/(2.0*c), 0.0);
+    }
+
+    // The rate is still positive at the lowest stress: no root below the bound
+    if (implicitResidual(sigmaTrial, N, Ci, mu, Tm, p0, dpMax, deltaT) <= 0)
+    {
+        return dpMax;
+    }
+
+    // Newton-Raphson kept inside the bracket [lo, hi], bisection as fall-back.
+    // The residual grows with dp (lower stress, more hardening): one root, and
+    // the increment at the trial stress is above it.
+    const scalar dpTrial = deltaT*G(s0, Tm, phiValue_, zetaValue_, p0);
+
+    scalar lo = 0;
+    scalar hi = min(dpMax, dpTrial);
+    scalar dp = hi;
+
+    const scalar tolDp = 1e-12*dpMax + VSMALL;
+    const scalar delta = 1e-8*dpMax;
+
+    label i = 0;
+    for (; i < 100; i++)
+    {
+        const scalar r = implicitResidual(sigmaTrial, N, Ci, mu, Tm, p0, dp, deltaT);
+
+        if (r > 0)
+        {
+            hi = dp;
+        }
+        else
+        {
+            lo = dp;
+        }
+
+        const scalar dr =
+        (
+            implicitResidual(sigmaTrial, N, Ci, mu, Tm, p0, dp + delta, deltaT) - r
+        )/delta;
+
+        scalar dpNew = dp - r/dr;
+
+        // Also catches a NaN step
+        if (!(dpNew > lo && dpNew < hi))
+        {
+            dpNew = 0.5*(lo + hi);
+        }
+
+        const scalar step = mag(dpNew - dp);
+        dp = dpNew;
+
+        if (step < tolDp || hi - lo < tolDp)
+        {
+            break;
+        }
+    }
+
+    if (i >= 100)
+    {
+        Info<< "WARNING GPLS INTEGRATOR" << nl
+            << "implicit update not converged in 100 iterations (" << location
+            << "), bracket " << lo << " - " << hi << nl << endl;
+    }
+
+    return dp;
+}
+
 /*
 ------ Hill Tensor nota -----
 - Ideally we should modifiy OpenFOAM to add a new class of field... 
@@ -365,11 +524,12 @@ Foam::fastNeutronGPLS::fastNeutronGPLS
     constitutiveLaw(mesh, lawDict),
     creepModel_(creepModel::New(mesh, lawDict)),
     phiValue_(readScalar(lawDict.lookup("phi"))),
-    zetaValue_(readScalar(lawDict.lookup("zeta"))),
+    zetaValue_(lawDict.lookupOrDefault<scalar>("zeta", 0.5)),
     relax_(lawDict.lookupOrDefault<scalar>("relax", 0.1 )),
     theta_(lawDict.lookupOrDefault<scalar>("theta", 0.5)),
     tol_(lawDict.lookupOrDefault<scalar>("error", 1e-8)),
     maxIter_(lawDict.lookupOrDefault<scalar>("max_iter", 2500)),
+    implicit_(true),
     epsilonP_(createOrLookup<symmTensor>(mesh, "epsilonP")),
     DEpsilonP_(createOrLookup<symmTensor>(mesh, "DEpsilonP")),
     epsilonPEq_(createOrLookup<scalar>(mesh, "epsilonPEq")),
@@ -463,6 +623,20 @@ Foam::fastNeutronGPLS::fastNeutronGPLS
         controlDict.lookup("maxMaximumEpsilonPEq") >> maxMaximumEpsilonPEq_;
     }
 
+    const word stressUpdate =
+        lawDict.lookupOrDefault<word>("stressUpdate", "implicit");
+
+    if (stressUpdate == "trialStress")
+    {
+        implicit_ = false;
+    }
+    else if (stressUpdate != "implicit")
+    {
+        FatalIOErrorInFunction(lawDict)
+            << "Unknown stressUpdate " << stressUpdate
+            << ". Valid options: implicit, trialStress" << exit(FatalIOError);
+    }
+
     epsilonP_.oldTime();
     DEpsilonP_.oldTime();
     epsilonPEq_.oldTime();
@@ -549,7 +723,6 @@ void Foam::fastNeutronGPLS::correct
         plasticNI[cellI] = symmTensor::zero;
 
         //Init the equivalent strain increment over the current time step
-        scalar DEpsilonPEq_n = 0;
         DEpsilonPEqI[cellI] = 0.0;
 
         //- Flow ---> Newton-Raphson iteration
@@ -558,49 +731,22 @@ void Foam::fastNeutronGPLS::correct
             // Calculate normal vector / plastic multiplier N = H : (sigma/sigmaEq)
             plasticNI[cellI] += normal_tensor(Tm, phiValue_, sigmaEqH_[cellI], sigmaEff);
 
-            // Initialize Newton-Raphson
-            // If we assume that the time step is small enough 
-            // ---> DEpsilonPEq(t) ~ DEpsilonPEq(t+dt) and DEpsilonPEq(t) is a good first estimation for the Newton-Raphson method
-            //DEpsilonPdEqI[cellI] = DEpsilonPEqOldTimeI[cellI];
-            DEpsilonPEq_n = DEpsilonPEqI[cellI];
-
-            scalar i = 0;
-            scalar error = 10;
-            // Newton Raphson iterations
-            do{    
-                //F
-                scalar F_n = F(sigmaEqH_[cellI], Tm, phiValue_, zetaValue_, 
-                            epsilonPEqOldTimeI[cellI], DEpsilonPEq_n, deltaT, theta_);
-
-                //dF
-                scalar dF_n = dF(sigmaEqH_[cellI], Tm, phiValue_, zetaValue_, 
-                            epsilonPEqOldTimeI[cellI], DEpsilonPEq_n, deltaT, theta_);
-
-                //Newton Raphson estimation
-                // np1 --> n + 1 with n the iteration of the newton rahpson method
-                scalar DEpsilonPEq_np1 = DEpsilonPEq_n - F_n/dF_n;
-
-                // Error d
-                error = mag(DEpsilonPEq_np1 - DEpsilonPEq_n);
-
-                //Update NR estimation with a relaxation factor
-                DEpsilonPEq_n = relax_ * DEpsilonPEq_np1 + (1-relax_) * DEpsilonPEq_n;
-
-                i++;
-            }while(error > tol_ && i < maxIter_);
-
-            if(i >= maxIter_)
+            if (implicit_)
             {
-                Info << "WARNING GPLS INTEGRATOR" << endl;
-                Info << "max iterations for the NR method reached (cell computation)" << endl; 
-                Info << "With a value error of: " << error << endl;
-                Info << "Number of iterations: " << i << endl;
-                Info << "Value of the increment: " << DEpsilonPEq_n << endl;
-                Info << "" << endl;
+                DEpsilonPEqI[cellI] = implicitIncrement
+                (
+                    sigmaEff, plasticNI[cellI], Ci, muI[cellI], Tm,
+                    epsilonPEqOldTimeI[cellI], deltaT, "cell computation"
+                );
             }
-
-            //Update DEpsilonPEq with value obtained with the Newton-Rahpson method
-            DEpsilonPEqI[cellI] = DEpsilonPEq_n;
+            else
+            {
+                DEpsilonPEqI[cellI] = trialStressIncrement
+                (
+                    sigmaEqH_[cellI], Tm, epsilonPEqOldTimeI[cellI], deltaT,
+                    "cell computation"
+                );
+            }
         }
 
         // Update hardening and viscosity with the new epsilon viscoplastic equivalent strain
@@ -713,49 +859,28 @@ void Foam::fastNeutronGPLS::correct
                     plasticNP[faceID] = symmTensor::zero;
 
                     //Init the equivalent strain increment over the current time step
-                    scalar DEpsilonPEq_n = 0;
                     DEpsilonPEqP[faceID] = 0.0;
 
-                    scalar iP = 0;
-                    scalar errorP = 10;
                     if(sigmaEqHP[faceID] > SMALL){
 
                         plasticNP[faceID] += normal_tensor(TPm, phiValue_, sigmaEqHP[faceID], sigmaEffP);
 
-                        // Initialize Newton-Raphson
-                        DEpsilonPEq_n = DEpsilonPEqP[faceID];
-                        do{
-                            //F
-                            scalar F_n = F(sigmaEqHP[faceID], TPm, phiValue_, zetaValue_, 
-                            epsilonPEqOldTimeP[faceID], DEpsilonPEq_n, deltaT, theta_);
-
-                            //dF
-                            scalar dF_n = dF(sigmaEqHP[faceID], TPm, phiValue_, 
-                            zetaValue_, epsilonPEqOldTimeP[faceID], DEpsilonPEq_n, deltaT, theta_);
-
-
-                             //- New estimation
-                            scalar DEpsilonPEq_np1 = DEpsilonPEq_n - F_n/dF_n;
-
-                            errorP = mag(DEpsilonPEq_np1 - DEpsilonPEq_n);
-
-                            //- relaxation
-                            DEpsilonPEq_n = (relax_) * DEpsilonPEq_np1 + (1-relax_) * DEpsilonPEq_n;
-                            
-                            iP++;
-                        }while(errorP > tol_ && iP < maxIter_);
-                        
-                        if(iP >= maxIter_)
+                        if (implicit_)
                         {
-                            Info << "WARNING GPLS INTEGRATOR" << endl;
-                            Info << "max iterations for the NR method reached (patch computation)" << endl; 
-                            Info << "With a value error of: " << errorP << endl;
-                            Info << "Number of iterations: " << iP << endl;
-                            Info << "Value of the increment: " << DEpsilonPEq_n << endl;
-                            Info << "" << endl;
+                            DEpsilonPEqP[faceID] = implicitIncrement
+                            (
+                                sigmaEffP, plasticNP[faceID], Ci, muP[faceID], TPm,
+                                epsilonPEqOldTimeP[faceID], deltaT, "patch computation"
+                            );
                         }
-
-                        DEpsilonPEqP[faceID] = DEpsilonPEq_n;
+                        else
+                        {
+                            DEpsilonPEqP[faceID] = trialStressIncrement
+                            (
+                                sigmaEqHP[faceID], TPm, epsilonPEqOldTimeP[faceID],
+                                deltaT, "patch computation"
+                            );
+                        }
                     }
 
                     LP[faceID] = L(TP, phiValue_, epsilonPEqOldTimeP[faceID]+DEpsilonPEqP[faceID]);

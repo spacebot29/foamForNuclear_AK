@@ -210,6 +210,7 @@ $(constitutiveLaws)/creepModels/ZircaloyLimbackLoca.C
 $(constitutiveLaws)/creepModels/Steel1515TiAim1Tobbe.C
 $(constitutiveLaws)/creepModels/TobbeDINCreepModel.C
 $(constitutiveLaws)/creepModels/MatproCreepModel.C
+$(constitutiveLaws)/creepModels/SalvoCreepModel.C
 $(constitutiveLaws)/creepModels/creepModel.C
 $(constitutiveLaws)/creepModels/linearIrradiationCreepModel.C
 $(constitutiveLaws)/creepModels/ParfumeBufferCreepModel.C

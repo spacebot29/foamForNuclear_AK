@@ -11,6 +11,11 @@ class Creep(FoamForNuclearDict):
 
 
 @ffn_define
+class FromLatestTime(Creep):
+    TYPE: ClassVar[str] = "fromLatestTime"
+
+
+@ffn_define
 class ConstantPrincipalStress(Creep):
     TYPE: ClassVar[str] = "constantPrincipalStress"
     relax: float | int = 1.0
@@ -85,6 +90,16 @@ class UO2Matpro(Creep):
     maxDepsilonCreepEqChange: float | int = 1e15
     maxDepsilonCreepEqChangeFrac: float | int = 1e15
 
+
+@ffn_define
+class UO2Salvo(Creep):
+    TYPE: ClassVar[str] = "UO2Salvo"
+    relax: float | int = 1.0
+    K: float | int = 29130
+    sigma0: float | int = 5e6
+    Q0: float | int = 482e3
+    Q1: float | int = 876e3
+    Q2: float | int = 240
 
 @ffn_define
 class SiCMonolithic(Creep):

@@ -27,7 +27,7 @@ class Elasticity(ConstitutiveLaw):
 @ffn_define
 class FastNeutronGPLS(ConstitutiveLaw):
     """
-    Cconstitutive law for the `fastNeutron`-GPLS model (Guisson–Poussard–Le Saux)
+    Constitutive law for the `fastNeutron`-GPLS model (Guisson–Poussard–Le Saux)
     for Zircaloy-4 under RIA loading conditions (also used in ALCYONE; not intended
     for base irradiation).
 
@@ -51,30 +51,49 @@ class FastNeutronGPLS(ConstitutiveLaw):
         Non-physical normalised axial position along the full rod (0 bottom, 1 top).
         (default: 0.5; required: False)
 
+    stressUpdate : word
+        Stress at which the viscoplastic strain rate of a time step is evaluated.
+        `implicit`: at the stress after the plastic increment (backward Euler return
+        mapping along the flow direction of the elastic trial stress); stable for any
+        time step. `trialStress`: at the elastic trial stress, i.e. before any plastic
+        relaxation. With the very high rate exponent
+        of the law (1/m up to ~78 below ~690 K) it becomes unstable when a time step
+        carries a large plastic increment (increment ~1e18, then a floating-point
+        error, seen in an NSRR FK-1 run).
+        (default: implicit; required: False)
+
     error : scalar
-        Newton–Raphson tolerance.
+        Newton–Raphson tolerance on the increment (only with `stressUpdate trialStress`).
         (default: '1e-8'; required: False)
 
     max_iter : label
-        Maximum Newton–Raphson iterations.
+        Maximum Newton–Raphson iterations (only with `stressUpdate trialStress`).
         (default: 2500; required: False)
 
     relax : scalar
-        Relaxation factor for Newton–Raphson iterations.
+        Relaxation factor for Newton–Raphson iterations (only with `stressUpdate trialStress`).
         (default: 0.1; required: False)
 
     theta : scalar
-        Integration scheme parameter (0..1):
-        0 explicit (Forward Euler), 1 implicit (Backward Euler), 0.5 midpoint / Crank–Nicolson.
-        (default: 1; required: False)
+        Time-weighting (0..1) of the temperature and of the hardening strain within
+        the time step: 0 start of the step, 1 end of the step, 0.5 midpoint.
+        (default: 0.5; required: False)
+
+    creep : creep
+        Creep model added to the viscoplastic strain of the law. The type
+        `fromLatestTime` adds no creep and keeps the creep strain of the
+        previous calculation (e.g. the base irradiation).
+        (required: True)
     """
     TYPE: ClassVar[str] = 'fastNeutronGPLS'
     phi: float | int
     zeta: float | int = 0.5
+    stressUpdate: str = 'implicit'
     error: float | int = 1e-8
     max_iter: int = 2500
     relax: float | int = 0.1
-    theta: float | int = 1.0
+    theta: float | int = 0.5
+    creep: creep.Creep = field(factory=creep.FromLatestTime)
 
 @ffn_define
 class HydrogenGPLS(ConstitutiveLaw):

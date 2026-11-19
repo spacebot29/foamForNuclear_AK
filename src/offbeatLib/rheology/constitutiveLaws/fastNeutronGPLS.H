@@ -127,6 +127,9 @@ protected:
         //- max number of newton rahpson iterations
         scalar maxIter_;
 
+        //- Rate at the updated stress (true) or at the elastic trial stress (false)
+        bool implicit_;
+
         //- Plastic Strain Tensor
         volSymmTensorField& epsilonP_;   
         //- Incremental Plastic Strain tensor
@@ -194,8 +197,46 @@ protected:
         virtual scalar G(const scalar&, const scalar&, const scalar&, const scalar&, const scalar&);
 
         //- Derivative function for the Newton Raphson loop
-        virtual scalar dF(const scalar&, const scalar&, const scalar&, const scalar&, 
+        virtual scalar dF(const scalar&, const scalar&, const scalar&, const scalar&,
         const scalar&, const scalar&, const scalar&, const scalar&);
+
+        //- Equivalent plastic strain increment with the rate taken at the
+        //  elastic trial stress (relaxed Newton-Raphson)
+        scalar trialStressIncrement
+        (
+            const scalar sigmaEq,
+            const scalar Tm,
+            const scalar p0,
+            const scalar deltaT,
+            const word& location
+        );
+
+        //- Residual of the implicit update for the increment dp
+        scalar implicitResidual
+        (
+            const symmTensor& sigmaTrial,
+            const symmTensor& N,
+            const vector& Ci,
+            const scalar mu,
+            const scalar Tm,
+            const scalar p0,
+            const scalar dp,
+            const scalar deltaT
+        );
+
+        //- Equivalent plastic strain increment with the rate taken at the
+        //  updated stress (backward Euler, flow direction of the trial stress)
+        scalar implicitIncrement
+        (
+            const symmTensor& sigmaTrial,
+            const symmTensor& N,
+            const vector& Ci,
+            const scalar mu,
+            const scalar Tm,
+            const scalar p0,
+            const scalar deltaT,
+            const word& location
+        );
 
         //- Disallow default bitwise copy construct
         fastNeutronGPLS(const fastNeutronGPLS&);
