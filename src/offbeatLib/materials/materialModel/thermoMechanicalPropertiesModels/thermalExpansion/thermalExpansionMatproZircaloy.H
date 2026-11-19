@@ -25,7 +25,9 @@ Class
     Foam::thermalExpansionMatproZircaloy
 
 Description
-    Class modelling thermal expansion of UO2 fuel from Matprov11.
+    MATPRO-11 model for the anisotropic thermal expansion of Zircaloy-2 and
+    Zircaloy-4 cladding. The global z direction is treated as axial and the
+    global x and y directions as diametral.
 
 SourceFiles
     thermalExpansionMatproZircaloy.C
@@ -109,7 +111,7 @@ public:
     //- Update thermalExpansion  
     virtual void correct(symmTensorField& sf, const scalarField& T, const labelList& addr) const;
 
-    //- Calculate alpha*T
+    //- Calculate the MATPRO thermal strain at the supplied temperature
     const symmTensor setAlphaT(const scalar& Ti) const;    
 };
 

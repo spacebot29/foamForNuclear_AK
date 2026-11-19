@@ -154,6 +154,7 @@ swelling = $(behavioralModels)/swelling
 $(swelling)/swellingFrapcon.C
 $(swelling)/swellingFeCrAl.C
 $(swelling)/swellingGrowthBisonZircaloy.C
+$(swelling)/swellingGrowthMatproZircaloy.C
 $(swelling)/swellingGrowthGeneralized1515Ti.C
 $(swelling)/swellingGrowthAIM11515Ti.C
 $(swelling)/swellingModel.C

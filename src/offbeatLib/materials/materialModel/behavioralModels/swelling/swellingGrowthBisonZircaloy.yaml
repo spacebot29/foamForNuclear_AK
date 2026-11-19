@@ -25,11 +25,25 @@ options:
     required: false
     default: "ESCORE"
     description: |
-      Cladding type selector used by the model.
+      Cladding metallurgical type, selecting the `A`/`n` correlation
+      coefficients (overriding any `A`/`n` given explicitly). If omitted,
+      `A`/`n` keep their own defaults (or explicit overrides) below. Read
+      from the same `swelling` sub-dictionary as `A`/`n` (or, for older
+      cases without a `swelling` sub-dictionary, from a legacy
+      `swellingModelOptions` sub-dictionary). Valid choices:
+
+      - ``SRA`` - stress relief annealed (Zr2 or Zr4): A=2.18e-21, n=0.845
+      - ``RXA`` - recrystallization annealed (Zr2 or M5): A=1.09e-21, n=0.845
+      - ``PRA`` - partially recrystallization annealed (Zr2): A=1.09e-21, n=0.845
+      - ``ZIRLO`` - stress relief annealed ZIRLO: A=9.7893e-25, n=0.98239
+      - ``ESCORE`` - model from Rashid, default choice: A=3e-20, n=0.794
+      - ``M5`` - model from Gilbon: A=7.013e-21, n=0.81787
+
+      Any other value is a fatal error.
 
 usage:
   - comment: |
-      Example selection of `ZircaloyBison`.
+      Example selection of `ZircaloyBison`, picking coefficients via `cladType`.
     snippet: |
         materials
         {
@@ -41,9 +55,26 @@ usage:
                 {
                     type ZircaloyBison;
                     // fastFluenceName fastFluence;
-                    // A 3e-20;
-                    // n 0.794;
-                    cladType <required>;
+                    cladType ESCORE;
+                }
+            }
+        }
+
+  - comment: |
+      Equivalent, overriding `A`/`n` directly instead of via `cladType`
+      (`cladType` is optional - omit it to use `A`/`n` as given).
+    snippet: |
+        materials
+        {
+            clad
+            {
+                type Zircaloy;
+
+                swelling
+                {
+                    type ZircaloyBison;
+                    A 3e-20;
+                    n 0.794;
                 }
             }
         }

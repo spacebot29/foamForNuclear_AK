@@ -1,5 +1,18 @@
 description: |
-  Class modelling thermal expansion of UO2 fuel from Matprov11.
+  MATPRO-11 anisotropic thermal-expansion model for Zircaloy-2 and
+  Zircaloy-4 cladding. The global z direction is axial; the global x and y
+  directions use the diametral correlation. The returned thermal strain is
+  relative to `Tref`.
+
+  Below 1073 K, the axial and diametral correlations are
+  `epsAx = par1*T - par2` and `epsDia = par3*T - par4`. Between 1073 K and
+  1273 K, each component is linearly interpolated between its alpha- and
+  beta-phase endpoint. At and above 1273 K, the correlations are
+  `epsAx = par5*T - par6` and `epsDia = par5*T - par7`.
+
+  Temperature `T` is in K and strain is dimensionless. The source
+  correlation covers approximately 300 K to the Zircaloy melting point;
+  Offbeat permits extrapolation down to 273 K for thermal contraction.
 
 options:
   - key: par1
@@ -7,43 +20,43 @@ options:
     required: false
     default: 4.441e-6
     description: |
-      Option read by the model.
+      Alpha-phase axial slope [1/K].
   - key: par2
     type: scalar
     required: false
     default: 1.238e-3
     description: |
-      Option read by the model.
+      Alpha-phase axial intercept magnitude [-].
   - key: par3
     type: scalar
     required: false
     default: 6.721e-6
     description: |
-      Option read by the model.
+      Alpha-phase diametral slope [1/K].
   - key: par4
     type: scalar
     required: false
     default: 2.073e-3
     description: |
-      Option read by the model.
+      Alpha-phase diametral intercept magnitude [-].
   - key: par5
     type: scalar
     required: false
     default: 9.7e-6
     description: |
-      Option read by the model.
+      Beta-phase axial and diametral slope [1/K].
   - key: par6
     type: scalar
     required: false
     default: 1.10e-2
     description: |
-      Option read by the model.
+      Beta-phase axial intercept magnitude [-].
   - key: par7
     type: scalar
     required: false
     default: 9.45e-3
     description: |
-      Option read by the model.
+      Beta-phase diametral intercept magnitude [-].
 
 usage:
   - comment: |

@@ -1,6 +1,11 @@
 description: |
-  The `ZircaloyRelap` conductivity model provides a temperature-dependent
-  thermal conductivity correlation for Zircaloy derived from RELAP.
+  The `ZircaloyMatpro` model implements the isotropic MATPRO correlation for
+  the thermal conductivity of Zircaloy-2 and Zircaloy-4:
+
+  `k = par1 + par2*T - par3*T^2 + par4*T^3`,
+
+  where `k` is in W/(m K) and `T` is in K. The historical runtime name
+  `ZircaloyRelap` remains available as an alias.
 
   Parameters can optionally be provided in the `conductivity` sub-dictionary.
   If not provided, the default values embedded in the model are used.
@@ -16,28 +21,28 @@ options:
     required: false
     default: 7.51
     description: |
-      Correlation parameter.
+      Constant coefficient `par1` in W/(m K).
 
   - key: par2
     type: scalar
     required: false
     default: 2.09e-2
     description: |
-      Correlation parameter.
+      Linear-temperature coefficient `par2` in W/(m K^2).
 
   - key: par3
     type: scalar
     required: false
     default: 1.45e-5
     description: |
-      Correlation parameter.
+      Positive magnitude of the quadratic coefficient `par3` in W/(m K^3).
 
   - key: par4
     type: scalar
     required: false
     default: 7.67e-9
     description: |
-      Correlation parameter.
+      Cubic-temperature coefficient `par4` in W/(m K^4).
 
 usage:
   - comment: |
@@ -51,7 +56,7 @@ usage:
 
               conductivity
               {
-                  type ZircaloyRelap;
+                  type ZircaloyMatpro;
 
                   // Optional overrides
                   // par1 7.51;

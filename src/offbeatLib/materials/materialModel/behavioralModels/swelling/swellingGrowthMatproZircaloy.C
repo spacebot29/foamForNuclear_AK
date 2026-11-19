@@ -63,7 +63,7 @@ Foam::swellingGrowthMatproZircaloy::swellingGrowthMatproZircaloy
 :
     swellingModel(mesh, dict, baseDict),
     fastFluenceName_(dict.lookupOrDefault<word>("fastFluenceName", "fastFluence" )),
-    fastFluence_(mesh_.lookupObject<volScalarField>(fastFluenceName_)),
+    fastFluence_(nullptr),
     cW_(dict.lookupOrDefault("coldWork", 0.0)),
     A(1.407e-16),
     par1(240.8),
@@ -108,23 +108,29 @@ void Foam::swellingGrowthMatproZircaloy::correct
     this->delta_epsilonSwelling() : 
     swellingModel::delta_epsilonSwelling();
 
-    symmTensorField& swellingI = epsilonSwelling_.ref();
+    if(fastFluence_ == nullptr)
+    {
+        fastFluence_ = &mesh_.lookupObject<volScalarField>(fastFluenceName_);
+    }
 
-    const scalarField& oldTimeSwellI = 
-    epsilonSwelling_.oldTime().internalField();
+    symmTensorField& swellingI = epsilonSwelling_.ref();
+    const symmTensorField& swellingIOld = epsilonSwelling_.oldTime().internalField();
+
+    const scalarField& fastFluenceI = fastFluence_->internalField();
+    const scalarField& fastFluenceIOld = fastFluence_->oldTime().internalField();
 
     forAll(addr, addrI)
     {
         const label cellI = addr[addrI];
-        
+
         const scalar Ti = T[cellI];
 
-        //- Scale fast fluence from n/cm2/s to n/m2/s
-        const scalar fastFluencei = fastFluence_[cellI]*1e4;
-
+        //- Scale cumulative fast fluence from n/cm2 to n/m2
+        const scalar fastFluencei = fastFluenceI[cellI]*1e4;
+        const scalar fastFluenceiOld = fastFluenceIOld[cellI]*1e4;
 
         scalar temp(0.0);
-                
+
         if(Ti < 40 + 273.15)
         {
             temp = 40 + 273.15;
@@ -137,16 +143,25 @@ void Foam::swellingGrowthMatproZircaloy::correct
         {
             temp = 360 + 273.15;
         }
-        
-        const scalar nominalValue = 
-        A*exp(par1/temp)*pow(fastFluencei, 0.5)*(1 - 3*fz)*(1 + 2*cW_);  
+
+        const scalar nominalValue =
+        A*exp(par1/temp)*pow(fastFluencei, 0.5)*(1 - 3*fz)*(1 + 2*cW_);
+        const scalar nominalValueOld =
+        A*exp(par1/temp)*pow(fastFluenceiOld, 0.5)*(1 - 3*fz)*(1 + 2*cW_);
+
+        scalar swellIncrement = nominalValue - nominalValueOld;
 
         // Perturb for sensitivity analysis
-        nominalValue = nominalValue * F.value() + delta.value(); 
+        swellIncrement = swellIncrement * F.value() + delta.value();
 
-        swellingI[cellI] = oldTimeSwellI[cellI];  
+        swellingI[cellI] = swellingIOld[cellI];
 
-        swellingI[cellI] += nominalValue;
+        // Irradiation growth is assumed to act along the global z (tube) axis
+        // while conserving volume. The x and y increments therefore provide
+        // the transverse contraction associated with the axial growth.
+        swellingI[cellI].xx() += -(1 - pow((1 + swellIncrement), -0.5));
+        swellingI[cellI].yy() += -(1 - pow((1 + swellIncrement), -0.5));
+        swellingI[cellI].zz() += swellIncrement;
     }
 }
 

@@ -271,7 +271,9 @@ class UPuO2Matpro(ThermalExpansion):
 @ffn_define
 class ZircaloyMatpro(ThermalExpansion):
     """
-    Class modelling thermal expansion of UO2 fuel from Matprov11.
+    MATPRO-11 anisotropic thermal-expansion model for Zircaloy-2 and
+    Zircaloy-4 cladding. The global z direction is axial; the global x and y
+    directions use the diametral correlation.
 
     Options (inherited)
     -------------------
