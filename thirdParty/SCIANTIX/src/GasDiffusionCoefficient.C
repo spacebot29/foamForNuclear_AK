@@ -44,6 +44,17 @@ double GasDiffusionCoefficient(double temperature, double fission_rate)
         break;
       }
 
+    case 3 :
+      {
+        // from [1], with the original irradiation-enhanced term d2 (case 1 uses 4 x d2)
+        double d1 = 7.6e-10 * exp(- 4.86e-19 / (Cons_bolt * temperature));
+        double d2 = 1.41e-25 * sqrt(fission_rate) * exp(- 1.91e-19 / (Cons_bolt * temperature));
+        double d3 = 2.0e-40 * fission_rate;
+
+        diffusion_coefficient = d1 + d2 + d3;
+        break;
+      }
+
     case 2 :
       // effective diffusion coefficient from [2]
       diffusion_coefficient = std::max(5.0e-08 * exp(- 40262.0 / temperature), 1e-25);
