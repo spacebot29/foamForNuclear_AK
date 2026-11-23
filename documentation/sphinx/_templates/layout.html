@@ -2,6 +2,9 @@
 
 {% block extrahead %}
 {{ super() }}
+{%- if 'name="description"' not in (metatags or '') %}
+<meta name="description" content="{{ default_description|e }}">
+{%- endif %}
 <script>
   window.FFN_DOC_VARIANT = {{ "\"ai\"" if ai_enhanced else "\"standard\"" }};
 </script>
