@@ -206,8 +206,46 @@ def _overlay_ai_usersguide(app, docname, source):
         )
 
 
+# ---------------------------------------------------------------------------
+# Search engines
+# ---------------------------------------------------------------------------
+# Every page is published four times (stable|latest x standard|ai). All copies
+# declare the stable/standard page as canonical (Sphinx emits
+# <link rel="canonical"> from html_baseurl), so search engines index and rank
+# a single copy. Pages without their own ".. meta:: :description:" get the
+# default description below (see _templates/layout.html).
+
+html_baseurl = "https://foamfornuclear.gitlab.io/foamForNuclear/stable/standard/"
+html_context["default_description"] = (
+    "Documentation of foamForNuclear, the OpenFOAM-based multiphysics platform "
+    "for nuclear reactor analysis that includes GeN-Foam (reactor multiphysics) "
+    "and OFFBEAT (fuel performance)."
+)
+
+
+def _write_sitemap(app, exception):
+    """Write sitemap.xml for the canonical (stable/standard) build only."""
+    if exception is not None or app.builder.format != "html":
+        return
+    if AI_ENHANCED or DEPLOY_BRANCH != "stable":
+        return
+    from xml.sax.saxutils import escape
+
+    urls = [
+        html_baseurl + app.builder.get_target_uri(doc)
+        for doc in sorted(app.env.found_docs)
+    ]
+    with open(_Path(app.outdir) / "sitemap.xml", "w", encoding="utf-8") as f:
+        f.write('<?xml version="1.0" encoding="UTF-8"?>\n')
+        f.write('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
+        for url in urls:
+            f.write(f"  <url><loc>{escape(url)}</loc></url>\n")
+        f.write("</urlset>\n")
+
+
 def setup(app):
     app.add_js_file('filter-table.js')
     app.add_js_file('version_switch.js')
+    app.connect('build-finished', _write_sitemap)
     if AI_ENHANCED:
         app.connect('source-read', _overlay_ai_usersguide)
