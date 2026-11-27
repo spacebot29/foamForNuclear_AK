@@ -95,7 +95,7 @@ plt.savefig('results')
 with open("results", "w") as f:
     f.write(f"Maximum difference OFFBEAT vs TRACE: {maxTempDifference:.6f} K\n")
 
-baselineMaxTempDifference = 3.985280
+baselineMaxTempDifference = 3.912637
 maxAllowedDifference = 10.0  # K, physically-set ceiling
 snapshotTol = 0.01  # K, absolute
 

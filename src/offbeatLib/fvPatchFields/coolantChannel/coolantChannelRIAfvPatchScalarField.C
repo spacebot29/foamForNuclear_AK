@@ -241,6 +241,71 @@ scalar coolantChannelRIAfvPatchScalarField::computeTransitionDecay
 }
 
 
+scalar coolantChannelRIAfvPatchScalarField::postCrisisHeatFlux
+(
+    const label faceI,
+    const scalar Tw,
+    const scalar T0,
+    const scalar p,
+    const scalar plateHeight
+) const
+{
+    const scalar Tsat = IF97::Tsat97(p);
+    const scalar TCHF = Tsat + onbdTBessiron_;
+
+    if (Tw >= TCHF)
+    {
+        // Film boiling correction: linearly decreases from initial
+        // value to 1 over filmBoilingRIACorrectionDuration_ s.
+        const scalar fbCorr = max
+        (
+            1.0,
+            filmBoilingRIACorrection_
+          - (filmBoilingRIACorrection_ - 1.0)
+          / filmBoilingRIACorrectionDuration_
+          * filmBoilingTimeOld_[faceI]
+        );
+
+        // Unified post-crisis formula: Bessiron exponential with a live
+        // film boiling floor.  Above TLeidenfrost the exponential is
+        // negligible and the formula reduces to the corrected Sakurai film
+        // boiling heat flux.
+        const scalar qFilmTw =
+            filmBoiling_.compute(T0, Tw, p, 0.0, 0.0, coolant_.DH())
+          * fbCorr * (Tw - Tsat);
+
+        return
+            qFilmTw
+          + (qCHF_[faceI] - qFilmTw)
+          * exp(-kBessiron_[faceI]*sqr(Tw - TCHF));
+    }
+    else if (Tw > Tsat)
+    {
+        // Tsat < Tw < TCHF: linear interpolation in q.
+        //
+        // The Bessiron formula gives q ≈ qCHF at Tw = TCHF, but
+        // still ≈ qCHF just above Tsat (exp factor ≈ 1 there),
+        // while NC gives a much smaller q at Tsat.  This
+        // discontinuity causes oscillation when Tw crosses Tsat.
+        // Bridging with a linear ramp makes q(Tw) continuous:
+        //   q(TCHF) = qCHF  (matches Bessiron from above)
+        //   q(Tsat) = q_NC(Tsat)  (matches NC from below)
+        const scalar hNC_atTsat =
+            singlePhase_.compute(T0, Tsat, p, 0.0, plateHeight);
+        const scalar qNC_atTsat =
+            hNC_atTsat * max(Tsat - T0, SMALL);
+
+        const scalar frac =
+            (Tw - Tsat) / max(TCHF - Tsat, SMALL);
+
+        return qNC_atTsat + frac*(qCHF_[faceI] - qNC_atTsat);
+    }
+
+    // Natural convection after liquid contact
+    return singlePhase_.compute(T0, Tw, p, 0.0, plateHeight)*(Tw - T0);
+}
+
+
 // * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * * //
 
 coolantChannelRIAfvPatchScalarField::coolantChannelRIAfvPatchScalarField
@@ -257,6 +322,7 @@ coolantChannelRIAfvPatchScalarField::coolantChannelRIAfvPatchScalarField
     coolant_(p.size()),
     h_(p.size(), 0.0),
     alpha_(p.size(), 0.0),
+    Tref_(p.size(), 0.0),
     relax_(1.0),
     timeCheck_(0.0),
     heatFlux_(p.size(), 0.0),
@@ -302,6 +368,7 @@ coolantChannelRIAfvPatchScalarField::coolantChannelRIAfvPatchScalarField
     coolant_(dict, p.size(), false, false, false),
     h_(p.size(), 0.0),
     alpha_(p.size(), 0.0),
+    Tref_(p.size(), 0.0),
     relax_(dict.lookupOrDefault<scalar>("relax", 1)),
     timeCheck_(0.0),
     heatFlux_(p.size(), 0.0),
@@ -389,6 +456,7 @@ coolantChannelRIAfvPatchScalarField::coolantChannelRIAfvPatchScalarField
         );
 
     coolant_.updateBoundaryInputs(userTime);
+    Tref_ = coolant_.T0();
     faceHeights_ = calculateFaceHeights();
     validateGeometry();
 
@@ -415,6 +483,7 @@ coolantChannelRIAfvPatchScalarField::coolantChannelRIAfvPatchScalarField
     coolant_(ptf.coolant_),
     h_(ptf.h_),
     alpha_(ptf.alpha_),
+    Tref_(ptf.Tref_),
     relax_(ptf.relax_),
     timeCheck_(ptf.timeCheck_),
     heatFlux_(ptf.heatFlux_),
@@ -452,6 +521,7 @@ coolantChannelRIAfvPatchScalarField::coolantChannelRIAfvPatchScalarField
     coolant_(ptf.coolant_),
     h_(ptf.h_),
     alpha_(ptf.alpha_),
+    Tref_(ptf.Tref_),
     relax_(ptf.relax_),
     timeCheck_(ptf.timeCheck_),
     heatFlux_(ptf.heatFlux_),
@@ -527,6 +597,11 @@ void coolantChannelRIAfvPatchScalarField::updateCoeffs()
     const scalar plateHeight = max(sum(faceHeights_), SMALL);
 
     const scalarField alphaPrev = alpha_;
+    const scalarField TrefPrev = Tref_;
+    const scalarField Tint = patchInternalField();
+
+    // Heat transfer regime of each face (debug output)
+    labelList regime(h_.size(), -1);
 
     forAll(h_, i)
     {
@@ -541,6 +616,8 @@ void coolantChannelRIAfvPatchScalarField::updateCoeffs()
         const bool postCrisis =
             vaporizedThicknessOld_[i] >= thicknessBessironRIA_;
 
+        Tref_[i] = T0;
+
         if (!postCrisis)
         {
             if (userTime < pulseStartTime_)
@@ -548,6 +625,7 @@ void coolantChannelRIAfvPatchScalarField::updateCoeffs()
                 // Pre-pulse steady state: use single-phase NC and keep the
                 // conduction clock at zero so it starts fresh at pulse onset.
                 conductionTime_[i] = SMALL;
+                regime[i] = 0;
                 h_[i] = singlePhase_.compute(T0, TCHF, p, 0.0, plateHeight);;
                 alpha_[i] =
                     (1.0 - relax_)*alphaPrev[i]
@@ -575,13 +653,25 @@ void coolantChannelRIAfvPatchScalarField::updateCoeffs()
                        *conductionTime_[i]
                     );
 
-                if (Tw < TCHF)
+                // Wall temperature with the conduction HTC: above TCHF the
+                // wall is clamped at TCHF (vaporizing). Deciding from the
+                // solid side keeps Tw continuous across the switch
+                const scalar TwCond =
+                    (alphaP[i]*Tint[i] + hCond*T0)/(alphaP[i] + hCond);
+
+                if (TwCond < TCHF)
                 {
                     // Pre-crisis: transient conduction in stagnant water
+                    regime[i] = 1;
                     h_[i] = hCond;
+
+                    // No relaxation when leaving the clamp (Tref was TCHF)
+                    const scalar alphaCond = alphaP[i]/(alphaP[i] + h_[i]);
+
                     alpha_[i] =
-                        (1.0 - relax_)*alphaPrev[i]
-                      + relax_*(alphaP[i] / (alphaP[i] + h_[i]));
+                        TrefPrev[i] < TCHF
+                      ? (1.0 - relax_)*alphaPrev[i] + relax_*alphaCond
+                      : alphaCond;
                 }
                 else
                 {
@@ -589,8 +679,9 @@ void coolantChannelRIAfvPatchScalarField::updateCoeffs()
                     // Use the heat flux at Tw = TCHF (not the previous-step heatFlux_,
                     // which may be elevated due to relaxation) so that the vaporization
                     // integral is consistent with the clamped wall temperature.
-                    const scalar qAtTCHF =
-                        alphaP[i] * (patchInternalField()()[i] - TCHF);
+                    regime[i] = 2;
+
+                    const scalar qAtTCHF = alphaP[i]*(Tint[i] - TCHF);
 
                     vaporizedThickness_[i] = computeVaporizedThickness
                     (
@@ -603,20 +694,15 @@ void coolantChannelRIAfvPatchScalarField::updateCoeffs()
                         qCHF_[i] = qAtTCHF;
                     }
 
-                    // Drive wall toward TCHF.
-                    // h_equiv is the HTC that makes Twall = TCHF exactly:
-                    //   alpha*T_int + (1-alpha)*T0 = TCHF
-                    //   => h_equiv = alphaP*(T_int - TCHF)/(TCHF - T0)
+                    // Wall fixed at TCHF (alpha = 0, Tref = TCHF); h_ is the
+                    // equivalent HTC h*(TCHF - T0) = alphaP*(T_int - TCHF)
                     h_[i] = max
                     (
-                        alphaP[i]
-                      * (patchInternalField()()[i] - TCHF)
-                      / max(TCHF - T0, SMALL),
+                        alphaP[i]*(Tint[i] - TCHF)/max(TCHF - T0, SMALL),
                         SMALL
                     );
-                    alpha_[i] =
-                        (1.0 - relax_)*alphaPrev[i]
-                      + relax_*(alphaP[i] / (alphaP[i] + h_[i]));
+                    alpha_[i] = 0.0;
+                    Tref_[i] = TCHF;
                 }
             }
         }
@@ -651,12 +737,14 @@ void coolantChannelRIAfvPatchScalarField::updateCoeffs()
                 );
             }
 
+            const scalar q = postCrisisHeatFlux(i, Tw, T0, p, plateHeight);
+
             if (Tw > Tsat)
             {
                 if (Tw >= TCHF)
                 {
-                    // Film boiling correction: linearly decreases from initial
-                    // value to 1 over filmBoilingRIACorrectionDuration_ s.
+                    regime[i] = 3;
+
                     const scalar fbCorr = max
                     (
                         1.0,
@@ -674,79 +762,68 @@ void coolantChannelRIAfvPatchScalarField::updateCoeffs()
                         )
                       * fbCorr * leidenfrostdTBessiron_;
 
-                    // Unified post-crisis formula: Bessiron exponential with
-                    // a live film boiling floor.  Above TLeidenfrost the
-                    // exponential is negligible and the formula reduces to the
-                    // corrected Sakurai film boiling heat flux.
-                    const scalar qFilmTw =
-                        filmBoiling_.compute
-                        (
-                            T0, Tw, p, 0.0, 0.0, coolant_.DH()
-                        )
-                      * fbCorr * (Tw - Tsat);
-
-                    const scalar qTB =
-                        qFilmTw
-                      + (qCHF_[i] - qFilmTw)
-                      * exp(-kBessiron_[i]*sqr(Tw - TCHF));
-
-                    // Use (Tw - T0) as the driving delta-T so that h stays
-                    // finite as Tw approaches Tsat (T0 < Tsat always).
-                    h_[i] = qTB / max(Tw - T0, SMALL);
-
                     // fbCorr decays from the moment of crisis onward
                     filmBoilingTime_[i] = filmBoilingTimeOld_[i] + deltaT;
                 }
                 else
                 {
-                    // Tsat < Tw < TCHF: linear interpolation in q.
-                    //
-                    // The Bessiron formula gives q ≈ qCHF at Tw = TCHF, but
-                    // still ≈ qCHF just above Tsat (exp factor ≈ 1 there),
-                    // while NC gives a much smaller q at Tsat.  This
-                    // discontinuity causes oscillation when Tw crosses Tsat.
-                    // Bridging with a linear ramp makes q(Tw) continuous:
-                    //   q(TCHF) = qCHF  (matches Bessiron from above)
-                    //   q(Tsat) = q_NC(Tsat)  (matches NC from below)
-                    const scalar hNC_atTsat =
-                        singlePhase_.compute(T0, Tsat, p, 0.0, plateHeight);
-                    const scalar qNC_atTsat =
-                        hNC_atTsat * max(Tsat - T0, SMALL);
-
-                    const scalar frac =
-                        (Tw - Tsat) / max(TCHF - Tsat, SMALL);
-                    const scalar qInterp =
-                        qNC_atTsat + frac*(qCHF_[i] - qNC_atTsat);
-
-                    h_[i] = qInterp / max(Tw - T0, SMALL);
+                    regime[i] = 4;
                 }
 
-                alpha_[i] =
-                    (1.0 - relax_)*alphaPrev[i]
-                  + relax_*(alphaP[i] / (alphaP[i] + h_[i]));
+                // Use (Tw - T0) as the driving delta-T so that h stays
+                // finite as Tw approaches Tsat (T0 < Tsat always).
+                h_[i] = q / max(Tw - T0, SMALL);
             }
             else
             {
-                // Natural convection after liquid contact
+                regime[i] = 5;
                 h_[i] = singlePhase_.compute(T0, Tw, p, 0.0, plateHeight);
+            }
 
-                alpha_[i] =
-                    (1.0 - relax_)*alphaPrev[i]
-                  + relax_*(alphaP[i] / (alphaP[i] + h_[i]));
+            // Linearise q(Tw) around the current wall temperature:
+            //   q = hLin*(Tw - Tref),  Tref = Tw - q/hLin
+            // The slope enters the matrix, so steep branches (Tsat-TCHF
+            // bridge) converge without relaxation. hLin is kept above 10% of
+            // h_ where the boiling curve falls (transition boiling).
+            const scalar dTw = 0.01;
+            const scalar dqdTw =
+                (
+                    postCrisisHeatFlux(i, Tw + dTw, T0, p, plateHeight) - q
+                )/dTw;
+            const scalar hLin = max(dqdTw, 0.1*max(h_[i], SMALL));
 
-                if (Tw <= T0 + resetDeltaTBessiron_)
-                {
-                    vaporizedThickness_[i] = 0.0;
-                    conductionTime_[i] = 0.0;
-                    filmBoilingTime_[i] = 0.0;
-                    qCHF_[i] = 0.0;
-                    qLeidenfrost_[i] = 0.0;
-                    kBessiron_[i] = 0.0;
-                }
+            alpha_[i] = alphaP[i]/(alphaP[i] + hLin);
+            Tref_[i] = Tw - q/hLin;
+
+            if (regime[i] == 5 && Tw <= T0 + resetDeltaTBessiron_)
+            {
+                vaporizedThickness_[i] = 0.0;
+                conductionTime_[i] = 0.0;
+                filmBoilingTime_[i] = 0.0;
+                qCHF_[i] = 0.0;
+                qLeidenfrost_[i] = 0.0;
+                kBessiron_[i] = 0.0;
             }
         }
 
         h_[i] = max(h_[i], SMALL);
+    }
+
+    // Regime: 0 pre-pulse, 1 conduction, 2 vaporizing, 3 film/transition
+    // boiling, 4 Tsat-TCHF bridge, 5 natural convection
+    if (debug)
+    {
+        forAll(h_, i)
+        {
+            const scalar T0 = coolant_.T0()[i];
+            const scalar Tw = (*this)[i];
+
+            Info<< "coolantRIA " << userTime << " " << i << " "
+                << regime[i] << " " << Tw << " "
+                << IF97::Tsat97(coolant_.coolantPressure()[i]) << " "
+                << h_[i] << " " << h_[i]*(Tw - T0) << " "
+                << qCHF_[i] << " " << alpha_[i] << " " << Tref_[i] << nl;
+        }
     }
 
     fvPatchField<scalar>::updateCoeffs();
@@ -763,7 +840,7 @@ void coolantChannelRIAfvPatchScalarField::evaluate
         this->updateCoeffs();
     }
 
-    scalarField Tpred = alpha_*patchInternalField() + (1.0 - alpha_)*coolant_.T0();
+    scalarField Tpred = alpha_*patchInternalField() + (1.0 - alpha_)*Tref_;
 
     fvPatchField<scalar>::operator=(Tpred);
 
@@ -785,7 +862,7 @@ tmp<Field<scalar>> coolantChannelRIAfvPatchScalarField::valueBoundaryCoeffs
     const tmp<scalarField>&
 ) const
 {
-    return (1.0 - alpha_)*coolant_.T0();
+    return (1.0 - alpha_)*Tref_;
 }
 
 
@@ -801,7 +878,7 @@ tmp<Field<scalar>> coolantChannelRIAfvPatchScalarField::gradientBoundaryCoeffs()
 const
 {
     const scalarField& deltaCoeffs = patch().deltaCoeffs();
-    return (1.0 - alpha_)*deltaCoeffs*coolant_.T0();
+    return (1.0 - alpha_)*deltaCoeffs*Tref_;
 }
 
 

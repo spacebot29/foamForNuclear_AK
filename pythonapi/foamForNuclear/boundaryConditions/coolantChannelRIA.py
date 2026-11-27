@@ -45,7 +45,9 @@ class CoolantChannelRIA(Patch):
         Name of the solid thermal-conductivity field (default ``"k"``).
 
     relax : float
-        Under-relaxation factor for the HTC update (default 0.15).
+        Under-relaxation factor for the HTC update in the pre-pulse and
+        conduction branches (default 1); while vaporizing the wall is
+        fixed at TCHF and post-crisis the heat flux is linearised.
 
     pulseStartTime : float
         User time at which the RIA pulse begins [s]. The transient conduction
@@ -93,7 +95,7 @@ class CoolantChannelRIA(Patch):
             hydraulicDiameter: float,
             flowArea: float,
             kappa: str = "k",
-            relax: float = 0.15,
+            relax: float = 1.0,
             pulseStartTime: float = 0.0,
             singlePhase: str = "ChurchillChu",
             filmBoiling: str = "Sakurai",

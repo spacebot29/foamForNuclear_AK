@@ -285,6 +285,8 @@ coolantChannelfvPatchScalarField::coolantChannelfvPatchScalarField
     relax_(1.0),
     timeCheck_(0.0),
     heatFlux_(p.size(), 0.0),
+    postCHF_(p.size(), false),
+    postCHFOld_(p.size(), false),
     faceHeights_(p.size(), 0.0)
 {}
 
@@ -314,6 +316,11 @@ coolantChannelfvPatchScalarField::coolantChannelfvPatchScalarField
     relax_(dict.lookupOrDefault<scalar>("relax", 1.0)),
     timeCheck_(0.0),
     heatFlux_(p.size(), 0.0),
+    postCHF_
+    (
+        dict.lookupOrDefault<boolList>("postCHF", boolList(p.size(), false))
+    ),
+    postCHFOld_(postCHF_),
     faceHeights_(p.size(), 0.0)
 {
     if (chf_.model() == chfModel::Model::GroeneveldTable)
@@ -359,6 +366,8 @@ coolantChannelfvPatchScalarField::coolantChannelfvPatchScalarField
     relax_(ptf.relax_),
     timeCheck_(ptf.timeCheck_),
     heatFlux_(ptf.heatFlux_),
+    postCHF_(ptf.postCHF_),
+    postCHFOld_(ptf.postCHFOld_),
     faceHeights_(ptf.faceHeights_)
 {}
 
@@ -386,6 +395,8 @@ coolantChannelfvPatchScalarField::coolantChannelfvPatchScalarField
     relax_(ptf.relax_),
     timeCheck_(ptf.timeCheck_),
     heatFlux_(ptf.heatFlux_),
+    postCHF_(ptf.postCHF_),
+    postCHFOld_(ptf.postCHFOld_),
     faceHeights_(ptf.faceHeights_)
 {}
 
@@ -400,6 +411,13 @@ void coolantChannelfvPatchScalarField::updateCoeffs()
     }
 
     updateFaceHeightsIfNeeded();
+
+    // First update of a new time step: keep the converged regime of the
+    // previous step
+    if (this->db().time().value() > timeCheck_)
+    {
+        postCHFOld_ = postCHF_;
+    }
 
     const scalar userTime =
         patch().boundaryMesh().mesh().time().timeToUserTime
@@ -451,6 +469,8 @@ void coolantChannelfvPatchScalarField::updateCoeffs()
         coolant_.A(),
         coolant_.flowDirection()
     );
+
+    postCHF_ = false;
 
     forAll(h_, i)
     {
@@ -528,13 +548,16 @@ void coolantChannelfvPatchScalarField::updateCoeffs()
             TCHF = solvePreCHFTemperature(i, qCHF);
         }
 
-        // Pre-CHF regime
-        if (Tw < TCHF)
+        // Pre-CHF regime. A face that was pre-CHF at the previous time step
+        // stays on the pre-CHF branch until the heat flux reaches CHF
+        if (Tw < TCHF || (!postCHFOld_[i] && heatFlux_[i] < qCHF))
         {
             h_[i] = hPreCHF;
             h_[i] = max(h_[i], SMALL);
             continue;
         }
+
+        postCHF_[i] = true;
 
         const scalar hFB =
             filmBoiling_.compute(T0, Tw, p, Q, G, coolant_.DH());
@@ -631,6 +654,7 @@ void coolantChannelfvPatchScalarField::write(Ostream& os) const
     os.writeEntry("correlations", correlations_);
 
     heatFlux_.writeEntry("heatFlux", os);
+    os.writeEntry("postCHF", postCHF_);
     h_.writeEntry("h", os);
     writeValueEntry(os);
 }

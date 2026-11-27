@@ -61,7 +61,9 @@ options:
     type: scalar
     required: false
     description: |
-      Coolant mass flow rate (kg/s), uniform and constant in time. Exactly one
+      Coolant mass flow rate at the channel inlet (kg/s), uniform and constant
+      in time; the local flow computed along the channel is written as
+      ``localMassFlowRate`` (restart state). Exactly one
       of ``massFlowRate`` / ``massFlowRateList`` must be given.
 
   - key: massFlowRateList

@@ -25,6 +25,7 @@ License
 
 #include "coolantChannelModel.H"
 #include "IF97.H"
+#include "filmTemperature.H"
 #include "Pstream.H"
 #include "error.H"
 #include "mathematicalConstants.H"
@@ -155,7 +156,8 @@ coolantChannelModel::coolantChannelModel(const label nFaces)
     velocity_(nFaces, 0.0),
     maxPicardIter_(10),
     picardTol_(1.0),
-    timeCheckHEM_(-GREAT)
+    timeCheckHEM_(-GREAT),
+    mdotInlet_(-1.0)
 {}
 
 
@@ -212,7 +214,8 @@ coolantChannelModel::coolantChannelModel
     velocity_(nFaces, 0.0),
     maxPicardIter_(dict.lookupOrDefault<label>("maxPicardIter", 10)),
     picardTol_(dict.lookupOrDefault<scalar>("picardTol", 1.0)),
-    timeCheckHEM_(-GREAT)
+    timeCheckHEM_(-GREAT),
+    mdotInlet_(-1.0)
 {
     if (dict.found("coolantPressureList"))
     {
@@ -250,7 +253,14 @@ coolantChannelModel::coolantChannelModel
     }
     else if (dict.found("massFlowRate"))
     {
-        massFlowRate_ = scalarField("massFlowRate", dict, nFaces);
+        // Inlet value. Restart files written before localMassFlowRate existed
+        // hold the local flow here: the smallest value is the inlet one
+        mdotInlet_ = gMin(scalarField("massFlowRate", dict, nFaces));
+
+        massFlowRate_ =
+            dict.found("localMassFlowRate")
+          ? scalarField("localMassFlowRate", dict, nFaces)
+          : scalarField(nFaces, mdotInlet_);
     }
     else
     {
@@ -381,7 +391,8 @@ coolantChannelModel::coolantChannelModel(const coolantChannelModel& model)
     velocity_(model.velocity_),
     maxPicardIter_(model.maxPicardIter_),
     picardTol_(model.picardTol_),
-    timeCheckHEM_(model.timeCheckHEM_)
+    timeCheckHEM_(model.timeCheckHEM_),
+    mdotInlet_(model.mdotInlet_)
 {
     initializeAxialProfileTable();
 }
@@ -398,7 +409,8 @@ void coolantChannelModel::updateBoundaryInputs(const scalar userTime)
 
     if (massFlowRateList_.valid())
     {
-        massFlowRate_ = massFlowRateList_->value(userTime);
+        mdotInlet_ = massFlowRateList_->value(userTime);
+        massFlowRate_ = mdotInlet_;
     }
 
     if (inletTemperatureList_.valid())
@@ -406,15 +418,11 @@ void coolantChannelModel::updateBoundaryInputs(const scalar userTime)
         inletTemperature_ = inletTemperatureList_->value(userTime);
     }
 
-    forAll(massFlowRate_, faceI)
+    if (positiveMassFlowRequired_ && mdotInlet_ <= SMALL)
     {
-        if (positiveMassFlowRequired_ && massFlowRate_[faceI] <= SMALL)
-        {
-            FatalErrorInFunction
-                << "massFlowRate must be > 0 for all faces. Found "
-                << massFlowRate_[faceI] << " on face " << faceI
-                << abort(FatalError);
-        }
+        FatalErrorInFunction
+            << "massFlowRate must be > 0. Found " << mdotInlet_
+            << abort(FatalError);
     }
 
     forAll(coolantPressure_, faceI)
@@ -531,9 +539,9 @@ void coolantChannelModel::updateBulkState
         const labelList sortOrder = sortedOrder(sortZ);
 
         // --- Inlet mass flow rate ---
-        // massFlowRate_ was loaded uniformly by updateBoundaryInputs;
-        // take element 0 as the inlet value.
-        const scalar mdotInlet = massFlowRate_[0];
+        // Inlet value from the input: massFlowRate_ holds the local flow of
+        // the previous march
+        const scalar mdotInlet = mdotInlet_;
 
         // Results indexed by global face index
         scalarField marchH(nAll, 0.0);
@@ -582,8 +590,10 @@ void coolantChannelModel::updateBulkState
                 // Outlet KE + PE (upwind: outlet face value = cell centre)
                 const scalar KEpe = 0.5*sqr(v_k) + g*z_i;
 
-                // Solve energy equation linearly for h^{n+1}
-                const scalar denom = max(coeff + mdotOut, SMALL);
+                // Solve energy equation linearly for h^{n+1}. Storage
+                // (rho h - rhoN hN) V/dt = coeff (h - hN) + h (mdotIn - mdotOut)
+                // by continuity, so the outflow of h cancels to mdotIn h
+                const scalar denom = max(coeff + mdotIn, SMALL);
                 const scalar h_new =
                     (coeff*hN + mdotIn*H_up + src - mdotOut*KEpe)
                   / denom;
@@ -658,7 +668,7 @@ void coolantChannelModel::updateDerivedState(const scalarField& Twall)
               - IF97::hliq_p(coolantPressure_[i])
             );
 
-        Tfilm_[i] = 0.5*(T0_[i] + Twall[i]);
+        Tfilm_[i] = filmTemperature(T0_[i], Twall[i], coolantPressure_[i]);
 
         if (Q_[i] <= 0.0)
         {
@@ -756,7 +766,13 @@ void coolantChannelModel::write(Ostream& os) const
     }
     else
     {
-        massFlowRate_.writeEntry("massFlowRate", os);
+        scalarField(massFlowRate_.size(), mdotInlet_)
+            .writeEntry("massFlowRate", os);
+    }
+
+    if (enthalpyModel_)
+    {
+        massFlowRate_.writeEntry("localMassFlowRate", os);
     }
 }
 

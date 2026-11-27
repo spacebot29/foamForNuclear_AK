@@ -25,6 +25,7 @@ License
 
 #include "singlePhaseHTCModel.H"
 #include "IF97.H"
+#include "filmTemperature.H"
 #include "error.H"
 
 namespace Foam
@@ -73,7 +74,7 @@ scalar singlePhaseHTCModel::compute
 {
     const scalar g = 9.80665;
 
-    const scalar Tfilm = 0.5*(T0 + Tw);
+    const scalar Tfilm = filmTemperature(T0, Tw, p);
 
     const scalar mu   = IF97::visc_Tp(Tfilm, p);
     const scalar Pr   = IF97::prandtl_Tp(Tfilm, p);

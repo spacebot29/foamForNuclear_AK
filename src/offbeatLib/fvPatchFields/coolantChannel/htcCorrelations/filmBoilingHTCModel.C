@@ -25,6 +25,7 @@ License
 
 #include "filmBoilingHTCModel.H"
 #include "IF97.H"
+#include "filmTemperature.H"
 #include "error.H"
 #include "mathematicalConstants.H"
 
@@ -76,7 +77,7 @@ scalar filmBoilingHTCModel::compute
 ) const
 {
     const scalar Tsat  = IF97::Tsat97(p);
-    const scalar Tfilm = 0.5*(T0 + Tw);
+    const scalar Tfilm = filmTemperature(T0, Tw, p);
 
     const scalar mu = IF97::visc_Tp(Tfilm, p);
     const scalar Pr = IF97::prandtl_Tp(Tfilm, p);
@@ -187,7 +188,7 @@ scalar filmBoilingHTCModel::compute
         case Model::Sakurai:
         {
             const scalar Tvap = 0.5*(Tw + Tsat);
-            const scalar Tliq = 0.5*(T0 + Tsat);
+            const scalar Tliq = filmTemperature(T0, Tsat, p);
             const scalar hcap = IF97::cpmass_Tp(Tvap, p)*(Tw - Tsat);
             const scalar Lz   = IF97::latentHeatVaporization_p(p) + 0.5*hcap;
             const scalar Rz   =

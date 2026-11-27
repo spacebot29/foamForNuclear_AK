@@ -25,6 +25,7 @@ License
 
 #include "subcooledBoilingHTCModel.H"
 #include "IF97.H"
+#include "filmTemperature.H"
 #include "error.H"
 
 namespace Foam
@@ -71,7 +72,7 @@ scalar subcooledBoilingHTCModel::compute
 ) const
 {
     const scalar g = 9.80665;
-    const scalar Tfilm = 0.5*(T0 + Tw);
+    const scalar Tfilm = filmTemperature(T0, Tw, p);
 
     scalar hSCB = hSP;
 
