@@ -126,28 +126,6 @@ void Foam::thermalSubSolver::calcHeatFlux
 
 void Foam::thermalSubSolver::calcEnthalpy()
 {
-    if(!enthalpy_.valid())
-    {
-        enthalpy_.set
-        (
-            new volScalarField
-            (
-                IOobject
-                (
-                    "enthalpy",
-                    mesh_.time().timeName(),
-                    mesh_,
-                    IOobject::NO_READ,
-                    IOobject::AUTO_WRITE
-                ),
-                mesh_,
-                dimensionedScalar("enthalpy", dimArea/(dimTime*dimTime), 0),
-                zeroGradientFvPatchField<scalar>::typeName
-            )
-        );
-        enthalpy_->storeOldTimes();
-    }
-    
     //Internal field of T, Cp
     const scalarField& TiOld = T_.oldTime().internalField();
     const scalarField& Ti = T_.internalField();
@@ -156,6 +134,15 @@ void Foam::thermalSubSolver::calcEnthalpy()
     const scalarField& Cpi = mat_.Cp().internalField();
     
     const scalarField& enthalpyiOld = enthalpy_().oldTime().internalField();
+
+    // Count from zero in the time step that starts at or after the reset time
+    const Time& runTime = mesh_.time();
+    const scalar userTimeOld =
+        runTime.timeToUserTime(runTime.value() - runTime.deltaTValue());
+    const scalar userTimeNew = runTime.timeToUserTime(runTime.value());
+
+    const bool reset =
+        userTimeOld <= enthalpyResetTime_ && enthalpyResetTime_ < userTimeNew;
 
     // Enthalpy computation
     const labelListList& matAddrList(mat_.matAddrList());
@@ -169,12 +156,13 @@ void Foam::thermalSubSolver::calcEnthalpy()
             forAll(addr, j)
             {
                 const label cellI = addr[j];
-                //- dT
-                double dT  = Ti[cellI] - TiOld[cellI];
-                //- Mean Cp times dT = enthalpy variation. 
-                double dH = (CpiOld[cellI] + Cpi[cellI]) / 2 * dT;
-                //- Add to current time the enthalpy variation
-                enthalpy_()[cellI]  += dH;
+                const scalar dT = Ti[cellI] - TiOld[cellI];
+
+                // Mean Cp times dT = enthalpy variation
+                const scalar dH = (CpiOld[cellI] + Cpi[cellI])/2*dT;
+
+                // From the old time: called in every outer iteration
+                enthalpy_()[cellI] = (reset ? 0 : enthalpyiOld[cellI]) + dH;
             }
         }   
     }
@@ -317,6 +305,7 @@ Foam::thermalSubSolver::thermalSubSolver
     heatFlux_(),
     heatFluxVec_(),
     calculateEnthalpy_(false),
+    enthalpyResetTime_(-GREAT),
     enthalpy_(),
     residual_(0.0),
     initialResidual_(0.0),
@@ -336,6 +325,33 @@ Foam::thermalSubSolver::thermalSubSolver
         
         calculateEnthalpy_ = 
         thermalDict_.lookupOrDefault<bool>("calculateEnthalpy", false);
+
+        enthalpyResetTime_ =
+            thermalDict_.lookupOrDefault<scalar>("enthalpyResetTime", -GREAT);
+    }
+
+    if (calculateEnthalpy_)
+    {
+        // Read on restart: the enthalpy accumulates over the time steps
+        enthalpy_.set
+        (
+            new volScalarField
+            (
+                IOobject
+                (
+                    "enthalpy",
+                    mesh_.time().timeName(),
+                    mesh_,
+                    IOobject::READ_IF_PRESENT,
+                    IOobject::AUTO_WRITE
+                ),
+                mesh_,
+                dimensionedScalar("enthalpy", dimArea/(dimTime*dimTime), 0),
+                zeroGradientFvPatchField<scalar>::typeName
+            )
+        );
+
+        enthalpy_->oldTime();
     }
 
     mat_.correctThermoMechProperties(); 

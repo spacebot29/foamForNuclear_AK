@@ -84,6 +84,10 @@ class ZircaloyRIAJernkvistModified
     //- rim hydrogen concentration
     scalar CHRim_;
 
+    //- Temperature (K) and width (K) of the hydride ductility transition in gamma
+    scalar transitionTemperature_;
+    scalar transitionWidth_;
+
 
     //- calculated hoopStrainLimit
     volScalarField hoopStrainLimit_;
