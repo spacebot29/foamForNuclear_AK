@@ -53,6 +53,208 @@ namespace Foam
 
 // * * * * * * * * * * * * * Static Member Functions * * * * * * * * * * * * //
 
+// A convex function of the friction force is stored by its derivative, as
+// linear pieces in increasing order: piece i spans [xl_i, xr_i], with the
+// derivative d0_i at xl_i and the slope k_i
+namespace
+{
+
+// Minimum point of the function: first piece where the derivative reaches 0
+Foam::scalar argminPieces
+(
+    const Foam::DynamicList<Foam::scalar>& xl,
+    const Foam::DynamicList<Foam::scalar>& xr,
+    const Foam::DynamicList<Foam::scalar>& d0,
+    const Foam::DynamicList<Foam::scalar>& k
+)
+{
+    forAll(xl, i)
+    {
+        if (d0[i] >= 0)
+        {
+            return xl[i];
+        }
+
+        if (d0[i] + k[i]*(xr[i] - xl[i]) >= 0)
+        {
+            return xl[i] - d0[i]/k[i];
+        }
+    }
+
+    return xr[xr.size() - 1];
+}
+
+
+// Best value within a distance c: the part left of the minimum moves left
+// by c, the part right of it moves right by c, a flat piece fills the gap
+void spreadPieces
+(
+    Foam::DynamicList<Foam::scalar>& xl,
+    Foam::DynamicList<Foam::scalar>& xr,
+    Foam::DynamicList<Foam::scalar>& d0,
+    Foam::DynamicList<Foam::scalar>& k,
+    const Foam::scalar c
+)
+{
+    if (c <= 0)
+    {
+        return;
+    }
+
+    const Foam::scalar u = argminPieces(xl, xr, d0, k);
+
+    Foam::DynamicList<Foam::scalar> nxl(xl.size() + 2);
+    Foam::DynamicList<Foam::scalar> nxr(xl.size() + 2);
+    Foam::DynamicList<Foam::scalar> nd0(xl.size() + 2);
+    Foam::DynamicList<Foam::scalar> nk(xl.size() + 2);
+
+    forAll(xl, i)
+    {
+        if (xl[i] < u)
+        {
+            nxl.append(xl[i] - c);
+            nxr.append(Foam::min(xr[i], u) - c);
+            nd0.append(d0[i]);
+            nk.append(k[i]);
+        }
+    }
+
+    nxl.append(u - c);
+    nxr.append(u + c);
+    nd0.append(0);
+    nk.append(0);
+
+    forAll(xl, i)
+    {
+        if (xr[i] > u)
+        {
+            const Foam::scalar x0 = Foam::max(xl[i], u);
+
+            nxl.append(x0 + c);
+            nxr.append(xr[i] + c);
+            nd0.append(d0[i] + k[i]*(x0 - xl[i]));
+            nk.append(k[i]);
+        }
+    }
+
+    xl.transfer(nxl);
+    xr.transfer(nxr);
+    d0.transfer(nd0);
+    k.transfer(nk);
+}
+
+
+// Restrict the domain to x <= U; if U lies below the whole domain, only its
+// lowest point is kept (the bound gives way)
+void restrictPieces
+(
+    Foam::DynamicList<Foam::scalar>& xl,
+    Foam::DynamicList<Foam::scalar>& xr,
+    Foam::DynamicList<Foam::scalar>& d0,
+    Foam::DynamicList<Foam::scalar>& k,
+    const Foam::scalar U
+)
+{
+    Foam::label n(0);
+
+    forAll(xl, i)
+    {
+        if (xl[i] <= U && (Foam::min(xr[i], U) > xl[i] || n == 0))
+        {
+            xl[n] = xl[i];
+            xr[n] = Foam::min(xr[i], U);
+            d0[n] = d0[i];
+            k[n] = k[i];
+            n++;
+        }
+    }
+
+    // A point piece is kept only while nothing longer follows it
+    if (n > 1 && xr[0] <= xl[0])
+    {
+        for (Foam::label i = 1; i < n; i++)
+        {
+            xl[i - 1] = xl[i];
+            xr[i - 1] = xr[i];
+            d0[i - 1] = d0[i];
+            k[i - 1] = k[i];
+        }
+        n--;
+    }
+
+    if (n == 0)
+    {
+        xr[0] = xl[0];
+        n = 1;
+    }
+
+    xl.setSize(n);
+    xr.setSize(n);
+    d0.setSize(n);
+    k.setSize(n);
+}
+
+} // End anonymous namespace
+
+
+Foam::scalarField Foam::rheologyByMaterial::coulombFrictionForce
+(
+    const scalarField& S,
+    const scalarField& w,
+    const scalarField& c,
+    const scalarField& U,
+    const bool bounded
+)
+{
+    const label n = S.size();
+
+    scalarField T(n, 0.0);
+
+    if (n == 0)
+    {
+        return T;
+    }
+
+    // Down the stack: best cost of the slices above as a function of T at
+    // the current centre (above the top slice only T = 0 is allowed)
+    DynamicList<scalar> xl(1, 0.0);
+    DynamicList<scalar> xr(1, 0.0);
+    DynamicList<scalar> d0(1, 0.0);
+    DynamicList<scalar> k(1, 0.0);
+
+    // Best T at the centre above for the slices above alone
+    scalarField uAbove(n, 0.0);
+
+    for (label j = 0; j < n; j++)
+    {
+        uAbove[j] = argminPieces(xl, xr, d0, k);
+
+        spreadPieces(xl, xr, d0, k, c[j]);
+
+        forAll(xl, i)
+        {
+            d0[i] += w[j]*(xl[i] - S[j]);
+            k[i] += w[j];
+        }
+
+        if (bounded)
+        {
+            restrictPieces(xl, xr, d0, k, U[j]);
+        }
+    }
+
+    // Back up the stack: each centre takes its best value within reach of
+    // the one below
+    T[n - 1] = argminPieces(xl, xr, d0, k);
+
+    for (label j = n - 1; j > 0; j--)
+    {
+        T[j - 1] = min(max(uAbove[j], T[j] - c[j]), T[j] + c[j]);
+    }
+
+    return T;
+}
+
 
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
@@ -71,21 +273,28 @@ Foam::rheologyByMaterial::rheologyByMaterial
 :
     rheology(mesh, mat, rheologyDict),
     precision_(0),
+    maxIterSpring_(10000),
     springModulus_(0),
     springPreCompression_(0),
     mapper_(nullptr),
     frictionCoeff_(0),
+    frictionModel_("penalty"),
     penaltyScaleFactFriction_(0.001),
     frictionSaturationPressure_(1e6),
     timeCheck_(0),
     relax_(1.0),
     pressureOnSliceArea_(false),
+    fuelColumnTension_(false),
     springForce_(),
     pressureForce_(),
     frictionForce_(),
     slip0_(),
-    slip_()
-{    
+    slip_(),
+    epsilonZRelax_(),
+    capacityRelax_(),
+    capacityResidual_(0),
+    frictionTolerance_(1e-3)
+{
     lawsList_.clear();
     lawsList_.resize(mat_.materialsList().size());
 
@@ -94,6 +303,9 @@ Foam::rheologyByMaterial::rheologyByMaterial
         precision_ = 
         rheologyDict_.lookupOrDefault<scalar>("precisionSpring", 1e-6);
 
+        maxIterSpring_ =
+        rheologyDict_.lookupOrDefault<label>("maxIterSpring", 10000);
+
         springModulus_ = 
         rheologyDict_.lookupOrDefault<scalar>("springModulus", 3.5e3);  
 
@@ -101,9 +313,20 @@ Foam::rheologyByMaterial::rheologyByMaterial
         rheologyDict_.lookupOrDefault<scalar>("springPreCompression", 0.0);  
 
         frictionCoeff_ = 
-        rheologyDict_.lookupOrDefault<scalar>("frictionCoefficient", 0.0); 
+        rheologyDict_.lookupOrDefault<scalar>("frictionCoefficient", 0.0);
 
-        penaltyScaleFactFriction_ = 
+        frictionModel_ =
+        rheologyDict_.lookupOrDefault<word>("frictionModel", "penalty");
+
+        if (frictionModel_ != "penalty" && frictionModel_ != "tied")
+        {
+            FatalIOErrorInFunction(rheologyDict_)
+                << "Unknown frictionModel " << frictionModel_ << nl
+                << "Valid options are: penalty, tied"
+                << exit(FatalIOError);
+        }
+
+        penaltyScaleFactFriction_ =
         rheologyDict_.lookupOrDefault<scalar>("penaltyFriction", 0.001);
 
         frictionSaturationPressure_ = 
@@ -111,6 +334,20 @@ Foam::rheologyByMaterial::rheologyByMaterial
 
         relax_ = 
         rheologyDict_.lookupOrDefault<scalar>("relax", 1.0);
+
+        // Old keyword: the tied friction force is not relaxed between calls
+        if (rheologyDict_.found("frictionRelax"))
+        {
+            WarningInFunction
+                << "Keyword frictionRelax is no longer used and is ignored."
+                << endl;
+        }
+
+        fuelColumnTension_ =
+        rheologyDict_.lookupOrDefault<bool>("fuelColumnTension", false);
+
+        frictionTolerance_ =
+        rheologyDict_.lookupOrDefault<scalar>("frictionTolerance", 1e-3);
 
         pressureOnSliceArea_ =
         rheologyDict_.lookupOrDefault<bool>("pressureOnSliceArea", false);
@@ -405,6 +642,9 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
     //
     //   ∫_slice sigmaZ dA = F_spring + F_pressure + F_friction
     //
+    // where F_friction is the fuel-clad friction accumulated from the top of
+    // the column down to the slice centre (the tube passes it downwards).
+    //
     // With isotropic linear elasticity and “additional strains” (thermal, inelastic,
     // etc.), the axial stress can be written in the form:
     //
@@ -497,15 +737,49 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
 
     if (!slip_.valid())
     {
+        IOobject slipIO
+        (
+            "frictionSlip",
+            mesh_.time().timeName(),
+            "uniform",
+            mesh_,
+            IOobject::READ_IF_PRESENT,
+            IOobject::AUTO_WRITE
+        );
+
 #ifdef OPENFOAMFOUNDATION
-        slip_.set(new scalarField(nSlices, 0.0));
+        slip_.set(new scalarIOList(slipIO));
 #elif OPENFOAMESI
-        slip_.reset(new scalarField(nSlices, 0.0));
+        slip_.reset(new scalarIOList(slipIO));
 #endif
-    }    
+
+        if (slip_().size() != nSlices)
+        {
+            slip_().setSize(nSlices);
+            slip_() = 0.0;
+        }
+    }
+
+    // Start from the current axial strain (e.g. mapped from a previous run)
+    if (!epsilonZRelax_.valid())
+    {
+        const volScalarField epsilonZInit
+        (
+            "epsilonZRelaxInit",
+            epsilon.component(symmTensor::ZZ)
+        );
+
+#ifdef OPENFOAMFOUNDATION
+        epsilonZRelax_.set(new scalarField(mapper_->sliceAverage(epsilonZInit)));
+#elif OPENFOAMESI
+        epsilonZRelax_.reset(new scalarField(mapper_->sliceAverage(epsilonZInit)));
+#endif
+    }
     
     // Update slip0_ once per time-step (used by friction iteration)
-    if (timeCheck_ != mesh_.time().timeIndex())
+    const bool newTimeStep = (timeCheck_ != mesh_.time().timeIndex());
+
+    if (newTimeStep)
     {
         slip0_() = slip_();
         timeCheck_ = mesh_.time().timeIndex();
@@ -613,6 +887,7 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
 
    // Slice heights (computed from points)
    scalarField sliceHeights(nSlices, 0.0);
+   scalarField sliceZMid(nSlices, 0.0);
 
    const vectorField& points = mesh_.points();
    const labelListList& cellPoints = mesh_.cellPoints();
@@ -669,7 +944,81 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
        }
 
        sliceHeights[sliceID] = zMax - zMin;
+       sliceZMid[sliceID] = 0.5*(zMax + zMin);
    }
+
+    // Tied friction: pair each fuel slice with the clad slice at the same
+    // mid-height (clad-only slices, e.g. the plenum, stay unpaired)
+    labelList matchedCladSlice(nSlices, -1);
+    boolList cladPaired(nSlices, false);
+
+    if (frictionModel_ == "tied")
+    {
+        forAll(sliceAddrList, sliceID)
+        {
+            if (!isFuel[sliceID]) continue;
+
+            const scalar tol = 0.05*max(sliceHeights[sliceID], SMALL);
+
+            scalar bestDist(GREAT);
+            label best(-1);
+
+            forAll(sliceAddrList, sliceJ)
+            {
+                if (isFuel[sliceJ]) continue;
+
+                const scalar dist = mag(sliceZMid[sliceJ] - sliceZMid[sliceID]);
+
+                if (dist < bestDist)
+                {
+                    bestDist = dist;
+                    best = sliceJ;
+                }
+            }
+
+            if (best >= 0 && bestDist < tol)
+            {
+                matchedCladSlice[sliceID] = best;
+                cladPaired[best] = true;
+            }
+            else
+            {
+                FatalErrorInFunction
+                    << "frictionModel tied needs a clad slice at the height "
+                    << "of each fuel slice; none found for fuel slice "
+                    << sliceID << " (z = " << sliceZMid[sliceID] << " m)."
+                    << abort(FatalError);
+            }
+        }
+    }
+
+    // Fuel and clad slices from top to bottom: the friction force carried
+    // by a slice is accumulated from the top of its column
+    labelList fuelTopDown;
+    labelList cladTopDown;
+    {
+        DynamicList<label> fuelIDs;
+        DynamicList<scalar> fuelZ;
+        DynamicList<label> cladIDs;
+        DynamicList<scalar> cladZ;
+
+        forAll(sliceAddrList, sliceID)
+        {
+            if (isFuel[sliceID])
+            {
+                fuelIDs.append(sliceID);
+                fuelZ.append(-sliceZMid[sliceID]);
+            }
+            else
+            {
+                cladIDs.append(sliceID);
+                cladZ.append(-sliceZMid[sliceID]);
+            }
+        }
+
+        fuelTopDown = labelList(fuelIDs, sortedOrder(fuelZ));
+        cladTopDown = labelList(cladIDs, sortedOrder(cladZ));
+    }
 
     // ---------------------------------------------------------------------
     // Friction prep (gap width, interface pressure, mu, area, old displacements)
@@ -681,6 +1030,7 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
     scalarField muOwn_1D(nSlices, 0.0);
     scalarField muNbr_1D(nSlices, 0.0);
     scalarField interfacePressure_1D(nSlices, 0.0);
+    scalarField contactForce_1D(nSlices, 0.0);
     scalarField magSf_1D(nSlices, 0.0);
     scalarField dispOldOwn_1D(nSlices, 0.0);
     scalarField dispOldNbr_1D(nSlices, 0.0);
@@ -770,6 +1120,7 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
 
                     gapWidth_1D[sliceID]         += gapWidthP[faceID]*w;
                     interfacePressure_1D[sliceID] += interfacePressureP[faceID]*w;
+                    contactForce_1D[sliceID]      += mag(interfacePressureP[faceID])*w;
 
                     muOwn_1D[sliceID]            += muOwnP[faceID]*w;
                     muNbr_1D[sliceID]            += muNbrP[faceID]*w;
@@ -785,6 +1136,7 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
 
     reduce(gapWidth_1D, sumOp<scalarField>());
     reduce(interfacePressure_1D, sumOp<scalarField>());
+    reduce(contactForce_1D, sumOp<scalarField>());
     reduce(muOwn_1D, sumOp<scalarField>());
     reduce(muNbr_1D, sumOp<scalarField>());
     reduce(dispOldOwn_1D, sumOp<scalarField>());
@@ -810,6 +1162,47 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
 
     scalarField epsilonZ_1D(nSlices, 0.0);
 
+    label iterSpring(0);
+
+    // Tied stick value per fuel slice (debug output)
+    scalarField frictionTStick_1D(nSlices, 0.0);
+
+    // Coulomb capacity per fuel slice: mu*contact force, summed over the
+    // faces in contact only and scaled to the full rod
+    scalarField capacity_1D(nSlices, 0.0);
+
+    if (frictionModel_ == "tied")
+    {
+        if (newTimeStep)
+        {
+            capacityRelax_.reset();
+        }
+
+        scalar forceScale(SMALL);
+
+        forAll(fuelTopDown, i)
+        {
+            const label f = fuelTopDown[i];
+
+            capacity_1D[f] =
+                mag(frictionCoeff_)*contactForce_1D[f]/angularFraction;
+
+            forceScale = max(forceScale, mag(frictionForce_()[f]));
+            forceScale = max(forceScale, capacity_1D[f]);
+        }
+
+        // A slice whose contact closes and opens from call to call can make
+        // the friction force jump back and forth (the axial force changes its
+        // radius through the Poisson effect): its capacity is relaxed
+        capacity_1D = capacityRelax_.relax(capacity_1D);
+
+        capacityResidual_ = capacityRelax_.residual()/forceScale;
+    }
+
+    // Tied friction between each fuel slice centre and the one above (debug
+    // output)
+    scalarField frictionSlice_1D(nSlices, 0.0);
+
     do
     {
         // Save previous forces for relaxation
@@ -822,19 +1215,177 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
           / gSum(volumePerSlice);
 
         // Slice-dependent axial strain
-        forAll(springForce_(), sliceID)
+        if (frictionModel_ == "tied")
         {
-            const scalar sliceA =
-                volumePerSlice[sliceID]/(angularFraction*sliceHeights[sliceID]);
+            // T = axial force moved by friction from the fuel to the clad
+            // above the centre of each fuel slice. The stick value of a pair
+            // gives fuel and clad the same axial strain increment since the
+            // last time step; summing their balances removes friction and
+            // spring (action-reaction pairs), leaving one equation for the
+            // shared increment. T may change between neighbouring slice
+            // centres by at most the Coulomb capacity of the contact between
+            // them (half of the capacity of each slice lies on either side of
+            // its centre). Coulomb friction for the whole stack: where the
+            // change is below the capacity the fuel does not move along the
+            // clad, where it is at the capacity friction acts against the
+            // movement; the fuel movement at a height sums the strain
+            // mismatch of all slices below it (the stack stands on the bottom
+            // plug), so all slices are solved together
+            scalarField frictionT(nSlices, 0.0);
 
-            epsilonZ_1D[sliceID] =
+            // Per fuel slice from the top: stick value, weight of the
+            // mismatch (height times fuel-clad mismatch per newton), capacity
+            // to the centre above and upper bound of T
+            const label nFuel = fuelTopDown.size();
+            scalarField stickTopDown(nFuel, 0.0);
+            scalarField weightTopDown(nFuel, 0.0);
+            scalarField dTMaxTopDown(nFuel, 0.0);
+            scalarField TMaxTopDown(nFuel, GREAT);
+
+            scalar capacityAbove(0);
+
+            forAll(fuelTopDown, i)
+            {
+                const label f = fuelTopDown[i];
+                const label c = matchedCladSlice[f];
+
+                const scalar sliceA_f =
+                    volumePerSlice[f]/(angularFraction*sliceHeights[f]);
+                const scalar sliceA_c =
+                    volumePerSlice[c]/(angularFraction*sliceHeights[c]);
+
+                const scalar combo_f =
+                    twoMuLambdaEpsAddZ_1D[f] - lambdaEpsElXEpsElY_1D[f];
+                const scalar combo_c =
+                    twoMuLambdaEpsAddZ_1D[c] - lambdaEpsElXEpsElY_1D[c];
+
+                // Shared strain increment of the stuck pair
+                const scalar denom =
+                    sliceA_f*twoMuLambda_1D[f] + sliceA_c*twoMuLambda_1D[c];
+
+                const scalar delta =
+                (
+                    pressureForce_()[f] + pressureForce_()[c]
+                  - sliceA_f*(epsilonOldZ_1D[f]*twoMuLambda_1D[f] - combo_f)
+                  - sliceA_c*(epsilonOldZ_1D[c]*twoMuLambda_1D[c] - combo_c)
+                )/max(denom, SMALL);
+
+                const scalar frictionTStick =
+                    sliceA_f*((epsilonOldZ_1D[f] + delta)*twoMuLambda_1D[f] - combo_f)
+                  - springForce_()[f] - pressureForce_()[f];
+
+                const scalar capacity = capacity_1D[f];
+
+                stickTopDown[i] = frictionTStick;
+
+                weightTopDown[i] =
+                    sliceHeights[f]
+                   *(
+                        1/max(sliceA_f*twoMuLambda_1D[f], SMALL)
+                      + 1/max(sliceA_c*twoMuLambda_1D[c], SMALL)
+                    );
+
+                dTMaxTopDown[i] = 0.5*(capacityAbove + capacity);
+
+                // Stacked pellets carry no tension: friction may pull the
+                // fuel column only until it cancels the spring and gas load
+                TMaxTopDown[i] = -(springForce_()[f] + pressureForce_()[f]);
+
+                frictionTStick_1D[f] = frictionTStick;
+
+                capacityAbove = capacity;
+            }
+
+            const scalarField TTopDown
             (
-                springForce_()[sliceID]/sliceA
-              + pressureForce_()[sliceID]/sliceA
-              + frictionForce_()[sliceID]/sliceA
-              - lambdaEpsElXEpsElY_1D[sliceID]
-              + twoMuLambdaEpsAddZ_1D[sliceID]
-            )/(max(twoMuLambda_1D[sliceID], SMALL));
+                coulombFrictionForce
+                (
+                    stickTopDown,
+                    weightTopDown,
+                    dTMaxTopDown,
+                    TMaxTopDown,
+                    !fuelColumnTension_
+                )
+            );
+
+            // T at the centre of the slice above
+            scalar frictionTAbove(0);
+
+            forAll(fuelTopDown, i)
+            {
+                const label f = fuelTopDown[i];
+
+                frictionT[f] = TTopDown[i];
+                frictionT[matchedCladSlice[f]] = -TTopDown[i];
+
+                frictionSlice_1D[f] = TTopDown[i] - frictionTAbove;
+
+                frictionTAbove = TTopDown[i];
+            }
+
+            // Clad below the stack carries all the friction of the stack
+            if (fuelTopDown.size())
+            {
+                const scalar zStackBottom = sliceZMid[fuelTopDown.last()];
+
+                forAll(cladTopDown, i)
+                {
+                    const label c = cladTopDown[i];
+
+                    if (!cladPaired[c] && sliceZMid[c] < zStackBottom)
+                    {
+                        frictionT[c] = -frictionTAbove;
+                    }
+                }
+            }
+
+            forAll(sliceAddrList, sliceID)
+            {
+                const scalar sliceA =
+                    volumePerSlice[sliceID]/(angularFraction*sliceHeights[sliceID]);
+
+                const scalar combo =
+                    twoMuLambdaEpsAddZ_1D[sliceID] - lambdaEpsElXEpsElY_1D[sliceID];
+
+                const scalar epsCandidate =
+                (
+                    (
+                        springForce_()[sliceID]
+                      + pressureForce_()[sliceID]
+                      + frictionT[sliceID]
+                    )/sliceA
+                  + combo
+                )/max(twoMuLambda_1D[sliceID], SMALL);
+
+                // Relax against the previous iteration: the stick value
+                // couples fuel and clad strain directly
+                epsilonZ_1D[sliceID] =
+                    relax_*epsCandidate + (1 - relax_)*epsilonZRelax_()[sliceID];
+
+                epsilonZRelax_()[sliceID] = epsilonZ_1D[sliceID];
+
+                // Friction force carried by the relaxed strain
+                frictionForce_()[sliceID] =
+                    sliceA*(epsilonZ_1D[sliceID]*twoMuLambda_1D[sliceID] - combo)
+                  - springForce_()[sliceID] - pressureForce_()[sliceID];
+            }
+        }
+        else
+        {
+            forAll(springForce_(), sliceID)
+            {
+                const scalar sliceA =
+                    volumePerSlice[sliceID]/(angularFraction*sliceHeights[sliceID]);
+
+                epsilonZ_1D[sliceID] =
+                (
+                    springForce_()[sliceID]/sliceA
+                  + pressureForce_()[sliceID]/sliceA
+                  + frictionForce_()[sliceID]/sliceA
+                  - lambdaEpsElXEpsElY_1D[sliceID]
+                  + twoMuLambdaEpsAddZ_1D[sliceID]
+                )/(max(twoMuLambda_1D[sliceID], SMALL));
+            }
         }
 
         // Redistribute axial strain to cells (and patch faces)
@@ -909,122 +1460,154 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
             }
         }
 
-        // Build AMI-consistent own/nbr axial displacement for friction
-        dispOwn_1D = 0.0;
-        dispNbr_1D = 0.0;
-
-        // Interpolate neighbour displacement once per coupled patch
-        PtrList<vectorField> dispNbrPatches(bMesh.size());
-
-        forAll(bMesh, patchID)
+        // Penalty friction from the relative axial slip of each slice
+        if (frictionModel_ == "penalty")
         {
-            if (isType<regionCoupledOFFBEATFvPatch>(bMesh[patchID]))
+            // Build AMI-consistent own/nbr axial displacement for friction
+            dispOwn_1D = 0.0;
+            dispNbr_1D = 0.0;
+
+            // Interpolate neighbour displacement once per coupled patch
+            PtrList<vectorField> dispNbrPatches(bMesh.size());
+
+            forAll(bMesh, patchID)
             {
-                const regionCoupledOFFBEATFvPatch& rcp =
-                    refCast<const regionCoupledOFFBEATFvPatch>(bMesh[patchID]);
-
-                dispNbrPatches.set
-                (
-                    patchID,
-                    rcp.regionCoupledPatch().interpolate
-                    (
-                        D.boundaryField()[rcp.nbrPatchID()]
-                    ).ptr()
-                );
-            }
-        }
-
-        forAll(sliceAddrList, sliceID)
-        {
-            const labelList& sliceAddr = sliceAddrList[sliceID];
-            const List<cell> sliceCells(mesh_.cells(), sliceAddr);
-
-            forAll(sliceCells, j)
-            {
-                const cell& c = sliceCells[j];
-
-                forAll(c, faceI)
+                if (isType<regionCoupledOFFBEATFvPatch>(bMesh[patchID]))
                 {
-                    const label patchID = mesh_.boundaryMesh().whichPatch(c[faceI]);
-                    if (patchID < 0) continue;
+                    const regionCoupledOFFBEATFvPatch& rcp =
+                        refCast<const regionCoupledOFFBEATFvPatch>(bMesh[patchID]);
 
-                    if (!isType<regionCoupledOFFBEATFvPatch>(mesh_.boundary()[patchID]))
+                    dispNbrPatches.set
+                    (
+                        patchID,
+                        rcp.regionCoupledPatch().interpolate
+                        (
+                            D.boundaryField()[rcp.nbrPatchID()]
+                        ).ptr()
+                    );
+                }
+            }
+
+            forAll(sliceAddrList, sliceID)
+            {
+                const labelList& sliceAddr = sliceAddrList[sliceID];
+                const List<cell> sliceCells(mesh_.cells(), sliceAddr);
+
+                forAll(sliceCells, j)
+                {
+                    const cell& c = sliceCells[j];
+
+                    forAll(c, faceI)
                     {
-                        continue;
-                    }
+                        const label patchID = mesh_.boundaryMesh().whichPatch(c[faceI]);
+                        if (patchID < 0) continue;
 
-                    const vectorField& dispOwnP = D.boundaryField()[patchID];
-                    const vectorField& dispNbrP = dispNbrPatches[patchID];
+                        if (!isType<regionCoupledOFFBEATFvPatch>(mesh_.boundary()[patchID]))
+                        {
+                            continue;
+                        }
 
-                    const scalarField& gapWidthP = gapWidth.boundaryField()[patchID];
-                    const scalarField& magSfP = magSf.boundaryField()[patchID];
+                        const vectorField& dispOwnP = D.boundaryField()[patchID];
+                        const vectorField& dispNbrP = dispNbrPatches[patchID];
 
-                    const label faceID = mesh_.boundaryMesh()[patchID].whichFace(c[faceI]);
-                    if (faceID < 0) continue;
+                        const scalarField& gapWidthP = gapWidth.boundaryField()[patchID];
+                        const scalarField& magSfP = magSf.boundaryField()[patchID];
 
-                    if (gapWidthP[faceID] < 0.0)
-                    {
-                        const scalar w = magSfP[faceID];
+                        const label faceID = mesh_.boundaryMesh()[patchID].whichFace(c[faceI]);
+                        if (faceID < 0) continue;
 
-                        dispOwn_1D[sliceID] += (dispOwnP[faceID] & pinDirection)*w;
-                        dispNbr_1D[sliceID] += (dispNbrP[faceID] & pinDirection)*w;
+                        if (gapWidthP[faceID] < 0.0)
+                        {
+                            const scalar w = magSfP[faceID];
+
+                            dispOwn_1D[sliceID] += (dispOwnP[faceID] & pinDirection)*w;
+                            dispNbr_1D[sliceID] += (dispNbrP[faceID] & pinDirection)*w;
+                        }
                     }
                 }
             }
-        }
 
-        reduce(dispOwn_1D, sumOp<scalarField>());
-        reduce(dispNbr_1D, sumOp<scalarField>());
+            reduce(dispOwn_1D, sumOp<scalarField>());
+            reduce(dispNbr_1D, sumOp<scalarField>());
 
-        forAll(magSf_1D, sliceID)
-        {
-            const scalar denom = max(magSf_1D[sliceID], SMALL);
-            dispOwn_1D[sliceID] /= denom;
-            dispNbr_1D[sliceID] /= denom;
-        }
-
-        // Compute axial friction force per slice (penalty + Coulomb cap)
-        forAll(sliceAddrList, sliceID)
-        {
-            if (gapWidth_1D[sliceID] < 0.0)
+            forAll(magSf_1D, sliceID)
             {
-                const scalar sliceA = 2*pi*fuelTopMaxR*sliceHeights[sliceID];
-
-                const scalar muEff = min(muOwn_1D[sliceID], muNbr_1D[sliceID]);
-
-                const scalar stiffness =
-                    penaltyScaleFactFriction_*muEff;
-
-                const scalar frictionMax =
-                    frictionCoeff_*interfacePressure_1D[sliceID];
-
-                // Relative axial slip increment (own - nbr), accumulated over time-step
-                slip_()[sliceID] =
-                    slip0_()[sliceID]
-                  + (dispOwn_1D[sliceID] - dispOldOwn_1D[sliceID])
-                  - (dispNbr_1D[sliceID] - dispOldNbr_1D[sliceID]);
-
-                const scalar frictionTrial = stiffness*slip_()[sliceID] / sliceHeights[sliceID];
-
-                // Optional scaling for the fitting/transition (kept as you intended)
-                const scalar fittingPenaltyCoeff =
-                    min
-                    (
-                        scalar(1.0),
-                        mag(interfacePressure_1D[sliceID]/frictionSaturationPressure_)
-                    );
-
-                const scalar frictionCapped =
-                    min(mag(frictionMax), mag(frictionTrial)*fittingPenaltyCoeff);
-
-                const scalar sgn = -frictionTrial/(mag(frictionTrial) + SMALL);
-
-                frictionForce_()[sliceID] = sgn*frictionCapped*sliceA;
+                const scalar denom = max(magSf_1D[sliceID], SMALL);
+                dispOwn_1D[sliceID] /= denom;
+                dispNbr_1D[sliceID] /= denom;
             }
-            else
+
+            // Compute axial friction force per slice (penalty + Coulomb cap)
+            forAll(sliceAddrList, sliceID)
             {
-                frictionForce_()[sliceID] = 0.0;
-                slip_()[sliceID] = 0.0;
+                if (gapWidth_1D[sliceID] < 0.0)
+                {
+                    const scalar sliceA = 2*pi*fuelTopMaxR*sliceHeights[sliceID];
+
+                    const scalar muEff = min(muOwn_1D[sliceID], muNbr_1D[sliceID]);
+
+                    const scalar stiffness =
+                        penaltyScaleFactFriction_*muEff;
+
+                    const scalar frictionMax =
+                        frictionCoeff_*interfacePressure_1D[sliceID];
+
+                    // Relative axial slip increment (own - nbr), accumulated over time-step
+                    slip_()[sliceID] =
+                        slip0_()[sliceID]
+                      + (dispOwn_1D[sliceID] - dispOldOwn_1D[sliceID])
+                      - (dispNbr_1D[sliceID] - dispOldNbr_1D[sliceID]);
+
+                    const scalar frictionTrial = stiffness*slip_()[sliceID] / sliceHeights[sliceID];
+
+                    // Optional scaling for the fitting/transition (kept as you intended)
+                    const scalar fittingPenaltyCoeff =
+                        min
+                        (
+                            scalar(1.0),
+                            mag(interfacePressure_1D[sliceID]/frictionSaturationPressure_)
+                        );
+
+                    const scalar frictionCapped =
+                        min(mag(frictionMax), mag(frictionTrial)*fittingPenaltyCoeff);
+
+                    // Return mapping: when sliding, keep only the elastic part of the
+                    // slip, so that the force can reverse as soon as the relative
+                    // motion does
+                    if (mag(frictionTrial)*fittingPenaltyCoeff > mag(frictionMax))
+                    {
+                        slip_()[sliceID] *=
+                            mag(frictionMax)/(mag(frictionTrial)*fittingPenaltyCoeff);
+                    }
+
+                    const scalar sgn = -frictionTrial/(mag(frictionTrial) + SMALL);
+
+                    frictionForce_()[sliceID] = sgn*frictionCapped*sliceA;
+                }
+                else
+                {
+                    frictionForce_()[sliceID] = 0.0;
+                    slip_()[sliceID] = 0.0;
+                }
+            }
+
+            // Accumulate from the top of each column: a slice carries the
+            // friction of all slices above it and half of its own
+            for (label columnI = 0; columnI < 2; columnI++)
+            {
+                const labelList& order =
+                    (columnI == 0 ? fuelTopDown : cladTopDown);
+
+                scalar frictionAbove(0);
+
+                forAll(order, i)
+                {
+                    const label sliceID = order[i];
+                    const scalar frictionLocal = frictionForce_()[sliceID];
+
+                    frictionForce_()[sliceID] = frictionAbove + 0.5*frictionLocal;
+                    frictionAbove += frictionLocal;
+                }
             }
         }
 
@@ -1084,9 +1667,12 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
             }
         }
 
-        // Relax forces (kept your relax_ usage as-is)
-        frictionForce_() =
-            frictionForce_()*relax_ + frictionForcePrev*(1 - relax_);
+        // Relax forces (the tied friction force follows the relaxed strain)
+        if (frictionModel_ == "penalty")
+        {
+            frictionForce_() =
+                frictionForce_()*relax_ + frictionForcePrev*(1 - relax_);
+        }
 
         springForce_() =
             springForce_()*relax_ + springForcePrev*(1 - relax_);
@@ -1102,7 +1688,47 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
     (
         mag(forceAveragePrev - forceAverage)
       > precision_*mag(forceAveragePrev)
+     && ++iterSpring < maxIterSpring_
     );
+
+    if (iterSpring >= maxIterSpring_)
+    {
+        WarningInFunction
+            << "Axial force balance not converged after " << maxIterSpring_
+            << " iterations (relative change "
+            << mag(forceAveragePrev - forceAverage)/max(mag(forceAveragePrev), SMALL)
+            << ")" << endl;
+    }
+
+    // Axial friction profile from the top of the stack
+    if (debug)
+    {
+        Info<< "frictionProfile time " << mesh_.time().value()
+            << " (z [m], fuel friction force [N], tied stick value [N], "
+            << "slice capacity [N], gap width [m], contact pressure [Pa], "
+            << "friction from the centre above [N], fuel and clad axial strain, "
+            << "fuel and clad axial strain increment, "
+            << "fuel axial force [N], > 0 = tension)" << nl;
+
+        forAll(fuelTopDown, i)
+        {
+            const label f = fuelTopDown[i];
+            const label c = matchedCladSlice[f];
+
+            const scalar epsClad = (c >= 0) ? epsilonZ_1D[c] : 0;
+            const scalar dEpsClad =
+                (c >= 0) ? epsilonZ_1D[c] - epsilonOldZ_1D[c] : 0;
+
+            Info<< "frictionProfile " << sliceZMid[f] << " "
+                << frictionForce_()[f] << " " << frictionTStick_1D[f] << " "
+                << capacity_1D[f] << " " << gapWidth_1D[f] << " "
+                << interfacePressure_1D[f] << " " << frictionSlice_1D[f] << " "
+                << epsilonZ_1D[f] << " " << epsClad << " "
+                << epsilonZ_1D[f] - epsilonOldZ_1D[f] << " " << dEpsClad << " "
+                << springForce_()[f] + pressureForce_()[f] + frictionForce_()[f]
+                << nl;
+        }
+    }
 }
 
 
@@ -1167,6 +1793,12 @@ bool Foam::rheologyByMaterial::converged()
     {
         converged = converged and lawsList_[i].converged();
         converged = converged and mat_.materialsList()[i].damageConverged();
+    }
+
+    // Tied friction: a relaxed capacity must have settled
+    if (frictionModel_ == "tied")
+    {
+        converged = converged and capacityResidual_ < frictionTolerance_;
     }
 
     return converged;

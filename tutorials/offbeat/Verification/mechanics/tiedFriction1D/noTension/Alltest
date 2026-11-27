@@ -1,0 +1,26 @@
+#!/bin/bash
+cd ${0%/*} || exit 1    # Run from this directory
+
+resFile=test.out
+rm -f $resFile
+touch $resFile
+echo '```' >> $resFile
+
+caseName=$(basename $(pwd))
+
+echo -e "Run verification case $caseName ...\n" | tee -a $resFile
+./Allrun
+allrunStatus=$?
+
+[ -f results ] && cat results >> $resFile
+
+echo '```' >> $resFile
+
+if [ $allrunStatus -eq 0 ]
+then
+    echo -e "$caseName PASSED\n" | tee -a $resFile
+    exit 0
+else
+    echo -e "$caseName FAILED\n" | tee -a $resFile
+    exit 1
+fi

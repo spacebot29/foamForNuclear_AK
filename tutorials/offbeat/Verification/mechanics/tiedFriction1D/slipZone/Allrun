@@ -1,0 +1,14 @@
+#!/bin/bash
+cd ${0%/*} || exit 1    # Run from this directory
+set -o pipefail
+
+rm -f results
+
+# Write and run the cases (one folder per variant and slice count), compare
+# them with the reference and draw the figures
+python3 ../runCases.py || exit 1
+python3 test.py | tee results
+
+exit ${PIPESTATUS[0]}
+
+#------------------------------------------------------------------------------

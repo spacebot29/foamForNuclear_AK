@@ -1,0 +1,15 @@
+#!/bin/bash
+cd ${0%/*} || exit 1    # Run from this directory
+
+STATUS=0
+
+for case in fullStick slipZone contactBottom openBottom loadUnload mismatchStep noTension
+do
+    echo "Running case tiedFriction1D/$case ..."
+    (cd $case && ./Allrun)
+    STATUS=$(expr $? "|" $STATUS)
+done
+
+exit $STATUS
+
+#------------------------------------------------------------------------------

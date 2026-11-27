@@ -38,24 +38,33 @@ Class
     Foam::oscillationRelaxation
 
 Description
-    Relaxation of a list of scalars that are updated once per iteration of
-    a fixed-point loop (e.g. one value per slice). An entry is used as it is
-    unless the change asked for reverses sign from one call to the next;
-    from then on until reset() it is relaxed with the Aitken factor computed
-    from its last two changes (omega = -omega_prev*r_prev/(r - r_prev),
-    limited to 0.05-1). This damps a value that jumps back and forth between
-    iterations without slowing down entries that converge monotonically.
-    Optionally (nFree >= 0) an entry that has reversed more than nFree times
-    since reset() is found by bisection instead: each call the direction of
-    the change asked for gives a bound (a value asked to increase is a lower
-    bound, one asked to decrease an upper bound) and the entry takes the
-    middle of its bounds. An entry asked to jump between two fixed values
-    (e.g. a state 0/1) then settles at the value where the asked direction
-    reverses instead of cycling. When the bounds close (narrower than
-    minWidth_) while a change is still asked for, the value has moved out of
-    them: the bound on that side is dropped and the asked value used.
-    residual() gives the largest change still asked for by a relaxed entry,
-    for the convergence check of the caller. Not run-time selectable; the
+    Relaxation of a list of values that a fixed-point loop updates once per
+    outer iteration (e.g. one value per fuel slice), for values that flip
+    back and forth instead of converging. Example: the friction capacity of a
+    slice is high while the slice is in contact, the axial friction force
+    shrinks the cladding radius (Poisson effect), the contact opens, the
+    capacity drops to zero, the radius comes back, and so on.
+
+    Each call of relax() compares, for each entry, the change asked for
+    (new value - value used last time) with the change of the previous call:
+    - same sign: the entry converges normally and the new value is used as it
+      is, so a value that converges in one direction is never slowed down;
+    - opposite sign (the entry reversed): from then on only a fraction omega
+      of the change is applied. omega comes from the last two changes (Aitken):
+      omega = -omega_prev*r_prev/(r - r_prev), limited to 0.05-1. Example:
+      changes +10 then -8 give omega 0.56, about where the swing settles.
+    - optional bisection (nFree >= 0): an entry that has reversed more than
+      nFree times takes the middle of two bounds. A change asked upward makes
+      the current value a lower bound, one asked downward an upper bound. A
+      value that jumps between two fixed levels (e.g. a contact state 0/1)
+      then settles where the asked direction reverses. If the bounds close
+      (narrower than minWidth_) while a change is still asked for, the bound
+      on that side is dropped and the asked value used.
+
+    reset() (start of each time step) uses every entry as it is again.
+    residual() gives the largest change still asked for by a relaxed entry;
+    the caller adds it to its convergence check, so the loop does not stop
+    while a relaxed entry is still moving. Not run-time selectable: the
     options are read and documented by the class that uses it.
 
 \mainauthor
