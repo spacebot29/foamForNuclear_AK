@@ -1,0 +1,276 @@
+.. _userguide_neutronics_coupling:
+
+Coupling with other regions
+===========================
+
+The neutronics solver of a region is selected, and coupled to the other
+regions, in ``system/regionsDict``. This page gives the neutronics entries of
+``regionsDict`` and ``controlDict``; the general mapping options and the
+coupling loops are described in
+:ref:`Achieving coupled solutions <couplingGF>`.
+
+-------------------------------------------------------------------------------
+
+Solver selection
+----------------
+
+.. code-block:: cpp
+
+   regionSolvers
+   {
+       Level_0
+       {
+           fluidRegion     onePhase;
+           neutroRegion    diffusionNeutronics;
+       }
+   }
+
+.. list-table::
+   :widths: 35 65
+   :header-rows: 1
+
+   * - Type name
+     - Solver
+   * - ``diffusionNeutronics``
+     - multigroup diffusion
+   * - ``SP3Neutronics``
+     - simplified P3
+   * - ``SNNeutronics``
+     - discrete ordinates
+   * - ``adjointDiffusionNeutronics``
+     - adjoint multigroup diffusion
+   * - ``pointKinetics``
+     - point kinetics
+
+The region name is free (``neutroRegion`` in the tutorials). One neutronics
+region per case: the regions would share one *reactorState*. Each time step,
+GeN-Foam maps the fields between regions and then calls the solvers in the
+order of ``regionsDict``; outside a coupling loop the neutronics uses the
+fields mapped at the beginning of the step.
+
+-------------------------------------------------------------------------------
+
+Fields exchanged
+----------------
+
+.. list-table::
+   :widths: 25 15 22 38
+   :header-rows: 1
+
+   * - Neutronics field
+     - Unit
+     - Direction
+     - Typical source or target (tutorials)
+   * - ``powerDensity``
+     - W/m\ :sup:`3`
+     - out
+     - fluid ``powerDensityStructure`` (solid fuel) or ``powerDensityLiquid``
+       (liquid fuel); thermo-mechanics power density
+   * - ``secondaryPowerDensity``
+     - W/m\ :sup:`3`
+     - out
+     - fluid ``powerDensityLiquid`` (solid fuel) or ``powerDensityStructure``
+       (graphite of a liquid-fuel reactor)
+   * - ``TFuel``
+     - K
+     - in
+     - fluid ``T.fuelAvForNeutronics``; fluid ``T`` for liquid fuel
+   * - ``TClad``
+     - K
+     - in
+     - fluid ``T.cladAvForNeutronics``
+   * - ``TCool``
+     - K
+     - in
+     - fluid ``T``
+   * - ``rhoCool``
+     - kg/m\ :sup:`3`
+     - in
+     - fluid ``thermo:rho``
+   * - ``TStruct``, ``TStructMech``
+     - K
+     - in
+     - fluid ``T.passiveStructure``, or thermo-mechanics temperature
+   * - ``disp``
+     - m
+     - in
+     - thermo-mechanics ``meshDisp`` (spatial solvers: ``axExp``, ``radExp``
+       and mesh deformation)
+   * - ``U``, ``alpha``, ``alphat``, ``mu``
+     - m/s, \-, kg/(m s), kg/(m s)
+     - in (liquid fuel)
+     - fluid ``U``, ``alpha``, ``thermo:alpha``, ``mu``
+   * - any field named in ``xsVariables``
+     - field unit
+     - in
+     - any field of another region
+
+``powerDensity`` is the power density in the fuel (divided by
+``fuelFraction``); the fluid and thermo-mechanics power models multiply it by
+their own fuel fraction. ``alphat`` is the diffusivity :math:`\alpha_t` added
+to :math:`\mu/\mathrm{Sc}` in the precursor diffusion coefficient
+(:ref:`userguide_neutronics_formulation`); the liquid-fuel tutorials map into
+it the fluid field ``thermo:alpha``, the laminar thermal diffusivity
+:math:`\kappa/c_p` of the fluid thermophysical model. Which coupling field each
+solver uses is given on the pages :ref:`userguide_neutronics_nuclearData`
+(spatial solvers, ``xsVariables``) and
+:ref:`userguide_neutronics_pointKinetics` (feedback terms). The correspondence
+with the field names of the other modules is in the table of :ref:`couplingGF`.
+
+Example (tutorial ``reactorCases/3D_SmallESFR``):
+
+.. code-block:: cpp
+
+   mappings
+   {
+       fluidRegion                     // target
+       {
+           neutroRegion                // source
+           {
+               sourceFields    ( powerDensity secondaryPowerDensity );
+               targetFields    ( powerDensityStructure powerDensityLiquid );
+           }
+       }
+       neutroRegion
+       {
+           fluidRegion
+           {
+               sourceFields    ( T thermo:rho T.fuelAvForNeutronics
+                                 T.cladAvForNeutronics T.passiveStructure );
+               targetFields    ( TCool rhoCool TFuel TClad TStructMech );
+           }
+           thermoMechanicalRegion
+           {
+               sourceFields    ( meshDisp );
+               targetFields    ( disp );
+           }
+       }
+   }
+
+Every region of ``regionSolvers`` needs an entry in ``mappings``, empty if
+nothing is mapped into it (``mappings { neutroRegion {} }`` in the tutorial
+``reactorCases/Godiva_SN``); a missing entry stops the run at start-up. The
+other mapping options (``mapMethod``, ``sourceCellZones``,
+``targetCellZones``, ``enableMappingCache``, ``interpolatedMappings``) are
+described in :ref:`couplingGF`. In a co-simulation through an FMU, the
+function ``fieldIntegralToFMU`` with ``fieldName powerDensity`` and
+``region neutroRegion`` sends the power to the FMU (tutorial
+``fmuCases/2D_PKCoupleFMI``).
+
+The mapping blends the source values into the target field, weighted by the
+overlap of the cells; cells of the neutronics mesh not covered by the source
+mesh keep their previous value. At the first time step that value is the one
+of the start time, or the default of the field: 0 K for the temperatures and
+:math:`10^{-15}` kg/m\ :sup:`3` for ``rhoCool``. When the neutronics mesh is
+larger than the fluid mesh, provide these fields in the start time with
+realistic values.
+
+GeN-Foam maps the fields of ``regionsDict`` once at start-up, before the first
+time step. ``GeN-Foam -initializeMappedFields`` does the same mapping, writes
+the mapped target fields into the start time and exits without solving; run
+GeN-Foam again without the option. The tutorials use it to prepare the start
+time of a transient, for example
+``featureCases/2D_onePhaseAndPointKineticsCoupling/Allrun``:
+
+.. code-block:: bash
+
+   cp dictionaries/transient/regionsDict system/regionsDict
+   GeN-Foam -initializeMappedFields     # maps, writes, exits
+   GeN-Foam                             # runs the transient
+
+.. note::
+
+   Known defect of the mapping: a target field that does not exist in the
+   target region is skipped without a message, so a misspelled target name
+   leaves the neutronics field at its default value.
+
+-------------------------------------------------------------------------------
+
+Mesh deformation
+----------------
+
+``meshDeformation`` in ``regionsDict`` moves the points of the neutronics mesh
+with a displacement field of the region, at every call of the solver:
+
+.. code-block:: cpp
+
+   meshDeformation
+   {
+       neutroRegion
+       {
+           displacementField   disp;
+       }
+   }
+
+The new points are the points of the original mesh plus the displacement
+interpolated from the cells to the points. Use the field ``disp``, mapped from
+the thermo-mechanics, so that the same field also drives ``axExp`` and
+``radExp`` (:ref:`userguide_neutronics_nuclearData`). The log prints
+``Deforming <region> mesh according to displacement field disp``. The
+displacement field must exist in the region: the spatial solvers create
+``disp``; point kinetics creates no displacement field, so the deformation is
+not available with it.
+
+.. note::
+
+   Known defects: after a restart the mesh written at the restart time, which
+   is already deformed, is taken as the original mesh, so the displacement is
+   applied twice (by up to :math:`1.5 \times 10^{-5}` m in a 3D_SmallESFR
+   test), and the weights of the mappings are computed on the deformed mesh.
+   Before the restart, delete ``<restartTime>/<region>/polyMesh`` and, in a
+   parallel run, ``processor<N>/<restartTime>/<region>/polyMesh``, as the
+   tutorial ``guidedCases/ESFRWorkshop/3D_Small_PLOF/transient`` does. SN
+   does not update the face fluxes of its directions after the mesh
+   moves.
+
+-------------------------------------------------------------------------------
+
+Entries of *controlDict*
+------------------------
+
+.. list-table::
+   :widths: 26 12 14 48
+   :header-rows: 1
+
+   * - Keyword
+     - Type
+     - Default
+     - Meaning
+   * - ``maxDeltaT``
+     - scalar [s]
+     - unlimited
+     - upper limit of the time step proposed by the neutronics
+       (:ref:`userguide_neutronics_numerics`)
+   * - ``maxPowerVariation``
+     - scalar [-]
+     - 0.025
+     - target relative power change per time step
+   * - ``adjustTimeStep``, ``deltaT``, ``minDeltaT``, ``useStoredDeltaT``
+     - \-
+     - \-
+     - standard entries of GeN-Foam; the diffusion solver also compares the
+       current time with ``deltaT`` and skips the power criterion of the time
+       step while the time is not larger (the first step of a run that starts
+       at t = 0)
+   * - ``solveFMI``
+     - bool
+     - ``false``
+     - GeN-Foam: enables the co-simulation with an FMU
+       (:doc:`FMU coupling <../../fmu>`)
+   * - ``solveNeutronics``, ``liquidFuel``, ``solveFluidMechanics``,
+       ``solveEnergy``, ``solveThermalMechanics``, ``removeFluidBaffles``
+     - bool
+     - \-
+     - obsolete: read only by the ``-legacy`` option of GeN-Foam, which does
+       not work in this version
+   * - ``removeBaffles``
+     - dictionary ``{ <region> <bool>; }``
+     - absent
+     - if present, it must have an entry for the neutronics region;
+       ``true`` copies the neutronics fields to the baffle-free copy of the
+       mesh used by the mapping
+   * - ``writePrecision``
+     - integer
+     - \-
+     - also sets the precision of *reactorState*; 17 for an exact restart of
+       point kinetics

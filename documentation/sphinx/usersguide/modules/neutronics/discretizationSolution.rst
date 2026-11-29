@@ -1,9 +1,282 @@
-.. _userguide_thermalhydraulics_discretizationSolution:
+.. _userguide_neutronics_numerics:
 
+Numerics: discretisation and solution
+=====================================
 
-Discretization and solution
----------------------------
+The neutronics equations are discretised with the finite-volume schemes of
+``system/<region>/fvSchemes`` and solved with the linear solvers of
+``system/<region>/fvSolution``. The iteration between energy groups and
+precursors is controlled by the sub-dictionary ``neutronTransport`` of
+*fvSolution*, and the time step by ``system/controlDict``.
 
-Details for discretization and solution of equations are handled in a standard
-OpenFOAM way, i.e., through the *fvSolution* and *fvSchemes* dictionaries in
-*system/[nameOfNeutronicsRegion]*.
+-------------------------------------------------------------------------------
+
+Linear solvers (*fvSolution*, ``solvers``)
+------------------------------------------
+
+Each matrix below needs an entry in ``solvers``, usually through a regular
+expression.
+
+.. list-table::
+   :widths: 30 30 40
+   :header-rows: 1
+
+   * - Matrix
+     - Solver
+     - Properties
+   * - ``fluxStar<g>``
+     - diffusion, SP3
+     - symmetric (PCG, GAMG)
+   * - ``fluxStar2<g>``
+     - SP3
+     - symmetric
+   * - ``angularFlux_<g>_<d>``
+     - SN
+     - asymmetric (PBiCGStab)
+   * - ``prec<k>``
+     - diffusion, SP3, SN; solid fuel
+     - diagonal
+   * - ``precStar<k>``
+     - diffusion, SP3, SN; liquid fuel
+     - asymmetric (convection)
+   * - ``precPKStar<k>``
+     - PK, liquid fuel
+     - asymmetric
+   * - ``adjointFluxStar<g>``
+     - adjoint
+     - symmetric
+   * - ``adjointPrec<k>``, ``adjointPrecStar<k>``
+     - adjoint; solid, liquid fuel
+     - diagonal, asymmetric
+
+Entries that cover all solvers:
+
+.. code-block:: cpp
+
+   solvers
+   {
+       "flux.*|adjointFlux.*"
+       {
+           solver          PCG;
+           preconditioner  DIC;
+           tolerance       1e-6;
+           relTol          1e-3;
+       }
+       "prec.*|adjointPrec.*"          // also matches precStar and precPKStar
+       {
+           solver          PBiCGStab;
+           preconditioner  DILU;
+           tolerance       1e-6;
+           relTol          1e-3;
+       }
+       "angularFlux.*"
+       {
+           solver          PBiCGStab;
+           preconditioner  DILU;
+           tolerance       1e-7;
+           relTol          1e-1;
+       }
+   }
+
+The tutorials use the patterns ``"flux.*|adjoint_flux.*"`` and
+``"prec.*|precStar.*|adjoint_prec.*"``; ``adjoint_flux.*`` and
+``adjoint_prec.*`` match no field of the adjoint solver, which needs
+``adjointFlux.*`` and ``adjointPrec.*``.
+
+-------------------------------------------------------------------------------
+
+Iterations (*fvSolution*, ``neutronTransport``)
+-----------------------------------------------
+
+The sub-dictionary ``neutronTransport`` is required by diffusion, SP3, SN,
+adjoint and liquid-fuel point kinetics; solid-fuel point kinetics does not read
+it. All entries are optional.
+
+.. list-table::
+   :widths: 27 9 10 18 36
+   :header-rows: 1
+
+   * - Keyword
+     - Type
+     - Default
+     - Solvers
+     - Meaning
+   * - ``neutronIterationResidual``
+     - scalar
+     - 1e-5
+     - all five
+     - the sweeps over groups and precursors stop when the largest initial
+       residual of the equations of a sweep is below this value (PK liquid
+       fuel: residual of the precursor equations)
+   * - ``maxNeutronIterations``
+     - integer
+     - 10
+     - all five
+     - maximum number of sweeps per call; no warning when it is reached
+   * - ``integralPredictor``
+     - bool
+     - ``false``
+     - diffusion, SP3
+     - before the sweeps, rescales the fluxes with an integral neutron balance
+       of the whole region (transient only)
+   * - ``implicitPredictor``
+     - bool
+     - ``false``
+     - diffusion, SP3
+     - before the sweeps, solves in each cell the coupled group balance with
+       the leakage of the previous iterate (transient only; the log says it is
+       not tested for SP3)
+   * - ``aitkenAcceleration``
+     - bool
+     - ``false``
+     - diffusion
+     - Aitken extrapolation of the group flux integrals over three successive
+       sweeps, applied when the ratio of successive changes is below 0.975
+       (transient only). SP3 ignores it and prints a warning at the first time
+       step.
+   * - ``aitkenAccelerationEigenvalue``
+     - bool
+     - ``false``
+     - SN
+     - Aitken extrapolation of :math:`k_\mathrm{eff}` over three successive
+       eigenvalue iterations, applied when the ratio of successive changes is
+       below 0.95
+   * - ``innToOutTolerance``
+     - scalar
+     - 0.01
+     - SN
+     - the inner iterations of a group stop when their residual is below this
+       value times the outer residual
+   * - ``maxInnerIter``
+     - integer
+     - 3
+     - SN
+     - maximum number of inner iterations per group
+
+In eigenvalue mode each call makes one sweep, whatever these values.
+``integralPredictor``, ``implicitPredictor`` and ``aitkenAcceleration`` have
+no effect there. ``ROMAcceleration``, written by the Python API, is not read.
+SN is not accelerated in transient mode: in a 5-step SN transient of
+``3D_SmallESFR`` with ``neutronIterationResidual 1e-6``, every time step
+stopped at the limit of 50 sweeps with a residual between
+:math:`1.5 \times 10^{-3}` and :math:`2.8 \times 10^{-3}`.
+
+Example (tutorial ``reactorCases/3D_SmallESFR``):
+
+.. code-block:: cpp
+
+   neutronTransport
+   {
+       integralPredictor           false;
+       implicitPredictor           false;
+       aitkenAcceleration          false;
+       neutronIterationResidual    1e-6;
+       maxNeutronIterations        50;
+   }
+
+.. note::
+
+   Known defects: diffusion, SP3 and adjoint solve each group equation twice
+   per sweep, and the residual passed to a coupling loop is that of the second
+   solve. In ``2D_externalSourceDiffusion`` the second solves took 52,544 of
+   the 104,464 linear-solver iterations (50 %); in eigenvalue cases they mostly
+   take 0 iterations (0 to 3 % of the total). The integral predictor rescales
+   with the flux integral of the previous time step, which is wrong from the
+   second call of a time step on (coupling loops); in SP3 it also uses the
+   diffusion relation between flux and moments.
+
+-------------------------------------------------------------------------------
+
+Schemes (*fvSchemes*)
+---------------------
+
+All terms use the ``default`` entries of *fvSchemes*, except two named terms:
+
+* ``div(phi_,precStar_)``: convection of the liquid-fuel precursors (spatial
+  solvers and point kinetics). ``Gauss upwind`` is recommended; without an
+  entry the ``default`` divergence scheme is used.
+* ``div(facePhi_,angularFlux_)``: streaming term of SN. The tutorials use
+  ``Gauss upwind``.
+
+The names of the other terms are built from temporary fields (for example
+``laplacian((D0|discFactor0),fluxStar0)``), so only ``default`` entries apply
+to them. The tutorials use:
+
+.. code-block:: cpp
+
+   ddtSchemes            { default Euler; }
+   gradSchemes           { default Gauss linear; }
+   divSchemes
+   {
+       default                         Gauss linear;
+       "div(phi_,precStar_)"           Gauss upwind;     // liquid fuel
+       "div(facePhi_,angularFlux_)"    Gauss upwind;     // SN
+   }
+   laplacianSchemes      { default Gauss linear corrected; }
+   interpolationSchemes  { default linear; }
+   snGradSchemes         { default corrected; }
+
+In eigenvalue mode the time derivatives are multiplied by 0 and the
+``ddtSchemes`` entry has no effect on the neutronics.
+
+-------------------------------------------------------------------------------
+
+Time step (*controlDict*)
+-------------------------
+
+With ``adjustTimeStep true`` GeN-Foam takes the smallest time step proposed by
+the region solvers. Each neutronics solver proposes
+
+.. math::
+
+   \Delta t_\mathrm{new} = \min\left( f\,\Delta t,\ \Delta t_\mathrm{max} \right),
+   \qquad
+   f = \min\left( \frac{m}{v},\ 1 + 0.1\,\frac{m}{v},\ 1.2 \right),
+   \qquad
+   v = \frac{|P - P_\mathrm{old}|}{P_\mathrm{old}}
+
+where :math:`m` = ``maxPowerVariation`` (default 0.025, i.e. 2.5 % power
+change per time step), :math:`\Delta t_\mathrm{max}` = ``maxDeltaT`` [s]
+(default unlimited) and :math:`P_\mathrm{old}` the power at the beginning of
+the last call. The diffusion solver skips the power criterion while the
+current time is not larger than the ``deltaT`` of *controlDict*, which is the
+first time step of a run that starts at t = 0. A diffusion run that starts
+later, for example a transient restarted at t = 200 s, applies the criterion
+from its first step, as SP3, SN, adjoint and point kinetics always do.
+
+.. note::
+
+   Known defects: in eigenvalue runs with ``adjustTimeStep true``, the power
+   change of the first iterations can reduce the time step of SP3, SN and
+   adjoint (and of diffusion in a run that does not start at t = 0) by many
+   orders of magnitude; use ``adjustTimeStep false`` or a
+   large ``maxPowerVariation`` for eigenvalue runs. Inside a coupling loop
+   :math:`P_\mathrm{old}` is reset at every call, so the criterion sees only
+   the change of the last sweep.
+
+-------------------------------------------------------------------------------
+
+Log lines
+---------
+
+The spatial solvers print, at each call:
+
+.. code-block:: text
+
+   Solving neutronics
+   Neutron iteration no:  0
+   neutroResidual (neutroIter: 1): 3.2e-04
+   power: 3.0006e+09
+   Final neutroResidual at neutroIter no 1: 3.2e-04 - pow:3.0006e+09
+   Target power = 3e+09
+   keff_ previous = 1.0021
+   keff_ = 1.0023
+
+``power:`` is printed by diffusion and adjoint; the last three lines appear in
+eigenvalue mode, where ``keff_`` is ``keff_ previous`` times ``power`` divided
+by ``Target power`` (here :math:`1.0021 \times 1.0002 = 1.0023`). SP3 and SN
+add ``after Aitken no: <n>`` to the ``neutroResidual`` line. The tool
+``tools/residualsPlot`` and several ``Alltest`` scripts parse
+``Final neutroResidual``, ``power:``, ``Target power =`` and ``keff_ =``; these
+labels are kept stable. Point kinetics prints its own block
+(:ref:`userguide_neutronics_pointKinetics`).

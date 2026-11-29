@@ -1,0 +1,364 @@
+.. _userguide_neutronics_formulation:
+
+Formulation
+===========
+
+This page gives the equations of the four spatial solvers as they are
+implemented, with the keyword or field name of each symbol. The point-kinetics
+equations are on the page :ref:`userguide_neutronics_pointKinetics`. All
+quantities are in SI units.
+
+-------------------------------------------------------------------------------
+
+Notation
+--------
+
+Groups are numbered from 0 in field names and keyword lists: energy group
+:math:`g = 0 \dots G-1` with :math:`G` = ``energyGroups``, precursor group
+:math:`k = 0 \dots K-1` with :math:`K` = ``precGroups``.
+
+.. list-table::
+   :widths: 18 32 20 30
+   :header-rows: 1
+
+   * - Symbol
+     - Meaning
+     - Unit
+     - Keyword or field
+   * - :math:`\phi_g`
+     - scalar flux of group :math:`g`
+     - 1/(m\ :sup:`2` s)
+     - field ``flux<g>``
+   * - :math:`f_g`
+     - discontinuity factor
+     - \-
+     - ``discFactor`` (*nuclearData*)
+   * - :math:`\phi^*_g = f_g \phi_g`
+     - flux solved for (continuous across zones)
+     - 1/(m\ :sup:`2` s)
+     - field ``fluxStar<g>``
+   * - :math:`1/v_g`
+     - inverse neutron velocity
+     - s/m
+     - ``IV``
+   * - :math:`D_g`
+     - diffusion coefficient
+     - m
+     - ``D``
+   * - :math:`\Sigma_{r,g}`
+     - removal cross-section (total minus within-group scattering)
+     - 1/m
+     - ``sigmaRemoval``
+   * - :math:`\nu\Sigma_{f,g}`
+     - neutron production cross-section
+     - 1/m
+     - ``nuSigmaEff``
+   * - :math:`\Sigma_{p,g}`
+     - fission energy production cross-section (energy per fission times
+       fission cross-section)
+     - J/m
+     - ``sigmaPow``
+   * - :math:`\Sigma^{(l)}_{g' \to g}`
+     - scattering from group :math:`g'` to group :math:`g`, Legendre order
+       :math:`l`
+     - 1/m
+     - ``scatteringMatrixP<l>``, row :math:`g'`, column :math:`g`
+   * - :math:`\Sigma_{t,g}`
+     - total cross-section, :math:`\Sigma_{r,g} + \Sigma^{(0)}_{g \to g}`
+     - 1/m
+     - computed (SP3, SN)
+   * - :math:`\chi_{p,g}`, :math:`\chi_{d,g}`
+     - prompt and delayed fission spectra
+     - \-
+     - ``chiPrompt``, ``chiDelayed``
+   * - :math:`\beta_k`, :math:`\beta`
+     - delayed neutron fraction of group :math:`k`, and their sum
+     - \-
+     - ``Beta``; the sum is computed
+   * - :math:`\lambda_k`
+     - precursor decay constant
+     - 1/s
+     - ``lambda``
+   * - :math:`C_k`
+     - precursor density per unit volume of the region
+     - 1/m\ :sup:`3`
+     - field ``prec<k>``
+   * - :math:`k_\mathrm{eff}`
+     - multiplication factor
+     - \-
+     - ``keff`` (*reactorState*)
+   * - :math:`P_t`
+     - target power (eigenvalue mode)
+     - W
+     - ``power`` (*reactorState*)
+   * - :math:`e`
+     - 1 in eigenvalue mode, 0 in transient mode
+     - \-
+     - ``eigenvalueNeutronics``
+
+The total fission neutron source is
+:math:`F = \sum_{g'} \nu\Sigma_{f,g'} \phi_{g'}` and the delayed neutron source
+is :math:`S_d = \sum_k \lambda_k C_k`. The cross-sections are evaluated in each
+cell from the *nuclearData* states and the coupling fields at every call of the
+solver (see :ref:`userguide_neutronics_nuclearData`).
+
+-------------------------------------------------------------------------------
+
+Multigroup diffusion
+--------------------
+
+``diffusionNeutronics`` solves, for each group,
+
+.. math::
+
+   (1-e)\,\frac{1}{v_g f_g}\frac{\partial \phi^*_g}{\partial t}
+   - \nabla \cdot \left( \frac{D_g}{f_g} \nabla \phi^*_g \right)
+   + \frac{\Sigma_{r,g}}{f_g}\,\phi^*_g
+   = \frac{(1-\beta)\,\chi_{p,g}}{k_\mathrm{eff}}\,F
+   + \chi_{d,g}\,S_d
+   + \sum_{g' \neq g} \Sigma^{(0)}_{g' \to g}\,\phi_{g'}
+   + m(t)\,S_{\mathrm{ext},g}
+
+and sets :math:`\phi_g = \phi^*_g / f_g`. The diagonal of
+``scatteringMatrixP0`` is not used by this solver. :math:`S_{\mathrm{ext},g}` is
+the external source field ``externalSourceFlux<g>`` [1/(m\ :sup:`3` s)] and
+:math:`m(t)` the modulation of the *externalSource* dictionary; the term is
+present only with ``externalSourceNeutronics true`` (see
+:ref:`userguide_neutronics_externalSource`).
+
+The groups are solved one after the other with the latest available fluxes. In
+transient mode the fission term of group :math:`g` itself is implicit and the
+sweep over the groups, followed by the precursor equations, is repeated until
+the largest initial residual of the group equations is below
+``neutronIterationResidual`` or ``maxNeutronIterations`` sweeps are done. In
+eigenvalue mode :math:`F` is taken from the previous time step and one sweep is
+made per time step (see `Eigenvalue mode`_).
+
+Discontinuity factors are described in
+:ref:`Fiorina et al. (2016) <FIORINA2016212>`. Boundary conditions apply to
+:math:`\phi^*_g`.
+
+-------------------------------------------------------------------------------
+
+Simplified P3 (SP3)
+-------------------
+
+``SP3Neutronics`` solves two moments per group, :math:`\Phi_0` (field
+``fluxStar<g>``) and :math:`\Phi_2` (field ``fluxStar2<g>``), and sets
+:math:`\phi_g = (\Phi_{0,g} - 2\Phi_{2,g})/f_g`
+(:ref:`Fiorina et al., 2017 <FIORINA2017419>`). With :math:`f_g = 1` the
+equations are
+
+.. math::
+
+   (1-e)\,\frac{1}{v_g}\frac{\partial (\Phi_{0,g} - 2\Phi_{2,g})}{\partial t}
+   - \nabla \cdot \left( D_g \nabla \Phi_{0,g} \right)
+   + \Sigma_{r,g}\,(\Phi_{0,g} - 2\Phi_{2,g}) = Q_g
+
+.. math::
+
+   (1-e)\,\frac{3}{v_g}\frac{\partial \Phi_{2,g}}{\partial t}
+   - \nabla \cdot \left( \frac{3}{7\,\Sigma_{t,g}} \nabla \Phi_{2,g} \right)
+   + \left( \tfrac{5}{3}\Sigma_{t,g} + \tfrac{4}{3}\Sigma_{r,g} \right) \Phi_{2,g}
+   = \tfrac{2}{3}\left( \Sigma_{r,g}\,\Phi_{0,g} - Q_g \right)
+   + (1-e)\,\tfrac{2}{3}\,\frac{1}{v_g}\frac{\partial \Phi_{0,g}}{\partial t}
+
+with :math:`Q_g = (1-\beta)\chi_{p,g} F/k_\mathrm{eff} + \chi_{d,g} S_d +
+\sum_{g' \neq g} \Sigma^{(0)}_{g' \to g}\phi_{g'}`. With :math:`f_g \neq 1`
+the first equation divides every term in :math:`\Phi_0` and :math:`\Phi_2` by
+:math:`f_g`, as in diffusion; :math:`Q_g` is not divided. :math:`\Sigma_{t,g}`
+must be positive in every cell: SP3 cannot be used in void zones. SP3 has no
+external source.
+
+.. note::
+
+   Known defects of the present code: in transient mode :math:`F` is evaluated
+   once per call of the solver and not updated during the sweeps, so the
+   computed power depends on the number of time steps; with
+   :math:`f_g \neq 1` the second-moment equation does not scale the
+   discontinuity factor consistently with the first. See
+   :ref:`userguide_neutronics_limitations`.
+
+-------------------------------------------------------------------------------
+
+Discrete ordinates (SN)
+-----------------------
+
+``SNNeutronics`` solves, for each group :math:`g` and direction
+:math:`\boldsymbol{\Omega}_d` of the quadrature set (field
+``angularFlux_<g>_<d>``),
+
+.. math::
+
+   (1-e)\,\frac{1}{v_g}\frac{\partial \psi_{g,d}}{\partial t}
+   + \nabla \cdot \left( \boldsymbol{\Omega}_d\,\psi_{g,d} \right)
+   + \Sigma_{t,g}\,\psi_{g,d}
+   = \sum_{g'} \left[ \frac{(1-\beta)\,\chi_{p,g}\,\nu\Sigma_{f,g'}}{k_\mathrm{eff}}
+     + \Sigma^{(0)}_{g' \to g} \right] \phi_{g'}
+   + \sum_{l=1}^{L} (2l+1) \sum_{g'} \Sigma^{(l)}_{g' \to g}
+     \sum_{d'} w_{d'}\,P_l(\boldsymbol{\Omega}_{d'} \cdot \boldsymbol{\Omega}_d)\,\psi_{g',d'}
+   + \chi_{d,g}\,S_d
+
+with :math:`\phi_g = \sum_d w_d\,\psi_{g,d}`. The weights :math:`w_d` are
+normalised to a sum of 1 over the sphere, so :math:`\psi` has the unit of
+:math:`\phi` and isotropic sources carry no factor :math:`1/4\pi`. :math:`L` is
+``legendreMoments`` (*neutronicsProperties*); :math:`P_l` is the Legendre
+polynomial of order :math:`l`. The streaming term uses the face flux
+``facePhi`` :math:`= \boldsymbol{\Omega}_d \cdot \mathbf{S}_f` and the scheme
+``div(facePhi_,angularFlux_)``.
+
+For each group, the sweep over the directions is repeated (inner iterations)
+until the largest inner residual is below ``innToOutTolerance`` times the outer
+residual or ``maxInnerIter`` sweeps are done. The outer iterations over the
+groups follow the diffusion solver. SN does not use discontinuity factors and
+has no external source. The precursors are updated once per call, before the
+outer iterations.
+
+-------------------------------------------------------------------------------
+
+Adjoint diffusion
+-----------------
+
+``adjointDiffusionNeutronics`` solves the adjoint of the diffusion operator for
+the importance :math:`\phi^\dagger_g` (fields ``adjointFluxStar<g>`` and
+``adjointFlux<g>``) and the adjoint precursors :math:`C^\dagger_k` (fields
+``adjointPrec<k>``, ``adjointPrecStar<k>``):
+
+.. math::
+
+   - \nabla \cdot \left( \frac{D_g}{f_g} \nabla \phi^{\dagger *}_g \right)
+   + \frac{\Sigma_{r,g}}{f_g}\,\phi^{\dagger *}_g
+   = \frac{\nu\Sigma_{f,g}}{k_\mathrm{eff}}
+     \left[ (1-\beta) \sum_{g'} \chi_{p,g'}\,\phi^\dagger_{g'}
+     + \sum_k \beta_k\,C^\dagger_k \right]
+   + \sum_{g' \neq g} \Sigma^{(0)}_{g \to g'}\,\phi^\dagger_{g'}
+
+.. math::
+
+   \lambda_k\,C^\dagger_k = \lambda_k \sum_g \chi_{d,g}\,\phi^\dagger_g
+
+For liquid fuel the adjoint precursor equation has the transport terms of the
+forward equation below with the velocity reversed. :math:`C^\dagger_k` has the
+unit of :math:`\phi^\dagger`, 1/(m\ :sup:`2` s). The solver is meant for
+eigenvalue mode only.
+
+-------------------------------------------------------------------------------
+
+Delayed neutron precursors
+--------------------------
+
+Solid fuel (all four spatial solvers):
+
+.. math::
+
+   (1-e)\,\frac{\partial C_k}{\partial t} + \lambda_k C_k
+   = \frac{\beta_k}{k_\mathrm{eff}}\,F
+
+Liquid fuel (``liquidFuel true``) in the spatial solvers: the precursors are
+transported with the fuel. The solved variable is the density per unit fuel
+volume :math:`\tilde{C}_k` (field ``precStar<k>``) and
+:math:`C_k = \alpha \tilde{C}_k`:
+
+.. math::
+
+   (1-e)\,\frac{\partial (\alpha \tilde{C}_k)}{\partial t}
+   + \lambda_k\,\alpha \tilde{C}_k
+   + \nabla \cdot \left( \varphi_U\,\tilde{C}_k \right)
+   - \nabla \cdot \left( D_C \nabla \tilde{C}_k \right)
+   = \frac{\beta_k}{k_\mathrm{eff}}\,F,
+   \qquad
+   D_C = \frac{\alpha_t + \mu/\mathrm{Sc}}{\rho_\mathrm{cool}}
+
+where :math:`\alpha` is the fuel volume fraction (field ``alpha``, mapped from
+the fluid region), :math:`\varphi_U` the face flux of :math:`\mathbf{U}\alpha`
+interpolated from the mapped cell values of ``U`` and ``alpha``,
+:math:`\alpha_t` the field ``alphat`` [kg/(m s)], :math:`\mu` the field ``mu``
+[kg/(m s)], :math:`\mathrm{Sc}` the keyword ``ScNo`` and
+:math:`\rho_\mathrm{cool}` the field ``rhoCool`` [kg/m\ :sup:`3`]. The
+convection term uses the scheme ``div(phi_,precStar_)``.
+
+The point-kinetics solver uses a different form of this equation (continuity
+correction, fuel fraction on the faces in the diffusion term, conservative
+face flux copied from the fluid region): see
+:ref:`userguide_neutronics_pointKinetics`.
+
+-------------------------------------------------------------------------------
+
+Power and power density
+-----------------------
+
+The power is :math:`P = \int_V \sum_g \Sigma_{p,g}\,\phi_g \, dV` [W]. The
+fields written for the other regions are, with :math:`q = \sum_g \Sigma_{p,g}
+\phi_g` [W/m\ :sup:`3`] and the zone keywords :math:`\varepsilon_f` =
+``fuelFraction``, :math:`\varepsilon_2` = ``secondaryPowerVolumeFraction``,
+:math:`f_2` = ``fractionToSecondaryPower``:
+
+.. math::
+
+   \mathtt{secondaryPowerDensity} = \frac{f_2\,q}{\max(\varepsilon_2,\ 10^{-15})},
+   \qquad
+   \mathtt{powerDensity} = \frac{q}{\max(\varepsilon_f,\ 10^{-15})\,(1 - f_2)}
+
+``powerDensity`` is the power per unit volume of fuel: with
+``fuelFraction 0.3`` it is :math:`q/0.3`. With :math:`f_2 = 0` the power is
+therefore :math:`P = \int_V \varepsilon_f\,\mathtt{powerDensity}\,dV`, and the
+volume integral of ``powerDensity`` alone is larger than :math:`P` wherever
+:math:`\varepsilon_f < 1`. The thermal-hydraulics and thermo-mechanics power
+models multiply ``powerDensity`` by their own fuel fraction, which must
+therefore describe the same geometry.
+
+.. note::
+
+   Known defect: the code divides the fuel power density by
+   :math:`(1 - f_2)` instead of multiplying by it. With the default
+   :math:`f_2 = 0` the result is correct. With :math:`f_2 > 0` the deposited
+   power exceeds :math:`P`: :math:`f_2 = 0.1` deposits 1.21 :math:`P` when
+   :math:`\varepsilon_f = \varepsilon_2 = 1`.
+
+-------------------------------------------------------------------------------
+
+Eigenvalue mode
+---------------
+
+With ``eigenvalueNeutronics true`` the time derivatives are dropped and each
+time step of the run is one power iteration:
+
+1. at the first time step of a run the fluxes are scaled so that
+   :math:`P = P_t`;
+2. one sweep over the groups with :math:`F` and :math:`S_d` from the previous
+   step; the precursors (solid and liquid fuel) are computed from the steady
+   precursor equations, which gives :math:`S_d`;
+3. :math:`k_\mathrm{eff} \leftarrow k_\mathrm{eff}\,P/P_t`, limited to the
+   interval [0.1, 5] with a warning in the log;
+4. fluxes scaled by :math:`P_t/P`; ``keff`` written to *reactorState*;
+   discontinuity factors adjusted if ``adjustDiscFactors true`` (diffusion,
+   SP3, adjoint).
+
+``powerDensity`` and the ``power`` written to *reactorState* are computed
+between steps 2 and 3, from the fluxes before the scaling of step 4, so they
+correspond to :math:`P` and are consistent with each other.
+
+The update uses the power :math:`P` (computed with ``sigmaPow``) instead of a
+neutron production integral; both give the same converged
+:math:`k_\mathrm{eff}`. The number of time steps of the run sets the number of
+power iterations; the run continues after :math:`k_\mathrm{eff}` has converged,
+and the convergence is checked in the log (lines ``keff_ = ...``). In a coupled
+run, the other regions advance at the same time steps, so the coupled steady
+state and the eigenvalue converge together.
+
+-------------------------------------------------------------------------------
+
+Transient mode
+--------------
+
+With ``eigenvalueNeutronics false``, :math:`k_\mathrm{eff}` keeps the value
+read from *reactorState* and divides the fission source in every equation
+above. A transient normally restarts from the time written by an eigenvalue
+run, so that the initial state is critical with the :math:`k_\mathrm{eff}` of
+that run. The time discretisation is set by ``ddtSchemes`` in *fvSchemes*: the
+transient tutorials use ``Euler``, and
+``featureCases/2D_externalSourceDiffusion`` uses ``steadyState`` for
+fixed-source iterations (:ref:`userguide_neutronics_externalSource`). The
+neutronics solvers use the fields mapped from the other regions at the
+beginning of the time step, unless they are inside a coupling loop of
+``regionsDict`` (:ref:`Achieving coupled solutions <couplingGF>`).

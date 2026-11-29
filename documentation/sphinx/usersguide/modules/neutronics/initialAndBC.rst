@@ -1,56 +1,293 @@
 .. _userguide_neutronics_initialAndBC:
 
+Fields, initial and boundary conditions
+=======================================
 
-Initial and boundary conditions
--------------------------------
+The neutronics fields are read from ``<startTime>/<region>/`` and written to
+``<time>/<region>/``. Group indices start from 0: ``fluxStar0``,
+``fluxStar1``, ... for :math:`G` energy groups and ``prec0``, ... for
+:math:`K` precursor groups. For each family a ``default*`` field gives the
+initial value and the boundary conditions of every member that has no file of
+its own; a member file, when present, takes precedence.
 
-Initial and boundary conditions (IC and BC) adopt the usual OpenFOAM logic. 
-OpenFOAM provides most of the boundary conditions one may need for
-neutronics models. In addition, a few boundary conditions have been
-included in the neutronics module of foamForNuclear:
+-------------------------------------------------------------------------------
 
-.. toctree::
-   :maxdepth: 1
-   :glob:
+Fields per solver
+-----------------
 
-   ../../../cppapi/generated/fvPatchFields/neutronics/**
+"Required" fields must be present in the start time. Optional fields take the
+value of their ``default*`` field, or the default value given.
 
-.. raw:: html
+.. list-table:: Flux and precursor fields
+   :widths: 26 14 22 38
+   :header-rows: 1
 
-   <br><br>
+   * - Field
+     - Unit
+     - Solver
+     - Read, written, role
+   * - ``defaultFlux``
+     - 1/(m\ :sup:`2` s)
+     - diffusion, SP3, SN
+     - required; template of ``fluxStar<g>``, ``flux<g>`` (and SN
+       ``angularFlux_<g>_<d>``); written
+   * - ``fluxStar<g>``
+     - 1/(m\ :sup:`2` s)
+     - diffusion, SP3
+     - optional; solved variable :math:`\phi^*_g = f_g \phi_g` (SP3:
+       :math:`\Phi_0`); carries the boundary conditions; written
+   * - ``defaultFlux2``, ``fluxStar2<g>``
+     - 1/(m\ :sup:`2` s)
+     - SP3
+     - ``defaultFlux2`` required; second moment :math:`\Phi_2`; written
+   * - ``angularFlux_<g>_<d>``
+     - 1/(m\ :sup:`2` s)
+     - SN
+     - optional; angular flux of group :math:`g`, direction :math:`d`
+       (:math:`d = 0 \dots 8N-1`, :math:`N` = ``discreteDirectionsOct``);
+       written
+   * - ``flux<g>``
+     - 1/(m\ :sup:`2` s)
+     - spatial solvers
+     - computed from the solved variable (the file content is overwritten);
+       written
+   * - ``flux<g>``
+     - 1/(m\ :sup:`2` s)
+     - PK
+     - read if present and rescaled; otherwise created from
+       ``oneGroupFlux`` (see :ref:`userguide_neutronics_pointKinetics`)
+   * - ``oneGroupFlux``
+     - 1/(m\ :sup:`2` s)
+     - all
+     - sum of ``flux<g>``; PK flux shape and feedback weight; default 1;
+       written
+   * - ``defaultPrec``
+     - 1/m\ :sup:`3`
+     - diffusion, SP3, SN, PK
+     - optional, default 0; template of ``prec<k>``, ``precStar<k>`` and,
+       for PK, ``precPK<k>``, ``precPKStar<k>``; written
+   * - ``prec<k>``
+     - 1/m\ :sup:`3`
+     - diffusion, SP3, SN
+     - optional; precursor density; solved variable for solid fuel,
+       :math:`\alpha \tilde{C}_k` for liquid fuel; written
+   * - ``precStar<k>``
+     - 1/m\ :sup:`3`
+     - diffusion, SP3, SN
+     - optional; liquid fuel: solved variable :math:`\tilde{C}_k` (per unit
+       fuel volume), carries the boundary conditions; written
+   * - ``prec<k>``
+     - 1/m\ :sup:`3`
+     - PK
+     - read if present and rescaled with the PK precursor powers
+   * - ``precPKStar<k>``, ``precPK<k>``
+     - W/m\ :sup:`3`
+     - PK, liquid fuel
+     - optional; precursor power density per unit fuel volume (solved) and
+       per unit volume; written
+   * - ``initOneGroupFlux``
+     - 1/(m\ :sup:`2` s)
+     - PK, liquid fuel
+     - flux shape of the precursor source; read on restart; written
+   * - ``defaultExternalSourceFlux``, ``externalSourceFlux<g>``
+     - 1/(m\ :sup:`3` s)
+     - diffusion
+     - optional, default 0; external source of group :math:`g`; written when
+       the source is active
+   * - ``adjointDefaultFlux``
+     - 1/(m\ :sup:`2` s)
+     - adjoint
+     - required; template of ``adjointFluxStar<g>``, ``adjointFlux<g>``
+   * - ``adjointDefaultPrec``
+     - 1/(m\ :sup:`2` s)
+     - adjoint
+     - optional, default 0; template of ``adjointPrecStar<k>``,
+       ``adjointPrec<k>`` (unit of the importance)
+   * - ``adjointFluxStar<g>``, ``adjointFlux<g>``, ``adjointPrecStar<k>``,
+       ``adjointPrec<k>``
+     - as above
+     - adjoint
+     - optional; solved and derived adjoint fields; written
 
+.. list-table:: Other fields
+   :widths: 26 14 22 38
+   :header-rows: 1
 
+   * - Field
+     - Unit
+     - Solver
+     - Read, written, role
+   * - ``powerDensity``, ``secondaryPowerDensity``
+     - W/m\ :sup:`3`
+     - all
+     - output of the spatial solvers (see
+       :ref:`userguide_neutronics_formulation`); for PK read or mapped in, then
+       rescaled; default 0; written
+   * - ``TFuel``, ``TClad``, ``TCool``, ``TStruct``, ``TStructMech``
+     - K
+     - all
+     - coupling fields, normally mapped from other regions; default 0;
+       written
+   * - ``rhoCool``
+     - kg/m\ :sup:`3`
+     - all
+     - coolant density, mapped; default :math:`10^{-15}`; written
+   * - ``disp``
+     - m
+     - spatial solvers
+     - displacement, mapped from the thermo-mechanics; default 0; written
+   * - ``U``
+     - m/s
+     - liquid fuel
+     - fuel velocity, mapped; default 0
+   * - ``alpha``, ``alphat``, ``mu``
+     - \-, kg/(m s), kg/(m s)
+     - liquid fuel
+     - fuel volume fraction (default 1); diffusivity :math:`\alpha_t` of the
+       precursor diffusion coefficient (default 0; the liquid-fuel tutorials
+       map into it the fluid field ``thermo:alpha``, the laminar thermal
+       diffusivity :math:`\kappa/c_p` of the fluid thermophysical model);
+       dynamic viscosity (default 0; PK: the value of ``mu`` in
+       *nuclearData*, replaced by the mapped field when ``regionsDict`` maps
+       ``mu``). Mapped; the spatial solvers do not read them from the start
+       time
+   * - ``<xsVariable>``
+     - \-
+     - spatial solvers
+     - field created for a name of ``xsVariables`` that is not a field of the
+       region; read if present, default 0; written
+   * - ``neutroSource``, ``delayedNeutroSource``
+     - 1/(m\ :sup:`3` s)
+     - SN
+     - fission and delayed sources; written
 
-For the initial conditions of fluxes, 
-the user can either specify different IC and BC for each one of the energy
-groups (with fluxes that must be named *fluxStar0*, *fluxStar1*, etc…) or
-provide the same IC and BC to all fluxes by using the *defaultFlux* field. In
-the case of SP3 calculations, the IC and BC for the second moment can be imposed
-either for each energy (using fields named *fluxStar20*, *fluxStar21*, etc…),
-or to all energies by using the *defaultFlux2* field. When both *defaultFlux*
-and *fluxStar...* are present, the solver gives priority to *fluxStar<g>*. In
-the case of SN calculations, it is suggested not to modify the boundary
-conditions and to use the *defaultFlux* file (an example is provided in the
-`Godiva_SN <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/reactorCases/Godiva_SN/0/neutroRegion/defaultFlux>`_ tutorial). 
-When employing the adjoint solver, the user will have to add the
-fields *adjointDefaultPrec* and *adjointDefaultFlux* in the initial time.
+SN writes :math:`8 N G` angular-flux files per written time and per processor
+(``Godiva_SN``, :math:`N = 4`, :math:`G = 23`: 736 files). On clusters with a
+file-count quota, write seldom or reconstruct and delete the processor
+directories.
 
+-------------------------------------------------------------------------------
 
-IC and BC for precursors do not have to be specified for standard reactors. On
-the other hand, they should be specified in the case of liquid fuel reactors
-(e.g., Molten Salt Reactors). This is possible by creating a *defaultPrec*
-field, in case the same conditions apply to all precursor groups, or by creating
-the fields named *prec0*, *prec1*, etc., in case different conditions must be
-provided for different precursor groups.
+Initial conditions
+------------------
 
-.. note ::
+* Eigenvalue mode: any positive initial flux (``internalField uniform 1``) is
+  normalised to the target power at the first time step.
+* SP3: the scalar flux is :math:`(\Phi_0 - 2\Phi_2)/f`, so ``defaultFlux2``
+  should start at 0. With ``defaultFlux`` and ``defaultFlux2`` both 1 the
+  initial scalar flux is -1.
+* Transient mode: restart from the time written by the eigenvalue run, which
+  contains the converged fluxes, precursors and *reactorState*.
+* Solid-fuel precursors need no input for an eigenvalue run.
+* Liquid fuel (spatial solvers): the initial values and boundary conditions of
+  the precursors come from ``precStar<k>`` or ``defaultPrec``. The ``prec<k>``
+  files are not used as initial condition, because ``prec<k>`` is recomputed
+  from ``precStar<k>``.
 
-    Boundary conditions must be applied to ``fluxStar<g>`` and not to ``flux<g>``
-    since the neutronics module solves for these variables. ``fluxStar<g>`` represent continuous
-    fluxes, while ``flux<g>`` represent the real fluxes. They differ only in case
-    discontinuity factors are employed (see :ref:`FIORINA2016212 <FIORINA2016212>`).
+-------------------------------------------------------------------------------
 
+Boundary conditions
+-------------------
 
+Boundary conditions apply to the solved variables: ``fluxStar<g>`` (or
+``defaultFlux``), ``fluxStar2<g>`` (or ``defaultFlux2``), the angular fluxes
+through ``defaultFlux``, ``adjointFluxStar<g>`` (or ``adjointDefaultFlux``),
+and for liquid fuel ``precStar<k>``, ``precPKStar<k>`` (or ``defaultPrec``).
+``fluxStar<g>`` and ``flux<g>`` differ only where discontinuity factors are
+not 1 (:ref:`Fiorina et al., 2016 <FIORINA2016212>`).
 
+**Diffusion, SP3 and adjoint: vacuum and albedo.** Use the condition
+:ref:`albedoSP3 <albedoSP3FvPatchField>`. On the zeroth moment (diffusion, SP3
+:math:`\Phi_0`, adjoint) it imposes the Marshak condition
 
+.. math::
 
+   -D\,\frac{\partial \phi^*}{\partial n} = \gamma\,\big(\phi^* - c\,\Phi_2\big),
+   \qquad
+   \gamma = \frac{1-a}{2\,(1+a)}
+
+with :math:`a` the albedo (ratio of the returning to the outgoing partial
+current), :math:`\gamma = 0.5` for vacuum, and :math:`c = 3/4` for SP3 (0 for
+diffusion and adjoint). With ``forSecondMoment true`` it applies the
+corresponding condition of the second SP3 moment.
+
+.. list-table::
+   :widths: 22 18 60
+   :header-rows: 1
+
+   * - Keyword
+     - Default
+     - Meaning
+   * - ``gamma``
+     - 0.5
+     - :math:`\gamma`; 0.5 is vacuum, 0 is reflection
+   * - ``diffCoeffName``
+     - ``diffCoeffName``
+     - name of the diffusion-coefficient field; must be ``Dalbedo`` (the
+       default names no field and stops the run)
+   * - ``fluxStarAlbedo``
+     - ``fluxStarAlbedo``
+     - name of the field of the other SP3 moment; keep the default
+   * - ``forSecondMoment``
+     - ``false``
+     - ``true`` on ``fluxStar2<g>`` and ``defaultFlux2`` (SP3)
+
+.. code-block:: cpp
+
+   outerWall
+   {
+       type            albedoSP3;
+       gamma           0.5;            // vacuum
+       diffCoeffName   Dalbedo;
+       fluxStarAlbedo  fluxStarAlbedo;
+       forSecondMoment false;          // true in defaultFlux2 (SP3)
+       value           uniform 1;
+   }
+
+The fields ``Dalbedo`` and ``fluxStarAlbedo`` are created by the diffusion,
+SP3, adjoint and point-kinetics solvers (point kinetics creates them so that
+``flux<g>`` files with this condition can be read). SN does not create them, so
+``albedoSP3`` cannot be used with SN.
+
+**Reflection and symmetry (diffusion, SP3, adjoint).** ``zeroGradient``, or
+the geometric patch types (``symmetryPlane``, ``wedge``, ``empty``,
+``cyclic``) of the mesh. SN has no reflective or albedo condition:
+``zeroGradient`` or ``symmetryPlane`` on an angular flux gives each direction
+its own cell value at the face, where reflection would require the value of
+the mirrored direction. The tutorial ``Godiva_SN`` uses vacuum on all
+boundaries.
+
+**SN vacuum.** Zero incoming angular flux, with the face flux ``facePhi`` of
+each direction:
+
+.. code-block:: cpp
+
+   ".*"
+   {
+       type        inletOutlet;
+       phi         facePhi;
+       inletValue  uniform 0;
+       value       uniform 0;
+   }
+
+**Liquid-fuel precursors.** Use conditions consistent with the flow, for
+example ``zeroGradient`` at walls and outlets.
+
+.. note::
+
+   Known defects of ``albedoSP3``, with :math:`P` the boundary cell and
+   :math:`d` the distance between its centre and the face:
+
+   * The face values computed and written by the condition have the albedo
+     correction with the wrong sign. For the zeroth moment they are
+     :math:`\phi^*_P + (\gamma d/D)(\phi^*_P - c\,\Phi_{2,b})`, while the
+     gradient coefficients used in the matrix imply
+     :math:`\phi^*_P - (\gamma d/D)(\phi^*_P - c\,\Phi_{2,b})`. The boundary
+     values written are wrong for every solver, diffusion included. In SP3
+     the face values of each moment enter the condition of the other moment,
+     so the solution changes.
+   * The second-moment condition uses a diffusion coefficient 9/7 times too
+     large, so its boundary current is 7/9 of the Marshak value.
+   * The condition is imposed at the cell centre instead of the face, which
+     multiplies the boundary current by about :math:`1 + \gamma\,d/D`. This
+     effect decreases with the size of the boundary cells.
