@@ -70,6 +70,12 @@ if (!eigenvalueNeutronics_)
 int aitkenIterCounter = 0;
 int aitkenIterNo = 0;
 bool aitkenYesNo = true;
+
+// Integrals of the fluxes over the last Aitken iterations. They must persist
+// across the inner iterations, so they are declared outside the loop.
+List<scalar> integralFlux0(xs_.energyGroups(), Zero);
+List<scalar> integralFlux1(xs_.energyGroups(), Zero);
+List<scalar> integralFlux2(xs_.energyGroups(), Zero);
 int neutroIter = 0;
 
 #include "createFluxMatrices.H"

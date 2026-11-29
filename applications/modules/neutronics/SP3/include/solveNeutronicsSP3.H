@@ -10,16 +10,31 @@ const dictionary& neutronTransport = mesh_.solutionDict().subDict("neutronTransp
 
 const bool integralPredictor = neutronTransport.lookupOrDefault("integralPredictor", false);
 const bool implicitPredictor = neutronTransport.lookupOrDefault("implicitPredictor", false);
-const bool aitkenAcceleration = neutronTransport.lookupOrDefault("aitkenAcceleration", false);
+// The Aitken extrapolation of diffusion/include/aitkenAcceleration.H rescales
+// fluxStar and then sets flux = fluxStar/discFactor, the diffusion relation;
+// SP3 uses flux = (fluxStar - 2 fluxStar2)/discFactor. Before the Aitken
+// integrals were kept across inner iterations the extrapolation was never
+// applied, so it stays off for SP3 until an SP3 version exists.
+if
+(
+    neutronTransport.lookupOrDefault("aitkenAcceleration", false)
+ && mesh_.time().timeIndex() == mesh_.time().startTimeIndex() + 1
+)
+{
+    WarningInFunction
+        << "aitkenAcceleration is not implemented for SP3Neutronics"
+        << " and is ignored" << endl;
+}
+const bool aitkenAcceleration = false;
 scalar neutronIterationResidual =
     neutronTransport.lookupOrDefault<scalar>("neutronIterationResidual", 0.00001);
 int maxNeutronIterations =
     neutronTransport.lookupOrDefault<int>("maxNeutronIterations", 10);
 
 // For Aitken
-List<scalar> integralFlux0(xs_.energyGroups());
-List<scalar> integralFlux1(xs_.energyGroups());
-List<scalar> integralFlux2(xs_.energyGroups());
+List<scalar> integralFlux0(xs_.energyGroups(), Zero);
+List<scalar> integralFlux1(xs_.energyGroups(), Zero);
+List<scalar> integralFlux2(xs_.energyGroups(), Zero);
 
 forAll(flux_, energyI)
 {
@@ -43,7 +58,7 @@ if
 if (liquidFuel_)
 {
     phiPtr_() = fvc::flux(UPtr_() * alphaPtr_());
-    diffCoeffPrecPtr_() = (alphaPtr_() + muPtr_() / xs_.ScNo()) / rhoCool_;
+    diffCoeffPrecPtr_() = (alphatPtr_() + muPtr_() / xs_.ScNo()) / rhoCool_;
 }
 
 #include "initializeNeutroSource.H"

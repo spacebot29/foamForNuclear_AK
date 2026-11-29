@@ -1,6 +1,6 @@
-List<scalar> integralFlux0(xs_.energyGroups());
-List<scalar> integralFlux1(xs_.energyGroups());
-List<scalar> integralFlux2(xs_.energyGroups());
+// Uses integralFlux0, integralFlux1, integralFlux2, aitkenIterCounter,
+// aitkenIterNo and aitkenYesNo, declared by the including solver before its
+// inner-iteration loop
 
 if (aitkenIterCounter==0) // only happening at timeStepIteration==1
 {
