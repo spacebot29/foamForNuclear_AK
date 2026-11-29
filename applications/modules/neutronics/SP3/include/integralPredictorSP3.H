@@ -37,7 +37,7 @@
     for(label energyI=0; energyI<xs_.energyGroups() ; energyI++)
     {
 
-        Dalbedo_ = D[energyI];
+        Dalbedo() = D[energyI];
 
         temporalTermInt += fvc::domainIntegrate(IV[energyI]*fluxStar_[energyI]/discFactor[energyI]/mesh_.time().deltaT());
 
@@ -45,7 +45,7 @@
 
         removalTermInt += fvc::domainIntegrate(sigmaRemoval[energyI]*fluxStar_[energyI]/discFactor[energyI]);
 
-        #include "calcScatteringSource.H"
+        updateScatteringSource(energyI);
         scatteringSourceTermInt += fvc::domainIntegrate(scatteringSourceExtra_);
     }
 
@@ -74,8 +74,8 @@
     Info<< "Reconstruct fluxes " << endl;
     forAll(fluxStar_, energyI)
     {
-        Dalbedo_ = D[energyI];
-        fluxStarAlbedo_ = fluxStar2_[energyI];
+        Dalbedo() = D[energyI];
+        fluxStarAlbedo() = fluxStar2_[energyI];
         fluxStar_[energyI] *= newIntegralFlux/integralFluxOld;
         fluxStar_[energyI].correctBoundaryConditions();
         fluxStar2_[energyI] *= newIntegralFlux/integralFluxOld;
@@ -84,5 +84,5 @@
         flux_[energyI].correctBoundaryConditions();
     }
 
-    #include "initializeNeutroSource.H"
+    updateFissionSource();
 }

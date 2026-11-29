@@ -39,8 +39,7 @@ License
 
 #include "neutronics.H"
 #include "zeroGradientFvPatchFields.H"
-#include "fvmSup.H"
-#include "mergeOrSplitBaffles.H"
+#include "volPointInterpolation.H"
 
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
@@ -56,11 +55,26 @@ namespace solvers
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
 
+// * * * * * * * * * * * * Protected Member Functions  * * * * * * * * * * * //
+
+void Foam::solvers::neutronics::createLiquidFuelTransport
+(
+    const neutronicsModels::liquidFuelTransport::options& opts
+)
+{
+    liquidFuelTransport_.reset
+    (
+        new neutronicsModels::liquidFuelTransport(mesh_, opts)
+    );
+}
+
+
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 Foam::solvers::neutronics::neutronics
 (
-    dynamicFvMesh& mesh
+    dynamicFvMesh& mesh,
+    const bool albedoFields
 )
 :
     solver(mesh),
@@ -216,13 +230,45 @@ Foam::solvers::neutronics::neutronics
         dimensionedScalar("", dimTemperature, 0.0),
         zeroGradientFvPatchScalarField::typeName
     ),
-    UPtr_(nullptr),
-    alphaPtr_(nullptr),
-    alphatPtr_(nullptr),
-    muPtr_(nullptr),
-    phiPtr_(nullptr),
-    diffCoeffPrecPtr_(nullptr),
-    initialResidual_(1.0),
+    DalbedoPtr_
+    (
+        albedoFields
+      ? autoPtr<volScalarField>::New
+        (
+            IOobject
+            (
+                "Dalbedo",
+                mesh.time().timeName(),
+                mesh,
+                IOobject::NO_READ,
+                IOobject::NO_WRITE
+            ),
+            mesh,
+            dimensionedScalar("", dimLength, 1.0),
+            zeroGradientFvPatchScalarField::typeName
+        )
+      : autoPtr<volScalarField>()
+    ),
+    fluxStarAlbedoPtr_
+    (
+        albedoFields
+      ? autoPtr<volScalarField>::New
+        (
+            IOobject
+            (
+                "fluxStarAlbedo",
+                mesh.time().timeName(),
+                mesh,
+                IOobject::NO_READ,
+                IOobject::NO_WRITE
+            ),
+            mesh,
+            dimensionedScalar("", dimless/dimArea/dimTime, 0.0),
+            zeroGradientFvPatchScalarField::typeName
+        )
+      : autoPtr<volScalarField>()
+    ),
+    liquidFuelTransport_(nullptr),
     residual_(0.0),
     eigenvalueNeutronics_
     (
@@ -236,6 +282,7 @@ Foam::solvers::neutronics::neutronics
     (
         IOdictionary::lookupOrDefault("liquidFuel", false)
     ),
+    maxDeltaTFirstStepGuard_(false),
     originalPoints_(mesh_.points()),
     externalSource_
     (
@@ -263,6 +310,38 @@ Foam::solvers::neutronics::neutronics
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
+
+Foam::scalar Foam::solvers::neutronics::maxDeltaT()
+{
+    const dictionary& controlDict = mesh_.time().controlDict();
+
+    const scalar newDeltaT =
+        controlDict.getOrDefault<scalar>("maxDeltaT", GREAT);
+
+    if
+    (
+        maxDeltaTFirstStepGuard_
+     && mesh_.time().value() <= controlDict.get<scalar>("deltaT")
+    )
+    {
+        return newDeltaT;
+    }
+
+    const scalar maxPowerVariation =
+        controlDict.getOrDefault<scalar>("maxPowerVariation", 0.025);
+
+    const scalar pTot = power();
+
+    const scalar powerVariation = mag((pTot - pTotOld_) / (pTotOld_ + SMALL));
+
+    const scalar maxDeltaTNeutroFact =
+        mag(maxPowerVariation/(powerVariation + SMALL));
+
+    const scalar deltaTNeutroFact =
+        min(min(maxDeltaTNeutroFact, 1.0 + 0.1*maxDeltaTNeutroFact), 1.2);
+
+    return min(deltaTNeutroFact*mesh_.time().deltaTValue(), newDeltaT);
+}
 
 
 void Foam::solvers::neutronics::correctBaffleLessFields()

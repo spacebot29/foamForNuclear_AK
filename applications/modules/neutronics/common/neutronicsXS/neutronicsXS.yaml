@@ -1,0 +1,9 @@
+description: |-
+  Cross sections of the spatial neutronics solvers (diffusion, SP3, SN,
+  adjoint diffusion): the ``XS`` class of ``src/crossSections`` with
+  accessors that return references to the group fields instead of copies.
+  It reads the same input as ``XS`` (``constant/<region>/nuclearData`` and
+  the cross-section keywords of ``neutronicsProperties``) and has no
+  keywords of its own. Internal class, not selected by the user.
+
+options: []

@@ -181,10 +181,19 @@ digits: with writePrecision 17 the point-kinetics state is restored exactly.
 SourceFiles
     pointKineticNeutronics.C
 
-\mainauthor of this file (and associated .C or included .H files):
+\mainauthor of this file (and associated .C file):
     Stefan Radman <stefanradman92@gmail.com; stefan.radman@epfl.ch;>;
     Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>, EPFL (Switzerland);
     Thomas Guilbaud <thomas.guilbaud@epfl.ch>, EPFL/Transmutex SA (Switzerland)
+
+\contribution
+    Brenton Holladay <brent10@tamu.edu>, Texas A&M University (USA):
+    conservative precursor flux copied from the fluid alphaPhi, continuity
+    correction of the liquid-fuel precursor equations, flux weight
+    normalised over the fuel zones, decay power with liquid fuel, pseudo
+    time stepping of the liquid-fuel precursor initialisation;
+    Giovanni Nervi <giovanni.nervi@epfl.ch>, EPFL (Switzerland): rescaling
+    of the fields of other regions (updatePowerFields)
 
 \*---------------------------------------------------------------------------*/
 
@@ -226,7 +235,7 @@ protected:
     //- Point kinetics operates on fissionPower
     scalar fissionPower_;
 
-    //- Decay power value set by decayPowerPtr_
+    //- Decay power [W], from decayPowerTimeProfile_
     scalar decayPower_;
 
     //- Optional decay power
@@ -359,11 +368,6 @@ protected:
     //  rounded to writePrecision
     bool feedbackRefsSet_;
 
-    //- Fields necessary when an albedo boundary condition has been used
-    //  to calculate the initial fluxes
-    volScalarField Dalbedo_;
-    volScalarField fluxStarAlbedo_;
-
     //- Initial flux
     volScalarField initOneGroupFlux_;
 
@@ -475,6 +479,129 @@ protected:
     //  of the mesh
     scalarList phiMagSf_;
 
+
+    // Protected Data Types
+
+        //- Averages of the feedback fields at one solve, weighted by the
+        //  square of oneGroupFlux over the cells of their feedback zones
+        struct feedbackFieldValues
+        {
+            //- Fuel temperature [K] (fuelFeedbackZones)
+            scalar TFuelValue;
+
+            //- Cladding temperature [K] (fuelFeedbackZones)
+            scalar TCladValue;
+
+            //- Coolant temperature [K] (coolFeedbackZones)
+            scalar TCoolValue;
+
+            //- Coolant density [kg/m3] (coolFeedbackZones)
+            scalar rhoCoolValue;
+
+            //- Structure temperature [K] (structFeedbackZones)
+            scalar TStructValue;
+
+            //- Structure temperature from thermal-mechanics [K]
+            //  (structMechFeedbackZones)
+            scalar TStructMechValue;
+
+            //- Structure temperature over the driveline [K]
+            //  (drivelineFeedbackZones)
+            scalar TDrivelineValue;
+        };
+
+        //- Terms of the total reactivity at one correctReactivity() call
+        //  [-] (1 = 1e5 pcm), with the driveline expansion and the GEM
+        //  sodium level they come from
+        struct reactivityTerms
+        {
+            //- Doppler term (logarithmic law with fastNeutrons, else
+            //  square root)
+            scalar DopplerReactivity;
+
+            //- Fuel temperature term
+            scalar TFuelReactivity;
+
+            //- Cladding temperature term
+            scalar TCladReactivity;
+
+            //- Coolant temperature term
+            scalar TCoolReactivity;
+
+            //- Coolant density term
+            scalar rhoCoolReactivity;
+
+            //- Structure temperature term
+            scalar TStructReactivity;
+
+            //- Structure temperature term from thermal-mechanics
+            scalar TStructMechReactivity;
+
+            //- Absolute driveline expansion [m]
+            scalar drivelineExpValue;
+
+            //- Driveline term, from controlRodReactivityMap
+            scalar drivelineReactivity;
+
+            //- GEM sodium level relative to GEMSodiumLevelRef [m]
+            scalar GEMSodiumLevel;
+
+            //- GEM term, from GEMReactivityMap
+            scalar GEMReactivity;
+
+            //- externalReactivityTimeProfile term
+            scalar externalReactivity;
+
+            //- boronReactivityTimeProfile term
+            scalar boronReactivity;
+        };
+
+
+    // Protected Member Functions
+
+        //- Averages of the feedback fields over their feedback zones,
+        //  weighted by the square of oneGroupFlux
+        feedbackFieldValues computeFeedbackFieldValues() const;
+
+        //- Compute the reactivity terms from the given averages and set
+        //  totalReactivity_ to precEquilibriumReactivity_ plus the terms.
+        //  Evaluates the external and boron reactivity profiles at the
+        //  current time
+        reactivityTerms correctReactivity(const feedbackFieldValues& values);
+
+        //- Update the precursor face flux phi of the liquid-fuel fields:
+        //  copy of alphaPhi of the fluid region when its mesh matches the
+        //  first cells and internal faces of this mesh, else the flux of
+        //  U*alpha. The chosen path is logged once per run
+        void updatePrecursorFlux();
+
+        //- Solid fuel: feedback references at the first solve, reactivity,
+        //  external source and decay power at the current time, then one
+        //  implicit Euler step of the point-kinetics equations for the
+        //  fission power, the precursor powers and the external source
+        //  power. Rescales the fluxes and precursors by the change of
+        //  fission power and precursor powers, the power densities and the
+        //  fields of updatePowerFields by the change of total power
+        void solveSolidFuel();
+
+        //- Liquid fuel: feedback references and reactivity as
+        //  solveSolidFuel; with initPrecursorsLiquidFuel, at every solve of
+        //  the first time step, the equilibrium precursors (pseudo time
+        //  stepping or a steady solve) and the reactivity their drift
+        //  removes; then the precursor transport equations (precPKStar<k>)
+        //  and the fission power, iterated until the precursor residual is
+        //  below neutronIterationResidual. Rescales the fluxes and the power
+        //  fields as solveSolidFuel
+        void solveLiquidFuel();
+
+        //- Print the power, the reactivity terms, the external source and
+        //  the feedback averages of a solve
+        void printInfo
+        (
+            const feedbackFieldValues& values,
+            const reactivityTerms& terms
+        ) const;
+
 private:
 
     //- Disallow default bitwise copy construct
@@ -539,54 +666,25 @@ public:
         //  written; the constructor reads the state back on a restart
         void setRestartState();
 
-        //- Solve pointKinetics
-        virtual void correctPhysics();
-        virtual void correctTightlyCoupledPhysics();
-
-        virtual scalar maxDeltaT();
-
-        //- To split strings. The file where I got this function originally
-        //  defined is in classes/thermalHydraulics/models/include. However,
-        //  including things from thermalHydraulics in neutronics, even if it's
-        //  just a helper function such as this one, is tremendously
-        //  un-elegant. I don't want the code structure to be spaghetti, so
-        //  I am re-implementing the function here
-
-        //- The deliminter is a char, so it must be provided in single-
-        //  quotation marks. Type can be either word or string
-        template<class Type>
-        List<Type> split(const Type& compoundItem, char d)
-        {
-            List<Type> items(1, "");
-            int i = 0;
-            for (char const &c : compoundItem)
-            {
-                if (c == d)
-                {
-                    i += 1;
-                    items.append("");
-                }
-                else items[i] += c;
-            }
-            return items;
-        }
+        //- Solve pointKinetics: solveSolidFuel() or solveLiquidFuel()
+        virtual void correctPhysics() override;
 
         //- Access
 
             //- Return fluxes
-            virtual const PtrList<volScalarField> fluxes() const
+            virtual const PtrList<volScalarField>& fluxes() const override
             {
                 return fluxes_;
             };
 
             //- Return precursors
-            virtual const PtrList<volScalarField> precursors() const
+            virtual const PtrList<volScalarField>& precursors() const override
             {
                 return prec_;
             };
 
             //- Return power
-            virtual scalar power() const
+            virtual scalar power() const override
             {
                 return power_;
             };

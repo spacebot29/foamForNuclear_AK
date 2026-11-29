@@ -4,8 +4,8 @@ Info << "Accelerating neutronic solution: implicit predictor (not tested for SP3
     PtrList<volScalarField> leakages(xs_.energyGroups());
     forAll(leakages,energyI)
     {
-        Dalbedo_ = D[energyI];
-        fluxStarAlbedo_ = fluxStar2_[energyI];
+        Dalbedo() = D[energyI];
+        fluxStarAlbedo() = fluxStar2_[energyI];
         leakages.set
         (
             energyI,
@@ -98,14 +98,14 @@ Info << "Accelerating neutronic solution: implicit predictor (not tested for SP3
 
     forAll(flux_,energyI)
     {
-        Dalbedo_ = D[energyI];
-        fluxStarAlbedo_ = fluxStar2_[energyI];;
+        Dalbedo() = D[energyI];
+        fluxStarAlbedo() = fluxStar2_[energyI];;
         fluxStar_[energyI].correctBoundaryConditions();
-        flux_[energyI]=(fluxStar_[energyI]-fluxStar2_[energyI]*2.0)/discFactor[energyI];
+        flux_[energyI] = scalarFlux(energyI);
         flux_[energyI].correctBoundaryConditions();
 
     }
 
-    #include "initializeNeutroSource.H"
+    updateFissionSource();
 
 }

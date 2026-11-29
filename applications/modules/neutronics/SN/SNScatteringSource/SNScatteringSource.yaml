@@ -1,0 +1,15 @@
+description: |-
+  Scattering and prompt fission sources of the SN solver
+  (``SNNeutronics``) for the energy group being solved, per direction:
+  the extra-group source from the other groups, built once per group,
+  and the in-group source, rebuilt before the solve of each direction
+  with the latest angular fluxes. Each has an isotropic part, from the
+  scalar fluxes, the prompt fission source and the scattering cross
+  section of moment 0, and, when ``legendreMoments`` is 1 or more, an
+  anisotropic part from the angular fluxes, the quadrature weights, the
+  Legendre matrices of the quadrature and the scattering cross sections
+  of the higher moments. The sources are not registered and not written.
+  Internal class, not selected by the user; it has no keywords of its
+  own.
+
+options: []

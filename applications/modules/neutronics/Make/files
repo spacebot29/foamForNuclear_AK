@@ -1,8 +1,11 @@
 neutronics.C
+common/liquidFuelTransport/liquidFuelTransport.C
+common/delayedNeutronPrecursors/delayedNeutronPrecursors.C
 
 diffusion/diffusionNeutronics.C
 SP3/SP3Neutronics.C
-SN/include/legendrePoly.C
+SN/SNQuadrature/SNQuadrature.C
+SN/SNScatteringSource/SNScatteringSource.C
 SN/SNNeutronics.C
 adjointDiffusion/adjointDiffusionNeutronics.C
 pointKinetics/pointKineticNeutronics.C

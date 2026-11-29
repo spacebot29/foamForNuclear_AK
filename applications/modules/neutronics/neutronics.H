@@ -73,19 +73,14 @@ SourceFiles
 #ifndef neutronics_H
 #define neutronics_H
 
-#include "volFields.H"
-#include "rhoThermo.H"
-#include "fvMatrices.H"
-#include "autoPtr.H"
-#include "runTimeSelectionTables.H"
-#include "coordinateSystem.H"
-#include "fvCFD.H"
-#include "turbulentFluidThermoModel.H"
-#include "volPointInterpolation.H"
-#include "meshToMesh.H"
 #include "solver.H"
+#include "IOdictionary.H"
+#include "volFields.H"
+#include "surfaceFields.H"
+#include "autoPtr.H"
 #include "timeProfile.H"
 #include "dynamicFvMesh.H"
+#include "liquidFuelTransport.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -128,24 +123,6 @@ protected:
     //- One group averaged neutron flux
     volScalarField oneGroupFlux_;
 
-    //- Ptrs to coupling fields (i.e. defined on their original mesh)
-    // const volScalarField* TFuelOrig_;
-    // const volScalarField* TCladOrig_;
-    // const volScalarField* TCoolOrig_;
-    // const volScalarField* rhoCoolOrig_;
-    // const volScalarField* TStructOrig_;
-    // const volScalarField* TStructMechOrig_;
-    // const volVectorField* UOrig_;
-
-    //- Total volume fraction of fluid(s)
-    // const volScalarField* alphaOrig_;
-
-    //- Thermal diffusivity in kg/m/s
-    // const volScalarField* alphatOrig_;
-
-    //- Molecular viscosity in kg/m/s (== Pa*s)
-    // const volScalarField* muOrig_;
-
     //- Mapped fuel temperature field from thermal-hydraulics
     volScalarField TFuel_;
 
@@ -164,23 +141,23 @@ protected:
     //- Mapped structure temprature field from thermal-mechanics
     volScalarField TStructMech_;
 
-    //- Also mapped, but these are autoPtr as these field are not needed at all
-    //  unless doing liquidFuel. Thus, avoid wasting memory by only setting
-    //  these fields if they are actually needed
-    autoPtr<volVectorField> UPtr_;
-    autoPtr<volScalarField> alphaPtr_;
-    autoPtr<volScalarField> alphatPtr_;
-    autoPtr<volScalarField> muPtr_;
+    //- Diffusion coefficient [m] read by the albedoSP3 boundary condition
+    //  (diffCoeffName Dalbedo). Diffusion, SP3 and adjoint set it before
+    //  each group operator is assembled or solved; point kinetics creates
+    //  it only so that flux<g> files with albedoSP3 patches can be read
+    //  (value 1 m, never updated). Registered, not read, not written; not
+    //  created for SN
+    autoPtr<volScalarField> DalbedoPtr_;
 
-    //- Fields derived from mapped fields
-    autoPtr<surfaceScalarField> phiPtr_;
-    autoPtr<volScalarField> diffCoeffPrecPtr_;
+    //- Other SP3 flux moment [1/m2/s] read by the albedoSP3 boundary
+    //  condition (zero for diffusion and adjoint), set with Dalbedo (point
+    //  kinetics: created for the same reason as Dalbedo, never updated).
+    //  Registered, not read, not written; not created for SN
+    autoPtr<volScalarField> fluxStarAlbedoPtr_;
 
-    //- Mesh displacement
-    // volVectorField disp_;
-
-    //- Initialize residual
-    scalar initialResidual_;
+    //- Liquid-fuel fields U, alpha, alphat, mu, phi and diffCoeffPrec;
+    //  empty for solid fuel. Created by createLiquidFuelTransport()
+    autoPtr<neutronicsModels::liquidFuelTransport> liquidFuelTransport_;
 
     //- Solver residual
     scalar residual_;
@@ -194,6 +171,10 @@ protected:
     //- Liquid fuel (e.g. true for MSRs)
     const bool liquidFuel_;
 
+    //- maxDeltaT() applies no power-variation limit while the time is not
+    //  larger than the deltaT of controlDict (set by diffusionNeutronics)
+    bool maxDeltaTFirstStepGuard_;
+
     //-
     pointField originalPoints_;
 
@@ -202,6 +183,44 @@ protected:
 
     //- Source modulation time profile
     timeProfile externalSourceModulationTimeProfile_;
+
+
+    // Protected Member Functions
+
+        //- Albedo work field Dalbedo [m]; FatalError if it was not created
+        //  (SN)
+        volScalarField& Dalbedo()
+        {
+            return *DalbedoPtr_;
+        }
+
+        //- Albedo work field fluxStarAlbedo [1/m2/s]; FatalError if it was
+        //  not created (SN)
+        volScalarField& fluxStarAlbedo()
+        {
+            return *fluxStarAlbedoPtr_;
+        }
+
+        //- Create the liquid-fuel fields with the read and write options
+        //  of the calling solver
+        void createLiquidFuelTransport
+        (
+            const neutronicsModels::liquidFuelTransport::options& opts
+        );
+
+        //- Liquid-fuel fields; FatalError if they were not created (solid
+        //  fuel)
+        neutronicsModels::liquidFuelTransport& liquidFuelFields()
+        {
+            return *liquidFuelTransport_;
+        }
+
+        //- Liquid-fuel fields; FatalError if they were not created (solid
+        //  fuel)
+        const neutronicsModels::liquidFuelTransport& liquidFuelFields() const
+        {
+            return *liquidFuelTransport_;
+        }
 
 
 private:
@@ -219,17 +238,11 @@ public:
 
     //- Constructors
 
-        //- Construct from mesh
-        neutronics(dynamicFvMesh& mesh);
-
-    //- Selectors
-
-        //- Return a reference to the selected model
-        // static autoPtr<neutronics> New
-        // (
-        //     fvMesh& mesh,
-        //     bool multiRegion = false
-        // );
+        //- Construct from mesh. albedoFields: create the work fields
+        //  Dalbedo and fluxStarAlbedo of the albedoSP3 boundary condition
+        //  before the fields of the derived solvers, so before any field
+        //  with albedoSP3 patches is read (false for SN)
+        neutronics(dynamicFvMesh& mesh, const bool albedoFields);
 
     //- Destructor
         virtual ~neutronics(){}
@@ -237,13 +250,19 @@ public:
     //- Member Functions
 
         //- Return fluxes
-        virtual const PtrList<volScalarField> fluxes() const = 0;
+        virtual const PtrList<volScalarField>& fluxes() const = 0;
 
         //- Return precursors
-        virtual const PtrList<volScalarField> precursors() const = 0;
+        virtual const PtrList<volScalarField>& precursors() const = 0;
 
         //- Return power
         virtual scalar power() const = 0;
+
+        //- Maximum time step [s]: maxDeltaT of controlDict, limited so that
+        //  the relative power change per time step stays near
+        //  maxPowerVariation (default 0.025) and the step grows by at most
+        //  20 %
+        virtual scalar maxDeltaT() override;
 
         virtual void correctBaffleLessFields();
 
@@ -277,19 +296,9 @@ public:
                 return secondaryPowerDensity_;
             }
 
-            // const volVectorField& disp() const
-            // {
-            //     return disp_;
-            // }
-
             bool eigenvalue() const
             {
                 return eigenvalueNeutronics_;
-            }
-
-            scalar initialResidual() const
-            {
-                return initialResidual_;
             }
 
             virtual scalar getResidual()

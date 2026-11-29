@@ -1,0 +1,19 @@
+description: |-
+  Liquid-fuel fields of the neutronics solvers (diffusion, SP3, SN, adjoint
+  diffusion, point kinetics), created when ``liquidFuel`` is true in
+  ``neutronicsProperties``: the fuel velocity ``U``, volume fraction
+  ``alpha``, thermal diffusivity ``alphat`` and viscosity ``mu``, mapped
+  from the fluid region (``mappings`` of ``regionsDict``), and the
+  precursor face flux ``phi`` and diffusivity ``diffCoeffPrec`` derived
+  from them:
+
+  $$\phi = \left(\vec{U} \alpha\right)_f \cdot \vec{S}_f , \qquad
+  D_{prec} = \frac{\alpha_t + \mu / Sc}{\rho_{cool}}$$
+
+  where $Sc$ is the Schmidt number (``ScNo``) and $\rho_{cool}$ the mapped
+  coolant density. ``U`` is read if present and written; point kinetics
+  also writes ``alpha`` and reads ``alphat`` if present and writes it, and
+  takes the initial ``mu`` from the ``mu`` entry of ``nuclearData``.
+  Internal class, not selected by the user; it has no keywords of its own.
+
+options: []

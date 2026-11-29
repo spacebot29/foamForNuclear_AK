@@ -1,17 +1,19 @@
 EXE_INC = \
     -I. \
-    -I./albedoSP3 \
     -I./include \
+    -I./common/neutronicsXS \
+    -I./common/liquidFuelTransport \
+    -I./common/delayedNeutronPrecursors \
     -I./diffusion \
     -I./diffusion/include \
     -I./SP3 \
     -I./SP3/include \
     -I./SN \
+    -I./SN/SNQuadrature \
+    -I./SN/SNScatteringSource \
     -I./SN/include \
     -I./adjointDiffusion \
-    -I./adjointDiffusion/include \
     -I./pointKinetics \
-    -I./pointKinetics/include \
     -I./../../../src/multiRegion/lnInclude \
     -I./../../../src/crossSections/lnInclude \
     -I./../../../src/profiles/lnInclude \

@@ -1,0 +1,146 @@
+/*--------------------------------------------------------------------------*\
+|       ______ ______ _   __    |                                            |
+|      / ____// ____// | / /    | foamForNuclear                             |
+|     / /_   / /_   /  |/ /     | Website: https://gitlab.com/foamForNuclear |
+|    / __/  / __/  / /|  /      |                                            |
+|   /_/    /_/    /_/ |_/       |                                            |
+|  Copyright (C) 2015 - 2022 EPFL                                            |
+|                                                                            |
+|  Built on OpenFOAM v2512                                                   |
+|  Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.           |
+------------------------------------------------------------------------------
+License
+    This file is part of foamForNuclear.
+
+    foamForNuclear is free software; you can redistribute it and/or modify it
+    under the terms of the GNU General Public License as published by the
+    Free Software Foundation; either version 2 of the License, or (at your
+    option) any later version.
+
+    foamForNuclear is distributed in the hope that it will be useful, but WITHOUT
+    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+    for more details.
+
+    This offering is not approved or endorsed by the OpenFOAM Foundation nor
+    OpenCFD Limited, producer and distributor of the OpenFOAM(R)software via
+    www.openfoam.com, and owner of the OPENFOAM(R) and OpenCFD(R) trademarks.
+
+    This particular snippet of code is developed according to the developer's
+    knowledge and experience in OpenFOAM. The users should be aware that
+    there is a chance of bugs in the code, though we've thoroughly test it.
+    The source code may not be in the OpenFOAM coding style, and it might not
+    be making use of inheritance of classes to full extent.
+
+    You should have received a copy of the GNU General Public License
+    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+
+Function
+    Foam::neutronicsModels::precursorTransportEqn
+
+Description
+    Liquid-fuel operator of one delayed neutron precursor group C, with the
+    terms accumulated in this order:
+
+    \verbatim
+        [ddt(ddtCoeff, C)] + Sp(decayCoeff, C) - source + div(phi, C)
+        [- Sp(continuityCoeff, C)] - laplacian(diffusivity, C)
+    \endverbatim
+
+    A term in brackets is skipped when its tmp is empty. divScheme names
+    the fvSchemes entry of the convection term; an empty divScheme uses the
+    key built from the field names, div(<phi>,<C>). The diffusivity is a
+    volScalarField or a surfaceScalarField.
+
+    The callers build each coefficient with the expression of the code
+    they replace, so that the names of the temporaries, and with them the
+    scheme keys ddt(<ddtCoeff>,<C>) and laplacian(<diffusivity>,<C>), stay
+    as they were. The terms are added to the first one in the order of the
+    single expression they replace (left to right), which performs the
+    same floating-point operations.
+
+\mainauthor
+    Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>,
+    EPFL (Switzerland): author of include/precEq.H, from which the
+    operator of the spatial solvers was moved
+
+\contribution
+    Carlo Fiorina <carlo.fiorina@tamu.edu>, Texas A&M University (USA):
+    one function for the liquid-fuel precursor operators
+
+SourceFiles
+    precursorTransportEqn.H (header only)
+
+\*---------------------------------------------------------------------------*/
+
+#ifndef precursorTransportEqn_H
+#define precursorTransportEqn_H
+
+#include "volFields.H"
+#include "surfaceFields.H"
+#include "fvMatrices.H"
+#include "fvm.H"
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+namespace Foam
+{
+namespace neutronicsModels
+{
+
+//- Liquid-fuel operator of the precursor field C (see the description
+//  above); ddtCoeff and continuityCoeff may be empty, the other tmp
+//  arguments may not
+template<class DiffusivityType>
+tmp<fvScalarMatrix> precursorTransportEqn
+(
+    volScalarField& C,
+    const tmp<volScalarField>& ddtCoeff,
+    const tmp<volScalarField>& decayCoeff,
+    const tmp<volScalarField>& source,
+    const tmp<surfaceScalarField>& phi,
+    const word& divScheme,
+    const tmp<volScalarField>& continuityCoeff,
+    const tmp<DiffusivityType>& diffusivity
+)
+{
+    tmp<fvScalarMatrix> tEqn
+    (
+        ddtCoeff
+      ? fvm::ddt(ddtCoeff(), C) + fvm::Sp(decayCoeff(), C)
+      : fvm::Sp(decayCoeff(), C)
+    );
+    fvScalarMatrix& eqn = tEqn.ref();
+
+    eqn -= source;
+
+    if (divScheme.empty())
+    {
+        eqn += fvm::div(phi(), C);
+    }
+    else
+    {
+        eqn += fvm::div(phi(), C, divScheme);
+    }
+
+    if (continuityCoeff)
+    {
+        eqn -= fvm::Sp(continuityCoeff(), C);
+    }
+
+    eqn -= fvm::laplacian(diffusivity(), C);
+
+    return tEqn;
+}
+
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+} // End namespace neutronicsModels
+} // End namespace Foam
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+#endif
+
+// ************************************************************************* //

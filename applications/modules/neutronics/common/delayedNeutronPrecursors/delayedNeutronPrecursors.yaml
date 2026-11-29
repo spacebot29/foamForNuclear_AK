@@ -1,0 +1,24 @@
+description: |-
+  Delayed neutron precursors of the spatial neutronics solvers: the fields
+  ``defaultPrec``, ``precStar<k>`` (precursors per fuel volume) and
+  ``prec<k>`` (precursors per total volume), read if present and written,
+  and the solution of the forward precursor equations,
+
+  $$(1 - e) \frac{\partial C_k}{\partial t} + \lambda_k C_k =
+  \frac{\beta_k}{k_{eff}} F$$
+
+  for solid fuel, with $e = 1$ in eigenvalue mode and 0 otherwise. With
+  liquid fuel (``liquidFuel`` true in ``neutronicsProperties``) the
+  equation is solved for $C^*_k$ (``precStar<k>``) with the convection
+  and diffusion of the fuel, and ``prec<k>`` $= \alpha C^*_k$; the
+  convection term uses the ``fvSchemes`` entry ``div(phi_,precStar_)``.
+  The adjoint diffusion solver uses the fields ``adjointDefaultPrec``,
+  ``adjointPrecStar<k>`` and ``adjointPrec<k>`` and the adjoint equations,
+  with the source $\lambda_k A_D$, where $A_D$ is the sum over the energy
+  groups of the delayed neutron spectrum times the adjoint flux; with
+  liquid fuel their convection term uses the face flux $-\phi$ and the
+  ``fvSchemes`` entry ``div(-phi,adjointPrecStar<k>)``.
+  Internal class, not selected by the user; it has no keywords of its
+  own.
+
+options: []

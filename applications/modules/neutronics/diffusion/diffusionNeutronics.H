@@ -123,11 +123,15 @@ SourceFiles
 
 \*---------------------------------------------------------------------------*/
 
+
 #ifndef diffusionNeutronics_H
 #define diffusionNeutronics_H
 
 #include "neutronics.H"
-#include "XS.H"
+#include "neutronicsXS.H"
+#include "delayedNeutronPrecursors.H"
+#include "fvc.H"
+#include "fvMatrices.H"
 #include "dynamicFvMesh.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -146,85 +150,193 @@ class diffusionNeutronics
 :
     public neutronics
 {
+    // Private Data Types
+
+        //- State of the intra-step Aitken extrapolation of the inner
+        //  iterations (diffusion/include/aitkenAcceleration.H), reset at
+        //  every call of correctPhysics()
+        struct aitkenState
+        {
+            //- Inner iterations since the last extrapolation (0 to 2)
+            label counter = 0;
+
+            //- Extrapolations done in this call
+            label no = 0;
+
+            //- Whether the last three integrals allow an extrapolation
+            bool yesNo = true;
+
+            //- Volume integral of fluxStar<g> [m/s] per group, first of
+            //  three consecutive inner iterations
+            scalarList i0;
+
+            //- Volume integral of fluxStar<g> [m/s] per group, second of
+            //  three consecutive inner iterations
+            scalarList i1;
+
+            //- Volume integral of fluxStar<g> [m/s] per group, third of
+            //  three consecutive inner iterations
+            scalarList i2;
+        };
+
+
+    // Private Data
+
+        //- integralPredictor of fvSolution neutronTransport (default
+        //  false), read at every call
+        bool integralPredictor_ = false;
+
+        //- implicitPredictor of fvSolution neutronTransport (default
+        //  false), read at every call
+        bool implicitPredictor_ = false;
+
+        //- aitkenAcceleration of fvSolution neutronTransport (default
+        //  false), read at every call
+        bool aitkenAcceleration_ = false;
+
+        //- Aitken state of the current call
+        aitkenState aitken_;
+
+        //- Group operators of the current call (time derivative, leakage,
+        //  in-group fission and removal, external source), assembled
+        //  before the inner iterations and freed after them
+        PtrList<fvMatrix<scalar>> groupMatrices_;
+
+
+    // Private Member Functions
+
+        //- Read the acceleration flags of fvSolution neutronTransport and
+        //  reset the Aitken state
+        void readControls(const dictionary& neutronTransport);
+
+        //- Fission source neutroSource_ [1/m3/s], sum over the groups of
+        //  nuSigmaEff*flux (include/initializeNeutroSource.H)
+        void updateFissionSource();
+
+        //- Delayed neutron source delayedNeutroSource_ [1/m3/s], sum over
+        //  the precursor groups of lambda*prec
+        void updateDelayedSource();
+
+        //- In-scatter source scatteringSourceExtra_ [1/m3/s] of group
+        //  energyI from the other groups (include/calcScatteringSource.H)
+        void updateScatteringSource(const label energyI);
+
+        //- Solve the precursor equations with the fission source, then
+        //  update the delayed neutron source
+        void updatePrecursors();
+
+        //- Scale fluxStar_ by pTarget_/pTot, for the total power pTot [W],
+        //  and set flux_ = fluxStar_/discFactor
+        void normalise(const scalar pTot);
+
+        //- Assemble the group operators of this call in groupMatrices_
+        void assembleGroupMatrices();
+
+        //- One inner iteration: the Aitken extrapolation if enabled, then
+        //  each group equation solved (twice) with the explicit sources;
+        //  neutroResidual is set to the largest initial residual of the
+        //  first solves
+        void solveGroups(scalar& neutroResidual);
+
+        //- Update keff_ from the total power pTot [W] and the target power
+        //  (include/calcKeff.H)
+        void updateKeff(const scalar pTot);
+
+        //- Integral predictor of the fluxes, at every call in transient
+        //  mode (diffusion/include/integralPredictor.H)
+        void integralPredictor();
+
+        //- Implicit predictor of the fluxes, at every call in transient
+        //  mode (diffusion/include/implicitPredictor.H)
+        void implicitPredictor();
+
+        //- Intra-step Aitken extrapolation of fluxStar_
+        //  (diffusion/include/aitkenAcceleration.H)
+        void aitkenAcceleration();
+
+        //- No copy construct
+        diffusionNeutronics(const diffusionNeutronics&) = delete;
+
+        //- No copy assignment
+        void operator=(const diffusionNeutronics&) = delete;
+
+
 protected:
 
-    //- Cross sections
-    XS xs_;
+    // Protected Data
 
-    //- Fields
-    volScalarField Dalbedo_;
+        //- Cross sections
+        neutronicsModels::neutronicsXS xs_;
 
-    //-
-    PtrList<volScalarField> flux_;
+        //- Neutron flux "flux<g>" [1/m2/s] per energy group; read if
+        //  present, written
+        PtrList<volScalarField> flux_;
 
-    //-
-    PtrList<volScalarField> fluxStar_;
+        //- Flux times discontinuity factor "fluxStar<g>" [1/m2/s], the
+        //  unknown of the group equations; read if present, written
+        PtrList<volScalarField> fluxStar_;
 
-    //-
-    PtrList<volScalarField> externalSourceFlux_;
+        //- External neutron source "externalSourceFlux<g>" [1/m3/s] per
+        //  energy group; read if present, written with
+        //  externalSourceNeutronics
+        PtrList<volScalarField> externalSourceFlux_;
 
-    //- Precursor per total volume
-    PtrList<volScalarField> prec_;
+        //- Template of flux_ and fluxStar_ "defaultFlux" [1/m2/s]; must be
+        //  read, written
+        volScalarField defaultFlux_;
 
-    // Precursor per volume salt
-    PtrList<volScalarField> precStar_;
+        //- Template of externalSourceFlux_ "defaultExternalSourceFlux"
+        //  [1/m3/s]; read if present, written
+        volScalarField defaultExternalSourceFlux_;
 
-    //-
-    volScalarField fluxStarAlbedo_;
+        //- Fission source "neutroSource" [1/m3/s]; not read, not written
+        volScalarField neutroSource_;
 
-    //-
-    volScalarField defaultFlux_;
+        //- Delayed neutron source "delayedNeutroSource" [1/m3/s]; not
+        //  read, not written
+        volScalarField delayedNeutroSource_;
 
-    //-
-    volScalarField defaultExternalSourceFlux_;
+        //- In-scatter source of the current group from the other groups
+        //  "scatteringSourceExtra" [1/m3/s]; not read, not written
+        volScalarField scatteringSourceExtra_;
 
-    //-
-    volScalarField defaultPrec_;
+        //- Delayed neutron precursors: defaultPrec, precStar<k> and
+        //  prec<k> [1/m3], created after the other fields of the class
+        neutronicsModels::delayedNeutronPrecursors precursors_;
 
-    //- Derived fields
-    volScalarField neutroSource_;
-
-    //-
-    volScalarField delayedNeutroSource_;
-
-    //-
-    volScalarField scatteringSourceExtra_;
-
-private:
-
-    //- Disallow default bitwise copy construct
-    diffusionNeutronics(const diffusionNeutronics&);
-
-    //- Disallow default bitwise assignment
-    void operator=(const diffusionNeutronics&);
 
 public:
 
     //- Runtime type information
-        TypeName("diffusionNeutronics");
+    TypeName("diffusionNeutronics");
 
-    //- Constructors
-        diffusionNeutronics(dynamicFvMesh& mesh);
+
+    // Constructors
+
+        //- Construct from the mesh of the neutronics region
+        explicit diffusionNeutronics(dynamicFvMesh& mesh);
+
 
     //- Destructor
-        virtual ~diffusionNeutronics();
+    virtual ~diffusionNeutronics() = default;
 
-    //- Member Functions
+
+    // Member Functions
 
         //- Return fluxes
-        virtual const PtrList<volScalarField> fluxes() const
+        virtual const PtrList<volScalarField>& fluxes() const override
         {
             return flux_;
         }
 
         //- Return precursors
-        virtual const PtrList<volScalarField> precursors() const
+        virtual const PtrList<volScalarField>& precursors() const override
         {
-            return prec_;
+            return precursors_.prec();
         }
 
         //- Return power
-        virtual scalar power() const
+        virtual scalar power() const override
         {
             scalar pTot = 0;
 
@@ -238,11 +350,10 @@ public:
             return pTot;
         }
 
-        //- Correct/update the properties
-        virtual void correctPhysics();
-        virtual void correctTightlyCoupledPhysics();
-
-        virtual scalar maxDeltaT();
+        //- Solve the neutronics of one call: inner iterations over the
+        //  group and precursor equations, then power densities, keff in
+        //  eigenvalue mode and the one-group flux
+        virtual void correctPhysics() override;
 };
 
 

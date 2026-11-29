@@ -109,7 +109,11 @@ SourceFiles
 #define SNNeutronics_H
 
 #include "neutronics.H"
-#include "XS.H"
+#include "neutronicsXS.H"
+#include "delayedNeutronPrecursors.H"
+#include "SNQuadrature.H"
+#include "SNScatteringSource.H"
+#include "fvc.H"
 #include "dynamicFvMesh.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -118,6 +122,7 @@ namespace Foam
 {
 namespace solvers
 {
+
 /*---------------------------------------------------------------------------*\
                           Class SNNeutronics Declaration
 \*---------------------------------------------------------------------------*/
@@ -126,139 +131,164 @@ class SNNeutronics
 :
     public neutronics
 {
-protected:
+    // Private Data
 
-    //- Cross sections
-    XS xs_;
+        //- aitkenAccelerationEigenvalue of fvSolution neutronTransport
+        //  (default false), read at every call
+        bool aitkenAccelerationEigenvalue_ = false;
 
-    //- Quadrature Set
-    IOdictionary quadratureSet_;
+        //- innToOutTolerance of fvSolution neutronTransport (default 0.01),
+        //  read at every call: the inner iterations of a group stop when
+        //  their residual is below this fraction of the outer residual
+        scalar innToOutTolerance_ = 0.01;
 
-    //-
-    label discreteDirections_;
+        //- maxInnerIter of fvSolution neutronTransport (default 3), read at
+        //  every call: maximum number of inner iterations per group
+        label maxInnerIter_ = 3;
 
-    //-
-    vectorField directionVersors_;
-
-    //-
-    scalarField directionWeights_;
-
-    //-
-    PtrList<scalarSquareMatrix> legendreMatrices_;
-
-    //-
-    surfaceScalarField facePhi_;
-
-    //-
-    PtrList<surfaceScalarField> facePhis_;
-
-    //- Fields
-    List<PtrList<volScalarField>> angularFlux_;
-
-    //- Precursors per total volume
-    PtrList<volScalarField> prec_;
-
-    //- Precursors per volume salt
-    PtrList<volScalarField> precStar_;
-
-    //-
-    volScalarField defaultFlux_;
-
-    //-
-    volScalarField defaultPrec_;
-
-    // Derived fields
-
-        //-
-        PtrList<volScalarField> flux_;
-
-        //-
-        volScalarField neutroSource_;
-
-        //-
-        volScalarField delayedNeutroSource_;
-
-    // For Aitken eigenvalue
-
-        //-
-        scalar keff0_;
-
-        //-
-        scalar keff1_;
-
-        //-
-        scalar keff2_;
-
-        //-
-        int aitkenIterCounter_;
-
-        //-
-        int aitkenIterNo_;
-
-    //- Also mapped, but these are autoPtr as these field are not needed at all
-    //  unless doing liquidFuel. Thus, avoid wasting memory by only setting
-    //  these fields if they are actually needed
-    autoPtr<volVectorField> UPtr_;
-
-    //-
-    autoPtr<volScalarField> alphaPtr_;
-
-    //-
-    autoPtr<volScalarField> alphatPtr_;
-
-    //-
-    autoPtr<volScalarField> muPtr_;
-
-    //- Fields derived from mapped fields
-    autoPtr<surfaceScalarField> phiPtr_;
-
-    //-
-    autoPtr<volScalarField> diffCoeffPrecPtr_;
-
-private:
-
-    // Private data
 
     // Private Member Functions
 
-        //- Disallow default bitwise copy construct
-        SNNeutronics(const SNNeutronics&);
+        //- Fission source neutroSource_ [1/m3/s], sum over the groups of
+        //  nuSigmaEff*flux (include/initializeNeutroSource.H)
+        void updateFissionSource();
 
-        //- Disallow default bitwise assignment
-        void operator=(const SNNeutronics&);
+        //- Delayed neutron source delayedNeutroSource_ [1/m3/s], sum over
+        //  the precursor groups of lambda*prec
+        void updateDelayedSource();
+
+        //- Solve the precursor equations with the fission source, then
+        //  update the delayed neutron source
+        void updatePrecursors();
+
+        //- Scalar flux flux_ [1/m2/s] of every group as the weighted sum
+        //  of its angular fluxes, then the one-group flux oneGroupFlux_
+        void updateScalarFluxes();
+
+        //- Scalar flux flux_ [1/m2/s] of group energyI as the weighted sum
+        //  of its angular fluxes
+        void updateScalarFlux(const label energyI);
+
+        //- Scale flux_ and angularFlux_ by pTarget_/pTot, for the total
+        //  power pTot [W]
+        void normalise(const scalar pTot);
+
+        //- One outer iteration: for each group, the scattering and fission
+        //  sources and the inner iterations, each solving the transport
+        //  equation of every direction with the in-group source of that
+        //  direction; neutroResidual is set to the largest initial
+        //  residual of the solves
+        void solveGroups(scalar& neutroResidual);
+
+        //- Update keff_ from the total power pTot [W] and the target power
+        //  (include/calcKeff.H)
+        void updateKeff(const scalar pTot);
+
+        //- Aitken extrapolation of keff_ from its values at three
+        //  successive calls (SN/include/aitkenAccelerationEigenvalue.H)
+        void aitkenAccelerationEigenvalue();
+
+        //- No copy construct
+        SNNeutronics(const SNNeutronics&) = delete;
+
+        //- No copy assignment
+        void operator=(const SNNeutronics&) = delete;
+
+
+protected:
+
+    // Protected Data
+
+        //- Cross sections
+        neutronicsModels::neutronicsXS xs_;
+
+        //- Discrete directions, their weights and the Legendre matrices,
+        //  from constant/<region>/quadratureSet
+        neutronicsModels::SNQuadrature quadrature_;
+
+        //- Face flux "facePhi" [m2] of the direction being solved,
+        //  Omega_d . S_f; looked up by the inletOutlet conditions
+        surfaceScalarField facePhi_;
+
+        //- Omega_d . S_f [m2] of every direction
+        PtrList<surfaceScalarField> facePhis_;
+
+        //- Angular flux "angularFlux_<g>_<d>" [1/m2/s] per energy group and
+        //  direction; read if present, written
+        List<PtrList<volScalarField>> angularFlux_;
+
+        //- Template of angularFlux_ and flux_ "defaultFlux" [1/m2/s]; must
+        //  be read, written
+        volScalarField defaultFlux_;
+
+        //- Scalar neutron flux "flux<g>" [1/m2/s] per energy group; read if
+        //  present, written
+        PtrList<volScalarField> flux_;
+
+        //- Fission source "neutroSource" [1/m3/s]; not read, written
+        volScalarField neutroSource_;
+
+        //- Delayed neutron source "delayedNeutroSource" [1/m3/s]; not
+        //  read, written
+        volScalarField delayedNeutroSource_;
+
+        //- Scattering and prompt fission sources of the group being
+        //  solved, per direction
+        neutronicsModels::SNScatteringSource scatteringSource_;
+
+        //- First keff of the Aitken series
+        scalar keff0_;
+
+        //- Second keff of the Aitken series
+        scalar keff1_;
+
+        //- Third keff of the Aitken series
+        scalar keff2_;
+
+        //- Number of keff values in the Aitken series (0 to 2)
+        label aitkenIterCounter_;
+
+        //- Number of Aitken extrapolations applied
+        label aitkenIterNo_;
+
+        //- Delayed neutron precursors: defaultPrec, precStar<k> and
+        //  prec<k> [1/m3], created at the end of the member
+        //  initialisation, before the fields of the constructor body
+        neutronicsModels::delayedNeutronPrecursors precursors_;
 
 
 public:
 
     //- Runtime type information
-        TypeName("SNNeutronics");
+    TypeName("SNNeutronics");
 
 
     // Constructors
 
-        //- Construct from mesh, read data from IOdictionaries
-        SNNeutronics(dynamicFvMesh& mesh);
+        //- Construct from the mesh of the neutronics region
+        explicit SNNeutronics(dynamicFvMesh& mesh);
+
 
     //- Destructor
-        virtual ~SNNeutronics();
+    virtual ~SNNeutronics() = default;
 
 
-    //- Member Functions
+    // Member Functions
 
         //- Return fluxes
-        virtual const PtrList<volScalarField> fluxes() const
+        virtual const PtrList<volScalarField>& fluxes() const override
         {
             return flux_;
         }
 
         //- Return precursors
-        virtual const PtrList<volScalarField> precursors() const
+        virtual const PtrList<volScalarField>& precursors() const override
         {
-            return prec_;
+            return precursors_.prec();
         }
 
         //- Return power
-        virtual scalar power() const
+        virtual scalar power() const override
         {
             scalar pTot = 0;
             forAll(flux_, energyI)
@@ -271,23 +301,16 @@ public:
             return pTot;
         }
 
-        //- Correct/update the properties
-        virtual void correctPhysics();
-        virtual void correctTightlyCoupledPhysics();
-
-        virtual scalar maxDeltaT();
-
-        //- Access
-
-            label discreteDirections() const
-            {
-                return discreteDirections_;
-            }
+        //- Solve the neutronics of one call: precursor equations, then
+        //  outer iterations over the group and direction transport
+        //  equations, then power densities and, in eigenvalue mode, keff
+        virtual void correctPhysics() override;
 };
 
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-} //End namespace solvers
+
+} // End namespace solvers
 } // End namespace Foam
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

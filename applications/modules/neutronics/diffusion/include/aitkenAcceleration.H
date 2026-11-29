@@ -1,6 +1,7 @@
 // Uses integralFlux0, integralFlux1, integralFlux2, aitkenIterCounter,
-// aitkenIterNo and aitkenYesNo, declared by the including solver before its
-// inner-iteration loop
+// aitkenIterNo and aitkenYesNo: references that
+// diffusionNeutronics::aitkenAcceleration() binds to the Aitken state,
+// which readControls() resets at every call of correctPhysics()
 
 if (aitkenIterCounter==0) // only happening at timeStepIteration==1
 {
@@ -66,7 +67,7 @@ else if (aitkenIterCounter == 2)
             integralFlux0[energyI] = (fvc::domainIntegrate(fluxStar_[energyI])).value();
         }
 
-        #include "initializeNeutroSource.H"
+        updateFissionSource();
 
         aitkenIterNo++;
 

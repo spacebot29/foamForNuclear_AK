@@ -1,0 +1,42 @@
+description: |-
+  Discrete-ordinates quadrature of the SN solver (``SNNeutronics``): the
+  directions $\Omega_d$ and weights $w_d$ of the first octant, read from
+  ``constant/<region>/quadratureSet`` and mirrored into the eight octants,
+  the weights normalised to sum 1 (instead of $4 \pi$) and the directions
+  to unit vectors, and for each Legendre moment $l$ the matrix
+
+  $$P_{l,ij} = P_l(\Omega_i \cdot \Omega_j)$$
+
+  of the Legendre polynomial of order $l$ (orders 0 to 7; 0 above) of the
+  cosine between the directions $i$ and $j$. At construction it prints a
+  consistency report of the directions and a table of the integrals of
+  each matrix over the directions, with the theoretical values.
+  Internal class, not selected by the user; its keywords are entries of
+  ``quadratureSet``.
+
+options:
+  - key: discreteDirectionsOct
+    type: label
+    required: false
+    default: 1
+    description: Number of directions per octant.
+  - key: directionUxOct
+    type: list[scalar]
+    required: true
+    default:
+    description: x components of the directions of the first octant.
+  - key: directionUyOct
+    type: list[scalar]
+    required: true
+    default:
+    description: y components of the directions of the first octant.
+  - key: directionUzOct
+    type: list[scalar]
+    required: true
+    default:
+    description: z components of the directions of the first octant.
+  - key: directionWeightsOct
+    type: list[scalar]
+    required: true
+    default:
+    description: Weights of the directions of the first octant.

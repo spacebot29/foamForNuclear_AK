@@ -41,7 +41,7 @@ Class
 Description
     Derived class for adjointDiffusion neutronics.
 
-\mainauthor of this file (and associated .C or included .H files):
+\mainauthor of this file and the associated .C file:
     Equations: Jun Shi <junshi@berkeley.edu>
     Coding: Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>, EPFL (Swizerland)
 
@@ -56,7 +56,10 @@ SourceFiles
 #define adjointDiffusionNeutronics_H
 
 #include "neutronics.H"
-#include "XS.H"
+#include "neutronicsXS.H"
+#include "delayedNeutronPrecursors.H"
+#include "fvc.H"
+#include "fvMatrices.H"
 #include "dynamicFvMesh.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -75,76 +78,139 @@ class adjointDiffusionNeutronics
 :
     public neutronics
 {
-protected:
+    // Private Data
 
-    //- Cross sections
-    XS xs_;
+        //- Group operators of the current call (time derivative, leakage,
+        //  in-group fission and removal), assembled before the inner
+        //  iterations and freed after them
+        PtrList<fvMatrix<scalar>> groupMatrices_;
 
-    //- Fields
-    volScalarField Dalbedo_;
-    PtrList<volScalarField> flux_;
-    PtrList<volScalarField> fluxStar_;
-    PtrList<volScalarField> prec_;//prec per total volume
-    PtrList<volScalarField> precStar_;//prec per volume salt
-    volScalarField fluxStarAlbedo_;
-    volScalarField defaultFlux_;
-    volScalarField defaultPrec_;
-
-    //- Derived fields
-    volScalarField scatteringSourceExtra_;
-
-    //- Calc
-    List<scalar> calculated_beta_eff;
-    volScalarField adjointPrec_beta_;
-    volScalarField adjointFlux_chiP_;
-    volScalarField adjointFlux_chiD_;
-
-private:
-
-    // Private data
 
     // Private Member Functions
 
-        //- Disallow default bitwise copy construct
-        adjointDiffusionNeutronics(const adjointDiffusionNeutronics&);
+        //- Set result to the sum over the groups of w[g]*flux_[g],
+        //  accumulated in ascending g after result *= 0 (adjointFlux_chiP_
+        //  with w = chiPrompt, adjointFlux_chiD_ with w = chiDelayed)
+        void weightedFluxSum
+        (
+            const PtrList<volScalarField>& w,
+            volScalarField& result
+        );
 
-        //- Disallow default bitwise assignment
-        void operator=(const adjointDiffusionNeutronics&);
+        //- Delayed term adjointPrec_beta_ [1/m2/s] of the adjoint group
+        //  equations, sum over the precursor groups of Beta*adjointPrec
+        void updateDelayedSource();
+
+        //- In-scatter source scatteringSourceExtra_ of group energyI from
+        //  the other groups, with the transposed scattering matrix
+        void updateScatteringSource(const label energyI);
+
+        //- Solve the adjoint precursor equations with the source
+        //  lambda*adjointFlux_chiD_, then update adjointFlux_chiD_ and
+        //  adjointPrec_beta_
+        void updatePrecursors();
+
+        //- Scale fluxStar_ by pTarget_/pTot, for the total power pTot [W],
+        //  and set flux_ = fluxStar_/discFactor
+        void normalise(const scalar pTot);
+
+        //- Assemble the group operators of this call in groupMatrices_
+        void assembleGroupMatrices();
+
+        //- One inner iteration: each group equation solved (twice) with the
+        //  explicit sources; neutroResidual is set to the largest initial
+        //  residual of the first solves
+        void solveGroups(scalar& neutroResidual);
+
+        //- Update keff_ from the total power pTot [W] and the target power
+        //  (include/calcKeff.H)
+        void updateKeff(const scalar pTot);
+
+        //- No copy construct
+        adjointDiffusionNeutronics(const adjointDiffusionNeutronics&) = delete;
+
+        //- No copy assignment
+        void operator=(const adjointDiffusionNeutronics&) = delete;
+
+
+protected:
+
+    // Protected Data
+
+        //- Cross sections
+        neutronicsModels::neutronicsXS xs_;
+
+        //- Adjoint flux "adjointFlux<g>" [1/m2/s] per energy group; read if
+        //  present, written
+        PtrList<volScalarField> flux_;
+
+        //- Adjoint flux times discontinuity factor "adjointFluxStar<g>"
+        //  [1/m2/s], the unknown of the group equations; read if present,
+        //  written
+        PtrList<volScalarField> fluxStar_;
+
+        //- Template of flux_ and fluxStar_ "adjointDefaultFlux" [1/m2/s];
+        //  must be read, written
+        volScalarField defaultFlux_;
+
+        //- In-scatter source of the current group from the other groups
+        //  "scatteringSourceExtra" [1/m3/s]; not read, not written
+        volScalarField scatteringSourceExtra_;
+
+        //- Sum over the precursor groups of Beta*adjointPrec
+        //  "adjointPrec_beta" [1/m2/s]; not read, written
+        volScalarField adjointPrec_beta_;
+
+        //- Sum over the groups of chiPrompt*adjointFlux "adjointFlux_chiP"
+        //  [1/m2/s]; not read, not written
+        volScalarField adjointFlux_chiP_;
+
+        //- Sum over the groups of chiDelayed*adjointFlux "adjointFlux_chiD"
+        //  [1/m2/s]; not read, not written
+        volScalarField adjointFlux_chiD_;
+
+        //- Adjoint delayed neutron precursors: adjointDefaultPrec,
+        //  adjointPrecStar<k> and adjointPrec<k> [1/m2/s], created at the
+        //  end of the member initialisation, before the fields of the
+        //  constructor body
+        neutronicsModels::delayedNeutronPrecursors precursors_;
 
 
 public:
 
     //- Runtime type information
-        TypeName("adjointDiffusionNeutronics");
+    TypeName("adjointDiffusionNeutronics");
 
 
     // Constructors
 
-        //- Construct from mesh, read data from IOdictionaries
-        adjointDiffusionNeutronics(dynamicFvMesh& mesh);
+        //- Construct from the mesh of the neutronics region
+        explicit adjointDiffusionNeutronics(dynamicFvMesh& mesh);
+
 
     //- Destructor
-        virtual ~adjointDiffusionNeutronics();
+    virtual ~adjointDiffusionNeutronics() = default;
 
 
     // Member Functions
 
         //- Return fluxes
-        virtual const PtrList<volScalarField> fluxes() const
+        virtual const PtrList<volScalarField>& fluxes() const override
         {
             return flux_;
         }
 
         //- Return precursors
-        virtual const PtrList<volScalarField> precursors() const
+        virtual const PtrList<volScalarField>& precursors() const override
         {
-            return prec_;
+            return precursors_.prec();
         }
 
         //- Return power
-        virtual scalar power() const
+        virtual scalar power() const override
         {
             scalar pTot = 0;
+
             forAll(flux_, energyI)
             {
                 pTot += fvc::domainIntegrate
@@ -155,25 +221,10 @@ public:
             return pTot;
         }
 
-        // virtual void getCouplingFieldRefs
-        // (
-        //     const objectRegistry& srcTH,
-        //     const meshToMesh& neutroToFluid,
-        //     const objectRegistry& srcTM,
-        //     const meshToMesh& neutroToMech
-        // );
-
-        // virtual void interpolateCouplingFields
-        // (
-        //     const meshToMesh& neutroToFluid,
-        //     const meshToMesh& neutroToMech
-        // );
-
-        //- Correct/update the properties
-        virtual void correctPhysics();
-        virtual void correctTightlyCoupledPhysics();
-
-        virtual scalar maxDeltaT();
+        //- Solve the adjoint neutronics of one call: inner iterations over
+        //  the group and precursor equations, then power densities, keff in
+        //  eigenvalue mode and the one-group flux
+        virtual void correctPhysics() override;
 };
 
 
