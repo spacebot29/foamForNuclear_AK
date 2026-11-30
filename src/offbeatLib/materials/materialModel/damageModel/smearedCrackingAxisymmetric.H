@@ -98,6 +98,12 @@ protected:
         //- Allow transverse cracks (normal close to the pin axis)
         bool transverseCracks_;
 
+        //- Allow circumferential cracks in the cells touching the axis
+        bool axisCellCircumferentialCracks_;
+
+        //- Cells touching the pin axis
+        boolList axisCell_;
+
 
     // Protected Member Functions
 

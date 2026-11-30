@@ -128,6 +128,13 @@ bool Foam::smearedCrackingAxisymmetric::crackAllowed
         return false;
     }
 
+    // At the axis the radial and hoop directions coincide: no circumferential
+    // crack of zero radius
+    if (!axisCellCircumferentialCracks_ and axisCell_[cellI])
+    {
+        return false;
+    }
+
     return circumferentialCracks_;
 }
 
@@ -162,7 +169,9 @@ Foam::smearedCrackingAxisymmetric::smearedCrackingAxisymmetric
     ),
     radialCracks_(true),
     circumferentialCracks_(true),
-    transverseCracks_(false)
+    transverseCracks_(false),
+    axisCellCircumferentialCracks_(true),
+    axisCell_(mesh.nCells(), false)
 {
     axis_ /= mag(axis_);
 
@@ -172,6 +181,28 @@ Foam::smearedCrackingAxisymmetric::smearedCrackingAxisymmetric
     radialCracks_ = planesDict.lookupOrDefault<bool>("radial", true);
     circumferentialCracks_ =
         planesDict.lookupOrDefault<bool>("circumferential", true);
+
+    axisCellCircumferentialCracks_ =
+        planesDict.lookupOrDefault<bool>("axisCellCircumferential", true);
+
+    // Cells with a point on the axis
+    const pointField& points = mesh.points();
+    const labelListList& cellPoints = mesh.cellPoints();
+
+    forAll(axisCell_, cellI)
+    {
+        const scalar rC = radius(cellI);
+
+        forAll(cellPoints[cellI], i)
+        {
+            const point& p = points[cellPoints[cellI][i]];
+
+            if (mag(p - (p & axis_)*axis_) < 1e-3*rC)
+            {
+                axisCell_[cellI] = true;
+            }
+        }
+    }
 
     if (radialCracks_)
     {

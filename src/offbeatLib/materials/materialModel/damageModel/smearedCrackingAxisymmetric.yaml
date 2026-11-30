@@ -73,6 +73,20 @@ options:
       otherwise (1D, 1.5D), where it can be switched on (tension cut-off
       of the axial stress of each cell).
 
+  - key: axisCellCircumferential
+    location: crackPlanes
+    type: bool
+    required: false
+    default: true
+    description: |
+      Allow circumferential cracks in the cells touching the pin axis. There
+      the radial and hoop stresses are equal, so the choice between a radial
+      and a circumferential crack is a tie. A circumferential crack leaves
+      the axis cell without radial stiffness; over cold outages its crack
+      strain can grow from one start-up to the next. Set false to allow only radial
+      (and transverse) cracks there; the axis cell then opens its radial
+      cracks like its neighbours. true keeps the old results.
+
 usage:
   - comment: |
       1D or r-z UO2 pellet with 12 radial cracks; the other options of

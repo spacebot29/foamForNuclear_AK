@@ -241,11 +241,18 @@ class CrackPlanes(FoamForNuclearDict):
         axis). Default on if the axial direction is solved (r-z), off
         otherwise (1D, 1.5D).
         (required: False)
+
+    axisCellCircumferential : bool
+        Allow circumferential cracks in the cells touching the pin axis
+        (radial and hoop stresses tie there); False allows only radial and
+        transverse cracks in those cells.
+        (default: True; required: False)
     """
     nRadial: int | None = None
     radial: bool = True
     circumferential: bool = True
     transverse: bool | None = None
+    axisCellCircumferential: bool = True
 
 @ffn_define
 class SmearedCrackingAxisymmetric(SmearedCracking):
