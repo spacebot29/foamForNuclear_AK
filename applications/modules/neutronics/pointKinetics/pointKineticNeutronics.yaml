@@ -259,9 +259,16 @@ admonitions:
 options:
   - key: fastNeutrons
     type: boolean
-    required: true
-    default:
-    description: Flag to activate reactivity feedback for fast spectrum reactors. If true, use the ``-coeffDoppler * log(TFuel/TFuelRef)``, else use ``coeffDoppler * (sqrt(TFuel) - sqrt(TFuelRef))``
+    required: false
+    default: true
+    description: |-
+      Law of the Doppler term built from the flat keyword
+      ``feedbackCoeffDoppler`` (cases without the ``reactivityFeedback``
+      block, where it is required): ``true`` gives
+      ``-coeffDoppler * log(TFuel/TFuelRef)``, ``false`` gives
+      ``coeffDoppler * (sqrt(TFuel) - sqrt(TFuelRef))``. A Doppler term of the
+      block sets its own ``law``. Set in *neutronicsProperties*, where the
+      cross-section classes read it too (default true).
   - key: ScNo
     type: scalar
     required: false
@@ -282,99 +289,152 @@ options:
     required: true
     default:
     description: Decay constant per precursor groups
-  - key: feedbackCoeffTFuel
-    type: scalar
-    required: true
+  - key: reactivityFeedback
+    type: dictionary
+    required: false
     default:
-    description: Fuel temperature reactivity feedback coefficient
-  - key: feedbackCoeffTClad
-    type: scalar
-    required: true
-    default:
-    description: Cladding temperature reactivity feedback coefficient
-  - key: feedbackCoeffTCool
-    type: scalar
-    required: true
-    default:
-    description: Coolant temperature reactivity feedback coefficient
-  - key: feedbackCoeffRhoCool
-    type: scalar
-    required: true
-    default:
-    description: Coolant density reactivity feedback coefficient
+    description: |-
+      Reactivity terms, one sub-dictionary per term named after it, with its
+      ``type`` (``dopplerFeedback``, ``linearFieldFeedback``,
+      ``drivelineFeedback``, ``GEMFeedback``, ``timeProfileReactivity``) and
+      the keywords of the type; see ``pointKineticsFeedback``. The terms of
+      older versions are given by the flat keywords below, which still work.
+      Set in *nuclearData*.
   - key: feedbackCoeffDoppler
     type: scalar
-    required: true
+    required: false
     default:
-    description: Fuel Doppler reactivity feedback coefficient
+    description: |-
+      Flat keyword of older versions: Doppler constant (law from
+      ``fastNeutrons``), averaged over ``fuelFeedbackZones``. Required
+      without the ``reactivityFeedback`` block, optional (0) with it.
+  - key: feedbackCoeffTFuel
+    type: scalar
+    required: false
+    default:
+    description: |-
+      Flat keyword of older versions: fuel temperature coefficient [1/K],
+      over ``fuelFeedbackZones``. Required without the ``reactivityFeedback``
+      block, optional (0) with it.
+  - key: feedbackCoeffTClad
+    type: scalar
+    required: false
+    default:
+    description: |-
+      Flat keyword of older versions: cladding temperature coefficient
+      [1/K], over ``fuelFeedbackZones``. Required without the
+      ``reactivityFeedback`` block, optional (0) with it.
+  - key: feedbackCoeffTCool
+    type: scalar
+    required: false
+    default:
+    description: |-
+      Flat keyword of older versions: coolant temperature coefficient [1/K],
+      over ``coolFeedbackZones``. Required without the
+      ``reactivityFeedback`` block, optional (0) with it.
+  - key: feedbackCoeffRhoCool
+    type: scalar
+    required: false
+    default:
+    description: |-
+      Flat keyword of older versions: coolant density coefficient
+      [m3/kg], over ``coolFeedbackZones``. Required without the
+      ``reactivityFeedback`` block, optional (0) with it.
   - key: feedbackCoeffTStruct
     type: scalar
-    required: true
+    required: false
     default:
-    description: Structure temperature reactivity feedback coefficient
+    description: |-
+      Flat keyword of older versions: structure temperature coefficient
+      [1/K], over ``structFeedbackZones``. Required without the
+      ``reactivityFeedback`` block, optional (0) with it.
   - key: feedbackCoeffTStructMech
     type: scalar
-    required: true
+    required: false
     default:
-    description: Mechanical structure temperature reactivity feedback coefficient
+    description: |-
+      Flat keyword of older versions: coefficient [1/K] of the structure
+      temperature of the thermal-mechanics mesh (``TStructMech``), over
+      ``structMechFeedbackZones``. Required without the
+      ``reactivityFeedback`` block, optional (0) with it.
   - key: fuelFeedbackZones
     type: list[word]
-    required: true
-    default:
-    description: List of fuel cellZone names for which the fuel reactivity feedback is applied
-  - key: coolantFeedbackZones
+    required: false
+    default: all cells
+    description: Flat keyword of older versions; cell zones of the Doppler, fuel and cladding terms.
+  - key: coolFeedbackZones
     type: list[word]
-    required: true
-    default:
-    description: List of coolant cellZone names for which the coolant reactivity feedback is applied
+    required: false
+    default: all cells
+    description: |-
+      Flat keyword of older versions; cell zones of the coolant temperature
+      and density terms. ``coolantFeedbackZones``, found in some inputs, is
+      not read.
   - key: structFeedbackZones
     type: list[word]
-    required: true
-    default:
-    description: List of structure cellZone names for which the structure reactivity feedback is applied
+    required: false
+    default: all cells
+    description: Flat keyword of older versions; cell zones of the structure temperature term.
+  - key: structMechFeedbackZones
+    type: list[word]
+    required: false
+    default: all cells
+    description: Flat keyword of older versions; cell zones of the ``TStructMech`` term.
   - key: drivelineFeedbackZones
     type: list[word]
-    required: true
+    required: false
+    default: all cells
+    description: Flat keyword of older versions; cell zones of the driveline term (average of ``TStruct``).
+  - key: absoluteDrivelineExpansionCoeff
+    type: scalar
+    required: false
     default:
-    description: List of driveline cellZone names for which the driveline reactivity feedback is applied
+    description: |-
+      Flat keyword of older versions: expansion coefficient of the control
+      rod driveline [m/K]. Required without the ``reactivityFeedback``
+      block, optional (0) with it.
+  - key: controlRodReactivityMap
+    type: list[scalar, scalar]
+    required: false
+    default: ()
+    description: |-
+      Flat keyword of older versions: (driveline expansion [m], reactivity)
+      pairs, in descending or ascending order of expansion; 0 outside the
+      map.
+  - key: GEMReactivityMap
+    type: list[scalar, scalar]
+    required: false
+    default: ()
+    description: |-
+      Flat keyword of older versions: GEM reactivity as a function of the GEM
+      level, (level reactivity) pairs in descending order of level,
+      interpolated linearly and constant beyond the ends. With more than one
+      pair the GEM reactivity is active.
   - key: GEMSodiumLevelRef
     type: scalar
     required: false
     default:
     description: |-
-      Reference sodium level (m) of the gas expansion modules (GEM): the GEM
-      level is the level given by the FFTF flow-fraction relation minus this
-      value. Required with ``GEMReactivityMap``. Set in *nuclearData*.
+      Flat keyword of older versions: reference sodium level (m) of the gas
+      expansion modules (GEM). Required with ``GEMReactivityMap``.
   - key: GEMFlowFaceZone
     type: word
     required: false
     default:
     description: |-
-      Face zone of the fluid region through which the flow driving the GEM
-      level is integrated, as the sum of the flux ``phi`` times the face area
-      in the orientation of the zone (``flipMap``), relative to the flow at
-      the start of the transient. Internal faces, boundary faces (patch
-      value; faces on empty patches carry no flux) and, in parallel, faces
-      on processor patches (counted once) are supported. Set in *nuclearData*.
-  - key: GEMReactivityMap
-    type: list[scalar, scalar]
+      Flat keyword of older versions: face zone of the fluid region through
+      which the flow driving the GEM level is integrated. Required with
+      ``GEMReactivityMap``.
+  - key: externalReactivityTimeProfile
+    type: dictionary
     required: false
-    default:
-    description: |-
-      GEM reactivity as a function of the GEM level: (level reactivity)
-      pairs in descending order of level, interpolated linearly and constant
-      beyond the ends. With more than one pair the GEM reactivity is active.
-      Set in *nuclearData*.
-  - key: absoluteDrivelineExpansionCoeff
-    type: scalar
+    default: 0
+    description: Flat keyword of older versions; external reactivity [-] as a ``timeProfile``.
+  - key: boronReactivityTimeProfile
+    type: dictionary
     required: false
-    default:
-    description: <description>
-  - key: controlRodReactivityMap
-    type: list[scalar, scalar]
-    required: false
-    default:
-    description: <description>
+    default: 0
+    description: Flat keyword of older versions; boron reactivity [-] as a ``timeProfile``.
   - key: liquidFuel
     type: boolean
     required: false

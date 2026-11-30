@@ -24,8 +24,9 @@ Three transients are simulated:
     nuclearData`) is arbitrarily set to 100 pcm/cm (more than one
     order of magnitude higher than realistic values, used here only for feature
     demonstration purposes). The absolute driveline expansion coefficient
-    is assumed to be 8e-5 m/K (`absoluteDrivelineExpansionCoeff` in
-    `nuclearData`; the Allrun sets it to 0 in the other two transients). The
+    is assumed to be 8e-5 m/K (`expansionCoefficient` of the term `driveline`
+    in the `reactivityFeedback` block of `nuclearData`; the Allrun sets it to
+    0 in the other two transients). The
     driveline temperature is the flux-weighted `TStruct` of the neutronics
     region, which this transient maps from the coolant temperature `T`;
 
@@ -86,14 +87,18 @@ the transient time scale. However it will, as the total reactivity approaches
     a steady state is assumed).
 
 -   constant/neutroRegion/nuclearData. The pointKinetics-related keywords that
-    can be specified are:
+    can be specified are below. The reactivity terms are given in the block
+    `reactivityFeedback`; cases written with the flat keywords of earlier
+    versions (`feedbackCoeffTFuel`, `absoluteDrivelineExpansionCoeff` and the
+    others) still work. The point-kinetics page of the user guide lists all
+    the keywords.
 
 ```cpp
-//- Self explanatory, REQUIRED
+//- Prompt generation time [s], REQUIRED
 promptGenerationTime 1e-06;
 
 //- Delayed neutron fraction by group. The number of groups is deduced
-//  by the length of this list, REQUIRED
+//  from the length of this list, REQUIRED
 Beta
 (
     7.2315e-05
@@ -104,9 +109,8 @@ Beta
     9.58515e-05
 );
 
-//- Delayed neutron decay constants by group. The number of groups is
-//  deduced by the length of this list and should be consistent with
-//  Beta, REQUIRED
+//- Delayed neutron decay constants by group [1/s]. Same length as Beta,
+//  REQUIRED
 lambda
 (
     0.0125371
@@ -117,167 +121,105 @@ lambda
     9.51817
 );
 
-//- If true, an additional logarithmic feedback of fuel temperature is
-//  added to the total reactivity, NOT REQUIRED, defaults to false
-fastNeutrons    false;
+//- Reactivity terms, summed in the order written, after the terms built
+//  from the flat keywords of older inputs, if any (point-kinetics page of
+//  the user guide). Each term is a
+//  dictionary named after the term, with a type and the keywords of the
+//  type. The terms that depend on a field use its average over the
+//  cellZones of zones (NOT REQUIRED, defaults to the entire mesh), weighted
+//  with the square of oneGroupFlux, and its change from a reference: the
+//  entry referenceKey of reactorState (NOT REQUIRED, defaults to
+//  <name>Ref) if present, otherwise the average at the first time step,
+//  which is then written to reactorState. A reference written by hand in
+//  reactorState is imposed.
+reactivityFeedback
+{
+    //- Reactivity imposed as a function of time: any Function1 (table,
+    //  constant, ...) or, with type fmi, a value received from an FMU
+    externalReactivity
+    {
+        type            timeProfileReactivity;
+        timeProfile
+        {
+            type        table;
+            table       table
+            (
+                (   0   0.0005767131    ) //- i.e. 57.67131 pcm, == 0.2*Beta
+            );
+        }
+    }
 
-//- Doppler coefficient for the logarithmic fuel temperature feedback.
-//  Used only if fastNeutrons is true. ONLY REQUIRED if fastNeutrons is true
-feedbackCoeffDoppler 0;
+    //- Doppler term: -coefficient*log(TFuel/TFuelRef) (law log, fast
+    //  spectrum) or coefficient*(sqrt(TFuel) - sqrt(TFuelRef)) (law sqrt,
+    //  thermal spectrum)
+    Doppler
+    {
+        type            dopplerFeedback;
+        field           TFuel;
+        zones           ( "innerCore" "outerCore" );
+        coefficient     0;
+        law             log;
+        referenceKey    TFuelRef;   // shared with TFuel (same field, zones)
+    }
 
-//- Reactivity contribution in the form
-//  feedbackCoeffTFuel*(TFuel-TFuelRef)). REQUIRED
-feedbackCoeffTFuel -3e-06;
+    //- Linear term: coefficient*(average - reference). This tutorial has
+    //  one for each of the fields TFuel, TClad, TCool, rhoCool, TStruct and
+    //  TStructMech (the structure temperature from the thermal-mechanics
+    //  solver, useful in heterogeneous simulations where part of the core
+    //  is a solid of the TM region)
+    TFuel
+    {
+        type            linearFieldFeedback;
+        field           TFuel;
+        zones           ( "innerCore" "outerCore" );
+        coefficient     -3e-06;     // 1/K
+    }
 
-//- Reactivity contribution in the form
-//  feedbackCoeffTClad*(TClad-TCladRef)). REQUIRED
-feedbackCoeffTClad 0;
+    //- Control-rod driveline: the driveline expands by
+    //  expansionCoefficient*(average - reference) of TStruct over its zones,
+    //  and the reactivity is interpolated linearly in reactivityMap, pairs
+    //  ( expansion [m] reactivity [-] ) in ascending or descending order of
+    //  expansion, 0 outside the map
+    driveline
+    {
+        type                    drivelineFeedback;
+        field                   TStruct;
+        zones                   ( "skirt" "driveline" );
+        expansionCoefficient    8e-05;      // m/K
+        reactivityMap
+        (
+            ( 0.1 -0.01 )
+            ( 0 0 )
+            ( -0.1 0.01 )
+        );
+        referenceKey            TDrivelineRef;
+    }
 
-//- Reactivity contribution in the form
-//  feedbackCoeffTCool*(TCool-TCoolRef)). REQUIRED
-feedbackCoeffTCool 0;
+    //- Boron reactivity as a function of time (transient withBoron)
+    boronReactivity
+    {
+        type            timeProfileReactivity;
+        timeProfile
+        {
+            type        table;
+            table       table
+            (
+                (   100   0   )
+                (   110   1e-4   )
+            );
+        }
+    }
 
-//- Reactivity contribution in the form
-//  feedbackCoeffRhoCool*(RhoCool-RhoCoolRef)). REQUIRED
-feedbackCoeffRhoCool 0;
-
-//- Reactivity contribution in the form
-//  feedbackCoeffTStruct*(TStruct-TStructRef)). REQUIRED
-feedbackCoeffTStruct 0;
-
-//- Reactivity contribution in the form
-//  feedbackCoeffTStructMech*(TStructMech-TStructMechRef)). REQUIRED
-//  TStructMech is the temperature that comes from the TM solver
-//  This is normally usefult only in heterogeneous simulations
-//  where part of the core is simulated as a solid by the TM region
-feedbackCoeffTStructMech 0;
-
-//- Used to compute drivelineExpansion as
-//  (TDriveline-TDrivelineRef)*absoluteDrivelineExpansionCoeff
-//  Dimensionally, it is m/K. REQUIRED
-absoluteDrivelineExpansionCoeff 8e-05;
-
-//- Used to related drivelineExpansion to reactivity contribution
-//  Values of the expansion that are in between two map points
-//  result in a reactivity contribution that is computed via
-//  linear interpolation from the two. Any number of points can be
-//  provided. The points can be provided either in ascending or
-//  descending order of the first number (i.e. the expansion).
-//  NOT REQUIRED, defaults to an empty reactivity map
-controlRodReactivityMap
-(
-    ( 0.1 -0.01 ) //- Pair in the form ( expans(m) reacitivity(-) )
-    ( 0 0 )
-    ( -0.1 0.01 )
-);
-
-//- Used to specify a reference fuel temperature for the computation
-//  of the TFuel and FastDoppler reactivity contributions. If not
-//  provided, the initial time-step flux-averaged fuel temperature is
-//  used, effectively starting from a steady state. The average is
-//  performed in the cellZones specified by fuelFeedbackZones. NOT
-//  REQUIRED, defaults to computed value as described above
-//  TFuelRef    0;
-
-//- Used to specify a reference cladding temperature for the
-//  computation of the TClad reactivity contribution. If not
-//  provided, the initial time-step flux-averaged cladding temperature
-//  is used, effectively starting from a steady state. The average is
-//  performed in the cellZones specified by fuelFeedbackZones. NOT
-//  REQUIRED, defaults to computed value as described above
-//  TCladRef    0;
-
-//- Used to specify a reference coolant temperature for the
-//  computation of the TCool reactivity contribution. If not
-//  provided, the initial time-step flux-averaged coolant temperature
-//  is used, effectively starting from a steady state. The average is
-//  performed in the cellZones specified by coolFeedbackZones. NOT
-//  REQUIRED, defaults to computed value as described above
-//  TCoolRef    0;
-
-//- Used to specify a reference coolant density for the
-//  computation of the rhoCool reactivity contribution. If not
-//  provided, the initial time-step flux-averaged coolant density
-//  is used, effectively starting from a steady state. The average is
-//  performed in the cellZones specified by coolFeedbackZones. NOT
-//  REQUIRED, defaults to computed value as described above
-//  rhoCoolRef    0;
-
-//- Used to specify a reference structure temperature for the
-//  computation of the TStruct reactivity contribution.
-//  If not provided, the initial time-step flux-averaged structure
-//  temperature is used, effectively starting from a steady state. The
-//  average is performed in the cellZones specified by
-//  structFeedbackZones. NOT REQUIRED, defaults to computed value as
-//  described above
-//  TStructRef    0;
-
-//- Used to specify a reference structure temperature for the
-//  computation of the TStructMech reactivity contribution.
-//  If not provided, the initial time-step flux-averaged structure
-//  temperature is used, effectively starting from a steady state. The
-//  average is performed in the cellZones specified by
-//  structMechFeedbackZones. NOT REQUIRED, defaults to computed value as
-//  described above
-//  TStructMechRef    0;
-
-//- Used to specify a reference driveline temperature for the
-//  computation of the driveline expansion reactivity contribution.
-//  If not provided, the initial time-step flux-averaged structure
-//  temperature is used, effectively starting from a steady state.The
-//  average is performed in the cellZones specified by
-//  drivelineFeedbackZones. Please note that the structure temperature
-//  is used as representative of the driveline in said zones. NOT
-//  REQUIRED, defaults to computed value as described above
-//  TDrivelineRef    0;
-
-//- List of cellZones over which the flux-averaging of the fuel, clad
-//  temperature is performed to compute TFuel, TClad. NOT REQUIRED,
-//  defaults to the enitre mesh
-fuelFeedbackZones
-(
-    "innerCore"
-    "outerCore"
-    ...
-);
-
-//- List of cellZones over which the flux-averaging of the coolant
-//  temperature and density are performed to compute TCool, rhoCool.
-//  NOT REQUIRED, defaults to the enitre mesh
-coolFeedbackZones
-(
-    "innerCore"
-    "outerCore"
-    ...
-);
-
-//- List of cellZones over which the flux-averaging of the structure
-//  temperature is performed to compute TStruct. NOT REQUIRED,
-//  defaults to the enitre mesh
-structFeedbackZones
-(
-    "diagrid"
-    ...
-);
-
-//- List of cellZones over which the flux-averaging of the structure
-//  temperature is performed to compute TStructMech. NOT REQUIRED,
-//  defaults to the enitre mesh
-structMechFeedbackZones
-(
-    "diagrid"
-    ...
-);
-
-//- List of cellZones over which the flux-averaging of the structure
-//  temperature is performed to compute TDriveline. NOT REQUIRED,
-//  defaults to the enitre mesh
-fuelFeedbackZones
-(
-    "skirt"
-    "driveline"
-    ...
-);
+    //- Any other field of the neutronics region can drive a term, for
+    //  example a void fraction mapped from the fluid region by regionsDict;
+    //  the term creates the field when neutronics does not
+    //void
+    //{
+    //    type            linearFieldFeedback;
+    //    field           alphaVoid;
+    //    coefficient     -2e-03;
+    //}
+}
 
 //- Overwrite oneGroupFlux with a cellZone by cellZone value.
 //  It works only if fluxes are not found in the folder, otherwise

@@ -6,10 +6,12 @@ The *nuclearData* dictionary
 ``constant/<region>/nuclearData`` is required by every neutronics solver. The
 four spatial solvers (diffusion, SP3, SN, adjoint) read the cross-section
 format described on this page, through the class :ref:`XS <XS>`. The
-point-kinetics solver reads a different set of entries from the same file:
-see :ref:`Keywords of nuclearData <userguide_neutronics_pointKinetics>` on the
-point-kinetics page. All values are in SI units: cross-sections in 1/m, not
-1/cm.
+point-kinetics solver reads a different set of entries from the same file,
+among them the block ``reactivityFeedback`` of its reactivity terms: see
+:ref:`Keywords of nuclearData <userguide_neutronics_pointKinetics>` on the
+point-kinetics page. A file can hold both sets, as in the tutorials that run a
+spatial solver and then point kinetics; each solver ignores the entries of
+the other. All values are in SI units: cross-sections in 1/m, not 1/cm.
 
 -------------------------------------------------------------------------------
 

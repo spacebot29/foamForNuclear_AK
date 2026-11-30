@@ -15,6 +15,18 @@ EXE_INC = \
     -I./SN/include \
     -I./adjointDiffusion \
     -I./pointKinetics \
+    -I./pointKinetics/prkeIntegrator \
+    -I./pointKinetics/externalNeutronSource \
+    -I./pointKinetics/powerFieldScaler \
+    -I./pointKinetics/liquidFuelPointKinetics \
+    -I./pointKinetics/pointKineticsFeedback \
+    -I./pointKinetics/pointKineticsFeedback/reactivityFeedback \
+    -I./pointKinetics/pointKineticsFeedback/fieldAverageFeedback \
+    -I./pointKinetics/pointKineticsFeedback/dopplerFeedback \
+    -I./pointKinetics/pointKineticsFeedback/linearFieldFeedback \
+    -I./pointKinetics/pointKineticsFeedback/drivelineFeedback \
+    -I./pointKinetics/pointKineticsFeedback/GEMFeedback \
+    -I./pointKinetics/pointKineticsFeedback/timeProfileReactivity \
     -I./../../../src/multiRegion/lnInclude \
     -I./../../../src/crossSections/lnInclude \
     -I./../../../src/profiles/lnInclude \

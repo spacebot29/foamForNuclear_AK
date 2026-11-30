@@ -111,8 +111,9 @@ transient mode only (:ref:`Radman et al., 2022 <RADMAN2022108891>`). It
 rescales the power density computed before by a spatial solver. See
 :ref:`userguide_neutronics_pointKinetics`.
 
-* Files: *neutronicsProperties* (``fastNeutrons`` required), *nuclearData*
-  (point-kinetics format), *reactorState* (``power`` required), optional
+* Files: *neutronicsProperties* (``fastNeutrons`` with the flat Doppler
+  keyword), *nuclearData* (point-kinetics format, reactivity terms in the
+  block ``reactivityFeedback``), *reactorState* (``power`` required), optional
   *externalSource*; no flux field is required; liquid fuel adds
   ``neutronTransport`` in *fvSolution* and the scheme ``div(phi_,precStar_)``.
 * Tutorials: ``featureCases/2D_onePhaseAndPointKineticsCoupling``,

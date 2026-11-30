@@ -6,10 +6,12 @@ The *neutronicsProperties* dictionary
 ``constant/<region>/neutronicsProperties`` sets the mode of the neutronics
 solver and the options of the cross-section treatment. It is required by all
 solvers: the spatial solvers read it through the class :ref:`XS <XS>`, and
-point kinetics requires ``fastNeutrons``. The solver itself is selected in
+point kinetics requires ``fastNeutrons`` when its Doppler term comes from the
+flat keyword ``feedbackCoeffDoppler``. The solver itself is selected in
 ``system/regionsDict`` (:ref:`userguide_neutronics_coupling`).
 
-All keywords are optional except ``fastNeutrons`` for point kinetics. In the
+All keywords are optional except ``fastNeutrons`` for point kinetics with the
+flat Doppler keyword. In the
 column "Read by", "spatial" means diffusion, SP3, SN and adjoint, and "PK"
 means point kinetics.
 
@@ -49,10 +51,13 @@ means point kinetics.
        *nuclearData*)
    * - ``fastNeutrons``
      - bool
-     - PK: required; spatial: ``true``
+     - PK: required with ``feedbackCoeffDoppler`` (flat keyword), else
+       ``true``; spatial: ``true``
      - PK
-     - Doppler law of point kinetics: ``true`` logarithmic (fast spectrum),
-       ``false`` square root (thermal spectrum); see
+     - Doppler law of the point-kinetics term built from the flat keyword
+       ``feedbackCoeffDoppler``: ``true`` logarithmic (fast spectrum),
+       ``false`` square root (thermal spectrum); a Doppler term of the block
+       ``reactivityFeedback`` sets its own ``law``. See
        :ref:`userguide_neutronics_pointKinetics`. The spatial solvers read it
        and do not use it.
    * - ``initPrecursorsLiquidFuel``
@@ -71,8 +76,10 @@ means point kinetics.
      - word
      - ``fluidRegion``
      - PK (GEM)
-     - fluid region whose ``phi`` gives the GEM flow. The liquid-fuel
-       precursor flux reads the keyword of the same name from *nuclearData*.
+     - fluid region whose ``phi`` gives the flow of the GEM term built from
+       the flat keywords (a GEM term of the block ``reactivityFeedback`` sets
+       its own ``fluidRegion``). The liquid-fuel precursor flux reads the
+       keyword of the same name from *nuclearData*.
    * - ``legendreMoments``
      - integer
      - 0
@@ -140,9 +147,6 @@ means point kinetics.
      - none
      - obsolete: read only by the ``-legacy`` option of GeN-Foam, which does
        not work in this version. Select the solver in ``regionsDict``.
-
-Point kinetics stores the flag ``GEM`` in this dictionary at run time; it is
-not an input.
 
 .. note::
 

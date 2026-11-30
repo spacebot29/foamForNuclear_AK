@@ -7,8 +7,9 @@ The *CRmove* dictionary
 solver (diffusion, SP3, SN, adjoint). It is optional. The file name is
 ``CRmove``, with a lower-case *m*: a file named ``CRMove`` is ignored without a
 message on case-sensitive file systems. Point kinetics does not read it (its
-control-rod reactivity comes from ``controlRodReactivityMap``, see
-:ref:`userguide_neutronics_pointKinetics`).
+control-rod reactivity comes from the ``reactivityMap`` of a
+``drivelineFeedback`` term, ``controlRodReactivityMap`` with the flat
+keywords, see :ref:`userguide_neutronics_pointKinetics`).
 
 -------------------------------------------------------------------------------
 

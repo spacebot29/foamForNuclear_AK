@@ -46,101 +46,150 @@ lambda
     3.55
 );
 
-//- Representative of fuel axial expansion
-feedbackCoeffTFuel          -4.0E-06;
+//- Reactivity terms of point kinetics, summed in this order (see the
+//  point-kinetics page of the user guide)
+reactivityFeedback
+{
+    Doppler
+    {
+        type                    dopplerFeedback;
+        field                   TFuel;
+        zones
+        (
+            "DRI_IFU"
+            "DRI_OFU"
+        );
+        coefficient             5.0E-03;
+        law                     log;
+        referenceKey            TFuelRef;  // shared with TFuel
+    }
 
-//- Representative of in-assebly structure density change
-//  (i.e. cladding AND wrapper wire)
-feedbackCoeffTClad          -1.0E-06;
+    //- Representative of fuel axial expansion
+    TFuel
+    {
+        type                    linearFieldFeedback;
+        field                   TFuel;
+        zones
+        (
+            "DRI_IFU"
+            "DRI_OFU"
+        );
+        coefficient             -4.0E-06;  // 1/K
+    }
 
-//-
-feedbackCoeffTCool          0;
+    //- Representative of in-assebly structure density change
+    //  (i.e. cladding AND wrapper wire)
+    TClad
+    {
+        type                    linearFieldFeedback;
+        field                   TClad;
+        zones
+        (
+            "DRI_IFU"
+            "DRI_OFU"
+        );
+        coefficient             -1.0E-06;  // 1/K
+    }
 
-//-
-feedbackCoeffRhoCool        1.5E-05;
+    TCool
+    {
+        type                    linearFieldFeedback;
+        field                   TCool;
+        // Whole mesh, as before: the zone list of this case was given
+        // as coolantFeedbackZones (DRI_GPL DRI_IFU DRI_OFU), which was not read
+        coefficient             0;  // 1/K
+    }
 
-//-
-feedbackCoeffDoppler        5.0E-03;
+    rhoCool
+    {
+        type                    linearFieldFeedback;
+        field                   rhoCool;
+        // Whole mesh, as before: the zone list of this case was given
+        // as coolantFeedbackZones (DRI_GPL DRI_IFU DRI_OFU), which was not read
+        coefficient             1.5E-05;  // m3/kg
+    }
 
-//- Representative of structure radial expansion
-feedbackCoeffTStruct        -1.0E-05;
+    //- Representative of structure radial expansion
+    TStruct
+    {
+        type                    linearFieldFeedback;
+        field                   TStruct;
+        zones
+        (
+            //"DRI_IPA"
+            "DRI_GPL"
+            "DRI_IFU"
+            "DRI_OFU"
+        );
+        coefficient             -1.0E-05;  // 1/K
+    }
 
-feedbackCoeffTStructMech    0.0;
+    TStructMech
+    {
+        type                    linearFieldFeedback;
+        field                   TStructMech;
+        coefficient             0.0;  // 1/K
+    }
 
-fuelFeedbackZones
-(
-    "DRI_IFU"
-    "DRI_OFU"
-);
+    driveline
+    {
+        type                    drivelineFeedback;
+        field                   TStruct;
+        zones
+        (
+            "DRI_GPL"
+        );
+        expansionCoefficient    0.00007;  // m/K
+        //- CR insertion/driveline expansion (in m) vs reactivity
+        reactivityMap
+        (
+            (-0.1113    1000e-5)
+            (-0.0613    600e-5)
+            (-0.0113    100e-5)
+            (0           0)
+            (0.0387     -400e-5)
+            (0.0887     -1000e-5)
+            (0.1387     -1600e-5)
+        );
+        referenceKey            TDrivelineRef;  // key of earlier versions
+    }
 
-coolantFeedbackZones
-(
-    "DRI_GPL"
-    "DRI_IFU"
-    "DRI_OFU"
-);
+    //- Map of GEM sodium level (wrt reference) vs reactivity
+    GEM
+    {
+        type                    GEMFeedback;
+        reactivityMap
+        (
+            (0.2046     0e-5)
+            (0.1024     0e-5)
+            (0.0046     0e-5)
+            (0          0e-5)
+            (-0.0954    -1e-5)
+            (-0.1954    -5e-5)
+            (-0.2954    -20e-5)
+            (-0.3954    -45e-5)
+            (-0.4943    -76e-5)
+            (-0.5954    -120e-5)
+            (-0.6954    -170e-5)
+            (-0.7954    -230e-5)
+            (-0.8954    -285e-5)
+            (-0.9954    -340e-5)
+            (-1.0968    -385e-5)
+            (-1.1954    -420e-5)
+            (-1.2954    -440e-5)
+            (-1.3954    -458e-5)
+            (-1.4954    -462e-5)
+            (-1.5954    -464e-5)
+            (-2.216     -467e-5)
+        );
+        //- Reference sodium height in GEM
+        sodiumLevelRef          2.216;  // m
+        //- Face zone over which to track changes in integral coolant volume flow
+        flowFaceZone            "coreMiddleCut";
+        fluidRegion             fluidRegion;
+    }
+}
 
-structFeedbackZones
-(
-    //"DRI_IPA"
-    "DRI_GPL"
-    "DRI_IFU"
-    "DRI_OFU"
-);
-
-//- For GEM modelling
-
-//- Reference sodium height in GEM
-GEMSodiumLevelRef   2.216;
-
-//- Face zone over which to track changes in integral coolant volume flow
-GEMFlowFaceZone     "coreMiddleCut";
-
-//- Map of GEM sodium level (wrt reference) vs reactivity
-GEMReactivityMap
-(
-    (0.2046     0e-5)
-    (0.1024     0e-5)
-    (0.0046     0e-5)
-    (0          0e-5)
-    (-0.0954    -1e-5)
-    (-0.1954    -5e-5)
-    (-0.2954    -20e-5)
-    (-0.3954    -45e-5)
-    (-0.4943    -76e-5)
-    (-0.5954    -120e-5)
-    (-0.6954    -170e-5)
-    (-0.7954    -230e-5)
-    (-0.8954    -285e-5)
-    (-0.9954    -340e-5)
-    (-1.0968    -385e-5)
-    (-1.1954    -420e-5)
-    (-1.2954    -440e-5)
-    (-1.3954    -458e-5)
-    (-1.4954    -462e-5)
-    (-1.5954    -464e-5)
-    (-2.216     -467e-5)
-);
-
-drivelineFeedbackZones
-(
-    "DRI_GPL"
-);
-
-//- In m/K
-absoluteDrivelineExpansionCoeff 0.00007;
-
-//- CR insertion/driveline expansion (in m) vs reactivity
-controlRodReactivityMap
-(
-    (-0.1113    1000e-5)
-    (-0.0613    600e-5)
-    (-0.0113    100e-5)
-    (0           0)
-    (0.0387     -400e-5)
-    (0.0887     -1000e-5)
-    (0.1387     -1600e-5)
-);
 
 //- END OF PK DATA
 

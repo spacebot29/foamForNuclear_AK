@@ -39,7 +39,8 @@ Inputs that are ignored without a message
    * - Written
      - Read by the code
    * - ``coolantFeedbackZones`` (*nuclearData*)
-     - ``coolFeedbackZones``
+     - ``zones`` of the coolant terms of ``reactivityFeedback``
+       (``coolFeedbackZones`` with the flat keywords)
    * - ``pTarget`` (*reactorState*)
      - ``power``
    * - ``isExternalSource`` (*externalSource*)
@@ -48,7 +49,9 @@ Inputs that are ignored without a message
      - ``externalSourceModulationTimeProfile { type fmi; nameFromFMU <port>;
        initialValue 1; }``
    * - ``externalReactivityNameFromFMU`` (*nuclearData*)
-     - ``externalReactivityTimeProfile { type fmi; nameFromFMU <port>; }``
+     - a ``timeProfileReactivity`` term of ``reactivityFeedback`` with
+       ``timeProfile { type fmi; nameFromFMU <port>; }``
+       (``externalReactivityTimeProfile { ... }`` with the flat keywords)
    * - file ``constant/<region>/CRMove``
      - file ``constant/<region>/CRmove``
    * - ``liquidFuel`` in ``controlDict``

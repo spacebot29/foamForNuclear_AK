@@ -10,6 +10,18 @@ SN/SNQuadrature/SNQuadrature.C
 SN/SNScatteringSource/SNScatteringSource.C
 SN/SNNeutronics.C
 adjointDiffusion/adjointDiffusionNeutronics.C
+pointKinetics/prkeIntegrator/prkeIntegrator.C
+pointKinetics/externalNeutronSource/externalNeutronSource.C
+pointKinetics/powerFieldScaler/powerFieldScaler.C
+pointKinetics/liquidFuelPointKinetics/liquidFuelPointKinetics.C
+pointKinetics/pointKineticsFeedback/reactivityFeedback/reactivityFeedback.C
+pointKinetics/pointKineticsFeedback/fieldAverageFeedback/fieldAverageFeedback.C
+pointKinetics/pointKineticsFeedback/dopplerFeedback/dopplerFeedback.C
+pointKinetics/pointKineticsFeedback/linearFieldFeedback/linearFieldFeedback.C
+pointKinetics/pointKineticsFeedback/drivelineFeedback/drivelineFeedback.C
+pointKinetics/pointKineticsFeedback/GEMFeedback/GEMFeedback.C
+pointKinetics/pointKineticsFeedback/timeProfileReactivity/timeProfileReactivity.C
+pointKinetics/pointKineticsFeedback/pointKineticsFeedback.C
 pointKinetics/pointKineticNeutronics.C
 
 LIB = $(FOAM_USER_LIBBIN)/libNeutronicsSolvers

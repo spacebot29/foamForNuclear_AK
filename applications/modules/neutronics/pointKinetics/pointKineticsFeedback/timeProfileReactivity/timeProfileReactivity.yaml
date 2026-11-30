@@ -1,0 +1,32 @@
+description: |-
+  Reactivity term of point kinetics given as a function of time: the value of
+  a time profile (a table or another ``Function1``, or an FMU input with
+  ``type fmi``; see ``timeProfile``) at the current time, 0 without a
+  profile. Example, 57.7 pcm inserted at $t = 0$:
+
+  .. code-block:: cpp
+
+     externalReactivity
+     {
+         type            timeProfileReactivity;
+         timeProfile
+         {
+             type        table;
+             table       table
+             (
+                 ( 0   5.767131e-4 )
+             );
+         }
+     }
+
+  The flat keywords of older versions give two such terms:
+  ``externalReactivityTimeProfile`` (``externalReactivity``, first in the
+  sum) and ``boronReactivityTimeProfile`` (``boronReactivity``, last of the
+  terms of the flat keywords).
+
+options:
+  - key: timeProfile
+    type: dictionary
+    required: false
+    default: 0
+    description: Time profile of the reactivity [-] (``timeProfile`` format).

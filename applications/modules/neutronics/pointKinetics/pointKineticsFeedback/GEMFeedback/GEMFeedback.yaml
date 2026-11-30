@@ -1,0 +1,64 @@
+description: |-
+  Reactivity term of the gas expansion modules (GEM) of the FFTF, for point
+  kinetics. The flow fraction $f$ is the flow through the face zone
+  ``flowFaceZone`` of the fluid region ``fluidRegion``, computed from its
+  face flux ``phi``, divided by the flow at the start of the transient, which
+  is kept in ``reactorState`` (``GEMReferenceFlow``) for restarts. The sodium
+  level in the GEM follows the FFTF correlation
+
+  $$h = \frac{265 - 539504/\left(2440.13 + (100 f)^2\right)}{100} - h_{ref}$$
+
+  in m, with $h_{ref}$ = ``sodiumLevelRef``, and the reactivity is
+  interpolated linearly at $h$ in ``reactivityMap``, a list of (level in m,
+  reactivity) pairs ordered by strictly descending level (checked), with the
+  end values outside the map. The term is active only when
+  ``reactivityMap`` has at least two pairs, and a case has at most one
+  active GEM term (checked). The log prints the level (``Level is``) and,
+  when interpolated, the reactivity (``Reactivity finally is``). Example
+  (values of the tutorial ``reactorCases/2D_FFTF``, map shortened):
+
+  .. code-block:: cpp
+
+     GEM
+     {
+         type            GEMFeedback;
+         reactivityMap
+         (
+             ( 0.2046    0       )
+             ( 0         0       )
+             ( -0.0954   -1e-5   )
+             ( -2.216    -467e-5 )
+         );
+         sodiumLevelRef  2.216;
+         flowFaceZone    coreMiddleCut;
+     }
+
+  The flat keywords of older versions are ``GEMReactivityMap``,
+  ``GEMSodiumLevelRef``, ``GEMFlowFaceZone`` (``nuclearData``) and
+  ``fluidRegionName`` (``neutronicsProperties``).
+
+options:
+  - key: reactivityMap
+    type: list[scalar, scalar]
+    required: false
+    default: ()
+    description: (level [m], reactivity [-]) pairs in strictly descending order of level; active with two pairs or more.
+  - key: sodiumLevelRef
+    type: scalar
+    required: false
+    default:
+    description: Reference sodium level [m]; required when the term is active.
+  - key: flowFaceZone
+    type: word
+    required: false
+    default:
+    description: |-
+      Face zone of the fluid mesh through which the flow is computed;
+      required when the term is active. Internal faces, boundary faces
+      (patch value; faces on empty patches carry no flux) and, in parallel,
+      faces on processor patches (counted once) are supported.
+  - key: fluidRegion
+    type: word
+    required: false
+    default: fluidRegion
+    description: Fluid region whose face flux ``phi`` gives the flow.

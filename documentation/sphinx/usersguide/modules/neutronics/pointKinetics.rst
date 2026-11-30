@@ -7,8 +7,9 @@ The ``pointKinetics`` solver (class page
 :ref:`pointKinetics <pointKineticNeutronics>`) computes the reactor power with
 the point-kinetics equations and rescales the power-density, flux and
 precursor fields of its region with the computed power. The reactivity is the
-sum of feedback terms, each a coefficient times the change of a coupling field
-averaged over a set of cell zones, and of imposed reactivities. The model is
+sum of the terms given in the block ``reactivityFeedback`` of *nuclearData*:
+feedback terms, which depend on the change of a coupling field averaged over a
+set of cell zones, and imposed reactivities. The model is
 described in :ref:`Radman et al. (2022) <RADMAN2022108891>`; the liquid-fuel
 extension in :ref:`Mattioli et al. (2021) <MATTIOLI>`; the external source in
 :ref:`Guilbaud et al. (2024) <GUILBAUD202310490>`.
@@ -33,14 +34,14 @@ Input files
    * - File
      - Entries read by ``pointKinetics``
    * - ``constant/<region>/neutronicsProperties``
-     - ``fastNeutrons`` (required), ``eigenvalueNeutronics`` (must be
-       ``false``), ``liquidFuel``, ``externalSourceNeutronics``,
-       ``initPrecursorsLiquidFuel``, ``ScNo``, ``fluidRegionName``
+     - ``eigenvalueNeutronics`` (must be ``false``), ``liquidFuel``,
+       ``externalSourceNeutronics``, ``initPrecursorsLiquidFuel``, ``ScNo``;
+       ``fastNeutrons`` and ``fluidRegionName`` for the flat feedback keywords
        (:ref:`page <userguide_neutronics_neutronicsProperties>`)
    * - ``constant/<region>/nuclearData``
-     - kinetic parameters, feedback coefficients and zones, reactivity maps
-       and profiles, flux shape, liquid-fuel entries (`Keywords of
-       nuclearData`_ below)
+     - kinetic parameters, reactivity terms (block ``reactivityFeedback``,
+       or the flat keywords of older versions), flux shape, liquid-fuel
+       entries (`Keywords of nuclearData`_ below)
    * - ``<time>/uniform/reactorState``
      - ``power`` (required), ``precursorPowers``, ``decayPowerTimeProfile``,
        ``ksrc``, ``subcriticalIndex``, feedback references and restart state
@@ -120,19 +121,69 @@ Reactivity
 
 .. math::
 
-   \rho = \rho_\mathrm{eq} + \rho_\mathrm{ext}(t) + \rho_D
-        + \sum_x \alpha_x\,(\bar{x} - x_\mathrm{ref})
-        + \rho_\mathrm{dl}\big(\alpha_\mathrm{dl}\,(\bar{T}_\mathrm{dl} - T_\mathrm{dl,ref})\big)
-        + \rho_\mathrm{GEM} + \rho_B(t)
+   \rho = \rho_\mathrm{eq} + \sum_j \rho_j
 
 :math:`\rho_\mathrm{eq}` is the precursor-equilibrium reactivity of liquid fuel
-(zero for solid fuel), :math:`\rho_\mathrm{ext}` and :math:`\rho_B` the
-reactivities imposed by ``externalReactivityTimeProfile`` and
-``boronReactivityTimeProfile``, :math:`\rho_\mathrm{dl}` the driveline
-reactivity and :math:`\rho_\mathrm{GEM}` the reactivity of the gas expansion
-modules. All reactivities are absolute (1 pcm = :math:`10^{-5}`).
+(zero for solid fuel) and :math:`\rho_j` are the reactivity terms given in the
+block ``reactivityFeedback`` of *nuclearData*, summed in the order written,
+after the terms that the flat keywords of older inputs give (see
+:ref:`userguide_neutronics_pointKinetics_flatKeywords`).
+All reactivities are absolute (1 pcm = :math:`10^{-5}`). Each term is a
+sub-dictionary named after the term, whose ``type`` selects the kind of term
+(class pages :ref:`reactivityFeedback <reactivityFeedback>` and
+:ref:`pointKineticsFeedback <pointKineticsFeedback>`):
 
-Each averaged quantity is weighted with the square of the one-group flux
+.. code-block:: cpp
+
+   reactivityFeedback
+   {
+       Doppler
+       {
+           type            dopplerFeedback;
+           field           TFuel;
+           zones           ( fuel );
+           coefficient     5.0e-3;
+           law             log;
+       }
+       TCool
+       {
+           type            linearFieldFeedback;
+           field           TCool;
+           coefficient     -2.0e-6;    // 1/K
+       }
+   }
+
+.. list-table:: Types of reactivity terms
+   :widths: 22 40 38
+   :header-rows: 1
+
+   * - ``type``
+     - Reactivity
+     - Keywords
+   * - ``linearFieldFeedback``
+     - :math:`\alpha\,(\bar{x} - x_\mathrm{ref})`
+     - ``field``, ``zones``, ``coefficient``, ``referenceKey``
+   * - ``dopplerFeedback``
+     - :math:`-\alpha_D \ln(\bar{T} / T_\mathrm{ref})` (``law log``) or
+       :math:`\alpha_D (\sqrt{\bar{T}} - \sqrt{T_\mathrm{ref}})`
+       (``law sqrt``)
+     - ``field``, ``zones``, ``coefficient``, ``law``, ``referenceKey``
+   * - ``drivelineFeedback``
+     - interpolated in ``reactivityMap`` at
+       :math:`\Delta z = c_\mathrm{exp} (\bar{T} - T_\mathrm{ref})`
+     - ``field``, ``zones``, ``expansionCoefficient``, ``reactivityMap``,
+       ``referenceKey``
+   * - ``GEMFeedback``
+     - interpolated in ``reactivityMap`` at the sodium level of the gas
+       expansion modules
+     - ``reactivityMap``, ``sodiumLevelRef``, ``flowFaceZone``,
+       ``fluidRegion``
+   * - ``timeProfileReactivity``
+     - value of ``timeProfile`` at the current time
+     - ``timeProfile``
+
+**Averages.** The terms of the first three types use the average of a field
+of the neutronics region, weighted with the square of the one-group flux
 :math:`\phi_1` (field ``oneGroupFlux``) over a mask :math:`m` of cell zones:
 
 .. math::
@@ -140,155 +191,173 @@ Each averaged quantity is weighted with the square of the one-group flux
    \bar{x} = \frac{\int_V \phi_1^2\,x\,m\,dV}{\int_V \phi_1^2\,m\,dV}
 
 The flux-squared weighting approximates the importance weighting, exact for
-one energy group; the solver prints a note on this at start-up.
+one energy group; the solver prints a note on this at start-up. ``zones``
+lists cellZones of the neutronics mesh (all cells if absent or empty); every
+name must be a cellZone. ``field`` is a field that neutronics creates
+(``TFuel``, ``TClad``, ``TCool``, ``rhoCool``, ``TStruct``, ``TStructMech``,
+filled by the mappings of ``regionsDict``) or a new name. The term creates the
+field of a new name when the start time has a file of this name (the field is
+read from it) or when a mapping of ``regionsDict`` into the neutronics region
+lists the name in ``targetFields`` (the field is 0 until the first mapping);
+the field is written with the other fields, and is dimensionless unless its
+file gives dimensions. Any other name stops the run with the list of the
+fields of the region, so that a misspelled name does not give a field of
+zeros. The log says ``Reactivity term <name>: field <field> created in region
+<region>``, followed by ``read from time <time>`` or ``0 at the start`` and by
+the source region of the mapping. Example, a void fraction mapped from the
+fluid region:
 
-.. list-table:: Feedback terms
-   :widths: 16 24 12 16 18 14
+.. code-block:: cpp
+
+   // nuclearData
+   void
+   {
+       type            linearFieldFeedback;
+       field           alphaVoid;
+       coefficient     -2.0e-3;
+   }
+
+   // regionsDict, mappings into the neutronics region
+   neutroRegion
+   {
+       fluidRegion
+       {
+           sourceFields    ( T thermo:rho alpha.vapour );
+           targetFields    ( TCool rhoCool alphaVoid );
+       }
+   }
+
+**Keywords of the terms.**
+
+.. list-table::
+   :widths: 24 16 18 42
    :header-rows: 1
 
-   * - Term
-     - Coefficient
-     - Unit
-     - Field averaged
-     - Zone list (mask)
-     - Reference
-   * - Doppler
-     - ``feedbackCoeffDoppler``
-     - see below
-     - ``TFuel``
-     - ``fuelFeedbackZones``
-     - ``TFuelRef``
-   * - Fuel temperature
-     - ``feedbackCoeffTFuel``
-     - 1/K
-     - ``TFuel``
-     - ``fuelFeedbackZones``
-     - ``TFuelRef``
-   * - Cladding temperature
-     - ``feedbackCoeffTClad``
-     - 1/K
-     - ``TClad``
-     - ``fuelFeedbackZones``
-     - ``TCladRef``
-   * - Coolant temperature
-     - ``feedbackCoeffTCool``
-     - 1/K
-     - ``TCool``
-     - ``coolFeedbackZones``
-     - ``TCoolRef``
-   * - Coolant density
-     - ``feedbackCoeffRhoCool``
-     - m\ :sup:`3`/kg
-     - ``rhoCool``
-     - ``coolFeedbackZones``
-     - ``rhoCoolRef``
-   * - Structure temperature
-     - ``feedbackCoeffTStruct``
-     - 1/K
-     - ``TStruct``
-     - ``structFeedbackZones``
-     - ``TStructRef``
-   * - Structure temperature for mechanical expansion
-     - ``feedbackCoeffTStructMech``
-     - 1/K
-     - ``TStructMech``
-     - ``structMechFeedbackZones``
-     - ``TStructMechRef``
-   * - Driveline expansion
-     - ``absoluteDrivelineExpansionCoeff`` and ``controlRodReactivityMap``
-     - m/K; (m, -)
-     - ``TStruct``
-     - ``drivelineFeedbackZones``
-     - ``TDrivelineRef``
+   * - Keyword
+     - Type
+     - Default
+     - Meaning
+   * - ``type``
+     - word
+     - required
+     - kind of term (table above)
+   * - ``field``
+     - word
+     - required
+     - averaged field of the neutronics region
+   * - ``zones``
+     - list of words
+     - all cells
+     - cellZones of the average
+   * - ``coefficient``
+     - scalar
+     - required
+     - ``linearFieldFeedback``: :math:`\alpha` [1/(unit of the field)];
+       ``dopplerFeedback``: :math:`\alpha_D` [-] (log) or
+       [K\ :sup:`-1/2`] (sqrt)
+   * - ``law``
+     - word
+     - required
+     - ``dopplerFeedback``: ``log`` (fast spectrum; a positive
+       :math:`\alpha_D` gives negative feedback) or ``sqrt`` (thermal
+       spectrum; :math:`\alpha_D` negative for negative feedback)
+   * - ``referenceKey``
+     - word
+     - ``<name>Ref``
+     - entry of *reactorState* that holds the reference average
+   * - ``expansionCoefficient``
+     - scalar
+     - required
+     - ``drivelineFeedback``: :math:`c_\mathrm{exp}` [m/K]
+   * - ``reactivityMap``
+     - list of (scalar scalar)
+     - empty (0)
+     - ``drivelineFeedback``: (:math:`\Delta z` [m], reactivity [-]);
+       ``GEMFeedback``: (level [m], reactivity [-])
+   * - ``sodiumLevelRef``
+     - scalar
+     - required with GEM
+     - ``GEMFeedback``: :math:`L_\mathrm{ref}` [m]
+   * - ``flowFaceZone``
+     - word
+     - required with GEM
+     - ``GEMFeedback``: faceZone of the fluid region
+   * - ``fluidRegion``
+     - word
+     - ``fluidRegion``
+     - ``GEMFeedback``: fluid region of ``flowFaceZone``
+   * - ``timeProfile``
+     - time profile
+     - absent (0)
+     - ``timeProfileReactivity``: reactivity [-] as a function of time
 
-The Doppler law is selected by ``fastNeutrons`` (*neutronicsProperties*,
-required):
-
-* ``fastNeutrons true``:
-  :math:`\rho_D = -\alpha_D \ln(\bar{T}_F / T_{F,\mathrm{ref}})`,
-  :math:`\alpha_D` dimensionless; a positive coefficient gives negative
-  feedback.
-* ``fastNeutrons false``:
-  :math:`\rho_D = \alpha_D (\sqrt{\bar{T}_F} - \sqrt{T_{F,\mathrm{ref}}})`,
-  :math:`\alpha_D` in K\ :sup:`-1/2`; the coefficient must be negative for
-  negative feedback.
-
-The log labels the Doppler line ``Doppler (fast)`` for both laws.
-
-A zone list absent from *nuclearData* (or empty) selects all cells of the
-region. Every name in a list must be a cellZone of the neutronics mesh.
-
-.. note::
-
-   Known defect: the coolant zone list is read under the keyword
-   ``coolFeedbackZones``. The keyword ``coolantFeedbackZones``, used in some
-   tutorials and in earlier versions of this guide, is ignored without a
-   message, and the coolant terms are then averaged over the whole mesh.
-
-**Reference values.** At the first time step of every run, each reference
-:math:`x_\mathrm{ref}` is read from *reactorState* (``TFuelRef``,
-``TCladRef``, ``TCoolRef``, ``rhoCoolRef``, ``TStructRef``,
-``TStructMechRef``, ``TDrivelineRef``) if present, otherwise set to the
+**Reference values.** At the first time step of every run, the reference
+:math:`x_\mathrm{ref}` of each term that averages a field is read from the
+entry ``referenceKey`` of *reactorState* if present, otherwise set to the
 current average, and written to *reactorState*. A restart therefore keeps the
-references of the original transient. A value written by hand imposes a
-reference.
+references of the original transient, and a value written by hand imposes a
+reference. Terms that share a ``referenceKey`` must average the same field over
+the same zones, otherwise the run stops at start-up (a restart would read one
+value for both): a Doppler term and a fuel-temperature term on the same zones
+can share ``TFuelRef``.
 
-**Driveline.** The driveline expansion is
-:math:`\Delta z = \alpha_\mathrm{dl} (\bar{T}_\mathrm{dl} -
-T_\mathrm{dl,ref})` [m], with :math:`\alpha_\mathrm{dl}` =
-``absoluteDrivelineExpansionCoeff`` [m/K] and :math:`\bar{T}_\mathrm{dl}` the
-average of ``TStruct`` over ``drivelineFeedbackZones``. The reactivity is
-interpolated linearly in ``controlRodReactivityMap``, a list of
+**Driveline.** :math:`\Delta z = c_\mathrm{exp} (\bar{T} - T_\mathrm{ref})`
+[m] is the expansion of the control-rod driveline, :math:`\bar{T}` the average
+of ``field`` (usually ``TStruct``) over the zones of the driveline. The
+reactivity is interpolated linearly in ``reactivityMap``, a list of
 (:math:`\Delta z` [m], reactivity [-]) pairs in ascending or descending order
 of :math:`\Delta z`. With fewer than two pairs the driveline reactivity is 0.
 
 .. note::
 
-   Known defect: outside the range of ``controlRodReactivityMap`` the driveline
+   Known defect: outside the range of ``reactivityMap`` the driveline
    reactivity is 0; the end values of the map are not extended. Give a map
    that covers the expected expansion range.
 
-**Gas expansion modules (GEM).** Active when ``GEMReactivityMap`` has two or
-more pairs. The flow through the face zone ``GEMFlowFaceZone`` of the fluid
-region (named by ``fluidRegionName`` in *neutronicsProperties*, default
-``fluidRegion``) is divided by its value at the start of the transient,
-:math:`F_r`. The sodium level in the modules is
+**Gas expansion modules (GEM).** Active when ``reactivityMap`` has two or more
+pairs; a case has at most one active GEM term (checked at start-up). The flow
+through the face zone ``flowFaceZone`` of the fluid region ``fluidRegion`` is
+divided by its value at the start of the transient, :math:`F_r`. The sodium
+level in the modules is
 
 .. math::
 
    L = \frac{265 - 539504 / (2440.13 + (100 F_r)^2)}{100} - L_\mathrm{ref}
    \quad \text{[m]}
 
-with :math:`L_\mathrm{ref}` = ``GEMSodiumLevelRef`` [m]. This correlation is
-the one of the FFTF modules and is not configurable. The reactivity is
-interpolated in ``GEMReactivityMap``, a list of (level [m], reactivity [-])
-pairs in strictly descending order of level (checked at start-up), and held
-at the end values outside the map. The reference flow is written to
-*reactorState* as ``GEMReferenceFlow``. The flow is computed as the sum over
-the faces of the fluid face flux multiplied by the face area; for a uniform
-face size this is proportional to the flow.
+with :math:`L_\mathrm{ref}` = ``sodiumLevelRef`` [m]. This correlation is the
+one of the FFTF modules and is not configurable. The reactivity is
+interpolated in ``reactivityMap``, a list of (level [m], reactivity [-]) pairs
+in strictly descending order of level (checked at start-up), and held at the
+end values outside the map. The reference flow is written to *reactorState*
+as ``GEMReferenceFlow``. The flow is computed as the sum over the faces of the
+fluid face flux multiplied by the face area; for a uniform face size this is
+proportional to the flow.
 
-**Imposed reactivities.** ``externalReactivityTimeProfile`` and
-``boronReactivityTimeProfile`` are time profiles of absolute reactivity (any
-``Function1`` type, or ``fmi`` for a value received from an FMU; see
-:ref:`timeProfile <timeProfile>`). Example, 57.7 pcm inserted at
-:math:`t = 0`:
+**Imposed reactivities.** A ``timeProfileReactivity`` term gives an absolute
+reactivity as a function of time (any ``Function1`` type, or ``fmi`` for a
+value received from an FMU; see :ref:`timeProfile <timeProfile>`). Example,
+57.7 pcm inserted at :math:`t = 0`:
 
 .. code-block:: cpp
 
-   externalReactivityTimeProfile
+   externalReactivity
    {
-       type        table;
-       table       table
-       (
-           ( 0   5.767131e-4 )
-       );
+       type            timeProfileReactivity;
+       timeProfile
+       {
+           type        table;
+           table       table
+           (
+               ( 0   5.767131e-4 )
+           );
+       }
    }
 
-**Time profiles.** The entries ``externalReactivityTimeProfile``,
-``boronReactivityTimeProfile`` (*nuclearData*), ``decayPowerTimeProfile``
-(*reactorState*) and ``externalSourceModulationTimeProfile``
-(*externalSource*) share one format (class :ref:`timeProfile <timeProfile>`):
+**Time profiles.** The entries ``timeProfile`` of these terms,
+``decayPowerTimeProfile`` (*reactorState*) and
+``externalSourceModulationTimeProfile`` (*externalSource*) share one format
+(class :ref:`timeProfile <timeProfile>`):
 
 .. list-table::
    :widths: 22 18 60
@@ -314,6 +383,112 @@ face size this is proportional to the flow.
 
 An absent profile gives 0 (reactivities, decay power) or 1 (source
 modulation).
+
+.. _userguide_neutronics_pointKinetics_flatKeywords:
+
+Flat keywords of older versions
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Cases written before the block keep working: the solver builds the same
+terms from the flat keywords of *nuclearData* (function
+``addFlatKeywordTerms`` of :ref:`pointKineticsFeedback
+<pointKineticsFeedback>`), in this order, which is also their order in the
+sum:
+
+.. list-table::
+   :widths: 17 21 34 15 13
+   :header-rows: 1
+
+   * - Term
+     - ``type``
+     - Flat keywords
+     - Zone list
+     - Reference
+   * - ``externalReactivity``
+     - ``timeProfileReactivity``
+     - ``externalReactivityTimeProfile``
+     -
+     -
+   * - ``Doppler``
+     - ``dopplerFeedback``
+     - ``feedbackCoeffDoppler``; law from ``fastNeutrons``
+       (*neutronicsProperties*: ``true`` log, ``false`` sqrt); field
+       ``TFuel``
+     - ``fuelFeedbackZones``
+     - ``TFuelRef``
+   * - ``TFuel``, ``TClad``
+     - ``linearFieldFeedback``
+     - ``feedbackCoeffTFuel``, ``feedbackCoeffTClad`` (1/K)
+     - ``fuelFeedbackZones``
+     - ``<name>Ref``
+   * - ``TCool``, ``rhoCool``
+     - ``linearFieldFeedback``
+     - ``feedbackCoeffTCool`` (1/K), ``feedbackCoeffRhoCool``
+       (m\ :sup:`3`/kg)
+     - ``coolFeedbackZones``
+     - ``<name>Ref``
+   * - ``TStruct``
+     - ``linearFieldFeedback``
+     - ``feedbackCoeffTStruct`` (1/K)
+     - ``structFeedbackZones``
+     - ``TStructRef``
+   * - ``TStructMech``
+     - ``linearFieldFeedback``
+     - ``feedbackCoeffTStructMech`` (1/K)
+     - ``structMechFeedbackZones``
+     - ``TStructMechRef``
+   * - ``driveline``
+     - ``drivelineFeedback``
+     - ``absoluteDrivelineExpansionCoeff`` (m/K),
+       ``controlRodReactivityMap``; field ``TStruct``
+     - ``drivelineFeedbackZones``
+     - ``TDrivelineRef``
+   * - ``GEM``
+     - ``GEMFeedback``
+     - ``GEMReactivityMap``, ``GEMSodiumLevelRef``, ``GEMFlowFaceZone``;
+       ``fluidRegionName`` (*neutronicsProperties*, default ``fluidRegion``)
+     -
+     -
+   * - ``boronReactivity``
+     - ``timeProfileReactivity``
+     - ``boronReactivityTimeProfile``
+     -
+     -
+
+Each term reads the values of the flat keywords exactly, so a case gives the
+same results with the flat keywords and with the equivalent block: the terms
+above in this order, with their keywords and values, and ``referenceKey
+TFuelRef`` for ``Doppler`` and ``TDrivelineRef`` for ``driveline``, so that
+*reactorState* keeps its entries. A term with no flat keyword (no profile, no
+GEM map) can be left out of the block. With ``DebugSwitches {
+reactivityFeedback 1; }`` in ``system/controlDict`` the log prints the block
+equivalent to the flat keywords of a case, with 17 significant digits, so that
+the printed block gives the values of the flat keywords exactly.
+
+Without the block, the coefficients ``feedbackCoeff<...>`` and
+``absoluteDrivelineExpansionCoeff`` and ``fastNeutrons`` are required. When
+*nuclearData* has the block:
+
+* the flat keywords are optional: an absent coefficient is 0, and
+  ``fastNeutrons`` defaults to ``true`` when ``feedbackCoeffDoppler`` is
+  absent;
+* the terms that the block defines (by name) are not built from the flat
+  keywords, and a flat keyword that only such terms would read stops the run,
+  so that a term is not given twice;
+* the terms built from the flat keywords come first in the sum, then the terms
+  of the block; the ``Doppler`` term of the flat keywords keeps ``referenceKey
+  TFuelRef``, so a ``TFuel`` term of the block must average ``TFuel`` over the
+  zones of ``fuelFeedbackZones`` (all cells without it) or have another
+  ``referenceKey``, otherwise the run stops at start-up;
+* a term of the block named as a term of the table must have its ``type``,
+  since the log prints it on the line of that term.
+
+.. note::
+
+   Known defect: the coolant zone list of the flat keywords is read under the
+   keyword ``coolFeedbackZones``. The keyword ``coolantFeedbackZones``, used
+   in earlier versions of some tutorials and of this guide, is ignored without
+   a message, and the coolant terms are then averaged over the whole mesh.
 
 -------------------------------------------------------------------------------
 
@@ -622,6 +797,20 @@ The values above are illustrative. With an external source the block adds
 ``Beta[pcm]``, ``liquidFuelBeta[pcm]`` and ``precEquilibriumReactivity[pcm]``
 at each solve.
 
+The lines ``-> extReactivity`` to ``-> Boron``, ``-> GEM`` and ``TFuel = ``
+to ``driveline (T, exp) = `` belong to the terms named ``externalReactivity``,
+``Doppler``, ``TFuel``, ``TClad``, ``TCool``, ``rhoCool``, ``TStruct``,
+``TStructMech``, ``driveline``, ``GEM`` and ``boronReactivity``, whether given
+in the block or by the flat keywords; a term absent from both is built from
+the flat keywords with value 0. Every other term of the block adds a
+line after ``-> Boron`` with its reactivity and, depending on its type, the
+average and the reference of its field, the driveline expansion or the GEM
+level:
+
+.. code-block:: text
+
+       -> term void: -8.89 pcm, average 681.76, reference 659.55
+
 -------------------------------------------------------------------------------
 
 Keywords of nuclearData
@@ -654,63 +843,17 @@ entries have no default; a missing one stops the run.
      - required
      - 1/s
      - same length as ``Beta``
-   * - ``feedbackCoeffDoppler``
-     - scalar
-     - required
-     - \- (fast law), K\ :sup:`-1/2` (thermal law)
-     - law set by ``fastNeutrons``
-   * - ``feedbackCoeffTFuel``, ``feedbackCoeffTClad``, ``feedbackCoeffTCool``,
-       ``feedbackCoeffTStruct``, ``feedbackCoeffTStructMech``
-     - scalar
-     - required
-     - 1/K
-     - give 0 to disable a term
-   * - ``feedbackCoeffRhoCool``
-     - scalar
-     - required
-     - m\ :sup:`3`/kg
-     -
-   * - ``absoluteDrivelineExpansionCoeff``
-     - scalar
-     - required
-     - m/K
-     -
-   * - ``controlRodReactivityMap``
-     - list of (scalar scalar)
-     - empty (0)
-     - m, \-
-     - driveline expansion, reactivity
-   * - ``fuelFeedbackZones``, ``coolFeedbackZones``, ``structFeedbackZones``,
-       ``structMechFeedbackZones``, ``drivelineFeedbackZones``
-     - list of words
-     - all cells
+   * - ``reactivityFeedback``
+     - dictionary
+     - absent
      - \-
-     - cellZone names
+     - reactivity terms (`Reactivity`_); cases without it use the flat
+       keywords (`Flat keywords of older versions`_)
    * - ``fuelZones``
      - list of words
      - all cells
      - \-
      - liquid fuel: zones that produce precursors
-   * - ``externalReactivityTimeProfile``, ``boronReactivityTimeProfile``
-     - time profile
-     - absent (0)
-     - \-
-     - :ref:`timeProfile <timeProfile>`
-   * - ``GEMReactivityMap``
-     - list of (scalar scalar)
-     - empty (no GEM)
-     - m, \-
-     - level, reactivity; descending level
-   * - ``GEMSodiumLevelRef``
-     - scalar
-     - required with GEM
-     - m
-     -
-   * - ``GEMFlowFaceZone``
-     - word
-     - required with GEM
-     - \-
-     - faceZone of the fluid region
    * - ``initialOneGroupFluxByZone``
      - dictionary ``{ <zone> <value>; }``
      - absent
@@ -771,12 +914,15 @@ entries have no default; a missing one stops the run.
      - one entry per precursor group
 
 Keywords found in some inputs that no code reads: ``coolantFeedbackZones``
-(use ``coolFeedbackZones``) and ``externalReactivityNameFromFMU`` (use
-``externalReactivityTimeProfile { type fmi; nameFromFMU <port>; }``).
+(use the ``zones`` of the coolant terms, or ``coolFeedbackZones`` with the flat
+keywords) and ``externalReactivityNameFromFMU`` (use a
+``timeProfileReactivity`` term with ``timeProfile { type fmi; nameFromFMU
+<port>; }``).
 
 Example (sodium-cooled fast reactor, values of the tutorial
-``reactorCases/2D_FFTF`` without its GEM entries, with the coolant zones under
-the keyword that the code reads):
+``reactorCases/2D_FFTF`` without its GEM term, with zones for the coolant
+density term; the zero coolant-temperature and ``TStructMech`` terms are left
+out):
 
 .. code-block:: cpp
 
@@ -784,30 +930,64 @@ the keyword that the code reads):
    Beta   ( 6.15e-5 5.66e-4 2.18e-4 4.67e-4 1.04e-3 3.48e-4 3.50e-4 1.58e-4 );
    lambda ( 1.25e-2 2.83e-2 4.25e-2 1.33e-1 2.92e-1 6.66e-1 1.63 3.55 );
 
-   feedbackCoeffDoppler            5.0e-3;    // fastNeutrons true
-   feedbackCoeffTFuel              -4.0e-6;   // 1/K
-   feedbackCoeffTClad              -1.0e-6;   // 1/K
-   feedbackCoeffTCool              0;
-   feedbackCoeffRhoCool            1.5e-5;    // m3/kg
-   feedbackCoeffTStruct            -1.0e-5;   // 1/K
-   feedbackCoeffTStructMech        0;
-   absoluteDrivelineExpansionCoeff 7.0e-5;    // m/K
-
-   fuelFeedbackZones       ( DRI_IFU DRI_OFU );
-   coolFeedbackZones       ( DRI_GPL DRI_IFU DRI_OFU );
-   structFeedbackZones     ( DRI_GPL DRI_IFU DRI_OFU );
-   drivelineFeedbackZones  ( DRI_GPL );
-
-   controlRodReactivityMap      // driveline expansion [m], reactivity [-]
-   (
-       ( -0.1113   1000e-5 )
-       ( -0.0613    600e-5 )
-       ( -0.0113    100e-5 )
-       (  0           0    )
-       (  0.0387   -400e-5 )
-       (  0.0887  -1000e-5 )
-       (  0.1387  -1600e-5 )
-   );
+   reactivityFeedback
+   {
+       Doppler
+       {
+           type            dopplerFeedback;
+           field           TFuel;
+           zones           ( DRI_IFU DRI_OFU );
+           coefficient     5.0e-3;
+           law             log;
+           referenceKey    TFuelRef;   // shared with TFuel
+       }
+       TFuel
+       {
+           type            linearFieldFeedback;
+           field           TFuel;
+           zones           ( DRI_IFU DRI_OFU );
+           coefficient     -4.0e-6;    // 1/K
+       }
+       TClad
+       {
+           type            linearFieldFeedback;
+           field           TClad;
+           zones           ( DRI_IFU DRI_OFU );
+           coefficient     -1.0e-6;    // 1/K
+       }
+       rhoCool
+       {
+           type            linearFieldFeedback;
+           field           rhoCool;
+           zones           ( DRI_GPL DRI_IFU DRI_OFU );
+           coefficient     1.5e-5;     // m3/kg
+       }
+       TStruct
+       {
+           type            linearFieldFeedback;
+           field           TStruct;
+           zones           ( DRI_GPL DRI_IFU DRI_OFU );
+           coefficient     -1.0e-5;    // 1/K
+       }
+       driveline
+       {
+           type                    drivelineFeedback;
+           field                   TStruct;
+           zones                   ( DRI_GPL );
+           expansionCoefficient    7.0e-5;     // m/K
+           referenceKey            TDrivelineRef;
+           reactivityMap           // driveline expansion [m], reactivity [-]
+           (
+               ( -0.1113   1000e-5 )
+               ( -0.0613    600e-5 )
+               ( -0.0113    100e-5 )
+               (  0           0    )
+               (  0.0387   -400e-5 )
+               (  0.0887  -1000e-5 )
+               (  0.1387  -1600e-5 )
+           );
+       }
+   }
 
 Complete inputs: tutorials
 ``featureCases/2D_onePhaseAndPointKineticsCoupling``,

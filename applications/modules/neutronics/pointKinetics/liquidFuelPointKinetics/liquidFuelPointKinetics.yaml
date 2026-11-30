@@ -1,0 +1,40 @@
+description: |-
+  Delayed neutron precursors of the ``pointKinetics`` solver with a liquid
+  fuel (``liquidFuel true`` in ``neutronicsProperties``). The precursors are
+  carried by the fuel, so the precursor powers of the point-kinetics
+  equations come from transport equations for the precursor power per fuel
+  volume $c_k$ (fields ``precPKStar<k>``, W/m3),
+
+  $$\frac{\partial (\alpha c_k)}{\partial t} + \lambda_k \alpha c_k
+  + \nabla \cdot (\phi c_k)
+  - c_k \left(\frac{\partial \alpha}{\partial t} + \nabla \cdot \phi\right)
+  - \nabla \cdot (\alpha D \nabla c_k)
+  = m \, \hat{\varphi} \, \frac{\beta_k P_f}{\Lambda}$$
+
+  with the fuel volume fraction $\alpha$, the face flux $\phi$ and the
+  precursor diffusivity $D$ of the liquid-fuel fields, the mask $m$ of the
+  cell zones ``fuelZones`` of ``nuclearData`` (all cells without zones) and
+  the flux shape $\hat{\varphi}$ (field ``initOneGroupFlux`` normalised to a
+  unit integral, written for restarts). The convection term uses the
+  ``fvSchemes`` entry ``div(phi_,precStar_)``. The precursor powers are the
+  averages of $\alpha c_k$ (fields ``precPK<k>``) weighted by
+  $\hat{\varphi}$ over the fuel zones, and the delayed neutron fraction
+  with the recirculation of the precursors is
+  $\beta_{LF} = \sum_k \hat{C}_k \lambda_k \Lambda / P_f$.
+
+  With ``initPrecursorsLiquidFuel true`` the precursors are first brought to
+  equilibrium at the start of the run, by pseudo time stepping per group
+  (``pseudoTimeSteps``, ``pseudoTimeStepSize``, ``pseudoTimeRelaxation`` of
+  ``nuclearData``, or their ``List`` variants per group) or, without pseudo
+  time steps, by one steady solve. In a transient the precursor equations
+  and the fission power are iterated until the largest initial residual of
+  the precursor equations is below ``neutronIterationResidual`` or
+  ``maxNeutronIterations`` iterations are done (``neutronTransport`` of
+  ``fvSolution``). The face flux is the ``alphaPhi`` of the fluid region
+  (``fluidRegionName`` of ``nuclearData``) when its mesh matches the first
+  cells and internal faces of the neutronics mesh, else the flux of
+  $\vec{U} \alpha$.
+  Internal class, not selected by the user; its keywords are documented on
+  the ``pointKinetics`` page.
+
+options: []

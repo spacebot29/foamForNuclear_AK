@@ -100,9 +100,11 @@ Entries
      - scalar
      - current average
      - K
-     - PK: reference values of the feedback terms. Read at the first time step
-       of a run if present, otherwise taken from the current flux-weighted
-       averages; then written.
+     - PK: reference values of the feedback terms of the flat keywords (the
+       entry ``referenceKey`` of a term of the block ``reactivityFeedback``,
+       default ``<name>Ref``). Read at the first time step of a run if
+       present, otherwise taken from the current flux-weighted averages; then
+       written.
    * - ``rhoCoolRef``
      - scalar
      - current average
@@ -149,7 +151,8 @@ Entries
      - scalar
      - flow at the first solve
      - see notes
-     - PK with GEM: reference flow through ``GEMFlowFaceZone``, in the
+     - PK with GEM: reference flow through the face zone of the GEM term
+       (``flowFaceZone``; ``GEMFlowFaceZone`` with the flat keywords), in the
        internal units of the GEM flow (sum of face flux times face area).
        Written; read on restart.
 

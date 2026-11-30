@@ -43,35 +43,86 @@ lambda ( // from FWD_ANA_LAMBDA
     1e-5
 );
 
-feedbackCoeffDoppler      0;
-
-feedbackCoeffTFuel        0; // [1/K], -3e-06
-
-feedbackCoeffTClad        0; // [1/K]
-
-feedbackCoeffTCool        0; // [1/K]
-
-feedbackCoeffRhoCool      0; // [1/K]
-
-feedbackCoeffTStruct      0; // [1/K]
-
-feedbackCoeffTStructMech  0;
-
-absoluteDrivelineExpansionCoeff 0;
-
-//- Represents the reactivity instertion ramp in this case
-externalReactivityTimeProfile
+//- Reactivity terms of point kinetics, summed in this order (see the
+//  point-kinetics page of the user guide)
+reactivityFeedback
 {
-    type        table;
+    //- Represents the reactivity instertion ramp in this case
+    externalReactivity
+    {
+        type                    timeProfileReactivity;
+        timeProfile
+        {
+            type        table;
 
-    startTime   1500000;
+            startTime   1500000;
 
-    table       table
-    (
-        (   0       0                       )
-        (   0.01    1020.408163265307e-5    )
-    );
+            table       table
+            (
+                (   0       0                       )
+                (   0.01    1020.408163265307e-5    )
+            );
+        }
+    }
+
+    Doppler
+    {
+        type                    dopplerFeedback;
+        field                   TFuel;
+        coefficient             0;
+        law                     log;
+        referenceKey            TFuelRef;  // shared with TFuel
+    }
+
+    TFuel
+    {
+        type                    linearFieldFeedback;
+        field                   TFuel;
+        coefficient             0;  // [1/K], -3e-06
+    }
+
+    TClad
+    {
+        type                    linearFieldFeedback;
+        field                   TClad;
+        coefficient             0;  // [1/K]
+    }
+
+    TCool
+    {
+        type                    linearFieldFeedback;
+        field                   TCool;
+        coefficient             0;  // [1/K]
+    }
+
+    rhoCool
+    {
+        type                    linearFieldFeedback;
+        field                   rhoCool;
+        coefficient             0;  // [m3/kg]
+    }
+
+    TStruct
+    {
+        type                    linearFieldFeedback;
+        field                   TStruct;
+        coefficient             0;  // [1/K]
+    }
+
+    TStructMech
+    {
+        type                    linearFieldFeedback;
+        field                   TStructMech;
+        coefficient             0;  // 1/K
+    }
+
+    driveline
+    {
+        type                    drivelineFeedback;
+        field                   TStruct;
+        expansionCoefficient    0;  // m/K
+        referenceKey            TDrivelineRef;  // key of earlier versions
+    }
 }
-
 
 // ************************************************************************* //

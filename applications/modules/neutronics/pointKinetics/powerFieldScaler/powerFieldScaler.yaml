@@ -1,0 +1,14 @@
+description: |-
+  Fields that the ``pointKinetics`` solver rescales after each solve, since
+  point kinetics computes powers, not their spatial distribution: the group
+  fluxes ``flux<g>`` and ``oneGroupFlux`` by the change of the fission power
+  $P_f/P_f^n$ over the time step; ``powerDensity`` and
+  ``secondaryPowerDensity`` by the change of the total power $P/P^n$; with
+  solid fuel the precursor fields ``prec<k>`` found at the start by the
+  change of the precursor power of their group; and the power fields of
+  other regions listed in the ``updatePowerFields`` dictionary of
+  ``nuclearData`` (one ``<region> <field>;`` entry per region) by $P/P^n$.
+  Internal class, not selected by the user; its keywords are documented on
+  the ``pointKinetics`` page.
+
+options: []

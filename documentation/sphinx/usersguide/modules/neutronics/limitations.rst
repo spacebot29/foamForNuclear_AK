@@ -163,8 +163,10 @@ Known defects of the present code
   each processor decides alone; with ``pseudoTimeStepsList``, groups with 0
   steps are not initialised when another group has steps.
 * ``fluidRegionName`` is read from *nuclearData* (precursor flux) and from
-  *neutronicsProperties* (GEM flow).
-* ``controlRodReactivityMap`` gives 0 outside its range.
+  *neutronicsProperties* (flow of the GEM term of the flat keywords; a GEM
+  term of the ``reactivityFeedback`` block reads its own ``fluidRegion``).
+* The ``reactivityMap`` of the driveline term (flat keyword
+  ``controlRodReactivityMap``) gives 0 outside its range.
 * The GEM flow is computed as the sum of face flux times face area, which has
   the unit of a flow times an area.
 * ``powerMonitoring`` records the power one step late (delay

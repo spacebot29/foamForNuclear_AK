@@ -1,0 +1,61 @@
+description: |-
+  Doppler reactivity term of point kinetics, from the average fuel
+  temperature $\bar{T}$ (see ``fieldAverageFeedback``) and its reference
+  $\bar{T}_{ref}$,
+
+  $$\rho_D = -\alpha_D \ln\left(\frac{\bar{T}}{\bar{T}_{ref}}\right)$$
+
+  for a fast spectrum (``law log``; a positive constant gives negative
+  feedback; both temperatures are limited to ``SMALL``), and
+
+  $$\rho_D = \alpha_D \left(\sqrt{\bar{T}} - \sqrt{\bar{T}_{ref}}\right)$$
+
+  for a thermal spectrum (``law sqrt``, $\alpha_D$ in 1/sqrt(K), negative
+  for negative feedback), with the Doppler constant $\alpha_D$. The log
+  prints the term on the line ``-> Doppler (fast)`` for both laws when the
+  term is called ``Doppler``. Example:
+
+  .. code-block:: cpp
+
+     Doppler
+     {
+         type            dopplerFeedback;
+         field           TFuel;
+         zones           ( fuel );
+         coefficient     5e-3;
+         law             log;
+     }
+
+  The flat keyword of older versions is ``feedbackCoeffDoppler``, with the
+  law set by ``fastNeutrons`` of ``neutronicsProperties`` (``true``: log)
+  and the average over ``fuelFeedbackZones``; that term shares the reference
+  ``TFuelRef`` with the fuel temperature term.
+
+options:
+  - key: field
+    type: word
+    required: true
+    default:
+    description: Fuel temperature field of the neutronics region, usually ``TFuel``.
+  - key: zones
+    type: list[word]
+    required: false
+    default: all cells
+    description: Cell zones of the average.
+  - key: referenceKey
+    type: word
+    required: false
+    default: <name>Ref
+    description: |-
+      Entry of ``reactorState`` that holds the reference temperature;
+      ``TFuelRef`` shares it with a ``TFuel`` term on the same zones.
+  - key: coefficient
+    type: scalar
+    required: true
+    default:
+    description: Doppler constant [-] (law log) or [1/sqrt(K)] (law sqrt).
+  - key: law
+    type: word
+    required: true
+    default:
+    description: Doppler law, ``log`` (fast spectrum) or ``sqrt`` (thermal spectrum).
