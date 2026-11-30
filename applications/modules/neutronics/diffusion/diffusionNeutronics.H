@@ -1,23 +1,23 @@
-/*---------------------------------------------------------------------------*\
-|       ______          _   __           ______                               |
-|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
-|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
-|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
-|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
-|    Copyright (C) 2015 - 2022 EPFL                                           |
-|                                                                             |
-|    Built on OpenFOAM v2512                                                  |
-|    Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.          |
--------------------------------------------------------------------------------
+/*--------------------------------------------------------------------------*\
+|       ______ ______ _   __    |                                            |
+|      / ____// ____// | / /    | foamForNuclear                             |
+|     / /_   / /_   /  |/ /     | Website: https://gitlab.com/foamForNuclear |
+|    / __/  / __/  / /|  /      |                                            |
+|   /_/    /_/    /_/ |_/       |                                            |
+|  Copyright (C) 2015 - 2022 EPFL                                            |
+|                                                                            |
+|  Built on OpenFOAM v2512                                                   |
+|  Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.           |
+------------------------------------------------------------------------------
 License
-    This file is part of GeN-Foam.
+    This file is part of foamForNuclear.
 
-    GeN-Foam is free software; you can redistribute it and/or modify it
+    foamForNuclear is free software; you can redistribute it and/or modify it
     under the terms of the GNU General Public License as published by the
     Free Software Foundation; either version 2 of the License, or (at your
     option) any later version.
 
-    GeN-Foam is distributed in the hope that it will be useful, but WITHOUT
+    foamForNuclear is distributed in the hope that it will be useful, but WITHOUT
     ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
     FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
     for more details.
@@ -36,93 +36,58 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::diffusionNeutronics
+    Foam::solvers::diffusionNeutronics
 
 Description
-    Subclass for diffusion neutronics.
-    Reference publications [@FIORINA201524] [@FIORINA201515226] [@FIORINA2016212].
+    Multi-group neutron diffusion solver on the solve sequence of
+    spatialNeutronics. Reference publications [@FIORINA201524]
+    [@FIORINA201515226] [@FIORINA2016212].
 
-The module solves the multi-group diffusion equations:
+    For each energy group g, with the flux \f$\phi_g\f$ = fluxStar<g> over
+    the discontinuity factor:
+    \f[
+        \frac{1}{v_g} \frac{\partial \phi_g}{\partial t}
+      = \nabla \cdot (D_g \nabla \phi_g) - \Sigma_{r,g} \phi_g
+      + \frac{\chi_{p,g}}{k_{eff}} (1 - \beta_{tot})
+        \sum_h \nu\Sigma_{f,h} \phi_h
+      + \chi_{d,g} \sum_k \lambda_k C_k
+      + \sum_{h \ne g} \Sigma_{h \to g} \phi_h + S_g
+    \f]
+    with the precursors \f$C_k\f$ of delayedNeutronPrecursors and the
+    external source \f$S_g\f$ (externalSourceFlux<g> times the modulation
+    of the externalSource dictionary, with externalSourceNeutronics). In
+    transient mode the in-group fission is implicit; the fission source of
+    the other groups, the delayed source and the in-scatter source are
+    explicit and updated in the inner iterations. In eigenvalue mode the
+    time derivative is dropped, the whole fission source is explicit and
+    keff follows from the power after each call.
 
-$$
-\begin{align}
-    \frac{1}{v_g} \frac{\partial \phi_g}{\partial t} = &
-        \nabla D_g \nabla \phi_g
-        + \frac{\chi_{p,g}}{k_{eff}} (1-\beta_{tot}) \nu \Sigma_{f,g} \phi_g \\
-        & - \Sigma_{r,g} \phi_g
-        + \frac{\chi_{p,g}}{k_{eff}} (1-\beta_{tot}) S_{n,g} \\
-        & + \chi_{d,g} S_d
-        + S_{s,g}
-        + S_g
-        \quad \forall g \in [1; G]
-\end{align}
-$$
+    Fields, besides those of spatialNeutronics:
+    \table
+        Name                      | Unit   | Read       | Written
+        defaultExternalSourceFlux | 1/m3/s | if present | yes
+        externalSourceFlux<g>     | 1/m3/s | if present | see below
+    \endtable
+    externalSourceFlux<g> is written with externalSourceNeutronics.
 
-$$
-    \frac{\partial C_k}{\partial t} + \nabla \cdot (\mathbf{u} C_k) =
-        \frac{\beta_k}{k_{eff}} \sum_h \nu \Sigma_{f,h} \phi_h
-        - \lambda_k C_k
-        \quad \forall k \in [1; N]
-$$
+    fvSolution neutronTransport, read at every call: integralPredictor,
+    implicitPredictor and aitkenAcceleration (default false each).
 
-with the explicit source term:
-
-$$
-\begin{align}
-    S_{n,g} & = \sum_{h \neq g} \nu \Sigma_{f,h} \phi_h \\
-    S_d     & = \sum_k \lambda_k C_k \\
-    S_{s,g} & = \sum_{h \neq g} \Sigma_{h \rightarrow g} \phi_h
-\end{align}
-$$
-
-\vartable
-    \phi_g         | Neutron flux for the gth energy group
-    C_k            | Concentration of the kth delayed neutron precursor group
-    D_g            | Neutron diffusion coefficient for the gth energy group
-    \chi_{p,g}     | Prompt neutron yield for the gth energy group
-    \chi_{d,g}     | Delayed neutron yield for the ith energy group
-    k_{eff}        | Effective multiplication factor
-    \beta_{tot}    | Total delayed neutron fraction
-    \beta_k        | Delayed neutron fraction for the kth delayed neutron precursor group
-    \nu            | Average number of neutrons per fission
-    \Sigma_{f,g}   | Fission cross section for the gth energy group
-    \Sigma_{r,g}   | Removal (disappearance) cross section for the gth energy group
-    \Sigma_{h \rightarrow g} | Group-transfer cross section from the hth to the gth energy group
-    S_{n,g}        | Fission neutron source from neutron energy groups others than the gth
-    S_d            | Delayed neutron source
-    S_{s,g}        | Scattering neutron source from neutron energy groups others than the gth
-    S_g            | External neutron source for the gth energy group
-    \mathbf{u}     | Fuel velocity
-    v_g            | Average neutron velocity for the gth energy group
-    \lambda_k      | Decay constant for the kth delayed neutron precursor group
-\endvartable
-
-
-Usage
-
-    In the neutronicsProperties file, for keff calculation in a critical
-    reactor:
-    \verbatim
-        eigenvalueNeutronics        true;
-    \endverbatim
-
-    For a subcritical reactor driven by an external neutron source:
-    \verbatim
-        eigenvalueNeutronics        false;
-        externalSourceNeutronics    true;
-    \endverbatim
-
+\mainauthor
+    Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>,
+    EPFL (Switzerland); Thomas Guilbaud <thomas.guilbaud@epfl.ch>,
+    EPFL/Transmutex SA (Switzerland): authors of this file,
+    diffusionNeutronics.C and the acceleration snippets that it includes
+    (include/aitkenAcceleration.H, include/integralPredictor.H,
+    include/implicitPredictor.H)
 
 SourceFiles
     diffusionNeutronics.C
 
-\mainauthor of this file (and associated .C or included .H files):
-    Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>, EPFL (Switzerland);
-    Thomas Guilbaud <thomas.guilbaud@epfl.ch>, EPFL/Transmutex SA (Switzerland)
-
+\par Documentation
+    diffusionNeutronics.yaml
 
 \*---------------------------------------------------------------------------*/
-
 
 #ifndef diffusionNeutronics_H
 #define diffusionNeutronics_H
@@ -133,7 +98,6 @@ SourceFiles
 
 namespace Foam
 {
-
 namespace solvers
 {
 
@@ -186,17 +150,10 @@ class diffusionNeutronics
         //  externalSourceNeutronics
         PtrList<volScalarField> externalSourceFlux_;
 
-        //- integralPredictor of fvSolution neutronTransport (default
-        //  false), read at every call
-        bool integralPredictor_ = false;
-
-        //- implicitPredictor of fvSolution neutronTransport (default
-        //  false), read at every call
-        bool implicitPredictor_ = false;
-
-        //- aitkenAcceleration of fvSolution neutronTransport (default
-        //  false), read at every call
-        bool aitkenAcceleration_ = false;
+        //- Factor [-] of the external source in the current call: value of
+        //  the externalSourceModulation time profile, 1 without it; set by
+        //  assembleGroupMatrices() once per call
+        scalar externalSourceModulation_ = 1.0;
 
         //- Aitken state of the current call
         aitkenState aitken_;
@@ -211,13 +168,16 @@ class diffusionNeutronics
             const dictionary& neutronTransport
         ) override;
 
-        //- Liquid-fuel transport, fission source, precursors and delayed
-        //  source, then the predictors of the fluxes in transient mode
-        virtual void beforeIterations() override;
+        //- Operator of group energyI: time derivative, leakage, in-group
+        //  fission and removal, external source. Its albedoSP3 patches read
+        //  Dalbedo, which the caller sets to D of the group first
+        virtual tmp<fvMatrix<scalar>> groupOperator
+        (
+            const label energyI
+        ) const override;
 
-        //- Assemble the group operators of this call (time derivative,
-        //  leakage, in-group fission and removal, external source) in
-        //  groupMatrices_
+        //- External source modulation of this call, then the group
+        //  operators of spatialNeutronics (transient mode)
         virtual void assembleGroupMatrices() override;
 
         //- One inner iteration: the Aitken extrapolation if enabled, then
@@ -237,11 +197,11 @@ class diffusionNeutronics
 
         //- Integral predictor of the fluxes, at every call in transient
         //  mode (diffusion/include/integralPredictor.H)
-        void integralPredictor();
+        virtual void integralPredictor() override;
 
         //- Implicit predictor of the fluxes, at every call in transient
         //  mode (diffusion/include/implicitPredictor.H)
-        void implicitPredictor();
+        virtual void implicitPredictor() override;
 
         //- Intra-step Aitken extrapolation of fluxStar_
         //  (diffusion/include/aitkenAcceleration.H)
@@ -272,7 +232,8 @@ public:
 
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-} //End namespace solvers
+
+} // End namespace solvers
 } // End namespace Foam
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

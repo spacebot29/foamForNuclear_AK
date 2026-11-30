@@ -1,23 +1,23 @@
-/*---------------------------------------------------------------------------*\
-|       ______          _   __           ______                               |
-|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
-|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
-|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
-|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
-|    Copyright (C) 2015 - 2022 EPFL                                           |
-|                                                                             |
-|    Built on OpenFOAM v2512                                                  |
-|    Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.          |
--------------------------------------------------------------------------------
+/*--------------------------------------------------------------------------*\
+|       ______ ______ _   __    |                                            |
+|      / ____// ____// | / /    | foamForNuclear                             |
+|     / /_   / /_   /  |/ /     | Website: https://gitlab.com/foamForNuclear |
+|    / __/  / __/  / /|  /      |                                            |
+|   /_/    /_/    /_/ |_/       |                                            |
+|  Copyright (C) 2015 - 2022 EPFL                                            |
+|                                                                            |
+|  Built on OpenFOAM v2512                                                   |
+|  Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.           |
+------------------------------------------------------------------------------
 License
-    This file is part of GeN-Foam.
+    This file is part of foamForNuclear.
 
-    GeN-Foam is free software; you can redistribute it and/or modify it
+    foamForNuclear is free software; you can redistribute it and/or modify it
     under the terms of the GNU General Public License as published by the
     Free Software Foundation; either version 2 of the License, or (at your
     option) any later version.
 
-    GeN-Foam is distributed in the hope that it will be useful, but WITHOUT
+    foamForNuclear is distributed in the hope that it will be useful, but WITHOUT
     ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
     FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
     for more details.
@@ -68,12 +68,7 @@ void Foam::solvers::SP3Neutronics::readControls
     const dictionary& neutronTransport
 )
 {
-    integralPredictor_ =
-        neutronTransport.getOrDefault("integralPredictor", false);
-    implicitPredictor_ =
-        neutronTransport.getOrDefault("implicitPredictor", false);
-    aitkenAcceleration_ =
-        neutronTransport.getOrDefault("aitkenAcceleration", false);
+    readAccelerationControls(neutronTransport);
 }
 
 
@@ -110,70 +105,39 @@ void Foam::solvers::SP3Neutronics::normalise(const scalar pTot)
 }
 
 
-void Foam::solvers::SP3Neutronics::beforeIterations()
+void Foam::solvers::SP3Neutronics::setAlbedoFields(const label energyI)
 {
-    // Update mapped fields
-    updateLiquidFuelTransport();
-    updateFissionSource();
-    updatePrecursors();
-
-    if (!eigenvalueNeutronics_)
-    {
-        if (integralPredictor_)
-        {
-            integralPredictor();
-        }
-        if (implicitPredictor_)
-        {
-            implicitPredictor();
-        }
-    }
+    Dalbedo() = xs_.D()[energyI];
+    fluxStarAlbedo() = fluxStar2_[energyI];
 }
 
 
-void Foam::solvers::SP3Neutronics::assembleGroupMatrices()
+Foam::tmp<Foam::fvMatrix<Foam::scalar>>
+Foam::solvers::SP3Neutronics::groupOperator(const label energyI) const
 {
-    const PtrList<volScalarField>& IV = xs_.IV();
     const PtrList<volScalarField>& D = xs_.D();
     const PtrList<volScalarField>& sigmaRemoval = xs_.sigmaRemoval();
     const PtrList<volScalarField>& discFactor = xs_.discFactor();
 
-    groupMatrices_.resize(xs_.energyGroups());
-
-    forAll(groupMatrices_, energyI)
-    {
-        Dalbedo() = D[energyI];
-        fluxStarAlbedo() = fluxStar2_[energyI];
-        groupMatrices_.set
+    return
+    (
+        fvm::ddt(timeCoefficient(energyI), fluxStar_[energyI])
+      - fvm::laplacian
         (
-            energyI,
-            new fvMatrix<scalar>
-            (
-                fvm::ddt
-                (
-                    (1-eigenvalueNeutronics_)*IV[energyI]/discFactor[energyI],
-                    fluxStar_[energyI]
-                )
-              - fvm::laplacian
-                (
-                    D[energyI]/discFactor[energyI],
-                    fluxStar_[energyI]
-                )
-              + fvm::Sp
-                (
-                    sigmaRemoval[energyI]/discFactor[energyI],
-                    fluxStar_[energyI]
-                )
-            )
-        );
-    }
+            D[energyI]/discFactor[energyI],
+            fluxStar_[energyI]
+        )
+      + fvm::Sp
+        (
+            sigmaRemoval[energyI]/discFactor[energyI],
+            fluxStar_[energyI]
+        )
+    );
 }
 
 
 void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
 {
-    const PtrList<volScalarField>& IV = xs_.IV();
-    const PtrList<volScalarField>& D = xs_.D();
     const PtrList<volScalarField>& sigmaRemoval = xs_.sigmaRemoval();
     const List<List<PtrList<volScalarField>>>& sigmaFromToP =
         xs_.sigmaFromTo();
@@ -182,9 +146,9 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
     const PtrList<volScalarField>& chiDelayed = xs_.chiDelayed();
     const volScalarField& BetaTot = xs_.BetaTot();
     const PtrList<volScalarField>& discFactor = xs_.discFactor();
-    const volScalarField& neutroSource_ = neutroSource();
-    const volScalarField& delayedNeutroSource_ = delayedNeutroSource();
-    const volScalarField& scatteringSourceExtra_ = scatteringSourceExtra();
+    const volScalarField& fissionSource = neutroSource();
+    const volScalarField& delayedSource = delayedNeutroSource();
+    const volScalarField& scatteringSource = scatteringSourceExtra();
 
     neutroResidual = 0.0;
 
@@ -192,17 +156,29 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
     {
         // Zeroth moment. The albedoSP3 patches of fluxStar<g> read Dalbedo
         // and fluxStarAlbedo: D and the second moment of the group
-        Dalbedo() = D[energyI];
-        fluxStarAlbedo() = fluxStar2_[energyI];
+        setAlbedoFields(energyI);
 
         updateScatteringSource(energyI);
 
+        // Operator of the group: assembled now in eigenvalue mode, the one
+        // of groupMatrices_ (copied) in transient mode
+        const tmp<fvMatrix<scalar>> tgroupOperator
+        (
+            groupOperatorForSolve(energyI)
+        );
+
+        // Time coefficient of both moments [s/m]. The coefficients of the
+        // group are used through const references: an operator applied to
+        // a tmp itself would reuse (overwrite) its field
+        const tmp<volScalarField> ttimeCoeff(timeCoefficient(energyI));
+        const volScalarField& timeCoeff = ttimeCoeff();
+
         fvMatrix<scalar> neutroEq
         (
-            groupMatrices_[energyI]
-          - neutroSource_*(1.0-BetaTot)*chiPrompt[energyI]/keff_
-          - delayedNeutroSource_*chiDelayed[energyI]
-          - scatteringSourceExtra_
+            tgroupOperator
+          - fissionSource*(1.0-BetaTot)*chiPrompt[energyI]/keff_
+          - delayedSource*chiDelayed[energyI]
+          - scatteringSource
           - (
                 sigmaRemoval[energyI]
                *(fluxStar2_[energyI]/discFactor[energyI])
@@ -210,7 +186,7 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
             )
           - fvc::ddt
             (
-                (1-eigenvalueNeutronics_)*IV[energyI]/discFactor[energyI],
+                timeCoeff,
                 fluxStar2_[energyI]
             )*2.0
         );
@@ -222,45 +198,54 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
 
         residual_=max(residual_, neutroEq.solve().max().initialResidual());
 
-        // Second moment. Its albedoSP3 patches read the zeroth moment and
-        // 3/(7 Sigma_t), with Sigma_t = removal + in-group scattering
+        // Second moment, with the total cross section Sigma_t = removal +
+        // in-group scattering: diffusion coefficient 3 discFactor/(7
+        // Sigma_t) [m], removal coefficient 5 Sigma_t/3 + 4 sigmaRemoval/3
+        // [1/m]
+        const tmp<volScalarField> tsigmaTotal
+        (
+            sigmaRemoval[energyI]+sigmaFromTo[energyI][energyI]
+        );
+        const volScalarField& sigmaTotal = tsigmaTotal();
+        const tmp<volScalarField> tD2
+        (
+            discFactor[energyI]/sigmaTotal*3.0/7.0
+        );
+        const volScalarField& D2 = tD2();
+        const tmp<volScalarField> tsigmaR2
+        (
+            sigmaTotal*5.0/3.0 + (sigmaRemoval[energyI]*4.0/3.0)
+        );
+        const volScalarField& sigmaR2 = tsigmaR2();
+
+        // Its albedoSP3 patches read the zeroth moment and 3/(7 Sigma_t)
         fluxStarAlbedo() = fluxStar_[energyI];
-        Dalbedo() =
-            1.0/(sigmaRemoval[energyI]+sigmaFromTo[energyI][energyI])
-           *3.0/7.0;
+        Dalbedo() = 1.0/sigmaTotal*3.0/7.0;
         fvMatrix<scalar>  neutroEq2
         (
             fvm::ddt
             (
-                (1-eigenvalueNeutronics_)*IV[energyI]/discFactor[energyI]*3.0,
+                timeCoeff*3.0,
                 fluxStar2_[energyI]
             )
           - fvm::laplacian
             (
-                (
-                    discFactor[energyI]
-                   /(sigmaRemoval[energyI]+sigmaFromTo[energyI][energyI])
-                   *3.0/7.0
-                ),
+                D2,
                 fluxStar2_[energyI]
             )
           + fvm::Sp
             (
-                (
-                    (sigmaRemoval[energyI]+sigmaFromTo[energyI][energyI])
-                   *5.0/3.0
-                  + (sigmaRemoval[energyI]*4.0/3.0)
-                ),
+                sigmaR2,
                 fluxStar2_[energyI]
             )
           - (sigmaRemoval[energyI]*(fluxStar_[energyI]/discFactor[energyI]))
            *2.0/3.0
-          + neutroSource_*(1.0-BetaTot)*chiPrompt[energyI]/keff_*2.0/3.0
-          + delayedNeutroSource_*chiDelayed[energyI]*2.0/3.0
-          + scatteringSourceExtra_*2.0/3.0
+          + fissionSource*(1.0-BetaTot)*chiPrompt[energyI]/keff_*2.0/3.0
+          + delayedSource*chiDelayed[energyI]*2.0/3.0
+          + scatteringSource*2.0/3.0
           - fvc::ddt
             (
-                (1-eigenvalueNeutronics_)*IV[energyI]/discFactor[energyI],
+                timeCoeff,
                 fluxStar_[energyI]
             )*2.0/3.0
         );

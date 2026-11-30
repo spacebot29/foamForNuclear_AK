@@ -7,14 +7,16 @@ if (aitkenIterCounter==0) // only happening at timeStepIteration==1
 {
     forAll(fluxStar_, energyI)
     {
-        integralFlux0[energyI] = (fvc::domainIntegrate(fluxStar_[energyI])).value();
+        integralFlux0[energyI] =
+            (fvc::domainIntegrate(fluxStar_[energyI])).value();
     }
 }
 else if (aitkenIterCounter == 1)
 {
     forAll(fluxStar_, energyI)
     {
-        integralFlux1[energyI] = (fvc::domainIntegrate(fluxStar_[energyI])).value();
+        integralFlux1[energyI] =
+            (fvc::domainIntegrate(fluxStar_[energyI])).value();
     }
 }
 else if (aitkenIterCounter == 2)
@@ -22,7 +24,8 @@ else if (aitkenIterCounter == 2)
     aitkenYesNo = true;
     forAll(fluxStar_, energyI)
     {
-        integralFlux2[energyI] = (fvc::domainIntegrate(fluxStar_[energyI])).value();
+        integralFlux2[energyI] =
+            (fvc::domainIntegrate(fluxStar_[energyI])).value();
 
         if
         (
@@ -36,7 +39,11 @@ else if (aitkenIterCounter == 2)
                 ) > 0.975
             )
             ||
-            (integralFlux2[energyI] - 2*integralFlux1[energyI] + integralFlux0[energyI] == 0)
+            (
+                integralFlux2[energyI] - 2*integralFlux1[energyI]
+              + integralFlux0[energyI]
+             == 0
+            )
         )
         {
             aitkenYesNo = false;
@@ -49,14 +56,18 @@ else if (aitkenIterCounter == 2)
 
         forAll(fluxStar_, energyI)
         {
-            integralFlux2[energyI] = (fvc::domainIntegrate(fluxStar_[energyI])).value();
+            integralFlux2[energyI] =
+                (fvc::domainIntegrate(fluxStar_[energyI])).value();
             scalar aitkenScaling =
             (
                 (
                     integralFlux0[energyI]
                     - (integralFlux1[energyI] - integralFlux0[energyI])
                     * (integralFlux1[energyI] - integralFlux0[energyI])
-                    / (integralFlux2[energyI] - 2 * integralFlux1[energyI] + integralFlux0[energyI])
+                    / (
+                        integralFlux2[energyI] - 2 * integralFlux1[energyI]
+                      + integralFlux0[energyI]
+                    )
                 ) / integralFlux2[energyI]
             );
 
@@ -64,7 +75,8 @@ else if (aitkenIterCounter == 2)
 
             flux_[energyI] = fluxStar_[energyI] / discFactor[energyI];
 
-            integralFlux0[energyI] = (fvc::domainIntegrate(fluxStar_[energyI])).value();
+            integralFlux0[energyI] =
+                (fvc::domainIntegrate(fluxStar_[energyI])).value();
         }
 
         updateFissionSource();

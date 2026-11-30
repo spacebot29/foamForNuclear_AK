@@ -41,25 +41,37 @@ License
 
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
-Foam::volScalarField* Foam::neutronicsModels::SNScatteringSource::newSource
+Foam::IOobject Foam::neutronicsModels::SNScatteringSource::sourceIO
 (
     const volScalarField& source
 )
 {
-    return new volScalarField
+    return IOobject
     (
-        IOobject
-        (
-            word::null,
-            source.instance(),
-            source.local(),
-            source.db(),
-            IOobject::NO_READ,
-            IOobject::NO_WRITE,
-            IOobject::NO_REGISTER
-        ),
-        source
+        word::null,
+        source.instance(),
+        source.local(),
+        source.db(),
+        IOobject::NO_READ,
+        IOobject::NO_WRITE,
+        IOobject::NO_REGISTER
     );
+}
+
+
+Foam::tmp<Foam::volScalarField>
+Foam::neutronicsModels::SNScatteringSource::isotropicIntraSource() const
+{
+    const PtrList<volScalarField>& nuSigmaEff = xs_.nuSigmaEff();
+    const PtrList<volScalarField>& chiPrompt = xs_.chiPrompt();
+    const volScalarField& BetaTot = xs_.BetaTot();
+
+    return
+        flux_[energyI_]
+       *(
+            nuSigmaEff[energyI_]*chiPrompt[energyI_]*(1 - BetaTot)/keff_
+          + sigmaS_[0][energyI_]
+        );
 }
 
 
@@ -77,6 +89,8 @@ Foam::neutronicsModels::SNScatteringSource::SNScatteringSource
     quadrature_(quadrature),
     flux_(flux),
     angularFlux_(angularFlux),
+    energyI_(-1),
+    keff_(1.0),
     sigmaS_(),
     intraSources_(),
     extraSources_()
@@ -96,6 +110,9 @@ void Foam::neutronicsModels::SNScatteringSource::prepareGroup
     const volScalarField& BetaTot = xs_.BetaTot();
     const scalarField& weights = quadrature_.weights();
 
+    energyI_ = energyI;
+    keff_ = keff;
+
     // Scattering cross sections into group energyI
     sigmaS_.setSize(xs_.legendreMoments());
     forAll(sigmaS_, momentL)
@@ -114,28 +131,15 @@ void Foam::neutronicsModels::SNScatteringSource::prepareGroup
         }
     }
 
-    // In-group source: allocated here with its isotropic part only, since
-    // updateIntraSource() rebuilds it before the solve of each direction
+    // In-group source of every direction: built by updateIntraSource()
+    // before the solve of the direction
     intraSources_.setSize(quadrature_.size());
 
-    volScalarField isotropicIntraSource
-    (
-        flux_[energyI]
-       *(
-            nuSigmaEff[energyI]*chiPrompt[energyI]*(1 - BetaTot)/keff
-          + sigmaS_[0][energyI]
-        )
-    );
-
-    forAll(angularFlux_[energyI], directionI)
-    {
-        intraSources_.set(directionI, newSource(isotropicIntraSource));
-    }
-
-    // Extra-group source
+    // Extra-group source. Its sum starts from the isotropic in-group term
+    // times 0, which gives each cell a zero with the sign of that term
     extraSources_.setSize(quadrature_.size());
 
-    volScalarField isotropicExtraSource(isotropicIntraSource * 0.0);
+    volScalarField isotropicExtraSource(isotropicIntraSource() * 0.0);
 
     forAll(flux_, energyJ)
     {
@@ -153,7 +157,12 @@ void Foam::neutronicsModels::SNScatteringSource::prepareGroup
 
     forAll(angularFlux_[energyI], directionI)
     {
-        extraSources_.set(directionI, newSource(isotropicExtraSource));
+        extraSources_.emplace_set
+        (
+            directionI,
+            sourceIO(isotropicExtraSource),
+            isotropicExtraSource
+        );
     }
 
     if (xs_.legendreMoments() > 1)
@@ -200,22 +209,30 @@ void Foam::neutronicsModels::SNScatteringSource::prepareGroup
 
 void Foam::neutronicsModels::SNScatteringSource::updateIntraSource
 (
-    const label energyI,
-    const label directionI,
-    const scalar keff
+    const label directionI
 )
 {
     const PtrList<volScalarField>& nuSigmaEff = xs_.nuSigmaEff();
-    const PtrList<volScalarField>& chiPrompt = xs_.chiPrompt();
-    const volScalarField& BetaTot = xs_.BetaTot();
     const scalarField& weights = quadrature_.weights();
+    const label energyI = energyI_;
 
-    intraSources_[directionI] =
-        flux_[energyI]
-       *(
-            nuSigmaEff[energyI]*chiPrompt[energyI]*(1 - BetaTot)/keff
-          + sigmaS_[0][energyI]
+    tmp<volScalarField> tisotropicIntraSource(isotropicIntraSource());
+
+    // The first sweep of the group creates the source of the direction
+    // from the isotropic term, the later sweeps assign it
+    if (intraSources_.set(directionI))
+    {
+        intraSources_[directionI] = tisotropicIntraSource;
+    }
+    else
+    {
+        intraSources_.emplace_set
+        (
+            directionI,
+            sourceIO(tisotropicIntraSource()),
+            tisotropicIntraSource
         );
+    }
 
     if (xs_.legendreMoments() > 1)
     {

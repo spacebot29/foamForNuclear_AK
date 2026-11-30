@@ -40,24 +40,86 @@ License
 
 #include "liquidFuelPointKinetics.H"
 #include "precursorTransportEqn.H"
+#include "zoneMask.H"
 #include "fvc.H"
 #include "fvm.H"
 #include "fvMatrices.H"
 
+// * * * * * * * * * * * * * * * Local Functions * * * * * * * * * * * * * * //
+
+namespace
+{
+
+//- Value of a pseudo time stepping parameter for each of nGroups delayed
+//  groups: the entries of the list keyword listKey of dict for the groups
+//  that the list reaches, deflt for the other groups and without the list
+template<class Type>
+Foam::List<Type> perGroupValues
+(
+    const Foam::dictionary& dict,
+    const Foam::word& listKey,
+    const Foam::label nGroups,
+    const Type& deflt
+)
+{
+    Foam::List<Type> values(nGroups, deflt);
+
+    if (dict.found(listKey))
+    {
+        const Foam::List<Type> entries
+        (
+            dict.getOrDefault<Foam::List<Type>>
+            (
+                listKey,
+                Foam::List<Type>(nGroups, deflt)
+            )
+        );
+        for (Foam::label i = 0; i < nGroups; i++)
+        {
+            values[i] = (i < entries.size() ? entries[i] : deflt);
+        }
+    }
+
+    return values;
+}
+
+} // End anonymous namespace
+
+
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
+
+Foam::tmp<Foam::volScalarField>
+Foam::neutronicsModels::liquidFuelPointKinetics::sourceShape() const
+{
+    return isFuel_*initOneGroupFluxN_;
+}
+
 
 Foam::tmp<Foam::volScalarField>
 Foam::neutronicsModels::liquidFuelPointKinetics::precursorSource
 (
+    const volScalarField& shape,
     const label precI,
     const prkeIntegrator& prke
 ) const
 {
     return
-        isFuel_*initOneGroupFluxN_
+        shape
        *dimensionedScalar("", dimPower, prke.fissionPower())
        *prke.betas()[precI]
        /dimensionedScalar("", dimTime, prke.promptGenerationTime());
+}
+
+
+Foam::tmp<Foam::surfaceScalarField>
+Foam::neutronicsModels::liquidFuelPointKinetics::faceDiffusivity
+(
+    const liquidFuelTransport& transport
+)
+{
+    return
+        fvc::interpolate(transport.alpha())
+       *fvc::interpolate(transport.diffCoeffPrec());
 }
 
 
@@ -143,10 +205,10 @@ void Foam::neutronicsModels::liquidFuelPointKinetics::updatePrecursorFlux
 
             if (!fluxPathLogged_)
             {
-                Info << "updatePrecursorFlux: fluidVol=" << fluidVol
-                     << " leadingVol=" << leadingVol
-                     << " relDiff=" << mag(fluidVol - leadingVol)/fluidVol
-                     << endl;
+                Info<< "updatePrecursorFlux: fluidVol=" << fluidVol
+                    << " leadingVol=" << leadingVol
+                    << " relDiff=" << mag(fluidVol - leadingVol)/fluidVol
+                    << endl;
             }
 
             if (mag(fluidVol - leadingVol) >= 1e-6*fluidVol)
@@ -205,13 +267,13 @@ void Foam::neutronicsModels::liquidFuelPointKinetics::updatePrecursorFlux
 
                 if (!fluxPathLogged_)
                 {
-                    Info << "updatePrecursorFlux: copied conservative flux "
-                         << "from '"
-                         << fluidRegionName << "', " << alphaPhiIn.size()
-                         << " internal faces, " << patchesCopied
-                         << " boundary patches copied, " << patchesSkipped
-                         << " boundary patches skipped (no name/size match)"
-                         << endl;
+                    Info<< "updatePrecursorFlux: copied conservative flux "
+                        << "from '"
+                        << fluidRegionName << "', " << alphaPhiIn.size()
+                        << " internal faces, " << patchesCopied
+                        << " boundary patches copied, " << patchesSkipped
+                        << " boundary patches skipped (no name/size match)"
+                        << endl;
                 }
 
                 gotConservativeFlux = true;
@@ -225,9 +287,9 @@ void Foam::neutronicsModels::liquidFuelPointKinetics::updatePrecursorFlux
 
         if (!fluxPathLogged_)
         {
-            Info << "updatePrecursorFlux: falling back to fvc::flux(U*alpha) ("
-                 << fallbackReason << ") -- this message will not repeat."
-                 << endl;
+            Info<< "updatePrecursorFlux: falling back to fvc::flux(U*alpha) ("
+                << fallbackReason << ") -- this message will not repeat."
+                << endl;
         }
     }
     fluxPathLogged_ = true;
@@ -318,28 +380,12 @@ Foam::neutronicsModels::liquidFuelPointKinetics::liquidFuelPointKinetics
 
     //  Cells of the precursor source: those of fuelZones, all cells without
     //  zones
-    const wordList fuelZones
+    setZoneMask
     (
-        nuclearData.getOrDefault<wordList>("fuelZones", wordList())
+        mesh_,
+        nuclearData.getOrDefault<wordList>("fuelZones", wordList()),
+        isFuel_
     );
-    if (fuelZones.size() == 0)
-    {
-        forAll(isFuel_, i)
-        {
-            isFuel_[i] = 1.0;
-        }
-    }
-    else
-    {
-        forAll(fuelZones, i)
-        {
-            labelList zoneCells(mesh_.cellZones()[fuelZones[i]]);
-            forAll(zoneCells, j)
-            {
-                isFuel_[zoneCells[j]] = 1.0;
-            }
-        }
-    }
 
     //  Precursor powers per total and per fuel volume, in the units of
     //  power for point kinetics
@@ -400,80 +446,27 @@ Foam::neutronicsModels::liquidFuelPointKinetics::liquidFuelPointKinetics
         nuclearData.getOrDefault<scalar>("pseudoTimeRelaxation", 1.0)
     );
 
-    pseudoTimeSteps_.setSize(nDelayedGroups);
-    pseudoTimeStepSizes_.setSize(nDelayedGroups);
-    pseudoTimeRelaxations_.setSize(nDelayedGroups);
-
-    if (nuclearData.found("pseudoTimeStepsList"))
-    {
-        const labelList steps
-        (
-            nuclearData.getOrDefault<labelList>
-            (
-                "pseudoTimeStepsList",
-                labelList(nDelayedGroups, defaultSteps)
-            )
-        );
-        for (int i = 0; i < nDelayedGroups; i++)
-        {
-            pseudoTimeSteps_[i] =
-                (i < steps.size() ? steps[i] : defaultSteps);
-        }
-    }
-    else
-    {
-        for (int i = 0; i < nDelayedGroups; i++)
-        {
-            pseudoTimeSteps_[i] = defaultSteps;
-        }
-    }
-
-    if (nuclearData.found("pseudoTimeStepSizeList"))
-    {
-        const scalarList sizes
-        (
-            nuclearData.getOrDefault<scalarList>
-            (
-                "pseudoTimeStepSizeList",
-                scalarList(nDelayedGroups, defaultDt)
-            )
-        );
-        for (int i = 0; i < nDelayedGroups; i++)
-        {
-            pseudoTimeStepSizes_[i] = (i < sizes.size() ? sizes[i] : defaultDt);
-        }
-    }
-    else
-    {
-        for (int i = 0; i < nDelayedGroups; i++)
-        {
-            pseudoTimeStepSizes_[i] = defaultDt;
-        }
-    }
-
-    if (nuclearData.found("pseudoTimeRelaxationList"))
-    {
-        const scalarList relaxations
-        (
-            nuclearData.getOrDefault<scalarList>
-            (
-                "pseudoTimeRelaxationList",
-                scalarList(nDelayedGroups, defaultRelax)
-            )
-        );
-        for (int i = 0; i < nDelayedGroups; i++)
-        {
-            pseudoTimeRelaxations_[i] =
-                (i < relaxations.size() ? relaxations[i] : defaultRelax);
-        }
-    }
-    else
-    {
-        for (int i = 0; i < nDelayedGroups; i++)
-        {
-            pseudoTimeRelaxations_[i] = defaultRelax;
-        }
-    }
+    pseudoTimeSteps_ = perGroupValues<label>
+    (
+        nuclearData,
+        "pseudoTimeStepsList",
+        nDelayedGroups,
+        defaultSteps
+    );
+    pseudoTimeStepSizes_ = perGroupValues<scalar>
+    (
+        nuclearData,
+        "pseudoTimeStepSizeList",
+        nDelayedGroups,
+        defaultDt
+    );
+    pseudoTimeRelaxations_ = perGroupValues<scalar>
+    (
+        nuclearData,
+        "pseudoTimeRelaxationList",
+        nDelayedGroups,
+        defaultRelax
+    );
 }
 
 
@@ -522,7 +515,6 @@ void Foam::neutronicsModels::liquidFuelPointKinetics::initialise
     // Liquid-fuel fields of the precursor equations below
     const volScalarField& alpha = transport.alpha();
     const surfaceScalarField& phi = transport.phi();
-    const volScalarField& diffCoeffPrec = transport.diffCoeffPrec();
 
     const label delayedGroups(prke.nDelayedGroups());
     const scalarList& lambdas(prke.lambdas());
@@ -534,29 +526,36 @@ void Foam::neutronicsModels::liquidFuelPointKinetics::initialise
         maxPseudo = max(maxPseudo, pseudoTimeSteps_[i]);
     }
 
+    // Terms of the precursor equations that are the same for all groups
+    // and pseudo time steps: continuity coefficient, face diffusivity and
+    // source shape
+    const tmp<volScalarField> tcontinuity(fvc::div(phi));
+    const tmp<surfaceScalarField> tdiffusivity(faceDiffusivity(transport));
+    const tmp<volScalarField> tshape(sourceShape());
+
     if (maxPseudo > 0)
     {
         scalarList finalPseudoResiduals(delayedGroups, -1.0);
 
-        Info << "Pseudo time stepping initialization for precursors:"
-             << nl
-             << "  Max iterations: " << maxPseudo << nl
-             << "  Per-group iterations: ";
+        Info<< "Pseudo time stepping initialization for precursors:"
+            << nl
+            << "  Max iterations: " << maxPseudo << nl
+            << "  Per-group iterations: ";
         forAll(pseudoTimeSteps_, i)
         {
-            Info << pseudoTimeSteps_[i] << " ";
+            Info<< pseudoTimeSteps_[i] << " ";
         }
-        Info << nl << "  Per-group dt: ";
+        Info<< nl << "  Per-group dt: ";
         forAll(pseudoTimeStepSizes_, i)
         {
-            Info << pseudoTimeStepSizes_[i] << " ";
+            Info<< pseudoTimeStepSizes_[i] << " ";
         }
-        Info << nl << "  Per-group relaxation: ";
+        Info<< nl << "  Per-group relaxation: ";
         forAll(pseudoTimeRelaxations_, i)
         {
-            Info << pseudoTimeRelaxations_[i] << " ";
+            Info<< pseudoTimeRelaxations_[i] << " ";
         }
-        Info << endl;
+        Info<< endl;
 
         // Store old values for relaxation
         PtrList<volScalarField> precPKStarOld(delayedGroups);
@@ -604,12 +603,11 @@ void Foam::neutronicsModels::liquidFuelPointKinetics::initialise
                             dimless/dimTime,
                             lambdas[precI]
                         )*alpha,
-                        precursorSource(precI, prke),
+                        precursorSource(tshape(), precI, prke),
                         phi,
                         "div(phi_,precStar_)",
-                        fvc::div(phi),
-                        fvc::interpolate(alpha)
-                       *fvc::interpolate(diffCoeffPrec)
+                        tmp<volScalarField>(tcontinuity()),
+                        tmp<surfaceScalarField>(tdiffusivity())
                     )
                 );
 
@@ -653,34 +651,34 @@ void Foam::neutronicsModels::liquidFuelPointKinetics::initialise
              || pseudoIter == maxPseudo - 1
             )
             {
-                Info << "  Pseudo time step " << (pseudoIter + 1)
-                     << " / " << maxPseudo << endl;
+                Info<< "  Pseudo time step " << (pseudoIter + 1)
+                    << " / " << maxPseudo << endl;
             }
         }
 
-        Info << "Initialization complete." << nl
-             << "  Final residuals by precursor group:" << nl;
+        Info<< "Initialization complete." << nl
+            << "  Final residuals by precursor group:" << nl;
         forAll(finalPseudoResiduals, i)
         {
             if (finalPseudoResiduals[i] < 0.0)
             {
-                Info << "    group " << i
-                     << ": not solved (pseudoTimeSteps = 0)" << nl;
+                Info<< "    group " << i
+                    << ": not solved (pseudoTimeSteps = 0)" << nl;
             }
             else
             {
-                Info << "    group " << i << ": "
-                     << finalPseudoResiduals[i] << nl;
+                Info<< "    group " << i << ": "
+                    << finalPseudoResiduals[i] << nl;
             }
         }
-        Info << endl;
+        Info<< endl;
     }
     else
     {
         // If pseudoTimeSteps = 0, do steady state
-        Info << "Using standard steady-state solver for precursor "
-             << "initialization" << nl
-             << endl;
+        Info<< "Using standard steady-state solver for precursor "
+            << "initialization" << nl
+            << endl;
 
         forAll(precPK_, precI)
         {
@@ -699,12 +697,11 @@ void Foam::neutronicsModels::liquidFuelPointKinetics::initialise
                         dimless/dimTime,
                         lambdas[precI]
                     )*alpha,
-                    precursorSource(precI, prke),
+                    precursorSource(tshape(), precI, prke),
                     phi,
                     "div(phi_,precStar_)",
-                    fvc::div(phi),
-                    fvc::interpolate(alpha)
-                   *fvc::interpolate(diffCoeffPrec)
+                    tmp<volScalarField>(tcontinuity()),
+                    tmp<surfaceScalarField>(tdiffusivity())
                 )
             );
             precEq.solve();
@@ -753,9 +750,15 @@ void Foam::neutronicsModels::liquidFuelPointKinetics::solveTransient
     // Liquid-fuel fields of the precursor equations below
     const volScalarField& alpha = transport.alpha();
     const surfaceScalarField& phi = transport.phi();
-    const volScalarField& diffCoeffPrec = transport.diffCoeffPrec();
 
     const scalarList& lambdas(prke.lambdas());
+
+    // Terms of the precursor equations that are the same for all groups
+    // and iterations of the call: continuity coefficient (with ddt(alpha)),
+    // face diffusivity and source shape
+    const tmp<volScalarField> tcontinuity(fvc::ddt(alpha) + fvc::div(phi));
+    const tmp<surfaceScalarField> tdiffusivity(faceDiffusivity(transport));
+    const tmp<volScalarField> tshape(sourceShape());
 
     // Iterate precursors and power till sufficiently small prec residual
     int neutroIter = 0;
@@ -763,7 +766,7 @@ void Foam::neutronicsModels::liquidFuelPointKinetics::solveTransient
 
     do
     {
-        Info << "Neutron iteration no:  " << neutroIter << nl << endl;
+        Info<< "Neutron iteration no:  " << neutroIter << nl << endl;
 
         // Solve for precursors
         neutroResidual = 0.0;
@@ -782,11 +785,11 @@ void Foam::neutronicsModels::liquidFuelPointKinetics::solveTransient
                     alpha,
                     dimensionedScalar("", dimless/dimTime, lambdas[precI])
                    *alpha,
-                    precursorSource(precI, prke),
+                    precursorSource(tshape(), precI, prke),
                     phi,
                     "div(phi_,precStar_)",
-                    fvc::ddt(alpha) + fvc::div(phi),
-                    fvc::interpolate(alpha)*fvc::interpolate(diffCoeffPrec)
+                    tmp<volScalarField>(tcontinuity()),
+                    tmp<surfaceScalarField>(tdiffusivity())
                 )
             );
 

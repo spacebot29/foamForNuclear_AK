@@ -63,7 +63,8 @@ Description
             \Sigma_{s,l,g \to g}
     \f]
     is rebuilt by updateIntraSource() before the solve of each direction,
-    with the latest angular fluxes. Here \f$ \phi \f$ is the scalar flux,
+    with the latest angular fluxes, for the group and keff of the last
+    prepareGroup(). Here \f$ \phi \f$ is the scalar flux,
     \f$ \psi \f$ the angular flux, \f$ w_{d'} \f$ the quadrature weights
     (sum 1), \f$ P_l \f$ the Legendre matrices of SNQuadrature,
     \f$ \Sigma_{s,l,g' \to g} \f$ the scattering cross section of moment l
@@ -129,6 +130,14 @@ class SNScatteringSource
         //- Angular fluxes of the solver [1/m2/s], per group and direction
         const List<PtrList<volScalarField>>& angularFlux_;
 
+        //- Group being solved, set by prepareGroup(); -1 before the first
+        //  call
+        label energyI_;
+
+        //- Multiplication factor [-] of the sources of the group being
+        //  solved, set by prepareGroup()
+        scalar keff_;
+
         //- Scattering cross sections [1/m] into the group being solved,
         //  per Legendre moment and source group
         List<PtrList<volScalarField>> sigmaS_;
@@ -144,9 +153,15 @@ class SNScatteringSource
 
     // Private Member Functions
 
-        //- New unregistered copy of source, without a name, for one
-        //  direction
-        static volScalarField* newSource(const volScalarField& source);
+        //- IOobject of the per-direction copies of source: no name, not
+        //  read, not written, not registered
+        static IOobject sourceIO(const volScalarField& source);
+
+        //- Isotropic in-group source [1/m3/s] of the group being solved:
+        //  its flux times its prompt fission over keff and its in-group
+        //  scattering cross section of moment 0, for the group and keff of
+        //  prepareGroup()
+        tmp<volScalarField> isotropicIntraSource() const;
 
 
 public:
@@ -177,20 +192,14 @@ public:
     // Member Functions
 
         //- Build the scattering cross sections into group energyI and the
-        //  extra-group source of every direction, and allocate the in-group
-        //  source of every direction with its isotropic part, with the
-        //  multiplication factor keff [-]
+        //  extra-group source of every direction, with the multiplication
+        //  factor keff [-]; the in-group sources are built by
+        //  updateIntraSource()
         void prepareGroup(const label energyI, const scalar keff);
 
-        //- Rebuild the in-group source of group energyI and direction
-        //  directionI from the current fluxes, with the multiplication
-        //  factor keff [-]
-        void updateIntraSource
-        (
-            const label energyI,
-            const label directionI,
-            const scalar keff
-        );
+        //- Rebuild the in-group source of direction directionI from the
+        //  current fluxes, for the group and keff of prepareGroup()
+        void updateIntraSource(const label directionI);
 
         //- Free the cross sections and sources of the group, after its
         //  inner iterations
@@ -211,12 +220,11 @@ public:
             return extraSources_[directionI];
         }
 
-        //- In-group scattering cross section [1/m] of moment 0 of group
-        //  energyI, the group being solved (removal term of the transport
-        //  operator)
-        const volScalarField& selfScattering(const label energyI) const
+        //- In-group scattering cross section [1/m] of moment 0 of the
+        //  group being solved (removal term of the transport operator)
+        const volScalarField& selfScattering() const
         {
-            return sigmaS_[0][energyI];
+            return sigmaS_[0][energyI_];
         }
 };
 

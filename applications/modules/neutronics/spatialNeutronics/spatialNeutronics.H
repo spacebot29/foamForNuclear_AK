@@ -48,8 +48,10 @@ Description
       maxNeutronIterations, default 10; solver flags in readControls());
     - fluxes from their moments (updateFluxes()), normalised to the target
       power at the first time step in eigenvalue mode;
-    - solver steps before the inner iterations (beforeIterations()) and
-      the group operators of the call (assembleGroupMatrices());
+    - solver steps before the inner iterations (beforeIterations()) and,
+      in transient mode, the group operators of the call
+      (assembleGroupMatrices()); in eigenvalue mode each group operator is
+      assembled just before its solve;
     - inner iterations: group equations (solveGroups()) and precursors
       (updatePrecursors()), until the largest initial residual of the
       group solves is below neutronIterationResidual or
@@ -75,6 +77,10 @@ Description
     flux<g> and fluxStar<g> are copies of defaultFlux unless their files
     exist. Each solver creates only the fields it uses (fieldOptions). The
     precursor fields belong to delayedNeutronPrecursors.
+
+    SNNeutronics uses the fields and the source updates of this class but
+    keeps a correctPhysics() of its own: it solves the precursors once per
+    call, before the outer iterations.
 
 \mainauthor
     Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>,
@@ -156,6 +162,13 @@ public:
             //  the base class (not SN)
             bool albedo = true;
 
+            //- Default construct: the fields of diffusion and SP3
+            fieldOptions() = default;
+
+            //- Copy construct (declared, since the deleted copy assignment
+            //  makes the implicit copy constructor deprecated)
+            fieldOptions(const fieldOptions&) = default;
+
             //- No copy assignment: it would only check that precursorDims
             //  are equal (dimensionSet::operator=)
             fieldOptions& operator=(const fieldOptions&) = delete;
@@ -216,8 +229,9 @@ protected:
         //  the fields of the constructor body
         neutronicsModels::delayedNeutronPrecursors precursors_;
 
-        //- Group operators of the current call, assembled before the inner
-        //  iterations and freed after them
+        //- Group operators of the current call in transient mode,
+        //  assembled before the inner iterations and freed after them;
+        //  empty in eigenvalue mode
         PtrList<fvMatrix<scalar>> groupMatrices_;
 
         //- neutronIterationResidual of fvSolution neutronTransport
@@ -227,6 +241,20 @@ protected:
         //- maxNeutronIterations of fvSolution neutronTransport (default
         //  10), read at every call
         label maxNeutronIterations_;
+
+        //- integralPredictor of fvSolution neutronTransport (default
+        //  false), read at every call by the solvers with predictors
+        //  (readAccelerationControls())
+        bool integralPredictor_ = false;
+
+        //- implicitPredictor of fvSolution neutronTransport (default
+        //  false), read at every call by the solvers with predictors
+        bool implicitPredictor_ = false;
+
+        //- aitkenAcceleration of fvSolution neutronTransport (default
+        //  false), read at every call by the solvers with predictors
+        //  (diffusion applies it; SP3 ignores it and warns)
+        bool aitkenAcceleration_ = false;
 
 
     // Protected Member Functions
@@ -288,6 +316,11 @@ protected:
         //  liquid-fuel fields (Schmidt number ScNo of the cross sections)
         void updateLiquidFuelTransport();
 
+        //- Read integralPredictor, implicitPredictor and aitkenAcceleration
+        //  of fvSolution neutronTransport (default false each), in this
+        //  order; called by readControls() of diffusion and SP3
+        void readAccelerationControls(const dictionary& neutronTransport);
+
         //- One-group flux oneGroupFlux_ [1/m2/s], sum over the groups of
         //  flux
         void updateOneGroupFlux();
@@ -302,12 +335,28 @@ protected:
         //  reactorState
         void updateKeff(const scalar pTot);
 
+        //- Operator of group energyI for its solve: in eigenvalue mode
+        //  assembled now by groupOperator() (one inner iteration, so one
+        //  operator is held at a time), in transient mode a reference to
+        //  groupMatrices_[energyI], which the subtraction of the sources
+        //  copies. The caller sets the albedo work fields first
+        //  (setAlbedoFields())
+        tmp<fvMatrix<scalar>> groupOperatorForSolve
+        (
+            const label energyI
+        ) const;
+
+        //- Time coefficient of the flux equations of group energyI [s/m]:
+        //  (1 - eigenvalueNeutronics_)*IV/discFactor, zero in eigenvalue
+        //  mode. Its name forms the ddt scheme keys of the group
+        tmp<volScalarField> timeCoefficient(const label energyI) const;
+
         //- First part of correctPhysics(), before the fluxes change: power
-        //  of the last call (time-step control), residual reset, log line
-        //  "Solving neutronics", XS update and the controls of fvSolution
-        //  neutronTransport. A solver that overrides correctPhysics() calls
-        //  prepareCorrection() and solveCorrection(), with its own steps
-        //  between them
+        //  at the start of the call (time-step control), residual reset,
+        //  log line "Solving neutronics", XS update and the controls of
+        //  fvSolution neutronTransport. SP3 overrides correctPhysics() to
+        //  warn between prepareCorrection() and solveCorrection(); SN has a
+        //  correctPhysics() of its own that calls neither
         void prepareCorrection();
 
         //- Second part of correctPhysics(): fluxes, inner iterations, power
@@ -329,15 +378,39 @@ protected:
             //  [W], and set flux = fluxStar/discFactor
             virtual void normalise(const scalar pTot);
 
-            //- Steps before the group operators are assembled; nothing by
-            //  default
-            virtual void beforeIterations()
+            //- Steps before the group operators are assembled: liquid-fuel
+            //  transport, fission source, precursors and delayed source,
+            //  then in transient mode the flux predictors that
+            //  integralPredictor_ and implicitPredictor_ enable
+            //  (diffusion and SP3; the adjoint overrides it)
+            virtual void beforeIterations();
+
+            //- Integral predictor of the fluxes; nothing by default
+            virtual void integralPredictor()
             {}
 
-            //- Assemble the group operators of this call in groupMatrices_;
-            //  nothing by default
-            virtual void assembleGroupMatrices()
+            //- Implicit predictor of the fluxes; nothing by default
+            virtual void implicitPredictor()
             {}
+
+            //- Set the albedo work fields that the albedoSP3 patches of the
+            //  unknown of group energyI read while its operator is
+            //  assembled and solved: Dalbedo = D of the group
+            virtual void setAlbedoFields(const label energyI);
+
+            //- Operator of group energyI: time derivative, leakage and the
+            //  implicit in-group terms; its albedoSP3 patches read the
+            //  albedo work fields, which the caller sets first
+            //  (setAlbedoFields()). Not implemented here (SN)
+            virtual tmp<fvMatrix<scalar>> groupOperator
+            (
+                const label energyI
+            ) const;
+
+            //- In transient mode the operators of all groups in
+            //  groupMatrices_, which the inner iterations reuse; nothing in
+            //  eigenvalue mode (see groupOperatorForSolve())
+            virtual void assembleGroupMatrices();
 
             //- One inner iteration over the energy groups; neutroResidual
             //  is set to the largest initial residual of the group solves

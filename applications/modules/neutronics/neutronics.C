@@ -1,23 +1,23 @@
-/*---------------------------------------------------------------------------*\
-|       ______          _   __           ______                               |
-|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
-|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
-|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
-|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
-|    Copyright (C) 2015 - 2022 EPFL                                           |
-|                                                                             |
-|    Built on OpenFOAM v2512                                                  |
-|    Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.          |
--------------------------------------------------------------------------------
+/*--------------------------------------------------------------------------*\
+|       ______ ______ _   __    |                                            |
+|      / ____// ____// | / /    | foamForNuclear                             |
+|     / /_   / /_   /  |/ /     | Website: https://gitlab.com/foamForNuclear |
+|    / __/  / __/  / /|  /      |                                            |
+|   /_/    /_/    /_/ |_/       |                                            |
+|  Copyright (C) 2015 - 2022 EPFL                                            |
+|                                                                            |
+|  Built on OpenFOAM v2512                                                   |
+|  Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.           |
+------------------------------------------------------------------------------
 License
-    This file is part of GeN-Foam.
+    This file is part of foamForNuclear.
 
-    GeN-Foam is free software; you can redistribute it and/or modify it
+    foamForNuclear is free software; you can redistribute it and/or modify it
     under the terms of the GNU General Public License as published by the
     Free Software Foundation; either version 2 of the License, or (at your
     option) any later version.
 
-    GeN-Foam is distributed in the hope that it will be useful, but WITHOUT
+    foamForNuclear is distributed in the hope that it will be useful, but WITHOUT
     ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
     FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
     for more details.
@@ -41,7 +41,6 @@ License
 #include "zeroGradientFvPatchFields.H"
 #include "volPointInterpolation.H"
 
-
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
 namespace Foam
@@ -51,8 +50,6 @@ namespace solvers
     defineTypeNameAndDebug(neutronics, 0);
 }
 }
-
-// * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
 
 // * * * * * * * * * * * * Protected Member Functions  * * * * * * * * * * * //
@@ -101,8 +98,8 @@ Foam::solvers::neutronics::neutronics
             IOobject::AUTO_WRITE
         )
     ),
-    keff_(reactorState_.lookupOrDefault("keff", 1.0)),
-    pTarget_(reactorState_.lookupOrDefault("power", 1.0)),
+    keff_(reactorState_.getOrDefault<scalar>("keff", 1.0)),
+    pTarget_(reactorState_.getOrDefault<scalar>("power", 1.0)),
     pTotOld_(pTarget_),
     powerDensity_
     (
@@ -272,15 +269,15 @@ Foam::solvers::neutronics::neutronics
     residual_(0.0),
     eigenvalueNeutronics_
     (
-        IOdictionary::lookupOrDefault("eigenvalueNeutronics", false)
+        IOdictionary::getOrDefault<bool>("eigenvalueNeutronics", false)
     ),
     externalSourceNeutronics_
     (
-        IOdictionary::lookupOrDefault("externalSourceNeutronics", false)
+        IOdictionary::getOrDefault<bool>("externalSourceNeutronics", false)
     ),
     liquidFuel_
     (
-        IOdictionary::lookupOrDefault("liquidFuel", false)
+        IOdictionary::getOrDefault<bool>("liquidFuel", false)
     ),
     maxDeltaTFirstStepGuard_(false),
     originalPoints_(mesh_.points()),
@@ -332,7 +329,8 @@ Foam::scalar Foam::solvers::neutronics::maxDeltaT()
 
     const scalar pTot = power();
 
-    const scalar powerVariation = mag((pTot - pTotOld_) / (pTotOld_ + SMALL));
+    const scalar powerVariation =
+        mag((pTot - pTotOld_) / (pTotOld_ + SMALL));
 
     const scalar maxDeltaTNeutroFact =
         mag(maxPowerVariation/(powerVariation + SMALL));
@@ -348,7 +346,8 @@ void Foam::solvers::neutronics::correctBaffleLessFields()
 {
     if (mesh_.time().controlDict().found("removeBaffles"))
     {
-        const dictionary& removeBafflesDict = mesh_.time().controlDict().subDict("removeBaffles");
+        const dictionary& removeBafflesDict =
+            mesh_.time().controlDict().subDict("removeBaffles");
 
         if (removeBafflesDict.get<bool>(mesh_.name()))
         {
@@ -365,9 +364,10 @@ void Foam::solvers::neutronics::correctBaffleLessFields()
             );
 
             // Lookup for the fields that need to be mapped FROM this mesh
-            const dictionary mappingDict(couplingDict.subDict("mappings"));
-            // Loop on every region that is not this one and look for the fields
-            // in "sourceFields"
+            const dictionary& mappingDict = couplingDict.subDict("mappings");
+
+            // Loop on every region that is not this one and look for the
+            // fields in "sourceFields"
             const wordList regions(mappingDict.toc());
 
             forAll(regions, regioni)
@@ -375,7 +375,8 @@ void Foam::solvers::neutronics::correctBaffleLessFields()
                 // Look for other regions
                 if (regions[regioni] != mesh_.name())
                 {
-                    const dictionary regionFromDict(mappingDict.subDict(regions[regioni]));
+                    const dictionary& regionFromDict =
+                        mappingDict.subDict(regions[regioni]);
                     const wordList regionsFrom(regionFromDict.toc());
                     forAll(regionsFrom, regionFromi)
                     {
@@ -384,20 +385,47 @@ void Foam::solvers::neutronics::correctBaffleLessFields()
                             // list of fields to create
                             const wordList fieldsList
                             (
-                                regionFromDict.subDict(regionsFrom[regionFromi]).get<wordList>("sourceFields")
+                                regionFromDict
+                                    .subDict(regionsFrom[regionFromi])
+                                    .get<wordList>("sourceFields")
                             );
 
                             fvMesh& baffleLessMesh = const_cast<fvMesh&>
                             (
-                                mesh_.time().lookupObject<fvMesh>(mesh_.name()+".baffleLess")
+                                mesh_.time().lookupObject<fvMesh>
+                                (
+                                    mesh_.name()+".baffleLess"
+                                )
                             );
                             forAll(fieldsList, fieldi)
                             {
-                                correctBaffleLessField<scalar>(fieldsList[fieldi], baffleLessMesh);
-                                correctBaffleLessField<vector>(fieldsList[fieldi], baffleLessMesh);
-                                correctBaffleLessField<tensor>(fieldsList[fieldi], baffleLessMesh);
-                                correctBaffleLessField<symmTensor>(fieldsList[fieldi], baffleLessMesh);
-                                correctBaffleLessField<sphericalTensor>(fieldsList[fieldi], baffleLessMesh);
+                                const word& fieldName = fieldsList[fieldi];
+
+                                correctBaffleLessField<scalar>
+                                (
+                                    fieldName,
+                                    baffleLessMesh
+                                );
+                                correctBaffleLessField<vector>
+                                (
+                                    fieldName,
+                                    baffleLessMesh
+                                );
+                                correctBaffleLessField<tensor>
+                                (
+                                    fieldName,
+                                    baffleLessMesh
+                                );
+                                correctBaffleLessField<symmTensor>
+                                (
+                                    fieldName,
+                                    baffleLessMesh
+                                );
+                                correctBaffleLessField<sphericalTensor>
+                                (
+                                    fieldName,
+                                    baffleLessMesh
+                                );
                             }
                         }
                     }
@@ -407,10 +435,11 @@ void Foam::solvers::neutronics::correctBaffleLessFields()
     }
 }
 
+
 template<class Type>
 void Foam::solvers::neutronics::correctBaffleLessField
 (
-    word fieldName,
+    const word& fieldName,
     fvMesh& baffleLessMesh
 )
 {
@@ -418,12 +447,16 @@ void Foam::solvers::neutronics::correctBaffleLessField
 
     if (mesh_.foundObject<VolFieldType>(fieldName))
     {
-        VolFieldType& field = baffleLessMesh.lookupObjectRef<VolFieldType>(fieldName+".baffleLess");
-        field.primitiveFieldRef() = mesh_.lookupObject<VolFieldType>(fieldName).primitiveField();
+        VolFieldType& field =
+            baffleLessMesh.lookupObjectRef<VolFieldType>
+            (
+                fieldName+".baffleLess"
+            );
+        field.primitiveFieldRef() =
+            mesh_.lookupObject<VolFieldType>(fieldName).primitiveField();
         field.correctBoundaryConditions();
     }
 }
-
 
 
 void Foam::solvers::neutronics::deformMesh()
@@ -443,7 +476,7 @@ void Foam::solvers::neutronics::deformMesh()
 
     if (couplingDict.found("meshDeformation"))
     {
-        const dictionary deformDict(couplingDict.subDict("meshDeformation"));
+        const dictionary& deformDict = couplingDict.subDict("meshDeformation");
 
         const wordList regions(deformDict.toc());
 
@@ -451,7 +484,8 @@ void Foam::solvers::neutronics::deformMesh()
         {
             if (regions[regioni] == mesh_.name())
             {
-                const volPointInterpolation& meshPointInterpolation = volPointInterpolation::New(mesh_);
+                const volPointInterpolation& meshPointInterpolation =
+                    volPointInterpolation::New(mesh_);
 
                 tmp<pointVectorField> meshPointsDisplacement
                 (
@@ -459,18 +493,21 @@ void Foam::solvers::neutronics::deformMesh()
                     (
                         mesh_.lookupObject<volVectorField>
                         (
-                            deformDict.subDict(mesh_.name()).get<word>("displacementField")
+                            deformDict.subDict(mesh_.name())
+                                .get<word>("displacementField")
                         )
                     )
                 );
 
-                tmp<pointField> displacedPoints = originalPoints_ + meshPointsDisplacement->internalField();
+                tmp<pointField> displacedPoints =
+                    originalPoints_ + meshPointsDisplacement->internalField();
 
                 mesh_.movePoints(displacedPoints);
 
                 Info<< "Deforming " << mesh_.name()
                     << " mesh according to displacement field "
-                    << deformDict.subDict(mesh_.name()).get<word>("displacementField")
+                    << deformDict.subDict(mesh_.name())
+                        .get<word>("displacementField")
                     << endl;
             }
         }

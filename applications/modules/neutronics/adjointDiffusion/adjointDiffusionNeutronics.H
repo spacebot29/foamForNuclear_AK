@@ -1,23 +1,23 @@
-/*---------------------------------------------------------------------------*\
-|       ______          _   __           ______                               |
-|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
-|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
-|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
-|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
-|    Copyright (C) 2015 - 2022 EPFL                                           |
-|                                                                             |
-|    Built on OpenFOAM v2512                                                  |
-|    Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.          |
--------------------------------------------------------------------------------
+/*--------------------------------------------------------------------------*\
+|       ______ ______ _   __    |                                            |
+|      / ____// ____// | / /    | foamForNuclear                             |
+|     / /_   / /_   /  |/ /     | Website: https://gitlab.com/foamForNuclear |
+|    / __/  / __/  / /|  /      |                                            |
+|   /_/    /_/    /_/ |_/       |                                            |
+|  Copyright (C) 2015 - 2022 EPFL                                            |
+|                                                                            |
+|  Built on OpenFOAM v2512                                                   |
+|  Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.           |
+------------------------------------------------------------------------------
 License
-    This file is part of GeN-Foam.
+    This file is part of foamForNuclear.
 
-    GeN-Foam is free software; you can redistribute it and/or modify it
+    foamForNuclear is free software; you can redistribute it and/or modify it
     under the terms of the GNU General Public License as published by the
     Free Software Foundation; either version 2 of the License, or (at your
     option) any later version.
 
-    GeN-Foam is distributed in the hope that it will be useful, but WITHOUT
+    foamForNuclear is distributed in the hope that it will be useful, but WITHOUT
     ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
     FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
     for more details.
@@ -36,19 +36,47 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::adjointDiffusionNeutronics
+    Foam::solvers::adjointDiffusionNeutronics
 
 Description
-    Derived class for adjointDiffusion neutronics.
+    Multi-group adjoint neutron diffusion solver on the solve sequence of
+    spatialNeutronics: the diffusion operator with the transposed
+    scattering, fission and delayed neutron terms. For each energy group g,
+    with the adjoint flux \f$\phi^+_g\f$ = adjointFluxStar<g> over the
+    discontinuity factor:
+    \f[
+        \frac{1}{v_g} \frac{\partial \phi^+_g}{\partial t}
+      = \nabla \cdot (D_g \nabla \phi^+_g) - \Sigma_{r,g} \phi^+_g
+      + \frac{(1 - \beta_{tot})}{k_{eff}} \nu\Sigma_{f,g}
+        \sum_h \chi_{p,h} \phi^+_h
+      + \frac{\nu\Sigma_{f,g}}{k_{eff}} \sum_k \beta_k C^+_k
+      + \sum_{h \ne g} \Sigma_{g \to h} \phi^+_h
+    \f]
+    with the adjoint precursors \f$C^+_k\f$ of delayedNeutronPrecursors,
+    whose source is \f$\lambda_k \sum_h \chi_{d,h} \phi^+_h\f$. The flux
+    and precursor fields carry the prefix "adjoint" (adjointDefaultFlux,
+    adjointFlux<g>, adjointFluxStar<g>, adjointPrec<k>); the solver
+    creates no neutroSource or delayedNeutroSource and writes no power to
+    reactorState. The coding was not tested: use at your own risk.
 
-\mainauthor of this file and the associated .C file:
-    Equations: Jun Shi <junshi@berkeley.edu>
-    Coding: Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>, EPFL (Swizerland)
+    Fields, besides those of spatialNeutronics:
+    \table
+        Name             | Unit   | Read | Written
+        adjointPrec_beta | 1/m2/s | no   | yes
+        adjointFlux_chiP | 1/m2/s | no   | no
+        adjointFlux_chiD | 1/m2/s | no   | no
+    \endtable
 
-    The coding was not tested. Use at your own risk!
+\mainauthor
+    Jun Shi <junshi@berkeley.edu> (equations); Carlo Fiorina
+    <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>, EPFL (Switzerland)
+    (coding)
 
 SourceFiles
     adjointDiffusionNeutronics.C
+
+\par Documentation
+    adjointDiffusionNeutronics.yaml
 
 \*---------------------------------------------------------------------------*/
 
@@ -61,7 +89,6 @@ SourceFiles
 
 namespace Foam
 {
-
 namespace solvers
 {
 
@@ -102,9 +129,13 @@ class adjointDiffusionNeutronics
         //  this order), then the liquid-fuel transport
         virtual void beforeIterations() override;
 
-        //- Assemble the group operators of this call (time derivative,
-        //  leakage, in-group fission and removal) in groupMatrices_
-        virtual void assembleGroupMatrices() override;
+        //- Operator of group energyI: time derivative, leakage, in-group
+        //  fission and removal. Its albedoSP3 patches read Dalbedo, which
+        //  the caller sets to D of the group first
+        virtual tmp<fvMatrix<scalar>> groupOperator
+        (
+            const label energyI
+        ) const override;
 
         //- One inner iteration: each group equation solved (twice) with the
         //  explicit sources and the transposed scattering matrix;
@@ -159,7 +190,8 @@ public:
 
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-} //End namespace solvers
+
+} // End namespace solvers
 } // End namespace Foam
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

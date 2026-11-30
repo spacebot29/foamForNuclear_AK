@@ -186,14 +186,25 @@ class liquidFuelPointKinetics
 
     // Private Member Functions
 
+        //- Shape [1/m3] of the precursor sources, the same for all groups:
+        //  the fuel cells times the normalised flux shape
+        tmp<volScalarField> sourceShape() const;
+
         //- Source of the precursor equation of group precI [W/m3/s]: the
-        //  fuel cells times the normalised flux shape times
-        //  beta_k P_f/Lambda
+        //  source shape [1/m3] times beta_k P_f/Lambda
         tmp<volScalarField> precursorSource
         (
+            const volScalarField& shape,
             const label precI,
             const prkeIntegrator& prke
         ) const;
+
+        //- Diffusivity [m2/s] of the precursor equations on the faces,
+        //  the same for all groups: interpolate(alpha)*interpolate(D)
+        static tmp<surfaceScalarField> faceDiffusivity
+        (
+            const liquidFuelTransport& transport
+        );
 
         //- Precursor power of group precI weighted by the flux shape [W]
         scalar weightedPrecursor(const label precI) const;

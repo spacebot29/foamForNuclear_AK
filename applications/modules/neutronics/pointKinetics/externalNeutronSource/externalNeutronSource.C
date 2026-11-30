@@ -324,10 +324,10 @@ void Foam::neutronicsModels::externalNeutronSource::printInitialBeam() const
 {
     if (active_ && subcriticalIndex_ != 0)
     {
-        Info << "Beam initial parameters\n"
-        << "    " << beamPower_ << " W\n"
-        << "    " << beamIntensity_*1.602176634e-19 << " A"
-        << endl;
+        Info<< "Beam initial parameters\n"
+            << "    " << beamPower_ << " W\n"
+            << "    " << beamIntensity_*1.602176634e-19 << " A"
+            << endl;
     }
 }
 

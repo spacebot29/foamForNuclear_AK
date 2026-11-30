@@ -151,9 +151,6 @@ class delayedNeutronPrecursors
 {
     // Private Data
 
-        //- Mesh of the neutronics region
-        const fvMesh& mesh_;
-
         //- Cross sections of the solver (Beta, lambda)
         const neutronicsXS& xs_;
 

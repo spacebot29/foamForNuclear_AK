@@ -165,16 +165,11 @@ void Foam::neutronicsModels::SNQuadrature::readDirections
     Info<< "Checking quadrature consistency" << nl << endl;
 
     scalar totalDirectionsWeight = 0.0;
-    scalar maxVersorLenght = 0.0;
-    scalar minVersorLenght = 2.0;
 
     forAll(directions_, directionI)
     {
         totalDirectionsWeight += weights_[directionI];
-        maxVersorLenght = max(mag(directions_[directionI]),maxVersorLenght);
-        minVersorLenght = min(mag(directions_[directionI]),minVersorLenght);
     }
-
 
     Info<< "Normalizing to 1 instead of 4*pi... ";
 
@@ -187,12 +182,11 @@ void Foam::neutronicsModels::SNQuadrature::readDirections
 
     Info<< "Done" << endl;
 
-
     Info<< "Second checking quadrature consistency... ";
 
     totalDirectionsWeight = 0.0;
-    maxVersorLenght = 0.0;
-    minVersorLenght = 2.0;
+    scalar maxVersorLenght = 0.0;
+    scalar minVersorLenght = 2.0;
 
     forAll(directions_, directionI)
     {

@@ -1,23 +1,23 @@
-/*---------------------------------------------------------------------------*\
-|       ______          _   __           ______                               |
-|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
-|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
-|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
-|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
-|    Copyright (C) 2015 - 2022 EPFL                                           |
-|                                                                             |
-|    Built on OpenFOAM v2512                                                  |
-|    Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.          |
--------------------------------------------------------------------------------
+/*--------------------------------------------------------------------------*\
+|       ______ ______ _   __    |                                            |
+|      / ____// ____// | / /    | foamForNuclear                             |
+|     / /_   / /_   /  |/ /     | Website: https://gitlab.com/foamForNuclear |
+|    / __/  / __/  / /|  /      |                                            |
+|   /_/    /_/    /_/ |_/       |                                            |
+|  Copyright (C) 2015 - 2022 EPFL                                            |
+|                                                                            |
+|  Built on OpenFOAM v2512                                                   |
+|  Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.           |
+------------------------------------------------------------------------------
 License
-    This file is part of GeN-Foam.
+    This file is part of foamForNuclear.
 
-    GeN-Foam is free software; you can redistribute it and/or modify it
+    foamForNuclear is free software; you can redistribute it and/or modify it
     under the terms of the GNU General Public License as published by the
     Free Software Foundation; either version 2 of the License, or (at your
     option) any later version.
 
-    GeN-Foam is distributed in the hope that it will be useful, but WITHOUT
+    foamForNuclear is distributed in the hope that it will be useful, but WITHOUT
     ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
     FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
     for more details.
@@ -36,17 +36,52 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::SP3Neutronics
+    Foam::solvers::SP3Neutronics
 
 Description
-    Subclass for SP3 neutronics.
-    Reference publications [@FIORINA201524] [@FIORINA201515226] [@FIORINA2017419].
+    Multi-group simplified P3 (SP3) neutron transport solver on the solve
+    sequence of spatialNeutronics. Reference publications [@FIORINA201524]
+    [@FIORINA201515226] [@FIORINA2017419].
 
-\mainauthor of this file (and associated .C or included .H files):
-    Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>, EPFL (Switzerland)
+    Each energy group has two unknowns, the zeroth moment fluxStar<g> and
+    the second moment fluxStar2<g>, each times the discontinuity factor f,
+    solved one after the other in each inner iteration; the scalar flux is
+    \f[
+        \phi_g = \frac{\Phi^*_{0,g} - 2 \Phi^*_{2,g}}{f_g}
+    \f]
+    The zeroth-moment equation is the diffusion equation of the group with
+    the second moment in its removal and time-derivative sources. The
+    second-moment equation has the diffusion coefficient
+    \f$3 f_g/(7 \Sigma_{t,g})\f$ and the removal coefficient
+    \f$5 \Sigma_{t,g}/3 + 4 \Sigma_{r,g}/3\f$, with the total cross section
+    \f$\Sigma_{t,g}\f$ (removal plus in-group scattering). The coupling of
+    the two moments and the fission, delayed and in-scatter sources are
+    explicit. The albedoSP3 patches of each moment read the other moment
+    through the work field fluxStarAlbedo and the diffusion coefficient
+    through Dalbedo.
+
+    Fields, besides those of spatialNeutronics:
+    \table
+        Name         | Unit   | Read       | Written
+        defaultFlux2 | 1/m2/s | must       | yes
+        fluxStar2<g> | 1/m2/s | if present | yes
+    \endtable
+
+    fvSolution neutronTransport, read at every call: integralPredictor and
+    implicitPredictor (default false each); aitkenAcceleration is ignored,
+    with a warning at the first time step.
+
+\mainauthor
+    Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>,
+    EPFL (Switzerland): author of this file, SP3Neutronics.C and the
+    acceleration snippets that it includes (include/integralPredictorSP3.H,
+    include/implicitPredictorSP3.H)
 
 SourceFiles
     SP3Neutronics.C
+
+\par Documentation
+    SP3Neutronics.yaml
 
 \*---------------------------------------------------------------------------*/
 
@@ -59,7 +94,6 @@ SourceFiles
 
 namespace Foam
 {
-
 namespace solvers
 {
 
@@ -82,19 +116,6 @@ class SP3Neutronics
         //  present, written
         PtrList<volScalarField> fluxStar2_;
 
-        //- integralPredictor of fvSolution neutronTransport (default
-        //  false), read at every call
-        bool integralPredictor_ = false;
-
-        //- implicitPredictor of fvSolution neutronTransport (default
-        //  false), read at every call
-        bool implicitPredictor_ = false;
-
-        //- aitkenAcceleration of fvSolution neutronTransport (default
-        //  false), read at every call; SP3 ignores it and warns at the
-        //  first time step
-        bool aitkenAcceleration_ = false;
-
 
     // Private Member Functions
 
@@ -116,18 +137,25 @@ class SP3Neutronics
         //  power pTot [W], and set flux_ to the scalar flux
         virtual void normalise(const scalar pTot) override;
 
-        //- Liquid-fuel transport, fission source, precursors and delayed
-        //  source, then the predictors of the fluxes in transient mode
-        virtual void beforeIterations() override;
+        //- Albedo work fields of the zeroth moment of group energyI: Dalbedo
+        //  = D of the group, fluxStarAlbedo = its second moment
+        virtual void setAlbedoFields(const label energyI) override;
 
-        //- Assemble the zeroth-moment group operators of this call (time
-        //  derivative, leakage, removal) in groupMatrices_
-        virtual void assembleGroupMatrices() override;
+        //- Zeroth-moment operator of group energyI: time derivative,
+        //  leakage and removal. Its albedoSP3 patches read Dalbedo and
+        //  fluxStarAlbedo, which the caller sets first (setAlbedoFields())
+        virtual tmp<fvMatrix<scalar>> groupOperator
+        (
+            const label energyI
+        ) const override;
 
         //- One inner iteration: for each group, the zeroth-moment equation
         //  and then the second-moment equation, each solved twice with the
         //  explicit sources; neutroResidual is set to the largest initial
-        //  residual of the first solves
+        //  residual of the first solves. The coefficient fields of the
+        //  group (time coefficient of both moments; Dalbedo, diffusion and
+        //  removal coefficients of the second moment, from one total cross
+        //  section) are built for the group and freed after it
         virtual void solveGroups(scalar& neutroResidual) override;
 
         //- Log line "neutroResidual (neutroIter: <n>): <r> after Aitken
@@ -149,11 +177,11 @@ class SP3Neutronics
 
         //- Integral predictor of the fluxes, at every call in transient
         //  mode (SP3/include/integralPredictorSP3.H)
-        void integralPredictor();
+        virtual void integralPredictor() override;
 
         //- Implicit predictor of the fluxes, at every call in transient
         //  mode (SP3/include/implicitPredictorSP3.H)
-        void implicitPredictor();
+        virtual void implicitPredictor() override;
 
 
 public:
@@ -188,6 +216,7 @@ public:
 
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
 } // End namespace solvers
 } // End namespace Foam
 

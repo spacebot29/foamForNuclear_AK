@@ -44,8 +44,8 @@ License
 #include "drivelineFeedback.H"
 #include "GEMFeedback.H"
 #include "timeProfileReactivity.H"
+#include "zoneMask.H"
 #include "Pair.H"
-#include "Tuple2.H"
 #include "primitiveEntry.H"
 #include "fvc.H"
 
@@ -58,63 +58,123 @@ namespace
 const char* const blockKeyword = "reactivityFeedback";
 
 
-//- The terms of the flat keywords in summation order: their name and type,
-//  and the keywords of nuclearData that they read (fuelFeedbackZones and
-//  coolFeedbackZones are read by more than one term)
-const Foam::List<Foam::Tuple2<Foam::Pair<Foam::word>, Foam::wordList>>&
-flatTerms()
+//- A reactivity term of the flat keywords
+struct flatTerm
+{
+    //- Name of the term
+    Foam::word name;
+
+    //- Type of the term
+    Foam::word type;
+
+    //- Keywords of nuclearData that the term reads: coefficient and zones
+    //  (Doppler and the linear terms); expansion coefficient, map and
+    //  zones (driveline); map, level reference and flow face zone (GEM);
+    //  time profile (external and boron reactivity)
+    Foam::wordList keywords;
+
+    //- Label of the line of the term in printReactivities(); empty for
+    //  GEM, which printStates() prints when it is active
+    const char* label;
+
+    //- Unit of the average in printStates(), for the linear terms; empty
+    //  for the others
+    const char* unit;
+};
+
+
+//- The terms of the flat keywords in summation order. The table drives
+//  addFlatKeywordTerms(), checkFlatKeywords(), the type check of the
+//  block terms with these names and the log lines of printReactivities()
+//  and printStates() (fuelFeedbackZones and coolFeedbackZones are read by
+//  more than one term)
+const Foam::List<flatTerm>& flatTerms()
 {
     using namespace Foam;
+    using namespace Foam::neutronicsModels;
 
-    static const List<Tuple2<Pair<word>, wordList>> terms
+    static const List<flatTerm> terms
     ({
         {
-            {"externalReactivity", "timeProfileReactivity"},
-            {"externalReactivityTimeProfile"}
+            "externalReactivity",
+            timeProfileReactivity::typeName,
+            {"externalReactivityTimeProfile"},
+            "extReactivity",
+            ""
         },
         {
-            {"Doppler", "dopplerFeedback"},
-            {"feedbackCoeffDoppler", "fuelFeedbackZones"}
+            "Doppler",
+            dopplerFeedback::typeName,
+            {"feedbackCoeffDoppler", "fuelFeedbackZones"},
+            "Doppler (fast)",
+            ""
         },
         {
-            {"TFuel", "linearFieldFeedback"},
-            {"feedbackCoeffTFuel", "fuelFeedbackZones"}
+            "TFuel",
+            linearFieldFeedback::typeName,
+            {"feedbackCoeffTFuel", "fuelFeedbackZones"},
+            "TFuel",
+            "K"
         },
         {
-            {"TClad", "linearFieldFeedback"},
-            {"feedbackCoeffTClad", "fuelFeedbackZones"}
+            "TClad",
+            linearFieldFeedback::typeName,
+            {"feedbackCoeffTClad", "fuelFeedbackZones"},
+            "TClad",
+            "K"
         },
         {
-            {"TCool", "linearFieldFeedback"},
-            {"feedbackCoeffTCool", "coolFeedbackZones"}
+            "TCool",
+            linearFieldFeedback::typeName,
+            {"feedbackCoeffTCool", "coolFeedbackZones"},
+            "TCool",
+            "K"
         },
         {
-            {"rhoCool", "linearFieldFeedback"},
-            {"feedbackCoeffRhoCool", "coolFeedbackZones"}
+            "rhoCool",
+            linearFieldFeedback::typeName,
+            {"feedbackCoeffRhoCool", "coolFeedbackZones"},
+            "rhoCool",
+            "kg/m3"
         },
         {
-            {"TStruct", "linearFieldFeedback"},
-            {"feedbackCoeffTStruct", "structFeedbackZones"}
+            "TStruct",
+            linearFieldFeedback::typeName,
+            {"feedbackCoeffTStruct", "structFeedbackZones"},
+            "TStruct",
+            "K"
         },
         {
-            {"TStructMech", "linearFieldFeedback"},
-            {"feedbackCoeffTStructMech", "structMechFeedbackZones"}
+            "TStructMech",
+            linearFieldFeedback::typeName,
+            {"feedbackCoeffTStructMech", "structMechFeedbackZones"},
+            "TStructMech",
+            "K"
         },
         {
-            {"driveline", "drivelineFeedback"},
+            "driveline",
+            drivelineFeedback::typeName,
             {
                 "absoluteDrivelineExpansionCoeff",
                 "controlRodReactivityMap",
                 "drivelineFeedbackZones"
-            }
+            },
+            "driveline",
+            ""
         },
         {
-            {"GEM", "GEMFeedback"},
-            {"GEMReactivityMap", "GEMSodiumLevelRef", "GEMFlowFaceZone"}
+            "GEM",
+            GEMFeedback::typeName,
+            {"GEMReactivityMap", "GEMSodiumLevelRef", "GEMFlowFaceZone"},
+            "",
+            ""
         },
         {
-            {"boronReactivity", "timeProfileReactivity"},
-            {"boronReactivityTimeProfile"}
+            "boronReactivity",
+            timeProfileReactivity::typeName,
+            {"boronReactivityTimeProfile"},
+            "Boron",
+            ""
         }
     });
 
@@ -122,12 +182,22 @@ flatTerms()
 }
 
 
+//- Label of a line of printReactivities() and printStates(), padded to
+//  the width of the longest label, "Doppler (fast)", plus one blank
+Foam::string paddedLabel(const char* label)
+{
+    Foam::string padded(label);
+    padded.resize(15, ' ');
+    return padded;
+}
+
+
 //- True if name is the name of a term of the flat keywords
 bool isFlatTerm(const Foam::word& name)
 {
-    for (const auto& flat : flatTerms())
+    for (const flatTerm& flat : flatTerms())
     {
-        if (flat.first().first() == name)
+        if (flat.name == name)
         {
             return true;
         }
@@ -267,9 +337,9 @@ void Foam::neutronicsModels::pointKineticsFeedback::checkFlatKeywords
     }
 
     // A keyword that only terms of the block would read would be ignored
-    for (const auto& flat : flatTerms())
+    for (const flatTerm& flat : flatTerms())
     {
-        for (const word& key : flat.second())
+        for (const word& key : flat.keywords)
         {
             if (!nuclearData.found(key))
             {
@@ -278,11 +348,11 @@ void Foam::neutronicsModels::pointKineticsFeedback::checkFlatKeywords
 
             wordList readers;
             bool read(false);
-            for (const auto& other : flatTerms())
+            for (const flatTerm& other : flatTerms())
             {
-                if (other.second().found(key))
+                if (other.keywords.found(key))
                 {
-                    readers.push_back(other.first().first());
+                    readers.push_back(other.name);
                     read = read || !inBlock(blockPtr, readers.last());
                 }
             }
@@ -338,185 +408,120 @@ void Foam::neutronicsModels::pointKineticsFeedback::addFlatKeywordTerms
         }
     };
 
-    // External reactivity, first in the sum
-    if (!inBlock(blockPtr, "externalReactivity"))
+    // The terms in the order of the table, each from the keywords that
+    // the table gives
+    for (const flatTerm& flat : flatTerms())
     {
-        dictionary dict
-        (
-            termDict
-            (
-                nuclearData,
-                "externalReactivity",
-                timeProfileReactivity::typeName
-            )
-        );
-        copyTimeProfile(nuclearData, "externalReactivityTimeProfile", dict);
-        add("externalReactivity", dict);
-    }
-
-    // Doppler, on the fuel temperature: logarithmic law for a fast
-    // spectrum, square root otherwise. With the block and without its
-    // coefficient the term is 0 and fastNeutrons is not needed (default
-    // true, as for the cross-sections)
-    if (!inBlock(blockPtr, "Doppler"))
-    {
-        const bool fastNeutrons
-        (
-            blockPtr && !nuclearData.found("feedbackCoeffDoppler")
-          ? neutronicsProperties.getOrDefault<bool>("fastNeutrons", true)
-          : neutronicsProperties.get<bool>("fastNeutrons")
-        );
-
-        dictionary dict
-        (
-            termDict(nuclearData, "Doppler", dopplerFeedback::typeName)
-        );
-        dict.add("field", word("TFuel"));
-        copyZones(nuclearData, "fuelFeedbackZones", dict);
-        addValue(dict, "coefficient", coefficient("feedbackCoeffDoppler"));
-        dict.add("law", word(fastNeutrons ? "log" : "sqrt"));
-        // Same field and zones as the flat TFuel term: same reference, also
-        // when the block defines TFuel, so that a reactorState written with
-        // the flat keywords keeps its Doppler reference. A TFuel term of the
-        // block on another field or other zones stops in checkTerms()
-        dict.add("referenceKey", word("TFuelRef"));
-        add("Doppler", dict);
-    }
-
-    // Linear terms: name (and field), coefficient, zones
-    const List<Tuple2<word, Pair<word>>> linearTerms
-    ({
-        {"TFuel", {"feedbackCoeffTFuel", "fuelFeedbackZones"}},
-        {"TClad", {"feedbackCoeffTClad", "fuelFeedbackZones"}},
-        {"TCool", {"feedbackCoeffTCool", "coolFeedbackZones"}},
-        {"rhoCool", {"feedbackCoeffRhoCool", "coolFeedbackZones"}},
-        {"TStruct", {"feedbackCoeffTStruct", "structFeedbackZones"}},
-        {
-            "TStructMech",
-            {"feedbackCoeffTStructMech", "structMechFeedbackZones"}
-        }
-    });
-
-    for (const Tuple2<word, Pair<word>>& linear : linearTerms)
-    {
-        const word& name(linear.first());
-
-        if (inBlock(blockPtr, name))
+        if (inBlock(blockPtr, flat.name))
         {
             continue;
         }
 
-        dictionary dict
-        (
-            termDict(nuclearData, name, linearFieldFeedback::typeName)
-        );
-        dict.add("field", name);
-        copyZones(nuclearData, linear.second().second(), dict);
-        addValue(dict, "coefficient", coefficient(linear.second().first()));
-        add(name, dict);
-    }
+        const wordList& keys(flat.keywords);
 
-    // Control-rod driveline, on the structure temperature
-    if (!inBlock(blockPtr, "driveline"))
-    {
-        dictionary dict
-        (
-            termDict(nuclearData, "driveline", drivelineFeedback::typeName)
-        );
-        dict.add("field", word("TStruct"));
-        copyZones(nuclearData, "drivelineFeedbackZones", dict);
-        addValue
-        (
-            dict,
-            "expansionCoefficient",
-            coefficient("absoluteDrivelineExpansionCoeff")
-        );
-        // The map is read under its own keyword first, so that the error
-        // for a malformed map names the keyword and the file of the input
-        (void)nuclearData.getOrDefault<List<Pair<scalar>>>
-        (
-            "controlRodReactivityMap",
-            List<Pair<scalar>>()
-        );
-        copyEntry
-        (
-            nuclearData,
-            "controlRodReactivityMap",
-            dict,
-            "reactivityMap"
-        );
-        dict.add("referenceKey", word("TDrivelineRef"));
-        add("driveline", dict);
-    }
+        dictionary dict(termDict(nuclearData, flat.name, flat.type));
 
-    // Gas expansion modules: active with at least two pairs in the map
-    if (!inBlock(blockPtr, "GEM"))
-    {
-        dictionary dict
-        (
-            termDict(nuclearData, "GEM", GEMFeedback::typeName)
-        );
-        copyEntry(nuclearData, "GEMReactivityMap", dict, "reactivityMap");
-
-        const List<Pair<scalar>> GEMReactivityMap
-        (
-            nuclearData.getOrDefault<List<Pair<scalar>>>
-            (
-                "GEMReactivityMap",
-                List<Pair<scalar>>()
-            )
-        );
-        if (GEMReactivityMap.size() > 1)
+        if (flat.type == timeProfileReactivity::typeName)
         {
-            addValue
+            // External reactivity, first in the sum; boron reactivity,
+            // last
+            copyTimeProfile(nuclearData, keys[0], dict);
+        }
+        else if (flat.type == dopplerFeedback::typeName)
+        {
+            // Doppler, on the fuel temperature: logarithmic law for a fast
+            // spectrum, square root otherwise. With the block and without
+            // its coefficient the term is 0 and fastNeutrons is not needed
+            // (default true, as for the cross-sections)
+            const bool fastNeutrons
             (
-                dict,
-                "sodiumLevelRef",
-                nuclearData.get<scalar>("GEMSodiumLevelRef")
+                blockPtr && !nuclearData.found(keys[0])
+              ? neutronicsProperties.getOrDefault<bool>("fastNeutrons", true)
+              : neutronicsProperties.get<bool>("fastNeutrons")
             );
-            // fluidRegionName is read only with GEM, before GEMFlowFaceZone
-            // (older versions read both at the first GEM solve, in this
-            // order)
-            dict.add
+
+            dict.add("field", word("TFuel"));
+            copyZones(nuclearData, keys[1], dict);
+            addValue(dict, "coefficient", coefficient(keys[0]));
+            dict.add("law", word(fastNeutrons ? "log" : "sqrt"));
+            // Same field and zones as the flat TFuel term: same reference,
+            // also when the block defines TFuel, so that a reactorState
+            // written with the flat keywords keeps its Doppler reference. A
+            // TFuel term of the block on another field or other zones stops
+            // in checkTerms()
+            dict.add("referenceKey", word("TFuelRef"));
+        }
+        else if (flat.type == linearFieldFeedback::typeName)
+        {
+            // Linear terms, on the field of the name of the term
+            dict.add("field", flat.name);
+            copyZones(nuclearData, keys[1], dict);
+            addValue(dict, "coefficient", coefficient(keys[0]));
+        }
+        else if (flat.type == drivelineFeedback::typeName)
+        {
+            // Control-rod driveline, on the structure temperature
+            dict.add("field", word("TStruct"));
+            copyZones(nuclearData, keys[2], dict);
+            addValue(dict, "expansionCoefficient", coefficient(keys[0]));
+            // The map is read under its own keyword first, so that the
+            // error for a malformed map names the keyword and the file of
+            // the input
+            (void)nuclearData.getOrDefault<List<Pair<scalar>>>
             (
-                "fluidRegion",
-                neutronicsProperties.getOrDefault<word>
+                keys[1],
+                List<Pair<scalar>>()
+            );
+            copyEntry(nuclearData, keys[1], dict, "reactivityMap");
+            dict.add("referenceKey", word("TDrivelineRef"));
+        }
+        else if (flat.type == GEMFeedback::typeName)
+        {
+            // Gas expansion modules: active with at least two pairs in the
+            // map
+            copyEntry(nuclearData, keys[0], dict, "reactivityMap");
+
+            const List<Pair<scalar>> GEMReactivityMap
+            (
+                nuclearData.getOrDefault<List<Pair<scalar>>>
                 (
-                    "fluidRegionName",
-                    "fluidRegion"
+                    keys[0],
+                    List<Pair<scalar>>()
                 )
             );
-            dict.add
-            (
-                "flowFaceZone",
-                nuclearData.get<word>("GEMFlowFaceZone")
-            );
-
-            // Checked here, so that the message names the flat keyword
-            if (!GEMFeedback::descendingLevels(GEMReactivityMap))
+            if (GEMReactivityMap.size() > 1)
             {
-                FatalErrorInFunction
-                    << "GEMReactivityMap should be indexed by descending "
-                    << "sodium level values!" << exit(FatalError);
+                addValue
+                (
+                    dict,
+                    "sodiumLevelRef",
+                    nuclearData.get<scalar>(keys[1])
+                );
+                // fluidRegionName is read only with GEM, before
+                // GEMFlowFaceZone (older versions read both at the first
+                // GEM solve, in this order)
+                dict.add
+                (
+                    "fluidRegion",
+                    neutronicsProperties.getOrDefault<word>
+                    (
+                        "fluidRegionName",
+                        "fluidRegion"
+                    )
+                );
+                dict.add("flowFaceZone", nuclearData.get<word>(keys[2]));
+
+                // Checked here, so that the message names the flat keyword
+                if (!GEMFeedback::descendingLevels(GEMReactivityMap))
+                {
+                    FatalErrorInFunction
+                        << keys[0] << " should be indexed by descending "
+                        << "sodium level values!" << exit(FatalError);
+                }
             }
         }
-        add("GEM", dict);
-    }
 
-    // Boron reactivity, last in the sum
-    if (!inBlock(blockPtr, "boronReactivity"))
-    {
-        dictionary dict
-        (
-            termDict
-            (
-                nuclearData,
-                "boronReactivity",
-                timeProfileReactivity::typeName
-            )
-        );
-        copyTimeProfile(nuclearData, "boronReactivityTimeProfile", dict);
-        add("boronReactivity", dict);
+        add(flat.name, dict);
     }
 
     if (reactivityFeedback::debug)
@@ -691,13 +696,13 @@ void Foam::neutronicsModels::pointKineticsFeedback::addBlockTerms
 
         // A term named as a term of the flat keywords is printed on its log
         // lines, which depend on its type
-        for (const auto& flat : flatTerms())
+        for (const flatTerm& flat : flatTerms())
         {
-            if (flat.first().first() == name && flat.first().second() != type)
+            if (flat.name == name && flat.type != type)
             {
                 FatalIOErrorInFunction(*dictPtr)
                     << "The reactivity term " << name << " must have type "
-                    << flat.first().second() << ", the type of the term of"
+                    << flat.type << ", the type of the term of"
                     << " this name built from the flat keywords, or another"
                     << " name" << exit(FatalIOError);
             }
@@ -748,28 +753,7 @@ Foam::label Foam::neutronicsModels::pointKineticsFeedback::maskIndex
             dimensionedScalar("", dimless, 0)
         )
     );
-    volScalarField& mask(masks_[maski]);
-
-    if (zones.size() == 0)
-    {
-        forAll(mask, i)
-        {
-            mask[i] = 1.0;
-        }
-    }
-    else
-    {
-        forAll(zones, i)
-        {
-            const word& zoneName(zones[i]);
-            labelList zoneCells(mesh_.cellZones()[zoneName]);
-            forAll(zoneCells, j)
-            {
-                const label celli(zoneCells[j]);
-                mask[celli] = 1.0;
-            }
-        }
-    }
+    setZoneMask(mesh_, zones, masks_[maski]);
 
     maskZones_.push_back(zones);
     maskWeights_.push_back(0.0);
@@ -864,27 +848,17 @@ void Foam::neutronicsModels::pointKineticsFeedback::writeRestartState
 
 void Foam::neutronicsModels::pointKineticsFeedback::printReactivities() const
 {
-    Info<< "    -> extReactivity  = "
-        << (term("externalReactivity").reactivity()*1e5) << " pcm" << nl
-        << "    -> Doppler (fast) = "
-        << (term("Doppler").reactivity()*1e5) << " pcm" << nl
-        << "    -> TFuel          = "
-        << (term("TFuel").reactivity()*1e5) << " pcm" << nl
-        << "    -> TClad          = "
-        << (term("TClad").reactivity()*1e5) << " pcm" << nl
-        << "    -> TCool          = "
-        << (term("TCool").reactivity()*1e5) << " pcm" << nl
-        << "    -> rhoCool        = "
-        << (term("rhoCool").reactivity()*1e5) << " pcm" << nl
-        << "    -> TStruct        = "
-        << (term("TStruct").reactivity()*1e5) << " pcm" << nl
-        << "    -> TStructMech    = "
-        << (term("TStructMech").reactivity()*1e5) << " pcm" << nl
-        << "    -> driveline      = "
-        << (term("driveline").reactivity()*1e5) << " pcm" << nl
-        << "    -> Boron          = "
-        << (term("boronReactivity").reactivity()*1e5) << " pcm"
-        << endl;
+    // One line per term of the flat keywords except GEM (printStates()),
+    // flushed after the last
+    for (const flatTerm& flat : flatTerms())
+    {
+        if (*flat.label)
+        {
+            Info<< "    -> " << paddedLabel(flat.label).c_str() << "= "
+                << (term(flat.name).reactivity()*1e5) << " pcm" << nl;
+        }
+    }
+    Info<< flush;
 
     // Terms of the block with names of their own. The format keeps the name
     // apart from "-> " and " = ", which the parsers of the lines above match
@@ -911,23 +885,23 @@ void Foam::neutronicsModels::pointKineticsFeedback::printStates() const
 
     if (GEM.active())
     {
-        Info<< "    -> GEM            = " << (GEM.reactivity()*1e5)
-            << " pcm" << endl;
+        Info<< "    -> " << paddedLabel("GEM").c_str() << "= "
+            << (GEM.reactivity()*1e5) << " pcm" << endl;
     }
 
-    Info<< "    TFuel = "
-        << term<fieldAverageFeedback>("TFuel").average() << " K" << nl
-        << "    TClad = "
-        << term<fieldAverageFeedback>("TClad").average() << " K" << nl
-        << "    TCool = "
-        << term<fieldAverageFeedback>("TCool").average() << " K" << nl
-        << "    rhoCool = "
-        << term<fieldAverageFeedback>("rhoCool").average() << " kg/m3" << nl
-        << "    TStruct = "
-        << term<fieldAverageFeedback>("TStruct").average() << " K" << nl
-        << "    TStructMech = "
-        << term<fieldAverageFeedback>("TStructMech").average() << " K" << nl
-        << "    driveline (T, exp) = " << driveline.average() << " K, "
+    // Averages of the linear terms, then the driveline line, which
+    // flushes
+    for (const flatTerm& flat : flatTerms())
+    {
+        if (*flat.unit)
+        {
+            Info<< "    " << flat.name << " = "
+                << term<fieldAverageFeedback>(flat.name).average() << " "
+                << flat.unit << nl;
+        }
+    }
+
+    Info<< "    driveline (T, exp) = " << driveline.average() << " K, "
         << driveline.expansion() << " m"
         << endl;
 

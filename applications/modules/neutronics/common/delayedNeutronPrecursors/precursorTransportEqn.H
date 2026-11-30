@@ -65,6 +65,8 @@ Description
     operator of the spatial solvers was moved
 
 \contribution
+    Brenton Holladay <brent10@tamu.edu>, Texas A&M University (USA):
+    continuity correction of the liquid-fuel precursor equations;
     Carlo Fiorina <carlo.fiorina@tamu.edu>, Texas A&M University (USA):
     one function for the liquid-fuel precursor operators
 

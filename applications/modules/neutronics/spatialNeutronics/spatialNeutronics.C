@@ -129,9 +129,9 @@ void Foam::solvers::spatialNeutronics::updateScatteringSource
     const List<List<PtrList<volScalarField>>>& sigmaFromToP =
         xs_.sigmaFromTo();
     const List<PtrList<volScalarField>>& sigmaFromTo = sigmaFromToP[0];
-    volScalarField& scatteringSourceExtra_ = scatteringSourceExtra();
+    volScalarField& scatteringSource = scatteringSourceExtra();
 
-    scatteringSourceExtra_ *= 0.0;
+    scatteringSource *= 0.0;
 
     forAll(flux_, energyJ)
     {
@@ -144,7 +144,7 @@ void Foam::solvers::spatialNeutronics::updateScatteringSource
               ? sigmaFromTo[energyI][energyJ]
               : sigmaFromTo[energyJ][energyI];
 
-            scatteringSourceExtra_ += sigmaS * flux_[energyJ];
+            scatteringSource += sigmaS * flux_[energyJ];
         }
     }
 }
@@ -157,6 +157,20 @@ void Foam::solvers::spatialNeutronics::updateLiquidFuelTransport()
         liquidFuelFields().correctFlux();
         liquidFuelFields().correctDiffusivity(xs_.ScNo(), rhoCool_);
     }
+}
+
+
+void Foam::solvers::spatialNeutronics::readAccelerationControls
+(
+    const dictionary& neutronTransport
+)
+{
+    integralPredictor_ =
+        neutronTransport.getOrDefault("integralPredictor", false);
+    implicitPredictor_ =
+        neutronTransport.getOrDefault("implicitPredictor", false);
+    aitkenAcceleration_ =
+        neutronTransport.getOrDefault("aitkenAcceleration", false);
 }
 
 
@@ -226,6 +240,30 @@ void Foam::solvers::spatialNeutronics::updateKeff(const scalar pTot)
     // keff_ is a copy of the reactorState entry: store the new value so
     // that reactorState is written with it
     reactorState_.set("keff", keff_);
+}
+
+
+Foam::tmp<Foam::fvMatrix<Foam::scalar>>
+Foam::solvers::spatialNeutronics::groupOperatorForSolve
+(
+    const label energyI
+) const
+{
+    if (eigenvalueNeutronics_)
+    {
+        return groupOperator(energyI);
+    }
+
+    return tmp<fvMatrix<scalar>>(groupMatrices_[energyI]);
+}
+
+
+Foam::tmp<Foam::volScalarField>
+Foam::solvers::spatialNeutronics::timeCoefficient(const label energyI) const
+{
+    return
+        (1-eigenvalueNeutronics_)*xs_.IV()[energyI]
+       /xs_.discFactor()[energyI];
 }
 
 
@@ -340,6 +378,59 @@ void Foam::solvers::spatialNeutronics::normalise(const scalar pTot)
     {
         fluxStar_[energyI] *= pTarget_ / pTot;
         flux_[energyI] = fluxStar_[energyI] / discFactor[energyI];
+    }
+}
+
+
+void Foam::solvers::spatialNeutronics::beforeIterations()
+{
+    // Update mapped fields
+    updateLiquidFuelTransport();
+    updateFissionSource();
+    updatePrecursors();
+
+    if (!eigenvalueNeutronics_)
+    {
+        if (integralPredictor_)
+        {
+            integralPredictor();
+        }
+        if (implicitPredictor_)
+        {
+            implicitPredictor();
+        }
+    }
+}
+
+
+void Foam::solvers::spatialNeutronics::setAlbedoFields(const label energyI)
+{
+    Dalbedo() = xs_.D()[energyI];
+}
+
+
+Foam::tmp<Foam::fvMatrix<Foam::scalar>>
+Foam::solvers::spatialNeutronics::groupOperator(const label) const
+{
+    NotImplemented;
+
+    return nullptr;
+}
+
+
+void Foam::solvers::spatialNeutronics::assembleGroupMatrices()
+{
+    if (eigenvalueNeutronics_)
+    {
+        return;
+    }
+
+    groupMatrices_.resize(xs_.energyGroups());
+
+    forAll(groupMatrices_, energyI)
+    {
+        setAlbedoFields(energyI);
+        groupMatrices_.set(energyI, groupOperator(energyI));
     }
 }
 

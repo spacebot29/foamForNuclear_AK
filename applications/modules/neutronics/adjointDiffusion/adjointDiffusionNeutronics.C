@@ -1,23 +1,23 @@
-/*---------------------------------------------------------------------------*\
-|       ______          _   __           ______                               |
-|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
-|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
-|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
-|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
-|    Copyright (C) 2015 - 2022 EPFL                                           |
-|                                                                             |
-|    Built on OpenFOAM v2512                                                  |
-|    Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.          |
--------------------------------------------------------------------------------
+/*--------------------------------------------------------------------------*\
+|       ______ ______ _   __    |                                            |
+|      / ____// ____// | / /    | foamForNuclear                             |
+|     / /_   / /_   /  |/ /     | Website: https://gitlab.com/foamForNuclear |
+|    / __/  / __/  / /|  /      |                                            |
+|   /_/    /_/    /_/ |_/       |                                            |
+|  Copyright (C) 2015 - 2022 EPFL                                            |
+|                                                                            |
+|  Built on OpenFOAM v2512                                                   |
+|  Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.           |
+------------------------------------------------------------------------------
 License
-    This file is part of GeN-Foam.
+    This file is part of foamForNuclear.
 
-    GeN-Foam is free software; you can redistribute it and/or modify it
+    foamForNuclear is free software; you can redistribute it and/or modify it
     under the terms of the GNU General Public License as published by the
     Free Software Foundation; either version 2 of the License, or (at your
     option) any later version.
 
-    GeN-Foam is distributed in the hope that it will be useful, but WITHOUT
+    foamForNuclear is distributed in the hope that it will be useful, but WITHOUT
     ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
     FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
     for more details.
@@ -94,9 +94,12 @@ void Foam::solvers::adjointDiffusionNeutronics::beforeIterations()
 }
 
 
-void Foam::solvers::adjointDiffusionNeutronics::assembleGroupMatrices()
+Foam::tmp<Foam::fvMatrix<Foam::scalar>>
+Foam::solvers::adjointDiffusionNeutronics::groupOperator
+(
+    const label energyI
+) const
 {
-    const PtrList<volScalarField>& IV = xs_.IV();
     const PtrList<volScalarField>& D = xs_.D();
     const PtrList<volScalarField>& nuSigmaEff = xs_.nuSigmaEff();
     const PtrList<volScalarField>& sigmaRemoval = xs_.sigmaRemoval();
@@ -104,39 +107,24 @@ void Foam::solvers::adjointDiffusionNeutronics::assembleGroupMatrices()
     const volScalarField& BetaTot = xs_.BetaTot();
     const PtrList<volScalarField>& discFactor = xs_.discFactor();
 
-    groupMatrices_.resize(xs_.energyGroups());
-
-    forAll(groupMatrices_, energyI)
-    {
-        Dalbedo() = D[energyI];
-        fluxStarAlbedo() *= 0.0;
-        groupMatrices_.set
+    return
+    (
+        fvm::ddt(timeCoefficient(energyI), fluxStar_[energyI])
+      - fvm::laplacian
         (
-            energyI,
-            new fvMatrix<scalar>
+            D[energyI]/discFactor[energyI],
+            fluxStar_[energyI]
+        )
+      - fvm::Sp
+        (
             (
-                fvm::ddt
-                (
-                    (1-eigenvalueNeutronics_)*IV[energyI]/discFactor[energyI],
-                    fluxStar_[energyI]
-                )
-              - fvm::laplacian
-                (
-                    D[energyI]/discFactor[energyI],
-                    fluxStar_[energyI]
-                )
-              - fvm::Sp
-                (
-                    (
-                        nuSigmaEff[energyI]/keff_*(1.0-BetaTot)
-                       *chiPrompt[energyI]*(1-eigenvalueNeutronics_)
-                      - sigmaRemoval[energyI]/discFactor[energyI]
-                    ),
-                    fluxStar_[energyI]
-                )
-            )
-        );
-    }
+                nuSigmaEff[energyI]/keff_*(1.0-BetaTot)
+               *chiPrompt[energyI]*(1-eigenvalueNeutronics_)
+              - sigmaRemoval[energyI]/discFactor[energyI]
+            ),
+            fluxStar_[energyI]
+        )
+    );
 }
 
 
@@ -145,29 +133,34 @@ void Foam::solvers::adjointDiffusionNeutronics::solveGroups
     scalar& neutroResidual
 )
 {
-    const PtrList<volScalarField>& D = xs_.D();
     const PtrList<volScalarField>& nuSigmaEff = xs_.nuSigmaEff();
     const PtrList<volScalarField>& chiPrompt = xs_.chiPrompt();
     const volScalarField& BetaTot = xs_.BetaTot();
     const PtrList<volScalarField>& discFactor = xs_.discFactor();
-    const volScalarField& scatteringSourceExtra_ = scatteringSourceExtra();
+    const volScalarField& scatteringSource = scatteringSourceExtra();
 
     neutroResidual = 0.0;
 
     forAll(flux_, energyI)
     {
-        Dalbedo() = D[energyI];
-        fluxStarAlbedo() *= 0.0;
+        setAlbedoFields(energyI);
         updateScatteringSource(energyI, true);
         adjointFlux_chiP_ -=
             chiPrompt[energyI]*flux_[energyI]*(1-eigenvalueNeutronics_);
 
+        // Operator of the group: assembled now in eigenvalue mode, the one
+        // of groupMatrices_ (copied) in transient mode
+        const tmp<fvMatrix<scalar>> tgroupOperator
+        (
+            groupOperatorForSolve(energyI)
+        );
+
         fvMatrix<scalar> neutroEq
         (
-            groupMatrices_[energyI]
+            tgroupOperator
           - adjointFlux_chiP_*(1.0-BetaTot)*nuSigmaEff[energyI]/keff_
           - 1/keff_*nuSigmaEff[energyI]*adjointPrec_beta_
-          - scatteringSourceExtra_
+          - scatteringSource
         );
 
         scalar initRes = neutroEq.solve().max().initialResidual();

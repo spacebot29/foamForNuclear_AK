@@ -1,23 +1,23 @@
-/*---------------------------------------------------------------------------*\
-|       ______          _   __           ______                               |
-|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
-|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
-|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
-|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
-|    Copyright (C) 2015 - 2022 EPFL                                           |
-|                                                                             |
-|    Built on OpenFOAM v2512                                                  |
-|    Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.          |
--------------------------------------------------------------------------------
+/*--------------------------------------------------------------------------*\
+|       ______ ______ _   __    |                                            |
+|      / ____// ____// | / /    | foamForNuclear                             |
+|     / /_   / /_   /  |/ /     | Website: https://gitlab.com/foamForNuclear |
+|    / __/  / __/  / /|  /      |                                            |
+|   /_/    /_/    /_/ |_/       |                                            |
+|  Copyright (C) 2015 - 2022 EPFL                                            |
+|                                                                            |
+|  Built on OpenFOAM v2512                                                   |
+|  Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.           |
+------------------------------------------------------------------------------
 License
-    This file is part of GeN-Foam.
+    This file is part of foamForNuclear.
 
-    GeN-Foam is free software; you can redistribute it and/or modify it
+    foamForNuclear is free software; you can redistribute it and/or modify it
     under the terms of the GNU General Public License as published by the
     Free Software Foundation; either version 2 of the License, or (at your
     option) any later version.
 
-    GeN-Foam is distributed in the hope that it will be useful, but WITHOUT
+    foamForNuclear is distributed in the hope that it will be useful, but WITHOUT
     ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
     FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
     for more details.
@@ -39,77 +39,60 @@ Class
     Foam::solvers::SNNeutronics
 
 Description
-    Subclass for SN neutronics (Discrete Ordinate).
+    Multi-group discrete-ordinates (SN) neutron transport solver.
     Reference publications [@FIORINA201524] [@FIORINA201515226].
 
-$$
-\begin{align}
-    \frac{1}{v_i} \frac{d \Omega_j \cdot \phi_{i,j}}{dt}
-        + \nabla \cdot (\Omega_j \cdot \phi_{i,j})
-        + \Sigma_{t,i} \phi_{i,j}
-    & = S_{i,j}^I + S_{i,j}^A + S_i^D
-        \quad \quad \forall i \wedge j \in [1; G] \times [1; M] \\
-    \frac{\partial C_k}{\partial t} + \nabla \cdot (\mathbf{u} C_k) & =
-        \frac{\beta_k}{k_{eff}} \sum_{i'=1}^G \nu \Sigma_{f,i'} \phi_{i'}
-        - \lambda_k C_k
-        \quad \forall k \in [1; N]
-\end{align}
-$$
+    For each energy group g and direction d of the quadrature set, the
+    angular flux \f$\psi_{g,d}\f$ satisfies
+    \f[
+        \frac{1}{v_g} \frac{\partial \psi_{g,d}}{\partial t}
+      + \nabla \cdot (\Omega_d \psi_{g,d}) + \Sigma_{t,g} \psi_{g,d}
+      = S^E_{g,d} + S^I_{g,d} + \chi_{d,g} \sum_k \lambda_k C_k
+    \f]
+    with the total cross section \f$\Sigma_{t,g}\f$ (removal plus in-group
+    scattering of moment 0), the extra-group and in-group scattering and
+    prompt fission sources \f$S^E\f$ and \f$S^I\f$ of SNScatteringSource
+    (scattering expanded in Legendre polynomials up to the
+    legendreMoments of the cross sections) and the precursors \f$C_k\f$ of
+    delayedNeutronPrecursors. The scalar flux of a group is the weighted
+    sum of its angular fluxes, with the weights of SNQuadrature normalised
+    to 1.
 
-with the external source:
+    The solver keeps its own sequence in correctPhysics(): the precursor
+    equations are solved once per call, before the outer iterations, and
+    at the first time step in eigenvalue mode the fluxes are normalised
+    after that precursor solve. In each outer iteration every group runs
+    inner iterations over all directions until their residual is below
+    innToOutTolerance times the outer residual or maxInnerIter iterations
+    are done.
 
-$$
-\begin{align}
-    S_{i,j}^I & = \sum_{i'=1}^G \sum_{j'=1}^M \omega_{j'} \phi_{i',j'} \left(
-        \frac{1}{k_{eff}} \nu \Sigma_{f,i'} \chi_{p,i} + \Sigma_{s,i' \rightarrow i}
-    \right) \\
-    S_{i,j}^A & = \sum_{i'=1}^G \sum_{j'=1}^M \omega_{j'} \phi_{i',j'} \Sigma_{s,i' \rightarrow i} \left(
-        \sum_{l=1}^p s_{i' \rightarrow i}^l \frac{2l+1}{2} P_l (\Omega_j \cdot \Omega_{j'})
-    \right) \\
-    S_i^D & = \chi_{d,i} \sum_k \lambda_k C_k
-\end{align}
-$$
+    Fields, besides those of spatialNeutronics (neutroSource and
+    delayedNeutroSource are written; there is no fluxStar<g>):
+    \table
+        Name                | Unit   | Read       | Written
+        angularFlux_<g>_<d> | 1/m2/s | if present | yes
+        facePhi             | m2     | no         | no
+    \endtable
 
-The anisotropic scattering terms are considered adopting a pth order Legendre
-polynomial expansion of the scattering cosine \f$ (\Omega_j \cdot \Omega_{j'}) \f$
+    Files read: constant/<region>/quadratureSet. fvSolution
+    neutronTransport, read at every call: aitkenAccelerationEigenvalue
+    (default false), innToOutTolerance (default 0.01) and maxInnerIter
+    (default 3).
 
-\vartable
-    \phi_{i,j}              | Neutron flux if the energy group i and direction j
-    C_k                     | Precursor k
-    S_{i,j}^I               | Isotropic source term
-    S_{i,j}^A               | Anisotropic source term
-    S_i^D                   | Delayed neutron source term
-    \Sigma_{t,i}            | Total cross-section of the energy group i
-    \nu \Sigma_{f,i'}       | Fission neutron production cross-sections of the energy group i'
-    \Sigma_{s,i' \rightarrow i} | Scattering cross-section from energy i' to energy i
-    k_{eff}                 | Multiplication factor
-    \chi_{p,i}              | Prompt emission neutrons emitted in the energy group i
-    \chi_{d,i}              | Delayed emission neutrons emitted in the energy group i
-    \lambda_k               | Decay constant of the precursor group k
-    \beta_k        | Delayed neutron fraction for the kth delayed neutron precursor group
-    \omega_{j'}             | Normalized quadrature weight associated to the direction \f$ \Omega_{j'} \f$
-    s_{i \rightarrow i'}^l  | lth Legendre coefficient of the scattering cross-section \f$ \Sigma_{s,i \rightarrow i'} \f$
-    P_l                     | lth Legendre polynomial
-    \mathbf{u}          | Fuel velocity
-    v_i                     | Average neutron velocity of the energy group i
-    \Omega_j                | Unit vector of the angular direction j
-\endvartable
-
-    The cross sections, the scalar fluxes flux<g>, defaultFlux, the fission
-    and delayed neutron sources (neutroSource and delayedNeutroSource, both
-    written), the precursors, the power and keff come from
-    spatialNeutronics. The solver keeps its own sequence in correctPhysics():
-    the precursor equations are solved once per call, before the outer
-    iterations, and at the first time step in eigenvalue mode the fluxes are
-    normalised after that precursor solve.
-
-\mainauthor of this file (and associated .C or included .H files):
-    Derived by Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;> (EPFL, Switzerland)
-    from the work of Manuele Aufiero, "DEVELOPMENT OF ADVANCED SIMULATION TOOLS FOR
-    CIRCULATING - FUEL NUCLEAR REACTORS", PhD Dissertation, Politecnico Di Milano
+\mainauthor
+    Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>,
+    EPFL (Switzerland): author of this file, SNNeutronics.C and the
+    acceleration snippet that it includes
+    (include/aitkenAccelerationEigenvalue.H), derived from the work of
+    Manuele Aufiero, "Development of advanced simulation tools for
+    circulating-fuel nuclear reactors", PhD dissertation, Politecnico di
+    Milano
 
 SourceFiles
     SNNeutronics.C
+
+\par Documentation
+    SNNeutronics.yaml
 
 \*---------------------------------------------------------------------------*/
 

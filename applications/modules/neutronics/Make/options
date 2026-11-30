@@ -4,6 +4,7 @@ EXE_INC = \
     -I./common/liquidFuelTransport \
     -I./common/delayedNeutronPrecursors \
     -I./common/groupFields \
+    -I./common/zoneMask \
     -I./spatialNeutronics \
     -I./diffusion \
     -I./diffusion/include \

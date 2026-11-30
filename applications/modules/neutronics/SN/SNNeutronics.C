@@ -1,23 +1,23 @@
-/*---------------------------------------------------------------------------*\
-|       ______          _   __           ______                               |
-|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
-|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
-|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
-|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
-|    Copyright (C) 2015 - 2022 EPFL                                           |
-|                                                                             |
-|    Built on OpenFOAM v2512                                                  |
-|    Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.          |
--------------------------------------------------------------------------------
+/*--------------------------------------------------------------------------*\
+|       ______ ______ _   __    |                                            |
+|      / ____// ____// | / /    | foamForNuclear                             |
+|     / /_   / /_   /  |/ /     | Website: https://gitlab.com/foamForNuclear |
+|    / __/  / __/  / /|  /      |                                            |
+|   /_/    /_/    /_/ |_/       |                                            |
+|  Copyright (C) 2015 - 2022 EPFL                                            |
+|                                                                            |
+|  Built on OpenFOAM v2512                                                   |
+|  Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.           |
+------------------------------------------------------------------------------
 License
-    This file is part of GeN-Foam.
+    This file is part of foamForNuclear.
 
-    GeN-Foam is free software; you can redistribute it and/or modify it
+    foamForNuclear is free software; you can redistribute it and/or modify it
     under the terms of the GNU General Public License as published by the
     Free Software Foundation; either version 2 of the License, or (at your
     option) any later version.
 
-    GeN-Foam is distributed in the hope that it will be useful, but WITHOUT
+    foamForNuclear is distributed in the hope that it will be useful, but WITHOUT
     ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
     FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
     for more details.
@@ -116,7 +116,7 @@ void Foam::solvers::SNNeutronics::solveGroups(scalar& neutroResidual)
     const PtrList<volScalarField>& IV = xs_.IV();
     const PtrList<volScalarField>& sigmaRemoval = xs_.sigmaRemoval();
     const PtrList<volScalarField>& chiDelayed = xs_.chiDelayed();
-    const volScalarField& delayedNeutroSource_ = delayedNeutroSource();
+    const volScalarField& delayedSource = delayedNeutroSource();
 
     neutroResidual = 0.0;
 
@@ -126,24 +126,42 @@ void Foam::solvers::SNNeutronics::solveGroups(scalar& neutroResidual)
         scalar innerResidual = 0.0;
         label innerIter = 0;
 
+        // Terms that are the same for all directions of the group, built
+        // once: time coefficient, total cross section (removal and in-group
+        // scattering) and delayed source. The time coefficient keeps the
+        // name of the expression it replaces, which forms the ddt scheme
+        // key; the other two are the Sp coefficient and a source. They are
+        // used through const references: an operator applied to a tmp
+        // itself would reuse (overwrite) its field
+        const tmp<volScalarField> ttimeCoeff
+        (
+            (1-eigenvalueNeutronics_)*IV[energyI]
+        );
+        const tmp<volScalarField> tsigmaTotal
+        (
+            sigmaRemoval[energyI] + scatteringSource_.selfScattering()
+        );
+        const tmp<volScalarField> tgroupDelayedSource
+        (
+            delayedSource * chiDelayed[energyI]
+        );
+        const volScalarField& timeCoeff = ttimeCoeff();
+        const volScalarField& sigmaTotal = tsigmaTotal();
+        const volScalarField& groupDelayedSource = tgroupDelayedSource();
+
         do
         {
             innerResidual = 0.0;
             forAll(angularFlux_[energyI], directionI)
             {
-                scatteringSource_.updateIntraSource
-                (
-                    energyI,
-                    directionI,
-                    keff_
-                );
+                scatteringSource_.updateIntraSource(directionI);
                 facePhi_ = facePhis_[directionI];
 
                 scalar localResidual = solve
                 (
                     fvm::ddt
                     (
-                        (1-eigenvalueNeutronics_)*IV[energyI],
+                        timeCoeff,
                         angularFlux_[energyI][directionI]
                     )
                   + fvm::div
@@ -154,14 +172,13 @@ void Foam::solvers::SNNeutronics::solveGroups(scalar& neutroResidual)
                     )
                   + fvm::Sp
                     (
-                        sigmaRemoval[energyI]
-                      + scatteringSource_.selfScattering(energyI),
+                        sigmaTotal,
                         angularFlux_[energyI][directionI]
                     )
                 ==
                     scatteringSource_.extraSource(directionI)
                   + scatteringSource_.intraSource(directionI)
-                  + delayedNeutroSource_ * chiDelayed[energyI]
+                  + groupDelayedSource
                 ).max().initialResidual();
 
                 innerResidual = max(innerResidual, localResidual);

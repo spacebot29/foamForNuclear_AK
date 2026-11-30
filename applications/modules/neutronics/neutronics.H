@@ -1,23 +1,23 @@
-/*---------------------------------------------------------------------------*\
-|       ______          _   __           ______                               |
-|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
-|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
-|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
-|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
-|    Copyright (C) 2015 - 2022 EPFL                                           |
-|                                                                             |
-|    Built on OpenFOAM v2512                                                  |
-|    Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.          |
--------------------------------------------------------------------------------
+/*--------------------------------------------------------------------------*\
+|       ______ ______ _   __    |                                            |
+|      / ____// ____// | / /    | foamForNuclear                             |
+|     / /_   / /_   /  |/ /     | Website: https://gitlab.com/foamForNuclear |
+|    / __/  / __/  / /|  /      |                                            |
+|   /_/    /_/    /_/ |_/       |                                            |
+|  Copyright (C) 2015 - 2022 EPFL                                            |
+|                                                                            |
+|  Built on OpenFOAM v2512                                                   |
+|  Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.           |
+------------------------------------------------------------------------------
 License
-    This file is part of GeN-Foam.
+    This file is part of foamForNuclear.
 
-    GeN-Foam is free software; you can redistribute it and/or modify it
+    foamForNuclear is free software; you can redistribute it and/or modify it
     under the terms of the GNU General Public License as published by the
     Free Software Foundation; either version 2 of the License, or (at your
     option) any later version.
 
-    GeN-Foam is distributed in the hope that it will be useful, but WITHOUT
+    foamForNuclear is distributed in the hope that it will be useful, but WITHOUT
     ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
     FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
     for more details.
@@ -36,37 +36,65 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::neutronics
-
-Group
-    none
+    Foam::solvers::neutronics
 
 Description
-    Base class for neutronic models.
+    Abstract base class of the neutronics solvers of a neutronics region:
+    keff and target power, power densities, one-group flux, the fields
+    mapped from the other regions for the cross sections and the reactivity
+    feedback, the albedo work fields of the albedoSP3 boundary condition,
+    the liquid-fuel fields, the time-step limit from the power change, the
+    mesh deformation and the baffle-less copies of the mapped fields.
     Reference publications [@FIORINA201524] [@FIORINA201515226].
 
-Usage
+    Files read: constant/<region>/neutronicsProperties (eigenvalueNeutronics,
+    externalSourceNeutronics, liquidFuel; default false each),
+    constant/<region>/externalSource (externalSourceModulationTimeProfile;
+    optional) and <time>/uniform/reactorState (keff, power; default 1 each;
+    written). The regionsDict entries meshDeformation and mappings are read
+    at every call of deformMesh() and correctBaffleLessFields().
 
-    In the neutronicsProperties file, for keff calculation in a critical
-    reactor:
+    Fields, registered on the mesh of the neutronics region:
+    \table
+        Name                  | Unit    | Read       | Written
+        powerDensity          | W/m3    | if present | yes
+        secondaryPowerDensity | W/m3    | if present | yes
+        oneGroupFlux          | 1/m2/s  | if present | yes
+        TFuel, TClad, TCool   | K       | if present | yes
+        rhoCool               | kg/m3   | if present | yes
+        TStruct, TStructMech  | K       | if present | yes
+        Dalbedo               | m       | no         | no
+        fluxStarAlbedo        | 1/m2/s  | no         | no
+    \endtable
+
+Usage
+    In constant/<region>/neutronicsProperties, for keff calculation in a
+    critical reactor:
     \verbatim
         eigenvalueNeutronics        true;
     \endverbatim
 
-    For a subcritical reactor driven by an external neutron source (only for
-    diffusionNeutronics sub-solver):
+    For a subcritical reactor driven by an external neutron source
+    (diffusionNeutronics and pointKineticNeutronics):
     \verbatim
         eigenvalueNeutronics        false;
         externalSourceNeutronics    true;
     \endverbatim
 
+\mainauthor
+    Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>,
+    EPFL (Switzerland): author of this file and of neutronics.C
 
-\mainauthor of this file (and associated .C or included .H files):
-    Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>, EPFL (Swizerland)
+\contribution
+    Carlo Fiorina <carlo.fiorina@tamu.edu>, Texas A&M University (USA):
+    albedo work fields, liquid-fuel fields and time-step limit shared by
+    the solvers
 
 SourceFiles
     neutronics.C
 
+\par Documentation
+    neutronics.yaml
 
 \*---------------------------------------------------------------------------*/
 
@@ -86,9 +114,9 @@ SourceFiles
 
 namespace Foam
 {
-
 namespace solvers
 {
+
 /*---------------------------------------------------------------------------*\
                           Class neutronics Declaration
 \*---------------------------------------------------------------------------*/
@@ -98,91 +126,113 @@ class neutronics
     public solver,
     public IOdictionary
 {
-
 protected:
 
-    //- Dictionary from which keff, power are read
-    IOdictionary reactorState_;
+    // Protected Data
 
-    //- k effective
-    scalar keff_;
+        //- State of the reactor "reactorState" (keff, power and the
+        //  solver states), in <time>/uniform; read if present, written
+        IOdictionary reactorState_;
 
-    //- Target power
-    scalar pTarget_;
+        //- Effective multiplication factor [-], reactorState keff
+        //  (default 1)
+        scalar keff_;
 
-    //- Old total power
-    scalar pTotOld_;
+        //- Target power [W], reactorState power (default 1)
+        scalar pTarget_;
 
-    //- Fuel power density
-    volScalarField powerDensity_;
+        //- Total power [W] at the start of the last call, before its
+        //  solve; maxDeltaT() compares the power after the call with it
+        scalar pTotOld_;
 
-    //- Power density for for powerStructure, in case of liquid
-    //  fuel, or for liquid, in case of solid fuel
-    volScalarField secondaryPowerDensity_;
+        //- Fuel power density "powerDensity" [W/m3]; read if present,
+        //  written
+        volScalarField powerDensity_;
 
-    //- One group averaged neutron flux
-    volScalarField oneGroupFlux_;
+        //- Power density "secondaryPowerDensity" [W/m3] of the structures
+        //  with liquid fuel, or of the liquid with solid fuel; read if
+        //  present, written
+        volScalarField secondaryPowerDensity_;
 
-    //- Mapped fuel temperature field from thermal-hydraulics
-    volScalarField TFuel_;
+        //- One-group flux "oneGroupFlux" [1/m2/s] (spatial solvers: sum of
+        //  the group fluxes); read if present, written
+        volScalarField oneGroupFlux_;
 
-    //- Mapped cladding temperature field from thermal-hydraulics
-    volScalarField TClad_;
+        //- Fuel temperature "TFuel" [K], mapped from thermal-hydraulics;
+        //  read if present, written
+        volScalarField TFuel_;
 
-    //- Mapped coolant temperature field from thermal-hydraulics
-    volScalarField TCool_;
+        //- Cladding temperature "TClad" [K], mapped from thermal-hydraulics;
+        //  read if present, written
+        volScalarField TClad_;
 
-    //- Mapped coolant density field from thermal-hydraulics
-    volScalarField rhoCool_;
+        //- Coolant temperature "TCool" [K], mapped from thermal-hydraulics;
+        //  read if present, written
+        volScalarField TCool_;
 
-    //- This is also used to compute TDriveline
-    volScalarField TStruct_;
+        //- Coolant density "rhoCool" [kg/m3], mapped from
+        //  thermal-hydraulics; read if present, written
+        volScalarField rhoCool_;
 
-    //- Mapped structure temprature field from thermal-mechanics
-    volScalarField TStructMech_;
+        //- Structure temperature "TStruct" [K], mapped from
+        //  thermal-hydraulics, also used for the driveline temperature;
+        //  read if present, written
+        volScalarField TStruct_;
 
-    //- Diffusion coefficient [m] read by the albedoSP3 boundary condition
-    //  (diffCoeffName Dalbedo). Diffusion, SP3 and adjoint set it before
-    //  each group operator is assembled or solved; point kinetics creates
-    //  it only so that flux<g> files with albedoSP3 patches can be read
-    //  (value 1 m, never updated). Registered, not read, not written; not
-    //  created for SN
-    autoPtr<volScalarField> DalbedoPtr_;
+        //- Structure temperature "TStructMech" [K], mapped from
+        //  thermo-mechanics; read if present, written
+        volScalarField TStructMech_;
 
-    //- Other SP3 flux moment [1/m2/s] read by the albedoSP3 boundary
-    //  condition (zero for diffusion and adjoint), set with Dalbedo (point
-    //  kinetics: created for the same reason as Dalbedo, never updated).
-    //  Registered, not read, not written; not created for SN
-    autoPtr<volScalarField> fluxStarAlbedoPtr_;
+        //- Diffusion coefficient [m] read by the albedoSP3 boundary
+        //  condition (diffCoeffName Dalbedo). Diffusion, SP3 and adjoint
+        //  set it before each group operator is assembled or solved; point
+        //  kinetics creates it only so that flux<g> files with albedoSP3
+        //  patches can be read (value 1 m, never updated). Registered, not
+        //  read, not written; not created for SN
+        autoPtr<volScalarField> DalbedoPtr_;
 
-    //- Liquid-fuel fields U, alpha, alphat, mu, phi and diffCoeffPrec;
-    //  empty for solid fuel. Created by createLiquidFuelTransport()
-    autoPtr<neutronicsModels::liquidFuelTransport> liquidFuelTransport_;
+        //- Other SP3 flux moment [1/m2/s] read by the albedoSP3 boundary
+        //  condition, set with Dalbedo by SP3; diffusion, adjoint and point
+        //  kinetics never update it (zero for diffusion and adjoint; point
+        //  kinetics creates it for the same reason as Dalbedo). Registered,
+        //  not read, not written; not created for SN
+        autoPtr<volScalarField> fluxStarAlbedoPtr_;
 
-    //- Solver residual
-    scalar residual_;
+        //- Liquid-fuel fields U, alpha, alphat, mu, phi and diffCoeffPrec;
+        //  empty for solid fuel. Created by createLiquidFuelTransport()
+        autoPtr<neutronicsModels::liquidFuelTransport> liquidFuelTransport_;
 
-    //- Eigenvalue flag
-    const bool eigenvalueNeutronics_;
+        //- Largest initial residual [-] of the linear solves of the last
+        //  call; 0 for point kinetics, which does not set it
+        scalar residual_;
 
-    //- External source flag
-    const bool externalSourceNeutronics_;
+        //- neutronicsProperties eigenvalueNeutronics (default false):
+        //  keff calculation instead of a transient
+        const bool eigenvalueNeutronics_;
 
-    //- Liquid fuel (e.g. true for MSRs)
-    const bool liquidFuel_;
+        //- neutronicsProperties externalSourceNeutronics (default false):
+        //  external neutron source (diffusion and point kinetics)
+        const bool externalSourceNeutronics_;
 
-    //- maxDeltaT() applies no power-variation limit while the time is not
-    //  larger than the deltaT of controlDict (set by diffusionNeutronics)
-    bool maxDeltaTFirstStepGuard_;
+        //- neutronicsProperties liquidFuel (default false): precursors
+        //  carried by the fuel (e.g. molten-salt reactors)
+        const bool liquidFuel_;
 
-    //-
-    pointField originalPoints_;
+        //- maxDeltaT() applies no power-variation limit while the time is
+        //  not larger than the deltaT of controlDict (set by
+        //  diffusionNeutronics)
+        bool maxDeltaTFirstStepGuard_;
 
-    //- External source file
-    IOdictionary externalSource_;
+        //- Mesh points [m] at construction; deformMesh() moves the mesh to
+        //  these points plus the displacement and leaves them unchanged
+        pointField originalPoints_;
 
-    //- Source modulation time profile
-    timeProfile externalSourceModulationTimeProfile_;
+        //- Dictionary constant/<region>/externalSource; read if present
+        IOdictionary externalSource_;
+
+        //- Modulation factor [-] of the external source in time,
+        //  externalSourceModulationTimeProfile of externalSource
+        timeProfile externalSourceModulationTimeProfile_;
 
 
     // Protected Member Functions
@@ -223,20 +273,13 @@ protected:
         }
 
 
-private:
-
-    //- Disallow default bitwise copy construct
-    neutronics(const neutronics&);
-
-    //- Disallow default bitwise assignment
-    void operator=(const neutronics&);
-
 public:
 
     //- Runtime type information
     TypeName("neutronics")
 
-    //- Constructors
+
+    // Constructors
 
         //- Construct from mesh. albedoFields: create the work fields
         //  Dalbedo and fluxStarAlbedo of the albedoSP3 boundary condition
@@ -244,18 +287,27 @@ public:
         //  with albedoSP3 patches is read (false for SN)
         neutronics(dynamicFvMesh& mesh, const bool albedoFields);
 
+        //- No copy construct
+        neutronics(const neutronics&) = delete;
+
+        //- No copy assignment
+        void operator=(const neutronics&) = delete;
+
+
     //- Destructor
-        virtual ~neutronics(){}
+    virtual ~neutronics() = default;
 
-    //- Member Functions
 
-        //- Return fluxes
+    // Member Functions
+
+        //- Neutron flux [1/m2/s] per energy group
         virtual const PtrList<volScalarField>& fluxes() const = 0;
 
-        //- Return precursors
+        //- Delayed neutron precursors per precursor group (units of the
+        //  solver)
         virtual const PtrList<volScalarField>& precursors() const = 0;
 
-        //- Return power
+        //- Total power [W]
         virtual scalar power() const = 0;
 
         //- Maximum time step [s]: maxDeltaT of controlDict, limited so that
@@ -264,52 +316,69 @@ public:
         //  20 %
         virtual scalar maxDeltaT() override;
 
-        virtual void correctBaffleLessFields();
+        //- Copy the fields that controlDict removeBaffles and the regionsDict
+        //  mappings list into their baffle-less copies
+        virtual void correctBaffleLessFields() override;
 
+        //- Copy the field fieldName of type Type, if it exists on this mesh,
+        //  into its copy "<fieldName>.baffleLess" on baffleLessMesh
         template<class Type>
-        void correctBaffleLessField(word fieldName, fvMesh& baffleLessMesh);
+        void correctBaffleLessField
+        (
+            const word& fieldName,
+            fvMesh& baffleLessMesh
+        );
 
-        virtual void deformMesh();
+        //- Move the mesh points to originalPoints_ plus the displacement
+        //  field of the regionsDict meshDeformation entry of this region,
+        //  if there is one
+        virtual void deformMesh() override;
 
-
-        //- Required to remove "abstractedness" from IOdictionary
-        virtual bool writeData(Ostream& os) const
+        //- Write nothing: required by IOdictionary
+        virtual bool writeData(Ostream& os) const override
         {
             return os.good();
         }
 
 
-        //- Access
+    // Access
 
-            virtual scalar keff() const
-            {
-                return keff_;
-            }
+        //- Effective multiplication factor [-]
+        virtual scalar keff() const
+        {
+            return keff_;
+        }
 
-            const volScalarField& powerDensity() const
-            {
-                return powerDensity_;
-            }
+        //- Fuel power density [W/m3]
+        const volScalarField& powerDensity() const
+        {
+            return powerDensity_;
+        }
 
-            const volScalarField& secondaryPowerDensity() const
-            {
-                return secondaryPowerDensity_;
-            }
+        //- Secondary power density [W/m3]
+        const volScalarField& secondaryPowerDensity() const
+        {
+            return secondaryPowerDensity_;
+        }
 
-            bool eigenvalue() const
-            {
-                return eigenvalueNeutronics_;
-            }
+        //- Whether this is a keff calculation (eigenvalueNeutronics)
+        bool eigenvalue() const
+        {
+            return eigenvalueNeutronics_;
+        }
 
-            virtual scalar getResidual()
-            {
-                return residual_;
-            };
+        //- Largest initial residual [-] of the linear solves of the last
+        //  call; 0 for point kinetics
+        virtual scalar getResidual() override
+        {
+            return residual_;
+        }
 };
 
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-} //End namespace solvers
+
+} // End namespace solvers
 } // End namespace Foam
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

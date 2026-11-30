@@ -1,23 +1,23 @@
-/*---------------------------------------------------------------------------*\
-|       ______          _   __           ______                               |
-|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
-|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
-|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
-|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
-|    Copyright (C) 2015 - 2022 EPFL                                           |
-|                                                                             |
-|    Built on OpenFOAM v2512                                                  |
-|    Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.          |
--------------------------------------------------------------------------------
+/*--------------------------------------------------------------------------*\
+|       ______ ______ _   __    |                                            |
+|      / ____// ____// | / /    | foamForNuclear                             |
+|     / /_   / /_   /  |/ /     | Website: https://gitlab.com/foamForNuclear |
+|    / __/  / __/  / /|  /      |                                            |
+|   /_/    /_/    /_/ |_/       |                                            |
+|  Copyright (C) 2015 - 2022 EPFL                                            |
+|                                                                            |
+|  Built on OpenFOAM v2512                                                   |
+|  Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.           |
+------------------------------------------------------------------------------
 License
-    This file is part of GeN-Foam.
+    This file is part of foamForNuclear.
 
-    GeN-Foam is free software; you can redistribute it and/or modify it
+    foamForNuclear is free software; you can redistribute it and/or modify it
     under the terms of the GNU General Public License as published by the
     Free Software Foundation; either version 2 of the License, or (at your
     option) any later version.
 
-    GeN-Foam is distributed in the hope that it will be useful, but WITHOUT
+    foamForNuclear is distributed in the hope that it will be useful, but WITHOUT
     ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
     FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
     for more details.
@@ -182,7 +182,7 @@ void Foam::solvers::pointKineticNeutronics::solveSolidFuel()
     // Power fields of other regions, by change in total power
     scaler_.scaleOtherRegions(mesh_.time(), powerDensityScaleFactor);
 
-    Info << endl << "pointKinetics: " << endl;
+    Info<< endl << "pointKinetics: " << endl;
     printInfo();
 }
 
@@ -310,10 +310,10 @@ void Foam::solvers::pointKineticNeutronics::solveLiquidFuel()
         totalReactivity_ = feedback_.reactivity(precEquilibriumReactivity_);
     }
 
-    Info << "Beta[pcm] =  " << prke_.beta()*1e+5 << nl << endl;
-    Info << "liquidFuelBeta[pcm] =  " << liquid_->beta()*1e+5 << nl << endl;
-    Info << "precEquilibriumReactivity[pcm] =  "
-         << precEquilibriumReactivity_*1e+5 << nl << endl;
+    Info<< "Beta[pcm] =  " << prke_.beta()*1e+5 << nl << endl;
+    Info<< "liquidFuelBeta[pcm] =  " << liquid_->beta()*1e+5 << nl << endl;
+    Info<< "precEquilibriumReactivity[pcm] =  "
+        << precEquilibriumReactivity_*1e+5 << nl << endl;
 
     // Iterate precursors and power till sufficiently small prec residual
     liquid_->solveTransient
@@ -343,7 +343,7 @@ void Foam::solvers::pointKineticNeutronics::solveLiquidFuel()
     // solve
     setRestartState();
 
-    Info << endl << "pointKinetics: " << endl;
+    Info<< endl << "pointKinetics: " << endl;
     printInfo();
 }
 
@@ -633,7 +633,7 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
         }
 
         energyGroups_ =
-            nuclearData_.lookupOrDefault<scalar>("energyGroups", 1);
+            nuclearData_.getOrDefault<scalar>("energyGroups", 1);
 
         for (int i = 0; i < energyGroups_; i++)
         {

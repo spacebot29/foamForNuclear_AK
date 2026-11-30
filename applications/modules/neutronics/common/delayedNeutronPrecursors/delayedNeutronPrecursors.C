@@ -56,7 +56,6 @@ Foam::neutronicsModels::delayedNeutronPrecursors::delayedNeutronPrecursors
     const bool eigenvalue
 )
 :
-    mesh_(mesh),
     xs_(xs),
     transport_(transport),
     timeFactor_(eigenvalue ? 0 : 1),

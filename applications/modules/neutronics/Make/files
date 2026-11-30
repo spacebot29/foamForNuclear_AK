@@ -2,6 +2,7 @@ neutronics.C
 common/liquidFuelTransport/liquidFuelTransport.C
 common/delayedNeutronPrecursors/delayedNeutronPrecursors.C
 common/groupFields/groupFields.C
+common/zoneMask/zoneMask.C
 spatialNeutronics/spatialNeutronics.C
 
 diffusion/diffusionNeutronics.C
