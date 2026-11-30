@@ -1,0 +1,16 @@
+description: |-
+  Base class of the spatial neutronics solvers: cross sections, the
+  fields ``defaultFlux``, ``flux<g>`` and ``fluxStar<g>`` (read if present
+  and written), the explicit sources, the delayed neutron precursors, and
+  the solve sequence of one call.
+  At each call the solver updates the cross sections, reads the controls
+  of the ``neutronTransport`` dictionary of ``fvSolution``
+  (``neutronIterationResidual``, default 1e-5; ``maxNeutronIterations``,
+  default 10), then iterates over the group equations and the precursor
+  equations until the largest initial residual of the group solves is
+  below ``neutronIterationResidual`` or ``maxNeutronIterations`` is
+  reached (one iteration in eigenvalue mode), and finally computes the
+  power densities, the total power and, in eigenvalue mode, keff.
+  Internal class, not selected by the user.
+
+options: []

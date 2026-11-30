@@ -53,12 +53,7 @@ SourceFiles
 #ifndef SP3Neutronics_H
 #define SP3Neutronics_H
 
-#include "neutronics.H"
-#include "neutronicsXS.H"
-#include "delayedNeutronPrecursors.H"
-#include "fvc.H"
-#include "fvMatrices.H"
-#include "dynamicFvMesh.H"
+#include "spatialNeutronics.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -74,9 +69,18 @@ namespace solvers
 
 class SP3Neutronics
 :
-    public neutronics
+    public spatialNeutronics
 {
     // Private Data
+
+        //- Template of fluxStar2_ "defaultFlux2" [1/m2/s]; must be read,
+        //  written
+        volScalarField defaultFlux2_;
+
+        //- Second moment times discontinuity factor "fluxStar2<g>"
+        //  [1/m2/s], unknown of the second-moment equations; read if
+        //  present, written
+        PtrList<volScalarField> fluxStar2_;
 
         //- integralPredictor of fvSolution neutronTransport (default
         //  false), read at every call
@@ -86,55 +90,62 @@ class SP3Neutronics
         //  false), read at every call
         bool implicitPredictor_ = false;
 
-        //- Zeroth-moment group operators of the current call (time
-        //  derivative, leakage, removal), assembled before the inner
-        //  iterations and freed after them
-        PtrList<fvMatrix<scalar>> groupMatrices_;
+        //- aitkenAcceleration of fvSolution neutronTransport (default
+        //  false), read at every call; SP3 ignores it and warns at the
+        //  first time step
+        bool aitkenAcceleration_ = false;
 
 
     // Private Member Functions
 
-        //- Read the predictor flags of fvSolution neutronTransport (the
-        //  aitkenAcceleration warning is printed by correctPhysics())
-        void readControls(const dictionary& neutronTransport);
-
-        //- Fission source neutroSource_ [1/m3/s], sum over the groups of
-        //  nuSigmaEff*flux (include/initializeNeutroSource.H)
-        void updateFissionSource();
-
-        //- Delayed neutron source delayedNeutroSource_ [1/m3/s], sum over
-        //  the precursor groups of lambda*prec
-        void updateDelayedSource();
-
-        //- In-scatter source scatteringSourceExtra_ [1/m3/s] of group
-        //  energyI from the other groups (include/calcScatteringSource.H)
-        void updateScatteringSource(const label energyI);
-
-        //- Solve the precursor equations with the fission source, then
-        //  update the delayed neutron source
-        void updatePrecursors();
+        //- Read the predictor flags and aitkenAcceleration of fvSolution
+        //  neutronTransport
+        virtual void readControls
+        (
+            const dictionary& neutronTransport
+        ) override;
 
         //- Scalar flux [1/m2/s] of group energyI from the two moments,
         //  (fluxStar - 2 fluxStar2)/discFactor
         tmp<volScalarField> scalarFlux(const label energyI) const;
 
+        //- Scalar fluxes from the two moments: flux = scalarFlux
+        virtual void updateFluxes() override;
+
         //- Scale fluxStar_ and fluxStar2_ by pTarget_/pTot, for the total
         //  power pTot [W], and set flux_ to the scalar flux
-        void normalise(const scalar pTot);
+        virtual void normalise(const scalar pTot) override;
 
-        //- Assemble the zeroth-moment group operators of this call in
-        //  groupMatrices_
-        void assembleGroupMatrices();
+        //- Liquid-fuel transport, fission source, precursors and delayed
+        //  source, then the predictors of the fluxes in transient mode
+        virtual void beforeIterations() override;
+
+        //- Assemble the zeroth-moment group operators of this call (time
+        //  derivative, leakage, removal) in groupMatrices_
+        virtual void assembleGroupMatrices() override;
 
         //- One inner iteration: for each group, the zeroth-moment equation
         //  and then the second-moment equation, each solved twice with the
         //  explicit sources; neutroResidual is set to the largest initial
         //  residual of the first solves
-        void solveGroups(scalar& neutroResidual);
+        virtual void solveGroups(scalar& neutroResidual) override;
 
-        //- Update keff_ from the total power pTot [W] and the target power
-        //  (include/calcKeff.H)
-        void updateKeff(const scalar pTot);
+        //- Log line "neutroResidual (neutroIter: <n>): <r> after Aitken
+        //  no: 0" (SP3 applies no Aitken extrapolation)
+        virtual void printIterationResidual
+        (
+            const label neutroIter,
+            const scalar neutroResidual
+        ) const override;
+
+        //- Log line "Final neutroResidual at neutroIter no <n>: <r> -
+        //  pow:<P>"
+        virtual void printFinalResidual
+        (
+            const label neutroIter,
+            const scalar neutroResidual,
+            const scalar pTot
+        ) const override;
 
         //- Integral predictor of the fluxes, at every call in transient
         //  mode (SP3/include/integralPredictorSP3.H)
@@ -143,58 +154,6 @@ class SP3Neutronics
         //- Implicit predictor of the fluxes, at every call in transient
         //  mode (SP3/include/implicitPredictorSP3.H)
         void implicitPredictor();
-
-        //- No copy construct
-        SP3Neutronics(const SP3Neutronics&) = delete;
-
-        //- No copy assignment
-        void operator=(const SP3Neutronics&) = delete;
-
-
-protected:
-
-    // Protected Data
-
-        //- Cross sections
-        neutronicsModels::neutronicsXS xs_;
-
-        //- Scalar neutron flux "flux<g>" [1/m2/s] per energy group; read if
-        //  present, written
-        PtrList<volScalarField> flux_;
-
-        //- Zeroth moment times discontinuity factor "fluxStar<g>"
-        //  [1/m2/s], unknown of the zeroth-moment equations; read if
-        //  present, written
-        PtrList<volScalarField> fluxStar_;
-
-        //- Second moment times discontinuity factor "fluxStar2<g>"
-        //  [1/m2/s], unknown of the second-moment equations; read if
-        //  present, written
-        PtrList<volScalarField> fluxStar2_;
-
-        //- Template of flux_ and fluxStar_ "defaultFlux" [1/m2/s]; must be
-        //  read, written
-        volScalarField defaultFlux_;
-
-        //- Template of fluxStar2_ "defaultFlux2" [1/m2/s]; must be read,
-        //  written
-        volScalarField defaultFlux2_;
-
-        //- Fission source "neutroSource" [1/m3/s]; not read, not written
-        volScalarField neutroSource_;
-
-        //- Delayed neutron source "delayedNeutroSource" [1/m3/s]; not
-        //  read, not written
-        volScalarField delayedNeutroSource_;
-
-        //- In-scatter source of the current group from the other groups
-        //  "scatteringSourceExtra" [1/m3/s]; not read, not written
-        volScalarField scatteringSourceExtra_;
-
-        //- Delayed neutron precursors: defaultPrec, precStar<k> and
-        //  prec<k> [1/m3], created at the end of the member
-        //  initialisation, before the fields of the constructor body
-        neutronicsModels::delayedNeutronPrecursors precursors_;
 
 
 public:
@@ -208,6 +167,12 @@ public:
         //- Construct from the mesh of the neutronics region
         explicit SP3Neutronics(dynamicFvMesh& mesh);
 
+        //- No copy construct
+        SP3Neutronics(const SP3Neutronics&) = delete;
+
+        //- No copy assignment
+        void operator=(const SP3Neutronics&) = delete;
+
 
     //- Destructor
     virtual ~SP3Neutronics() = default;
@@ -215,37 +180,9 @@ public:
 
     // Member Functions
 
-        //- Return fluxes
-        virtual const PtrList<volScalarField>& fluxes() const override
-        {
-            return flux_;
-        }
-
-        //- Return precursors
-        virtual const PtrList<volScalarField>& precursors() const override
-        {
-            return precursors_.prec();
-        }
-
-        //- Return power
-        virtual scalar power() const override
-        {
-            scalar pTot = 0;
-
-            forAll(flux_, energyI)
-            {
-                pTot += fvc::domainIntegrate
-                (
-                    flux_[energyI] * xs_.sigmaPow()[energyI]
-                ).value();
-            }
-            return pTot;
-        }
-
-        //- Solve the neutronics of one call: inner iterations over the
-        //  zeroth- and second-moment group equations and the precursor
-        //  equations, then power densities, keff in eigenvalue mode and
-        //  the one-group flux
+        //- Solve the neutronics of one call: the sequence of
+        //  spatialNeutronics, with the warning that aitkenAcceleration is
+        //  ignored after the controls are read
         virtual void correctPhysics() override;
 };
 

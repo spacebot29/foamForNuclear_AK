@@ -1,0 +1,433 @@
+/*--------------------------------------------------------------------------*\
+|       ______ ______ _   __    |                                            |
+|      / ____// ____// | / /    | foamForNuclear                             |
+|     / /_   / /_   /  |/ /     | Website: https://gitlab.com/foamForNuclear |
+|    / __/  / __/  / /|  /      |                                            |
+|   /_/    /_/    /_/ |_/       |                                            |
+|  Copyright (C) 2015 - 2022 EPFL                                            |
+|                                                                            |
+|  Built on OpenFOAM v2512                                                   |
+|  Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.           |
+------------------------------------------------------------------------------
+License
+    This file is part of foamForNuclear.
+
+    foamForNuclear is free software; you can redistribute it and/or modify it
+    under the terms of the GNU General Public License as published by the
+    Free Software Foundation; either version 2 of the License, or (at your
+    option) any later version.
+
+    foamForNuclear is distributed in the hope that it will be useful, but WITHOUT
+    ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
+    FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
+    for more details.
+
+    This offering is not approved or endorsed by the OpenFOAM Foundation nor
+    OpenCFD Limited, producer and distributor of the OpenFOAM(R)software via
+    www.openfoam.com, and owner of the OPENFOAM(R) and OpenCFD(R) trademarks.
+
+    This particular snippet of code is developed according to the developer's
+    knowledge and experience in OpenFOAM. The users should be aware that
+    there is a chance of bugs in the code, though we've thoroughly test it.
+    The source code may not be in the OpenFOAM coding style, and it might not
+    be making use of inheritance of classes to full extent.
+
+    You should have received a copy of the GNU General Public License
+    along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
+
+Class
+    Foam::solvers::spatialNeutronics
+
+Description
+    Abstract base class of the spatial neutronics solvers: cross sections,
+    flux fields, explicit sources, delayed neutron precursors, power and
+    keff, and the solve sequence of one call of correctPhysics():
+
+    - old power (time-step control), XS update, controls of fvSolution
+      neutronTransport (neutronIterationResidual, default 1e-5;
+      maxNeutronIterations, default 10; solver flags in readControls());
+    - fluxes from their moments (updateFluxes()), normalised to the target
+      power at the first time step in eigenvalue mode;
+    - solver steps before the inner iterations (beforeIterations()) and
+      the group operators of the call (assembleGroupMatrices());
+    - inner iterations: group equations (solveGroups()) and precursors
+      (updatePrecursors()), until the largest initial residual of the
+      group solves is below neutronIterationResidual or
+      maxNeutronIterations is reached; one iteration in eigenvalue mode;
+    - power densities and total power; in eigenvalue mode keff from the
+      total and target powers, fluxes normalised to the target power and
+      discontinuity factors adjusted; total power in reactorState;
+      one-group flux.
+
+    Fields, registered on the mesh of the neutronics region (name prefix
+    "adjoint" for the adjoint solver: adjointDefaultFlux, adjointFlux<g>,
+    adjointFluxStar<g>):
+    \table
+        Name                  | Unit    | Read       | Written
+        defaultFlux           | 1/m2/s  | must       | yes
+        flux<g>               | 1/m2/s  | if present | yes
+        fluxStar<g>           | 1/m2/s  | if present | yes
+        neutroSource          | 1/m3/s  | no         | sourceWrite
+        delayedNeutroSource   | 1/m3/s  | no         | sourceWrite
+        scatteringSourceExtra | 1/m3/s  | no         | no
+    \endtable
+
+    flux<g> and fluxStar<g> are copies of defaultFlux unless their files
+    exist. Each solver creates only the fields it uses (fieldOptions). The
+    precursor fields belong to delayedNeutronPrecursors.
+
+\mainauthor
+    Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>,
+    EPFL (Switzerland); Thomas Guilbaud <thomas.guilbaud@epfl.ch>,
+    EPFL/Transmutex SA (Switzerland): authors of the diffusion solver and
+    of include/initializeNeutroSource.H, include/calcScatteringSource.H and
+    include/calcKeff.H, from which the solve sequence, the shared fields,
+    the source updates and updateKeff() were moved;
+    Jun Shi <junshi@berkeley.edu> (equations) and Carlo Fiorina (coding):
+    authors of the adjoint diffusion solver, from which weightedFluxSum()
+    and the transposed scattering source were moved
+
+\contribution
+    Carlo Fiorina <carlo.fiorina@tamu.edu>, Texas A&M University (USA):
+    one solve sequence for the spatial solvers
+
+SourceFiles
+    spatialNeutronics.C
+
+\par Documentation
+    spatialNeutronics.yaml
+
+\*---------------------------------------------------------------------------*/
+
+#ifndef spatialNeutronics_H
+#define spatialNeutronics_H
+
+#include "neutronics.H"
+#include "neutronicsXS.H"
+#include "delayedNeutronPrecursors.H"
+#include "fvMatrices.H"
+#include "dynamicFvMesh.H"
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+namespace Foam
+{
+namespace solvers
+{
+
+/*---------------------------------------------------------------------------*\
+                      Class spatialNeutronics Declaration
+\*---------------------------------------------------------------------------*/
+
+class spatialNeutronics
+:
+    public neutronics
+{
+public:
+
+    // Public Data Types
+
+        //- Fields that differ between the spatial solvers; the defaults
+        //  are those of the diffusion and SP3 solvers
+        struct fieldOptions
+        {
+            //- Prefix of the field names: empty, or "adjoint"
+            word prefix;
+
+            //- Dimensions of the precursor fields; change them with
+            //  reset(), since dimensionSet::operator= only checks that the
+            //  dimensions are equal
+            dimensionSet precursorDims = dimless/dimVol;
+
+            //- Write option of neutroSource and delayedNeutroSource
+            IOobject::writeOption sourceWrite = IOobject::NO_WRITE;
+
+            //- Create fluxStar<g> (not SN)
+            bool fluxStar = true;
+
+            //- Create neutroSource and delayedNeutroSource (not the
+            //  adjoint)
+            bool sources = true;
+
+            //- Create scatteringSourceExtra (not SN)
+            bool scatteringSourceExtra = true;
+
+            //- Create the albedo work fields Dalbedo and fluxStarAlbedo of
+            //  the base class (not SN)
+            bool albedo = true;
+
+            //- No copy assignment: it would only check that precursorDims
+            //  are equal (dimensionSet::operator=)
+            fieldOptions& operator=(const fieldOptions&) = delete;
+        };
+
+
+private:
+
+    // Private Member Functions
+
+        //- Work field "name" [1/m3/s] on mesh: zero, zeroGradient patches,
+        //  not read, written with writeOpt; empty if create is false
+        static autoPtr<volScalarField> newSourceField
+        (
+            const fvMesh& mesh,
+            const word& name,
+            const bool create,
+            const IOobject::writeOption writeOpt
+        );
+
+
+protected:
+
+    // Protected Data
+
+        //- Cross sections
+        neutronicsModels::neutronicsXS xs_;
+
+        //- Template of flux_ and fluxStar_ "defaultFlux" [1/m2/s]; must be
+        //  read, written
+        volScalarField defaultFlux_;
+
+        //- Neutron flux "flux<g>" [1/m2/s] per energy group; read if
+        //  present, written
+        PtrList<volScalarField> flux_;
+
+        //- Flux times discontinuity factor "fluxStar<g>" [1/m2/s], the
+        //  unknown of the group equations; read if present, written; empty
+        //  for SN
+        PtrList<volScalarField> fluxStar_;
+
+        //- Fission source "neutroSource" [1/m3/s], sum over the groups of
+        //  nuSigmaEff*flux; not read; empty for the adjoint
+        autoPtr<volScalarField> neutroSourcePtr_;
+
+        //- Delayed neutron source "delayedNeutroSource" [1/m3/s], sum over
+        //  the precursor groups of lambda*prec; not read; empty for the
+        //  adjoint
+        autoPtr<volScalarField> delayedNeutroSourcePtr_;
+
+        //- In-scatter source of the current group from the other groups
+        //  "scatteringSourceExtra" [1/m3/s]; not read, not written; empty
+        //  for SN
+        autoPtr<volScalarField> scatteringSourceExtraPtr_;
+
+        //- Delayed neutron precursors: defaultPrec, precStar<k> and
+        //  prec<k>, created at the end of the member initialisation, before
+        //  the fields of the constructor body
+        neutronicsModels::delayedNeutronPrecursors precursors_;
+
+        //- Group operators of the current call, assembled before the inner
+        //  iterations and freed after them
+        PtrList<fvMatrix<scalar>> groupMatrices_;
+
+        //- neutronIterationResidual of fvSolution neutronTransport
+        //  (default 1e-5), read at every call
+        scalar neutronIterationResidual_;
+
+        //- maxNeutronIterations of fvSolution neutronTransport (default
+        //  10), read at every call
+        label maxNeutronIterations_;
+
+
+    // Protected Member Functions
+
+        //- Fission source [1/m3/s]; FatalError if it was not created
+        //  (adjoint)
+        volScalarField& neutroSource()
+        {
+            return *neutroSourcePtr_;
+        }
+
+        //- Delayed neutron source [1/m3/s]; FatalError if it was not
+        //  created (adjoint)
+        volScalarField& delayedNeutroSource()
+        {
+            return *delayedNeutroSourcePtr_;
+        }
+
+        //- In-scatter source of the current group [1/m3/s]; FatalError if
+        //  it was not created (SN)
+        volScalarField& scatteringSourceExtra()
+        {
+            return *scatteringSourceExtraPtr_;
+        }
+
+        //- Whether the current time step is the first of the run (time
+        //  index one above the start index)
+        bool firstTimeStep() const;
+
+        //- Set result to the sum over the groups of w[g]*flux_[g],
+        //  accumulated in ascending g after result *= 0 (fission source
+        //  with w = nuSigmaEff; adjoint: adjointFlux_chiP with
+        //  w = chiPrompt, adjointFlux_chiD with w = chiDelayed)
+        void weightedFluxSum
+        (
+            const PtrList<volScalarField>& w,
+            volScalarField& result
+        ) const;
+
+        //- Fission source neutroSource [1/m3/s], sum over the groups of
+        //  nuSigmaEff*flux
+        void updateFissionSource();
+
+        //- Delayed neutron source delayedNeutroSource [1/m3/s], sum over
+        //  the precursor groups of lambda*prec
+        void updateDelayedSource();
+
+        //- In-scatter source scatteringSourceExtra [1/m3/s] of group
+        //  energyI from the other groups; with transpose (adjoint) the
+        //  transfer cross sections are taken from group energyI to the
+        //  other groups
+        void updateScatteringSource
+        (
+            const label energyI,
+            const bool transpose = false
+        );
+
+        //- With liquid fuel: precursor face flux and diffusivity of the
+        //  liquid-fuel fields (Schmidt number ScNo of the cross sections)
+        void updateLiquidFuelTransport();
+
+        //- One-group flux oneGroupFlux_ [1/m2/s], sum over the groups of
+        //  flux
+        void updateOneGroupFlux();
+
+        //- Power density powerDensity_ and secondary power density
+        //  secondaryPowerDensity_ [W/m3] from the fluxes; returns the
+        //  total power [W]
+        scalar updatePowerDensities();
+
+        //- Update keff_ from the total power pTot [W] and the target power:
+        //  keff_ *= pTot/pTarget_, limited to [0.1, 5], stored in
+        //  reactorState
+        void updateKeff(const scalar pTot);
+
+        //- First part of correctPhysics(), before the fluxes change: power
+        //  of the last call (time-step control), residual reset, log line
+        //  "Solving neutronics", XS update and the controls of fvSolution
+        //  neutronTransport. A solver that overrides correctPhysics() calls
+        //  prepareCorrection() and solveCorrection(), with its own steps
+        //  between them
+        void prepareCorrection();
+
+        //- Second part of correctPhysics(): fluxes, inner iterations, power
+        //  densities, keff in eigenvalue mode, power and one-group flux
+        void solveCorrection();
+
+
+        // Steps of correctPhysics()
+
+            //- Read the solver flags of fvSolution neutronTransport;
+            //  nothing by default
+            virtual void readControls(const dictionary&)
+            {}
+
+            //- Fluxes from their moments: flux = fluxStar/discFactor
+            virtual void updateFluxes();
+
+            //- Scale fluxStar_ by pTarget_/pTot, for the total power pTot
+            //  [W], and set flux = fluxStar/discFactor
+            virtual void normalise(const scalar pTot);
+
+            //- Steps before the group operators are assembled; nothing by
+            //  default
+            virtual void beforeIterations()
+            {}
+
+            //- Assemble the group operators of this call in groupMatrices_;
+            //  nothing by default
+            virtual void assembleGroupMatrices()
+            {}
+
+            //- One inner iteration over the energy groups; neutroResidual
+            //  is set to the largest initial residual of the group solves
+            virtual void solveGroups(scalar& neutroResidual) = 0;
+
+            //- Solve the precursor equations with the fission source, then
+            //  update the delayed neutron source
+            virtual void updatePrecursors();
+
+            //- Log line after an inner iteration
+            virtual void printIterationResidual
+            (
+                const label neutroIter,
+                const scalar neutroResidual
+            ) const;
+
+            //- Log line after the inner iterations, with the total power
+            //  pTot [W]
+            virtual void printFinalResidual
+            (
+                const label neutroIter,
+                const scalar neutroResidual,
+                const scalar pTot
+            ) const = 0;
+
+            //- Adjust the discontinuity factors to the fluxes, in
+            //  eigenvalue mode
+            virtual void adjustDiscFactors();
+
+            //- Store the total power pTot [W] in reactorState
+            virtual void writePower(const scalar pTot);
+
+            //- Last step of a call; nothing by default
+            virtual void endOfStep()
+            {}
+
+
+public:
+
+    //- Runtime type information
+    TypeName("spatialNeutronics");
+
+
+    // Constructors
+
+        //- Construct from the mesh of the neutronics region and the fields
+        //  of the solver
+        spatialNeutronics(dynamicFvMesh& mesh, const fieldOptions& opts);
+
+        //- No copy construct
+        spatialNeutronics(const spatialNeutronics&) = delete;
+
+        //- No copy assignment
+        void operator=(const spatialNeutronics&) = delete;
+
+
+    //- Destructor
+    virtual ~spatialNeutronics() = default;
+
+
+    // Member Functions
+
+        //- Neutron flux [1/m2/s] per energy group
+        virtual const PtrList<volScalarField>& fluxes() const override
+        {
+            return flux_;
+        }
+
+        //- Precursors per total volume, per precursor group
+        virtual const PtrList<volScalarField>& precursors() const override
+        {
+            return precursors_.prec();
+        }
+
+        //- Total power [W], sum over the groups of the volume integral of
+        //  flux*sigmaPow
+        virtual scalar power() const override;
+
+        //- Solve the neutronics of one call (see the class description)
+        virtual void correctPhysics() override;
+};
+
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+} // End namespace solvers
+} // End namespace Foam
+
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+#endif
+
+// ************************************************************************* //

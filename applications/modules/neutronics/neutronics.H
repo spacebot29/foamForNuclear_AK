@@ -163,10 +163,10 @@ protected:
     scalar residual_;
 
     //- Eigenvalue flag
-    bool eigenvalueNeutronics_;
+    const bool eigenvalueNeutronics_;
 
     //- External source flag
-    bool externalSourceNeutronics_;
+    const bool externalSourceNeutronics_;
 
     //- Liquid fuel (e.g. true for MSRs)
     const bool liquidFuel_;

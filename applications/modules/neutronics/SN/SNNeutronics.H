@@ -36,7 +36,7 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::SNNeutronics
+    Foam::solvers::SNNeutronics
 
 Description
     Subclass for SN neutronics (Discrete Ordinate).
@@ -95,6 +95,14 @@ polynomial expansion of the scattering cosine \f$ (\Omega_j \cdot \Omega_{j'}) \
     \Omega_j                | Unit vector of the angular direction j
 \endvartable
 
+    The cross sections, the scalar fluxes flux<g>, defaultFlux, the fission
+    and delayed neutron sources (neutroSource and delayedNeutroSource, both
+    written), the precursors, the power and keff come from
+    spatialNeutronics. The solver keeps its own sequence in correctPhysics():
+    the precursor equations are solved once per call, before the outer
+    iterations, and at the first time step in eigenvalue mode the fluxes are
+    normalised after that precursor solve.
+
 \mainauthor of this file (and associated .C or included .H files):
     Derived by Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;> (EPFL, Switzerland)
     from the work of Manuele Aufiero, "DEVELOPMENT OF ADVANCED SIMULATION TOOLS FOR
@@ -108,13 +116,9 @@ SourceFiles
 #ifndef SNNeutronics_H
 #define SNNeutronics_H
 
-#include "neutronics.H"
-#include "neutronicsXS.H"
-#include "delayedNeutronPrecursors.H"
+#include "spatialNeutronics.H"
 #include "SNQuadrature.H"
 #include "SNScatteringSource.H"
-#include "fvc.H"
-#include "dynamicFvMesh.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -129,78 +133,9 @@ namespace solvers
 
 class SNNeutronics
 :
-    public neutronics
+    public spatialNeutronics
 {
     // Private Data
-
-        //- aitkenAccelerationEigenvalue of fvSolution neutronTransport
-        //  (default false), read at every call
-        bool aitkenAccelerationEigenvalue_ = false;
-
-        //- innToOutTolerance of fvSolution neutronTransport (default 0.01),
-        //  read at every call: the inner iterations of a group stop when
-        //  their residual is below this fraction of the outer residual
-        scalar innToOutTolerance_ = 0.01;
-
-        //- maxInnerIter of fvSolution neutronTransport (default 3), read at
-        //  every call: maximum number of inner iterations per group
-        label maxInnerIter_ = 3;
-
-
-    // Private Member Functions
-
-        //- Fission source neutroSource_ [1/m3/s], sum over the groups of
-        //  nuSigmaEff*flux (include/initializeNeutroSource.H)
-        void updateFissionSource();
-
-        //- Delayed neutron source delayedNeutroSource_ [1/m3/s], sum over
-        //  the precursor groups of lambda*prec
-        void updateDelayedSource();
-
-        //- Solve the precursor equations with the fission source, then
-        //  update the delayed neutron source
-        void updatePrecursors();
-
-        //- Scalar flux flux_ [1/m2/s] of every group as the weighted sum
-        //  of its angular fluxes, then the one-group flux oneGroupFlux_
-        void updateScalarFluxes();
-
-        //- Scalar flux flux_ [1/m2/s] of group energyI as the weighted sum
-        //  of its angular fluxes
-        void updateScalarFlux(const label energyI);
-
-        //- Scale flux_ and angularFlux_ by pTarget_/pTot, for the total
-        //  power pTot [W]
-        void normalise(const scalar pTot);
-
-        //- One outer iteration: for each group, the scattering and fission
-        //  sources and the inner iterations, each solving the transport
-        //  equation of every direction with the in-group source of that
-        //  direction; neutroResidual is set to the largest initial
-        //  residual of the solves
-        void solveGroups(scalar& neutroResidual);
-
-        //- Update keff_ from the total power pTot [W] and the target power
-        //  (include/calcKeff.H)
-        void updateKeff(const scalar pTot);
-
-        //- Aitken extrapolation of keff_ from its values at three
-        //  successive calls (SN/include/aitkenAccelerationEigenvalue.H)
-        void aitkenAccelerationEigenvalue();
-
-        //- No copy construct
-        SNNeutronics(const SNNeutronics&) = delete;
-
-        //- No copy assignment
-        void operator=(const SNNeutronics&) = delete;
-
-
-protected:
-
-    // Protected Data
-
-        //- Cross sections
-        neutronicsModels::neutronicsXS xs_;
 
         //- Discrete directions, their weights and the Legendre matrices,
         //  from constant/<region>/quadratureSet
@@ -210,27 +145,12 @@ protected:
         //  Omega_d . S_f; looked up by the inletOutlet conditions
         surfaceScalarField facePhi_;
 
-        //- Omega_d . S_f [m2] of every direction
+        //- Omega_d . S_f [m2] of every direction; not registered
         PtrList<surfaceScalarField> facePhis_;
 
         //- Angular flux "angularFlux_<g>_<d>" [1/m2/s] per energy group and
         //  direction; read if present, written
         List<PtrList<volScalarField>> angularFlux_;
-
-        //- Template of angularFlux_ and flux_ "defaultFlux" [1/m2/s]; must
-        //  be read, written
-        volScalarField defaultFlux_;
-
-        //- Scalar neutron flux "flux<g>" [1/m2/s] per energy group; read if
-        //  present, written
-        PtrList<volScalarField> flux_;
-
-        //- Fission source "neutroSource" [1/m3/s]; not read, written
-        volScalarField neutroSource_;
-
-        //- Delayed neutron source "delayedNeutroSource" [1/m3/s]; not
-        //  read, written
-        volScalarField delayedNeutroSource_;
 
         //- Scattering and prompt fission sources of the group being
         //  solved, per direction
@@ -251,10 +171,66 @@ protected:
         //- Number of Aitken extrapolations applied
         label aitkenIterNo_;
 
-        //- Delayed neutron precursors: defaultPrec, precStar<k> and
-        //  prec<k> [1/m3], created at the end of the member
-        //  initialisation, before the fields of the constructor body
-        neutronicsModels::delayedNeutronPrecursors precursors_;
+        //- aitkenAccelerationEigenvalue of fvSolution neutronTransport
+        //  (default false), read at every call
+        bool aitkenAccelerationEigenvalue_ = false;
+
+        //- innToOutTolerance of fvSolution neutronTransport (default 0.01),
+        //  read at every call: the inner iterations of a group stop when
+        //  their residual is below this fraction of the outer residual
+        scalar innToOutTolerance_ = 0.01;
+
+        //- maxInnerIter of fvSolution neutronTransport (default 3), read at
+        //  every call: maximum number of inner iterations per group
+        label maxInnerIter_ = 3;
+
+
+    // Private Member Functions
+
+        //- Fields of the SN solver: neutroSource and delayedNeutroSource
+        //  written; no fluxStar<g>, scatteringSourceExtra, Dalbedo or
+        //  fluxStarAlbedo
+        static fieldOptions SNFields();
+
+        //- Scalar flux flux_ [1/m2/s] of every group as the weighted sum
+        //  of its angular fluxes, then the one-group flux oneGroupFlux_
+        void updateScalarFluxes();
+
+        //- Scalar flux flux_ [1/m2/s] of group energyI as the weighted sum
+        //  of its angular fluxes
+        void updateScalarFlux(const label energyI);
+
+        //- Scale flux_ and angularFlux_ by pTarget_/pTot, for the total
+        //  power pTot [W]
+        virtual void normalise(const scalar pTot) override;
+
+        //- One outer iteration: for each group, the scattering and fission
+        //  sources and the inner iterations, each solving the transport
+        //  equation of every direction with the in-group source of that
+        //  direction; neutroResidual is set to the largest initial
+        //  residual of the solves
+        virtual void solveGroups(scalar& neutroResidual) override;
+
+        //- Log line "neutroResidual (neutroIter: <n>): <r> after Aitken
+        //  no: <m>", with the number of keff extrapolations
+        virtual void printIterationResidual
+        (
+            const label neutroIter,
+            const scalar neutroResidual
+        ) const override;
+
+        //- Log line "Final neutroResidual at neutroIter no <n>: <r> -
+        //  pow:<P>"
+        virtual void printFinalResidual
+        (
+            const label neutroIter,
+            const scalar neutroResidual,
+            const scalar pTot
+        ) const override;
+
+        //- Aitken extrapolation of keff_ from its values at three
+        //  successive calls (SN/include/aitkenAccelerationEigenvalue.H)
+        void aitkenAccelerationEigenvalue();
 
 
 public:
@@ -268,38 +244,18 @@ public:
         //- Construct from the mesh of the neutronics region
         explicit SNNeutronics(dynamicFvMesh& mesh);
 
+        //- No copy construct
+        SNNeutronics(const SNNeutronics&) = delete;
+
+        //- No copy assignment
+        void operator=(const SNNeutronics&) = delete;
+
 
     //- Destructor
     virtual ~SNNeutronics() = default;
 
 
     // Member Functions
-
-        //- Return fluxes
-        virtual const PtrList<volScalarField>& fluxes() const override
-        {
-            return flux_;
-        }
-
-        //- Return precursors
-        virtual const PtrList<volScalarField>& precursors() const override
-        {
-            return precursors_.prec();
-        }
-
-        //- Return power
-        virtual scalar power() const override
-        {
-            scalar pTot = 0;
-            forAll(flux_, energyI)
-            {
-                pTot += fvc::domainIntegrate
-                (
-                    flux_[energyI] * xs_.sigmaPow()[energyI]
-                ).value();
-            }
-            return pTot;
-        }
 
         //- Solve the neutronics of one call: precursor equations, then
         //  outer iterations over the group and direction transport

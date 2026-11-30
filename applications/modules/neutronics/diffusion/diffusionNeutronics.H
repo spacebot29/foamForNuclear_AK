@@ -127,12 +127,7 @@ SourceFiles
 #ifndef diffusionNeutronics_H
 #define diffusionNeutronics_H
 
-#include "neutronics.H"
-#include "neutronicsXS.H"
-#include "delayedNeutronPrecursors.H"
-#include "fvc.H"
-#include "fvMatrices.H"
-#include "dynamicFvMesh.H"
+#include "spatialNeutronics.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -148,7 +143,7 @@ namespace solvers
 
 class diffusionNeutronics
 :
-    public neutronics
+    public spatialNeutronics
 {
     // Private Data Types
 
@@ -182,6 +177,15 @@ class diffusionNeutronics
 
     // Private Data
 
+        //- Template of externalSourceFlux_ "defaultExternalSourceFlux"
+        //  [1/m3/s]; read if present, written
+        volScalarField defaultExternalSourceFlux_;
+
+        //- External neutron source "externalSourceFlux<g>" [1/m3/s] per
+        //  energy group; read if present, written with
+        //  externalSourceNeutronics
+        PtrList<volScalarField> externalSourceFlux_;
+
         //- integralPredictor of fvSolution neutronTransport (default
         //  false), read at every call
         bool integralPredictor_ = false;
@@ -197,50 +201,39 @@ class diffusionNeutronics
         //- Aitken state of the current call
         aitkenState aitken_;
 
-        //- Group operators of the current call (time derivative, leakage,
-        //  in-group fission and removal, external source), assembled
-        //  before the inner iterations and freed after them
-        PtrList<fvMatrix<scalar>> groupMatrices_;
-
 
     // Private Member Functions
 
         //- Read the acceleration flags of fvSolution neutronTransport and
         //  reset the Aitken state
-        void readControls(const dictionary& neutronTransport);
+        virtual void readControls
+        (
+            const dictionary& neutronTransport
+        ) override;
 
-        //- Fission source neutroSource_ [1/m3/s], sum over the groups of
-        //  nuSigmaEff*flux (include/initializeNeutroSource.H)
-        void updateFissionSource();
+        //- Liquid-fuel transport, fission source, precursors and delayed
+        //  source, then the predictors of the fluxes in transient mode
+        virtual void beforeIterations() override;
 
-        //- Delayed neutron source delayedNeutroSource_ [1/m3/s], sum over
-        //  the precursor groups of lambda*prec
-        void updateDelayedSource();
-
-        //- In-scatter source scatteringSourceExtra_ [1/m3/s] of group
-        //  energyI from the other groups (include/calcScatteringSource.H)
-        void updateScatteringSource(const label energyI);
-
-        //- Solve the precursor equations with the fission source, then
-        //  update the delayed neutron source
-        void updatePrecursors();
-
-        //- Scale fluxStar_ by pTarget_/pTot, for the total power pTot [W],
-        //  and set flux_ = fluxStar_/discFactor
-        void normalise(const scalar pTot);
-
-        //- Assemble the group operators of this call in groupMatrices_
-        void assembleGroupMatrices();
+        //- Assemble the group operators of this call (time derivative,
+        //  leakage, in-group fission and removal, external source) in
+        //  groupMatrices_
+        virtual void assembleGroupMatrices() override;
 
         //- One inner iteration: the Aitken extrapolation if enabled, then
         //  each group equation solved (twice) with the explicit sources;
         //  neutroResidual is set to the largest initial residual of the
         //  first solves
-        void solveGroups(scalar& neutroResidual);
+        virtual void solveGroups(scalar& neutroResidual) override;
 
-        //- Update keff_ from the total power pTot [W] and the target power
-        //  (include/calcKeff.H)
-        void updateKeff(const scalar pTot);
+        //- Log lines "power: <P>" and "Final neutroResidual at neutroIter
+        //  no <n>: <r> - pow:<P>"
+        virtual void printFinalResidual
+        (
+            const label neutroIter,
+            const scalar neutroResidual,
+            const scalar pTot
+        ) const override;
 
         //- Integral predictor of the fluxes, at every call in transient
         //  mode (diffusion/include/integralPredictor.H)
@@ -254,56 +247,6 @@ class diffusionNeutronics
         //  (diffusion/include/aitkenAcceleration.H)
         void aitkenAcceleration();
 
-        //- No copy construct
-        diffusionNeutronics(const diffusionNeutronics&) = delete;
-
-        //- No copy assignment
-        void operator=(const diffusionNeutronics&) = delete;
-
-
-protected:
-
-    // Protected Data
-
-        //- Cross sections
-        neutronicsModels::neutronicsXS xs_;
-
-        //- Neutron flux "flux<g>" [1/m2/s] per energy group; read if
-        //  present, written
-        PtrList<volScalarField> flux_;
-
-        //- Flux times discontinuity factor "fluxStar<g>" [1/m2/s], the
-        //  unknown of the group equations; read if present, written
-        PtrList<volScalarField> fluxStar_;
-
-        //- External neutron source "externalSourceFlux<g>" [1/m3/s] per
-        //  energy group; read if present, written with
-        //  externalSourceNeutronics
-        PtrList<volScalarField> externalSourceFlux_;
-
-        //- Template of flux_ and fluxStar_ "defaultFlux" [1/m2/s]; must be
-        //  read, written
-        volScalarField defaultFlux_;
-
-        //- Template of externalSourceFlux_ "defaultExternalSourceFlux"
-        //  [1/m3/s]; read if present, written
-        volScalarField defaultExternalSourceFlux_;
-
-        //- Fission source "neutroSource" [1/m3/s]; not read, not written
-        volScalarField neutroSource_;
-
-        //- Delayed neutron source "delayedNeutroSource" [1/m3/s]; not
-        //  read, not written
-        volScalarField delayedNeutroSource_;
-
-        //- In-scatter source of the current group from the other groups
-        //  "scatteringSourceExtra" [1/m3/s]; not read, not written
-        volScalarField scatteringSourceExtra_;
-
-        //- Delayed neutron precursors: defaultPrec, precStar<k> and
-        //  prec<k> [1/m3], created after the other fields of the class
-        neutronicsModels::delayedNeutronPrecursors precursors_;
-
 
 public:
 
@@ -316,44 +259,15 @@ public:
         //- Construct from the mesh of the neutronics region
         explicit diffusionNeutronics(dynamicFvMesh& mesh);
 
+        //- No copy construct
+        diffusionNeutronics(const diffusionNeutronics&) = delete;
+
+        //- No copy assignment
+        void operator=(const diffusionNeutronics&) = delete;
+
 
     //- Destructor
     virtual ~diffusionNeutronics() = default;
-
-
-    // Member Functions
-
-        //- Return fluxes
-        virtual const PtrList<volScalarField>& fluxes() const override
-        {
-            return flux_;
-        }
-
-        //- Return precursors
-        virtual const PtrList<volScalarField>& precursors() const override
-        {
-            return precursors_.prec();
-        }
-
-        //- Return power
-        virtual scalar power() const override
-        {
-            scalar pTot = 0;
-
-            forAll(flux_, energyI)
-            {
-                pTot += fvc::domainIntegrate
-                (
-                    flux_[energyI] * xs_.sigmaPow()[energyI]
-                ).value();
-            }
-            return pTot;
-        }
-
-        //- Solve the neutronics of one call: inner iterations over the
-        //  group and precursor equations, then power densities, keff in
-        //  eigenvalue mode and the one-group flux
-        virtual void correctPhysics() override;
 };
 
 

@@ -1,9 +1,10 @@
 EXE_INC = \
     -I. \
-    -I./include \
     -I./common/neutronicsXS \
     -I./common/liquidFuelTransport \
     -I./common/delayedNeutronPrecursors \
+    -I./common/groupFields \
+    -I./spatialNeutronics \
     -I./diffusion \
     -I./diffusion/include \
     -I./SP3 \

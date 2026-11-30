@@ -39,59 +39,10 @@ License
 
 #include "delayedNeutronPrecursors.H"
 #include "precursorTransportEqn.H"
+#include "groupFields.H"
 #include "zeroGradientFvPatchFields.H"
 #include "fvm.H"
 #include "fvMatrices.H"
-
-#include <cctype>
-
-// * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
-
-Foam::word Foam::neutronicsModels::delayedNeutronPrecursors::prefixedName
-(
-    const word& prefix,
-    const word& name
-)
-{
-    if (prefix.empty())
-    {
-        return name;
-    }
-
-    word capitalised(name);
-    capitalised[0] = std::toupper(capitalised[0]);
-
-    return prefix + capitalised;
-}
-
-
-void Foam::neutronicsModels::delayedNeutronPrecursors::createFields
-(
-    PtrList<volScalarField>& fields,
-    const word& familyName
-) const
-{
-    forAll(fields, precI)
-    {
-        fields.set
-        (
-            precI,
-            new volScalarField
-            (
-                IOobject
-                (
-                    familyName + Foam::name(precI),
-                    mesh_.time().timeName(),
-                    mesh_,
-                    IOobject::READ_IF_PRESENT,
-                    IOobject::AUTO_WRITE
-                ),
-                defaultPrec_
-            )
-        );
-    }
-}
-
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -126,8 +77,13 @@ Foam::neutronicsModels::delayedNeutronPrecursors::delayedNeutronPrecursors
     precStar_(xs.precGroups()),
     prec_(xs.precGroups())
 {
-    createFields(precStar_, prefixedName(prefix, "precStar"));
-    createFields(prec_, prefixedName(prefix, "prec"));
+    createGroupFields
+    (
+        precStar_,
+        prefixedName(prefix, "precStar"),
+        defaultPrec_
+    );
+    createGroupFields(prec_, prefixedName(prefix, "prec"), defaultPrec_);
 }
 
 

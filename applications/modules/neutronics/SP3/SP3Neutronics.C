@@ -38,9 +38,10 @@ License
 \*---------------------------------------------------------------------------*/
 
 #include "SP3Neutronics.H"
-#include "zeroGradientFvPatchFields.H"
+#include "groupFields.H"
 #include "addToRunTimeSelectionTable.H"
 #include "fvm.H"
+#include "fvc.H"
 #include "fvMatrices.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
@@ -71,41 +72,8 @@ void Foam::solvers::SP3Neutronics::readControls
         neutronTransport.getOrDefault("integralPredictor", false);
     implicitPredictor_ =
         neutronTransport.getOrDefault("implicitPredictor", false);
-}
-
-
-void Foam::solvers::SP3Neutronics::updateFissionSource()
-{
-    const PtrList<volScalarField>& nuSigmaEff = xs_.nuSigmaEff();
-
-    #include "initializeNeutroSource.H"
-}
-
-
-void Foam::solvers::SP3Neutronics::updateDelayedSource()
-{
-    precursors_.weightedSum(xs_.lambda(), delayedNeutroSource_);
-}
-
-
-void Foam::solvers::SP3Neutronics::updateScatteringSource
-(
-    const label energyI
-)
-{
-    const List<List<PtrList<volScalarField>>>& sigmaFromToP =
-        xs_.sigmaFromTo();
-    const List<PtrList<volScalarField>>& sigmaFromTo = sigmaFromToP[0];
-
-    #include "calcScatteringSource.H"
-}
-
-
-void Foam::solvers::SP3Neutronics::updatePrecursors()
-{
-    precursors_.correct(neutroSource_, keff_);
-
-    updateDelayedSource();
+    aitkenAcceleration_ =
+        neutronTransport.getOrDefault("aitkenAcceleration", false);
 }
 
 
@@ -122,6 +90,15 @@ Foam::tmp<Foam::volScalarField> Foam::solvers::SP3Neutronics::scalarFlux
 }
 
 
+void Foam::solvers::SP3Neutronics::updateFluxes()
+{
+    forAll(flux_, energyI)
+    {
+        flux_[energyI] = scalarFlux(energyI);
+    }
+}
+
+
 void Foam::solvers::SP3Neutronics::normalise(const scalar pTot)
 {
     forAll(fluxStar_, energyI)
@@ -129,6 +106,27 @@ void Foam::solvers::SP3Neutronics::normalise(const scalar pTot)
         fluxStar_[energyI] *= pTarget_/pTot;
         fluxStar2_[energyI] *= pTarget_/pTot;
         flux_[energyI] = scalarFlux(energyI);
+    }
+}
+
+
+void Foam::solvers::SP3Neutronics::beforeIterations()
+{
+    // Update mapped fields
+    updateLiquidFuelTransport();
+    updateFissionSource();
+    updatePrecursors();
+
+    if (!eigenvalueNeutronics_)
+    {
+        if (integralPredictor_)
+        {
+            integralPredictor();
+        }
+        if (implicitPredictor_)
+        {
+            implicitPredictor();
+        }
     }
 }
 
@@ -184,6 +182,9 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
     const PtrList<volScalarField>& chiDelayed = xs_.chiDelayed();
     const volScalarField& BetaTot = xs_.BetaTot();
     const PtrList<volScalarField>& discFactor = xs_.discFactor();
+    const volScalarField& neutroSource_ = neutroSource();
+    const volScalarField& delayedNeutroSource_ = delayedNeutroSource();
+    const volScalarField& scatteringSourceExtra_ = scatteringSourceExtra();
 
     neutroResidual = 0.0;
 
@@ -274,9 +275,31 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
 }
 
 
-void Foam::solvers::SP3Neutronics::updateKeff(const scalar pTot)
+void Foam::solvers::SP3Neutronics::printIterationResidual
+(
+    const label neutroIter,
+    const scalar neutroResidual
+) const
 {
-    #include "calcKeff.H"
+    // SP3 applies no Aitken extrapolation: the line prints 0
+    const label aitkenIterNo = 0;
+
+    Info<< "neutroResidual (neutroIter: " << neutroIter << "): "
+        << neutroResidual << " after Aitken no: " << aitkenIterNo
+        << endl;
+}
+
+
+void Foam::solvers::SP3Neutronics::printFinalResidual
+(
+    const label neutroIter,
+    const scalar neutroResidual,
+    const scalar pTot
+) const
+{
+    Info<< "Final neutroResidual at neutroIter no " << neutroIter << ": "
+        << neutroResidual << " - pow:" << pTot
+        << endl;
 }
 
 
@@ -287,6 +310,9 @@ void Foam::solvers::SP3Neutronics::integralPredictor()
     const PtrList<volScalarField>& sigmaRemoval = xs_.sigmaRemoval();
     const volScalarField& BetaTot = xs_.BetaTot();
     const PtrList<volScalarField>& discFactor = xs_.discFactor();
+    const volScalarField& neutroSource_ = neutroSource();
+    const volScalarField& delayedNeutroSource_ = delayedNeutroSource();
+    const volScalarField& scatteringSourceExtra_ = scatteringSourceExtra();
 
     #include "integralPredictorSP3.H"
 }
@@ -305,6 +331,7 @@ void Foam::solvers::SP3Neutronics::implicitPredictor()
     const PtrList<volScalarField>& chiDelayed = xs_.chiDelayed();
     const volScalarField& BetaTot = xs_.BetaTot();
     const PtrList<volScalarField>& discFactor = xs_.discFactor();
+    const volScalarField& delayedNeutroSource_ = delayedNeutroSource();
 
     #include "implicitPredictorSP3.H"
 }
@@ -317,23 +344,7 @@ Foam::solvers::SP3Neutronics::SP3Neutronics
     dynamicFvMesh& mesh
 )
 :
-    neutronics(mesh, true),
-    xs_(mesh),
-    flux_(xs_.energyGroups()),
-    fluxStar_(xs_.energyGroups()),
-    fluxStar2_(xs_.energyGroups()),
-    defaultFlux_
-    (
-        IOobject
-        (
-            "defaultFlux",
-            mesh.time().timeName(),
-            mesh,
-            IOobject::MUST_READ,
-            IOobject::AUTO_WRITE
-        ),
-        mesh
-    ),
+    spatialNeutronics(mesh, fieldOptions()),
     defaultFlux2_
     (
         IOobject
@@ -346,134 +357,16 @@ Foam::solvers::SP3Neutronics::SP3Neutronics
         ),
         mesh
     ),
-    neutroSource_
-    (
-        IOobject
-        (
-            "neutroSource",
-            mesh.time().timeName(),
-            mesh,
-            IOobject::NO_READ,
-            IOobject::NO_WRITE
-        ),
-        mesh,
-        dimensionedScalar("", dimensionSet(0,-3,-1,0,0,0,0), 0.0),
-        zeroGradientFvPatchScalarField::typeName
-    ),
-    delayedNeutroSource_
-    (
-        IOobject
-        (
-            "delayedNeutroSource",
-            mesh.time().timeName(),
-            mesh,
-            IOobject::NO_READ,
-            IOobject::NO_WRITE
-        ),
-        mesh,
-        dimensionedScalar("", dimensionSet(0,-3,-1,0,0,0,0), 0.0),
-        zeroGradientFvPatchScalarField::typeName
-    ),
-    scatteringSourceExtra_
-    (
-        IOobject
-        (
-            "scatteringSourceExtra",
-            mesh.time().timeName(),
-            mesh,
-            IOobject::NO_READ,
-            IOobject::NO_WRITE
-        ),
-        mesh,
-        dimensionedScalar("", dimensionSet(0,-3,-1,0,0,0,0), 0.0),
-        zeroGradientFvPatchScalarField::typeName
-    ),
-    precursors_
-    (
-        mesh,
-        xs_,
-        liquidFuelTransport_,
-        word::null,
-        dimless/dimVol,
-        eigenvalueNeutronics_
-    )
+    fluxStar2_(xs_.energyGroups())
 {
-    if (liquidFuel_)
-    {
-        createLiquidFuelTransport
-        (
-            neutronicsModels::liquidFuelTransport::options()
-        );
-    }
+    neutronicsModels::createGroupFields
+    (
+        fluxStar2_,
+        "fluxStar2",
+        defaultFlux2_
+    );
 
-    forAll(flux_, fluxI)
-    {
-        flux_.set
-        (
-            fluxI,
-            new volScalarField
-            (
-                IOobject
-                (
-                    "flux"+Foam::name(fluxI),
-                    mesh_.time().timeName(),
-                    mesh_,
-                    IOobject::READ_IF_PRESENT,
-                    IOobject::AUTO_WRITE
-                ),
-                defaultFlux_
-            )
-        );
-    }
-
-    forAll(fluxStar_, fluxI)
-    {
-        fluxStar_.set
-        (
-            fluxI,
-            new volScalarField
-            (
-                IOobject
-                (
-                    "fluxStar"+Foam::name(fluxI),
-                    mesh_.time().timeName(),
-                    mesh_,
-                    IOobject::READ_IF_PRESENT,
-                    IOobject::AUTO_WRITE
-                ),
-                defaultFlux_
-            )
-        );
-    }
-
-    forAll(fluxStar2_, fluxI)
-    {
-        fluxStar2_.set
-        (
-            fluxI,
-            new volScalarField
-            (
-                IOobject
-                (
-                    "fluxStar2"+Foam::name(fluxI),
-                    mesh_.time().timeName(),
-                    mesh_,
-                    IOobject::READ_IF_PRESENT,
-                    IOobject::AUTO_WRITE
-                ),
-                defaultFlux2_
-            )
-        );
-    }
-
-    oneGroupFlux_ *= 0.0;
-    forAll(flux_, energyI)
-    {
-        oneGroupFlux_ += flux_[energyI];
-    }
-
-    // Delayed neutron source of the initial precursors
-    updateDelayedSource();
+    updateOneGroupFlux();
 }
 
 
@@ -481,27 +374,7 @@ Foam::solvers::SP3Neutronics::SP3Neutronics
 
 void Foam::solvers::SP3Neutronics::correctPhysics()
 {
-    pTotOld_ = power();
-
-    residual_ = 0;
-
-    Info<< "Solving neutronics" << endl;
-
-    // Correct XS fields
-    xs_.correct();
-
-    const PtrList<volScalarField>& sigmaPow = xs_.sigmaPow();
-    const volScalarField& fuelFraction = xs_.fuelFraction();
-    const volScalarField& secondaryPowerVolumeFraction =
-        xs_.secondaryPowerVolumeFraction();
-    const volScalarField& fractionToSecondaryPower =
-        xs_.fractionToSecondaryPower();
-
-    // Read solver parameters from fvSolution
-    const dictionary& neutronTransport =
-        mesh_.solutionDict().subDict("neutronTransport");
-
-    readControls(neutronTransport);
+    prepareCorrection();
 
     // The Aitken extrapolation of diffusion/include/aitkenAcceleration.H
     // rescales fluxStar and then sets flux = fluxStar/discFactor, the
@@ -509,138 +382,14 @@ void Foam::solvers::SP3Neutronics::correctPhysics()
     // Before the Aitken integrals were kept across inner iterations the
     // extrapolation was never applied, so it stays off for SP3 until an SP3
     // version exists. The warning stays in this function, which it names.
-    if
-    (
-        neutronTransport.getOrDefault("aitkenAcceleration", false)
-     && mesh_.time().timeIndex() == mesh_.time().startTimeIndex() + 1
-    )
+    if (aitkenAcceleration_ && firstTimeStep())
     {
         WarningInFunction
             << "aitkenAcceleration is not implemented for SP3Neutronics"
             << " and is ignored" << endl;
     }
 
-    scalar neutronIterationResidual =
-        neutronTransport.getOrDefault<scalar>
-        (
-            "neutronIterationResidual",
-            0.00001
-        );
-    label maxNeutronIterations =
-        neutronTransport.getOrDefault<label>("maxNeutronIterations", 10);
-
-    forAll(flux_, energyI)
-    {
-        flux_[energyI] = scalarFlux(energyI);
-    }
-
-    scalar pTot(1.0);
-
-    if
-    (
-        eigenvalueNeutronics_ &&
-        (mesh_.time().timeIndex() - mesh_.time().startTimeIndex()) == 1
-    )
-    {
-        pTot = power();
-        normalise(pTot);
-        pTot = power();
-    }
-
-    // Update mapped fields
-    if (liquidFuel_)
-    {
-        liquidFuelFields().correctFlux();
-        liquidFuelFields().correctDiffusivity(xs_.ScNo(), rhoCool_);
-    }
-
-    updateFissionSource();
-    updatePrecursors();
-
-    if (!eigenvalueNeutronics_)
-    {
-        if (integralPredictor_)
-        {
-            integralPredictor();
-        }
-        if (implicitPredictor_)
-        {
-            implicitPredictor();
-        }
-    }
-
-    // SP3 applies no Aitken extrapolation: the inner-iteration line prints 0
-    const label aitkenIterNo = 0;
-
-    label neutroIter = 0;
-
-    assembleGroupMatrices();
-
-    scalar neutroResidual = 0.0;
-
-    do
-    {
-        Info<< "Neutron iteration no:  " << neutroIter << nl << endl;
-
-        solveGroups(neutroResidual);
-
-        updatePrecursors();
-
-        neutroIter++;
-
-        Info<< "neutroResidual (neutroIter: " << neutroIter << "): "
-            << neutroResidual << " after Aitken no: " << aitkenIterNo
-            << endl;
-    }
-    while
-    (
-        (neutroResidual > neutronIterationResidual) &&
-        (neutroIter < maxNeutronIterations) &&
-        !eigenvalueNeutronics_
-    );
-
-    // The group operators are needed only by the inner iterations
-    groupMatrices_.clear();
-
-    // Reset and compute power density field
-    powerDensity_ *= 0.0;
-    forAll(flux_, energyI)
-    {
-        powerDensity_ += flux_[energyI] * sigmaPow[energyI];
-    }
-
-    pTot = power();
-
-    Info<< "Final neutroResidual at neutroIter no " << neutroIter << ": "
-        << neutroResidual << " - pow:" << pTot
-        << endl;
-
-    // Determine power densities
-    secondaryPowerDensity_ =
-        powerDensity_ / max(secondaryPowerVolumeFraction, SMALL)
-      * fractionToSecondaryPower;
-    powerDensity_ /=
-        max(fuelFraction, SMALL) * (1.0 - fractionToSecondaryPower);
-
-    if (eigenvalueNeutronics_)
-    {
-        updateKeff(pTot);
-
-        normalise(pTot);
-        xs_.adjustDiscFactors(fluxStar_);
-    }
-
-    // Output the integrated power in reactor state
-    reactorState_.set("power", pTot);
-
-    residual_ = max(residual_, neutroResidual);
-
-    // Reset and compute one group field
-    oneGroupFlux_ *= 0.0;
-    forAll(flux_, energyI)
-    {
-        oneGroupFlux_ += flux_[energyI];
-    }
+    solveCorrection();
 }
 
 

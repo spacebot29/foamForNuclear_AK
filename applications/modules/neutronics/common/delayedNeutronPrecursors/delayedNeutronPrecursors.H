@@ -178,22 +178,6 @@ class delayedNeutronPrecursors
         PtrList<volScalarField> prec_;
 
 
-    // Private Member Functions
-
-        //- Field name with the prefix of the solver: name itself for an
-        //  empty prefix, else the prefix followed by name with its first
-        //  letter capitalised
-        static word prefixedName(const word& prefix, const word& name);
-
-        //- Create the fields <familyName><k> of one precursor family as
-        //  copies of defaultPrec_, read if present, written
-        void createFields
-        (
-            PtrList<volScalarField>& fields,
-            const word& familyName
-        ) const;
-
-
 public:
 
     // Constructors

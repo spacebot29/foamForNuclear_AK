@@ -62,66 +62,35 @@ namespace solvers
 
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
-void Foam::solvers::adjointDiffusionNeutronics::weightedFluxSum
-(
-    const PtrList<volScalarField>& w,
-    volScalarField& result
-)
+Foam::solvers::spatialNeutronics::fieldOptions
+Foam::solvers::adjointDiffusionNeutronics::adjointFields()
 {
-    result *= 0.0;
-    forAll(flux_, energyI)
-    {
-        result += w[energyI]*flux_[energyI];
-    }
+    fieldOptions opts;
+    opts.prefix = "adjoint";
+    opts.precursorDims.reset(dimless/dimArea/dimTime);
+    opts.sources = false;
+
+    return opts;
 }
 
 
-void Foam::solvers::adjointDiffusionNeutronics::updateDelayedSource()
+void Foam::solvers::adjointDiffusionNeutronics::updatePrecBeta()
 {
     precursors_.weightedSum(xs_.Beta(), adjointPrec_beta_);
 }
 
 
-void Foam::solvers::adjointDiffusionNeutronics::updateScatteringSource
-(
-    const label energyI
-)
+void Foam::solvers::adjointDiffusionNeutronics::beforeIterations()
 {
-    const List<List<PtrList<volScalarField>>>& sigmaFromToP =
-        xs_.sigmaFromTo();
-    const List<PtrList<volScalarField>>& sigmaFromTo = sigmaFromToP[0];
-
-    scatteringSourceExtra_ *= 0.0;
-
-    forAll(flux_, energyJ)
-    {
-        if (energyJ != energyI)
-        {
-            scatteringSourceExtra_ +=
-                sigmaFromTo[energyI][energyJ] * flux_[energyJ];
-        }
-    }
-}
-
-
-void Foam::solvers::adjointDiffusionNeutronics::updatePrecursors()
-{
-    precursors_.correctAdjoint(adjointFlux_chiD_);
+    // Adjoint fission and delayed terms of the group equations and source
+    // of the adjoint precursor equations
+    weightedFluxSum(xs_.chiPrompt(), adjointFlux_chiP_);
+    updatePrecBeta();
 
     weightedFluxSum(xs_.chiDelayed(), adjointFlux_chiD_);
-    updateDelayedSource();
-}
 
-
-void Foam::solvers::adjointDiffusionNeutronics::normalise(const scalar pTot)
-{
-    const PtrList<volScalarField>& discFactor = xs_.discFactor();
-
-    forAll(fluxStar_, energyI)
-    {
-        fluxStar_[energyI] *= pTarget_/pTot;
-        flux_[energyI]=fluxStar_[energyI]/discFactor[energyI];
-    }
+    // Update mapped fields
+    updateLiquidFuelTransport();
 }
 
 
@@ -181,6 +150,7 @@ void Foam::solvers::adjointDiffusionNeutronics::solveGroups
     const PtrList<volScalarField>& chiPrompt = xs_.chiPrompt();
     const volScalarField& BetaTot = xs_.BetaTot();
     const PtrList<volScalarField>& discFactor = xs_.discFactor();
+    const volScalarField& scatteringSourceExtra_ = scatteringSourceExtra();
 
     neutroResidual = 0.0;
 
@@ -188,7 +158,7 @@ void Foam::solvers::adjointDiffusionNeutronics::solveGroups
     {
         Dalbedo() = D[energyI];
         fluxStarAlbedo() *= 0.0;
-        updateScatteringSource(energyI);
+        updateScatteringSource(energyI, true);
         adjointFlux_chiP_ -=
             chiPrompt[energyI]*flux_[energyI]*(1-eigenvalueNeutronics_);
 
@@ -215,9 +185,36 @@ void Foam::solvers::adjointDiffusionNeutronics::solveGroups
 }
 
 
-void Foam::solvers::adjointDiffusionNeutronics::updateKeff(const scalar pTot)
+void Foam::solvers::adjointDiffusionNeutronics::updatePrecursors()
 {
-    #include "calcKeff.H"
+    precursors_.correctAdjoint(adjointFlux_chiD_);
+
+    weightedFluxSum(xs_.chiDelayed(), adjointFlux_chiD_);
+    updatePrecBeta();
+}
+
+
+void Foam::solvers::adjointDiffusionNeutronics::printFinalResidual
+(
+    const label neutroIter,
+    const scalar neutroResidual,
+    const scalar pTot
+) const
+{
+    Info<< "power: " << pTot << endl;
+
+    Info<< "Final neutroResidual at neutroIter  no " << neutroIter << ": "
+        << neutroResidual << " - pow:" << pTot
+        << endl;
+}
+
+
+void Foam::solvers::adjointDiffusionNeutronics::endOfStep()
+{
+    // Adjoint terms of the new fluxes and precursors
+    weightedFluxSum(xs_.chiPrompt(), adjointFlux_chiP_);
+    weightedFluxSum(xs_.chiDelayed(), adjointFlux_chiD_);
+    updatePrecBeta();
 }
 
 
@@ -228,36 +225,7 @@ Foam::solvers::adjointDiffusionNeutronics::adjointDiffusionNeutronics
     dynamicFvMesh& mesh
 )
 :
-    neutronics(mesh, true),
-    xs_(mesh),
-    flux_(xs_.energyGroups()),
-    fluxStar_(xs_.energyGroups()),
-    defaultFlux_
-    (
-        IOobject
-        (
-            "adjointDefaultFlux",
-            mesh.time().timeName(),
-            mesh,
-            IOobject::MUST_READ,
-            IOobject::AUTO_WRITE
-        ),
-        mesh
-    ),
-    scatteringSourceExtra_
-    (
-        IOobject
-        (
-            "scatteringSourceExtra",
-            mesh.time().timeName(),
-            mesh,
-            IOobject::NO_READ,
-            IOobject::NO_WRITE
-        ),
-        mesh,
-        dimensionedScalar("", dimensionSet(0,-3,-1,0,0,0,0), 0.0),
-        zeroGradientFvPatchScalarField::typeName
-    ),
+    spatialNeutronics(mesh, adjointFields()),
     adjointPrec_beta_
     (
         IOobject
@@ -299,211 +267,9 @@ Foam::solvers::adjointDiffusionNeutronics::adjointDiffusionNeutronics
         mesh,
         dimensionedScalar("", dimensionSet(0,-2,-1,0,0,0,0), 0.0),
         zeroGradientFvPatchScalarField::typeName
-    ),
-    precursors_
-    (
-        mesh,
-        xs_,
-        liquidFuelTransport_,
-        "adjoint",
-        dimless/dimArea/dimTime,
-        eigenvalueNeutronics_
     )
 {
-    if (liquidFuel_)
-    {
-        createLiquidFuelTransport
-        (
-            neutronicsModels::liquidFuelTransport::options()
-        );
-    }
-
-    forAll(flux_, fluxI)
-    {
-        flux_.set
-        (
-            fluxI,
-            new volScalarField
-            (
-                IOobject
-                (
-                    "adjointFlux"+Foam::name(fluxI),
-                    mesh_.time().timeName(),
-                    mesh_,
-                    IOobject::READ_IF_PRESENT,
-                    IOobject::AUTO_WRITE
-                ),
-                defaultFlux_
-            )
-        );
-    }
-
-    forAll(fluxStar_, fluxI)
-    {
-        fluxStar_.set
-        (
-            fluxI,
-            new volScalarField
-            (
-                IOobject
-                (
-                    "adjointFluxStar"+Foam::name(fluxI),
-                    mesh_.time().timeName(),
-                    mesh_,
-                    IOobject::READ_IF_PRESENT,
-                    IOobject::AUTO_WRITE
-                ),
-                defaultFlux_
-            )
-        );
-    }
-
-    oneGroupFlux_ *= 0.0;
-    forAll(flux_, energyI)
-    {
-        oneGroupFlux_ += flux_[energyI];
-    }
-}
-
-
-// * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
-
-void Foam::solvers::adjointDiffusionNeutronics::correctPhysics()
-{
-    pTotOld_ = power();
-
-    residual_ = 0;
-
-    Info<< "Solving neutronics" << endl;
-
-    // Correct XS fields
-    xs_.correct();
-
-    const PtrList<volScalarField>& sigmaPow = xs_.sigmaPow();
-    const volScalarField& fuelFraction = xs_.fuelFraction();
-    const volScalarField& secondaryPowerVolumeFraction =
-        xs_.secondaryPowerVolumeFraction();
-    const volScalarField& fractionToSecondaryPower =
-        xs_.fractionToSecondaryPower();
-    const PtrList<volScalarField>& discFactor = xs_.discFactor();
-
-    // Read solver parameters from fvSolution
-    const dictionary& neutronTransport =
-        mesh_.solutionDict().subDict("neutronTransport");
-
-    scalar neutronIterationResidual =
-        neutronTransport.getOrDefault<scalar>
-        (
-            "neutronIterationResidual",
-            0.00001
-        );
-    label maxNeutronIterations =
-        neutronTransport.getOrDefault<label>("maxNeutronIterations", 10);
-
-    scalar pTot(1.0);
-
-    forAll(flux_, energyI)
-    {
-        flux_[energyI] = fluxStar_[energyI] / discFactor[energyI];
-    }
-
-    if
-    (
-        eigenvalueNeutronics_ &&
-        (mesh_.time().timeIndex() - mesh_.time().startTimeIndex()) == 1
-    )
-    {
-        pTot = power();
-        normalise(pTot);
-        pTot = power();
-    }
-
-    // Adjoint fission and delayed terms of the group equations and source
-    // of the adjoint precursor equations
-    weightedFluxSum(xs_.chiPrompt(), adjointFlux_chiP_);
-    updateDelayedSource();
-
-    weightedFluxSum(xs_.chiDelayed(), adjointFlux_chiD_);
-
-    label neutroIter = 0;
-
-    assembleGroupMatrices();
-
-    scalar neutroResidual = 0.0;
-
-    // Update mapped fields
-    if (liquidFuel_)
-    {
-        liquidFuelFields().correctFlux();
-        liquidFuelFields().correctDiffusivity(xs_.ScNo(), rhoCool_);
-    }
-
-    do
-    {
-        Info<< "Neutron iteration no:  " << neutroIter << nl << endl;
-
-        solveGroups(neutroResidual);
-
-        updatePrecursors();
-
-        neutroIter++;
-
-        Info<< "neutroResidual (neutroIter: " << neutroIter << "): "
-            << neutroResidual << endl;
-    }
-    while
-    (
-        (neutroResidual > neutronIterationResidual) &&
-        (neutroIter < maxNeutronIterations) &&
-        !eigenvalueNeutronics_
-    );
-
-    // The group operators are needed only by the inner iterations
-    groupMatrices_.clear();
-
-    // Reset and compute power density field
-    powerDensity_ *= 0.0;
-    forAll(flux_, energyI)
-    {
-        powerDensity_ += flux_[energyI] * sigmaPow[energyI];
-    }
-
-    pTot = power();
-
-    Info<< "power: " << pTot << endl;
-
-    Info<< "Final neutroResidual at neutroIter  no " << neutroIter << ": "
-        << neutroResidual << " - pow:" << pTot
-        << endl;
-
-    // Determine power densities
-    secondaryPowerDensity_ =
-        powerDensity_ / max(secondaryPowerVolumeFraction, SMALL)
-      * fractionToSecondaryPower;
-    powerDensity_ /=
-        max(fuelFraction, SMALL) * (1.0 - fractionToSecondaryPower);
-
-    if (eigenvalueNeutronics_)
-    {
-        updateKeff(pTot);
-
-        normalise(pTot);
-        xs_.adjustDiscFactors(fluxStar_);
-    }
-
-    residual_ = max(residual_, neutroResidual);
-
-    // Reset and compute one group field
-    oneGroupFlux_ *= 0.0;
-    forAll(flux_, energyI)
-    {
-        oneGroupFlux_ += flux_[energyI];
-    }
-
-    // Adjoint terms of the new fluxes and precursors
-    weightedFluxSum(xs_.chiPrompt(), adjointFlux_chiP_);
-    weightedFluxSum(xs_.chiDelayed(), adjointFlux_chiD_);
-    updateDelayedSource();
+    updateOneGroupFlux();
 }
 
 
