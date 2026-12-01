@@ -89,6 +89,44 @@ through the diagonal of the momentum matrix.
 **Joule heating.** :math:`\mathbf{j}_c\cdot\mathbf{j}_c/\sigma` uses the
 cell-centre current reconstructed from the face currents (below).
 
+**Work of the Lorentz force and of gravity.** The energy equation has the
+kinetic energy :math:`K` on its left-hand side, but not the work of the
+Lorentz force, :math:`\mathbf{u}\cdot\mathbf{F}_L=-\mathbf{j}\cdot(\mathbf{u}\times\mathbf{B}_0)`,
+or of gravity, :math:`\rho\,\mathbf{u}\cdot\mathbf{g}`, on its right-hand
+side. In a total-energy equation these terms come with the flow work
+:math:`\nabla\cdot(p\,\mathbf{u})`, and the kinetic-energy equation,
+
+.. math::
+
+   \rho\frac{\mathrm{D}K}{\mathrm{D}t} = -\mathbf{u}\cdot\nabla p
+   + \mathbf{u}\cdot\nabla\cdot\boldsymbol{\tau}_{\mathrm{eff}}
+   + \rho\,\mathbf{u}\cdot\mathbf{g} + \mathbf{u}\cdot\mathbf{F}_L,
+
+removes them from the internal energy. With the thermophysical models of
+OpenFOAM for liquids, an enthalpy-based thermo (``hConst``, ``hPolynomial``,
+``hTabulated``) with the ``rhoConst``, ``icoPolynomial``, ``rPolynomial``,
+``linear`` or ``perfectFluid`` equation of state, the enthalpy :math:`h(T)`
+does not include :math:`p/\rho`, and the internal energy is
+:math:`e=h-p/\rho`. In either variable the equation above is then the same,
+and it lacks the flow work. Moving the kinetic-energy terms to the right-hand
+side gives
+
+.. math::
+
+   \rho\frac{\mathrm{D}h}{\mathrm{D}t} - \nabla\cdot\left(\alpha_{\mathrm{eff}}\nabla h\right)
+   = \frac{\mathbf{j}_c\cdot\mathbf{j}_c}{\sigma} + S_h
+   + \frac{\partial p}{\partial t} - \rho\frac{\mathrm{D}K}{\mathrm{D}t},
+
+i.e. the internal-energy equation of the liquid, without viscous dissipation
+and compression work, in which the Joule heating is the only electromagnetic
+source, plus :math:`\partial p/\partial t-\rho\,\mathrm{D}K/\mathrm{D}t`. These
+terms are small in liquid-metal flows: in a breeding unit of a water-cooled
+lead--lithium blanket, :math:`\rho\,\mathbf{u}\cdot\nabla K` was at most
+:math:`1.1\cdot10^{-5}` of the local nuclear heating. Adding the two work
+terms would add an error of their own size. ``buoyantPimpleFoam`` adds
+:math:`\rho\,\mathbf{u}\cdot\mathbf{g}` also with these models;
+``onePhaseMHD`` does not.
+
 -------------------------------------------------------------------------------
 
 .. rubric:: Current-conservative discretisation
