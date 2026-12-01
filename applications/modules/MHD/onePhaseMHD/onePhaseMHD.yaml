@@ -151,7 +151,12 @@ formulation: |
   \frac{\partial\rho}{\partial t} + \nabla\cdot(\rho\mathbf{u}) = 0, \qquad \rho = \rho(p, T)
   $$
 
-  with $K = |\mathbf{u}|^2/2$. If the energy variable is the internal energy,
+  with $K = |\mathbf{u}|^2/2$. The work of the Lorentz force and of gravity is
+  not on the right-hand side: with OpenFOAM's enthalpy-based thermo for
+  liquids, $h(T)$ does not include $p/\rho$, and the equation is the
+  internal-energy equation of the liquid plus
+  $\partial p/\partial t - \rho\,\mathrm{D}K/\mathrm{D}t$ (formulation page of
+  the user guide). If the energy variable is the internal energy,
   the pressure-work term is $\nabla\cdot(p\,\mathbf{u})$. After each energy
   solution the thermophysical model and $\sigma(T)$ are updated.
 

@@ -87,6 +87,12 @@ class name are also given on the page of that class.
   place of the face centres, an error of the order of the skewness.
 * **Joule heating** uses the cell-centre current reconstructed from the face
   currents, not a conservative cell average.
+* **Thermophysical models.** The energy equation is consistent with an
+  enthalpy that does not include :math:`p/\rho`, as in OpenFOAM's
+  enthalpy-based thermo for liquids (:ref:`usersguide_MHD_formulation`). With
+  an enthalpy that includes it, i.e. an energy-based thermo (``eConst``), the
+  ``icoTabulated`` equation of state or a gas, the work of the Lorentz force
+  and of gravity is missing from the energy equation.
 * **Non-orthogonal meshes.** The face currents are conservative on any mesh.
   With a ``corrected`` or ``limited`` Laplacian of the potential the solver
   is stable, and the flow rate is within 0.002 % of that of the orthogonal
