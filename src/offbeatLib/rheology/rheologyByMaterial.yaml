@@ -131,6 +131,12 @@ options:
       and is suitable for non-cylindrical geometries such as multi-material
       cores. The coolant pressure is not used in this mode. If false, the
       original fuel-rod formulation is used.
+      Cladding slices also get -p_gap*A. This is valid only if the slice
+      is fully immersed in the gap gas. In a sealed rod the gap pressure
+      acts on the end cap and puts the cladding in axial tension, and the
+      coolant pressure acts on the outside. Therefore this option must not
+      be used to simulate a rod during reactor operation (p_cool ~ 155 bar)
+      or a sealed rod in dry storage.
 
 usage:
   - comment: |

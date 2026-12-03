@@ -1,0 +1,199 @@
+description: |
+  CIEMAT creep model for Zircaloy-4 cladding in dry storage.
+
+  Empirical correlation for the hoop creep strain of heated, internally
+  pressurized cladding tubes. It was derived from the EDF experiments of
+  Bouffioux [3] and is a simplified (4-parameter) form of the Bouffioux model
+  (see ``ZircaloyBouffioux``). Only the hoop component is given by the
+  correlation. The full creep strain tensor is rebuilt with the
+  Prandtl-Reuss flow rule.
+
+  The hoop creep strain (in %) is [1, 2]:
+
+  $$
+  \varepsilon_{\theta} = a \, \sigma_{\theta}^{b} \, \exp\left(-\frac{c}{T}\right) \exp\left(-d \, \phi t\right) \sqrt{t}
+  $$
+
+  where $\sigma_{\theta}$ is the corrected hoop stress (MPa, see below),
+  $T$ the temperature (K), $\phi t$ the fast fluence (n/cm²) and $t$ the
+  time elapsed since the start of dry storage (h). The increment over a time
+  step $[t_1, t_2]$ is the exact integral of the rate:
+
+  $$
+  \Delta \varepsilon_{\theta} = a \, \sigma_{\theta}^{b} \, \exp\left(-\frac{c}{T}\right) \exp\left(-d \, \phi t\right) \left(\sqrt{t_2} - \sqrt{t_1}\right)
+  $$
+
+  \table
+      Coefficient | As-received (Non-Irradiated) | Irradiated
+      a           | 6.0e4                        | 300
+      b           | 1.84                         | 2.95
+      c           | 1.5e4                        | 1.5e4
+      d           | 0                            | 2.8e-22
+  \endtable
+
+  **Full creep tensor.** The equivalent creep increment is obtained from
+  the hoop increment and the local deviatoric stress $S_{ij}$:
+
+  $$
+  \Delta \bar{\varepsilon}_c = \frac{2}{3} \, \frac{\bar{\sigma}}{S_{\theta\theta}} \, \Delta \varepsilon_{\theta},
+  \qquad
+  \Delta \varepsilon_{ij} = \frac{3}{2} \, \frac{\Delta \bar{\varepsilon}_c}{\bar{\sigma}} \, S_{ij}
+  $$
+
+  with $\bar{\sigma}$ the von Mises stress.
+
+  **Thin-wall stress correction.** The experimental correlation links the
+  creep measured at the outer surface to the nominal thin-wall hoop stress.
+  OFFBEAT evaluates creep cell by cell with the local stress, which is
+  lower at the outer surface. The local hoop stress is therefore corrected
+  so that, at the outer radius, it equals the thin-wall stress:
+
+  $$
+  \sigma_{\theta}^{corr}(r) = \frac{r_o + r_i}{2 \, r_i} \left( \sigma_{\theta}(r) + P_o \right)
+  $$
+
+  $r_i$ and $r_o$ are the radii of the inner and outer cladding patches and
+  $P_o$ the pressure on the external-pressure patch. These patches are set
+  in ``globalOptions/dryStorage/thinWallCorrection`` (see usage).
+
+  **Stress-state applicability.** The correlation is applied in a cell
+  only if the stress state is close to that of a pressurized tube.
+  Otherwise no creep increment is computed in that cell:
+
+  $$
+  \sigma_{\theta\theta} > 0,
+  \qquad
+  \frac{\sqrt{\sigma_{r\theta}^2 + \sigma_{\theta z}^2 + \sigma_{rz}^2}}{|\sigma_{\theta\theta}|} < \mathrm{shearTolerance},
+  \qquad
+  \frac{\max(|\sigma_{rr}|, |\sigma_{zz}|)}{|\sigma_{\theta\theta}|} < \mathrm{hoopTolerance}
+  $$
+
+  The radial, hoop and axial components are the ``xx``, ``yy`` and ``zz``
+  components of the stress tensor.
+
+  Validity range of the reference correlation (Zircaloy-4): stress
+  55-230 MPa, temperature 350-420 °C, fast fluence 0-9e21 n/cm²,
+  time 0-16000 h [2].
+
+  References
+  ----------
+
+  1.  Herranz, Feria, Extension of the FRAPCON-3.3 creep model to dry storage
+      conditions, Progress in Nuclear Energy (2010)
+
+  2.  Konarski, Cozzo, Khvostov, Ferroukhi, Spent nuclear fuel in dry
+      storage conditions - current trends in fuel performance modeling,
+      Journal of Nuclear Materials (2021)
+
+  3.  Bouffioux, Transportation and Interim Storage of PWR's Spent Fuel,
+      EDF technical report HT25-C2005-192/PBF (2005)
+
+admonitions:
+  - kind: warning
+    body: |
+      Only for axisymmetric wedge meshes. The run stops if the mesh has no
+      wedge patch.
+  - kind: warning
+    body: |
+      Requires the ``dryStorage`` subdictionary in ``globalOptions``.
+      ``timeStartDryStorage`` must be non-negative and must not be later
+      than the time at which the model is constructed. Use the model only
+      in the dry-storage phase (e.g. switch the creep model at restart).
+  - kind: note
+    body: |
+      The ``sqrt(t)`` time dependence is a compromise between primary and
+      secondary creep. For storage periods much longer than the
+      experimental range, the linear secondary-creep trend is not captured.
+      Consider ``ZircaloyBouffioux`` in that case.
+  - kind: note
+    body: |
+      The fast fluence field is expected in n/cm². A warning is printed if
+      its maximum exceeds 1e23 (field possibly in n/m²).
+
+options:
+  - key: cladIrradiation
+    type: word
+    required: false
+    default: Irradiated
+    description: |
+      Irradiation state of the cladding. Selects the coefficient set.
+      Accepted values:
+      - ``Irradiated``
+      - ``Non-Irradiated`` (as-received cladding)
+
+  - key: shearTolerance
+    type: scalar
+    required: false
+    default: 0.05
+    description: |
+      Maximum ratio of the shear stress magnitude to the hoop stress for
+      the correlation to be applied in a cell. Must be positive. A warning
+      is printed if it is 0.5 or larger.
+
+  - key: hoopTolerance
+    type: scalar
+    required: false
+    default: 0.9
+    description: |
+      Maximum ratio of the largest radial or axial normal stress to the
+      hoop stress for the correlation to be applied in a cell. Must be
+      positive. A warning is printed if it is 1.0 or larger.
+
+  - key: fastFluenceName
+    type: word
+    required: false
+    default: fastFluence
+    description: |
+      Name of the fast neutron fluence field (n/cm²) in the mesh registry.
+
+usage:
+  - comment: |
+      Inside the constitutive law dict (e.g. ``misesPlasticCreep``):
+    snippet: |
+      materials
+      {
+          cladding
+          {
+              // ...
+              constitutiveLaw
+              {
+                  type  misesPlasticCreep;
+                  // ...
+                  creep
+                  {
+                      type             ZircaloyCIEMAT;
+                      cladIrradiation  "Irradiated";
+                      shearTolerance   0.05;
+                      hoopTolerance    0.9;
+                  }
+              }
+          }
+      }
+
+  - comment: |
+      Required dry-storage options in ``globalOptions`` (``solverDict``).
+      Patch names must match those of the mesh. ``timeStartDryStorage`` is
+      in seconds.
+    snippet: |
+      globalOptions
+      {
+          // ...
+          dryStorage
+          {
+              timeStartDryStorage  0;
+
+              thinWallCorrection
+              {
+                  externalPressure
+                  {
+                      patch  claddingOuter;
+                  }
+
+                  geometry
+                  {
+                      innerPatch  claddingInner;
+                      outerPatch  claddingOuter;
+                  }
+              }
+          }
+      }

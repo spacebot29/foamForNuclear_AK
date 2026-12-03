@@ -129,6 +129,29 @@ int postProcess(const argList& args, const Time& runTime)
     return 0;
 }
 
+//- Create the old-time copy of every registered field of type FieldType.
+//  Must be called before the time loop. If the copy is first created inside
+//  a time step (by the first oldTime() call), the field keeps its
+//  construction time index: the next write access in the same step calls
+//  GeometricField::storeOldTimes, which overwrites the copy with the value
+//  already advanced in that step, so the first increment is counted twice.
+//  Noticeable on restart (e.g. oxide thickness doubled in the first step).
+template<class FieldType>
+void createOldTimes(const fvMesh& mesh)
+{
+    const wordList names(mesh.names<FieldType>());
+    for (const word& name : names)
+    {
+        const std::string& s = name;
+        if (s.size() > 2 && s.compare(s.size() - 2, 2, "_0") == 0)
+        {
+            continue;
+        }
+        mesh.lookupObject<FieldType>(name).oldTime();
+    }
+}
+
+
 int main(int argc, char *argv[])
 {
     checkPostProcess(argc, argv);
@@ -162,6 +185,13 @@ int main(int argc, char *argv[])
         postProcess(args, runTime);
         return 0;
     } 
+
+    // Must precede the time loop (see createOldTimes)
+    createOldTimes<volScalarField>(mesh);
+    createOldTimes<volVectorField>(mesh);
+    createOldTimes<volSymmTensorField>(mesh);
+    createOldTimes<volTensorField>(mesh);
+    createOldTimes<surfaceScalarField>(mesh);
 
     // Keep track of total time steps from start to end
     scalar totalTimeSteps(0);

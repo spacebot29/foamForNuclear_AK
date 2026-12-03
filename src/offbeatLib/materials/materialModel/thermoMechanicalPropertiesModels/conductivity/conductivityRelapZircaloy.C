@@ -104,13 +104,16 @@ void Foam::conductivityRelapZircaloy::correct
 
         const scalar Ti = T[cellI];
 
-        //- The validity range is changed by one degree on each side to allow 
-        //- for rounding errors
-        if (Ti < 290 || Ti > 1801)
-        {
-            WarningInFunction
-                << "Supplied temperature, " << Ti << ", out of range 290 < T < 1800 K";
-        }
+        // Validity range of the correlation: 290 < T < 1800 K.
+        // The out-of-range warning below is commented out: it was printed for
+        // every cell at every call. In long runs at low temperature the output
+        // then grows so much that OFFBEAT stops advancing (no crash).
+        // The range is widened by one degree on each side for rounding errors.
+        // if (Ti < 290 || Ti > 1801)
+        // {
+        //     WarningInFunction
+        //         << "Supplied temperature, " << Ti << ", out of range 290 < T < 1800 K";
+        // }
        
         const scalar nominalValue =  par1 + par2*Ti - par3*Ti*Ti + par4*Ti*Ti*Ti;
 

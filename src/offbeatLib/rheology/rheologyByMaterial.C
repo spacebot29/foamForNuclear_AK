@@ -31,6 +31,7 @@ License
 #include "addToRunTimeSelectionTable.H"
 #include "emptyFvPatchFields.H"
 #include "gapGasModel.H"
+#include "volPointInterpolation.H"
 
 #include "Time.H"
 #include "regionCoupledOFFBEATFvPatch.H"
@@ -419,6 +420,49 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
     // material fields and external axial forces (spring / gas / friction). Because
     // forces depend on the axial displacement (and displacement depends on epsZ),
     // we iterate with relaxation until the average axial force converges.
+    //
+    // Known limitations (open points):
+    //
+    // 1. Friction is not accumulated along the pin axis.
+    //    The axial force of slice i must include the friction of all the
+    //    slices between z_i and the top (free) end of the column:
+    //      N(z_i) = F_spring + F_pressure(z_i)
+    //             + sum_{j above i} F_friction,j + 0.5*F_friction,i
+    //    Here only F_friction,i is used.
+    //    If fuel and cladding stick (PCMI with frictionCoefficient > 0),
+    //    then the axial load transfer is underestimated.
+    //    The error grows with the distance of the slice from the top end.
+    //
+    // 2. The friction area uses fuelTopMaxR for every slice.
+    //    fuelTopMaxR is the outer radius of the last fuel slice in the list.
+    //    The contact area of each slice is already available in magSf_1D.
+    //
+    // 3. Each column (fuel, cladding) must be a single stack of slices.
+    //    There must be one slice per height, ordered from bottom to top.
+    //    Axial displacements are summed over all fuel slices and over all
+    //    cladding slices, in list order.
+    //    If two cell zones of the same column share the same heights
+    //    (e.g. cladding substrate and liner), then they must be merged with
+    //    the sliceMapper option mergeMaterials.
+    //    If they are not merged, then the axial displacement and the end-cap
+    //    force are counted twice. No check detects this case.
+    //
+    // 4. D.z() of every cell is the displacement of the top of its slice.
+    //    The cell centre is at mid-height, so D.z() is offset by
+    //    0.5*epsilonZ*h. This offset enters the slip used for friction.
+    //
+    // 5. If pressureOnSliceArea is true, then cladding slices get -p_gap*A.
+    //    This is valid only if the slice is fully immersed in the gap gas.
+    //    In a sealed rod the axial force in the cladding comes from the
+    //    end caps:
+    //      N_clad(z) = p_gap*pi*r_in(z)^2 - p_cool*pi*r_out(z)^2
+    //    This approach neglects the contribution of the external pressure
+    //    of the coolant. Therefore it must not be used to simulate a rod
+    //    during reactor operation (p_cool ~ 155 bar).
+    //    It also inverts the sign of the gap-pressure term in the cladding:
+    //    the end cap puts the cladding in tension, not in compression.
+    //    Therefore it must not be used for a sealed rod in dry storage
+    //    either (p_cool ~ 1 bar, cladding in axial tension).
 
     const scalar pi = Foam::constant::mathematical::pi;
 
@@ -592,8 +636,30 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
     const scalarField& twoMuLambdaEpsAddZ_1D(mapper_->sliceAverage(twoMuLambdaEpsAddZ));
     const scalarField& epsilonOldZ_1D(mapper_->sliceAverage(epsilonOldZ));
 
-    // Mesh volumes
-    const scalarField& V(mesh_.V());
+    // Slice volumes in the current configuration.
+    // sigma is the Cauchy stress (largeStrainTotLag solves for J*Finv & sigma),
+    // so the axial force balance needs the current slice cross-section
+    // V/(angularFraction*h), with h from the deformed points below.
+    // If the mesh does not move (total Lagrangian), mesh_.V() is the reference
+    // volume and must be scaled by J.
+    // If the mesh moves (updated Lagrangian), mesh_.V() is already current.
+    // If J is not registered (small-strain solvers), the reference volume is
+    // used, as the small-strain assumption implies.
+    scalarField V(mesh_.V());
+
+    if
+    (
+        !mesh_.foundObject<fvMesh>("referenceMesh")
+     && mesh_.foundObject<volScalarField>("J")
+    )
+    {
+        const volScalarField& J = mesh_.lookupObject<volScalarField>("J");
+
+        forAll(V, cellI)
+        {
+            V[cellI] *= J.internalField()[cellI];
+        }
+    }
 
     // Slice type + volumes
     labelList isFuel(nSlices, 0);
@@ -614,16 +680,23 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
    // Slice heights (computed from points)
    scalarField sliceHeights(nSlices, 0.0);
 
-   const vectorField& points = mesh_.points();
+   // Points in the current (deformed) configuration: mesh points + D.
+   // If the mesh moves, D is the increment of the current step, so the sum
+   // is still the current position.
+   const volPointInterpolation& pointInterp = volPointInterpolation::New(mesh_);
+   const pointVectorField pointD(pointInterp.interpolate(D));
+   const vectorField points(mesh_.points() + pointD.primitiveField());
    const labelListList& cellPoints = mesh_.cellPoints();
 
    const scalarField z = (points & pinDirection);
    const scalarField r = mag(points - (z*pinDirection));
 
+   // Outer radius of the top fuel slice (friction area)
    scalar fuelTopMaxR(0);
-   scalar fuelTopMinR(0);
-   scalar cladTopMaxR(0);
-   scalar cladTopMinR(0);
+
+   // Min and max radius of each slice (pressure forces)
+   scalarField sliceMaxR(nSlices, 0.0);
+   scalarField sliceMinR(nSlices, 0.0);
 
    forAll(sliceAddrList, sliceID)
    {
@@ -660,13 +733,10 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
        if (isFuel[sliceID])
        {
            fuelTopMaxR = rMax;
-           fuelTopMinR = rMin;
        }
-       else
-       {
-           cladTopMaxR = rMax;
-           cladTopMinR = rMin;
-       }
+
+       sliceMaxR[sliceID] = rMax;
+       sliceMinR[sliceID] = rMin;
 
        sliceHeights[sliceID] = zMax - zMin;
    }
@@ -1052,6 +1122,8 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
                 // Gap gas pressure on the actual slice cross-section
                 // (no fuel/cladding or cylindrical assumptions; coolant
                 // pressure is not used in this mode)
+                // Not valid for the cladding of a sealed rod: see
+                // "Known limitations" (5) at the top of this function.
                 springForce_()[sliceID] =
                     isFuel[sliceID]
                   ? -springModulus_*springDisp
@@ -1066,8 +1138,9 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
             {
                 springForce_()[sliceID] = -springModulus_*springDisp;
 
-                const scalar rMax = fuelTopMaxR;
-                const scalar rMin = fuelTopMinR;
+                // Radii of this slice
+                const scalar rMax = sliceMaxR[sliceID];
+                const scalar rMin = sliceMinR[sliceID];
 
                 pressureForce_()[sliceID] =
                     -gapGas.p()*pi*(pow(rMax, 2.0) - pow(rMin, 2.0));
@@ -1076,8 +1149,9 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
             {
                 springForce_()[sliceID] = springModulus_*springDisp;
 
-                const scalar rMax = cladTopMaxR;
-                const scalar rMin = cladTopMinR;
+                // Radii of this slice
+                const scalar rMax = sliceMaxR[sliceID];
+                const scalar rMin = sliceMinR[sliceID];
 
                 pressureForce_()[sliceID] =
                     gapGas.p()*pi*(pow(rMin, 2.0)) - pFluid*pi*(pow(rMax, 2.0));

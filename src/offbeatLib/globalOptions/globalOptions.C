@@ -155,6 +155,7 @@ Foam::globalOptions::globalOptions
     ),
     mesh_(mesh),
     globalOptDict_(solverDict.subOrEmptyDict("globalOptions")),
+    dryStorageDict_(globalOptDict_.subOrEmptyDict("dryStorage")),
     reactorType_(globalOptDict_.lookupOrDefault<word>("reactorType", "LWR")),
     pinDirection_(globalOptDict_.lookupOrDefault<vector>("pinDirection", Foam::vector(0, 0, 1))),
     radialDirection_(globalOptDict_.lookupOrDefault<vector>("radialDirection", Foam::vector(1, 0, 0))),

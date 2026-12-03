@@ -74,6 +74,12 @@ class sliceMapperAutoAxialSlices
         //- Direction of fuel pin central axis
         vector pinDirection_;
 
+        //- Groups of materials to be merged when creating axial slices
+        List<wordList> mergeMaterials_;
+
+        //- Groups of material indices corresponding to mergeMaterials_
+        List<labelList> mergeMaterialGroups_;
+
         //- Precision of automatic slice division algorithm
         scalar precision_;
     

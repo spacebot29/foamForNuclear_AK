@@ -21,6 +21,17 @@ options:
       Precision used to group cell-center axial coordinates when building slices.
       The axial coordinate is rounded to multiples of `precision`.
 
+  - key: mergeMaterials
+    type: dictionary
+    required: false
+    default: none
+    description: |
+      Groups of cell zones whose cells at the same axial level form one slice
+      (e.g. a composite cladding with a liner in a 1.5D model). Each subdictionary
+      is a group with the entry `materials`: a list of at least two cell zone names.
+      All zones of a group must be either fuel or non-fuel, and a zone may appear
+      in one group only. Zones not listed get their own slices as usual.
+
 
 externalOptions:
   - key: pinDirection
@@ -39,4 +50,19 @@ usage:
     sliceMapper     
     {
       type autoAxialSlices;
+    }
+- comment: |
+    Composite cladding: the slices merge the cladding and liner cell zones.
+  snippet: |
+    sliceMapper
+    {
+      type autoAxialSlices;
+
+      mergeMaterials
+      {
+        cladding
+        {
+          materials (cladding liner);
+        }
+      }
     }

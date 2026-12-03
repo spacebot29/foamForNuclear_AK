@@ -135,13 +135,16 @@ void Foam::YoungModulusMatproZircaloy::correct
             phi  = phi_->internalField()[cellI] * 1e4;
         }
 
-        // The validity range is changed by one degree on each side to allow 
-        // for rounding errors
-        if (Ti < 290 || Ti > 1801)
-        {
-            WarningInFunction
-                << "Supplied temperature, " << Ti << ", is out of range 290 < T < 1800 K";
-        }
+        // Validity range of the correlation: 290 < T < 1800 K.
+        // The out-of-range warning below is commented out: it was printed for
+        // every cell at every call. In long runs at low temperature the output
+        // then grows so much that OFFBEAT stops advancing (no crash).
+        // The range is widened by one degree on each side for rounding errors.
+        // if (Ti < 290 || Ti > 1801)
+        // {
+        //     WarningInFunction
+        //         << "Supplied temperature, " << Ti << ", is out of range 290 < T < 1800 K";
+        // }
 
         scalar nominalValue(0.0);
         

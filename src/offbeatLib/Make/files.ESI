@@ -203,7 +203,9 @@ materials/materials.C
 materials/materialsByZone.C
 
 constitutiveLaws = rheology/constitutiveLaws
+$(constitutiveLaws)/creepModels/ZircaloyCIEMAT.C
 $(constitutiveLaws)/creepModels/ZircaloyLimback.C
+$(constitutiveLaws)/creepModels/ZircaloyBouffioux.C
 $(constitutiveLaws)/creepModels/powerLaw.C
 $(constitutiveLaws)/creepModels/ZircaloyLimbackLoca.C
 $(constitutiveLaws)/creepModels/Steel1515TiAim1Tobbe.C

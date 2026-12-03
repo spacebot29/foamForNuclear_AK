@@ -275,11 +275,15 @@ void Foam::fuelMaterial::initFuelIsotopesField()
         // init number density of this element
         const scalar N_el = x_el * N_HM;
 
-        // Assign number densities of nuclides per cell (1/cm3)
+        // Assign number densities of nuclides per cell (1/cm3), fresh fuel only:
+        // on a restart the field read from the start time is kept
         forAll(addr_, k)
         {
             const label cellI(addr_[k]);
-            N_element[cellI] = N_el;
+            if (N_element[cellI] < SMALL)
+            {
+                N_element[cellI] = N_el;
+            }
         }
 
         forAll(massNumbers, j)
@@ -301,11 +305,15 @@ void Foam::fuelMaterial::initFuelIsotopesField()
                 "zeroGradient"
             );
 
-            // Assign number densities of nuclides per cell (1/cm3)
+            // Assign number densities of nuclides per cell (1/cm3), fresh fuel only:
+            // on a restart the field read from the start time is kept
             forAll(addr_, k)
             {
                 const label cellI(addr_[k]);
-                N_isotope[cellI] = x_iso * N_el;
+                if (N_isotope[cellI] < SMALL)
+                {
+                    N_isotope[cellI] = x_iso * N_el;
+                }
             }
         }
     }
@@ -320,11 +328,15 @@ void Foam::fuelMaterial::initFuelIsotopesField()
         0.0, 
         "zeroGradient"
     );
-    // Assign number densities of nuclides per cell (1/cm3)
+    // Assign number densities of nuclides per cell (1/cm3), fresh fuel only:
+    // on a restart the field read from the start time is kept
     forAll(addr_, k)
     {
         const label cellI(addr_[k]);
-        Noxygen[cellI] = N_O;
+        if (Noxygen[cellI] < SMALL)
+        {
+            Noxygen[cellI] = N_O;
+        }
     }
 
     // Carbon field only for carbide-containing fuel (UCO)
@@ -340,10 +352,14 @@ void Foam::fuelMaterial::initFuelIsotopesField()
             "zeroGradient"
         );
 
+        // Fresh fuel only: on a restart the field read from the start time is kept
         forAll(addr_, k)
         {
             const label cellI(addr_[k]);
-            Ncarbon[cellI] = CM_ * N_HM;
+            if (Ncarbon[cellI] < SMALL)
+            {
+                Ncarbon[cellI] = CM_ * N_HM;
+            }
         }
     }
 }
