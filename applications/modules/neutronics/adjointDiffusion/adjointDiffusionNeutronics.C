@@ -262,6 +262,21 @@ Foam::solvers::adjointDiffusionNeutronics::adjointDiffusionNeutronics
         zeroGradientFvPatchScalarField::typeName
     )
 {
+    checkStoredScattering();
+
+    // A time-dependent adjoint runs backward in time; this solver has the
+    // operator of the adjoint eigenvalue problem only
+    if (!eigenvalueNeutronics_)
+    {
+        FatalIOErrorInFunction(static_cast<const dictionary&>(*this))
+            << "adjointDiffusionNeutronics solves the adjoint eigenvalue"
+            << " problem only: set eigenvalueNeutronics true (a transient"
+            << " adjoint would have to run backward in time)" << nl
+            << exit(FatalIOError);
+    }
+
+    warnExternalSourceIgnored();
+
     updateOneGroupFlux();
 }
 

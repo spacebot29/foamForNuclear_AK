@@ -94,6 +94,100 @@ void Foam::solvers::SP3Neutronics::updateFluxes()
 }
 
 
+void Foam::solvers::SP3Neutronics::checkTotalCrossSection
+(
+    const label energyI,
+    const volScalarField& sigmaTotal
+)
+{
+    const scalarField& sigmaT = sigmaTotal.primitiveField();
+
+    // Every processor takes part in each reduction and takes the same
+    // decision, so that all stop or warn together
+    const scalar minSigmaT(gMin(sigmaT));
+
+    if (minSigmaT > 0)
+    {
+        return;
+    }
+
+    // Sigma_t = 0 makes the second-moment coefficients infinite (void); a
+    // negative Sigma_t, from cross sections extrapolated outside the states
+    // of nuclearData, makes them negative but finite
+    label nZero(0);
+    label nNegative(0);
+    for (const scalar s : sigmaT)
+    {
+        if (s == 0)
+        {
+            nZero++;
+        }
+        else if (s < 0)
+        {
+            nNegative++;
+        }
+    }
+    reduce(nZero, sumOp<label>());
+    reduce(nNegative, sumOp<label>());
+
+    const bool zero(nZero > 0);
+
+    if (!zero && (nNegative == 0 || negativeSigmaTWarned_[energyI]))
+    {
+        return;
+    }
+
+    // Cell zones that hold a cell where Sigma_t is 0 (error) or negative
+    // (warning)
+    DynamicList<word> zoneNames;
+    for (const cellZone& zone : mesh_.cellZones())
+    {
+        bool found(false);
+        for (const label celli : zone)
+        {
+            if (zero ? sigmaT[celli] == 0 : sigmaT[celli] < 0)
+            {
+                found = true;
+                break;
+            }
+        }
+
+        if (returnReduceOr(found))
+        {
+            zoneNames.append(zone.name());
+        }
+    }
+
+    if (zero)
+    {
+        FatalErrorInFunction
+            << "The total cross section of energy group " << energyI
+            << " (sigmaRemoval plus the in-group term of scatteringMatrixP0)"
+            << " is 0 in " << nZero << " cells of region " << mesh_.name()
+            << ", in the cell zones " << flatOutput(zoneNames) << ". The"
+            << " second-moment equation of SP3 divides by it (diffusion"
+            << " coefficient 3/(7 Sigma_t)), so SP3 is not valid in void:"
+            << " give these zones a positive total cross section in"
+            << " nuclearData, or use SNNeutronics" << exit(FatalError);
+    }
+
+    negativeSigmaTWarned_[energyI] = true;
+
+    WarningInFunction
+        << "The total cross section of energy group " << energyI
+        << " (sigmaRemoval plus the in-group term of scatteringMatrixP0) is"
+        << " negative in " << nNegative << " cells of region "
+        << mesh_.name() << " (minimum " << minSigmaT << " 1/m), in the cell"
+        << " zones " << flatOutput(zoneNames) << ", so that the"
+        << " second-moment diffusion coefficient 3/(7 Sigma_t) is negative"
+        << " there (" << 3.0/(7.0*minSigmaT) << " m at the minimum). Likely"
+        << " cause: cross sections extrapolated outside the states of"
+        << " nuclearData, for example rhoCool or TFuel not mapped before the"
+        << " first solve. The solver goes on; this warning is printed once"
+        << " per group and run" << endl;
+}
+
+
 void Foam::solvers::SP3Neutronics::normalise(const scalar pTot)
 {
     forAll(fluxStar_, energyI)
@@ -136,6 +230,12 @@ Foam::solvers::SP3Neutronics::groupOperator(const label energyI) const
 }
 
 
+bool Foam::solvers::SP3Neutronics::assembleAtSolve() const
+{
+    return eigenvalueNeutronics_ || zerothMomentAlbedo_;
+}
+
+
 void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
 {
     const PtrList<volScalarField>& sigmaRemoval = xs_.sigmaRemoval();
@@ -160,8 +260,9 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
 
         updateScatteringSource(energyI);
 
-        // Operator of the group: assembled now in eigenvalue mode, the one
-        // of groupMatrices_ (copied) in transient mode
+        // Operator of the group: assembled now in eigenvalue mode and with
+        // albedoSP3 patches (assembleAtSolve()), the one of groupMatrices_
+        // (copied) otherwise
         const tmp<fvMatrix<scalar>> tgroupOperator
         (
             groupOperatorForSolve(energyI)
@@ -199,22 +300,27 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
         residual_=max(residual_, neutroEq.solve().max().initialResidual());
 
         // Second moment, with the total cross section Sigma_t = removal +
-        // in-group scattering: diffusion coefficient 3 discFactor/(7
-        // Sigma_t) [m], removal coefficient 5 Sigma_t/3 + 4 sigmaRemoval/3
-        // [1/m]
+        // in-group scattering. As in the zeroth-moment equation, every term
+        // in the moments times the discontinuity factor is divided by the
+        // factor: diffusion coefficient 3/(7 Sigma_t discFactor) [m],
+        // removal coefficient (5 Sigma_t/3 + 4 sigmaRemoval/3)/discFactor
+        // [1/m]. With discFactor 1 the floats are those of the
+        // coefficients without the factor
         const tmp<volScalarField> tsigmaTotal
         (
             sigmaRemoval[energyI]+sigmaFromTo[energyI][energyI]
         );
         const volScalarField& sigmaTotal = tsigmaTotal();
+        checkTotalCrossSection(energyI, sigmaTotal);
         const tmp<volScalarField> tD2
         (
-            discFactor[energyI]/sigmaTotal*3.0/7.0
+            1.0/(sigmaTotal*discFactor[energyI])*3.0/7.0
         );
         const volScalarField& D2 = tD2();
         const tmp<volScalarField> tsigmaR2
         (
-            sigmaTotal*5.0/3.0 + (sigmaRemoval[energyI]*4.0/3.0)
+            (sigmaTotal*5.0/3.0 + (sigmaRemoval[energyI]*4.0/3.0))
+           /discFactor[energyI]
         );
         const volScalarField& sigmaR2 = tsigmaR2();
 
@@ -288,6 +394,34 @@ void Foam::solvers::SP3Neutronics::printFinalResidual
 }
 
 
+void Foam::solvers::SP3Neutronics::adjustDiscFactors()
+{
+    if (!xs_.adjustsDiscFactors())
+    {
+        return;
+    }
+
+    // The scalar flux is (fluxStar - 2 fluxStar2)/discFactor, so the
+    // counterpart of the fluxStar of diffusion is fluxStar - 2 fluxStar2.
+    // fluxStar alone would match the zone integrals of the flux plus twice
+    // the second moment to integralFlux
+    PtrList<volScalarField> fluxTimesDiscFactor(fluxStar_.size());
+    forAll(fluxTimesDiscFactor, energyI)
+    {
+        fluxTimesDiscFactor.set
+        (
+            energyI,
+            new volScalarField
+            (
+                fluxStar_[energyI] - fluxStar2_[energyI]*2.0
+            )
+        );
+    }
+
+    xs_.adjustDiscFactors(fluxTimesDiscFactor);
+}
+
+
 void Foam::solvers::SP3Neutronics::integralPredictor()
 {
     const PtrList<volScalarField>& IV = xs_.IV();
@@ -342,14 +476,49 @@ Foam::solvers::SP3Neutronics::SP3Neutronics
         ),
         mesh
     ),
-    fluxStar2_(xs_.energyGroups())
+    fluxStar2_(xs_.energyGroups()),
+    negativeSigmaTWarned_(xs_.energyGroups(), false),
+    zerothMomentAlbedo_(false)
 {
+    checkStoredScattering();
+    warnExternalSourceIgnored();
+
+    // "fluxStar2" + g is the name of fluxStar<g + 20>: with 21 or more groups
+    // the second moments are fluxStar2nd<g> (names of 20 groups or fewer
+    // kept). No name may end in "_<digits>": OpenFOAM names the old time of
+    // a field <name>_0 and stores no old time for a field so named
+    const bool fluxStar2ndNames = xs_.energyGroups() > 20;
+
+    if (fluxStar2ndNames)
+    {
+        WarningInFunction
+            << xs_.energyGroups() << " energy groups: the second-moment"
+            << " fields are named fluxStar2nd<g> (fluxStar2nd0, fluxStar2nd1,"
+            << " ...) instead of fluxStar2<g>, which with 21 or more groups"
+            << " are names of the zeroth moments fluxStar<g + 20>. Initial and"
+            << " restart files of the second moments use the names"
+            << " fluxStar2nd<g>" << endl;
+    }
+
     neutronicsModels::createGroupFields
     (
         fluxStar2_,
-        "fluxStar2",
+        fluxStar2ndNames ? "fluxStar2nd" : "fluxStar2",
         defaultFlux2_
     );
+
+    // "albedoSP3" is the type name of albedoSP3FvPatchField
+    // (src/fvPatchFields), a library that the module does not link. The
+    // decision is reduced over the processors
+    bool albedo = false;
+    for (const volScalarField& fluxStar : fluxStar_)
+    {
+        for (const fvPatchScalarField& pf : fluxStar.boundaryField())
+        {
+            albedo = albedo || (pf.type() == "albedoSP3");
+        }
+    }
+    zerothMomentAlbedo_ = returnReduceOr(albedo);
 
     updateOneGroupFlux();
 }

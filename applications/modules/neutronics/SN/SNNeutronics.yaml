@@ -56,6 +56,13 @@ description: |-
       $\Omega_j$                | Unit vector of the angular direction j
   \endtable
 
+  The angular flux of group i and direction j is the field
+  ``angularFlux_<i>_d<j>``. Earlier versions named it ``angularFlux_<i>_<j>``,
+  and OpenFOAM stores no old time for a field whose name ends in ``_0``, so
+  direction 0 had a wrong time derivative in transients. A start time with
+  angular-flux files of the old names and none of the new names stops with an
+  error that gives the new names.
+
 admonitions:
   - kind: warning
     body: |-
@@ -67,6 +74,14 @@ options:
     required: true
     default:
     description: Solve the diffusion equations in eigenvalue mode.
+  - key: externalSourceNeutronics
+    type: boolean
+    required: false
+    default: false
+    description: |-
+      Ignored by this solver, with a warning at start-up: the external
+      neutron source is implemented only in diffusionNeutronics and
+      pointKinetics.
 
   - key: energyGroups
     type: label
@@ -82,12 +97,23 @@ options:
     type: label
     required: true
     default:
-    description: <description>
+    description: |-
+      Highest Legendre order of the scattering expansion (keyword of
+      *neutronicsProperties*, read by the cross sections), between 0 and 7;
+      *nuclearData* must give ``scatteringMatrixP0`` to
+      ``scatteringMatrixP<legendreMoments>``. Above 7 the solver stops with
+      an error at construction: its Legendre polynomials end at order 7.
   - key: isLowMemory
     type: boolean
     required: false
-    default:
-    description: <description>
+    default: false
+    description: |-
+      Keyword of *neutronicsProperties*, read by the cross sections: build
+      the scattering cross sections when needed instead of storing them.
+      With legendreMoments of 1 or more, the anisotropic scattering is then
+      taken only for the group transfers whose moment-0 cross section
+      exceeds 5e-6 in a zone (the transfer mask of the cross sections, which
+      is filled only in this mode); with false every transfer is taken.
 
 usage:
   - comment: |-

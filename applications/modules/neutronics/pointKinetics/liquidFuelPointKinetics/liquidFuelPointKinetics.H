@@ -62,17 +62,23 @@ Description
     the fuel zones, and the delayed neutron fraction with the recirculation
     is \f$\beta_{LF} = \sum_k \hat{C}_k \lambda_k \Lambda / P_f^n\f$.
 
-    At the first time step of a run, with initPrecursorsLiquidFuel, the
-    precursors are first brought to their equilibrium: pseudo time stepping
-    per group (pseudoTimeSteps, pseudoTimeStepSize, pseudoTimeRelaxation of
-    nuclearData, or their List variants), or one steady solve when no group
-    has pseudo time steps. The transient equations and the fission power
-    are then iterated until the largest initial residual of the precursor
-    equations is below neutronIterationResidual.
+    At the first solve of a run, with initPrecursorsLiquidFuel, the
+    precursors are first brought to their equilibrium (once: the other
+    solves of the first time step in a coupling loop do not repeat it):
+    pseudo time stepping per group (pseudoTimeSteps, pseudoTimeStepSize,
+    pseudoTimeRelaxation of nuclearData, or their List variants), or one
+    steady solve when no group has pseudo time steps. The transient
+    equations and the fission power are then iterated until the largest
+    initial residual of the precursor equations is below
+    neutronIterationResidual, or maxNeutronIterations iterations are done
+    (with a warning); the largest initial residual of the iterations is
+    the residual of the solver in the coupling loops.
 
     The face flux is the alphaPhi of the fluid region (fluidRegionName of
-    nuclearData) when its mesh matches the first cells and internal faces of
-    this mesh, else the flux of U alpha (updatePrecursorFlux()).
+    nuclearData, else of neutronicsProperties), copied face by face, when
+    the fluid mesh is identical to this mesh on every processor (cells,
+    faces, patches, cell centres), else the flux of U alpha; the choice is
+    made at the first solve (selectFluxPath()).
 
 \mainauthor
     Stefan Radman <stefanradman92@gmail.com; stefan.radman@epfl.ch;>;
@@ -125,7 +131,8 @@ class liquidFuelPointKinetics
         const fvMesh& mesh_;
 
         //- Fluid region whose alphaPhi gives the precursor face flux
-        //  (nuclearData fluidRegionName, default fluidRegion)
+        //  (fluidRegionName of nuclearData, else of neutronicsProperties,
+        //  default fluidRegion)
         const word fluidRegionName_;
 
         //- Schmidt number [-] (neutronicsProperties ScNo, default 1)
@@ -148,8 +155,20 @@ class liquidFuelPointKinetics
         //- Relaxation factor of the pseudo time steps per delayed group [-]
         scalarList pseudoTimeRelaxations_;
 
-        //- True once updatePrecursorFlux() has logged the path it takes
-        bool fluxPathLogged_;
+        //- True once initialise() has brought the precursors to their
+        //  equilibrium in this run
+        bool initialised_;
+
+        //- True once solveTransient() has warned that the iterations
+        //  stopped at maxNeutronIterations
+        bool iterationLimitWarned_;
+
+        //- True once selectFluxPath() has chosen the precursor face flux
+        bool fluxPathSelected_;
+
+        //- True when the precursor face flux is the fluid alphaPhi, copied
+        //  face by face (identical meshes on every processor)
+        bool copyAlphaPhi_;
 
         //- Cells of the fuel zones (fuelZones; all cells without zones),
         //  where the precursors are produced: "pointKinetics.isFuel_" [-],
@@ -209,10 +228,23 @@ class liquidFuelPointKinetics
         //- Precursor power of group precI weighted by the flux shape [W]
         scalar weightedPrecursor(const label precI) const;
 
+        //- Difference between fluidMesh and this mesh on this processor,
+        //  empty when they are identical: the same cells, internal faces
+        //  with the same owner and neighbour, boundary patches with the
+        //  same names and face cells and patch fields of the same size (a
+        //  patch empty in one region is empty in the other), and cell
+        //  centres within 1e-6 of the cube root of the cell volume
+        string meshDifference(const fvMesh& fluidMesh) const;
+
+        //- Choose, once per run and the same on every processor, the
+        //  precursor face flux: the fluid alphaPhi when the fluid region
+        //  has it and its mesh is identical to this mesh on every
+        //  processor, else the flux of U*alpha; log the choice
+        void selectFluxPath();
+
         //- Update the precursor face flux phi of the liquid-fuel fields:
-        //  copy of alphaPhi of the fluid region when its mesh matches the
-        //  first cells and internal faces of this mesh, else the flux of
-        //  U*alpha. The chosen path is logged once per run
+        //  the fluid alphaPhi copied face by face, or the flux of U*alpha
+        //  (selectFluxPath())
         void updatePrecursorFlux(liquidFuelTransport& transport);
 
 
@@ -221,14 +253,15 @@ public:
     // Constructors
 
         //- Construct from the mesh, nuclearData, neutronicsProperties, the
-        //  one-group flux (initial flux shape), the precursor field
-        //  template defaultPrec and the number of delayed groups; prints
-        //  the liquid-fuel options
+        //  fluid region of the precursor flux, the one-group flux (initial
+        //  flux shape), the precursor field template defaultPrec and the
+        //  number of delayed groups; prints the liquid-fuel options
         liquidFuelPointKinetics
         (
             const fvMesh& mesh,
             const dictionary& nuclearData,
             const dictionary& neutronicsProperties,
+            const word& fluidRegionName,
             const volScalarField& oneGroupFlux,
             const volScalarField& defaultPrec,
             const label nDelayedGroups
@@ -265,7 +298,7 @@ public:
 
         //- Equilibrium precursors at the fission power of prke: pseudo
         //  time stepping, or one steady solve when no group has pseudo
-        //  time steps
+        //  time steps; marks the precursors as initialised
         void initialise
         (
             const liquidFuelTransport& transport,
@@ -281,15 +314,22 @@ public:
         );
 
         //- Transient precursor equations over the time step dt [s] and
-        //  the fission power of prke at the reactivity rho [-], iterated
-        //  until the largest initial residual of the precursor equations
-        //  is at most residual or maxIterations iterations are done
-        void solveTransient
+        //  the fission power of prke at the reactivity rho [-], with the
+        //  subcritical index zeta [-] and the external source power of
+        //  the time step source [W], iterated until the largest initial
+        //  residual of the precursor equations is at most residual or
+        //  maxIterations iterations are done (a warning the first time the
+        //  limit stops them, one log line at each later call that reaches
+        //  it, so at each sweep of a coupling loop). Returns the largest
+        //  initial residual of the precursor equations over the iterations
+        scalar solveTransient
         (
             const liquidFuelTransport& transport,
             prkeIntegrator& prke,
             const scalar dt,
             const scalar rho,
+            const scalar zeta,
+            const scalar source,
             const scalar residual,
             const label maxIterations
         );
@@ -301,6 +341,12 @@ public:
         bool initPrecursors() const noexcept
         {
             return initPrecursors_;
+        }
+
+        //- True once initialise() has run in this run
+        bool initialised() const noexcept
+        {
+            return initialised_;
         }
 
         //- Delayed neutron fraction with the recirculation of the

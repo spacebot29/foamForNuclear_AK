@@ -68,7 +68,10 @@ options:
     type: boolean
     required: false
     default: false
-    description: Solve the diffusion equations in external source mode.
+    description: |-
+      Add the external neutron source to the group equations; transient
+      mode only: with eigenvalueNeutronics true the solver stops with an
+      error, since keff would not be an eigenvalue.
 
   - key: energyGroups
     type: label
@@ -80,6 +83,15 @@ options:
     required: true
     default:
     description: <description>
+  - key: isLowMemory
+    type: boolean
+    required: false
+    default: false
+    description: |-
+      Keyword of *neutronicsProperties*, read by the cross sections: do not
+      store the scattering cross sections. Supported only by SNNeutronics;
+      with true this solver stops with an error at construction, since it
+      reads the stored scattering cross sections.
 
 usage:
   - comment: |

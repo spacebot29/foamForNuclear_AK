@@ -81,7 +81,7 @@ The module is based on OpenFOAM®.
      - no: reactivity coefficients
    * - Discontinuity factors
      - yes
-     - yes (b)
+     - yes
      - no
      - yes
      - \-
@@ -112,7 +112,7 @@ The module is based on OpenFOAM®.
    * - Mesh deformation
      - yes
      - yes
-     - yes (c)
+     - yes (b)
      - yes
      - no
    * - Required fields
@@ -123,8 +123,7 @@ The module is based on OpenFOAM®.
      - none
 
 Known defects behind the marks: (a) the fission source is not updated within
-a time step; (b) the second moment is not scaled consistently when the factors
-differ from 1; (c) the face fluxes of the directions are not updated after the
+a time step; (b) the face fluxes of the directions are not updated after the
 mesh moves.
 
 -------------------------------------------------------------------------------

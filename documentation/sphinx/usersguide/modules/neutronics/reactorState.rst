@@ -8,7 +8,8 @@ factor, the power and, for point kinetics, the state needed to continue a
 transient. It is read from ``<startTime>/uniform/reactorState`` and written to
 ``<time>/uniform/reactorState`` at every write time. The file is in the time
 directory of the case, outside the region directories, so a case has one
-*reactorState* and cannot hold two neutronics regions.
+*reactorState* and one neutronics region: the solver of a second neutronics
+region stops with an error at start-up.
 
 In a parallel run each processor reads and writes its own copy,
 ``processor<N>/<time>/uniform/reactorState``. ``decomposePar -allRegions`` on
@@ -181,11 +182,14 @@ run, whose *reactorState* contains the converged ``keff``.
 
 Point kinetics: a new transient needs ``power``, the total power of the
 domain, consistent with the ``powerDensity`` field of the start time and with
-the thermal-hydraulics. With ``fractionToSecondaryPower`` 0, ``power`` equals
-:math:`\int_V \varepsilon_f\,\mathtt{powerDensity}\,dV`, where
-:math:`\varepsilon_f` is the ``fuelFraction`` of the spatial *nuclearData*
-that produced the field; ``power`` is therefore smaller than the volume
-integral of ``powerDensity`` whenever ``fuelFraction`` is below 1. Keep the
+the thermal-hydraulics: ``power`` equals
+:math:`\int_V (\varepsilon_f\,\mathtt{powerDensity} +
+\varepsilon_2\,\mathtt{secondaryPowerDensity})\,dV`, where
+:math:`\varepsilon_f` and :math:`\varepsilon_2` are the ``fuelFraction`` and
+``secondaryPowerVolumeFraction`` of the spatial *nuclearData* that produced
+the fields (with ``fractionToSecondaryPower`` 0 the second term is 0);
+``power`` is therefore smaller than the volume integral of ``powerDensity``
+whenever ``fuelFraction`` is below 1 - ``fractionToSecondaryPower``. Keep the
 value written by the eigenvalue run, which satisfies this relation. At every
 solve the solver adds the restart entries
 (``fissionPower`` and those listed above). To continue an interrupted

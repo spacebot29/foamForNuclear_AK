@@ -59,20 +59,28 @@ Description
     to 1.
 
     The solver keeps its own sequence in correctPhysics(): the precursor
-    equations are solved once per call, before the outer iterations, and
-    at the first time step in eigenvalue mode the fluxes are normalised
-    after that precursor solve. In each outer iteration every group runs
-    inner iterations over all directions until their residual is below
-    innToOutTolerance times the outer residual or maxInnerIter iterations
-    are done.
+    equations are solved before the outer iterations, with the fluxes of
+    the last call, and in transient mode again after each outer iteration,
+    with its fluxes; at the first time step in eigenvalue mode the fluxes
+    are normalised after the precursor solve that precedes the outer
+    iterations. In each outer iteration every group runs inner iterations
+    over all directions until their residual is below innToOutTolerance
+    times the outer residual or maxInnerIter iterations are done.
 
     Fields, besides those of spatialNeutronics (neutroSource and
     delayedNeutroSource are written; there is no fluxStar<g>):
     \table
         Name                | Unit   | Read       | Written
-        angularFlux_<g>_<d> | 1/m2/s | if present | yes
-        facePhi             | m2     | no         | no
+        angularFlux_<g>_d<d> | 1/m2/s | if present | yes
+        facePhi              | m2     | no         | no
     \endtable
+
+    The angular flux of group g and direction d is angularFlux_<g>_d<d>.
+    Earlier versions named it angularFlux_<g>_<d>, and OpenFOAM stores no
+    old time for a field whose name ends in "_0" (it is the old-time name
+    of another field), so direction 0 had a wrong time derivative in
+    transients. A start time with angular-flux files of the old names and
+    none of the new names stops with an error that gives the new names.
 
     Files read: constant/<region>/quadratureSet. fvSolution
     neutronTransport, read at every call: aitkenAccelerationEigenvalue
@@ -131,7 +139,7 @@ class SNNeutronics
         //- Omega_d . S_f [m2] of every direction; not registered
         PtrList<surfaceScalarField> facePhis_;
 
-        //- Angular flux "angularFlux_<g>_<d>" [1/m2/s] per energy group and
+        //- Angular flux "angularFlux_<g>_d<d>" [1/m2/s] per energy group and
         //  direction; read if present, written
         List<PtrList<volScalarField>> angularFlux_;
 
@@ -174,6 +182,19 @@ class SNNeutronics
         //  written; no fluxStar<g>, scatteringSourceExtra, Dalbedo or
         //  fluxStarAlbedo
         static fieldOptions SNFields();
+
+        //- Name of the angular flux of group energyI and direction
+        //  directionI, "angularFlux_<g>_d<d>"
+        static word angularFluxName
+        (
+            const label energyI,
+            const label directionI
+        );
+
+        //- Stop if the start time has angular-flux files with the names of
+        //  earlier versions, "angularFlux_<g>_<d>", and none with the
+        //  names of angularFluxName()
+        void checkAngularFluxNames() const;
 
         //- Scalar flux flux_ [1/m2/s] of every group as the weighted sum
         //  of its angular fluxes, then the one-group flux oneGroupFlux_
@@ -242,7 +263,8 @@ public:
 
         //- Solve the neutronics of one call: precursor equations, then
         //  outer iterations over the group and direction transport
-        //  equations, then power densities and, in eigenvalue mode, keff
+        //  equations (in transient mode each followed by the precursor
+        //  equations), then power densities and, in eigenvalue mode, keff
         virtual void correctPhysics() override;
 };
 

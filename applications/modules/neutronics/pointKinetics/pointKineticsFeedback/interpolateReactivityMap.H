@@ -50,10 +50,11 @@ Description
     \f]
 
     The interval of a descending map is x_1 < x <= x_0, that of an
-    ascending map x_0 < x <= x_1. Outside the map the result is 0, or
-    with clamp (a descending map) the reactivity of the nearest end;
-    a map with fewer than two pairs gives 0. inRange is true only when
-    the result was interpolated.
+    ascending map x_0 < x <= x_1. Where no interval holds x (outside the
+    map, and at the first point of an ascending or the last point of a
+    descending map) the result is 0, or with clamp the reactivity of the
+    nearest end; a map with fewer than two pairs gives 0. inRange is true
+    only when the result was interpolated.
 
 \mainauthor
     Stefan Radman <stefanradman92@gmail.com; stefan.radman@epfl.ch;>;
@@ -102,19 +103,24 @@ inline scalar interpolateReactivityMap
         return 0;
     }
 
+    const bool descending(map[0].first() > map[N-1].first());
+
+    // End values where the intervals below do not hold x; inside them the
+    // interpolation is unchanged
     if (clamp)
     {
-        if (x >= map[0].first())
+        const scalar xFirst(map[0].first());
+        const scalar xLast(map[N-1].first());
+
+        if (descending ? x >= xFirst : x <= xFirst)
         {
             return map[0].second();
         }
-        else if (x <= map[N-1].first())
+        else if (descending ? x <= xLast : x > xLast)
         {
             return map[N-1].second();
         }
     }
-
-    const bool descending(map[0].first() > map[N-1].first());
 
     for (label i = 0; i < N-1; i++)
     {

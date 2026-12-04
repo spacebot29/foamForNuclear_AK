@@ -65,9 +65,9 @@ Foam::scalar Foam::neutronicsModels::drivelineFeedback::calcReactivity()
 {
     expansion_ = expansionCoefficient_*(average() - reference());
 
-    // 0 outside the map
+    // End values outside the map
     bool inRange(false);
-    return interpolateReactivityMap(reactivityMap_, expansion_, false, inRange);
+    return interpolateReactivityMap(reactivityMap_, expansion_, true, inRange);
 }
 
 

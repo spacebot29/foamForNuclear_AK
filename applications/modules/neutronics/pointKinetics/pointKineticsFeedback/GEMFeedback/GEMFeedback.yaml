@@ -34,8 +34,9 @@ description: |-
      }
 
   The flat keywords of older versions are ``GEMReactivityMap``,
-  ``GEMSodiumLevelRef``, ``GEMFlowFaceZone`` (``nuclearData``) and
-  ``fluidRegionName`` (``neutronicsProperties``).
+  ``GEMSodiumLevelRef``, ``GEMFlowFaceZone`` and ``fluidRegionName``
+  (``nuclearData``; ``fluidRegionName`` is also read from
+  ``neutronicsProperties`` when ``nuclearData`` has none).
 
 options:
   - key: reactivityMap
@@ -56,9 +57,14 @@ options:
       Face zone of the fluid mesh through which the flow is computed;
       required when the term is active. Internal faces, boundary faces
       (patch value; faces on empty patches carry no flux) and, in parallel,
-      faces on processor patches (counted once) are supported.
+      faces on processor patches (counted once) are supported. The flow
+      through it at the first solve of the transient (``GEMReferenceFlow``)
+      must not be 0: the run stops with an error otherwise.
   - key: fluidRegion
     type: word
     required: false
     default: fluidRegion
-    description: Fluid region whose face flux ``phi`` gives the flow.
+    description: |-
+      Fluid region whose face flux ``phi`` gives the flow; its solver must
+      create ``phi`` (``onePhase``, ``twoPhase``): a region without it stops
+      the run with an error naming the region.

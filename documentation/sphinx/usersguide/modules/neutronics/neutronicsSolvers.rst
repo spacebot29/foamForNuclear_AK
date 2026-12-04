@@ -49,14 +49,20 @@ CROCUS reactor).
 * Files: as diffusion, plus the field ``defaultFlux2`` (required), with
   ``albedoSP3`` and ``forSecondMoment true`` on vacuum boundaries. Start
   ``defaultFlux2`` at 0.
-* Not available: external source (ignored), ``aitkenAcceleration`` (ignored,
+* Not available: external source and ``aitkenAcceleration`` (both ignored,
   with a warning).
 * The total cross-section :math:`\Sigma_r + \Sigma^{(0)}_{g \to g}` must be
-  positive everywhere: SP3 cannot be used in void zones.
+  positive everywhere: SP3 cannot be used in void zones. A cell where it is
+  0 stops the run with an error that names the energy group and the cell
+  zones. A negative value, from cross sections extrapolated outside the
+  states of nuclearData (for example ``TFuel`` or ``rhoCool`` not mapped
+  before the first solve), makes the second-moment diffusion coefficient
+  negative and prints a warning, once per group and run.
+* With 21 or more energy groups the second moments are named
+  ``fluxStar2nd<g>`` instead of ``fluxStar2<g>`` (``fluxStar2<g>`` would be
+  the name of ``fluxStar<g+20>``), with a warning at start-up.
 * Limits of the present code: transients (the fission source is not updated
-  within a time step), discontinuity factors different from 1, more than 20
-  energy groups (field names of the two moments collide), see
-  :ref:`userguide_neutronics_limitations`.
+  within a time step), see :ref:`userguide_neutronics_limitations`.
 * Tutorial: ``reactorCases/3D_KIWI-B-4E`` (steady state, followed by a
   point-kinetics transient).
 
@@ -68,11 +74,10 @@ SNNeutronics
 Discrete ordinates with anisotropic scattering up to Legendre order 7.
 
 * Files: as diffusion, plus *quadratureSet*; field ``defaultFlux`` (required)
-  with the ``inletOutlet`` vacuum condition; ``legendreMoments`` and, with
-  ``legendreMoments`` of 1 or more, ``isLowMemory true`` in
-  *neutronicsProperties*.
-* Not available: discontinuity factors, external source (ignored),
-  ``albedoSP3``, ``integralPredictor``, ``implicitPredictor``,
+  with the ``inletOutlet`` vacuum condition; ``legendreMoments`` and
+  optionally ``isLowMemory`` in *neutronicsProperties*.
+* Not available: discontinuity factors, external source (ignored, with a
+  warning), ``albedoSP3``, ``integralPredictor``, ``implicitPredictor``,
   ``aitkenAcceleration``.
 * Eigenvalue mode is the tested use. Transients are not tested and not
   accelerated: in a 5-step SN transient of ``3D_SmallESFR`` every time step
@@ -93,7 +98,8 @@ eigenvalue mode.
 * Files: the dictionaries of diffusion; fields ``adjointDefaultFlux``
   (required, read in place of ``defaultFlux``, which the adjoint does not
   read) and ``adjointDefaultPrec`` (optional, 1/(m\ :sup:`2` s)).
-* Transient mode is not supported, although the code does not stop it.
+* Transient mode is not supported: with ``eigenvalueNeutronics false`` the
+  solver stops with an error at start-up.
 * The solver updates ``keff`` in *reactorState*; ``power`` keeps the value
   read. It
   overwrites ``powerDensity`` and ``secondaryPowerDensity`` with values

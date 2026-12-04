@@ -27,10 +27,10 @@ expression.
    * - ``fluxStar<g>``
      - diffusion, SP3
      - symmetric (PCG, GAMG)
-   * - ``fluxStar2<g>``
+   * - ``fluxStar2<g>`` (``fluxStar2nd<g>`` with 21 or more groups)
      - SP3
      - symmetric
-   * - ``angularFlux_<g>_<d>``
+   * - ``angularFlux_<g>_d<d>``
      - SN
      - asymmetric (PBiCGStab)
    * - ``prec<k>``

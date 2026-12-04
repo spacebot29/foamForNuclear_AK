@@ -57,7 +57,12 @@ Description
     and precursor fields carry the prefix "adjoint" (adjointDefaultFlux,
     adjointFlux<g>, adjointFluxStar<g>, adjointPrec<k>); the solver
     creates no neutroSource or delayedNeutroSource and writes no power to
-    reactorState. The coding was not tested: use at your own risk.
+    reactorState. Eigenvalue mode only: with eigenvalueNeutronics false
+    the constructor stops with FatalIOError, since a time-dependent adjoint
+    runs backward in time. powerDensity and secondaryPowerDensity are
+    computed from the adjoint fluxes: they have no physical meaning and
+    are not to be mapped to other regions. The coding was not tested: use
+    at your own risk.
 
     Fields, besides those of spatialNeutronics:
     \table

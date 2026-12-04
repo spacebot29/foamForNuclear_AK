@@ -52,13 +52,23 @@ Description
     The zeroth-moment equation is the diffusion equation of the group with
     the second moment in its removal and time-derivative sources. The
     second-moment equation has the diffusion coefficient
-    \f$3 f_g/(7 \Sigma_{t,g})\f$ and the removal coefficient
-    \f$5 \Sigma_{t,g}/3 + 4 \Sigma_{r,g}/3\f$, with the total cross section
-    \f$\Sigma_{t,g}\f$ (removal plus in-group scattering). The coupling of
-    the two moments and the fission, delayed and in-scatter sources are
-    explicit. The albedoSP3 patches of each moment read the other moment
-    through the work field fluxStarAlbedo and the diffusion coefficient
-    through Dalbedo.
+    \f$3/(7 \Sigma_{t,g} f_g)\f$ and the removal coefficient
+    \f$(5 \Sigma_{t,g}/3 + 4 \Sigma_{r,g}/3)/f_g\f$: in both equations
+    every term in the moments times f is divided by f. The total cross
+    section \f$\Sigma_{t,g}\f$ (removal plus in-group scattering) must be
+    positive in every cell: the solver stops with an error naming the group
+    and the cell zones where it is 0 (SP3 is not valid in void), and warns
+    once per group and run where it is negative (cross sections extrapolated
+    outside the states of nuclearData), since the second-moment diffusion
+    coefficient is negative there. The coupling of the two moments and the
+    fission, delayed and in-scatter sources are explicit. The albedoSP3
+    patches of each moment read the other moment through the work field
+    fluxStarAlbedo and the diffusion coefficient through Dalbedo. The
+    second-moment operator is assembled before each solve, and so is the
+    zeroth-moment operator in eigenvalue mode and, when the zeroth moments
+    have albedoSP3 patches, in transient mode, so that their condition
+    reads the second moment of the latest inner iteration; otherwise the
+    transient zeroth-moment operators are assembled once per call.
 
     Fields, besides those of spatialNeutronics:
     \table
@@ -66,6 +76,19 @@ Description
         defaultFlux2 | 1/m2/s | must       | yes
         fluxStar2<g> | 1/m2/s | if present | yes
     \endtable
+
+    With 21 or more energy groups the second moments are named
+    fluxStar2nd<g> (fluxStar2nd0, fluxStar2nd1, ...), with a warning at
+    construction: "fluxStar2" + g would be the name of fluxStar<g + 20>
+    (fluxStar20 is both), so that the second moments of the first groups
+    would not be registered and written, and would be read from the zeroth
+    moments of groups 20 and up. A name ending in "_<digits>" would collide
+    with OpenFOAM's old-time names (fluxStar2_0 is the old time of
+    fluxStar2).
+
+    With adjustDiscFactors true (eigenvalue mode) the discontinuity factors
+    are adjusted with fluxStar - 2 fluxStar2, the factor times the scalar
+    flux, as diffusion adjusts them with its fluxStar.
 
     fvSolution neutronTransport, read at every call: integralPredictor and
     implicitPredictor (default false each); aitkenAcceleration is ignored,
@@ -112,9 +135,17 @@ class SP3Neutronics
         volScalarField defaultFlux2_;
 
         //- Second moment times discontinuity factor "fluxStar2<g>"
-        //  [1/m2/s], unknown of the second-moment equations; read if
-        //  present, written
+        //  ("fluxStar2nd<g>" with 21 or more groups) [1/m2/s], unknown of
+        //  the second-moment equations; read if present, written
         PtrList<volScalarField> fluxStar2_;
+
+        //- Per group: the warning of checkTotalCrossSection() about a
+        //  negative total cross section was printed (once per run)
+        boolList negativeSigmaTWarned_;
+
+        //- Whether a zeroth moment has albedoSP3 patches, whose condition
+        //  reads the second moment of the group (fluxStarAlbedo)
+        bool zerothMomentAlbedo_;
 
 
     // Private Member Functions
@@ -133,6 +164,18 @@ class SP3Neutronics
         //- Scalar fluxes from the two moments: flux = scalarFlux
         virtual void updateFluxes() override;
 
+        //- Check the total cross section sigmaTotal [1/m] of group
+        //  energyI, which the second-moment equation divides by: stop with
+        //  an error naming the group and the cell zones where it is 0
+        //  (void), warn once per group and run where it is negative, so
+        //  that the second-moment diffusion coefficient is negative there;
+        //  nothing otherwise. Collective in parallel
+        void checkTotalCrossSection
+        (
+            const label energyI,
+            const volScalarField& sigmaTotal
+        );
+
         //- Scale fluxStar_ and fluxStar2_ by pTarget_/pTot, for the total
         //  power pTot [W], and set flux_ to the scalar flux
         virtual void normalise(const scalar pTot) override;
@@ -148,6 +191,12 @@ class SP3Neutronics
         (
             const label energyI
         ) const override;
+
+        //- Whether each zeroth-moment operator is assembled just before its
+        //  solve: in eigenvalue mode, and in transient mode when the zeroth
+        //  moments have albedoSP3 patches, so that their condition reads
+        //  the second moment of the latest inner iteration
+        virtual bool assembleAtSolve() const override;
 
         //- One inner iteration: for each group, the zeroth-moment equation
         //  and then the second-moment equation, each solved twice with the
@@ -174,6 +223,13 @@ class SP3Neutronics
             const scalar neutroResidual,
             const scalar pTot
         ) const override;
+
+        //- With adjustDiscFactors true, adjust the discontinuity factors
+        //  (eigenvalue mode) with discFactor*flux = fluxStar - 2 fluxStar2,
+        //  the counterpart of the fluxStar of diffusion, so that the zone
+        //  integrals of the scalar flux reproduce the ratios of
+        //  integralFlux; nothing otherwise
+        virtual void adjustDiscFactors() override;
 
         //- Integral predictor of the fluxes, at every call in transient
         //  mode (SP3/include/integralPredictorSP3.H)

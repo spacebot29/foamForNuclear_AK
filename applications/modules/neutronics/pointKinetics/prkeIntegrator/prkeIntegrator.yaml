@@ -9,16 +9,27 @@ description: |-
   with the reactivity $\rho$, the subcritical index $\zeta$ and the external
   source power $S$ given by the solver, and $\beta = \sum_i \beta_i$. With
   solid fuel each time step is one implicit Euler step of $P_f$, $C_i$ and
-  $S$, with $S$ kept at its value at the start of the step. With liquid fuel
-  the precursors are transported with the fuel: $P_f$ is computed from the
-  precursor powers $\hat{C}_i$ that the precursor transport equations give,
-  weighted by the flux shape,
+  $S$, with $S$ kept at the source power of the time step, set at its first
+  solve (in transient mode from the modulation at the end of the step). With
+  liquid fuel the precursors are transported with the fuel: $P_f$ is
+  computed from the precursor powers $\hat{C}_i$ that the precursor
+  transport equations give, weighted by the flux shape, with the same
+  $\zeta$ and $S$,
 
-  $$P_f = \frac{P_f^n/\Delta t + \sum_i \lambda_i \hat{C}_i}
-  {1/\Delta t - (\rho - \beta)/\Lambda}$$
+  $$P_f = \frac{P_f^n/\Delta t + \sum_i \lambda_i \hat{C}_i + S/\Lambda}
+  {1/\Delta t - (\rho - \zeta - \beta)/\Lambda}$$
+
+  Both steps are first order and are not limited to stable step lengths: a
+  step whose fission power is not positive (a prompt-supercritical state
+  with $(\rho - \zeta - \beta)\Delta t/\Lambda$ above about 1) stops the
+  run with an error that gives the data of the step and the bound
+  $\Lambda/(\rho - \zeta - \beta)$ on the time step.
 
   The data are read from ``nuclearData`` (``promptGenerationTime``
-  $\Lambda$ in s, ``Beta``, ``lambda`` in 1/s); on a restart the precursor
+  $\Lambda$ in s, ``Beta``, ``lambda`` in 1/s). ``Beta`` and ``lambda``
+  must have the same length, with $\lambda_i > 0$ and $\beta_i \ge 0$: the
+  run stops at start-up with an error naming the group otherwise. On a
+  restart the precursor
   powers are read from ``precursorPowers`` of ``reactorState``, otherwise
   they start at the equilibrium $C_i = \beta_i P_f/(\lambda_i \Lambda)$.
   ``fissionPower`` and, with solid fuel, ``precursorPowers`` are written to

@@ -29,18 +29,17 @@ means point kinetics.
      - ``false``
      - all
      - ``true``: eigenvalue calculation (power iterations, one per time
-       step); ``false``: transient. Must be ``false`` for PK (the run stops
-       otherwise).
+       step); ``false``: transient. Must be ``false`` for PK and ``true``
+       for the adjoint (the run stops otherwise).
    * - ``externalSourceNeutronics``
      - bool
      - ``false``
-     - diffusion, PK (solid fuel)
+     - diffusion, PK
      - adds the external source (see
        :ref:`userguide_neutronics_externalSource`); use with
-       ``eigenvalueNeutronics false``. Ignored by SP3, SN and adjoint without
-       a message. PK with liquid fuel leaves the source out of the power
-       equation; it still requires ``externalSourceMode`` and prints the
-       source lines in its log.
+       ``eigenvalueNeutronics false`` (diffusion stops with an error in
+       eigenvalue mode). Ignored by SP3, SN and adjoint, with a warning at
+       start-up.
    * - ``liquidFuel``
      - bool
      - ``false``
@@ -77,23 +76,29 @@ means point kinetics.
      - ``fluidRegion``
      - PK (GEM)
      - fluid region whose ``phi`` gives the flow of the GEM term built from
-       the flat keywords (a GEM term of the block ``reactivityFeedback`` sets
-       its own ``fluidRegion``). The liquid-fuel precursor flux reads the
-       keyword of the same name from *nuclearData*.
+       the flat keywords and whose ``alphaPhi`` gives the liquid-fuel
+       precursor flux (a GEM term of the block ``reactivityFeedback`` sets
+       its own ``fluidRegion``). Used only when *nuclearData* has no
+       ``fluidRegionName``; when both give a name and the names differ, the
+       one of *nuclearData* is used and a warning is printed.
    * - ``legendreMoments``
      - integer
      - 0
      - spatial
      - highest Legendre order :math:`L` of the scattering; *nuclearData* must
        give ``scatteringMatrixP0`` to ``scatteringMatrixP<L>`` in every zone.
-       Used by SN only; at most 7.
+       Used by SN only; at most 7 (SN stops with an error above).
    * - ``isLowMemory``
      - bool
      - ``false``
      - spatial (SN only)
      - does not store the scattering fields; SN builds them when needed.
-       Use only with SN; set it to ``true`` for SN with
-       ``legendreMoments`` of 1 or more (see the note below).
+       SN only: diffusion, SP3 and adjoint read the stored fields and stop
+       with an error when it is ``true``. With ``legendreMoments`` of 1 or
+       more, SN then takes the anisotropic scattering only for the
+       transfers whose order-0 cross-section exceeds
+       :math:`5 \times 10^{-6}` in a zone; with ``false`` it takes every
+       transfer.
    * - ``axialOrientation``
      - vector
      - (0 0 1)
@@ -147,15 +152,6 @@ means point kinetics.
      - none
      - obsolete: read only by the ``-legacy`` option of GeN-Foam, which does
        not work in this version. Select the solver in ``regionsDict``.
-
-.. note::
-
-   Known defects related to these keywords: ``isLowMemory true`` with
-   diffusion, SP3 or adjoint makes the solver read scattering fields that do
-   not exist (segmentation fault). With SN and ``isLowMemory false``, the
-   anisotropic scattering between groups (``legendreMoments`` 1 or more) uses
-   an uninitialised table to decide which transfers to include; the tutorial
-   ``Godiva_SN`` uses ``isLowMemory true``, which avoids it.
 
 Example for an eigenvalue calculation with diffusion:
 

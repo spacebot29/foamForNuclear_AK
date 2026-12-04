@@ -8,8 +8,8 @@ description: |-
   with the absolute expansion coefficient $c_{exp}$ in m/K, and the
   reactivity is interpolated linearly at $\Delta z$ in ``reactivityMap``, a
   list of (insertion in m, reactivity) pairs ordered by descending or
-  ascending insertion. Outside the map, and with fewer than two pairs, the
-  term is 0. Example:
+  ascending insertion. Outside the map the reactivity is that of the
+  nearest end of the map; with fewer than two pairs the term is 0. Example:
 
   .. code-block:: cpp
 

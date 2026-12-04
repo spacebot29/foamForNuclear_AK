@@ -7,8 +7,10 @@ description: |-
 
   $$P_{l,ij} = P_l(\Omega_i \cdot \Omega_j)$$
 
-  of the Legendre polynomial of order $l$ (orders 0 to 7; 0 above) of the
-  cosine between the directions $i$ and $j$. At construction it prints a
+  of the Legendre polynomial of order $l$ (orders 0 to 7: more than 8
+  moments, ``legendreMoments`` above 7 in *neutronicsProperties*, stop the
+  run with an error) of the cosine between the directions $i$ and $j$.
+  At construction it prints a
   consistency report of the directions and a table of the integrals of
   each matrix over the directions, with the theoretical values.
   Internal class, not selected by the user; its keywords are entries of

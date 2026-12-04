@@ -239,11 +239,16 @@ void Foam::neutronicsModels::externalNeutronSource::correct
     {
         // The power record and the source modulation are updated once per
         // time step, at its first solve, from the power at the end of the
-        // previous step. The other Picard sweeps of the step keep them (the
+        // previous step, recorded at the time of that power (t - deltaT;
+        // it was stamped with t, which delayed the look-up by one more
+        // step). The other Picard sweeps of the step keep them (the
         // modulation used to be multiplied at every sweep)
         if (newTimeStep)
         {
-            powerRecord_.append(Tuple2<scalar, scalar>(t, totalPower));
+            powerRecord_.append
+            (
+                Tuple2<scalar, scalar>(t - deltaT, totalPower)
+            );
 
             scalar powerDelayed
             (

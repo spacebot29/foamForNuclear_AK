@@ -54,20 +54,31 @@ Description
     the external source power \f$S\f$ given by the solver, and
     \f$\beta = \sum_i \beta_i\f$.
 
-    Solid fuel: one implicit Euler step of \f$P_f\f$, \f$C_i\f$ and
-    \f$S\f$, with \f$S\f$ kept at its value at the start of the time step
-    (advance()). Liquid fuel: \f$P_f\f$ from the precursor powers
-    \f$\hat{C}_i\f$ that the precursor transport equations give, weighted
-    by the flux shape (advanceLiquidFuel()):
+    Solid fuel (advance()): one implicit Euler step of \f$P_f\f$,
+    \f$C_i\f$ and \f$S\f$, with \f$S\f$ kept at the source power of the
+    time step, set at its first solve (in transient mode from the
+    modulation at the end of the step). Liquid fuel (advanceLiquidFuel()):
+    \f$P_f\f$ from the precursor powers \f$\hat{C}_i\f$ that the precursor
+    transport equations give, weighted by the flux shape, with the same
+    \f$\zeta\f$ and \f$S\f$:
 
     \f[
-        P_f = \frac{P_f^n/\Delta t + \sum_i \lambda_i \hat{C}_i}
-            {1/\Delta t - (\rho - \beta)/\Lambda}
+        P_f = \frac{P_f^n/\Delta t + \sum_i \lambda_i \hat{C}_i
+            + S/\Lambda}
+            {1/\Delta t - (\rho - \zeta - \beta)/\Lambda}
     \f]
+
+    Both steps are first order and are not limited to stable step lengths:
+    a step whose fission power is not positive (a prompt-supercritical state
+    with \f$(\rho - \zeta - \beta) \Delta t/\Lambda\f$ above about 1)
+    stops the run with an error that gives the data of the step and the
+    bound \f$\Lambda/(\rho - \zeta - \beta)\f$ on \f$\Delta t\f$.
 
     Reads promptGenerationTime (\f$\Lambda\f$ [s]), Beta
     (\f$\beta_i\f$ [-]) and lambda (\f$\lambda_i\f$ [1/s]) from
-    nuclearData, and precursorPowers from reactorState on a restart; at a
+    nuclearData, and precursorPowers from reactorState on a restart. Beta
+    and lambda must have the same length, \f$\lambda_i > 0\f$ and
+    \f$\beta_i \ge 0\f$ (FatalIOError naming the group otherwise); at a
     fresh start \f$C_i = \beta_i P_f/(\lambda_i \Lambda)\f$ (equilibrium).
     Writes fissionPower and, for solid fuel, precursorPowers into
     reactorState (write()).
@@ -116,10 +127,11 @@ class prkeIntegrator
         //  promptGenerationTime, > 0)
         const scalar promptGenerationTime_;
 
-        //- Delayed neutron fractions beta_i [-] (nuclearData Beta)
+        //- Delayed neutron fractions beta_i [-] (nuclearData Beta, >= 0)
         const scalarList betas_;
 
-        //- Decay constants lambda_i [1/s] (nuclearData lambda)
+        //- Decay constants lambda_i [1/s] (nuclearData lambda, > 0, one
+        //  per entry of Beta)
         const scalarList lambdas_;
 
         //- Total delayed neutron fraction, the sum of betas_ [-]
@@ -143,6 +155,17 @@ class prkeIntegrator
 
         //- Sum of the delayed neutron fractions [-]
         static scalar sumBetas(const scalarList& betas);
+
+        //- Stop with FatalError when the fission power after the step of
+        //  length dt [s] with reactivity rho [-] and subcritical index zeta
+        //  [-] is not positive, giving the data of the step and the bound
+        //  promptGenerationTime/(rho - zeta - beta) on dt [s]
+        void checkFissionPower
+        (
+            const scalar dt,
+            const scalar rho,
+            const scalar zeta
+        ) const;
 
 
 public:
@@ -177,8 +200,9 @@ public:
 
         //- One implicit Euler step of length dt [s] of P_f, C_i and the
         //  external source power, with the reactivity rho [-], the
-        //  subcritical index zeta [-] and the external source power at
-        //  the start of the step sourceOld [W]
+        //  subcritical index zeta [-] and the external source power of
+        //  the time step sourceOld [W]; FatalError when P_f is not
+        //  positive after the step
         void advance
         (
             const scalar dt,
@@ -189,11 +213,14 @@ public:
 
         //- Liquid fuel: P_f after a step of length dt [s] with the
         //  reactivity rho [-] and the flux-weighted precursor powers of
-        //  the precursor transport equations [W]
+        //  the precursor transport equations [W]; FatalError when P_f is
+        //  not positive
         void advanceLiquidFuel
         (
             const scalar dt,
             const scalar rho,
+            const scalar zeta,
+            const scalar source,
             const scalarList& weightedPrecursors
         );
 

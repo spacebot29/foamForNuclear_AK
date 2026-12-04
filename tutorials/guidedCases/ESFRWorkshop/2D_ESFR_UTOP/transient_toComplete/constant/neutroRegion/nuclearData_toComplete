@@ -170,8 +170,7 @@ externalReactivityTimeProfile
 
 updatePowerFields
 {
-	fuelBehaviourRegion lhgr;
-	fuelBehaviourRegion Q;
+    fuelBehaviourRegion (lhgr Q);
 }
 
 // ************************************************************************* //

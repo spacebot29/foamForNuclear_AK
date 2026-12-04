@@ -266,9 +266,9 @@ Entries of *controlDict*
    * - ``removeBaffles``
      - dictionary ``{ <region> <bool>; }``
      - absent
-     - if present, it must have an entry for the neutronics region;
-       ``true`` copies the neutronics fields to the baffle-free copy of the
-       mesh used by the mapping
+     - ``true`` for the neutronics region copies the neutronics fields to
+       the baffle-free copy of the mesh used by the mapping; no entry for
+       the region means ``false``
    * - ``writePrecision``
      - integer
      - \-

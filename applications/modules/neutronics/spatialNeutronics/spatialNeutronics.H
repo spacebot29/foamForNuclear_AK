@@ -50,8 +50,9 @@ Description
       power at the first time step in eigenvalue mode;
     - solver steps before the inner iterations (beforeIterations()) and,
       in transient mode, the group operators of the call
-      (assembleGroupMatrices()); in eigenvalue mode each group operator is
-      assembled just before its solve;
+      (assembleGroupMatrices()); in eigenvalue mode, and in SP3 when the
+      zeroth moments have albedoSP3 patches (assembleAtSolve()), each
+      group operator is assembled just before its solve;
     - inner iterations: group equations (solveGroups()) and precursors
       (updatePrecursors()), until the largest initial residual of the
       group solves is below neutronIterationResidual or
@@ -79,8 +80,10 @@ Description
     precursor fields belong to delayedNeutronPrecursors.
 
     SNNeutronics uses the fields and the source updates of this class but
-    keeps a correctPhysics() of its own: it solves the precursors once per
-    call, before the outer iterations.
+    keeps a correctPhysics() of its own: it normalises the fluxes of the
+    first eigenvalue step after the precursor solve that precedes the
+    iterations, and its iterations solve the precursors only in transient
+    mode.
 
 \mainauthor
     Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>,
@@ -231,7 +234,8 @@ protected:
 
         //- Group operators of the current call in transient mode,
         //  assembled before the inner iterations and freed after them;
-        //  empty in eigenvalue mode
+        //  empty when each operator is assembled just before its solve
+        //  (assembleAtSolve())
         PtrList<fvMatrix<scalar>> groupMatrices_;
 
         //- neutronIterationResidual of fvSolution neutronTransport
@@ -284,6 +288,18 @@ protected:
         //  index one above the start index)
         bool firstTimeStep() const;
 
+        //- Stop with an input error if the cross sections do not store the
+        //  scattering fields (isLowMemory true in neutronicsProperties),
+        //  which the in-scatter source of diffusion, SP3 and adjoint and
+        //  the SP3 total cross section read. Called by the constructors of
+        //  these solvers; SN builds the fields when it needs them
+        void checkStoredScattering() const;
+
+        //- Warn that externalSourceNeutronics is ignored, if it is true.
+        //  Called by the constructors of SP3, SN and adjoint, which have no
+        //  external source (diffusion and point kinetics have one)
+        void warnExternalSourceIgnored() const;
+
         //- Set result to the sum over the groups of w[g]*flux_[g],
         //  accumulated in ascending g after result *= 0 (fission source
         //  with w = nuSigmaEff; adjoint: adjointFlux_chiP with
@@ -326,8 +342,12 @@ protected:
         void updateOneGroupFlux();
 
         //- Power density powerDensity_ and secondary power density
-        //  secondaryPowerDensity_ [W/m3] from the fluxes; returns the
-        //  total power [W]
+        //  secondaryPowerDensity_ [W/m3] from the fluxes: with
+        //  q = sum over the groups of sigmaPow*flux, powerDensity =
+        //  (1 - fractionToSecondaryPower) q/fuelFraction and
+        //  secondaryPowerDensity = fractionToSecondaryPower
+        //  q/secondaryPowerVolumeFraction (fractions limited below by
+        //  SMALL); returns the total power [W], the volume integral of q
         scalar updatePowerDensities();
 
         //- Update keff_ from the total power pTot [W] and the target power:
@@ -335,12 +355,11 @@ protected:
         //  reactorState
         void updateKeff(const scalar pTot);
 
-        //- Operator of group energyI for its solve: in eigenvalue mode
-        //  assembled now by groupOperator() (one inner iteration, so one
-        //  operator is held at a time), in transient mode a reference to
-        //  groupMatrices_[energyI], which the subtraction of the sources
-        //  copies. The caller sets the albedo work fields first
-        //  (setAlbedoFields())
+        //- Operator of group energyI for its solve: with assembleAtSolve()
+        //  assembled now by groupOperator(), so that one operator is held
+        //  at a time; otherwise a reference to groupMatrices_[energyI],
+        //  which the subtraction of the sources copies. The caller sets the
+        //  albedo work fields first (setAlbedoFields())
         tmp<fvMatrix<scalar>> groupOperatorForSolve
         (
             const label energyI
@@ -407,9 +426,17 @@ protected:
                 const label energyI
             ) const;
 
-            //- In transient mode the operators of all groups in
-            //  groupMatrices_, which the inner iterations reuse; nothing in
-            //  eigenvalue mode (see groupOperatorForSolve())
+            //- Whether each group operator is assembled just before its
+            //  solve (groupOperatorForSolve()) instead of once per call:
+            //  in eigenvalue mode (one inner iteration per call)
+            virtual bool assembleAtSolve() const
+            {
+                return eigenvalueNeutronics_;
+            }
+
+            //- The operators of all groups in groupMatrices_, which the
+            //  inner iterations reuse; nothing with assembleAtSolve() (see
+            //  groupOperatorForSolve())
             virtual void assembleGroupMatrices();
 
             //- One inner iteration over the energy groups; neutroResidual

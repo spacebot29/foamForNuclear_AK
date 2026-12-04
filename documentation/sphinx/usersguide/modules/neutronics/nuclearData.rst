@@ -200,14 +200,8 @@ every spatial solver but used only by SN.
 ``fractionToSecondaryPower`` sends part of the power to a second material, for
 example the graphite of a liquid-fuel reactor or the coolant of a solid-fuel
 reactor. The field ``secondaryPowerDensity`` is then non-zero and is mapped to
-the thermal-hydraulics like ``powerDensity``.
-
-.. note::
-
-   Known defect: with ``fractionToSecondaryPower`` > 0 the fuel power density
-   is divided by (1 - ``fractionToSecondaryPower``) instead of multiplied, so
-   the deposited power exceeds the computed power (by 21 % for 0.1 with both
-   volume fractions equal to 1). No tutorial uses this keyword.
+the thermal-hydraulics like ``powerDensity``, which carries the rest of the
+power (formulas in :ref:`userguide_neutronics_formulation`).
 
 -------------------------------------------------------------------------------
 
@@ -316,19 +310,20 @@ the zone-integrated fluxes reproduce the ratios of ``integralFlux``:
                   {I_{z,g} \,\Big/ \sum_{z' \in A} I_{z',g}}
 
 where :math:`I_{z,g}` is ``integralFlux`` of zone :math:`z` and :math:`A` the
-set of zones with ``dfAdjust true`` (default). Zones with ``dfAdjust false``
-keep their ``discFactor``. Groups listed in ``groupsWoDF`` (indices starting
-from 0) are not adjusted. The log prints ``discFactorList: zone <z>, energy
-<g>: <f>`` for each zone and group.
+set of zones with ``dfAdjust true`` (default). In SP3, :math:`\phi^*_g` is
+:math:`f_g \phi_g = \Phi_0 - 2\Phi_2` (``fluxStar<g>`` minus twice
+``fluxStar2<g>``), so that the zone integrals of the scalar flux reproduce the
+ratios of ``integralFlux``. Zones with ``dfAdjust false`` keep their
+``discFactor``. Groups listed in ``groupsWoDF`` (indices starting from 0) are
+not adjusted. The log prints ``discFactorList: zone <z>, energy <g>: <f>`` for
+each zone and group.
 
 .. note::
 
    Known defects: ``useGivenDiscFactors`` has no effect, the ``discFactor``
    values of *nuclearData* are always applied. The adjusted factors are not
    written: a restart starts again from ``discFactor``, and the flux jumps at
-   the restart. SP3 adjusts the factors with :math:`\Phi_0`; the quantity
-   that corresponds to the :math:`\phi^*_g` of diffusion is
-   :math:`\Phi_0 - 2\Phi_2`.
+   the restart.
 
 -------------------------------------------------------------------------------
 

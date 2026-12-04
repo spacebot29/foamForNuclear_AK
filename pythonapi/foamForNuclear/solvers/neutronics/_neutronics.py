@@ -193,7 +193,8 @@ class NeutronicsSolver(Solver):
     legendreMoments : int
         Number of Legendre moments, used in SN solver (default `None`).
     isLowMemory : bool
-        Flag for low memory foot print, useful for SN solver (defaulf `None`).
+        Flag for low memory foot print, SN solver only: diffusion, SP3 and
+        adjoint stop with an error (default `None`).
     fastNeutrons : bool
         Flag to change Doppler feedback correlation in the point-kinetics
         (default `True`).

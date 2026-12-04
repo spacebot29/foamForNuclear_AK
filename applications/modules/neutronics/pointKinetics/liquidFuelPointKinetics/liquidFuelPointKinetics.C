@@ -44,6 +44,7 @@ License
 #include "fvc.H"
 #include "fvm.H"
 #include "fvMatrices.H"
+#include "OStringStream.H"
 
 // * * * * * * * * * * * * * * * Local Functions * * * * * * * * * * * * * * //
 
@@ -136,163 +137,234 @@ Foam::scalar Foam::neutronicsModels::liquidFuelPointKinetics::weightedPrecursor
 }
 
 
+Foam::string Foam::neutronicsModels::liquidFuelPointKinetics::meshDifference
+(
+    const fvMesh& fluidMesh
+) const
+{
+    if (fluidMesh.nCells() != mesh_.nCells())
+    {
+        return
+            Foam::name(fluidMesh.nCells()) + " cells in " + fluidMesh.name()
+          + ", " + Foam::name(mesh_.nCells()) + " in " + mesh_.name();
+    }
+
+    if (fluidMesh.nInternalFaces() != mesh_.nInternalFaces())
+    {
+        return
+            Foam::name(fluidMesh.nInternalFaces()) + " internal faces in "
+          + fluidMesh.name() + ", " + Foam::name(mesh_.nInternalFaces())
+          + " in " + mesh_.name();
+    }
+
+    // Owner and neighbour cells of the internal faces: the face numbering
+    if
+    (
+        fluidMesh.owner() != mesh_.owner()
+     || fluidMesh.neighbour() != mesh_.neighbour()
+    )
+    {
+        return "the internal faces join other cells (owner, neighbour)";
+    }
+
+    // Boundary patches: names, cells and patch-field sizes (processor
+    // patches included). A patch empty in one region only has fields of
+    // size 0 there, and the copy would resize the other one. Patches of
+    // other types with the same faces (wall in one region, patch in the
+    // other) are copied
+    const polyBoundaryMesh& fluidPatches = fluidMesh.boundaryMesh();
+    const polyBoundaryMesh& patches = mesh_.boundaryMesh();
+
+    if (fluidPatches.size() != patches.size())
+    {
+        return
+            Foam::name(fluidPatches.size()) + " boundary patches in "
+          + fluidMesh.name() + ", " + Foam::name(patches.size()) + " in "
+          + mesh_.name();
+    }
+
+    for (const polyPatch& fluidPatch : fluidPatches)
+    {
+        const label patchi = patches.findPatchID(fluidPatch.name());
+
+        if
+        (
+            patchi == -1
+         || patches[patchi].faceCells() != fluidPatch.faceCells()
+        )
+        {
+            return
+                "boundary patch " + fluidPatch.name() + " of "
+              + fluidMesh.name() + " has no patch with the same faces in "
+              + mesh_.name();
+        }
+
+        if
+        (
+            mesh_.boundary()[patchi].size()
+         != fluidMesh.boundary()[fluidPatch.index()].size()
+        )
+        {
+            return
+                "boundary patch " + fluidPatch.name() + " is "
+              + fluidPatch.type() + " in " + fluidMesh.name() + " and "
+              + patches[patchi].type() + " in " + mesh_.name();
+        }
+    }
+
+    // Cell centres: the same numbering on another part of the domain (a
+    // processor of another decomposition) has the same topology
+    const vectorField& fluidCentres = fluidMesh.cellCentres();
+    const vectorField& centres = mesh_.cellCentres();
+    const scalarField& volumes = mesh_.cellVolumes();
+
+    forAll(centres, celli)
+    {
+        if
+        (
+            mag(fluidCentres[celli] - centres[celli])
+          > 1e-6*Foam::cbrt(volumes[celli])
+        )
+        {
+            OStringStream os;
+            os  << "the centres of cell " << celli << " differ: "
+                << fluidCentres[celli] << " m in " << fluidMesh.name()
+                << ", " << centres[celli] << " m in " << mesh_.name();
+            return os.str();
+        }
+    }
+
+    return string();
+}
+
+
+void Foam::neutronicsModels::liquidFuelPointKinetics::selectFluxPath()
+{
+    // The same on every processor: the fluid region and its alphaPhi are
+    // registered by its solver on all processors or on none
+    string reason;
+
+    if (!mesh_.time().foundObject<fvMesh>(fluidRegionName_))
+    {
+        reason =
+            "region '" + fluidRegionName_ + "' not found in object registry";
+    }
+    else
+    {
+        const fvMesh& fluidMesh =
+            mesh_.time().lookupObject<fvMesh>(fluidRegionName_);
+
+        if (!fluidMesh.foundObject<surfaceScalarField>("alphaPhi"))
+        {
+            reason =
+                "field 'alphaPhi' not found on region '"
+              + fluidRegionName_ + "'";
+        }
+        else
+        {
+            // Local comparison, then one decision for all processors
+            List<string> differences(Pstream::nProcs());
+            differences[Pstream::myProcNo()] = meshDifference(fluidMesh);
+            Pstream::gatherList(differences);
+
+            label nDiffer = 0;
+            forAll(differences, proci)
+            {
+                if (!differences[proci].empty())
+                {
+                    if (nDiffer == 0)
+                    {
+                        reason =
+                            (
+                                Pstream::parRun()
+                              ? "processor " + Foam::name(proci) + ": "
+                              : string()
+                            )
+                          + differences[proci];
+                    }
+                    nDiffer++;
+                }
+            }
+
+            // Only the master holds the gathered list
+            copyAlphaPhi_ = returnReduceAnd(nDiffer == 0);
+
+            if (!copyAlphaPhi_ && Pstream::parRun())
+            {
+                reason =
+                    "the meshes of " + fluidRegionName_ + " and "
+                  + mesh_.name() + " differ on " + Foam::name(nDiffer)
+                  + " of " + Foam::name(Pstream::nProcs()) + " processors; "
+                  + reason;
+            }
+        }
+    }
+
+    if (copyAlphaPhi_)
+    {
+        Info<< "updatePrecursorFlux: copied conservative flux from '"
+            << fluidRegionName_ << "', whose mesh is identical to that of "
+            << mesh_.name() << " (cells, faces, patches and cell centres"
+            << (Pstream::parRun() ? ", on every processor" : "") << "), "
+            << returnReduce(mesh_.nInternalFaces(), sumOp<label>())
+            << " internal faces" << endl;
+    }
+    else
+    {
+        Info<< "updatePrecursorFlux: falling back to fvc::flux(U*alpha) ("
+            << reason.c_str() << ") -- this message will not repeat."
+            << endl;
+    }
+
+    fluxPathSelected_ = true;
+}
+
+
 void Foam::neutronicsModels::liquidFuelPointKinetics::updatePrecursorFlux
 (
     liquidFuelTransport& transport
 )
 {
     // fvc::flux(U*alpha) is not divergence-free, since U is reconstructed
-    // from the fluid face flux. If the fluid mesh matches the first cells
-    // and internal faces of this mesh index for index, copy the fluid
-    // alphaPhi directly. Otherwise fall back to fvc::flux(U*alpha).
-    //
-    // The chosen path is logged once per run.
-
-    bool gotConservativeFlux = false;
-    word fallbackReason = "not attempted";
-
-    const word& fluidRegionName(fluidRegionName_);
-
-    if (!mesh_.time().foundObject<fvMesh>(fluidRegionName))
+    // from the fluid face flux. When the fluid mesh is this mesh, the fluid
+    // alphaPhi is copied face by face instead (selectFluxPath(), at the
+    // first call)
+    if (!fluxPathSelected_)
     {
-        fallbackReason =
-            "region '" + fluidRegionName + "' not found in object registry";
-    }
-    else
-    {
-        const fvMesh& fluidMesh =
-            mesh_.time().lookupObject<fvMesh>(fluidRegionName);
-
-        if (!fluidMesh.foundObject<surfaceScalarField>("alphaPhi"))
-        {
-            fallbackReason =
-                "field 'alphaPhi' not found on region '"
-              + fluidRegionName + "'";
-        }
-        else if (fluidMesh.nCells() > mesh_.nCells())
-        {
-            fallbackReason =
-                "fluid mesh has more cells (" + Foam::name(fluidMesh.nCells())
-              + ") than this mesh (" + Foam::name(mesh_.nCells()) + ")";
-        }
-        else if (fluidMesh.nInternalFaces() > mesh_.nInternalFaces())
-        {
-            fallbackReason =
-                "fluid mesh has more internal faces ("
-              + Foam::name(fluidMesh.nInternalFaces())
-              + ") than this mesh ("
-              + Foam::name(mesh_.nInternalFaces()) + ")";
-        }
-        else
-        {
-            // Check that the fluid mesh volume equals the volume of the
-            // first fluidMesh.nCells() cells of this mesh. This does not
-            // check cell or face ordering.
-            const scalarField& fluidV = fluidMesh.V();
-            const scalarField& neuV = mesh_.V();
-
-            scalar fluidVol = 0;
-            forAll(fluidV, celli)
-            {
-                fluidVol += fluidV[celli];
-            }
-
-            scalar leadingVol = 0;
-            for (label celli = 0; celli < fluidMesh.nCells(); celli++)
-            {
-                leadingVol += neuV[celli];
-            }
-
-            if (!fluxPathLogged_)
-            {
-                Info<< "updatePrecursorFlux: fluidVol=" << fluidVol
-                    << " leadingVol=" << leadingVol
-                    << " relDiff=" << mag(fluidVol - leadingVol)/fluidVol
-                    << endl;
-            }
-
-            if (mag(fluidVol - leadingVol) >= 1e-6*fluidVol)
-            {
-                fallbackReason =
-                    "volume checksum mismatch (fluidVol=" + Foam::name(fluidVol)
-                  + ", leadingVol=" + Foam::name(leadingVol) + ")";
-            }
-            else
-            {
-                const surfaceScalarField& alphaPhiFluid =
-                    fluidMesh.lookupObject<surfaceScalarField>("alphaPhi");
-
-                surfaceScalarField& phiNeu = transport.phiRef();
-
-                // Internal faces, copied by index
-                scalarField& phiIn = phiNeu.primitiveFieldRef();
-                const scalarField& alphaPhiIn =
-                    alphaPhiFluid.primitiveField();
-
-                forAll(alphaPhiIn, facei)
-                {
-                    phiIn[facei] = alphaPhiIn[facei];
-                }
-
-                // Boundary patches, matched by name and size
-                surfaceScalarField::Boundary& phiBf =
-                    phiNeu.boundaryFieldRef();
-                const surfaceScalarField::Boundary& alphaPhiBf =
-                    alphaPhiFluid.boundaryField();
-
-                label patchesCopied = 0;
-                label patchesSkipped = 0;
-
-                forAll(alphaPhiBf, patchi)
-                {
-                    const word& patchName =
-                        fluidMesh.boundary()[patchi].name();
-                    const label neuPatchID =
-                        mesh_.boundaryMesh().findPatchID(patchName);
-
-                    if
-                    (
-                        neuPatchID != -1
-                     && phiBf[neuPatchID].size() == alphaPhiBf[patchi].size()
-                    )
-                    {
-                        phiBf[neuPatchID] == alphaPhiBf[patchi];
-                        patchesCopied++;
-                    }
-                    else
-                    {
-                        patchesSkipped++;
-                    }
-                }
-
-                if (!fluxPathLogged_)
-                {
-                    Info<< "updatePrecursorFlux: copied conservative flux "
-                        << "from '"
-                        << fluidRegionName << "', " << alphaPhiIn.size()
-                        << " internal faces, " << patchesCopied
-                        << " boundary patches copied, " << patchesSkipped
-                        << " boundary patches skipped (no name/size match)"
-                        << endl;
-                }
-
-                gotConservativeFlux = true;
-            }
-        }
+        selectFluxPath();
     }
 
-    if (!gotConservativeFlux)
+    if (!copyAlphaPhi_)
     {
         transport.correctFlux();
-
-        if (!fluxPathLogged_)
-        {
-            Info<< "updatePrecursorFlux: falling back to fvc::flux(U*alpha) ("
-                << fallbackReason << ") -- this message will not repeat."
-                << endl;
-        }
+        return;
     }
-    fluxPathLogged_ = true;
+
+    const fvMesh& fluidMesh =
+        mesh_.time().lookupObject<fvMesh>(fluidRegionName_);
+    const surfaceScalarField& alphaPhiFluid =
+        fluidMesh.lookupObject<surfaceScalarField>("alphaPhi");
+
+    surfaceScalarField& phiNeu = transport.phiRef();
+
+    // Internal faces, copied by index
+    phiNeu.primitiveFieldRef() = alphaPhiFluid.primitiveField();
+
+    // Boundary patches, matched by name
+    surfaceScalarField::Boundary& phiBf = phiNeu.boundaryFieldRef();
+    const surfaceScalarField::Boundary& alphaPhiBf =
+        alphaPhiFluid.boundaryField();
+
+    forAll(alphaPhiBf, patchi)
+    {
+        const label neuPatchi =
+            mesh_.boundaryMesh().findPatchID
+            (
+                fluidMesh.boundary()[patchi].name()
+            );
+
+        phiBf[neuPatchi] == alphaPhiBf[patchi];
+    }
 }
 
 
@@ -303,16 +375,14 @@ Foam::neutronicsModels::liquidFuelPointKinetics::liquidFuelPointKinetics
     const fvMesh& mesh,
     const dictionary& nuclearData,
     const dictionary& neutronicsProperties,
+    const word& fluidRegionName,
     const volScalarField& oneGroupFlux,
     const volScalarField& defaultPrec,
     const label nDelayedGroups
 )
 :
     mesh_(mesh),
-    fluidRegionName_
-    (
-        nuclearData.getOrDefault<word>("fluidRegionName", "fluidRegion")
-    ),
+    fluidRegionName_(fluidRegionName),
     ScNo_(neutronicsProperties.getOrDefault<scalar>("ScNo", 1.0)),
     initPrecursors_
     (
@@ -325,7 +395,10 @@ Foam::neutronicsModels::liquidFuelPointKinetics::liquidFuelPointKinetics
     pseudoTimeSteps_(),
     pseudoTimeStepSizes_(),
     pseudoTimeRelaxations_(),
-    fluxPathLogged_(false),
+    initialised_(false),
+    iterationLimitWarned_(false),
+    fluxPathSelected_(false),
+    copyAlphaPhi_(false),
     isFuel_
     (
         IOobject
@@ -708,6 +781,8 @@ void Foam::neutronicsModels::liquidFuelPointKinetics::initialise
             precPKStar_[precI].storePrevIter();
         }
     }
+
+    initialised_ = true;
 }
 
 
@@ -737,12 +812,14 @@ void Foam::neutronicsModels::liquidFuelPointKinetics::correctBeta
 }
 
 
-void Foam::neutronicsModels::liquidFuelPointKinetics::solveTransient
+Foam::scalar Foam::neutronicsModels::liquidFuelPointKinetics::solveTransient
 (
     const liquidFuelTransport& transport,
     prkeIntegrator& prke,
     const scalar dt,
     const scalar rho,
+    const scalar zeta,
+    const scalar source,
     const scalar residual,
     const label maxIterations
 )
@@ -763,6 +840,9 @@ void Foam::neutronicsModels::liquidFuelPointKinetics::solveTransient
     // Iterate precursors and power till sufficiently small prec residual
     int neutroIter = 0;
     scalar neutroResidual = 0.0;
+
+    // Largest initial residual of the iterations, returned to the solver
+    scalar largestResidual = 0.0;
 
     do
     {
@@ -795,6 +875,7 @@ void Foam::neutronicsModels::liquidFuelPointKinetics::solveTransient
 
             scalar initRes = precEq.solve().max().initialResidual();
             neutroResidual = max(neutroResidual, initRes);
+            largestResidual = max(largestResidual, initRes);
 
             // Convert to precs per total volume
             precPK_[precI] = precPKStar_[precI]*alpha;
@@ -805,7 +886,7 @@ void Foam::neutronicsModels::liquidFuelPointKinetics::solveTransient
         }
 
         // Calc power
-        prke.advanceLiquidFuel(dt, rho, weightedPrecursors_);
+        prke.advanceLiquidFuel(dt, rho, zeta, source, weightedPrecursors_);
 
         Info<< "Intermediate Fission Power for the next iteration in the "
             << "precursors equation[W] =  " << prke.fissionPower() << nl
@@ -822,6 +903,40 @@ void Foam::neutronicsModels::liquidFuelPointKinetics::solveTransient
         (neutroResidual > residual)
      && (neutroIter < maxIterations)
     );
+
+    // Stopped by the iteration limit: a warning the first time, one line
+    // at each later call that reaches it (each sweep of a coupling loop)
+    if (neutroResidual > residual)
+    {
+        if (!iterationLimitWarned_)
+        {
+            WarningInFunction
+                << "The liquid-fuel point-kinetics iterations stopped at"
+                << " maxNeutronIterations " << maxIterations << " at time "
+                << mesh_.time().timeName() << " with the largest initial"
+                << " residual of the precursor equations " << neutroResidual
+                << ", above neutronIterationResidual " << residual
+                << " (neutronTransport of fvSolution). Increase"
+                << " maxNeutronIterations or reduce deltaT, or set"
+                << " neutronIterationResidual above the tolerance of the"
+                << " solver of precPKStar<k> in fvSolution (a linear solve"
+                << " whose initial residual is below that tolerance does no"
+                << " iteration, so the residual cannot fall under it). Later"
+                << " solves that reach the limit (each sweep of a coupling"
+                << " loop) print one line each" << endl;
+
+            iterationLimitWarned_ = true;
+        }
+        else
+        {
+            Info<< "Liquid-fuel point kinetics: maxNeutronIterations "
+                << maxIterations << " reached at time "
+                << mesh_.time().timeName() << ", residual "
+                << neutroResidual << endl;
+        }
+    }
+
+    return largestResidual;
 }
 
 

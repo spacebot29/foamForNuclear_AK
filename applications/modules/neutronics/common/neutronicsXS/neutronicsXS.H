@@ -207,6 +207,13 @@ public:
         {
             return isLowMemory_;
         }
+
+        //- True if adjustDiscFactors() changes the discontinuity factors
+        //  (adjustDiscFactors of neutronicsProperties)
+        bool adjustsDiscFactors() const noexcept
+        {
+            return adjustDiscFactors_;
+        }
 };
 
 

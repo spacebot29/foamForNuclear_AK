@@ -91,6 +91,48 @@ Foam::scalar Foam::solvers::pointKineticNeutronics::initialFissionPower
 }
 
 
+Foam::word Foam::solvers::pointKineticNeutronics::readFluidRegionName
+(
+    const dictionary& nuclearData,
+    const dictionary& neutronicsProperties
+)
+{
+    const word inNuclearData
+    (
+        nuclearData.getOrDefault<word>("fluidRegionName", word::null)
+    );
+    const word inProperties
+    (
+        neutronicsProperties.getOrDefault<word>("fluidRegionName", word::null)
+    );
+
+    if
+    (
+        !inNuclearData.empty()
+     && !inProperties.empty()
+     && inNuclearData != inProperties
+    )
+    {
+        WarningInFunction
+            << "fluidRegionName is " << inNuclearData << " in nuclearData and "
+            << inProperties << " in neutronicsProperties: point kinetics uses "
+            << inNuclearData << " of nuclearData (liquid-fuel precursor flux"
+            << " and GEM term of the flat keywords). Delete one of the two"
+            << " entries" << endl;
+    }
+
+    if (!inNuclearData.empty())
+    {
+        return inNuclearData;
+    }
+    if (!inProperties.empty())
+    {
+        return inProperties;
+    }
+    return word("fluidRegion");
+}
+
+
 void Foam::solvers::pointKineticNeutronics::solveSolidFuel()
 {
     // True in the first time step of the run, whose first solve
@@ -205,12 +247,25 @@ void Foam::solvers::pointKineticNeutronics::solveLiquidFuel()
     // Averages of the feedback fields
     feedback_.correct();
 
+    // Update external source power, with the modulation of the time step
+    // (powerMonitoring: once per time step, at its first solve), as for
+    // solid fuel
+    source_.correct
+    (
+        mesh_.time().timeOutputValue(),
+        timeIndex_ != mesh_.time().timeIndex(),
+        power_,
+        mesh_.time().deltaT().value(),
+        externalSourceModulationTimeProfile_
+    );
+
     // Update old time step values if time step has changed
     if (timeIndex_ != mesh_.time().timeIndex())
     {
         timeIndex_ = mesh_.time().timeIndex();
         powerOld_ = power_;
         prke_.storeOldValues();
+        source_.storeOldValues();
     }
 
     scalar dt(mesh_.time().deltaT().value());
@@ -225,10 +280,16 @@ void Foam::solvers::pointKineticNeutronics::solveLiquidFuel()
     bool initReferenceState =
         (mesh_.time().timeIndex() == mesh_.time().startTimeIndex()+1);
 
-    // Whether to (re)compute the equilibrium precursor distribution via the
+    // Whether to compute the equilibrium precursor distribution via the
     // pseudo time-stepping solve below. This is the expensive step (the
-    // ~hours process) and is only performed on explicit request.
-    bool initialize = liquid_->initPrecursors() && initReferenceState;
+    // ~hours process) and is only performed on explicit request, at the
+    // first solve of the run: the next Picard sweeps of the first time step
+    // would repeat it with the fission power of the previous sweep in the
+    // source, while beta with recirculation is divided by the fission power
+    // at the start of the step, which biases precEquilibriumReactivity
+    const bool initialize =
+        liquid_->initPrecursors() && initReferenceState
+     && !liquid_->initialised();
 
     // The references are established at the first solve of the run only:
     // the next Picard sweeps of the first time step would otherwise read
@@ -315,13 +376,20 @@ void Foam::solvers::pointKineticNeutronics::solveLiquidFuel()
     Info<< "precEquilibriumReactivity[pcm] =  "
         << precEquilibriumReactivity_*1e+5 << nl << endl;
 
-    // Iterate precursors and power till sufficiently small prec residual
-    liquid_->solveTransient
+    // Iterate precursors and power till sufficiently small prec residual;
+    // the external source enters as in solveSolidFuel(), with the source
+    // power of the time step (set at its first solve; in transient mode
+    // from the modulation at the end of the step). The largest initial
+    // residual of the precursor equations is the residual of this solver
+    // in the coupling loops (getResidual())
+    residual_ = liquid_->solveTransient
     (
         liquidFuelFields(),
         prke_,
         dt,
         totalReactivity_,
+        source_.subcriticalIndex(),
+        source_.powerOld(),
         neutronIterationResidual,
         maxNeutronIterations
     );
@@ -393,6 +461,7 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
             IOobject::NO_WRITE
         )
     ),
+    fluidRegionName_(readFluidRegionName(nuclearData_, *this)),
     restart_(reactorState_.found("fissionPower", keyType::LITERAL)),
     power_(reactorState_.get<scalar>("power")),
     decayPower_(0.0),
@@ -449,6 +518,7 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
         oneGroupFlux_,
         nuclearData_,
         *this,
+        fluidRegionName_,
         reactorState_,
         restart_
     ),
@@ -510,6 +580,7 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
                 mesh_,
                 nuclearData_,
                 *this,
+                fluidRegionName_,
                 oneGroupFlux_,
                 defaultPrec_,
                 prke_.nDelayedGroups()
@@ -523,6 +594,31 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
         FatalErrorInFunction
             << "Set power > 0 !"
             << exit(FatalError);
+    }
+
+    //  The fluxes are rescaled by the change of the fission power, which
+    //  must therefore be > 0
+    if (initialFissionPower_ <= 0)
+    {
+        if (restart_)
+        {
+            FatalIOErrorInFunction(reactorState_)
+                << "fissionPower of reactorState is " << initialFissionPower_
+                << " W: point kinetics needs a positive fission power, since"
+                << " it rescales the fluxes by its change"
+                << exit(FatalIOError);
+        }
+
+        FatalIOErrorInFunction(reactorState_)
+            << "The fission power at the start, power " << power_
+            << " W of reactorState minus the decay power " << decayPower_
+            << " W of decayPowerTimeProfile at time "
+            << mesh.time().timeName() << ", is " << initialFissionPower_
+            << " W: point kinetics needs a positive fission power, since it"
+            << " rescales the fluxes by its change. power and"
+            << " decayPowerTimeProfile must refer to the same domain (the"
+            << " whole core, or the sector of the mesh)"
+            << exit(FatalIOError);
     }
 
     //  Create fluxes_ PtrList. If pre-existing flux fields exist in the start
@@ -741,6 +837,30 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
         {
             break;
         }
+    }
+
+    //  With solid fuel prec<k> is rescaled with the precursor power of
+    //  delayed group k: warn when the numbers differ
+    const label nPrec(prec_.size());
+    const label nGroups(prke_.nDelayedGroups());
+    if (!liquidFuel_ && nPrec > nGroups)
+    {
+        WarningInFunction
+            << nPrec << " precursor fields prec<k> read from time "
+            << mesh.time().timeName() << " and " << nGroups
+            << " delayed groups in Beta of nuclearData: prec" << nGroups
+            << " to prec" << nPrec - 1 << " have no delayed group and are"
+            << " not rescaled; prec<k> of a lower k is rescaled with the"
+            << " precursor power of group k" << endl;
+    }
+    else if (!liquidFuel_ && nPrec > 0 && nPrec < nGroups)
+    {
+        WarningInFunction
+            << nPrec << " precursor fields prec<k> read from time "
+            << mesh.time().timeName() << " and " << nGroups
+            << " delayed groups in Beta of nuclearData: prec<k> is"
+            << " rescaled with the precursor power of group k, although the"
+            << " two group structures differ" << endl;
     }
 
     //  Reactivity terms of the reactivityFeedback block of nuclearData,

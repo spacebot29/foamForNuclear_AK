@@ -1,5 +1,5 @@
 description: |
-  The `adjointDiffusionNeutronics` class is a solver for the steady-state adjoint
+  The ``adjointDiffusionNeutronics`` class is a solver for the steady-state adjoint
   multigroup diffusion equations used in reactor physics. 
 
   The adjoint diffusion equation solved by this class is:
@@ -43,7 +43,18 @@ options:
   - key: eigenvalueNeutronics
     type: boolean
     required: true
-    description: Must be true. Enable eigenvalue mode for the adjoint diffusion solver.
+    description: |-
+      Must be true: the solver has the operator of the adjoint eigenvalue
+      problem only, and with false it stops with an error at construction
+      (a time-dependent adjoint runs backward in time).
+  - key: externalSourceNeutronics
+    type: boolean
+    required: false
+    default: false
+    description: |-
+      Ignored by this solver, with a warning at start-up: the external
+      neutron source is implemented only in diffusionNeutronics and
+      pointKinetics.
   - key: energyGroups
     type: integer
     required: true
@@ -52,6 +63,15 @@ options:
     type: integer
     required: true
     description: Number of delayed neutron precursor groups.
+  - key: isLowMemory
+    type: boolean
+    required: false
+    default: false
+    description: |-
+      Keyword of *neutronicsProperties*, read by the cross sections: do not
+      store the scattering cross sections. Supported only by SNNeutronics;
+      with true this solver stops with an error at construction, since it
+      reads the stored scattering cross sections.
 
 
 usage:

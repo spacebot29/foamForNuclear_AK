@@ -179,7 +179,7 @@ reactivityFeedback
     //  expansionCoefficient*(average - reference) of TStruct over its zones,
     //  and the reactivity is interpolated linearly in reactivityMap, pairs
     //  ( expansion [m] reactivity [-] ) in ascending or descending order of
-    //  expansion, 0 outside the map
+    //  expansion, the end values outside the map
     driveline
     {
         type                    drivelineFeedback;

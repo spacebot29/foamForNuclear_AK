@@ -276,6 +276,21 @@ Foam::solvers::diffusionNeutronics::diffusionNeutronics
     ),
     externalSourceFlux_(xs_.energyGroups())
 {
+    checkStoredScattering();
+
+    // In eigenvalue mode the group equations would carry the external
+    // source, and keff would not be an eigenvalue
+    if (eigenvalueNeutronics_ && externalSourceNeutronics_)
+    {
+        FatalIOErrorInFunction(static_cast<const dictionary&>(*this))
+            << "eigenvalueNeutronics and externalSourceNeutronics are both"
+            << " true: with the external source keff is not an eigenvalue."
+            << " Set eigenvalueNeutronics false for a source-driven"
+            << " (subcritical) calculation, or externalSourceNeutronics false"
+            << " for a keff calculation" << nl
+            << exit(FatalIOError);
+    }
+
     maxDeltaTFirstStepGuard_ = true;
 
     neutronicsModels::createGroupFields

@@ -94,6 +94,32 @@ bool Foam::solvers::spatialNeutronics::firstTimeStep() const
 }
 
 
+void Foam::solvers::spatialNeutronics::checkStoredScattering() const
+{
+    if (xs_.isLowMemory())
+    {
+        FatalIOErrorInFunction(static_cast<const dictionary&>(*this))
+            << "isLowMemory true is supported only by SNNeutronics: "
+            << type() << " reads the stored scattering cross sections,"
+            << " which the cross sections do not create with isLowMemory."
+            << " Set isLowMemory false or remove it" << nl
+            << exit(FatalIOError);
+    }
+}
+
+
+void Foam::solvers::spatialNeutronics::warnExternalSourceIgnored() const
+{
+    if (externalSourceNeutronics_)
+    {
+        WarningInFunction
+            << "externalSourceNeutronics true is ignored by " << type()
+            << ": the external neutron source is implemented only in"
+            << " diffusionNeutronics and pointKinetics" << endl;
+    }
+}
+
+
 void Foam::solvers::spatialNeutronics::weightedFluxSum
 (
     const PtrList<volScalarField>& w,
@@ -202,12 +228,18 @@ Foam::scalar Foam::solvers::spatialNeutronics::updatePowerDensities()
 
     const scalar pTot = power();
 
-    // Determine power densities
+    // Split of the power: the fraction fractionToSecondaryPower to the
+    // secondary structure, the rest to the fuel, each per unit volume of
+    // its own material. The volume integral of the two power densities
+    // times their volume fractions is then the total power. The fuel part
+    // is multiplied by (1 - fractionToSecondaryPower) before the division
+    // by the fuel fraction: with a fraction 0 the floats are those of the
+    // division alone
     secondaryPowerDensity_ =
         powerDensity_ / max(secondaryPowerVolumeFraction, SMALL)
       * fractionToSecondaryPower;
-    powerDensity_ /=
-        max(fuelFraction, SMALL) * (1.0 - fractionToSecondaryPower);
+    powerDensity_ *= (1.0 - fractionToSecondaryPower);
+    powerDensity_ /= max(fuelFraction, SMALL);
 
     return pTot;
 }
@@ -249,7 +281,7 @@ Foam::solvers::spatialNeutronics::groupOperatorForSolve
     const label energyI
 ) const
 {
-    if (eigenvalueNeutronics_)
+    if (assembleAtSolve())
     {
         return groupOperator(energyI);
     }
@@ -420,7 +452,7 @@ Foam::solvers::spatialNeutronics::groupOperator(const label) const
 
 void Foam::solvers::spatialNeutronics::assembleGroupMatrices()
 {
-    if (eigenvalueNeutronics_)
+    if (assembleAtSolve())
     {
         return;
     }

@@ -374,7 +374,8 @@ void Foam::neutronicsModels::pointKineticsFeedback::checkFlatKeywords
 void Foam::neutronicsModels::pointKineticsFeedback::addFlatKeywordTerms
 (
     const dictionary& nuclearData,
-    const dictionary& neutronicsProperties
+    const dictionary& neutronicsProperties,
+    const word& fluidRegionName
 )
 {
     // Without the block the coefficients stay mandatory (get): a missing
@@ -497,18 +498,9 @@ void Foam::neutronicsModels::pointKineticsFeedback::addFlatKeywordTerms
                     "sodiumLevelRef",
                     nuclearData.get<scalar>(keys[1])
                 );
-                // fluidRegionName is read only with GEM, before
-                // GEMFlowFaceZone (older versions read both at the first
-                // GEM solve, in this order)
-                dict.add
-                (
-                    "fluidRegion",
-                    neutronicsProperties.getOrDefault<word>
-                    (
-                        "fluidRegionName",
-                        "fluidRegion"
-                    )
-                );
+                // fluidRegionName of nuclearData, else of
+                // neutronicsProperties, read by the solver
+                dict.add("fluidRegion", fluidRegionName);
                 dict.add("flowFaceZone", nuclearData.get<word>(keys[2]));
 
                 // Checked here, so that the message names the flat keyword
@@ -645,6 +637,7 @@ Foam::neutronicsModels::pointKineticsFeedback::pointKineticsFeedback
     const volScalarField& oneGroupFlux,
     const dictionary& nuclearData,
     const dictionary& neutronicsProperties,
+    const word& fluidRegionName,
     const dictionary& reactorState,
     const bool restart
 )
@@ -660,7 +653,7 @@ Foam::neutronicsModels::pointKineticsFeedback::pointKineticsFeedback
     referencesSet_(false)
 {
     checkFlatKeywords(nuclearData);
-    addFlatKeywordTerms(nuclearData, neutronicsProperties);
+    addFlatKeywordTerms(nuclearData, neutronicsProperties, fluidRegionName);
 }
 
 
@@ -786,6 +779,46 @@ void Foam::neutronicsModels::pointKineticsFeedback::correct()
     {
         maskWeights_[maski] =
             fvc::domainIntegrate(weight*masks_[maski]).value();
+
+        // The averages over the mask divide by its weight (reduced, so
+        // that all processors stop together)
+        if (maskWeights_[maski] <= 0)
+        {
+            DynamicList<word> termNames;
+            for (const reactivityFeedback& t : terms_)
+            {
+                const fieldAverageFeedback* avgPtr
+                (
+                    dynamic_cast<const fieldAverageFeedback*>(&t)
+                );
+
+                if (avgPtr && avgPtr->zones() == maskZones_[maski])
+                {
+                    termNames.append(t.name());
+                }
+            }
+
+            FatalErrorInFunction
+                << "oneGroupFlux is 0 in every cell of ";
+            if (maskZones_[maski].empty())
+            {
+                FatalError<< "region " << mesh_.name();
+            }
+            else
+            {
+                FatalError
+                    << "the cell zones " << flatOutput(maskZones_[maski])
+                    << " of region " << mesh_.name();
+            }
+            FatalError
+                << ". The averages of the reactivity terms "
+                << flatOutput(termNames)
+                << " over these zones are weighted with the square of"
+                << " oneGroupFlux, so they are undefined (0/0). Give these"
+                << " zones a non-zero flux (initialOneGroupFluxByZone of"
+                << " nuclearData, or the flux<g> files of the start time), or"
+                << " average the terms over other zones" << exit(FatalError);
+        }
     }
 
     for (reactivityFeedback& t : terms_)

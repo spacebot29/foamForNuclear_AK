@@ -35,7 +35,11 @@ options:
     type: list[word]
     required: false
     default: all cells
-    description: Cell zones of the neutronics mesh over which the field is averaged.
+    description: |-
+      Cell zones of the neutronics mesh over which the field is averaged.
+      ``oneGroupFlux`` must be non-zero in at least one of their cells (the
+      average is weighted with its square): otherwise the run stops with an
+      error naming the zones and the terms.
   - key: referenceKey
     type: word
     required: false

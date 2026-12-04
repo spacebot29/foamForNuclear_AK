@@ -34,7 +34,7 @@ The lists are written ``nonuniform List<scalar> N (...)`` (or
 signs of the components, in the order (+ + +), (- + +), (- - +), (+ - +),
 (+ + -), (- + -), (- - -), (+ - -); direction :math:`i` of octant :math:`o`
 has the index :math:`d = i + o\,N` in the field names
-``angularFlux_<g>_<d>``. The weights are then normalised to a sum of 1 over the
+``angularFlux_<g>_d<d>``. The weights are then normalised to a sum of 1 over the
 :math:`8N` directions, and each direction to unit length, so any consistent
 normalisation of the input is accepted (for example weights that sum to
 :math:`4\pi`). The log prints ``totalDirectionsWeight`` and the largest and
@@ -65,4 +65,5 @@ Available sets:
 The cost and the number of written files grow with :math:`8 N G`: each
 direction of each group is one field (see
 :ref:`userguide_neutronics_initialAndBC`). The scattering anisotropy is
-limited to Legendre order 7 (``legendreMoments`` at most 7).
+limited to Legendre order 7: a ``legendreMoments`` above 7 stops the run with
+an error at start-up.

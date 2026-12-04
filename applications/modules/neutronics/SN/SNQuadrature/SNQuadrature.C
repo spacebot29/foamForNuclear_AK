@@ -324,6 +324,18 @@ Foam::neutronicsModels::SNQuadrature::SNQuadrature
     weights_(),
     legendreMatrices_(nLegendreMoments)
 {
+    // legendrePolynomial() and the theoretical integrals of the report end
+    // at order 7
+    if (nLegendreMoments > 8)
+    {
+        FatalErrorInFunction
+            << "legendreMoments " << nLegendreMoments - 1 << " in constant/"
+            << mesh.name() << "/neutronicsProperties: SNNeutronics has the"
+            << " Legendre polynomials up to order 7, so legendreMoments must"
+            << " be between 0 and 7" << nl
+            << exit(FatalError);
+    }
+
     const IOdictionary quadratureSet
     (
         IOobject

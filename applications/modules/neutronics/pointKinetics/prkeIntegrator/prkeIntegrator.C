@@ -59,6 +59,47 @@ Foam::scalar Foam::neutronicsModels::prkeIntegrator::sumBetas
 }
 
 
+// * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
+
+void Foam::neutronicsModels::prkeIntegrator::checkFissionPower
+(
+    const scalar dt,
+    const scalar rho,
+    const scalar zeta
+) const
+{
+    if (fissionPower_ > 0)
+    {
+        return;
+    }
+
+    // Inverse period of the prompt-supercritical state [1/s]: the implicit
+    // Euler step changes the sign of the power when omega dt is above
+    // about 1
+    const scalar omega((rho - zeta - beta_)/promptGenerationTime_);
+
+    FatalErrorInFunction
+        << "The fission power after the time step is " << fissionPower_
+        << " W (" << fissionPowerOld_ << " W at its start): the implicit"
+        << " Euler step of the point-kinetics equations is too long for the"
+        << " state. Reactivity " << rho*1e5 << " pcm, subcritical index "
+        << zeta << ", beta " << beta_*1e5 << " pcm, promptGenerationTime "
+        << promptGenerationTime_ << " s, deltaT " << dt << " s:"
+        << " (rho - zeta - beta)/promptGenerationTime = " << omega
+        << " 1/s, times deltaT " << omega*dt;
+
+    if (omega > 0)
+    {
+        FatalError
+            << ". Reduce deltaT and maxDeltaT of controlDict well below"
+            << " promptGenerationTime/(rho - zeta - beta) = " << 1/omega
+            << " s";
+    }
+
+    FatalError<< exit(FatalError);
+}
+
+
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 Foam::neutronicsModels::prkeIntegrator::prkeIntegrator
@@ -91,6 +132,38 @@ Foam::neutronicsModels::prkeIntegrator::prkeIntegrator
         FatalErrorInFunction
             << "Set promptGenerationTime > 0 !"
             << exit(FatalError);
+    }
+
+    // One decay constant per delayed-neutron group, checked before the
+    // equilibrium precursor powers divide by them
+    if (lambdas_.size() != betas_.size())
+    {
+        FatalIOErrorInFunction(nuclearData)
+            << "lambda has " << lambdas_.size() << " entries and Beta has "
+            << betas_.size() << ": point kinetics needs one decay constant"
+            << " (lambda) per delayed-neutron group (Beta)"
+            << exit(FatalIOError);
+    }
+
+    forAll(betas_, i)
+    {
+        if (lambdas_[i] <= 0)
+        {
+            FatalIOErrorInFunction(nuclearData)
+                << "lambda of delayed-neutron group " << i << " (entry "
+                << i + 1 << " of lambda) is " << lambdas_[i] << " 1/s: the"
+                << " decay constants must be"
+                << " positive" << exit(FatalIOError);
+        }
+
+        if (betas_[i] < 0)
+        {
+            FatalIOErrorInFunction(nuclearData)
+                << "Beta of delayed-neutron group " << i << " (entry "
+                << i + 1 << " of Beta) is " << betas_[i] << ": the"
+                << " delayed-neutron fractions must not be negative"
+                << exit(FatalIOError);
+        }
     }
 
     // Set precursorPowers so that, if they are not found in reactorState,
@@ -146,10 +219,10 @@ void Foam::neutronicsModels::prkeIntegrator::advance
     // differential equation, the first element of the solution vector is
     // the power, the last element is the external source power
     A[0][0] = 1.0/dt - (rho-zeta-beta_)/promptGenerationTime_;
+    B[0] = fissionPowerOld_/dt;
     for (int i = 1; i < n-1; i++)
     {
         A[0][i] = -lambdas_[i-1];
-        B[0] = fissionPowerOld_/dt;
     }
     // External Source
     A[0][n-1] = -1/promptGenerationTime_;
@@ -171,6 +244,8 @@ void Foam::neutronicsModels::prkeIntegrator::advance
     {
         precursorPowers_[i-1] = x[i];
     }
+
+    checkFissionPower(dt, rho, zeta);
 }
 
 
@@ -178,6 +253,8 @@ void Foam::neutronicsModels::prkeIntegrator::advanceLiquidFuel
 (
     const scalar dt,
     const scalar rho,
+    const scalar zeta,
+    const scalar source,
     const scalarList& weightedPrecursors
 )
 {
@@ -187,10 +264,12 @@ void Foam::neutronicsModels::prkeIntegrator::advanceLiquidFuel
         sumPrecLamda += weightedPrecursors[precI]*lambdas_[precI];
     }
 
-    fissionPower_ = (fissionPowerOld_/dt+sumPrecLamda)/
-    (
-        1.0/dt - (rho-beta_)/promptGenerationTime_
-    );
+    // With zeta = 0 and source = 0 the same floats as without the two terms
+    fissionPower_ =
+        (fissionPowerOld_/dt + sumPrecLamda + source/promptGenerationTime_)
+       /(1.0/dt - (rho - zeta - beta_)/promptGenerationTime_);
+
+    checkFissionPower(dt, rho, zeta);
 }
 
 

@@ -157,7 +157,8 @@ class externalNeutronSource
         //- External source power S [W]
         scalar power_;
 
-        //- External source power at the start of the time step [W]
+        //- External source power of the time step, stored at its first
+        //  solve (transient mode: modulation at the end of the step) [W]
         scalar powerOld_;
 
         //- Reference source power zeta P_f(t0) [W]
@@ -226,9 +227,10 @@ public:
         //- Source modulation, source power and beam at time t [s]:
         //  transient mode, the value of modulationProfile at t;
         //  powerMonitoring mode, at the first solve of a time step
-        //  (newTimeStep), the record of the total power totalPower [W] and
-        //  the update of the modulation over the time step deltaT [s]. The
-        //  source power is 0 without a source
+        //  (newTimeStep), the record of the total power totalPower [W] at
+        //  the end of the previous step, stamped t - deltaT, and the update
+        //  of the modulation over the time step deltaT [s]. The source
+        //  power is 0 without a source
         void correct
         (
             const scalar t,
@@ -238,8 +240,8 @@ public:
             timeProfile& modulationProfile
         );
 
-        //- Store the source power as the value at the start of the time
-        //  step
+        //- Store the source power as the value of the time step (first
+        //  solve of a time step, after correct())
         void storeOldValues();
 
         //- Set the source state in reactorState (with a source):
@@ -270,7 +272,8 @@ public:
             return power_;
         }
 
-        //- External source power at the start of the time step [W]
+        //- External source power of the time step, stored at its first
+        //  solve [W]
         scalar powerOld() const noexcept
         {
             return powerOld_;

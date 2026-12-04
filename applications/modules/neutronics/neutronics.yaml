@@ -2,6 +2,11 @@ description: |-
   Base class for neutronics models.
   Reference publications [@FIORINA201524] [@FIORINA201515226].
 
+  The reactor state ``<time>/uniform/reactorState`` (keff, power and the
+  point-kinetics state) belongs to the case, so a case has one neutronics
+  region: the solver of a second neutronics region stops with an error at
+  construction.
+
 admonitions:
   - kind: warning
     body: |-
@@ -21,7 +26,7 @@ options:
       where $\mu_t$ is the turbulent dynamic viscosity and $Sc$ is the
       turbulent Schmidt number. For typical MSR operating conditions
       molecular diffusion is negligible compared to turbulent diffusion,
-      so `mu` can often be set to zero. Provide a non-zero value when
+      so ``mu`` can often be set to zero. Provide a non-zero value when
       laminar or transitional flows are modelled. Looked up from
       *nuclearData* in the point-kinetics liquid-fuel solver.
 

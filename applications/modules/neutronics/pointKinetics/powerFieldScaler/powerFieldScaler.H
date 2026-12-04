@@ -46,9 +46,11 @@ Description
     \f$P_f/P_f^n\f$; powerDensity and secondaryPowerDensity by the change
     of the total power, \f$P/P^n\f$; with solid fuel the precursors
     prec<k> read at the start by the change of their precursor power,
-    \f$C_k/C_k^n\f$ (when \f$C_k^n \neq 0\f$); and the power fields of
+    \f$C_k/C_k^n\f$ (when \f$C_k^n \neq 0\f$; prec<k> of k at or beyond
+    the number of delayed groups are not rescaled); and the power fields of
     other regions listed in the updatePowerFields dictionary of
-    nuclearData, (region field) pairs read once, by \f$P/P^n\f$.
+    nuclearData (one field name or a list of field names per region), read
+    once, by \f$P/P^n\f$.
 
 \mainauthor
     Stefan Radman <stefanradman92@gmail.com; stefan.radman@epfl.ch;>;
@@ -77,6 +79,7 @@ SourceFiles
 #include "volFields.H"
 #include "PtrList.H"
 #include "Pair.H"
+#include "DynamicList.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -109,8 +112,8 @@ class powerFieldScaler
         PtrList<volScalarField>& prec_;
 
         //- (region, field) pairs of the updatePowerFields dictionary of
-        //  nuclearData, in the order of the dictionary
-        List<Pair<word>> otherRegionFields_;
+        //  nuclearData, in the order of the dictionary and of the lists
+        DynamicList<Pair<word>> otherRegionFields_;
 
 
 public:
@@ -146,7 +149,9 @@ public:
         void scale(const scalar fluxFactor, const scalar powerFactor);
 
         //- Multiply the precursor field k by C[k]/Cold[k], the change of
-        //  its precursor power, where Cold[k] is not 0
+        //  its precursor power, where Cold[k] is not 0, for k below the
+        //  number of delayed groups (size of C); the fields of higher k
+        //  are left unchanged
         void scalePrecursors
         (
             const scalarList& C,

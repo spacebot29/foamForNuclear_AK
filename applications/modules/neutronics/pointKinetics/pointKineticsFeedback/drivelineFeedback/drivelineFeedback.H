@@ -50,7 +50,7 @@ Description
 
     with the absolute expansion coefficient \f$c_{exp}\f$ [m/K], and the
     reactivity interpolated at \f$\Delta z\f$ in the map of (insertion [m],
-    reactivity [-]) pairs, 0 outside the map
+    reactivity [-]) pairs, the end values outside the map
     (interpolateReactivityMap).
 
     Dictionary entries, besides those of fieldAverageFeedback:

@@ -36,7 +36,8 @@ Input files
    * - ``constant/<region>/neutronicsProperties``
      - ``eigenvalueNeutronics`` (must be ``false``), ``liquidFuel``,
        ``externalSourceNeutronics``, ``initPrecursorsLiquidFuel``, ``ScNo``;
-       ``fastNeutrons`` and ``fluidRegionName`` for the flat feedback keywords
+       ``fastNeutrons`` for the flat feedback keywords; ``fluidRegionName``
+       when *nuclearData* has none
        (:ref:`page <userguide_neutronics_neutronicsProperties>`)
    * - ``constant/<region>/nuclearData``
      - kinetic parameters, reactivity terms (block ``reactivityFeedback``,
@@ -83,7 +84,11 @@ the rate of delayed contribution to :math:`dP_f/dt`) and the source power
 with :math:`\Lambda` = ``promptGenerationTime`` [s], :math:`\beta_k` =
 ``Beta``, :math:`\beta = \sum_k \beta_k`, :math:`\lambda_k` = ``lambda``
 [1/s], :math:`\zeta` = ``subcriticalIndex`` (*reactorState*, default 0) and
-:math:`\rho` the total reactivity (next section). At each call the system is
+:math:`\rho` the total reactivity (next section). ``Beta`` and ``lambda`` must
+have the same length (one entry per delayed group, :math:`K`), with
+:math:`\lambda_k > 0` and :math:`\beta_k \ge 0`: otherwise the run stops at
+start-up with an error naming the group. Empty lists (``Beta ()``, ``lambda
+()``) give prompt kinetics, without delayed neutrons. At each call the system is
 discretised with the implicit Euler scheme over the time step and solved as one
 linear system of :math:`K+2` unknowns; :math:`S` takes its value at the end of
 the time step. The total power is
@@ -96,23 +101,27 @@ where :math:`P_\mathrm{decay}` is ``decayPowerTimeProfile`` (*reactorState*,
 default 0).
 
 Initial state of a new transient: :math:`P_f = P - P_\mathrm{decay}(t_0)`, with
-:math:`P` = ``power`` of *reactorState*, which must be positive. If
+:math:`P` = ``power`` of *reactorState*, which must be positive. :math:`P_f`
+must be positive as well, since the fluxes are rescaled by its change: a
+decay power equal to or larger than ``power`` (for example a decay table for
+the whole core with ``power`` for a sector) stops the run at start-up. If
 *reactorState* has no ``precursorPowers`` the precursors start at equilibrium,
 :math:`C_k = \beta_k P_f / (\lambda_k \Lambda)`. A restart reads the state of
 the interrupted run instead (see `Restart`_).
 
 .. note::
 
-   The implicit Euler system is solved without a positivity check. When
-   :math:`(\rho - \zeta - \beta)\,\Delta t/\Lambda > 1` the computed power can
-   be negative (example: with the 8-group ``Beta`` and ``lambda`` of the
-   tutorial ``reactorCases/2D_FFTF``, :math:`\beta = 321` pcm,
-   :math:`\Lambda = 10^{-6}` s, :math:`\rho = 1.1\beta` and
+   The implicit Euler step has no sub-stepping. When
+   :math:`(\rho - \zeta - \beta)\,\Delta t/\Lambda` is above about 1 the
+   step gives a negative power (example: with the 8-group ``Beta`` and
+   ``lambda`` of the tutorial ``reactorCases/2D_FFTF``, :math:`\beta = 321`
+   pcm, :math:`\Lambda = 10^{-6}` s, :math:`\rho = 1.1\beta` and
    :math:`\Delta t = 10^{-2}` s, one step from equilibrium gives
-   :math:`P = -13.8 P_0`). Use time steps
-   below :math:`\Lambda/(\rho - \zeta - \beta)` for super-prompt-critical
-   transients. ``Beta`` and ``lambda`` must have the same length and positive
-   entries; the code does not check them.
+   :math:`P = -13.8 P_0`): the run then stops with an error that gives
+   :math:`\rho`, :math:`\zeta`, :math:`\beta`, :math:`\Lambda`,
+   :math:`\Delta t` and the bound :math:`\Lambda/(\rho - \zeta - \beta)`.
+   Use time steps well below this bound for super-prompt-critical
+   transients (``deltaT`` and ``maxDeltaT`` of *controlDict*).
 
 -------------------------------------------------------------------------------
 
@@ -193,7 +202,10 @@ of the neutronics region, weighted with the square of the one-group flux
 The flux-squared weighting approximates the importance weighting, exact for
 one energy group; the solver prints a note on this at start-up. ``zones``
 lists cellZones of the neutronics mesh (all cells if absent or empty); every
-name must be a cellZone. ``field`` is a field that neutronics creates
+name must be a cellZone, and :math:`\phi_1` must be non-zero somewhere in
+them: a zone list where it is 0 in every cell (for example outside the zones
+of ``initialOneGroupFluxByZone``) stops the run with an error naming the zones
+and the terms. ``field`` is a field that neutronics creates
 (``TFuel``, ``TClad``, ``TCool``, ``rhoCool``, ``TStruct``, ``TStructMech``,
 filled by the mappings of ``regionsDict``) or a new name. The term creates the
 field of a new name when the start time has a file of this name (the field is
@@ -299,25 +311,27 @@ references of the original transient, and a value written by hand imposes a
 reference. Terms that share a ``referenceKey`` must average the same field over
 the same zones, otherwise the run stops at start-up (a restart would read one
 value for both): a Doppler term and a fuel-temperature term on the same zones
-can share ``TFuelRef``.
+can share ``TFuelRef``. A Doppler term with a non-zero coefficient needs a
+positive reference temperature, for both laws: a reference of 0 K (for
+example the average of a ``TFuel`` that no mapping fills before the first
+solve) stops the run with an error naming the entry of *reactorState*.
 
 **Driveline.** :math:`\Delta z = c_\mathrm{exp} (\bar{T} - T_\mathrm{ref})`
 [m] is the expansion of the control-rod driveline, :math:`\bar{T}` the average
 of ``field`` (usually ``TStruct``) over the zones of the driveline. The
 reactivity is interpolated linearly in ``reactivityMap``, a list of
 (:math:`\Delta z` [m], reactivity [-]) pairs in ascending or descending order
-of :math:`\Delta z`. With fewer than two pairs the driveline reactivity is 0.
-
-.. note::
-
-   Known defect: outside the range of ``reactivityMap`` the driveline
-   reactivity is 0; the end values of the map are not extended. Give a map
-   that covers the expected expansion range.
+of :math:`\Delta z`. Outside the map the reactivity is that of the nearest end
+(as for GEM), so give a map that covers the expected expansion range. With
+fewer than two pairs the driveline reactivity is 0.
 
 **Gas expansion modules (GEM).** Active when ``reactivityMap`` has two or more
 pairs; a case has at most one active GEM term (checked at start-up). The flow
 through the face zone ``flowFaceZone`` of the fluid region ``fluidRegion`` is
-divided by its value at the start of the transient, :math:`F_r`. The sodium
+divided by its value at the start of the transient, :math:`F_r`. The flow is
+taken from the face flux ``phi`` of that region, which its solver creates
+(``onePhase``, ``twoPhase``): a region without ``phi`` stops the run with an
+error at the first solve. The sodium
 level in the modules is
 
 .. math::
@@ -330,9 +344,10 @@ one of the FFTF modules and is not configurable. The reactivity is
 interpolated in ``reactivityMap``, a list of (level [m], reactivity [-]) pairs
 in strictly descending order of level (checked at start-up), and held at the
 end values outside the map. The reference flow is written to *reactorState*
-as ``GEMReferenceFlow``. The flow is computed as the sum over the faces of the
-fluid face flux multiplied by the face area; for a uniform face size this is
-proportional to the flow.
+as ``GEMReferenceFlow``; a reference flow of 0 (a face zone that no flow
+crosses) stops the run with an error. The flow is computed as the sum over the
+faces of the fluid face flux multiplied by the face area; for a uniform face
+size this is proportional to the flow.
 
 **Imposed reactivities.** A ``timeProfileReactivity`` term gives an absolute
 reactivity as a function of time (any ``Function1`` type, or ``fmi`` for a
@@ -446,7 +461,8 @@ sum:
    * - ``GEM``
      - ``GEMFeedback``
      - ``GEMReactivityMap``, ``GEMSodiumLevelRef``, ``GEMFlowFaceZone``;
-       ``fluidRegionName`` (*neutronicsProperties*, default ``fluidRegion``)
+       ``fluidRegionName`` (*nuclearData*, else *neutronicsProperties*,
+       default ``fluidRegion``)
      -
      -
    * - ``boronReactivity``
@@ -495,10 +511,11 @@ Without the block, the coefficients ``feedbackCoeff<...>`` and
 External source (subcritical systems)
 -------------------------------------
 
-With ``externalSourceNeutronics true`` (*neutronicsProperties*) and solid fuel,
-the source power :math:`S` enters the power equation. ``externalSourceMode``
-(*externalSource*) must be ``transient`` or ``powerMonitoring``; any other
-value, including a missing entry, stops the run.
+With ``externalSourceNeutronics true`` (*neutronicsProperties*) the source
+power :math:`S` enters the power equation, with solid and with liquid fuel.
+``externalSourceMode`` (*externalSource*) must be ``transient`` or
+``powerMonitoring``; any other value, including a missing entry, stops the
+run.
 
 The subcriticality comes from *reactorState*: ``ksrc`` (source multiplication
 factor) or ``subcriticalIndex`` :math:`\zeta`. If only one of them is given,
@@ -515,7 +532,8 @@ modulation :math:`m` (initially 1) is
   :math:`m \leftarrow m\,[1 + k_m (P_t - P(t - \tau))/P_t\,\Delta t]`, with
   :math:`k_m` = ``modulationFactor`` [1/s] and :math:`\tau` =
   ``powerModulationDelay`` [s]; :math:`P(t-\tau)` is interpolated in the
-  recorded power history.
+  recorded power history (the power at the end of each time step, recorded
+  at the time it refers to; the end value beyond its last entry).
 
 The beam power and current are diagnostics computed from :math:`S` with the
 intrinsic gain :math:`G = E_f\,\nu_s / (\nu_f\,E_b)`, where :math:`E_f` =
@@ -529,15 +547,6 @@ negative value stops the run).
 
 ``subcriticalIndex`` enters the power equation even without an external
 source; ``ksrc`` is used only when the external source is active.
-
-.. note::
-
-   Known defects: in ``powerMonitoring`` mode the power history is recorded
-   one step late, so the effective delay is :math:`\tau + \Delta t`. With
-   ``liquidFuel true`` the power equation leaves out the external source and
-   :math:`\zeta`; the solver still requires a valid ``externalSourceMode``
-   when ``externalSourceNeutronics`` is ``true``, and the log still prints the
-   source power and beam lines, which then do not describe the solution.
 
 -------------------------------------------------------------------------------
 
@@ -562,15 +571,21 @@ After each solve the fields are rescaled:
 * ``flux<g>`` and ``oneGroupFlux`` by :math:`P_f / P_{f,\mathrm{old}}`;
 * ``powerDensity`` and ``secondaryPowerDensity`` by :math:`P/P_\mathrm{old}`;
 * ``prec<k>`` (solid fuel, if read from the start time) by
-  :math:`C_k / C_{k,\mathrm{old}}`;
+  :math:`C_k / C_{k,\mathrm{old}}`, the change of the precursor power of
+  delayed group :math:`k`. When the number of ``prec<k>`` fields differs from
+  the number of entries of ``Beta`` a warning at start-up says so: the fields
+  beyond the delayed groups are not rescaled, and the group structure of the
+  spatial run that wrote the fields should match that of ``Beta``;
 * each field listed in ``updatePowerFields`` by :math:`P/P_\mathrm{old}`.
 
 The ``old`` values are those at the beginning of the time step.
 ``powerDensity`` and ``secondaryPowerDensity`` are read from the start time or
 mapped in from another region. ``power`` in *reactorState* is the total power
-of the domain; with ``fractionToSecondaryPower`` 0 it equals the volume
-integral of ``fuelFraction`` times ``powerDensity``, ``fuelFraction`` being
-that of the spatial solver that produced the field. The ``power`` written by
+of the domain; it equals the volume integral of ``fuelFraction`` times
+``powerDensity`` plus ``secondaryPowerVolumeFraction`` times
+``secondaryPowerDensity`` (the second term is 0 with
+``fractionToSecondaryPower`` 0), the fractions being those of the spatial
+solver that produced the fields. The ``power`` written by
 the eigenvalue run satisfies this relation (see
 :ref:`neutronics_the-reactorstate-dictionary`). ``updatePowerFields`` rescales
 a field of another region, for example the power density of the fluid region
@@ -581,9 +596,12 @@ when no mapping is used:
    updatePowerFields
    {
        fluidRegion    powerDensityStructure;
+       fuelRegion     (Q lhgr);
    }
 
-One field per region: a second entry for the same region replaces the first.
+One entry per region, with one field name or a list of field names; a second
+entry for the same region replaces the first, so list all the fields of a
+region in one entry.
 
 .. note::
 
@@ -591,9 +609,7 @@ One field per region: a second entry for the same region replaces the first.
    (inside a coupling loop of ``regionsDict``, or with an FMU loop), each call
    rescales the fields again by the ratio to the beginning of the step, so the
    rescaling compounds (shortened 2D_FFTF test: +0.51 % drift of the fields
-   in 2 s). The
-   ``prec<k>`` fields are rescaled with the ratio of precursor group k, so their
-   number must not exceed the number of entries of ``Beta``.
+   in 2 s).
 
 -------------------------------------------------------------------------------
 
@@ -617,19 +633,26 @@ per unit fuel volume :math:`\tilde{C}_k` [W/m\ :sup:`3`] (field
    = m_\mathrm{fuel}\,\psi\,\frac{\beta_k\,P_f}{\Lambda}
 
 * :math:`\varphi`: face flux of the fuel. The conservative flux ``alphaPhi``
-  of the fluid region is copied when the fluid region has this field, the
-  fluid mesh has no more cells and no more internal faces than the
-  neutronics mesh, and the total volume of the fluid mesh equals the volume of
-  the first :math:`N_\mathrm{fluid}` cells of the neutronics mesh within a
-  relative :math:`10^{-6}`. Internal faces are then copied by index and
-  boundary patches by name, where the two patches have the same number of
-  faces. These conditions hold when the first cells and internal faces of the
-  neutronics mesh are the fluid mesh, with the same numbering; the numbering
-  itself is not checked. Otherwise :math:`\varphi` is interpolated from the
+  of the fluid region is copied face by face when the fluid region has this
+  field and the fluid mesh is identical to the neutronics mesh: the same
+  cells, internal faces joining the same cells, boundary patches with the
+  same names and faces and patch fields of the same size (a patch ``empty``
+  in one region is ``empty`` in the other; other types may differ, such as
+  ``wall`` in the fluid region and ``patch`` in the neutronics region, as in
+  the 2D_MSFR meshes), and cell centres within :math:`10^{-6}` times the
+  cube root of the cell volume. In a parallel run this holds only when the
+  two regions are decomposed in the same way, and the choice is the same on
+  every processor: if the meshes differ on one processor, all processors use
+  the interpolated flux. Otherwise :math:`\varphi` is interpolated from the
   mapped ``U`` and ``alpha``, which is in general not divergence-free on the
-  neutronics mesh. The log reports the choice (lines starting with
-  ``updatePrecursorFlux:``). The fluid region is named by
-  ``fluidRegionName`` in *nuclearData* (default ``fluidRegion``).
+  neutronics mesh. The choice is made at the first solve of the run and
+  logged once (a line starting with ``updatePrecursorFlux:``, with the
+  first difference found when the flux is interpolated). The fluid region is
+  named by ``fluidRegionName`` in *nuclearData* (or, when *nuclearData* has
+  none, in *neutronicsProperties*; default ``fluidRegion``). The GEM term of
+  the flat keywords uses the same region; when both dictionaries give a name
+  and the names differ, the one of *nuclearData* is used and a warning is
+  printed.
 * The term :math:`-\tilde{C}_k(\partial\alpha/\partial t + \nabla\cdot\varphi)`
   is zero for a conservative flux and removes the spurious source of a
   non-conservative one; it also removes any dilution by thermal expansion of
@@ -655,13 +678,28 @@ The weighted precursor powers are
 .. math::
 
    \frac{P_f - P_{f,\mathrm{old}}}{\Delta t}
-   = \frac{\rho - \beta}{\Lambda}\,P_f + \sum_k \lambda_k W_k
+   = \frac{\rho - \zeta - \beta}{\Lambda}\,P_f + \sum_k \lambda_k W_k
+     + \frac{S}{\Lambda}
+
+with the subcritical index :math:`\zeta` and the source power :math:`S` of
+the external source, as for solid fuel. At the start :math:`S = \zeta P_f`,
+so the initial state stays steady (subcritical with :math:`\zeta > 0`, held
+by the source) with the same :math:`\rho_\mathrm{eq}`.
 
 The precursor equations and the power equation are iterated until the largest
 initial residual of the precursor equations is below
 ``neutronIterationResidual`` or ``maxNeutronIterations`` iterations are done
 (*fvSolution*, sub-dictionary ``neutronTransport``, defaults :math:`10^{-5}` and
-10). No warning is printed when the limit is reached.
+10). The first solve that reaches the limit with the residual above the
+tolerance prints a warning, each later one (each sweep of a coupling loop
+that reaches it) a line ``Liquid-fuel point kinetics: maxNeutronIterations
+<n> reached at time <t>, residual <r>``. A ``neutronIterationResidual``
+below the tolerance of the solver of ``precPKStar<k>`` (*fvSolution*,
+``solvers``) cannot be reached: a linear solve whose initial residual is
+below that tolerance does no iteration, so the residual stays above
+``neutronIterationResidual`` until the limit. The largest initial residual of
+the iterations is the residual of the solver in the coupling loops of
+``regionsDict`` (``picardLoop``); with solid fuel the solver returns 0.
 
 The effective delayed fraction with recirculation is
 :math:`\beta_\mathrm{LF} = \Lambda \sum_k \lambda_k W_k / P_{f,\mathrm{old}}`.
@@ -671,7 +709,7 @@ critical; it is computed when the precursors are initialised and stored in
 *reactorState* as ``precEquilibriumReactivity``.
 
 **Initialisation.** With ``initPrecursorsLiquidFuel true``
-(*neutronicsProperties*), the first time step of the run computes the
+(*neutronicsProperties*), the first solve of the run computes the
 equilibrium precursor distribution (the equation above without time
 derivative, with the current :math:`P_f`), then :math:`\rho_\mathrm{eq}`:
 
@@ -706,7 +744,8 @@ where the march is preferable.
 
 The direct initialisation costs one solve of the precursor equation per group,
 the pseudo-time march :math:`\sum_k N_k` solves (600 for six groups of 100
-steps). Run it once with
+steps). It runs once, at the first solve of the run: in a coupling loop the
+other calls of the first time step do not repeat it. Run it once with
 ``initPrecursorsLiquidFuel true``; the written time then contains
 ``precPKStar<k>``, ``initOneGroupFlux`` and, in *reactorState*,
 ``precEquilibriumReactivity`` and the feedback references. Restart the
@@ -721,12 +760,7 @@ used.
 
 .. note::
 
-   Known defects: inside a coupling loop the initialisation is repeated at
-   every call of the first time step, which biases :math:`\rho_\mathrm{eq}`;
-   the copy of ``alphaPhi`` checks the cell and face counts and the volume of
-   the first cells, the numbering is not checked, and in parallel each
-   processor decides alone; ``fluidRegionName`` is read from *nuclearData* for
-   the precursor flux and from *neutronicsProperties* for the GEM flow. Where
+   Known defect: where
    ``rhoCool`` is not mapped (default :math:`10^{-15}` kg/m\ :sup:`3`),
    :math:`D_C` is :math:`\rho/10^{-15}` times too large, with :math:`\rho` the
    actual fuel density (:math:`4 \times 10^{18}` for a salt of
@@ -875,10 +909,10 @@ entries have no default; a missing one stops the run.
      - J
      - beam diagnostics
    * - ``updatePowerFields``
-     - dictionary ``{ <region> <field>; }``
+     - dictionary ``{ <region> <field>; }`` or ``{ <region> (<fields>); }``
      - absent
      - \-
-     - one field per region
+     - fields of other regions rescaled by :math:`P/P_\mathrm{old}`
    * - ``mu``
      - dimensioned scalar
      - 0
@@ -890,7 +924,9 @@ entries have no default; a missing one stops the run.
      - word
      - ``fluidRegion``
      - \-
-     - liquid fuel: region whose ``alphaPhi`` is copied
+     - liquid fuel: region whose ``alphaPhi`` is copied; GEM of the flat
+       keywords: region whose ``phi`` gives the flow (read here first, then
+       from *neutronicsProperties*)
    * - ``pseudoTimeSteps``
      - integer
      - 0

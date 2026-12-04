@@ -7,16 +7,13 @@ An external neutron source is available in two solvers:
 
 * ``diffusionNeutronics``: a source field per group, added to the group
   equations;
-* ``pointKinetics`` with solid fuel: a source power in the power equation
-  (subcritical systems driven by an accelerator).
+* ``pointKinetics``, with solid or liquid fuel: a source power in the power
+  equation (subcritical systems driven by an accelerator).
 
 In both, it is activated by ``externalSourceNeutronics true`` in
-*neutronicsProperties*. SP3, SN and adjoint ignore the source without a
-message. Liquid-fuel point kinetics leaves the source out of the power
-equation; it still requires a valid ``externalSourceMode`` (the run stops
-otherwise) and prints the source power and beam lines in its log, which then
-do not describe the solution. ``constant/<region>/externalSource`` is optional
-and holds the parameters of the source.
+*neutronicsProperties*. SP3, SN and adjoint ignore the source and print a
+warning at start-up. ``constant/<region>/externalSource`` is optional and
+holds the parameters of the source.
 
 -------------------------------------------------------------------------------
 
@@ -85,17 +82,14 @@ equation (see :ref:`userguide_neutronics_formulation`). The source fields are
 written at write times when the source is active.
 
 For a fixed-source calculation use ``eigenvalueNeutronics false`` and
-``keff 1`` in *reactorState*. With ``ddtSchemes { default steadyState; }`` each
-time step is a fixed-source iteration of the steady problem; with ``Euler`` the
-run is a source-driven transient. The tutorial
+``keff 1`` in *reactorState*; diffusion stops with an error when both
+``eigenvalueNeutronics`` and ``externalSourceNeutronics`` are ``true``, since
+:math:`k_\mathrm{eff}` would then not be an eigenvalue. With
+``ddtSchemes { default steadyState; }`` each time step is a fixed-source
+iteration of the steady problem; with ``Euler`` the run is a source-driven
+transient. The tutorial
 ``featureCases/2D_externalSourceDiffusion`` uses the first option, with
 ``defaultExternalSourceFlux`` and no *externalSource* file.
-
-.. note::
-
-   Known defect: the run accepts ``eigenvalueNeutronics true`` together with
-   ``externalSourceNeutronics true``; the computed :math:`k_\mathrm{eff}` is
-   then not an eigenvalue of the multiplying system.
 
 -------------------------------------------------------------------------------
 

@@ -30,7 +30,7 @@ value of their ``default*`` field, or the default value given.
      - 1/(m\ :sup:`2` s)
      - diffusion, SP3, SN
      - required; template of ``fluxStar<g>``, ``flux<g>`` (and SN
-       ``angularFlux_<g>_<d>``); written
+       ``angularFlux_<g>_d<d>``); written
    * - ``fluxStar<g>``
      - 1/(m\ :sup:`2` s)
      - diffusion, SP3
@@ -39,13 +39,21 @@ value of their ``default*`` field, or the default value given.
    * - ``defaultFlux2``, ``fluxStar2<g>``
      - 1/(m\ :sup:`2` s)
      - SP3
-     - ``defaultFlux2`` required; second moment :math:`\Phi_2`; written
-   * - ``angularFlux_<g>_<d>``
+     - ``defaultFlux2`` required; second moment :math:`\Phi_2`; written.
+       With 21 or more groups ``fluxStar2nd<g>`` (``fluxStar2nd0``,
+       ``fluxStar2nd1``, ...), since ``fluxStar2<g>`` would be the name of
+       ``fluxStar<g+20>``; a warning at start-up gives the names
+   * - ``angularFlux_<g>_d<d>``
      - 1/(m\ :sup:`2` s)
      - SN
      - optional; angular flux of group :math:`g`, direction :math:`d`
        (:math:`d = 0 \dots 8N-1`, :math:`N` = ``discreteDirectionsOct``);
-       written
+       written. Named ``angularFlux_<g>_<d>`` in earlier versions: a start
+       time with files of those names and none of the new names stops with
+       an error. Rename them in the time directory of the region (of each
+       processor directory if decomposed), for example with
+       ``for f in $(ls | grep -E '^angularFlux_[0-9]+_[0-9]+'); do mv $f
+       $(echo $f | sed -E 's/^(angularFlux_[0-9]+)_/\1_d/'); done``
    * - ``flux<g>``
      - 1/(m\ :sup:`2` s)
      - spatial solvers
@@ -209,7 +217,8 @@ not 1 (:ref:`Fiorina et al., 2016 <FIORINA2016212>`).
 with :math:`a` the albedo (ratio of the returning to the outgoing partial
 current), :math:`\gamma = 0.5` for vacuum, and :math:`c = 3/4` for SP3 (0 for
 diffusion and adjoint). With ``forSecondMoment true`` it applies the
-corresponding condition of the second SP3 moment.
+corresponding condition of the second SP3 moment. In SP3 the condition of each
+moment takes the other moment of the latest inner iteration.
 
 .. list-table::
    :widths: 22 18 60

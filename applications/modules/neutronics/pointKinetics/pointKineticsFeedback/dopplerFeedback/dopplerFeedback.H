@@ -155,6 +155,15 @@ public:
 
     //- Destructor
     virtual ~dopplerFeedback() = default;
+
+
+    // Member Functions
+
+        //- Reference of fieldAverageFeedback; FatalIOError when the
+        //  coefficient is not 0 and the reference temperature is not
+        //  positive, for both laws (the log law divides by it, the sqrt
+        //  law would give coefficient sqrt(T) without a message)
+        virtual void readReference(const dictionary& reactorState) override;
 };
 
 

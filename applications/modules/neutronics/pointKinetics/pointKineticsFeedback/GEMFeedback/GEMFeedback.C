@@ -70,6 +70,21 @@ void Foam::neutronicsModels::GEMFeedback::setZoneFaces()
     const fvMesh& THMesh(mesh_.time().lookupObjectRef<fvMesh>(fluidRegion_));
     phiPtr_ = THMesh.findObject<surfaceScalarField>("phi");
 
+    // The region solver creates phi (onePhase, twoPhase); every processor
+    // has the same objects, so all stop together
+    if (phiPtr_ == nullptr)
+    {
+        FatalErrorInFunction
+            << "The GEM term " << name() << " reads the face flux phi of"
+            << " region " << fluidRegion_ << ", which has none. Name in"
+            << " fluidRegion (fluidRegionName of nuclearData or"
+            << " neutronicsProperties for the flat keywords) a fluid region"
+            << " whose solver creates phi"
+            << " (onePhase, twoPhase). Face fields of region " << fluidRegion_
+            << ": " << flatOutput(THMesh.sortedNames<surfaceScalarField>())
+            << exit(FatalError);
+    }
+
     // The faces of the zone, in the zone orientation (flipMap). An internal
     // face takes phi of the face, a boundary face the value of its patch,
     // and faces on empty patches carry no flux. A face on a processor patch
@@ -121,6 +136,30 @@ void Foam::neutronicsModels::GEMFeedback::setZoneFaces()
     if (!intPhiRefRestored_)
     {
         intPhiRef_ = zoneFlow();
+    }
+
+    // The level correlation takes the flow divided by the reference flow
+    if (intPhiRef_ == 0)
+    {
+        FatalErrorInFunction
+            << "The reference flow of the GEM term " << name()
+            << " through faceZone " << flowFaceZone_ << " of region "
+            << fluidRegion_ << " is 0 ("
+            << (
+                   intPhiRefRestored_
+                 ? "GEMReferenceFlow of reactorState"
+                 : "the flow at the first solve of the transient"
+               )
+            << "): the GEM level is computed from the flow divided by this"
+            << " reference. "
+            << (
+                   intPhiRefRestored_
+                 ? "Set GEMReferenceFlow of reactorState to the flow at the"
+                   " start of the transient"
+                 : "Give flowFaceZone (GEMFlowFaceZone of nuclearData for the"
+                   " flat keywords) a faceZone that the flow crosses"
+               )
+            << exit(FatalError);
     }
 }
 

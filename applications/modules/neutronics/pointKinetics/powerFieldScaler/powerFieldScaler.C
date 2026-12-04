@@ -63,13 +63,36 @@ Foam::neutronicsModels::powerFieldScaler::powerFieldScaler
     if (nuclearData.found("updatePowerFields"))
     {
         const dictionary& subDict = nuclearData.subDict("updatePowerFields");
-        const wordList regions(subDict.toc());
 
-        otherRegionFields_.resize(regions.size());
-        forAll(regions, regI)
+        // One field name, or a list of field names, per region, in the
+        // order of the dictionary. A list starts with '(' or with its size;
+        // anything else is read as one name, as before lists were accepted
+        // (a quoted name is read as a word)
+        for (const entry& e : subDict)
         {
-            otherRegionFields_[regI] =
-                Pair<word>(regions[regI], subDict.get<word>(regions[regI]));
+            const token& tok = e.stream().peek();
+
+            if (tok.isPunctuation(token::BEGIN_LIST) || tok.isLabel())
+            {
+                for
+                (
+                    const word& fieldName
+                  : subDict.get<wordList>(e.keyword())
+                )
+                {
+                    otherRegionFields_.append
+                    (
+                        Pair<word>(e.keyword(), fieldName)
+                    );
+                }
+            }
+            else
+            {
+                otherRegionFields_.append
+                (
+                    Pair<word>(e.keyword(), subDict.get<word>(e.keyword()))
+                );
+            }
         }
     }
 }
@@ -104,9 +127,12 @@ void Foam::neutronicsModels::powerFieldScaler::scalePrecursors
     const scalarList& Cold
 )
 {
-    // The loop runs over prec_, since the number of delayed groups need not
-    // equal the number of prec<k> fields read
-    forAll(prec_, i)
+    // The number of prec<k> fields read need not equal the number of
+    // delayed groups: the fields beyond the delayed groups have no
+    // precursor power and are not rescaled
+    const label n(min(prec_.size(), C.size()));
+
+    for (label i = 0; i < n; i++)
     {
         if (Cold[i] != 0)
         {

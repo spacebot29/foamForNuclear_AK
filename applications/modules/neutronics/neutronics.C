@@ -299,6 +299,21 @@ Foam::solvers::neutronics::neutronics
         mesh.time()
     )
 {
+    // reactorState is registered on Time, not on the mesh: the dictionary
+    // of a second neutronics region finds the name taken, is not
+    // registered and would share the keff and power of the first one
+    if (!reactorState_.registered())
+    {
+        FatalErrorInFunction
+            << "Region " << mesh_.name() << " is a second neutronics region"
+            << " of the case: " << reactorState_.objectRelPath().c_str()
+            << " (keff, power and the point-kinetics state) belongs to the"
+            << " case, so the two regions would share it. Only one"
+            << " neutronics region per case is supported (regionSolvers of"
+            << " system/regionsDict)" << nl
+            << exit(FatalError);
+    }
+
     Info<< "Initial keff = " << keff_ << nl
         << "Is eigenvalue calc : " << eigenvalueNeutronics_ << nl
         << "Is external source calc : " << externalSourceNeutronics_
@@ -349,7 +364,9 @@ void Foam::solvers::neutronics::correctBaffleLessFields()
         const dictionary& removeBafflesDict =
             mesh_.time().controlDict().subDict("removeBaffles");
 
-        if (removeBafflesDict.get<bool>(mesh_.name()))
+        // A region without an entry has no baffle-less fields, as for the
+        // mapping of meshHandler
+        if (removeBafflesDict.getOrDefault<bool>(mesh_.name(), false))
         {
             const IOdictionary couplingDict
             (

@@ -51,8 +51,10 @@ Description
             \sum_{l=1}^{L-1} (2l + 1) P_l(\Omega_{d'} \cdot \Omega_d)
             \Sigma_{s,l,g' \to g}
     \f]
-    is built once per group by prepareGroup(); its anisotropic part only
-    for the group pairs that XS marks as scattering (sigmaFromToYesNo).
+    is built once per group by prepareGroup(); its anisotropic part for
+    every group pair, or with isLowMemory only for the pairs that XS marks
+    as scattering (sigmaFromToYesNo: moment-0 cross section above 5e-6 in
+    a zone; XS fills this mask only in low-memory mode).
     The in-group source
     \f[
         S^I_{g,d} = \phi_g \left(

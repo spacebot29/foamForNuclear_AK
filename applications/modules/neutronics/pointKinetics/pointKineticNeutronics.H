@@ -254,6 +254,10 @@ protected:
         //  read
         IOdictionary nuclearData_;
 
+        //- Fluid region of the liquid-fuel precursor flux and of the GEM
+        //  term of the flat keywords (readFluidRegionName())
+        const word fluidRegionName_;
+
         //- True on a restart of this solver: reactorState holds the state
         //  stored by setRestartState in an earlier run (marked by
         //  fissionPower)
@@ -340,6 +344,15 @@ protected:
             timeProfile& decayPowerTimeProfile,
             const Time& runTime,
             scalar& decayPower
+        );
+
+        //- fluidRegionName of nuclearData, else of neutronicsProperties,
+        //  else fluidRegion; a warning when the two dictionaries give
+        //  different names
+        static word readFluidRegionName
+        (
+            const dictionary& nuclearData,
+            const dictionary& neutronicsProperties
         );
 
         //- Solid fuel: feedback references at the first solve, reactivity,

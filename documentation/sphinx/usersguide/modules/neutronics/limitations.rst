@@ -14,17 +14,28 @@ the code.
 Model limits
 ------------
 
-* One neutronics region per case: *reactorState* belongs to the case, so two
-  neutronics regions would share ``keff`` and ``power``.
+* One neutronics region per case: *reactorState* belongs to the case, and a
+  second neutronics region stops with an error at start-up.
 * Eigenvalue mode: :math:`k_\mathrm{eff}` is limited to [0.1, 5]; the number of
   time steps sets the number of power iterations, without a convergence
   check.
-* SP3 requires a positive total cross-section in every cell (no void zones).
+* SP3 requires a positive total cross-section in every cell (no void zones):
+  a cell where it is 0 stops the run with an error naming the energy group and
+  the cell zones. A negative value, from cross sections extrapolated outside
+  the states of nuclearData (as in the stage steadyStateN of 3D_KIWI-B-4E,
+  which maps neither ``TFuel`` nor ``rhoCool``), gives a negative
+  second-moment diffusion coefficient and a warning, once per group and run.
 * SN: no discontinuity factors, no reflective or albedo boundary condition
-  (vacuum only), scattering up to Legendre order 7; transients are not tested
+  (vacuum only), scattering up to Legendre order 7 (a higher
+  ``legendreMoments`` stops the run); transients are not tested
   and not accelerated; :math:`8NG` fields to solve and to write.
-* Adjoint diffusion: eigenvalue mode only; no tutorial.
-* External source: diffusion and solid-fuel point kinetics only.
+* Adjoint diffusion: eigenvalue mode only (a transient run stops with an
+  error at start-up); no tutorial.
+* ``isLowMemory true`` (scattering fields not stored): SN only; diffusion,
+  SP3 and adjoint stop with an error.
+* External source: diffusion and point kinetics (solid and liquid fuel)
+  only; SP3, SN and adjoint ignore it with a warning, and diffusion stops
+  with an error in eigenvalue mode.
 * Liquid fuel: the spatial solvers and point kinetics use different forms of
   the precursor transport equation. The spatial form has no continuity
   correction, interpolates the face flux from the mapped velocity, and its
@@ -33,7 +44,10 @@ Model limits
   point-kinetics form). The effect on results has not been quantified.
 * Point kinetics: the flux shape is fixed (amplitude only); the feedback
   averages use the flux squared instead of the product of flux and
-  importance; the GEM level correlation is that of FFTF.
+  importance; the GEM level correlation is that of FFTF; one implicit Euler
+  step per time step, so a super-prompt-critical step with
+  :math:`(\rho - \zeta - \beta)\Delta t/\Lambda` above about 1 stops the
+  run with an error instead of giving a negative power.
 * Control rods move along the global z axis, entering from above with the
   follower below.
 * Cross-section interpolation with several variables combines them in their
@@ -48,9 +62,6 @@ Known defects of the present code
 
 **Power density and eigenvalue**
 
-* ``fractionToSecondaryPower`` > 0: the fuel power density is divided by
-  (1 - ``fractionToSecondaryPower``) instead of multiplied; 0.1 deposits
-  1.21 times the power. Avoid values above 0.
 * Eigenvalue mode: the ``power`` written to *reactorState* is computed before
   the last normalisation (relative difference from the target
   :math:`3.4 \times 10^{-4}` after 20 steps of 2D_MSFR). It is consistent
@@ -58,8 +69,6 @@ Known defects of the present code
   from that time should keep it; an eigenvalue run restarted from that time
   takes it as its target, so reset ``power`` to the target before such a
   restart.
-* ``eigenvalueNeutronics true`` with ``externalSourceNeutronics true`` is
-  accepted; :math:`k_\mathrm{eff}` is then not an eigenvalue.
 
 **Iterations and time step**
 
@@ -70,9 +79,9 @@ Known defects of the present code
 * ``integralPredictor`` rescales with the flux integral of the previous time
   step, which is wrong from the second call of a time step (coupling loops);
   in SP3 it also uses the diffusion flux relation.
-* No warning when ``maxNeutronIterations`` is reached; check the
-  ``neutroResidual`` lines. Point kinetics reports no residual to the coupling
-  loop.
+* The spatial solvers print no warning when ``maxNeutronIterations`` is
+  reached; check the ``neutroResidual`` lines. Point kinetics with solid fuel
+  (no iterations) reports a residual of 0 to the coupling loop.
 * SP3, SN, adjoint and point kinetics apply the power criterion of the time
   step from the first step, and diffusion does so in runs that do not start
   at t = 0: eigenvalue runs with ``adjustTimeStep true`` can get time steps
@@ -85,22 +94,10 @@ Known defects of the present code
   depends on the number of time steps (zero-dimensional test with
   :math:`\Delta t = 10^{-3}` s: 1.27 instead of 2.01 times the initial power
   at 0.1 s). Use diffusion for transients.
-* Discontinuity factors different from 1: the second-moment equation does not
-  scale them consistently; ``adjustDiscFactors`` uses :math:`\Phi_0`, while
-  the quantity that corresponds to the :math:`\phi^*` used by diffusion is
-  :math:`\Phi_0 - 2\Phi_2`.
-* More than 20 energy groups: ``fluxStar2<g>`` has the same name as
-  ``fluxStar<g+20>`` (``fluxStar20`` is both), so the second moments are not
-  written and a restart is wrong.
 * ``aitkenAcceleration`` is ignored (warning at the first time step).
 
 **SN**
 
-* With ``isLowMemory false`` and ``legendreMoments`` of 1 or more, the
-  anisotropic transfers between groups depend on an uninitialised table; use
-  ``isLowMemory true``.
-* Transients: the precursors lag one call behind the flux (first-order error
-  in the delayed source).
 * Eigenvalue mode: at the first time step of a run the precursors and the
   delayed source are computed from the flux before its normalisation to
   ``power`` (in Godiva_SN, which starts from a uniform flux, the delayed
@@ -126,7 +123,6 @@ Known defects of the present code
 
 **Cross-sections**
 
-* ``isLowMemory true`` with diffusion, SP3 or adjoint: segmentation fault.
 * ``isReadXS true``: the fields read are overwritten by the reference values
   and not interpolated.
 * ``useGivenDiscFactors`` has no effect; adjusted discontinuity factors are
@@ -140,8 +136,7 @@ Known defects of the present code
 
 **Adjoint**
 
-* Transient mode is not stopped. ``powerDensity`` is overwritten with values
-  computed from the importance.
+* ``powerDensity`` is overwritten with values computed from the importance.
 * The ``solvers`` patterns of the tutorials and of the Python API
   (``adjoint_flux.*``, ``adjoint_prec.*``) match no adjoint field.
 
@@ -153,28 +148,10 @@ Known defects of the present code
 * Called more than once per time step (coupling loop, FMU loop), the solver
   rescales the fields again at each call, so the rescaling compounds
   (shortened 2D_FFTF test: +0.51 % in 2 s).
-* With :math:`(\rho - \zeta - \beta)\Delta t/\Lambda > 1` the power can become
-  negative.
-* Liquid fuel: the power equation leaves out the external source and
-  ``subcriticalIndex``, while the log still prints the source lines; in
-  coupling loops the precursor initialisation is repeated at every call of the
-  first time step; the copy of ``alphaPhi`` checks the cell and face counts and
-  the volume of the first cells, the numbering is not checked, and in parallel
-  each processor decides alone; with ``pseudoTimeStepsList``, groups with 0
-  steps are not initialised when another group has steps.
-* ``fluidRegionName`` is read from *nuclearData* (precursor flux) and from
-  *neutronicsProperties* (flow of the GEM term of the flat keywords; a GEM
-  term of the ``reactivityFeedback`` block reads its own ``fluidRegion``).
-* The ``reactivityMap`` of the driveline term (flat keyword
-  ``controlRodReactivityMap``) gives 0 outside its range.
+* Liquid fuel: with ``pseudoTimeStepsList``, groups with 0 steps are not
+  initialised when another group has steps.
 * The GEM flow is computed as the sum of face flux times face area, which has
   the unit of a flow times an area.
-* ``powerMonitoring`` records the power one step late (delay
-  :math:`\tau + \Delta t`).
-* ``Beta`` and ``lambda`` are not checked (length, sign); more ``prec<k>``
-  files than entries of ``Beta`` read out of bounds; with an empty ``Beta``
-  the old-time term of the power equation is lost.
-* ``updatePowerFields`` accepts one field per region.
 
 **Mesh and mapping**
 
@@ -187,8 +164,10 @@ Known defects of the present code
   :math:`\rho/10^{-15}` times too large (:math:`4 \times 10^{18}` for a salt
   of 4100 kg/m\ :sup:`3`).
 * A mapping whose target field does not exist is skipped without a message.
-* If ``controlDict`` has ``removeBaffles``, it must have an entry for the
-  neutronics region.
+* A region without an entry in the ``removeBaffles`` dictionary of
+  ``controlDict`` gets a baffle-free copy of its mesh, written at every write
+  time and used by nothing (the mesh handler reads the missing entry as
+  ``true``; the neutronics and the mapping read it as ``false``).
 
 **Inputs that no code reads**
 

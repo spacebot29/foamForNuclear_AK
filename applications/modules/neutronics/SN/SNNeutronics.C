@@ -231,6 +231,99 @@ void Foam::solvers::SNNeutronics::aitkenAccelerationEigenvalue()
 }
 
 
+Foam::word Foam::solvers::SNNeutronics::angularFluxName
+(
+    const label energyI,
+    const label directionI
+)
+{
+    // No name may end in "_<digits>": OpenFOAM names the old time of a field
+    // <name>_0 and stores no old time for a field so named
+    return
+        "angularFlux_" + Foam::name(energyI) + "_d" + Foam::name(directionI);
+}
+
+
+void Foam::solvers::SNNeutronics::checkAngularFluxNames() const
+{
+    // Whether the start time has a field file of this name, as
+    // READ_IF_PRESENT would read it
+    const auto hasFile = [this](const word& fieldName)
+    {
+        return
+            IOobject
+            (
+                fieldName,
+                mesh_.time().timeName(),
+                mesh_,
+                IOobject::NO_READ,
+                IOobject::NO_WRITE,
+                IOobject::NO_REGISTER
+            ).typeHeaderOk<volScalarField>(true);
+    };
+
+    const label nDirections = quadrature_.size();
+
+    // First file with a name of earlier versions, "angularFlux_<g>_<d>"
+    word oldName;
+    for (label energyI = 0; energyI < xs_.energyGroups(); ++energyI)
+    {
+        for (label directionI = 0; directionI < nDirections; ++directionI)
+        {
+            const word name
+            (
+                "angularFlux_" + Foam::name(energyI)
+              + "_" + Foam::name(directionI)
+            );
+
+            if (oldName.empty() && hasFile(name))
+            {
+                oldName = name;
+            }
+        }
+    }
+
+    if (!returnReduceOr(!oldName.empty()))
+    {
+        return;
+    }
+
+    bool newFound = false;
+    for (label energyI = 0; energyI < xs_.energyGroups(); ++energyI)
+    {
+        for (label directionI = 0; directionI < nDirections; ++directionI)
+        {
+            newFound =
+                newFound || hasFile(angularFluxName(energyI, directionI));
+        }
+    }
+
+    if (!returnReduceOr(newFound))
+    {
+        FatalErrorInFunction
+            << "The start time " << mesh_.time().timeName() << " of region "
+            << mesh_.name() << " has angular-flux files with the names of"
+            << " earlier versions, angularFlux_<g>_<d>";
+
+        if (!oldName.empty())
+        {
+            FatalError<< " (" << oldName << ")";
+        }
+
+        FatalError
+            << ", and none with the names angularFlux_<g>_d<d> of this"
+            << " version (angularFlux_0_d0, angularFlux_0_d1, ...). The"
+            << " angular fluxes were renamed because OpenFOAM stores no old"
+            << " time for a field whose name ends in _0, so direction 0 had"
+            << " a wrong time derivative in transients. Rename the files of"
+            << " the start time"
+            << " (in every processor directory of a decomposed case),"
+            << " angularFlux_<g>_<d> to angularFlux_<g>_d<d>"
+            << exit(FatalError);
+    }
+}
+
+
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 Foam::solvers::SNNeutronics::SNNeutronics
@@ -250,6 +343,9 @@ Foam::solvers::SNNeutronics::SNNeutronics
     aitkenIterCounter_(0),
     aitkenIterNo_(0)
 {
+    warnExternalSourceIgnored();
+    checkAngularFluxNames();
+
     // oneGroupFlux_ keeps its read value until the first call: unlike the
     // other spatial solvers, SN does not sum the fluxes here
 
@@ -265,8 +361,7 @@ Foam::solvers::SNNeutronics::SNNeutronics
                 (
                     IOobject
                     (
-                        "angularFlux_"+Foam::name(energyI)
-                      + "_"+Foam::name(directionI),
+                        angularFluxName(energyI, directionI),
                         mesh_.time().timeName(),
                         mesh_,
                         IOobject::READ_IF_PRESENT,
@@ -349,7 +444,8 @@ void Foam::solvers::SNNeutronics::correctPhysics()
     // Update mapped fields
     updateLiquidFuelTransport();
 
-    // Precursors once per call, with the fluxes of the last call
+    // Precursors with the fluxes of the last call: the delayed source of the
+    // first outer iteration
     updateScalarFluxes();
     scalar pTot(power());
     updateFissionSource();
@@ -370,6 +466,18 @@ void Foam::solvers::SNNeutronics::correctPhysics()
         Info<< nl << "Neutron iteration no:  " << neutroIter << endl;
 
         solveGroups(neutroResidual);
+
+        // In transient mode the precursors and the delayed source follow
+        // the scalar fluxes of each outer iteration (those of the last
+        // inner sweep of each group), so that the converged iterate
+        // satisfies the precursor equations with the fission source of the
+        // end of the time step. Eigenvalue mode does one outer iteration
+        // per call and keeps the precursors of the start of the call
+        if (!eigenvalueNeutronics_)
+        {
+            updateFissionSource();
+            updatePrecursors();
+        }
 
         neutroIter++;
 

@@ -63,13 +63,6 @@ Inputs that are ignored without a message
      - the field name (``TFuel``); a wrong name creates a field of zeros
    * - a mapping target with a misspelled name
      - the exact field name of the target region
-   * - ``externalSourceNeutronics true`` with SP3, SN or adjoint
-     - diffusion or solid-fuel point kinetics
-
-With liquid fuel, point kinetics leaves the external source out of the power
-equation; it still requires a valid ``externalSourceMode`` (the run stops
-otherwise) and prints the source power and beam lines in its log, which then
-do not describe the solution.
 
 A list under ``pseudoTimeSteps``, ``pseudoTimeStepSize`` or
 ``pseudoTimeRelaxation`` stops the run; per-group values go in

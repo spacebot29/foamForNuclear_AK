@@ -8,7 +8,9 @@ description: |-
   section of moment 0, and, when ``legendreMoments`` is 1 or more, an
   anisotropic part from the angular fluxes, the quadrature weights, the
   Legendre matrices of the quadrature and the scattering cross sections
-  of the higher moments. The sources are not registered and not written.
+  of the higher moments; for every pair of groups, or with
+  ``isLowMemory`` only for the pairs whose moment-0 cross section exceeds
+  5e-6 in a zone. The sources are not registered and not written.
   Internal class, not selected by the user; it has no keywords of its
   own.
 

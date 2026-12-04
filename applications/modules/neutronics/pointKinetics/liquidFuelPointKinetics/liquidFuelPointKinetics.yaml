@@ -23,17 +23,24 @@ description: |-
   $\beta_{LF} = \sum_k \hat{C}_k \lambda_k \Lambda / P_f$.
 
   With ``initPrecursorsLiquidFuel true`` the precursors are first brought to
-  equilibrium at the start of the run, by pseudo time stepping per group
-  (``pseudoTimeSteps``, ``pseudoTimeStepSize``, ``pseudoTimeRelaxation`` of
-  ``nuclearData``, or their ``List`` variants per group) or, without pseudo
-  time steps, by one steady solve. In a transient the precursor equations
-  and the fission power are iterated until the largest initial residual of
-  the precursor equations is below ``neutronIterationResidual`` or
+  equilibrium at the first solve of the run (once, also in a coupling loop),
+  by pseudo time stepping per group (``pseudoTimeSteps``,
+  ``pseudoTimeStepSize``, ``pseudoTimeRelaxation`` of ``nuclearData``, or
+  their ``List`` variants per group) or, without pseudo time steps, by one
+  steady solve. In a transient the precursor equations and the fission
+  power are iterated until the largest initial residual of the precursor
+  equations is below ``neutronIterationResidual`` or
   ``maxNeutronIterations`` iterations are done (``neutronTransport`` of
-  ``fvSolution``). The face flux is the ``alphaPhi`` of the fluid region
-  (``fluidRegionName`` of ``nuclearData``) when its mesh matches the first
-  cells and internal faces of the neutronics mesh, else the flux of
-  $\vec{U} \alpha$.
+  ``fvSolution``; a warning the first time the limit stops the iterations,
+  one log line at each later solve that reaches it, so at each sweep of a
+  coupling loop). The largest initial residual of the iterations is the
+  residual that the solver returns to the coupling loops of
+  ``regionsDict``. The face flux is the ``alphaPhi`` of the fluid region
+  (``fluidRegionName`` of ``nuclearData``, else of
+  ``neutronicsProperties``), copied face by face when the fluid mesh is
+  identical to the neutronics mesh on every processor (cells, faces,
+  patches, cell centres), else the flux of $\vec{U} \alpha$; the choice is
+  made at the first solve and logged once.
   Internal class, not selected by the user; its keywords are documented on
   the ``pointKinetics`` page.
 

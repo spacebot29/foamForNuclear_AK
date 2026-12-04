@@ -100,4 +100,53 @@ Foam::neutronicsModels::dopplerFeedback::dopplerFeedback
 {}
 
 
+// * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
+
+void Foam::neutronicsModels::dopplerFeedback::readReference
+(
+    const dictionary& reactorState
+)
+{
+    fieldAverageFeedback::readReference(reactorState);
+
+    // A reference of 0 K comes from a field that no mapping fills before
+    // the first solve or from a wrong entry of reactorState. The log law
+    // divides by it; the sqrt law gives coefficient sqrt(T) instead of
+    // coefficient (sqrt(T) - sqrt(T_ref)), without a message
+    if (coefficient_ != 0 && reference() <= 0)
+    {
+        FatalIOErrorInFunction(reactorState)
+            << "The reference temperature " << referenceKey() << " of the"
+            << " reactivity term " << name() << " (law " << lawNames[law_]
+            << ", set by fastNeutrons "
+            << (law_ == dopplerLaw::log ? "true" : "false")
+            << " of neutronicsProperties for the flat keywords; coefficient "
+            << coefficient_ << ") is " << reference() << " K: the Doppler"
+            << " term needs a positive reference temperature, whatever its"
+            << " law. ";
+
+        if (reactorState.found(referenceKey()))
+        {
+            FatalIOError
+                << "It is the entry " << referenceKey() << " of reactorState:"
+                << " set it to a positive temperature, or delete it so that"
+                << " the reference is the average of " << field().name()
+                << " at the first solve of the run (now " << average()
+                << " K)";
+        }
+        else
+        {
+            FatalIOError
+                << "Without an entry " << referenceKey() << " in"
+                << " reactorState it is the average of " << field().name()
+                << " at the first solve of the run (now " << average()
+                << " K): map " << field().name() << " before the first"
+                << " solve, or set " << referenceKey() << " in reactorState";
+        }
+
+        FatalIOError<< exit(FatalIOError);
+    }
+}
+
+
 // ************************************************************************* //

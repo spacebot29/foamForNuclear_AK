@@ -165,18 +165,17 @@ equations are
 
 with :math:`Q_g = (1-\beta)\chi_{p,g} F/k_\mathrm{eff} + \chi_{d,g} S_d +
 \sum_{g' \neq g} \Sigma^{(0)}_{g' \to g}\phi_{g'}`. With :math:`f_g \neq 1`
-the first equation divides every term in :math:`\Phi_0` and :math:`\Phi_2` by
+both equations divide every term in :math:`\Phi_0` and :math:`\Phi_2` by
 :math:`f_g`, as in diffusion; :math:`Q_g` is not divided. :math:`\Sigma_{t,g}`
-must be positive in every cell: SP3 cannot be used in void zones. SP3 has no
-external source.
+must be positive in every cell: SP3 cannot be used in void zones (where it is
+0 the solver stops with an error naming the group and the zones; where it is
+negative it warns, once per group and run). SP3 has no external source.
 
 .. note::
 
-   Known defects of the present code: in transient mode :math:`F` is evaluated
+   Known defect of the present code: in transient mode :math:`F` is evaluated
    once per call of the solver and not updated during the sweeps, so the
-   computed power depends on the number of time steps; with
-   :math:`f_g \neq 1` the second-moment equation does not scale the
-   discontinuity factor consistently with the first. See
+   computed power depends on the number of time steps. See
    :ref:`userguide_neutronics_limitations`.
 
 -------------------------------------------------------------------------------
@@ -186,7 +185,7 @@ Discrete ordinates (SN)
 
 ``SNNeutronics`` solves, for each group :math:`g` and direction
 :math:`\boldsymbol{\Omega}_d` of the quadrature set (field
-``angularFlux_<g>_<d>``),
+``angularFlux_<g>_d<d>``),
 
 .. math::
 
@@ -211,8 +210,10 @@ For each group, the sweep over the directions is repeated (inner iterations)
 until the largest inner residual is below ``innToOutTolerance`` times the outer
 residual or ``maxInnerIter`` sweeps are done. The outer iterations over the
 groups follow the diffusion solver. SN does not use discontinuity factors and
-has no external source. The precursors are updated once per call, before the
-outer iterations.
+has no external source. The precursors are solved before the outer iterations,
+with the fluxes of the previous call; in transient mode they are solved again
+after each outer iteration, with its scalar fluxes, so that the delayed source
+of the next outer iteration follows the flux of the time step.
 
 -------------------------------------------------------------------------------
 
@@ -297,23 +298,17 @@ fields written for the other regions are, with :math:`q = \sum_g \Sigma_{p,g}
 
    \mathtt{secondaryPowerDensity} = \frac{f_2\,q}{\max(\varepsilon_2,\ 10^{-15})},
    \qquad
-   \mathtt{powerDensity} = \frac{q}{\max(\varepsilon_f,\ 10^{-15})\,(1 - f_2)}
+   \mathtt{powerDensity} = \frac{(1 - f_2)\,q}{\max(\varepsilon_f,\ 10^{-15})}
 
 ``powerDensity`` is the power per unit volume of fuel: with
-``fuelFraction 0.3`` it is :math:`q/0.3`. With :math:`f_2 = 0` the power is
-therefore :math:`P = \int_V \varepsilon_f\,\mathtt{powerDensity}\,dV`, and the
-volume integral of ``powerDensity`` alone is larger than :math:`P` wherever
-:math:`\varepsilon_f < 1`. The thermal-hydraulics and thermo-mechanics power
-models multiply ``powerDensity`` by their own fuel fraction, which must
-therefore describe the same geometry.
-
-.. note::
-
-   Known defect: the code divides the fuel power density by
-   :math:`(1 - f_2)` instead of multiplying by it. With the default
-   :math:`f_2 = 0` the result is correct. With :math:`f_2 > 0` the deposited
-   power exceeds :math:`P`: :math:`f_2 = 0.1` deposits 1.21 :math:`P` when
-   :math:`\varepsilon_f = \varepsilon_2 = 1`.
+``fuelFraction 0.3`` and :math:`f_2 = 0` it is :math:`q/0.3`. The power is
+therefore :math:`P = \int_V (\varepsilon_f\,\mathtt{powerDensity} +
+\varepsilon_2\,\mathtt{secondaryPowerDensity})\,dV`, which is
+:math:`\int_V \varepsilon_f\,\mathtt{powerDensity}\,dV` for :math:`f_2 = 0`,
+and the volume integral of ``powerDensity`` alone is larger than :math:`P`
+wherever :math:`\varepsilon_f < 1 - f_2`. The thermal-hydraulics and
+thermo-mechanics power models multiply ``powerDensity`` by their own fuel
+fraction, which must therefore describe the same geometry.
 
 -------------------------------------------------------------------------------
 

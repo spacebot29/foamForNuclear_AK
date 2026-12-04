@@ -51,8 +51,10 @@ Description
     externalSourceNeutronics, liquidFuel; default false each),
     constant/<region>/externalSource (externalSourceModulationTimeProfile;
     optional) and <time>/uniform/reactorState (keff, power; default 1 each;
-    written). The regionsDict entries meshDeformation and mappings are read
-    at every call of deformMesh() and correctBaffleLessFields().
+    written). reactorState belongs to the case (registered on Time), so a
+    case has one neutronics region: the constructor of a second one stops
+    with FatalError. The regionsDict entries meshDeformation and mappings
+    are read at every call of deformMesh() and correctBaffleLessFields().
 
     Fields, registered on the mesh of the neutronics region:
     \table
@@ -131,7 +133,8 @@ protected:
     // Protected Data
 
         //- State of the reactor "reactorState" (keff, power and the
-        //  solver states), in <time>/uniform; read if present, written
+        //  solver states), in <time>/uniform; read if present, written.
+        //  Registered on Time: one per case
         IOdictionary reactorState_;
 
         //- Effective multiplication factor [-], reactorState keff
@@ -317,7 +320,8 @@ public:
         virtual scalar maxDeltaT() override;
 
         //- Copy the fields that controlDict removeBaffles and the regionsDict
-        //  mappings list into their baffle-less copies
+        //  mappings list into their baffle-less copies; a removeBaffles
+        //  dictionary without an entry for this region means false
         virtual void correctBaffleLessFields() override;
 
         //- Copy the field fieldName of type Type, if it exists on this mesh,

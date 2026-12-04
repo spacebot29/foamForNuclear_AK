@@ -1,6 +1,22 @@
 description: |-
   Subclass for SP3 neutronics.
   Reference publications [@FIORINA201524] [@FIORINA201515226] [@FIORINA2017419].
+  The total cross section of each group (``sigmaRemoval`` plus the diagonal of
+  ``scatteringMatrixP0``) must be positive in every cell, since the
+  second-moment equation divides by it: a cell where it is 0 stops the run
+  with an error naming the energy group and the cell zones (SP3 is not valid
+  in void). Where it is negative (cross sections extrapolated outside the
+  states of nuclearData, for example ``TFuel`` or ``rhoCool`` not mapped
+  before the first solve) the second-moment diffusion coefficient is negative
+  and the solver prints a warning, once per group and run.
+  The unknowns ``fluxStar<g>`` and ``fluxStar2<g>`` are the two moments times
+  the discontinuity factor ``discFactor`` of *nuclearData*; in both moment
+  equations every term in them is divided by the factor, as in diffusion.
+  With ``adjustDiscFactors true`` (*neutronicsProperties*, eigenvalue mode)
+  the factors are adjusted with ``fluxStar<g>`` minus twice
+  ``fluxStar2<g>``, the factor times the scalar flux, so that the zone
+  integrals of the scalar flux reproduce the ratios of ``integralFlux`` of
+  *nuclearData*.
 
 admonitions:
   - kind: warning
@@ -13,17 +29,39 @@ options:
     required: true
     default:
     description: Solve the diffusion equations in eigenvalue mode.
+  - key: externalSourceNeutronics
+    type: boolean
+    required: false
+    default: false
+    description: |-
+      Ignored by this solver, with a warning at start-up: the external
+      neutron source is implemented only in diffusionNeutronics and
+      pointKinetics.
 
   - key: energyGroups
     type: label
     required: true
     default:
-    description: <description>
+    description: |-
+      Number of energy groups (*nuclearData*). The second moments are the
+      fields ``fluxStar2<g>``; with 21 or more groups they are named
+      ``fluxStar2nd<g>`` (``fluxStar2nd0``, ``fluxStar2nd1``, ...), with a
+      warning at construction, since ``fluxStar2<g>`` would be the name of
+      ``fluxStar<g+20>``.
   - key: precGroups
     type: label
     required: true
     default:
     description: <description>
+  - key: isLowMemory
+    type: boolean
+    required: false
+    default: false
+    description: |-
+      Keyword of *neutronicsProperties*, read by the cross sections: do not
+      store the scattering cross sections. Supported only by SNNeutronics;
+      with true this solver stops with an error at construction, since it
+      reads the stored scattering cross sections.
 
 usage:
   - comment: |-

@@ -48,7 +48,10 @@ options:
     default: <name>Ref
     description: |-
       Entry of ``reactorState`` that holds the reference temperature;
-      ``TFuelRef`` shares it with a ``TFuel`` term on the same zones.
+      ``TFuelRef`` shares it with a ``TFuel`` term on the same zones. With a
+      non-zero coefficient the reference must be positive, for both laws:
+      0 K (for example the average of a field that no mapping fills before
+      the first solve) stops the run with an error naming this entry.
   - key: coefficient
     type: scalar
     required: true

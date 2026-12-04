@@ -85,7 +85,8 @@ Description
     so the terms read the values of nuclearData exactly; the zone lists and
     the maps are read under their own keywords first, so that an error
     for invalid input names the keyword of nuclearData, and
-    fluidRegionName (neutronicsProperties) is read only with GEM.
+    the fluid region of the GEM term is the fluidRegionName that the solver
+    reads (nuclearData, else neutronicsProperties).
 
     Without the block the flat coefficients are required. With the block
     they are optional (0 when absent), the flat terms are built only for
@@ -200,7 +201,8 @@ class pointKineticsFeedback
         void addFlatKeywordTerms
         (
             const dictionary& nuclearData,
-            const dictionary& neutronicsProperties
+            const dictionary& neutronicsProperties,
+            const word& fluidRegionName
         );
 
         //- FatalIOError (location block) for terms that share a reference
@@ -224,14 +226,16 @@ public:
     // Constructors
 
         //- Construct the terms of the flat keywords of nuclearData and
-        //  neutronicsProperties; reactorState holds the restart state when
-        //  restart is true
+        //  neutronicsProperties, with fluidRegionName the fluid region of
+        //  the GEM term; reactorState holds the restart state when restart
+        //  is true
         pointKineticsFeedback
         (
             const fvMesh& mesh,
             const volScalarField& oneGroupFlux,
             const dictionary& nuclearData,
             const dictionary& neutronicsProperties,
+            const word& fluidRegionName,
             const dictionary& reactorState,
             const bool restart
         );

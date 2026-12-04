@@ -53,7 +53,9 @@ Description
         P_{l,ij} = P_l(\Omega_i \cdot \Omega_j)
     \f]
     holds the Legendre polynomial of order l of the cosine between the
-    directions i and j (orders 0 to 7; 0 above). The constructor prints
+    directions i and j, for the orders 0 to 7: the constructor stops with
+    FatalError for more than 8 moments (legendreMoments above 7 in
+    neutronicsProperties). The constructor prints
     a consistency report of the directions and, for each moment, the
     smallest and largest integrals \f$ 4 \pi \sum_j w_j P_{l,ij} \f$ and
     \f$ 4 \pi \sum_j w_j |P_{l,ij}| \f$ over the directions i, with the
@@ -150,7 +152,8 @@ public:
 
         //- Construct from the mesh of the neutronics region, reading
         //  constant/<region>/quadratureSet, with nLegendreMoments Legendre
-        //  matrices
+        //  matrices (1 + legendreMoments of neutronicsProperties; at most
+        //  8, FatalError above)
         SNQuadrature(const fvMesh& mesh, const label nLegendreMoments);
 
         //- No copy construct
