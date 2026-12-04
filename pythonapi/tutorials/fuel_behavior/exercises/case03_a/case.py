@@ -101,6 +101,8 @@ def build_case():
         gapPatches=["fuelOuter", "cladInner"],
         topFuelPatches=["fuelTop"],
         bottomFuelPatches=["fuelBottom"],
+        gapVolumeOffset=0.0,
+        gasReserveVolume=0.0,
     )
 
     case.heatSource = offbeat.heat_source.TimeDependentLhgr(
