@@ -112,7 +112,7 @@ SourceFiles
 #define spatialNeutronics_H
 
 #include "neutronics.H"
-#include "neutronicsXS.H"
+#include "XS.H"
 #include "delayedNeutronPrecursors.H"
 #include "fvMatrices.H"
 #include "dynamicFvMesh.H"
@@ -198,7 +198,7 @@ protected:
     // Protected Data
 
         //- Cross sections
-        neutronicsModels::neutronicsXS xs_;
+        XS xs_;
 
         //- Template of flux_ and fluxStar_ "defaultFlux" [1/m2/s]; must be
         //  read, written

@@ -49,7 +49,7 @@ License
 Foam::neutronicsModels::delayedNeutronPrecursors::delayedNeutronPrecursors
 (
     const fvMesh& mesh,
-    const neutronicsXS& xs,
+    const XS& xs,
     const autoPtr<liquidFuelTransport>& transport,
     const word& prefix,
     const dimensionSet& dims,

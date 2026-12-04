@@ -50,15 +50,14 @@ means point kinetics.
        *nuclearData*)
    * - ``fastNeutrons``
      - bool
-     - PK: required with ``feedbackCoeffDoppler`` (flat keyword), else
-       ``true``; spatial: ``true``
+     - required with ``feedbackCoeffDoppler`` (flat keyword), else ``true``
      - PK
      - Doppler law of the point-kinetics term built from the flat keyword
        ``feedbackCoeffDoppler``: ``true`` logarithmic (fast spectrum),
        ``false`` square root (thermal spectrum); a Doppler term of the block
        ``reactivityFeedback`` sets its own ``law``. See
-       :ref:`userguide_neutronics_pointKinetics`. The spatial solvers read it
-       and do not use it.
+       :ref:`userguide_neutronics_pointKinetics`. The spatial solvers do not
+       read it.
    * - ``initPrecursorsLiquidFuel``
      - bool
      - ``false``

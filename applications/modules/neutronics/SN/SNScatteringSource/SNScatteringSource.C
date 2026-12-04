@@ -79,7 +79,7 @@ Foam::neutronicsModels::SNScatteringSource::isotropicIntraSource() const
 
 Foam::neutronicsModels::SNScatteringSource::SNScatteringSource
 (
-    neutronicsXS& xs,
+    XS& xs,
     const SNQuadrature& quadrature,
     const PtrList<volScalarField>& flux,
     const List<PtrList<volScalarField>>& angularFlux

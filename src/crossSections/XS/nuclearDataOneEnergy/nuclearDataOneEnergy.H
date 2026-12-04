@@ -41,9 +41,9 @@ Class
 Description
     Object for a single nuclear quantity handling at a specific energy. The
     interpolation scheme used is based on the polyharmonic spline radial basis
-    function (RBF). This class is able to interpolate any
-    number of perturbed states for any number of parameters. This class is mainly
-    used by the ``XS`` object.
+    function (RBF). This class is able to interpolate any number of perturbed
+    states for any number of parameters. This class is mainly used by the
+    ``XS`` object.
 
 \mainauthor of this file (and associated .C or included .H files):
     Thomas Guilbaud <thomas.guilbaud@epfl.ch>, EPFL/Transmutex SA (Switzerland)
@@ -56,10 +56,10 @@ SourceFiles
 #ifndef nuclearDataOneEnergy_H
 #define nuclearDataOneEnergy_H
 
-#include "volFields.H"
-#include "LUscalarMatrix.H"
-#include "fvCFD.H"
-#include "radialBasisFunctionInterpolation.H"
+#include "scalarList.H"
+#include "labelList.H"
+#include "boolList.H"
+#include "word.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -101,12 +101,6 @@ private:
 
     //- Polyharmonique Spline Weights
     scalarList weights_;
-
-    //- Inversed RBF matrix
-    SquareMatrix<scalar> invRBFmatrix_;
-
-    //- Buffer list containing the input parameters
-    // scalarList currValue_;
 
     //- Reduced buffer list containing the input parameters, only contains the
     //  perturbed parameters
@@ -151,13 +145,44 @@ public:
             const bool isParametrize = true
         );
 
+        //- True if get() interpolates: a parameter varies between the data
+        //  points (after build())
+        bool interpolates() const noexcept
+        {
+            return !reducedParamIdx_.empty();
+        }
+
+        //- For the input parameters: the values of the varied parameters
+        //  and, for each data point, the polyharmonic spline kernel of the
+        //  distance (if the distance is not 0, apart true); the same for
+        //  every object with the same data points (the quantities of one
+        //  zone)
+        void kernelValues
+        (
+            const List<scalar>& parameters,
+            scalarList& reducedValues,
+            scalarList& kernel,
+            boolList& apart
+        ) const;
+
+        //- Interpolated value from the kernelValues() of an object with the
+        //  same data points; the same value as get(parameters,
+        //  isParametrize), with the terms added in the same order
+        scalar get
+        (
+            const scalarList& reducedValues,
+            const scalarList& kernel,
+            const boolList& apart,
+            const bool isParametrize
+        ) const;
+
 private:
 
     //- Private member functions
 
         //- Test if scalarList all same value, if true the interpolation on this
         //- variables is useless
-        bool isAllSameValues(const scalarList list) const;
+        bool isAllSameValues(const scalarList& list) const;
 
 };
 

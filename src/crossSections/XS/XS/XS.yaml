@@ -6,6 +6,13 @@ description: |-
 
   See 2D_MSFR or 3D_SmallESFR of Godiva_SN for exhaustive examples.
 
+  The control rods of ``constant/<region>/CRmove`` (optional) are read and
+  moved by the class ``controlRods``, and the discontinuity factors
+  (``discFactor``, ``integralFlux`` and ``dfAdjust`` of each zone, and the
+  keywords ``adjustDiscFactors``, ``useGivenDiscFactors`` and ``groupsWoDF``
+  of ``neutronicsProperties``) are held and adjusted by the class
+  ``discontinuityFactors``.
+
   The following table lists the possible perturb state keywords to be used in the
   state dictionaries. it is possible to use multiple parameters in the same state
   (e.g Tfuel and rhoCool).
@@ -77,26 +84,6 @@ options:
     required: false
     default: 0
     description: Number of Legendre moments
-  - key: fastNeutrons
-    type: Boolean
-    required: false
-    default: true
-    description: Flag for fast neutron spectrum, if true, use log(Tfuel) law, else use sqrt(Tfuel) law
-  - key: adjustDiscFactors
-    type: Boolean
-    required: false
-    default: false
-    description: Flag to apply the discontinuity factor adjustement
-  - key: useGivenDiscFactors
-    type: Boolean
-    required: false
-    default: false
-    description: Flag to use homogeneous discontinuity factors provided in state/zone
-  - key: groupsWoDF
-    type: List<int>
-    required: false
-    default: Empty
-    description: List of energy group index to not apply discontinuity factors
   - key: doNotParametrize
     type: List<int>
     required: false

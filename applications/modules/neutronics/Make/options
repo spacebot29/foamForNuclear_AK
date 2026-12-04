@@ -1,6 +1,5 @@
 EXE_INC = \
     -I. \
-    -I./common/neutronicsXS \
     -I./common/liquidFuelTransport \
     -I./common/delayedNeutronPrecursors \
     -I./common/groupFields \

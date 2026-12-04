@@ -133,7 +133,7 @@ SourceFiles
 
 #include "volFields.H"
 #include "autoPtr.H"
-#include "neutronicsXS.H"
+#include "XS.H"
 #include "liquidFuelTransport.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -152,7 +152,7 @@ class delayedNeutronPrecursors
     // Private Data
 
         //- Cross sections of the solver (Beta, lambda)
-        const neutronicsXS& xs_;
+        const XS& xs_;
 
         //- Liquid-fuel fields of the solver: a reference to its autoPtr,
         //  which is filled after this object is constructed and stays
@@ -186,7 +186,7 @@ public:
         delayedNeutronPrecursors
         (
             const fvMesh& mesh,
-            const neutronicsXS& xs,
+            const XS& xs,
             const autoPtr<liquidFuelTransport>& transport,
             const word& prefix,
             const dimensionSet& dims,

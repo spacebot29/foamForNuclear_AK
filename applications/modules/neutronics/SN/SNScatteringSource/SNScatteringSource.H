@@ -99,7 +99,7 @@ SourceFiles
 #define SNScatteringSource_H
 
 #include "volFields.H"
-#include "neutronicsXS.H"
+#include "XS.H"
 #include "SNQuadrature.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -120,7 +120,7 @@ class SNScatteringSource
         //- Cross sections of the solver; not const, since the scattering
         //  cross section of one moment and group pair is built by a
         //  non-const function of XS
-        neutronicsXS& xs_;
+        XS& xs_;
 
         //- Quadrature of the solver (directions, weights, Legendre
         //  matrices)
@@ -174,7 +174,7 @@ public:
         //  scalar and angular fluxes of the solver
         SNScatteringSource
         (
-            neutronicsXS& xs,
+            XS& xs,
             const SNQuadrature& quadrature,
             const PtrList<volScalarField>& flux,
             const List<PtrList<volScalarField>>& angularFlux
