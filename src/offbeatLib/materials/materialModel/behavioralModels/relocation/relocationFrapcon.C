@@ -73,7 +73,8 @@ Foam::relocationFrapcon::relocationFrapcon
     DiamCold_(0),
     recFrac_(dict.lookupOrDefault<scalar>("recoveryFraction", 0.0)),
     relaxRecovery_(dict.lookupOrDefault<scalar>("relaxRecovery", 1.0)),    
-    modifiedRelocationModel_(dict.lookupOrDefault<Switch>("modifiedRelocationModel", true))
+    modifiedRelocationModel_(dict.lookupOrDefault<Switch>("modifiedRelocationModel", true)),
+    stopAtGapClosure_(dict.lookupOrDefault<Switch>("stopAtGapClosure", false))
 {
     dict.lookup("GapCold") >> GapCold_;
     dict.lookup("DiamCold") >> DiamCold_;
@@ -194,6 +195,18 @@ void Foam::relocationFrapcon::correct
                         + delta_relocation.value();
 
             scalar relocation = max(relOld[cellI], newRelocation);
+
+            if (stopAtGapClosure_)
+            {
+                relocation = limitAtGapClosure
+                (
+                    relocation,
+                    relOld[cellI],
+                    rel[cellI],
+                    gWidth_1D[sliceID],
+                    DiamCold_
+                );
+            }
 
             recoverRelocation
             (
