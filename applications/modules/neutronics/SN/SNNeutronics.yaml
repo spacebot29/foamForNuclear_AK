@@ -111,9 +111,9 @@ options:
       Keyword of *neutronicsProperties*, read by the cross sections: build
       the scattering cross sections when needed instead of storing them.
       With legendreMoments of 1 or more, the anisotropic scattering is then
-      taken only for the group transfers whose moment-0 cross section
-      exceeds 5e-6 in a zone (the transfer mask of the cross sections, which
-      is filled only in this mode); with false every transfer is taken.
+      taken only for the group transfers whose cross section is not 0 in a
+      zone, a state or a Legendre moment of nuclearData (the transfer mask
+      of the cross sections); with false every transfer is taken.
 
 usage:
   - comment: |-

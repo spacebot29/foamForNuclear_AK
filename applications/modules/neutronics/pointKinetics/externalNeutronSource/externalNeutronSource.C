@@ -122,6 +122,21 @@ Foam::neutronicsModels::externalNeutronSource::externalNeutronSource
 {
     if (!active_)
     {
+        // The subcritical index enters the power equation of both fuel
+        // types also without a source (prkeIntegrator); ksrc does not
+        if (subcriticalIndex_ != 0)
+        {
+            WarningInFunction
+                << "subcriticalIndex " << subcriticalIndex_
+                << " in reactorState and externalSourceNeutronics false in "
+                << "neutronicsProperties: the index enters the point-kinetics"
+                << " equations (a subcriticality of " << subcriticalIndex_*1e5
+                << " pcm) without a source term, so the reactor is "
+                << "subcritical without a source. Set "
+                << "externalSourceNeutronics true to add the source, or "
+                << "delete subcriticalIndex from reactorState" << endl;
+        }
+
         return;
     }
 

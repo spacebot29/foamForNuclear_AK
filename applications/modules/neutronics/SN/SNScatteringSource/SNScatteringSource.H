@@ -53,8 +53,8 @@ Description
     \f]
     is built once per group by prepareGroup(); its anisotropic part for
     every group pair, or with isLowMemory only for the pairs that XS marks
-    as scattering (sigmaFromToYesNo: moment-0 cross section above 5e-6 in
-    a zone; XS fills this mask only in low-memory mode).
+    as scattering (sigmaFromToYesNo: a cross section other than 0 in a
+    zone, a state or a Legendre moment of nuclearData).
     The in-group source
     \f[
         S^I_{g,d} = \phi_g \left(

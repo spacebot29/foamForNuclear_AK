@@ -88,8 +88,9 @@ Entries
      - 0
      - \-
      - PK: :math:`\zeta` in the power equation (also without external
-       source); computed from ``ksrc`` when only ``ksrc`` is given and the
-       external source is active.
+       source: a non-zero value with ``externalSourceNeutronics false``
+       gives a warning at start-up); computed from ``ksrc`` when only
+       ``ksrc`` is given and the external source is active.
    * - ``ksrc``
      - scalar
      - 1

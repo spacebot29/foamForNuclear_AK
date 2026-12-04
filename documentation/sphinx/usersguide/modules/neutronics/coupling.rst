@@ -261,8 +261,9 @@ Entries of *controlDict*
        ``solveEnergy``, ``solveThermalMechanics``, ``removeFluidBaffles``
      - bool
      - \-
-     - obsolete: read only by the ``-legacy`` option of GeN-Foam, which does
-       not work in this version
+     - obsolete, read by no code: they belong to GeN-Foam V1 input, and the
+       option ``-legacy`` of GeN-Foam, which converted it, stops with an
+       error that points to ``system/regionsDict``
    * - ``removeBaffles``
      - dictionary ``{ <region> <bool>; }``
      - absent

@@ -206,9 +206,6 @@ reactivityFeedback
     }
 }
 
-//- External reactivity from FMU
-externalReactivityNameFromFMU   gfExternalReactivity;
-
 //- Foam zones from Serpent universes
 
 xsVariables

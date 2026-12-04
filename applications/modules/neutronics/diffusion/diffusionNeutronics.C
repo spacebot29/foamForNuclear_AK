@@ -74,12 +74,7 @@ void Foam::solvers::diffusionNeutronics::readControls
 
     // Integrals of the fluxes over the last Aitken iterations. They must
     // persist across the inner iterations of the call
-    aitken_.counter = 0;
-    aitken_.no = 0;
-    aitken_.yesNo = true;
-    aitken_.i0 = scalarList(xs_.energyGroups(), Zero);
-    aitken_.i1 = scalarList(xs_.energyGroups(), Zero);
-    aitken_.i2 = scalarList(xs_.energyGroups(), Zero);
+    aitken_.reset(xs_.energyGroups());
 }
 
 

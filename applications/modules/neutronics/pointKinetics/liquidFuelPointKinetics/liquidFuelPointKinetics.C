@@ -44,6 +44,7 @@ License
 #include "fvc.H"
 #include "fvm.H"
 #include "fvMatrices.H"
+#include "emptyFvPatch.H"
 #include "OStringStream.H"
 
 // * * * * * * * * * * * * * * * Local Functions * * * * * * * * * * * * * * //
@@ -167,11 +168,10 @@ Foam::string Foam::neutronicsModels::liquidFuelPointKinetics::meshDifference
         return "the internal faces join other cells (owner, neighbour)";
     }
 
-    // Boundary patches: names, cells and patch-field sizes (processor
-    // patches included). A patch empty in one region only has fields of
-    // size 0 there, and the copy would resize the other one. Patches of
-    // other types with the same faces (wall in one region, patch in the
-    // other) are copied
+    // Boundary patches: names and cells (processor patches included).
+    // Patches of other types with the same faces (wall in one region,
+    // patch or empty in the other) are accepted; updatePrecursorFlux()
+    // copies the pairs whose patch fields have the same size
     const polyBoundaryMesh& fluidPatches = fluidMesh.boundaryMesh();
     const polyBoundaryMesh& patches = mesh_.boundaryMesh();
 
@@ -197,18 +197,6 @@ Foam::string Foam::neutronicsModels::liquidFuelPointKinetics::meshDifference
                 "boundary patch " + fluidPatch.name() + " of "
               + fluidMesh.name() + " has no patch with the same faces in "
               + mesh_.name();
-        }
-
-        if
-        (
-            mesh_.boundary()[patchi].size()
-         != fluidMesh.boundary()[fluidPatch.index()].size()
-        )
-        {
-            return
-                "boundary patch " + fluidPatch.name() + " is "
-              + fluidPatch.type() + " in " + fluidMesh.name() + " and "
-              + patches[patchi].type() + " in " + mesh_.name();
         }
     }
 
@@ -308,6 +296,32 @@ void Foam::neutronicsModels::liquidFuelPointKinetics::selectFluxPath()
             << (Pstream::parRun() ? ", on every processor" : "") << "), "
             << returnReduce(mesh_.nInternalFaces(), sumOp<label>())
             << " internal faces" << endl;
+
+        // Patches empty in one region only get no fuel flux in the copy
+        // (updatePrecursorFlux()); the patch types are the same on every
+        // processor
+        const fvMesh& fluidMesh =
+            mesh_.time().lookupObject<fvMesh>(fluidRegionName_);
+
+        for (const fvPatch& fluidPatch : fluidMesh.boundary())
+        {
+            const fvPatch& patch =
+                mesh_.boundary()
+                [
+                    mesh_.boundaryMesh().findPatchID(fluidPatch.name())
+                ];
+
+            const bool fluidEmpty = isA<emptyFvPatch>(fluidPatch);
+
+            if (fluidEmpty != bool(isA<emptyFvPatch>(patch)))
+            {
+                Info<< "updatePrecursorFlux: no fuel flux through boundary "
+                    << "patch " << fluidPatch.name() << ", which is "
+                    << fluidPatch.type() << " in " << fluidRegionName_
+                    << " and " << patch.type() << " in " << mesh_.name()
+                    << endl;
+            }
+        }
     }
     else
     {
@@ -350,7 +364,10 @@ void Foam::neutronicsModels::liquidFuelPointKinetics::updatePrecursorFlux
     // Internal faces, copied by index
     phiNeu.primitiveFieldRef() = alphaPhiFluid.primitiveField();
 
-    // Boundary patches, matched by name
+    // Boundary patches, matched by name. A patch empty in one region only
+    // has patch fields of different sizes: no fuel flux through its faces
+    // (nothing to set on an empty neutronics patch; zero on a neutronics
+    // patch whose fluid patch is empty)
     surfaceScalarField::Boundary& phiBf = phiNeu.boundaryFieldRef();
     const surfaceScalarField::Boundary& alphaPhiBf =
         alphaPhiFluid.boundaryField();
@@ -363,7 +380,14 @@ void Foam::neutronicsModels::liquidFuelPointKinetics::updatePrecursorFlux
                 fluidMesh.boundary()[patchi].name()
             );
 
-        phiBf[neuPatchi] == alphaPhiBf[patchi];
+        if (phiBf[neuPatchi].size() == alphaPhiBf[patchi].size())
+        {
+            phiBf[neuPatchi] == alphaPhiBf[patchi];
+        }
+        else
+        {
+            phiBf[neuPatchi] == scalar(0);
+        }
     }
 }
 

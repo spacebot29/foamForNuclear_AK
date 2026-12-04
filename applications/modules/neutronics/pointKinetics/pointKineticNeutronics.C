@@ -555,6 +555,15 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
             << exit(FatalError);
     }
 
+    //  A keyword of the FMU tutorials that no code reads
+    warnUnreadKeyword
+    (
+        nuclearData_,
+        "externalReactivityNameFromFMU",
+        "a value from an FMU reaches the external reactivity through"
+        " externalReactivityTimeProfile { type fmi; nameFromFMU <name>; }"
+    );
+
     if (liquidFuel_)
     {
         createLiquidFuelTransport

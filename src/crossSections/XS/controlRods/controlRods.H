@@ -41,20 +41,27 @@ Class
 Description
     Control rods of the cross sections (XS): the rods listed in
     constant/<region>/CRmove (read if present), each a cellZone of the mesh
-    and a zone of nuclearData, with a follower cellZone. The tip of a rod is
-    at the height
+    and a zone of nuclearData, with a follower cellZone. Heights are taken
+    along the unit vector n of axialOrientation (neutronicsProperties,
+    normalised by XS), h = C & n for a cell centre C. The tip of a rod is at
+    the height
 
     \f[
-        z_{tip} = z_{f,max} - d_0 - v \, (\min(\max(t, t_s), t_e) - t_s)
+        h_{tip} = h_{f,max} - d_0 - v \, (\min(\max(t, t_s), t_e) - t_s)
     \f]
 
-    where z_f,max is the largest z of the cell centres of the follower, d_0
-    the entry initialDistanceFromMeshCR, v the speed (positive towards -z),
-    and t_s and t_e the entries startTime and endTime; the rods move along
-    the global z axis. Follower cells above the tip take the cross sections
-    of the rod zone, and rod cells below the tip those of the follower zone.
-    The tip is computed at construction and at each correct(), so that it
-    follows a moving mesh. Writes nothing.
+    where h_f,max is the largest height of the cell centres of the follower,
+    d_0 the entry initialDistanceFromMeshCR, v the speed (positive towards
+    -n), and t_s and t_e the entries startTime and endTime, with t_e >= t_s
+    (checked at construction), so that the tip moves from t_s to t_e and
+    stays at its last height afterwards. Follower cells above the tip take
+    the data of the rod zone, and rod cells below the tip those of the
+    follower zone (every quantity, see XS). The tip is computed at
+    construction and at each correct(), so that it follows a moving mesh.
+    A rod name that is not a zone of nuclearData, a followerName that is not
+    a cellZone or has no cells, and an endTime earlier than the startTime
+    (endTime defaults to 0) stop with an error naming CRmove.
+    Writes nothing.
 
 \mainauthor
     Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>,
@@ -97,6 +104,10 @@ class controlRods
 
         //- Mesh of the neutronics region
         const fvMesh& mesh_;
+
+        //- Unit vector of the motion: heights are C & axis_ (axialOrientation
+        //  of neutronicsProperties, normalised) [-]
+        const vector axis_;
 
         //- Name of each rod: its cellZone and its zone of nuclearData
         wordList names_;
@@ -149,9 +160,15 @@ public:
 
     // Constructors
 
-        //- Construct from the mesh and the zone names of nuclearData; read
-        //  CRmove and set the tip positions at the current time
-        controlRods(const fvMesh& mesh, const wordList& zoneNames);
+        //- Construct from the mesh, the zone names of nuclearData and the
+        //  unit vector of the motion; read CRmove and set the tip positions
+        //  at the current time
+        controlRods
+        (
+            const fvMesh& mesh,
+            const wordList& zoneNames,
+            const vector& axis
+        );
 
         //- No copy construct
         controlRods(const controlRods&) = delete;

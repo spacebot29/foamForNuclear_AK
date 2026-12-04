@@ -78,7 +78,8 @@ Description
     nuclearData, else of neutronicsProperties), copied face by face, when
     the fluid mesh is identical to this mesh on every processor (cells,
     faces, patches, cell centres), else the flux of U alpha; the choice is
-    made at the first solve (selectFluxPath()).
+    made at the first solve (selectFluxPath()). A patch empty in one
+    region only gets no fuel flux in the copy.
 
 \mainauthor
     Stefan Radman <stefanradman92@gmail.com; stefan.radman@epfl.ch;>;
@@ -231,19 +232,20 @@ class liquidFuelPointKinetics
         //- Difference between fluidMesh and this mesh on this processor,
         //  empty when they are identical: the same cells, internal faces
         //  with the same owner and neighbour, boundary patches with the
-        //  same names and face cells and patch fields of the same size (a
-        //  patch empty in one region is empty in the other), and cell
-        //  centres within 1e-6 of the cube root of the cell volume
+        //  same names and face cells (of any types), and cell centres
+        //  within 1e-6 of the cube root of the cell volume
         string meshDifference(const fvMesh& fluidMesh) const;
 
         //- Choose, once per run and the same on every processor, the
         //  precursor face flux: the fluid alphaPhi when the fluid region
         //  has it and its mesh is identical to this mesh on every
-        //  processor, else the flux of U*alpha; log the choice
+        //  processor, else the flux of U*alpha; log the choice and the
+        //  patches empty in one region only
         void selectFluxPath();
 
         //- Update the precursor face flux phi of the liquid-fuel fields:
-        //  the fluid alphaPhi copied face by face, or the flux of U*alpha
+        //  the fluid alphaPhi copied face by face (zero on the patches
+        //  empty in one region only), or the flux of U*alpha
         //  (selectFluxPath())
         void updatePrecursorFlux(liquidFuelTransport& transport);
 

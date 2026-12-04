@@ -107,7 +107,11 @@
     {
         Dalbedo() = D[energyI];
 
-        fluxStar_[energyI] *= newIntegralFlux/integralFluxOld;
+        // The current iterate, whose integral is integralFlux, scaled to
+        // the predicted integral (integralFluxOld is the integral at the
+        // previous time step, equal to integralFlux only at the first call
+        // of a time step)
+        fluxStar_[energyI] *= newIntegralFlux/integralFlux;
         fluxStar_[energyI].correctBoundaryConditions();
 
         flux_[energyI] = fluxStar_[energyI]/discFactor[energyI];

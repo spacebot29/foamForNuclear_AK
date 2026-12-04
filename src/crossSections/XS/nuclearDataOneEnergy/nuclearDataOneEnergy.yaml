@@ -20,12 +20,17 @@ description: |-
   $$
 
   It is possible to use higher order basis functions using
-  ``polyharmonicSplineMode`` in the ``nuclearData`` file:
+  ``polyharmonicSplineMode`` in the ``neutronicsProperties`` file:
 
   :`1`: :math:`\phi(r) = |r|`
   :`2`: :math:`\phi(r) = r^2 \ln(r)`
   :`3`: :math:`\phi(r) = |r^3|`
   :`4`: :math:`\phi(r) = r^4 \ln(r)`
+
+  ``XS`` accepts modes 1 to 3 and stops with an error for another mode: mode
+  4 needs a quadratic polynomial part to be solvable for every set of
+  distinct states, and the linear part below makes its matrix singular for
+  some state spacings.
 
   The weights $w_i$ and $v_j$ are determined such that the function
   interpolates $N_{perturb}$ given points $(\textbf{c}_i, \sigma_{i})$
@@ -59,6 +64,11 @@ description: |-
   \quad \quad
   \sigma = \left[ \sigma_1, \sigma_2, \ldots, \sigma_N \right]^{\textrm {T}}
   $$
+
+  The system is solvable when the points $\textbf{c}_i$ are distinct and
+  affinely independent in the varied parameters (the rank of $B$ equals
+  $N_{param} + 1$); ``XS`` checks this for each zone before it builds the
+  interpolation and stops with an error otherwise.
 
 
   \mainauthor of this file (and associated .C or included .H files):

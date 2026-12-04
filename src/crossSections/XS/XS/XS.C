@@ -50,6 +50,32 @@ namespace Foam
 }
 
 
+// * * * * * * * * * * * * * * * Local Functions * * * * * * * * * * * * * * //
+
+namespace
+{
+
+// Names separated by ", ", for the error messages (streamed with c_str(), so
+// without the quotes of a string)
+Foam::string commaList(const Foam::UList<Foam::word>& names)
+{
+    Foam::string list;
+
+    forAll(names, i)
+    {
+        if (i)
+        {
+            list += ", ";
+        }
+        list += names[i];
+    }
+
+    return list;
+}
+
+} // End anonymous namespace
+
+
 // * * * * * * * * * * * * * Static Member Functions * * * * * * * * * * * * //
 
 Foam::wordList Foam::XS::zoneNames(const PtrList<entry>& zones)
@@ -93,6 +119,161 @@ const Foam::dictionary& Foam::XS::lookupNeutronicsProperties
 }
 
 
+void Foam::XS::checkZoneNames
+(
+    const dictionary& nuclearData,
+    const word& stateName,
+    const PtrList<entry>& zones
+)
+{
+    forAll(zones, zoneI)
+    {
+        for (label zoneJ = zoneI + 1; zoneJ < zones.size(); ++zoneJ)
+        {
+            if (zones[zoneJ].keyword() == zones[zoneI].keyword())
+            {
+                FatalIOErrorInFunction(nuclearData)
+                    << "zone " << zones[zoneI].keyword() << " is listed twice"
+                    << " in the state " << stateName << " of nuclearData:"
+                    << " list each zone once per state"
+                    << exit(FatalIOError);
+            }
+        }
+    }
+}
+
+
+Foam::PtrList<Foam::entry> Foam::XS::lookupStates
+(
+    const dictionary& nuclearData
+)
+{
+    PtrList<entry> states(nuclearData.lookup("states"));
+
+    if (states.empty())
+    {
+        FatalIOErrorInFunction(nuclearData)
+            << "states of nuclearData is empty: give at least the state"
+            << " reference"
+            << exit(FatalIOError);
+    }
+
+    return states;
+}
+
+
+Foam::label Foam::XS::readLegendreMoments
+(
+    const dictionary& neutronicsProperties
+)
+{
+    const label order =
+        neutronicsProperties.getOrDefault<label>("legendreMoments", 0);
+
+    // Checked before the scattering lists are sized with it
+    if (order < 0)
+    {
+        FatalIOErrorInFunction(neutronicsProperties)
+            << "legendreMoments " << order << " is negative: give the highest"
+            << " Legendre order of the scattering, 0 for isotropic scattering"
+            << exit(FatalIOError);
+    }
+
+    return order + 1;
+}
+
+
+Foam::vector Foam::XS::readAxialOrientation
+(
+    const dictionary& neutronicsProperties
+)
+{
+    const vector axis
+    (
+        neutronicsProperties.getOrDefault
+        (
+            "axialOrientation",
+            vector(0.0, 0.0, 1.0)
+        )
+    );
+
+    if (mag(axis) < VSMALL)
+    {
+        FatalIOErrorInFunction(neutronicsProperties)
+            << "axialOrientation " << axis << " has no direction: give the"
+            << " axial direction of the core, for example (0 0 1)"
+            << exit(FatalIOError);
+    }
+
+    return axis/mag(axis);
+}
+
+
+Foam::label Foam::XS::readPolyharmonicSplineMode
+(
+    const dictionary& neutronicsProperties
+)
+{
+    const label mode =
+        neutronicsProperties.getOrDefault<label>("polyharmonicSplineMode", 1);
+
+    // Mode 4 (r^4 ln r) needs a quadratic polynomial part to be solvable
+    // for every set of distinct states; the interpolation has a linear one,
+    // and its matrix is singular for some state spacings
+    if (mode == 4)
+    {
+        FatalIOErrorInFunction(neutronicsProperties)
+            << "polyharmonicSplineMode 4 (r^4 ln r) needs a quadratic"
+            << " polynomial part, which the interpolation does not have, and"
+            << " is singular for some spacings of the states: give 1, 2 or 3"
+            << exit(FatalIOError);
+    }
+
+    if (mode < 1 || mode > 3)
+    {
+        FatalIOErrorInFunction(neutronicsProperties)
+            << "polyharmonicSplineMode " << mode << " is not 1, 2 or 3"
+            << exit(FatalIOError);
+    }
+
+    return mode;
+}
+
+
+Foam::List<int> Foam::XS::readDoNotParametrize
+(
+    const dictionary& neutronicsProperties,
+    const label energyGroups
+)
+{
+    const List<int> groups
+    (
+        neutronicsProperties.getOrDefault<List<int>>
+        (
+            "doNotParametrize",
+            List<int>()
+        )
+    );
+
+    // init() compares each group with the listed indices, which would
+    // ignore an index outside the groups
+    for (const int groupI : groups)
+    {
+        if (groupI < 0 || groupI >= energyGroups)
+        {
+            FatalIOErrorInFunction(neutronicsProperties)
+                << "doNotParametrize lists the group " << groupI
+                << ", outside the energy groups 0 to " << energyGroups - 1
+                << " (energyGroups " << energyGroups << " in nuclearData):"
+                << " groups are numbered from 0"
+                << exit(FatalIOError);
+        }
+    }
+
+    return groups;
+}
+
+
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
 Foam::labelList Foam::XS::meshZoneIds() const
@@ -123,7 +304,7 @@ void Foam::XS::readStates()
             << "(" << nl
             << "    reference // Mandatory reference state" << nl
             << "    {" << nl
-            << "        Tfuel    1000;" << nl << nl
+            << "        TFuel    1000;" << nl << nl
             << "        zones" << nl
             << "        (" << nl
             << "            zone0" << nl
@@ -156,13 +337,26 @@ void Foam::XS::readStates()
         << nl
         << endl;
 
-    Info<< "XS variables: " << (nxsVariables_ == 0 ? "None" : "") << endl;
     scalarList variableRefValues(0);
     forAll(xsVariablesDict_.toc(), varI)
     {
         word variableName(xsVariablesDict_.toc()[varI]);
 
         word variableType(xsVariablesDict_.get<word>(variableName));
+
+        if
+        (
+            variableType != "lin"
+         && variableType != "log"
+         && variableType != "sqrt"
+        )
+        {
+            FatalIOErrorInFunction(xsVariablesDict_)
+                << "law " << variableType << " of the variable "
+                << variableName << " of xsVariables is unknown: give lin, log"
+                << " or sqrt"
+                << exit(FatalIOError);
+        }
 
         xsVariableNames_[varI] = variableName;
         xsVariableTypes_[varI] = variableType;
@@ -171,18 +365,28 @@ void Foam::XS::readStates()
         (
             referenceState_.get<scalar>(variableName)
         );
-
-        Info<< tab
-            << variableName
-            << ", law: " << variableType
-            << ", ref value: " << variableRefValues[varI]
-            << endl;
     }
+
+    // The variables on one line: name, law and reference value
+    Info<< "XS variables:";
+    if (nxsVariables_ == 0)
+    {
+        Info<< " None";
+    }
+    forAll(xsVariableNames_, varI)
+    {
+        Info<< (varI ? ", " : " ") << xsVariableNames_[varI] << " ("
+            << xsVariableTypes_[varI] << ", reference "
+            << variableRefValues[varI] << ")";
+    }
+    Info<< endl;
 
     Info<< nl
         << "Use polyharmonic spline function mode " << polyharmonicSplineMode_
         << nl
         << endl;
+
+    checkZoneNames(nuclearData_, states_.first().keyword(), referenceZones_);
 
     // Look for reference state and extract reference values
     Info<< "Zones:" << endl;
@@ -319,11 +523,66 @@ void Foam::XS::readStates()
     }
 
 
+    discontinuityFactors_.checkZones();
+
+    // States that give data for each zone, and their points (values of the
+    // variables after the laws), for the check of the interpolation
+    List<DynamicList<word>> zoneStates(referenceZones_.size());
+    List<DynamicList<scalarList>> zonePoints(referenceZones_.size());
+
     // Read data
     forAll(states_, stateI)
     {
         dictionary& dictState = states_[stateI].dict();
         const word& nameState = states_[stateI].keyword();
+
+        // A state gives only zones and values of the variables of
+        // xsVariables; another key (a misspelled variable) would be ignored
+        for (const word& key : dictState.toc())
+        {
+            if (key != "zones" && !xsVariableNames_.contains(key))
+            {
+                const string variables
+                (
+                    nxsVariables_ ? commaList(xsVariableNames_) : "none"
+                );
+
+                FatalIOErrorInFunction(dictState)
+                    << "state " << nameState << " of nuclearData: " << key
+                    << " is not a variable of xsVariables ("
+                    << variables.c_str() << "); a state gives zones and"
+                    << " values of these variables only"
+                    << exit(FatalIOError);
+            }
+        }
+
+        // A value of a variable with the log law must be positive, and with
+        // the sqrt law not negative (the fields are limited to 0.01 and 0)
+        forAll(xsVariableNames_, varI)
+        {
+            const word& variableName = xsVariableNames_[varI];
+            const word& variableType = xsVariableTypes_[varI];
+
+            const scalar variableValue
+            (
+                dictState.getOrDefault(variableName, variableRefValues[varI])
+            );
+
+            if
+            (
+                (variableType == "log" && variableValue <= 0)
+             || (variableType == "sqrt" && variableValue < 0)
+            )
+            {
+                FatalIOErrorInFunction(dictState)
+                    << "state " << nameState << " of nuclearData: "
+                    << variableName << " " << variableValue
+                    << " cannot take the law " << variableType
+                    << " of xsVariables: give a value above 0 for log, 0 or"
+                    << " above for sqrt"
+                    << exit(FatalIOError);
+            }
+        }
 
         // Extract perturbation input
         Info<< "State: " << nameState << " (";
@@ -363,6 +622,8 @@ void Foam::XS::readStates()
         // Extract zones from perturbed state
         PtrList<entry> zones = dictState.lookup("zones");
 
+        checkZoneNames(nuclearData_, nameState, zones);
+
         forAll(zones, zoneI)
         {
             dictionary& dict = zones[zoneI].dict();
@@ -396,6 +657,9 @@ void Foam::XS::readStates()
             }
 
             Info<< tab << "zone name: " << nameZone << endl;
+
+            zoneStates[zoneRefI].append(nameState);
+            zonePoints[zoneRefI].append(variableValues);
 
             const scalarField DList("D", dict, energyGroups_);
             const scalarField nuSigmaEffList("nuSigmaEff", dict, energyGroups_);
@@ -453,10 +717,22 @@ void Foam::XS::readStates()
 
             forAll(sigmaFromToList_[zoneRefI], momentI)
             {
-                const scalarSquareMatrix sigmaFromToList
-                (
-                    dict.lookup("scatteringMatrixP" + Foam::name(momentI))
-                );
+                const word key("scatteringMatrixP" + Foam::name(momentI));
+
+                const scalarSquareMatrix sigmaFromToList(dict.lookup(key));
+
+                // The matrix is read without a size check and indexed up to
+                // energyGroups - 1
+                if (sigmaFromToList.m() != energyGroups_)
+                {
+                    FatalIOErrorInFunction(dict)
+                        << "zone " << nameZone << " of the state "
+                        << nameState << " of nuclearData: " << key << " is "
+                        << sigmaFromToList.m() << " x " << sigmaFromToList.n()
+                        << "; it must be " << energyGroups_ << " x "
+                        << energyGroups_ << " (energyGroups)"
+                        << exit(FatalIOError);
+                }
 
                 forAll(DList_[zoneRefI], energyJ)
                 {
@@ -473,39 +749,273 @@ void Foam::XS::readStates()
             }
         }
     }
+
+    forAll(referenceZones_, zoneI)
+    {
+        checkInterpolationPoints
+        (
+            referenceZones_[zoneI].keyword(),
+            zoneStates[zoneI],
+            zonePoints[zoneI]
+        );
+    }
+}
+
+
+void Foam::XS::checkInterpolationPoints
+(
+    const word& zoneName,
+    const UList<word>& stateNames,
+    const UList<scalarList>& points
+) const
+{
+    // Variables that vary between the points of the zone (as build() of
+    // nuclearDataOneEnergy finds them)
+    DynamicList<label> varied;
+    forAll(xsVariableNames_, varI)
+    {
+        forAll(points, pointI)
+        {
+            if (points[pointI][varI] != points.first()[varI])
+            {
+                varied.append(varI);
+                break;
+            }
+        }
+    }
+
+    wordList variedNames(varied.size());
+    forAll(varied, i)
+    {
+        variedNames[i] = xsVariableNames_[varied[i]];
+    }
+
+    // Two states at the same point make the matrix of the interpolation
+    // singular
+    forAll(points, pointI)
+    {
+        for (label pointJ = pointI + 1; pointJ < points.size(); ++pointJ)
+        {
+            bool same = true;
+            for (const label varI : varied)
+            {
+                if (points[pointI][varI] != points[pointJ][varI])
+                {
+                    same = false;
+                    break;
+                }
+            }
+
+            if (same)
+            {
+                FatalIOErrorInFunction(nuclearData_)
+                    << "zone " << zoneName << " of nuclearData: the states "
+                    << stateNames[pointI] << " and " << stateNames[pointJ]
+                    << " give the same values of the variables of"
+                    << " xsVariables (" << commaList(xsVariableNames_).c_str()
+                    << "), so the interpolation of the zone is singular:"
+                    << " remove one of the two states from the zone or"
+                    << " change its values"
+                    << exit(FatalIOError);
+            }
+        }
+    }
+
+    // The linear part of the interpolation needs the points to be affinely
+    // independent in the varied variables: rank of [1, values] = number of
+    // varied variables + 1. Each column is scaled to its range, and a pivot
+    // below 1e-9 counts as 0
+    const label nRows = points.size();
+    const label nCols = varied.size() + 1;
+
+    List<scalarList> a(nRows, scalarList(nCols, 1.0));
+    forAll(varied, i)
+    {
+        scalar lowest = GREAT;
+        scalar highest = -GREAT;
+        forAll(points, pointI)
+        {
+            lowest = min(lowest, points[pointI][varied[i]]);
+            highest = max(highest, points[pointI][varied[i]]);
+        }
+
+        forAll(points, pointI)
+        {
+            a[pointI][i + 1] =
+                (points[pointI][varied[i]] - lowest)/(highest - lowest);
+        }
+    }
+
+    label rank = 0;
+    for (label col = 0; col < nCols && rank < nRows; ++col)
+    {
+        label pivot = rank;
+        for (label row = rank + 1; row < nRows; ++row)
+        {
+            if (mag(a[row][col]) > mag(a[pivot][col]))
+            {
+                pivot = row;
+            }
+        }
+
+        if (mag(a[pivot][col]) < 1e-9)
+        {
+            continue;
+        }
+
+        Swap(a[pivot], a[rank]);
+
+        for (label row = rank + 1; row < nRows; ++row)
+        {
+            const scalar factor = a[row][col]/a[rank][col];
+
+            for (label k = col; k < nCols; ++k)
+            {
+                a[row][k] -= factor*a[rank][k];
+            }
+        }
+
+        ++rank;
+    }
+
+    if (rank < nCols)
+    {
+        FatalIOErrorInFunction(nuclearData_)
+            << "zone " << zoneName << " of nuclearData: the states ("
+            << commaList(stateNames).c_str() << ") do not vary the variables ("
+            << commaList(variedNames).c_str()
+            << ") of xsVariables independently"
+            << " (rank " << rank << " of [1, values], " << nCols
+            << " needed), so the interpolation of the zone is singular: add"
+            << " states that vary these variables separately, or remove"
+            << " variables from xsVariables"
+            << exit(FatalIOError);
+    }
 }
 
 
 void Foam::XS::setTransferMask()
 {
-    if (isLowMemory_)
+    // 1 for a transfer from energyJ to energyI that is not 0 in a zone, a
+    // state or a Legendre moment of nuclearData; built whatever isLowMemory,
+    // though only the low-memory SN scattering reads it
+    forAll(nuSigmaEff_, energyI)
     {
-        forAll(nuSigmaEff_, energyI)
+        forAll(nuSigmaEff_, energyJ)
         {
-            forAll(nuSigmaEff_, energyJ)
+            label exchangeYesNo(0);
+            forAll(referenceZones_, zoneI)
             {
-                label exchangeYesNo(0);
-                forAll(referenceZones_, zoneI)
+                forAll(sigmaFromToList_[zoneI], momentI)
                 {
                     if
                     (
-                        sigmaFromToList_[zoneI][0][energyJ][energyI].getRef()
-                      > 5.0e-6
+                        sigmaFromToList_[zoneI][momentI][energyJ][energyI]
+                       .nonZero()
                     )
                     {
                         exchangeYesNo = 1;
                         break;
                     }
                 }
-                sigmaFromToYesNo_[energyJ][energyI] = exchangeYesNo;
+
+                if (exchangeYesNo)
+                {
+                    break;
+                }
+            }
+            sigmaFromToYesNo_[energyJ][energyI] = exchangeYesNo;
+        }
+    }
+}
+
+
+void Foam::XS::checkReadXSFiles() const
+{
+    if (isLowMemory_)
+    {
+        FatalIOErrorInFunction(neutronicsProperties_)
+            << "isReadXS true cannot be combined with isLowMemory true: the"
+            << " scattering of isLowMemory is interpolated when it is used,"
+            << " not read; set one of the two keywords to false"
+            << exit(FatalIOError);
+    }
+
+    // Fields that the run uses as read
+    DynamicList<word> names;
+    forAll(D_, energyI)
+    {
+        for
+        (
+            const char* quantity
+          : {"D", "nuSigmaEff", "sigmaPow", "sigmaRemoval", "chiPrompt",
+             "chiDelayed"}
+        )
+        {
+            names.append(word(quantity) + Foam::name(energyI));
+        }
+    }
+    forAll(sigmaFromTo_, momentI)
+    {
+        forAll(D_, energyJ)
+        {
+            forAll(D_, energyI)
+            {
+                names.append
+                (
+                    "sigmaFromToP" + Foam::name(momentI)
+                  + "_" + Foam::name(energyJ)
+                  + "_" + Foam::name(energyI)
+                );
             }
         }
+    }
+
+    DynamicList<word> missing;
+    for (const word& name : names)
+    {
+        IOobject io
+        (
+            name,
+            mesh_.time().timeName(),
+            mesh_,
+            IOobject::MUST_READ,
+            IOobject::NO_WRITE,
+            IOobject::NO_REGISTER
+        );
+
+        if (!io.typeHeaderOk<volScalarField>(true))
+        {
+            missing.append(name);
+        }
+    }
+
+    if (missing.size())
+    {
+        // At most 20 names in the message
+        const label nShown = min(missing.size(), label(20));
+
+        FatalIOErrorInFunction(neutronicsProperties_)
+            << "isReadXS true: the cross-section files ("
+            << commaList(SubList<word>(missing, nShown)).c_str()
+            << (missing.size() > nShown ? ", ..." : "") << ") are missing in "
+            << (fileName(mesh_.time().timeName())/mesh_.dbDir()).c_str()
+            << " ("
+            << missing.size() << " of " << names.size() << " files); write"
+            << " them with isWriteXS true in an earlier run, or set isReadXS"
+            << " false"
+            << exit(FatalIOError);
     }
 }
 
 
 void Foam::XS::createFields()
 {
+    if (isReadXS_)
+    {
+        checkReadXSFiles();
+    }
+
     // Nuclear data fields
     Info<< "Creating nuclear data fields\n" << endl;
 
@@ -762,7 +1272,9 @@ void Foam::XS::createFields()
                     mesh_.time().timeName(),
                     mesh_,
                     IOobject::NO_READ,
-                    IOobject::NO_WRITE
+                    discontinuityFactors_.writes()
+                  ? IOobject::AUTO_WRITE
+                  : IOobject::NO_WRITE
                 ),
                 mesh_,
                 dimensionedScalar("", dimensionSet(0,0,0,0,0,0,0), 1.0),
@@ -830,18 +1342,22 @@ void Foam::XS::setConstantData()
 
         forAll(referenceZones_, zoneI)
         {
-            const word& name = referenceZones_[zoneI].keyword();
+            Info<< "    Mesh zone: " << referenceZones_[zoneI].keyword()
+                << endl;
+        }
+    }
 
-            Info<< "    Mesh zone: " << name << endl;
-
-            if (zoneIds[zoneI] == -1)
-            {
-                Warning
-                    << "mesh zone: " << name << " does not exists" << nl
-                    << "Ignore this warning if it is a completely withdrawn "
-                    << "control rod"
-                    << endl;
-            }
+    // Zones of nuclearData that are not in the mesh, once per run
+    forAll(referenceZones_, zoneI)
+    {
+        if (zoneIds[zoneI] == -1)
+        {
+            Warning
+                << "mesh zone: " << referenceZones_[zoneI].keyword()
+                << " does not exists" << nl
+                << "Ignore this warning if it is a completely withdrawn "
+                << "control rod"
+                << endl;
         }
     }
 
@@ -867,7 +1383,13 @@ void Foam::XS::setConstantData()
                 // Constant
                 IV_[energyI][cellI] = IVList_[zoneI][energyI];
 
-                // Variables
+                // Variables; with isReadXS the values read from the start
+                // time are kept
+                if (isReadXS_)
+                {
+                    continue;
+                }
+
                 D_[energyI][cellI] = DList_[zoneI][energyI].getRef();
                 nuSigmaEff_[energyI][cellI] =
                     nuSigmaEffList_[zoneI][energyI].getRef();
@@ -919,11 +1441,48 @@ void Foam::XS::setConstantData()
             }
             if (!zoneInEntries)
             {
-                FatalErrorInFunction
-                    << "Zone: " << zoneName
-                    << " not found in neutronicProperties!"
-                    << exit(FatalError);
+                FatalIOErrorInFunction(nuclearData_)
+                    << "Zone " << zoneName << " of the mesh has no entry in"
+                    << " nuclearData: add it to the zones of the reference"
+                    << " state"
+                    << exit(FatalIOError);
             }
+        }
+    }
+
+    // Every cell must be in a zone of nuclearData, otherwise it keeps the
+    // initial values (1 in SI units) of every quantity
+    {
+        boolList inZone(mesh_.nCells(), false);
+        forAll(referenceZones_, zoneI)
+        {
+            if (zoneIds[zoneI] != -1)
+            {
+                for (const label cellI : mesh_.cellZones()[zoneIds[zoneI]])
+                {
+                    inZone[cellI] = true;
+                }
+            }
+        }
+
+        label nOutside = 0;
+        for (const bool in : inZone)
+        {
+            if (!in)
+            {
+                ++nOutside;
+            }
+        }
+        reduce(nOutside, sumOp<label>());
+
+        if (nOutside)
+        {
+            FatalIOErrorInFunction(nuclearData_)
+                << nOutside << " cells of the mesh are in no cellZone of"
+                << " nuclearData, so their cross sections would keep the"
+                << " initial value 1 in SI units: put every cell in a"
+                << " cellZone listed in the reference state"
+                << exit(FatalIOError);
         }
     }
 }
@@ -959,6 +1518,23 @@ void Foam::XS::setPrecursorData()
 
 void Foam::XS::init()
 {
+    // Groups that take the reference values (doNotParametrize), once
+    isParametrize_.resize(energyGroups_, true);
+    forAll(isParametrize_, energyI)
+    {
+        forAll(doNotParametrize_, groupI)
+        {
+            if (energyI == doNotParametrize_[groupI])
+            {
+                isParametrize_[energyI] = false;
+                Info<< "Not Parametrizing XS for group: "
+                    << doNotParametrize_[groupI]
+                    << endl;
+                break;
+            }
+        }
+    }
+
     // Build interpolation scheme
     forAll(referenceZones_, zoneI)
     {
@@ -997,24 +1573,17 @@ void Foam::XS::transformVariables()
         // Compute expansion
         if (variableName == "radExp")
         {
+            // Displacement without its axial component, d - (d & n) n with
+            // n the unit axialOrientation, on the patch types of disp.
+            // == sets the patch values too (fixedValue patches ignore =);
+            // correctBoundaryConditions() then evaluates the patches that
+            // follow the cells (zeroGradient). A patch type that sets its
+            // value in updateCoeffs() (uniformFixedValue) gets d back
             tmp<volVectorField> tDNeutroRad(new volVectorField(disp_));
             volVectorField& DNeutroRad = tDNeutroRad.ref();
 
-            DNeutroRad.replace
-            (
-                0,
-                DNeutroRad.component(0)*(1.0 - axialOrientation_[0])
-            );
-            DNeutroRad.replace
-            (
-                1,
-                DNeutroRad.component(1)*(1.0 - axialOrientation_[1])
-            );
-            DNeutroRad.replace
-            (
-                2,
-                DNeutroRad.component(2)*(1.0 - axialOrientation_[2])
-            );
+            DNeutroRad ==
+                disp_ - (disp_ & axialOrientation_)*axialOrientation_;
 
             DNeutroRad.correctBoundaryConditions();
 
@@ -1094,59 +1663,34 @@ void Foam::XS::updateFields()
 {
     const labelList zoneIds(meshZoneIds());
 
-    // Groups that take the reference values, and the log lines of the groups
-    // and zones, in the order of the loop over the groups that set the
-    // fields before
-    boolList isParametrize(nuSigmaEff_.size(), true);
+    const boolList& isParametrize = isParametrize_;
 
-    forAll(nuSigmaEff_, energyI)
-    {
-        forAll(doNotParametrize_, groupI)
-        {
-            if (energyI == doNotParametrize_[groupI])
-            {
-                isParametrize[energyI] = false;
-                Info<< "Not Parametrizing XS for group: "
-                    << doNotParametrize_[groupI]
-                    << endl;
-                break;
-            }
-        }
-
-        forAll(referenceZones_, zoneI)
-        {
-            if (zoneIds[zoneI] == -1)
-            {
-                Warning
-                    << "Mesh zone " << referenceZones_[zoneI].keyword()
-                    << " does not exists" << nl
-                    << "Ignore this warning if it is a completely withdrawn "
-                    << "control rod"
-                    << endl;
-            }
-        }
-    }
-
-    // After the first call (with isReadXS false), only the zones of
-    // varyingZones_ are set again: the cells of the other zones keep the
-    // cross sections of the first call and take the discontinuity factors
-    // only, and the boundary conditions of the cross-section fields are
-    // corrected only if a zone is set. The first call sets every zone and
-    // corrects every field, since init() sets the cell values only.
-    // varyingZones_ is the same on every processor.
-    const bool keepConstantZones = !firstUpdate_ && !isReadXS_;
-
+    // Zones whose cross sections are set. With isReadXS none: the fields
+    // keep the values read from the start time, with their boundary values.
+    // Otherwise the first call sets every zone and corrects every field,
+    // since init() sets the cell values only, and the later calls set only
+    // the zones of varyingZones_: the cells of the other zones keep the cross
+    // sections of the first call and take the discontinuity factors only,
+    // and the boundary conditions of the cross-section fields are corrected
+    // only if a zone is set. varyingZones_ is the same on every processor.
     const boolList setZone
     (
-        keepConstantZones
-      ? varyingZones_
-      : boolList(referenceZones_.size(), true)
+        isReadXS_
+      ? boolList(referenceZones_.size(), false)
+      : firstUpdate_
+      ? boolList(referenceZones_.size(), true)
+      : varyingZones_
     );
 
     const bool fieldsChange = setZone.contains(true);
 
-    // The fields take the zone factors, or the zones the field values
-    const bool useZoneFactors = discontinuityFactors_.useZoneFactors();
+    // With control rods, the data that no variable changes (IV, Beta,
+    // lambda, BetaTot and the fractions) are set again where a cell can take
+    // the data of another zone: in every zone at the first call, then in the
+    // zones of varyingZones_ (the zones of the rods and their followers, and
+    // the zones that share cells with them; the other zones there keep their
+    // values), in the order of the zones
+    const bool rods = controlRods_->size() > 0;
 
     scalarList variableValues(nxsVariables_);
     scalarList reducedValues;
@@ -1166,10 +1710,10 @@ void Foam::XS::updateFields()
             // follower and rod cells beyond the tip of a control rod
             const label zone = controlRods_->dataZone(zoneI, cellI);
 
-            // Adjustment of D and XS for current reactor conditions of:
-            // Tfuel, cladExp, Tcool, rhoCool, TStructMech, axialExp and
-            // radialExp
-            if (setZone[zoneI] && !isReadXS_)
+            // Adjustment of D and XS for the current values of the
+            // variables of xsVariables (fields such as TFuel, TClad, TCool,
+            // rhoCool, TStruct, TStructMech, axExp and radExp)
+            if (setZone[zoneI])
             {
                 // Variables of the cell, and the kernel values of the data
                 // points of its data zone, which every quantity of that zone
@@ -1242,6 +1786,9 @@ void Foam::XS::updateFields()
                     chiDelayed_[energyI][cellI] =
                         chiDelayedList_[zone][energyI].getRef();
 
+                    // Scattering from energyJ: a reaction of the neutrons of
+                    // energyJ, so doNotParametrize of energyJ applies (the
+                    // row of the departure group)
                     if (!isLowMemory_)
                     {
                         forAll(sigmaFromTo_, momentI)
@@ -1255,7 +1802,7 @@ void Foam::XS::updateFields()
                                         reducedValues,
                                         kernel,
                                         apart,
-                                        parametrize
+                                        isParametrize[energyJ]
                                     );
                             }
                         }
@@ -1263,22 +1810,31 @@ void Foam::XS::updateFields()
                 }
             }
 
+            if (rods && (firstUpdate_ || varyingZones_[zoneI]))
+            {
+                BetaTot_[cellI] = BetaTotList_[zone];
+                fuelFraction_[cellI] = fuelFractionList_[zone];
+                secondaryPowerVolumeFraction_[cellI] =
+                    secondaryPowerVolumeFractionList_[zone];
+                fractionToSecondaryPower_[cellI] =
+                    fractionToSecondaryPowerList_[zone];
+
+                forAll(IV_, energyI)
+                {
+                    IV_[energyI][cellI] = IVList_[zone][energyI];
+                }
+
+                forAll(Beta_, precI)
+                {
+                    Beta_[precI][cellI] = BetaList_[zone][precI];
+                    lambda_[precI][cellI] = lambdaList_[zone][precI];
+                }
+            }
+
             forAll(nuSigmaEff_, energyI)
             {
-                if (useZoneFactors)
-                {
-                    discFactor_[energyI][cellI] =
-                        discontinuityFactors_.factor(zone, energyI);
-                }
-                else
-                {
-                    discontinuityFactors_.setFactor
-                    (
-                        zone,
-                        energyI,
-                        discFactor_[energyI][cellI]
-                    );
-                }
+                discFactor_[energyI][cellI] =
+                    discontinuityFactors_.factor(zone, energyI);
             }
         }
     }
@@ -1304,6 +1860,23 @@ void Foam::XS::updateFields()
             }
         }
         discFactor_[energyI].correctBoundaryConditions();
+    }
+
+    if (rods)
+    {
+        forAll(IV_, energyI)
+        {
+            IV_[energyI].correctBoundaryConditions();
+        }
+        forAll(Beta_, precI)
+        {
+            Beta_[precI].correctBoundaryConditions();
+            lambda_[precI].correctBoundaryConditions();
+        }
+        BetaTot_.correctBoundaryConditions();
+        fuelFraction_.correctBoundaryConditions();
+        secondaryPowerVolumeFraction_.correctBoundaryConditions();
+        fractionToSecondaryPower_.correctBoundaryConditions();
     }
 
     firstUpdate_ = false;
@@ -1412,30 +1985,17 @@ Foam::XS::XS
     isLowMemory_(neutronicsProperties_.getOrDefault("isLowMemory", false)),
     energyGroups_(nuclearData_.getOrDefault("energyGroups", 1)),
     precGroups_(nuclearData_.getOrDefault("precGroups", 1)),
-    legendreMoments_
-    (
-        1 + neutronicsProperties_.getOrDefault("legendreMoments", 0)
-    ),
-    axialOrientation_
-    (
-        neutronicsProperties_.getOrDefault
-        (
-            "axialOrientation",
-            vector(0.0, 0.0, 1.0)
-        )
-    ),
+    legendreMoments_(readLegendreMoments(neutronicsProperties_)),
+    axialOrientation_(readAxialOrientation(neutronicsProperties_)),
     ScNo_(neutronicsProperties_.getOrDefault("ScNo", 1.0)),
-    polyharmonicSplineMode_
-    (
-        neutronicsProperties_.getOrDefault("polyharmonicSplineMode", 1)
-    ),
+    polyharmonicSplineMode_(readPolyharmonicSplineMode(neutronicsProperties_)),
     xsVariablesDict_(nuclearData_.subDict("xsVariables")),
     nxsVariables_(xsVariablesDict_.toc().size()),
     xsVariableNames_(nxsVariables_),
     xsVariableTypes_(nxsVariables_),
     xsVariableFields_(nxsVariables_),
     xsVariableTransformedFields_(nxsVariables_),
-    states_(nuclearData_.lookup("states")),
+    states_(lookupStates(nuclearData_)),
     referenceState_(states_.first().dict()),
     referenceZones_(referenceState_.lookup("zones")),
     zoneNumber_(referenceZones_.size()),
@@ -1519,11 +2079,7 @@ Foam::XS::XS
     ),
     doNotParametrize_
     (
-        neutronicsProperties_.getOrDefault<List<int>>
-        (
-            "doNotParametrize",
-            List<int>()
-        )
+        readDoNotParametrize(neutronicsProperties_, energyGroups_)
     ),
     disp_
     (
@@ -1551,11 +2107,15 @@ Foam::XS::XS
     sigmaRemovalList_(zoneNumber_),
     sigmaFromToList_(zoneNumber_),
     controlRods_(),
+    isParametrize_(),
     firstUpdate_(true),
     varyingZones_()
 {
     readStates();
-    controlRods_.reset(new controlRods(mesh_, zoneNames(referenceZones_)));
+    controlRods_.reset
+    (
+        new controlRods(mesh_, zoneNames(referenceZones_), axialOrientation_)
+    );
     setTransferMask();
 
     Info<< "Finished reading nuclear data " << endl;
@@ -1619,31 +2179,31 @@ Foam::tmp<Foam::volScalarField> Foam::XS::sigmaFromTo
     );
     volScalarField& sigmaFromTo(tsigmaFromTo.ref());
 
-    // Check if XS is parametrized for the current energy group
-    bool isParametrize = true;
-    forAll(doNotParametrize_, groupI)
-    {
-        if (energyI == doNotParametrize_[groupI])
-        {
-            isParametrize = false;
-            break;
-        }
-    }
+    // doNotParametrize of the departure group energyJ applies to the
+    // scattering from it
+    const bool isParametrize = isParametrize_[energyJ];
 
-    // Update cells for all zones
+    // Update cells for all zones: a zone of nuclearData that is not in the
+    // mesh (a withdrawn control rod) is skipped, as in correct(), and the
+    // cells of a rod and its follower beyond the tip take the data of the
+    // other zone
     scalarList variableValues(nxsVariables_);
     forAll(referenceZones_, zoneI)
     {
-        label zone = zoneI;
-
         const word& name = referenceZones_[zoneI].keyword();
 
-        label zoneId = mesh_.cellZones().findZoneID(name);
+        const label zoneId = mesh_.cellZones().findZoneID(name);
+
+        if (zoneId == -1)
+        {
+            continue;
+        }
 
         forAll(mesh_.cellZones()[zoneId], cellIlocal)
         {
             label cellIglobal = mesh_.cellZones()[zoneId][cellIlocal];
-            zone = zoneI;
+
+            const label zone = controlRods_->dataZone(zoneI, cellIglobal);
 
             forAll(variableValues, varI)
             {

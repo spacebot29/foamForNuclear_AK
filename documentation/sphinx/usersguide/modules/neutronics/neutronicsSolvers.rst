@@ -49,8 +49,7 @@ CROCUS reactor).
 * Files: as diffusion, plus the field ``defaultFlux2`` (required), with
   ``albedoSP3`` and ``forSecondMoment true`` on vacuum boundaries. Start
   ``defaultFlux2`` at 0.
-* Not available: external source and ``aitkenAcceleration`` (both ignored,
-  with a warning).
+* Not available: external source (ignored, with a warning).
 * The total cross-section :math:`\Sigma_r + \Sigma^{(0)}_{g \to g}` must be
   positive everywhere: SP3 cannot be used in void zones. A cell where it is
   0 stops the run with an error that names the energy group and the cell
@@ -62,7 +61,8 @@ CROCUS reactor).
   ``fluxStar2nd<g>`` instead of ``fluxStar2<g>`` (``fluxStar2<g>`` would be
   the name of ``fluxStar<g+20>``), with a warning at start-up.
 * Limits of the present code: transients (the fission source is not updated
-  within a time step), see :ref:`userguide_neutronics_limitations`.
+  within a time step; ``implicitPredictor`` diverges), see
+  :ref:`userguide_neutronics_limitations`.
 * Tutorial: ``reactorCases/3D_KIWI-B-4E`` (steady state, followed by a
   point-kinetics transient).
 

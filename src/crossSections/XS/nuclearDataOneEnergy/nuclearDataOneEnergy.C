@@ -126,6 +126,20 @@ Foam::scalar Foam::nuclearDataOneEnergy::getRef() const
     return(data_.first());
 }
 
+
+bool Foam::nuclearDataOneEnergy::nonZero() const
+{
+    for (const scalar value : data_)
+    {
+        if (value != 0)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 Foam::scalar Foam::nuclearDataOneEnergy::get
 (
     const List<scalar>& parameters,

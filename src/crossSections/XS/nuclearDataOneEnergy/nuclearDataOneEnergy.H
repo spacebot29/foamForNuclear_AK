@@ -152,6 +152,9 @@ public:
             return !reducedParamIdx_.empty();
         }
 
+        //- True if a data point (a state) has a value other than 0
+        bool nonZero() const;
+
         //- For the input parameters: the values of the varied parameters
         //  and, for each data point, the polyharmonic spline kernel of the
         //  distance (if the distance is not 0, apart true); the same for

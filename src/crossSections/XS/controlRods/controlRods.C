@@ -45,29 +45,20 @@ License
 
 Foam::scalar Foam::controlRods::tipPosition(const label rodI) const
 {
-    // Recalculated at each call in case the mesh has moved
+    // Recalculated at each call in case the mesh has moved; the follower is
+    // a cellZone (checked at construction)
     const label followerZoneId =
         mesh_.cellZones().findZoneID(followerNames_[rodI]);
 
-    if (followerZoneId == -1)
-    {
-        Warning
-            << "Control rod with follower: " << followerNames_[rodI]
-            << " does not exists"
-            << endl;
-    }
+    // Largest height of the cell centres of the follower (it has cells,
+    // checked at construction)
+    const scalarField centres(mesh_.C().primitiveField() & axis_);
 
-    // Largest height of the cell centres of the follower, from -100 m
-    const scalarField centres(mesh_.C().primitiveField() & vector(0, 0, 1));
-
-    scalar cellHeight(-100.0);
-    scalar maxFollowerHeight(cellHeight);
+    scalar maxFollowerHeight(-GREAT);
 
     for (const label cellI : mesh_.cellZones()[followerZoneId])
     {
-        maxFollowerHeight = max(cellHeight, centres[cellI]);
-
-        cellHeight = maxFollowerHeight;
+        maxFollowerHeight = max(maxFollowerHeight, centres[cellI]);
     }
 
     reduce(maxFollowerHeight, maxOp<scalar>());
@@ -93,10 +84,12 @@ Foam::scalar Foam::controlRods::tipPosition(const label rodI) const
 Foam::controlRods::controlRods
 (
     const fvMesh& mesh,
-    const wordList& zoneNames
+    const wordList& zoneNames,
+    const vector& axis
 )
 :
     mesh_(mesh),
+    axis_(axis),
     names_(),
     followerNames_(),
     startTime_(),
@@ -147,6 +140,57 @@ Foam::controlRods::controlRods
         followerNames_[rodI] = word(rodDict.lookup("followerName"));
         initialDistanceFromMesh_[rodI] =
             rodDict.getOrDefault("initialDistanceFromMeshCR", 0.0);
+
+        if (!zoneNames.contains(names_[rodI]))
+        {
+            FatalIOErrorInFunction(CRmove)
+                << "control rod " << names_[rodI] << " is not a zone of the"
+                << " reference state of nuclearData: give the name of the rod"
+                << " zone (a cellZone of the mesh, or a zone that is not in"
+                << " the mesh for a rod withdrawn from it)"
+                << exit(FatalIOError);
+        }
+
+        const label followerZoneId =
+            mesh.cellZones().findZoneID(followerNames_[rodI]);
+
+        if (followerZoneId == -1)
+        {
+            FatalIOErrorInFunction(CRmove)
+                << "followerName " << followerNames_[rodI]
+                << " of the control rod " << names_[rodI]
+                << " is not a cellZone of the mesh: give the cellZone whose"
+                << " cells the rod enters"
+                << exit(FatalIOError);
+        }
+
+        if
+        (
+            returnReduce
+            (
+                mesh.cellZones()[followerZoneId].size(),
+                sumOp<label>()
+            ) == 0
+        )
+        {
+            FatalIOErrorInFunction(CRmove)
+                << "followerName " << followerNames_[rodI]
+                << " of the control rod " << names_[rodI]
+                << " is a cellZone without cells: the tip is placed from the"
+                << " highest cell of the follower, so give a followerName"
+                << " whose cellZone has cells"
+                << exit(FatalIOError);
+        }
+
+        if (endTime_[rodI] < startTime_[rodI])
+        {
+            FatalIOErrorInFunction(CRmove)
+                << "control rod " << names_[rodI] << ": endTime "
+                << endTime_[rodI] << " is earlier than startTime "
+                << startTime_[rodI] << " (endTime defaults to 0): give an"
+                << " endTime equal to or later than startTime"
+                << exit(FatalIOError);
+        }
 
         position_[rodI] = tipPosition(rodI);
 
@@ -212,7 +256,7 @@ Foam::label Foam::controlRods::dataZone
     if
     (
         isFollower_[zoneI]
-     && mesh_.C()[cellI].z() > position_[zoneRod_[zoneI]]
+     && (mesh_.C()[cellI] & axis_) > position_[zoneRod_[zoneI]]
      && rodDataZone_[zoneRod_[zoneI]] != -1
     )
     {
@@ -222,7 +266,7 @@ Foam::label Foam::controlRods::dataZone
     if
     (
         isRod_[zoneI]
-     && mesh_.C()[cellI].z() < position_[zoneRod_[zoneI]]
+     && (mesh_.C()[cellI] & axis_) < position_[zoneRod_[zoneI]]
      && followerDataZone_[zoneRod_[zoneI]] != -1
     )
     {

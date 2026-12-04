@@ -69,6 +69,10 @@ void Foam::solvers::SP3Neutronics::readControls
 )
 {
     readAccelerationControls(neutronTransport);
+
+    // Integrals of the zeroth moments over the last Aitken iterations.
+    // They must persist across the inner iterations of the call
+    aitken_.reset(xs_.energyGroups());
 }
 
 
@@ -206,6 +210,17 @@ void Foam::solvers::SP3Neutronics::setAlbedoFields(const label energyI)
 }
 
 
+void Foam::solvers::SP3Neutronics::setSecondMomentAlbedoFields
+(
+    const label energyI,
+    const volScalarField& sigmaTotal
+)
+{
+    fluxStarAlbedo() = fluxStar_[energyI];
+    Dalbedo() = 1.0/sigmaTotal*3.0/7.0;
+}
+
+
 Foam::tmp<Foam::fvMatrix<Foam::scalar>>
 Foam::solvers::SP3Neutronics::groupOperator(const label energyI) const
 {
@@ -251,6 +266,11 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
     const volScalarField& scatteringSource = scatteringSourceExtra();
 
     neutroResidual = 0.0;
+
+    if (aitkenAcceleration_)
+    {
+        aitkenAcceleration();
+    }
 
     forAll(flux_, energyI)
     {
@@ -325,8 +345,7 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
         const volScalarField& sigmaR2 = tsigmaR2();
 
         // Its albedoSP3 patches read the zeroth moment and 3/(7 Sigma_t)
-        fluxStarAlbedo() = fluxStar_[energyI];
-        Dalbedo() = 1.0/sigmaTotal*3.0/7.0;
+        setSecondMomentAlbedoFields(energyI, sigmaTotal);
         fvMatrix<scalar>  neutroEq2
         (
             fvm::ddt
@@ -372,11 +391,8 @@ void Foam::solvers::SP3Neutronics::printIterationResidual
     const scalar neutroResidual
 ) const
 {
-    // SP3 applies no Aitken extrapolation: the line prints 0
-    const label aitkenIterNo = 0;
-
     Info<< "neutroResidual (neutroIter: " << neutroIter << "): "
-        << neutroResidual << " after Aitken no: " << aitkenIterNo
+        << neutroResidual << " after Aitken no: " << aitken_.no
         << endl;
 }
 
@@ -427,6 +443,9 @@ void Foam::solvers::SP3Neutronics::integralPredictor()
     const PtrList<volScalarField>& IV = xs_.IV();
     const PtrList<volScalarField>& D = xs_.D();
     const PtrList<volScalarField>& sigmaRemoval = xs_.sigmaRemoval();
+    const List<List<PtrList<volScalarField>>>& sigmaFromToP =
+        xs_.sigmaFromTo();
+    const List<PtrList<volScalarField>>& sigmaFromTo = sigmaFromToP[0];
     const volScalarField& BetaTot = xs_.BetaTot();
     const PtrList<volScalarField>& discFactor = xs_.discFactor();
     const volScalarField& neutroSource_ = neutroSource();
@@ -453,6 +472,19 @@ void Foam::solvers::SP3Neutronics::implicitPredictor()
     const volScalarField& delayedNeutroSource_ = delayedNeutroSource();
 
     #include "implicitPredictorSP3.H"
+}
+
+
+void Foam::solvers::SP3Neutronics::aitkenAcceleration()
+{
+    label& aitkenIterCounter = aitken_.counter;
+    label& aitkenIterNo = aitken_.no;
+    bool& aitkenYesNo = aitken_.yesNo;
+    scalarList& integralFlux0 = aitken_.i0;
+    scalarList& integralFlux1 = aitken_.i1;
+    scalarList& integralFlux2 = aitken_.i2;
+
+    #include "aitkenAccelerationSP3.H"
 }
 
 
@@ -521,29 +553,6 @@ Foam::solvers::SP3Neutronics::SP3Neutronics
     zerothMomentAlbedo_ = returnReduceOr(albedo);
 
     updateOneGroupFlux();
-}
-
-
-// * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
-
-void Foam::solvers::SP3Neutronics::correctPhysics()
-{
-    prepareCorrection();
-
-    // The Aitken extrapolation of diffusion/include/aitkenAcceleration.H
-    // rescales fluxStar and then sets flux = fluxStar/discFactor, the
-    // diffusion relation; SP3 uses flux = (fluxStar - 2 fluxStar2)/discFactor.
-    // Before the Aitken integrals were kept across inner iterations the
-    // extrapolation was never applied, so it stays off for SP3 until an SP3
-    // version exists. The warning stays in this function, which it names.
-    if (aitkenAcceleration_ && firstTimeStep())
-    {
-        WarningInFunction
-            << "aitkenAcceleration is not implemented for SP3Neutronics"
-            << " and is ignored" << endl;
-    }
-
-    solveCorrection();
 }
 
 

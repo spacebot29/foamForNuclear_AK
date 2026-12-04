@@ -180,7 +180,7 @@ class NeutronicsSolver(Solver):
         External source calculation flag (default `False`).
     polyharmonicSplineMode : int
         Polyharmonic spline function mode (1. `r`; 2. `r^2 ln(r)`; 3. `r^3`;
-        4. `r^4 ln(r)`) (default `1`).
+        another value stops the solver with an error) (default `1`).
     ScNo : float
         Schmidt number for diffusion of precursors (default `1`).
     axialOrientation : Vector

@@ -1,10 +1,14 @@
 {
     Info<< "Accelerating neutronic solution: integral predictor" << endl;
 
+    // The balance is that of the scalar fluxes
+    // phi = (fluxStar - 2 fluxStar2)/discFactor: the zeroth-moment
+    // equation written for them (its time and removal terms in fluxStar
+    // and fluxStar2 combine into those of phi)
     oneGroupFlux_ *= 0.0;
     forAll(fluxStar_, energyI)
     {
-        oneGroupFlux_ +=fluxStar_[energyI];
+        oneGroupFlux_ += scalarFlux(energyI);
     }
     dimensionedScalar integralFlux = fvc::domainIntegrate(oneGroupFlux_);
 
@@ -12,7 +16,9 @@
     oneGroupFluxOld *= 0.0;
     forAll(fluxStar_, energyI)
     {
-        oneGroupFluxOld +=fluxStar_[energyI].oldTime();
+        oneGroupFluxOld +=
+            (fluxStar_[energyI].oldTime() - fluxStar2_[energyI].oldTime()*2.0)
+           /discFactor[energyI];
     }
 
     dimensionedScalar integralFluxOld = fvc::domainIntegrate(oneGroupFluxOld);
@@ -47,11 +53,12 @@
 
         Dalbedo() = D[energyI];
 
+        const tmp<volScalarField> tphi(scalarFlux(energyI));
+
         temporalTermInt +=
             fvc::domainIntegrate
             (
-                IV[energyI]*fluxStar_[energyI]/discFactor[energyI]
-               /mesh_.time().deltaT()
+                IV[energyI]*tphi()/mesh_.time().deltaT()
             );
 
         leakageTermInt +=
@@ -67,7 +74,7 @@
         removalTermInt +=
             fvc::domainIntegrate
             (
-                sigmaRemoval[energyI]*fluxStar_[energyI]/discFactor[energyI]
+                sigmaRemoval[energyI]*tphi()
             );
 
         updateScatteringSource(energyI);
@@ -105,13 +112,33 @@
     Info<< "Reconstruct fluxes " << endl;
     forAll(fluxStar_, energyI)
     {
-        Dalbedo() = D[energyI];
-        fluxStarAlbedo() = fluxStar2_[energyI];
-        fluxStar_[energyI] *= newIntegralFlux/integralFluxOld;
+        // Both moments of the current iterate, whose scalar fluxes
+        // integrate to integralFlux, scaled to the predicted integral
+        // (integralFluxOld, the integral at the previous time step, is
+        // equal to integralFlux only at the first call of a time step)
+        fluxStar_[energyI] *= newIntegralFlux/integralFlux;
+        fluxStar2_[energyI] *= newIntegralFlux/integralFlux;
+
+        // Boundary values with the parameters of the solve: the albedoSP3
+        // patches of the zeroth moment read D and the second moment, those
+        // of the second moment its own diffusion coefficient and the
+        // zeroth moment
+        setAlbedoFields(energyI);
         fluxStar_[energyI].correctBoundaryConditions();
-        fluxStar2_[energyI] *= newIntegralFlux/integralFluxOld;
+
+        // The second-moment parameters divide by Sigma_t: stop where it
+        // is 0 (void) with the message of the solve, which runs after
+        // the predictor
+        const tmp<volScalarField> tsigmaTotal
+        (
+            sigmaRemoval[energyI]+sigmaFromTo[energyI][energyI]
+        );
+        checkTotalCrossSection(energyI, tsigmaTotal());
+        setSecondMomentAlbedoFields(energyI, tsigmaTotal());
         fluxStar2_[energyI].correctBoundaryConditions();
-        flux_[energyI]=fluxStar_[energyI]/discFactor[energyI];
+
+        // Scalar flux with the SP3 relation
+        flux_[energyI] = scalarFlux(energyI);
         flux_[energyI].correctBoundaryConditions();
     }
 

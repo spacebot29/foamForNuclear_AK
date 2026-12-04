@@ -16,15 +16,11 @@ FoamFile
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-isExternalSource    true;
-
 externalSourceMode  transient; // powerMonitoring // transient
 
 beamEnergy          1.28160e-10; // [J/proton]
 
 nuSource            17.3; // [neutron/proton]
-
-externalSourceModulationNameFromFMU     gfExternalSourceMod;
 
 /*
 externalSourceModulationTimeProfile

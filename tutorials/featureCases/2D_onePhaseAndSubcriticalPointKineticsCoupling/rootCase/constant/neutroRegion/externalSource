@@ -29,9 +29,8 @@ beamEnergy          1.28160e-10; // [J/proton], 800 MeV/proton
 //- Neutron yield of the spallation of proton on heavy metal 
 nuSource            15.5; // [neutron/proton]
 
-//- External source modulation FMI (not mandatory but is an improvement of 
-//  power monitoring). Need to be in "externalSourceMode transient".
-// externalSourceModulationNameFromFMU     gfExternalSourceMod;
+//- External source modulation from an FMU: externalSourceModulationTimeProfile
+//  with type fmi and nameFromFMU (with "externalSourceMode transient")
 
 //- External modulation time profile (time, modulation factor)
 externalSourceModulationTimeProfile

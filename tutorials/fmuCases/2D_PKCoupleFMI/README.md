@@ -12,12 +12,27 @@ This case is an example of the use of external reactivity control by an FMU.
 It uses the point-kinetics sub-solver with an additional reactivity
 contribution coming from an FMU.
 
-To link an FMU with a reactivity control, it is required to add the
-following line in [nuclearData](PIDcontrol/rootCase/constant/neutroRegion/nuclearData).
+The reactivity from the FMU enters through a term of type
+timeProfileReactivity whose time profile has the type fmi, as in the
+reactivityFeedback block of
+[nuclearData](PIDcontrol/rootCase/constant/neutroRegion/nuclearData):
 
 ```
-externalReactivityNameFromFMU   gfExtReact;
+externalReactivity
+{
+    type                    timeProfileReactivity;
+    timeProfile
+    {
+        type            fmi;
+        nameFromFMU     gfExtReact;
+        initialValue    0.0;
+    }
+}
 ```
+
+(With the flat keywords: externalReactivityTimeProfile with the same
+entries. The keyword externalReactivityNameFromFMU of older inputs is read
+by no code and gives a warning.)
 
 The current PID controller measures the power over the core. A command is
 provided to target a specific power. The FMU has been built using OpenModelica.

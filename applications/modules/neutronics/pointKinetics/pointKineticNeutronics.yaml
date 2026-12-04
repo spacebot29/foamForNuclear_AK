@@ -117,12 +117,12 @@ description: |-
     region (named by ``fluidRegionName`` in *nuclearData*, else in
     *neutronicsProperties*), copied face by face, when the fluid mesh is
     identical to the neutronics mesh: the same cells, internal faces joining
-    the same cells, boundary patches with the same names and faces and
-    patch fields of the same size (a patch empty in one region is empty in
-    the other; other types may differ, such as wall and patch), and cell
-    centres within $10^{-6}$ times the cube root of the cell volume. In a
-    parallel run the two regions must be decomposed in the same way, and
-    the choice is the same on every processor. Otherwise $\phi$ =
+    the same cells, boundary patches with the same names and faces (the
+    types may differ, such as wall and patch; a patch empty in one region
+    only gets no fuel flux through its faces), and cell centres within
+    $10^{-6}$ times the cube root of the cell volume. In a parallel run the
+    two regions must be decomposed in the same way, and the choice is the
+    same on every processor. Otherwise $\phi$ =
     ``fvc::flux(U*alpha)``, reconstructed from the mapped velocity, which is
     not exactly conservative and relies on the continuity correction. The
     choice is made at the first solve and written once to the log
@@ -547,8 +547,9 @@ usage:
       }
 
   - comment: |-
-      Optional external reactivity input from FMU in ``nuclearData`` file.
-      The default initial value is 0.
+      Optional external reactivity input from FMU in ``nuclearData`` file
+      (``externalReactivityNameFromFMU``, in older inputs, is read by no code
+      and gives a warning). The default initial value is 0.
     snippet: |-
       externalReactivityTimeProfile
       {
@@ -558,11 +559,11 @@ usage:
       }
 
   - comment: |-
-      Optional external neutron source file ``externalSource``
+      Optional external neutron source file ``externalSource``, active with
+      ``externalSourceNeutronics true`` in ``neutronicsProperties``
+      (``isExternalSource`` and ``externalSourceModulationNameFromFMU``, in
+      older inputs, are read by no code and give a warning)
     snippet: |-
-      //- If true, add the external source to the point-kinetics equations
-      isExternalSource    true;
-
       //- External source mode
       externalSourceMode  transient; // powerMonitoring // transient
 
@@ -579,12 +580,8 @@ usage:
       //- Neutron yield of the spallation of proton on heavy metal
       nuSource            15.5; // [neutron/proton]
 
-      //- Optional external source input from FMU in externalSource file.
-      //- The externalSourceMode must be set to transient. The default initial value
-      //-is 1.
-      externalSourceModulationNameFromFMU     gfExternalSourceMod;
-
-      //- External modulation time profile (time, modulation factor)
+      //- External modulation time profile (time, modulation factor); a value
+      //- from an FMU through type fmi and nameFromFMU
       externalSourceModulationTimeProfile
       {
           type        table;

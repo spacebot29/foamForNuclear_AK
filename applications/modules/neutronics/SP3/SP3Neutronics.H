@@ -90,15 +90,17 @@ Description
     are adjusted with fluxStar - 2 fluxStar2, the factor times the scalar
     flux, as diffusion adjusts them with its fluxStar.
 
-    fvSolution neutronTransport, read at every call: integralPredictor and
-    implicitPredictor (default false each); aitkenAcceleration is ignored,
-    with a warning at the first time step.
+    fvSolution neutronTransport, read at every call: integralPredictor,
+    implicitPredictor and aitkenAcceleration (default false each). The
+    Aitken extrapolation of the inner iterations follows the series of the
+    integrals of the zeroth moments and scales both moments of a group by
+    the same factor.
 
 \mainauthor
     Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>,
     EPFL (Switzerland): author of this file, SP3Neutronics.C and the
     acceleration snippets that it includes (include/integralPredictorSP3.H,
-    include/implicitPredictorSP3.H)
+    include/implicitPredictorSP3.H, include/aitkenAccelerationSP3.H)
 
 SourceFiles
     SP3Neutronics.C
@@ -147,11 +149,14 @@ class SP3Neutronics
         //  reads the second moment of the group (fluxStarAlbedo)
         bool zerothMomentAlbedo_;
 
+        //- Aitken state of the current call
+        aitkenState aitken_;
+
 
     // Private Member Functions
 
         //- Read the predictor flags and aitkenAcceleration of fvSolution
-        //  neutronTransport
+        //  neutronTransport; reset the Aitken state
         virtual void readControls
         (
             const dictionary& neutronTransport
@@ -208,7 +213,7 @@ class SP3Neutronics
         virtual void solveGroups(scalar& neutroResidual) override;
 
         //- Log line "neutroResidual (neutroIter: <n>): <r> after Aitken
-        //  no: 0" (SP3 applies no Aitken extrapolation)
+        //  no: <m>", with the number of Aitken extrapolations of the call
         virtual void printIterationResidual
         (
             const label neutroIter,
@@ -231,13 +236,32 @@ class SP3Neutronics
         //  integralFlux; nothing otherwise
         virtual void adjustDiscFactors() override;
 
+        //- Set the albedo work fields for the albedoSP3 patches of the
+        //  second moment of group energyI: fluxStarAlbedo = the zeroth
+        //  moment, Dalbedo = 3/(7 sigmaTotal), with the total cross
+        //  section sigmaTotal [1/m]
+        void setSecondMomentAlbedoFields
+        (
+            const label energyI,
+            const volScalarField& sigmaTotal
+        );
+
         //- Integral predictor of the fluxes, at every call in transient
-        //  mode (SP3/include/integralPredictorSP3.H)
+        //  mode: both moments scaled to the integral that a neutron
+        //  balance of the region predicts, the scalar flux rebuilt with
+        //  the SP3 relation; checkTotalCrossSection() of each group
+        //  before its second-moment boundary values
+        //  (SP3/include/integralPredictorSP3.H)
         virtual void integralPredictor() override;
 
         //- Implicit predictor of the fluxes, at every call in transient
         //  mode (SP3/include/implicitPredictorSP3.H)
         virtual void implicitPredictor() override;
+
+        //- Aitken extrapolation of the inner iterations, at the start of
+        //  each inner iteration with aitkenAcceleration
+        //  (SP3/include/aitkenAccelerationSP3.H)
+        void aitkenAcceleration();
 
 
 public:
@@ -260,14 +284,6 @@ public:
 
     //- Destructor
     virtual ~SP3Neutronics() = default;
-
-
-    // Member Functions
-
-        //- Solve the neutronics of one call: the sequence of
-        //  spatialNeutronics, with the warning that aitkenAcceleration is
-        //  ignored after the controls are read
-        virtual void correctPhysics() override;
 };
 
 

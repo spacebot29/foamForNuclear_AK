@@ -86,7 +86,8 @@ means point kinetics.
      - spatial
      - highest Legendre order :math:`L` of the scattering; *nuclearData* must
        give ``scatteringMatrixP0`` to ``scatteringMatrixP<L>`` in every zone.
-       Used by SN only; at most 7 (SN stops with an error above).
+       Used by SN only; at most 7 (SN stops with an error above). A negative
+       value stops every spatial solver with an error at start-up.
    * - ``isLowMemory``
      - bool
      - ``false``
@@ -95,26 +96,30 @@ means point kinetics.
        SN only: diffusion, SP3 and adjoint read the stored fields and stop
        with an error when it is ``true``. With ``legendreMoments`` of 1 or
        more, SN then takes the anisotropic scattering only for the
-       transfers whose order-0 cross-section exceeds
-       :math:`5 \times 10^{-6}` in a zone; with ``false`` it takes every
-       transfer.
+       transfers whose cross-section is not 0 in a zone, a state or a
+       Legendre order of *nuclearData*, which gives the result of ``false``;
+       with ``false`` it takes every transfer.
    * - ``axialOrientation``
      - vector
      - (0 0 1)
      - spatial
-     - axial direction used for ``axExp`` and ``radExp``; must be a
-       coordinate axis. Control-rod motion always follows the z axis.
+     - axial direction used for ``axExp``, ``radExp`` and the motion of
+       the control rods (*CRmove*); any non-zero vector, divided by its
+       length
    * - ``polyharmonicSplineMode``
-     - integer 1-4
+     - integer 1-3
      - 1
      - spatial
      - kernel of the cross-section interpolation (see
-       :ref:`userguide_neutronics_nuclearData`)
+       :ref:`userguide_neutronics_nuclearData`); another value stops with an
+       error at start-up
    * - ``doNotParametrize``
      - list of integers
      - ()
      - spatial
-     - energy groups (indices from 0) that keep the reference cross-sections
+     - energy groups (indices from 0) that keep the reference cross-sections,
+       the scattering from these groups included; an index outside 0 to
+       ``energyGroups`` - 1 stops with an error at start-up
    * - ``adjustDiscFactors``
      - bool
      - ``false``
@@ -126,20 +131,25 @@ means point kinetics.
      - ()
      - diffusion, SP3, adjoint
      - energy groups (indices from 0) whose discontinuity factors are not
-       adjusted
+       adjusted; an index outside 0 to ``energyGroups`` - 1 stops with an
+       error at start-up, also with ``adjustDiscFactors false``
    * - ``useGivenDiscFactors``
      - bool
      - ``false``
      - spatial
-     - no effect (known defect): the ``discFactor`` of *nuclearData* is
-       always used
+     - ``true``: start from the ``discFactor`` of *nuclearData*;
+       ``false``: start from the adjusted factors written in
+       ``<startTime>/uniform/discontinuityFactors`` when the file exists (see
+       :ref:`userguide_neutronics_nuclearData`)
    * - ``isReadXS``
      - bool
      - ``false``
      - spatial
-     - switches the cross-section interpolation off; because of a known
-       defect the fields read from the start time are then overwritten by the
-       reference cross-sections, which are used everywhere
+     - uses the cross-section fields of the start time (``D<g>``,
+       ``nuSigmaEff<g>``, ..., as written by ``isWriteXS``) for the whole
+       run, without interpolation (see
+       :ref:`userguide_neutronics_nuclearData`); missing files, or
+       ``isLowMemory true``, stop with an error at start-up
    * - ``isWriteXS``
      - bool
      - ``false``
@@ -149,8 +159,8 @@ means point kinetics.
      - word
      - none
      - none
-     - obsolete: read only by the ``-legacy`` option of GeN-Foam, which does
-       not work in this version. Select the solver in ``regionsDict``.
+     - obsolete, read by no solver (a warning at start-up). Select the solver
+       in ``regionsDict``.
 
 Example for an eigenvalue calculation with diffusion:
 

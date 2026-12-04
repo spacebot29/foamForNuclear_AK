@@ -9,8 +9,9 @@ description: |-
   anisotropic part from the angular fluxes, the quadrature weights, the
   Legendre matrices of the quadrature and the scattering cross sections
   of the higher moments; for every pair of groups, or with
-  ``isLowMemory`` only for the pairs whose moment-0 cross section exceeds
-  5e-6 in a zone. The sources are not registered and not written.
+  ``isLowMemory`` only for the pairs whose scattering cross section is not
+  0 in a zone, a state or a Legendre moment of ``nuclearData``. The
+  sources are not registered and not written.
   Internal class, not selected by the user; it has no keywords of its
   own.
 

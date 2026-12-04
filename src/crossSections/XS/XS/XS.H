@@ -114,7 +114,9 @@ class XS
             //- Number of Legendre moments
             label legendreMoments_;
 
-            //- Fuel axial orientation vector, default along the Z-axis
+            //- Unit vector of the axial direction: axialOrientation of
+            //  neutronicsProperties (default (0 0 1)) divided by its
+            //  magnitude; axExp, radExp and the control rods [-]
             vector axialOrientation_;
 
             //- Schmidt number for diffusion of precursors
@@ -203,11 +205,14 @@ class XS
             //  power-producing structure
             volScalarField fractionToSecondaryPower_;
 
-            //- Energy group-wise list of discontinuity factor field
+            //- Energy group-wise list of discontinuity factor field (the
+            //  factors of the zones; written when discontinuityFactors
+            //  writes the factors)
             PtrList<volScalarField> discFactor_;
 
-            //- 1 if there is transfer from a group I to J in any cellZone if
-            //  the XS is higher than 5.0e-6
+            //- 1 for the group pairs (from energyJ, to energyI) with a
+            //  scattering cross section other than 0 in a zone, a state or a
+            //  Legendre moment of nuclearData
             SquareMatrix<label> sigmaFromToYesNo_;
 
 
@@ -292,6 +297,10 @@ class XS
 
         // Update
 
+            //- For each energy group: false if doNotParametrize lists it (the
+            //  group keeps the reference values), set by init()
+            boolList isParametrize_;
+
             //- True until the end of the first correct(), which sets every
             //  zone and corrects every boundary condition
             bool firstUpdate_;
@@ -314,6 +323,49 @@ class XS
             const fvMesh& mesh
         );
 
+        //- The list states of nuclearData; stops with an error if it is
+        //  empty
+        static PtrList<entry> lookupStates(const dictionary& nuclearData);
+
+        //- Stop with an error if a zone is listed twice in a state
+        static void checkZoneNames
+        (
+            const dictionary& nuclearData,
+            const word& stateName,
+            const PtrList<entry>& zones
+        );
+
+        //- Number of Legendre moments of the scattering: legendreMoments of
+        //  neutronicsProperties (default 0) plus 1; stops with an error if
+        //  legendreMoments is negative
+        static label readLegendreMoments
+        (
+            const dictionary& neutronicsProperties
+        );
+
+        //- Unit vector of axialOrientation of neutronicsProperties (default
+        //  (0 0 1)); stops with an error for a zero vector
+        static vector readAxialOrientation
+        (
+            const dictionary& neutronicsProperties
+        );
+
+        //- polyharmonicSplineMode of neutronicsProperties (default 1);
+        //  stops with an error if it is not 1, 2 or 3
+        static label readPolyharmonicSplineMode
+        (
+            const dictionary& neutronicsProperties
+        );
+
+        //- Energy groups of doNotParametrize of neutronicsProperties
+        //  (default none); stops with an error for an index outside 0 to
+        //  energyGroups - 1
+        static List<int> readDoNotParametrize
+        (
+            const dictionary& neutronicsProperties,
+            const label energyGroups
+        );
+
         //- Names of the zones of a state
         static wordList zoneNames(const PtrList<entry>& zones);
 
@@ -326,32 +378,57 @@ class XS
         //  every state
         void readStates();
 
-        //- Set the transfer mask sigmaFromToYesNo from the moment-0
-        //  scattering of the reference state (isLowMemory only)
+        //- Stop with an error if the interpolation of a zone is singular:
+        //  two of its states at the same point, or states that do not vary
+        //  the varied variables independently (rank of [1, values] below the
+        //  number of varied variables plus 1); points are the values of the
+        //  variables after the laws, one per state of the zone
+        void checkInterpolationPoints
+        (
+            const word& zoneName,
+            const UList<word>& stateNames,
+            const UList<scalarList>& points
+        ) const;
+
+        //- Set the transfer mask sigmaFromToYesNo: 1 where the scattering
+        //  is not 0 in a zone, a state or a Legendre moment
         void setTransferMask();
 
+        //- With isReadXS: stop with an error if isLowMemory is true or if a
+        //  cross-section file that the run uses as read (D, nuSigmaEff,
+        //  sigmaPow, sigmaRemoval, chiPrompt, chiDelayed and the scattering
+        //  per group) is missing in the start time
+        void checkReadXSFiles() const;
+
         //- Create the cross-section fields and the variable fields of
-        //  xsVariables that no other solver has registered
+        //  xsVariables that no other solver has registered; with isReadXS
+        //  the cross sections are read from the start time
         void createFields();
 
-        //- Build the interpolation of every quantity, zone and group, then
-        //  set the constant data and the precursor data
+        //- Set the groups of doNotParametrize, build the interpolation of
+        //  every quantity, zone and group, then set the constant data and
+        //  the precursor data
         void init();
 
         //- Set the reference-state values of each zone in its cells; stop if
-        //  a cellZone of the mesh has no entry in nuclearData
+        //  a cellZone of the mesh has no entry in nuclearData or a cell is in
+        //  no zone of nuclearData
         void setConstantData();
 
         //- Set Beta and lambda of each zone in its cells
         void setPrecursorData();
 
-        //- Compute the expansion variables axExp and radExp from disp and
-        //  apply the laws of xsVariables
+        //- Compute the expansion variables axExp, (grad(disp & n)) & n, and
+        //  radExp, div(disp - (disp & n) n)/2, with n the unit
+        //  axialOrientation, and apply the laws of xsVariables
         void transformVariables();
 
-        //- Interpolate the cross sections of the cells (rod and follower
-        //  zones swapped at the tip; after the first call only in the zones
-        //  of varyingZones_) and set the discontinuity factors in every cell
+        //- Interpolate the cross sections of the cells (after the first call
+        //  only in the zones of varyingZones_) and set the discontinuity
+        //  factors in every cell; the follower and rod cells beyond the tip
+        //  of a control rod take every quantity of the other zone (with
+        //  rods, IV, Beta, lambda, BetaTot and the fractions are set again
+        //  in the zones of varyingZones_)
         void updateFields();
 
         //- Set varyingZones_ (after init())
@@ -528,9 +605,9 @@ public:
             return ScNo_;
         }
 
-        //- 1 for the group pairs (from, to) with a moment-0 scattering
-        //  cross section above 5e-6 1/m in a zone (filled with isLowMemory
-        //  only)
+        //- 1 for the group pairs (from, to) with a scattering cross section
+        //  other than 0 in a zone, a state or a Legendre moment of
+        //  nuclearData (read by SN with isLowMemory)
         const SquareMatrix<label>& sigmaFromToYesNo() const noexcept
         {
             return sigmaFromToYesNo_;

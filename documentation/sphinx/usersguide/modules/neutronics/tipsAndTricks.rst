@@ -43,15 +43,6 @@ Inputs that are ignored without a message
        (``coolFeedbackZones`` with the flat keywords)
    * - ``pTarget`` (*reactorState*)
      - ``power``
-   * - ``isExternalSource`` (*externalSource*)
-     - ``externalSourceNeutronics true`` (*neutronicsProperties*)
-   * - ``externalSourceModulationNameFromFMU`` (*externalSource*)
-     - ``externalSourceModulationTimeProfile { type fmi; nameFromFMU <port>;
-       initialValue 1; }``
-   * - ``externalReactivityNameFromFMU`` (*nuclearData*)
-     - a ``timeProfileReactivity`` term of ``reactivityFeedback`` with
-       ``timeProfile { type fmi; nameFromFMU <port>; }``
-       (``externalReactivityTimeProfile { ... }`` with the flat keywords)
    * - file ``constant/<region>/CRMove``
      - file ``constant/<region>/CRmove``
    * - ``liquidFuel`` in ``controlDict``
@@ -68,6 +59,30 @@ A list under ``pseudoTimeSteps``, ``pseudoTimeStepSize`` or
 ``pseudoTimeRelaxation`` stops the run; per-group values go in
 ``pseudoTimeStepsList``, ``pseudoTimeStepSizeList`` and
 ``pseudoTimeRelaxationList``.
+
+These keywords, also read by no code, give a warning at start-up that names
+what to use instead:
+
+.. list-table::
+   :widths: 45 55
+   :header-rows: 1
+
+   * - Written
+     - Read by the code
+   * - ``model`` (*neutronicsProperties*)
+     - the solver of the region in ``regionSolvers`` of ``regionsDict``
+   * - ``isExternalSource`` (*externalSource*)
+     - ``externalSourceNeutronics true`` (*neutronicsProperties*)
+   * - ``externalSourceModulationNameFromFMU`` (*externalSource*)
+     - ``externalSourceModulationTimeProfile { type fmi; nameFromFMU <port>;
+       initialValue 1; }``
+   * - ``externalReactivityNameFromFMU`` (*nuclearData*)
+     - a ``timeProfileReactivity`` term of ``reactivityFeedback`` with
+       ``timeProfile { type fmi; nameFromFMU <port>; }``
+       (``externalReactivityTimeProfile { ... }`` with the flat keywords)
+   * - ``ROMAcceleration true`` (*fvSolution*, ``neutronTransport``)
+     - nothing: no solver has this acceleration (``false``, written by the
+       Python API, gives no warning)
 
 -------------------------------------------------------------------------------
 

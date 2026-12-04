@@ -48,8 +48,11 @@ Model limits
   step per time step, so a super-prompt-critical step with
   :math:`(\rho - \zeta - \beta)\Delta t/\Lambda` above about 1 stops the
   run with an error instead of giving a negative power.
-* Control rods move along the global z axis, entering from above with the
-  follower below.
+* Control rods move along ``axialOrientation`` (*neutronicsProperties*),
+  entering from the side it points to, with the follower on the other side.
+* ``adjustDiscFactors`` with moving control rods is not supported: the
+  adjustment integrates each zone over its own cells, while the rod and
+  follower cells beyond the tip take the factor of the other zone.
 * Cross-section interpolation with several variables combines them in their
   own units, without normalisation.
 * ``powerDensity`` is per unit fuel volume: the thermal-hydraulics and
@@ -76,9 +79,6 @@ Known defects of the present code
   ``2D_externalSourceDiffusion`` the second solves took 52,544 of the 104,464
   linear-solver iterations (50 %); in eigenvalue cases they mostly take 0
   iterations (0 to 3 % of the total).
-* ``integralPredictor`` rescales with the flux integral of the previous time
-  step, which is wrong from the second call of a time step (coupling loops);
-  in SP3 it also uses the diffusion flux relation.
 * The spatial solvers print no warning when ``maxNeutronIterations`` is
   reached; check the ``neutroResidual`` lines. Point kinetics with solid fuel
   (no iterations) reports a residual of 0 to the coupling loop.
@@ -94,7 +94,13 @@ Known defects of the present code
   depends on the number of time steps (zero-dimensional test with
   :math:`\Delta t = 10^{-3}` s: 1.27 instead of 2.01 times the initial power
   at 0.1 s). Use diffusion for transients.
-* ``aitkenAcceleration`` is ignored (warning at the first time step).
+* ``implicitPredictor`` makes SP3 transients diverge. A critical slab (1
+  group, fixed-value ends, steps of 1 ms) that should stay at 1 W gives 1.73,
+  2.89, 3.85, -2.69 and -76.1 W in its first five steps; in a 2D_MSFR
+  transient with solid fuel the power goes from :math:`2.0 \times 10^7` W to
+  :math:`2.65 \times 10^7` W at the first step and :math:`-1.8 \times 10^8` W
+  at the second, and the run stops at the third (negative fluid
+  temperature). Do not use it with SP3.
 
 **SN**
 
@@ -120,19 +126,12 @@ Known defects of the present code
 * The condition is imposed at the cell centre instead of the face (boundary
   current multiplied by about :math:`1 + \gamma d/D`).
 * The default of ``diffCoeffName`` names no field: always give ``Dalbedo``.
-
-**Cross-sections**
-
-* ``isReadXS true``: the fields read are overwritten by the reference values
-  and not interpolated.
-* ``useGivenDiscFactors`` has no effect; adjusted discontinuity factors are
-  not written, so the flux jumps at a restart.
-* A law in ``xsVariables`` other than ``lin``, ``log``, ``sqrt`` is not
-  reported and the run fails at the first solve (code reading).
-* A ``followerName`` of *CRmove* that is not a cellZone gives only a warning,
-  then invalid memory access (code reading).
-* Cells in no zone of *nuclearData* keep cross-sections of 1 in SI units,
-  without a message.
+* Its normal gradient leaves out the term of the other moment, and only the
+  SP3 predictors (``integralPredictor`` and ``implicitPredictor``) use it:
+  with ``albedoSP3`` boundaries the leakage of their balances is wrong
+  (critical slab with :math:`\gamma = 0.5` at both ends: the flux integral
+  predicted by ``integralPredictor`` is 0.48 times the right one). Do not
+  combine the SP3 ``integralPredictor`` with ``albedoSP3``.
 
 **Adjoint**
 
@@ -159,6 +158,14 @@ Known defects of the present code
   :math:`1.5 \times 10^{-5}` m in a 3D_SmallESFR test). Delete
   ``<restartTime>/<region>/polyMesh`` (and the same directory in each
   ``processor<N>``) before the restart.
+* ``radExp`` removes the axial component of ``disp`` in the cells and on its
+  ``fixedValue`` and ``zeroGradient`` patches. A patch that computes its value
+  at each evaluation from a prescribed value or gradient
+  (``uniformFixedValue``, ``fixedGradient``, ``mixed``) keeps the axial
+  component of that value or gradient, which enters ``radExp`` in the cells
+  next to it: in a slab with cells of 0.01 m and an axial displacement of
+  0.02 m at its ends, the end cells get 1.0 (``uniformFixedValue``) and 0.005
+  (``fixedGradient``) instead of 0.
 * Liquid fuel, all solvers: where ``rhoCool`` is not mapped (default
   :math:`10^{-15}` kg/m\ :sup:`3`) the precursor diffusion coefficient is
   :math:`\rho/10^{-15}` times too large (:math:`4 \times 10^{18}` for a salt
@@ -169,14 +176,25 @@ Known defects of the present code
   time and used by nothing (the mesh handler reads the missing entry as
   ``true``; the neutronics and the mapping read it as ``false``).
 
-**Inputs that no code reads**
+**Parallel runs**
 
-``pTarget`` (*reactorState*; use ``power``), ``coolantFeedbackZones`` and
-``externalReactivityNameFromFMU`` (*nuclearData*), ``isExternalSource`` and
-``externalSourceModulationNameFromFMU`` (*externalSource*),
-``ROMAcceleration`` (*fvSolution*), ``model`` (*neutronicsProperties*, only
-with the ``-legacy`` option, which does not work), the ``liquidFuel`` entry of
-``controlDict`` (the keyword is read from *neutronicsProperties*), and
-``integralPredictor``, ``implicitPredictor``, ``aitkenAcceleration`` for SN.
-``initialPowerDensity`` is read only by the fluid region
-(``phaseProperties``).
+* *reactorState* and the adjusted discontinuity factors are written to
+  ``<time>/uniform`` of the case folder, which ``decomposePar`` puts into the
+  processor folders only when it decomposes several regions in one call
+  (``-allRegions``). After ``decomposePar -region <region>``, a parallel run
+  from that time (for example a restart from a serial run) starts without
+  them and without a message, so that the spatial solvers take
+  :math:`k_\mathrm{eff}` = 1, ``power`` 1 W and the ``discFactor`` of
+  *nuclearData*. Copy ``<time>/uniform`` into each ``processor<N>/<time>``
+  (as ``Godiva_SN/Allrun_parallel`` does).
+
+**Inputs that no code reads, without a message**
+
+``pTarget`` (*reactorState*; use ``power``), ``coolantFeedbackZones``
+(*nuclearData*), the ``liquidFuel`` entry of ``controlDict`` (the keyword is
+read from *neutronicsProperties*), and ``integralPredictor``,
+``implicitPredictor``, ``aitkenAcceleration`` for SN. ``initialPowerDensity``
+is read only by the fluid region (``phaseProperties``). The other keywords
+that no code reads (``model``, ``isExternalSource``,
+``externalSourceModulationNameFromFMU``, ``externalReactivityNameFromFMU``,
+``ROMAcceleration true``) give a warning at start-up.

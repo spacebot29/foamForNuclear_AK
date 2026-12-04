@@ -195,6 +195,48 @@ private:
 
 protected:
 
+    // Protected Data Types
+
+        //- State of the intra-step Aitken extrapolation of the inner
+        //  iterations (diffusion/include/aitkenAcceleration.H,
+        //  SP3/include/aitkenAccelerationSP3.H), reset at every call of
+        //  correctPhysics()
+        struct aitkenState
+        {
+            //- Inner iterations since the last extrapolation (0 to 2)
+            label counter = 0;
+
+            //- Extrapolations done in this call
+            label no = 0;
+
+            //- Whether the last three integrals allow an extrapolation
+            bool yesNo = true;
+
+            //- Volume integral of fluxStar<g> [m/s] per group, first of
+            //  three consecutive inner iterations
+            scalarList i0;
+
+            //- Volume integral of fluxStar<g> [m/s] per group, second of
+            //  three consecutive inner iterations
+            scalarList i1;
+
+            //- Volume integral of fluxStar<g> [m/s] per group, third of
+            //  three consecutive inner iterations
+            scalarList i2;
+
+            //- Start state of a call with nGroups energy groups
+            void reset(const label nGroups)
+            {
+                counter = 0;
+                no = 0;
+                yesNo = true;
+                i0 = scalarList(nGroups, Zero);
+                i1 = scalarList(nGroups, Zero);
+                i2 = scalarList(nGroups, Zero);
+            }
+        };
+
+
     // Protected Data
 
         //- Cross sections
@@ -257,7 +299,7 @@ protected:
 
         //- aitkenAcceleration of fvSolution neutronTransport (default
         //  false), read at every call by the solvers with predictors
-        //  (diffusion applies it; SP3 ignores it and warns)
+        //  (diffusion and SP3 apply it)
         bool aitkenAcceleration_ = false;
 
 
@@ -373,9 +415,8 @@ protected:
         //- First part of correctPhysics(), before the fluxes change: power
         //  at the start of the call (time-step control), residual reset,
         //  log line "Solving neutronics", XS update and the controls of
-        //  fvSolution neutronTransport. SP3 overrides correctPhysics() to
-        //  warn between prepareCorrection() and solveCorrection(); SN has a
-        //  correctPhysics() of its own that calls neither
+        //  fvSolution neutronTransport. SN has a correctPhysics() of its own
+        //  that calls neither this nor solveCorrection()
         void prepareCorrection();
 
         //- Second part of correctPhysics(): fluxes, inner iterations, power

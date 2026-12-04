@@ -15,7 +15,22 @@ description: |-
   where $A$ is the set of zones with ``dfAdjust`` true and $I_{z,g}$ is
   ``integralFlux``; in SP3, $\phi^*_g$ is the zeroth-moment flux times the
   factor. The log prints ``discFactorList: zone <z>, energy <g>: <f>`` for
-  each zone and group at each adjustment. Internal class, not selected by
+  each zone and group at each adjustment. With ``adjustDiscFactors`` true
+  the factors are written at each write time to
+  ``<time>/uniform/discontinuityFactors`` (one list per zone, after the
+  adjustment of that time step), and ``XS`` writes the fields
+  ``discFactor<g>``. A run that starts from a time with this file takes its
+  factors (log line ``Discontinuity factors read from <file>``; a zone that
+  the file does not list keeps its ``discFactor``, with a warning) unless
+  ``useGivenDiscFactors`` is true, and then writes them at each write time
+  as well. ``adjustDiscFactors`` true with no zone with ``dfAdjust`` true
+  stops with an error; an adjusted factor that falls below 0.01, rises above
+  100 or takes the other sign than at the start gives a warning, once per
+  zone and group (an ``integralFlux`` ratio out of reach of the model drives
+  a factor towards 0 or infinity). Not supported with moving control rods:
+  each zone is integrated over its own cells, while the rod and follower
+  cells beyond the tip take the factor of the other zone. Internal class,
+  not selected by
   the user; its keywords are entries of ``neutronicsProperties``
   (``adjustDiscFactors``, ``useGivenDiscFactors``, ``groupsWoDF``) and of
   each zone of the reference state of ``nuclearData`` (``discFactor``,
@@ -31,12 +46,12 @@ options:
     type: bool
     required: false
     default: false
-    description: Use the discFactor values of nuclearData (neutronicsProperties); has no effect, see the user guide.
+    description: Start from the discFactor values of nuclearData even when the start time has the adjusted factors of <time>/uniform/discontinuityFactors (neutronicsProperties); false uses that file when it exists.
   - key: groupsWoDF
     type: list[label]
     required: false
     default: ()
-    description: Energy groups (indices from 0) whose factors are not adjusted (neutronicsProperties).
+    description: Energy groups (indices from 0) whose factors are not adjusted (neutronicsProperties); an index outside 0 to energyGroups - 1 stops with an error at start-up, also with adjustDiscFactors false.
   - key: discFactor
     type: list[scalar]
     required: true
@@ -46,7 +61,7 @@ options:
     type: list[scalar]
     required: true
     default:
-    description: Reference integral flux of the zone per energy group, for the adjustment (each zone of the reference state).
+    description: Reference integral flux of the zone per energy group, for the adjustment (each zone of the reference state); with adjustDiscFactors true it must be positive in a zone with dfAdjust true, in each group not listed in groupsWoDF (the run stops otherwise).
   - key: dfAdjust
     type: bool
     required: false

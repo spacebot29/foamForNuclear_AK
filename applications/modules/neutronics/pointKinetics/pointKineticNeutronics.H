@@ -151,17 +151,22 @@ Example of time dependant source entries:
     }
 \endverbatim
 
-Optional external reactivity input from FMU in nuclearData file.
-The default initial value is 0.
+External reactivity from an FMU in nuclearData: a time profile of type
+fmi (externalReactivityNameFromFMU, in older inputs, is read by no code and
+gives a warning):
 \verbatim
-    externalReactivityNameFromFMU   gfExtReact;
+    externalReactivityTimeProfile
+    {
+        type            fmi;
+        nameFromFMU     gfExtReact;
+        initialValue    0.0;
+    }
 \endverbatim
 
-Optional external neutron source file "externalSource"
+Optional external neutron source file "externalSource", active with
+externalSourceNeutronics true in neutronicsProperties (isExternalSource,
+in older inputs, is read by no code and gives a warning)
 \verbatim
-    //- If true, add the external source to the point-kinetics equations
-    isExternalSource    true;
-
     //- External source mode
     externalSourceMode  transient; // powerMonitoring // transient
 
@@ -171,12 +176,10 @@ Optional external neutron source file "externalSource"
     //- Neutron yield of the spallation of proton on heavy metal
     nuSource            15.5; // [neutron/proton]
 
-    //- Optional external source input from FMU in externalSource file.
-    //  The externalSourceMode must be set to transient. The default
-    //  initial value is 1.
-    externalSourceModulationNameFromFMU     gfExternalSourceMod;
-
-    //- External modulation time profile (time, modulation factor)
+    //- External modulation time profile (time, modulation factor); a
+    //  value from an FMU through type fmi and nameFromFMU
+    //  (externalSourceModulationNameFromFMU, in older inputs, is read by
+    //  no code and gives a warning)
     externalSourceModulationTimeProfile
     {
         type        table;
@@ -279,7 +282,7 @@ protected:
 
         //- External neutron source (with externalSourceNeutronics); its
         //  subcritical index enters the point-kinetics equations also
-        //  without a source
+        //  without a source, with a warning at construction
         neutronicsModels::externalNeutronSource source_;
 
         //- Reactivity [-] of the liquid-fuel precursor drift, beta minus

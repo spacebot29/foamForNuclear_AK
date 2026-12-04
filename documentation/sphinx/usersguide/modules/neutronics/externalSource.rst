@@ -64,7 +64,8 @@ Keywords
      - J
      - PK: energy per source particle (beam diagnostics)
 
-Keywords that no code reads: ``isExternalSource`` (the source is activated by
+Keywords that no code reads, each with a warning at start-up:
+``isExternalSource`` (the source is activated by
 ``externalSourceNeutronics``) and ``externalSourceModulationNameFromFMU``
 (use a time profile of type ``fmi``, below).
 

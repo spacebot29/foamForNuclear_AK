@@ -3,19 +3,28 @@ description: |-
   solvers (diffusion, SP3, SN, adjoint diffusion): the rods listed in
   ``constant/<region>/CRmove`` (optional file, see the user guide page on
   *CRmove*). Each rod is a cellZone of the mesh and a zone of
-  ``nuclearData``, with a follower cellZone below it. The tip of a rod is at
+  ``nuclearData``, with a follower cellZone below it. Heights are measured
+  along the unit vector $\mathbf{n}$ of ``axialOrientation``
+  (``neutronicsProperties``, default (0 0 1), normalised): $h = \mathbf{C}
+  \cdot \mathbf{n}$ for a cell centre $\mathbf{C}$. The tip of a rod is at
   the height
 
-  $$z_{tip} = z_{f,max} - d_0 - v \left(\min(\max(t, t_s), t_e) - t_s\right)$$
+  $$h_{tip} = h_{f,max} - d_0 - v \left(\min(\max(t, t_s), t_e) - t_s\right)$$
 
-  where $z_{f,max}$ is the largest z of the cell centres of the follower,
-  $d_0$ = ``initialDistanceFromMeshCR``, $v$ = ``speed`` (positive towards
-  -z), $t_s$ = ``startTime`` and $t_e$ = ``endTime``; the rods move along
-  the global z axis. Follower cells above the tip take the cross sections of
-  the rod zone, and rod cells below the tip those of the follower zone. The
-  tip is computed at construction and at each update of the cross sections,
-  so that it follows a moving mesh; the log prints
-  ``Number of control rods: <n>`` and ``Control rod <name> in position: <z>``.
+  where $h_{f,max}$ is the largest height of the cell centres of the
+  follower, $d_0$ = ``initialDistanceFromMeshCR``, $v$ = ``speed`` (positive
+  towards $-\mathbf{n}$), $t_s$ = ``startTime`` and $t_e$ = ``endTime``,
+  with $t_e \geq t_s$ (checked at start-up), so that the tip moves from
+  $t_s$ to $t_e$ and stays at its last height afterwards. Follower cells
+  above the tip take every quantity of the rod zone (cross sections, inverse
+  velocity, delayed-neutron data, fractions, discontinuity factor), and rod
+  cells below the tip those of the follower zone. The tip is computed at
+  construction and at each update of the cross sections, so that it follows
+  a moving mesh; the log prints
+  ``Number of control rods: <n>`` and ``Control rod <name> in position: <h>``.
+  A rod name that is not a zone of ``nuclearData``, a ``followerName``
+  that is not a cellZone or has no cells, and an ``endTime`` earlier than
+  ``startTime`` stop the run with an error naming ``CRmove``.
   Internal class, not selected by the user; its keywords are the entries of
   each rod in the ``zones`` list of ``CRmove``.
 
@@ -24,7 +33,7 @@ options:
     type: word
     required: true
     default:
-    description: cellZone of the follower of the rod.
+    description: cellZone of the follower of the rod (another name stops with an error).
   - key: startTime
     type: scalar
     required: false
@@ -34,14 +43,14 @@ options:
     type: scalar
     required: false
     default: 0
-    description: Time at which the rod stops [s].
+    description: Time at which the rod stops [s]; must not be earlier than startTime.
   - key: speed
     type: scalar
     required: false
     default: 0
-    description: Speed of the tip, positive towards -z [m/s].
+    description: Speed of the tip, positive towards -axialOrientation [m/s].
   - key: initialDistanceFromMeshCR
     type: scalar
     required: false
     default: 0
-    description: Initial offset of the tip below the top of the follower, positive towards -z [m].
+    description: Initial offset of the tip below the top of the follower, positive towards -axialOrientation [m].

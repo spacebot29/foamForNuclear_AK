@@ -23,7 +23,11 @@ description: |-
   ``externalSource``), and the beam intensity is the beam power divided by
   ``beamEnergy``. The source state (``powerTarget``,
   ``externalSourcePowerRef``, ``externalSourceModulation``, ``powerRecord``)
-  is kept in ``reactorState`` for restarts.
+  is kept in ``reactorState`` for restarts. Without the source
+  (``externalSourceNeutronics false``) $\zeta$ still enters the
+  point-kinetics equations, with no source term: a non-zero
+  ``subcriticalIndex`` then gives a warning at start-up that names both
+  keys.
   Internal class, not selected by the user; its keywords are documented on
   the ``pointKinetics`` page.
 

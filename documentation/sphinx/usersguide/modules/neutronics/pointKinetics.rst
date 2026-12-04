@@ -546,7 +546,10 @@ active; their values are non-zero only when all four values are positive (a
 negative value stops the run).
 
 ``subcriticalIndex`` enters the power equation even without an external
-source; ``ksrc`` is used only when the external source is active.
+source; ``ksrc`` is used only when the external source is active. A
+non-zero ``subcriticalIndex`` with ``externalSourceNeutronics false``
+makes the reactor subcritical without a source, for solid and liquid fuel,
+and the solver prints a warning at start-up that names both keys.
 
 -------------------------------------------------------------------------------
 
@@ -636,18 +639,19 @@ per unit fuel volume :math:`\tilde{C}_k` [W/m\ :sup:`3`] (field
   of the fluid region is copied face by face when the fluid region has this
   field and the fluid mesh is identical to the neutronics mesh: the same
   cells, internal faces joining the same cells, boundary patches with the
-  same names and faces and patch fields of the same size (a patch ``empty``
-  in one region is ``empty`` in the other; other types may differ, such as
-  ``wall`` in the fluid region and ``patch`` in the neutronics region, as in
-  the 2D_MSFR meshes), and cell centres within :math:`10^{-6}` times the
-  cube root of the cell volume. In a parallel run this holds only when the
-  two regions are decomposed in the same way, and the choice is the same on
-  every processor: if the meshes differ on one processor, all processors use
-  the interpolated flux. Otherwise :math:`\varphi` is interpolated from the
-  mapped ``U`` and ``alpha``, which is in general not divergence-free on the
-  neutronics mesh. The choice is made at the first solve of the run and
-  logged once (a line starting with ``updatePrecursorFlux:``, with the
-  first difference found when the flux is interpolated). The fluid region is
+  same names and faces (the types may differ, such as ``wall`` in the fluid
+  region and ``patch`` in the neutronics region, as in the 2D_MSFR meshes),
+  and cell centres within :math:`10^{-6}` times the cube root of the cell
+  volume. A patch that is ``empty`` in one region only gets no fuel flux
+  through its faces (one log line names it). In a parallel run this holds
+  only when the two regions are decomposed in the same way, and the choice
+  is the same on every processor: if the meshes differ on one processor, all
+  processors use the interpolated flux. Otherwise :math:`\varphi` is
+  interpolated from the mapped ``U`` and ``alpha``, which is in general not
+  divergence-free on the neutronics mesh. The choice is made at the first
+  solve of the run and logged once (a line starting with
+  ``updatePrecursorFlux:``, with the first difference found when the flux is
+  interpolated). The fluid region is
   named by ``fluidRegionName`` in *nuclearData* (or, when *nuclearData* has
   none, in *neutronicsProperties*; default ``fluidRegion``). The GEM term of
   the flat keywords uses the same region; when both dictionaries give a name
@@ -953,7 +957,7 @@ Keywords found in some inputs that no code reads: ``coolantFeedbackZones``
 (use the ``zones`` of the coolant terms, or ``coolFeedbackZones`` with the flat
 keywords) and ``externalReactivityNameFromFMU`` (use a
 ``timeProfileReactivity`` term with ``timeProfile { type fmi; nameFromFMU
-<port>; }``).
+<port>; }``; a warning at start-up names it).
 
 Example (sodium-cooled fast reactor, values of the tutorial
 ``reactorCases/2D_FFTF`` without its GEM term, with zones for the coolant

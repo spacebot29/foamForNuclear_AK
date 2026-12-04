@@ -64,7 +64,9 @@ Description
     \f$G_0 = E_f \nu_{src}/(\nu_f E_{beam})\f$, and the beam intensity
     \f$I_{src} = P_{src}/E_{beam}\f$. \f$\zeta\f$ is reactorState
     subcriticalIndex, or \f$(1 - k_{src})/k_{src}\f$ from reactorState ksrc;
-    it enters the point-kinetics equations also without a source.
+    it enters the point-kinetics equations also without a source (a
+    non-zero subcriticalIndex without the source gives a warning at
+    construction).
 
     Reads externalSourceMode, modulationFactor, powerModulationDelay,
     nuSource and beamEnergy from externalSource, nuFission and
@@ -199,7 +201,8 @@ public:
         //- Construct from the externalSource dictionary, the restart state
         //  of reactorState, nuclearData, the external source flag, the
         //  restart flag, the total power [W] and the fission power at the
-        //  start of the run [W]
+        //  start of the run [W]; without the source, warn when
+        //  reactorState gives a non-zero subcriticalIndex
         externalNeutronSource
         (
             const dictionary& externalSource,

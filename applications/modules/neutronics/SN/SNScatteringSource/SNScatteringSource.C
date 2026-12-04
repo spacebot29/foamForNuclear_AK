@@ -167,10 +167,9 @@ void Foam::neutronicsModels::SNScatteringSource::prepareGroup
 
     if (xs_.legendreMoments() > 1)
     {
-        // XS fills its transfer mask sigmaFromToYesNo only in low-memory
-        // mode (transfers with a moment-0 cross section above 5e-6 in a
-        // zone); otherwise the mask is not initialised and every transfer
-        // is taken
+        // In low-memory mode only the transfers of the mask of XS,
+        // sigmaFromToYesNo (cross section other than 0 in a zone, a state
+        // or a Legendre moment); otherwise every transfer is taken
         const bool useMask = xs_.isLowMemory();
 
         volScalarField extraSourceScatteringCoeff(nuSigmaEff[energyI] * 0.0);

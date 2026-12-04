@@ -13,20 +13,27 @@ description: |-
   of ``neutronicsProperties``) are held and adjusted by the class
   ``discontinuityFactors``.
 
+  The list ``states`` must not be empty, its first state is ``reference``,
+  and a state lists each zone once (the run stops otherwise).
+
   The following table lists the possible perturb state keywords to be used in the
-  state dictionaries. it is possible to use multiple parameters in the same state
-  (e.g Tfuel and rhoCool).
+  state dictionaries. It is possible to use multiple parameters in the same state
+  (for example ``TFuel`` and ``rhoCool``).
 
   \table
       Parameter   | Type   | Req'd | Default | Description
-      Tfuel       | Scalar | No    | 0.01    | Fuel temperature in K
-      Tclad       | Scalar | No    | 0       | Cladding temperature in K
-      Tcool       | Scalar | No    | 0       | Coolant temperature in K
-      TstructMech | Scalar | No    | 0       | Mechanical structure temperature in K
-      rhoCool     | Scalar | No    | 0       | Coolant density in kg/m3
-      axExp       | Scalar | No    | 0       | Axial expansion from nominal
-      radExp      | Scalar | No    | 0       | Radial expansion from nominal
+      TFuel       | Scalar | No    | reference value | Fuel temperature in K
+      TClad       | Scalar | No    | reference value | Cladding temperature in K
+      TCool       | Scalar | No    | reference value | Coolant temperature in K
+      TStruct     | Scalar | No    | reference value | Structure temperature in K
+      TStructMech | Scalar | No    | reference value | Mechanical structure temperature in K
+      rhoCool     | Scalar | No    | reference value | Coolant density in kg/m3
+      axExp       | Scalar | No    | reference value | Axial expansion from nominal
+      radExp      | Scalar | No    | reference value | Radial expansion from nominal
   \endtable
+
+  A state key must be a variable of ``xsVariables`` (the name of the field);
+  another key, for example ``Tfuel`` for ``TFuel``, stops with an error.
 
   Here follow the list of group wise nuclear data for each cellzone to be provided
   for the neutronics sub-solver. Each subscript \f$g\f$ refers the gth energy
@@ -42,7 +49,7 @@ description: |-
       nuSigmaEff          | Variable | Yes   | -       | \f$ \nu \Sigma_{f,eff, g} \f$ | Fission neutrons cross-section
       sigmaPow            | Variable | Yes   | -       | \f$ \kappa \Sigma_{f, g} \f$ | Fission energy release cross-section
       sigmaRemoval        | Variable | Yes   | -       | \f$ \Sigma_{r, g} \f$ | Removal cross-section (\f$\Sigma_{abs} + \Sigma_{capture} + \Sigma_{s, g \rightarrow g}\f$)
-      scatteringMatrixP0  | Variable | Yes   | -       | \f$ \Sigma_{s, g \rightarrow g'} \f$ | Scattering cross-section matrix
+      scatteringMatrixP0  | Variable | Yes   | -       | \f$ \Sigma_{s, g \rightarrow g'} \f$ | Scattering cross-section matrix, G x G (another size stops with an error)
       chiPrompt           | Constant | Yes   | -       | \f$ \chi_{p, g} \f$      | Prompt fission emission spectrum
       chiDelayed          | Constant | Yes   | -       | \f$ \chi_{d, g} \f$      | Delayed fission spectrum
       Beta                | Constant | Yes   | -       | \f$ \beta_k \f$          | Delayed neutron fraction
@@ -54,7 +61,10 @@ description: |-
 
   One can specify the interpolation law for each perturbed parameters using the
   ``xsVariables`` dictionary. The perturbed parameters must be the name of a
-  field. The options are ``lin``, ``log``, and ``sqrt``.
+  field. The options are ``lin``, ``log``, and ``sqrt``; another law stops
+  with an error. The state values of a variable must be above 0 for ``log``
+  and 0 or above for ``sqrt`` (the run stops otherwise); the field values are
+  limited to at least 0.01 for ``log`` and 0 for ``sqrt``.
 
   \verbatim
   xsVariables
@@ -73,61 +83,62 @@ options:
     type: Integer
     required: false
     default: 1
-    description: Number of energy groups
+    description: Number of energy groups (nuclearData)
   - key: precGroups
     type: Integer
     required: false
     default: 1
-    description: Number of precursor groups
+    description: Number of precursor groups (nuclearData)
   - key: legendreMoments
     type: Integer
     required: false
     default: 0
-    description: Number of Legendre moments
+    description: Highest Legendre order of the scattering matrices read from each zone (neutronicsProperties); a negative value stops with an error
   - key: doNotParametrize
     type: List<int>
     required: false
     default: Empty
-    description: List of energy group index to not use parametrization (use only the values from the reference state)
+    description: Energy groups (indices from 0) that keep the values of the reference state (neutronicsProperties); for a listed group g the cross sections of g and the scattering from g (row g of the matrices) are not interpolated; an index outside 0 to energyGroups - 1 stops with an error at start-up
   - key: ScNo
     type: Scalar
     required: false
     default: 1
-    description: Schmidt number for diffusion of precursors
+    description: Schmidt number for diffusion of precursors (neutronicsProperties)
   - key: polyharmonicSplineMode
     type: Label
     required: false
     default: 1 (linear)
-    description: Polyharmonic spline function mode (1= $r$; 2= $r^2 ln(r)$; 3= $r^3$; 4= $r^4 ln(r)$)
+    description: Polyharmonic spline function mode (1= $r$; 2= $r^2 ln(r)$; 3= $r^3$), read from neutronicsProperties; another value stops with an error (mode 4, $r^4 ln(r)$, of the interpolation library is singular for some state spacings with the linear polynomial part of the interpolation)
   - key: axialOrientation
     type: Vector
     required: false
     default: (0, 0, 1)
-    description: Fuel axial orientation
+    description: Axial direction of the core (neutronicsProperties), normalised; used by axExp, radExp and the motion of the control rods; a zero vector stops with an error
   - key: isLowMemory
     type: Boolean
     required: false
     default: false
-    description: Low memory flag, useful for SN solver
+    description: Build the scattering cross sections when SN needs them instead of storing them (neutronicsProperties; SN only); the anisotropic scattering then takes the group transfers whose cross section is not 0 in a zone, a state or a Legendre moment of nuclearData
+  - key: isReadXS
+    type: Boolean
+    required: false
+    default: false
+    description: Use the cross-section fields of the start time (D<g>, nuSigmaEff<g>, sigmaPow<g>, sigmaRemoval<g>, chiPrompt<g>, chiDelayed<g>, sigmaFromToP<l>_<g'>_<g>) for the whole run, without interpolation and without the control-rod exchange of these fields (neutronicsProperties); missing files and isLowMemory true stop with an error
+  - key: isWriteXS
+    type: Boolean
+    required: false
+    default: false
+    description: Write the cross-section fields at each write time (neutronicsProperties)
 
 usage:
   - comment: |-
-      Usage already present in Header (verbatim):
+      Entries of ``constant/<region>/nuclearData`` with two variables and three
+      states: the state keys are the variables of ``xsVariables``, and the
+      reference state gives a value of each.
     snippet: |-
-      // Example of dictionary entries for perturbed state XS in the nuclearData file:
-      adjustDiscFactors       false;
-
-      // groupsWoDF              (0 1 2 3 4 5 6 7 8 9 14 15 16 17 18 19 20 21 22 23);
-
-      useGivenDiscFactors     false;
-
-      // doNotParametrize        ();
-
       energyGroups    6;
 
       precGroups      8;
-
-      // ScNo 1; This can be used to set the Schmidt number for diffusion of precursors
 
       xsVariables
       {
@@ -139,10 +150,9 @@ usage:
       (
           reference // Mandatory state
           {
-              // Reference parameters
-              Tfuel       1000;
+              // Reference values of the variables of xsVariables
+              TFuel       1000;
               rhoCool     1000;
-              // Assume the other parameters are not used
 
               zones
               (
@@ -158,11 +168,10 @@ usage:
                   }
               );
           }
-          Tfuel1200K // Additional state, arbitrary state name
+          TFuel1200K // Additional state, arbitrary state name
           {
-              // Perturb only Tfuel
-              Tfuel       1200;
-              // Assume by default that rhoCool is not perturb and uses rhoCool = 1000
+              // Perturb only TFuel; rhoCool takes its reference value 1000
+              TFuel       1200;
 
               zones
               (
@@ -172,10 +181,12 @@ usage:
                   }
               );
           }
-          TfuelAndRhoHot
+          TFuelAndRhoHot
           {
-              // Use both Tfuel and rhoCool parameters to perturb the state
-              Tfuel       1200;
+              // Perturb both TFuel and rhoCool. Core only: a zone given by
+              // the reference and this state alone could not separate the
+              // two variables, and the run would stop with an error
+              TFuel       1200;
               rhoCool     900;
 
               zones
@@ -184,59 +195,64 @@ usage:
                   {
                       ...
                   }
-                  reflector
-                  {
-                      ...
-                  }
               );
           }
       );
   - comment: |-
-      The basic structure if a ``nuclearData`` file is as follow:
+      Entries of ``constant/<region>/neutronicsProperties`` for the
+      discontinuity factors (``discontinuityFactors``) and two options of
+      ``XS``. Every option of the list above except ``energyGroups`` and
+      ``precGroups`` is read from this file.
+    snippet: |-
+      adjustDiscFactors       false;
+
+      useGivenDiscFactors     false;
+
+      // groupsWoDF              (0 1);
+
+      // doNotParametrize        ();
+
+      // ScNo                    1;  // Schmidt number for diffusion of precursors
+  - comment: |-
+      The basic structure of a ``nuclearData`` file (entries at the top level
+      of the file) is as follows:
     snippet: |
-      nuclearData
+      energyGroups    <ng>;
+
+      precGroups      <nd>;
+
+      xsVariables
       {
-          adjustDiscFactors       <bool>;
-
-          useGivenDiscFactors     <bool>;
-
-          energyGroups    <ng>;
-
-          precGroups      <nd>;
-
-          xsVariables
-          {
-              <paramName1>    <law1>;
-              <paramName2>    <law2>;
-          }
-
-          states
-          (
-              reference
-              {
-                  <paramName1>  <paramValue1>;
-                  <paramName2>  <paramValue2>;
-                  ...
-
-                  zones
-                  (
-                      <zoneName1>
-                      {
-                          fuelFraction    ...;
-                          IV  ...;
-                          ...
-                      }
-                      <zoneName2>
-                      {
-                          ...
-                      }
-                      ...
-                  );
-              }
-              <stateName2>
-              {
-                  ...
-              }
-              ...
-          );
+          <paramName1>    <law1>;
+          <paramName2>    <law2>;
       }
+
+      states
+      (
+          reference
+          {
+              <paramName1>  <paramValue1>;
+              <paramName2>  <paramValue2>;
+              ...
+
+              zones
+              (
+                  <zoneName1>
+                  {
+                      fuelFraction    ...;
+                      IV  ...;
+                      ...
+                  }
+                  <zoneName2>
+                  {
+                      ...
+                  }
+                  ...
+              );
+          }
+          <stateName2>
+          {
+              ...
+          }
+          ...
+      );

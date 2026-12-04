@@ -51,10 +51,14 @@ Description
     externalSourceNeutronics, liquidFuel; default false each),
     constant/<region>/externalSource (externalSourceModulationTimeProfile;
     optional) and <time>/uniform/reactorState (keff, power; default 1 each;
-    written). reactorState belongs to the case (registered on Time), so a
-    case has one neutronics region: the constructor of a second one stops
-    with FatalError. The regionsDict entries meshDeformation and mappings
-    are read at every call of deformMesh() and correctBaffleLessFields().
+    written). Keywords that no code reads give a warning at construction:
+    model (neutronicsProperties), isExternalSource and
+    externalSourceModulationNameFromFMU (externalSource), ROMAcceleration
+    true (neutronTransport of fvSolution). reactorState belongs to the case
+    (registered on Time), so a case has one neutronics region: the
+    constructor of a second one stops with FatalError. The regionsDict
+    entries meshDeformation and mappings are read at every call of
+    deformMesh() and correctBaffleLessFields().
 
     Fields, registered on the mesh of the neutronics region:
     \table
@@ -274,6 +278,15 @@ protected:
         {
             return *liquidFuelTransport_;
         }
+
+        //- Warn, once at construction, when dict holds the keyword key,
+        //  which no code reads; instead says what to use
+        static void warnUnreadKeyword
+        (
+            const dictionary& dict,
+            const word& key,
+            const string& instead
+        );
 
 
 public:

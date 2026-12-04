@@ -109,36 +109,6 @@ class diffusionNeutronics
 :
     public spatialNeutronics
 {
-    // Private Data Types
-
-        //- State of the intra-step Aitken extrapolation of the inner
-        //  iterations (diffusion/include/aitkenAcceleration.H), reset at
-        //  every call of correctPhysics()
-        struct aitkenState
-        {
-            //- Inner iterations since the last extrapolation (0 to 2)
-            label counter = 0;
-
-            //- Extrapolations done in this call
-            label no = 0;
-
-            //- Whether the last three integrals allow an extrapolation
-            bool yesNo = true;
-
-            //- Volume integral of fluxStar<g> [m/s] per group, first of
-            //  three consecutive inner iterations
-            scalarList i0;
-
-            //- Volume integral of fluxStar<g> [m/s] per group, second of
-            //  three consecutive inner iterations
-            scalarList i1;
-
-            //- Volume integral of fluxStar<g> [m/s] per group, third of
-            //  three consecutive inner iterations
-            scalarList i2;
-        };
-
-
     // Private Data
 
         //- Template of externalSourceFlux_ "defaultExternalSourceFlux"
@@ -196,7 +166,9 @@ class diffusionNeutronics
         ) const override;
 
         //- Integral predictor of the fluxes, at every call in transient
-        //  mode (diffusion/include/integralPredictor.H)
+        //  mode: the current fluxes scaled to the integral that a neutron
+        //  balance of the region predicts
+        //  (diffusion/include/integralPredictor.H)
         virtual void integralPredictor() override;
 
         //- Implicit predictor of the fluxes, at every call in transient

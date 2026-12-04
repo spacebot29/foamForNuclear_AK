@@ -117,23 +117,27 @@ it. All entries are optional.
      - bool
      - ``false``
      - diffusion, SP3
-     - before the sweeps, rescales the fluxes with an integral neutron balance
-       of the whole region (transient only)
+     - before the sweeps, rescales the fluxes so that their integral over the
+       region is that predicted by an integral neutron balance (transient
+       only; SP3: balance of the scalar fluxes, both moments rescaled; not
+       with ``albedoSP3`` boundaries, see :ref:`limitations
+       <userguide_neutronics_limitations>`)
    * - ``implicitPredictor``
      - bool
      - ``false``
      - diffusion, SP3
      - before the sweeps, solves in each cell the coupled group balance with
-       the leakage of the previous iterate (transient only; the log says it is
-       not tested for SP3)
+       the leakage of the previous iterate (transient only; SP3 transients
+       diverge with it, see :ref:`limitations
+       <userguide_neutronics_limitations>`)
    * - ``aitkenAcceleration``
      - bool
      - ``false``
-     - diffusion
+     - diffusion, SP3
      - Aitken extrapolation of the group flux integrals over three successive
        sweeps, applied when the ratio of successive changes is below 0.975
-       (transient only). SP3 ignores it and prints a warning at the first time
-       step.
+       (transient only). SP3 extrapolates the integrals of the zeroth moments
+       and scales both moments of the group.
    * - ``aitkenAccelerationEigenvalue``
      - bool
      - ``false``
@@ -155,7 +159,8 @@ it. All entries are optional.
 
 In eigenvalue mode each call makes one sweep, whatever these values.
 ``integralPredictor``, ``implicitPredictor`` and ``aitkenAcceleration`` have
-no effect there. ``ROMAcceleration``, written by the Python API, is not read.
+no effect there. ``ROMAcceleration``, written by the Python API, is not read
+(``true`` gives a warning at start-up).
 SN is not accelerated in transient mode: in a 5-step SN transient of
 ``3D_SmallESFR`` with ``neutronIterationResidual 1e-6``, every time step
 stopped at the limit of 50 sweeps with a residual between
@@ -180,10 +185,7 @@ Example (tutorial ``reactorCases/3D_SmallESFR``):
    per sweep, and the residual passed to a coupling loop is that of the second
    solve. In ``2D_externalSourceDiffusion`` the second solves took 52,544 of
    the 104,464 linear-solver iterations (50 %); in eigenvalue cases they mostly
-   take 0 iterations (0 to 3 % of the total). The integral predictor rescales
-   with the flux integral of the previous time step, which is wrong from the
-   second call of a time step on (coupling loops); in SP3 it also uses the
-   diffusion relation between flux and moments.
+   take 0 iterations (0 to 3 % of the total).
 
 -------------------------------------------------------------------------------
 

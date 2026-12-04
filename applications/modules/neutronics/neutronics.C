@@ -66,6 +66,23 @@ void Foam::solvers::neutronics::createLiquidFuelTransport
 }
 
 
+void Foam::solvers::neutronics::warnUnreadKeyword
+(
+    const dictionary& dict,
+    const word& key,
+    const string& instead
+)
+{
+    if (dict.found(key, keyType::LITERAL))
+    {
+        WarningInFunction
+            << key << " in " << dict.relativeName().c_str()
+            << " is read by no solver: " << instead.c_str()
+            << ". Delete the entry" << endl;
+    }
+}
+
+
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 Foam::solvers::neutronics::neutronics
@@ -318,6 +335,54 @@ Foam::solvers::neutronics::neutronics
         << "Is eigenvalue calc : " << eigenvalueNeutronics_ << nl
         << "Is external source calc : " << externalSourceNeutronics_
         << endl;
+
+    // Keywords of the tutorials and of older documentation that no code
+    // reads
+    warnUnreadKeyword
+    (
+        *this,
+        "model",
+        "the solver of the region is selected in system/regionsDict"
+        " (regionSolvers)"
+    );
+    warnUnreadKeyword
+    (
+        externalSource_,
+        "isExternalSource",
+        string
+        (
+            "the external source is switched on by externalSourceNeutronics"
+            " in neutronicsProperties (now "
+        )
+      + Switch::name(externalSourceNeutronics_) + ")"
+    );
+    warnUnreadKeyword
+    (
+        externalSource_,
+        "externalSourceModulationNameFromFMU",
+        "a value from an FMU reaches the modulation of the source through"
+        " externalSourceModulationTimeProfile { type fmi; nameFromFMU"
+        " <name>; }"
+    );
+
+    // ROMAcceleration false, written by the Python API and many tutorials,
+    // has the effect it names
+    const dictionary* neutronTransportPtr =
+        mesh_.solutionDict().findDict("neutronTransport");
+
+    if
+    (
+        neutronTransportPtr
+     && neutronTransportPtr->getOrDefault<bool>("ROMAcceleration", false)
+    )
+    {
+        warnUnreadKeyword
+        (
+            *neutronTransportPtr,
+            "ROMAcceleration",
+            "no solver has a reduced-order acceleration"
+        );
+    }
 }
 
 
