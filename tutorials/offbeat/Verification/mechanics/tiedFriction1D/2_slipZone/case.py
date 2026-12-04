@@ -3,7 +3,7 @@
 # the stack, over a length that grows with the heating.
 from makeCase import Rod, uniformRamp
 
-NAME = "slipZone"
+NAME = "2_slipZone"
 SLICES = [5, 10, 20, 40]
 NSTEPS = 10             # heating steps (after one flat step)
 # Same case with other relaxation: the result must not depend on it

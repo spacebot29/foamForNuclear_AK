@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 540" font-family="Helvetica, Arial, sans-serif">
 <rect width="900" height="540" fill="white"/>
-<text x="450" y="28" font-size="18" text-anchor="middle" fill="#000" font-weight="bold">V5: tied friction, mismatch in the lower half only</text>
+<text x="450" y="28" font-size="18" text-anchor="middle" fill="#000" font-weight="bold">Tied friction: mismatch in the lower half only</text>
 <rect x="200" y="70" width="120" height="330" fill="#e6c97a" stroke="#333"/>
 <rect x="324" y="70" width="30" height="330" fill="#8fb3d9" stroke="#333"/>
 <rect x="200" y="400" width="154" height="30" fill="#c4c4c4" stroke="#333"/>

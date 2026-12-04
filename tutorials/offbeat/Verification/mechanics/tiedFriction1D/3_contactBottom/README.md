@@ -1,12 +1,12 @@
 # Tied friction: contact over the lower half of the stack
 
-Third case of the verification of the axial friction in the 1.5D `modifiedPlaneStrain` approach
+Verification of the axial friction in the 1.5D `modifiedPlaneStrain` approach
 (`frictionModel tied`, see [the overview](../README.md)). Same rod and materials as
-[fullStick](../fullStick/README.md), but with a gap of 5 µm, which stays open under the 15 MPa coolant pressure at
+[fullStick](../1_fullStick/README.md), but with a gap of 5 µm, which stays open under the 15 MPa coolant pressure at
 293 K. The clad and the lower half of the fuel are heated from 293 K to 593 K, the upper half of the fuel only to
 443 K (one flat step, then 10 steps). The lower half of the fuel expands more than the clad and closes the gap in
 the first heating step (30 K); the upper half stays cooler and its gap stays open (1.4 µm at the end).
-\( \mu = 0.15 \); 4, 10, 20 and 40 slices (an even number, so that the contact zone ends at a slice face).
+$\mu = 0.15$; 4, 10, 20 and 40 slices (an even number, so that the contact zone ends at a slice face).
 
 The case checks that friction acts only where fuel and clad touch: from the top of the stack the friction force
 must stay zero through the open slices, although their stick value is not zero (the cooler fuel is shorter than
@@ -19,12 +19,12 @@ the clad there), and build up only in the contact zone.
 
 ## Expected result
 
-Coulomb friction with the stack standing on the bottom plug: in the open upper half \( T = 0 \). The contact zone
-(0 to 50 mm) behaves like the rod of [slipZone](../slipZone/README.md) with its top at 50 mm: a slip zone from
-the top of the contact zone downwards, in which \( T \) changes by the capacity per metre
-\( q = \mu \, p \, 2 \pi R_f \), and a stuck part below with the stick value. The open part above does not change
+Coulomb friction with the stack standing on the bottom plug: in the open upper half $T = 0$. The contact zone
+(0 to 50 mm) behaves like the rod of [slipZone](../2_slipZone/README.md) with its top at 50 mm: a slip zone from
+the top of the contact zone downwards, in which $T$ changes by the capacity per metre
+$q = \mu \, p \, 2 \pi R_f$, and a stuck part below with the stick value. The open part above does not change
 this, because it lies above the contact zone (the fuel there is carried along by the contact zone, it does not
-push on it). The contact pressure grows from 1 MPa (first contact) to 14.2 MPa (\( q \) = 55 kN/m at 593 K), so
+push on it). The contact pressure grows from 1 MPa (first contact) to 14.2 MPa ($q$ = 55 kN/m at 593 K), so
 the force also depends on the loading history; the reference is the exact Coulomb solution step by step
 (`frictionReference.py`) with the contact pressure and the gap of the run.
 

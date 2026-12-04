@@ -25,7 +25,7 @@ where T = 0). Where the change is below that limit the fuel does not move
 This is the minimum of sum 1/2*h_j*C_j*(T_j - S_j)^2 under the limits;
 coulomb_exact() solves it exactly.
 
-sweep_offbeat() is a simpler top-down sweep that judges each face by the slices
+topDownSweep() is a simpler top-down sweep that judges each face by the slices
 above it only, for comparison: it is the Coulomb solution only where the
 contact pressure does not fall. The C++ code (rheologyByMaterial.C,
 coulombFrictionForce) solves the same problem as coulomb_exact().
@@ -163,7 +163,7 @@ def slip(T, S, w):
     return np.cumsum(hm[::-1])[::-1]
 
 
-def sweep_offbeat(S, c, U=None):
+def topDownSweep(S, c, U=None):
     """Top-down sweep: T follows the stick value, with the
     change between neighbouring centres limited by the capacity."""
     S = np.asarray(S, dtype=float)
@@ -210,7 +210,7 @@ class History:
         if self.method == "exact":
             self.T = coulomb_exact(SInc, w, c, U)
         else:
-            self.T = sweep_offbeat(SInc, c, U)
+            self.T = topDownSweep(SInc, c, U)
 
         self.mismatch = C*(self.T - S)
         self.slip = slip(self.T, SInc, w)
@@ -390,7 +390,7 @@ def selfTest():
     report("slip zone vs closed form (N = 2000)",
            np.max(np.abs(T - slipZone(z, S1, q, L)))/abs(S1), 1e-10)
     report("slip zone: sweep = exact",
-           np.max(np.abs(T - sweep_offbeat(np.full(N, S1),
+           np.max(np.abs(T - topDownSweep(np.full(N, S1),
                                            segment_capacity(cap))))/abs(S1),
            1e-10)
 
@@ -413,7 +413,7 @@ def selfTest():
     # 4. Mismatch only in the lower half: exact vs closed form, sweep differs
     SStep = np.where(z < 0.5*L, S1, 0.0)
     T = coulomb_exact(SStep, h*C, segment_capacity(cap))
-    TS = sweep_offbeat(SStep, segment_capacity(cap))
+    TS = topDownSweep(SStep, segment_capacity(cap))
     report("mismatch step vs closed form (error ~ slice height)",
            np.max(np.abs(T - mismatchStep(z, S1, q, L, 0.5*L)))/abs(S1), 2e-3)
     report("mismatch step: sweep vs its closed form",
@@ -440,7 +440,7 @@ def selfTest():
     TRef, b = openBottom(z, S2, q, L, 0.5*L)
     report("open bottom vs closed form (error ~ slice height)",
            np.max(np.abs(T - TRef))/S2, 2e-3)
-    TS = sweep_offbeat(SOpen, segment_capacity(capOpen))
+    TS = topDownSweep(SOpen, segment_capacity(capOpen))
     print("    open bottom: Coulomb slip length %.1f mm, max T %.0f N; "
           "sweep max T %.1f N" % (1e3*b, np.max(T), np.max(TS)))
 

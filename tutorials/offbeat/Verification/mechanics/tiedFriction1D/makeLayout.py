@@ -197,7 +197,6 @@ MATERIALS = [
 ]
 
 COMMON = [
-    "N = 5, 10, 20 equal slices (V2 also 40)",
     "Fuel UO2: E = 200 GPa, nu = 0, alpha = 10e-6 1/K",
     "Clad Zircaloy: E = 100 GPa, nu = 0, alpha = 6e-6",
     "p_cool = 15 MPa on the clad outside",
@@ -217,15 +216,15 @@ CYCLE = [
 ]
 
 CASES = {
-    "fullStick": ("V1: tied friction, full stick and no friction",
-                  COMMON + ["mu = 10 (stuck) and mu = 0 (no friction)",
+    "1_fullStick": ("Tied friction: full stick and no friction",
+                  ["N = 5, 10, 20 equal slices"] + COMMON + ["mu = 10 (stuck) and mu = 0 (no friction)",
                             "Reference: T = stick value, closed form"],
                   "stick", {}),
-    "slipZone": ("V2: tied friction, slip zone at the top of the stack",
-                 COMMON + ["mu = 0.07: slip over about 40 mm at 593 K",
+    "2_slipZone": ("Tied friction: slip zone at the top of the stack",
+                 ["N = 5, 10, 20, 40 equal slices"] + COMMON + ["mu = 0.07: slip over about 40 mm at 593 K",
                            "Reference: exact Coulomb solution"],
                  "ramp", {}),
-    "contactBottom": ("V3a: tied friction, contact over the lower half only",
+    "3_contactBottom": ("Tied friction: contact over the lower half only",
                       ["N = 4, 10, 20 equal slices"] + MATERIALS + [
                           "p_cool = 15 MPa, gap 5 um (open at 293 K)",
                           "Clad and lower half of the fuel: 293 -> 593 K",
@@ -234,13 +233,13 @@ CASES = {
                           "mu = 0.15",
                           "Reference: exact Coulomb solution"],
                       "contactBottom", {"openTop": True}),
-    "loadUnload": ("V4: tied friction, heating and cooling (Masing)",
+    "5_loadUnload": ("Tied friction: heating and cooling (Masing)",
                    ["N = 5, 10, 20, 40 equal slices"] + MATERIALS + CYCLE + [
                        "Spring preload 1 kN (applied with the gap open)",
                        "p_cool: holds p = 14.5 MPa, or 15 MPa constant",
                        "Reference: exact Coulomb solution"],
                    "masing", {"spring": "1 kN"}),
-    "openBottom": ("V3b: tied friction, gap open over the lower half",
+    "4_openBottom": ("Tied friction: gap open over the lower half",
                    ["N = 4, 10, 20, 40 equal slices"] + MATERIALS + [
                        "Gap 5 um; steps 1-2 without p_cool (gap open),",
                        "step 2: upper fuel and clad to 443 K,",
@@ -249,7 +248,7 @@ CASES = {
                        "Spring preload 2 kN, mu = 0.3",
                        "Reference: exact Coulomb solution"],
                    "openBottom", {"openBottom": True, "spring": "2 kN"}),
-    "mismatchStep": ("V5: tied friction, mismatch in the lower half only",
+    "6_mismatchStep": ("Tied friction: mismatch in the lower half only",
                      ["N = 4, 10, 20, 40 equal slices"] + MATERIALS + [
                          "p_cool = 15 MPa, gap 1 um (closed everywhere)",
                          "Lower half, fuel and clad: 293 -> 443 K",
@@ -257,7 +256,7 @@ CASES = {
                          "(one flat step, then 10 steps), mu = 0.07",
                          "Reference: exact Coulomb solution"],
                      "mismatchStep", {}),
-    "noTension": ("V6: tied friction, no tension in the pellet stack",
+    "7_noTension": ("Tied friction: no tension in the pellet stack",
                   ["N = 5, 10, 20, 40 equal slices"] + MATERIALS + CYCLE + [
                       "No spring; p_cool holds p = 14.5 MPa",
                       "fuelColumnTension false (default) and true",

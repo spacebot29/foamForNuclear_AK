@@ -3,7 +3,7 @@ cd ${0%/*} || exit 1    # Run from this directory
 
 STATUS=0
 
-for case in fullStick slipZone contactBottom openBottom loadUnload mismatchStep noTension
+for case in 1_fullStick 2_slipZone 3_contactBottom 4_openBottom 5_loadUnload 6_mismatchStep 7_noTension
 do
     echo "Running case tiedFriction1D/$case ..."
     (cd $case && ./Allrun)

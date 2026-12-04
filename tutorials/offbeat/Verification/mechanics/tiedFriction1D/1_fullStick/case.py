@@ -2,7 +2,7 @@
 # the fuel and the clad stay stuck, and with no friction at all.
 from makeCase import Rod, uniformRamp
 
-NAME = "fullStick"
+NAME = "1_fullStick"
 SLICES = [5, 10, 20]
 NSTEPS = 10             # heating steps (after one flat step)
 VARIANTS = {"mu10": {"mu": 10.0}, "mu0": {"mu": 0.0}}

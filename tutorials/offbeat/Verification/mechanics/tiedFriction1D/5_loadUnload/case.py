@@ -3,7 +3,7 @@
 # preload applied before the gap closes keeps the fuel column in compression.
 from makeCase import Rod, cycle, coolantForContact, openFirstStep
 
-NAME = "loadUnload"
+NAME = "5_loadUnload"
 SLICES = [5, 10, 20, 40]
 LEVELS = (1, 0, 1, 2, 0.5)  # temperature rise in units of 150 K
 P_CONTACT = 16e6            # held contact pressure (rigid Lame) [Pa]

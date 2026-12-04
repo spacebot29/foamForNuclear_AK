@@ -7,7 +7,7 @@
 # up (tension); a spring preload keeps the fuel column in compression.
 from makeCase import Rod, openFirstStep
 
-NAME = "openBottom"
+NAME = "4_openBottom"
 SLICES = [4, 10, 20, 40]   # even: the contact zone ends at a slice face
 NSTEPS = 10                # heating steps of the lower clad
 VARIANTS = {"mu0.3": {"mu": 0.3}}

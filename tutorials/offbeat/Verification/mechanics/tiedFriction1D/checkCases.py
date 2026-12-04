@@ -13,7 +13,7 @@ Measures (each slice, each time step):
   p    contact pressure of the run against the exact Lame solution for the
        overlap of the run (penalty contact)
 The friction force is also compared with a top-down sweep
-(frictionReference.sweep_offbeat, same loads), which judges each face by the
+(frictionReference.topDownSweep, same loads), which judges each face by the
 slices above it only: it shows where that simpler method would be off.
 """
 

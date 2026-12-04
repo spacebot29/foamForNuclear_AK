@@ -130,6 +130,29 @@ _MD_IMAGE = re.compile(r'(!\[[^\]]*\]\()([^)\s]+)(\))')
 _README_LINK = re.compile(r'(?<!!)(\[[^\]]*\]\()([^)\s]*README\.md)(\))')
 
 
+# Math in the READMEs written as \( .. \) and \[ .. \]: Markdown reads "\(" as
+# an escaped bracket, so Sphinx would show "( \mu )". MyST renders $..$ and
+# $$..$$ (dollarmath). Code blocks and inline code are left as they are.
+_MATH_OR_CODE = re.compile(
+    r'(?P<fence>^(?P<f>```|~~~).*?^(?P=f)[ \t]*$)'
+    r'|(?P<code>`[^`\n]+`)'
+    r'|\\\[(?P<display>(?:(?!\n[ \t]*\n).)*?)\\\]'
+    r'|\\\((?P<inline>(?:(?!\n[ \t]*\n).)*?)\\\)',
+    re.DOTALL | re.MULTILINE,
+)
+
+
+def _dollar_math(text: str) -> str:
+    def convert(m):
+        if m.group('display') is not None:
+            return '$$' + m.group('display') + '$$'
+        if m.group('inline') is not None:
+            return '$' + m.group('inline').strip() + '$'
+        return m.group(0)
+
+    return _MATH_OR_CODE.sub(convert, text)
+
+
 def _is_local(path: str) -> bool:
     return not re.match(r'^[a-z]+://', path) and not path.startswith('/')
 
@@ -312,7 +335,7 @@ def _process_case(
 
     if os.path.exists(readme_path):
         with open(readme_path, "r") as f:
-            readme_content = f.read()
+            readme_content = _dollar_math(f.read())
 
         write_if_changed(
             case_rst_path,
@@ -482,7 +505,7 @@ for section in sorted(os.listdir(tutorials_dir)):
                         continue
                     os.makedirs(os.path.dirname(page), exist_ok=True)
                     with open(os.path.join(case_dir, "README.md")) as f:
-                        text = f.read()
+                        text = _dollar_math(f.read())
                     write_if_changed(page, render(text, case_dir, page))
                     verif_files.add(os.path.abspath(page))
 

@@ -5,7 +5,7 @@
 # and the top of the stack stays stuck with T = 0.
 from makeCase import Rod
 
-NAME = "mismatchStep"
+NAME = "6_mismatchStep"
 SLICES = [4, 10, 20, 40]   # even: the step lies at a slice face
 NSTEPS = 10                # heating steps (after one flat step)
 VARIANTS = {"mu0.07": {"mu": 0.07}}

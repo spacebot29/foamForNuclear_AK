@@ -4,7 +4,7 @@
 # top), friction builds up only in the contact zone.
 from makeCase import Rod
 
-NAME = "contactBottom"
+NAME = "3_contactBottom"
 SLICES = [4, 10, 20, 40]   # even: the contact zone ends at a slice face
 NSTEPS = 10                # heating steps (after one flat step)
 VARIANTS = {"mu0.15": {"mu": 0.15}}
