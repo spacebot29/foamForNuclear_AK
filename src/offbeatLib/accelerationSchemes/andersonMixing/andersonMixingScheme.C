@@ -189,12 +189,23 @@ void andersonMixingScheme<Type>::accelerate()
         forAll(this->psi_, k)
         {
             volTypeField& psi = this->psi_[k];
-            psi = dimensioned<Type>("", psi.dimensions(), pTraits<Type>::zero);
+            Field<Type> mixed(psi.size(), Zero);
 
             forAll(b, i)
             {
-                psi += b[i]*((1-alpha_)*x_[i][k] + alpha_*x_[i+1][k]);
+                mixed +=
+                    b[i]*
+                    (
+                        (1 - alpha_)*x_[i][k].primitiveField()
+                      + alpha_*x_[i+1][k].primitiveField()
+                    );
             }
+
+            // Set the cell values only, then update the boundaries once: a
+            // whole-field assignment re-evaluates patches with a constraint
+            // override (e.g. implicit contact) at every partial sum
+            psi.primitiveFieldRef() = mixed;
+            psi.correctBoundaryConditions();
         }
 
         this->reset();

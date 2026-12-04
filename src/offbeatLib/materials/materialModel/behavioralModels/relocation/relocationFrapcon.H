@@ -106,6 +106,9 @@ class relocationFrapcon
         //- used since Frapcon 3.5 (on by default)
         Switch modifiedRelocationModel_;
 
+        //- No new relocation while the gap is closed
+        Switch stopAtGapClosure_;
+
     // Private Member Functions
 
         //- Disallow default bitwise copy construct

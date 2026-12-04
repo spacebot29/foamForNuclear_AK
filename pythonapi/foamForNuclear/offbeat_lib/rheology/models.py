@@ -66,6 +66,7 @@ def coolant_pressure_profile(value):
 class ModifiedPlaneStrain(Standard):
     modifiedPlaneStrain: bool = True
     precisionSpring: float | int = 1e-6
+    maxIterSpring: int = 10000
     springModulus: float | int = 3500.0
     coolantPressureList: list | Table | OffbeatTimeProfile | None = field(
         default=None,
@@ -73,5 +74,9 @@ class ModifiedPlaneStrain(Standard):
     )
     penaltyFriction: float | int = 0.001
     frictionCoefficient: float | int = 0.0
+    frictionModel: str = "penalty"
     frictionSaturationPressure: float | int = 1e6
     relax: float | int = 1.0
+    frictionTolerance: float | int = 1e-3
+    stickRelaxation: bool = False
+    fuelColumnTension: bool = False

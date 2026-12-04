@@ -228,7 +228,17 @@ Foam::fuelRodGapFalconFvPatchScalarField::hGap() const
         }
     }
 
-    hGap_ = relax_*(hGas + hRad + hContact) + (1 - relax_)*hGap_;
+    const scalarField hNew((hGas + hRad + hContact));
+
+    // Relaxed against the last value; the first update without a stored or
+    // given value takes the computed conductance
+    forAll(hGap_, i)
+    {
+        hGap_[i] =
+            hGap_[i] > 0
+          ? relax_*hNew[i] + (1 - relax_)*hGap_[i]
+          : hNew[i];
+    }
 
     return (hGap_);
 }
@@ -288,9 +298,11 @@ fuelRodGapFalconFvPatchScalarField
     gapGasModelName_(dict.lookupOrDefault<word>("gapGasModel", "gapGas")),
     relax_(dict.lookupOrDefault<scalar>("relax", 1.0))
 {
-    if( dict.found("alpha") )
+    // Conductance of this side at the last update (restart), read by
+    // resistiveGap as hGap (or the deprecated alpha)
+    if (dict.found("hGap") || dict.found("alpha"))
     {
-        alpha_gap_ = scalarField("alpha", dict, p.size());
+        hGap_ = alpha();
     }
 }
 
@@ -393,18 +405,22 @@ void Foam::fuelRodGapFalconFvPatchScalarField::updateCoeffs()
 
 void Foam::fuelRodGapFalconFvPatchScalarField::write(Ostream& os) const
 {
-    resistiveGapFvPatchScalarField::write(os);
+    // hGap is the conductance of this side: the interface value (hGap
+    // field) is recomputed from both sides
+    temperatureCoupledFvPatchScalarField::write(os);
 
 #ifdef OPENFOAMFOUNDATION
     writeEntryIfDifferent<word>(os, "emissivity", "emissivity", emissivityName_);
     writeEntryIfDifferent<word>(os, "gapGasModel", "gapGas", gapGasModelName_);
     writeEntry(os, "roughness", R_);
     writeEntryIfDifferent<scalar>(os, "relax", 1, relax_);
+    writeEntry(os, "hGap", hGap_);
 #elif OPENFOAMESI
     os.writeEntryIfDifferent<word>("emissivity", "emissivity", emissivityName_);
     os.writeEntryIfDifferent<word>("gapGasModel", "gapGas", gapGasModelName_);
     R_.writeEntry("roughness", os);
     os.writeEntryIfDifferent<scalar>("relax", 1, relax_);
+    hGap_.writeEntry("hGap", os);
 #endif
 }
 

@@ -54,6 +54,17 @@ options:
     description: |
       Relaxation factor applied to the recovery contribution.
 
+  - key: stopAtGapClosure
+    type: bool
+    required: false
+    default: false
+    description: |
+      If true, the relocation grows only until the pellet touches the
+      cladding, and no new relocation is added while the gap is closed; it
+      grows again if the gap reopens. This is the FALCON implementation of
+      the ESCORE model (FALCON MOD01 theory manual, Sec. 5.1.5.2). Use with
+      recoveryFraction 0.
+
   - key: outerPatch
     type: str
     required: true
@@ -92,6 +103,7 @@ usage:
 
                   recoveryFraction 0.0;
                   relaxRecovery 1.0;
+                  stopAtGapClosure false;
 
                   outerPatch "fuelOuter";
 

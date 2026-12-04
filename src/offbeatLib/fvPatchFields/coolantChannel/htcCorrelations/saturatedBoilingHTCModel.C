@@ -25,6 +25,7 @@ License
 
 #include "saturatedBoilingHTCModel.H"
 #include "IF97.H"
+#include "filmTemperature.H"
 #include "error.H"
 
 namespace Foam
@@ -72,7 +73,7 @@ scalar saturatedBoilingHTCModel::compute
 {
     const scalar g = 9.80665;
     const scalar Tsat = IF97::Tsat97(p);
-    const scalar Tfilm = 0.5*(T0 + Tw);
+    const scalar Tfilm = filmTemperature(T0, Tw, p);
     const scalar tempQ = max(Q, 0.0);
 
     scalar hSB = hSP;

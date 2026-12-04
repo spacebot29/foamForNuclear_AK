@@ -41,6 +41,21 @@ options:
     description: |
       Hydrogen concentration in the rim region (wppm), used when
       `rimThicknessReductionFactor` is enabled.
+  - key: transitionTemperature
+    type: scalar
+    required: false
+    default: 450
+    description: |
+      Temperature (K) of the hydride embrittlement transition in the gamma function of the
+      hydrogen factor f2. 450 K follows Reymond et al. (2024), where the solubility limit is close
+      to 10 wppm; the original Jernkvist et al. (2004) value is 298 K.
+  - key: transitionWidth
+    type: scalar
+    required: false
+    default: 50
+    description: |
+      Width (K) of the hydride embrittlement transition in the gamma function. 50 K follows
+      Reymond et al. (2024); the original Jernkvist et al. (2004) value is 8.5 K.
 
 usage:
   - comment: |
@@ -50,11 +65,11 @@ usage:
       {
           cladding
           {
-              type Zircaloy;
+              material Zircaloy;
 
-              failureModel
+              failure
               {
-                  type                    ZircaloyRIAJernkvistModified;
+                  type                    ZircaloyRiaJernkvistModified;
 
                   phi                     1.0;
                   meanHydrogenConcentration 400;
@@ -72,11 +87,11 @@ usage:
         {
             cladding
             {
-                type Zircaloy;
+                material Zircaloy;
 
-                failureModel
+                failure
                 {
-                    type                    ZircaloyRIAJernkvistModified;
+                    type                    ZircaloyRiaJernkvistModified;
 
                     phi                     1.0;
                     meanHydrogenConcentration 400;

@@ -33,7 +33,12 @@ Description
     The bulk coolant temperature is always prescribed as a time/axial table
     (enthalpyModel is disabled). Four boiling regimes are modelled:
     pre-crisis heat conduction, vaporising, transition boiling (Bessiron
-    exponential), and natural convection after liquid re-contact.
+    exponential), and natural convection after liquid re-contact. After the
+    crisis the heat flux is linearised around the current wall temperature,
+    so its slope enters the temperature equation (Newton update, no
+    relaxation). While vaporising the wall is fixed at TCHF; the switch
+    from conduction is decided from the solid side, so Tw is continuous
+    across it. relax acts on the pre-pulse and conduction branches only.
 
     \par Documentation
         See coolantChannelRIAfvPatchScalarField.yaml for full options reference.
@@ -84,7 +89,12 @@ private:
         //- Mixed BC coefficient
         scalarField alpha_;
 
-        //- Relaxation factor for HTC update
+        //- Reference temperature of the mixed BC: T0 (pre-pulse,
+        //  conduction), TCHF (vaporising), intercept of the linearised
+        //  heat flux post-crisis
+        scalarField Tref_;
+
+        //- Relaxation factor for the pre-pulse and conduction HTC update
         scalar relax_;
 
         //- Auxiliary time marker used to control time-advance updates
@@ -201,6 +211,18 @@ private:
             const scalar qFilmLeid,
             const scalar qFilmDeriv,
             const scalar lDT_CHF
+        ) const;
+
+        //- Post-crisis wall heat flux [W/m²] of face faceI at wall
+        //  temperature Tw: transition/film boiling, Tsat-TCHF bridge or
+        //  natural convection
+        scalar postCrisisHeatFlux
+        (
+            const label faceI,
+            const scalar Tw,
+            const scalar T0,
+            const scalar p,
+            const scalar plateHeight
         ) const;
 
 

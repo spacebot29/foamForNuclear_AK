@@ -42,23 +42,22 @@ void InterGranularBubbleEvolution( )
     // where C = sqrt(Xenon_volume_in_the_lattice / (pi * grain_boundary_thickness))
   {
     Intergranular_bubble_radius[0] = 1.46e-10*sqrt(Intergranular_atoms_per_bubble[1])/sin(semidihedral_angle);
-    Intergranular_bubble_area[0] = Pi*pow(Intergranular_bubble_radius[1]*sin(semidihedral_angle), 2);
+    Intergranular_bubble_area[0] = Pi*pow(Intergranular_bubble_radius[0]*sin(semidihedral_angle), 2);
   }
 
   if (Intergranular_atoms_per_bubble[1] > 0.0)
   {
-    //TO DO: here should be Temperature[1]
-    const double vacancy_diffusion_coefficient = GrainBoundaryVacancyDiffusionCoefficient(Temperature[0]);
+    const double vacancy_diffusion_coefficient = GrainBoundaryVacancyDiffusionCoefficient(Temperature[1]);
     Intergranular_fractional_coverage[0] = (std::max(Intergranular_bubble_concentration[0], 1e-150)) * Intergranular_bubble_area[0];
     const double sink_strength = -0.25*((3.0-Intergranular_fractional_coverage[0])*(1.0-Intergranular_fractional_coverage[0])+2.0*log(std::max(Intergranular_fractional_coverage[0], 1e-150))); // (/)
 
 
     const double volume_flow_rate = 2.0*Pi*grain_boundary_thickness*vacancy_diffusion_coefficient/sink_strength; // (m3)
     const double growth_rate = volume_flow_rate * Intergranular_atoms_per_bubble[1] / Vacancy_volume;
-    //TO DO: here should be Hydrostaticstress[1]
+    // Start-of-step stress: the end-of-step value comes from InputInterpolation, which clips negative (compressive) values to 1e-15
     const double equilibrium_pressure = 2.0 * Surface_tension / Intergranular_bubble_radius[0] - Hydrostaticstress[0]*M_1;
 
-    const double equilibrium_term = - volume_flow_rate * equilibrium_pressure / (Cons_bolt * Temperature[0]);
+    const double equilibrium_term = - volume_flow_rate * equilibrium_pressure / (Cons_bolt * Temperature[1]);
     Intergranular_vacancies_per_bubble[1] = Solver::LimitedGrowth(Intergranular_vacancies_per_bubble[0], growth_rate, equilibrium_term, dTime_s);
   }
   else

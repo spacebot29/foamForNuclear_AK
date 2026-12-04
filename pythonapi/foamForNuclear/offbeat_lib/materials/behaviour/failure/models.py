@@ -249,6 +249,16 @@ class ZircaloyRiaJernkvistModified(Failure):
         Hydrogen concentration in the rim region (wppm), used when
         `rimThicknessReductionFactor` is enabled.
         (required: False)
+
+    transitionTemperature : scalar
+        Temperature (K) of the hydride embrittlement transition in the gamma function of the
+        hydrogen factor f2 (Reymond et al. 2024: 450 K; original Jernkvist et al. 2004: 298 K).
+        (default: 450; required: False)
+
+    transitionWidth : scalar
+        Width (K) of the hydride embrittlement transition in the gamma function
+        (Reymond et al. 2024: 50 K; original Jernkvist et al. 2004: 8.5 K).
+        (default: 50; required: False)
     """
     TYPE: ClassVar[str] = 'ZircaloyRiaJernkvistModified'
     phi: float | int
@@ -257,3 +267,5 @@ class ZircaloyRiaJernkvistModified(Failure):
     rimThickness: float | int | None = None
     cladOuterRadius: float | int | None = None
     rimHydrogenConcentration: float | int | None = None
+    transitionTemperature: float | int = 450
+    transitionWidth: float | int = 50

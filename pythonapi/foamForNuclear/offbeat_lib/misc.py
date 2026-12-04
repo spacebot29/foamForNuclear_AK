@@ -45,6 +45,32 @@ class ByListElementTransportSolver(ElementTransportSolver):
 # Stress Analysis
 
 @ffn_define
+class AndersonMixing(FoamForNuclearDict):
+    """
+    Anderson mixing of the inner displacement loop (``accelerationScheme`` of
+    ``stressAnalysis``)
+
+    See andersonMixingScheme.yaml for the options reference.
+
+    Parameters
+    ----------
+    order : int
+        Number of previous iterates in the combination
+    type : str
+        andersonMixing
+    alpha : float
+        Blending coefficient of the mixed update
+    diagonalFactor : float
+        Relative increase of the diagonal of the least-squares matrix
+    """
+
+    order: int
+    type: str = "andersonMixing"
+    alpha: float = 1.0
+    diagonalFactor: float = 1e-4
+
+
+@ffn_define
 class StressAnalysis(FoamForNuclearDict):
     """
     StressAnalysis object
@@ -54,6 +80,7 @@ class StressAnalysis(FoamForNuclearDict):
     nCorrectors : int | dict[str, int]
     maxOuterIter : int
     referencePairs : List | list | np.ndarray
+    accelerationScheme : AndersonMixing | None
     removeRigidRotation : bool
         Remove the mean rigid rotation after each solve (small strain, 2D
         planar or 3D only; error on wedge and 1D meshes).
@@ -68,6 +95,7 @@ class StressAnalysis(FoamForNuclearDict):
     nCorrectors: dict[str, int] | int = 1
     maxOuterIter: int = 100
     referencePairs: list | List = field(factory=list, converter=_to_List_tuple2_float)
+    accelerationScheme: AndersonMixing | None = None
     removeRigidRotation: bool | None = None
     D: list | List = field(default=attr.Factory(lambda self: List([1e-5, 1e-5, 1e-5]), takes_self=True), converter=_to_List_float)
     DD: list | List | None = field(default=None, converter=attr.converters.optional(_to_List_float))

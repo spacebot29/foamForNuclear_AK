@@ -47,6 +47,15 @@ options:
     description: |
       Activates the modified FRAPCON relocation formulation.
 
+  - key: stopAtGapClosure
+    type: bool
+    required: false
+    default: false
+    description: |
+      If true, the relocation grows only until the pellet touches the
+      cladding, and no new relocation is added while the gap is closed; it
+      grows again if the gap reopens. Use with recoveryFraction 0.
+
   - key: outerPatch
     type: str
     required: true
@@ -86,6 +95,7 @@ usage:
                   recoveryFraction 0.0;
                   relaxRecovery 1.0;
                   modifiedRelocationModel true;
+                  stopAtGapClosure false;
 
                   outerPatch "fuelOuter";
                   

@@ -25,5 +25,5 @@ class Constant(YieldStress):
 @ffn_define
 class FRAPTRAN(YieldStress):
     TYPE: ClassVar[str] = "Fraptran"
-    phi: float | int
-    CW: float | int 
+    CW: float | int
+    fastFluenceName: str = "fastFluence"

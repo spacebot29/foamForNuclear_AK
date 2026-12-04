@@ -25,7 +25,18 @@ void GasDiffusion( )
   double resolution_rate = ResolutionRate(Intragranular_bubble_radius[0], Fissionrate[0]);
 
   double trapping_rate = TrappingRate(diffusion_coefficient, Intragranular_bubble_radius[0], Intragranular_bubble_concentration[0]);
-  double equilibrium_fraction(resolution_rate / (resolution_rate + trapping_rate));
+  const double exchange_rate(resolution_rate + trapping_rate);
+  const double equilibrium_fraction(exchange_rate > 0.0 ? resolution_rate/exchange_rate : 1.0);
+
+  // The dissolved fraction relaxes to equilibrium at the exchange rate; without
+  // fission and at low temperature the rate vanishes and the gas stays put
+  double solution_fraction(equilibrium_fraction);
+  if (Gas_grain[0] > 0.0)
+  {
+    const double fraction_old = Gas_grain_solution[0]/Gas_grain[0];
+    solution_fraction +=
+      (fraction_old - equilibrium_fraction)*exp(-exchange_rate*dTime_s);
+  }
 
   switch(igas_effective_coefficient)
   {
@@ -70,8 +81,8 @@ void GasDiffusion( )
       break;
   }
 
-  Gas_grain_solution[1] = Gas_grain[1] * equilibrium_fraction;
-  Gas_grain_bubbles[1] = Gas_grain[1] * (1.0 - equilibrium_fraction);
+  Gas_grain_solution[1] = Gas_grain[1] * solution_fraction;
+  Gas_grain_bubbles[1] = Gas_grain[1] * (1.0 - solution_fraction);
 
   Gas_boundary[1] = Gas_produced[1] - Gas_grain[1] - Gas_released[1];
 

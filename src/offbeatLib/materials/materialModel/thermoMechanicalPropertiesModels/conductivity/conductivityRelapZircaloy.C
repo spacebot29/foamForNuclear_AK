@@ -37,6 +37,13 @@ namespace Foam
         conductivityRelapZircaloy, 
         dictionary
     );
+    addNamedToRunTimeSelectionTable
+    (
+        conductivityModel,
+        conductivityRelapZircaloy,
+        dictionary,
+        ZircaloyMatpro
+    );
 }
 
 // * * * * * * * * * * * * * Static Member Functions * * * * * * * * * * * * //

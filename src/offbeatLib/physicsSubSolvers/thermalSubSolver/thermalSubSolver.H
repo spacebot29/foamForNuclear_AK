@@ -114,6 +114,9 @@ protected:
         //- Switch to activate calculation of enthalpy
         Switch calculateEnthalpy_;
 
+        //- User time from which the enthalpy is counted (default: never reset)
+        scalar enthalpyResetTime_;
+
         //- Specific enthalpy [J/kg]
         autoPtr<volScalarField> enthalpy_;
 
@@ -135,7 +138,7 @@ protected:
         //- Compute heat flux at the boundary
         void calcHeatFlux(const surfaceScalarField& phi);
     
-        //- Compute heat flux at the boundary
+        //- Compute the specific enthalpy of the fuel materials
         void calcEnthalpy();
 
         //- Compute temperature gradient 

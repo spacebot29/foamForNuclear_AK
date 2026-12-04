@@ -1344,7 +1344,17 @@ Foam::mechanicsSubSolver::correctedGradD
     }
     else
     {
-        return fvc::grad(D, "grad(D" + D.name() + ")");
+        tmp<volTensorField> tGrad(fvc::grad(D, "grad(D" + D.name() + ")"));
+
+        // Force x-y gradient for 1.5D simulations, as in the implicit
+        // Laplacian: the slices are coupled only by the axial force balance
+        if (rheo_.modifiedPlaneStrain())
+        {
+            const tensor planeStrainTensor(1, 0, 0, 0, 1, 0, 0, 0, 0);
+            tGrad.ref() = (planeStrainTensor & (tGrad() & planeStrainTensor));
+        }
+
+        return tGrad;
     }
 }
 
@@ -1760,7 +1770,11 @@ Foam::mechanicsSubSolver::mechanicsSubSolver
 {
     // If the case is axisymmetric, disable solving in the out-of-plane
     checkWedges();
-    
+
+    // Old-time strain from the start (used by the modified plane strain).
+    // Created later inside a time step, it would hold strains of that step.
+    epsilon_.oldTime();
+
     if
     (
 #ifdef OPENFOAMFOUNDATION    

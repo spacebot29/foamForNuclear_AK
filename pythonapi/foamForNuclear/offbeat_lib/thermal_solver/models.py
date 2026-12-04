@@ -33,12 +33,21 @@ class ThermalSubSolver(FoamForNuclearDict):
 
     calculateEnthalpy : bool
         Activates the calculation of the enthalpy deposited in the fuel materials
-        (useful for RIA cases).
+        (useful for RIA cases): the specific enthalpy (J/kg) gained since the start
+        of the calculation or since `enthalpyResetTime`, written as the field
+        `enthalpy`. On a restart it continues from the value in the start folder.
         (default: False; required: False)
+
+    enthalpyResetTime : float
+        User time (s) from which the enthalpy is counted: it starts again from zero
+        in the time step that begins at or after this time, e.g. at the start of the
+        RIA pulse after a base irradiation. Without it the enthalpy is never reset.
+        (required: False)
     """
     TYPE: ClassVar[str] = 'constant'
     heatFluxSummary: bool = False
     calculateEnthalpy: bool = False
+    enthalpyResetTime: float | int | None = None
 
 Constant = ThermalSubSolver  # alias
 
@@ -67,8 +76,16 @@ class ReadTemperature(Constant):
 
     calculateEnthalpy : bool
         Activates the calculation of the enthalpy deposited in the fuel materials
-        (useful for RIA cases).
+        (useful for RIA cases): the specific enthalpy (J/kg) gained since the start
+        of the calculation or since `enthalpyResetTime`, written as the field
+        `enthalpy`. On a restart it continues from the value in the start folder.
         (default: False; required: False)
+
+    enthalpyResetTime : float
+        User time (s) from which the enthalpy is counted: it starts again from zero
+        in the time step that begins at or after this time, e.g. at the start of the
+        RIA pulse after a base irradiation. Without it the enthalpy is never reset.
+        (required: False)
     """
     TYPE: ClassVar[str] = 'readTemperature'
 
@@ -87,7 +104,15 @@ class SolidConduction(Constant):
 
     calculateEnthalpy : bool
         Activates the calculation of the enthalpy deposited in the fuel materials
-        (useful for RIA cases).
+        (useful for RIA cases): the specific enthalpy (J/kg) gained since the start
+        of the calculation or since `enthalpyResetTime`, written as the field
+        `enthalpy`. On a restart it continues from the value in the start folder.
         (default: False; required: False)
+
+    enthalpyResetTime : float
+        User time (s) from which the enthalpy is counted: it starts again from zero
+        in the time step that begins at or after this time, e.g. at the start of the
+        RIA pulse after a base irradiation. Without it the enthalpy is never reset.
+        (required: False)
     """
     TYPE: ClassVar[str] = 'solidConduction'

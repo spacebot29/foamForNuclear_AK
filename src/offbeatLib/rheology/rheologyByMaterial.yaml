@@ -64,6 +64,15 @@ options:
       Convergence criterion for the modified plane-strain spring loop.
       Only active when ``modifiedPlaneStrain`` is enabled.
 
+  - key: maxIterSpring
+    type: label
+    required: false
+    default: 10000
+    description: |
+      Maximum number of iterations of the modified plane-strain spring loop;
+      a warning is printed when it is reached. Only active when
+      ``modifiedPlaneStrain`` is enabled.
+
   - key: springModulus
     type: scalar
     required: false
@@ -85,30 +94,116 @@ options:
     required: false
     default: 0.0
     description: |
-      Friction coefficient for contact in the modified plane-strain model.
+      Coulomb friction coefficient at the fuel-clad interface in the
+      modified plane-strain model. The friction shear stress is limited to
+      frictionCoefficient*contact pressure. The axial force in a fuel or
+      clad slice includes the friction of all slices above it in the same
+      column (plus half of its own), so the result does not depend on the
+      slice height. A value of 0 disables friction.
+
+  - key: frictionModel
+    type: word
+    required: false
+    default: penalty
+    description: |
+      Fuel-clad friction model in the modified plane-strain model.
+      `penalty`: the friction force grows with the relative axial slip of
+      the slice, with stiffness penaltyFriction*shear modulus/slice height,
+      up to the Coulomb limit (return mapping when sliding).
+      `tied`: no relative axial slip of a fuel slice and the clad slice at
+      the same height while in contact, unless the Coulomb limit is
+      reached. The axial force moved from fuel to clad by friction is zero
+      at the top of the stack and changes between neighbouring slice
+      centres by at most the Coulomb capacity of the contact between them
+      (friction coefficient*contact pressure*area, summed over the faces of
+      the slice with a closed gap, gap width below zero; half of each slice
+      on either side of its centre). Coulomb friction is solved for the whole stack at once:
+      where the change is below the capacity the fuel does not move along
+      the clad, where it is at the capacity the fuel slides and friction
+      acts against the movement. The stack stands on the bottom plug, so the
+      fuel at a height moves with everything that slides below it; this
+      matters when the contact pressure falls (cooling with a closed gap),
+      where sliding can start below a part that holds. The slip length does
+      not depend on the slice height. Needs one clad slice at the height of
+      each fuel slice (clad-only slices such as the plenum carry no
+      friction). No penalty parameter.
+      Tested with the contact boundary condition implicitGapContact
+      (tiedFriction1D verification cases); with gapContact the iterations can
+      cycle (see stickRelaxation). The friction of the contact boundary
+      condition itself (its frictionCoefficient) stays 0 in 1.5D: the slices
+      solve no axial displacement field along the contact.
 
   - key: penaltyFriction
     type: scalar
     required: false
     default: 0.001
     description: |
-      Penalty parameter controlling the frictional contact stiffness in
-      the modified plane-strain model.
+      Penalty factor of the `penalty` friction model, scaling the shear
+      modulus to give the stick stiffness.
 
   - key: frictionSaturationPressure
     type: scalar
     required: false
     default: 1.0e6
     description: |
-      Contact pressure (Pa) at which the frictional force saturates in the
-      modified plane-strain model.
+      Contact pressure (Pa) below which the penalty stiffness of the
+      `penalty` friction model is ramped linearly from zero.
 
   - key: relax
     type: scalar
     required: false
     default: 1.0
     description: |
-      Relaxation factor for updates in the modified plane-strain model.
+      Relaxation factor for the spring, pressure and friction force updates
+      in the modified plane-strain model. With frictionModel `tied` it also
+      relaxes the axial strain of each slice; lower it (e.g. 0.1-0.5) if
+      the iterations oscillate when the gap closes.
+
+  - key: frictionTolerance
+    type: scalar
+    required: false
+    default: 1.0e-3
+    description: |
+      frictionModel `tied` only. When the contact of a slice closes and
+      opens from one iteration to the next, its friction capacity jumps
+      back and forth (the friction force changes the axial force, which
+      changes the radius through the Poisson effect and so the gap). The
+      capacity of such a slice is then relaxed, and the time step is
+      converged only when its change between iterations is below
+      frictionTolerance times the largest friction force or capacity of
+      the stack. Slices whose capacity does not jump are not relaxed.
+
+  - key: stickRelaxation
+    type: bool
+    required: false
+    default: false
+    description: |
+      frictionModel `tied` only. If true, the friction force of a slice that
+      swings back and forth between iterations (the axial force changes the
+      radial strains through the Poisson effect, which change the axial force
+      of the next iteration) is relaxed with an Aitken factor from its last
+      two changes; slices that converge in one direction are not relaxed. The
+      time step is converged only when the change still asked for is below
+      frictionTolerance times the largest friction force or capacity, so the
+      converged state does not depend on the relaxation. Needed with the
+      explicit contact gapContact on rods whose fuel keeps a Poisson ratio
+      (uncracked or smeared cracking); not needed with implicitGapContact.
+
+  - key: fuelColumnTension
+    type: bool
+    required: false
+    default: false
+    description: |
+      frictionModel `tied` only. If false, the fuel column is a stack of
+      pellets whose interfaces carry no tension: the friction transferred
+      from the cladding can bring the axial force of a fuel slice to zero
+      but not into tension, and the fuel slips beyond that. When the rod
+      cools down (shutdown, outage) the fuel shrinks axially about three
+      times more than the cladding; a stuck stack would otherwise be
+      pulled into tension, and the cladding into the matching axial
+      compression, which can exceed its yield stress. In a RIA pulse the
+      cladding shrinks back after the spike and would pull the stuck fuel
+      up. true only to reproduce old results.
 
   - key: coolantPressureList
     type: dict
@@ -190,9 +285,13 @@ usage:
 
           // Contact friction at the cladding–pellet interface (optional)
           // frictionCoefficient       0.0;
-          // penaltyFriction           0.001;
-          // frictionSaturationPressure 1e6;
+          // frictionModel             penalty;  // or tied
+          // penaltyFriction           0.001;    // penalty only
+          // frictionSaturationPressure 1e6;     // penalty only
 
           // Relaxation for the spring loop update
           // relax  1.0;
+          // frictionTolerance  1e-3;  // tied only
+          // fuelColumnTension  false; // tied only
+          // stickRelaxation    false; // tied only
       }

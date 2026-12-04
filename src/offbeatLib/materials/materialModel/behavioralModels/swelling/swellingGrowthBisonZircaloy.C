@@ -69,22 +69,18 @@ Foam::swellingGrowthBisonZircaloy::swellingGrowthBisonZircaloy
     cladType_("ESCORE")
 {  
     // This part is kept only for retro-compatibility.
-    // In the future, parameters are either eliminated or looked for by default 
+    // In the future, parameters are either eliminated or looked for by default
     // in the 'swelling' dictionary
+    dictionary swellingDict;
     if((dict.found("swelling")) || (dict.dictName() == "swelling"))
     {
-        const dictionary& swellingDict = dict.found("swelling")?
+        swellingDict = dict.found("swelling")?
         dict.subDict("swelling"):
         dict;
 
         A = swellingDict.lookupOrDefault<scalar>("A", 3e-20);
         n = swellingDict.lookupOrDefault<scalar>("n", 0.794);
-    }  
-
-    dictionary swellingDict
-    (
-        dict.subOrEmptyDict("swellingModelOptions")
-    );
+    }
 
     if(swellingDict.found("cladType"))
     {

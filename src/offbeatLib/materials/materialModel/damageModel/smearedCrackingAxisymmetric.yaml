@@ -18,8 +18,13 @@ description: |
   the r-z plane and use the band width of `smearedCracking` (cell size or
   `characteristicLength`). Each crack type can be switched off in the
   `crackPlanes` dictionary. Transverse cracks are off by default when the
-  mesh is empty along the pin axis (1D, 1.5D) and cannot be switched on
-  there.
+  mesh is empty along the pin axis (1D, 1.5D). Switched on there, a crack
+  in a cell relieves its axial tension while the axial strain stays the
+  one of the slice (`modifiedPlaneStrain`): a tension cut-off standing for
+  the pellet-pellet interfaces and transverse pellet cracks, without
+  localisation along the axis. The band width is the cell height along
+  the axis (or `characteristicLength`); with the default abrupt opening
+  it does not change the result.
 
   The run stops if the mesh has no wedge patch: on 2D r-theta and 3D meshes
   the cracks localise, use `smearedCracking`.
@@ -65,7 +70,38 @@ options:
     description: |
       Allow transverse cracks (normal in the r-z plane, closer to the pin
       axis). Default on if the axial direction is solved (r-z), off
-      otherwise (1D, 1.5D).
+      otherwise (1D, 1.5D), where it can be switched on (tension cut-off
+      of the axial stress of each cell).
+
+  - key: axisCellCircumferential
+    location: crackPlanes
+    type: bool
+    required: false
+    default: true
+    description: |
+      Allow circumferential cracks in the cells touching the pin axis. There
+      the radial and hoop stresses are equal, so the choice between a radial
+      and a circumferential crack is a tie. A circumferential crack leaves
+      the axis cell without radial stiffness; over cold outages its crack
+      strain can grow from one start-up to the next. Set false to allow only radial
+      (and transverse) cracks there; the axis cell then opens its radial
+      cracks like its neighbours (unless axisCellRadial is false). true keeps
+      the old results.
+
+  - key: axisCellRadial
+    location: crackPlanes
+    type: bool
+    required: false
+    default: true
+    description: |
+      Allow radial cracks (normal along the hoop direction) in the cells
+      touching the pin axis. The mesh has no patch on the axis: only the
+      hoop stiffness of these cells keeps them on it. With a radial crack
+      that stiffness is gone, and when the cracked core shrinks at a
+      shutdown the axis cells can move away from the axis, which opens a
+      central hole that is not physical. Set false (with axisCellCircumferential
+      false) to keep the axis cells uncracked in the r-theta plane (only
+      transverse cracks). true keeps the old results.
 
 usage:
   - comment: |

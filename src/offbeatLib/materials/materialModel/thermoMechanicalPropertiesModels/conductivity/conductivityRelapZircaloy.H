@@ -25,13 +25,12 @@ Class
     Foam::conductivityRelapZircaloy
 
 Description
-    Model for conductivity of Zircaloy material derived by Relap.
+    MATPRO model for the isotropic thermal conductivity of Zircaloy-2 and
+    Zircaloy-4. The historical runtime name is `ZircaloyRelap`; the preferred
+    runtime name is `ZircaloyMatpro`.
     
 SourceFiles
     conductivityRelapZircaloy.C
-
-\todo
-    TODO: change name to Matpro
 
 \mainauthor
     A. Scolaro - EPFL (ECOLE POLYTECHNIQUE FEDERALE DE LAUSANNE, Switzerland, 
@@ -66,7 +65,7 @@ class conductivityRelapZircaloy
 {
     // Private data
 
-        //- Parameters for the Relap model
+        //- Parameters for the MATPRO model
         scalar par1;
         scalar par2;
         scalar par3;

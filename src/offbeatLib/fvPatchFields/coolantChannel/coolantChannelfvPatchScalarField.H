@@ -109,6 +109,15 @@ private:
         //- Wall heat flux
         scalarField heatFlux_;
 
+        //- Post-CHF flag of each face at the latest update
+        boolList postCHF_;
+
+        //- Post-CHF flag of each face at the end of the previous time step.
+        //  A face that was pre-CHF may only leave the pre-CHF branch when
+        //  q >= qCHF, so that intermediate outer-iteration wall temperatures
+        //  cannot trigger a spurious boiling crisis.
+        boolList postCHFOld_;
+
         //- Face heights used for axial integration of the coolant energy balance
         scalarField faceHeights_;
 

@@ -59,7 +59,7 @@ plenumSpringPressureFvPatchVectorField
 )
 :
     tractionDisplacementFvPatchVectorField(tvtdpvf, p, iF, mapper),
-    plenumSpringBase(p, *this)
+    plenumSpringBase(p, tvtdpvf)
 {}
 
 

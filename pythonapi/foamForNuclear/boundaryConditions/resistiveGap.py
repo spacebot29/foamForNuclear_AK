@@ -1,3 +1,5 @@
+import warnings
+
 from foamForNuclear.checkvalue import check_type, check_value
 from .boundaryCondition import Patch
 from foamForNuclear.common import Table, List
@@ -39,9 +41,12 @@ class ResistiveGap(Patch):
         Name of the thermal conductivity field.
         (default: k; required: False)
 
+    hGap : scalar
+        Fixed gap conductance value (W/m2/K).
+        (default: 5000; required: True in the dictionary, always written)
+
     alpha : scalar
-        Fixed gap conductance value.
-        (default: 5000; required: False)
+        Deprecated name of ``hGap``; if given, it sets ``hGap``.
     """
 
     def __init__(
@@ -50,21 +55,30 @@ class ResistiveGap(Patch):
             coupled: bool=True,
             patchType: str="regionCoupledOFFBEAT",
             kappa: str="k",
-            alpha: float | int =5000
+            hGap: float | int = 5000,
+            alpha: float | int | None = None
         ):
         super().__init__(type="resistiveGap", value=value)
 
         self.patchType = patchType
         self.kappa = kappa
         self.coupled = coupled
-        self.alpha = alpha
+
+        if alpha is not None:
+            warnings.warn(
+                "ResistiveGap: alpha is deprecated, use hGap",
+                DeprecationWarning, stacklevel=2
+            )
+            hGap = alpha
+
+        self.hGap = hGap
 
 
     def __repr__(self, depth = 0):
         self.__setitem__('patchType', self.patchType)
         self.__setitem__('kappa', self.kappa)
         self.__setitem__('coupled', self.coupled)
-        self.__setitem__('alpha', f"uniform {self.alpha}")
+        self.__setitem__('hGap', f"uniform {self.hGap}")
 
         return super().__repr__(depth)
 
@@ -99,12 +113,23 @@ class ResistiveGap(Patch):
         self._coupled = coupled
 
     @property
+    def hGap(self):
+        return self._hGap
+
+    @hGap.setter
+    def hGap(self, hGap) -> None:
+        check_type("hGap", hGap, (int, float))
+        self._hGap = hGap
+        self.__setitem__('hGap', f"uniform {hGap}")
+
+    @property
     def alpha(self):
-        return self._alpha
+        return self._hGap
 
     @alpha.setter
     def alpha(self, alpha) -> None:
-        check_type("alpha", alpha, (int, float), none_ok=True)
-        self._alpha = alpha
-        if (alpha is not None):
-            self.__setitem__('alpha', f"uniform {alpha}")
+        warnings.warn(
+            "ResistiveGap: alpha is deprecated, use hGap",
+            DeprecationWarning, stacklevel=2
+        )
+        self.hGap = alpha

@@ -80,9 +80,27 @@ class yieldStressFraptran
         //- Disallow default bitwise assignment
         void operator=(const yieldStressFraptran&);
 
-        scalar phiValue_;
+        //- Name of the fast fluence field (n/cm2)
+        const word fastFluenceName_;
+
+        //- Fast fluence field, looked up at the first correction
+        const volScalarField* fastFluence_;
 
         scalar CWValue_;
+
+        //- MATPRO flow stress and plastic slope from the plastic strain at
+        //  the start of the step and the strain rate of the last step
+        void flowStress
+        (
+            const scalar K,
+            const scalar n,
+            const scalar m,
+            const scalar E,
+            const scalar epsilonPEqOld,
+            const scalar ddtEpsilonEq,
+            scalar& sigmaY,
+            scalar& Hp
+        ) const;
         
 protected:
         

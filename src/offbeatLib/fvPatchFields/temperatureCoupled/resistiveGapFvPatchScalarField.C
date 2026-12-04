@@ -27,10 +27,6 @@ License
 #include "resistiveGapFvPatchScalarField.H"
 #include "Time.H"
 
-// * * * * * * * * * * * * * Static Member Data  * * * * * * * * * * * * * * //
-
-
-
 // * * * * * * * * * * * * * * * * Private members  * * * * * * * * * * * * *//
 
 
@@ -115,8 +111,7 @@ resistiveGapFvPatchScalarField
     const dictionary& dict
 )
 :
-    temperatureCoupledFvPatchScalarField(p, iF, dict),
-    alpha_gap_(scalarField("alpha", dict, p.size()))
+    resistiveGapFvPatchScalarField(p, iF, dict, true)
 {}
 
 
@@ -132,9 +127,24 @@ resistiveGapFvPatchScalarField
     temperatureCoupledFvPatchScalarField(p, iF, dict),
     alpha_gap_(p.size(), 0)
 {
-    if( alphaRequired )
+    // Optional (initial value) when the derived class computes it
+    if (dict.found("hGap"))
     {
+        alpha_gap_ = scalarField("hGap", dict, p.size());
+    }
+    else if (dict.found("alpha"))
+    {
+        WarningInFunction
+            << "Patch " << p.name() << ": keyword alpha is deprecated,"
+            << " use hGap" << endl;
+
         alpha_gap_ = scalarField("alpha", dict, p.size());
+    }
+    else if (alphaRequired)
+    {
+        FatalIOErrorInFunction(dict)
+            << "Patch " << p.name() << ": gap conductance hGap required"
+            << exit(FatalIOError);
     }
 }
 
@@ -230,10 +240,10 @@ void Foam::resistiveGapFvPatchScalarField::write(Ostream& os) const
 {
     temperatureCoupledFvPatchScalarField::write(os);
     
-#ifdef OPENFOAMFOUNDATION        
-    writeEntry(os, "alpha", alpha_gap_);
+#ifdef OPENFOAMFOUNDATION
+    writeEntry(os, "hGap", alpha_gap_);
 #elif OPENFOAMESI
-    alpha_gap_.writeEntry("alpha", os);
+    alpha_gap_.writeEntry("hGap", os);
 #endif
 }
 

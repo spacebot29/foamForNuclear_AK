@@ -64,6 +64,116 @@ namespace Foam
 
 // * * * * * * * * * * * * Protected Member Functions  * * * * * * * * * * * //
 
+void Foam::relocationModel::sliceGapWidth
+(
+    scalarField& gWidth_1D,
+    const label outerPatchID,
+    const volScalarField& gapWidth,
+    const sliceMapper& mapper
+) const
+{
+    const fvPatchScalarField& gapWidthP = gapWidth.boundaryField()[outerPatchID];
+
+    // NOTE: the following loop is not optimal as each material model
+    // will calculate averages for every slice in the fuel.
+    // (only a problem for simulation with multiple fuel materials)
+    const PtrList<labelList>& sliceAddrList(mapper.sliceAddrList());
+    const List<bool>& isFuelList(mapper.isFuel());
+
+    forAll(sliceAddrList, i)
+    {
+        if(isFuelList[i])
+        {
+            const labelList& sliceAddr = sliceAddrList[i];
+
+            List<cell> sliceCells(mesh_.cells(), sliceAddr);
+
+            scalar minGapWidth(GREAT);
+
+            forAll(sliceCells, j)
+            {
+                const cell c(sliceCells[j]);
+
+                forAll(c, faceI)
+                {
+                    const label patchID =
+                    mesh_.boundaryMesh().whichPatch(c[faceI]);
+
+                    if (patchID == outerPatchID)
+                    {
+                        const label faceID =
+                        mesh_.boundaryMesh()[outerPatchID].whichFace(c[faceI]);
+
+                        if (gapWidthP[faceID] < minGapWidth)
+                        {
+                            minGapWidth = gapWidthP[faceID];
+                        }
+                    }
+                }
+            }
+
+            gWidth_1D[i] = minGapWidth;
+        }
+    }
+
+    reduce(gWidth_1D, minOp<scalarField>());
+}
+
+
+Foam::scalar Foam::relocationModel::limitAtGapClosure
+(
+    const scalar relocation,
+    const scalar relOld,
+    const scalar rel,
+    const scalar gapWidth,
+    const scalar DiamCold
+) const
+{
+    // Grow only up to closing the current gap; none while closed
+    return max(relOld, min(relocation, rel + 2.0*gapWidth/DiamCold));
+}
+
+
+void Foam::relocationModel::recoverRelocation
+(
+    const scalar relocation,
+    const scalar gapWidth,
+    const scalar DiamCold,
+    const scalar recFrac,
+    const scalar relaxRecovery,
+    const scalar F_relocationRecovery,
+    const scalar delta_relocationRecovery,
+    const scalar relRecoverOld,
+    scalar& relRecover,
+    scalar& rel
+) const
+{
+    // Surface penetration
+    const scalar penetration =
+        ((-gapWidth + relRecover*DiamCold/2.0) > SMALL) ?
+        (-gapWidth + relRecover*DiamCold/2.0) : 0;
+
+    // Compute relocation recovery as a fraction of relocation
+    scalar newRelRecover = relocation*recFrac;
+
+    // Perturb the recovery for sensitivity analysis
+    newRelRecover = newRelRecover*F_relocationRecovery
+                  + delta_relocationRecovery;
+
+    // Relocation is recovered as much as possible to prevent penetration.
+    // If there is no penetration, there is no recovery
+    newRelRecover = min
+    (
+        newRelRecover,
+        2/DiamCold*penetration + relRecoverOld
+    );
+
+    // Relax relocation recovery
+    relRecover = relaxRecovery*newRelRecover + (1 - relaxRecovery)*relRecover;
+
+    rel = max(relocation*(1 - recFrac), relocation - relRecover);
+}
+
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 

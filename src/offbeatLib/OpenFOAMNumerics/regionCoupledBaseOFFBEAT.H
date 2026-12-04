@@ -85,6 +85,9 @@ private:
         //- AMI interpolation class
         mutable autoPtr<AMIInterpolation> AMIPtr_;
 
+        //- Number of AMI builds (identifies the current AMI)
+        mutable label AMIIndex_;
+
         //- Flag to indicate that slave patch should be reversed for AMI
         const bool AMIReverse_;
 
@@ -179,6 +182,12 @@ public:
 
             //- Return a reference to the AMI interpolator
             const AMIInterpolation& AMI() const;
+
+            //- Number of AMI builds of the owner patch so far
+            label AMIIndex() const
+            {
+                return AMIIndex_;
+            }
 
             //- Return the sum of the AMI weights of the faces of this side
             //  (~1 for faces fully covered by the neighbour patch, 0 for

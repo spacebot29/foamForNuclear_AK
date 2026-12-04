@@ -411,7 +411,7 @@ class SciantixDict(FoamForNuclearDict):
     iverification: int (0= no verification)
     igrain_growth: int (1 = ainscough)
     iinert_gas_behavior: int (1= do IGB)
-    igas_diffusion_coefficient: int (1= Turnbull et al., 1988)
+    igas_diffusion_coefficient: int (1= Turnbull et al., 1988 with 4 x d2; 2= Matzke 1980; 3= Turnbull original d2)
     iintra_bubble_evolution: int (1=Pizzocri et al., 2018)
     ibubble_radius: int (1= Olander&Wongy, 2006)
     iresolution_rate: int (1=Turnbull 1971)

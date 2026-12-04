@@ -111,6 +111,8 @@ SourceFiles
 #include "rheology.H"
 #include "sliceMapper.H"
 #include "Table.H"
+#include "scalarIOList.H"
+#include "oscillationRelaxation.H"
 
 #ifdef OPENFOAMESI
     #include "Function1.H"
@@ -135,6 +137,9 @@ class rheologyByMaterial
         //- Precision threshold for spring+friction force balance 
         scalar precision_;
 
+        //- Maximum number of iterations of the axial force balance
+        label maxIterSpring_;
+
         //- Spring modulus
         scalar springModulus_;
 
@@ -146,6 +151,10 @@ class rheologyByMaterial
 
         //- Friction coefficient
         scalar frictionCoeff_;
+
+        //- Fuel-clad friction model: penalty (elastic slip, penalty
+        //  stiffness) or tied (no relative slip below the Coulomb limit)
+        word frictionModel_;
 
         //- Contact penalty scale factor for friction
         scalar penaltyScaleFactFriction_; 
@@ -163,6 +172,9 @@ class rheologyByMaterial
         //- Apply the gap gas pressure on the actual cross-section of each
         //  slice instead of the fuel-rod top/end-cap areas (any geometry)
         bool pressureOnSliceArea_;
+
+        //- Let tied friction pull the fuel column into axial tension
+        bool fuelColumnTension_;
 
 #ifdef OPENFOAMFOUNDATION
         //- Fluid pressure time-dependent list (necessary for modifiedPlaneStrain)
@@ -184,10 +196,46 @@ class rheologyByMaterial
         //- Old time slip (only for modifiedPlaneStrain)
         autoPtr<scalarField> slip0_;
 
-        //- Current time slip (only for modifiedPlaneStrain)
-        autoPtr<scalarField> slip_;
+        //- Current time slip (only for modifiedPlaneStrain);
+        //  written in <time>/uniform/frictionSlip so that restarts keep it
+        autoPtr<scalarIOList> slip_;
+
+        //- Axial strain of each slice at the previous iteration, used to
+        //  relax the strain update of the tied friction model
+        autoPtr<scalarField> epsilonZRelax_;
+
+        //- Relaxation of the tied friction capacity of slices whose
+        //  capacity jumps back and forth between calls
+        oscillationRelaxation capacityRelax_;
+
+        //- Relax the tied friction force of slices whose force swings back
+        //  and forth between calls (option stickRelaxation)
+        bool stickRelaxation_;
+
+        //- Relaxation of the tied friction force profile
+        oscillationRelaxation stickRelax_;
+
+        //- Largest capacity change still asked for by a relaxed slice,
+        //  relative to the friction force scale (convergence check)
+        scalar capacityResidual_;
+
+        //- Tolerance of capacityResidual_
+        scalar frictionTolerance_;
 
     // Private Member Functions
+
+        //- Tied friction force at the fuel slice centres (top of the stack
+        //  first) from Coulomb friction for all slices together: minimum of
+        //  sum 1/2*w_j*(T_j - S_j)^2 with |T_j - T_j-1| <= c_j (T = 0 above
+        //  the top slice) and, if bounded, T_j <= U_j
+        static scalarField coulombFrictionForce
+        (
+            const scalarField& S,
+            const scalarField& w,
+            const scalarField& c,
+            const scalarField& U,
+            const bool bounded
+        );
 
         //- Disallow default bitwise copy construct
         rheologyByMaterial(const rheologyByMaterial&);

@@ -175,6 +175,8 @@ def build_case():
         gapPatches=["fuelOuter", "cladInner"],
         topFuelPatches=["fuelTop"],
         bottomFuelPatches=["fuelBottom"],
+        gapVolumeOffset=0.0,
+        gasReserveVolume=0.0,
     )
 
     # NOTE: one can still use the full rod axial profile by using the 

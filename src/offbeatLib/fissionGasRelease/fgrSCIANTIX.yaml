@@ -154,7 +154,7 @@ usage:
       0 #  verification (0 = no verification)
       1 #  grain growth (0 = none; 1 = ainscough)
       1 #  inert gas behavior (0 = none; 1 = do IGB)
-      1 #  gas diff coeff (1 = Turnbull et al.)
+      1 #  gas diff coeff (1 = Turnbull et al. with 4 x d2; 2 = Matzke effective; 3 = Turnbull et al. original d2)
       1 #  intra bbl evo (1 = Pizzocri et al., 2018)
       1 #  intra bubble_radius (1 = Olander & Wongy, 2006)
       1 #  re-solution (1 = Turnbull 1971)

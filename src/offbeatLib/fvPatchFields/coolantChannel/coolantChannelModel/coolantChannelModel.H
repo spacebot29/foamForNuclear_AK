@@ -93,7 +93,7 @@ private:
         autoPtr<scalarTable> coolantPressureList_;
 #endif
 
-        //- Mass flow rate
+        //- Local mass flow rate [kg/s] (from the march with the enthalpy model)
         scalarField massFlowRate_;
 
 #ifdef OPENFOAMFOUNDATION
@@ -193,7 +193,7 @@ private:
         //- Time tracker for freezing old-time state in HEM (initialized to -GREAT)
         scalar timeCheckHEM_;
 
-        //- Inlet mass flow rate [kg/s] — preserved across HEM overwrites of massFlowRate_
+        //- Inlet mass flow rate [kg/s] (input; massFlowRate_ is overwritten by the march)
         scalar mdotInlet_;
 
 

@@ -73,7 +73,8 @@ Foam::relocationFrapcon::relocationFrapcon
     DiamCold_(0),
     recFrac_(dict.lookupOrDefault<scalar>("recoveryFraction", 0.0)),
     relaxRecovery_(dict.lookupOrDefault<scalar>("relaxRecovery", 1.0)),    
-    modifiedRelocationModel_(dict.lookupOrDefault<Switch>("modifiedRelocationModel", true))
+    modifiedRelocationModel_(dict.lookupOrDefault<Switch>("modifiedRelocationModel", true)),
+    stopAtGapClosure_(dict.lookupOrDefault<Switch>("stopAtGapClosure", false))
 {
     dict.lookup("GapCold") >> GapCold_;
     dict.lookup("DiamCold") >> DiamCold_;
@@ -164,62 +165,8 @@ void Foam::relocationFrapcon::correct
         const scalarField& Bu_1D(mapper_->sliceAverage(Bu));
 
         scalarField gWidth_1D(nSlices, 0.0);
-        
-        const scalarField& Vi = mesh_.V();
 
-        const fvPatchScalarField& gapWidthP = 
-        gapWidth_->boundaryField()[outerPatchID_];
-
-        // NOTE: the following loop is not optimal as each material model
-        // will calculate averages for every slice in the fuel.
-        // (only a problem for simulation with multiple fuel materials)
-        const PtrList<labelList>& sliceAddrList(mapper_->sliceAddrList());
-        const List<bool>& isFuelList(mapper_->isFuel());
-
-        forAll(sliceAddrList, i)
-        {
-            if(isFuelList[i])
-            {
-                const labelList& sliceAddr = sliceAddrList[i];
-
-                scalarField sliceV(Vi, sliceAddr);
-
-                List<cell> sliceCells(mesh_.cells(), sliceAddr);
-                scalarField sliceGapWidth(sliceAddr.size(), 0.0);
-                
-                scalar minGapWidth(GREAT);
-
-                forAll(sliceCells, j)
-                {
-                    const cell c(sliceCells[j]);
-
-                    forAll(c, faceI)
-                    {   
-                        const label patchID =
-                        mesh_.boundaryMesh().whichPatch(c[faceI]);
-
-                        if (patchID == outerPatchID_)
-                        {
-                            const label faceID =
-                            mesh_.boundaryMesh()[outerPatchID_].whichFace(c[faceI]);
-
-                            const scalar faceSf =
-                            gapWidthP.patch().magSf()[faceID];
-
-                            if (gapWidthP[faceID] < minGapWidth)
-                            {
-                                minGapWidth = gapWidthP[faceID];
-                            }
-                        }  
-                    }
-
-                }
-
-                gWidth_1D[i] = minGapWidth;
-            }
-        }
-
-        reduce(gWidth_1D, minOp<scalarField>());
+        sliceGapWidth(gWidth_1D, outerPatchID_, *gapWidth_, *mapper_);
 
         const scalarField& sliceIDs(mapper_->sliceID().internalField());
 
@@ -247,77 +194,37 @@ void Foam::relocationFrapcon::correct
             newRelocation = newRelocation * F_relocation.value() 
                         + delta_relocation.value();
 
-            scalar relocation = max(relOld[cellI], newRelocation);
+            // Old relocation before recovery: the recovery is taken from the
+            // maximum relocation, not from the already recovered value
+            const scalar relOldRaw = relOld[cellI] + relRecoverOld[cellI];
 
-            // if(rel[cellI]==relOld[cellI])
-            // {
-            //     relRecover[cellI] = 0;
-            // }
-            
-            // Surface penetration
-            scalar penetration = 
-                ((-gWidth_1D[sliceID] + relRecover[cellI]*DiamCold_/2.0)  > SMALL) ? 
-                (-gWidth_1D[sliceID] + relRecover[cellI]*DiamCold_/2.0) : 0;
+            scalar relocation = max(relOldRaw, newRelocation);
 
-            // // Relocation cannot cause stress!
-            // if(penetration >= relocation*DiamCold_/2 )
-            // {
-            //               _______________________________ _ _ _ _ _ _ _ _       
-            //                |    /|\           /|\          |   /|\  
-            //                |     |penetration  |R_fuel     |    |relocation*R_fuel
-            //                |     |             |        _ _|_ _\|/_ _ _ _ _
-            //        ________|_____|_____________|___________|_______________
-            //       /|\      |                   |           |
-            //        |       |                   |           |
-            //        |Ri_clad|                   |           |
-            //        |       |                   |           |
-                
-
-            //     // Relocation is recovered as much as possible to prevent penetration
-            //     rel[cellI] = relocation*(1 - recFrac_);
-            //     relRecover[cellI] = relocation*(recFrac_);
-            // }
-            // else
+            if (stopAtGapClosure_)
             {
-                /*          _______________________________ _ _ _ _ _ _ _ _       
-                           |    /|\           /|\          |   /|\  
-                           |     |penetration  |R_fuel     |    |
-                           |     |             |           |    |
-                   ________|_____|_____________|___________|____|__________
-                  /|\      |                   |           |    |relocation*R_fuel_cold
-                   |       |                   |           |    |
-                   |Ri_clad|                   |        _ _|_ _\|/_ _ _ _ _ 
-                   |       |                   |           |  
-                */
-
-                // Compute relocation recovery as a fraction of relocation
-                scalar newRelRecover = relocation*(recFrac_);
-
-                // Perturb epsilon Relocation for sensitivity analysis
-                newRelRecover = newRelRecover * F_relocationRecovery.value() 
-                            + delta_relocationRecovery.value();
-                
-                // Relocation is recovered as much as possible to prevent penetration.
-                // If there is no penetration, there is no recovery
-                newRelRecover = min
+                relocation = limitAtGapClosure
                 (
-                    newRelRecover, 
-                    2/DiamCold_*penetration + relRecoverOld[cellI]
+                    relocation,
+                    relOldRaw,
+                    rel[cellI],
+                    gWidth_1D[sliceID],
+                    DiamCold_
                 );
-
-                // Relax relocation recovery
-                relRecover[cellI] = relaxRecovery_* newRelRecover 
-                                + (1 - relaxRecovery_)*relRecover[cellI];
-
-                rel[cellI] = 
-                max
-                (
-                    relocation*(1 - recFrac_), 
-                    (relocation - relRecover[cellI])
-                );
-
             }
 
+            recoverRelocation
+            (
+                relocation,
+                gWidth_1D[sliceID],
+                DiamCold_,
+                recFrac_,
+                relaxRecovery_,
+                F_relocationRecovery.value(),
+                delta_relocationRecovery.value(),
+                relRecoverOld[cellI],
+                relRecover[cellI],
+                rel[cellI]
+            );
         }
     }
 }

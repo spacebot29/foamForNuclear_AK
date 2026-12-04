@@ -330,9 +330,9 @@ void Foam::ZircaloyLimback::correctCreep
                 //- Calculate the trial von Mises stress [Pa]
                 const scalar sigmaTrEff = sqrt((3.0/2.0)*magSqr(dev(sigmaI)));
 
-                //- Calculate the von Mises stress [Pa]
-                const scalar sigmaEff = min(
-                    sigmaTrEff - 3*mu[cellI]*DepsilonCreepEq_.internalField()[cellI], 3e10);
+                // Von Mises stress [Pa], not below zero (pow with non-integer n)
+                const scalar sigmaEff = max(min(
+                    sigmaTrEff - 3*mu[cellI]*DepsilonCreepEq_.internalField()[cellI], 3e10), 0.0);
                 
                 maxStress = max(sigmaEff, maxStress);
 
@@ -527,8 +527,8 @@ void Foam::ZircaloyLimback::correctCreep
                             2*muP[faceID]*epsilonElP[faceID] + lambdaP[faceID]*tr(epsilonElP[faceID])*I;
 
                             const scalar sigmaTrEff = sqrt((3.0/2.0)*magSqr(dev(sigmaPI)));
-                            const scalar sigmaEff = 
-                            min(sigmaTrEff - 3*muP[faceID]*DepsilonCreepEqP[faceID], 3e10);
+                            const scalar sigmaEff = max(
+                            min(sigmaTrEff - 3*muP[faceID]*DepsilonCreepEqP[faceID], 3e10), 0.0);
 
                             const scalar DepsilonCreepEqPPrev = DepsilonCreepEqP[faceID];
 

@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 540" font-family="Helvetica, Arial, sans-serif">
+<rect width="900" height="540" fill="white"/>
+<text x="450" y="28" font-size="18" text-anchor="middle" fill="#000" font-weight="bold">Tied friction: contact over the lower half only</text>
+<rect x="200" y="70" width="108" height="165" fill="#e6c97a" stroke="#333"/>
+<rect x="200" y="235" width="120" height="165" fill="#e6c97a" stroke="#333"/>
+<text x="304" y="152.5" font-size="11" text-anchor="end" fill="#a00" font-weight="normal">gap open</text>
+<text x="304" y="166.5" font-size="11" text-anchor="end" fill="#a00" font-weight="normal">fuel 443 K</text>
+<text x="316" y="317.5" font-size="11" text-anchor="end" fill="#a00" font-weight="normal">contact</text>
+<text x="316" y="331.5" font-size="11" text-anchor="end" fill="#a00" font-weight="normal">fuel 593 K</text>
+<rect x="324" y="70" width="30" height="330" fill="#8fb3d9" stroke="#333"/>
+<rect x="200" y="400" width="154" height="30" fill="#c4c4c4" stroke="#333"/>
+<line x1="200" y1="56" x2="200" y2="430" stroke="#333" stroke-dasharray="10,3,2,3"/>
+<text x="192" y="52" font-size="12" text-anchor="end" fill="#222" font-weight="normal">axis</text>
+<line x1="200" y1="103" x2="354" y2="103" stroke="#555" stroke-dasharray="4,3"/>
+<line x1="200" y1="136" x2="354" y2="136" stroke="#555" stroke-dasharray="4,3"/>
+<line x1="200" y1="169" x2="354" y2="169" stroke="#555" stroke-dasharray="4,3"/>
+<line x1="200" y1="202" x2="354" y2="202" stroke="#555" stroke-dasharray="4,3"/>
+<line x1="200" y1="235" x2="354" y2="235" stroke="#555" stroke-dasharray="4,3"/>
+<line x1="200" y1="268" x2="354" y2="268" stroke="#555" stroke-dasharray="4,3"/>
+<line x1="200" y1="301" x2="354" y2="301" stroke="#555" stroke-dasharray="4,3"/>
+<line x1="200" y1="334" x2="354" y2="334" stroke="#555" stroke-dasharray="4,3"/>
+<line x1="200" y1="367" x2="354" y2="367" stroke="#555" stroke-dasharray="4,3"/>
+<text x="192" y="90.5" font-size="12" text-anchor="end" fill="#222" font-weight="normal">slice N (top)</text>
+<text x="192" y="387.5" font-size="12" text-anchor="end" fill="#222" font-weight="normal">slice 1 (bottom)</text>
+<text x="240" y="210" font-size="14" text-anchor="middle" fill="#222" font-weight="normal">fuel</text>
+<text x="339" y="215" font-size="12" text-anchor="middle" fill="#222" font-weight="normal">clad</text>
+<text x="208" y="420" font-size="12" text-anchor="start" fill="#222" font-weight="normal">bottom plug (anchored)</text>
+<line x1="416" y1="103" x2="358" y2="103" stroke="#06a" stroke-width="1.4"/>
+<polygon points="358,103 367,106.5 367,99.5" fill="#06a"/>
+<line x1="416" y1="169" x2="358" y2="169" stroke="#06a" stroke-width="1.4"/>
+<polygon points="358,169 367,172.5 367,165.5" fill="#06a"/>
+<line x1="416" y1="235" x2="358" y2="235" stroke="#06a" stroke-width="1.4"/>
+<polygon points="358,235 367,238.5 367,231.5" fill="#06a"/>
+<line x1="416" y1="301" x2="358" y2="301" stroke="#06a" stroke-width="1.4"/>
+<polygon points="358,301 367,304.5 367,297.5" fill="#06a"/>
+<line x1="416" y1="367" x2="358" y2="367" stroke="#06a" stroke-width="1.4"/>
+<polygon points="358,367 367,370.5 367,363.5" fill="#06a"/>
+<text x="387" y="62" font-size="13" text-anchor="middle" fill="#06a" font-weight="normal">p_cool</text>
+<line x1="90" y1="400" x2="90" y2="70" stroke="#333" stroke-width="1"/>
+<polygon points="90,70 86.5,79 93.5,79" fill="#333"/>
+<line x1="90" y1="70" x2="90" y2="400" stroke="#333" stroke-width="1"/>
+<polygon points="90,400 93.5,391 86.5,391" fill="#333"/>
+<text x="84" y="235" font-size="12" text-anchor="end" fill="#222" font-weight="normal">H = 100 mm</text>
+<line x1="200" y1="452" x2="320" y2="452" stroke="#333" stroke-width="1"/>
+<polygon points="320,452 311,448.5 311,455.5" fill="#333"/>
+<line x1="320" y1="452" x2="200" y2="452" stroke="#333" stroke-width="1"/>
+<polygon points="200,452 209,455.5 209,448.5" fill="#333"/>
+<text x="260" y="468" font-size="12" text-anchor="middle" fill="#222" font-weight="normal">R_f = 4.1 mm</text>
+<line x1="200" y1="482" x2="354" y2="482" stroke="#333" stroke-width="1"/>
+<polygon points="354,482 345,478.5 345,485.5" fill="#333"/>
+<line x1="354" y1="482" x2="200" y2="482" stroke="#333" stroke-width="1"/>
+<polygon points="200,482 209,485.5 209,478.5" fill="#333"/>
+<text x="277" y="498" font-size="12" text-anchor="middle" fill="#222" font-weight="normal">R_co = 4.75 mm (clad inner radius 4.101 mm)</text>
+<text x="40" y="520" font-size="12" text-anchor="start" fill="#222" font-weight="normal">wedge mesh (0.25 deg), axial strain uniform in each slice (modifiedPlaneStrain)</text>
+<rect x="510" y="52" width="370" height="214" fill="#f6f6f6" stroke="#bbb"/>
+<text x="520" y="72" font-size="13" text-anchor="start" fill="#222" font-weight="normal">N = 4, 10, 20 equal slices</text>
+<text x="520" y="90" font-size="13" text-anchor="start" fill="#222" font-weight="normal">Fuel UO2: E = 200 GPa, nu = 0, alpha = 10e-6 1/K</text>
+<text x="520" y="108" font-size="13" text-anchor="start" fill="#222" font-weight="normal">Clad Zircaloy: E = 100 GPa, nu = 0, alpha = 6e-6</text>
+<text x="520" y="126" font-size="13" text-anchor="start" fill="#222" font-weight="normal">Gap gas 0.1 MPa fixed, no end load</text>
+<text x="520" y="144" font-size="13" text-anchor="start" fill="#222" font-weight="normal">Contact: penalty; frictionModel tied, relax 1</text>
+<text x="520" y="162" font-size="13" text-anchor="start" fill="#222" font-weight="normal">p_cool = 15 MPa, gap 5 um (open at 293 K)</text>
+<text x="520" y="180" font-size="13" text-anchor="start" fill="#222" font-weight="normal">Clad and lower half of the fuel: 293 -> 593 K</text>
+<text x="520" y="198" font-size="13" text-anchor="start" fill="#222" font-weight="normal">Upper half of the fuel: 293 -> 443 K</text>
+<text x="520" y="216" font-size="13" text-anchor="start" fill="#222" font-weight="normal">(one flat step, then 10 steps)</text>
+<text x="520" y="234" font-size="13" text-anchor="start" fill="#222" font-weight="normal">mu = 0.15</text>
+<text x="520" y="252" font-size="13" text-anchor="start" fill="#222" font-weight="normal">Reference: exact Coulomb solution</text>
+<rect x="530" y="340" width="320" height="130" fill="none" stroke="#999"/>
+<line x1="850" y1="470" x2="850" y2="336" stroke="#555" stroke-width="1"/>
+<polygon points="850,336 846.5,345 853.5,345" fill="#555"/>
+<text x="856" y="348" font-size="12" text-anchor="start" fill="#222" font-weight="normal">z</text>
+<text x="690" y="486" font-size="12" text-anchor="middle" fill="#222" font-weight="normal">friction force T at the slice centres</text>
+<text x="534" y="466" font-size="11" text-anchor="start" fill="#a00" font-weight="normal">stick value S</text>
+<text x="838" y="348" font-size="11" text-anchor="end" fill="#555" font-weight="normal">0</text>
+<polyline points="847,348 847,405 536,450.5 536,460" fill="none" stroke="#a00" stroke-width="2.5"/>
+<text x="840" y="379" font-size="11" text-anchor="end" fill="#555" font-weight="normal">gap open: T = 0</text>
+<text x="674" y="420.6" font-size="11" text-anchor="middle" fill="#555" font-weight="normal">slip</text>
+</svg>

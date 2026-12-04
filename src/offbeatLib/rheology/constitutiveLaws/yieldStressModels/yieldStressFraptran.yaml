@@ -7,12 +7,14 @@ description: |
   FRAPTRAN/MATPRO correlation.
 
 options:
-  - key: phi
-    type: scalar
-    required: true
+  - key: fastFluenceName
+    type: word
+    required: false
+    default: fastFluence
     description: |
-      Fast neutron fluence (n/m²). Used to account for irradiation
-      hardening.
+      Name of the fast neutron fluence field (n/cm²), computed by the
+      fastFlux model selected in solverDict. Used cell by cell to account
+      for irradiation hardening; the run stops if the field does not exist.
 
   - key: CW
     type: scalar
@@ -37,7 +39,6 @@ usage:
                   yieldStress
                   {
                       type  Fraptran;
-                      phi   1.0e25;
                       CW    0.0;
                   }
               }

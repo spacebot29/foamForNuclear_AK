@@ -56,6 +56,7 @@ void Foam::regionCoupledBaseOFFBEAT::resetAMI() const
     if (owner())
     {
         AMIPtr_.clear();
+        AMIIndex_++;
 
         const polyPatch& nbr = refCast<const polyPatch>(nbrPatch());
         pointField nbrPoints = nbr.localPoints();
@@ -161,6 +162,7 @@ Foam::regionCoupledBaseOFFBEAT::regionCoupledBaseOFFBEAT
     nbrRegionName_(word::null),
     sameRegion_(false),
     AMIPtr_(nullptr),
+    AMIIndex_(0),
     AMIReverse_(false),
     surfPtr_(nullptr),
     surfDict_(fileName("surface")),
@@ -184,6 +186,7 @@ Foam::regionCoupledBaseOFFBEAT::regionCoupledBaseOFFBEAT
     nbrRegionName_(dict.lookup("neighbourRegion")),
     sameRegion_(nbrRegionName_ == patch_.boundaryMesh().mesh().name()),
     AMIPtr_(nullptr),
+    AMIIndex_(0),
     AMIReverse_(dict.lookupOrDefault<bool>("flipNormals", false)),
     surfPtr_(nullptr),
     surfDict_(dict.subOrEmptyDict("surface")),
@@ -207,6 +210,7 @@ Foam::regionCoupledBaseOFFBEAT::regionCoupledBaseOFFBEAT
     nbrRegionName_(mpb.nbrRegionName_),
     sameRegion_(mpb.sameRegion_),
     AMIPtr_(nullptr),
+    AMIIndex_(0),
     AMIReverse_(mpb.AMIReverse_),
     surfPtr_(mpb.surfPtr_),
     surfDict_(mpb.surfDict_),
@@ -397,9 +401,34 @@ void Foam::regionCoupledBaseOFFBEAT::write(Ostream& os) const
     os.writeKeyword("neighbourRegion") << nbrRegionName_
     << token::END_STATEMENT << nl;
 
+    // Non-default settings: decomposePar/reconstructPar write the patches
+    // with this function
+    if (owner_)
+    {
+        os.writeKeyword("owner") << owner_ << token::END_STATEMENT << nl;
+    }
+
     if (AMIReverse_)
     {
         os.writeKeyword("flipNormals") << AMIReverse_
+            << token::END_STATEMENT << nl;
+    }
+
+    if (updateAMI_)
+    {
+        os.writeKeyword("updateAMI") << updateAMI_
+            << token::END_STATEMENT << nl;
+    }
+
+    if (updateAMINormalTol_ != 1e-6)
+    {
+        os.writeKeyword("updateAMINormalTol") << updateAMINormalTol_
+            << token::END_STATEMENT << nl;
+    }
+
+    if (updateAMITangentialTol_ != 1e-6)
+    {
+        os.writeKeyword("updateAMITangentialTol") << updateAMITangentialTol_
             << token::END_STATEMENT << nl;
     }
 

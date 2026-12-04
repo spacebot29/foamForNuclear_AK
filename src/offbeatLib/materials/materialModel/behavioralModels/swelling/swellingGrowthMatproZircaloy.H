@@ -70,8 +70,9 @@ class swellingGrowthMatproZircaloy
         //- Name used for the fastFluence field
         const word fastFluenceName_;
         
-        //- Reference to fastFluence field
-        const volScalarField& fastFluence_;
+        //- Pointer to fastFluence field, lazily bound on first correct()
+        //  call since the field may not yet be registered at construction
+        const volScalarField* fastFluence_;
 
         //- Cold work
         scalar cW_;

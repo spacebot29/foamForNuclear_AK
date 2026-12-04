@@ -82,7 +82,7 @@ Foam::Zircaloy::Zircaloy
     heatCapacityModel::New(mesh, materialModelDict, "ZircaloyIaea");
 
     conductivity_ =
-    conductivityModel::New(mesh, materialModelDict, "ZircaloyRelap");
+    conductivityModel::New(mesh, materialModelDict, "ZircaloyMatpro");
 
     emissivity_ =
     emissivityModel::New(mesh, materialModelDict, "ZircaloyConstant");

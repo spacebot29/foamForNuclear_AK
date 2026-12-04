@@ -1,0 +1,11 @@
+#!/bin/sh
+cd ${0%/*} || exit 1    # Run from this directory
+
+rm -rf N[0-9]*_*
+rm -rf __pycache__
+rm -f log*
+rm -f results*
+rm -f *.png
+rm -f test.out
+
+#------------------------------------------------------------------------------

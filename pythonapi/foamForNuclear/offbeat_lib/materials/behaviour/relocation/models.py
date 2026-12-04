@@ -57,6 +57,12 @@ class UO2Frapcon(Relocation):
         Activates the modified FRAPCON relocation formulation.
         (default: True; required: False)
 
+    stopAtGapClosure : bool
+        If true, the relocation grows only until the pellet touches the
+        cladding, and no new relocation is added while the gap is closed; it
+        grows again if the gap reopens. Use with recoveryFraction 0.
+        (default: False; required: False)
+
     outerPatch : str
         Name of outer fuel patch.
         (required: True)
@@ -76,6 +82,7 @@ class UO2Frapcon(Relocation):
     recoveryFraction: float | int = 0.0
     relaxRecovery: float | int = 1.0
     modifiedRelocationModel: bool | None = None
+    stopAtGapClosure: bool = False
     outerPatch: str
     GapCold: float | int
     DiamCold: float | int
@@ -121,6 +128,10 @@ class UO2Escore(Relocation):
         Relaxation factor applied to the recovery contribution.
         (default: 1.0; required: False)
 
+    stopAtGapClosure : bool
+        If true, no new relocation while the gap is closed (FALCON).
+        (default: False; required: False)
+
     outerPatch : str
         Name of outer fuel patch.
         (required: True)
@@ -139,6 +150,7 @@ class UO2Escore(Relocation):
     gapWidthName: str = 'gapWidth'
     recoveryFraction: float | int = 0.0
     relaxRecovery: float | int = 1.0
+    stopAtGapClosure: bool = False
     outerPatch: str
     GapCold: float | int
     DiamCold: float | int

@@ -1,0 +1,11 @@
+#!/bin/sh
+cd ${0%/*} || exit 1    # Run from this directory
+
+for case in 1_fullStick 2_slipZone 3_contactBottom 4_openBottom 5_loadUnload 6_mismatchStep 7_noTension
+do
+    (cd $case && ./Allclean)
+done
+
+rm -rf __pycache__
+
+#------------------------------------------------------------------------------

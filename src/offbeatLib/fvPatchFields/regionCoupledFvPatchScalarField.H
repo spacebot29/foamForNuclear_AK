@@ -313,6 +313,17 @@ public:
 
         //- Write
         virtual void write(Ostream&) const;
+
+#ifdef OPENFOAMESI
+        //- False: an assignment of the field (storePrevIter, relax,
+        //  storeOldTime) copies the patch values. With patchType set, ESI
+        //  would evaluate the condition after every assignment, i.e. update
+        //  it several times per solve
+        virtual bool constraintOverride() const
+        {
+            return false;
+        }
+#endif
 };
 
 

@@ -23,7 +23,7 @@ options:
   - key: conductivityModel
     type: word
     required: false
-    default: ZircaloyRelap
+    default: ZircaloyMatpro
     description: |
       Selects the thermal conductivity correlation used by the `Zircaloy` material.
 
@@ -91,7 +91,7 @@ usage:
               // Optional overrides (defaults shown)
               densityModel            ZircaloyIaea;
               heatCapacityModel       ZircaloyIaea;
-              conductivityModel       ZircaloyRelap;
+              conductivityModel       ZircaloyMatpro;
               emissivityModel         ZircaloyConstant;
               YoungModulusModel       ZircaloyMatpro;
               PoissonRatioModel       ZircaloyConstant;

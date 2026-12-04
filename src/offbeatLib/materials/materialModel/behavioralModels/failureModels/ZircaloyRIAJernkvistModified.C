@@ -73,6 +73,14 @@ Foam::ZircaloyRIAJernkvistModified::ZircaloyRIAJernkvistModified
     CH_(failureModelDict_.get<scalar>("meanHydrogenConcentration")),
 #endif
     useRimThicknessReductionFactor_(failureModelDict_.lookupOrDefault<bool>("rimThicknessReductionFactor", false)),
+    rimThickness_(0),
+    RCO_(0),
+    CHRim_(0),
+    transitionTemperature_
+    (
+        failureModelDict_.lookupOrDefault<scalar>("transitionTemperature", 450)
+    ),
+    transitionWidth_(failureModelDict_.lookupOrDefault<scalar>("transitionWidth", 50)),
     hoopStrainLimit_
     (
         IOobject
@@ -128,11 +136,6 @@ bool Foam::ZircaloyRIAJernkvistModified::isFailed
     const labelList& addr
 )
 {
-
-	Info << "RIA FAILURE CRITERION!!!!" << endl;
-//    Info << addr << endl;
-    // not working???
-    // const scalar R = constant::physicoChemical::R.value();
     const scalar R = 8.31446261815324;
 
     // Assign mapper object to pointer
@@ -141,8 +144,9 @@ bool Foam::ZircaloyRIAJernkvistModified::isFailed
         mapper_ = &mesh_.lookupObject<sliceMapper>("sliceMapper");
     }
 
-    phiValue_ *= 1e25;
-    
+    // Fast fluence in n/m2 (input in 1e25 n/m2)
+    const scalar phi = phiValue_*1e25;
+
     // Constant reference to the epsilonP field
     const volSymmTensorField& epsilonP(mesh_.lookupObject<volSymmTensorField>("epsilonP"));
     const volSymmTensorField& epsilonEl(mesh_.lookupObject<volSymmTensorField>("epsEl"));
@@ -165,8 +169,16 @@ bool Foam::ZircaloyRIAJernkvistModified::isFailed
     {
         const label cellI = addr[addrI];
 
-        const scalar hoopStrainRate = (DEpsP[cellI].component(symmTensor::YY)
-        +(epsilonEl[cellI] - epsilonElOld[cellI]).component(symmTensor::YY)) / currentDeltaT;
+        // Floored to keep log10 finite (f1 = 1 below ~1e-3 /s anyway)
+        const scalar hoopStrainRate = max
+        (
+            mag
+            (
+                DEpsP[cellI].component(symmTensor::YY)
+              + (epsilonEl[cellI] - epsilonElOld[cellI]).component(symmTensor::YY)
+            )/currentDeltaT,
+            1e-6
+        );
 
         //- Base value of the critical hoop strain
         scalar epsf0 = (2.82 + 1.22e-2 * T[cellI]) / 100;
@@ -188,12 +200,12 @@ bool Foam::ZircaloyRIAJernkvistModified::isFailed
         }
 
         //- gamma coefficient
-        scalar gamma = 6.52e-4 + 2.21e-3 * (6+log10(mag(hoopStrainRate))) * (1 - tanh((T[cellI] - 450 )/50));
-        const scalar TSS = 99000 * exp(-34523/R*T[cellI]);
+        scalar gamma = 6.52e-4 + 2.21e-3 * (6+log10(mag(hoopStrainRate))) * (1 - tanh((T[cellI] - transitionTemperature_)/transitionWidth_));
+        const scalar TSS = 99000 * exp(-34523/(R*T[cellI]));
         const scalar Cpp = max(0, CH_ - TSS);
 
         f2 = min(1, 0.01 + 0.99 * exp(- gamma * Cpp));
-        f3 = min(1, 0.05 + 0.95 * exp(-2.89e-24*phiValue_));
+        f3 = min(1, 0.05 + 0.95 * exp(-2.89e-24*phi));
         //hoopStrainLimit_[cellI] = 3 * epsf0 * SRecovery * f1*f2*f3 / (f1*f2 + f1*f3 + f2*f3);
         hoopStrainLimit_[cellI] = 3 * epsf0 * f1*f2*f3 / (f1*f2 + f1*f3 + f2*f3);
     }
@@ -242,8 +254,8 @@ bool Foam::ZircaloyRIAJernkvistModified::isFailed
         scalar criticalValue = hoopStrainLimitSliceAvg[i];
         const scalar dTSlice = dTSliceAvg[i];
 
-        //- List of cladd cells of current axialSlice
-        const labelList addrSlice = mapper_->sliceAddrList()[1];
+        // Cells of the current axial slice
+        const labelList& addrSlice = mapper_->sliceAddrList()[i];
 
         if(useRimThicknessReductionFactor_)
         {   
@@ -261,7 +273,7 @@ bool Foam::ZircaloyRIAJernkvistModified::isFailed
             //Info << "TRim --> " << TRIM << endl;
             
             // H concentration at depth of the rim
-            const scalar CssRim = max(CHRim_, 99000 * exp(-34523/R*TRIM));
+            const scalar CssRim = min(CHRim_, 99000 * exp(-34523/(R*TRIM)));
 
             const scalar S0 = computeS0(rimThickness_);
             const scalar SRecovery = S0 + CssRim/CHRim_*(1-S0);
@@ -269,7 +281,7 @@ bool Foam::ZircaloyRIAJernkvistModified::isFailed
             criticalValue *= SRecovery;
             forAll(addrSlice, addrI)
             {
-                const label cellI = addr[addrI];
+                const label cellI = addrSlice[addrI];
                 if(dTSlice > 0)
                 {
                     CFP_[cellI] = max(e.component(symmTensor::YY)/criticalValue ,0) > CFP_.oldTime().internalField()[cellI] ? 
@@ -282,7 +294,7 @@ bool Foam::ZircaloyRIAJernkvistModified::isFailed
             // get z of the current axialSlice
             forAll(addrSlice, addrI)
             {
-                const label cellI = addr[addrI];
+                const label cellI = addrSlice[addrI];
                 if(dTSlice > 0)
                 {
                     CFP_[cellI] = max(e.component(symmTensor::YY)/criticalValue ,0) > CFP_.oldTime().internalField()[cellI] ? 

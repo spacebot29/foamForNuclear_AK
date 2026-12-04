@@ -55,7 +55,7 @@ options:
     type: scalar
     required: false
     default: 1
-    description: Under-relaxation factor for the HTC.
+    description: Under-relaxation factor for the HTC in the pre-pulse and conduction branches. While vaporizing the wall is fixed at TCHF, and after the crisis the heat flux is linearised around the wall temperature; neither is relaxed. The value 1 (no relaxation) is normally enough.
 
   - key: filmBoilingRIACorrection
     type: scalar

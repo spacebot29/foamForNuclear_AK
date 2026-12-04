@@ -65,7 +65,7 @@ Foam::thermalExpansionMatproZircaloy::thermalExpansionMatproZircaloy
     par4(2.073e-3),
     par5(9.7e-6),
     par6(1.10e-2),
-    par7(9.4e-3)
+    par7(9.45e-3)
 {
     // This part is kept only for retro-compatibility.
     // In the future, parameters are either eliminated or looked for by default 
@@ -138,38 +138,31 @@ const Foam::symmTensor Foam::thermalExpansionMatproZircaloy::setAlphaT(const sca
 
     // The validity range is changed by one degree on each side to allow 
     // for rounding errors
-    // NOTE: lower bound from literature (290) extended to 273 for allowing 
-    // thermal contraction below 290 K
-    if (Ti < 272.9 || Ti > 1801)
+    // NOTE: lower bound from literature (300 K) extended to 273 K to allow
+    // thermal contraction below the correlation range.
+    if (Ti < 272.9 || Ti > 2099)
     {        
         WarningInFunction
-            << "Supplied temperature, " << Ti << ", is out of range 273 < T < 1800 K";
+            << "Supplied temperature, " << Ti << ", is out of range 273 < T < 2098 K";
     }
 
     if (Ti < 1073) // Alpha phase
     {
-        // // Axial expansion 
-        // // NOTE we assume isotrpic behavior 
-        // alphaT.zz() = par1*Ti - par2;  
-        // Axial expansion
-        alphaT.zz() = par3*Ti - par4;  
-        alphaT.xx() = par3*Ti - par4;  // Radial expansion
-        alphaT.yy() = par3*Ti - par4;  // Radial expansion
+        alphaT.zz() = par1*Ti - par2;  // Axial expansion
+        alphaT.xx() = par3*Ti - par4;  // Diametral expansion
+        alphaT.yy() = par3*Ti - par4;  // Diametral expansion
     }
     else if (Ti < 1273) // Interpolate between alpha and beta values
     {
-        scalar TAlpha = 1073;
-        scalar TBeta  = 1273;
+        const scalar TAlpha = 1073;
+        const scalar TBeta  = 1273;
         
 
-        // // NOTE we assume isotrpic behavior 
-        // scalar axAlpha = par1*TAlpha - par2;
-        // scalar axBeta  = par5*TBeta - par6;
-        scalar axAlpha = par3*TAlpha - par4;
-        scalar axBeta  = par5*TBeta - par7;
+        const scalar axAlpha = par1*TAlpha - par2;
+        const scalar axBeta  = par5*TBeta - par6;
 
-        scalar radAlpha = par3*TAlpha - par4;
-        scalar radBeta  = par5*TBeta - par7;
+        const scalar radAlpha = par3*TAlpha - par4;
+        const scalar radBeta  = par5*TBeta - par7;
         
         
         alphaT.zz() = axAlpha*(TBeta - Ti)/(TBeta - TAlpha) + axBeta*(Ti - TAlpha)/(TBeta - TAlpha);
@@ -178,12 +171,9 @@ const Foam::symmTensor Foam::thermalExpansionMatproZircaloy::setAlphaT(const sca
     }
     else // Beta phase
     {  
-        // // Axial expansion 
-        // // NOTE we assume isotrpic behavior 
-        // alphaT.zz() = par5*Ti - par6;
-        alphaT.zz() = par5*Ti - par7;
-        alphaT.xx() = par5*Ti - par7;  // Radial expansion
-        alphaT.yy() = par5*Ti - par7;  // Radial expansion
+        alphaT.zz() = par5*Ti - par6;  // Axial expansion
+        alphaT.xx() = par5*Ti - par7;  // Diametral expansion
+        alphaT.yy() = par5*Ti - par7;  // Diametral expansion
     } 
 
     return alphaT;
