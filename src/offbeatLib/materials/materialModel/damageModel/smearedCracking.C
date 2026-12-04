@@ -396,7 +396,7 @@ Foam::vector Foam::smearedCracking::normalCrackStrains
             e[i] = eI;
         }
 
-        if (maxDe <= crackStrainTol*(cmptMax(e) + cmptMin(sCr)/K))
+        if (maxDe <= crackStrainTol*(cmptMax(cmptMag(e)) + cmptMin(sCr)/K))
         {
             // Two or more cracks loading: tangent must stay positive
             if (softening_ != abruptSoftening)
@@ -438,8 +438,10 @@ Foam::vector Foam::smearedCracking::normalCrackStrains
 
     FatalErrorInFunction
         << "No convergence of the coupled crack strains." << nl
-        << "The crack band width may be too large (snap-back)."
-        << exit(FatalError);
+        << "The crack band width may be too large (snap-back)." << nl
+        << "sigmaN " << sigmaN << ", K " << K << ", lambda " << lambda
+        << ", eMaxOld " << eMaxOld << ", sCr " << sCr << ", eS " << eS
+        << ", h " << h << ", e " << e << exit(FatalError);
 
     return e;
 }
