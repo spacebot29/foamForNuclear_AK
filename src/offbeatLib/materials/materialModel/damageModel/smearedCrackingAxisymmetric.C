@@ -110,9 +110,11 @@ bool Foam::smearedCrackingAxisymmetric::crackAllowed
     const vector& n
 ) const
 {
+    // A radial crack in a cell touching the axis removes its hoop stiffness,
+    // the only thing that keeps it on the axis (no patch there)
     if (hoopNormal(cellI, n))
     {
-        return radialCracks_;
+        return radialCracks_ and (axisCellRadialCracks_ or !axisCell_[cellI]);
     }
 
     // Normal in the r-z plane: transverse if closer to the axis than to r.
@@ -171,6 +173,7 @@ Foam::smearedCrackingAxisymmetric::smearedCrackingAxisymmetric
     circumferentialCracks_(true),
     transverseCracks_(false),
     axisCellCircumferentialCracks_(true),
+    axisCellRadialCracks_(true),
     axisCell_(mesh.nCells(), false)
 {
     axis_ /= mag(axis_);
@@ -184,6 +187,9 @@ Foam::smearedCrackingAxisymmetric::smearedCrackingAxisymmetric
 
     axisCellCircumferentialCracks_ =
         planesDict.lookupOrDefault<bool>("axisCellCircumferential", true);
+
+    axisCellRadialCracks_ =
+        planesDict.lookupOrDefault<bool>("axisCellRadial", true);
 
     // Cells with a point on the axis
     const pointField& points = mesh.points();

@@ -101,6 +101,9 @@ protected:
         //- Allow circumferential cracks in the cells touching the axis
         bool axisCellCircumferentialCracks_;
 
+        //- Radial cracks allowed in the cells touching the axis
+        bool axisCellRadialCracks_;
+
         //- Cells touching the pin axis
         boolList axisCell_;
 
