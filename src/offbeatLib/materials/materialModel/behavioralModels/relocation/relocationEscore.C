@@ -72,7 +72,8 @@ Foam::relocationEscore::relocationEscore
     GapCold_(0),
     DiamCold_(0),
     recFrac_(dict.lookupOrDefault<scalar>("recoveryFraction", 0.0)),
-    relaxRecovery_(dict.lookupOrDefault<scalar>("relaxRecovery", 1.0))
+    relaxRecovery_(dict.lookupOrDefault<scalar>("relaxRecovery", 1.0)),
+    stopAtGapClosure_(dict.lookupOrDefault<Switch>("stopAtGapClosure", false))
 {
     dict.lookup("GapCold") >> GapCold_;
     dict.lookup("DiamCold") >> DiamCold_;
@@ -263,6 +264,16 @@ void Foam::relocationEscore::correct
                         + delta_relocation.value();
 
             scalar relocation = max(relOld[cellI], newRelocation);
+
+            // Grow only up to closing the current gap; none while closed
+            if (stopAtGapClosure_)
+            {
+                relocation = max
+                (
+                    relOld[cellI],
+                    min(relocation, rel[cellI] + 2.0*gWidth_1D[sliceID]/DiamCold_)
+                );
+            }
 
             // Surface penetration
             scalar penetration =

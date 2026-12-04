@@ -94,6 +94,9 @@ class relocationEscore
         //- Relaxation factor for relocation recovery
         scalar relaxRecovery_;
 
+        //- No new relocation while the gap is closed (FALCON)
+        Switch stopAtGapClosure_;
+
     // Private Member Functions
 
         //- Disallow default bitwise copy construct
