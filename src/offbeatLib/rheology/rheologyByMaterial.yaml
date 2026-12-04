@@ -201,10 +201,9 @@ options:
       cools down (shutdown, outage) the fuel shrinks axially about three
       times more than the cladding; a stuck stack would otherwise be
       pulled into tension, and the cladding into the matching axial
-      compression (about -300 MPa, beyond yield, in a 1.5D Zircaloy rod).
-      In a RIA pulse the cladding shrinks back after the spike and would
-      pull the stuck fuel up (FK-1: up to +6 kN). true only to reproduce
-      old results.
+      compression, which can exceed its yield stress. In a RIA pulse the
+      cladding shrinks back after the spike and would pull the stuck fuel
+      up. true only to reproduce old results.
 
   - key: coolantPressureList
     type: dict
