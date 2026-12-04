@@ -194,14 +194,18 @@ void Foam::relocationFrapcon::correct
             newRelocation = newRelocation * F_relocation.value() 
                         + delta_relocation.value();
 
-            scalar relocation = max(relOld[cellI], newRelocation);
+            // Old relocation before recovery: the recovery is taken from the
+            // maximum relocation, not from the already recovered value
+            const scalar relOldRaw = relOld[cellI] + relRecoverOld[cellI];
+
+            scalar relocation = max(relOldRaw, newRelocation);
 
             if (stopAtGapClosure_)
             {
                 relocation = limitAtGapClosure
                 (
                     relocation,
-                    relOld[cellI],
+                    relOldRaw,
                     rel[cellI],
                     gWidth_1D[sliceID],
                     DiamCold_
