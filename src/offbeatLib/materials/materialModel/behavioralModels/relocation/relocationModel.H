@@ -60,6 +60,7 @@ SourceFiles
 #include "volFields.H"
 
 #include "userParameters.H"
+#include "sliceMapper.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -116,6 +117,44 @@ protected:
         //- Relocation recovery strain offset [-]
         declareParameterWithVirtual(relocationModel, 
             delta_epsilonRelocationRecovery_, delta_epsilonRelocationRecovery);
+
+    // Protected Member Functions
+
+        //- Gap width of each fuel slice, taken as the minimum over the faces
+        //  of the outer fuel patch
+        void sliceGapWidth
+        (
+            scalarField& gWidth_1D,
+            const label outerPatchID,
+            const volScalarField& gapWidth,
+            const sliceMapper& mapper
+        ) const;
+
+        //- Relocation limited to the growth that closes the current gap
+        scalar limitAtGapClosure
+        (
+            const scalar relocation,
+            const scalar relOld,
+            const scalar rel,
+            const scalar gapWidth,
+            const scalar DiamCold
+        ) const;
+
+        //- Recovery of the relocation of one cell: sets the recovered
+        //  relocation and the effective relocation strain
+        void recoverRelocation
+        (
+            const scalar relocation,
+            const scalar gapWidth,
+            const scalar DiamCold,
+            const scalar recFrac,
+            const scalar relaxRecovery,
+            const scalar F_relocationRecovery,
+            const scalar delta_relocationRecovery,
+            const scalar relRecoverOld,
+            scalar& relRecover,
+            scalar& rel
+        ) const;
 
 public:
 
