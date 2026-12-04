@@ -208,6 +208,13 @@ class rheologyByMaterial
         //  capacity jumps back and forth between calls
         oscillationRelaxation capacityRelax_;
 
+        //- Relax the tied friction force of slices whose force swings back
+        //  and forth between calls (option stickRelaxation)
+        bool stickRelaxation_;
+
+        //- Relaxation of the tied friction force profile
+        oscillationRelaxation stickRelax_;
+
         //- Largest capacity change still asked for by a relaxed slice,
         //  relative to the friction force scale (convergence check)
         scalar capacityResidual_;

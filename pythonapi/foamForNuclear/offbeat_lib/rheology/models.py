@@ -78,4 +78,5 @@ class ModifiedPlaneStrain(Standard):
     frictionSaturationPressure: float | int = 1e6
     relax: float | int = 1.0
     frictionTolerance: float | int = 1e-3
+    stickRelaxation: bool = False
     fuelColumnTension: bool = False

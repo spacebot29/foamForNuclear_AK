@@ -292,6 +292,8 @@ Foam::rheologyByMaterial::rheologyByMaterial
     slip_(),
     epsilonZRelax_(),
     capacityRelax_(),
+    stickRelaxation_(false),
+    stickRelax_(),
     capacityResidual_(0),
     frictionTolerance_(1e-3)
 {
@@ -351,6 +353,9 @@ Foam::rheologyByMaterial::rheologyByMaterial
 
         pressureOnSliceArea_ =
         rheologyDict_.lookupOrDefault<bool>("pressureOnSliceArea", false);
+
+        stickRelaxation_ =
+        rheologyDict_.lookupOrDefault<bool>("stickRelaxation", false);
 
 
 #ifdef OPENFOAMFOUNDATION        
@@ -1176,6 +1181,7 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
         if (newTimeStep)
         {
             capacityRelax_.reset();
+            stickRelax_.reset();
         }
 
         scalar forceScale(SMALL);
@@ -1202,6 +1208,10 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
     // Tied friction between each fuel slice centre and the one above (debug
     // output)
     scalarField frictionSlice_1D(nSlices, 0.0);
+
+    // Change of the friction force profile by its relaxation in the first
+    // pass of this call, kept in the later passes of the spring loop
+    scalarField stickOffset(fuelTopDown.size(), 0.0);
 
     do
     {
@@ -1296,7 +1306,7 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
                 capacityAbove = capacity;
             }
 
-            const scalarField TTopDown
+            scalarField TTopDown
             (
                 coulombFrictionForce
                 (
@@ -1307,6 +1317,32 @@ void Foam::rheologyByMaterial::correctModifiedPlaneStrain
                     !fuelColumnTension_
                 )
             );
+
+            // Relax a force profile that swings between calls (once per call)
+            if (stickRelaxation_)
+            {
+                if (iterSpring == 0)
+                {
+                    const scalarField TRelaxed(stickRelax_.relax(TTopDown));
+                    stickOffset = TRelaxed - TTopDown;
+
+                    scalar forceScale(SMALL);
+                    forAll(TTopDown, i)
+                    {
+                        forceScale = max(forceScale, mag(TTopDown[i]));
+                        forceScale = max(forceScale, dTMaxTopDown[i]);
+                    }
+
+                    capacityResidual_ =
+                        max
+                        (
+                            capacityResidual_,
+                            stickRelax_.residual()/forceScale
+                        );
+                }
+
+                TTopDown += stickOffset;
+            }
 
             // T at the centre of the slice above
             scalar frictionTAbove(0);

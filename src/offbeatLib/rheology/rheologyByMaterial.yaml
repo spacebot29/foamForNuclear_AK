@@ -116,8 +116,8 @@ options:
       at the top of the stack and changes between neighbouring slice
       centres by at most the Coulomb capacity of the contact between them
       (friction coefficient*contact pressure*area, summed over the faces of
-      the slice that are in contact; half of each slice on either side of
-      its centre). Coulomb friction is solved for the whole stack at once:
+      the slice with a closed gap, gap width below zero; half of each slice
+      on either side of its centre). Coulomb friction is solved for the whole stack at once:
       where the change is below the capacity the fuel does not move along
       the clad, where it is at the capacity the fuel slides and friction
       acts against the movement. The stack stands on the bottom plug, so the
@@ -127,6 +127,11 @@ options:
       not depend on the slice height. Needs one clad slice at the height of
       each fuel slice (clad-only slices such as the plenum carry no
       friction). No penalty parameter.
+      Tested with the contact boundary condition implicitGapContact
+      (tiedFriction1D verification cases); with gapContact the iterations can
+      cycle (see stickRelaxation). The friction of the contact boundary
+      condition itself (its frictionCoefficient) stays 0 in 1.5D: the slices
+      solve no axial displacement field along the contact.
 
   - key: penaltyFriction
     type: scalar
@@ -167,6 +172,22 @@ options:
       converged only when its change between iterations is below
       frictionTolerance times the largest friction force or capacity of
       the stack. Slices whose capacity does not jump are not relaxed.
+
+  - key: stickRelaxation
+    type: bool
+    required: false
+    default: false
+    description: |
+      frictionModel `tied` only. If true, the friction force of a slice that
+      swings back and forth between iterations (the axial force changes the
+      radial strains through the Poisson effect, which change the axial force
+      of the next iteration) is relaxed with an Aitken factor from its last
+      two changes; slices that converge in one direction are not relaxed. The
+      time step is converged only when the change still asked for is below
+      frictionTolerance times the largest friction force or capacity, so the
+      converged state does not depend on the relaxation. Needed with the
+      explicit contact gapContact on rods whose fuel keeps a Poisson ratio
+      (uncracked or smeared cracking); not needed with implicitGapContact.
 
   - key: fuelColumnTension
     type: bool
@@ -273,4 +294,5 @@ usage:
           // relax  1.0;
           // frictionTolerance  1e-3;  // tied only
           // fuelColumnTension  false; // tied only
+          // stickRelaxation    false; // tied only
       }
