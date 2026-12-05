@@ -1,19 +1,43 @@
 description: |
-  Isotropic hardening yield stress model.
+  Tabulated yield stress.
 
-  The yield stress is defined as a user-supplied piecewise-linear function
-  (table) of the cumulated equivalent plastic strain
-  ``epsilonPEq``. This allows modelling strain hardening behaviour
-  measured from tensile tests.
+  The yield stress is a user-supplied piecewise-linear function (table) of
+  one cell field, selected with ``variable``:
+
+  - ``epsilonPEq`` (default): the cumulated equivalent plastic strain, for
+    isotropic strain hardening measured in tensile tests.
+  - any other scalar field, e.g. ``T``: a yield stress that depends on that
+    field only (no strain hardening, perfect plasticity at each value). For
+    example the elastic-perfectly plastic UO2 law used by SCANAIR-3.2 for
+    fast transients (Lamare and Latche 1995, as given in Jernkvist et al.,
+    SKI Report 02:28, 2001), sigmaY = 133.4 + T/460 MPa with T in Celsius,
+    dropping to zero above 1730 C, is a table of ``T`` (second usage
+    example; a small residual value above 1730 C keeps the solver stable).
+    The same law is also available as the model ``UO2Scanair``.
 
 options:
+  - key: variable
+    type: word
+    required: false
+    default: epsilonPEq
+    description: |
+      Name of the cell field the table depends on (e.g. ``epsilonPEq``,
+      ``T``).
+
+  - key: yieldStressTable
+    type: Table
+    required: false
+    description: |
+      Piecewise-linear table of ``variable`` (in its own units) to the
+      yield stress (Pa), in the OpenFOAM ``Table`` / ``Function1`` format.
+      Either this or ``plasticStrainVsYieldStress`` must be given.
+
   - key: plasticStrainVsYieldStress
     type: Table
-    required: true
+    required: false
     description: |
-      Piecewise-linear table mapping cumulated equivalent plastic strain
-      (dimensionless) to yield stress (Pa). Supplied using the OpenFOAM
-      ``Table`` / ``Function1`` format.
+      Old name of ``yieldStressTable``, kept for tables of the plastic
+      strain; read only when ``yieldStressTable`` is not given.
 
 usage:
   - comment: |
@@ -32,7 +56,7 @@ usage:
                   {
                       type    hardening;
 
-                      plasticStrainVsYieldStress
+                      yieldStressTable
                       table
                       (
                           ( 0.00  2.0e8 )
@@ -40,6 +64,37 @@ usage:
                           ( 0.10  3.0e8 )
                       );
                   }
+              }
+          }
+      }
+  - comment: |
+      Temperature-dependent yield stress of UO2 as in SCANAIR-3.2, with the
+      fuel creep switched off (``misesPlasticCreep``):
+    snippet: |
+      materials
+      {
+          fuel
+          {
+              // ...
+              rheologyModel               misesPlasticCreep;
+              rheologyModelOptions
+              {
+                  yieldStress
+                  {
+                      type        hardening;
+                      variable    T;
+
+                      // 133.4 + (T - 273.15)/460 MPa up to 1983.15 K,
+                      // linear drop to 1 MPa at 2003.15 K
+                      yieldStressTable
+                      table
+                      (
+                          ( 273.15   133.4e6 )
+                          ( 1983.15  137.117e6 )
+                          ( 2003.15  1e6 )
+                      );
+                  }
+                  creepModel              fromLatestTime;
               }
           }
       }

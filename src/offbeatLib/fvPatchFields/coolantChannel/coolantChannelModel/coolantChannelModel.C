@@ -319,14 +319,16 @@ coolantChannelModel::coolantChannelModel
         T0_ = inletTemperature_;
     }
 
-    if (enthalpyModel_ && inletTemperature_ > 0)
+    // The stored state is read whatever the form of the inlet input (value or
+    // table, the table is only evaluated in updateCoeffs)
+    if (enthalpyModel_)
     {
         if (dict.found("coolantEnthalpy"))
         {
             coolantEnthalpy_ = scalarField("coolantEnthalpy", dict, nFaces);
             hOld_ = coolantEnthalpy_;
         }
-        else
+        else if (inletTemperature_ > 0)
         {
             // Use uniform inlet enthalpy as first-write placeholder.
             // First-call detection in updateBulkState will re-initialise
@@ -342,7 +344,7 @@ coolantChannelModel::coolantChannelModel
             rho_    = scalarField("rho", dict, nFaces);
             rhoOld_ = rho_;
         }
-        else
+        else if (coolantEnthalpy_[0] > SMALL && coolantPressure_[0] > SMALL)
         {
             const scalar rhoInlet =
                 IF97::rhomass_phmass(coolantPressure_[0], coolantEnthalpy_[0]);

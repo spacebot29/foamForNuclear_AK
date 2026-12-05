@@ -225,6 +225,7 @@ $(constitutiveLaws)/creepModels/MalyginMOXCreepModel.C
 $(constitutiveLaws)/yieldStressModels/yieldStressConstant.C
 $(constitutiveLaws)/yieldStressModels/hardening.C
 $(constitutiveLaws)/yieldStressModels/yieldStressFraptran.C
+$(constitutiveLaws)/yieldStressModels/yieldStressUO2Scanair.C
 $(constitutiveLaws)/yieldStressModels/yieldStressModel.C
 
 $(constitutiveLaws)/elasticity.C
