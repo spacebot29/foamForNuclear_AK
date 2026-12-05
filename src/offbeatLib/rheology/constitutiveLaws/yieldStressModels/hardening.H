@@ -25,11 +25,12 @@ Class
     Foam::hardening
 
 Description
-    Isotropic hardening yield stress model.
+    Tabulated yield stress model.
 
-    The yield stress is defined as a user-supplied piecewise-linear
-    table of the cumulated equivalent plastic strain (epsilonPEq),
-    allowing strain hardening behaviour measured from tensile tests.
+    The yield stress is a user-supplied piecewise-linear table of one cell
+    field: by default the cumulated equivalent plastic strain (epsilonPEq),
+    for strain hardening measured in tensile tests, or any other scalar
+    field such as the temperature.
 
     \par Documentation
         See hardening.yaml for full options reference.
@@ -41,6 +42,8 @@ SourceFiles
     Matthieu Reymond - EPFL
 
 \contribution
+    A. Scolaro - PSI (Paul Scherrer Institut, Switzerland),
+    alessandro.scolaro@psi.ch: table of any scalar field
 
 \date 
     Feb. 2023
@@ -81,13 +84,17 @@ class hardening
 protected:
         
         // Protected data
+
+        //- Name of the field the table depends on
+        const word variable_;
+
 #ifdef OPENFOAMFOUNDATION
-        //- Table of post-yield stress versus plastic strain
+        //- Table of the yield stress versus variable_
         autoPtr<Function1s::Table<scalar>> stressPlasticStrainSeries_;
 #elif OPENFOAMESI
         typedef Foam::Function1Types::Table<scalar> Table;
 
-        //- Table of post-yield stress versus plastic strain
+        //- Table of the yield stress versus variable_
         autoPtr<Table> stressPlasticStrainSeries_;
 #endif        
     

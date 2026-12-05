@@ -1,0 +1,63 @@
+description: |
+  Temperature-dependent yield stress of UO2 as used by SCANAIR-3.2 for an
+  elastic-perfectly plastic fuel (Lamare and Latche 1995, as given in
+  Jernkvist et al., SKI Report 02:28, 2001):
+
+  sigmaY = 133.4 + T/460 MPa, with T in Celsius, below the softening
+  temperature (1730 C in SCANAIR), and zero above it, where the fuel carries
+  only hydrostatic stress. Here the value above the softening temperature is a
+  small residual yield stress, reached by a linear ramp over
+  ``transitionWidth`` below the softening temperature, to keep the solver
+  stable. There is no strain hardening.
+
+  The law is low compared with the compressive strength of intact UO2 at low
+  temperature (about 960 MPa at room temperature); in SCANAIR it describes a
+  cracked fuel, and the softening temperature is used as a tuning parameter for
+  the effect of fuel creep, which SCANAIR does not model. It is normally used
+  with the fuel creep switched off.
+
+options:
+  - key: softeningTemperature
+    type: scalar
+    required: false
+    default: 2003.15
+    description: |
+      Temperature (K) above which the yield stress is the residual value
+      (1730 C in SCANAIR-3.2).
+  - key: residualYieldStress
+    type: scalar
+    required: false
+    default: 1e6
+    description: |
+      Yield stress (Pa) above the softening temperature (zero in SCANAIR).
+  - key: transitionWidth
+    type: scalar
+    required: false
+    default: 20.0
+    description: |
+      Width (K) of the linear ramp from the low-temperature law to the
+      residual value, ending at the softening temperature.
+
+usage:
+  - comment: |
+      Inside the constitutive law dict of the fuel (e.g. ``misesPlasticCreep``):
+    snippet: |
+      materials
+      {
+          fuel
+          {
+              // ...
+              rheologyModel               misesPlasticCreep;
+              rheologyModelOptions
+              {
+                  yieldStress
+                  {
+                      type                  UO2Scanair;
+                      softeningTemperature  2003.15;
+                      residualYieldStress   1e6;
+                      transitionWidth       20;
+                  }
+                  creepModel              fromLatestTime;
+              }
+          }
+      }
