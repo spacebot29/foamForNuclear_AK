@@ -63,6 +63,12 @@ description: |-
   angular-flux files of the old names and none of the new names stops with an
   error that gives the new names.
 
+  With mesh deformation (``meshDeformation`` in *regionsDict*), the face
+  fluxes $\Omega_j \cdot \mathbf{S}_f$ of the directions are computed again
+  from the faces of the moved mesh after each move. Earlier versions kept
+  those of the mesh read at the start of the run, so the streaming term used
+  the face areas of that mesh with the cell volumes of the moved one.
+
 admonitions:
   - kind: warning
     body: |-

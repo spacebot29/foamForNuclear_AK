@@ -202,26 +202,40 @@ with a displacement field of the region, at every call of the solver:
        }
    }
 
-The new points are the points of the original mesh plus the displacement
-interpolated from the cells to the points. Use the field ``disp``, mapped from
-the thermo-mechanics, so that the same field also drives ``axExp`` and
-``radExp`` (:ref:`userguide_neutronics_nuclearData`). The log prints
+The new points are the undeformed points of
+``constant/<region>/polyMesh/points`` plus the displacement interpolated from
+the cells to the points, also in a run restarted from a time whose mesh is
+deformed. Earlier versions took the mesh read at the start of the run as the
+undeformed mesh, so a restarted run added the deformation of the restart
+time to the displacement (up to :math:`2.9 \times 10^{-3}` m in a
+3D_SmallESFR test) unless ``<restartTime>/<region>/polyMesh`` was deleted.
+Use the field ``disp``, mapped from the thermo-mechanics, so that the same
+field also drives ``axExp`` and ``radExp``
+(:ref:`userguide_neutronics_nuclearData`). The log prints
 ``Deforming <region> mesh according to displacement field disp``. The
 displacement field must exist in the region: the spatial solvers create
 ``disp``; point kinetics creates no displacement field, so the deformation is
-not available with it.
+not available with it, and a ``meshDeformation`` entry for a point-kinetics
+region stops the run with an error that names the region and the field. A
+``constant/<region>/polyMesh/points`` with another number of points than the
+mesh also stops the run.
+
+SN computes the face fluxes :math:`\boldsymbol{\Omega}_d \cdot \mathbf{S}_f`
+of its directions again after each move. Earlier versions kept those of the
+mesh read at the start of the run, so the streaming term used the face areas
+of that mesh with the cell volumes of the moved one (3D_SmallESFR with SN and
+a displacement of up to :math:`6.2 \times 10^{-3}` m: :math:`k_\mathrm{eff}`
+11.6 pcm higher after 10 eigenvalue iterations).
 
 .. note::
 
-   Known defects: after a restart the mesh written at the restart time, which
-   is already deformed, is taken as the original mesh, so the displacement is
-   applied twice (by up to :math:`1.5 \times 10^{-5}` m in a 3D_SmallESFR
-   test), and the weights of the mappings are computed on the deformed mesh.
-   Before the restart, delete ``<restartTime>/<region>/polyMesh`` and, in a
-   parallel run, ``processor<N>/<restartTime>/<region>/polyMesh``, as the
-   tutorial ``guidedCases/ESFRWorkshop/3D_Small_PLOF/transient`` does. SN
-   does not update the face fluxes of its directions after the mesh
-   moves.
+   Known defect: after a restart the weights of the mappings are computed on
+   the mesh written at the restart time, which is deformed (a run from the
+   start computes them on the undeformed mesh). To compute them on the
+   undeformed mesh, delete ``<restartTime>/<region>/polyMesh`` and, in a
+   parallel run, ``processor<N>/<restartTime>/<region>/polyMesh`` before the
+   restart, as the tutorial
+   ``guidedCases/ESFRWorkshop/3D_Small_PLOF/transient`` does.
 
 -------------------------------------------------------------------------------
 
@@ -255,13 +269,21 @@ Entries of *controlDict*
      - ``false``
      - GeN-Foam: enables the co-simulation with an FMU
        (:doc:`FMU coupling <../../fmu>`)
-   * - ``solveNeutronics``, ``liquidFuel``, ``solveFluidMechanics``,
-       ``solveEnergy``, ``solveThermalMechanics``, ``removeFluidBaffles``
+   * - ``solveNeutronics``, ``solveFluidMechanics``, ``solveEnergy``,
+       ``solveThermalMechanics``, ``removeFluidBaffles``
      - bool
      - \-
      - obsolete, read by no code: they belong to GeN-Foam V1 input, and the
        option ``-legacy`` of GeN-Foam, which converted it, stops with an
        error that points to ``system/regionsDict``
+   * - ``liquidFuel``
+     - bool
+     - \-
+     - obsolete: the entry, ``true`` or ``false``, stops the run at start-up
+       with an error that names ``liquidFuel`` of
+       ``constant/<region>/neutronicsProperties``
+       (:ref:`userguide_neutronics_neutronicsProperties`), its place since
+       January 2026
    * - ``removeBaffles``
      - dictionary ``{ <region> <bool>; }``
      - absent

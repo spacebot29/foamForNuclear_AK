@@ -60,12 +60,19 @@ Description
 
     The solver keeps its own sequence in correctPhysics(): the precursor
     equations are solved before the outer iterations, with the fluxes of
-    the last call, and in transient mode again after each outer iteration,
-    with its fluxes; at the first time step in eigenvalue mode the fluxes
-    are normalised after the precursor solve that precedes the outer
-    iterations. In each outer iteration every group runs inner iterations
-    over all directions until their residual is below innToOutTolerance
-    times the outer residual or maxInnerIter iterations are done.
+    the last call (at the first time step in eigenvalue mode normalised to
+    the target power first, as in the other spatial solvers), and in
+    transient mode again after each outer iteration, with its fluxes. In
+    each outer iteration every group runs inner iterations over all
+    directions until their residual is below innToOutTolerance times the
+    outer residual or maxInnerIter iterations are done.
+
+    With an entry for the region in meshDeformation of system/regionsDict,
+    deformMesh() moves the mesh (deformMesh() of the base class solver) and
+    then computes the face fluxes Omega_d . S_f of every direction again from
+    the faces of the moved mesh. Earlier versions kept those of the mesh read
+    at the start of the run, so the streaming term used the face areas of
+    that mesh with the cell volumes of the moved one.
 
     Fields, besides those of spatialNeutronics (neutroSource and
     delayedNeutroSource are written; there is no fluxStar<g>):
@@ -136,7 +143,8 @@ class SNNeutronics
         //  Omega_d . S_f; looked up by the inletOutlet conditions
         surfaceScalarField facePhi_;
 
-        //- Omega_d . S_f [m2] of every direction; not registered
+        //- Omega_d . S_f [m2] of every direction; not registered; computed
+        //  again by deformMesh() after the mesh has moved
         PtrList<surfaceScalarField> facePhis_;
 
         //- Angular flux "angularFlux_<g>_d<d>" [1/m2/s] per energy group and
@@ -204,6 +212,10 @@ class SNNeutronics
         //  of its angular fluxes
         void updateScalarFlux(const label energyI);
 
+        //- Face fluxes facePhis_ [m2], Omega_d . S_f of every direction,
+        //  from the face area vectors of the current mesh
+        void updateFacePhis();
+
         //- Scale flux_ and angularFlux_ by pTarget_/pTot, for the total
         //  power pTot [W]
         virtual void normalise(const scalar pTot) override;
@@ -266,6 +278,11 @@ public:
         //  equations (in transient mode each followed by the precursor
         //  equations), then power densities and, in eigenvalue mode, keff
         virtual void correctPhysics() override;
+
+        //- Move the mesh as the base class solver does (meshDeformation of
+        //  system/regionsDict); once the mesh has moved, compute the face
+        //  fluxes of the directions again from its faces
+        virtual void deformMesh() override;
 };
 
 

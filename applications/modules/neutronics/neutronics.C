@@ -39,7 +39,6 @@ License
 
 #include "neutronics.H"
 #include "zeroGradientFvPatchFields.H"
-#include "volPointInterpolation.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
@@ -79,6 +78,49 @@ void Foam::solvers::neutronics::warnUnreadKeyword
             << key << " in " << dict.relativeName().c_str()
             << " is read by no solver: " << instead.c_str()
             << ". Delete the entry" << endl;
+    }
+}
+
+
+void Foam::solvers::neutronics::checkMovedEntries() const
+{
+    // Entries of earlier versions: pTarget of reactorState (now power) and
+    // liquidFuel of system/controlDict (now in neutronicsProperties). No
+    // code reads them: without this test the spatial solvers would take
+    // 1 W and the fuel type of neutronicsProperties, without a message
+    if (reactorState_.found("pTarget", keyType::LITERAL))
+    {
+        FatalIOErrorInFunction(reactorState_)
+            << "pTarget in " << reactorState_.objectRelPath().c_str()
+            << " is read by no solver: the target power (eigenvalue"
+            << " calculation) and the initial power (point kinetics) are the"
+            << " entry power, in W, of the same file. ";
+
+        if (reactorState_.found("power", keyType::LITERAL))
+        {
+            FatalIOError
+                << "Delete pTarget (power is "
+                << reactorState_.get<scalar>("power") << " W)";
+        }
+        else
+        {
+            FatalIOError
+                << "Rename pTarget to power";
+        }
+
+        FatalIOError<< exit(FatalIOError);
+    }
+
+    const dictionary& controlDict = mesh_.time().controlDict();
+
+    if (controlDict.found("liquidFuel", keyType::LITERAL))
+    {
+        FatalIOErrorInFunction(controlDict)
+            << "liquidFuel in system/controlDict is read by no solver: a"
+            << " liquid fuel is set by liquidFuel in"
+            << " constant/" << mesh_.name() << "/neutronicsProperties (now "
+            << Switch::name(liquidFuel_) << "). Move the entry there"
+            << exit(FatalIOError);
     }
 }
 
@@ -309,7 +351,6 @@ Foam::solvers::neutronics::neutronics
     (
         IOdictionary::getOrDefault<bool>("liquidFuel", false)
     ),
-    originalPoints_(mesh_.points()),
     externalSource_
     (
         IOobject
@@ -342,6 +383,8 @@ Foam::solvers::neutronics::neutronics
             << " system/regionsDict)" << nl
             << exit(FatalError);
     }
+
+    checkMovedEntries();
 
     Info<< "Initial keff = " << keff_ << nl
         << "Is eigenvalue calc : " << eigenvalueNeutronics_ << nl
@@ -554,62 +597,6 @@ void Foam::solvers::neutronics::correctBaffleLessField
         field.primitiveFieldRef() =
             mesh_.lookupObject<VolFieldType>(fieldName).primitiveField();
         field.correctBoundaryConditions();
-    }
-}
-
-
-void Foam::solvers::neutronics::deformMesh()
-{
-    // Look for the multiRegionDict
-    const IOdictionary couplingDict
-    (
-        IOobject
-        (
-            "regionsDict",
-            runTime().time().system(),
-            runTime().db(),
-            IOobject::READ_IF_PRESENT,
-            IOobject::NO_WRITE
-        )
-    );
-
-    if (couplingDict.found("meshDeformation"))
-    {
-        const dictionary& deformDict = couplingDict.subDict("meshDeformation");
-
-        const wordList regions(deformDict.toc());
-
-        forAll(regions, regioni)
-        {
-            if (regions[regioni] == mesh_.name())
-            {
-                const volPointInterpolation& meshPointInterpolation =
-                    volPointInterpolation::New(mesh_);
-
-                tmp<pointVectorField> meshPointsDisplacement
-                (
-                    meshPointInterpolation.interpolate
-                    (
-                        mesh_.lookupObject<volVectorField>
-                        (
-                            deformDict.subDict(mesh_.name())
-                                .get<word>("displacementField")
-                        )
-                    )
-                );
-
-                tmp<pointField> displacedPoints =
-                    originalPoints_ + meshPointsDisplacement->internalField();
-
-                mesh_.movePoints(displacedPoints);
-
-                Info<< "Deforming " << mesh_.name()
-                    << " mesh according to displacement field "
-                    << deformDict.subDict(mesh_.name())
-                        .get<word>("displacementField")
-                    << endl;
-            }
-        }
     }
 }
 

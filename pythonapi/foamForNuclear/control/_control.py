@@ -73,6 +73,23 @@ def _check_times_ge_zero(instance, attribute, value):
         raise ValueError(f"{attribute.name}: times must be >= 0")
 
 
+# liquidFuel moved from system/controlDict to
+# constant/<region>/neutronicsProperties in January 2026; GeN-Foam stops at
+# start-up on a controlDict entry, true or false
+_LIQUID_FUEL_MOVED = (
+    "liquidFuel in system/controlDict is read by no solver and stops GeN-Foam "
+    "at start-up: a liquid fuel is set by NeutronicsSolver.liquidFuel "
+    "(liquidFuel of constant/<region>/neutronicsProperties)"
+)
+
+
+def _check_no_liquidFuel(instance, attribute, value):
+    if value:
+        raise ValueError(
+            f"{type(instance).__name__}.{attribute.name} = {value}: "
+            f"{_LIQUID_FUEL_MOVED}")
+
+
 @define(
     slots=True,
     on_setattr=[attr.setters.convert, attr.setters.validate],
@@ -247,6 +264,12 @@ class ControlDictFfn(ControlDict):
         MHD (``onePhaseMHD``): upper limit of deltaT sigma |B0|^2/rho, the time
         step over the magnetic damping time, used with `adjustTimeStep`.
         Default `None`: not written (no limit).
+    liquidFuel : bool
+        Kept for scripts of earlier versions: only `False` is accepted, and
+        nothing is written. The fuel type is ``NeutronicsSolver.liquidFuel``
+        (``liquidFuel`` of ``constant/<region>/neutronicsProperties``).
+        GeN-Foam stops on a ``liquidFuel`` entry in controlDict, so `True`
+        and the import of a controlDict with that entry raise ValueError.
     """
     adjustTimeStep: bool = False
     maxDeltaT: float | int = field(
@@ -271,7 +294,10 @@ class ControlDictFfn(ControlDict):
     )
     maxCoTwoPhase: float | int | None = None
 
-    liquidFuel: bool = False
+    liquidFuel: bool = field(
+        default=False,
+        validator=v.and_(v.instance_of(bool), _check_no_liquidFuel)
+    )
     solveFMI: bool = field(default=None, validator=v.optional(v.instance_of(bool)))
     marginToPhaseChange: bool = field(default=None, validator=v.optional(v.instance_of(bool)))
     writeRestartFields: bool = field(default=None, validator=v.optional(v.instance_of(bool)))
@@ -296,6 +322,15 @@ class ControlDictFfn(ControlDict):
             text += f"{tab}Fix time step: {self.deltaT} s ({convertTimeUnit(self.deltaT)})\n"
 
         return(text)
+
+    def import_from_openfoam(self):
+        # a controlDict of earlier versions: its liquidFuel, true or false,
+        # is not converted, as GeN-Foam does not convert it
+        if ('liquidFuel' in OpenFOAMFile.import_from_openfoam(self)):
+            raise ValueError(
+                f"{_LIQUID_FUEL_MOVED}. Delete the entry from the imported "
+                "system/controlDict and set NeutronicsSolver.liquidFuel")
+        super().import_from_openfoam()
 
 
     def _export_body(self) -> str:
@@ -323,9 +358,6 @@ class ControlDictFfn(ControlDict):
         if (self.marginToPhaseChange is not None):
             text += addParameter('marginToPhaseChange', self.marginToPhaseChange, isAddExtraLine=True)
         text += addParameter('maxPowerVariation', self.maxPowerVariation, isAddExtraLine=True)
-
-        if (self.liquidFuel):
-            text += addParameter('liquidFuel', self.liquidFuel, isAddExtraLine=True)
 
         if (self.solveFMI is not None):
             text += addParameter('solveFMI', self.solveFMI, isAddExtraLine=True)

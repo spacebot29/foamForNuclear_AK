@@ -83,6 +83,17 @@ Discrete ordinates with anisotropic scattering up to Legendre order 7.
   accelerated: in a 5-step SN transient of ``3D_SmallESFR`` every time step
   stopped at the limit of 50 sweeps, with a residual above
   :math:`10^{-3}` for a tolerance of :math:`10^{-6}`.
+* Eigenvalue mode: at the first time step the fluxes are normalised to
+  ``power`` before the precursors are computed, as in the other solvers.
+  Earlier versions computed the precursors of that step from the fluxes
+  before the normalisation, so the first iteration had the delayed source
+  of the initial flux level (from the uniform flux 1 of the tutorials,
+  :math:`10^{-16}` or less of its value at ``power``):
+  :math:`k_\mathrm{eff}` of the first iterations differs from theirs
+  (``Godiva_SN``: +487 pcm at the first iteration, +56 pcm at the second),
+  the converged :math:`k_\mathrm{eff}` does not.
+* Mesh deformation: the face fluxes of the directions are computed again
+  after each move of the mesh (:ref:`userguide_neutronics_coupling`).
 * Each direction of each group is a field: :math:`8 N G` fields to solve and to
   write.
 * Tutorial: ``reactorCases/Godiva_SN``.

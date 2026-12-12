@@ -7,6 +7,12 @@ description: |-
   region: the solver of a second neutronics region stops with an error at
   construction.
 
+  Two entries of earlier versions stop the run at construction with an
+  error that names the entry to use: ``pTarget`` in *reactorState* (the
+  target power is ``power``) and ``liquidFuel`` in ``system/controlDict``
+  (the fuel type is ``liquidFuel`` of *neutronicsProperties*). Earlier
+  versions (from January 2026) ignored both without a message.
+
 admonitions:
   - kind: warning
     body: |-

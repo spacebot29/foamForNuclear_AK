@@ -158,7 +158,9 @@ Entries
        internal units of the GEM flow (sum of face flux times face area).
        Written; read on restart.
 
-Entries that no code reads: ``pTarget`` (the target power is ``power``).
+``pTarget``, the name of ``power`` until January 2026, stops the run at
+start-up with an error that names ``power``. Earlier versions (from January
+2026) ignored it without a message, so that the spatial solvers took 1 W.
 
 .. note::
 
@@ -183,6 +185,17 @@ Starting and restarting
 Spatial solvers: an eigenvalue run needs only ``power`` (and optionally an
 initial ``keff``). A transient restarts from a time written by the eigenvalue
 run, whose *reactorState* contains the converged ``keff``.
+
+In eigenvalue mode each iteration multiplies ``keff`` by the power of the new
+fluxes divided by the target power, which is the power of the previous fluxes
+on the cross sections and cell volumes of the previous iteration. The first
+iteration of a run normalises the fluxes to the target power on the current
+cross sections and volumes. With feedback or mesh deformation, which change
+them between iterations, an eigenvalue run restarted before convergence
+therefore has another ``keff`` in its first iterations than the uninterrupted
+run (3D_SmallESFR restarted after 5 iterations: ``keff`` 60 pcm higher at
+iteration 6 with diffusion and 55 pcm with SN, 1.1 and 51 pcm at iteration
+7); the converged ``keff`` is the same.
 
 Point kinetics: a new transient needs ``power``, the total power of the
 domain, consistent with the ``powerDensity`` field of the start time and with

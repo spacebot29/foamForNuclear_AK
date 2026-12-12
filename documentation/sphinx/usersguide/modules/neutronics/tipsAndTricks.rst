@@ -42,12 +42,8 @@ Inputs that are ignored without a message
    * - ``coolantFeedbackZones`` (*nuclearData*)
      - ``zones`` of the coolant terms of ``reactivityFeedback``
        (``coolFeedbackZones`` with the flat keywords)
-   * - ``pTarget`` (*reactorState*)
-     - ``power``
    * - file ``constant/<region>/CRMove``
      - file ``constant/<region>/CRmove``
-   * - ``liquidFuel`` in ``controlDict``
-     - ``liquidFuel`` in *neutronicsProperties*
    * - ``"adjoint_flux.*"``, ``"adjoint_prec.*"`` in *fvSolution*
      - ``"adjointFlux.*"``, ``"adjointPrec.*"``
    * - a variable of ``xsVariables`` with a misspelled field name
@@ -59,7 +55,13 @@ Inputs that are ignored without a message
 A list under ``pseudoTimeSteps``, ``pseudoTimeStepSize`` or
 ``pseudoTimeRelaxation`` stops the run; per-group values go in
 ``pseudoTimeStepsList``, ``pseudoTimeStepSizeList`` and
-``pseudoTimeRelaxationList``.
+``pseudoTimeRelaxationList``. Two entries of earlier versions stop the run at
+start-up with an error that names the entry to use: ``pTarget`` in
+*reactorState* (use ``power``) and ``liquidFuel`` in ``system/controlDict``
+(use ``liquidFuel`` in *neutronicsProperties*). Earlier versions (from January
+2026) ignored both without a message: the spatial solvers took a target power
+of 1 W (point kinetics stopped on the missing ``power``) and the fuel type of
+*neutronicsProperties*.
 
 These keywords, also read by no code, give a warning at start-up that names
 what to use instead:

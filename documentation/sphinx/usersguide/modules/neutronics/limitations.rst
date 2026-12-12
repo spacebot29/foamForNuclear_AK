@@ -89,15 +89,6 @@ Known defects of the present code
   at the second, and the run stops at the third (negative fluid
   temperature). Do not use it with SP3.
 
-**SN**
-
-* Eigenvalue mode: at the first time step of a run the precursors and the
-  delayed source are computed from the flux before its normalisation to
-  ``power`` (in Godiva_SN, which starts from a uniform flux, the delayed
-  source of that step is about :math:`10^{-17}` of its consistent value). The
-  later steps and the converged :math:`k_\mathrm{eff}` are not affected.
-* The face fluxes of the directions are not updated after mesh deformation.
-
 **Boundary condition albedoSP3**
 
 * The face values that the condition computes and writes have the albedo
@@ -141,10 +132,10 @@ Known defects of the present code
 
 **Mesh and mapping**
 
-* After a restart the mesh deformation is applied twice (up to
-  :math:`1.5 \times 10^{-5}` m in a 3D_SmallESFR test). Delete
+* After a restart the weights of the mappings are computed on the mesh
+  written at the restart time, which the mesh deformation has moved. Delete
   ``<restartTime>/<region>/polyMesh`` (and the same directory in each
-  ``processor<N>``) before the restart.
+  ``processor<N>``) before the restart to compute them on the undeformed mesh.
 * ``radExp`` removes the axial component of ``disp`` in the cells and on its
   ``fixedValue`` and ``zeroGradient`` patches. A patch that computes its value
   at each evaluation from a prescribed value or gradient
@@ -177,9 +168,7 @@ Known defects of the present code
 
 **Inputs that no code reads, without a message**
 
-``pTarget`` (*reactorState*; use ``power``), ``coolantFeedbackZones``
-(*nuclearData*), the ``liquidFuel`` entry of ``controlDict`` (the keyword is
-read from *neutronicsProperties*), and ``integralPredictor``,
+``coolantFeedbackZones`` (*nuclearData*), and ``integralPredictor``,
 ``implicitPredictor``, ``aitkenAcceleration`` for SN. ``initialPowerDensity``
 is read only by the fluid region (``phaseProperties``). The other keywords
 that no code reads (``model``, ``isExternalSource``,

@@ -54,11 +54,15 @@ Description
     written). Keywords that no code reads give a warning at construction:
     model (neutronicsProperties), isExternalSource and
     externalSourceModulationNameFromFMU (externalSource), ROMAcceleration
-    true (neutronTransport of fvSolution). reactorState belongs to the case
+    true (neutronTransport of fvSolution). Entries of earlier versions stop
+    the run with FatalIOError naming their replacement: pTarget in
+    reactorState (power) and liquidFuel in system/controlDict (liquidFuel
+    in neutronicsProperties). reactorState belongs to the case
     (registered on Time), so a case has one neutronics region: the
     constructor of a second one stops with FatalError. The regionsDict
-    entries meshDeformation and mappings are read at every call of
-    deformMesh() and correctBaffleLessFields().
+    entry mappings is read at every call of correctBaffleLessFields(). The
+    mesh deformation (regionsDict meshDeformation) is deformMesh() of the
+    base class solver.
 
     Fields, registered on the mesh of the neutronics region:
     \table
@@ -235,10 +239,6 @@ protected:
         //  carried by the fuel (e.g. molten-salt reactors)
         const bool liquidFuel_;
 
-        //- Mesh points [m] at construction; deformMesh() moves the mesh to
-        //  these points plus the displacement and leaves them unchanged
-        pointField originalPoints_;
-
         //- Dictionary constant/<region>/externalSource; read if present
         IOdictionary externalSource_;
 
@@ -292,6 +292,11 @@ protected:
             const word& key,
             const string& instead
         );
+
+        //- Stop with FatalIOError, at construction, when reactorState has
+        //  pTarget (the target power is power) or system/controlDict has
+        //  liquidFuel (read from neutronicsProperties)
+        void checkMovedEntries() const;
 
         //- Set pTotOld_ to power() at the first call of a time step (a new
         //  time index), before its solve; the later calls of the same
@@ -357,11 +362,6 @@ public:
             const word& fieldName,
             fvMesh& baffleLessMesh
         );
-
-        //- Move the mesh points to originalPoints_ plus the displacement
-        //  field of the regionsDict meshDeformation entry of this region,
-        //  if there is one
-        virtual void deformMesh() override;
 
         //- Write nothing: required by IOdictionary
         virtual bool writeData(Ostream& os) const override

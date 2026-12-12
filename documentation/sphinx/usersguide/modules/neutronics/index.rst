@@ -105,14 +105,14 @@ The module is based on OpenFOAM®.
      - \-
    * - Acceleration options
      - integral and implicit predictors, Aitken
-     - integral and implicit predictors (c), Aitken
+     - integral and implicit predictors (b), Aitken
      - Aitken on :math:`k_\mathrm{eff}`
      - none
      - \-
    * - Mesh deformation
      - yes
      - yes
-     - yes (b)
+     - yes
      - yes
      - no
    * - Required fields
@@ -123,8 +123,7 @@ The module is based on OpenFOAM®.
      - none
 
 Known defects behind the marks: (a) the fission source is not updated within
-a time step; (b) the face fluxes of the directions are not updated after the
-mesh moves; (c) the implicit predictor makes SP3 transients diverge, and the
+a time step; (b) the implicit predictor makes SP3 transients diverge, and the
 integral predictor is wrong with ``albedoSP3`` boundaries.
 
 -------------------------------------------------------------------------------

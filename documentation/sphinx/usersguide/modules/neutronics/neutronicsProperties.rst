@@ -47,7 +47,9 @@ means point kinetics.
      - precursors transported with the fuel; the solver then needs the mapped
        fields ``U``, ``alpha``, ``alphat`` and ``rhoCool``; ``mu`` is mapped
        (default 0; PK without a mapping of ``mu``: the value of ``mu`` in
-       *nuclearData*)
+       *nuclearData*). An entry ``liquidFuel`` in ``system/controlDict``, its
+       place until January 2026, stops the run at start-up with an error
+       that names this file
    * - ``fastNeutrons``
      - bool
      - required with ``feedbackCoeffDoppler`` (flat keyword), else ``true``

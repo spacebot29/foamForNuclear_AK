@@ -98,6 +98,16 @@ void Foam::solvers::SNNeutronics::updateScalarFlux(const label energyI)
 }
 
 
+void Foam::solvers::SNNeutronics::updateFacePhis()
+{
+    forAll(facePhis_, directionI)
+    {
+        facePhis_[directionI] =
+            quadrature_.directions()[directionI] & mesh_.Sf();
+    }
+}
+
+
 void Foam::solvers::SNNeutronics::normalise(const scalar pTot)
 {
     forAll(flux_, energyI)
@@ -446,18 +456,20 @@ void Foam::solvers::SNNeutronics::correctPhysics()
     // Update mapped fields
     updateLiquidFuelTransport();
 
-    // Precursors with the fluxes of the last call: the delayed source of the
-    // first outer iteration
+    // Fluxes of the last call, at the first time step in eigenvalue mode
+    // normalised to the target power
     updateScalarFluxes();
-    scalar pTot(power());
-    updateFissionSource();
-    updatePrecursors();
 
     if (eigenvalueNeutronics_ && firstTimeStep())
     {
-        normalise(pTot);
+        normalise(power());
     }
     updateScalarFluxes();
+
+    // Precursors with these fluxes: the delayed source of the first outer
+    // iteration
+    updateFissionSource();
+    updatePrecursors();
 
     label neutroIter = 0;
 
@@ -494,7 +506,7 @@ void Foam::solvers::SNNeutronics::correctPhysics()
 
     updateScalarFluxes();
 
-    pTot = updatePowerDensities();
+    const scalar pTot = updatePowerDensities();
 
     // The log line gives the power before the normalisation
     printFinalResidual(neutroIter, neutroResidual, pTot);
@@ -517,6 +529,20 @@ void Foam::solvers::SNNeutronics::correctPhysics()
     }
 
     residual_ = max(residual_, neutroResidual);
+}
+
+
+void Foam::solvers::SNNeutronics::deformMesh()
+{
+    spatialNeutronics::deformMesh();
+
+    // The face fluxes built by the constructor belong to the mesh read at
+    // the start of the run; after a move the streaming term needs the faces
+    // of the moved mesh, consistent with its cell volumes
+    if (mesh_.moving())
+    {
+        updateFacePhis();
+    }
 }
 
 
