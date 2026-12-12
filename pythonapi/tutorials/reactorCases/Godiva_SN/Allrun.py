@@ -48,7 +48,7 @@ def generate_model():
 
     defaultFlux2 = ffn.fields.Field("defaultFlux2", region=nMesh.region)
     defaultFlux2.dimensions = ffn.fields.Dimension(default='flux')
-    defaultFlux2.internalField = 1
+    defaultFlux2.internalField = 0
     defaultFlux2.set_boundary_condition("wall", bc.FixedValue(value=0))
 
 

@@ -15,8 +15,6 @@ FoamFile
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-model			diffusionNeutronics;
-
 eigenvalueNeutronics    true;
 
 fastNeutrons            true; // read only by point kinetics: Doppler law of feedbackCoeffDoppler

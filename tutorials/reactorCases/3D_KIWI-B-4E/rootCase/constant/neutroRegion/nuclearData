@@ -139,8 +139,10 @@ reactivityFeedback
             fuelElement_15
             fuelElement_13
         );
+        //- Law sqrt (thermal spectrum): reactivity
+        //  coefficient*(sqrt(TFuel) - sqrt(TFuelRef))
         coefficient             -1.474e-04;  // [1/sqrt(K)] (+/- 1.771e-04)
-        law                     log;  // fastNeutrons true in neutronicsProperties
+        law                     sqrt;  // fastNeutrons sets the law of the flat keyword feedbackCoeffDoppler only
         referenceKey            TFuelRef;  // shared with TFuel
     }
 
