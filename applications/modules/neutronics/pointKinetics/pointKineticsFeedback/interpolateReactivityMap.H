@@ -42,8 +42,9 @@ Function
 Description
     Piecewise-linear look-up of the reactivity at x in a map of
     (x, reactivity) pairs ordered by descending or ascending x, used by
-    the driveline (controlRodReactivityMap) and GEM (GEMReactivityMap)
-    terms of point kinetics. In the interval [x_0, x_1] that holds x:
+    the reactivityMap of the drivelineFeedback and GEMFeedback terms of
+    point kinetics (flat keywords controlRodReactivityMap and
+    GEMReactivityMap). In the interval [x_0, x_1] that holds x:
 
     \f[
         m = \frac{y_1 - y_0}{x_1 - x_0} , \qquad y = m (x - x_0) + y_0

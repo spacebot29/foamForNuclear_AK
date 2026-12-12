@@ -20,9 +20,22 @@ from foamForNuclear.timeFolder import TimeFolder
 
 
 _NEUTRONICS_SOLVER_TYPES = {
-    "diffusionNeutronics", "SP3Neutronics", "SNNeutronics", "adjointDiffusion",
-    "pointKinetics"
+    "diffusionNeutronics", "SP3Neutronics", "SNNeutronics",
+    "adjointDiffusionNeutronics", "pointKinetics"
 }
+
+# Names that earlier versions of the API accepted but GeN-Foam does not run
+# (system/regionsDict stops at start-up): the name to use instead
+_RENAMED_NEUTRONICS_SOLVER_TYPES = {
+    "adjointDiffusion": "adjointDiffusionNeutronics",
+}
+
+
+def _check_renamed_solver(instance, attribute, value):
+    if (value in _RENAMED_NEUTRONICS_SOLVER_TYPES):
+        raise ValueError(
+            f"GeN-Foam has no neutronics solver '{value}': use "
+            f"'{_RENAMED_NEUTRONICS_SOLVER_TYPES[value]}'")
 
 class NeutronTransportOptions(OpenFOAMDict):
     """
@@ -142,7 +155,7 @@ class NeutronicsSolver(Solver):
     ----------
     region : str
         Name of the neutronics region.
-    solver : str {"diffusionNeutronics", "SP3Neutronics", "SNNeutronics", "adjointDiffusion", "pointKinetics"}
+    solver : str {"diffusionNeutronics", "SP3Neutronics", "SNNeutronics", "adjointDiffusionNeutronics", "pointKinetics"}
         Neutronics solver name.
     eigenvalueNeutronics : bool
         Eigenvalue calculation flag (default `True`).
@@ -216,7 +229,10 @@ class NeutronicsSolver(Solver):
     region: str = ""
     solver: str = field(
         default="none",
-        validator=v.and_(v.instance_of(str), v.in_(_NEUTRONICS_SOLVER_TYPES))
+        validator=v.and_(
+            v.instance_of(str), _check_renamed_solver,
+            v.in_(_NEUTRONICS_SOLVER_TYPES)
+        )
     )
     eigenvalueNeutronics: bool = True
     externalSourceNeutronics: bool = False
@@ -287,7 +303,7 @@ class NeutronicsSolver(Solver):
             relTol=1e-3,
         )
         self.fvSolution.solvers["\"precStar.*\""] = copy(self.fvSolution.solvers["\"prec.*\""])
-        self.fvSolution.solvers["\"adjoint_prec.*\""] = copy(self.fvSolution.solvers["\"prec.*\""])
+        self.fvSolution.solvers["\"adjointPrec.*\""] = copy(self.fvSolution.solvers["\"prec.*\""])
 
         self.fvSolution.solvers["\"flux.*\""] = fvSolutionSolver(
             solver="PCG",
@@ -295,7 +311,7 @@ class NeutronicsSolver(Solver):
             tolerance=1e-6,
             relTol=1e-3,
         )
-        self.fvSolution.solvers["\"adjoint_flux.*\""] = copy(self.fvSolution.solvers["\"flux.*\""])
+        self.fvSolution.solvers["\"adjointFlux.*\""] = copy(self.fvSolution.solvers["\"flux.*\""])
 
         self.fvSolution.solvers["\"angularFlux.*\""] = fvSolutionSolver(
             solver="PBiCGStab",
@@ -335,8 +351,8 @@ class NeutronicsSolver(Solver):
             return(["defaultFlux", "defaultFlux2"])
         if (self.solver == "SNNeutronics"):
             return(["defaultFlux"])
-        if (self.solver == "adjointDiffusion"):
-            return(["adjointDefaultPrec"])
+        if (self.solver == "adjointDiffusionNeutronics"):
+            return(["adjointDefaultFlux"])
         if (self.solver == "pointKinetics"):
             return([])
 
@@ -358,8 +374,8 @@ class NeutronicsSolver(Solver):
             solverSpecific = ["defaultPrec"]
         elif (self.solver == "SNNeutronics"):
             solverSpecific = ["defaultPrec"]
-        elif (self.solver == "adjointDiffusion"):
-            solverSpecific = []
+        elif (self.solver == "adjointDiffusionNeutronics"):
+            solverSpecific = ["adjointDefaultPrec"]
         elif (self.solver == "pointKinetics"):
             solverSpecific = ["defaultPrec"]
 

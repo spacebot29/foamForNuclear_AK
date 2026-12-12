@@ -1,25 +1,49 @@
 description: |-
-  Scattering and prompt fission sources of the SN solver
-  (``SNNeutronics``) for the energy group being solved, per direction:
-  the extra-group source from the other groups, built once per group,
-  and the in-group source, rebuilt before the solve of each direction
-  with the latest angular fluxes. Each has an isotropic part, from the
-  scalar fluxes, the prompt fission source and the scattering cross
-  section of moment 0, and, when ``legendreMoments`` is 1 or more, an
-  anisotropic part from the angular fluxes, the quadrature weights, the
-  Legendre matrices of the quadrature and the scattering cross sections
-  of the higher moments. The anisotropic part from the other groups is
-  summed over the source groups for each source direction before it is
-  added to every direction, so that the part of its cost that grows with
-  the square of the number of directions no longer grows with the number
-  of source groups. The scattering is taken only
-  for the pairs of groups whose cross section is not 0 in a zone, a
-  state or a Legendre moment of ``nuclearData`` (every pair with
-  ``isReadXS``), with ``isLowMemory`` true or false; the cross sections
-  are those stored by the cross sections, or with ``isLowMemory`` built
-  for the group being solved. The sources are not registered and not
-  written.
-  Internal class, not selected by the user; it has no keywords of its
-  own.
+  Scattering and prompt fission sources of the SN solver for the energy
+  group being solved, per direction. The extra-group source $S^E_{g,d}$
+  from the other groups is built once per group, the in-group source
+  $S^I_{g,d}$ before the solve of each direction with the latest angular
+  fluxes. The sources are not registered and not written.
+
+  Internal class, not selected by the user. The keywords that act on it
+  (``legendreMoments``, ``isLowMemory``, ``isReadXS``) are listed on the
+  page of :ref:`SNNeutronics <SNNeutronics>`, whose formulation gives the
+  transport equation with both sources.
+
+formulation: |-
+  With the scalar fluxes $\phi_{g'}$, the angular fluxes $\psi_{g',d'}$,
+  the quadrature weights $w_{d'}$ (sum 1) and the Legendre polynomials
+  $P_l$ of :ref:`SNQuadrature <SNQuadrature>`, and the scattering cross
+  sections $\Sigma_{s,l,g' \to g}$ of order $l$ up to $L$ =
+  ``legendreMoments``:
+
+  $$S^E_{g,d} = \sum_{g' \ne g} \phi_{g'} \left(
+  \frac{1 - \beta}{k_{eff}} \nu\Sigma_{f,g'} \chi_{p,g}
+  + \Sigma_{s,0,g' \to g} \right)
+  + \sum_{d'} w_{d'} \sum_{l=1}^{L} (2l + 1)
+  P_l(\Omega_{d'} \cdot \Omega_d) \, m_{l,d'} ,
+  \qquad
+  m_{l,d'} = \sum_{g' \ne g} \Sigma_{s,l,g' \to g} \psi_{g',d'}$$
+
+  $$S^I_{g,d} = \phi_g \left(
+  \frac{1 - \beta}{k_{eff}} \nu\Sigma_{f,g} \chi_{p,g}
+  + \Sigma_{s,0,g \to g} \right)
+  + \sum_{d'} w_{d'} \psi_{g,d'} \sum_{l=1}^{L} (2l + 1)
+  P_l(\Omega_{d'} \cdot \Omega_d) \, \Sigma_{s,l,g \to g}$$
+
+  The anisotropic part of $S^E$ is summed over the source groups into the
+  moments $m_{l,d'}$, cell by cell, before the angular kernel
+  $w_{d'} (2l + 1) P_l(\Omega_{d'} \cdot \Omega_d)$ is applied: the
+  kernel, whose cost grows with the square of the number of directions,
+  is applied once per group solved instead of once per source group. The
+  kernel is computed once at construction.
+
+  The scattering terms are taken only for the pairs of groups whose cross
+  section is not 0 in a zone, a state or a Legendre order of
+  ``nuclearData`` (every pair with ``isReadXS true``); the other pairs are
+  0 in every cell. The in-group cross section of order 0 is always taken.
+  The cross sections are the fields stored by :ref:`XS <XS>` or, with
+  ``isLowMemory true``, fields that XS builds for the group being solved;
+  both settings take the same pairs.
 
 options: []

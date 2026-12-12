@@ -112,12 +112,8 @@ their own fuel fraction. ``nut`` is the turbulent kinematic viscosity
 :math:`\nu_t/\mathrm{Sc}_t + \mu/(\rho_\mathrm{cool}\,\mathrm{Sc})`
 (:ref:`userguide_neutronics_formulation`); map it only from a turbulent fluid
 region (a laminar one has no field ``nut``), as ``2D_MSFR`` and
-``1D_MSR_pointKinetics`` do; without a mapping it is 0. Earlier versions had
-a field ``alphat`` [kg/(m s)], into which the liquid-fuel tutorials mapped the
-laminar thermal diffusivity ``thermo:alpha`` of the fluid; a mapping into
-``alphat`` now stops the run at start-up with an error that names ``nut``.
-Which coupling field each
-solver uses is given on the pages :ref:`userguide_neutronics_nuclearData`
+``1D_MSR_pointKinetics`` do; without a mapping it is 0. Which coupling field
+each solver uses is given on the pages :ref:`userguide_neutronics_nuclearData`
 (spatial solvers, ``xsVariables``) and
 :ref:`userguide_neutronics_pointKinetics` (feedback terms). The correspondence
 with the field names of the other modules is in the table of :ref:`couplingGF`.
@@ -210,12 +206,8 @@ with a displacement field of the region, at every call of the solver:
 The new points are the undeformed points of
 ``constant/<region>/polyMesh/points`` plus the displacement interpolated from
 the cells to the points, also in a run restarted from a time whose mesh is
-deformed. Earlier versions took the mesh read at the start of the run as the
-undeformed mesh, so a restarted run added the deformation of the restart
-time to the displacement (up to :math:`2.9 \times 10^{-3}` m in a
-3D_SmallESFR test) unless ``<restartTime>/<region>/polyMesh`` was deleted.
-Use the field ``disp``, mapped from the thermo-mechanics, so that the same
-field also drives ``axExp`` and ``radExp``
+deformed. Use the field ``disp``, mapped from the thermo-mechanics, so that
+the same field also drives ``axExp`` and ``radExp``
 (:ref:`userguide_neutronics_nuclearData`). The log prints
 ``Deforming <region> mesh according to displacement field disp``. The
 displacement field must exist in the region: the spatial solvers create
@@ -226,11 +218,7 @@ region stops the run with an error that names the region and the field. A
 mesh also stops the run.
 
 SN computes the face fluxes :math:`\boldsymbol{\Omega}_d \cdot \mathbf{S}_f`
-of its directions again after each move. Earlier versions kept those of the
-mesh read at the start of the run, so the streaming term used the face areas
-of that mesh with the cell volumes of the moved one (3D_SmallESFR with SN and
-a displacement of up to :math:`6.2 \times 10^{-3}` m: :math:`k_\mathrm{eff}`
-11.6 pcm higher after 10 eigenvalue iterations).
+of its directions again after each move.
 
 .. note::
 
@@ -288,8 +276,7 @@ Entries of *controlDict*
      - obsolete: the entry, ``true`` or ``false``, stops the run at start-up
        with an error that names ``liquidFuel`` of
        ``constant/<region>/neutronicsProperties``
-       (:ref:`userguide_neutronics_neutronicsProperties`), its place since
-       January 2026
+       (:ref:`userguide_neutronics_neutronicsProperties`)
    * - ``removeBaffles``
      - dictionary ``{ <region> <bool>; }``
      - absent

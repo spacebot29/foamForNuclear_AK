@@ -1,93 +1,62 @@
 description: |-
-  Reactivity feedback of the ``pointKinetics`` solver: the terms of the
-  reactivity, dimensionless (1 = 100000 pcm), summed in their order,
+  Reactivity feedback of the ``pointKinetics`` solver: the set of
+  reactivity terms, their sum and the flux-squared weights of the field
+  averages.
 
-  $$\rho = \rho_{eq} + \sum_j \rho_j$$
-
-  with $\rho_{eq}$ the reactivity removed by the drift of the precursors
-  with liquid fuel. The terms are given in the block ``reactivityFeedback``
-  of ``nuclearData``, one sub-dictionary per term, named after the term and
-  with a ``type`` (see ``reactivityFeedback``): ``dopplerFeedback``,
-  ``linearFieldFeedback``, ``drivelineFeedback``, ``GEMFeedback``,
-  ``timeProfileReactivity``. Example:
-
-  .. code-block:: cpp
-
-     reactivityFeedback
-     {
-         Doppler
-         {
-             type            dopplerFeedback;
-             field           TFuel;
-             zones           ( fuel );
-             coefficient     5e-3;
-             law             log;
-             referenceKey    TFuelRef;
-         }
-         TFuel
-         {
-             type            linearFieldFeedback;
-             field           TFuel;
-             zones           ( fuel );
-             coefficient     -4e-6;      // 1/K
-         }
-         void
-         {
-             type            linearFieldFeedback;
-             field           alphaVoid;  // created, filled by a mapping
-             coefficient     -2e-3;
-         }
-     }
-
-  The terms are added in the order written, after the terms of the flat
-  keywords described below. The log prints the terms named
-  ``externalReactivity``, ``Doppler``, ``TFuel``, ``TClad``, ``TCool``,
-  ``rhoCool``, ``TStruct``, ``TStructMech``, ``driveline``, ``GEM`` and
-  ``boronReactivity`` on the lines of the flat keywords (a term with one of
-  these names must have the type of the flat term), and every other term on
-  a line ``-> term <name>: <reactivity> pcm`` followed by its state
-  (average and reference of the field, driveline expansion, GEM level).
-
-  **Flat keywords (cases of older versions).** Cases without the block keep
-  working: the terms are built from the keywords ``feedbackCoeffDoppler``
-  (with ``fastNeutrons`` of ``neutronicsProperties``), ``feedbackCoeffTFuel``,
-  ``feedbackCoeffTClad``, ``feedbackCoeffTCool``, ``feedbackCoeffRhoCool``,
-  ``feedbackCoeffTStruct``, ``feedbackCoeffTStructMech``,
-  ``absoluteDrivelineExpansionCoeff``, ``controlRodReactivityMap``, the zone
-  lists ``fuelFeedbackZones``, ``coolFeedbackZones``,
-  ``structFeedbackZones``, ``structMechFeedbackZones``,
-  ``drivelineFeedbackZones``, the GEM keywords ``GEMReactivityMap``,
-  ``GEMSodiumLevelRef``, ``GEMFlowFaceZone`` and the profiles
-  ``externalReactivityTimeProfile`` and ``boronReactivityTimeProfile``, in
-  the order external reactivity, Doppler, TFuel, TClad, TCool, rhoCool,
-  TStruct, TStructMech, driveline, GEM, boron. Without the block the
-  coefficients are required. With the block they are optional (0 when
-  absent), the flat terms are built only for the names that the block does
-  not define, and a flat keyword that only terms of the block would read
-  stops the run, so that a term is not given twice. An entry
-  ``coolantFeedbackZones``, which no version read (the coolant terms were
-  averaged over the whole mesh), stops the run with an error naming
-  ``coolFeedbackZones``. Each term of the block
-  equivalent to the flat keywords is written in the same order with the
-  same values; the flat Doppler term has ``referenceKey TFuelRef`` and the
-  flat driveline term ``TDrivelineRef``. The flat Doppler term keeps
-  ``TFuelRef`` when the block defines ``TFuel``: that term then averages
-  ``TFuel`` over the zones of ``fuelFeedbackZones`` or has another
-  ``referenceKey``. With ``DebugSwitches { reactivityFeedback 1; }`` in
-  ``system/controlDict``, the log prints the block equivalent to the flat
-  keywords of a case (values with 17 significant digits, so that the block
-  gives the same values).
+  The terms are given in the block ``reactivityFeedback`` of
+  ``nuclearData``, one sub-dictionary per term, named after the term, with
+  a ``type`` (see :ref:`reactivityFeedback <reactivityFeedback>`):
+  :ref:`dopplerFeedback <dopplerFeedback>`,
+  :ref:`linearFieldFeedback <linearFieldFeedback>`,
+  :ref:`drivelineFeedback <drivelineFeedback>`,
+  :ref:`GEMFeedback <GEMFeedback>` or
+  :ref:`timeProfileReactivity <timeProfileReactivity>`. Cases without the
+  block keep working: the terms are then built from the flat keywords of
+  earlier versions (``feedbackCoeffDoppler``, ``feedbackCoeffTFuel``, the
+  zone lists ``fuelFeedbackZones`` and the others, the GEM keywords and the
+  two reactivity profiles), described in
+  :ref:`userguide_neutronics_pointKinetics_flatKeywords`. With the block
+  the flat coefficients are optional, the flat terms are built only for
+  the names that the block does not define, and a flat keyword that only
+  terms of the block would read stops the run. With
+  ``DebugSwitches { reactivityFeedback 1; }`` in ``system/controlDict``
+  the log prints the block equivalent to the flat keywords of a case.
 
   The references of the terms that average fields are kept in
   ``reactorState`` (``referenceKey``, default ``<name>Ref``); terms that
-  share a key must average the same field over the same zones (checked).
+  share a key must average the same field over the same zones, and a case
+  has at most one active GEM term (both checked at start-up). The log
+  prints the terms named ``externalReactivity``, ``Doppler``, ``TFuel``,
+  ``TClad``, ``TCool``, ``rhoCool``, ``TStruct``, ``TStructMech``,
+  ``driveline``, ``GEM`` and ``boronReactivity`` on the lines of the flat
+  keywords (a term with one of these names must have the type of the flat
+  term), and every other term on a line ``-> term <name>: <reactivity>
+  pcm`` followed by its state.
 
-options:
-  - key: reactivityFeedback
-    type: dictionary
-    required: false
-    default:
-    description: |-
-      Block of ``nuclearData`` with one sub-dictionary per reactivity term:
-      ``<name> { type <type>; <keywords of the type> }``. Without it the
-      flat keywords give the terms (see above).
+  Internal class, not selected by the user. Its keywords and those of the
+  terms are listed on the page of
+  :ref:`pointKinetics <pointKineticNeutronics>`.
+
+formulation: |-
+  The reactivity, dimensionless (1 = 100000 pcm), is
+
+  $$\rho = \rho_{eq} + \sum_j \rho_j$$
+
+  with $\rho_{eq}$ = ``precEquilibriumReactivity`` (liquid fuel, 0 with
+  solid fuel) and the terms $\rho_j$ summed in the order external
+  reactivity, Doppler, TFuel, TClad, TCool, rhoCool, TStruct, TStructMech,
+  driveline, GEM, boron (the terms of the flat keywords), then the terms of
+  the block in the order written.
+
+  The terms on fields use the average of a field $x$ over the cells $i$ of
+  their zones (all cells without zones), weighted by the square of the
+  one-group flux $\phi$ = ``oneGroupFlux``:
+
+  $$\bar{x} = \frac{\sum_i \phi_i^2 V_i \, x_i}{\sum_i \phi_i^2 V_i}$$
+
+  Point kinetics changes only the amplitude of $\phi$, so the normalised
+  weights are computed at the first solve of the run and kept (computed
+  again at every solve while the mesh moves); the averages of all terms
+  are summed over the processors with one reduction per solve.
+
+options: []

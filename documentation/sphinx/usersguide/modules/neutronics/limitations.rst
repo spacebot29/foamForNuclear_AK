@@ -98,33 +98,39 @@ Known defects of the present code
   13,300 inner iterations. The first call of a run that stops at
   ``maxNeutronIterations`` with the residual above
   ``neutronIterationResidual`` prints a warning; the later ones show it
-  only in their ``neutroResidual`` lines. Earlier
-  versions kept the fission source of the start of each call during the
-  inner iterations, so that the power depended on the number of time steps
-  and of coupling iterations (in the slab, 1.014 instead of 2.010 times the
-  initial power after 10 steps of 1 ms).
+  only in their ``neutroResidual`` lines.
 * ``implicitPredictor`` gives SP3 transients a wrong starting flux. Where the
   inner iterations converge, the result does not depend on it: a critical
   slab (1 group, fixed-value ends, steps of 1 ms) stays at its power as
-  without the predictor (earlier versions: 1.73, 2.89, 3.85, -2.69 and
-  -76.1 times the initial power in the first five steps). Where they stop at
+  without the predictor. Where they stop at
   ``maxNeutronIterations`` it does: in a 2D_MSFR transient with solid fuel,
   10 steps of 1 ms in which every call stops at 50 iterations, the power
   reaches :math:`1.65 \times 10^8` W with the predictor and
-  :math:`5.06 \times 10^7` W without (earlier versions:
-  :math:`5.8 \times 10^9` W at the third step, then a stop). Do not use it
-  with SP3.
+  :math:`5.06 \times 10^7` W without. Do not use it with SP3.
 
 **Adjoint**
 
 * ``powerDensity`` is overwritten with values computed from the importance.
-* The ``solvers`` patterns of the tutorials and of the Python API
-  (``adjoint_flux.*``, ``adjoint_prec.*``) match no adjoint field.
+* Liquid fuel: the iterations diverge. In the eigenvalue stage of
+  ``2D_MSFR`` run with this solver (20 iterations), 123 of the 160 linear
+  solves of the adjoint precursor equations stop at 1000 iterations, 66 of
+  them with a final residual above the initial one, and
+  :math:`k_\mathrm{eff}` goes from 0.971 at the first iteration to the lower
+  limit 0.1 at the second and reaches the upper limit 5 four times in the
+  next 18 (0.317 at the last). With solid fuel the same case gives 0.856 at
+  the second iteration and 0.898 at the last. The cause is not known.
 
 **Point kinetics**
 
 * Liquid fuel: with ``pseudoTimeStepsList``, groups with 0 steps are not
   initialised when another group has steps.
+* ``flux<g>``, ``oneGroupFlux`` and ``prec<k>`` written by a function object
+  outside the write times (``writeNow`` or ``writeAndEnd``) keep the
+  amplitude of the last write time, while *reactorState* holds the current
+  powers: a spatial solver started from that time starts from fluxes whose
+  amplitude does not match ``power``
+  (:ref:`userguide_neutronics_pointKinetics`, section "Flux shape and field
+  rescaling").
 
 **Mesh and mapping**
 

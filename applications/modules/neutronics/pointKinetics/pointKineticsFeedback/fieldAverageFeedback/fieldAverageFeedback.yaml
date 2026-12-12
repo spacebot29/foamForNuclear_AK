@@ -1,22 +1,9 @@
 description: |-
-  Reactivity term of point kinetics that depends on the average of a field
-  over cell zones, weighted by the square of the one-group flux $\phi$,
-
-  $$\bar{x} = \frac{\int_V \phi^2 x \, m \, dV}{\int_V \phi^2 m \, dV}$$
-
-  where $m$ is 1 in the cells of the zones (all cells when no zone is given)
-  and 0 elsewhere, and on the change of this average from its reference: the
-  entry ``referenceKey`` of ``reactorState`` if present, otherwise the
-  average at the first solve of the run, which is then written to
-  ``reactorState`` so that a restart continues from the same reference.
-  Terms that share a ``referenceKey`` must average the same field over the
-  same zones (checked at start-up).
-
-  Point kinetics changes only the amplitude of $\phi$, which leaves the
-  normalised weights $\phi^2 V / \int_V \phi^2 m \, dV$ of the cells
-  unchanged: they are computed at the first solve of the run and kept
-  (computed again at every solve if the mesh moves). The averages of all
-  terms are summed over the processors together, once per solve.
+  Base class of the reactivity terms of point kinetics that depend on the
+  average of a field over cell zones and on its change from a reference:
+  :ref:`dopplerFeedback <dopplerFeedback>`,
+  :ref:`linearFieldFeedback <linearFieldFeedback>` and
+  :ref:`drivelineFeedback <drivelineFeedback>`. Not a type of its own.
 
   The field is a field of the neutronics region: one that neutronics
   creates (``TFuel``, ``TClad``, ``TCool``, ``rhoCool``, ``TStruct``,
@@ -24,35 +11,32 @@ description: |-
   created by the term when the start time has a file of this name or a
   mapping of ``regionsDict`` into the neutronics region lists it in
   ``targetFields``: dimensionless and 0, read from the start time if a file
-  exists and written with the other fields; the mapping fills it from
-  another region, and the log says ``Reactivity term <name>: field <field>
-  created``. Any other name stops the run with the list of the fields of
-  the region, so that a misspelled name does not give a field of zeros.
-  Base of ``dopplerFeedback``, ``linearFieldFeedback`` and
-  ``drivelineFeedback``, not a type of its own.
+  exists and written with the other fields; the log line starts with
+  ``Reactivity term <name>: field <field> created in region <region>``.
+  Any other name stops
+  the run with the list of the fields of the region, so that a misspelled
+  name does not give a field of zeros. ``oneGroupFlux`` must be non-zero
+  in at least one cell of the zones: otherwise the run stops at the first
+  solve with an error naming the zones and the terms.
 
-options:
-  - key: field
-    type: word
-    required: true
-    default:
-    description: Field of the neutronics region whose average the term uses.
-  - key: zones
-    type: list[word]
-    required: false
-    default: all cells
-    description: |-
-      Cell zones of the neutronics mesh over which the field is averaged.
-      ``oneGroupFlux`` must be non-zero in at least one of their cells (the
-      average is weighted with its square): otherwise the run stops at the
-      first solve with an error naming the zones and the terms.
-  - key: referenceKey
-    type: word
-    required: false
-    default: <name>Ref
-    description: |-
-      Entry of ``reactorState`` that holds the reference average, ``<name>``
-      being the name of the term. Give it to share a reference between terms
-      on the same field and zones, or to keep the keys of a case converted
-      from the flat keywords (``TFuelRef`` for ``Doppler``,
-      ``TDrivelineRef`` for ``driveline``).
+  The reference is the entry ``referenceKey`` of ``reactorState`` (default
+  ``<name>Ref``, with ``<name>`` the name of the term) if present,
+  otherwise the average at the first solve of the run, which is then
+  written to ``reactorState`` so that a restart continues from the same
+  reference. Terms that share a ``referenceKey`` must average the same
+  field over the same zones (checked at start-up).
+
+  Its entries (``field``, ``zones``, ``referenceKey``) are listed on the
+  page of :ref:`pointKinetics <pointKineticNeutronics>`.
+
+formulation: |-
+  $$\bar{x} = \frac{\sum_i \phi_i^2 V_i \, x_i}{\sum_i \phi_i^2 V_i}$$
+
+  with the sums over the cells $i$ of the zones (all cells when no zone is
+  given), the field $x$, the cell volumes $V_i$ and the one-group flux
+  $\phi$ = ``oneGroupFlux``. The weights are those of
+  :ref:`pointKineticsFeedback <pointKineticsFeedback>`, computed at the
+  first solve of the run and kept (computed again at every solve while the
+  mesh moves).
+
+options: []

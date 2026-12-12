@@ -93,10 +93,7 @@ effect of the axial diffusion of the precursors. A 1-D finite-volume solution
 of the same precursor equation on the same mesh gives the analytic values
 within 0.014 pcm without diffusion (the spatial discretization error at this
 mesh resolution) and the GeN-Foam values within 0.001 pcm with the diffusion
-coefficient of the run. Earlier versions used the laminar thermal diffusivity
-of the fluid in place of `nut` (a diffusion coefficient of about 2.7e-6 m2/s),
-which changed the result by less than 0.01 pcm: GeN-Foam then gave 111.05 and
-150.86 pcm. (Before the onePhase restart fields were written, the
+coefficient of the run. (Before the onePhase restart fields were written, the
 initialization used a flux rebuilt from the velocity, and the values were
 111.08 and 150.88 pcm; see `1D_thermalMSR_pointKinetics`.)
 

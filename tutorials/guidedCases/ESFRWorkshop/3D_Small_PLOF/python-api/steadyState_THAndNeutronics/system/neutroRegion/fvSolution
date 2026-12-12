@@ -32,7 +32,7 @@ solvers
         relTol          0.001;
     }
 
-    "adjoint_prec.*" 
+    "adjointPrec.*" 
     {
         solver          PBiCG;
         preconditioner  DILU;
@@ -48,7 +48,7 @@ solvers
         relTol          0.001;
     }
 
-    "adjoint_flux.*" 
+    "adjointFlux.*" 
     {
         solver          PCG;
         preconditioner  DIC;

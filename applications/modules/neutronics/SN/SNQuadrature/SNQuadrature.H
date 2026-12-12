@@ -59,8 +59,8 @@ Description
     a consistency report of the directions and, for each moment, the
     smallest and largest integrals \f$ 4 \pi \sum_j w_j P_{l,ij} \f$ and
     \f$ 4 \pi \sum_j w_j |P_{l,ij}| \f$ over the directions i, with the
-    theoretical value of the second. The report sets left alignment on
-    the Info stream for the rest of the run.
+    theoretical value of the second (rows left-aligned; the format of
+    the Info stream is restored after the table).
 
     On a mesh with empty directions (empty patches: 2-D, or 1-D with two;
     mesh.solutionD()) the faces that carry a flux have no area component

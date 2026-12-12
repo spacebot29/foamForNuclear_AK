@@ -1,32 +1,20 @@
 description: |-
-  Term of the point-kinetics reactivity, dimensionless (1 = 100000 pcm). The
-  solver ``pointKinetics`` sums the terms of ``pointKineticsFeedback``
-  in a fixed order,
+  Base class of the reactivity terms of point kinetics. Each term is a
+  sub-dictionary of the block ``reactivityFeedback`` of ``nuclearData``,
+  named after the term, whose ``type`` entry selects the kind of term:
+  :ref:`dopplerFeedback <dopplerFeedback>`,
+  :ref:`linearFieldFeedback <linearFieldFeedback>`,
+  :ref:`drivelineFeedback <drivelineFeedback>`,
+  :ref:`GEMFeedback <GEMFeedback>` or
+  :ref:`timeProfileReactivity <timeProfileReactivity>`; the other entries
+  are those of the type. A term named as a term of the flat keywords
+  (``externalReactivity``, ``Doppler``, ``TFuel``, ``TClad``, ``TCool``,
+  ``rhoCool``, ``TStruct``, ``TStructMech``, ``driveline``, ``GEM``,
+  ``boronReactivity``) must have the type of that term. The terms are
+  dimensionless (1 = 100000 pcm), summed by
+  :ref:`pointKineticsFeedback <pointKineticsFeedback>`.
 
-  $$\rho = \rho_{eq} + \sum_j \rho_j$$
+  Not a type of its own. The ``type`` entry and the entries of every type
+  are listed on the page of :ref:`pointKinetics <pointKineticNeutronics>`.
 
-  where $\rho_{eq}$ is the reactivity removed by the drift of the precursors
-  with liquid fuel. Each term is a sub-dictionary of the block
-  ``reactivityFeedback`` of ``nuclearData``, named after the term, whose
-  ``type`` entry selects the kind of term: ``dopplerFeedback``,
-  ``linearFieldFeedback``, ``drivelineFeedback``, ``GEMFeedback`` or
-  ``timeProfileReactivity``; the other entries are those of the type. The
-  terms that depend on fields use the averages of the fields over cell
-  zones, weighted by the square of the one-group flux, and their change from
-  a reference: the average at the first solve of the transient, kept in
-  ``reactorState`` for restarts. Cases written with the flat keywords of
-  older versions (``feedbackCoeffTFuel`` and the others) get the same terms,
-  built from those keywords (see ``pointKineticsFeedback``).
-
-options:
-  - key: type
-    type: word
-    required: true
-    default:
-    description: |-
-      Kind of term: ``dopplerFeedback``, ``linearFieldFeedback``,
-      ``drivelineFeedback``, ``GEMFeedback`` or ``timeProfileReactivity``.
-      A term named as a term of the flat keywords (``externalReactivity``,
-      ``Doppler``, ``TFuel``, ``TClad``, ``TCool``, ``rhoCool``,
-      ``TStruct``, ``TStructMech``, ``driveline``, ``GEM``,
-      ``boronReactivity``) must have the type of that term.
+options: []

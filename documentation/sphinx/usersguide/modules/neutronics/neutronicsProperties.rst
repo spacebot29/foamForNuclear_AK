@@ -47,11 +47,7 @@ means point kinetics.
      - precursors transported with the fuel; the solver then needs the mapped
        fields ``U``, ``alpha`` and ``rhoCool``; ``nut`` (turbulent fluid) and
        ``mu`` are mapped (default 0; PK without a mapping of ``mu``: the value
-       of ``mu`` in *nuclearData*). A mapping into ``alphat``, the field of
-       earlier versions, stops the run at start-up with an error that names
-       ``nut``. An entry ``liquidFuel`` in ``system/controlDict``, its
-       place until January 2026, stops the run at start-up with an error
-       that names this file
+       of ``mu`` in *nuclearData*)
    * - ``fastNeutrons``
      - bool
      - required with ``feedbackCoeffDoppler`` (flat keyword), else ``true``
@@ -191,7 +187,4 @@ Example for an eigenvalue calculation with diffusion:
 Examples: tutorials ``reactorCases/3D_SmallESFR`` (solid fuel, with a comment
 on each keyword), ``reactorCases/2D_MSFR`` (liquid fuel),
 ``reactorCases/Godiva_SN`` (SN) and ``reactorCases/1D_MSR_pointKinetics``
-(point kinetics, liquid fuel). The comments of ``3D_SmallESFR`` and
-``2D_MSFR`` on ``fastNeutrons`` say that the keyword selects the temperature
-law of the cross-section interpolation; the code uses it only in point
-kinetics (table above).
+(point kinetics, liquid fuel).

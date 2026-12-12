@@ -52,7 +52,10 @@ Description
     \f]
 
     with the Doppler constant \f$\alpha_D\f$ (coefficient); the log law,
-    for fast spectra, limits both temperatures to SMALL.
+    for fast spectra, limits both temperatures to SMALL. With a non-zero
+    coefficient, a reference temperature of 0 K or less (a field that no
+    mapping fills before the first solve, or a wrong entry of reactorState)
+    stops the run with an error naming the entry, whatever the law.
 
     Dictionary entries, besides those of fieldAverageFeedback:
     \table

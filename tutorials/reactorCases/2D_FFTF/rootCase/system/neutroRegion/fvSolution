@@ -17,7 +17,7 @@ FoamFile
 
 solvers
 {
-    "prec.*|precStar.*|adjoint_prec.*"
+    "prec.*|precStar.*|adjointPrec.*"
     {
         solver           PBiCG;//Stab;
         preconditioner   DILU;
@@ -30,7 +30,7 @@ solvers
         relTol           0.01;*/
     }
 
-    "flux.*|adjoint_flux.*"
+    "flux.*|adjointFlux.*"
     {
         solver          PCG;
         preconditioner  DIC;

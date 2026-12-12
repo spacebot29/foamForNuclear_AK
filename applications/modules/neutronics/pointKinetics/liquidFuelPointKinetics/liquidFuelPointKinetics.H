@@ -80,6 +80,31 @@ Description
     the fluid region, copied face by face where the meshes are identical,
     else the flux of U alpha.
 
+    Reads from constant/<region>/neutronicsProperties ScNo and
+    ScNoTurbulent (default 1 each) and initPrecursorsLiquidFuel (default
+    false), and from constant/<region>/nuclearData fuelZones (default all
+    cells), pseudoTimeSteps (default 0), pseudoTimeStepSize and
+    pseudoTimeRelaxation (default 1 each), and their per-group variants
+    pseudoTimeStepsList, pseudoTimeStepSizeList and
+    pseudoTimeRelaxationList (the single value for the groups that a list
+    does not reach). The convection term uses the fvSchemes entry
+    div(phi_,precStar_).
+
+    Fields, registered on the mesh of the neutronics region:
+    \table
+        Name                  | Unit   | Read                  | Written
+        precPKStar<k>         | W/m3   | if present            | yes
+        precPK<k>             | W/m3   | if present            | yes
+        initOneGroupFlux      | 1/m2/s | restart, if present   | yes
+        initOneGroupFluxN     | 1/m3   | no                    | no
+        pointKinetics.isFuel_ | -      | no                    | no
+    \endtable
+
+    precPKStar<k> and precPK<k> start from defaultPrec of the solver.
+    initOneGroupFlux is oneGroupFlux at the start of the transient, read
+    back on a restart; initOneGroupFluxN is the flux shape
+    \f$\hat{\varphi}\f$ and pointKinetics.isFuel_ the mask \f$m\f$.
+
 \mainauthor
     Stefan Radman <stefanradman92@gmail.com; stefan.radman@epfl.ch;>;
     Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>,

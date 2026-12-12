@@ -39,8 +39,8 @@ Class
     Foam::albedoSP3FvPatchField
 
 Description
-    Albedo boundary condition for SP3 or diffusion calculations. Please note that the
-    boundary condition needs to be set both for first and second moments in SP3.
+    Albedo boundary condition for SP3 or diffusion calculations. In SP3 the
+    condition is to be set on both moments (defaultFlux and defaultFlux2).
 
     The condition is the Marshak condition imposed with the face value
     phi_b: the normal gradient is snGrad = a phi_b + b, with
@@ -66,13 +66,11 @@ Description
     \f[
         \mathrm{snGrad} = \frac{a \phi_P + b}{1 - a\,d}
     \f]
-    (on the zeroth moment snGrad = -gamma (phi_P - (3/4) phi_{2,b})/(D + gamma d),
+    (on the zeroth moment
+    snGrad = -gamma (phi_P - (3/4) phi_{2,b})/(D + gamma d),
     with phi_{2,b} = 0 in diffusion); evaluate() and the value coefficients
     give the face value phi_P + d snGrad. The keff error of this form is of
-    second order in the size of the boundary cells. Earlier versions imposed
-    the condition with phi_P instead of phi_b (snGrad = a phi_P + b), so that
-    the boundary current was larger by the factor 1 - a d (1 + gamma d/D on
-    the zeroth moment), a keff error of first order.
+    second order in the size of the boundary cells.
     snGrad(), which fvc::laplacian and fvc::snGrad use (the leakage of the
     integral and implicit predictors), returns the same normal gradient as
     the matrix.
@@ -89,16 +87,23 @@ Usage
     <patchName>
     {
         type            albedoSP3;
-        gamma           0.5; // optional (default 0.5); defined as (1-alpha)/(1+alpha)/2, alpha being the albedo coefficient
-        diffCoeffName   Dalbedo;  //optional (default Dalbedo); not to be changed
-        fluxStarAlbedo  fluxStarAlbedo; //optional (default fluxStarAlbedo); not to be changed
-        forSecondMoment false;  //true in case it is a condition for a second moment flux (for SP3 calculations)
+        // (1 - albedo)/(1 + albedo)/2; optional, default 0.5 (vacuum)
+        gamma           0.5;
+        // optional, default Dalbedo; the field the solvers set
+        diffCoeffName   Dalbedo;
+        // optional, default fluxStarAlbedo; the field the solvers set
+        fluxStarAlbedo  fluxStarAlbedo;
+        // true on the second moment of SP3 (defaultFlux2); default false
+        forSecondMoment false;
         value           uniform 1;
     }
     \endverbatim
 
 SourceFiles
     albedoSP3FvPatchField.C
+
+\par Documentation
+    albedoSP3FvPatchField.yaml
 
 \mainauthor Author of this file (and associated .C or included .H files):
     Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>, EPFL (Switzerland)

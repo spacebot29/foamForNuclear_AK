@@ -42,7 +42,13 @@ Class
 Description
     Reactivity term of point kinetics given as a function of time: the
     value of a time profile (table, Function1 or FMU input) at the current
-    time, 0 without a profile. The flat keywords of nuclearData give two
+    time t,
+
+    \f[
+        \rho_j = r(t) ,
+    \f]
+
+    0 without a profile. The flat keywords of nuclearData give two
     such terms, the external reactivity (externalReactivityTimeProfile)
     and the boron reactivity (boronReactivityTimeProfile).
 

@@ -1,90 +1,177 @@
-description: |
-  The ``adjointDiffusionNeutronics`` class is a solver for the steady-state adjoint
-  multigroup diffusion equations used in reactor physics. 
+type_name: adjointDiffusionNeutronics
 
-  The adjoint diffusion equation solved by this class is:
+description: |-
+  Multigroup adjoint neutron diffusion solver with discontinuity factors,
+  for the importance function of an eigenvalue problem, with liquid fuel.
 
-  $$
-  \begin{align}
-    -\nabla D_g \nabla \phi_g
-    + \Sigma_{r,g} \phi_g
-    - \sum_{g' \neq g} \Sigma_{s,g' \rightarrow g} \phi_{g'}
-    = \frac{1}{k_{eff}} \nu \Sigma_{f,g} \phi_g 
-    \quad \forall g \in [1; G]
-  \end{align}
-  $$
+  Region solver selected as ``adjointDiffusionNeutronics`` in
+  ``regionSolvers`` of ``system/regionsDict``. It runs the solve sequence
+  of :ref:`spatialNeutronics <spatialNeutronics>` (its options and those of
+  :ref:`neutronics <neutronics>` are listed below as inherited options)
+  with the transposed scattering, fission and delayed neutron terms of the
+  diffusion operator of :ref:`diffusionNeutronics <diffusionNeutronics>`.
+  The user guide is :ref:`usersguide_modules_neutronics`. Eigenvalue mode
+  only: with
+  ``eigenvalueNeutronics false`` the solver stops with an error at
+  construction (a time-dependent adjoint runs backward in time).
+  ``externalSourceNeutronics`` is ignored, with a warning at construction.
 
-  The solver also includes the treatment of delayed neutron precursors, modeled by:
+  Fields of the region: those of
+  :ref:`spatialNeutronics <spatialNeutronics>` with the prefix
+  ``adjoint``, and those of :ref:`neutronics <neutronics>`:
 
-  $$
-    \frac{\partial C_k}{\partial t} = \frac{\beta_k}{\Lambda} \phi - \lambda_k C_k
-    \quad \forall k \in [1; N]
-  $$
-
-  where:
-  
   \table
-    Parameter        | Description
-    $\phi_g$         | Neutron flux for the gth energy group
-    $C_k$            | Concentration of the kth delayed neutron precursor group
-    $D_g$            | Neutron diffusion coefficient for the gth energy group
-    $k_{eff}$        | Effective multiplication factor
-    $\beta_k$        | Delayed neutron fraction for the kth delayed neutron precursor group
-    $\nu$            | Average number of neutrons per fission
-    $\Sigma_{f,g}$   | Fission cross section for the gth energy group
-    $\Sigma_{r,g}$   | Removal (disappearance) cross section for the gth energy group
-    $\Sigma_{g' \rightarrow g}$ | Group-transfer cross section from the g'th to the gth energy group
-    $\lambda_k$      | Decay constant for the kth delayed neutron precursor group
-    $\Lambda$        | Neutron generation time
+      Field | Unit | Read at start | Written | Content
+      ``adjointDefaultFlux`` | 1/(m2 s) | required | yes | initial value and boundary conditions of the adjoint fluxes (``defaultFlux`` is not read)
+      ``adjointFlux<g>`` | 1/(m2 s) | if present, else ``adjointDefaultFlux`` | yes | adjoint flux of group g
+      ``adjointFluxStar<g>`` | 1/(m2 s) | if present, else ``adjointDefaultFlux`` | yes | adjoint flux times the discontinuity factor
+      ``adjointDefaultPrec`` | 1/(m2 s) | if present (default 0) | yes | initial value of the adjoint precursors
+      ``adjointPrecStar<k>``, ``adjointPrec<k>`` | 1/(m2 s) | if present, else ``adjointDefaultPrec`` | yes | adjoint precursors per unit fuel volume (liquid fuel) and per unit total volume
+      ``adjointPrec_beta`` | 1/(m2 s) | no | yes | :math:`\sum_k \beta_k C^+_k`
   \endtable
 
+  The solver creates no ``neutroSource`` and ``delayedNeutroSource``. It
+  updates ``keff`` of *reactorState* and leaves ``power`` as read.
+  ``powerDensity`` and ``secondaryPowerDensity`` are computed from the
+  adjoint fluxes, as the power density of the forward solvers: they have
+  no physical meaning and are not to be mapped to other regions. The
+  linear-solver entries of *fvSolution* must match the names
+  ``adjointFlux...`` and ``adjointPrec...``, as the patterns
+  ``"flux.*|adjointFlux.*"`` and ``"prec.*|precStar.*|adjointPrec.*"`` of
+  the tutorials do.
 
-options:
-  - key: eigenvalueNeutronics
-    type: boolean
-    required: true
-    description: |-
-      Must be true: the solver has the operator of the adjoint eigenvalue
-      problem only, and with false it stops with an error at construction
-      (a time-dependent adjoint runs backward in time).
-  - key: externalSourceNeutronics
-    type: boolean
-    required: false
-    default: false
-    description: |-
-      Ignored by this solver, with a warning at start-up: the external
-      neutron source is implemented only in diffusionNeutronics and
-      pointKinetics.
-  - key: energyGroups
-    type: integer
-    required: true
-    description: Number of energy groups for the adjoint calculation.
-  - key: precGroups
-    type: integer
-    required: true
-    description: Number of delayed neutron precursor groups.
-  - key: isLowMemory
-    type: boolean
-    required: false
-    default: false
-    description: |-
-      Keyword of *neutronicsProperties*, read by the cross sections: do not
-      store the scattering cross sections. Supported only by SNNeutronics;
-      with true this solver stops with an error at construction, since it
-      reads the stored scattering cross sections.
+formulation: |-
+  For each energy group g the solver solves for $\phi^{+*}_g$ =
+  ``adjointFluxStar<g>``, the adjoint flux $\phi^+_g$ = ``adjointFlux<g>``
+  times the discontinuity factor $f_g$:
 
+  $$
+  - \nabla \cdot \left(\frac{D_g}{f_g} \nabla \phi^{+*}_g\right)
+  + \frac{\Sigma_{r,g}}{f_g} \phi^{+*}_g
+  = \frac{(1 - \beta)\,\nu\Sigma_{f,g}}{k_{eff}} \sum_h \chi_{p,h} \phi^+_h
+  + \frac{\nu\Sigma_{f,g}}{k_{eff}} \sum_k \beta_k C^+_k
+  + \sum_{h \ne g} \Sigma_{g \to h} \phi^+_h
+  $$
 
-usage:
-  - comment: |
-      In the ``constant/neutronicsProperties`` file, for keff calculation in a
-      critical reactor
-    snippet: |
-      eigenvalueNeutronics        true;
+  with $\phi^+_g = \phi^{+*}_g / f_g$ and the cross sections of
+  :ref:`diffusionNeutronics <diffusionNeutronics>`. The adjoint precursors
+  $C^+_k$ = ``adjointPrec<k>`` follow, with solid fuel,
+
+  $$
+  \lambda_k C^+_k = \lambda_k A_D , \qquad A_D = \sum_h \chi_{d,h} \phi^+_h
+  $$
+
+  and with liquid fuel, for $C^{+*}_k$ = ``adjointPrecStar<k>`` with
+  $C^+_k = \alpha C^{+*}_k$,
+
+  $$
+  \lambda_k \alpha C^{+*}_k - \nabla \cdot (\varphi C^{+*}_k)
+  - \nabla \cdot \left((\alpha D_{prec})_f \nabla C^{+*}_k\right) = \lambda_k A_D
+  $$
+
+  with the face flux $\varphi$ and the diffusivity of the forward
+  equation (:ref:`spatialNeutronics <spatialNeutronics>`): the convection
+  with $-\varphi$, without continuity correction, is the adjoint of the
+  corrected forward convection. It uses the ``fvSchemes`` entry
+  ``div(-phi,adjointPrecStar<k>)``.
+
+  Each call makes one iteration: the fission and delayed terms are those of
+  the adjoint fluxes at the start of the call, normalised to the target
+  power, and of the precursors of the previous call; the precursor
+  equations are solved after the group equations, with $A_D$ of the start
+  of the call. keff is then updated from the power computed with the
+  adjoint fluxes, as in :ref:`spatialNeutronics <spatialNeutronics>`.
 
 admonitions:
   - kind: warning
     body: |-
-      Preliminary autogenerated documentation. Please check the source code in case of unexpected behaviors.
-  - kind: warning
-    body: |-
-      This sub-solver has not been validated and has undergone limited testing. Use with caution!
+      Not validated, and no tutorial uses this solver: use it with caution.
+
+options:
+  - key: gamma
+    dictionary: adjointDefaultFlux
+    location: boundaryField/<patch>
+    type: scalar
+    required: false
+    default: "0.5"
+    description: |-
+      ``albedoSP3`` patch: :math:`\gamma = (1 - a)/(2 (1 + a))` for the
+      albedo :math:`a`; 0.5 is the vacuum condition
+      (:ref:`albedoSP3 <albedoSP3FvPatchField>`).
+  - key: forSecondMoment
+    dictionary: adjointDefaultFlux
+    location: boundaryField/<patch>
+    type: bool
+    required: false
+    default: "false"
+    description: |-
+      ``albedoSP3`` patch: keep ``false`` (second moments of SP3 only).
+  - key: diffCoeffName
+    dictionary: adjointDefaultFlux
+    location: boundaryField/<patch>
+    type: word
+    required: false
+    default: "Dalbedo"
+    description: |-
+      ``albedoSP3`` patch: field of the diffusion coefficient, set by the
+      solver to :math:`D_g` before each group solve. Do not change.
+  - key: fluxStarAlbedo
+    dictionary: adjointDefaultFlux
+    location: boundaryField/<patch>
+    type: word
+    required: false
+    default: "fluxStarAlbedo"
+    description: |-
+      ``albedoSP3`` patch: field of the other SP3 moment, 0 here. Do not
+      change.
+  - key: "div(-phi,adjointPrecStar<k>)"
+    dictionary: fvSchemes
+    location: divSchemes
+    type: word
+    required: false
+    default: "default entry"
+    description: |-
+      Liquid fuel: scheme of the adjoint precursor convection, one name per
+      precursor group (for example the entry
+      ``"div\(-phi,adjointPrecStar.*\)"``).
+
+usage:
+  - title: Adjoint eigenvalue calculation
+    comment: |-
+      ``system/regionsDict``:
+    snippet: |-
+      regionSolvers
+      {
+          Level_0
+          {
+              neutroRegion    adjointDiffusionNeutronics;
+          }
+      }
+  - comment: |-
+      ``constant/neutroRegion/neutronicsProperties``:
+    snippet: |-
+      eigenvalueNeutronics    true;
+  - comment: |-
+      ``system/neutroRegion/fvSolution``:
+    snippet: |-
+      solvers
+      {
+          "adjointFlux.*"
+          {
+              solver          PCG;
+              preconditioner  DIC;
+              tolerance       1e-6;
+              relTol          1e-3;
+          }
+          "adjointPrec.*"
+          {
+              solver          PBiCGStab;
+              preconditioner  DILU;
+              tolerance       1e-6;
+              relTol          1e-3;
+          }
+      }
+
+      neutronTransport
+      {
+      }

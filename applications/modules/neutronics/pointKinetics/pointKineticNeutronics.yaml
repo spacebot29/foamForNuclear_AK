@@ -1,619 +1,1209 @@
+type_name: pointKinetics
+
 description: |-
-  Run-time selectable point-kinetic based neutronics solver [@RADMAN2022108891].
-  This solver can be run in both solid and liquid fuel simulation [@HABTEMARIAM2024110237].
-  It includes options for a time dependent external reactivity, and an external
-  reactivity input coming from an FMU.
+  Point-kinetics neutronics solver: fission power, precursor powers and
+  reactivity of the whole reactor, with feedback from averaged fields,
+  imposed reactivities, an external neutron source and liquid fuel; the
+  flux, precursor and power-density fields of the region are rescaled with
+  the computed power.
 
-  The module solves the following point-kinetics equations:
+  Region solver selected as ``pointKinetics`` in ``regionSolvers`` of
+  ``system/regionsDict``, in transient mode only (``eigenvalueNeutronics
+  true`` stops the run at construction). It builds no cross sections and
+  reads no ``states`` of *nuclearData*: the flux shape is the one found at
+  the start, usually the result of a spatial solver in eigenvalue mode from
+  which the transient is restarted with this solver. Every keyword read by
+  the solver and by the classes it uses is listed below, those of
+  :ref:`neutronics <neutronics>` as inherited options: the point-kinetics
+  equations (:ref:`prkeIntegrator <prkeIntegrator>`), the reactivity terms
+  (:ref:`pointKineticsFeedback <pointKineticsFeedback>` with the term types
+  :ref:`dopplerFeedback <dopplerFeedback>`,
+  :ref:`linearFieldFeedback <linearFieldFeedback>`,
+  :ref:`drivelineFeedback <drivelineFeedback>`,
+  :ref:`GEMFeedback <GEMFeedback>` and
+  :ref:`timeProfileReactivity <timeProfileReactivity>`), the external source
+  (:ref:`externalNeutronSource <externalNeutronSource>`), liquid fuel
+  (:ref:`liquidFuelPointKinetics <liquidFuelPointKinetics>`,
+  :ref:`liquidFuelTransport <liquidFuelTransport>`) and the rescaled fields
+  (:ref:`powerFieldScaler <powerFieldScaler>`). The model is described in
+  :ref:`Radman et al., 2022 <RADMAN2022108891>`, the liquid-fuel model in
+  :ref:`Mattioli et al., 2021 <MATTIOLI>` (application:
+  :ref:`Habtemariam et al., 2024 <HABTEMARIAM2024110237>`) and the external
+  source in :ref:`Guilbaud et al., 2024 <GUILBAUD202310490>`; the user guide
+  page is :ref:`userguide_neutronics_pointKinetics`. Tutorials:
+  ``featureCases/2D_onePhaseAndPointKineticsCoupling``,
+  ``reactorCases/2D_FFTF`` (driveline and GEM terms),
+  ``reactorCases/3D_KIWI-B-4E``,
+  ``featureCases/2D_onePhaseAndSubcriticalPointKineticsCoupling`` (external
+  source), ``reactorCases/1D_MSR_pointKinetics`` and
+  ``reactorCases/1D_thermalMSR_pointKinetics`` (liquid fuel).
 
-  $$
-  \begin{align}
-      \frac{dP}{dt} & = \frac{\rho_{tot} - \zeta - \beta_{tot}}{\Lambda} P
-          + \sum_{i=1}^N \lambda_i C_i + \frac{S}{\Lambda} \\
-      \frac{dC_i}{dt} & = \frac{\beta_i}{\Lambda} P
-          - \lambda_i C_i \quad \forall i \in [1; N]
-  \end{align}
-  $$
-
-  $\rho_{tot}$: the total reactivity that can be decomposed as:
-
-  $$
-      \rho_{tot} =
-          \begin{cases}
-              \text{fast}    & -\alpha_D \ln\left( \frac{T_{fuel}}{T_{fuel}^{ref}} \right) \\
-              \text{thermal} &  \alpha_D \left( \sqrt{T_{fuel}} - \sqrt{T_{fuel}^{ref}} \right)
-          \end{cases}
-          + \alpha_{fuel} (T_{fuel} - T_{fuel}^{ref})
-          + \alpha_{clad} (T_{clad} - T_{clad}^{ref})
-          + \alpha_{cool}^{T} (T_{cool} - T_{cool}^{ref})
-          + \alpha_{cool}^{\rho} (\rho_{cool} - \rho_{cool}^{ref}) \\
-          + \alpha_{struct} (T_{struct} - T_{struct}^{ref})
-          + \alpha_{struct}^{mech} (T_{struct}^{mech} - T_{struct}^{mech,ref})
-          + \rho_{driveline}
-          + \rho_{GEM}
-          + \rho_{boron}
-          + \rho_{ext}
-          + \rho_{ext}^{FMU}
-  $$
+  Input files, besides ``system/controlDict`` (options of
+  :ref:`neutronics <neutronics>`):
 
   \table
-      Parameter     | Description
-      $P$           | Core power
-      $C_i$         | Precursor power
-      $S$           | Optional external source power
-      $\beta_{tot}$ | Total delayed neutron fraction
-      $\beta_i$     | Delayed neutron fraction for the ith delayed neutron precursor group
-      $\lambda_i$   | Decay constant for the ith delayed neutron precursor group
-      $\Lambda$     | Prompt generation lifetime
-      $\zeta$       | Optional subcritical index
-      $S$           | Optional external neutron source power
-      $\alpha_D$             | Doppler feedback coefficient
-      $\alpha_{fuel}$        | Fuel axial expansion feedback coefficient
-      $\alpha_{clad}$        | Cladding temperature feedback coefficient
-      $\alpha_{cool}^{T}$    | Coolant temperature feedback coefficient
-      $\alpha_{cool}^{\rho}$ | Coolant density coefficient
-      $\alpha_{struct}$      | Core radial expansion feedback coefficient
-      $\alpha_{struct}^{mech}$ | Core expansion feedback coefficient from the mechanical mesh
-      $\rho_{driveline}$     | Control rod driveline expansion reactivity contribution
-      $\rho_{boron}$         | Boron concentration reactivity contribution
-      $\rho_{ext}$           | External reactivity contribution
-      $\rho_{ext}^{FMU}$     | External reactivity contribution from an FMU
-      $\bold u$     | Velocity field (liquid fuel)
-      $D_i$         | Precursor diffusion coefficient (liquid fuel)
+      File | Required | Content
+      ``constant/<region>/nuclearData`` | yes | kinetic parameters, reactivity terms, flux shape, liquid-fuel entries (no ``states``)
+      ``constant/<region>/neutronicsProperties`` | no | mode flags, liquid-fuel options, ``fastNeutrons``
+      ``<time>/uniform/reactorState`` | yes (``power``) | initial power, decay power, subcriticality, references and restart state; written at every write time
+      ``constant/<region>/externalSource`` | with ``externalSourceNeutronics true`` | mode and parameters of the external source
+      ``system/<region>/fvSolution`` | ``neutronTransport`` with liquid fuel | sub-dictionary ``neutronTransport`` (entries optional) and the linear solver of ``precPKStar<k>``
+      ``system/<region>/fvSchemes`` | liquid fuel | ``div(phi_,precStar_)`` and the default schemes
   \endtable
 
+  Fields of the region, besides those of :ref:`neutronics <neutronics>`
+  (group index g from 0, precursor index k from 0 to the number of entries
+  of ``Beta`` - 1):
 
-  For liquid fuel reactors, the point-kinetics equations becomes [@HABTEMARIAM2024110237]:
+  \table
+      Field | Unit | Read at start | Written | Content
+      ``oneGroupFlux`` | 1/(m2 s) | if present (default 1) | yes | flux shape of the feedback weights and of the liquid-fuel source; replaced by the sum of ``flux<g>`` when these are read, or by ``initialOneGroupFluxByZone`` without them, except on a restart
+      ``flux<g>`` | 1/(m2 s) | if present | if read, or created with ``energyGroups`` > 1 | group fluxes; without files, ``energyGroups`` fields equal to ``oneGroupFlux`` divided by their number
+      ``prec<k>`` | 1/m3 | if present | if read | precursor fields of a spatial solver; solid fuel: rescaled with the precursor power of group k; liquid fuel: written unchanged
+      ``defaultPrec`` | 1/m3 | if present (default 0) | yes | liquid fuel: initial value of ``precPKStar<k>`` and ``precPK<k>`` (taken in W/m3)
+      ``precPKStar<k>`` | W/m3 | if present, else ``defaultPrec`` | liquid fuel | precursor power per unit fuel volume, the unknown of the precursor equations
+      ``precPK<k>`` | W/m3 | if present, else ``defaultPrec`` | liquid fuel | precursor power per unit volume, ``alpha`` times ``precPKStar<k>``
+      ``initOneGroupFlux`` | 1/(m2 s) | on a restart, if present | liquid fuel | flux shape of the precursor source: ``oneGroupFlux`` at the start of the transient
+      ``U``, ``nut`` | m/s, m2/s | if present (default 0) | liquid fuel | fuel velocity and turbulent kinematic viscosity, mapped from the fluid region
+      ``alpha``, ``mu`` | -, kg/(m s) | no (1, ``mu`` of *nuclearData*) | ``alpha`` | liquid fuel: fuel volume fraction and dynamic viscosity, mapped from the fluid region
+      ``<field>`` of a reactivity term | - | if present (default 0) | yes | a field that no class of the region creates, created by its term and filled by a mapping
+  \endtable
 
-  $$
-  \begin{align}
-      \frac{dP(t)}{dt} & = \frac{\rho_{tot} - \zeta - \beta_{tot}}{\Lambda} P(t)
-          + \sum_{i=1}^N \lambda_i \hat C_i(t) + \frac{S}{\Lambda} \\
-      \frac{d \tilde c_i(r,t)}{dt} + \bold u \cdot \nabla \tilde c_i(r,t) & = \nabla \cdot D_i \nabla \tilde c_i(r,t) + \frac{\beta_i}{\Lambda} P(t)
-          - \lambda_i \tilde c_i(r,t) \quad \forall i \in [1; N]
-  \end{align}
-  $$
+  ``powerDensity``, ``secondaryPowerDensity`` (:ref:`neutronics <neutronics>`)
+  and the fields of other regions listed in ``updatePowerFields`` are
+  rescaled at every solve; ``flux<g>``, ``oneGroupFlux`` and ``prec<k>`` in
+  the time steps that are written (formulation below).
 
-  **Liquid-fuel precursor transport as implemented**
-
-  The precursor concentration $\tilde c_i$ is defined per unit volume of fuel
-  and is solved on the neutronics mesh as
-
-  $$
-      \frac{\partial (\alpha \tilde c_i)}{\partial t}
-      + \nabla \cdot (\phi \tilde c_i)
-      - \tilde c_i \left( \frac{\partial \alpha}{\partial t} + \nabla \cdot \phi \right)
-      + \lambda_i \alpha \tilde c_i
-      = \nabla \cdot \left( \alpha D \nabla \tilde c_i \right)
-      + \mathbb{1}_{fuel} \, \hat\phi \, \frac{\beta_i}{\Lambda} P
-  $$
-
-  where $\alpha$ is the fuel volume fraction, $\phi$ the fuel volumetric face
-  flux, $\hat\phi$ the normalized *oneGroupFlux*, $\mathbb{1}_{fuel}$ is 1 in
-  ``fuelZones`` and 0 elsewhere, and $D = (\alpha_t + \mu/Sc)/\rho$. The
-  precursor term in the power equation is
+formulation: |-
+  **Point-kinetics equations, solid fuel.** The unknowns are the fission
+  power $P_f$, the precursor powers $C_k$ of the delayed groups and the
+  source power $S$, all in W. Each time step is one implicit Euler step from
+  the values $P_f^n$, $C_k^n$ at the start of the step:
 
   $$
-      \hat C_i = \frac{\int \hat\phi \, \alpha \tilde c_i \, dV}
-                      {\int \mathbb{1}_{fuel} \, \hat\phi^2 \, dV}
+  \frac{P_f - P_f^n}{\Delta t} = \frac{\rho - \zeta - \beta}{\Lambda} P_f
+  + \sum_k \lambda_k C_k + \frac{S}{\Lambda} , \qquad
+  \frac{C_k - C_k^n}{\Delta t} = \frac{\beta_k}{\Lambda} P_f - \lambda_k C_k
   $$
 
-  Both integrals are consistent with the fuel-restricted source, so for
-  stationary fuel with negligible precursor diffusion the circulating delayed
-  fraction ``liquidFuelBeta`` equals $\beta_{tot}$.
+  with $\Lambda$ = ``promptGenerationTime``, $\beta_k$ = ``Beta``,
+  $\lambda_k$ = ``lambda``, $\beta = \sum_k \beta_k$, the reactivity $\rho$
+  and the subcritical index $\zeta$ below, and $S$ the source power of the
+  time step (0 without the external source). The solves of a time step
+  repeated by a coupling loop start from the same $P_f^n$ and $C_k^n$. The
+  total power is $P = P_f + P_d(t)$, with the decay power $P_d$ of
+  ``decayPowerTimeProfile`` (0 without it). At a fresh start
+  $P_f = P - P_d$ and, without ``precursorPowers``, the precursors are at
+  equilibrium, $C_k = \beta_k P_f / (\lambda_k \Lambda)$. A step whose
+  fission power is not positive (a prompt-supercritical state with
+  $(\rho - \zeta - \beta)\,\Delta t/\Lambda$ above about 1) stops the run
+  with an error that gives $\Lambda/(\rho - \zeta - \beta)$, the bound on
+  ``deltaT`` and ``maxDeltaT``.
 
-  - *Continuity correction.* The term
-    $-\tilde c_i (\partial \alpha / \partial t + \nabla \cdot \phi)$ is zero
-    for a conservative flux. For a flux that is not exactly conservative it
-    removes the spurious source it would otherwise create, so the equation
-    reduces to the advective form
-    $\alpha \, \partial \tilde c_i / \partial t + \phi \cdot \nabla \tilde c_i$.
-    It is treated implicitly (``fvm::Sp``) in the direct, pseudo-time and
-    transient solves, which keeps the matrix diagonally dominant with upwind
-    advection. It also removes any physical dilution from thermal expansion
-    of the fuel, which is assumed to be negligible.
+  **Reactivity.** The reactivity, dimensionless (1 = 100000 pcm), is the sum
 
-  - *Precursor flux.* $\phi$ is the conservative ``alphaPhi`` of the fluid
-    region (named by ``fluidRegionName`` in *nuclearData*, else in
-    *neutronicsProperties*), copied face by face, when the fluid mesh is
-    identical to the neutronics mesh: the same cells, internal faces joining
-    the same cells, boundary patches with the same names and faces (the
-    types may differ, such as wall and patch; a patch empty in one region
-    only gets no fuel flux through its faces), and cell centres within
-    $10^{-6}$ times the cube root of the cell volume. In a parallel run the
-    two regions must be decomposed in the same way, and the choice is the
-    same on every processor. Otherwise $\phi$ =
-    ``fvc::flux(U*alpha)``, reconstructed from the mapped velocity, which is
-    not exactly conservative and relies on the continuity correction. The
-    choice is made at the first solve and written once to the log
-    (``updatePrecursorFlux: copied conservative flux ...`` or
-    ``updatePrecursorFlux: falling back to fvc::flux(U*alpha) (<first
-    difference>) ...``).
+  $$
+  \rho = \rho_{eq} + \sum_j \rho_j
+  $$
 
-  - *Advection scheme.* Use ``Gauss upwind`` for ``div(phi_,precStar_)`` in
-    the *fvSchemes* of the neutronics region. Central differencing (``Gauss linear``)
-    can give negative precursor concentrations near the core boundaries. Do
-    not use a ``bounded`` scheme, since the continuity correction is already
-    included in the equation.
+  of $\rho_{eq}$ = ``precEquilibriumReactivity`` (liquid fuel, 0 with solid
+  fuel) and of the terms: first those built from the flat keywords, in the
+  order external reactivity, Doppler, TFuel, TClad, TCool, rhoCool, TStruct,
+  TStructMech, driveline, GEM, boron, then the terms of the block
+  ``reactivityFeedback`` in their order. The terms on fields use the
+  average of a field $x$ over the cells $i$ of their cell zones (all cells
+  without zones), weighted by the square of $\phi$ = ``oneGroupFlux``:
 
-  A correct evaluation of the reactivity worth of delayed neutron precursors in
-  MSRs, as well as of the impact of temperatures on reactivities, normally
-  requires the knowledge of the adjoint flux. In the neutronics module, the field
-  *oneGroupFlux* is used by the point kinetic solver for weighting temperatures,
-  densities and precursors. When fluxes are not calculated via a spatial
-  neutronics calculation, one has to manually provide the *oneGroupFlux* in
-  *0/neutroRegion*. As an alternative, one can use the *initialOneGroupFluxByZone*
-  keyword in *nuclearData* (see `1D_MSR_pointKinetics
-  <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/reactorCases/1D_MSR_pointKinetics/rootCase/constant/neutroRegion/nuclearData>`_). Please notice that:
+  $$
+  \bar{x} = \frac{\sum_i \phi_i^2 V_i \, x_i}{\sum_i \phi_i^2 V_i}
+  $$
 
-  - If calculated fluxes are available in *neutroRegion*, these will be user to recalculate and overwrite *oneGroupFlux*.
-  - If no fluxes are available, the neutronics sub-solver will use the provided *oneGroupFlux*
-  - If the ``initialOneGroupFluxByZone`` keyword is used in *nuclearData*, this will be used to overwrite *oneGroupFlux* (not on a restart, see below)
+  Point kinetics changes only the amplitude of $\phi$, so the normalised
+  weights are computed at the first solve of the run and kept (computed
+  again at every solve while the mesh moves, with the cells of the zones
+  after a change of topology); the averages of all terms are summed over
+  the processors with one reduction per solve. A set of zones in which
+  $\phi$ is 0 in every cell stops the run at the first solve. The terms:
 
-  **Liquid-fuel precursor initialization and restart**
+  - ``dopplerFeedback``: $\rho_j = -\alpha_D \ln(\bar{T}/\bar{T}_{ref})$ with
+    ``law log`` (fast spectrum),
+    $\rho_j = \alpha_D (\sqrt{\bar{T}} - \sqrt{\bar{T}_{ref}})$ with
+    ``law sqrt`` (thermal spectrum), where
+    $\alpha_D$ = ``coefficient``: a positive coefficient gives a negative
+    feedback with ``log`` and a positive one with ``sqrt``.
+  - ``linearFieldFeedback``: $\rho_j = \alpha (\bar{x} - \bar{x}_{ref})$,
+    $\alpha$ = ``coefficient`` in 1/(unit of the field).
+  - ``drivelineFeedback``: driveline expansion
+    $\Delta z = c_{exp} (\bar{T} - \bar{T}_{ref})$ [m], $c_{exp}$ =
+    ``expansionCoefficient``; $\rho_j$ is interpolated linearly at
+    $\Delta z$ in ``reactivityMap``, with the end values outside the map and
+    0 with fewer than two pairs.
+  - ``GEMFeedback`` (gas expansion modules of the FFTF): flow fraction
+    $f = Q/Q_{ref}$, with $Q$ the sum of the face flux ``phi`` of the fluid
+    region over the faces of ``flowFaceZone`` (with the sign of the zone
+    orientation, in the unit of ``phi``) and $Q_{ref}$ its value at the first
+    solve of the transient (``GEMReferencePhi``); sodium level
+    $h = \left(265 - 539504/(2440.13 + (100 f)^2)\right)/100 - h_{ref}$ [m],
+    $h_{ref}$ = ``sodiumLevelRef``; $\rho_j$ is interpolated linearly at $h$
+    in ``reactivityMap``, with the end values outside the map. Active with
+    two pairs or more; a case has at most one active GEM term (checked).
+  - ``timeProfileReactivity``: $\rho_j$ is the value of ``timeProfile`` at
+    the current time, 0 without it.
 
-  When ``liquidFuel true`` is set in *neutronicsProperties*, the point-kinetics
-  sub-solver needs an equilibrium precursor distribution and the associated
-  *precursor-equilibrium reactivity* ($\rho_{eq} = \beta_{tot} - \beta_{tot}^{eff}$,
-  the reactivity offset that makes the circulating-fuel configuration critical at
-  the start of the transient, where $\beta_{tot}^{eff}$ is the flux-weighted
-  effective delayed fraction of the *flowing* precursors). These two concerns
-  are handled separately:
+  The reference $\bar{x}_{ref}$ of a term on a field is the entry
+  ``referenceKey`` of *reactorState* if present at the first solve of the
+  run, otherwise the average at that solve; it is written to
+  *reactorState*. The first solve of the run sets the references, and the
+  other solves of the first time step of a coupling loop keep them. Terms
+  that share a ``referenceKey`` must average the same field over the same
+  zones (checked at construction). A Doppler term with a non-zero
+  coefficient needs a positive reference temperature: a reference of 0 K
+  or less stops the run with an error naming the entry.
 
-  - *Reference feedback state* — the reference temperatures/densities used for
-    the feedback reactivities and the ``precEquilibriumReactivity`` — is
-    established at the first solve of *every* run (the first Picard sweep of
-    its first time step), kept for the rest of the run, and written to
-    *reactorState* (*timeFolder/uniform/reactorState*). On a restart it is read
-    back from *reactorState*, so it does not have to be recomputed. This mirrors
-    the solid-fuel behaviour and is independent of ``initPrecursorsLiquidFuel``.
+  **Flat keywords of older versions.** A case without the block
+  ``reactivityFeedback`` gets the eleven terms from the flat keywords below
+  (options), with their coefficients required: ``externalReactivity``
+  (``externalReactivityTimeProfile``), ``Doppler`` (``feedbackCoeffDoppler``
+  on ``TFuel`` over ``fuelFeedbackZones``, law from ``fastNeutrons``,
+  reference ``TFuelRef``), ``TFuel`` and ``TClad`` (over
+  ``fuelFeedbackZones``), ``TCool`` and ``rhoCool`` (over
+  ``coolFeedbackZones``), ``TStruct`` (over ``structFeedbackZones``),
+  ``TStructMech`` (over ``structMechFeedbackZones``), ``driveline``
+  (``absoluteDrivelineExpansionCoeff`` and ``controlRodReactivityMap`` on
+  ``TStruct`` over ``drivelineFeedbackZones``, reference ``TDrivelineRef``),
+  ``GEM`` (``GEMReactivityMap``, ``GEMSodiumLevelRef``, ``GEMFlowFaceZone``,
+  fluid region ``fluidRegionName``) and ``boronReactivity``
+  (``boronReactivityTimeProfile``). With the block, the flat terms are built
+  only for the names that the block does not define, with the coefficients
+  optional (0 when absent); a flat keyword that only terms of the block
+  would read stops the run, and a term of the block with one of these names
+  must have the type of the flat term. With
+  ``DebugSwitches { reactivityFeedback 1; }`` in ``system/controlDict`` the
+  log prints the block equivalent to the flat keywords of the case (17
+  significant digits). Details:
+  :ref:`userguide_neutronics_pointKinetics_flatKeywords`.
 
-  - *Equilibrium precursor distribution* is the expensive part and is
-    computed only when ``initPrecursorsLiquidFuel true`` is set in
-    *neutronicsProperties*, once per run, at its first solve (the other
-    Picard sweeps of the first time step do not repeat it). The resulting
-    ``precPKStar*``/``precPK*`` fields are written to the time directory
-    like any other field.
+  **External source** (``externalSourceNeutronics true``,
+  :ref:`userguide_neutronics_externalSource`). The source power is
+  $S = m\,S_{ref}$ with $S_{ref} = \zeta P_f(t_0)$, the subcritical index
+  $\zeta$ = ``subcriticalIndex`` of *reactorState*, or
+  $(1 - k_{src})/k_{src}$ with $k_{src}$ = ``ksrc`` when only ``ksrc`` is
+  given, and $P_f(t_0)$ the fission power at the start of the transient
+  (``externalSourcePowerRef`` on a restart). With ``externalSourceMode
+  transient`` the modulation $m$ is the value of
+  ``externalSourceModulationTimeProfile`` at the end of the time step (the
+  value at the start of the run without it: 1, or
+  ``externalSourceModulation`` on a restart). With ``powerMonitoring``, at
+  the first solve of each time step the total power of the previous step is
+  recorded at its time, and
 
-  This separation enables a run-once / restart-many workflow: perform the
-  equilibrium initialization **once** with ``initPrecursorsLiquidFuel true``, then
-  restart every subsequent transient with ``initPrecursorsLiquidFuel false``. The
-  restart reuses the stored precursor fields and reads ``precEquilibriumReactivity``
-  and the reference temperatures back from *reactorState*, skipping the costly
-  equilibrium solve (which can take hours). Starting a liquid-fuel transient with
-  the flag off before any initialization has ever been run is flagged with a
-  warning, since the transient would then begin from a non-critical state.
+  $$
+  m \leftarrow m \left(1 + k_m \frac{P_{target} - P(t - \tau)}{P_{target}}
+  \Delta t\right)
+  $$
 
-  Two initialization modes are available for the equilibrium solve:
+  with $k_m$ = ``modulationFactor``, $\tau$ = ``powerModulationDelay``,
+  $P(t - \tau)$ interpolated in the record and $P_{target}$ the total power
+  at the start of the transient. $S$ of a time step is the source power
+  computed at its first solve. The beam power is $S/G_0$ with the intrinsic
+  gain $G_0 = E_f \nu_{src} / (\nu_f E_{beam})$ (``energyPerFission``,
+  ``nuSource``, ``nuFission``, ``beamEnergy``; beam values only with a
+  positive gain), and the beam current is the beam power divided by
+  ``beamEnergy`` times the elementary charge. A negative ``nuFission`` or
+  ``beamEnergy`` stops the run at construction, and so does a negative
+  ``energyPerFission`` or ``nuSource`` when ``nuFission`` or
+  ``beamEnergy`` is 0. Without the
+  source $\zeta$ = ``subcriticalIndex`` still enters the power equation,
+  with no source term (a non-zero value gives a warning at construction),
+  and ``ksrc`` is not read.
 
-  *Standard steady-state solve* (default when ``pseudoTimeSteps`` is absent or
-  zero): the precursor transport equation is solved once in steady state, i.e.
-  $\partial C_i / \partial t = 0$, giving the equilibrium distribution for the
-  initial flow and power field.
+  **Liquid fuel** (``liquidFuel true``). The precursors move with the fuel.
+  The unknowns of the precursor equations are the precursor powers per unit
+  fuel volume $c_k$ = ``precPKStar<k>`` [W/m3]:
 
-  *Pseudo-time-stepping* (activated by setting ``pseudoTimeSteps > 0``): a
-  backward-Euler pseudo-time loop advances the precursor equation over
-  $N \times \Delta\tau$ seconds of pseudo-time. The scheme converges when
-  $N \Delta\tau \gg 1/\lambda_{min}$. This approach handles stiff cases where
-  the direct steady-state solve is ill-conditioned (e.g. very slow flows or
-  high diffusion).
+  $$
+  \frac{\partial (\alpha c_k)}{\partial t} + \lambda_k \alpha c_k
+  + \nabla \cdot (\varphi c_k)
+  - c_k \left(\frac{\partial \alpha}{\partial t} + \nabla \cdot \varphi\right)
+  - \nabla \cdot \left((\alpha D)_f \nabla c_k\right)
+  = \chi \, \hat\phi \, \frac{\beta_k}{\Lambda} P_f
+  $$
 
-  Both modes solve the same equation, so a converged pseudo-time march and the
-  direct solve give the same precursor distribution and ``liquidFuelBeta``.
+  where $\chi$ is 1 in the cells of ``fuelZones`` (all cells without it) and
+  0 elsewhere, $\hat\phi = \phi_0 / \int_V \phi_0 \, dV$ with $\phi_0$ =
+  ``initOneGroupFlux``, and the fuel fraction $\alpha$, the precursor face
+  flux $\varphi$ and the diffusivity
+  $D = \nu_t/Sc_t + \mu/(\rho_{cool}\,Sc)$ with $(\alpha D)_f = \alpha_f D_f$
+  are those of the spatial solvers (``ScNoTurbulent``, ``ScNo``; equations
+  and the choice of $\varphi$ on the
+  :ref:`spatialNeutronics <spatialNeutronics>` page): $\varphi$ is the
+  ``alphaPhi`` of the fluid region ``fluidRegionName`` copied face by face
+  when the two meshes are identical, else the flux of the mapped
+  $\mathbf{U} \alpha$. The convection term uses ``div(phi_,precStar_)``.
+  The precursor powers and the fission power are
 
-  **Restart**
+  $$
+  \hat C_k = \frac{\int_V \hat\phi \, \alpha c_k \, dV}{\int_V \chi \, \hat\phi^2 \, dV} ,
+  \qquad
+  P_f = \frac{P_f^n/\Delta t + \sum_k \lambda_k \hat C_k + S/\Lambda}
+  {1/\Delta t - (\rho - \zeta - \beta)/\Lambda}
+  $$
 
-  The point-kinetics state is scalar and lives in *reactorState*
-  (*timeFolder/uniform/reactorState*), next to the fields. The sub-solver keeps
-  in it, besides the reference feedback state described above:
+  and in each time step the precursor equations (with the last $P_f$) and
+  $P_f$ are solved in turn until the largest initial residual of the
+  precursor solves of an iteration is below ``neutronIterationResidual`` or
+  ``maxNeutronIterations`` iterations are made; the first call that stops at
+  the limit prints a warning, later ones one line each. The residual passed
+  to the coupling loops of ``regionsDict`` is the largest initial residual
+  of the call (0 with solid fuel). Before the iterations the delayed
+  fraction with the precursor drift is computed,
+  $\beta_{LF} = \sum_k \lambda_k \Lambda \hat C_k / P_f^n$
+  (``liquidFuelBeta``).
 
-  - ``power`` and ``fissionPower``, the total and fission power. The fission
-    power must be positive, since the fluxes are rescaled by its change: at
-    a new start ``power`` minus the decay power of ``decayPowerTimeProfile``,
-    on a restart ``fissionPower``; the run stops at start-up otherwise;
-  - ``precursorPowers`` (solid fuel; liquid fuel keeps its precursors in the
-    ``precPKStar*`` fields);
-  - with an external source: ``externalSourcePowerRef`` (the source power of
-    the starting steady state), ``externalSourceModulation``, ``powerTarget``
-    and, in ``powerMonitoring`` mode, ``powerRecord`` (the part of the power
-    history still needed for the delayed power);
-  - with a GEM: ``GEMReferencePhi``, the flow through ``GEMFlowFaceZone`` at
-    the start of the transient (sum of the face flux ``phi``, in its unit), to
-    which the GEM level refers. ``GEMReferenceFlow``, the area-weighted flow
-    written by earlier versions, is not read: a restart that finds it without
-    ``GEMReferencePhi`` stops with an error naming both keys (restart such a
-    transient from its steady state).
+  With ``initPrecursorsLiquidFuel true`` the first solve of the run first
+  brings the precursors to equilibrium with the starting power: one steady
+  solve per group (no time derivative, and no $\partial \alpha/\partial t$
+  in the continuity term), or with ``pseudoTimeSteps`` > 0 a march of
+  backward Euler pseudo-time steps per group, with the decay coefficient
+  $(1/\Delta\tau_k + \lambda_k)\alpha$, the source
+  $\alpha c_k^{old}/\Delta\tau_k$ added, and the relaxation
+  $c_k = \omega_k c_k^{solved} + (1 - \omega_k) c_k^{old}$ when
+  $\omega_k < 1$ ($\Delta\tau_k$ = ``pseudoTimeStepSize``, $\omega_k$ =
+  ``pseudoTimeRelaxation``, or the entries of the ``List`` keywords). The
+  march converges when $N_k \Delta\tau_k \gg 1/\lambda_k$; the log gives
+  per group the relative change of the last pseudo-time step,
+  $\int |c_k - c_k^{old}| dV / \int |c_k^{old}| dV$. The solve then sets
+  $\rho_{eq} = \beta - \beta_{LF}$ and writes it to *reactorState*
+  (``precEquilibriumReactivity``), so that the transient starts critical.
+  Without the flag, $\rho_{eq}$ is read from *reactorState* at the first
+  solve, and is 0 with a warning when the entry is absent. This allows the
+  equilibrium to be computed once and every later transient to restart from
+  it with ``initPrecursorsLiquidFuel false``.
 
-  Liquid fuel also writes the field ``initOneGroupFlux``, the flux shape of the
-  precursor source. The fields ``flux<g>``, ``oneGroupFlux`` and (solid fuel)
-  ``prec<k>`` are rescaled to these powers in the time steps that are written,
-  so that the written files match *reactorState*; between write times they keep
-  the amplitude of the last write time or of the start (a function object or a
-  mapping that reads them there sees that amplitude; ``powerDensity`` and
-  ``secondaryPowerDensity`` are rescaled at every solve).
+  **Rescaled fields.** Point kinetics computes powers, not their spatial
+  distribution. After each solve ``powerDensity``,
+  ``secondaryPowerDensity`` and the fields of ``updatePowerFields`` are
+  multiplied by $P/P^*$, the ratio of the new total power to the one they
+  represent; ``flux<g>`` and ``oneGroupFlux`` by $P_f/P_f^*$, and with solid
+  fuel ``prec<k>`` by $C_k/C_k^*$ (fields beyond the number of delayed
+  groups are not rescaled; a warning at construction reports a difference
+  between the two numbers). The starred powers are those of the previous
+  solve, so a time step solved several times by a coupling loop leaves the
+  fields at the power of its last solve. ``flux<g>``, ``oneGroupFlux`` and
+  ``prec<k>`` are output only: the ratios of the solves are multiplied into
+  one factor per field, applied in the time steps that are written, so that
+  the written files match *reactorState*; between write times they keep
+  the amplitude of the last write time or of the start (a function object
+  or a mapping that reads them there sees that amplitude). The written time
+  steps are those marked as written before the solves (``writeControl``,
+  ``stopAt writeNow`` set during the run, a signal); a function object that
+  writes after the solves of another step (``writeNow``, ``writeAndEnd``:
+  ``stopIfMaxFieldDiff``, the OFFBEAT failure model) writes these fields with
+  the amplitude of the last write time, and a restart from that time keeps
+  the ratio of the two powers in their later writes (the point-kinetics
+  solution does not change).
 
-  ``fissionPower`` marks a restart state. A run started from a written time that
-  has it (``startFrom latestTime``) reads these entries back and keeps the
-  ``oneGroupFlux`` read (it is neither re-initialized from
-  ``initialOneGroupFluxByZone`` nor rebuilt from the group fluxes). Without
-  ``fissionPower`` (a fresh start) none of them is read except ``power`` and,
-  if given, ``precursorPowers``: the fission power is ``power`` minus the decay
-  power, the precursors are at equilibrium unless ``precursorPowers`` is given,
-  the source refers to the starting fission power and the GEM reference flow is
-  taken at the first time step. To start a *new* transient from a written time,
-  delete ``fissionPower``, ``powerTarget``, ``externalSourcePowerRef``,
-  ``externalSourceModulation``, ``powerRecord`` and ``GEMReferencePhi`` (and
-  ``precursorPowers`` for an equilibrium start); keep ``power``. For liquid fuel,
-  restart with ``initPrecursorsLiquidFuel false``, otherwise the first time step
-  re-initializes the precursors.
+  **Restart.** The point-kinetics state is scalar and is kept in
+  *reactorState* (``<time>/uniform/reactorState``), set after every solve
+  and written with the fields: ``power``; ``fissionPower``; with solid fuel
+  ``precursorPowers``; with the external source ``powerTarget``,
+  ``externalSourcePowerRef``, ``externalSourceModulation`` and, with
+  ``powerMonitoring``, ``powerRecord`` (the part of the power history that
+  later look-ups need); with an active GEM term ``GEMReferencePhi``; the
+  references of the terms (``<referenceKey>``); with liquid fuel
+  ``precEquilibriumReactivity``. ``fissionPower`` marks a restart state: a
+  run started from a written time that has it reads these entries back and
+  keeps the ``oneGroupFlux`` read (it is neither set from
+  ``initialOneGroupFluxByZone`` nor rebuilt from ``flux<g>``) and, with
+  liquid fuel, the ``initOneGroupFlux`` read. Without ``fissionPower`` (a
+  fresh start) the fission power is ``power`` minus the decay power, the
+  precursors start from ``precursorPowers`` if given, else at equilibrium,
+  the source refers to the starting fission power and the GEM reference
+  flow is taken at the first solve. The references and
+  ``precEquilibriumReactivity`` are read whenever present. To start a *new*
+  transient from a written time, delete ``fissionPower``, ``powerTarget``,
+  ``externalSourcePowerRef``, ``externalSourceModulation``, ``powerRecord``
+  and ``GEMReferencePhi`` (also ``precursorPowers`` for an equilibrium
+  start, and the references for new ones); keep ``power``. With liquid
+  fuel, restart with ``initPrecursorsLiquidFuel false``, otherwise the
+  first time step computes the equilibrium again. The entries are written
+  as text with ``writePrecision`` significant digits, also in binary
+  format: with ``writePrecision 17`` the state is restored exactly. The
+  run starts with the smaller of the stored time step and the ``deltaT`` of
+  *controlDict*; ``useStoredDeltaT true`` in *controlDict* (with
+  ``adjustTimeStep true``) keeps the stored one. The log line
+  ``pointKinetics: restart state read from reactorState: (<keys>)`` lists
+  the entries found.
 
-  Like any dictionary entry, these are written as text with ``writePrecision``
-  significant digits, also in binary format: with ``writePrecision 17`` the
-  point-kinetics state is restored exactly. The time and the time step of the
-  restart come from OpenFOAM (the time directory name, *uniform/time*) and from
-  the solver start-up, which takes the smaller of the stored time step and the
-  ``deltaT`` of *controlDict*. To continue an interrupted transient with its own
-  time steps, set ``useStoredDeltaT true`` in *controlDict* (with
-  ``adjustTimeStep true``): the start-up then keeps the stored time step.
+  **Time step.** With ``adjustTimeStep true`` the solver proposes the time
+  step of :ref:`neutronics <neutronics>` (``maxPowerVariation``,
+  ``maxDeltaT``) from the change of the total power $P$ over the time step.
 
-  **Fission source restriction**
-
-  ``fuelZones`` lists the cell zones in which fission source terms for the
-  delayed neutron precursors are active. Cells outside these zones contribute
-  no precursor production, which is physically correct for loop-type MSRs
-  where only part of the circuit is fissile. If ``fuelZones`` is absent, all
-  cells are treated as fuel (backward-compatible default).
+  **Log lines.** After each solve the solver prints ``pointKinetics:`` and
+  the lines ``totalPower = <P> W``, ``-> fission = ``, ``-> decay   = ``,
+  ``totalReactivity   = <rho> pcm``, one line ``-> <label> = <rho_j> pcm``
+  per term of the flat names except GEM (``extReactivity``,
+  ``Doppler (fast)`` for both laws, ``TFuel``, ``TClad``, ``TCool``,
+  ``rhoCool``, ``TStruct``, ``TStructMech``, ``driveline``, ``Boron``), one
+  line ``-> term <name>: <rho_j> pcm`` with the state of the term (average
+  and reference, driveline expansion, GEM level) per term of the block with
+  another name, the source lines (``-> subcriticalIdx``, ``extSrcPower``,
+  ``extSrcBeamPower``, ``extSrcBeamIntensity``, ``extSrcModulation``), the
+  liquid-fuel lines (``Initial reactivity loss due to delayed neutron
+  precursors movement``, ``Estimated Beta including DNP recirculation``),
+  ``-> GEM`` for an active GEM term, the averages (``TFuel = `` to
+  ``TStructMech = ``), ``driveline (T, exp) = `` and ``GEMSodiumLevel``.
+  Liquid fuel also prints ``Beta[pcm]``, ``liquidFuelBeta[pcm]``,
+  ``precEquilibriumReactivity[pcm]`` and, per iteration,
+  ``neutroResidual (neutroIter: <n>): <residual>``. Tutorial scripts, the
+  ``Alltest`` scripts and the Python API parse these lines; the user guide
+  shows the block (:ref:`userguide_neutronics_pointKinetics`).
 
 admonitions:
   - kind: warning
     body: |-
-      Preliminary autogenerated documentation. Please refer to the source code and tutorials for more reliable information.
+      The flux shape is fixed (amplitude only), and the feedback averages are
+      weighted with the square of the flux instead of the product of flux
+      and importance (a note at construction says so); the GEM level
+      correlation is that of the FFTF. With solid fuel the solver makes one
+      implicit Euler step per time step and reports a residual of 0 to the
+      coupling loop. With liquid fuel and ``pseudoTimeStepsList``, a group
+      with 0 steps is not initialised when another group has steps. See
+      :ref:`userguide_neutronics_limitations`.
 
 options:
+  - key: power
+    dictionary: reactorState
+    type: scalar
+    required: true
+    default:
+    description: |-
+      Total power [W], fission plus decay, at the start; must be greater
+      than 0 (checked at construction). Set to the power of each solve and
+      written. At a fresh start it is also the target power of
+      ``powerMonitoring``.
   - key: fastNeutrons
-    type: boolean
+    dictionary: neutronicsProperties
+    type: bool
     required: false
-    default: true
+    default: "true"
     description: |-
       Law of the Doppler term built from the flat keyword
-      ``feedbackCoeffDoppler`` (cases without the ``reactivityFeedback``
-      block, where it is required): ``true`` gives
-      ``-coeffDoppler * log(TFuel/TFuelRef)``, ``false`` gives
-      ``coeffDoppler * (sqrt(TFuel) - sqrt(TFuelRef))``. A Doppler term of the
-      block sets its own ``law``. Set in *neutronicsProperties*, where the
-      cross-section classes read it too (default true).
+      ``feedbackCoeffDoppler``: ``true`` gives ``log``
+      (:math:`-\alpha_D \ln(\bar{T}/\bar{T}_{ref})`), ``false`` gives
+      ``sqrt`` (:math:`\alpha_D (\sqrt{\bar{T}} - \sqrt{\bar{T}_{ref}})`).
+      Required (no default) without the ``reactivityFeedback`` block, and
+      with a block that has no term ``Doppler`` when
+      ``feedbackCoeffDoppler`` is given; the default applies only with the
+      block and without ``feedbackCoeffDoppler``. Not read when the block
+      has a term ``Doppler``. No other class reads it.
+  - key: initPrecursorsLiquidFuel
+    dictionary: neutronicsProperties
+    type: bool
+    required: false
+    default: "false"
+    description: |-
+      Liquid fuel: at the first solve of the run (once, also in a coupling
+      loop), bring the precursors to equilibrium (steady solve, or pseudo
+      time steps with ``pseudoTimeSteps`` > 0) and set
+      ``precEquilibriumReactivity``. Restart later transients with
+      ``false``: the equilibrium is then read from the precursor fields and
+      *reactorState*.
   - key: ScNo
+    dictionary: neutronicsProperties
     type: scalar
     required: false
-    default: 1.0
+    default: "1"
     description: |-
-      Molecular Schmidt number of the precursor diffusivity
-      $D = \nu_t/Sc_t + \mu/(\rho_{cool} Sc)$. With 1 the molecular term
-      equals the kinematic viscosity; a physical molecular Schmidt number
-      for a molten salt is about 1000. Set in *neutronicsProperties*. Only
-      used for liquid fuel
+      Liquid fuel: molecular Schmidt number :math:`Sc` of the precursor
+      diffusivity :math:`D = \nu_t/Sc_t + \mu/(\rho_{cool} Sc)`. With 1 the
+      molecular term equals the kinematic viscosity; a molecular Schmidt
+      number of a molten salt is about 1000.
   - key: ScNoTurbulent
+    dictionary: neutronicsProperties
     type: scalar
     required: false
-    default: 1.0
+    default: "1"
     description: |-
-      Turbulent Schmidt number $Sc_t$ of the precursor diffusivity: the
-      mapped turbulent kinematic viscosity ``nut`` [m2/s] divided by it
-      (``nut`` is 0 without a mapping). Set in *neutronicsProperties*. Only
-      used for liquid fuel
-  - key: promptGenerationTime
-    type: scalar
-    required: true
-    default:
-    description: Prompt generation time
-  - key: Beta
-    type: list[scalar]
-    required: true
-    default:
-    description: |-
-      Delayed neutron fraction of each precursor group, each >= 0; same
-      length as ``lambda`` (checked at start-up)
-  - key: lambda
-    type: list[scalar]
-    required: true
-    default:
-    description: |-
-      Decay constant of each precursor group [1/s], each > 0; same length as
-      ``Beta`` (checked at start-up)
-  - key: reactivityFeedback
-    type: dictionary
-    required: false
-    default:
-    description: |-
-      Reactivity terms, one sub-dictionary per term named after it, with its
-      ``type`` (``dopplerFeedback``, ``linearFieldFeedback``,
-      ``drivelineFeedback``, ``GEMFeedback``, ``timeProfileReactivity``) and
-      the keywords of the type; see ``pointKineticsFeedback``. The terms of
-      older versions are given by the flat keywords below, which still work.
-      Set in *nuclearData*.
-  - key: feedbackCoeffDoppler
-    type: scalar
-    required: false
-    default:
-    description: |-
-      Flat keyword of older versions: Doppler constant (law from
-      ``fastNeutrons``), averaged over ``fuelFeedbackZones``. Required
-      without the ``reactivityFeedback`` block, optional (0) with it.
-  - key: feedbackCoeffTFuel
-    type: scalar
-    required: false
-    default:
-    description: |-
-      Flat keyword of older versions: fuel temperature coefficient [1/K],
-      over ``fuelFeedbackZones``. Required without the ``reactivityFeedback``
-      block, optional (0) with it.
-  - key: feedbackCoeffTClad
-    type: scalar
-    required: false
-    default:
-    description: |-
-      Flat keyword of older versions: cladding temperature coefficient
-      [1/K], over ``fuelFeedbackZones``. Required without the
-      ``reactivityFeedback`` block, optional (0) with it.
-  - key: feedbackCoeffTCool
-    type: scalar
-    required: false
-    default:
-    description: |-
-      Flat keyword of older versions: coolant temperature coefficient [1/K],
-      over ``coolFeedbackZones``. Required without the
-      ``reactivityFeedback`` block, optional (0) with it.
-  - key: feedbackCoeffRhoCool
-    type: scalar
-    required: false
-    default:
-    description: |-
-      Flat keyword of older versions: coolant density coefficient
-      [m3/kg], over ``coolFeedbackZones``. Required without the
-      ``reactivityFeedback`` block, optional (0) with it.
-  - key: feedbackCoeffTStruct
-    type: scalar
-    required: false
-    default:
-    description: |-
-      Flat keyword of older versions: structure temperature coefficient
-      [1/K], over ``structFeedbackZones``. Required without the
-      ``reactivityFeedback`` block, optional (0) with it.
-  - key: feedbackCoeffTStructMech
-    type: scalar
-    required: false
-    default:
-    description: |-
-      Flat keyword of older versions: coefficient [1/K] of the structure
-      temperature of the thermal-mechanics mesh (``TStructMech``), over
-      ``structMechFeedbackZones``. Required without the
-      ``reactivityFeedback`` block, optional (0) with it.
-  - key: fuelFeedbackZones
-    type: list[word]
-    required: false
-    default: all cells
-    description: Flat keyword of older versions; cell zones of the Doppler, fuel and cladding terms.
-  - key: coolFeedbackZones
-    type: list[word]
-    required: false
-    default: all cells
-    description: |-
-      Flat keyword of older versions; cell zones of the coolant temperature
-      and density terms. An entry ``coolantFeedbackZones`` (found in inputs
-      of earlier versions, never read: the coolant terms were averaged over
-      the whole mesh) stops the run at construction with an error naming
-      ``coolFeedbackZones`` and the ``zones`` of the ``TCool`` and
-      ``rhoCool`` terms of the block.
-  - key: structFeedbackZones
-    type: list[word]
-    required: false
-    default: all cells
-    description: Flat keyword of older versions; cell zones of the structure temperature term.
-  - key: structMechFeedbackZones
-    type: list[word]
-    required: false
-    default: all cells
-    description: Flat keyword of older versions; cell zones of the ``TStructMech`` term.
-  - key: drivelineFeedbackZones
-    type: list[word]
-    required: false
-    default: all cells
-    description: Flat keyword of older versions; cell zones of the driveline term (average of ``TStruct``).
-  - key: absoluteDrivelineExpansionCoeff
-    type: scalar
-    required: false
-    default:
-    description: |-
-      Flat keyword of older versions: expansion coefficient of the control
-      rod driveline [m/K]. Required without the ``reactivityFeedback``
-      block, optional (0) with it.
-  - key: controlRodReactivityMap
-    type: list[scalar, scalar]
-    required: false
-    default: ()
-    description: |-
-      Flat keyword of older versions: (driveline expansion [m], reactivity)
-      pairs, in descending or ascending order of expansion; the end values
-      outside the map.
-  - key: GEMReactivityMap
-    type: list[scalar, scalar]
-    required: false
-    default: ()
-    description: |-
-      Flat keyword of older versions: GEM reactivity as a function of the GEM
-      level, (level reactivity) pairs in descending order of level,
-      interpolated linearly and constant beyond the ends. With more than one
-      pair the GEM reactivity is active.
-  - key: GEMSodiumLevelRef
-    type: scalar
-    required: false
-    default:
-    description: |-
-      Flat keyword of older versions: reference sodium level (m) of the gas
-      expansion modules (GEM). Required with ``GEMReactivityMap``.
-  - key: GEMFlowFaceZone
-    type: word
-    required: false
-    default:
-    description: |-
-      Flat keyword of older versions: face zone of the fluid region through
-      which the flow driving the GEM level is integrated. Required with
-      ``GEMReactivityMap``.
-  - key: externalReactivityTimeProfile
-    type: dictionary
-    required: false
-    default: 0
-    description: Flat keyword of older versions; external reactivity [-] as a ``timeProfile``.
-  - key: boronReactivityTimeProfile
-    type: dictionary
-    required: false
-    default: 0
-    description: Flat keyword of older versions; boron reactivity [-] as a ``timeProfile``.
-  - key: liquidFuel
-    type: boolean
-    required: false
-    default: false
-    description: |-
-      If true, enables liquid-fuel point-kinetics mode. Delayed neutron
-      precursors are advected and diffused with the flowing fuel rather than
-      being fixed in place. Must also be set in *neutronicsProperties*.
+      Liquid fuel: turbulent Schmidt number :math:`Sc_t` of the precursor
+      diffusivity; the mapped ``nut`` [m2/s] is divided by it (``nut`` is 0
+      without a mapping).
   - key: fluidRegionName
+    dictionary: nuclearData
     type: word
     required: false
     default: fluidRegion
     description: |-
-      Name of the fluid region whose ``alphaPhi`` is copied as the precursor
-      flux when the fluid mesh is identical to the neutronics mesh (liquid
-      fuel), and whose ``phi`` gives the flow of the GEM term of the flat
-      keywords. Read from *nuclearData*, else from *neutronicsProperties*;
-      when both give a name and the names differ, the one of *nuclearData*
-      is used and a warning is printed.
-  - key: initPrecursorsLiquidFuel
-    type: boolean
-    required: false
-    default: false
+      Fluid region whose ``alphaPhi`` is copied as the precursor face flux
+      when its mesh is identical to the neutronics mesh (liquid fuel), and
+      whose ``phi`` gives the flow of the GEM term of the flat keywords (a
+      GEM term of the block has its own ``fluidRegion``). Read from
+      *nuclearData*, else from *neutronicsProperties*; when both give a
+      name and the names differ, the one of *nuclearData* is used, with a
+      warning.
+  - key: promptGenerationTime
+    dictionary: nuclearData
+    type: scalar
+    required: true
+    default:
     description: |-
-      If true, the equilibrium precursor spatial distribution and the
-      ``precEquilibriumReactivity`` are computed once per run, at its first
-      solve (the other sweeps of a coupling loop in the first time step do
-      not repeat it); the initialization mode depends on
-      ``pseudoTimeSteps`` (zero/absent: standard steady-state solve;
-      positive: pseudo-time-stepping). This is the expensive step. It is
-      *not* required on restart: the reference feedback state and
-      ``precEquilibriumReactivity`` are persisted to *reactorState* and the
-      precursor fields to the time directory, so a transient can be restarted
-      with this flag set to false to reuse the stored equilibrium. Only used
-      for liquid fuel. Set in *neutronicsProperties*.
-  - key: fuelZones
-    type: list[word]
-    required: false
-    default: (all cells)
+      Prompt neutron generation time :math:`\Lambda` [s]; must be greater
+      than 0 (checked at construction).
+  - key: Beta
+    dictionary: nuclearData
+    type: scalarList
+    required: true
+    default:
     description: |-
-      List of cell zone names in which the fission source term for delayed
-      neutron precursors is active. Only cells inside these zones contribute
-      to precursor production. Cells outside (e.g. heat exchanger, pump,
-      piping) correctly produce no precursors. If absent, all cells are
-      treated as fuel, preserving backward compatibility with cases that do
-      not distinguish fissile and non-fissile regions.
-  - key: pseudoTimeSteps
-    type: scalar or list[scalar]
-    required: false
-    default: 0
+      Delayed neutron fraction :math:`\beta_k` of each precursor group, each
+      0 or more; same length as ``lambda`` (checked at construction). Empty
+      lists give prompt kinetics.
+  - key: lambda
+    dictionary: nuclearData
+    type: scalarList
+    required: true
+    default:
     description: |-
-      Number of backward-Euler pseudo-time iterations used to initialize the
-      precursor spatial distribution when ``initPrecursorsLiquidFuel true``.
-      A scalar applies the same count to all precursor groups; a list of
-      length N assigns a per-group count. Set to 0 (or omit) to fall back to
-      the standard steady-state solve. For convergence, the total pseudo-time
-      $N \times \Delta\tau$ should satisfy $N \Delta\tau \gg 1/\lambda_{min}$.
-  - key: pseudoTimeStepSize
-    type: scalar or list[scalar]
+      Decay constant :math:`\lambda_k` [1/s] of each precursor group, each
+      greater than 0; same length as ``Beta`` (checked at construction).
+  - key: reactivityFeedback
+    dictionary: nuclearData
+    type: dictionary
+    required: false
+    default: "absent"
+    description: |-
+      Reactivity terms, one sub-dictionary per term, named after it:
+      ``<name> { type <type>; ... }`` with the keywords below (location
+      ``reactivityFeedback/<name>``). Terms with a name of their own print
+      ``Selecting reactivity term <name> of type <type>``. Without the block
+      the flat keywords give the terms. An entry of this name that is not
+      a dictionary, or a sub-entry that is not a dictionary or is a
+      pattern, stops the run.
+  - key: type
+    dictionary: nuclearData
+    location: reactivityFeedback/<name>
+    type: word
+    required: true
+    default:
+    description: |-
+      Type of the term: ``dopplerFeedback``, ``linearFieldFeedback``,
+      ``drivelineFeedback``, ``GEMFeedback`` or ``timeProfileReactivity``.
+      A term named ``externalReactivity``, ``Doppler``, ``TFuel``,
+      ``TClad``, ``TCool``, ``rhoCool``, ``TStruct``, ``TStructMech``,
+      ``driveline``, ``GEM`` or ``boronReactivity`` must have the type of
+      the flat term of that name, whose log line it gets.
+  - key: field
+    dictionary: nuclearData
+    location: reactivityFeedback/<name>
+    type: word
     required: false
     default:
     description: |-
-      Pseudo-time step size $\Delta\tau$ in seconds for the precursor
-      initialization loop. A scalar applies to all groups; a list of length N
-      gives per-group values. Required when ``pseudoTimeSteps > 0``.
-  - key: pseudoTimeRelaxation
-    type: scalar or list[scalar]
+      Required in ``dopplerFeedback``, ``linearFieldFeedback`` and
+      ``drivelineFeedback`` terms: averaged field of the neutronics region,
+      one that the region has (``TFuel``, ``TClad``, ``TCool``,
+      ``rhoCool``, ``TStruct``, ``TStructMech``, ``powerDensity``, ...) or a
+      new name. A new field is created (dimensionless, 0, written) when the
+      start time has a file of this name or a mapping of ``regionsDict``
+      lists it in ``targetFields`` of the neutronics region; the log says
+      ``Reactivity term <name>: field <field> created``. Any other name
+      stops the run with the list of the fields of the region.
+  - key: zones
+    dictionary: nuclearData
+    location: reactivityFeedback/<name>
+    type: wordList
     required: false
-    default: 1.0
+    default: "all cells"
     description: |-
-      Under-relaxation factor applied after each pseudo-time step:
-      $C_i^{new} = \omega \, C_i^{solved} + (1-\omega) \, C_i^{old}$.
-      A scalar applies to all groups; a list of length N gives per-group
-      values. Use values less than 1 if the pseudo-time iterations oscillate.
+      ``dopplerFeedback``, ``linearFieldFeedback``, ``drivelineFeedback``:
+      cell zones of the average. A name that is not a cell zone stops the
+      run; ``oneGroupFlux`` must be non-zero in at least one of their cells.
+  - key: referenceKey
+    dictionary: nuclearData
+    location: reactivityFeedback/<name>
+    type: word
+    required: false
+    default: "<name>Ref"
+    description: |-
+      ``dopplerFeedback``, ``linearFieldFeedback``, ``drivelineFeedback``:
+      entry of *reactorState* that holds the reference average. Terms on the
+      same field and zones can share it (the flat Doppler and TFuel terms
+      share ``TFuelRef``; the flat driveline term uses ``TDrivelineRef``).
+  - key: coefficient
+    dictionary: nuclearData
+    location: reactivityFeedback/<name>
+    type: scalar
+    required: false
+    default:
+    description: |-
+      Required in ``dopplerFeedback`` and ``linearFieldFeedback`` terms:
+      Doppler constant :math:`\alpha_D` [-] with ``law log``,
+      [1/sqrt(K)] with ``law sqrt``; linear coefficient :math:`\alpha`
+      [1/(unit of the field)], for example 1/K for a temperature, m3/kg for
+      a density.
+  - key: law
+    dictionary: nuclearData
+    location: reactivityFeedback/<name>
+    type: word
+    required: false
+    default:
+    description: |-
+      Required in ``dopplerFeedback`` terms: ``log`` (fast spectrum) or
+      ``sqrt`` (thermal spectrum).
+  - key: expansionCoefficient
+    dictionary: nuclearData
+    location: reactivityFeedback/<name>
+    type: scalar
+    required: false
+    default:
+    description: |-
+      Required in ``drivelineFeedback`` terms: absolute expansion
+      coefficient :math:`c_{exp}` of the control-rod driveline [m/K].
+  - key: reactivityMap
+    dictionary: nuclearData
+    location: reactivityFeedback/<name>
+    type: List<Pair<scalar>>
+    required: false
+    default: "()"
+    description: |-
+      ``drivelineFeedback``: (expansion [m], reactivity [-]) pairs in
+      descending or ascending order of expansion. ``GEMFeedback``: (sodium
+      level [m], reactivity [-]) pairs in strictly descending order of level
+      (checked); the term is active with two pairs or more. Interpolated
+      linearly, with the end values outside the map.
+  - key: sodiumLevelRef
+    dictionary: nuclearData
+    location: reactivityFeedback/<name>
+    type: scalar
+    required: false
+    default:
+    description: |-
+      Required in an active ``GEMFeedback`` term: reference sodium level
+      :math:`h_{ref}` [m].
+  - key: flowFaceZone
+    dictionary: nuclearData
+    location: reactivityFeedback/<name>
+    type: word
+    required: false
+    default:
+    description: |-
+      Required in an active ``GEMFeedback`` term: face zone of the fluid
+      mesh through which the flow is summed (internal faces, boundary faces
+      except those of empty patches, and processor faces counted once). A
+      reference flow of 0 stops the run.
+  - key: fluidRegion
+    dictionary: nuclearData
+    location: reactivityFeedback/<name>
+    type: word
+    required: false
+    default: fluidRegion
+    description: |-
+      ``GEMFeedback``: fluid region whose face flux ``phi`` gives the flow;
+      a region whose solver creates no ``phi`` stops the run with an error
+      naming it.
+  - key: timeProfile
+    dictionary: nuclearData
+    location: reactivityFeedback/<name>
+    type: timeProfile
+    required: false
+    default: "absent (0)"
+    description: |-
+      ``timeProfileReactivity``: reactivity [-] as a function of time, a
+      :ref:`timeProfile <timeProfile>` (a table or another function of
+      time, or a value from an FMU with ``type fmi; nameFromFMU <name>;``).
+  - key: feedbackCoeffDoppler
+    dictionary: nuclearData
+    type: scalar
+    required: false
+    default:
+    description: |-
+      Flat keyword: Doppler constant of the term ``Doppler`` (law from
+      ``fastNeutrons``). Required without the ``reactivityFeedback`` block,
+      0 when absent with it.
+  - key: feedbackCoeffTFuel
+    dictionary: nuclearData
+    type: scalar
+    required: false
+    default:
+    description: |-
+      Flat keyword: fuel temperature coefficient [1/K], over
+      ``fuelFeedbackZones``. Required without the block, 0 when absent with
+      it.
+  - key: feedbackCoeffTClad
+    dictionary: nuclearData
+    type: scalar
+    required: false
+    default:
+    description: |-
+      Flat keyword: cladding temperature coefficient [1/K], over
+      ``fuelFeedbackZones``. Required without the block, 0 when absent with
+      it.
+  - key: feedbackCoeffTCool
+    dictionary: nuclearData
+    type: scalar
+    required: false
+    default:
+    description: |-
+      Flat keyword: coolant temperature coefficient [1/K], over
+      ``coolFeedbackZones``. Required without the block, 0 when absent with
+      it.
+  - key: feedbackCoeffRhoCool
+    dictionary: nuclearData
+    type: scalar
+    required: false
+    default:
+    description: |-
+      Flat keyword: coolant density coefficient [m3/kg], over
+      ``coolFeedbackZones``. Required without the block, 0 when absent with
+      it.
+  - key: feedbackCoeffTStruct
+    dictionary: nuclearData
+    type: scalar
+    required: false
+    default:
+    description: |-
+      Flat keyword: structure temperature coefficient [1/K], over
+      ``structFeedbackZones``. Required without the block, 0 when absent
+      with it.
+  - key: feedbackCoeffTStructMech
+    dictionary: nuclearData
+    type: scalar
+    required: false
+    default:
+    description: |-
+      Flat keyword: coefficient [1/K] of the structure temperature of the
+      thermal-mechanics mesh, ``TStructMech``, over
+      ``structMechFeedbackZones``. Required without the block, 0 when
+      absent with it.
+  - key: fuelFeedbackZones
+    dictionary: nuclearData
+    type: wordList
+    required: false
+    default: "all cells"
+    description: |-
+      Flat keyword: cell zones of the Doppler, fuel and cladding terms.
+  - key: coolFeedbackZones
+    dictionary: nuclearData
+    type: wordList
+    required: false
+    default: "all cells"
+    description: |-
+      Flat keyword: cell zones of the coolant temperature and density terms.
+  - key: structFeedbackZones
+    dictionary: nuclearData
+    type: wordList
+    required: false
+    default: "all cells"
+    description: |-
+      Flat keyword: cell zones of the structure temperature term.
+  - key: structMechFeedbackZones
+    dictionary: nuclearData
+    type: wordList
+    required: false
+    default: "all cells"
+    description: |-
+      Flat keyword: cell zones of the ``TStructMech`` term.
+  - key: drivelineFeedbackZones
+    dictionary: nuclearData
+    type: wordList
+    required: false
+    default: "all cells"
+    description: |-
+      Flat keyword: cell zones of the driveline term (average of
+      ``TStruct``).
+  - key: absoluteDrivelineExpansionCoeff
+    dictionary: nuclearData
+    type: scalar
+    required: false
+    default:
+    description: |-
+      Flat keyword: expansion coefficient of the control-rod driveline
+      [m/K]. Required without the block, 0 when absent with it.
+  - key: controlRodReactivityMap
+    dictionary: nuclearData
+    type: List<Pair<scalar>>
+    required: false
+    default: "()"
+    description: |-
+      Flat keyword: (driveline expansion [m], reactivity [-]) pairs in
+      descending or ascending order of expansion, interpolated linearly,
+      with the end values outside the map; 0 with fewer than two pairs.
+  - key: GEMReactivityMap
+    dictionary: nuclearData
+    type: List<Pair<scalar>>
+    required: false
+    default: "()"
+    description: |-
+      Flat keyword: (GEM sodium level [m], reactivity [-]) pairs in
+      strictly descending order of level (checked), interpolated linearly,
+      with the end values outside the map. With more than one pair the GEM
+      term is active.
+  - key: GEMSodiumLevelRef
+    dictionary: nuclearData
+    type: scalar
+    required: false
+    default:
+    description: |-
+      Flat keyword: reference sodium level [m] of the gas expansion modules;
+      required with an active ``GEMReactivityMap``.
+  - key: GEMFlowFaceZone
+    dictionary: nuclearData
+    type: word
+    required: false
+    default:
+    description: |-
+      Flat keyword: face zone of the fluid region ``fluidRegionName``
+      through which the flow driving the GEM level is summed; required with
+      an active ``GEMReactivityMap``.
+  - key: externalReactivityTimeProfile
+    dictionary: nuclearData
+    type: timeProfile
+    required: false
+    default: "absent (0)"
+    description: |-
+      Flat keyword: external reactivity [-] as a
+      :ref:`timeProfile <timeProfile>`, first term of the sum. A value from
+      an FMU: ``type fmi; nameFromFMU <name>;``.
+  - key: boronReactivityTimeProfile
+    dictionary: nuclearData
+    type: timeProfile
+    required: false
+    default: "absent (0)"
+    description: |-
+      Flat keyword: boron reactivity [-] as a
+      :ref:`timeProfile <timeProfile>`, last term of the flat keywords.
+  - key: fuelZones
+    dictionary: nuclearData
+    type: wordList
+    required: false
+    default: "all cells"
+    description: |-
+      Liquid fuel: cell zones in which fission produces precursors
+      (:math:`\chi` = 1), for loops where only part of the circuit is
+      fissile; also the zones of the denominator of :math:`\hat C_k`. The
+      names must be cell zones also with solid fuel, which does not use
+      them (a wrong name stops the run at construction).
+  - key: initialOneGroupFluxByZone
+    dictionary: nuclearData
+    type: dictionary
+    required: false
+    default: "absent"
+    description: |-
+      ``{ <cellZone> <value>; ... }``: ``oneGroupFlux`` [1/(m2 s)] set to
+      the value in the cells of each zone and to 0 elsewhere. Used only when
+      the start time has no ``flux<g>`` files, and not on a restart that
+      reads ``oneGroupFlux``.
+  - key: energyGroups
+    dictionary: nuclearData
+    type: label
+    required: false
+    default: "1"
+    description: |-
+      Number of ``flux<g>`` fields created, each ``oneGroupFlux`` divided by
+      this number, when the start time has no ``flux<g>`` files; written
+      only when greater than 1. With files, the number of files found.
+  - key: updatePowerFields
+    dictionary: nuclearData
+    type: dictionary
+    required: false
+    default: "absent"
+    description: |-
+      ``{ <region> <field>; }`` or ``{ <region> (<field> <field> ...); }``:
+      fields of other regions (power densities) multiplied after each solve
+      by :math:`P/P^*`, the ratio of the new total power to that of the
+      previous solve.
+  - key: nuFission
+    dictionary: nuclearData
+    type: scalar
+    required: false
+    default: "0"
+    description: |-
+      External source: neutrons per fission :math:`\nu_f`, for the beam
+      values (formulation); a negative value stops the run.
+  - key: energyPerFission
+    dictionary: nuclearData
+    type: scalar
+    required: false
+    default: "0"
+    description: |-
+      External source: energy per fission :math:`E_f` [J], for the beam
+      values (formulation).
+  - key: mu
+    dictionary: nuclearData
+    type: dimensionedScalar
+    required: false
+    default: "0"
+    description: |-
+      Liquid fuel: initial dynamic viscosity of the fuel [kg/(m s)] in the
+      molecular term :math:`\mu/(\rho_{cool} Sc)` of the precursor
+      diffusivity, given with its dimensions
+      (``mu [1 -1 -1 0 0 0 0] 0.01;``); a mapping of ``mu`` from the fluid
+      region replaces it. The spatial solvers do not read it: their ``mu``
+      starts at 0 and is mapped.
+  - key: pseudoTimeSteps
+    dictionary: nuclearData
+    type: label
+    required: false
+    default: "0"
+    description: |-
+      Liquid fuel with ``initPrecursorsLiquidFuel true``: number of
+      pseudo-time steps :math:`N_k` of every group; 0 gives the steady
+      solve.
+  - key: pseudoTimeStepSize
+    dictionary: nuclearData
+    type: scalar
+    required: false
+    default: "1"
+    description: |-
+      Pseudo-time step :math:`\Delta\tau_k` [s] of every group; the march
+      converges when :math:`N_k \Delta\tau_k \gg 1/\lambda_k`.
+  - key: pseudoTimeRelaxation
+    dictionary: nuclearData
+    type: scalar
+    required: false
+    default: "1"
+    description: |-
+      Relaxation :math:`\omega_k` of every group after each pseudo-time
+      step, applied when below 1; values below 1 damp oscillating
+      iterations.
+  - key: pseudoTimeStepsList
+    dictionary: nuclearData
+    type: labelList
+    required: false
+    default: "pseudoTimeSteps for every group"
+    description: |-
+      Number of pseudo-time steps per group; groups beyond the length of
+      the list take ``pseudoTimeSteps``. A group with 0 steps is not solved
+      when another group has steps (it keeps its starting value).
+  - key: pseudoTimeStepSizeList
+    dictionary: nuclearData
+    type: scalarList
+    required: false
+    default: "pseudoTimeStepSize for every group"
+    description: |-
+      Pseudo-time step [s] per group; groups beyond the length of the list
+      take ``pseudoTimeStepSize``.
+  - key: pseudoTimeRelaxationList
+    dictionary: nuclearData
+    type: scalarList
+    required: false
+    default: "pseudoTimeRelaxation for every group"
+    description: |-
+      Relaxation per group; groups beyond the length of the list take
+      ``pseudoTimeRelaxation``.
+  - key: precursorPowers
+    dictionary: reactorState
+    type: scalarList
+    required: false
+    default: "equilibrium"
+    description: |-
+      Solid fuel: precursor powers :math:`C_k` [W], one per entry of
+      ``Beta`` (checked); read at a fresh start and on a restart, written
+      after each solve. Absent: equilibrium with the starting fission power.
+  - key: decayPowerTimeProfile
+    dictionary: reactorState
+    type: timeProfile
+    required: false
+    default: "absent (0)"
+    description: |-
+      Decay power :math:`P_d` [W] as a :ref:`timeProfile <timeProfile>`,
+      added to the fission power. ``power`` and the profile must refer to
+      the same domain (whole core or the sector of the mesh): a fission
+      power at the start that is not positive stops the run.
+  - key: subcriticalIndex
+    dictionary: reactorState
+    type: scalar
+    required: false
+    default: "0"
+    description: |-
+      Subcritical index :math:`\zeta` of the point-kinetics equations; with
+      the external source, set from ``ksrc`` when only ``ksrc`` is given.
+      Without the source a non-zero value gives a warning at construction
+      (the reactor is then subcritical without a source).
+  - key: ksrc
+    dictionary: reactorState
+    type: scalar
+    required: false
+    default: "1"
+    description: |-
+      External source only: source multiplication factor; gives
+      :math:`\zeta = (1 - k_{src})/k_{src}` when ``subcriticalIndex`` is
+      absent. Not read without the source.
+  - key: fissionPower
+    dictionary: reactorState
+    type: scalar
+    required: false
+    default: "absent"
+    description: |-
+      Restart state, written after each solve: fission power [W]. Its
+      presence marks a restart (see the formulation); its value must then
+      be greater than 0.
+  - key: powerTarget
+    dictionary: reactorState
+    type: scalar
+    required: false
+    default: "power"
+    description: |-
+      Restart state of the external source: target power [W] of
+      ``powerMonitoring``; read only on a restart.
+  - key: externalSourcePowerRef
+    dictionary: reactorState
+    type: scalar
+    required: false
+    default: "subcriticalIndex x starting fission power"
+    description: |-
+      Restart state of the external source: reference source power
+      :math:`S_{ref}` [W]; read only on a restart.
+  - key: externalSourceModulation
+    dictionary: reactorState
+    type: scalar
+    required: false
+    default: "1"
+    description: |-
+      Restart state of the external source: modulation :math:`m`; read only
+      on a restart.
+  - key: powerRecord
+    dictionary: reactorState
+    type: List<Tuple2<scalar, scalar>>
+    required: false
+    default: "()"
+    description: |-
+      Restart state of ``powerMonitoring``: (time [s], total power [W])
+      pairs still needed for :math:`P(t - \tau)`; read only on a restart.
+  - key: GEMReferencePhi
+    dictionary: reactorState
+    type: scalar
+    required: false
+    default: "flow at the first solve"
+    description: |-
+      Restart state of an active GEM term: flow :math:`Q_{ref}` through
+      ``flowFaceZone`` at the start of the transient (sum of ``phi``, in its
+      unit); read only on a restart.
+  - key: "<referenceKey>"
+    dictionary: reactorState
+    type: scalar
+    required: false
+    default: "average at the first solve"
+    description: |-
+      Reference average of a term on a field, under its ``referenceKey``
+      (flat terms: ``TFuelRef``, ``TCladRef``, ``TCoolRef``,
+      ``rhoCoolRef``, ``TStructRef``, ``TStructMechRef``,
+      ``TDrivelineRef``); read at the first solve of every run when present,
+      written after each solve.
+  - key: precEquilibriumReactivity
+    dictionary: reactorState
+    type: scalar
+    required: false
+    default: "absent (0, warning)"
+    description: |-
+      Liquid fuel: :math:`\rho_{eq} = \beta - \beta_{LF}`, set by the
+      equilibrium solve of ``initPrecursorsLiquidFuel true``; read at the
+      first solve of a run without the flag.
+  - key: externalSourceMode
+    dictionary: externalSource
+    type: word
+    required: false
+    default:
+    description: |-
+      Required with ``externalSourceNeutronics true``: ``transient``
+      (modulation from ``externalSourceModulationTimeProfile``) or
+      ``powerMonitoring`` (modulation that keeps the power at its target);
+      any other value stops the run.
+  - key: modulationFactor
+    dictionary: externalSource
+    type: scalar
+    required: false
+    default: "0"
+    description: |-
+      ``powerMonitoring``: gain :math:`k_m` [1/s] of the modulation update.
+  - key: powerModulationDelay
+    dictionary: externalSource
+    type: scalar
+    required: false
+    default: "0"
+    description: |-
+      ``powerMonitoring``: delay :math:`\tau` [s] of the power that the
+      modulation follows.
+  - key: nuSource
+    dictionary: externalSource
+    type: scalar
+    required: false
+    default: "0"
+    description: |-
+      Neutrons per source particle :math:`\nu_{src}` (for example per proton
+      of a spallation source), for the beam values (formulation).
+  - key: beamEnergy
+    dictionary: externalSource
+    type: scalar
+    required: false
+    default: "0"
+    description: |-
+      Energy per source particle :math:`E_{beam}` [J], for the beam values
+      (formulation); a negative value stops the run.
+  - key: neutronIterationResidual
+    dictionary: fvSolution
+    location: neutronTransport
+    type: scalar
+    required: false
+    default: "1e-05"
+    description: |-
+      Liquid fuel: the iterations of a time step stop when the largest
+      initial residual of the precursor solves of an iteration is below this
+      value. Set it above the ``tolerance`` of the solver of
+      ``precPKStar<k>``, which a solve whose initial residual is below it
+      does not reduce.
+  - key: maxNeutronIterations
+    dictionary: fvSolution
+    location: neutronTransport
+    type: label
+    required: false
+    default: "10"
+    description: |-
+      Liquid fuel: largest number of iterations per call; the first call
+      that reaches it with the residual above ``neutronIterationResidual``
+      prints a warning, later calls one line each.
+  - key: "div(phi_,precStar_)"
+    dictionary: fvSchemes
+    location: divSchemes
+    type: word
+    required: false
+    default: "default"
+    description: |-
+      Liquid fuel: convection scheme of ``precPKStar<k>``. ``Gauss upwind``
+      keeps the concentrations positive; ``Gauss linear`` can give negative
+      concentrations near the core boundaries. A ``bounded`` scheme is not
+      needed, since the equation has the continuity correction.
 
 usage:
-  - comment: |-
-      Example of time dependant source entries
+  - title: Solid fuel
+    comment: |-
+      ``constant/neutroRegion/nuclearData`` of
+      ``featureCases/2D_onePhaseAndPointKineticsCoupling`` (shortened):
     snippet: |-
-      //- Optional time dependant external reactivity time profile
-      externalReactivityTimeProfile
-      {
-          type        table;
-          startTime   100;
-          table       table
-          (
-              (   0   0)
-              (   1   0.0005767131    ) //- i.e. 57.67131 pcm
-          );
-      }
+      promptGenerationTime 1e-06;
+      Beta   ( 7.2315e-05 0.000609661 0.000471181 0.00118907 0.000445487 9.58515e-05 );
+      lambda ( 0.0125371 0.0300828 0.109879 0.325484 1.3036 9.51817 );
 
-      //- Optional time dependant boron reactivity time profile
-      boronReactivityTimeProfile
+      reactivityFeedback
       {
-          type        table;
-          table       table
-          (
-              (   100   0   )
-              (   101   1e-5   )
-          );
+          externalReactivity
+          {
+              type            timeProfileReactivity;
+              timeProfile
+              {
+                  type        table;
+                  table       table
+                  (
+                      ( 0   0.0005767131 ) // 57.67 pcm
+                  );
+              }
+          }
+          Doppler
+          {
+              type            dopplerFeedback;
+              field           TFuel;
+              coefficient     0;
+              law             log;
+              referenceKey    TFuelRef;   // shared with TFuel
+          }
+          TFuel
+          {
+              type            linearFieldFeedback;
+              field           TFuel;
+              coefficient     -3e-06;     // 1/K
+          }
+          driveline
+          {
+              type                    drivelineFeedback;
+              field                   TStruct;
+              expansionCoefficient    8e-05;  // m/K
+              reactivityMap
+              (
+                  (  0.1 -0.01 )
+                  (  0.0  0.0  )
+                  ( -0.1  0.01 )
+              );
+              referenceKey            TDrivelineRef;
+          }
       }
-
   - comment: |-
-      Optional external reactivity input from FMU in ``nuclearData`` file
-      (``externalReactivityNameFromFMU``, in older inputs, is read by no code
-      and gives a warning). The default initial value is 0.
+      and in ``0/uniform/reactorState``:
     snippet: |-
-      externalReactivityTimeProfile
-      {
-          type            fmi;
-          nameFromFMU     gfExtReact;
-          initialValue    0.0;
-      }
-
-  - comment: |-
-      Optional external neutron source file ``externalSource``, active with
-      ``externalSourceNeutronics true`` in ``neutronicsProperties``
-      (``isExternalSource`` and ``externalSourceModulationNameFromFMU``, in
-      older inputs, are read by no code and give a warning)
+      power           1e+07;  // W
+  - title: External source
+    comment: |-
+      ``featureCases/2D_onePhaseAndSubcriticalPointKineticsCoupling``, with
+      ``externalSourceNeutronics true`` in ``neutronicsProperties``:
+      ``constant/neutroRegion/externalSource``
     snippet: |-
-      //- External source mode
-      externalSourceMode  transient; // powerMonitoring // transient
-
-      //- powerMonitoring only: the source is modulated to keep the power at
-      //- its starting value. The modulation is multiplied, once per time step
-      //- (at its first solve, also with Picard sweeps), by
-      //- 1 + modulationFactor*(Ptarget - P(t - powerModulationDelay))/Ptarget*dt
-      modulationFactor        0.2;    // [1/s]
-      powerModulationDelay    2;      // [s]
-
-      //- Beam energy per source particle
-      beamEnergy          1.28160e-10; // [J/proton], 800 MeV/proton
-
-      //- Neutron yield of the spallation of proton on heavy metal
-      nuSource            15.5; // [neutron/proton]
-
-      //- External modulation time profile (time, modulation factor); a value
-      //- from an FMU through type fmi and nameFromFMU
+      externalSourceMode  transient;      // or powerMonitoring
+      beamEnergy          1.28160e-10;    // J per proton, 800 MeV
+      nuSource            15.5;           // neutrons per proton
       externalSourceModulationTimeProfile
       {
           type        table;
-          startTime   150;
+          startTime   1500000000;
           table       table
           (
               (0      1)
               (20     2)
           );
+      }
+      //- powerMonitoring only
+      // modulationFactor        0.2;    // 1/s
+      // powerModulationDelay    2;      // s
+  - comment: |-
+      and in ``0/uniform/reactorState``:
+    snippet: |-
+      power           1e+07;  // W
+      ksrc            0.98;
+  - title: Liquid fuel
+    comment: |-
+      ``reactorCases/1D_MSR_pointKinetics``:
+      ``constant/neutroRegion/neutronicsProperties``
+    snippet: |-
+      eigenvalueNeutronics        false;
+      liquidFuel                  true;
+      initPrecursorsLiquidFuel    true;   // false for later restarts
+  - comment: |-
+      ``constant/neutroRegion/nuclearData``, besides the kinetic parameters
+      and the reactivity terms (the pseudo-time entries are those that the
+      ``Allrun`` of ``reactorCases/1D_thermalMSR_pointKinetics`` adds):
+    snippet: |-
+      initialOneGroupFluxByZone
+      {
+          "core"      1.0;
+      }
+      fuelZones               ( core );
+      pseudoTimeSteps         100;
+      pseudoTimeStepSize      10.0;   // s
+      pseudoTimeRelaxation    1.0;
+  - comment: |-
+      ``system/neutroRegion/fvSolution`` and ``fvSchemes``:
+    snippet: |-
+      neutronTransport
+      {
+          neutronIterationResidual    1e-06;
+          maxNeutronIterations        10;
+      }
+
+      divSchemes
+      {
+          div(phi_,precStar_)     Gauss upwind;
+      }
+  - title: External reactivity from an FMU
+    comment: |-
+      A term of the block (or the flat ``externalReactivityTimeProfile``)
+      whose value comes from an FMU; the value before the first exchange is
+      ``initialValue`` (default 0):
+    snippet: |-
+      externalReactivity
+      {
+          type            timeProfileReactivity;
+          timeProfile
+          {
+              type            fmi;
+              nameFromFMU     gfExtReact;
+              initialValue    0.0;
+          }
       }

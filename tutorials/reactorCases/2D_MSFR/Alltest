@@ -50,7 +50,9 @@ totalPower=$(
     )
 )
 
-expectedKeff=0.960283
+# keff updated for the single liquid-fuel precursor equation and the face-consistent
+# albedoSP3 condition; the comment gives the value before (develop computed 0.959874).
+expectedKeff=0.961263 # 0.960283
 expectedTotalPower=20000000
 
 

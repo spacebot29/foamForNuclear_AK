@@ -385,8 +385,6 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
         const scalar initRes = neutroEq.solve().max().initialResidual();
         neutroResidual = max(neutroResidual, initRes);
 
-        Info<< "neutro Residual = " << initRes << nl << endl;
-
         // Second moment, with the total cross section Sigma_t = removal +
         // in-group scattering. As in the zeroth-moment equation, every term
         // in the moments times the discontinuity factor is divided by the
@@ -465,31 +463,6 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
             fissionSource += nuSigmaEff[energyI]*flux_[energyI];
         }
     }
-}
-
-
-void Foam::solvers::SP3Neutronics::printIterationResidual
-(
-    const label neutroIter,
-    const scalar neutroResidual
-) const
-{
-    Info<< "neutroResidual (neutroIter: " << neutroIter << "): "
-        << neutroResidual << " after Aitken no: " << aitken_.no
-        << endl;
-}
-
-
-void Foam::solvers::SP3Neutronics::printFinalResidual
-(
-    const label neutroIter,
-    const scalar neutroResidual,
-    const scalar pTot
-) const
-{
-    Info<< "Final neutroResidual at neutroIter no " << neutroIter << ": "
-        << neutroResidual << " - pow:" << pTot
-        << endl;
 }
 
 

@@ -205,10 +205,7 @@ one energy group; the solver prints a note on this at start-up. Point
 kinetics changes only the amplitude of :math:`\phi_1`, which leaves the
 normalised weights :math:`\phi_1^2 V_c / \int_V \phi_1^2\,m\,dV` of the
 cells unchanged: they are computed at the first solve of the run and kept
-(computed again at every solve if the mesh moves). Earlier versions computed
-them again at every solve, so that the averages of unchanged fields varied in
-their last digits with the amplitude (relative differences of the order of
-:math:`10^{-14}`). ``zones``
+(computed again at every solve if the mesh moves). ``zones``
 lists cellZones of the neutronics mesh (all cells if absent or empty); every
 name must be a cellZone, and :math:`\phi_1` must be non-zero somewhere in
 them: a zone list where it is 0 in every cell (for example outside the zones
@@ -356,16 +353,7 @@ as ``GEMReferencePhi``; a reference flow of 0 (a face zone that no flow
 crosses) stops the run with an error. The flow is the sum of the face flux
 ``phi`` over the faces of the zone, with the sign of the zone orientation, in
 the unit of ``phi``: kg/s with rhoPimpleFoam, m3/s with onePhase,
-onePhaseLegacy, twoPhase and compressibleInterFoam. Earlier versions multiplied
-each face flux by the face area, so that the flow fraction also depended on how
-the flow was distributed over faces of different size; in the 2D_FFTF tutorial,
-whose zone faces differ in area by a factor 25, the flow fraction changes by at
-most 2.1e-4 with the fix, the GEM reactivity by at most 0.085 pcm and the power
-by at most 0.016 %. These versions wrote the area-weighted reference flow as
-``GEMReferenceFlow``, which is not read: a restart that finds it without
-``GEMReferencePhi`` stops with an error naming both keys, since the old value
-cannot be converted without the face fluxes at the start of the transient.
-Restart such a transient from its steady state.
+onePhaseLegacy, twoPhase and compressibleInterFoam.
 
 **Imposed reactivities.** A ``timeProfileReactivity`` term gives an absolute
 reactivity as a function of time (any ``Function1`` type, or ``fmi`` for a
@@ -517,17 +505,7 @@ Without the block, the coefficients ``feedbackCoeff<...>`` and
 * a term of the block named as a term of the table must have its ``type``,
   since the log prints it on the line of that term.
 
-The coolant zone list of the flat keywords is ``coolFeedbackZones``. An
-entry ``coolantFeedbackZones`` in *nuclearData* (written in earlier versions
-of the tutorials ``2D_FFTF``, ``1D_MSR_pointKinetics`` and
-``1D_thermalMSR_pointKinetics`` and of this guide) stops the run at start-up
-with an error that names ``coolFeedbackZones`` and the ``zones`` of the
-``TCool`` and ``rhoCool`` terms, with or without the block. Earlier versions
-ignored it without a message and averaged the coolant temperature and density
-over the whole mesh. In ``2D_FFTF``, whose coolant zones ``DRI_GPL DRI_IFU
-DRI_OFU`` hold 17.8 % of the volume, the coolant density reactivity after 2 s
-of a shortened transient is 0.17 pcm with the whole mesh and 0.39 pcm with the
-zones.
+The coolant zone list of the flat keywords is ``coolFeedbackZones``.
 
 -------------------------------------------------------------------------------
 
@@ -620,17 +598,21 @@ and applied in the written time step, so that the written files carry the
 powers of *reactorState* and a restart reads them consistently. Between write
 times these fields keep the amplitude of the last write time or of the start:
 a function object or a mapping to another region that reads them there sees
-that amplitude (``powerDensity`` follows the power at every solve). Earlier
-versions multiplied them at every solve (the 24 group fluxes and
-``oneGroupFlux`` of 2D_FFTF at each time step); the written values differ
-from those of earlier versions in the last digits.
-Earlier versions divided by the powers at the beginning of the step at every
-solve, so that the rescaling compounded over the solves of a step (the power
-density of the shortened 2D_FFTF test was 0.51 % above the point-kinetics
-power after 2 s). Runs that solve point kinetics once per time step were not
-affected: a ``Level_0`` coupling without loop, or a loop that converges at its
-first sweep, as in the full 2D_FFTF tutorial (one solve in each of its 15,646
-transient time steps).
+that amplitude (``powerDensity`` follows the power at every solve).
+
+The factors are applied in the time steps that are marked as written before
+the solves of the step: those of ``writeControl``, and those requested by
+setting ``stopAt writeNow`` in *controlDict* during the run or by a signal.
+A function object that writes the fields after the solves of another step,
+with ``writeNow`` or ``writeAndEnd`` (``stopIfMaxFieldDiff``, or the failure
+model of the OFFBEAT library in a coupled run), writes ``flux<g>``,
+``oneGroupFlux`` and ``prec<k>`` with the amplitude of the last write time,
+while *reactorState* holds the current powers. A run restarted from that time
+keeps the ratio of the two powers in every later write of these fields. The
+point-kinetics solution does not change (the feedback weights are normalised,
+and liquid fuel takes its precursor source from ``initOneGroupFlux``), but a
+spatial solver started from such a time starts from fluxes whose amplitude
+does not match the power in *reactorState*.
 
 ``powerDensity`` and ``secondaryPowerDensity`` are read from the start time or
 mapped in from another region. ``power`` in *reactorState* is the total power
@@ -713,8 +695,7 @@ precursor densities (:ref:`userguide_neutronics_formulation`):
   (:ref:`userguide_neutronics_formulation`). ``nut`` is the turbulent
   kinematic viscosity of the fluid region when the mappings of
   ``regionsDict`` list it (``1D_MSR_pointKinetics``), else 0 (the laminar
-  ``1D_thermalMSR_pointKinetics``); a mapping into ``alphat``, the field of
-  earlier versions, stops the run at start-up. ``mu`` is mapped from the fluid
+  ``1D_thermalMSR_pointKinetics``). ``mu`` is mapped from the fluid
   region when the mappings of ``regionsDict`` list it, as in both liquid-fuel
   tutorials; otherwise it is the value of ``mu`` in *nuclearData* (default 0).
   The subscript :math:`f` denotes the linear interpolation to the faces, so
@@ -1006,7 +987,6 @@ entries have no default; a missing one stops the run.
 Keyword found in some inputs that no code reads: ``externalReactivityNameFromFMU``
 (use a ``timeProfileReactivity`` term with ``timeProfile { type fmi;
 nameFromFMU <port>; }``; a warning at start-up names it).
-``coolantFeedbackZones`` stops the run (see the flat keywords above).
 
 Example (sodium-cooled fast reactor, values of the tutorial
 ``reactorCases/2D_FFTF`` without its GEM term; the zero coolant-temperature

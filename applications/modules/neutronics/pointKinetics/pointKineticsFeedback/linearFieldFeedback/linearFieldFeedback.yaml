@@ -1,10 +1,9 @@
 description: |-
-  Reactivity term of point kinetics linear in the change of the average of a
-  field (see ``fieldAverageFeedback``) from its reference,
-
-  $$\rho = \alpha \left(\bar{x} - \bar{x}_{ref}\right)$$
-
-  with the coefficient $\alpha$ in 1/(unit of the field). Example, a coolant
+  Reactivity term of point kinetics linear in the change of the average of
+  a field from its reference (see
+  :ref:`fieldAverageFeedback <fieldAverageFeedback>`), selected by
+  ``type linearFieldFeedback;`` in a term of the block
+  ``reactivityFeedback`` of ``nuclearData``. Example, a coolant
   temperature term averaged over two zones:
 
   .. code-block:: cpp
@@ -17,33 +16,23 @@ description: |-
          coefficient     -2e-6;      // 1/K
      }
 
-  The flat keywords of older versions give six such terms:
+  The flat keywords of earlier versions give six such terms:
   ``feedbackCoeffTFuel`` and ``feedbackCoeffTClad`` (fuel and cladding
   temperatures over ``fuelFeedbackZones``), ``feedbackCoeffTCool`` and
   ``feedbackCoeffRhoCool`` (coolant temperature and density over
   ``coolFeedbackZones``), ``feedbackCoeffTStruct`` (structure temperature
-  over ``structFeedbackZones``) and ``feedbackCoeffTStructMech`` (structure
-  temperature of the thermal-mechanics mesh over
+  over ``structFeedbackZones``) and ``feedbackCoeffTStructMech``
+  (structure temperature of the thermal-mechanics mesh over
   ``structMechFeedbackZones``).
 
-options:
-  - key: field
-    type: word
-    required: true
-    default:
-    description: Averaged field of the neutronics region (see ``fieldAverageFeedback``).
-  - key: zones
-    type: list[word]
-    required: false
-    default: all cells
-    description: Cell zones of the average.
-  - key: referenceKey
-    type: word
-    required: false
-    default: <name>Ref
-    description: Entry of ``reactorState`` that holds the reference average.
-  - key: coefficient
-    type: scalar
-    required: true
-    default:
-    description: Coefficient [1/(unit of the field)].
+  Its entries (``field``, ``zones``, ``referenceKey``, ``coefficient``)
+  are listed on the page of :ref:`pointKinetics <pointKineticNeutronics>`.
+
+formulation: |-
+  $$\rho = \alpha \left(\bar{x} - \bar{x}_{ref}\right)$$
+
+  with the flux-squared average $\bar{x}$ of the field, its reference
+  $\bar{x}_{ref}$ and the coefficient $\alpha$ = ``coefficient`` in
+  1/(unit of the field).
+
+options: []

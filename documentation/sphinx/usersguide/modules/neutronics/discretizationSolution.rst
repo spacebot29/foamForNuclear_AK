@@ -78,10 +78,10 @@ Entries that cover all solvers:
        }
    }
 
-The tutorials use the patterns ``"flux.*|adjoint_flux.*"`` and
-``"prec.*|precStar.*|adjoint_prec.*"``; ``adjoint_flux.*`` and
-``adjoint_prec.*`` match no field of the adjoint solver, which needs
-``adjointFlux.*`` and ``adjointPrec.*``.
+The tutorials use the patterns ``"flux.*|adjointFlux.*"`` and
+``"prec.*|precStar.*|adjointPrec.*"``, which also match the fields of the
+adjoint solver (``adjointFluxStar<g>``, ``adjointPrecStar<k>``); the Python
+API writes ``"adjointFlux.*"`` and ``"adjointPrec.*"`` as separate entries.
 
 -------------------------------------------------------------------------------
 
@@ -227,11 +227,7 @@ entry is not used by the neutronics, and no old-time level of the fluxes and
 precursors is stored or written (no files ``fluxStar<g>_0``, ``prec<k>_0`` or
 ``ddt0(...)`` with ``backward`` or ``CrankNicolson``). A transient that
 starts from an eigenvalue result therefore starts from its fields alone: with
-``backward`` the first time step takes them as both old-time levels. Earlier
-versions multiplied the time derivatives by 0, which stored an old-time copy of
-every flux and precursor field (for ``Godiva_SN``, of its 736 angular fluxes)
-and, with ``backward``, gave the first step of such a transient the fluxes and
-precursors of the last but one eigenvalue iteration as second old-time level.
+``backward`` the first time step takes them as both old-time levels.
 
 -------------------------------------------------------------------------------
 
@@ -270,23 +266,6 @@ step of an eigenvalue run is one power iteration (one update of
 number of iterations; ``adjustTimeStep false`` fixes it at ``endTime`` minus
 the start time, divided by ``deltaT``.
 
-Earlier versions also applied the power criterion after the first time step
-of a run: SP3, SN, adjoint and point kinetics in every run, diffusion in runs
-that do not start at t = 0. In eigenvalue runs this could cut the time step
-after the first iteration by many orders of magnitude, so the same ``deltaT``
-and ``endTime`` now give fewer iterations (stage steadyStateN of 3D_KIWI-B-4E
-with the settings of those versions: 23 instead of 297). Check that
-:math:`k_\mathrm{eff}` has converged, or set ``adjustTimeStep false``. In
-transients the neutronics no longer limits the second time step, which can be
-1.2 times the first whatever the power change in the first. A diffusion run
-from t = 0 whose first time step is the ``deltaT`` of *controlDict* behaves
-as before. With a shorter first time step (a smaller ``deltaT`` in
-``0/uniform/time``) earlier versions skipped the criterion until the time
-passed that ``deltaT``, and with a first time step that OpenFOAM lengthens to
-reach a write time they applied it after that step; in both cases, from the
-second time step on, the power change over each time step now limits the next
-one.
-
 -------------------------------------------------------------------------------
 
 Log lines
@@ -305,10 +284,13 @@ The spatial solvers print, at each call:
    keff_ previous = 1.0021
    keff_ = 1.0023
 
-``power:`` is printed by diffusion and adjoint; the last three lines appear in
-eigenvalue mode, where ``keff_`` is ``keff_ previous`` times ``power`` divided
-by ``Target power`` (here :math:`1.0021 \times 1.0002 = 1.0023`). SP3 and SN
-add ``after Aitken no: <n>`` to the ``neutroResidual`` line. The tool
+The four solvers (diffusion, SP3, SN, adjoint) print these lines in the same
+format; ``power:`` is printed by diffusion and adjoint only. The last three
+lines appear in eigenvalue mode, where ``keff_`` is ``keff_ previous`` times
+``power`` divided by ``Target power`` (here
+:math:`1.0021 \times 1.0002 = 1.0023`). A ``keff_`` outside [0.1, 5] is set
+to the nearest limit, with the warning ``keff <k> is outside [0.1, 5] and is
+set to <limit>`` before the ``keff_`` line. The tool
 ``tools/residualsPlot`` and several ``Alltest`` scripts parse
 ``Final neutroResidual``, ``power:``, ``Target power =`` and ``keff_ =``; these
 labels are kept stable. Point kinetics prints its own block

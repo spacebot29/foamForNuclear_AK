@@ -77,14 +77,12 @@ Description
     With an entry for the region in meshDeformation of system/regionsDict,
     deformMesh() moves the mesh (deformMesh() of the base class solver) and
     then computes the face fluxes Omega_d . S_f of every direction again from
-    the faces of the moved mesh. Earlier versions kept those of the mesh read
-    at the start of the run, so the streaming term used the face areas of
-    that mesh with the cell volumes of the moved one.
+    the faces of the moved mesh.
 
     Fields, besides those of spatialNeutronics (neutroSource and
     delayedNeutroSource are written; there is no fluxStar<g>):
     \table
-        Name                | Unit   | Read       | Written
+        Name                 | Unit   | Read       | Written
         angularFlux_<g>_d<d> | 1/m2/s | if present | yes
         facePhi              | m2     | no         | no
     \endtable
@@ -96,12 +94,11 @@ Description
     equal those of their mirror directions (4 octants in 2-D, 2 in 1-D):
     only those directions are solved, read and written, under their index
     in the eight octants, so that the files of a run with all eight octants
-    are read by the same directions.
-    Earlier versions named it angularFlux_<g>_<d>, and OpenFOAM stores no
-    old time for a field whose name ends in "_0" (it is the old-time name
-    of another field), so direction 0 had a wrong time derivative in
-    transients. A start time with angular-flux files of the old names and
-    none of the new names stops with an error that gives the new names.
+    are read by the same directions. The direction index follows "_d",
+    since OpenFOAM stores no old time for a field whose name ends in "_0"
+    (the old-time name of another field): a start time with files named
+    angularFlux_<g>_<d> and none of the current names stops with an error
+    that gives the current names.
 
     Files read: constant/<region>/quadratureSet. fvSolution
     neutronTransport, read at every call: aitkenAccelerationEigenvalue
@@ -233,8 +230,7 @@ class SNNeutronics
 
         // Steps of the solve sequence of spatialNeutronics
 
-            //- Log line "Set XS fields... Done", then read
-            //  aitkenAccelerationEigenvalue, innToOutTolerance and
+            //- Read aitkenAccelerationEigenvalue, innToOutTolerance and
             //  maxInnerIter of fvSolution neutronTransport
             virtual void readControls
             (
@@ -268,29 +264,6 @@ class SNNeutronics
             //  fission source of the new scalar fluxes. neutroResidual is
             //  set to the largest initial residual of the solves
             virtual void solveGroups(scalar& neutroResidual) override;
-
-            //- Log line "Neutron iteration no:  <n>" after an empty line
-            virtual void printIterationStart
-            (
-                const label neutroIter
-            ) const override;
-
-            //- Log line "neutroResidual (neutroIter: <n>): <r> after Aitken
-            //  no: <m>", with the number of keff extrapolations
-            virtual void printIterationResidual
-            (
-                const label neutroIter,
-                const scalar neutroResidual
-            ) const override;
-
-            //- Log line "Final neutroResidual at neutroIter no <n>: <r> -
-            //  pow:<P>"
-            virtual void printFinalResidual
-            (
-                const label neutroIter,
-                const scalar neutroResidual,
-                const scalar pTot
-            ) const override;
 
             //- Nothing: SN has no discontinuity factors
             virtual void adjustDiscFactors() override

@@ -35,6 +35,9 @@ The module is based on OpenFOAM®.
    read :ref:`userguide_neutronics_limitations` before relying on an option
    that no tutorial uses.
 
+For a case prepared for an earlier version, read
+:ref:`userguide_neutronics_changes`.
+
 -------------------------------------------------------------------------------
 
 .. rubric:: Capabilities of the solvers
@@ -65,7 +68,7 @@ The module is based on OpenFOAM®.
      - yes
      - yes
      - yes
-     - yes
+     - diverges (b)
      - yes
    * - External source
      - yes
@@ -122,8 +125,9 @@ The module is based on OpenFOAM®.
      - ``adjointDefaultFlux``
      - none
 
-Known defect behind the mark: (a) the implicit predictor gives SP3
-transients a wrong starting flux.
+Known defects behind the marks: (a) the implicit predictor gives SP3
+transients a wrong starting flux; (b) the iterations of the adjoint diverge
+with liquid fuel in the only case tested.
 
 -------------------------------------------------------------------------------
 
@@ -262,5 +266,7 @@ OpenCFD® trade marks.
    initialAndBC
    coupling
    discretizationSolution
+   verification
    limitations
+   changes
    tipsAndTricks

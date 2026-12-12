@@ -19,7 +19,7 @@ model			diffusionNeutronics;
 
 eigenvalueNeutronics    true;
 
-fastNeutrons            true; // if true interpolates cross section with logarithmic temp for fuel (otherwise, square root)
+fastNeutrons            true; // read only by point kinetics: Doppler law of feedbackCoeffDoppler
 
 initPrecursorsLiquidFuel true;
 

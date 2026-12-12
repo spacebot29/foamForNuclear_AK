@@ -161,8 +161,6 @@ void Foam::solvers::adjointDiffusionNeutronics::solveGroups
         const scalar initRes = neutroEq.solve().max().initialResidual();
         neutroResidual = max(neutroResidual, initRes);
 
-        Info<< "neutro Residual = " << initRes << nl << endl;
-
         flux_[energyI]=fluxStar_[energyI]/discFactor[energyI];
         flux_[energyI].correctBoundaryConditions();
     }
@@ -187,9 +185,7 @@ void Foam::solvers::adjointDiffusionNeutronics::printFinalResidual
 {
     Info<< "power: " << pTot << endl;
 
-    Info<< "Final neutroResidual at neutroIter  no " << neutroIter << ": "
-        << neutroResidual << " - pow:" << pTot
-        << endl;
+    spatialNeutronics::printFinalResidual(neutroIter, neutroResidual, pTot);
 }
 
 

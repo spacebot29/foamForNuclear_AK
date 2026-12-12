@@ -63,17 +63,23 @@ reactivityFeedback
     externalReactivity
     {
         type                    timeProfileReactivity;
+        //- Value sent by the FMU master to the input gfExternalReactivity
+        //  (Allrun.py); standalone runs can use the table instead
         timeProfile
         {
-            type        table;
+            // type        table;
 
-            startTime   1500000;
+            // startTime   1500000;
 
-            table       table
-            (
-                (   0       0       )
-                (   10      250e-5  )
-            );
+            // table       table
+            // (
+            //     (   0       0       )
+            //     (   10      250e-5  )
+            // );
+
+            type          fmi;
+            nameFromFMU   gfExternalReactivity;
+            initialValue  0.0;
         }
     }
 

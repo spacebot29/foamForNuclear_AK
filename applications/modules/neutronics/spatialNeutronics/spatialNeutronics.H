@@ -76,6 +76,26 @@ Description
       eigenvalue normalisation, so that it is the sum of the written
       flux<g>).
 
+    Power and keff (updatePowerDensities(), updateKeff()):
+    \f[
+        q = \sum_g \Sigma_{pow,g} \phi_g , \qquad
+        P = \int_V q \, dV , \qquad
+        k_{eff} \leftarrow k_{eff} \frac{P}{P_{target}}
+    \f]
+    with keff limited to [0.1, 5] (a warning at every step that limits
+    it); powerDensity is \f$(1 - x_s) q/\epsilon_f\f$ and
+    secondaryPowerDensity \f$x_s q/\epsilon_s\f$, with the fuel fraction
+    \f$\epsilon_f\f$, the secondary-structure fraction \f$\epsilon_s\f$
+    (each at least 1e-15) and the fraction \f$x_s\f$ of the power deposited
+    in that structure, from the cross sections.
+
+    Files read: system/<region>/fvSolution, sub-dictionary
+    neutronTransport (required; entries optional), at every call;
+    constant/<region>/neutronicsProperties (ScNoTurbulent, default 1, used
+    with liquid fuel). The cross sections (XS) read
+    constant/<region>/nuclearData, their entries of neutronicsProperties
+    and constant/<region>/CRmove.
+
     Fields, registered on the mesh of the neutronics region (name prefix
     "adjoint" for the adjoint solver: adjointDefaultFlux, adjointFlux<g>,
     adjointFluxStar<g>):
@@ -98,7 +118,7 @@ Description
     angular fluxes (updateFluxes()), the keff Aitken extrapolation and the
     scalar fluxes of the normalised angular fluxes before the precursor
     solve (beforeIterations()), no group operators and no discontinuity
-    factors, and its log lines.
+    factors; the log lines are those of the sequence.
 
     In eigenvalue mode the group equations have no time derivative and the
     precursor equations are solved once per call, so that no old-time level
@@ -527,24 +547,29 @@ protected:
             //  iteration, overrides it
             virtual bool precursorsInIterations() const;
 
-            //- Log line before an inner iteration
-            virtual void printIterationStart(const label neutroIter) const;
+            //- Log line "Neutron iteration no:  <n>" and an empty line,
+            //  before an inner iteration (the same for the four solvers)
+            void printIterationStart(const label neutroIter) const;
 
-            //- Log line after an inner iteration
-            virtual void printIterationResidual
+            //- Log line "neutroResidual (neutroIter: <n>): <r>" after an
+            //  inner iteration (the same for the four solvers)
+            void printIterationResidual
             (
                 const label neutroIter,
                 const scalar neutroResidual
             ) const;
 
-            //- Log line after the inner iterations, with the total power
-            //  pTot [W]
+            //- Log line "Final neutroResidual at neutroIter no <n>: <r> -
+            //  pow:<P>" after the inner iterations, with the total power
+            //  pTot [W] before the normalisation. Diffusion and adjoint
+            //  print "power: <P>" before it (scripts of their tutorials
+            //  parse both lines)
             virtual void printFinalResidual
             (
                 const label neutroIter,
                 const scalar neutroResidual,
                 const scalar pTot
-            ) const = 0;
+            ) const;
 
             //- Warning, the first time in the run, when a call in transient
             //  mode ends its inner iterations with neutroResidual above

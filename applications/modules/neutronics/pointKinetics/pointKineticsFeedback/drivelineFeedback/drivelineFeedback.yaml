@@ -1,15 +1,11 @@
 description: |-
-  Control-rod driveline reactivity term of point kinetics. The expansion of
+  Control-rod driveline reactivity term of point kinetics: the expansion of
   the driveline follows the change of the average structure temperature
-  $\bar{T}$ (see ``fieldAverageFeedback``) from its reference,
-
-  $$\Delta z = c_{exp} \left(\bar{T} - \bar{T}_{ref}\right)$$
-
-  with the absolute expansion coefficient $c_{exp}$ in m/K, and the
-  reactivity is interpolated linearly at $\Delta z$ in ``reactivityMap``, a
-  list of (insertion in m, reactivity) pairs ordered by descending or
-  ascending insertion. Outside the map the reactivity is that of the
-  nearest end of the map; with fewer than two pairs the term is 0. Example:
+  from its reference (see
+  :ref:`fieldAverageFeedback <fieldAverageFeedback>`), and the reactivity
+  is read from a map of the expansion. Selected by
+  ``type drivelineFeedback;`` in a term of the block
+  ``reactivityFeedback`` of ``nuclearData``. Example:
 
   .. code-block:: cpp
 
@@ -27,33 +23,23 @@ description: |-
          );
      }
 
-  The flat keywords of older versions are ``absoluteDrivelineExpansionCoeff``,
-  ``controlRodReactivityMap`` and ``drivelineFeedbackZones``, with the field
-  ``TStruct`` and the reference ``TDrivelineRef``.
+  The flat keywords of earlier versions are
+  ``absoluteDrivelineExpansionCoeff``, ``controlRodReactivityMap`` and
+  ``drivelineFeedbackZones``, with the field ``TStruct`` and the reference
+  ``TDrivelineRef``.
 
-options:
-  - key: field
-    type: word
-    required: true
-    default:
-    description: Structure temperature field of the neutronics region, usually ``TStruct``.
-  - key: zones
-    type: list[word]
-    required: false
-    default: all cells
-    description: Cell zones of the driveline.
-  - key: referenceKey
-    type: word
-    required: false
-    default: <name>Ref
-    description: Entry of ``reactorState`` that holds the reference temperature.
-  - key: expansionCoefficient
-    type: scalar
-    required: true
-    default:
-    description: Absolute expansion coefficient of the driveline [m/K].
-  - key: reactivityMap
-    type: list[scalar, scalar]
-    required: false
-    default: ()
-    description: (insertion [m], reactivity [-]) pairs, in descending or ascending order of insertion.
+  Its entries (``field``, ``zones``, ``referenceKey``,
+  ``expansionCoefficient``, ``reactivityMap``) are listed on the page of
+  :ref:`pointKinetics <pointKineticNeutronics>`.
+
+formulation: |-
+  $$\Delta z = c_{exp} \left(\bar{T} - \bar{T}_{ref}\right)$$
+
+  with the flux-squared average $\bar{T}$ of the field, its reference
+  $\bar{T}_{ref}$ and $c_{exp}$ = ``expansionCoefficient`` in m/K. The
+  reactivity is interpolated linearly at $\Delta z$ in ``reactivityMap``,
+  a list of (expansion in m, reactivity) pairs ordered by descending or
+  ascending expansion; outside the map it is the reactivity of the nearest
+  end, and a map with fewer than two pairs gives 0.
+
+options: []

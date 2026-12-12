@@ -1,75 +1,224 @@
+type_name: SP3Neutronics
+
 description: |-
-  Subclass for SP3 neutronics.
-  Reference publications [@FIORINA201524] [@FIORINA201515226] [@FIORINA2017419].
-  The total cross section of each group (``sigmaRemoval`` plus the diagonal of
-  ``scatteringMatrixP0``) must be positive in every cell, since the
-  second-moment equation divides by it: a cell where it is 0 stops the run
-  with an error naming the energy group and the cell zones (SP3 is not valid
-  in void). Where it is negative (cross sections extrapolated outside the
-  states of nuclearData, for example ``TFuel`` or ``rhoCool`` not mapped
-  before the first solve) the second-moment diffusion coefficient is negative
-  and the solver prints a warning, once per group and run.
-  The unknowns ``fluxStar<g>`` and ``fluxStar2<g>`` are the two moments times
-  the discontinuity factor ``discFactor`` of *nuclearData*; in both moment
-  equations every term in them is divided by the factor, as in diffusion.
-  With ``adjustDiscFactors true`` (*neutronicsProperties*, eigenvalue mode)
-  the factors are adjusted with ``fluxStar<g>`` minus twice
-  ``fluxStar2<g>``, the factor times the scalar flux, so that the zone
-  integrals of the scalar flux reproduce the ratios of ``integralFlux`` of
-  *nuclearData*.
-  The scalar fluxes ``flux<g>`` are ``fluxStar<g>`` minus twice
-  ``fluxStar2<g>``, divided by the factor, on the boundary faces too: their
-  patches have the types of ``defaultFlux``, but an ``albedoSP3`` patch of
-  ``flux<g>`` is not evaluated, and its written values are those of the two
-  moments.
+  Multigroup simplified P3 (SP3) neutron transport solver with
+  discontinuity factors, in eigenvalue or transient mode, with liquid fuel.
+
+  Region solver selected as ``SP3Neutronics`` in ``regionSolvers`` of
+  ``system/regionsDict``. It runs the solve sequence of
+  :ref:`spatialNeutronics <spatialNeutronics>` (its options and those of
+  :ref:`neutronics <neutronics>` are listed below as inherited options)
+  with two equations per group, for the zeroth and second moments. The
+  solver is described in :ref:`Fiorina et al., 2017 <FIORINA2017419>`; the
+  user guide is :ref:`usersguide_modules_neutronics`. Tutorial:
+  ``reactorCases/3D_KIWI-B-4E`` (eigenvalue stage before a point-kinetics
+  transient). ``externalSourceNeutronics`` is ignored, with a warning at
+  construction.
+
+  Fields of the region, besides those of
+  :ref:`spatialNeutronics <spatialNeutronics>` and
+  :ref:`neutronics <neutronics>`:
+
+  \table
+      Field | Unit | Read at start | Written | Content
+      ``defaultFlux2`` | 1/(m2 s) | required | yes | initial value and boundary conditions of the second moments
+      ``fluxStar2<g>`` | 1/(m2 s) | if present, else ``defaultFlux2`` | yes | second moment of group g times the discontinuity factor
+  \endtable
+
+  With 21 or more energy groups the second moments are named
+  ``fluxStar2nd<g>`` (``fluxStar2nd0``, ``fluxStar2nd1``, ...), with a
+  warning at construction, since ``fluxStar2<g>`` would be the name of
+  ``fluxStar<g+20>``; their initial and restart files have these names.
+  ``fluxStar<g>`` is the zeroth moment times the discontinuity factor. The
+  scalar flux ``flux<g>`` is computed from the two moments in the cells and
+  on the boundary faces: its patches keep the types of ``defaultFlux`` but
+  are not evaluated.
+
+  Boundary conditions: on a vacuum or albedo boundary both ``defaultFlux``
+  and ``defaultFlux2`` have ``albedoSP3``, with ``forSecondMoment true`` on
+  ``defaultFlux2`` (options below and
+  :ref:`albedoSP3 <albedoSP3FvPatchField>`); the two conditions are the
+  Marshak conditions of the P3 equations.
+
+  The total cross section of each group must be positive in every cell
+  (SP3 is not valid in void): a cell where it is 0 stops the run with an
+  error naming the group and the cell zones; where it is negative (cross
+  sections extrapolated outside the states of *nuclearData*, for example
+  ``TFuel`` or ``rhoCool`` not mapped before the first solve) the
+  second-moment diffusion coefficient is negative and the solver warns
+  once per group and run.
+
+formulation: |-
+  For each energy group g the unknowns are $\Phi^*_{0,g}$ =
+  ``fluxStar<g>`` and $\Phi^*_{2,g}$ = ``fluxStar2<g>``, the moments
+  $\Phi_{0,g}$ and $\Phi_{2,g}$ times the discontinuity factor $f_g$; the
+  scalar flux is
+
+  $$
+  \phi_g = \Phi_{0,g} - 2 \Phi_{2,g} = \frac{\Phi^*_{0,g} - 2 \Phi^*_{2,g}}{f_g}
+  $$
+
+  Zeroth moment:
+
+  $$
+  \frac{\partial}{\partial t}\left(\frac{\phi_g}{v_g}\right)
+  - \nabla \cdot \left(\frac{D_g}{f_g} \nabla \Phi^*_{0,g}\right)
+  + \Sigma_{r,g} \phi_g = Q_g
+  $$
+
+  Second moment:
+
+  $$
+  3 \frac{\partial}{\partial t}\left(\frac{\Phi_{2,g}}{v_g}\right)
+  - \nabla \cdot \left(\frac{3}{7 \Sigma_{t,g} f_g} \nabla \Phi^*_{2,g}\right)
+  + \left(\frac{5}{3}\Sigma_{t,g} + \frac{4}{3}\Sigma_{r,g}\right) \Phi_{2,g}
+  = \frac{2}{3}\left[\frac{\partial}{\partial t}\left(\frac{\Phi_{0,g}}{v_g}\right)
+  + \Sigma_{r,g} \Phi_{0,g} - Q_g\right]
+  $$
+
+  with the source
+
+  $$
+  Q_g = \frac{(1 - \beta)\,\chi_{p,g}}{k_{eff}} F + \chi_{d,g} S_d
+  + \sum_{h \ne g} \Sigma_{h \to g} \phi_h
+  $$
+
+  where $\Sigma_{t,g} = \Sigma_{r,g} + \Sigma_{g \to g}$ is the total
+  cross section (removal plus in-group scattering of ``scatteringMatrixP0``)
+  and the other symbols are those of
+  :ref:`diffusionNeutronics <diffusionNeutronics>`: $F$ the fission
+  source, $S_d$ the delayed source of
+  :ref:`spatialNeutronics <spatialNeutronics>`. The second-moment equation
+  is the standard one multiplied by 5/3.
+
+  Each iteration solves, group by group, the zeroth and then the second
+  moment; the coupling between the moments, the delayed and the in-scatter
+  sources are explicit. Eigenvalue mode: no time derivatives, $F$ of the
+  start of the call. Transient mode: the fission of group g itself is
+  implicit in the zeroth-moment equation (with $\Phi_{0,g}$, the
+  $\Phi_{2,g}$ part explicit), and the fission source is updated after the
+  two solves of each group. The second-moment operator is assembled before
+  each solve, and so is the zeroth-moment operator in eigenvalue mode and,
+  when the zeroth moments have ``albedoSP3`` patches, in transient mode, so
+  that the condition reads the second moment of the latest iteration.
+
+  The ``albedoSP3`` conditions read the other moment through the field
+  ``fluxStarAlbedo`` and a diffusion coefficient through ``Dalbedo``:
+  $D_g$ for the zeroth moment, $1/(3 \Sigma_{t,g})$ for the second, which
+  the condition multiplies by 27/35 to $9/(35 \Sigma_{t,g})$.
+
+  With ``adjustDiscFactors true`` (eigenvalue mode) the discontinuity
+  factors are adjusted with $\Phi^*_{0,g} - 2 \Phi^*_{2,g}$, the factor
+  times the scalar flux. ``integralPredictor`` balances the scalar fluxes
+  and scales both moments; ``aitkenAcceleration`` extrapolates the
+  integrals of the zeroth moments and scales both moments of a group by
+  the same factor.
 
 admonitions:
   - kind: warning
     body: |-
-      Preliminary autogenerated documentation. Please refer to the source code and tutorials for more reliable information.
+      Transients converge slowly: the inner iterations need more
+      iterations the closer a reactivity step is to :math:`\beta` (one-group
+      slab, step of 0.75 :math:`\beta`, time steps of 1 ms: 270 iterations
+      per time step on average, against 3 in diffusion), and
+      ``implicitPredictor`` gives a wrong starting flux. See
+      :ref:`userguide_neutronics_limitations`.
 
 options:
-  - key: eigenvalueNeutronics
-    type: boolean
-    required: true
-    default:
-    description: Solve the diffusion equations in eigenvalue mode.
-  - key: externalSourceNeutronics
-    type: boolean
+  - key: integralPredictor
+    dictionary: fvSolution
+    location: neutronTransport
+    type: bool
     required: false
-    default: false
+    default: "false"
     description: |-
-      Ignored by this solver, with a warning at start-up: the external
-      neutron source is implemented only in diffusionNeutronics and
-      pointKinetics.
-
-  - key: energyGroups
-    type: label
-    required: true
-    default:
-    description: |-
-      Number of energy groups (*nuclearData*). The second moments are the
-      fields ``fluxStar2<g>``; with 21 or more groups they are named
-      ``fluxStar2nd<g>`` (``fluxStar2nd0``, ``fluxStar2nd1``, ...), with a
-      warning at construction, since ``fluxStar2<g>`` would be the name of
-      ``fluxStar<g+20>``.
-  - key: precGroups
-    type: label
-    required: true
-    default:
-    description: <description>
-  - key: isLowMemory
-    type: boolean
+      Transient mode: before the iterations, scale both moments so that the
+      integral of the scalar fluxes over the region is that given by an
+      integral neutron balance.
+  - key: implicitPredictor
+    dictionary: fvSolution
+    location: neutronTransport
+    type: bool
     required: false
-    default: false
+    default: "false"
     description: |-
-      Keyword of *neutronicsProperties*, read by the cross sections: do not
-      store the scattering cross sections. Supported only by SNNeutronics;
-      with true this solver stops with an error at construction, since it
-      reads the stored scattering cross sections.
+      Transient mode: before the iterations, solve in each cell the coupled
+      balance of the groups for the starting fluxes. It gives SP3 a wrong
+      starting flux: do not use it with this solver
+      (:ref:`userguide_neutronics_limitations`).
+  - key: aitkenAcceleration
+    dictionary: fvSolution
+    location: neutronTransport
+    type: bool
+    required: false
+    default: "false"
+    description: |-
+      Aitken extrapolation of the integrals of ``fluxStar<g>`` over three
+      successive iterations of a call; both moments of a group are scaled by
+      the same factor. Not applied when, for a group, the ratio of the last
+      two changes of the integral is above 0.975 (no effect in eigenvalue
+      mode, one iteration per call).
+  - key: gamma
+    dictionary: defaultFlux, defaultFlux2
+    location: boundaryField/<patch>
+    type: scalar
+    required: false
+    default: "0.5"
+    description: |-
+      ``albedoSP3`` patch: :math:`\gamma = (1 - a)/(2 (1 + a))` for the
+      albedo :math:`a`; 0.5 is the vacuum condition. Each moment reads its
+      own entry (the tutorials give the same value on both).
+  - key: forSecondMoment
+    dictionary: defaultFlux, defaultFlux2
+    location: boundaryField/<patch>
+    type: bool
+    required: false
+    default: "false"
+    description: |-
+      ``albedoSP3`` patch: ``false`` on ``defaultFlux``, ``true`` on
+      ``defaultFlux2``.
+  - key: diffCoeffName
+    dictionary: defaultFlux, defaultFlux2
+    location: boundaryField/<patch>
+    type: word
+    required: false
+    default: "Dalbedo"
+    description: |-
+      ``albedoSP3`` patch: field of the diffusion coefficient, set by the
+      solver before each solve. Do not change.
+  - key: fluxStarAlbedo
+    dictionary: defaultFlux, defaultFlux2
+    location: boundaryField/<patch>
+    type: word
+    required: false
+    default: "fluxStarAlbedo"
+    description: |-
+      ``albedoSP3`` patch: field of the other moment, set by the solver
+      before each solve. Do not change.
 
 usage:
-  - comment: |-
-      Usage
+  - title: Vacuum boundaries
+    comment: |-
+      Tutorial ``reactorCases/3D_KIWI-B-4E``, ``0/neutroRegion/defaultFlux``:
     snippet: |-
-      <usage>
+      "(inlet|outlet|defaultFaces)"
+      {
+          type            albedoSP3;
+          gamma           0.5;
+          diffCoeffName   Dalbedo;
+          fluxStarAlbedo  fluxStarAlbedo;
+          forSecondMoment false;
+          value           uniform 1;
+      }
+  - comment: |-
+      and ``0/neutroRegion/defaultFlux2``:
+    snippet: |-
+      "(inlet|outlet|defaultFaces)"
+      {
+          type            albedoSP3;
+          gamma           0.5;
+          diffCoeffName   Dalbedo;
+          fluxStarAlbedo  fluxStarAlbedo;
+          forSecondMoment true;
+          value           uniform 1;
+      }

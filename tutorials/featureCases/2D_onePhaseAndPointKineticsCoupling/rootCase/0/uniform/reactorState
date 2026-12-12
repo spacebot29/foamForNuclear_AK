@@ -16,20 +16,20 @@ FoamFile
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 /*
-	With regards to pointKinetics, this file is only used to set
-    initial power, external reactivity and, if applicable, initial precursor
-    concentrations (expressed in W for consistency with the point kinetics
-    equation being solved for reactor power rather than neutron density).
-    The intial precursor concentrations can be specified via the
-    precursorPowers keyword. If not found, precursor concentration are
-    initialized so to be in equilibrium with the starting conditions (i.e.
-    a steady state is assumed). 
-    
-    NB: power MUST be the same as the one used for reaching the steady-state.
-    As power, GeN-Foam uses what it finds under powerDensity, or under the
-    powerDensity of the fluidRegion if it does not find a powerDensity in the
-    neutroRegion. power does not enter the calculation, it is used simply to
-    plot the results
+    keff: read by the spatial solvers (diffusion, SP3, SN): in eigenvalue
+    mode the initial value, updated at every iteration; in transient mode
+    the constant that divides the fission source. Not used by point
+    kinetics.
+    power [W]: in eigenvalue mode, the power to which the spatial solvers
+    normalise the fluxes; point kinetics: initial total power (> 0). For a
+    transient that starts from a steady state, keep the power of that steady
+    state, consistent with its powerDensity fields.
+    precursorPowers [W] (optional, point kinetics): initial precursor
+    powers, one per delayed group; if absent, the precursors start in
+    equilibrium with the initial power.
+    The external reactivity of point kinetics is a term of reactivityFeedback
+    in constant/neutroRegion/nuclearData. Point kinetics writes the current
+    power and the entries needed for a restart at every write time.
 */
 
 //- keff has no effect on pointKinetics

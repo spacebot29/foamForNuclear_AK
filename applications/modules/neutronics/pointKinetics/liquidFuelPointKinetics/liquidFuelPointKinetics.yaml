@@ -1,49 +1,60 @@
 description: |-
   Delayed neutron precursors of the ``pointKinetics`` solver with a liquid
-  fuel (``liquidFuel true`` in ``neutronicsProperties``). The precursors are
-  carried by the fuel, so the precursor powers of the point-kinetics
+  fuel (``liquidFuel true`` in ``neutronicsProperties``). The precursors
+  are carried by the fuel, so the precursor powers of the point-kinetics
   equations come from transport equations for the precursor power per fuel
-  volume $c_k$ (fields ``precPKStar<k>``, W/m3),
+  volume.
+
+  Fields of the neutronics region, read if present and written:
+  ``precPKStar<k>`` (precursor power per fuel volume, W/m3), ``precPK<k>``
+  (per total volume) and ``initOneGroupFlux`` (flux shape). The operator,
+  the face flux and the diffusivity are those of the spatial solvers
+  (:ref:`liquidFuelTransport <liquidFuelTransport>`); the convection term
+  uses the ``fvSchemes`` entry ``div(phi_,precStar_)``.
+
+  Internal class, not selected by the user. Its keywords (``fuelZones``,
+  ``initPrecursorsLiquidFuel``, the pseudo-time keywords of
+  ``nuclearData``, ``neutronIterationResidual`` and
+  ``maxNeutronIterations`` of ``neutronTransport``) are listed on the page
+  of :ref:`pointKinetics <pointKineticNeutronics>`.
+
+formulation: |-
+  For each delayed group $k$, the precursor power per fuel volume $c_k$
+  (``precPKStar<k>``) follows
 
   $$\frac{\partial (\alpha c_k)}{\partial t} + \lambda_k \alpha c_k
   + \nabla \cdot (\phi c_k)
   - c_k \left(\frac{\partial \alpha}{\partial t} + \nabla \cdot \phi\right)
-  - \nabla \cdot (\alpha D \nabla c_k)
+  - \nabla \cdot (\alpha_f D_f \nabla c_k)
   = m \, \hat{\varphi} \, \frac{\beta_k P_f}{\Lambda}$$
 
   with the fuel volume fraction $\alpha$, the face flux $\phi$ and the
   precursor diffusivity $D$ of the liquid-fuel fields, the mask $m$ of the
-  cell zones ``fuelZones`` of ``nuclearData`` (all cells without zones) and
-  the flux shape $\hat{\varphi}$ (field ``initOneGroupFlux`` normalised to a
-  unit integral, written for restarts). The convection term uses the
-  ``fvSchemes`` entry ``div(phi_,precStar_)``. The precursor powers are the
-  averages of $\alpha c_k$ (fields ``precPK<k>``) weighted by
+  cell zones ``fuelZones`` of ``nuclearData`` (all cells without zones)
+  and the flux shape $\hat{\varphi}$ (``initOneGroupFlux`` normalised to a
+  unit integral). The precursor powers $\hat{C}_k$ of the point-kinetics
+  equations are the averages of $\alpha c_k$ (``precPK<k>``) weighted by
   $\hat{\varphi}$ over the fuel zones, and the delayed neutron fraction
   with the recirculation of the precursors is
-  $\beta_{LF} = \sum_k \hat{C}_k \lambda_k \Lambda / P_f$.
 
-  With ``initPrecursorsLiquidFuel true`` the precursors are first brought to
-  equilibrium at the first solve of the run (once, also in a coupling loop),
-  by pseudo time stepping per group (``pseudoTimeSteps``,
-  ``pseudoTimeStepSize``, ``pseudoTimeRelaxation`` of ``nuclearData``, or
-  their ``List`` variants per group) or, without pseudo time steps, by one
-  steady solve. In a transient the precursor equations and the fission
-  power are iterated until the largest initial residual of the precursor
-  equations is below ``neutronIterationResidual`` or
-  ``maxNeutronIterations`` iterations are done (``neutronTransport`` of
-  ``fvSolution``; a warning the first time the limit stops the iterations,
-  one log line at each later solve that reaches it, so at each sweep of a
-  coupling loop). The largest initial residual of the iterations is the
-  residual that the solver returns to the coupling loops of
-  ``regionsDict``. The operator, the face flux and the diffusivity are
-  those of the spatial solvers (liquid-fuel fields): the face flux is the
-  ``alphaPhi`` of the fluid region (``fluidRegionName`` of
-  ``nuclearData``, else of ``neutronicsProperties``), copied face by face
-  when the fluid mesh is identical to the neutronics mesh on every
-  processor (cells, faces, patches, cell centres), else the flux of
-  $\vec{U} \alpha$; the choice is made at the first solve and logged once.
-  A patch empty in one region only gets no fuel flux in the copy.
-  Internal class, not selected by the user; its keywords are documented on
-  the ``pointKinetics`` page.
+  $$\beta_{LF} = \frac{\Lambda}{P_f^n} \sum_k \lambda_k \hat{C}_k$$
+
+  with $P_f^n$ the fission power at the start of the time step.
+
+  With ``initPrecursorsLiquidFuel true`` the precursors are first brought
+  to equilibrium at the first solve of the run (once, also in a coupling
+  loop), by pseudo time stepping per group (``pseudoTimeSteps``,
+  ``pseudoTimeStepSize``, ``pseudoTimeRelaxation``, or their ``List``
+  variants per group) or, when no group has pseudo time steps, by one
+  steady solve. The solver then sets ``precEquilibriumReactivity``
+  $\rho_{eq} = \beta - \beta_{LF}$.
+
+  In a transient the precursor equations and the fission power are
+  iterated until the largest initial residual of the precursor equations is
+  below ``neutronIterationResidual`` or ``maxNeutronIterations`` iterations
+  are done (a warning the first time the limit stops the iterations, one
+  log line at each later solve that reaches it). The largest initial
+  residual of the iterations is the residual that the solver returns to
+  the coupling loops of ``regionsDict``.
 
 options: []

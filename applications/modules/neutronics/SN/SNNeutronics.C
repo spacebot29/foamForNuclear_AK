@@ -102,9 +102,6 @@ void Foam::solvers::SNNeutronics::readControls
     const dictionary& neutronTransport
 )
 {
-    // Log line of the former XS set-up, kept until the log text changes
-    Info<< "Set XS fields... Done" << endl;
-
     aitkenAccelerationEigenvalue_ =
         neutronTransport.getOrDefault("aitkenAccelerationEigenvalue", false);
 
@@ -256,40 +253,6 @@ void Foam::solvers::SNNeutronics::solveGroups(scalar& neutroResidual)
     {
         updateFissionSource();
     }
-}
-
-
-void Foam::solvers::SNNeutronics::printIterationStart
-(
-    const label neutroIter
-) const
-{
-    Info<< nl << "Neutron iteration no:  " << neutroIter << endl;
-}
-
-
-void Foam::solvers::SNNeutronics::printIterationResidual
-(
-    const label neutroIter,
-    const scalar neutroResidual
-) const
-{
-    Info<< "neutroResidual (neutroIter: " << neutroIter << "): "
-        << neutroResidual << " after Aitken no: " << aitkenIterNo_
-        << endl;
-}
-
-
-void Foam::solvers::SNNeutronics::printFinalResidual
-(
-    const label neutroIter,
-    const scalar neutroResidual,
-    const scalar pTot
-) const
-{
-    Info<< "Final neutroResidual at neutroIter no " << neutroIter << ": "
-        << neutroResidual << " - pow:" << pTot
-        << endl;
 }
 
 

@@ -221,11 +221,9 @@ void Foam::solvers::diffusionNeutronics::printFinalResidual
     const scalar pTot
 ) const
 {
-    Info<< "power: " << pTot << nl
-        << "Final neutroResidual at neutroIter no "
-        << neutroIter << ": "  << neutroResidual
-        << " - pow:" << pTot
-        << endl;
+    Info<< "power: " << pTot << endl;
+
+    spatialNeutronics::printFinalResidual(neutroIter, neutroResidual, pTot);
 }
 
 

@@ -47,11 +47,26 @@ Description
     mesh deformation and the baffle-less copies of the mapped fields.
     Reference publications [@FIORINA201524] [@FIORINA201515226].
 
+    With adjustTimeStep, each solver proposes the time step (maxDeltaT())
+    \f[
+        \Delta t_{new} = \min(f \, \Delta t, \Delta t_{max}) , \qquad
+        f = \min\left(\frac{m}{v}, 1 + 0.1 \frac{m}{v}, 1.2\right) , \qquad
+        v = \frac{|P - P_{old}|}{P_{old}}
+    \f]
+    with m = maxPowerVariation (default 0.025), \f$\Delta t_{max}\f$ =
+    maxDeltaT of system/controlDict, P the total power after the last solve
+    and \f$P_{old}\f$ that at the first call of the time step; in
+    eigenvalue mode and in the first time step of a run, \f$\Delta t_{max}\f$.
+
     Files read: constant/<region>/neutronicsProperties (eigenvalueNeutronics,
     externalSourceNeutronics, liquidFuel; default false each),
     constant/<region>/externalSource (externalSourceModulationTimeProfile;
-    optional) and <time>/uniform/reactorState (keff, power; default 1 each;
-    written). Keywords that no code reads give a warning at construction:
+    optional), <time>/uniform/reactorState (keff, power; default 1 each;
+    written), system/controlDict (maxDeltaT, maxPowerVariation,
+    removeBaffles) and fluidRegionName (liquid fuel; default fluidRegion)
+    from constant/<region>/nuclearData, else from neutronicsProperties, with
+    a warning when both give different names. Keywords that no code reads
+    give a warning at construction:
     model (neutronicsProperties), isExternalSource and
     externalSourceModulationNameFromFMU (externalSource), ROMAcceleration
     true (neutronTransport of fvSolution). Entries of earlier versions stop
@@ -66,16 +81,18 @@ Description
 
     Fields, registered on the mesh of the neutronics region:
     \table
-        Name                  | Unit    | Read       | Written
-        powerDensity          | W/m3    | if present | yes
-        secondaryPowerDensity | W/m3    | if present | yes
-        oneGroupFlux          | 1/m2/s  | if present | yes
-        TFuel, TClad, TCool   | K       | if present | yes
-        rhoCool               | kg/m3   | if present | yes
-        TStruct, TStructMech  | K       | if present | yes
-        Dalbedo               | m       | no         | no
-        fluxStarAlbedo        | 1/m2/s  | no         | no
+        Name                  | Unit    | Read (default)     | Written
+        powerDensity          | W/m3    | if present (0)     | yes
+        secondaryPowerDensity | W/m3    | if present (0)     | yes
+        oneGroupFlux          | 1/m2/s  | if present (1)     | yes
+        TFuel, TClad, TCool   | K       | if present (0)     | yes
+        rhoCool               | kg/m3   | if present (1e-15) | yes
+        TStruct, TStructMech  | K       | if present (0)     | yes
+        Dalbedo               | m       | no                 | no
+        fluxStarAlbedo        | 1/m2/s  | no                 | no
     \endtable
+    TFuel, TClad, TCool, rhoCool, TStruct and TStructMech are targets of
+    the mappings of regionsDict. SN creates no Dalbedo and fluxStarAlbedo.
 
 Usage
     In constant/<region>/neutronicsProperties, for keff calculation in a

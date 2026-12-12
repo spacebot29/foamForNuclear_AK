@@ -1,23 +1,41 @@
 description: |-
-  Point-kinetics equations of the ``pointKinetics`` solver, for the fission
-  power $P_f$ and the precursor powers $C_i$ of the delayed groups, both in W:
+  Point-kinetics equations of the ``pointKinetics`` solver: the time step of
+  the fission power $P_f$ and of the precursor powers $C_i$ of the delayed
+  groups, both in W.
 
+  Reads ``promptGenerationTime`` ($\Lambda$ [s]), ``Beta`` ($\beta_i$)
+  and ``lambda`` ($\lambda_i$ [1/s]) from ``nuclearData``, and
+  ``precursorPowers`` from ``reactorState`` when present (restart). ``promptGenerationTime``
+  must be positive; ``Beta`` and ``lambda`` must have the same length, with
+  $\lambda_i > 0$ and $\beta_i \ge 0$; ``precursorPowers`` must have one
+  entry per group: the run stops at start-up with an error otherwise.
+  Writes ``fissionPower`` and, with solid fuel, ``precursorPowers`` to
+  ``reactorState``.
+
+  Internal class, not selected by the user. Its keywords are listed on the
+  page of :ref:`pointKinetics <pointKineticNeutronics>`.
+
+formulation: |-
   $$\frac{dP_f}{dt} = \frac{\rho - \zeta - \beta}{\Lambda} P_f
   + \sum_i \lambda_i C_i + \frac{S}{\Lambda} , \qquad
   \frac{dC_i}{dt} = \frac{\beta_i}{\Lambda} P_f - \lambda_i C_i$$
 
   with the reactivity $\rho$, the subcritical index $\zeta$ and the external
-  source power $S$ given by the solver, and $\beta = \sum_i \beta_i$. With
-  solid fuel each time step is one implicit Euler step of $P_f$, $C_i$ and
+  source power $S$ given by the solver, and $\beta = \sum_i \beta_i$.
+
+  Solid fuel: each time step is one implicit Euler step of $P_f$, $C_i$ and
   $S$, with $S$ kept at the source power of the time step, set at its first
-  solve (in transient mode from the modulation at the end of the step). With
-  liquid fuel the precursors are transported with the fuel: $P_f$ is
-  computed from the precursor powers $\hat{C}_i$ that the precursor
-  transport equations give, weighted by the flux shape, with the same
-  $\zeta$ and $S$,
+  solve (in transient mode from the modulation at the end of the step).
+
+  Liquid fuel: the precursors move with the fuel, and $P_f$ is computed from
+  the precursor powers $\hat{C}_i$ that the precursor transport equations
+  of :ref:`liquidFuelPointKinetics <liquidFuelPointKinetics>` give,
+  weighted by the flux shape, with the same $\zeta$ and $S$:
 
   $$P_f = \frac{P_f^n/\Delta t + \sum_i \lambda_i \hat{C}_i + S/\Lambda}
   {1/\Delta t - (\rho - \zeta - \beta)/\Lambda}$$
+
+  with $P_f^n$ the fission power at the start of the time step.
 
   Both steps are first order and are not limited to stable step lengths: a
   step whose fission power is not positive (a prompt-supercritical state
@@ -25,16 +43,7 @@ description: |-
   run with an error that gives the data of the step and the bound
   $\Lambda/(\rho - \zeta - \beta)$ on the time step.
 
-  The data are read from ``nuclearData`` (``promptGenerationTime``
-  $\Lambda$ in s, ``Beta``, ``lambda`` in 1/s). ``Beta`` and ``lambda``
-  must have the same length, with $\lambda_i > 0$ and $\beta_i \ge 0$: the
-  run stops at start-up with an error naming the group otherwise. On a
-  restart the precursor
-  powers are read from ``precursorPowers`` of ``reactorState``, otherwise
-  they start at the equilibrium $C_i = \beta_i P_f/(\lambda_i \Lambda)$.
-  ``fissionPower`` and, with solid fuel, ``precursorPowers`` are written to
-  ``reactorState``.
-  Internal class, not selected by the user; its keywords are documented on
-  the ``pointKinetics`` page.
+  Without ``precursorPowers`` in ``reactorState`` the precursor powers
+  start at equilibrium, $C_i = \beta_i P_f/(\lambda_i \Lambda)$.
 
 options: []

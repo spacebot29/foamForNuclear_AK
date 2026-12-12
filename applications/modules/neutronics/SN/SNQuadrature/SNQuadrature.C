@@ -311,7 +311,9 @@ void Foam::neutronicsModels::SNQuadrature::calcLegendreMatrices()
         {12.5664, 6.28319, 4.8366, 4.08407, 3.6014, 3.25777, 2.997, 2.79031}
     );
 
-    // Left alignment stays set on the Info stream after the table
+    // Left alignment for the rows of the table only: the format flags of
+    // the Info stream are restored after it
+    const ios_base::fmtflags infoFlags = Info.stream().flags();
     Info.stream().setf(ios_base::left);
 
     forAll(legendreMatrices_, legendreI)
@@ -324,6 +326,8 @@ void Foam::neutronicsModels::SNQuadrature::calcLegendreMatrices()
             << setw(12) << theoreticalLegendreAbsIntegral[legendreI]
             << endl;
     }
+
+    Info.stream().flags(infoFlags);
 }
 
 

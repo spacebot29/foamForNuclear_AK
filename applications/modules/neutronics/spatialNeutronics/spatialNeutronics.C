@@ -266,15 +266,21 @@ void Foam::solvers::spatialNeutronics::updateKeff(const scalar pTot)
     // Compute keff
     keff_ *= pTot / pTarget_;
 
-    // Limit keff to [0.1, 5]
+    // Limit keff to [0.1, 5], with a warning at every step that limits it.
+    // The message has none of the substrings that scripts parse ("power",
+    // "keff_ =")
     if (keff_ > 5.0)
     {
-        Info<< "Warning: keff = " << keff_ << " > 5. Set keff to 5" << endl;
+        WarningInFunction
+            << "keff " << keff_ << " is outside [0.1, 5] and is set to 5"
+            << endl;
         keff_ = 5.0;
     }
     else if (keff_ < 0.1)
     {
-        Info<< "Warning: keff = " << keff_ << " < 0.1. Set keff to 0.1" << endl;
+        WarningInFunction
+            << "keff " << keff_ << " is outside [0.1, 5] and is set to 0.1"
+            << endl;
         keff_ = 0.1;
     }
 
@@ -537,6 +543,19 @@ void Foam::solvers::spatialNeutronics::printIterationResidual
 {
     Info<< "neutroResidual (neutroIter: " << neutroIter << "): "
         << neutroResidual << endl;
+}
+
+
+void Foam::solvers::spatialNeutronics::printFinalResidual
+(
+    const label neutroIter,
+    const scalar neutroResidual,
+    const scalar pTot
+) const
+{
+    Info<< "Final neutroResidual at neutroIter no " << neutroIter << ": "
+        << neutroResidual << " - pow:" << pTot
+        << endl;
 }
 
 

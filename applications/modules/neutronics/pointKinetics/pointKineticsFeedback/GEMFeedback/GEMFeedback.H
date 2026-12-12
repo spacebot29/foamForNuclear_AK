@@ -55,9 +55,9 @@ Description
     [m], and the reactivity is interpolated at \f$h\f$ in a map of
     (level [m], reactivity [-]) pairs ordered by descending level, with
     the end values outside the map (interpolateReactivityMap). The term
-    is active only with at least two pairs in the map; it prints the
-    level ("Level is") and, when interpolated, the reactivity ("Reactivity
-    finally is"). The reference flow is kept in reactorState
+    is active only with at least two pairs in the map; the point-kinetics
+    log block prints its reactivity ("-> GEM            = ") and the level
+    ("GEMSodiumLevel = "). The reference flow is kept in reactorState
     (GEMReferencePhi) for restarts, so a case has at most one active GEM
     term (checked by pointKineticsFeedback). A restart that finds only
     GEMReferenceFlow, the area-weighted flow written by earlier versions,

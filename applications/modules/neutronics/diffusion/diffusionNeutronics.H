@@ -157,8 +157,7 @@ class diffusionNeutronics
         //  solves
         virtual void solveGroups(scalar& neutroResidual) override;
 
-        //- Log lines "power: <P>" and "Final neutroResidual at neutroIter
-        //  no <n>: <r> - pow:<P>"
+        //- Log line "power: <P>", then the final line of the base class
         virtual void printFinalResidual
         (
             const label neutroIter,

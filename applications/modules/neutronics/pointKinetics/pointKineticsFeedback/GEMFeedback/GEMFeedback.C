@@ -207,19 +207,12 @@ Foam::scalar Foam::neutronicsModels::GEMFeedback::calcReactivity()
         (265.0-539504/(2440.13+sqr(intPhiFrac*100)))/100
     -   sodiumLevelRef_;
 
-    Info<< "Level is " << level_ << endl;
-
     // End values outside the map
     bool inRange(false);
     const scalar reactivity
     (
         interpolateReactivityMap(reactivityMap_, level_, true, inRange)
     );
-
-    if (inRange)
-    {
-        Info<< "Reactivity finally is " << reactivity << endl;
-    }
 
     return reactivity;
 }

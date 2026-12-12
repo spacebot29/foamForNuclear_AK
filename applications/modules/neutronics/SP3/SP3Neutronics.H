@@ -230,23 +230,6 @@ class SP3Neutronics
         //  total cross section) are built for the group and freed after it
         virtual void solveGroups(scalar& neutroResidual) override;
 
-        //- Log line "neutroResidual (neutroIter: <n>): <r> after Aitken
-        //  no: <m>", with the number of Aitken extrapolations of the call
-        virtual void printIterationResidual
-        (
-            const label neutroIter,
-            const scalar neutroResidual
-        ) const override;
-
-        //- Log line "Final neutroResidual at neutroIter no <n>: <r> -
-        //  pow:<P>"
-        virtual void printFinalResidual
-        (
-            const label neutroIter,
-            const scalar neutroResidual,
-            const scalar pTot
-        ) const override;
-
         //- With adjustDiscFactors true, adjust the discontinuity factors
         //  (eigenvalue mode) with discFactor*flux = fluxStar - 2 fluxStar2,
         //  the counterpart of the fluxStar of diffusion, so that the zone

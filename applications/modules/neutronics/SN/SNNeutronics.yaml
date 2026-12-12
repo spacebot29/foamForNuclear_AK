@@ -1,134 +1,256 @@
+type_name: SNNeutronics
+
 description: |-
-  Subclass for SN neutronics (Discrete Ordinate).
-  Reference publications [@FIORINA201524] [@FIORINA201515226].
+  Multigroup discrete-ordinates (SN) neutron transport solver with
+  anisotropic scattering up to Legendre order 7, in eigenvalue or transient
+  mode, with liquid fuel.
 
-  $$
-  \begin{align}
-      \frac{1}{v_i} \frac{d \Omega_j \cdot \phi_{i,j}}{dt}
-          + \nabla \cdot (\Omega_j \cdot \phi_{i,j})
-          + \Sigma_{t,i} \phi_{i,j}
-      & = S_{i,j}^I + S_{i,j}^A + S_i^D
-          \quad \quad \forall i \wedge j \in [1; G] \times [1; M] \\
-      \frac{\partial C_k}{\partial t} + \nabla \cdot (\mathbf{u} C_k) & =
-          \frac{\beta_k}{k_{eff}} \sum_{i'=1}^G \nu \Sigma_{f,i'} \phi_{i'}
-          - \lambda_k C_k
-          \quad \forall k \in [1; N]
-  \end{align}
-  $$
+  Region solver selected as ``SNNeutronics`` in ``regionSolvers`` of
+  ``system/regionsDict``. It runs the solve sequence of
+  :ref:`spatialNeutronics <spatialNeutronics>` (its options and those of
+  :ref:`neutronics <neutronics>` are listed below as inherited options),
+  with its own steps for the scalar fluxes and the keff extrapolation (the
+  log lines are those of the sequence). The directions come from
+  :ref:`SNQuadrature <SNQuadrature>` and the scattering and fission
+  sources from :ref:`SNScatteringSource <SNScatteringSource>`, whose
+  entries are listed here. The module is described in
+  :ref:`Fiorina et al., 2015 <FIORINA201524>`; the user guide is
+  :ref:`usersguide_modules_neutronics`. Tutorial:
+  ``reactorCases/Godiva_SN``.
 
-  with the external source:
+  Not available in SN: discontinuity factors (``discFactor`` of
+  *nuclearData* is read but not used; ``adjustDiscFactors`` has no
+  effect), the external source (``externalSourceNeutronics`` is ignored,
+  with a warning at construction) and ``albedoSP3``. The keys
+  ``integralPredictor``, ``implicitPredictor`` and ``aitkenAcceleration``
+  of ``neutronTransport`` are not read by SN, without a message.
+  Eigenvalue mode is the tested use; transients are not tested and not
+  accelerated (a 5-step transient of ``3D_SmallESFR`` stopped at the
+  limit of 50 iterations in every time step, with a residual above
+  :math:`10^{-3}` for a tolerance of :math:`10^{-6}`).
 
-  $$
-  \begin{align}
-      S_{i,j}^I & = \sum_{i'=1}^G \sum_{j'=1}^M \omega_{j'} \phi_{i',j'} \left(
-          \frac{1}{k_{eff}} \nu \Sigma_{f,i'} \chi_{p,i} + \Sigma_{s,i' \rightarrow i}
-      \right) \\
-      S_{i,j}^A & = \sum_{i'=1}^G \sum_{j'=1}^M \omega_{j'} \phi_{i',j'} \Sigma_{s,i' \rightarrow i} \left(
-          \sum_{l=1}^p s_{i' \rightarrow i}^l \frac{2l+1}{2} P_l (\Omega_j \cdot \Omega_{j'})
-      \right) \\
-      S_i^D & = \chi_{d,i} \sum_k \lambda_k C_k
-  \end{align}
-  $$
-
-  The anisotropic scattering terms are considered adopting a pth order Legendre
-  polynomial expansion of the scattering cosine \f$ (\Omega_j \cdot \Omega_{j'}) \f$
+  Input file, besides those of
+  :ref:`spatialNeutronics <spatialNeutronics>`:
 
   \table
-      Parameter                 | Description
-      $\phi_{i,j}$              | Neutron flux if the energy group i and direction j
-      $C_k$                     | Precursor k
-      $S_{i,j}^I$               | Isotropic source term
-      $S_{i,j}^A$               | Anisotropic source term
-      $S_i^D$                   | Delayed neutron source term
-      $\Sigma_{t,i}$            | Total cross-section of the energy group i
-      $\nu \Sigma_{f,i'}$       | Fission neutron production cross-sections of the energy group i'
-      $\Sigma_{s,i' \rightarrow i}$ | Scattering cross-section from energy i' to energy i
-      $k_{eff}$                 | Multiplication factor
-      $\chi_{p,i}$              | Prompt emission neutrons emitted in the energy group i
-      $\chi_{d,i}$              | Delayed emission neutrons emitted in the energy group i
-      $\lambda_k$               | Decay constant of the precursor group k
-      $\beta_k$                 | Delayed neutron fraction for the kth delayed neutron precursor group
-      $\omega_{j'}$             | Normalized quadrature weight associated to the direction \f$ \Omega_{j'} \f$
-      $s_{i \rightarrow i'}^l$  | lth Legendre coefficient of the scattering cross-section \f$ \Sigma_{s,i \rightarrow i'} \f$
-      $P_l$                     | lth Legendre polynomial
-      $\mathbf{u}$              | Fuel velocity
-      $v_i$                     | Average neutron velocity of the energy group i
-      $\Omega_j$                | Unit vector of the angular direction j
+      File | Required | Content
+      ``constant/<region>/quadratureSet`` | yes | directions and weights of the first octant
   \endtable
 
-  The angular flux of group i and direction j is the field
-  ``angularFlux_<i>_d<j>``. Earlier versions named it ``angularFlux_<i>_<j>``,
-  and OpenFOAM stores no old time for a field whose name ends in ``_0``, so
-  direction 0 had a wrong time derivative in transients. A start time with
-  angular-flux files of the old names and none of the new names stops with an
-  error that gives the new names. On a mesh with empty directions (2-D, or
-  1-D) only the directions of the octants with positive components along
-  them are solved, read and written (4 octants in 2-D, 2 in 1-D; see
-  ``SNQuadrature``), under their index $j$ in the eight octants: a run reads
-  the files of a run with the eight octants.
+  Fields of the region, besides those of
+  :ref:`spatialNeutronics <spatialNeutronics>` and
+  :ref:`neutronics <neutronics>` (SN has no ``fluxStar<g>`` and writes
+  ``neutroSource`` and ``delayedNeutroSource``):
 
-  With mesh deformation (``meshDeformation`` in *regionsDict*), the face
-  fluxes $\Omega_j \cdot \mathbf{S}_f$ of the directions are computed again
-  from the faces of the moved mesh after each move. Earlier versions kept
-  those of the mesh read at the start of the run, so the streaming term used
-  the face areas of that mesh with the cell volumes of the moved one.
+  \table
+      Field | Unit | Read at start | Written | Content
+      ``angularFlux_<g>_d<d>`` | 1/(m2 s) | if present, else ``defaultFlux`` | yes | angular flux of group g and direction d
+  \endtable
 
-admonitions:
-  - kind: warning
-    body: |-
-      Preliminary autogenerated documentation. Please refer to the source code and tutorials for more reliable information.
+  ``flux<g>`` is computed from the angular fluxes at every call. The
+  direction index d is that of the eight octants of
+  :ref:`SNQuadrature <SNQuadrature>`. On a mesh with empty directions
+  (2-D, or 1-D) only the octants with positive components along them are
+  solved, read and written (4 octants in 2-D, 2 in 1-D), under their index
+  in the eight octants, so that a run reads the files of a run with the
+  eight octants; a wedge is solved with the eight octants. With
+  :math:`N` directions per octant the solver has :math:`8 N G` angular
+  fluxes to solve and to write (:math:`4 N G` in 2-D, :math:`2 N G` in
+  1-D).
+
+  Boundary conditions of ``defaultFlux``: the vacuum condition is
+  ``inletOutlet`` with ``phi facePhi`` and ``inletValue uniform 0`` (the
+  face flux of the direction being solved); no reflective condition.
+
+  With mesh deformation (``meshDeformation`` in ``system/regionsDict``)
+  the face fluxes :math:`\Omega_d \cdot \mathbf{S}_f` of the directions are
+  computed again from the moved mesh after each move.
+
+formulation: |-
+  For each energy group g and direction d the angular flux
+  $\psi_{g,d}$ satisfies
+
+  $$
+  \frac{\partial}{\partial t}\left(\frac{\psi_{g,d}}{v_g}\right)
+  + \nabla \cdot (\Omega_d \psi_{g,d}) + \Sigma_{t,g} \psi_{g,d}
+  = S^E_{g,d} + S^I_{g,d} + \chi_{d,g} S_d
+  $$
+
+  with the total cross section $\Sigma_{t,g} = \Sigma_{r,g} + \Sigma_{s,0,g \to g}$
+  (removal plus in-group scattering of order 0), the delayed source
+  $S_d$ of :ref:`spatialNeutronics <spatialNeutronics>`, and the sources
+  from the other groups and from the group itself
+
+  $$
+  S^E_{g,d} = \sum_{g' \ne g} \left[\phi_{g'} \left(\frac{1 - \beta}{k_{eff}} \nu\Sigma_{f,g'} \chi_{p,g} + \Sigma_{s,0,g' \to g}\right)
+  + \sum_{d'} w_{d'} \psi_{g',d'} \sum_{l=1}^{L} (2l + 1) P_l(\Omega_{d'} \cdot \Omega_d) \Sigma_{s,l,g' \to g}\right]
+  $$
+
+  $$
+  S^I_{g,d} = \phi_g \left(\frac{1 - \beta}{k_{eff}} \nu\Sigma_{f,g} \chi_{p,g} + \Sigma_{s,0,g \to g}\right)
+  + \sum_{d'} w_{d'} \psi_{g,d'} \sum_{l=1}^{L} (2l + 1) P_l(\Omega_{d'} \cdot \Omega_d) \Sigma_{s,l,g \to g}
+  $$
+
+  where $\phi_g = \sum_d w_d \psi_{g,d}$ is the scalar flux, $w_d$ the
+  quadrature weights normalised to $\sum_d w_d = 1$, $P_l$ the Legendre
+  polynomial of order $l$, $L$ = ``legendreMoments`` and
+  $\Sigma_{s,l,g' \to g}$ the scattering cross section of order $l$
+  (``scatteringMatrixP<l>``, row $g'$, column $g$). The scattering terms
+  are taken only for the group pairs whose cross section is not 0 in a
+  zone, a state or an order of *nuclearData* (every pair with
+  ``isReadXS``); the other pairs are 0 in every cell. Eigenvalue mode: no
+  time derivative.
+
+  Each outer iteration solves the groups in turn. $S^E$ is built once per
+  group, $S^I$ before the solve of each direction with the latest angular
+  fluxes; each group repeats the sweep over its directions until the
+  largest initial residual of the sweep is below ``innToOutTolerance``
+  times the largest residual of the outer iteration so far, or
+  ``maxInnerIter`` sweeps are made. The fission terms of $S^E$ and $S^I$
+  use the latest scalar fluxes; the fission source $F$ of the precursor
+  equations is computed before the iterations and, in transient mode,
+  again after each outer iteration. The streaming term uses the
+  ``fvSchemes`` entry ``div(facePhi_,angularFlux_)``.
+
+  With ``aitkenAccelerationEigenvalue``, at the start of each call the keff
+  values $k_0$, $k_1$, $k_2$ found at the start of three successive calls
+  give the extrapolated keff $k_0 - (k_1 - k_0)^2/(k_2 - 2 k_1 + k_0)$,
+  which replaces $k_2$ and starts a new series, unless
+  $|k_2 - k_1| / |k_1 - k_0| > 0.95$ or the magnitude of the denominator is
+  below $10^{-15}$ (then the series is shifted by one call). In transient
+  mode keff does not change, so no extrapolation is made.
 
 options:
-  - key: eigenvalueNeutronics
-    type: boolean
-    required: true
-    default:
-    description: Solve the diffusion equations in eigenvalue mode.
-  - key: externalSourceNeutronics
-    type: boolean
+  - key: aitkenAccelerationEigenvalue
+    dictionary: fvSolution
+    location: neutronTransport
+    type: bool
     required: false
-    default: false
+    default: "false"
     description: |-
-      Ignored by this solver, with a warning at start-up: the external
-      neutron source is implemented only in diffusionNeutronics and
-      pointKinetics.
-
-  - key: energyGroups
-    type: label
-    required: true
-    default:
-    description: <description>
-  - key: precGroups
-    type: label
-    required: true
-    default:
-    description: <description>
-  - key: legendreMoments
-    type: label
-    required: true
-    default:
-    description: |-
-      Highest Legendre order of the scattering expansion (keyword of
-      *neutronicsProperties*, read by the cross sections), between 0 and 7;
-      *nuclearData* must give ``scatteringMatrixP0`` to
-      ``scatteringMatrixP<legendreMoments>``. Above 7 the solver stops with
-      an error at construction: its Legendre polynomials end at order 7.
-  - key: isLowMemory
-    type: boolean
+      Aitken extrapolation of keff over three successive calls (eigenvalue
+      mode; formulation above; the series is kept across the calls). Each
+      extrapolation prints ``Intra-step eigenvalue Aitken acceleration no:
+      <n>``.
+  - key: innToOutTolerance
+    dictionary: fvSolution
+    location: neutronTransport
+    type: scalar
     required: false
-    default: false
+    default: "0.01"
     description: |-
-      Keyword of *neutronicsProperties*, read by the cross sections: build
-      the scattering cross sections of the group being solved when needed
-      instead of storing them all. With true or false, the scattering
-      source takes only the group transfers whose cross section is not 0
-      in a zone, a state or a Legendre moment of nuclearData (the transfer
-      mask of the cross sections; every transfer with isReadXS): the other
-      transfers are 0 in every cell, so the result does not depend on the
-      option.
+      The sweeps over the directions of a group stop when their largest
+      initial residual is below this value times the largest residual of
+      the outer iteration so far.
+  - key: maxInnerIter
+    dictionary: fvSolution
+    location: neutronTransport
+    type: label
+    required: false
+    default: "3"
+    description: |-
+      Largest number of sweeps over the directions of a group per outer
+      iteration.
+  - key: discreteDirectionsOct
+    dictionary: quadratureSet
+    type: label
+    required: false
+    default: "1"
+    description: |-
+      Number :math:`N` of directions per octant.
+  - key: directionUxOct
+    dictionary: quadratureSet
+    type: Field
+    required: true
+    default:
+    description: |-
+      x components of the :math:`N` directions of the first octant
+      (``nonuniform List<scalar> N (...)``). The directions are mirrored
+      into the eight octants and normalised to unit vectors.
+  - key: directionUyOct
+    dictionary: quadratureSet
+    type: Field
+    required: true
+    default:
+    description: |-
+      y components of the directions of the first octant.
+  - key: directionUzOct
+    dictionary: quadratureSet
+    type: Field
+    required: true
+    default:
+    description: |-
+      z components of the directions of the first octant.
+  - key: directionWeightsOct
+    dictionary: quadratureSet
+    type: Field
+    required: true
+    default:
+    description: |-
+      Weights of the directions of the first octant; the weights of the
+      eight octants are normalised to sum 1. See
+      :ref:`userguide_neutronics_quadratureSet`.
+  - key: "div(facePhi_,angularFlux_)"
+    dictionary: fvSchemes
+    location: divSchemes
+    type: word
+    required: false
+    default: "default entry"
+    description: |-
+      Scheme of the streaming term (``Gauss upwind`` in the tutorial).
 
 usage:
-  - comment: |-
-      Usage
+  - title: Eigenvalue calculation with anisotropic scattering
+    comment: |-
+      Tutorial ``reactorCases/Godiva_SN``, ``constant/neutroRegion/neutronicsProperties``:
     snippet: |-
-      <usage>
+      eigenvalueNeutronics    true;
+      legendreMoments         3;
+      isLowMemory             true;
+  - comment: |-
+      ``constant/neutroRegion/quadratureSet`` (4 directions per octant):
+    snippet: |-
+      discreteDirectionsOct 4;
+
+      directionUxOct nonuniform List<scalar> 4 (
+          2.09769106510711E-01
+          9.54983687770317E-01
+          2.09769106510711E-01
+          5.77350269189625E-01
+      );
+      directionUyOct nonuniform List<scalar> 4 (
+          2.09769106510711E-01
+          2.09769106510711E-01
+          9.54983687770317E-01
+          5.77350269189625E-01
+      );
+      directionUzOct nonuniform List<scalar> 4 (
+          9.54983687770317E-01
+          2.09769106510711E-01
+          2.09769106510711E-01
+          5.77350269189625E-01
+      );
+      directionWeightsOct nonuniform List<scalar> 4 (
+          3.39836909454130E-01
+          3.39836909454103E-01
+          3.39836909454103E-01
+          5.51285598432481E-01
+      );
+  - comment: |-
+      Vacuum boundary, ``0/neutroRegion/defaultFlux``:
+    snippet: |-
+      ".*"
+      {
+          type            inletOutlet;
+          phi             facePhi;
+          inletValue      uniform 0;
+          value           uniform 0;
+      }
+  - comment: |-
+      ``system/neutroRegion/fvSchemes``:
+    snippet: |-
+      divSchemes
+      {
+          default                         Gauss linear;
+          "div(facePhi_,angularFlux_)"    Gauss upwind;
+      }

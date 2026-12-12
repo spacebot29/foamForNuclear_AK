@@ -93,13 +93,6 @@ Discrete ordinates with anisotropic scattering up to Legendre order 7.
 * Eigenvalue mode: at every time step the fluxes of the previous step are
   normalised to ``power`` on the current cross sections and cell volumes
   before the precursors are computed, as in the other solvers.
-  Earlier versions computed the precursors of the first step from the fluxes
-  before the normalisation, so the first iteration had the delayed source
-  of the initial flux level (from the uniform flux 1 of the tutorials,
-  :math:`10^{-16}` or less of its value at ``power``):
-  :math:`k_\mathrm{eff}` of the first iterations differs from theirs
-  (``Godiva_SN``: +487 pcm at the first iteration, +56 pcm at the second),
-  the converged :math:`k_\mathrm{eff}` does not.
 * Mesh deformation: the face fluxes of the directions are computed again
   after each move of the mesh (:ref:`userguide_neutronics_coupling`).
 * Each direction of each group is a field: :math:`8 N G` fields to solve and to
@@ -107,8 +100,7 @@ Discrete ordinates with anisotropic scattering up to Legendre order 7.
   mirror about them have the same angular flux, so only the octants with
   positive components along them are solved: :math:`4 N G` fields in 2-D,
   :math:`2 N G` in 1-D, with the same results at round-off once the
-  iterations converge (:ref:`userguide_neutronics_quadratureSet`). Earlier
-  versions solved the 8 octants on every mesh (twice the work in 2-D).
+  iterations converge (:ref:`userguide_neutronics_quadratureSet`).
 * Tutorial: ``reactorCases/Godiva_SN``.
 
 -------------------------------------------------------------------------------
@@ -129,6 +121,8 @@ eigenvalue mode.
   overwrites ``powerDensity`` and ``secondaryPowerDensity`` with values
   computed from the importance, which have no physical meaning: do not map
   them to other regions.
+* Liquid fuel: the iterations diverge in the only case tested
+  (:ref:`userguide_neutronics_limitations`).
 * No tutorial uses this solver.
 
 -------------------------------------------------------------------------------
@@ -165,10 +159,33 @@ Class pages
    ../../../cppapi/generated/modules/neutronics/SN/SNNeutronics
    ../../../cppapi/generated/modules/neutronics/adjointDiffusion/adjointDiffusionNeutronics
    ../../../cppapi/generated/modules/neutronics/pointKinetics/pointKineticNeutronics
+   ../../../cppapi/generated/modules/neutronics/spatialNeutronics/spatialNeutronics
    ../../../cppapi/generated/modules/neutronics/neutronics
    ../../../cppapi/generated/crossSections/XS/XS/XS
    ../../../cppapi/generated/crossSections/XS/nuclearDataOneEnergy/nuclearDataOneEnergy
 
-The class pages are generated from the YAML files of the source code and were
-written before this guide; where they differ from it, this guide describes the
-code of this version.
+Helper classes of the solvers, with the reactivity terms of point kinetics
+(their keywords are listed on the solver pages above):
+
+.. toctree::
+   :maxdepth: 1
+
+   ../../../cppapi/generated/modules/neutronics/common/delayedNeutronPrecursors/delayedNeutronPrecursors
+   ../../../cppapi/generated/modules/neutronics/common/liquidFuelTransport/liquidFuelTransport
+   ../../../cppapi/generated/modules/neutronics/SN/SNQuadrature/SNQuadrature
+   ../../../cppapi/generated/modules/neutronics/SN/SNScatteringSource/SNScatteringSource
+   ../../../cppapi/generated/modules/neutronics/pointKinetics/prkeIntegrator/prkeIntegrator
+   ../../../cppapi/generated/modules/neutronics/pointKinetics/externalNeutronSource/externalNeutronSource
+   ../../../cppapi/generated/modules/neutronics/pointKinetics/liquidFuelPointKinetics/liquidFuelPointKinetics
+   ../../../cppapi/generated/modules/neutronics/pointKinetics/powerFieldScaler/powerFieldScaler
+   ../../../cppapi/generated/modules/neutronics/pointKinetics/pointKineticsFeedback/pointKineticsFeedback
+   ../../../cppapi/generated/modules/neutronics/pointKinetics/pointKineticsFeedback/reactivityFeedback/reactivityFeedback
+   ../../../cppapi/generated/modules/neutronics/pointKinetics/pointKineticsFeedback/fieldAverageFeedback/fieldAverageFeedback
+   ../../../cppapi/generated/modules/neutronics/pointKinetics/pointKineticsFeedback/dopplerFeedback/dopplerFeedback
+   ../../../cppapi/generated/modules/neutronics/pointKinetics/pointKineticsFeedback/linearFieldFeedback/linearFieldFeedback
+   ../../../cppapi/generated/modules/neutronics/pointKinetics/pointKineticsFeedback/drivelineFeedback/drivelineFeedback
+   ../../../cppapi/generated/modules/neutronics/pointKinetics/pointKineticsFeedback/GEMFeedback/GEMFeedback
+   ../../../cppapi/generated/modules/neutronics/pointKinetics/pointKineticsFeedback/timeProfileReactivity/timeProfileReactivity
+
+The class pages are generated from the YAML file next to the header of each
+class in the source code.

@@ -184,9 +184,6 @@ equation of :math:`\Phi_{2,g}` uses :math:`\phi_g` from the new
 moments are solved one after the other, a time step needs more sweeps than in
 diffusion, the more so the closer a reactivity step is to :math:`\beta` (see
 :ref:`userguide_neutronics_limitations`).
-Earlier versions evaluated :math:`F` once per call of the solver in transient
-mode and kept it during the sweeps, so that the computed power depended on the
-number of time steps and of coupling iterations.
 
 -------------------------------------------------------------------------------
 
@@ -251,7 +248,9 @@ the importance :math:`\phi^\dagger_g` (fields ``adjointFluxStar<g>`` and
 For liquid fuel the adjoint precursor equation has the transport terms of the
 forward equation below with the face flux reversed (:math:`-\varphi`) and
 without the continuity correction, which makes its convection the adjoint of
-the corrected forward convection. :math:`C^\dagger_k` has the
+the corrected forward convection. With liquid fuel the iterations of the
+adjoint diverge in the only case tested
+(:ref:`userguide_neutronics_limitations`). :math:`C^\dagger_k` has the
 unit of :math:`\phi^\dagger`, 1/(m\ :sup:`2` s). The solver is meant for
 eigenvalue mode only.
 
@@ -294,15 +293,7 @@ laminar fluid), :math:`\mathrm{Sc}_t` the keyword ``ScNoTurbulent``,
 :math:`\rho_\mathrm{cool}` the field ``rhoCool`` [kg/m\ :sup:`3`].
 With ``ScNo`` 1 the molecular term equals the kinematic viscosity
 :math:`\mu/\rho_\mathrm{cool}`; a physical molecular Schmidt number of the
-precursors in a molten salt is about 1000. Earlier versions
-added a field ``alphat`` [kg/(m s)] to :math:`\mu/\mathrm{Sc}` and divided
-the sum by :math:`\rho_\mathrm{cool}`; the liquid-fuel tutorials mapped
-into it the laminar thermal diffusivity ``thermo:alpha`` of the fluid. A
-mapping into ``alphat`` now stops the run at start-up with an error that
-explains the change. In the 2D_MSFR steady state (600 eigenvalue
-iterations) the turbulent term (``nut`` 4e-5 to 5e-3 m\ :sup:`2`/s, against
-about 3e-6 m\ :sup:`2`/s before) moves up to 0.6 % of the precursors of a
-group out of the core zone and lowers :math:`k_\mathrm{eff}` by 1.4 pcm. The
+precursors in a molten salt is about 1000. The
 subscript :math:`f` denotes the linear interpolation to the faces, so that the
 precursors diffuse only through the fuel. The terms with
 :math:`\tilde{C}_k\,\partial \alpha/\partial t` and
@@ -323,18 +314,10 @@ the fluid region (``fluidRegionName`` of *nuclearData*, else of
 see :ref:`userguide_neutronics_pointKinetics`. The convection term uses the
 scheme ``div(phi_,precStar_)``.
 
-Point kinetics solves the same equation for the precursor powers. Earlier
-versions solved the spatial equation without the continuity correction, with
-:math:`D_C` instead of :math:`\alpha_f D_{C,f}` in the diffusion term (2.5
-times larger in the 2D_MSFR heat exchanger, :math:`\alpha = 0.4`) and with
-the interpolated flux also on identical meshes. Their convection term then
-contained :math:`\tilde{C}_k\,\nabla \cdot \varphi` of the interpolated
-flux, a source or sink of precursors: in the 2D_MSFR steady state (600
-eigenvalue iterations) the precursors were negative in 73 to 1,657 of the 8,595
-cells depending on the group, and the decays of a group were 0.11 (longest
-lived) to 2.9 times its production. With the present form no cell is
-negative, the decays equal the production within :math:`10^{-5}` in every
-group, and :math:`k_\mathrm{eff}` is 39.5 pcm higher.
+Point kinetics solves the same equation for the precursor powers. In the
+2D_MSFR steady state (600 eigenvalue iterations) no cell has negative
+precursors, and the decays equal the production within :math:`10^{-5}` in
+every group.
 
 -------------------------------------------------------------------------------
 
@@ -378,10 +361,8 @@ time step of the run is one power iteration:
 2. the precursors (solid and liquid fuel) are computed from the steady
    precursor equations with :math:`F` from the previous step, which gives
    :math:`S_d`, and one sweep over the groups is made with these :math:`F`
-   and :math:`S_d`. The precursors are solved once per step (earlier
-   versions of diffusion and SP3 solved the solid-fuel precursors again after
-   the sweep, with the same :math:`F` and the same result); the adjoint solves
-   its precursors after the sweep only;
+   and :math:`S_d`. The precursors are solved once per step; the adjoint
+   solves its precursors after the sweep only;
 3. :math:`k_\mathrm{eff} \leftarrow k_\mathrm{eff}\,P/P_t`, limited to the
    interval [0.1, 5] with a warning in the log;
 4. fluxes, ``powerDensity`` and ``secondaryPowerDensity`` scaled by

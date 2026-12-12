@@ -17,14 +17,14 @@ FoamFile
 
 solvers
 {
-    "prec.*|precStar.*|adjoint_prec.*"
+    "prec.*|precStar.*|adjointPrec.*"
     {   
         solver           PBiCG;
         preconditioner   DILU;
         tolerance        1e-6;
         relTol           1e-3;
     }
-    "flux.*|adjoint_flux.*"
+    "flux.*|adjointFlux.*"
     { 
 
         solver          PCG;

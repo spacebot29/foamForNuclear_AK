@@ -42,7 +42,9 @@ Inputs that are ignored without a message
    * - file ``constant/<region>/CRMove``
      - file ``constant/<region>/CRmove``
    * - ``"adjoint_flux.*"``, ``"adjoint_prec.*"`` in *fvSolution*
-     - ``"adjointFlux.*"``, ``"adjointPrec.*"``
+     - ``"adjointFlux.*"``, ``"adjointPrec.*"``; an adjoint run that has
+       only the patterns on the left stops at its first solve
+       (``Entry 'adjointFluxStar0' not found``)
    * - a variable of ``xsVariables`` with a misspelled field name
        (``Tfuel``)
      - the field name (``TFuel``); a wrong name creates a field of zeros
@@ -52,17 +54,7 @@ Inputs that are ignored without a message
 A list under ``pseudoTimeSteps``, ``pseudoTimeStepSize`` or
 ``pseudoTimeRelaxation`` stops the run; per-group values go in
 ``pseudoTimeStepsList``, ``pseudoTimeStepSizeList`` and
-``pseudoTimeRelaxationList``. Three entries of earlier versions stop the run
-at start-up with an error that names the entry to use: ``pTarget`` in
-*reactorState* (use ``power``), ``liquidFuel`` in ``system/controlDict``
-(use ``liquidFuel`` in *neutronicsProperties*) and ``coolantFeedbackZones``
-in *nuclearData* (point kinetics; use ``coolFeedbackZones``, or the ``zones``
-of the ``TCool`` and ``rhoCool`` terms of ``reactivityFeedback``). Earlier
-versions (from January 2026) ignored the first two without a message: the
-spatial solvers took a target power of 1 W (point kinetics stopped on the
-missing ``power``) and the fuel type of *neutronicsProperties*. No version
-read ``coolantFeedbackZones``: the coolant terms were averaged over the whole
-mesh.
+``pseudoTimeRelaxationList``.
 
 These keywords, also read by no code, give a warning at start-up that names
 what to use instead:

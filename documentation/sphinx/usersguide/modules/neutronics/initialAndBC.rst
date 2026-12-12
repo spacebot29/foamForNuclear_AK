@@ -50,12 +50,7 @@ value of their ``default*`` field, or the default value given.
        (:math:`d = 0 \dots 8N-1`, :math:`N` = ``discreteDirectionsOct``;
        on a mesh with empty directions only the directions of the octants
        solved, see :ref:`userguide_neutronics_quadratureSet`);
-       written. Named ``angularFlux_<g>_<d>`` in earlier versions: a start
-       time with files of those names and none of the new names stops with
-       an error. Rename them in the time directory of the region (of each
-       processor directory if decomposed), for example with
-       ``for f in $(ls | grep -E '^angularFlux_[0-9]+_[0-9]+'); do mv $f
-       $(echo $f | sed -E 's/^(angularFlux_[0-9]+)_/\1_d/'); done``
+       written
    * - ``flux<g>``
      - 1/(m\ :sup:`2` s)
      - spatial solvers
@@ -163,8 +158,7 @@ value of their ``default*`` field, or the default value given.
        writes it); dynamic viscosity (default 0; PK: the value of ``mu`` in
        *nuclearData*, replaced by the mapped field when ``regionsDict`` maps
        ``mu``). Mapped; the spatial solvers do not read them from the start
-       time. Earlier versions had a field ``alphat`` [kg/(m s)] in place of
-       ``nut``; a mapping into it stops the run at start-up
+       time
    * - ``<xsVariable>``
      - \-
      - spatial solvers
@@ -254,13 +248,7 @@ and likewise on the second moment, where the factor is
 (one group, 1.5 m, :math:`\gamma = 0.5` at both ends, :math:`D` = 0.1275 m)
 keff differs from the analytical value by +18 pcm in diffusion and +26 pcm in
 SP3 with 15 cells (:math:`\gamma d/D` = 0.20), and the difference decreases
-as :math:`d^2` (+0.002 and +0.003 pcm with 1500 cells). Earlier versions
-applied the condition with the value :math:`\phi^*_P` of the boundary cell
-instead of the face value, which made the boundary current larger by the
-factor :math:`1 + \gamma\,d/D`: on the same slab -556 pcm (diffusion) and
--457 pcm (SP3) with 15 cells, decreasing as :math:`d`. In the eigenvalue
-stage of 2D_MSFR that form gives keff lower by 107 pcm, in the stage
-steadyStateN of 3D_KIWI-B-4E by 182 pcm.
+as :math:`d^2` (+0.002 and +0.003 pcm with 1500 cells).
 
 .. list-table::
    :widths: 22 18 60
@@ -274,9 +262,7 @@ steadyStateN of 3D_KIWI-B-4E by 182 pcm.
      - :math:`\gamma`; 0.5 is vacuum, 0 is reflection
    * - ``diffCoeffName``
      - ``Dalbedo``
-     - name of the diffusion-coefficient field; keep the default (earlier
-       versions had the default ``diffCoeffName``, which names no field and
-       stopped the run)
+     - name of the diffusion-coefficient field; keep the default
    * - ``fluxStarAlbedo``
      - ``fluxStarAlbedo``
      - name of the field of the other SP3 moment; keep the default
@@ -289,10 +275,7 @@ steadyStateN of 3D_KIWI-B-4E by 182 pcm.
        time continues with the written face values (in SP3 the condition of
        each moment uses the face values of the other). The face values of
        ``defaultFlux`` and ``defaultFlux2`` are computed from their internal
-       values when they are read. Earlier versions recomputed the face
-       values of every field when it was read, so that SP3 with the
-       condition on both moments changed at the first iteration after a
-       restart
+       values when they are read
 
 .. code-block:: cpp
 

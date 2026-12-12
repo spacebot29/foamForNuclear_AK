@@ -41,65 +41,72 @@ Class
 Description
     Run-time selectable point-kinetics neutronics solver
     [@RADMAN2022108891], for solid and liquid fuel
-    [@HABTEMARIAM2024110237]. It includes options for a time-dependent
-    external reactivity and an external reactivity input from an FMU.
+    [@HABTEMARIAM2024110237], selected as pointKinetics in regionSolvers of
+    system/regionsDict. Transient mode only: with eigenvalueNeutronics true
+    the constructor stops with an error. The solver has no cross sections
+    and no spatial solution: the flux shape is the one read at the start,
+    and the fields of the region are rescaled with the computed powers
+    (powerFieldScaler).
 
-    The module solves the following point-kinetics equations:
+    Each solve is one implicit Euler step (prkeIntegrator) from the values
+    \f$P_f^n\f$, \f$C_k^n\f$ at the start of the time step, for the fission
+    power \f$P_f\f$ and the precursor powers \f$C_k\f$ [W]:
+    \f[
+        \frac{P_f - P_f^n}{\Delta t}
+          = \frac{\rho - \zeta - \beta}{\Lambda} P_f
+          + \sum_k \lambda_k C_k + \frac{S}{\Lambda} ,
+        \qquad
+        \frac{C_k - C_k^n}{\Delta t}
+          = \frac{\beta_k}{\Lambda} P_f - \lambda_k C_k ,
+        \qquad
+        \rho = \rho_{eq} + \sum_j \rho_j
+    \f]
+    with the prompt generation time \f$\Lambda\f$, \f$\beta_k\f$ and
+    \f$\lambda_k\f$ of nuclearData, \f$\beta = \sum_k \beta_k\f$, the
+    subcritical index \f$\zeta\f$ and the source power \f$S\f$ of
+    externalNeutronSource (0 without the source). The reactivity is the
+    reactivity \f$\rho_{eq}\f$ removed by the drift of the precursors
+    (liquid fuel; 0 with solid fuel) plus the terms \f$\rho_j\f$ of
+    pointKineticsFeedback (dopplerFeedback, linearFieldFeedback,
+    drivelineFeedback, GEMFeedback, timeProfileReactivity), given by the
+    reactivityFeedback block of nuclearData or by the flat keywords of
+    earlier versions; the terms on fields use averages weighted by the
+    square of oneGroupFlux. The total power is \f$P = P_f + P_d\f$, with
+    the decay power \f$P_d\f$ of decayPowerTimeProfile (reactorState; 0
+    without it). With liquid fuel the precursor powers come from transport
+    equations of the precursors carried by the fuel
+    (liquidFuelPointKinetics), iterated with \f$P_f\f$ in each solve.
 
-    $$
-    \begin{align}
-        \frac{dP}{dt} & = \frac{\rho_{tot} - \zeta - \beta_{tot}}{\Lambda} P
-            + \sum_{i=1}^N \lambda_i C_i + \frac{S}{\Lambda} \\
-        \frac{dC_i}{dt} & = \frac{\beta_i}{\Lambda} P
-            - \lambda_i C_i \quad \forall i \in [1; N]
-    \end{align}
-    $$
+    Files read: constant/<region>/nuclearData (required: kinetic
+    parameters, reactivity terms, flux shape, liquid-fuel entries; no
+    states), constant/<region>/neutronicsProperties (mode flags,
+    liquid-fuel options, fastNeutrons for the flat Doppler term),
+    <time>/uniform/reactorState (power required; decay power,
+    subcriticality, references and restart state; written at every write
+    time), constant/<region>/externalSource (with externalSourceNeutronics
+    true) and, with liquid fuel, system/<region>/fvSolution
+    (neutronTransport: neutronIterationResidual, default 1e-5, and
+    maxNeutronIterations, default 10; the solver of precPKStar<k>) and
+    system/<region>/fvSchemes (div(phi_,precStar_)).
 
-    $\rho_{tot}$: the total reactivity that can be decomposed as:
-
-    $$
-        \rho_{tot} =
-            \begin{cases}
-                \text{fast}    & -\alpha_D
-                    \ln\left( \frac{T_{fuel}}{T_{fuel}^{ref}} \right) \\
-                \text{thermal} &  \alpha_D
-                    \left( \sqrt{T_{fuel}} - \sqrt{T_{fuel}^{ref}} \right)
-            \end{cases}
-            + \alpha_{fuel} (T_{fuel} - T_{fuel}^{ref})
-            + \alpha_{clad} (T_{clad} - T_{clad}^{ref})
-            + \alpha_{cool}^{T} (T_{cool} - T_{cool}^{ref})
-            + \alpha_{cool}^{\rho} (\rho_{cool} - \rho_{cool}^{ref}) \\
-            + \alpha_{struct} (T_{struct} - T_{struct}^{ref})
-            + \alpha_{struct}^{mech} (T_{struct}^{mech} - T_{struct}^{mech,ref})
-            + \rho_{driveline}
-            + \rho_{GEM}
-            + \rho_{boron}
-            + \rho_{ext}
-            + \rho_{ext}^{FMU}
-    $$
-
-\vartable
-    P                      | Core power
-    C_i                    | Precursor power of group i
-    S                      | Optional external neutron source power
-    \beta_{tot}            | Total delayed neutron fraction
-    \beta_i                | Delayed neutron fraction of group i
-    \lambda_i              | Decay constant of precursor group i
-    \Lambda                | Prompt generation time
-    \zeta                  | Optional subcritical index
-    \alpha_D               | Doppler feedback coefficient
-    \alpha_{fuel}          | Fuel axial expansion feedback coefficient
-    \alpha_{clad}          | Cladding temperature feedback coefficient
-    \alpha_{cool}^{T}      | Coolant temperature feedback coefficient
-    \alpha_{cool}^{\rho}   | Coolant density coefficient
-    \alpha_{struct}        | Core radial expansion feedback coefficient
-    \alpha_{struct}^{mech} | Core expansion coefficient, mechanical mesh
-    \rho_{driveline}       | Control rod driveline expansion reactivity
-    \rho_{boron}           | Boron concentration reactivity
-    \rho_{ext}             | External reactivity
-    \rho_{ext}^{FMU}       | External reactivity from an FMU
-\endvartable
-
+    Fields, besides those of neutronics:
+    \table
+        Name             | Unit   | Read       | Written
+        flux<g>          | 1/m2/s | if present | if read, or energyGroups > 1
+        prec<k>          | 1/m3   | if present | if read
+        defaultPrec      | 1/m3   | if present | yes
+        precPKStar<k>    | W/m3   | if present | liquid fuel
+        precPK<k>        | W/m3   | if present | liquid fuel
+        initOneGroupFlux | 1/m2/s | if present | liquid fuel
+    \endtable
+    Without flux<g> files the solver creates energyGroups (nuclearData,
+    default 1) fields equal to oneGroupFlux divided by their number, after
+    setting oneGroupFlux by zone from initialOneGroupFluxByZone of
+    nuclearData when present; with them, oneGroupFlux is their sum. On a
+    restart the oneGroupFlux read is kept (neither set by zone nor summed).
+    defaultPrec is the initial value of precPKStar<k> and precPK<k>
+    (liquid fuel). The liquid-fuel fields U, alpha, nut and mu are those of
+    liquidFuelTransport.
 
 Usage
 
