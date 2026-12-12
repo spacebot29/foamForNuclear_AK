@@ -215,7 +215,7 @@ protected:
         //  not read, not written; not created for SN
         autoPtr<volScalarField> fluxStarAlbedoPtr_;
 
-        //- Liquid-fuel fields U, alpha, alphat, mu, phi and diffCoeffPrec;
+        //- Liquid-fuel fields U, alpha, nut, mu, phi and diffCoeffPrec;
         //  empty for solid fuel. Created by createLiquidFuelTransport()
         autoPtr<neutronicsModels::liquidFuelTransport> liquidFuelTransport_;
 
@@ -283,6 +283,16 @@ protected:
         {
             return *liquidFuelTransport_;
         }
+
+        //- fluidRegionName of nuclearData, else of neutronicsProperties,
+        //  else fluidRegion: the fluid region of the liquid-fuel precursor
+        //  flux (and of the GEM term of point kinetics); a warning when the
+        //  two dictionaries give different names
+        static word readFluidRegionName
+        (
+            const dictionary& nuclearData,
+            const dictionary& neutronicsProperties
+        );
 
         //- Warn, once at construction, when dict holds the keyword key,
         //  which no code reads; instead says what to use

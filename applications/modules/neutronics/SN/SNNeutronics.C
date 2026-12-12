@@ -74,17 +74,6 @@ Foam::solvers::SNNeutronics::SNFields()
 }
 
 
-void Foam::solvers::SNNeutronics::updateScalarFluxes()
-{
-    forAll(flux_, energyI)
-    {
-        updateScalarFlux(energyI);
-    }
-
-    updateOneGroupFlux();
-}
-
-
 void Foam::solvers::SNNeutronics::updateScalarFlux(const label energyI)
 {
     const scalarField& weights = quadrature_.weights();
@@ -108,6 +97,33 @@ void Foam::solvers::SNNeutronics::updateFacePhis()
 }
 
 
+void Foam::solvers::SNNeutronics::readControls
+(
+    const dictionary& neutronTransport
+)
+{
+    // Log line of the former XS set-up, kept until the log text changes
+    Info<< "Set XS fields... Done" << endl;
+
+    aitkenAccelerationEigenvalue_ =
+        neutronTransport.getOrDefault("aitkenAccelerationEigenvalue", false);
+
+    innToOutTolerance_ =
+        neutronTransport.getOrDefault<scalar>("innToOutTolerance", 0.01);
+
+    maxInnerIter_ = neutronTransport.getOrDefault<label>("maxInnerIter", 3);
+}
+
+
+void Foam::solvers::SNNeutronics::updateFluxes()
+{
+    forAll(flux_, energyI)
+    {
+        updateScalarFlux(energyI);
+    }
+}
+
+
 void Foam::solvers::SNNeutronics::normalise(const scalar pTot)
 {
     forAll(flux_, energyI)
@@ -118,6 +134,29 @@ void Foam::solvers::SNNeutronics::normalise(const scalar pTot)
             angularFlux_[energyI][directionI] *= pTarget_ / pTot;
         }
     }
+}
+
+
+void Foam::solvers::SNNeutronics::beforeIterations()
+{
+    // keff extrapolated from those of the last calls, before the precursor
+    // solve that uses it
+    if (aitkenAccelerationEigenvalue_)
+    {
+        aitkenAccelerationEigenvalue();
+    }
+
+    // In eigenvalue mode, the scalar fluxes of the normalised angular
+    // fluxes: normalise() scales both, and the weighted sum of the scaled
+    // angular fluxes rounds differently from the scaled scalar flux
+    if (eigenvalueNeutronics_)
+    {
+        updateFluxes();
+    }
+
+    // Liquid-fuel transport, fission source, precursors and delayed source
+    // (SN reads no predictor flags, so no predictor runs)
+    spatialNeutronics::beforeIterations();
 }
 
 
@@ -193,7 +232,6 @@ void Foam::solvers::SNNeutronics::solveGroups(scalar& neutroResidual)
 
                 innerResidual = max(innerResidual, localResidual);
                 neutroResidual = max(neutroResidual, localResidual);
-                residual_ = max(residual_, localResidual);
             }
 
             updateScalarFlux(energyI);
@@ -207,6 +245,30 @@ void Foam::solvers::SNNeutronics::solveGroups(scalar& neutroResidual)
 
         scatteringSource_.clear();
     }
+
+    // In transient mode the fission source of the scalar fluxes of this
+    // iteration (those of the last inner sweep of each group), for the
+    // precursor solve that follows it (precursorsInIterations()); in
+    // eigenvalue mode it stays that of beforeIterations()
+    if (!eigenvalueNeutronics_)
+    {
+        updateFissionSource();
+    }
+}
+
+
+bool Foam::solvers::SNNeutronics::precursorsInIterations() const
+{
+    return !eigenvalueNeutronics_;
+}
+
+
+void Foam::solvers::SNNeutronics::printIterationStart
+(
+    const label neutroIter
+) const
+{
+    Info<< nl << "Neutron iteration no:  " << neutroIter << endl;
 }
 
 
@@ -409,132 +471,6 @@ Foam::solvers::SNNeutronics::SNNeutronics
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
-
-void Foam::solvers::SNNeutronics::correctPhysics()
-{
-    // Power at the start of the time step, for the time-step control (set
-    // by the first call of the step)
-    storeStepStartPower();
-
-    residual_ = 0;
-
-    Info<< "Solving neutronics" << endl;
-
-    // Correct XS fields
-    xs_.correct();
-
-    // Log line of the former XS set-up, kept until the log text changes
-    Info<< "Set XS fields... Done" << endl;
-
-    // Read solver parameters from fvSolution
-    const dictionary& neutronTransport =
-        mesh_.solutionDict().subDict("neutronTransport");
-
-    aitkenAccelerationEigenvalue_ =
-        neutronTransport.getOrDefault("aitkenAccelerationEigenvalue", false);
-
-    neutronIterationResidual_ =
-        neutronTransport.getOrDefault<scalar>
-        (
-            "neutronIterationResidual",
-            0.00001
-        );
-
-    maxNeutronIterations_ =
-        neutronTransport.getOrDefault<label>("maxNeutronIterations", 10);
-
-    innToOutTolerance_ =
-        neutronTransport.getOrDefault<scalar>("innToOutTolerance", 0.01);
-
-    maxInnerIter_ = neutronTransport.getOrDefault<label>("maxInnerIter", 3);
-
-    if (aitkenAccelerationEigenvalue_)
-    {
-        aitkenAccelerationEigenvalue();
-    }
-
-    // Update mapped fields
-    updateLiquidFuelTransport();
-
-    // Fluxes of the last call, in eigenvalue mode normalised to the target
-    // power on the current cross sections and cell volumes, so that
-    // updateKeff() takes the ratio of two powers on one operator (at the
-    // first call of a run, the initial fluxes)
-    updateScalarFluxes();
-
-    if (eigenvalueNeutronics_)
-    {
-        normalise(power());
-    }
-    updateScalarFluxes();
-
-    // Precursors with these fluxes: the delayed source of the first outer
-    // iteration
-    updateFissionSource();
-    updatePrecursors();
-
-    label neutroIter = 0;
-
-    scalar neutroResidual = 0.0;
-
-    do
-    {
-        Info<< nl << "Neutron iteration no:  " << neutroIter << endl;
-
-        solveGroups(neutroResidual);
-
-        // In transient mode the precursors and the delayed source follow
-        // the scalar fluxes of each outer iteration (those of the last
-        // inner sweep of each group), so that the converged iterate
-        // satisfies the precursor equations with the fission source of the
-        // end of the time step. Eigenvalue mode does one outer iteration
-        // per call and keeps the precursors of the start of the call
-        if (!eigenvalueNeutronics_)
-        {
-            updateFissionSource();
-            updatePrecursors();
-        }
-
-        neutroIter++;
-
-        printIterationResidual(neutroIter, neutroResidual);
-    }
-    while
-    (
-        (neutroResidual > neutronIterationResidual_) &&
-        (neutroIter < maxNeutronIterations_) &&
-        !eigenvalueNeutronics_
-    );
-
-    updateScalarFluxes();
-
-    const scalar pTot = updatePowerDensities();
-
-    // The log line gives the power before the normalisation
-    printFinalResidual(neutroIter, neutroResidual, pTot);
-
-    warnIterationLimit(neutroIter, neutroResidual);
-
-    if (eigenvalueNeutronics_)
-    {
-        updateKeff(pTot);
-
-        // Fluxes and power densities normalised to the target power, which
-        // is then the power of the written fields and of reactorState
-        normalise(pTot);
-        normalisePowerDensities(pTot);
-
-        writePower(pTarget_);
-    }
-    else
-    {
-        // Output the integrated power in reactor state
-        writePower(pTot);
-    }
-
-    residual_ = max(residual_, neutroResidual);
-}
-
 
 void Foam::solvers::SNNeutronics::deformMesh()
 {

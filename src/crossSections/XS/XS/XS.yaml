@@ -109,7 +109,7 @@ options:
     type: Scalar
     required: false
     default: 1
-    description: Schmidt number for diffusion of precursors (neutronicsProperties)
+    description: Molecular Schmidt number of the liquid-fuel precursor diffusivity nut/ScNoTurbulent + mu/(rhoCool*ScNo) of the spatial solvers (neutronicsProperties); with 1 the molecular term equals the kinematic viscosity, a physical value for a molten salt is about 1000
   - key: polyharmonicSplineMode
     type: Label
     required: false
@@ -218,7 +218,7 @@ usage:
 
       // doNotParametrize        ();
 
-      // ScNo                    1;  // Schmidt number for diffusion of precursors
+      // ScNo                    1;  // molecular Schmidt number of the precursor diffusivity
   - comment: |-
       The basic structure of a ``nuclearData`` file (entries at the top level
       of the file) is as follows:

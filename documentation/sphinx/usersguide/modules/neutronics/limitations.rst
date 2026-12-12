@@ -36,12 +36,6 @@ Model limits
 * External source: diffusion and point kinetics (solid and liquid fuel)
   only; SP3, SN and adjoint ignore it with a warning, and diffusion stops
   with an error in eigenvalue mode.
-* Liquid fuel: the spatial solvers and point kinetics use different forms of
-  the precursor transport equation. The spatial form has no continuity
-  correction, interpolates the face flux from the mapped velocity, and its
-  diffusion term has no fuel fraction on the faces (in the 2D_MSFR heat
-  exchanger, :math:`\alpha = 0.4`, its diffusivity is 2.5 times that of the
-  point-kinetics form). The effect on results has not been quantified.
 * Point kinetics: the flux shape is fixed (amplitude only); the feedback
   averages use the flux squared instead of the product of flux and
   importance; the GEM level correlation is that of FFTF; one implicit Euler
@@ -128,20 +122,6 @@ Known defects of the present code
   gradient, is negative where :math:`\gamma d/D > 1` (coarse boundary
   cells). ``faceConsistent true`` imposes it at the face (error second
   order; :ref:`boundary conditions <userguide_neutronics_initialAndBC>`).
-* A run started from a written time does not use the written face values:
-  the condition recomputes them when the fields are read, before the solver
-  sets ``Dalbedo`` and ``fluxStarAlbedo`` (1 m and 0 at that point). With
-  the condition on both SP3 moments, each of which takes the face value of
-  the other, the first iteration then starts from other face values than the
-  uninterrupted run. In a slab of 30 cells (:math:`\gamma` 0.5), a converged
-  eigenvalue run restarted from its written time has :math:`k_\mathrm{eff}`
-  -42.7, -11.1 and -1.9 pcm from the uninterrupted run at the first three
-  iterations (-36.5 pcm at the first with ``faceConsistent true``), at most
-  1.1 pcm from the fourth on and 0.003 pcm after 20. Diffusion, and SP3 with
-  the condition on the zeroth moment only, restart without a difference. A
-  transient started from a written time uses the recomputed face values in
-  the integral predictor and the first inner iteration of its first time
-  step.
 
 **Adjoint**
 

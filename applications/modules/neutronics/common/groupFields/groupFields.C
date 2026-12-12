@@ -94,4 +94,21 @@ void Foam::neutronicsModels::createGroupFields
 }
 
 
+void Foam::neutronicsModels::evaluateAlbedoPatches(volScalarField& field)
+{
+    // "albedoSP3" is the type name of albedoSP3FvPatchField
+    // (src/fvPatchFields), a library that the module does not link. The
+    // other patches keep the values they have when read
+    volScalarField::Boundary& bf = field.boundaryFieldRef(false);
+
+    forAll(bf, patchi)
+    {
+        if (bf[patchi].type() == "albedoSP3")
+        {
+            bf[patchi].evaluate(Pstream::commsTypes::blocking);
+        }
+    }
+}
+
+
 // ************************************************************************* //

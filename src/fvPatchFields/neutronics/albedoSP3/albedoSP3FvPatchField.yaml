@@ -52,6 +52,19 @@ options:
     required: false
     default: '0.5'
     description: Defined as (1-alpha)/(1+alpha)/2, alpha being the albedo coefficient (0.5 vacuum, 0 reflection)
+  - key: value
+    type: scalarField
+    required: true
+    default:
+    description: |-
+      Face values when the field is read. A run started from a written time
+      continues with the written face values (in SP3 the condition of each
+      moment uses the face values of the other). The neutronics solvers
+      compute the face values of defaultFlux and defaultFlux2 from their
+      internal values when they read them. Earlier versions recomputed the
+      face values of every field when it was read, so that SP3 with the
+      condition on both moments changed at the first iteration after a
+      restart.
 
 usage:
   - comment: |-

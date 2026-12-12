@@ -74,12 +74,11 @@ Description
     (with a warning); the largest initial residual of the iterations is
     the residual of the solver in the coupling loops.
 
-    The face flux is the alphaPhi of the fluid region (fluidRegionName of
-    nuclearData, else of neutronicsProperties), copied face by face, when
-    the fluid mesh is identical to this mesh on every processor (cells,
-    faces, patches, cell centres), else the flux of U alpha; the choice is
-    made at the first solve (selectFluxPath()). A patch empty in one
-    region only gets no fuel flux in the copy.
+    The face flux phi, the diffusivity and the continuity coefficient are
+    those of liquidFuelTransport (updatePrecursorFlux(), faceDiffusivity(),
+    continuityCoeff()), shared with the spatial solvers: the alphaPhi of
+    the fluid region, copied face by face where the meshes are identical,
+    else the flux of U alpha.
 
 \mainauthor
     Stefan Radman <stefanradman92@gmail.com; stefan.radman@epfl.ch;>;
@@ -131,13 +130,13 @@ class liquidFuelPointKinetics
         //- Mesh of the neutronics region
         const fvMesh& mesh_;
 
-        //- Fluid region whose alphaPhi gives the precursor face flux
-        //  (fluidRegionName of nuclearData, else of neutronicsProperties,
-        //  default fluidRegion)
-        const word fluidRegionName_;
-
-        //- Schmidt number [-] (neutronicsProperties ScNo, default 1)
+        //- Molecular Schmidt number [-] (neutronicsProperties ScNo,
+        //  default 1)
         const scalar ScNo_;
+
+        //- Turbulent Schmidt number [-] (neutronicsProperties
+        //  ScNoTurbulent, default 1)
+        const scalar ScNoTurbulent_;
 
         //- Flag to initialize the concentration of precursors to their
         //  equilibrium value at the beginning of the simulation
@@ -163,13 +162,6 @@ class liquidFuelPointKinetics
         //- True once solveTransient() has warned that the iterations
         //  stopped at maxNeutronIterations
         bool iterationLimitWarned_;
-
-        //- True once selectFluxPath() has chosen the precursor face flux
-        bool fluxPathSelected_;
-
-        //- True when the precursor face flux is the fluid alphaPhi, copied
-        //  face by face (identical meshes on every processor)
-        bool copyAlphaPhi_;
 
         //- Cells of the fuel zones (fuelZones; all cells without zones),
         //  where the precursors are produced: "pointKinetics.isFuel_" [-],
@@ -219,35 +211,8 @@ class liquidFuelPointKinetics
             const prkeIntegrator& prke
         ) const;
 
-        //- Diffusivity [m2/s] of the precursor equations on the faces,
-        //  the same for all groups: interpolate(alpha)*interpolate(D)
-        static tmp<surfaceScalarField> faceDiffusivity
-        (
-            const liquidFuelTransport& transport
-        );
-
         //- Precursor power of group precI weighted by the flux shape [W]
         scalar weightedPrecursor(const label precI) const;
-
-        //- Difference between fluidMesh and this mesh on this processor,
-        //  empty when they are identical: the same cells, internal faces
-        //  with the same owner and neighbour, boundary patches with the
-        //  same names and face cells (of any types), and cell centres
-        //  within 1e-6 of the cube root of the cell volume
-        string meshDifference(const fvMesh& fluidMesh) const;
-
-        //- Choose, once per run and the same on every processor, the
-        //  precursor face flux: the fluid alphaPhi when the fluid region
-        //  has it and its mesh is identical to this mesh on every
-        //  processor, else the flux of U*alpha; log the choice and the
-        //  patches empty in one region only
-        void selectFluxPath();
-
-        //- Update the precursor face flux phi of the liquid-fuel fields:
-        //  the fluid alphaPhi copied face by face (zero on the patches
-        //  empty in one region only), or the flux of U*alpha
-        //  (selectFluxPath())
-        void updatePrecursorFlux(liquidFuelTransport& transport);
 
 
 public:
@@ -255,15 +220,14 @@ public:
     // Constructors
 
         //- Construct from the mesh, nuclearData, neutronicsProperties, the
-        //  fluid region of the precursor flux, the one-group flux (initial
-        //  flux shape), the precursor field template defaultPrec and the
-        //  number of delayed groups; prints the liquid-fuel options
+        //  one-group flux (initial flux shape), the precursor field
+        //  template defaultPrec and the number of delayed groups; prints
+        //  the liquid-fuel options
         liquidFuelPointKinetics
         (
             const fvMesh& mesh,
             const dictionary& nuclearData,
             const dictionary& neutronicsProperties,
-            const word& fluidRegionName,
             const volScalarField& oneGroupFlux,
             const volScalarField& defaultPrec,
             const label nDelayedGroups
@@ -292,6 +256,7 @@ public:
 
         //- Precursor diffusivity, with the coolant density rhoCool
         //  [kg/m3], and precursor face flux of transport
+        //  (liquidFuelTransport::updatePrecursorFlux())
         void updateTransport
         (
             liquidFuelTransport& transport,

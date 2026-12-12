@@ -35,7 +35,8 @@ Input files
      - Entries read by ``pointKinetics``
    * - ``constant/<region>/neutronicsProperties``
      - ``eigenvalueNeutronics`` (must be ``false``), ``liquidFuel``,
-       ``externalSourceNeutronics``, ``initPrecursorsLiquidFuel``, ``ScNo``;
+       ``externalSourceNeutronics``, ``initPrecursorsLiquidFuel``, ``ScNo``,
+       ``ScNoTurbulent``;
        ``fastNeutrons`` for the flat feedback keywords; ``fluidRegionName``
        when *nuclearData* has none
        (:ref:`page <userguide_neutronics_neutronicsProperties>`)
@@ -640,10 +641,12 @@ Liquid fuel
 
 With ``liquidFuel true`` the precursors are transported with the fuel. The
 solver reads the mapped fields ``U`` [m/s], ``alpha`` (fuel volume fraction),
-``alphat`` [kg/(m s)] and ``rhoCool`` [kg/m\ :sup:`3`], and the fluid face flux
+``nut`` [m\ :sup:`2`/s] and ``rhoCool`` [kg/m\ :sup:`3`], and the fluid face flux
 ``alphaPhi``. For each group :math:`k` it solves for the precursor power density
 per unit fuel volume :math:`\tilde{C}_k` [W/m\ :sup:`3`] (field
-``precPKStar<k>``; ``precPK<k>`` :math:`= \alpha \tilde{C}_k`):
+``precPKStar<k>``; ``precPK<k>`` :math:`= \alpha \tilde{C}_k`), with the
+operator, face flux and diffusivity that the spatial solvers use for the
+precursor densities (:ref:`userguide_neutronics_formulation`):
 
 .. math::
 
@@ -680,14 +683,20 @@ per unit fuel volume :math:`\tilde{C}_k` [W/m\ :sup:`3`] (field
   is zero for a conservative flux and removes the spurious source of a
   non-conservative one; it also removes any dilution by thermal expansion of
   the fuel.
-* :math:`D_C = (\alpha_t + \mu/\mathrm{Sc})/\rho_\mathrm{cool}` [m\ :sup:`2`/s],
-  with :math:`\alpha_t` the field ``alphat``, :math:`\mu` the field ``mu``
-  [kg/(m s)] and :math:`\mathrm{Sc}` = ``ScNo`` (*neutronicsProperties*,
-  default 1). ``mu`` is mapped from the fluid region when the mappings of
-  ``regionsDict`` list it, as in both liquid-fuel tutorials; otherwise it is
-  the value of ``mu`` in *nuclearData* (default 0). The subscript :math:`f`
-  denotes the linear interpolation to the faces, so precursors diffuse only
-  through the fuel.
+* :math:`D_C = \nu_t/\mathrm{Sc}_t + \mu/(\rho_\mathrm{cool}\,\mathrm{Sc})`
+  [m\ :sup:`2`/s], with :math:`\nu_t` the field ``nut`` [m\ :sup:`2`/s],
+  :math:`\mu` the field ``mu`` [kg/(m s)], :math:`\mathrm{Sc}_t` =
+  ``ScNoTurbulent`` and :math:`\mathrm{Sc}` = ``ScNo`` (*neutronicsProperties*,
+  default 1 each), as in the spatial solvers
+  (:ref:`userguide_neutronics_formulation`). ``nut`` is the turbulent
+  kinematic viscosity of the fluid region when the mappings of
+  ``regionsDict`` list it (``1D_MSR_pointKinetics``), else 0 (the laminar
+  ``1D_thermalMSR_pointKinetics``); a mapping into ``alphat``, the field of
+  earlier versions, stops the run at start-up. ``mu`` is mapped from the fluid
+  region when the mappings of ``regionsDict`` list it, as in both liquid-fuel
+  tutorials; otherwise it is the value of ``mu`` in *nuclearData* (default 0).
+  The subscript :math:`f` denotes the linear interpolation to the faces, so
+  precursors diffuse only through the fuel.
 * :math:`\psi`: the flux shape ``initOneGroupFlux`` (the ``oneGroupFlux`` at
   the start of the transient) divided by its volume integral [1/m\ :sup:`3`].
 * :math:`m_\mathrm{fuel}`: mask of the zones listed in ``fuelZones`` (all cells

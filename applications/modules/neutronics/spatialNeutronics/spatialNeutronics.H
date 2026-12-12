@@ -72,7 +72,9 @@ Description
       eigenvalue mode keff from the total and target powers, fluxes and
       power densities normalised to the target power, discontinuity
       factors adjusted and the target power in reactorState; in transient
-      mode the total power in reactorState; one-group flux.
+      mode the total power in reactorState; one-group flux (SN: of the
+      fluxes before the eigenvalue normalisation,
+      oneGroupFluxBeforeNormalisation()).
 
     Fields, registered on the mesh of the neutronics region (name prefix
     "adjoint" for the adjoint solver: adjointDefaultFlux, adjointFlux<g>,
@@ -91,11 +93,13 @@ Description
     exist. Each solver creates only the fields it uses (fieldOptions). The
     precursor fields belong to delayedNeutronPrecursors.
 
-    SNNeutronics uses the fields and the source updates of this class but
-    keeps a correctPhysics() of its own: it normalises the fluxes in
-    eigenvalue mode as this sequence does, before the precursor solve that
-    precedes the iterations, and its iterations solve the precursors only
-    in transient mode.
+    All four solvers (diffusion, SP3, SN, adjoint) use this sequence. SN
+    replaces the steps that depend on its unknowns: scalar fluxes from the
+    angular fluxes (updateFluxes()), the keff Aitken extrapolation and the
+    scalar fluxes of the normalised angular fluxes before the precursor
+    solve (beforeIterations()), no group operators and no discontinuity
+    factors, precursors in the iterations in transient mode only
+    (precursorsInIterations()), and its log lines.
 
 \mainauthor
     Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>,
@@ -300,6 +304,10 @@ protected:
         //  10), read at every call
         label maxNeutronIterations_;
 
+        //- Turbulent Schmidt number of the liquid-fuel precursor
+        //  diffusivity (ScNoTurbulent of neutronicsProperties, default 1)
+        const scalar ScNoTurbulent_;
+
         //- Whether warnIterationLimit() has printed its warning (once per
         //  run)
         bool iterationLimitWarned_ = false;
@@ -382,8 +390,10 @@ protected:
             const bool transpose = false
         );
 
-        //- With liquid fuel: precursor face flux and diffusivity of the
-        //  liquid-fuel fields (Schmidt number ScNo of the cross sections)
+        //- With liquid fuel: precursor face flux (the fluid alphaPhi where
+        //  the meshes are identical, else the flux of U*alpha; chosen at
+        //  the first call) and diffusivity of the liquid-fuel fields
+        //  (Schmidt number ScNo of the cross sections, ScNoTurbulent)
         void updateLiquidFuelTransport();
 
         //- Read integralPredictor, implicitPredictor and aitkenAcceleration
@@ -432,9 +442,7 @@ protected:
         //- First part of correctPhysics(), before the fluxes change: power
         //  at the start of the time step (time-step control; first call of
         //  the step), residual reset, log line "Solving neutronics", XS
-        //  update and the controls of fvSolution neutronTransport. SN has a
-        //  correctPhysics() of its own that calls neither this nor
-        //  solveCorrection()
+        //  update and the controls of fvSolution neutronTransport
         void prepareCorrection();
 
         //- Second part of correctPhysics(): fluxes, inner iterations, power
@@ -514,6 +522,9 @@ protected:
             //  is the one of the iteration, overrides it
             virtual bool precursorsInIterations() const;
 
+            //- Log line before an inner iteration
+            virtual void printIterationStart(const label neutroIter) const;
+
             //- Log line after an inner iteration
             virtual void printIterationResidual
             (
@@ -549,6 +560,14 @@ protected:
             //  eigenvalue mode, the total power of the call in transient
             //  mode
             virtual void writePower(const scalar pTot);
+
+            //- Whether the one-group flux of a call is the sum of the fluxes
+            //  before the eigenvalue normalisation (SN) instead of after it.
+            //  The two are equal in transient mode
+            virtual bool oneGroupFluxBeforeNormalisation() const
+            {
+                return false;
+            }
 
             //- Last step of a call; nothing by default
             virtual void endOfStep()

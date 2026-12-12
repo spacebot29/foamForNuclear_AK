@@ -204,9 +204,10 @@ restarted before convergence therefore continues the uninterrupted run
 (3D_SmallESFR restarted after 5 of 15 iterations, with the mesh of the restart
 time deleted as described in :ref:`userguide_neutronics_coupling`: ``keff``
 within 0.005 pcm of the uninterrupted run with diffusion and 0.0002 pcm with
-SN). SP3 with ``albedoSP3`` on both moments does not: its first iteration
-after a restart starts from recomputed face values (-42.7 pcm in a 30-cell
-slab; :ref:`userguide_neutronics_limitations`). Earlier versions scaled the fluxes on the current cross sections and
+SN; a 30-cell slab in SP3 with ``albedoSP3`` on both moments restarts with the
+same ``keff`` in every digit, where earlier versions, which recomputed the
+written face values of the condition, gave -42.7 pcm at the first iteration).
+Earlier versions scaled the fluxes on the current cross sections and
 volumes only at the first iteration of a run, so that before convergence
 ``keff`` also contained the change of the power of the previous fluxes between
 two iterations: in 3D_SmallESFR up to 136 pcm lower with diffusion and 357 pcm

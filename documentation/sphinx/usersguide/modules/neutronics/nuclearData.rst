@@ -78,6 +78,10 @@ Structure
   error.
 * A top-level ``zones`` list (format of old versions) stops the run with a
   message showing the ``states`` format.
+* ``fluidRegionName`` (optional, liquid fuel): the fluid region whose
+  ``alphaPhi`` gives the precursor face flux; without it the entry of
+  *neutronicsProperties* is used, else ``fluidRegion``
+  (:ref:`userguide_neutronics_formulation`).
 
 **Cell zones.** Every cellZone of the neutronics mesh must appear in the
 reference state; otherwise the run stops with

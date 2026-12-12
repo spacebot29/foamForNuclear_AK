@@ -9,15 +9,29 @@ description: |-
 
   for solid fuel, with $e = 1$ in eigenvalue mode and 0 otherwise. With
   liquid fuel (``liquidFuel`` true in ``neutronicsProperties``) the
-  equation is solved for $C^*_k$ (``precStar<k>``) with the convection
-  and diffusion of the fuel, and ``prec<k>`` $= \alpha C^*_k$; the
-  convection term uses the ``fvSchemes`` entry ``div(phi_,precStar_)``.
+  equation is solved for $C^*_k$ (``precStar<k>``), with
+  ``prec<k>`` $= \alpha C^*_k$, in the form of point kinetics:
+
+  $$(1 - e) \left[\frac{\partial (\alpha C^*_k)}{\partial t}
+  - C^*_k \frac{\partial \alpha}{\partial t}\right]
+  + \lambda_k \alpha C^*_k + \nabla \cdot (\phi C^*_k)
+  - C^*_k \nabla \cdot \phi
+  - \nabla \cdot (\alpha_f D_{prec,f} \nabla C^*_k)
+  = \frac{\beta_k}{k_{eff}} F$$
+
+  with the fuel volume fraction $\alpha$, the face flux $\phi$ and the
+  precursor diffusivity $D_{prec}$ of the liquid-fuel fields; the terms in
+  $C^*_k$ times the time derivative of $\alpha$ and the divergence of
+  $\phi$ are the continuity correction. The convection term uses the
+  ``fvSchemes`` entry ``div(phi_,precStar_)``.
   The adjoint diffusion solver uses the fields ``adjointDefaultPrec``,
   ``adjointPrecStar<k>`` and ``adjointPrec<k>`` and the adjoint equations,
   with the source $\lambda_k A_D$, where $A_D$ is the sum over the energy
   groups of the delayed neutron spectrum times the adjoint flux; with
-  liquid fuel their convection term uses the face flux $-\phi$ and the
-  ``fvSchemes`` entry ``div(-phi,adjointPrecStar<k>)``.
+  liquid fuel their convection term uses the face flux $-\phi$, without
+  continuity correction (the adjoint of the corrected forward convection),
+  and the ``fvSchemes`` entry ``div(-phi,adjointPrecStar<k>)``; the
+  diffusion term is that of the forward equation.
   Internal class, not selected by the user; it has no keywords of its
   own.
 

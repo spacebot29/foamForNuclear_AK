@@ -52,12 +52,16 @@ Description
     key built from the field names, div(<phi>,<C>). The diffusivity is a
     volScalarField or a surfaceScalarField.
 
-    The callers build each coefficient with the expression of the code
-    they replace, so that the names of the temporaries, and with them the
-    scheme keys ddt(<ddtCoeff>,<C>) and laplacian(<diffusivity>,<C>), stay
-    as they were. The terms are added to the first one in the order of the
-    single expression they replace (left to right), which performs the
-    same floating-point operations.
+    All liquid-fuel precursor equations use it with the same form
+    (forward: delayedNeutronPrecursors::correct() of the spatial solvers,
+    liquidFuelPointKinetics of point kinetics): ddtCoeff alpha in a
+    transient (none in eigenvalue mode and in the steady and pseudo-time
+    solves), decayCoeff lambda alpha (plus alpha over the pseudo time step),
+    the face flux phi, continuityCoeff and the face diffusivity
+    interpolate(alpha)*interpolate(D) of liquidFuelTransport. The adjoint
+    (delayedNeutronPrecursors::correctAdjoint()) passes -phi and no
+    continuity coefficient. The terms are added to the first one in the
+    order above.
 
 \mainauthor
     Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>,

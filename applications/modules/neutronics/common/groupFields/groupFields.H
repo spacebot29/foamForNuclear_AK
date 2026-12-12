@@ -43,7 +43,8 @@ Description
     solvers and their precursor class: one field per energy group or
     precursor group, named <familyName><i>, read if present and copied from
     a template field otherwise, and the names of the adjoint fields, which
-    carry the prefix "adjoint" (adjointFlux<g>, adjointDefaultPrec, ...).
+    carry the prefix "adjoint" (adjointFlux<g>, adjointDefaultPrec, ...);
+    the evaluation of the albedoSP3 patches of the default flux fields.
 
 \mainauthor
     Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>,
@@ -87,6 +88,13 @@ void createGroupFields
     const volScalarField& templ,
     const IOobject::writeOption writeOpt = IOobject::AUTO_WRITE
 );
+
+//- Evaluate the albedoSP3 patches of a default field (defaultFlux,
+//  defaultFlux2) right after it is read. The condition keeps the face
+//  values of its value entry; those of the default fields, which only
+//  initialise the group fields, are computed from the internal values with
+//  Dalbedo and fluxStarAlbedo as created (1 m and 0), as before
+void evaluateAlbedoPatches(volScalarField& field);
 
 } // End namespace neutronicsModels
 } // End namespace Foam

@@ -2,18 +2,36 @@ description: |-
   Liquid-fuel fields of the neutronics solvers (diffusion, SP3, SN, adjoint
   diffusion, point kinetics), created when ``liquidFuel`` is true in
   ``neutronicsProperties``: the fuel velocity ``U``, volume fraction
-  ``alpha``, thermal diffusivity ``alphat`` and viscosity ``mu``, mapped
-  from the fluid region (``mappings`` of ``regionsDict``), and the
-  precursor face flux ``phi`` and diffusivity ``diffCoeffPrec`` derived
-  from them:
+  ``alpha``, turbulent kinematic viscosity ``nut`` and dynamic viscosity
+  ``mu``, mapped from the fluid region (``mappings`` of ``regionsDict``),
+  the precursor face flux ``phi`` and diffusivity ``diffCoeffPrec``, and the
+  coefficients of the precursor equation shared by all solvers:
 
-  $$\phi = \left(\vec{U} \alpha\right)_f \cdot \vec{S}_f , \qquad
-  D_{prec} = \frac{\alpha_t + \mu / Sc}{\rho_{cool}}$$
+  $$D_{prec} = \frac{\nu_t}{Sc_t} + \frac{\mu}{\rho_{cool} \, Sc} , \qquad
+  (\alpha D_{prec})_f = \alpha_f \, D_{prec,f} , \qquad
+  c = \frac{\partial \alpha}{\partial t} + \nabla \cdot \phi$$
 
-  where $Sc$ is the Schmidt number (``ScNo``) and $\rho_{cool}$ the mapped
-  coolant density. ``U`` is read if present and written; point kinetics
-  also writes ``alpha`` and reads ``alphat`` if present and writes it, and
-  takes the initial ``mu`` from the ``mu`` entry of ``nuclearData``.
+  where $\nu_t$ is ``nut`` [m2/s] (0 when no mapping fills it, as for a
+  laminar fluid), $Sc_t$ and $Sc$ the turbulent and molecular Schmidt
+  numbers (``ScNoTurbulent`` and ``ScNo`` of ``neutronicsProperties``,
+  default 1 each; with ``ScNo`` 1 the molecular term equals the kinematic
+  viscosity, a physical molecular Schmidt number for a molten salt is about
+  1000), $\rho_{cool}$ the mapped coolant density, $(\alpha D_{prec})_f$ the face diffusivity and $c$ the
+  coefficient of the continuity correction (without the time derivative in
+  eigenvalue mode and in the steady solves). ``phi`` is the ``alphaPhi`` of
+  the fluid region (``fluidRegionName`` of ``nuclearData``, else of
+  ``neutronicsProperties``, default ``fluidRegion``), copied face by face
+  when the fluid mesh is identical to the neutronics mesh on every
+  processor (cells, faces, patches, cell centres), else the flux of
+  $\vec{U} \alpha$; the choice is made at the first solve and logged once
+  (``updatePrecursorFlux: ...``). A patch empty in one region only gets no
+  fuel flux in the copy. ``U`` is read if present and written; point
+  kinetics also writes ``alpha`` and reads ``nut`` if present and writes
+  it, and takes the initial ``mu`` from the ``mu`` entry of
+  ``nuclearData``. A mapping of ``regionsDict`` into ``alphat`` (the
+  diffusivity field of earlier versions, into which the tutorials mapped
+  the laminar thermal diffusivity ``thermo:alpha`` of the fluid) stops the
+  construction with an error that explains the change.
   Internal class, not selected by the user; it has no keywords of its own.
 
 options: []

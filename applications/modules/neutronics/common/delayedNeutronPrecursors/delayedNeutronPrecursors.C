@@ -97,34 +97,52 @@ void Foam::neutronicsModels::delayedNeutronPrecursors::correct
     const PtrList<volScalarField>& Beta = xs_.Beta();
     const PtrList<volScalarField>& lambda = xs_.lambda();
 
-    forAll(prec_, precI)
+    if (transport_)
     {
-        if (transport_)
-        {
-            const volScalarField& alpha = transport_->alpha();
-            const surfaceScalarField& phi = transport_->phi();
-            const volScalarField& diffCoeffPrec =
-                transport_->diffCoeffPrec();
+        const volScalarField& alpha = transport_->alpha();
+        const surfaceScalarField& phi = transport_->phi();
 
+        // Terms that are the same for all groups: continuity coefficient
+        // (with ddt(alpha) in transient mode) and face diffusivity. In
+        // eigenvalue mode the equation has no time derivative
+        const bool transient = (timeFactor_ != 0);
+        const tmp<volScalarField> tcontinuity
+        (
+            transport_->continuityCoeff(transient)
+        );
+        const tmp<surfaceScalarField> tdiffusivity
+        (
+            transport_->faceDiffusivity()
+        );
+        const tmp<volScalarField> tddtCoeff
+        (
+            transient ? tmp<volScalarField>(alpha) : tmp<volScalarField>()
+        );
+
+        forAll(prec_, precI)
+        {
             fvScalarMatrix precEq
             (
                 precursorTransportEqn
                 (
                     precStar_[precI],
-                    alpha*timeFactor_,
+                    tddtCoeff,
                     lambda[precI]*alpha,
                     fissionSource/keff*Beta[precI],
                     phi,
                     "div(phi_,precStar_)",
-                    tmp<volScalarField>(),
-                    tmp<volScalarField>(diffCoeffPrec)
+                    tmp<volScalarField>(tcontinuity()),
+                    tmp<surfaceScalarField>(tdiffusivity())
                 )
             );
             precEq.solve();
             prec_[precI] = precStar_[precI] * alpha; // Precs per total volume
             prec_[precI].correctBoundaryConditions();
         }
-        else
+    }
+    else
+    {
+        forAll(prec_, precI)
         {
             fvScalarMatrix precEq
             (
@@ -145,15 +163,26 @@ void Foam::neutronicsModels::delayedNeutronPrecursors::correctAdjoint
 {
     const PtrList<volScalarField>& lambda = xs_.lambda();
 
-    forAll(prec_, precI)
+    if (transport_)
     {
-        if (transport_)
-        {
-            const volScalarField& alpha = transport_->alpha();
-            const surfaceScalarField& phi = transport_->phi();
-            const volScalarField& diffCoeffPrec =
-                transport_->diffCoeffPrec();
+        const volScalarField& alpha = transport_->alpha();
+        const surfaceScalarField& phi = transport_->phi();
 
+        // Face diffusivity alpha D, the same for all groups. The convection
+        // with -phi has no continuity correction: it is the adjoint of the
+        // corrected forward convection div(phi C) - C div(phi)
+        const bool transient = (timeFactor_ != 0);
+        const tmp<surfaceScalarField> tdiffusivity
+        (
+            transport_->faceDiffusivity()
+        );
+        const tmp<volScalarField> tddtCoeff
+        (
+            transient ? tmp<volScalarField>(alpha) : tmp<volScalarField>()
+        );
+
+        forAll(prec_, precI)
+        {
             // Convection with -phi; the empty scheme name selects the
             // fvSchemes entry div(-phi,<name of precStar>)
             fvScalarMatrix precEq
@@ -161,20 +190,23 @@ void Foam::neutronicsModels::delayedNeutronPrecursors::correctAdjoint
                 precursorTransportEqn
                 (
                     precStar_[precI],
-                    alpha*timeFactor_,
+                    tddtCoeff,
                     lambda[precI]*alpha,
                     chiDelayedFlux*lambda[precI],
                     -phi,
                     word::null,
                     tmp<volScalarField>(),
-                    tmp<volScalarField>(diffCoeffPrec)
+                    tmp<surfaceScalarField>(tdiffusivity())
                 )
             );
             precEq.solve();
             prec_[precI] = precStar_[precI]*alpha; // Per total volume
             prec_[precI].correctBoundaryConditions();
         }
-        else
+    }
+    else
+    {
+        forAll(prec_, precI)
         {
             fvScalarMatrix precEq
             (

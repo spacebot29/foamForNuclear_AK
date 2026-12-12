@@ -58,18 +58,20 @@ Description
     sum of its angular fluxes, with the weights of SNQuadrature normalised
     to 1.
 
-    The solver keeps its own sequence in correctPhysics(): the precursor
-    equations are solved before the outer iterations, with the fluxes of
-    the last call (in eigenvalue mode normalised first to the target power
-    on the current cross sections and cell volumes, as in the other spatial
-    solvers), and in transient mode again after each outer iteration, with
-    its fluxes. In each outer iteration every group runs inner iterations
-    over all directions until their residual is below innToOutTolerance
-    times the outer residual or maxInnerIter iterations are done. In
-    transient mode the first call of the run whose outer iterations stop
-    at maxNeutronIterations with the residual above
-    neutronIterationResidual prints a warning (warnIterationLimit() of
-    spatialNeutronics).
+    The solver uses the solve sequence of spatialNeutronics, with its own
+    steps for the scalar fluxes, the keff Aitken extrapolation and its log
+    lines: the precursor equations are solved before the outer iterations,
+    with the fluxes of the last call (in eigenvalue mode normalised first to
+    the target power on the current cross sections and cell volumes, as in
+    the other spatial solvers), and in transient mode again after each outer
+    iteration, with its fluxes; the one-group flux is the sum of the scalar
+    fluxes before the eigenvalue normalisation. In each outer iteration
+    every group runs inner iterations over all directions until their
+    residual is below innToOutTolerance times the outer residual or
+    maxInnerIter iterations are done. In transient mode the first call of
+    the run whose outer iterations stop at maxNeutronIterations with the
+    residual above neutronIterationResidual prints a warning
+    (warnIterationLimit() of spatialNeutronics).
 
     With an entry for the region in meshDeformation of system/regionsDict,
     deformMesh() moves the mesh (deformMesh() of the base class solver) and
@@ -208,10 +210,6 @@ class SNNeutronics
         //  names of angularFluxName()
         void checkAngularFluxNames() const;
 
-        //- Scalar flux flux_ [1/m2/s] of every group as the weighted sum
-        //  of its angular fluxes, then the one-group flux oneGroupFlux_
-        void updateScalarFluxes();
-
         //- Scalar flux flux_ [1/m2/s] of group energyI as the weighted sum
         //  of its angular fluxes
         void updateScalarFlux(const label energyI);
@@ -220,37 +218,88 @@ class SNNeutronics
         //  from the face area vectors of the current mesh
         void updateFacePhis();
 
-        //- Scale flux_ and angularFlux_ by pTarget_/pTot, for the total
-        //  power pTot [W]
-        virtual void normalise(const scalar pTot) override;
-
-        //- One outer iteration: for each group, the scattering and fission
-        //  sources and the inner iterations, each solving the transport
-        //  equation of every direction with the in-group source of that
-        //  direction; neutroResidual is set to the largest initial
-        //  residual of the solves
-        virtual void solveGroups(scalar& neutroResidual) override;
-
-        //- Log line "neutroResidual (neutroIter: <n>): <r> after Aitken
-        //  no: <m>", with the number of keff extrapolations
-        virtual void printIterationResidual
-        (
-            const label neutroIter,
-            const scalar neutroResidual
-        ) const override;
-
-        //- Log line "Final neutroResidual at neutroIter no <n>: <r> -
-        //  pow:<P>"
-        virtual void printFinalResidual
-        (
-            const label neutroIter,
-            const scalar neutroResidual,
-            const scalar pTot
-        ) const override;
-
         //- Aitken extrapolation of keff_ from its values at three
         //  successive calls (SN/include/aitkenAccelerationEigenvalue.H)
         void aitkenAccelerationEigenvalue();
+
+        // Steps of the solve sequence of spatialNeutronics
+
+            //- Log line "Set XS fields... Done", then read
+            //  aitkenAccelerationEigenvalue, innToOutTolerance and
+            //  maxInnerIter of fvSolution neutronTransport
+            virtual void readControls
+            (
+                const dictionary& neutronTransport
+            ) override;
+
+            //- Scalar flux flux_ [1/m2/s] of every group as the weighted sum
+            //  of its angular fluxes
+            virtual void updateFluxes() override;
+
+            //- Scale flux_ and angularFlux_ by pTarget_/pTot, for the total
+            //  power pTot [W]
+            virtual void normalise(const scalar pTot) override;
+
+            //- keff Aitken extrapolation (aitkenAccelerationEigenvalue
+            //  true), in eigenvalue mode the scalar fluxes of the
+            //  normalised angular fluxes, then the steps of the base class:
+            //  liquid-fuel transport, fission source, precursors and
+            //  delayed source
+            virtual void beforeIterations() override;
+
+            //- Nothing: SN builds no group operators; solveGroups()
+            //  assembles the equation of each direction
+            virtual void assembleGroupMatrices() override
+            {}
+
+            //- One outer iteration: for each group, the scattering and
+            //  fission sources and the inner iterations, each solving the
+            //  transport equation of every direction with the in-group
+            //  source of that direction; then, in transient mode, the
+            //  fission source of the new scalar fluxes. neutroResidual is
+            //  set to the largest initial residual of the solves
+            virtual void solveGroups(scalar& neutroResidual) override;
+
+            //- Whether an outer iteration solves the precursors after the
+            //  group equations: in transient mode only. In eigenvalue mode
+            //  the precursors of beforeIterations() are kept, for solid
+            //  fuel too
+            virtual bool precursorsInIterations() const override;
+
+            //- Log line "Neutron iteration no:  <n>" after an empty line
+            virtual void printIterationStart
+            (
+                const label neutroIter
+            ) const override;
+
+            //- Log line "neutroResidual (neutroIter: <n>): <r> after Aitken
+            //  no: <m>", with the number of keff extrapolations
+            virtual void printIterationResidual
+            (
+                const label neutroIter,
+                const scalar neutroResidual
+            ) const override;
+
+            //- Log line "Final neutroResidual at neutroIter no <n>: <r> -
+            //  pow:<P>"
+            virtual void printFinalResidual
+            (
+                const label neutroIter,
+                const scalar neutroResidual,
+                const scalar pTot
+            ) const override;
+
+            //- Nothing: SN has no discontinuity factors
+            virtual void adjustDiscFactors() override
+            {}
+
+            //- True: the one-group flux of a call is the sum of the scalar
+            //  fluxes of the last outer iteration, before the eigenvalue
+            //  normalisation
+            virtual bool oneGroupFluxBeforeNormalisation() const override
+            {
+                return true;
+            }
 
 
 public:
@@ -276,12 +325,6 @@ public:
 
 
     // Member Functions
-
-        //- Solve the neutronics of one call: precursor equations, then
-        //  outer iterations over the group and direction transport
-        //  equations (in transient mode each followed by the precursor
-        //  equations), then power densities and, in eigenvalue mode, keff
-        virtual void correctPhysics() override;
 
         //- Move the mesh as the base class solver does (meshDeformation of
         //  system/regionsDict); once the mesh has moved, compute the face

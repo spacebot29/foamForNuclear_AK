@@ -148,17 +148,18 @@ value of their ``default*`` field, or the default value given.
      - m/s
      - liquid fuel
      - fuel velocity, mapped; default 0
-   * - ``alpha``, ``alphat``, ``mu``
-     - \-, kg/(m s), kg/(m s)
+   * - ``alpha``, ``nut``, ``mu``
+     - \-, m\ :sup:`2`/s, kg/(m s)
      - liquid fuel
-     - fuel volume fraction (default 1); diffusivity :math:`\alpha_t` of the
-       precursor diffusion coefficient (default 0; the liquid-fuel tutorials
-       map into it the fluid field ``thermo:alpha``, the laminar thermal
-       diffusivity :math:`\kappa/c_p` of the fluid thermophysical model);
-       dynamic viscosity (default 0; PK: the value of ``mu`` in
+     - fuel volume fraction (default 1); turbulent kinematic viscosity
+       :math:`\nu_t` of the precursor diffusion coefficient (default 0;
+       ``2D_MSFR`` and ``1D_MSR_pointKinetics`` map into it the fluid field
+       ``nut``, the laminar ``1D_thermalMSR_pointKinetics`` maps nothing; PK
+       writes it); dynamic viscosity (default 0; PK: the value of ``mu`` in
        *nuclearData*, replaced by the mapped field when ``regionsDict`` maps
        ``mu``). Mapped; the spatial solvers do not read them from the start
-       time
+       time. Earlier versions had a field ``alphat`` [kg/(m s)] in place of
+       ``nut``; a mapping into it stops the run at start-up
    * - ``<xsVariable>``
      - \-
      - spatial solvers
@@ -283,6 +284,16 @@ pcm in diffusion with 1500 cells).
      - ``true`` applies the condition with the face value instead of the
        value of the boundary cell; set it on both moments in SP3. Written to
        the time folders only when ``true``
+   * - ``value``
+     - required
+     - face values when the field is read: a run started from a written
+       time continues with the written face values (in SP3 the condition of
+       each moment uses the face values of the other). The face values of
+       ``defaultFlux`` and ``defaultFlux2`` are computed from their internal
+       values when they are read. Earlier versions recomputed the face
+       values of every field when it was read, so that SP3 with the
+       condition on both moments changed at the first iteration after a
+       restart
 
 .. code-block:: cpp
 
@@ -335,9 +346,3 @@ example ``zeroGradient`` at walls and outlets.
      current by about :math:`1 + \gamma\,d/D`. This effect decreases with
      the size of the boundary cells. Where :math:`\gamma\,d/D > 1` the face
      value is negative. ``faceConsistent true`` removes it.
-   * A run started from a written time recomputes the face values instead of
-     reading them. With the condition on both SP3 moments the first
-     iteration differs from that of the uninterrupted run (30-cell slab:
-     :math:`k_\mathrm{eff}` -42.7 pcm at the first eigenvalue iteration after
-     a restart, back within 1.1 pcm from the fourth;
-     :ref:`userguide_neutronics_limitations`).

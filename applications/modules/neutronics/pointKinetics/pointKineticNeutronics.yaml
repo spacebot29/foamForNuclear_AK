@@ -281,7 +281,21 @@ options:
     type: scalar
     required: false
     default: 1.0
-    description: Schmidt number in the precursor diffusion coefficient. Set in *neutronicsProperties*. Only used for liquid fuel
+    description: |-
+      Molecular Schmidt number of the precursor diffusivity
+      $D = \nu_t/Sc_t + \mu/(\rho_{cool} Sc)$. With 1 the molecular term
+      equals the kinematic viscosity; a physical molecular Schmidt number
+      for a molten salt is about 1000. Set in *neutronicsProperties*. Only
+      used for liquid fuel
+  - key: ScNoTurbulent
+    type: scalar
+    required: false
+    default: 1.0
+    description: |-
+      Turbulent Schmidt number $Sc_t$ of the precursor diffusivity: the
+      mapped turbulent kinematic viscosity ``nut`` [m2/s] divided by it
+      (``nut`` is 0 without a mapping). Set in *neutronicsProperties*. Only
+      used for liquid fuel
   - key: promptGenerationTime
     type: scalar
     required: true

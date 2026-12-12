@@ -96,10 +96,10 @@ Fields exchanged
      - in
      - thermo-mechanics ``meshDisp`` (spatial solvers: ``axExp``, ``radExp``
        and mesh deformation)
-   * - ``U``, ``alpha``, ``alphat``, ``mu``
-     - m/s, \-, kg/(m s), kg/(m s)
+   * - ``U``, ``alpha``, ``nut``, ``mu``
+     - m/s, \-, m\ :sup:`2`/s, kg/(m s)
      - in (liquid fuel)
-     - fluid ``U``, ``alpha``, ``thermo:alpha``, ``mu``
+     - fluid ``U``, ``alpha``, ``nut`` (turbulent fluid only), ``mu``
    * - any field named in ``xsVariables``
      - field unit
      - in
@@ -107,11 +107,16 @@ Fields exchanged
 
 ``powerDensity`` is the power density in the fuel (divided by
 ``fuelFraction``); the fluid and thermo-mechanics power models multiply it by
-their own fuel fraction. ``alphat`` is the diffusivity :math:`\alpha_t` added
-to :math:`\mu/\mathrm{Sc}` in the precursor diffusion coefficient
-(:ref:`userguide_neutronics_formulation`); the liquid-fuel tutorials map into
-it the fluid field ``thermo:alpha``, the laminar thermal diffusivity
-:math:`\kappa/c_p` of the fluid thermophysical model. Which coupling field each
+their own fuel fraction. ``nut`` is the turbulent kinematic viscosity
+:math:`\nu_t` of the precursor diffusion coefficient
+:math:`\nu_t/\mathrm{Sc}_t + \mu/(\rho_\mathrm{cool}\,\mathrm{Sc})`
+(:ref:`userguide_neutronics_formulation`); map it only from a turbulent fluid
+region (a laminar one has no field ``nut``), as ``2D_MSFR`` and
+``1D_MSR_pointKinetics`` do; without a mapping it is 0. Earlier versions had
+a field ``alphat`` [kg/(m s)], into which the liquid-fuel tutorials mapped the
+laminar thermal diffusivity ``thermo:alpha`` of the fluid; a mapping into
+``alphat`` now stops the run at start-up with an error that names ``nut``.
+Which coupling field each
 solver uses is given on the pages :ref:`userguide_neutronics_nuclearData`
 (spatial solvers, ``xsVariables``) and
 :ref:`userguide_neutronics_pointKinetics` (feedback terms). The correspondence

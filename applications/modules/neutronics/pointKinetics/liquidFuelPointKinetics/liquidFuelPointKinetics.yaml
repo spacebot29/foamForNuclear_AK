@@ -35,13 +35,14 @@ description: |-
   one log line at each later solve that reaches it, so at each sweep of a
   coupling loop). The largest initial residual of the iterations is the
   residual that the solver returns to the coupling loops of
-  ``regionsDict``. The face flux is the ``alphaPhi`` of the fluid region
-  (``fluidRegionName`` of ``nuclearData``, else of
-  ``neutronicsProperties``), copied face by face when the fluid mesh is
-  identical to the neutronics mesh on every processor (cells, faces,
-  patches, cell centres), else the flux of $\vec{U} \alpha$; the choice is
-  made at the first solve and logged once. A patch empty in one region
-  only gets no fuel flux in the copy.
+  ``regionsDict``. The operator, the face flux and the diffusivity are
+  those of the spatial solvers (liquid-fuel fields): the face flux is the
+  ``alphaPhi`` of the fluid region (``fluidRegionName`` of
+  ``nuclearData``, else of ``neutronicsProperties``), copied face by face
+  when the fluid mesh is identical to the neutronics mesh on every
+  processor (cells, faces, patches, cell centres), else the flux of
+  $\vec{U} \alpha$; the choice is made at the first solve and logged once.
+  A patch empty in one region only gets no fuel flux in the copy.
   Internal class, not selected by the user; its keywords are documented on
   the ``pointKinetics`` page.
 

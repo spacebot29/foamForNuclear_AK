@@ -174,8 +174,13 @@ void Foam::solvers::spatialNeutronics::updateLiquidFuelTransport()
 {
     if (liquidFuel_)
     {
-        liquidFuelFields().correctFlux();
-        liquidFuelFields().correctDiffusivity(xs_.ScNo(), rhoCool_);
+        liquidFuelFields().updatePrecursorFlux();
+        liquidFuelFields().correctDiffusivity
+        (
+            xs_.ScNo(),
+            ScNoTurbulent_,
+            rhoCool_
+        );
     }
 }
 
@@ -356,7 +361,7 @@ void Foam::solvers::spatialNeutronics::solveCorrection()
 
     do
     {
-        Info<< "Neutron iteration no:  " << neutroIter << nl << endl;
+        printIterationStart(neutroIter);
 
         solveGroups(neutroResidual);
 
@@ -386,6 +391,11 @@ void Foam::solvers::spatialNeutronics::solveCorrection()
     // The group operators are needed only by the inner iterations
     groupMatrices_.clear();
 
+    if (oneGroupFluxBeforeNormalisation())
+    {
+        updateOneGroupFlux();
+    }
+
     const scalar pTot = updatePowerDensities();
 
     // The log lines give the power before the normalisation (scripts parse
@@ -412,7 +422,10 @@ void Foam::solvers::spatialNeutronics::solveCorrection()
         writePower(pTot);
     }
 
-    updateOneGroupFlux();
+    if (!oneGroupFluxBeforeNormalisation())
+    {
+        updateOneGroupFlux();
+    }
 
     endOfStep();
 }
@@ -510,6 +523,15 @@ bool Foam::solvers::spatialNeutronics::precursorsInIterations() const
     // A liquid fuel would restart its iterative transport solve from that
     // result; the diagonal solve of a solid fuel gives the same values
     return !(eigenvalueNeutronics_ && liquidFuel_);
+}
+
+
+void Foam::solvers::spatialNeutronics::printIterationStart
+(
+    const label neutroIter
+) const
+{
+    Info<< "Neutron iteration no:  " << neutroIter << nl << endl;
 }
 
 
@@ -632,14 +654,28 @@ Foam::solvers::spatialNeutronics::spatialNeutronics
     ),
     groupMatrices_(),
     neutronIterationResidual_(0.00001),
-    maxNeutronIterations_(10)
+    maxNeutronIterations_(10),
+    ScNoTurbulent_(getOrDefault<scalar>("ScNoTurbulent", 1.0))
 {
+    // albedoSP3 face values of the default flux as they were read before
+    // the condition kept its value entry; flux<g> and fluxStar<g> read from
+    // their files keep their written face values
+    neutronicsModels::evaluateAlbedoPatches(defaultFlux_);
+
     if (liquidFuel_)
     {
-        createLiquidFuelTransport
-        (
-            neutronicsModels::liquidFuelTransport::options()
-        );
+        // Default read and write options; the fluid region of the
+        // precursor flux from the nuclearData registered by XS, else from
+        // neutronicsProperties
+        neutronicsModels::liquidFuelTransport::options transportOpts;
+        transportOpts.fluidRegionName =
+            readFluidRegionName
+            (
+                mesh.lookupObject<IOdictionary>("nuclearData"),
+                *this
+            );
+
+        createLiquidFuelTransport(transportOpts);
     }
 
     neutronicsModels::createGroupFields

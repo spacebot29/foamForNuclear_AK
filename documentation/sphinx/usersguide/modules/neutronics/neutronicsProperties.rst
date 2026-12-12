@@ -45,9 +45,11 @@ means point kinetics.
      - ``false``
      - all
      - precursors transported with the fuel; the solver then needs the mapped
-       fields ``U``, ``alpha``, ``alphat`` and ``rhoCool``; ``mu`` is mapped
-       (default 0; PK without a mapping of ``mu``: the value of ``mu`` in
-       *nuclearData*). An entry ``liquidFuel`` in ``system/controlDict``, its
+       fields ``U``, ``alpha`` and ``rhoCool``; ``nut`` (turbulent fluid) and
+       ``mu`` are mapped (default 0; PK without a mapping of ``mu``: the value
+       of ``mu`` in *nuclearData*). A mapping into ``alphat``, the field of
+       earlier versions, stops the run at start-up with an error that names
+       ``nut``. An entry ``liquidFuel`` in ``system/controlDict``, its
        place until January 2026, stops the run at start-up with an error
        that names this file
    * - ``fastNeutrons``
@@ -71,15 +73,27 @@ means point kinetics.
      - 1
      - spatial, PK (liquid fuel)
      - Schmidt number of the molecular part of the precursor diffusion
-       coefficient, :math:`D_C = (\alpha_t + \mu/\mathrm{Sc})/\rho_\mathrm{cool}`
+       coefficient,
+       :math:`D_C = \nu_t/\mathrm{Sc}_t + \mu/(\rho_\mathrm{cool}\,\mathrm{Sc})`.
+       With 1 the molecular term equals the kinematic viscosity
+       :math:`\mu/\rho_\mathrm{cool}`; a physical molecular Schmidt number
+       of the precursors in a molten salt is about 1000
+   * - ``ScNoTurbulent``
+     - scalar
+     - 1
+     - spatial, PK (liquid fuel)
+     - turbulent Schmidt number :math:`\mathrm{Sc}_t` of the precursor
+       diffusion coefficient: the turbulent part is the mapped turbulent
+       kinematic viscosity ``nut`` divided by it (0 without a mapping of
+       ``nut``)
    * - ``fluidRegionName``
      - word
      - ``fluidRegion``
-     - PK (GEM)
-     - fluid region whose ``phi`` gives the flow of the GEM term built from
-       the flat keywords and whose ``alphaPhi`` gives the liquid-fuel
-       precursor flux (a GEM term of the block ``reactivityFeedback`` sets
-       its own ``fluidRegion``). Used only when *nuclearData* has no
+     - all (liquid fuel), PK (GEM)
+     - fluid region whose ``alphaPhi`` gives the liquid-fuel precursor flux
+       (all solvers) and whose ``phi`` gives the flow of the GEM term built
+       from the flat keywords (a GEM term of the block ``reactivityFeedback``
+       sets its own ``fluidRegion``). Used only when *nuclearData* has no
        ``fluidRegionName``; when both give a name and the names differ, the
        one of *nuclearData* is used and a warning is printed.
    * - ``legendreMoments``

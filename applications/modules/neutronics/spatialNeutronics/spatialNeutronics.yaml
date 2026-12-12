@@ -26,9 +26,22 @@ description: |-
   ``maxNeutronIterations`` with the residual above
   ``neutronIterationResidual`` prints a warning that names the solver, the
   region, the time, the iterations and the residual, and says that the
-  fluxes of the call are not converged (diffusion, SP3 and SN, whose own
-  sequence does the same); later calls that stop there show it only in
-  their ``neutroResidual`` lines.
+  fluxes of the call are not converged (diffusion, SP3 and SN); later
+  calls that stop there show it only in their ``neutroResidual`` lines.
+  All four spatial solvers use this sequence; SN computes its scalar
+  fluxes from the angular fluxes, solves the precursors inside the
+  iterations in transient mode only, and takes the one-group flux
+  ``oneGroupFlux`` before the eigenvalue normalisation.
   Internal class, not selected by the user.
 
-options: []
+options:
+  - key: ScNoTurbulent
+    type: scalar
+    required: false
+    default: 1.0
+    description: |-
+      Liquid fuel: turbulent Schmidt number $Sc_t$ of the precursor
+      diffusivity $D = \nu_t/Sc_t + \mu/(\rho_{cool} Sc)$, with the mapped
+      turbulent kinematic viscosity ``nut`` [m2/s] (0 without a mapping) and
+      the molecular Schmidt number ``ScNo`` (read by the cross sections).
+      Set in *neutronicsProperties*.

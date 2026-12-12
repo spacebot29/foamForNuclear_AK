@@ -101,7 +101,13 @@ albedoSP3FvPatchField<Type>::albedoSP3FvPatchField
     forSecondMoment_(dict.lookupOrDefault<bool>("forSecondMoment", false)),
     faceConsistent_(dict.lookupOrDefault<bool>("faceConsistent", false))
 {
-    evaluate();
+    // The face values are those of the value entry, not evaluated: when
+    // the field is read, Dalbedo and fluxStarAlbedo do not yet hold the
+    // values of the solve that wrote it, so that evaluate() would replace
+    // the written face values (the b of each SP3 moment is the face value
+    // of the other) with other ones. The neutronics solvers evaluate the
+    // patches of the default fields (defaultFlux, defaultFlux2) when they
+    // read them
 }
 
 

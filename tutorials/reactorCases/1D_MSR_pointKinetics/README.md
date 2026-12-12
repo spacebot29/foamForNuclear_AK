@@ -50,10 +50,13 @@ computed by hand and compared with the `liquidFuelBeta[pcm]` value printed in
 
 In this tutorial the one-group flux (used as source shape and weighting
 function) is 1 in the `core` zone and 0 elsewhere. The precursor diffusion
-coefficient, `(alphat + mu/ScNo)/rho`, is about 2.7e-6 m2/s, which gives a
-core Peclet number above 1e5, so diffusion changes the result by less than
-0.01 pcm. The salt therefore behaves as plug flow with a uniform precursor
-source and a uniform importance in the core.
+coefficient, `nut/ScNoTurbulent + mu/(rho*ScNo)`, is set by the turbulent
+viscosity `nut` of the porous k-epsilon model of the fluid region, which
+`regionsDict` maps into the neutronics region: 6.1e-3 to 9.7e-3 m2/s at
+nominal flow and 2.4e-3 to 3.9e-3 m2/s at reduced flow (the molecular part,
+`mu/rho` with `ScNo` 1, is 2.4e-6 m2/s). The core Peclet number is about 300
+at nominal flow. The formula below is for plug flow (no diffusion), with a
+uniform precursor source and a uniform importance in the core.
 
 Following a fuel parcel around the loop until it reaches a periodic steady
 state, the fraction of group-i precursors that decay inside the core is
@@ -78,19 +81,25 @@ the fuel volumetric flux `alphaPhi` of the fluid solution (cross-section 1 m2):
 
 | | `alphaPhi` [m3/s] | `tau_c` [s] | `tau_l` [s] | Analytic `beta_circ` [pcm] | GeN-Foam `liquidFuelBeta` [pcm] | Difference |
 |---|---|---|---|---|---|---|
-| Nominal flow (start of `transient`, t = 100 s) | 0.8317 | 3.607 | 9.374 | 111.05 | 111.05 | < 0.01 % |
-| Reduced flow (t = 400 s, `transientEnd` with `initPrecursorsLiquidFuel true`) | 0.2974 | 10.088 | 26.215 | 150.85 | 150.86 | +0.01 % |
+| Nominal flow (start of `transient`, t = 100 s) | 0.8317 | 3.607 | 9.374 | 111.05 | 111.26 | +0.18 % |
+| Reduced flow (t = 400 s, `transientEnd` with `initPrecursorsLiquidFuel true`) | 0.2974 | 10.088 | 26.215 | 150.85 | 151.05 | +0.13 % |
 
 The GeN-Foam values are the equilibrium distributions computed by
 `initPrecursorsLiquidFuel` at the start of `transient` and, for the reduced
 flow, of `transientEnd` run with `initPrecursorsLiquidFuel true`. The Allrun
 sets it `false` in `transientEnd`, which then continues `transient` (see
-`1D_thermalMSR_pointKinetics`). The difference is at
-most 0.014 pcm, within the spatial discretization error at this mesh
-resolution (below 0.02 pcm). (Before the onePhase restart fields were written,
-the initialization used a flux rebuilt from the velocity, and the values were
+`1D_thermalMSR_pointKinetics`). The difference, 0.21 and 0.20 pcm, is the
+effect of the axial diffusion of the precursors. A 1-D finite-volume solution
+of the same precursor equation on the same mesh gives the analytic values
+within 0.014 pcm without diffusion (the spatial discretization error at this
+mesh resolution) and the GeN-Foam values within 0.001 pcm with the diffusion
+coefficient of the run. Earlier versions used the laminar thermal diffusivity
+of the fluid in place of `nut` (a diffusion coefficient of about 2.7e-6 m2/s),
+which changed the result by less than 0.01 pcm: GeN-Foam then gave 111.05 and
+150.86 pcm. (Before the onePhase restart fields were written, the
+initialization used a flux rebuilt from the velocity, and the values were
 111.08 and 150.88 pcm; see `1D_thermalMSR_pointKinetics`.)
 
-The corresponding reactivity losses, `sum(beta) - beta_circ`, are 174.23 pcm
-and 134.43 pcm. These are the quantities `prec_ini` and `prec_fin` in
+The corresponding reactivity losses, `sum(beta) - beta_circ`, are 174.02 pcm
+and 134.23 pcm. These are the quantities `prec_ini` and `prec_fin` in
 `checkSteadyStateAnalysticalResults.m`, which uses 174.01 pcm and 134.22 pcm.

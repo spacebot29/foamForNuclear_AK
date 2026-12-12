@@ -598,6 +598,10 @@ Foam::solvers::SP3Neutronics::SP3Neutronics
             << " fluxStar2nd<g>" << endl;
     }
 
+    // As defaultFlux in spatialNeutronics: fluxStar2<g> read from their
+    // files keep their written albedoSP3 face values
+    neutronicsModels::evaluateAlbedoPatches(defaultFlux2_);
+
     neutronicsModels::createGroupFields
     (
         fluxStar2_,

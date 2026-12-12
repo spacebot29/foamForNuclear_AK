@@ -84,6 +84,10 @@ Description
     diffCoeffName defaults to Dalbedo and fluxStarAlbedo to fluxStarAlbedo,
     the fields that the diffusion, SP3, adjoint and point-kinetics solvers
     create and set; gamma defaults to 0.5 (vacuum).
+    The value entry gives the face values when the field is read, so that a
+    run started from a written time continues with the face values of the
+    run that wrote it; the neutronics solvers evaluate the patches of the
+    default fields (defaultFlux, defaultFlux2) after reading them.
 
 Usage
     \verbatim

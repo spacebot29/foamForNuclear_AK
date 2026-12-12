@@ -249,7 +249,9 @@ the importance :math:`\phi^\dagger_g` (fields ``adjointFluxStar<g>`` and
    \lambda_k\,C^\dagger_k = \lambda_k \sum_g \chi_{d,g}\,\phi^\dagger_g
 
 For liquid fuel the adjoint precursor equation has the transport terms of the
-forward equation below with the velocity reversed. :math:`C^\dagger_k` has the
+forward equation below with the face flux reversed (:math:`-\varphi`) and
+without the continuity correction, which makes its convection the adjoint of
+the corrected forward convection. :math:`C^\dagger_k` has the
 unit of :math:`\phi^\dagger`, 1/(m\ :sup:`2` s). The solver is meant for
 eigenvalue mode only.
 
@@ -272,26 +274,67 @@ volume :math:`\tilde{C}_k` (field ``precStar<k>``) and
 
 .. math::
 
-   (1-e)\,\frac{\partial (\alpha \tilde{C}_k)}{\partial t}
+   (1-e)\left[\frac{\partial (\alpha \tilde{C}_k)}{\partial t}
+   - \tilde{C}_k\,\frac{\partial \alpha}{\partial t}\right]
    + \lambda_k\,\alpha \tilde{C}_k
-   + \nabla \cdot \left( \varphi_U\,\tilde{C}_k \right)
-   - \nabla \cdot \left( D_C \nabla \tilde{C}_k \right)
+   + \nabla \cdot \left( \varphi\,\tilde{C}_k \right)
+   - \tilde{C}_k\,\nabla \cdot \varphi
+   - \nabla \cdot \left( \alpha_f\,D_{C,f}\,\nabla \tilde{C}_k \right)
    = \frac{\beta_k}{k_\mathrm{eff}}\,F,
    \qquad
-   D_C = \frac{\alpha_t + \mu/\mathrm{Sc}}{\rho_\mathrm{cool}}
+   D_C = \frac{\nu_t}{\mathrm{Sc}_t} + \frac{\mu}{\rho_\mathrm{cool}\,\mathrm{Sc}}
 
 where :math:`\alpha` is the fuel volume fraction (field ``alpha``, mapped from
-the fluid region), :math:`\varphi_U` the face flux of :math:`\mathbf{U}\alpha`
-interpolated from the mapped cell values of ``U`` and ``alpha``,
-:math:`\alpha_t` the field ``alphat`` [kg/(m s)], :math:`\mu` the field ``mu``
-[kg/(m s)], :math:`\mathrm{Sc}` the keyword ``ScNo`` and
-:math:`\rho_\mathrm{cool}` the field ``rhoCool`` [kg/m\ :sup:`3`]. The
-convection term uses the scheme ``div(phi_,precStar_)``.
+the fluid region), :math:`\varphi` the face flux of the fuel [m\ :sup:`3`/s],
+:math:`\nu_t` the field ``nut`` [m\ :sup:`2`/s], the turbulent kinematic
+viscosity mapped from the fluid region (0 when no mapping fills it, as for a
+laminar fluid), :math:`\mathrm{Sc}_t` the keyword ``ScNoTurbulent``,
+:math:`\mu` the field ``mu`` [kg/(m s)], :math:`\mathrm{Sc}` the keyword
+``ScNo`` (both in *neutronicsProperties*, default 1) and
+:math:`\rho_\mathrm{cool}` the field ``rhoCool`` [kg/m\ :sup:`3`].
+With ``ScNo`` 1 the molecular term equals the kinematic viscosity
+:math:`\mu/\rho_\mathrm{cool}`; a physical molecular Schmidt number of the
+precursors in a molten salt is about 1000. Earlier versions
+added a field ``alphat`` [kg/(m s)] to :math:`\mu/\mathrm{Sc}` and divided
+the sum by :math:`\rho_\mathrm{cool}`; the liquid-fuel tutorials mapped
+into it the laminar thermal diffusivity ``thermo:alpha`` of the fluid. A
+mapping into ``alphat`` now stops the run at start-up with an error that
+explains the change. In the 2D_MSFR steady state (600 eigenvalue
+iterations) the turbulent term (``nut`` 4e-5 to 5e-3 m\ :sup:`2`/s, against
+about 3e-6 m\ :sup:`2`/s before) moves up to 0.6 % of the precursors of a
+group out of the core zone and lowers :math:`k_\mathrm{eff}` by 1.4 pcm. The
+subscript :math:`f` denotes the linear interpolation to the faces, so that the
+precursors diffuse only through the fuel. The terms with
+:math:`\tilde{C}_k\,\partial \alpha/\partial t` and
+:math:`\tilde{C}_k\,\nabla \cdot \varphi` are the continuity correction:
+zero for a conservative flux and a fixed fuel fraction, they remove the
+spurious source of a flux that is not exactly conservative (and any dilution
+by thermal expansion of the fuel). In eigenvalue mode (:math:`e = 1`) the
+equation has no time derivative and the correction is
+:math:`-\tilde{C}_k\,\nabla \cdot \varphi`.
 
-The point-kinetics solver uses a different form of this equation (continuity
-correction, fuel fraction on the faces in the diffusion term, conservative
-face flux copied from the fluid region): see
-:ref:`userguide_neutronics_pointKinetics`.
+:math:`\varphi` is the conservative flux ``alphaPhi`` of the fluid region,
+copied face by face when the fluid mesh is identical to the neutronics mesh
+(on every processor in a parallel run), else the face flux of
+:math:`\mathbf{U}\alpha` interpolated from the mapped cell values of ``U``
+and ``alpha``. The conditions, the log line ``updatePrecursorFlux: ...`` and
+the fluid region (``fluidRegionName`` of *nuclearData*, else of
+*neutronicsProperties*, default ``fluidRegion``) are those of point kinetics:
+see :ref:`userguide_neutronics_pointKinetics`. The convection term uses the
+scheme ``div(phi_,precStar_)``.
+
+Point kinetics solves the same equation for the precursor powers. Earlier
+versions solved the spatial equation without the continuity correction, with
+:math:`D_C` instead of :math:`\alpha_f D_{C,f}` in the diffusion term (2.5
+times larger in the 2D_MSFR heat exchanger, :math:`\alpha = 0.4`) and with
+the interpolated flux also on identical meshes. Their convection term then
+contained :math:`\tilde{C}_k\,\nabla \cdot \varphi` of the interpolated
+flux, a source or sink of precursors: in the 2D_MSFR steady state (600
+eigenvalue iterations) the precursors were negative in 73 to 1,657 of the 8,595
+cells depending on the group, and the decays of a group were 0.11 (longest
+lived) to 2.9 times its production. With the present form no cell is
+negative, the decays equal the production within :math:`10^{-5}` in every
+group, and :math:`k_\mathrm{eff}` is 39.5 pcm higher.
 
 -------------------------------------------------------------------------------
 
@@ -358,8 +401,7 @@ neutron production integral; both give the same converged
 :math:`k_\mathrm{eff}`. Since step 1 normalises on the operator of the step,
 :math:`P/P_t` is the ratio of the powers of two successive fluxes on one
 operator, and a restarted eigenvalue run continues the uninterrupted one
-(:ref:`neutronics_the-reactorstate-dictionary`; except SP3 with ``albedoSP3``
-on both moments, :ref:`userguide_neutronics_limitations`). The number of time steps of
+(:ref:`neutronics_the-reactorstate-dictionary`). The number of time steps of
 the run sets the number of power iterations; the run continues after
 :math:`k_\mathrm{eff}` has converged, and the convergence is checked in the log
 (lines ``keff_ = ...``). In a coupled run, the other regions advance at the

@@ -346,15 +346,6 @@ protected:
             scalar& decayPower
         );
 
-        //- fluidRegionName of nuclearData, else of neutronicsProperties,
-        //  else fluidRegion; a warning when the two dictionaries give
-        //  different names
-        static word readFluidRegionName
-        (
-            const dictionary& nuclearData,
-            const dictionary& neutronicsProperties
-        );
-
         //- Solid fuel: feedback references at the first solve, reactivity,
         //  external source and decay power at the current time, then one
         //  implicit Euler step of the point-kinetics equations for the

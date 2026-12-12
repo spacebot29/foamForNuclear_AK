@@ -53,20 +53,25 @@ Description
     C_k = \alpha C^*_k:
 
     \f[
-        (1 - e) \frac{\partial (\alpha C^*_k)}{\partial t}
+        (1 - e) \left[ \frac{\partial (\alpha C^*_k)}{\partial t}
+      - C^*_k \frac{\partial \alpha}{\partial t} \right]
       + \lambda_k \alpha C^*_k
-      + \nabla \cdot (\phi C^*_k)
-      - \nabla \cdot (D_{prec} \nabla C^*_k)
+      + \nabla \cdot (\phi C^*_k) - C^*_k \nabla \cdot \phi
+      - \nabla \cdot (\alpha D_{prec} \nabla C^*_k)
       = \frac{\beta_k}{k_{eff}} F
     \f]
 
-    where e is 1 in eigenvalue mode and 0 otherwise, F the fission source
-    [1/m3/s] of the solver, \beta_k and \lambda_k the delayed neutron
-    fraction and decay constant [1/s] of the cross sections, \alpha the
-    fuel volume fraction, \phi the precursor face flux [m3/s] and D_{prec}
-    the precursor diffusivity [m2/s] of liquidFuelTransport. The
-    liquid-fuel operator is assembled by precursorTransportEqn(); its
-    convection term uses the fvSchemes entry div(phi_,precStar_).
+    where e is 1 in eigenvalue mode (no time derivative) and 0 otherwise,
+    F the fission source [1/m3/s] of the solver, \beta_k and \lambda_k the
+    delayed neutron fraction and decay constant [1/s] of the cross
+    sections, \alpha the fuel volume fraction, \phi the precursor face flux
+    [m3/s] and D_{prec} the precursor diffusivity [m2/s] of
+    liquidFuelTransport (its continuityCoeff() and faceDiffusivity(), shared
+    with point kinetics). The terms with C^*_k times the time derivative of
+    \alpha and the divergence of \phi are the continuity correction, zero
+    for a conservative flux and a fixed fuel fraction. The liquid-fuel
+    operator is assembled by precursorTransportEqn(); its convection term
+    uses the fvSchemes entry div(phi_,precStar_).
 
     The adjoint precursors C^+_k of the adjoint diffusion solver follow,
     with solid fuel,
@@ -82,14 +87,16 @@ Description
         (1 - e) \frac{\partial (\alpha C^{+*}_k)}{\partial t}
       + \lambda_k \alpha C^{+*}_k
       - \nabla \cdot (\phi C^{+*}_k)
-      - \nabla \cdot (D_{prec} \nabla C^{+*}_k)
+      - \nabla \cdot (\alpha D_{prec} \nabla C^{+*}_k)
       = \lambda_k A_D
     \f]
 
     where A_D [1/m2/s] is the sum over the energy groups of the delayed
     neutron spectrum times the adjoint flux (adjointFlux_chiD of the
-    solver). The adjoint convection term, with the face flux -\phi, uses
-    the fvSchemes entry div(-phi,adjointPrecStar<k>).
+    solver). The adjoint convection term, with the face flux -\phi and no
+    continuity correction, is the adjoint of the corrected forward
+    convection; it uses the fvSchemes entry div(-phi,adjointPrecStar<k>).
+    The adjoint solver runs in eigenvalue mode only.
 
     Fields, registered on the mesh of the neutronics region, with the
     dimensions given by the solver (diffusion, SP3 and SN: 1/m3; adjoint:

@@ -91,48 +91,6 @@ Foam::scalar Foam::solvers::pointKineticNeutronics::initialFissionPower
 }
 
 
-Foam::word Foam::solvers::pointKineticNeutronics::readFluidRegionName
-(
-    const dictionary& nuclearData,
-    const dictionary& neutronicsProperties
-)
-{
-    const word inNuclearData
-    (
-        nuclearData.getOrDefault<word>("fluidRegionName", word::null)
-    );
-    const word inProperties
-    (
-        neutronicsProperties.getOrDefault<word>("fluidRegionName", word::null)
-    );
-
-    if
-    (
-        !inNuclearData.empty()
-     && !inProperties.empty()
-     && inNuclearData != inProperties
-    )
-    {
-        WarningInFunction
-            << "fluidRegionName is " << inNuclearData << " in nuclearData and "
-            << inProperties << " in neutronicsProperties: point kinetics uses "
-            << inNuclearData << " of nuclearData (liquid-fuel precursor flux"
-            << " and GEM term of the flat keywords). Delete one of the two"
-            << " entries" << endl;
-    }
-
-    if (!inNuclearData.empty())
-    {
-        return inNuclearData;
-    }
-    if (!inProperties.empty())
-    {
-        return inProperties;
-    }
-    return word("fluidRegion");
-}
-
-
 void Foam::solvers::pointKineticNeutronics::solveSolidFuel()
 {
     // Powers [W] that the fields represent: those of the previous solve,
@@ -582,13 +540,14 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
             neutronicsModels::liquidFuelTransport::options
             {
                 IOobject::AUTO_WRITE,         // alphaWrite
-                IOobject::READ_IF_PRESENT,    // alphatRead
-                IOobject::AUTO_WRITE,         // alphatWrite
+                IOobject::READ_IF_PRESENT,    // nutRead
+                IOobject::AUTO_WRITE,         // nutWrite
                 nuclearData_.getOrDefault<dimensionedScalar>
                 (
                     "mu",
                     dimensionedScalar("", dimMass/dimLength/dimTime, 0.0)
-                )
+                ),
+                fluidRegionName_
             }
         );
 
@@ -600,7 +559,6 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
                 mesh_,
                 nuclearData_,
                 *this,
-                fluidRegionName_,
                 oneGroupFlux_,
                 defaultPrec_,
                 prke_.nDelayedGroups()

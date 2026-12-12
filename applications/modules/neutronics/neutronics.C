@@ -65,6 +65,48 @@ void Foam::solvers::neutronics::createLiquidFuelTransport
 }
 
 
+Foam::word Foam::solvers::neutronics::readFluidRegionName
+(
+    const dictionary& nuclearData,
+    const dictionary& neutronicsProperties
+)
+{
+    const word inNuclearData
+    (
+        nuclearData.getOrDefault<word>("fluidRegionName", word::null)
+    );
+    const word inProperties
+    (
+        neutronicsProperties.getOrDefault<word>("fluidRegionName", word::null)
+    );
+
+    if
+    (
+        !inNuclearData.empty()
+     && !inProperties.empty()
+     && inNuclearData != inProperties
+    )
+    {
+        WarningInFunction
+            << "fluidRegionName is " << inNuclearData << " in nuclearData and "
+            << inProperties << " in neutronicsProperties: the neutronics uses "
+            << inNuclearData << " of nuclearData (liquid-fuel precursor flux;"
+            << " in point kinetics also the GEM term of the flat keywords)."
+            << " Delete one of the two entries" << endl;
+    }
+
+    if (!inNuclearData.empty())
+    {
+        return inNuclearData;
+    }
+    if (!inProperties.empty())
+    {
+        return inProperties;
+    }
+    return word("fluidRegion");
+}
+
+
 void Foam::solvers::neutronics::warnUnreadKeyword
 (
     const dictionary& dict,
