@@ -199,11 +199,11 @@ class SP3Neutronics
         //  = D of the group, fluxStarAlbedo = its second moment
         virtual void setAlbedoFields(const label energyI) override;
 
-        //- Zeroth-moment operator of group energyI: time derivative,
-        //  leakage and removal, and in transient mode the prompt fission of
-        //  the group itself, implicit in fluxStar<g>. Its albedoSP3 patches
-        //  read Dalbedo and fluxStarAlbedo, which the caller sets first
-        //  (setAlbedoFields())
+        //- Zeroth-moment operator of group energyI: leakage and removal,
+        //  and in transient mode the time derivative and the prompt fission
+        //  of the group itself, implicit in fluxStar<g>. Its albedoSP3
+        //  patches read Dalbedo and fluxStarAlbedo, which the caller sets
+        //  first (setAlbedoFields())
         virtual tmp<fvMatrix<scalar>> groupOperator
         (
             const label energyI
@@ -223,8 +223,9 @@ class SP3Neutronics
         //  before its solves (its fluxStar part is in the operator, its
         //  fluxStar2 part in the source of the zeroth moment; the second
         //  moment uses the scalar flux after the zeroth-moment solve) and
-        //  added with the new scalar flux after them. The coefficient fields
-        //  of the group (time coefficient of both moments; Dalbedo,
+        //  added with the new scalar flux after them. The time derivatives
+        //  are in transient mode only. The coefficient fields of the group
+        //  (time coefficient of both moments, transient mode; Dalbedo,
         //  diffusion and removal coefficients of the second moment, from one
         //  total cross section) are built for the group and freed after it
         virtual void solveGroups(scalar& neutroResidual) override;

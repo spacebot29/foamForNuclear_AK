@@ -70,7 +70,7 @@ Foam::neutronicsModels::SNScatteringSource::isotropicIntraSource() const
         flux_[energyI_]
        *(
             nuSigmaEff[energyI_]*chiPrompt[energyI_]*(1 - BetaTot)/keff_
-          + sigmaS_[0][energyI_]
+          + sigmaS_[0][energyI_]()
         );
 }
 
@@ -91,10 +91,34 @@ Foam::neutronicsModels::SNScatteringSource::SNScatteringSource
     angularFlux_(angularFlux),
     energyI_(-1),
     keff_(1.0),
+    anisotropicKernel_(max(xs.legendreMoments() - 1, 0)),
     sigmaS_(),
     intraSources_(),
     extraSources_()
-{}
+{
+    const scalarField& weights = quadrature_.weights();
+    const label nDirections = quadrature_.size();
+
+    forAll(anisotropicKernel_, kernelI)
+    {
+        const label momentL = kernelI + 1;
+        const scalarSquareMatrix& legendreMatrix =
+            quadrature_.legendreMatrix(momentL);
+
+        scalarSquareMatrix& kernel = anisotropicKernel_[kernelI];
+        kernel.resize(nDirections);
+
+        for (label directionJ = 0; directionJ < nDirections; ++directionJ)
+        {
+            for (label directionI = 0; directionI < nDirections; ++directionI)
+            {
+                kernel[directionJ][directionI] =
+                    weights[directionJ]*(2.0*momentL + 1.0)
+                   *legendreMatrix[directionJ][directionI];
+            }
+        }
+    }
+}
 
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
@@ -108,26 +132,32 @@ void Foam::neutronicsModels::SNScatteringSource::prepareGroup
     const PtrList<volScalarField>& nuSigmaEff = xs_.nuSigmaEff();
     const PtrList<volScalarField>& chiPrompt = xs_.chiPrompt();
     const volScalarField& BetaTot = xs_.BetaTot();
-    const scalarField& weights = quadrature_.weights();
 
     energyI_ = energyI;
     keff_ = keff;
 
-    // Scattering cross sections into group energyI
-    sigmaS_.setSize(xs_.legendreMoments());
+    // Scattering cross sections into group energyI of the pairs of the
+    // transfer mask, and moment 0 of the group itself (removal term):
+    // references to the fields of XS, or fields built by XS with isLowMemory
+    sigmaS_.clear();
+    sigmaS_.resize(xs_.legendreMoments());
     forAll(sigmaS_, momentL)
     {
-        sigmaS_[momentL].setSize(xs_.energyGroups());
+        sigmaS_[momentL].resize(xs_.energyGroups());
         forAll(sigmaS_[momentL], energyJ)
         {
-            sigmaS_[momentL].set
+            if
             (
-                energyJ,
-                new volScalarField
-                (
-                    xs_.sigmaFromTo(momentL, energyJ, energyI)
-                )
-            );
+                transferPresent(energyJ, energyI)
+             || (momentL == 0 && energyJ == energyI)
+            )
+            {
+                sigmaS_[momentL][energyJ] =
+                    refPtr<volScalarField>
+                    (
+                        xs_.sigmaFromTo(momentL, energyJ, energyI)
+                    );
+            }
         }
     }
 
@@ -143,14 +173,28 @@ void Foam::neutronicsModels::SNScatteringSource::prepareGroup
 
     forAll(flux_, energyJ)
     {
-        if (energyJ != energyI)
+        if (energyJ == energyI)
+        {
+            continue;
+        }
+
+        if (sigmaS_[0][energyJ])
         {
             isotropicExtraSource +=
                 flux_[energyJ]
                *(
                     nuSigmaEff[energyJ]*chiPrompt[energyI]
                    *((1 - BetaTot)/keff)
-                  + sigmaS_[0][energyJ]
+                  + sigmaS_[0][energyJ]()
+                );
+        }
+        else
+        {
+            isotropicExtraSource +=
+                flux_[energyJ]
+               *(
+                    nuSigmaEff[energyJ]*chiPrompt[energyI]
+                   *((1 - BetaTot)/keff)
                 );
         }
     }
@@ -165,47 +209,81 @@ void Foam::neutronicsModels::SNScatteringSource::prepareGroup
         );
     }
 
-    if (xs_.legendreMoments() > 1)
-    {
-        // In low-memory mode only the transfers of the mask of XS,
-        // sigmaFromToYesNo (cross section other than 0 in a zone, a state
-        // or a Legendre moment); otherwise every transfer is taken
-        const bool useMask = xs_.isLowMemory();
+    // Anisotropic part, from the other groups of the transfer mask
+    const label nKernel = anisotropicKernel_.size();
 
-        volScalarField extraSourceScatteringCoeff(nuSigmaEff[energyI] * 0.0);
+    DynamicList<label> sourceGroups(flux_.size());
+    if (nKernel)
+    {
         forAll(flux_, energyJ)
         {
-            if
-            (
-                energyJ != energyI
-             && (!useMask || xs_.sigmaFromToYesNo()[energyJ][energyI])
-            )
+            if (energyJ != energyI && transferPresent(energyJ, energyI))
             {
-                forAll(angularFlux_[energyI], directionI)
+                sourceGroups.push_back(energyJ);
+            }
+        }
+    }
+
+    if (sourceGroups.empty())
+    {
+        return;
+    }
+
+    // Moments l = 1 to L-1 of the angular fluxes of direction directionJ,
+    // summed over the source groups with their scattering cross sections
+    // into energyI [1/m3/s]; cell-major, moment l of cell cellI at
+    // cellI*nKernel + l - 1
+    const label nCells = flux_[energyI].size();
+    scalarField groupMoments(nCells*nKernel);
+    List<const scalar*> sigmaJ(nKernel);
+    scalarList kernelWeights(nKernel);
+
+    forAll(angularFlux_[energyI], directionJ)
+    {
+        groupMoments = Zero;
+
+        for (const label energyJ : sourceGroups)
+        {
+            forAll(sigmaJ, kernelI)
+            {
+                sigmaJ[kernelI] =
+                    sigmaS_[kernelI + 1][energyJ]().primitiveField().cdata();
+            }
+
+            const scalarField& psi =
+                angularFlux_[energyJ][directionJ].primitiveField();
+
+            forAll(psi, cellI)
+            {
+                scalar* moments = groupMoments.data() + cellI*nKernel;
+                for (label kernelI = 0; kernelI < nKernel; ++kernelI)
                 {
-                    forAll(angularFlux_[energyJ], directionJ)
-                    {
-                        extraSourceScatteringCoeff *= 0.0;
-                        for
-                        (
-                            label momentL = 1;
-                            momentL < xs_.legendreMoments();
-                            momentL++
-                        )
-                        {
-                            scalar scatteringCoeff =
-                                quadrature_.legendreMatrix(momentL)
-                                [directionJ][directionI]
-                              * (2.0 * momentL + 1.0);
-                            extraSourceScatteringCoeff +=
-                                scatteringCoeff * sigmaS_[momentL][energyJ];
-                        }
-                        extraSources_[directionI] +=
-                            angularFlux_[energyJ][directionJ]
-                          * extraSourceScatteringCoeff
-                          * weights[directionJ];
-                    }
+                    moments[kernelI] += sigmaJ[kernelI][cellI]*psi[cellI];
                 }
+            }
+        }
+
+        // Added to the source of every direction with the kernel weights
+        forAll(extraSources_, directionI)
+        {
+            forAll(kernelWeights, kernelI)
+            {
+                kernelWeights[kernelI] =
+                    anisotropicKernel_[kernelI][directionJ][directionI];
+            }
+
+            scalarField& source =
+                extraSources_[directionI].primitiveFieldRef();
+
+            forAll(source, cellI)
+            {
+                const scalar* moments = groupMoments.cdata() + cellI*nKernel;
+                scalar sum = 0;
+                for (label kernelI = 0; kernelI < nKernel; ++kernelI)
+                {
+                    sum += kernelWeights[kernelI]*moments[kernelI];
+                }
+                source[cellI] += sum;
             }
         }
     }
@@ -217,8 +295,6 @@ void Foam::neutronicsModels::SNScatteringSource::updateIntraSource
     const label directionI
 )
 {
-    const PtrList<volScalarField>& nuSigmaEff = xs_.nuSigmaEff();
-    const scalarField& weights = quadrature_.weights();
     const label energyI = energyI_;
 
     tmp<volScalarField> tisotropicIntraSource(isotropicIntraSource());
@@ -239,29 +315,45 @@ void Foam::neutronicsModels::SNScatteringSource::updateIntraSource
         );
     }
 
-    if (xs_.legendreMoments() > 1)
+    // Anisotropic part, if the group scatters into itself: for each source
+    // direction, the in-group cross sections of moments 1 to L-1 with the
+    // kernel weights, times the angular flux
+    const label nKernel = anisotropicKernel_.size();
+
+    if (!nKernel || !transferPresent(energyI, energyI))
     {
-        forAll(angularFlux_[energyI], directionJ)
+        return;
+    }
+
+    List<const scalar*> sigmaI(nKernel);
+    forAll(sigmaI, kernelI)
+    {
+        sigmaI[kernelI] =
+            sigmaS_[kernelI + 1][energyI]().primitiveField().cdata();
+    }
+    scalarList kernelWeights(nKernel);
+
+    scalarField& source = intraSources_[directionI].primitiveFieldRef();
+
+    forAll(angularFlux_[energyI], directionJ)
+    {
+        forAll(kernelWeights, kernelI)
         {
-            volScalarField intraSourceScatteringCoeff
-            (
-                nuSigmaEff[energyI] * 0.0
-            );
+            kernelWeights[kernelI] =
+                anisotropicKernel_[kernelI][directionJ][directionI];
+        }
 
-            for (label momentL = 1; momentL < xs_.legendreMoments(); momentL++)
+        const scalarField& psi =
+            angularFlux_[energyI][directionJ].primitiveField();
+
+        forAll(source, cellI)
+        {
+            scalar sigma = 0;
+            for (label kernelI = 0; kernelI < nKernel; ++kernelI)
             {
-                scalar scatteringCoeff =
-                    quadrature_.legendreMatrix(momentL)
-                    [directionJ][directionI]
-                  * (2.0 * momentL + 1.0);
-                intraSourceScatteringCoeff +=
-                    scatteringCoeff * sigmaS_[momentL][energyI];
+                sigma += kernelWeights[kernelI]*sigmaI[kernelI][cellI];
             }
-
-            intraSources_[directionI] +=
-                angularFlux_[energyI][directionJ]
-              * weights[directionJ]
-              * intraSourceScatteringCoeff;
+            source[cellI] += sigma*psi[cellI];
         }
     }
 }

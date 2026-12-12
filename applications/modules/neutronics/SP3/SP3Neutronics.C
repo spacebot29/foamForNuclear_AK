@@ -234,6 +234,26 @@ Foam::solvers::SP3Neutronics::groupOperator(const label energyI) const
     const PtrList<volScalarField>& sigmaRemoval = xs_.sigmaRemoval();
     const PtrList<volScalarField>& discFactor = xs_.discFactor();
 
+    // Eigenvalue mode: leakage and removal only. The equation has no time
+    // derivative (no old-time level of fluxStar<g> is stored) and the
+    // fission source is explicit
+    if (eigenvalueNeutronics_)
+    {
+        return
+        (
+          - fvm::laplacian
+            (
+                D[energyI]/discFactor[energyI],
+                fluxStar_[energyI]
+            )
+          + fvm::Sp
+            (
+                sigmaRemoval[energyI]/discFactor[energyI],
+                fluxStar_[energyI]
+            )
+        );
+    }
+
     tmp<fvMatrix<scalar>> tgroupOperator
     (
         fvm::ddt(timeCoefficient(energyI), fluxStar_[energyI])
@@ -249,18 +269,15 @@ Foam::solvers::SP3Neutronics::groupOperator(const label energyI) const
         )
     );
 
-    // Transient mode: prompt fission of the group itself, implicit in
-    // fluxStar<g> (as in diffusion). Its part in the second moment,
-    // -2 fluxStar2<g>/discFactor, is in the source of solveGroups()
-    if (!eigenvalueNeutronics_)
-    {
-        tgroupOperator.ref() -= fvm::Sp
-        (
-            xs_.nuSigmaEff()[energyI]*(1.0-xs_.BetaTot())
-           *xs_.chiPrompt()[energyI]/keff_/discFactor[energyI],
-            fluxStar_[energyI]
-        );
-    }
+    // Prompt fission of the group itself, implicit in fluxStar<g> (as in
+    // diffusion). Its part in the second moment, -2 fluxStar2<g>/discFactor,
+    // is in the source of solveGroups()
+    tgroupOperator.ref() -= fvm::Sp
+    (
+        xs_.nuSigmaEff()[energyI]*(1.0-xs_.BetaTot())
+       *xs_.chiPrompt()[energyI]/keff_/discFactor[energyI],
+        fluxStar_[energyI]
+    );
 
     return tgroupOperator;
 }
@@ -322,11 +339,15 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
             groupOperatorForSolve(energyI)
         );
 
-        // Time coefficient of both moments [s/m]. The coefficients of the
+        // Time coefficient of both moments [s/m], transient mode only: in
+        // eigenvalue mode the equations have no time derivative, and no
+        // old-time level of the moments is stored. The coefficients of the
         // group are used through const references: an operator applied to
         // a tmp itself would reuse (overwrite) its field
-        const tmp<volScalarField> ttimeCoeff(timeCoefficient(energyI));
-        const volScalarField& timeCoeff = ttimeCoeff();
+        const tmp<volScalarField> ttimeCoeff
+        (
+            transient ? timeCoefficient(energyI) : tmp<volScalarField>()
+        );
 
         // Fission source of the zeroth-moment equation [1/m3/s]. Transient
         // mode: the other groups and the second-moment part of the group's
@@ -352,12 +373,11 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
                *(fluxStar2_[energyI]/discFactor[energyI])
                *2.0
             )
-          - fvc::ddt
-            (
-                timeCoeff,
-                fluxStar2_[energyI]
-            )*2.0
         );
+        if (transient)
+        {
+            neutroEq -= fvc::ddt(ttimeCoeff(), fluxStar2_[energyI])*2.0;
+        }
 
         // One solve of each moment per group and inner iteration. Its
         // initial residual measures the convergence of the inner iterations
@@ -405,18 +425,16 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
 
         // Its albedoSP3 patches read the zeroth moment and 1/(3 Sigma_t)
         setSecondMomentAlbedoFields(energyI, sigmaTotal);
+        const tmp<fvMatrix<scalar>> tsecondMomentLeakage
+        (
+            transient
+          ? fvm::ddt(ttimeCoeff()*3.0, fluxStar2_[energyI])
+          - fvm::laplacian(D2, fluxStar2_[energyI])
+          : -fvm::laplacian(D2, fluxStar2_[energyI])
+        );
         fvMatrix<scalar>  neutroEq2
         (
-            fvm::ddt
-            (
-                timeCoeff*3.0,
-                fluxStar2_[energyI]
-            )
-          - fvm::laplacian
-            (
-                D2,
-                fluxStar2_[energyI]
-            )
+            tsecondMomentLeakage
           + fvm::Sp
             (
                 sigmaR2,
@@ -427,12 +445,11 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
           + secondMomentFission*(1.0-BetaTot)*chiPrompt[energyI]/keff_*2.0/3.0
           + delayedSource*chiDelayed[energyI]*2.0/3.0
           + scatteringSource*2.0/3.0
-          - fvc::ddt
-            (
-                timeCoeff,
-                fluxStar_[energyI]
-            )*2.0/3.0
         );
+        if (transient)
+        {
+            neutroEq2 -= fvc::ddt(ttimeCoeff(), fluxStar_[energyI])*2.0/3.0;
+        }
 
         neutroResidual =
             max(neutroResidual, neutroEq2.solve().max().initialResidual());

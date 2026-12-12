@@ -41,6 +41,32 @@ License
 #include "IOdictionary.H"
 #include "IOmanip.H"
 #include "mathematicalConstants.H"
+#include "emptyPolyPatch.H"
+
+// * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
+
+namespace
+{
+    // Signs of the components of the directions in the eight octants, in
+    // the order of the directions (direction i of octant o has index
+    // i + o*discreteDirectionsOct)
+    const Foam::FixedList<Foam::vector, 8> octantSigns
+    ({
+        Foam::vector(1.00, 1.00, 1.00),
+        Foam::vector(-1.0, 1.00, 1.00),
+        Foam::vector(-1.0, -1.0, 1.00),
+        Foam::vector(1.00, -1.0, 1.00),
+        Foam::vector(1.00, 1.00, -1.0),
+        Foam::vector(-1.0, 1.00, -1.0),
+        Foam::vector(-1.0, -1.0, -1.0),
+        Foam::vector(1.00, -1.0, -1.0)
+    });
+
+    // Largest |S_f| component along an empty direction, relative to |S_f|,
+    // of the faces that carry a flux, for which the octants are folded
+    const Foam::scalar foldTolerance = 1e-10;
+}
+
 
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
@@ -134,28 +160,18 @@ void Foam::neutronicsModels::SNQuadrature::readDirections
         discreteDirectionsOct
     );
 
-    vectorField octants(8);
-    octants[0] = vector(1.00, 1.00, 1.00);
-    octants[1] = vector(-1.0, 1.00, 1.00);
-    octants[2] = vector(-1.0, -1.0, 1.00);
-    octants[3] = vector(1.00, -1.0, 1.00);
-    octants[4] = vector(1.00, 1.00, -1.0);
-    octants[5] = vector(-1.0, 1.00, -1.0);
-    octants[6] = vector(-1.0, -1.0, -1.0);
-    octants[7] = vector(1.00, -1.0, -1.0);
-
-    forAll(octants, octI)
+    forAll(octantSigns, octI)
     {
         forAll(directionWeightsOct, directionI)
         {
             const label d = directionI + octI*discreteDirectionsOct;
 
             directions_[d].x() =
-                directionUxOct[directionI] * octants[octI].x();
+                directionUxOct[directionI] * octantSigns[octI].x();
             directions_[d].y() =
-                directionUyOct[directionI] * octants[octI].y();
+                directionUyOct[directionI] * octantSigns[octI].y();
             directions_[d].z() =
-                directionUzOct[directionI] * octants[octI].z();
+                directionUzOct[directionI] * octantSigns[octI].z();
             weights_[d] = directionWeightsOct[directionI];
         }
     }
@@ -311,6 +327,179 @@ void Foam::neutronicsModels::SNQuadrature::calcLegendreMatrices()
 }
 
 
+void Foam::neutronicsModels::SNQuadrature::foldEmptyDirections
+(
+    const fvMesh& mesh
+)
+{
+    const label nFull = nDirections_;
+    fullSetIndices_ = identity(nFull);
+
+    // Components along which the mesh is empty: those of the empty patches
+    // (solutionD(); geometricD() also excludes the normal of a wedge, whose
+    // sides carry a flux)
+    const Vector<label>& solutionD = mesh.solutionD();
+    DynamicList<direction> emptyCmpts(vector::nComponents);
+    word emptyNames;
+    for (direction cmpt = 0; cmpt < vector::nComponents; ++cmpt)
+    {
+        if (solutionD[cmpt] == -1)
+        {
+            emptyCmpts.push_back(cmpt);
+            emptyNames += vector::componentNames[cmpt];
+        }
+    }
+
+    if (emptyCmpts.empty())
+    {
+        return;
+    }
+
+    // Largest area component along an empty direction, relative to the
+    // face area, of the internal and non-empty boundary faces: a direction
+    // and its mirror have the same Omega . S_f on every face only if it is 0
+    const vectorField& Sf = mesh.faceAreas();
+    scalar maxRatio = 0;
+
+    const auto checkFace = [&](const label faceI)
+    {
+        const scalar magSf = mag(Sf[faceI]);
+        for (const direction cmpt : emptyCmpts)
+        {
+            maxRatio = max(maxRatio, mag(Sf[faceI][cmpt])/max(magSf, VSMALL));
+        }
+    };
+
+    for (label faceI = 0; faceI < mesh.nInternalFaces(); ++faceI)
+    {
+        checkFace(faceI);
+    }
+
+    for (const polyPatch& pp : mesh.boundaryMesh())
+    {
+        if (!isA<emptyPolyPatch>(pp))
+        {
+            forAll(pp, i)
+            {
+                checkFace(pp.start() + i);
+            }
+        }
+    }
+
+    reduce(maxRatio, maxOp<scalar>());
+
+    if (maxRatio > foldTolerance)
+    {
+        Info<< nl << "SN directions: the mesh is empty in " << emptyNames
+            << ", but faces have an area component along it up to "
+            << maxRatio << " of their area (folding needs at most "
+            << foldTolerance << "), so the directions of all 8 octants are"
+            << " solved" << endl;
+
+        return;
+    }
+
+    // Octants kept: positive along every empty direction. The images of a
+    // kept octant under the mirrors about the empty directions are the
+    // octants with its signs along the other directions (itself included)
+    const label nOct = nFull/8;
+    const label nImages = 1 << emptyCmpts.size();
+
+    DynamicList<label> kept(nFull);
+    DynamicList<labelList> images(nFull);
+    label nKeptOct = 0;
+
+    forAll(octantSigns, octI)
+    {
+        bool keep = true;
+        for (const direction cmpt : emptyCmpts)
+        {
+            keep = keep && octantSigns[octI][cmpt] > 0;
+        }
+
+        if (!keep)
+        {
+            continue;
+        }
+
+        ++nKeptOct;
+
+        // The octant itself first, then its images in octant order
+        DynamicList<label> imageOcts(nImages);
+        imageOcts.push_back(octI);
+        forAll(octantSigns, imageI)
+        {
+            bool image = (imageI != octI);
+            for (direction cmpt = 0; cmpt < vector::nComponents; ++cmpt)
+            {
+                if (solutionD[cmpt] != -1)
+                {
+                    image =
+                        image
+                     && octantSigns[imageI][cmpt] == octantSigns[octI][cmpt];
+                }
+            }
+
+            if (image)
+            {
+                imageOcts.push_back(imageI);
+            }
+        }
+
+        for (label directionI = 0; directionI < nOct; ++directionI)
+        {
+            kept.push_back(directionI + octI*nOct);
+
+            labelList& directionImages = images.emplace_back(nImages);
+            forAll(imageOcts, imageI)
+            {
+                directionImages[imageI] = directionI + imageOcts[imageI]*nOct;
+            }
+        }
+    }
+
+    const label nKept = kept.size();
+
+    // Matrices folded with the images of the second direction, on the full
+    // matrices of the report
+    forAll(legendreMatrices_, legendreI)
+    {
+        const scalarSquareMatrix& full = legendreMatrices_[legendreI];
+        scalarSquareMatrix folded(nKept);
+
+        for (label i = 0; i < nKept; ++i)
+        {
+            for (label j = 0; j < nKept; ++j)
+            {
+                scalar sum = 0;
+                for (const label imageJ : images[j])
+                {
+                    sum += full[kept[i]][imageJ];
+                }
+                folded[i][j] = sum/nImages;
+            }
+        }
+
+        legendreMatrices_[legendreI].transfer(folded);
+    }
+
+    vectorField keptDirections(directions_, kept);
+    scalarField keptWeights(weights_, kept);
+
+    directions_.transfer(keptDirections);
+    weights_ = scalar(nImages)*keptWeights;
+    fullSetIndices_ = kept;
+    nDirections_ = nKept;
+
+    Info<< nl << "SN directions: the mesh is empty in " << emptyNames
+        << ", where a direction and its mirror have the same angular flux, so "
+        << nKeptOct << " octants are solved (" << nKept << " of " << nFull
+        << " directions), with the weights times " << nImages
+        << " and the Legendre matrices averaged over the mirror directions"
+        << endl;
+}
+
+
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 Foam::neutronicsModels::SNQuadrature::SNQuadrature
@@ -322,7 +511,8 @@ Foam::neutronicsModels::SNQuadrature::SNQuadrature
     nDirections_(0),
     directions_(),
     weights_(),
-    legendreMatrices_(nLegendreMoments)
+    legendreMatrices_(nLegendreMoments),
+    fullSetIndices_()
 {
     // legendrePolynomial() and the theoretical integrals of the report end
     // at order 7
@@ -355,6 +545,7 @@ Foam::neutronicsModels::SNQuadrature::SNQuadrature
 
     readDirections(quadratureSet);
     calcLegendreMatrices();
+    foldEmptyDirections(mesh);
 }
 
 

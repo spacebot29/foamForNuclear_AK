@@ -1,13 +1,13 @@
 description: |-
-  Fields that the ``pointKinetics`` solver rescales after each solve, since
-  point kinetics computes powers, not their spatial distribution: the group
-  fluxes ``flux<g>`` and ``oneGroupFlux`` by the ratio $P_f/P_f^*$ of the
-  new fission power to the one they represent; ``powerDensity`` and
-  ``secondaryPowerDensity`` by that of the total power, $P/P^*$; with
-  solid fuel the precursor fields ``prec<k>`` found at the start by that of
-  the precursor power of their group (fields beyond the number of
-  entries of ``Beta`` are not rescaled; a warning at start-up reports a
-  difference between the two numbers); and the power fields of
+  Fields that the ``pointKinetics`` solver rescales with the computed
+  powers, since point kinetics computes powers, not their spatial
+  distribution: the group fluxes ``flux<g>`` and ``oneGroupFlux`` by the
+  ratio $P_f/P_f^*$ of the new fission power to the one they represent;
+  ``powerDensity`` and ``secondaryPowerDensity`` by that of the total power,
+  $P/P^*$; with solid fuel the precursor fields ``prec<k>`` found at the
+  start by that of the precursor power of their group (fields beyond the
+  number of entries of ``Beta`` are not rescaled; a warning at start-up
+  reports a difference between the two numbers); and the power fields of
   other regions listed in the ``updatePowerFields`` dictionary of
   ``nuclearData`` (one entry per region, ``<region> <field>;`` or
   ``<region> (<field> <field> ...);``) by $P/P^*$. The starred powers are
@@ -15,6 +15,15 @@ description: |-
   one: a time step solved several times by a coupling loop
   (``picardLoop``, ``picardLoopNoFluid``, FMU iterations) leaves the fields
   at the power of its last solve.
+  The power densities and the fields of ``updatePowerFields``, which other
+  regions read, are rescaled after each solve. ``flux<g>``,
+  ``oneGroupFlux`` and ``prec<k>`` are output only: the ratios of the
+  solves are multiplied into one factor per field, applied in the time
+  steps that are written, so that the written files carry the powers of
+  ``reactorState``. Between write times these fields keep the amplitude of
+  the last write time or of the start. Earlier versions multiplied them at
+  every solve (in 2D_FFTF, 24 group fluxes and ``oneGroupFlux`` at each of
+  its time steps); the written values differ from those in the last digits.
   Internal class, not selected by the user; its keywords are documented on
   the ``pointKinetics`` page.
 

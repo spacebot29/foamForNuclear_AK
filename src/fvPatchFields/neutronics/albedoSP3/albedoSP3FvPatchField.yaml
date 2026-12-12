@@ -3,6 +3,14 @@ description: |-
   the boundary condition needs to be set both for first and second moments in
   SP3.
 
+  The Marshak condition is imposed with the face value phi_b = phi_P + d snGrad
+  (d the distance between the centre of the boundary cell and the face), so that
+  the normal gradient is (a phi_P + b)/(1 - a d) for the Marshak condition
+  snGrad = a phi_b + b (zeroth moment: a = -gamma/D). The keff error is of
+  second order in the size of the boundary cells. Earlier versions imposed it
+  with the value phi_P of the boundary cell, which made the boundary current
+  larger by the factor 1 + gamma d/D on the zeroth moment (first order).
+
 admonitions:
   - kind: warning
     body: |-
@@ -26,22 +34,6 @@ options:
     description: |-
       Name of the field of the other SP3 moment, read at the face. Keep the
       default: fluxStarAlbedo is set by SP3 (0 in diffusion).
-  - key: faceConsistent
-    type: bool
-    required: false
-    default: 'false'
-    description: |-
-      true applies the condition with the face value instead of the value of
-      the boundary cell: the normal gradient snGrad = a phi_P + b of the
-      default becomes (a phi_P + b)/(1 - a d), with d the distance between the
-      cell centre and the face (on the zeroth moment the boundary current is
-      gamma (phi_b - 3/4 phi2_b) instead of gamma (phi_P - 3/4 phi2_b)). The
-      default overestimates the boundary current by the factor 1 + gamma d/D
-      (keff error first order in d); with true the error is second order.
-      Set it on both moments in SP3. Written to the time folders only when
-      true. The leakage of the integral and implicit predictors
-      (fvc::laplacian, through snGrad()) uses the same normal gradient as the
-      matrix for both values.
   - key: forSecondMoment
     type: bool
     required: false
@@ -77,7 +69,6 @@ usage:
           diffCoeffName   Dalbedo;        // optional (default Dalbedo); not to be changed
           fluxStarAlbedo  fluxStarAlbedo; // optional (default fluxStarAlbedo); not to be changed
           forSecondMoment false;          // true in case it is a condition for a second moment flux (for SP3 calculations)
-          faceConsistent  false;          // optional; true: condition imposed with the face value
           value           uniform 1;
       }
   - comment: |-

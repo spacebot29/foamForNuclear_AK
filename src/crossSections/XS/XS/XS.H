@@ -233,7 +233,8 @@ class XS
 
             //- 1 for the group pairs (from energyJ, to energyI) with a
             //  scattering cross section other than 0 in a zone, a state or a
-            //  Legendre moment of nuclearData
+            //  Legendre moment of nuclearData, and for every pair with
+            //  isReadXS
             SquareMatrix<label> sigmaFromToYesNo_;
 
 
@@ -412,7 +413,8 @@ class XS
         ) const;
 
         //- Set the transfer mask sigmaFromToYesNo: 1 where the scattering
-        //  is not 0 in a zone, a state or a Legendre moment
+        //  is not 0 in a zone, a state or a Legendre moment, and everywhere
+        //  with isReadXS
         void setTransferMask();
 
         //- With isReadXS: stop with an error if isLowMemory is true or if a
@@ -628,7 +630,8 @@ public:
 
         //- 1 for the group pairs (from, to) with a scattering cross section
         //  other than 0 in a zone, a state or a Legendre moment of
-        //  nuclearData (read by SN with isLowMemory)
+        //  nuclearData, and for every pair with isReadXS (read by the SN
+        //  scattering source)
         const SquareMatrix<label>& sigmaFromToYesNo() const noexcept
         {
             return sigmaFromToYesNo_;

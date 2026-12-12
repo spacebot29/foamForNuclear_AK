@@ -47,7 +47,9 @@ value of their ``default*`` field, or the default value given.
      - 1/(m\ :sup:`2` s)
      - SN
      - optional; angular flux of group :math:`g`, direction :math:`d`
-       (:math:`d = 0 \dots 8N-1`, :math:`N` = ``discreteDirectionsOct``);
+       (:math:`d = 0 \dots 8N-1`, :math:`N` = ``discreteDirectionsOct``;
+       on a mesh with empty directions only the directions of the octants
+       solved, see :ref:`userguide_neutronics_quadratureSet`);
        written. Named ``angularFlux_<g>_<d>`` in earlier versions: a start
        time with files of those names and none of the new names stops with
        an error. Rename them in the time directory of the region (of each
@@ -62,12 +64,14 @@ value of their ``default*`` field, or the default value given.
    * - ``flux<g>``
      - 1/(m\ :sup:`2` s)
      - PK
-     - read if present and rescaled; otherwise created from
-       ``oneGroupFlux`` (see :ref:`userguide_neutronics_pointKinetics`)
+     - read if present; otherwise created from ``oneGroupFlux`` (see
+       :ref:`userguide_neutronics_pointKinetics`); rescaled with the fission
+       power in the time steps that are written
    * - ``oneGroupFlux``
      - 1/(m\ :sup:`2` s)
      - all
-     - sum of ``flux<g>``; PK flux shape and feedback weight; default 1;
+     - sum of ``flux<g>``; PK flux shape and feedback weight, rescaled with
+       the fission power in the time steps that are written; default 1;
        written
    * - ``defaultPrec``
      - 1/m\ :sup:`3`
@@ -87,7 +91,8 @@ value of their ``default*`` field, or the default value given.
    * - ``prec<k>``
      - 1/m\ :sup:`3`
      - PK
-     - read if present and rescaled with the PK precursor powers
+     - read if present; rescaled with the PK precursor powers in the time
+       steps that are written
    * - ``precPKStar<k>``, ``precPK<k>``
      - W/m\ :sup:`3`
      - PK, liquid fuel
@@ -171,7 +176,8 @@ value of their ``default*`` field, or the default value given.
      - fission and delayed sources; written
 
 SN writes :math:`8 N G` angular-flux files per written time and per processor
-(``Godiva_SN``, :math:`N = 4`, :math:`G = 23`: 736 files). On clusters with a
+(``Godiva_SN``, :math:`N = 4`, :math:`G = 23`: 736 files), :math:`4 N G` on a
+2-D mesh and :math:`2 N G` on a 1-D mesh. On clusters with a
 file-count quota, write seldom or reconstruct and delete the processor
 directories.
 
@@ -232,17 +238,11 @@ with :math:`\Phi_2` the second moment and :math:`\phi^*` the zeroth moment
 equation written there divided by 5/3). For :math:`\gamma = 0.5` the two
 conditions give the outward currents :math:`\phi^*/2 - 3\Phi_2/8` and
 :math:`21\Phi_2/40 - 3\phi^*/40`. In SP3 the condition of each
-moment takes the other moment of the latest inner iteration. The face value
-(written in the time folders, and read by the condition of the other moment)
-is the value of the boundary cell extrapolated to the face with the normal
-gradient that the condition gives: on the zeroth moment
-:math:`\phi^*_b = \phi^*_P - (\gamma d/D)(\phi^*_P - c\,\Phi_{2,b})`, with
-:math:`d` the distance between the cell centre and the face.
-
-By default the condition is applied with the value :math:`\phi^*_P` of the
-boundary cell instead of the face value, as written above, which makes the
-boundary current larger by the factor :math:`1 + \gamma\,d/D` (first order
-in :math:`d`). With ``faceConsistent true`` it is applied with the face value,
+moment takes the other moment of the latest inner iteration. The condition
+is applied with the face value :math:`\phi^*_b` (written in the time folders,
+and read by the condition of the other moment), with the normal gradient
+:math:`(\phi^*_b - \phi^*_P)/d` between the boundary cell :math:`P` and the
+face, :math:`d` the distance between the cell centre and the face:
 :math:`-D\,(\phi^*_b - \phi^*_P)/d = \gamma\,(\phi^*_b - c\,\Phi_{2,b})`, so that
 
 .. math::
@@ -252,11 +252,15 @@ in :math:`d`). With ``faceConsistent true`` it is applied with the face value,
 and likewise on the second moment, where the factor is
 :math:`1 + (21/20)\,\gamma\,d\,/\,(9/(35\,\Sigma_t))`. On a bare slab
 (one group, 1.5 m, :math:`\gamma = 0.5` at both ends, :math:`D` = 0.1275 m)
-with 15 cells (:math:`\gamma d/D` = 0.20) keff differs from the analytical
-value by -556 pcm in diffusion and -457 pcm in SP3 by default, and by +18 and
-+26 pcm with ``faceConsistent true``; the difference decreases as :math:`d`
-by default and as :math:`d^2` with ``faceConsistent true`` (-5.3 and +0.002
-pcm in diffusion with 1500 cells).
+keff differs from the analytical value by +18 pcm in diffusion and +26 pcm in
+SP3 with 15 cells (:math:`\gamma d/D` = 0.20), and the difference decreases
+as :math:`d^2` (+0.002 and +0.003 pcm with 1500 cells). Earlier versions
+applied the condition with the value :math:`\phi^*_P` of the boundary cell
+instead of the face value, which made the boundary current larger by the
+factor :math:`1 + \gamma\,d/D`: on the same slab -556 pcm (diffusion) and
+-457 pcm (SP3) with 15 cells, decreasing as :math:`d`. In the eigenvalue
+stage of 2D_MSFR that form gives keff lower by 107 pcm, in the stage
+steadyStateN of 3D_KIWI-B-4E by 182 pcm.
 
 .. list-table::
    :widths: 22 18 60
@@ -279,11 +283,6 @@ pcm in diffusion with 1500 cells).
    * - ``forSecondMoment``
      - ``false``
      - ``true`` on ``fluxStar2<g>`` and ``defaultFlux2`` (SP3)
-   * - ``faceConsistent``
-     - ``false``
-     - ``true`` applies the condition with the face value instead of the
-       value of the boundary cell; set it on both moments in SP3. Written to
-       the time folders only when ``true``
    * - ``value``
      - required
      - face values when the field is read: a run started from a written
@@ -335,14 +334,3 @@ each direction:
 
 **Liquid-fuel precursors.** Use conditions consistent with the flow, for
 example ``zeroGradient`` at walls and outlets.
-
-.. note::
-
-   Known defects of ``albedoSP3``, with :math:`P` the boundary cell and
-   :math:`d` the distance between its centre and the face:
-
-   * With ``faceConsistent false`` (the default) the condition is imposed at
-     the cell centre instead of the face, which multiplies the boundary
-     current by about :math:`1 + \gamma\,d/D`. This effect decreases with
-     the size of the boundary cells. Where :math:`\gamma\,d/D > 1` the face
-     value is negative. ``faceConsistent true`` removes it.

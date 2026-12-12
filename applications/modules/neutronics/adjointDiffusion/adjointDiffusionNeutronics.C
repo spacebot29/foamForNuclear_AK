@@ -101,27 +101,22 @@ Foam::solvers::adjointDiffusionNeutronics::groupOperator
 ) const
 {
     const PtrList<volScalarField>& D = xs_.D();
-    const PtrList<volScalarField>& nuSigmaEff = xs_.nuSigmaEff();
     const PtrList<volScalarField>& sigmaRemoval = xs_.sigmaRemoval();
-    const PtrList<volScalarField>& chiPrompt = xs_.chiPrompt();
-    const volScalarField& BetaTot = xs_.BetaTot();
     const PtrList<volScalarField>& discFactor = xs_.discFactor();
 
+    // Eigenvalue mode (the only mode of this solver): no time derivative,
+    // so that no old-time level of adjointFluxStar<g> is stored, and the
+    // fission term explicit
     return
     (
-        fvm::ddt(timeCoefficient(energyI), fluxStar_[energyI])
       - fvm::laplacian
         (
             D[energyI]/discFactor[energyI],
             fluxStar_[energyI]
         )
-      - fvm::Sp
+      + fvm::Sp
         (
-            (
-                nuSigmaEff[energyI]/keff_*(1.0-BetaTot)
-               *chiPrompt[energyI]*(1-eigenvalueNeutronics_)
-              - sigmaRemoval[energyI]/discFactor[energyI]
-            ),
+            sigmaRemoval[energyI]/discFactor[energyI],
             fluxStar_[energyI]
         )
     );
@@ -134,7 +129,6 @@ void Foam::solvers::adjointDiffusionNeutronics::solveGroups
 )
 {
     const PtrList<volScalarField>& nuSigmaEff = xs_.nuSigmaEff();
-    const PtrList<volScalarField>& chiPrompt = xs_.chiPrompt();
     const volScalarField& BetaTot = xs_.BetaTot();
     const PtrList<volScalarField>& discFactor = xs_.discFactor();
     const volScalarField& scatteringSource = scatteringSourceExtra();
@@ -145,8 +139,6 @@ void Foam::solvers::adjointDiffusionNeutronics::solveGroups
     {
         setAlbedoFields(energyI);
         updateScatteringSource(energyI, true);
-        adjointFlux_chiP_ -=
-            chiPrompt[energyI]*flux_[energyI]*(1-eigenvalueNeutronics_);
 
         // Operator of the group: assembled now in eigenvalue mode, the one
         // of groupMatrices_ (copied) in transient mode
@@ -173,8 +165,6 @@ void Foam::solvers::adjointDiffusionNeutronics::solveGroups
 
         flux_[energyI]=fluxStar_[energyI]/discFactor[energyI];
         flux_[energyI].correctBoundaryConditions();
-        adjointFlux_chiP_ +=
-            chiPrompt[energyI]*flux_[energyI]*(1-eigenvalueNeutronics_);
     }
 }
 

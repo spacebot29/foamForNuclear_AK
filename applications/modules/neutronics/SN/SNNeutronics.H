@@ -65,13 +65,14 @@ Description
     the target power on the current cross sections and cell volumes, as in
     the other spatial solvers), and in transient mode again after each outer
     iteration, with its fluxes; the one-group flux is the sum of the scalar
-    fluxes before the eigenvalue normalisation. In each outer iteration
-    every group runs inner iterations over all directions until their
-    residual is below innToOutTolerance times the outer residual or
-    maxInnerIter iterations are done. In transient mode the first call of
-    the run whose outer iterations stop at maxNeutronIterations with the
-    residual above neutronIterationResidual prints a warning
-    (warnIterationLimit() of spatialNeutronics).
+    fluxes after the eigenvalue normalisation, as in the other spatial
+    solvers. In each outer iteration every group runs inner iterations
+    over all directions until their residual is below innToOutTolerance
+    times the outer residual or maxInnerIter iterations are done. In
+    transient mode the first call of the run whose outer iterations stop
+    at maxNeutronIterations with the residual above
+    neutronIterationResidual prints a warning (warnIterationLimit() of
+    spatialNeutronics).
 
     With an entry for the region in meshDeformation of system/regionsDict,
     deformMesh() moves the mesh (deformMesh() of the base class solver) and
@@ -88,7 +89,14 @@ Description
         facePhi              | m2     | no         | no
     \endtable
 
-    The angular flux of group g and direction d is angularFlux_<g>_d<d>.
+    The angular flux of group g and direction d is angularFlux_<g>_d<d>,
+    with d the index of the direction in the eight octants of SNQuadrature.
+    On a mesh with empty directions (2-D, or 1-D) SNQuadrature keeps only
+    the octants with positive components along them, whose angular fluxes
+    equal those of their mirror directions (4 octants in 2-D, 2 in 1-D):
+    only those directions are solved, read and written, under their index
+    in the eight octants, so that the files of a run with all eight octants
+    are read by the same directions.
     Earlier versions named it angularFlux_<g>_<d>, and OpenFOAM stores no
     old time for a field whose name ends in "_0" (it is the old-time name
     of another field), so direction 0 had a wrong time derivative in
@@ -197,8 +205,9 @@ class SNNeutronics
         //  fluxStarAlbedo
         static fieldOptions SNFields();
 
-        //- Name of the angular flux of group energyI and direction
-        //  directionI, "angularFlux_<g>_d<d>"
+        //- Name of the angular flux of group energyI and of the direction
+        //  of index directionI in the eight octants
+        //  (SNQuadrature::fullSetIndex()), "angularFlux_<g>_d<d>"
         static word angularFluxName
         (
             const label energyI,
@@ -260,12 +269,6 @@ class SNNeutronics
             //  set to the largest initial residual of the solves
             virtual void solveGroups(scalar& neutroResidual) override;
 
-            //- Whether an outer iteration solves the precursors after the
-            //  group equations: in transient mode only. In eigenvalue mode
-            //  the precursors of beforeIterations() are kept, for solid
-            //  fuel too
-            virtual bool precursorsInIterations() const override;
-
             //- Log line "Neutron iteration no:  <n>" after an empty line
             virtual void printIterationStart
             (
@@ -292,14 +295,6 @@ class SNNeutronics
             //- Nothing: SN has no discontinuity factors
             virtual void adjustDiscFactors() override
             {}
-
-            //- True: the one-group flux of a call is the sum of the scalar
-            //  fluxes of the last outer iteration, before the eigenvalue
-            //  normalisation
-            virtual bool oneGroupFluxBeforeNormalisation() const override
-            {
-                return true;
-            }
 
 
 public:

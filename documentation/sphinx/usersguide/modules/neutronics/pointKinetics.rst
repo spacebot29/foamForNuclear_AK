@@ -201,12 +201,19 @@ of the neutronics region, weighted with the square of the one-group flux
    \bar{x} = \frac{\int_V \phi_1^2\,x\,m\,dV}{\int_V \phi_1^2\,m\,dV}
 
 The flux-squared weighting approximates the importance weighting, exact for
-one energy group; the solver prints a note on this at start-up. ``zones``
+one energy group; the solver prints a note on this at start-up. Point
+kinetics changes only the amplitude of :math:`\phi_1`, which leaves the
+normalised weights :math:`\phi_1^2 V_c / \int_V \phi_1^2\,m\,dV` of the
+cells unchanged: they are computed at the first solve of the run and kept
+(computed again at every solve if the mesh moves). Earlier versions computed
+them again at every solve, so that the averages of unchanged fields varied in
+their last digits with the amplitude (relative differences of the order of
+:math:`10^{-14}`). ``zones``
 lists cellZones of the neutronics mesh (all cells if absent or empty); every
 name must be a cellZone, and :math:`\phi_1` must be non-zero somewhere in
 them: a zone list where it is 0 in every cell (for example outside the zones
-of ``initialOneGroupFluxByZone``) stops the run with an error naming the zones
-and the terms. ``field`` is a field that neutronics creates
+of ``initialOneGroupFluxByZone``) stops the run at the first solve with an
+error naming the zones and the terms. ``field`` is a field that neutronics creates
 (``TFuel``, ``TClad``, ``TCool``, ``rhoCool``, ``TStruct``, ``TStructMech``,
 filled by the mappings of ``regionsDict``) or a new name. The term creates the
 field of a new name when the start time has a file of this name (the field is
@@ -585,23 +592,38 @@ precursor source. It is set at start-up:
    provides ``oneGroupFlux``), and is otherwise read from the start time or
    uniform (1 /(m\ :sup:`2` s)).
 
-After each solve the fields are rescaled:
+The fields are rescaled with the computed powers:
 
-* ``flux<g>`` and ``oneGroupFlux`` by :math:`P_f / P_f^*`;
-* ``powerDensity`` and ``secondaryPowerDensity`` by :math:`P/P^*`;
+* ``powerDensity`` and ``secondaryPowerDensity`` by :math:`P/P^*`, after
+  each solve;
+* each field listed in ``updatePowerFields`` by :math:`P/P^*`, after each
+  solve;
+* ``flux<g>`` and ``oneGroupFlux`` by :math:`P_f / P_f^*`, in the time steps
+  that are written;
 * ``prec<k>`` (solid fuel, if read from the start time) by
   :math:`C_k / C_k^*`, the ratio for the precursor power of
-  delayed group :math:`k`. When the number of ``prec<k>`` fields differs from
+  delayed group :math:`k`, in the time steps that are written. When the
+  number of ``prec<k>`` fields differs from
   the number of entries of ``Beta`` a warning at start-up says so: the fields
   beyond the delayed groups are not rescaled, and the group structure of the
-  spatial run that wrote the fields should match that of ``Beta``;
-* each field listed in ``updatePowerFields`` by :math:`P/P^*`.
+  spatial run that wrote the fields should match that of ``Beta``.
 
-The starred values are the powers the fields represent, those of the previous
-solve: at the first solve of a time step the powers at its beginning, at a
-later solve of the same step (``picardLoop``, ``picardLoopNoFluid``, FMU
-iterations) those of the solve before. After the last solve of a step the
-fields correspond to its powers, however many times the step was solved.
+The starred values are the powers of the previous solve: at the first solve
+of a time step the powers at its beginning, at a later solve of the same step
+(``picardLoop``, ``picardLoopNoFluid``, FMU iterations) those of the solve
+before. After the last solve of a step the fields correspond to its powers,
+however many times the step was solved.
+
+``flux<g>``, ``oneGroupFlux`` and ``prec<k>`` are output only: the ratios of
+the solves between two write times are multiplied into one factor per field
+and applied in the written time step, so that the written files carry the
+powers of *reactorState* and a restart reads them consistently. Between write
+times these fields keep the amplitude of the last write time or of the start:
+a function object or a mapping to another region that reads them there sees
+that amplitude (``powerDensity`` follows the power at every solve). Earlier
+versions multiplied them at every solve (the 24 group fluxes and
+``oneGroupFlux`` of 2D_FFTF at each time step); the written values differ
+from those of earlier versions in the last digits.
 Earlier versions divided by the powers at the beginning of the step at every
 solve, so that the rescaling compounded over the solves of a step (the power
 density of the shortened 2D_FFTF test was 0.51 % above the point-kinetics

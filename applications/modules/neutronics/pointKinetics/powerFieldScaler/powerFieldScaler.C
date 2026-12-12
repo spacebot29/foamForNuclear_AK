@@ -58,6 +58,8 @@ Foam::neutronicsModels::powerFieldScaler::powerFieldScaler
     powerDensity_(powerDensity),
     secondaryPowerDensity_(secondaryPowerDensity),
     prec_(prec),
+    fluxFactor_(1),
+    precFactors_(),
     otherRegionFields_()
 {
     if (nuclearData.found("updatePowerFields"))
@@ -106,13 +108,9 @@ void Foam::neutronicsModels::powerFieldScaler::scale
     const scalar powerFactor
 )
 {
-    forAll(fluxes_, i)
-    {
-        fluxes_[i] *= fluxFactor;
-        fluxes_[i].correctBoundaryConditions();
-    }
-    oneGroupFlux_ *= fluxFactor;
-    oneGroupFlux_.correctBoundaryConditions();
+    // The fluxes are output only: the product of the ratios is applied in
+    // the next time step that is written (scaleOutputFields())
+    fluxFactor_ *= fluxFactor;
 
     powerDensity_ *= powerFactor;
     powerDensity_.correctBoundaryConditions();
@@ -132,12 +130,35 @@ void Foam::neutronicsModels::powerFieldScaler::scalePrecursors
     // precursor power and are not rescaled
     const label n(min(prec_.size(), C.size()));
 
+    // Factors of 1 at the first call (the number of fields and of groups
+    // does not change during the run)
+    precFactors_.resize(n, scalar(1));
+
     for (label i = 0; i < n; i++)
     {
         if (Cfield[i] != 0)
         {
-            prec_[i] *= C[i]/Cfield[i];
+            precFactors_[i] *= C[i]/Cfield[i];
         }
+    }
+}
+
+
+void Foam::neutronicsModels::powerFieldScaler::scaleOutputFields()
+{
+    forAll(fluxes_, i)
+    {
+        fluxes_[i] *= fluxFactor_;
+        fluxes_[i].correctBoundaryConditions();
+    }
+    oneGroupFlux_ *= fluxFactor_;
+    oneGroupFlux_.correctBoundaryConditions();
+    fluxFactor_ = 1;
+
+    forAll(precFactors_, i)
+    {
+        prec_[i] *= precFactors_[i];
+        precFactors_[i] = 1;
     }
 }
 

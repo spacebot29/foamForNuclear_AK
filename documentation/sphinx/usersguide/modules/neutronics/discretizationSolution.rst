@@ -222,8 +222,16 @@ to them. The tutorials use:
    interpolationSchemes  { default linear; }
    snGradSchemes         { default corrected; }
 
-In eigenvalue mode the time derivatives are multiplied by 0 and the
-``ddtSchemes`` entry has no effect on the neutronics.
+In eigenvalue mode the equations have no time derivative: the ``ddtSchemes``
+entry is not used by the neutronics, and no old-time level of the fluxes and
+precursors is stored or written (no files ``fluxStar<g>_0``, ``prec<k>_0`` or
+``ddt0(...)`` with ``backward`` or ``CrankNicolson``). A transient that
+starts from an eigenvalue result therefore starts from its fields alone: with
+``backward`` the first time step takes them as both old-time levels. Earlier
+versions multiplied the time derivatives by 0, which stored an old-time copy of
+every flux and precursor field (for ``Godiva_SN``, of its 736 angular fluxes)
+and, with ``backward``, gave the first step of such a transient the fluxes and
+precursors of the last but one eigenvalue iteration as second old-time level.
 
 -------------------------------------------------------------------------------
 

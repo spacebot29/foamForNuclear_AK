@@ -225,7 +225,9 @@ Foam::scalar Foam::solvers::spatialNeutronics::updatePowerDensities()
         powerDensity_ += flux_[energyI] * sigmaPow[energyI];
     }
 
-    const scalar pTot = power();
+    // Total power from the sum over the groups just built: one reduction,
+    // the same per-cell sums as power()
+    const scalar pTot = gSumProd(mesh_.V(), powerDensity_.primitiveField());
 
     // Split of the power: the fraction fractionToSecondaryPower to the
     // secondary structure, the rest to the fuel, each per unit volume of
@@ -391,11 +393,6 @@ void Foam::solvers::spatialNeutronics::solveCorrection()
     // The group operators are needed only by the inner iterations
     groupMatrices_.clear();
 
-    if (oneGroupFluxBeforeNormalisation())
-    {
-        updateOneGroupFlux();
-    }
-
     const scalar pTot = updatePowerDensities();
 
     // The log lines give the power before the normalisation (scripts parse
@@ -422,10 +419,7 @@ void Foam::solvers::spatialNeutronics::solveCorrection()
         writePower(pTot);
     }
 
-    if (!oneGroupFluxBeforeNormalisation())
-    {
-        updateOneGroupFlux();
-    }
+    updateOneGroupFlux();
 
     endOfStep();
 }
@@ -519,10 +513,10 @@ void Foam::solvers::spatialNeutronics::updatePrecursors()
 bool Foam::solvers::spatialNeutronics::precursorsInIterations() const
 {
     // In eigenvalue mode the fission source and keff do not change within
-    // the call, so the equations are those solved by beforeIterations().
-    // A liquid fuel would restart its iterative transport solve from that
-    // result; the diagonal solve of a solid fuel gives the same values
-    return !(eigenvalueNeutronics_ && liquidFuel_);
+    // the call, so the equations are those solved by beforeIterations(): a
+    // solid fuel would repeat its diagonal solve with the same values, a
+    // liquid fuel restart its iterative transport solve from that result
+    return !eigenvalueNeutronics_;
 }
 
 
@@ -703,16 +697,26 @@ Foam::solvers::spatialNeutronics::spatialNeutronics
 
 Foam::scalar Foam::solvers::spatialNeutronics::power() const
 {
-    scalar pTot = 0;
+    const PtrList<volScalarField>& sigmaPow = xs_.sigmaPow();
+
+    // Per cell the sum over the groups (in group order) of flux*sigmaPow,
+    // one loop per group without temporary fields, then the volume-weighted
+    // sum over the cells with one reduction (the per-cell sums and the total
+    // of updatePowerDensities())
+    scalarField q(mesh_.nCells(), Zero);
 
     forAll(flux_, energyI)
     {
-        pTot += fvc::domainIntegrate
-        (
-            flux_[energyI] * xs_.sigmaPow()[energyI]
-        ).value();
+        const scalarField& phi = flux_[energyI].primitiveField();
+        const scalarField& s = sigmaPow[energyI].primitiveField();
+
+        forAll(q, celli)
+        {
+            q[celli] += phi[celli]*s[celli];
+        }
     }
-    return pTot;
+
+    return gSumProd(mesh_.V(), q);
 }
 
 

@@ -225,7 +225,12 @@ description: |-
     transient from its steady state).
 
   Liquid fuel also writes the field ``initOneGroupFlux``, the flux shape of the
-  precursor source.
+  precursor source. The fields ``flux<g>``, ``oneGroupFlux`` and (solid fuel)
+  ``prec<k>`` are rescaled to these powers in the time steps that are written,
+  so that the written files match *reactorState*; between write times they keep
+  the amplitude of the last write time or of the start (a function object or a
+  mapping that reads them there sees that amplitude; ``powerDensity`` and
+  ``secondaryPowerDensity`` are rescaled at every solve).
 
   ``fissionPower`` marks a restart state. A run started from a written time that
   has it (``startFrom latestTime``) reads these entries back and keeps the

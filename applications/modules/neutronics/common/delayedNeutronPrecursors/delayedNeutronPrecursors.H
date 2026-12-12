@@ -167,7 +167,10 @@ class delayedNeutronPrecursors
         const autoPtr<liquidFuelTransport>& transport_;
 
         //- Coefficient of the time derivative, 1 - eigenvalueNeutronics:
-        //  1 in transient mode, 0 in eigenvalue mode
+        //  1 in transient mode, 0 in eigenvalue mode, where the equations
+        //  are assembled without the time derivative (no old-time level of
+        //  the precursors is stored). Its value names the ddt scheme key,
+        //  ddt(1,prec<k>)
         const scalar timeFactor_;
 
         //- Template of the precursor fields "defaultPrec"; read if

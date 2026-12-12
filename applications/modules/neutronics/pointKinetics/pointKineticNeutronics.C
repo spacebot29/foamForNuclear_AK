@@ -93,10 +93,10 @@ Foam::scalar Foam::solvers::pointKineticNeutronics::initialFissionPower
 
 void Foam::solvers::pointKineticNeutronics::solveSolidFuel()
 {
-    // Powers [W] that the fields represent: those of the previous solve,
-    // of this time step or of the previous one. The fields are rescaled
-    // from them, so that the solves of a time step repeated by a coupling
-    // loop do not compound the rescaling
+    // Powers [W] of the previous solve, of this time step or of the
+    // previous one. The ratios of the rescaling are taken from them, so
+    // that the solves of a time step repeated by a coupling loop do not
+    // compound the rescaling
     const scalar fieldPower(power_);
     const scalar fieldFissionPower(prke_.fissionPower());
     const scalarList fieldPrecursorPowers(prke_.precursorPowers());
@@ -165,10 +165,11 @@ void Foam::solvers::pointKineticNeutronics::solveSolidFuel()
     // Update total power
     power_ = prke_.fissionPower() + decayPower_;
 
-    // Rescale the fluxes by the ratio of the new fission power to the one
-    // they represent, the power densities by that of the total power and
-    // the precursors, if they were initially present, by that of their
-    // precursor power
+    // Rescale the power densities by the ratio of the new total power to
+    // the one they represent. The fluxes (ratio of the fission powers) and
+    // the precursors read at the start (ratios of their precursor powers)
+    // are output only: their ratios are multiplied into factors of the
+    // scaler, which are applied in the time steps that are written
     const scalar powerDensityScaleFactor = power_/fieldPower;
     scaler_.scale
     (
@@ -180,6 +181,10 @@ void Foam::solvers::pointKineticNeutronics::solveSolidFuel()
         prke_.precursorPowers(),
         fieldPrecursorPowers
     );
+    if (mesh_.time().writeTime())
+    {
+        scaler_.scaleOutputFields();
+    }
 
     // Keep the restart state in reactorState current. reactorState is
     // AUTO_WRITE: whenever it is written with the fields (at the end of a
@@ -197,7 +202,7 @@ void Foam::solvers::pointKineticNeutronics::solveSolidFuel()
 
 void Foam::solvers::pointKineticNeutronics::solveLiquidFuel()
 {
-    // Powers [W] that the fields represent, as in solveSolidFuel()
+    // Powers [W] of the previous solve, as in solveSolidFuel()
     const scalar fieldPower(power_);
     const scalar fieldFissionPower(prke_.fissionPower());
 
@@ -364,15 +369,20 @@ void Foam::solvers::pointKineticNeutronics::solveLiquidFuel()
     );
     power_ = prke_.fissionPower() + decayPower_;
 
-    // Rescale the fluxes by the ratio of the new fission power to the one
-    // they represent, the power densities and the power fields of other
-    // regions by that of the total power
+    // Rescale the power densities and the power fields of other regions by
+    // the ratio of the new total power to the one they represent; the
+    // fluxes, by the ratio of the fission powers, in the time steps that
+    // are written, as in solveSolidFuel()
     const scalar powerDensityScaleFactor = power_/fieldPower;
     scaler_.scale
     (
         prke_.fissionPower()/fieldFissionPower,
         powerDensityScaleFactor
     );
+    if (mesh_.time().writeTime())
+    {
+        scaler_.scaleOutputFields();
+    }
     scaler_.scaleOtherRegions(mesh_.time(), powerDensityScaleFactor);
 
     // Keep the restart state in reactorState current. reactorState is

@@ -79,7 +79,6 @@ SourceFiles
 #ifndef reactivityFeedback_H
 #define reactivityFeedback_H
 
-#include "volFieldsFwd.H"
 #include "dictionary.H"
 #include "autoPtr.H"
 #include "runTimeSelectionTables.H"
@@ -170,10 +169,10 @@ public:
 
     // Member Functions
 
-        //- Update the field averages the term depends on, weighted by
-        //  weight (the square of oneGroupFlux) [1/m4/s2]; nothing by
-        //  default
-        virtual void correct(const volScalarField& weight);
+        //- Update the field averages the term depends on (the container
+        //  has computed them, weighted by the square of oneGroupFlux);
+        //  nothing by default
+        virtual void correct();
 
         //- Take the reference state from reactorState, or the current
         //  state where reactorState has none (first solve of a run);

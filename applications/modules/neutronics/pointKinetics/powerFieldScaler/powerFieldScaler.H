@@ -40,10 +40,10 @@ Class
     Foam::neutronicsModels::powerFieldScaler
 
 Description
-    Fields that the pointKinetics solver rescales after each solve, since
-    point kinetics has no spatial solution of its own: the group fluxes
-    flux<g> and oneGroupFlux by the ratio of the new fission power to the
-    one they represent, \f$P_f/P_f^*\f$; powerDensity and
+    Fields that the pointKinetics solver rescales with the computed powers,
+    since point kinetics has no spatial solution of its own: the group
+    fluxes flux<g> and oneGroupFlux by the ratio of the new fission power
+    to the one they represent, \f$P_f/P_f^*\f$; powerDensity and
     secondaryPowerDensity by that of the total power, \f$P/P^*\f$; with
     solid fuel the precursors prec<k> read at the start by that of their
     precursor power, \f$C_k/C_k^*\f$ (when \f$C_k^* \neq 0\f$; prec<k>
@@ -51,8 +51,17 @@ Description
     the power fields of other regions listed in the updatePowerFields
     dictionary of nuclearData (one field name or a list of field names per
     region), read once, by \f$P/P^*\f$. The starred powers are those of
-    the previous solve, of the same time step or of the previous one, which
-    the fields represent; the solver passes the ratios.
+    the previous solve, of the same time step or of the previous one; the
+    solver passes the ratios at each solve.
+
+    The power densities and the fields of other regions, which other
+    regions read, are rescaled at each solve. flux<g>, oneGroupFlux and
+    prec<k> are output only (the feedback weights are computed once from
+    the shape of oneGroupFlux): the ratios are multiplied into one factor
+    per field set, which scaleOutputFields() applies in the time steps that
+    are written, so that the written fields and a restart from them carry
+    the powers of reactorState. Between write times these fields keep the
+    amplitude of the last write time or of the start.
 
 \mainauthor
     Stefan Radman <stefanradman92@gmail.com; stefan.radman@epfl.ch;>;
@@ -113,6 +122,15 @@ class powerFieldScaler
         //- Precursors prec<k> read at the start [1/m3]
         PtrList<volScalarField>& prec_;
 
+        //- Product of the flux ratios passed since the fluxes were last
+        //  rescaled [-]
+        scalar fluxFactor_;
+
+        //- Product, per delayed group, of the precursor ratios passed since
+        //  the precursors were last rescaled [-]; sized at the first call
+        //  of scalePrecursors()
+        scalarList precFactors_;
+
         //- (region, field) pairs of the updatePowerFields dictionary of
         //  nuclearData, in the order of the dictionary and of the lists
         DynamicList<Pair<word>> otherRegionFields_;
@@ -146,19 +164,25 @@ public:
 
     // Member Functions
 
-        //- Multiply the group fluxes and oneGroupFlux by fluxFactor [-]
-        //  and the power densities by powerFactor [-]
+        //- Multiply the power densities by powerFactor [-], and the factor
+        //  of the group fluxes and oneGroupFlux by fluxFactor [-]
         void scale(const scalar fluxFactor, const scalar powerFactor);
 
-        //- Multiply the precursor field k by C[k]/Cfield[k], the ratio of
-        //  its new precursor power to the one it represents, where
-        //  Cfield[k] is not 0, for k below the number of delayed groups
-        //  (size of C); the fields of higher k are left unchanged
+        //- Multiply the factor of the precursor field k by C[k]/Cfield[k],
+        //  the ratio of its new precursor power to the one of the previous
+        //  solve, where Cfield[k] is not 0, for k below the number of
+        //  delayed groups (size of C); the fields of higher k are left
+        //  unchanged
         void scalePrecursors
         (
             const scalarList& C,
             const scalarList& Cfield
         );
+
+        //- Multiply the group fluxes, oneGroupFlux and the precursors by
+        //  their factors and reset the factors to 1. Called by the solver
+        //  after each solve of a time step that is written
+        void scaleOutputFields();
 
         //- Multiply the power fields of other regions (updatePowerFields)
         //  by powerFactor [-]

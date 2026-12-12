@@ -118,7 +118,7 @@ class fieldAverageFeedback
 {
     // Private Data
 
-        //- Container of the term: cell masks and their weights
+        //- Container of the term: weights and averages
         const pointKineticsFeedback& feedback_;
 
         //- Averaged field when the neutronics region has none of its name:
@@ -131,8 +131,8 @@ class fieldAverageFeedback
         //- Cell zones of the average (empty: all cells)
         const wordList zones_;
 
-        //- Index of the mask of zones_ in the container
-        const label maski_;
+        //- Index of the average of field_ over zones_ in the container
+        const label averagei_;
 
         //- Entry of reactorState that holds the reference
         const word referenceKey_;
@@ -164,8 +164,9 @@ public:
 
     // Member Functions
 
-        //- Average of the field with the weight (square of oneGroupFlux)
-        virtual void correct(const volScalarField& weight) override;
+        //- Average of the field, weighted by the square of oneGroupFlux
+        //  (computed by the container)
+        virtual void correct() override;
 
         //- Reference: the referenceKey entry of reactorState, or the
         //  current average

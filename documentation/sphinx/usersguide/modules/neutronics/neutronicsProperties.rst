@@ -110,11 +110,10 @@ means point kinetics.
      - spatial (SN only)
      - does not store the scattering fields; SN builds them when needed.
        SN only: diffusion, SP3 and adjoint read the stored fields and stop
-       with an error when it is ``true``. With ``legendreMoments`` of 1 or
-       more, SN then takes the anisotropic scattering only for the
-       transfers whose cross-section is not 0 in a zone, a state or a
-       Legendre order of *nuclearData*, which gives the result of ``false``;
-       with ``false`` it takes every transfer.
+       with an error when it is ``true``. With ``true`` or ``false``, SN
+       takes the scattering only for the transfers whose cross-section is
+       not 0 in a zone, a state or a Legendre order of *nuclearData* (every
+       transfer with ``isReadXS``), so both give the same result.
    * - ``axialOrientation``
      - vector
      - (0 0 1)

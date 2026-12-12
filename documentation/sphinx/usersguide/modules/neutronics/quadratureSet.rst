@@ -62,8 +62,35 @@ Available sets:
 * ``tools/chebichevLegendreQuadratureSets``: Chebyshev-Legendre S4 and S8
   sets.
 
+On a mesh with empty directions (``empty`` patches normal to one direction in
+2-D, to two in 1-D) the faces that carry a flux have no area component along
+them, so a direction and its mirror about an empty direction have the same
+angular flux. The solver then keeps only the octants with a positive component
+along every empty direction (4 in 2-D, 2 in 1-D), multiplies their weights
+by 2 for each empty direction and averages the Legendre matrices over the
+mirror directions, so that every sum over the kept directions equals the
+sum over the :math:`8N` directions. The kept directions keep their index
+:math:`d` in the field names (2-D in x-y: :math:`d = 0 \dots 4N-1`), so a run
+reads the files of a run with the 8 octants. The log prints one line after
+the table of the Legendre integrals, ``SN directions: the mesh is empty in
+z, ...``, with the octants solved. The fold needs every internal and
+non-``empty`` boundary face to have an area component below
+:math:`10^{-10}` of its area along the empty directions; otherwise the line
+says so and the 8 octants are solved. A ``wedge`` mesh is solved with the 8
+octants. The results differ from those with the 8 octants at round-off once
+the iterations converge; before that, by less than their iteration error:
+the in-group anisotropic source of a direction takes the angular fluxes of
+the directions solved before it in the same sweep, and the fold changes that
+order (2-D Godiva box, 20 x 20 cells: :math:`k_\mathrm{eff}` within
+:math:`2 \times 10^{-16}`, fields within :math:`2 \times 10^{-14}` after 60
+converged iterations, solver time 6.2 s to 2.8 s; with the tutorial's
+tolerances, 20 iterations, :math:`k_\mathrm{eff}` within
+:math:`3 \times 10^{-8}` against an iteration error of
+:math:`1.6 \times 10^{-7}`).
+
 The cost and the number of written files grow with :math:`8 N G`: each
 direction of each group is one field (see
-:ref:`userguide_neutronics_initialAndBC`). The scattering anisotropy is
+:ref:`userguide_neutronics_initialAndBC`), :math:`4 N G` on a 2-D mesh and
+:math:`2 N G` on a 1-D mesh. The scattering anisotropy is
 limited to Legendre order 7: a ``legendreMoments`` above 7 stops the run with
 an error at start-up.

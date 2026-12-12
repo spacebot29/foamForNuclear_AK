@@ -12,6 +12,12 @@ description: |-
   Terms that share a ``referenceKey`` must average the same field over the
   same zones (checked at start-up).
 
+  Point kinetics changes only the amplitude of $\phi$, which leaves the
+  normalised weights $\phi^2 V / \int_V \phi^2 m \, dV$ of the cells
+  unchanged: they are computed at the first solve of the run and kept
+  (computed again at every solve if the mesh moves). The averages of all
+  terms are summed over the processors together, once per solve.
+
   The field is a field of the neutronics region: one that neutronics
   creates (``TFuel``, ``TClad``, ``TCool``, ``rhoCool``, ``TStruct``,
   ``TStructMech``, ``powerDensity``, ...) or a new name. A new field is
@@ -38,8 +44,8 @@ options:
     description: |-
       Cell zones of the neutronics mesh over which the field is averaged.
       ``oneGroupFlux`` must be non-zero in at least one of their cells (the
-      average is weighted with its square): otherwise the run stops with an
-      error naming the zones and the terms.
+      average is weighted with its square): otherwise the run stops at the
+      first solve with an error naming the zones and the terms.
   - key: referenceKey
     type: word
     required: false

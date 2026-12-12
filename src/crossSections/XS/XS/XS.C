@@ -897,13 +897,15 @@ void Foam::XS::checkInterpolationPoints
 void Foam::XS::setTransferMask()
 {
     // 1 for a transfer from energyJ to energyI that is not 0 in a zone, a
-    // state or a Legendre moment of nuclearData; built whatever isLowMemory,
-    // though only the low-memory SN scattering reads it
+    // state or a Legendre moment of nuclearData, and for every transfer with
+    // isReadXS (the fields of the start time can hold transfers that
+    // nuclearData does not have); built whatever isLowMemory, read by the
+    // SN scattering source
     forAll(nuSigmaEff_, energyI)
     {
         forAll(nuSigmaEff_, energyJ)
         {
-            label exchangeYesNo(0);
+            label exchangeYesNo(isReadXS_ ? 1 : 0);
             forAll(referenceZones_, zoneI)
             {
                 forAll(sigmaFromToList_[zoneI], momentI)
@@ -2170,7 +2172,8 @@ Foam::tmp<Foam::volScalarField> Foam::XS::sigmaFromTo
                 mesh_.time().timeName(),
                 mesh_,
                 IOobject::NO_READ,
-                IOobject::NO_WRITE
+                IOobject::NO_WRITE,
+                IOobject::NO_REGISTER
             ),
             mesh_,
             dimensionedScalar("", dimensionSet(0,-1,0,0,0,0,0), 0.0),

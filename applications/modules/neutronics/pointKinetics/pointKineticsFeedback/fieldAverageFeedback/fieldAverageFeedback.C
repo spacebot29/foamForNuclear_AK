@@ -209,7 +209,7 @@ Foam::neutronicsModels::fieldAverageFeedback::fieldAverageFeedback
       : feedback.mesh().lookupObject<volScalarField>(dict.get<word>("field"))
     ),
     zones_(dict.getOrDefault<wordList>("zones", wordList())),
-    maski_(feedback.maskIndex(zones_)),
+    averagei_(feedback.averageIndex(field_, zones_)),
     referenceKey_(dict.getOrDefault<word>("referenceKey", name + "Ref")),
     average_(0.0),
     reference_(0.0)
@@ -218,12 +218,9 @@ Foam::neutronicsModels::fieldAverageFeedback::fieldAverageFeedback
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-void Foam::neutronicsModels::fieldAverageFeedback::correct
-(
-    const volScalarField& weight
-)
+void Foam::neutronicsModels::fieldAverageFeedback::correct()
 {
-    average_ = feedback_.weightedAverage(weight, field_, maski_);
+    average_ = feedback_.average(averagei_);
 }
 
 

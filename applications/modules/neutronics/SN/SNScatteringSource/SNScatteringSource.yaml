@@ -8,10 +8,17 @@ description: |-
   section of moment 0, and, when ``legendreMoments`` is 1 or more, an
   anisotropic part from the angular fluxes, the quadrature weights, the
   Legendre matrices of the quadrature and the scattering cross sections
-  of the higher moments; for every pair of groups, or with
-  ``isLowMemory`` only for the pairs whose scattering cross section is not
-  0 in a zone, a state or a Legendre moment of ``nuclearData``. The
-  sources are not registered and not written.
+  of the higher moments. The anisotropic part from the other groups is
+  summed over the source groups for each source direction before it is
+  added to every direction, so that the part of its cost that grows with
+  the square of the number of directions no longer grows with the number
+  of source groups. The scattering is taken only
+  for the pairs of groups whose cross section is not 0 in a zone, a
+  state or a Legendre moment of ``nuclearData`` (every pair with
+  ``isReadXS``), with ``isLowMemory`` true or false; the cross sections
+  are those stored by the cross sections, or with ``isLowMemory`` built
+  for the group being solved. The sources are not registered and not
+  written.
   Internal class, not selected by the user; it has no keywords of its
   own.
 

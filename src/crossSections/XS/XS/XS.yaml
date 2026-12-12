@@ -124,7 +124,7 @@ options:
     type: Boolean
     required: false
     default: false
-    description: Build the scattering cross sections when SN needs them instead of storing them (neutronicsProperties; SN only); the anisotropic scattering then takes the group transfers whose cross section is not 0 in a zone, a state or a Legendre moment of nuclearData
+    description: Build the scattering cross sections when SN needs them instead of storing them (neutronicsProperties; SN only); SN takes, with true or false, only the group transfers whose cross section is not 0 in a zone, a state or a Legendre moment of nuclearData (every transfer with isReadXS), so the result does not depend on the option
   - key: isReadXS
     type: Boolean
     required: false

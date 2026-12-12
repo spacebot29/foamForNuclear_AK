@@ -42,8 +42,8 @@ Description
     Albedo boundary condition for SP3 or diffusion calculations. Please note that the
     boundary condition needs to be set both for first and second moments in SP3.
 
-    The condition is the Marshak condition imposed with the value phi_P of
-    the boundary cell: the normal gradient is snGrad = a phi_P + b, with
+    The condition is the Marshak condition imposed with the face value
+    phi_b: the normal gradient is snGrad = a phi_b + b, with
     \f[
         a = -\frac{\gamma}{D}, \qquad
         b = \frac{3}{4} \frac{\gamma}{D} \phi_{2,b}
@@ -60,24 +60,19 @@ Description
     zeroth moment and to 1/(3 Sigma_t) for the second, so that (27/35) D is
     9/(35 Sigma_t), the second-moment diffusion coefficient of the P3
     Marshak condition.
-    The matrix takes a and b as gradient coefficients. The face value follows
-    from the same relation over the distance d = 1/deltaCoeffs between the
-    cell centre and the face,
-    \f[
-        \phi_b = \phi_P + d\,(a \phi_P + b),
-    \f]
-    in evaluate() and in the value coefficients.
-    With faceConsistent true the condition is imposed with the face value
-    phi_b = phi_P + d snGrad instead of phi_P, so that the matrix takes
+    With the face value phi_b = phi_P + d snGrad, d = 1/deltaCoeffs the
+    distance between the centre of the boundary cell and the face, the
+    matrix takes the gradient coefficients of
     \f[
         \mathrm{snGrad} = \frac{a \phi_P + b}{1 - a\,d}
     \f]
     (on the zeroth moment snGrad = -gamma (phi_P - (3/4) phi_{2,b})/(D + gamma d),
-    with phi_{2,b} = 0 in diffusion); the face value follows from the same
-    relation. With faceConsistent false (default) the
-    boundary current is larger by the factor 1 - a d (1 + gamma d/D on the
-    zeroth moment) and the difference decreases with the size of the
-    boundary cells.
+    with phi_{2,b} = 0 in diffusion); evaluate() and the value coefficients
+    give the face value phi_P + d snGrad. The keff error of this form is of
+    second order in the size of the boundary cells. Earlier versions imposed
+    the condition with phi_P instead of phi_b (snGrad = a phi_P + b), so that
+    the boundary current was larger by the factor 1 - a d (1 + gamma d/D on
+    the zeroth moment), a keff error of first order.
     snGrad(), which fvc::laplacian and fvc::snGrad use (the leakage of the
     integral and implicit predictors), returns the same normal gradient as
     the matrix.
@@ -98,7 +93,6 @@ Usage
         diffCoeffName   Dalbedo;  //optional (default Dalbedo); not to be changed
         fluxStarAlbedo  fluxStarAlbedo; //optional (default fluxStarAlbedo); not to be changed
         forSecondMoment false;  //true in case it is a condition for a second moment flux (for SP3 calculations)
-        faceConsistent  false;  //optional; true: condition imposed with the face value instead of the cell value
         value           uniform 1;
     }
     \endverbatim
@@ -152,28 +146,23 @@ class albedoSP3FvPatchField
     //- Bool to change BC based on moment (0 or 2)
     bool forSecondMoment_;
 
-    //- Impose the condition with the face value instead of the value of
-    //  the boundary cell (keyword faceConsistent, default false)
-    bool faceConsistent_;
-
 
     // Private Member Functions
 
-        //- Coefficient a of the Marshak condition snGrad = a phi_P + b
+        //- Coefficient a of the Marshak condition snGrad = a phi_b + b
         //  [1/m]
         tmp<scalarField> marshakInternalCoeff() const;
 
-        //- Term b of the Marshak condition snGrad = a phi_P + b, from the
+        //- Term b of the Marshak condition snGrad = a phi_b + b, from the
         //  face values of the other moment [unit of the field/m]
         tmp<scalarField> marshakBoundaryCoeff() const;
 
         //- Coefficient of phi_P in the normal gradient of the matrix and
-        //  of evaluate(): a, or a/(1 - a d) with faceConsistent [1/m]
+        //  of evaluate(): a/(1 - a d) [1/m]
         tmp<scalarField> snGradInternalCoeff() const;
 
         //- Term of the normal gradient of the matrix and of evaluate()
-        //  without phi_P: b, or b/(1 - a d) with faceConsistent
-        //  [unit of the field/m]
+        //  without phi_P: b/(1 - a d) [unit of the field/m]
         tmp<scalarField> snGradBoundaryCoeff() const;
 
 public:

@@ -61,7 +61,7 @@ Description
       (updatePrecursors()), until the largest initial residual of the
       group solves is below neutronIterationResidual or
       maxNeutronIterations is reached; one iteration in eigenvalue mode,
-      where liquid-fuel precursors keep the solve of beforeIterations()
+      where the precursors keep the solve of beforeIterations()
       (precursorsInIterations()); the largest initial residual of the
       group solves of all the iterations is the residual of the call for
       the coupling loops (getResidual()); in transient mode a warning the
@@ -72,9 +72,9 @@ Description
       eigenvalue mode keff from the total and target powers, fluxes and
       power densities normalised to the target power, discontinuity
       factors adjusted and the target power in reactorState; in transient
-      mode the total power in reactorState; one-group flux (SN: of the
-      fluxes before the eigenvalue normalisation,
-      oneGroupFluxBeforeNormalisation()).
+      mode the total power in reactorState; one-group flux (after the
+      eigenvalue normalisation, so that it is the sum of the written
+      flux<g>).
 
     Fields, registered on the mesh of the neutronics region (name prefix
     "adjoint" for the adjoint solver: adjointDefaultFlux, adjointFlux<g>,
@@ -98,8 +98,12 @@ Description
     angular fluxes (updateFluxes()), the keff Aitken extrapolation and the
     scalar fluxes of the normalised angular fluxes before the precursor
     solve (beforeIterations()), no group operators and no discontinuity
-    factors, precursors in the iterations in transient mode only
-    (precursorsInIterations()), and its log lines.
+    factors, and its log lines.
+
+    In eigenvalue mode the group equations have no time derivative and the
+    precursor equations are solved once per call, so that no old-time level
+    of the fluxes and precursors is stored (or written, with a ddt scheme
+    that writes them, such as backward or CrankNicolson).
 
 \mainauthor
     Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>,
@@ -412,6 +416,7 @@ protected:
         //  secondaryPowerDensity = fractionToSecondaryPower
         //  q/secondaryPowerVolumeFraction (fractions limited below by
         //  SMALL); returns the total power [W], the volume integral of q
+        //  (one reduction over q, equal to power())
         scalar updatePowerDensities();
 
         //- Scale powerDensity_ and secondaryPowerDensity_ by pTarget_/pTot,
@@ -435,8 +440,8 @@ protected:
         ) const;
 
         //- Time coefficient of the flux equations of group energyI [s/m]:
-        //  (1 - eigenvalueNeutronics_)*IV/discFactor, zero in eigenvalue
-        //  mode. Its name forms the ddt scheme keys of the group
+        //  (1 - eigenvalueNeutronics_)*IV/discFactor, called in transient
+        //  mode only. Its name forms the ddt scheme keys of the group
         tmp<volScalarField> timeCoefficient(const label energyI) const;
 
         //- First part of correctPhysics(), before the fluxes change: power
@@ -515,11 +520,11 @@ protected:
             virtual void updatePrecursors();
 
             //- Whether an inner iteration solves the precursors after the
-            //  group equations (updatePrecursors()): not in eigenvalue mode
-            //  with liquid fuel, whose precursors keep the solve of
-            //  beforeIterations(), made with the same fission source, keff
-            //  and fuel transport. The adjoint, whose only precursor solve
-            //  is the one of the iteration, overrides it
+            //  group equations (updatePrecursors()): not in eigenvalue mode,
+            //  where the precursors keep the solve of beforeIterations(),
+            //  made with the same fission source, keff and fuel transport.
+            //  The adjoint, whose only precursor solve is the one of the
+            //  iteration, overrides it
             virtual bool precursorsInIterations() const;
 
             //- Log line before an inner iteration
@@ -560,14 +565,6 @@ protected:
             //  eigenvalue mode, the total power of the call in transient
             //  mode
             virtual void writePower(const scalar pTot);
-
-            //- Whether the one-group flux of a call is the sum of the fluxes
-            //  before the eigenvalue normalisation (SN) instead of after it.
-            //  The two are equal in transient mode
-            virtual bool oneGroupFluxBeforeNormalisation() const
-            {
-                return false;
-            }
 
             //- Last step of a call; nothing by default
             virtual void endOfStep()
@@ -611,8 +608,8 @@ public:
             return precursors_.prec();
         }
 
-        //- Total power [W], sum over the groups of the volume integral of
-        //  flux*sigmaPow
+        //- Total power [W], volume integral of the sum over the groups of
+        //  flux*sigmaPow, with no temporary field and one reduction
         virtual scalar power() const override;
 
         //- Solve the neutronics of one call (see the class description)

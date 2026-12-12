@@ -96,10 +96,7 @@ Foam::neutronicsModels::reactivityFeedback::New
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-void Foam::neutronicsModels::reactivityFeedback::correct
-(
-    const volScalarField& weight
-)
+void Foam::neutronicsModels::reactivityFeedback::correct()
 {}
 
 

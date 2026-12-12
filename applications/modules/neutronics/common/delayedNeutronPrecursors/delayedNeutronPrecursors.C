@@ -142,14 +142,20 @@ void Foam::neutronicsModels::delayedNeutronPrecursors::correct
     }
     else
     {
+        // Diagonal equations; the time derivative in transient mode only,
+        // so that no old-time level of prec<k> is stored in eigenvalue mode
+        const bool transient = (timeFactor_ != 0);
+
         forAll(prec_, precI)
         {
             fvScalarMatrix precEq
             (
-                fvm::ddt(timeFactor_, prec_[precI])
-            +   fvm::Sp(lambda[precI], prec_[precI])
-            -   fissionSource/keff*Beta[precI]
+                transient
+              ? fvm::ddt(timeFactor_, prec_[precI])
+              + fvm::Sp(lambda[precI], prec_[precI])
+              : fvm::Sp(lambda[precI], prec_[precI])
             );
+            precEq -= fissionSource/keff*Beta[precI];
             precEq.solve();
         }
     }
@@ -206,14 +212,20 @@ void Foam::neutronicsModels::delayedNeutronPrecursors::correctAdjoint
     }
     else
     {
+        // Diagonal equations; the time derivative in transient mode only
+        // (the adjoint solver runs in eigenvalue mode only)
+        const bool transient = (timeFactor_ != 0);
+
         forAll(prec_, precI)
         {
             fvScalarMatrix precEq
             (
-                fvm::ddt(timeFactor_, prec_[precI])
-            +   fvm::Sp(lambda[precI], prec_[precI])
-            -   chiDelayedFlux*lambda[precI]
+                transient
+              ? fvm::ddt(timeFactor_, prec_[precI])
+              + fvm::Sp(lambda[precI], prec_[precI])
+              : fvm::Sp(lambda[precI], prec_[precI])
             );
+            precEq -= chiDelayedFlux*lambda[precI];
             precEq.solve();
         }
     }

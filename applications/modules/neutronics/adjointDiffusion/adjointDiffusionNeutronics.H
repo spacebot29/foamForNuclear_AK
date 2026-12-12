@@ -134,9 +134,9 @@ class adjointDiffusionNeutronics
         //  this order), then the liquid-fuel transport
         virtual void beforeIterations() override;
 
-        //- Operator of group energyI: time derivative, leakage, in-group
-        //  fission and removal. Its albedoSP3 patches read Dalbedo, which
-        //  the caller sets to D of the group first
+        //- Operator of group energyI: leakage and removal (eigenvalue mode,
+        //  explicit fission source). Its albedoSP3 patches read Dalbedo,
+        //  which the caller sets to D of the group first
         virtual tmp<fvMatrix<scalar>> groupOperator
         (
             const label energyI

@@ -62,6 +62,29 @@ Description
     theoretical value of the second. The report sets left alignment on
     the Info stream for the rest of the run.
 
+    On a mesh with empty directions (empty patches: 2-D, or 1-D with two;
+    mesh.solutionD()) the faces that carry a flux have no area component
+    along an empty direction, so a direction and its mirror about it have
+    the same Omega . S_f on every face and the same angular flux. If every
+    internal and non-empty boundary face has an area component below
+    1e-10 |S_f| along each empty direction, only the octants with a
+    positive component along each of them are kept (4 in 2-D, 2 in 1-D),
+    after the report: the weight of a kept direction j becomes
+    \f$ 2^E w_j \f$, with E the number of empty directions, and the
+    Legendre matrices are folded with the images \f$ \Omega_{j^*} \f$
+    of direction j under the mirrors about them (j included),
+    \f[
+        P_{l,ij} = 2^{-E} \sum_{j^*} P_l(\Omega_i \cdot \Omega_{j^*}),
+    \f]
+    so that \f$ w_j P_{l,ij} \f$ of the kept directions is, in 2-D,
+    \f$ w_j [P_l(\Omega_i \cdot \Omega_j) + P_l(\Omega_i \cdot
+    \Omega_{j^*})] \f$ with the weight of the eight octants: the sums over
+    the kept directions equal those over all directions. The kept
+    directions keep their index in the eight octants (fullSetIndex()) for
+    the field names. A wedge is not folded (its sides are not empty
+    patches), and the log prints one line on the fold or on why it was
+    not made.
+
     Reads constant/<region>/quadratureSet (must be read):
     \table
         Property              | Description                  | Required
@@ -118,7 +141,9 @@ class SNQuadrature
 {
     // Private Data
 
-        //- Number of discrete directions, 8 times discreteDirectionsOct
+        //- Number of discrete directions solved: 8 times
+        //  discreteDirectionsOct, divided by 2 for each empty direction of
+        //  the mesh
         label nDirections_;
 
         //- Unit vectors Omega_d of the directions
@@ -127,8 +152,13 @@ class SNQuadrature
         //- Weights w_d of the directions, normalised to sum 1
         scalarField weights_;
 
-        //- P_l(Omega_i . Omega_j), one matrix per Legendre moment l
+        //- P_l(Omega_i . Omega_j), one matrix per Legendre moment l, folded
+        //  with the mirror directions on a mesh with empty directions
         PtrList<scalarSquareMatrix> legendreMatrices_;
+
+        //- Index of each direction in the eight octants, d of the field
+        //  name angularFlux_<g>_d<d>
+        labelList fullSetIndices_;
 
 
     // Private Member Functions
@@ -144,6 +174,13 @@ class SNQuadrature
         //- Compute the Legendre matrices and print the table of their
         //  integrals over the directions
         void calcLegendreMatrices();
+
+        //- On a mesh with empty directions whose flux-carrying faces have
+        //  no area component along them, keep the octants with positive
+        //  components along them, with the weights and Legendre matrices of
+        //  the mirror directions folded in; print one log line on a mesh
+        //  with empty directions
+        void foldEmptyDirections(const fvMesh& mesh);
 
 
 public:
@@ -169,7 +206,7 @@ public:
 
     // Access
 
-        //- Number of discrete directions
+        //- Number of discrete directions solved
         label size() const noexcept
         {
             return nDirections_;
@@ -187,10 +224,19 @@ public:
             return weights_;
         }
 
-        //- Matrix P_l(Omega_i . Omega_j) of the Legendre moment l
+        //- Matrix P_l(Omega_i . Omega_j) of the Legendre moment l (folded
+        //  with the mirror directions on a mesh with empty directions)
         const scalarSquareMatrix& legendreMatrix(const label l) const
         {
             return legendreMatrices_[l];
+        }
+
+        //- Index of direction directionI in the eight octants, used in the
+        //  field name angularFlux_<g>_d<d> (directionI itself unless the
+        //  octants are folded)
+        label fullSetIndex(const label directionI) const
+        {
+            return fullSetIndices_[directionI];
         }
 };
 

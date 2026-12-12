@@ -139,8 +139,9 @@ class diffusionNeutronics
         ) override;
 
         //- Operator of group energyI: time derivative, leakage, in-group
-        //  fission and removal, external source. Its albedoSP3 patches read
-        //  Dalbedo, which the caller sets to D of the group first
+        //  fission and removal, external source; in eigenvalue mode leakage
+        //  and removal only. Its albedoSP3 patches read Dalbedo, which the
+        //  caller sets to D of the group first
         virtual tmp<fvMatrix<scalar>> groupOperator
         (
             const label energyI

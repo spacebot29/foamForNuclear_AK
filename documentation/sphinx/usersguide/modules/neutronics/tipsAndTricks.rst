@@ -115,8 +115,8 @@ Checks
   ``rhoCool`` after the first step.
 * In SP3 start ``defaultFlux2`` at 0.
 * For SN with many directions and groups, count the files written per time
-  step (:math:`8NG` angular fluxes per processor) before running on a cluster
-  with a file quota.
+  step (:math:`8NG` angular fluxes per processor, :math:`4NG` on a 2-D mesh)
+  before running on a cluster with a file quota.
 * Liquid-fuel point kinetics: compute the precursor equilibrium once
   (``initPrecursorsLiquidFuel true``), then restart the transients with the
   flag ``false``; use ``Gauss upwind`` for ``div(phi_,precStar_)``.

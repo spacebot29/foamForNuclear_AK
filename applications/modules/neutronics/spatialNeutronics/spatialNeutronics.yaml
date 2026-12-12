@@ -19,9 +19,11 @@ description: |-
   power and, in eigenvalue mode, keff; in eigenvalue mode it then
   normalises the fluxes and the power densities to the target power
   (``power`` of reactorState; diffusion, SP3 and SN write it unchanged,
-  the adjoint writes no power). The largest initial residual of the group
-  solves of all the iterations is the residual that the solver returns to
-  the coupling loops of ``regionsDict``.
+  the adjoint writes no power). The one-group flux ``oneGroupFlux`` is
+  then the sum of the group fluxes as written (``flux<g>``;
+  ``adjointFlux<g>`` for the adjoint). The largest initial residual of
+  the group solves of all the iterations is the residual that the solver
+  returns to the coupling loops of ``regionsDict``.
   In transient mode the first call of a run whose iterations stop at
   ``maxNeutronIterations`` with the residual above
   ``neutronIterationResidual`` prints a warning that names the solver, the
@@ -29,9 +31,11 @@ description: |-
   fluxes of the call are not converged (diffusion, SP3 and SN); later
   calls that stop there show it only in their ``neutroResidual`` lines.
   All four spatial solvers use this sequence; SN computes its scalar
-  fluxes from the angular fluxes, solves the precursors inside the
-  iterations in transient mode only, and takes the one-group flux
-  ``oneGroupFlux`` before the eigenvalue normalisation.
+  fluxes from the angular fluxes and solves the precursors inside the
+  iterations in transient mode only. Earlier versions of SN summed
+  ``oneGroupFlux`` before the eigenvalue normalisation, so that in
+  eigenvalue mode it differed from the sum of the written ``flux<g>`` by
+  the ratio of the last two keff values.
   Internal class, not selected by the user.
 
 options:

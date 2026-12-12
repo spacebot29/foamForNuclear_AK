@@ -51,10 +51,15 @@ Description
             \sum_{l=1}^{L-1} (2l + 1) P_l(\Omega_{d'} \cdot \Omega_d)
             \Sigma_{s,l,g' \to g}
     \f]
-    is built once per group by prepareGroup(); its anisotropic part for
-    every group pair, or with isLowMemory only for the pairs that XS marks
-    as scattering (sigmaFromToYesNo: a cross section other than 0 in a
-    zone, a state or a Legendre moment of nuclearData).
+    is built once per group by prepareGroup(). Its anisotropic part is summed
+    over the source groups before the angular kernel: for each direction
+    d' the moments
+    \f[
+        m_{l,d'} = \sum_{g' \ne g} \Sigma_{s,l,g' \to g} \psi_{g',d'}
+    \f]
+    are formed cell by cell, then added to the source of every direction d
+    with the scalar weight \f$ w_{d'} (2l + 1) P_l(\Omega_{d'} \cdot
+    \Omega_d) \f$, with no temporary field.
     The in-group source
     \f[
         S^I_{g,d} = \phi_g \left(
@@ -70,11 +75,19 @@ Description
     \f$ \psi \f$ the angular flux, \f$ w_{d'} \f$ the quadrature weights
     (sum 1), \f$ P_l \f$ the Legendre matrices of SNQuadrature,
     \f$ \Sigma_{s,l,g' \to g} \f$ the scattering cross section of moment l
-    and L the number of Legendre moments of XS. The scattering cross
-    sections into the group being solved, built by XS for every moment
-    and source group, and the per-direction sources live from
-    prepareGroup() to clear(). The sources are not registered and not
-    written.
+    and L the number of Legendre moments of XS.
+
+    The scattering terms are taken only for the group pairs that XS marks
+    as scattering (sigmaFromToYesNo: a cross section other than 0 in a
+    zone, a state or a Legendre moment of nuclearData; every pair with
+    isReadXS): the cross sections of the other pairs are 0 in every cell,
+    so leaving them out changes no sum. The in-group cross section of
+    moment 0 is always taken (removal term). Their fields are references
+    to the fields of XS, or with isLowMemory fields built by XS, from
+    prepareGroup() to clear(), as are the per-direction sources. Only the
+    cell values of the anisotropic parts are added, since the transport
+    equation reads the cell values of its sources. The sources are not
+    registered and not written.
 
 \mainauthor
     Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>,
@@ -85,7 +98,8 @@ Description
 
 \contribution
     Carlo Fiorina <carlo.fiorina@tamu.edu>, Texas A&M University (USA):
-    one class for the scattering source
+    one class for the scattering source, summed over the source groups
+    before the angular kernel
 
 SourceFiles
     SNScatteringSource.C
@@ -99,6 +113,7 @@ SourceFiles
 #define SNScatteringSource_H
 
 #include "volFields.H"
+#include "refPtr.H"
 #include "XS.H"
 #include "SNQuadrature.H"
 
@@ -140,9 +155,17 @@ class SNScatteringSource
         //  solved, set by prepareGroup()
         scalar keff_;
 
+        //- Weights of the anisotropic scattering kernel [-],
+        //  w_d' (2l + 1) P_l(Omega_d' . Omega_d), for l = 1 to L-1 (element
+        //  l-1), source direction d' (row) and direction d (column)
+        List<scalarSquareMatrix> anisotropicKernel_;
+
         //- Scattering cross sections [1/m] into the group being solved,
-        //  per Legendre moment and source group
-        List<PtrList<volScalarField>> sigmaS_;
+        //  per Legendre moment and source group: references to the fields
+        //  of XS, or the fields built by XS with isLowMemory; set for the
+        //  pairs of the transfer mask of XS and for moment 0 of the group
+        //  itself, empty otherwise
+        List<List<refPtr<volScalarField>>> sigmaS_;
 
         //- In-group source [1/m3/s] of the group being solved, per
         //  direction
@@ -158,6 +181,13 @@ class SNScatteringSource
         //- IOobject of the per-direction copies of source: no name, not
         //  read, not written, not registered
         static IOobject sourceIO(const volScalarField& source);
+
+        //- True if XS marks a scattering from group energyJ to group
+        //  energyI (transfer mask)
+        bool transferPresent(const label energyJ, const label energyI) const
+        {
+            return xs_.sigmaFromToYesNo()[energyJ][energyI];
+        }
 
         //- Isotropic in-group source [1/m3/s] of the group being solved:
         //  its flux times its prompt fission over keff and its in-group
@@ -193,9 +223,9 @@ public:
 
     // Member Functions
 
-        //- Build the scattering cross sections into group energyI and the
-        //  extra-group source of every direction, with the multiplication
-        //  factor keff [-]; the in-group sources are built by
+        //- Take the scattering cross sections into group energyI and build
+        //  the extra-group source of every direction, with the
+        //  multiplication factor keff [-]; the in-group sources are built by
         //  updateIntraSource()
         void prepareGroup(const label energyI, const scalar keff);
 
@@ -226,7 +256,7 @@ public:
         //  group being solved (removal term of the transport operator)
         const volScalarField& selfScattering() const
         {
-            return sigmaS_[0][energyI_];
+            return sigmaS_[0][energyI_]();
         }
 };
 

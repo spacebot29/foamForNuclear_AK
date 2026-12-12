@@ -167,6 +167,10 @@ void Foam::solvers::SNNeutronics::solveGroups(scalar& neutroResidual)
     const PtrList<volScalarField>& chiDelayed = xs_.chiDelayed();
     const volScalarField& delayedSource = delayedNeutroSource();
 
+    // The equations have a time derivative in transient mode only: in
+    // eigenvalue mode no old-time level of the angular fluxes is stored
+    const bool transient = !eigenvalueNeutronics_;
+
     neutroResidual = 0.0;
 
     forAll(flux_, energyI)
@@ -176,15 +180,17 @@ void Foam::solvers::SNNeutronics::solveGroups(scalar& neutroResidual)
         label innerIter = 0;
 
         // Terms that are the same for all directions of the group, built
-        // once: time coefficient, total cross section (removal and in-group
-        // scattering) and delayed source. The time coefficient keeps the
-        // name of the expression it replaces, which forms the ddt scheme
-        // key; the other two are the Sp coefficient and a source. They are
-        // used through const references: an operator applied to a tmp
-        // itself would reuse (overwrite) its field
+        // once: time coefficient (transient mode), total cross section
+        // (removal and in-group scattering) and delayed source. The time
+        // coefficient keeps the name of the expression it replaces, which
+        // forms the ddt scheme key; the other two are the Sp coefficient and
+        // a source. They are used through const references: an operator
+        // applied to a tmp itself would reuse (overwrite) its field
         const tmp<volScalarField> ttimeCoeff
         (
-            (1-eigenvalueNeutronics_)*IV[energyI]
+            transient
+          ? (1-eigenvalueNeutronics_)*IV[energyI]
+          : tmp<volScalarField>()
         );
         const tmp<volScalarField> tsigmaTotal
         (
@@ -194,7 +200,6 @@ void Foam::solvers::SNNeutronics::solveGroups(scalar& neutroResidual)
         (
             delayedSource * chiDelayed[energyI]
         );
-        const volScalarField& timeCoeff = ttimeCoeff();
         const volScalarField& sigmaTotal = tsigmaTotal();
         const volScalarField& groupDelayedSource = tgroupDelayedSource();
 
@@ -203,27 +208,24 @@ void Foam::solvers::SNNeutronics::solveGroups(scalar& neutroResidual)
             innerResidual = 0.0;
             forAll(angularFlux_[energyI], directionI)
             {
+                volScalarField& psi = angularFlux_[energyI][directionI];
+
                 scatteringSource_.updateIntraSource(directionI);
                 facePhi_ = facePhis_[directionI];
 
+                // Streaming, after the time derivative in transient mode
+                const tmp<fvMatrix<scalar>> tstreaming
+                (
+                    transient
+                  ? fvm::ddt(ttimeCoeff(), psi)
+                  + fvm::div(facePhi_, psi, "div(facePhi_,angularFlux_)")
+                  : fvm::div(facePhi_, psi, "div(facePhi_,angularFlux_)")
+                );
+
                 scalar localResidual = solve
                 (
-                    fvm::ddt
-                    (
-                        timeCoeff,
-                        angularFlux_[energyI][directionI]
-                    )
-                  + fvm::div
-                    (
-                        facePhi_,
-                        angularFlux_[energyI][directionI],
-                        "div(facePhi_,angularFlux_)"
-                    )
-                  + fvm::Sp
-                    (
-                        sigmaTotal,
-                        angularFlux_[energyI][directionI]
-                    )
+                    tstreaming
+                  + fvm::Sp(sigmaTotal, psi)
                 ==
                     scatteringSource_.extraSource(directionI)
                   + scatteringSource_.intraSource(directionI)
@@ -254,12 +256,6 @@ void Foam::solvers::SNNeutronics::solveGroups(scalar& neutroResidual)
     {
         updateFissionSource();
     }
-}
-
-
-bool Foam::solvers::SNNeutronics::precursorsInIterations() const
-{
-    return !eigenvalueNeutronics_;
 }
 
 
@@ -336,7 +332,8 @@ void Foam::solvers::SNNeutronics::checkAngularFluxNames() const
 
     const label nDirections = quadrature_.size();
 
-    // First file with a name of earlier versions, "angularFlux_<g>_<d>"
+    // First file with a name of earlier versions, "angularFlux_<g>_<d>",
+    // with d the index of the direction in the eight octants
     word oldName;
     for (label energyI = 0; energyI < xs_.energyGroups(); ++energyI)
     {
@@ -345,7 +342,7 @@ void Foam::solvers::SNNeutronics::checkAngularFluxNames() const
             const word name
             (
                 "angularFlux_" + Foam::name(energyI)
-              + "_" + Foam::name(directionI)
+              + "_" + Foam::name(quadrature_.fullSetIndex(directionI))
             );
 
             if (oldName.empty() && hasFile(name))
@@ -366,7 +363,15 @@ void Foam::solvers::SNNeutronics::checkAngularFluxNames() const
         for (label directionI = 0; directionI < nDirections; ++directionI)
         {
             newFound =
-                newFound || hasFile(angularFluxName(energyI, directionI));
+                newFound
+             || hasFile
+                (
+                    angularFluxName
+                    (
+                        energyI,
+                        quadrature_.fullSetIndex(directionI)
+                    )
+                );
         }
     }
 
@@ -433,7 +438,11 @@ Foam::solvers::SNNeutronics::SNNeutronics
                 (
                     IOobject
                     (
-                        angularFluxName(energyI, directionI),
+                        angularFluxName
+                        (
+                            energyI,
+                            quadrature_.fullSetIndex(directionI)
+                        ),
                         mesh_.time().timeName(),
                         mesh_,
                         IOobject::READ_IF_PRESENT,

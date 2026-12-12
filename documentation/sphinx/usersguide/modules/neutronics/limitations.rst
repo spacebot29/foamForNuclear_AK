@@ -28,7 +28,9 @@ Model limits
 * SN: no discontinuity factors, no reflective or albedo boundary condition
   (vacuum only), scattering up to Legendre order 7 (a higher
   ``legendreMoments`` stops the run); transients are not tested
-  and not accelerated; :math:`8NG` fields to solve and to write.
+  and not accelerated; :math:`8NG` fields to solve and to write
+  (:math:`4NG` on a 2-D mesh, :math:`2NG` on a 1-D mesh; a wedge is solved
+  with the 8 octants).
 * Adjoint diffusion: eigenvalue mode only (a transient run stops with an
   error at start-up); no tutorial.
 * ``isLowMemory true`` (scattering fields not stored): SN only; diffusion,
@@ -112,16 +114,6 @@ Known defects of the present code
   :math:`5.06 \times 10^7` W without (earlier versions:
   :math:`5.8 \times 10^9` W at the third step, then a stop). Do not use it
   with SP3.
-
-**Boundary condition albedoSP3**
-
-* By default (``faceConsistent false``) the condition is imposed at the cell
-  centre instead of the face (boundary current multiplied by about
-  :math:`1 + \gamma d/D`; keff error first order in the size of the boundary
-  cells). The face value, the cell value extrapolated with the same
-  gradient, is negative where :math:`\gamma d/D > 1` (coarse boundary
-  cells). ``faceConsistent true`` imposes it at the face (error second
-  order; :ref:`boundary conditions <userguide_neutronics_initialAndBC>`).
 
 **Adjoint**
 

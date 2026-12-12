@@ -89,10 +89,8 @@ Description
 
 \contribution
     Brenton Holladay <brent10@tamu.edu>, Texas A&M University (USA):
-    conservative precursor flux copied from the fluid alphaPhi, continuity
-    correction of the liquid-fuel precursor equations, flux weight
-    normalised over the fuel zones, pseudo time stepping of the
-    liquid-fuel precursor initialisation;
+    flux weight normalised over the fuel zones, pseudo time stepping of
+    the liquid-fuel precursor initialisation;
     Carlo Fiorina <carlo.fiorina@tamu.edu>, Texas A&M University (USA):
     class for the liquid-fuel precursors of point kinetics
 

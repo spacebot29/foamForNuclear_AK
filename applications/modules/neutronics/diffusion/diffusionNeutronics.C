@@ -88,6 +88,27 @@ Foam::solvers::diffusionNeutronics::groupOperator(const label energyI) const
     const volScalarField& BetaTot = xs_.BetaTot();
     const PtrList<volScalarField>& discFactor = xs_.discFactor();
 
+    // Eigenvalue mode: leakage and removal only. The equation has no time
+    // derivative (no old-time level of fluxStar<g> is stored), the fission
+    // source is explicit and there is no external source (the constructor
+    // stops when both modes are set)
+    if (eigenvalueNeutronics_)
+    {
+        return
+        (
+          - fvm::laplacian
+            (
+                D[energyI]/discFactor[energyI],
+                fluxStar_[energyI]
+            )
+          + fvm::Sp
+            (
+                sigmaRemoval[energyI]/discFactor[energyI],
+                fluxStar_[energyI]
+            )
+        );
+    }
+
     return
     (
         fvm::ddt(timeCoefficient(energyI), fluxStar_[energyI])
@@ -101,8 +122,7 @@ Foam::solvers::diffusionNeutronics::groupOperator(const label energyI) const
             (
                 nuSigmaEff[energyI]/keff_*
                 (1.0-BetaTot)*
-                chiPrompt[energyI]*
-                (1-eigenvalueNeutronics_)
+                chiPrompt[energyI]
             -   sigmaRemoval[energyI]
             )/discFactor[energyI],
             fluxStar_[energyI]
@@ -142,6 +162,12 @@ void Foam::solvers::diffusionNeutronics::solveGroups(scalar& neutroResidual)
     const volScalarField& delayedSource = delayedNeutroSource();
     const volScalarField& scatteringSource = scatteringSourceExtra();
 
+    // Transient mode: the fission source follows the inner iterations. The
+    // contribution of a group is taken out before its solve (the operator
+    // holds the prompt fission of the group itself) and added again with
+    // its new flux. Eigenvalue mode keeps the source of the call
+    const bool transient = !eigenvalueNeutronics_;
+
     neutroResidual = 0.0;
 
     if (aitkenAcceleration_)
@@ -153,8 +179,10 @@ void Foam::solvers::diffusionNeutronics::solveGroups(scalar& neutroResidual)
     {
         setAlbedoFields(energyI);
         updateScatteringSource(energyI);
-        fissionSource -=
-            nuSigmaEff[energyI] * flux_[energyI] * (1-eigenvalueNeutronics_);
+        if (transient)
+        {
+            fissionSource -= nuSigmaEff[energyI] * flux_[energyI];
+        }
 
         // Operator of the group: assembled now in eigenvalue mode, the one
         // of groupMatrices_ (copied) in transient mode
@@ -178,8 +206,10 @@ void Foam::solvers::diffusionNeutronics::solveGroups(scalar& neutroResidual)
 
         flux_[energyI]=fluxStar_[energyI]/discFactor[energyI];
         flux_[energyI].correctBoundaryConditions();
-        fissionSource +=
-            nuSigmaEff[energyI] * flux_[energyI] * (1-eigenvalueNeutronics_);
+        if (transient)
+        {
+            fissionSource += nuSigmaEff[energyI] * flux_[energyI];
+        }
     }
 }
 

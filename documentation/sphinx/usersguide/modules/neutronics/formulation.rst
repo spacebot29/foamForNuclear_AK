@@ -378,8 +378,9 @@ time step of the run is one power iteration:
 2. the precursors (solid and liquid fuel) are computed from the steady
    precursor equations with :math:`F` from the previous step, which gives
    :math:`S_d`, and one sweep over the groups is made with these :math:`F`
-   and :math:`S_d`. Diffusion and SP3 solve the solid-fuel precursors again
-   after the sweep, with the same :math:`F` (same values); the adjoint solves
+   and :math:`S_d`. The precursors are solved once per step (earlier
+   versions of diffusion and SP3 solved the solid-fuel precursors again after
+   the sweep, with the same :math:`F` and the same result); the adjoint solves
    its precursors after the sweep only;
 3. :math:`k_\mathrm{eff} \leftarrow k_\mathrm{eff}\,P/P_t`, limited to the
    interval [0.1, 5] with a warning in the log;

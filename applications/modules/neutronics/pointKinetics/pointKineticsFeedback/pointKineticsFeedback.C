@@ -47,7 +47,6 @@ License
 #include "zoneMask.H"
 #include "Pair.H"
 #include "primitiveEntry.H"
-#include "fvc.H"
 
 // * * * * * * * * * * * * * * * Local Functions * * * * * * * * * * * * * * //
 
@@ -294,6 +293,34 @@ void copyTimeProfile
         dict.add("timeProfile", profile);
         dict.subDict("timeProfile").name() = profile.name();
     }
+}
+
+
+//- Cells of the cell zones zones of mesh (all cells if zones is empty), in
+//  increasing order; a name that is not a cell zone stops the run
+Foam::labelList zoneCells
+(
+    const Foam::polyMesh& mesh,
+    const Foam::wordList& zones
+)
+{
+    using namespace Foam;
+
+    scalarField mask(mesh.nCells(), 0.0);
+    neutronicsModels::setZoneMask(mesh, zones, mask);
+
+    labelList cells(mesh.nCells());
+    label n = 0;
+    forAll(mask, celli)
+    {
+        if (mask[celli] != 0)
+        {
+            cells[n++] = celli;
+        }
+    }
+    cells.resize(n);
+
+    return cells;
 }
 
 } // End anonymous namespace
@@ -643,6 +670,72 @@ Foam::neutronicsModels::pointKineticsFeedback::term(const word& name) const
 }
 
 
+Foam::label Foam::neutronicsModels::pointKineticsFeedback::maskIndex
+(
+    const wordList& zones
+)
+{
+    forAll(maskZones_, maski)
+    {
+        if (maskZones_[maski] == zones)
+        {
+            return maski;
+        }
+    }
+
+    const label maski(maskZones_.size());
+
+    // The cells now, so that an unknown zone stops the run when the term
+    // is built
+    maskCells_.push_back(zoneCells(mesh_, zones));
+    maskZones_.push_back(zones);
+    maskWeights_.push_back(scalarField());
+    weightsValid_ = false;
+
+    return maski;
+}
+
+
+Foam::scalarList
+Foam::neutronicsModels::pointKineticsFeedback::setWeights()
+{
+    const scalarField& phi = oneGroupFlux_.primitiveField();
+    const scalarField& V = mesh_.V();
+
+    scalarList integrals(maskZones_.size(), Zero);
+
+    forAll(maskZones_, maski)
+    {
+        const labelList& cells = maskCells_[maski];
+        scalarField& w = maskWeights_[maski];
+
+        w.resize_nocopy(cells.size());
+
+        forAll(cells, i)
+        {
+            const label celli = cells[i];
+            w[i] = sqr(phi[celli])*V[celli];
+        }
+
+        integrals[maski] = sum(w);
+    }
+
+    // One reduction for all the masks
+    if (integrals.size())
+    {
+        reduce
+        (
+            integrals.data(),
+            integrals.size(),
+            sumOp<scalar>(),
+            UPstream::msgType()
+        );
+    }
+
+    return integrals;
+}
+
+
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 Foam::neutronicsModels::pointKineticsFeedback::pointKineticsFeedback
@@ -661,8 +754,12 @@ Foam::neutronicsModels::pointKineticsFeedback::pointKineticsFeedback
     reactorState_(reactorState),
     restart_(restart),
     maskZones_(),
-    masks_(),
+    maskCells_(),
     maskWeights_(),
+    weightsValid_(false),
+    averageFields_(),
+    averageMasks_(),
+    averages_(),
     terms_(),
     referencesSet_(false)
 {
@@ -729,115 +826,136 @@ void Foam::neutronicsModels::pointKineticsFeedback::addBlockTerms
 }
 
 
-Foam::label Foam::neutronicsModels::pointKineticsFeedback::maskIndex
+Foam::label Foam::neutronicsModels::pointKineticsFeedback::averageIndex
 (
+    const volScalarField& field,
     const wordList& zones
 )
 {
-    forAll(maskZones_, maski)
+    const label maski(maskIndex(zones));
+
+    forAll(averageFields_, averagei)
     {
-        if (maskZones_[maski] == zones)
+        if
+        (
+            &averageFields_[averagei] == &field
+         && averageMasks_[averagei] == maski
+        )
         {
-            return maski;
+            return averagei;
         }
     }
 
-    const label maski(masks_.size());
+    const label averagei(averageFields_.size());
 
-    masks_.push_back
-    (
-        new volScalarField
-        (
-            IOobject
-            (
-                "pointKinetics.feedbackMask" + Foam::name(maski),
-                mesh_.time().timeName(),
-                mesh_,
-                IOobject::NO_READ,
-                IOobject::NO_WRITE
-            ),
-            mesh_,
-            dimensionedScalar("", dimless, 0)
-        )
-    );
-    setZoneMask(mesh_, zones, masks_[maski]);
+    averageFields_.push_back(&field);
+    averageMasks_.push_back(maski);
+    averages_.push_back(0.0);
 
-    maskZones_.push_back(zones);
-    maskWeights_.push_back(0.0);
-
-    return maski;
-}
-
-
-Foam::scalar Foam::neutronicsModels::pointKineticsFeedback::weightedAverage
-(
-    const volScalarField& weight,
-    const volScalarField& field,
-    const label maski
-) const
-{
-    return
-        fvc::domainIntegrate(weight*field*masks_[maski]).value()
-       /maskWeights_[maski];
+    return averagei;
 }
 
 
 void Foam::neutronicsModels::pointKineticsFeedback::correct()
 {
-    // Create field for weighting. This is currently done on the
-    // oneGroupFlux, rather than on the energy-dependent adjoint. It will be
-    // changed in the future
-    const volScalarField weight(sqr(oneGroupFlux_));
-
-    forAll(masks_, maski)
+    // Weights of the averages: square of oneGroupFlux times cell volume,
+    // normalised over each mask. The flux shape is that of the first solve
+    // (this solver only rescales oneGroupFlux); the cell volumes change when
+    // the mesh moves (deformMesh() of the base class solver can move it at
+    // every sweep; moving() stays true after the first motion), the cells
+    // of the zones after a change of topology
+    if (!weightsValid_ || mesh_.changing())
     {
-        maskWeights_[maski] =
-            fvc::domainIntegrate(weight*masks_[maski]).value();
-
-        // The averages over the mask divide by its weight (reduced, so
-        // that all processors stop together)
-        if (maskWeights_[maski] <= 0)
+        if (mesh_.topoChanging())
         {
-            DynamicList<word> termNames;
-            for (const reactivityFeedback& t : terms_)
+            forAll(maskZones_, maski)
             {
-                const fieldAverageFeedback* avgPtr
-                (
-                    dynamic_cast<const fieldAverageFeedback*>(&t)
-                );
-
-                if (avgPtr && avgPtr->zones() == maskZones_[maski])
-                {
-                    termNames.append(t.name());
-                }
+                maskCells_[maski] = zoneCells(mesh_, maskZones_[maski]);
             }
-
-            FatalErrorInFunction
-                << "oneGroupFlux is 0 in every cell of ";
-            if (maskZones_[maski].empty())
-            {
-                FatalError<< "region " << mesh_.name();
-            }
-            else
-            {
-                FatalError
-                    << "the cell zones " << flatOutput(maskZones_[maski])
-                    << " of region " << mesh_.name();
-            }
-            FatalError
-                << ". The averages of the reactivity terms "
-                << flatOutput(termNames)
-                << " over these zones are weighted with the square of"
-                << " oneGroupFlux, so they are undefined (0/0). Give these"
-                << " zones a non-zero flux (initialOneGroupFluxByZone of"
-                << " nuclearData, or the flux<g> files of the start time), or"
-                << " average the terms over other zones" << exit(FatalError);
         }
+
+        const scalarList integrals(setWeights());
+
+        forAll(maskZones_, maski)
+        {
+            // The averages over the mask divide by its integral (reduced,
+            // so that all processors stop together)
+            if (integrals[maski] <= 0)
+            {
+                DynamicList<word> termNames;
+                for (const reactivityFeedback& t : terms_)
+                {
+                    const fieldAverageFeedback* avgPtr
+                    (
+                        dynamic_cast<const fieldAverageFeedback*>(&t)
+                    );
+
+                    if (avgPtr && avgPtr->zones() == maskZones_[maski])
+                    {
+                        termNames.append(t.name());
+                    }
+                }
+
+                FatalErrorInFunction
+                    << "oneGroupFlux is 0 in every cell of ";
+                if (maskZones_[maski].empty())
+                {
+                    FatalError<< "region " << mesh_.name();
+                }
+                else
+                {
+                    FatalError
+                        << "the cell zones " << flatOutput(maskZones_[maski])
+                        << " of region " << mesh_.name();
+                }
+                FatalError
+                    << ". The averages of the reactivity terms "
+                    << flatOutput(termNames)
+                    << " over these zones are weighted with the square of"
+                    << " oneGroupFlux, so they are undefined (0/0). Give these"
+                    << " zones a non-zero flux (initialOneGroupFluxByZone of"
+                    << " nuclearData, or the flux<g> files of the start time),"
+                    << " or average the terms over other zones"
+                    << exit(FatalError);
+            }
+
+            maskWeights_[maski] /= integrals[maski];
+        }
+
+        weightsValid_ = true;
+    }
+
+    // One weighted sum per average over the cells of its mask, and one
+    // reduction for all of them
+    forAll(averageFields_, averagei)
+    {
+        const scalarField& x = averageFields_[averagei].primitiveField();
+        const label maski(averageMasks_[averagei]);
+        const labelList& cells = maskCells_[maski];
+        const scalarField& w = maskWeights_[maski];
+
+        scalar s = 0;
+        forAll(cells, i)
+        {
+            s += w[i]*x[cells[i]];
+        }
+        averages_[averagei] = s;
+    }
+
+    if (averages_.size())
+    {
+        reduce
+        (
+            averages_.data(),
+            averages_.size(),
+            sumOp<scalar>(),
+            UPstream::msgType()
+        );
     }
 
     for (reactivityFeedback& t : terms_)
     {
-        t.correct(weight);
+        t.correct();
     }
 }
 

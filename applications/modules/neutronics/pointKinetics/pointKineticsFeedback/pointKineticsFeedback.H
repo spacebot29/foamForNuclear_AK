@@ -101,6 +101,21 @@ Description
     (a TFuel term of the block shares TFuelRef with the flat Doppler term),
     and one GEM term at most is active (checked after the block).
 
+    The averages of the terms are weighted sums over the cells of their
+    masks, with the weights
+    \f[
+        w_c = \frac{\phi_c^2 V_c}{\sum_{c' \in m} \phi_{c'}^2 V_{c'}}
+    \f]
+    of each mask m (one-group flux \f$\phi\f$, cell volume \f$V\f$). The
+    solver only rescales oneGroupFlux (powerFieldScaler), which leaves the
+    weights unchanged, so they are computed at the first solve and kept.
+    They are computed again at every solve once the mesh has moved (the
+    mesh deformation of the base class solver can move it at every sweep;
+    fvMesh::moving() stays true after the first motion) or changed its
+    topology. The averages of all terms are reduced together, once per
+    solve, and a field averaged over the same zones by two terms (Doppler
+    and TFuel) is summed once.
+
     At each solve: correct() (averages), at the first solve of a run
     setReferences() (references read from reactorState, else the current
     averages), reactivity() (the terms and their sum), and the log lines
@@ -168,13 +183,26 @@ class pointKineticsFeedback
         //- Cell zones of each mask (empty: all cells)
         List<wordList> maskZones_;
 
-        //- Cell masks of the averages: 1 in the cells of the zones, 0
-        //  elsewhere [-]; registered, not read, not written
-        PtrList<volScalarField> masks_;
+        //- Cells of each mask, in increasing order: the cells of its zones,
+        //  all cells for a mask without zones
+        List<labelList> maskCells_;
 
-        //- Integral of the weight over each mask at the last correct()
-        //  [1/m/s2]
-        scalarList maskWeights_;
+        //- Weights of each mask, one per cell of maskCells_: square of
+        //  oneGroupFlux times the cell volume, normalised to a sum of 1
+        //  over the mask [-]
+        List<scalarField> maskWeights_;
+
+        //- True once the weights are computed (first correct())
+        bool weightsValid_;
+
+        //- Field of each average (a field and a mask requested by a term)
+        UPtrList<const volScalarField> averageFields_;
+
+        //- Mask of each average
+        labelList averageMasks_;
+
+        //- Averages at the last correct(), in the units of their fields
+        scalarList averages_;
 
         //- Reactivity terms, in summation order
         PtrList<reactivityFeedback> terms_;
@@ -212,6 +240,15 @@ class pointKineticsFeedback
         //  key but not the field and the set of zones, or for more than
         //  one active GEM term
         void checkTerms(const dictionary& block) const;
+
+        //- Index of the mask of the cell zones zones (empty: all cells),
+        //  created at the first request; FatalError for an unknown zone
+        label maskIndex(const wordList& zones);
+
+        //- Set the weights of each mask to the square of oneGroupFlux
+        //  times the cell volume, and return their integrals over the
+        //  masks, reduced over the processors [1/m/s2]
+        scalarList setWeights();
 
         //- Term called name; FatalError if there is none
         const reactivityFeedback& term(const word& name) const;
@@ -258,20 +295,22 @@ public:
 
         // For the terms
 
-            //- Index of the mask of the cell zones zones (empty: all
-            //  cells), created at the first request; FatalError for an
-            //  unknown zone
-            label maskIndex(const wordList& zones);
-
-            //- Average of field over the mask maski, weighted by weight
-            //  (correct() has computed the integral of the weight over
-            //  the mask), in the units of the field
-            scalar weightedAverage
+            //- Index of the average of field over the cell zones zones
+            //  (empty: all cells), created at the first request (a term
+            //  that averages the same field over the same zones gets the
+            //  same index); FatalError for an unknown zone
+            label averageIndex
             (
-                const volScalarField& weight,
                 const volScalarField& field,
-                const label maski
-            ) const;
+                const wordList& zones
+            );
+
+            //- Average averagei at the last correct(), in the units of its
+            //  field
+            scalar average(const label averagei) const
+            {
+                return averages_[averagei];
+            }
 
 
         // For the solver
@@ -283,7 +322,10 @@ public:
             void addBlockTerms(const dictionary& nuclearData);
 
             //- Averages of the fields of the terms, weighted by the
-            //  square of oneGroupFlux (once per solve)
+            //  square of oneGroupFlux (once per solve), then correct() of
+            //  the terms. The weights are computed at the first call, and
+            //  again at every call once the mesh has moved or changed its
+            //  topology (fvMesh::changing())
             void correct();
 
             //- References of the terms: the entries of reactorState, else

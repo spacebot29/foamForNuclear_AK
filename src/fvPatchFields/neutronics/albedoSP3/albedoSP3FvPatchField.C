@@ -63,8 +63,7 @@ albedoSP3FvPatchField<Type>::albedoSP3FvPatchField
     gamma_(scalar(0.5)),
     diffCoeffName_("Dalbedo"),
     fluxStarAlbedo_("fluxStarAlbedo"),
-    forSecondMoment_(false),
-    faceConsistent_(false)
+    forSecondMoment_(false)
 {}
 
 
@@ -81,8 +80,7 @@ albedoSP3FvPatchField<Type>::albedoSP3FvPatchField
     gamma_(ptf.gamma_),
     diffCoeffName_(ptf.diffCoeffName_),
     fluxStarAlbedo_(ptf.fluxStarAlbedo_),
-    forSecondMoment_(ptf.forSecondMoment_),
-    faceConsistent_(ptf.faceConsistent_)
+    forSecondMoment_(ptf.forSecondMoment_)
 {}
 
 
@@ -98,8 +96,7 @@ albedoSP3FvPatchField<Type>::albedoSP3FvPatchField
     gamma_(dict.lookupOrDefault<scalar>("gamma", scalar(0.5))),
     diffCoeffName_(dict.lookupOrDefault<word>("diffCoeffName", "Dalbedo")),
     fluxStarAlbedo_(dict.lookupOrDefault<word>("fluxStarAlbedo", "fluxStarAlbedo")),
-    forSecondMoment_(dict.lookupOrDefault<bool>("forSecondMoment", false)),
-    faceConsistent_(dict.lookupOrDefault<bool>("faceConsistent", false))
+    forSecondMoment_(dict.lookupOrDefault<bool>("forSecondMoment", false))
 {
     // The face values are those of the value entry, not evaluated: when
     // the field is read, Dalbedo and fluxStarAlbedo do not yet hold the
@@ -121,8 +118,7 @@ albedoSP3FvPatchField<Type>::albedoSP3FvPatchField
     gamma_(ptf.gamma_),
     diffCoeffName_(ptf.diffCoeffName_),
     fluxStarAlbedo_(ptf.fluxStarAlbedo_),
-    forSecondMoment_(ptf.forSecondMoment_),
-    faceConsistent_(ptf.faceConsistent_)
+    forSecondMoment_(ptf.forSecondMoment_)
 {}
 
 
@@ -137,8 +133,7 @@ albedoSP3FvPatchField<Type>::albedoSP3FvPatchField
     gamma_(ptf.gamma_),
     diffCoeffName_(ptf.diffCoeffName_),
     fluxStarAlbedo_(ptf.fluxStarAlbedo_),
-    forSecondMoment_(ptf.forSecondMoment_),
-    faceConsistent_(ptf.faceConsistent_)
+    forSecondMoment_(ptf.forSecondMoment_)
 {}
 
 
@@ -213,11 +208,6 @@ tmp<scalarField> albedoSP3FvPatchField<Type>::marshakBoundaryCoeff() const
 template<class Type>
 tmp<scalarField> albedoSP3FvPatchField<Type>::snGradInternalCoeff() const
 {
-    if (!faceConsistent_)
-    {
-        return marshakInternalCoeff();
-    }
-
     // Condition imposed with the face value phi_P + d snGrad:
     // snGrad = (a phi_P + b)/(1 - a d)
     const scalarField a(marshakInternalCoeff());
@@ -229,11 +219,6 @@ tmp<scalarField> albedoSP3FvPatchField<Type>::snGradInternalCoeff() const
 template<class Type>
 tmp<scalarField> albedoSP3FvPatchField<Type>::snGradBoundaryCoeff() const
 {
-    if (!faceConsistent_)
-    {
-        return marshakBoundaryCoeff();
-    }
-
     return
         marshakBoundaryCoeff()
        /(1.0 - marshakInternalCoeff()/this->patch().deltaCoeffs());
@@ -312,25 +297,9 @@ tmp<Field<Type> > albedoSP3FvPatchField<Type>::snGrad() const
     // fvc::laplacian and fvc::snGrad (the leakage of the predictors)
     const Field<Type> pif(this->patchInternalField());
 
-    if (forSecondMoment_ || faceConsistent_)
-    {
-        return
-            pif*snGradInternalCoeff()
-          + Type(pTraits<Type>::one)*snGradBoundaryCoeff();
-    }
-
-    // Zeroth moment with the cell value: a phi_P = -gamma phi_P/D in the
-    // floating-point form of earlier versions, which had no b, so that
-    // diffusion (fluxStarAlbedo 0, b = 0) keeps its results bit for bit
-    const Field<scalar>& diffCoeff =
-        this->patch().template lookupPatchField<volScalarField, scalar>
-        (
-            diffCoeffName_
-        );
-
     return
-        - (pif*gamma_/diffCoeff)
-      + Type(pTraits<Type>::one)*marshakBoundaryCoeff();
+        pif*snGradInternalCoeff()
+      + Type(pTraits<Type>::one)*snGradBoundaryCoeff();
 }
 
 template<class Type>
@@ -346,10 +315,6 @@ void albedoSP3FvPatchField<Type>::write(Ostream& os) const
         << fluxStarAlbedo_ << token::END_STATEMENT << nl;
     os.writeKeyword("forSecondMoment")
         << forSecondMoment_ << token::END_STATEMENT << nl;
-    if (faceConsistent_)
-    {
-        os.writeEntry("faceConsistent", Switch(faceConsistent_));
-    }
 
     this->writeEntry("value", os);
 }

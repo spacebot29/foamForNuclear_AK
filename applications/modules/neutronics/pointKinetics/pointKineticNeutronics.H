@@ -199,6 +199,10 @@ feedback state; liquid fuel also writes the field initOneGroupFlux. The
 constructor reads it back when reactorState has fissionPower, and then keeps
 the oneGroupFlux read. The reactorState entries are text with writePrecision
 digits: with writePrecision 17 the point-kinetics state is restored exactly.
+The fields flux<g>, oneGroupFlux and prec<k> are rescaled to the powers of
+the solve in the time steps that are written (powerFieldScaler), so that the
+written files match reactorState; between write times they keep the
+amplitude of the last write time or of the start.
 
 
 \mainauthor
@@ -314,15 +318,16 @@ protected:
         label energyGroups_;
 
         //- Neutron flux [1/m2/s] per energy group, rescaled by the power
+        //  at the write times
         PtrList<volScalarField> fluxes_;
 
         //- Delayed neutron precursors per precursor group, rescaled by the
-        //  precursor powers
+        //  precursor powers at the write times
         PtrList<volScalarField> prec_;
 
-        //- Fields rescaled after each solve: fluxes, power densities,
-        //  precursors and the power fields of other regions
-        //  (updatePowerFields)
+        //- Fields rescaled with the computed powers: power densities and
+        //  the power fields of other regions (updatePowerFields) after each
+        //  solve, fluxes and precursors at the write times
         neutronicsModels::powerFieldScaler scaler_;
 
         //- Liquid-fuel precursors (precPK<k>, precPKStar<k>), flux shape of
@@ -415,13 +420,15 @@ public:
 
     // Access
 
-        //- Neutron flux [1/m2/s] per energy group
+        //- Neutron flux [1/m2/s] per energy group, with the amplitude of
+        //  the last write time (or of the start)
         virtual const PtrList<volScalarField>& fluxes() const override
         {
             return fluxes_;
         }
 
-        //- Delayed neutron precursors per precursor group
+        //- Delayed neutron precursors per precursor group, with the
+        //  amplitude of the last write time (or of the start)
         virtual const PtrList<volScalarField>& precursors() const override
         {
             return prec_;

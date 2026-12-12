@@ -103,7 +103,12 @@ Discrete ordinates with anisotropic scattering up to Legendre order 7.
 * Mesh deformation: the face fluxes of the directions are computed again
   after each move of the mesh (:ref:`userguide_neutronics_coupling`).
 * Each direction of each group is a field: :math:`8 N G` fields to solve and to
-  write.
+  write. On a mesh with empty directions (2-D, or 1-D) a direction and its
+  mirror about them have the same angular flux, so only the octants with
+  positive components along them are solved: :math:`4 N G` fields in 2-D,
+  :math:`2 N G` in 1-D, with the same results at round-off once the
+  iterations converge (:ref:`userguide_neutronics_quadratureSet`). Earlier
+  versions solved the 8 octants on every mesh (twice the work in 2-D).
 * Tutorial: ``reactorCases/Godiva_SN``.
 
 -------------------------------------------------------------------------------

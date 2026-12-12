@@ -61,7 +61,11 @@ description: |-
   and OpenFOAM stores no old time for a field whose name ends in ``_0``, so
   direction 0 had a wrong time derivative in transients. A start time with
   angular-flux files of the old names and none of the new names stops with an
-  error that gives the new names.
+  error that gives the new names. On a mesh with empty directions (2-D, or
+  1-D) only the directions of the octants with positive components along
+  them are solved, read and written (4 octants in 2-D, 2 in 1-D; see
+  ``SNQuadrature``), under their index $j$ in the eight octants: a run reads
+  the files of a run with the eight octants.
 
   With mesh deformation (``meshDeformation`` in *regionsDict*), the face
   fluxes $\Omega_j \cdot \mathbf{S}_f$ of the directions are computed again
@@ -115,11 +119,13 @@ options:
     default: false
     description: |-
       Keyword of *neutronicsProperties*, read by the cross sections: build
-      the scattering cross sections when needed instead of storing them.
-      With legendreMoments of 1 or more, the anisotropic scattering is then
-      taken only for the group transfers whose cross section is not 0 in a
-      zone, a state or a Legendre moment of nuclearData (the transfer mask
-      of the cross sections); with false every transfer is taken.
+      the scattering cross sections of the group being solved when needed
+      instead of storing them all. With true or false, the scattering
+      source takes only the group transfers whose cross section is not 0
+      in a zone, a state or a Legendre moment of nuclearData (the transfer
+      mask of the cross sections; every transfer with isReadXS): the other
+      transfers are 0 in every cell, so the result does not depend on the
+      option.
 
 usage:
   - comment: |-
