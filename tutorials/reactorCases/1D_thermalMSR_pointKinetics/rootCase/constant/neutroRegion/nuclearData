@@ -64,8 +64,10 @@ reactivityFeedback
     {
         type                    linearFieldFeedback;
         field                   TCool;
-        // Whole mesh, as before: the zone list of this case was given
-        // as coolantFeedbackZones (core), which was not read
+        zones
+        (
+            "core"
+        );
         coefficient             0;  // 1/K
     }
 
@@ -73,8 +75,10 @@ reactivityFeedback
     {
         type                    linearFieldFeedback;
         field                   rhoCool;
-        // Whole mesh, as before: the zone list of this case was given
-        // as coolantFeedbackZones (core), which was not read
+        zones
+        (
+            "core"
+        );
         coefficient             0;  // m3/kg
     }
 

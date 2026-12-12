@@ -124,7 +124,7 @@ void Foam::neutronicsModels::powerFieldScaler::scale
 void Foam::neutronicsModels::powerFieldScaler::scalePrecursors
 (
     const scalarList& C,
-    const scalarList& Cold
+    const scalarList& Cfield
 )
 {
     // The number of prec<k> fields read need not equal the number of
@@ -134,9 +134,9 @@ void Foam::neutronicsModels::powerFieldScaler::scalePrecursors
 
     for (label i = 0; i < n; i++)
     {
-        if (Cold[i] != 0)
+        if (Cfield[i] != 0)
         {
-            prec_[i] *= C[i]/Cold[i];
+            prec_[i] *= C[i]/Cfield[i];
         }
     }
 }

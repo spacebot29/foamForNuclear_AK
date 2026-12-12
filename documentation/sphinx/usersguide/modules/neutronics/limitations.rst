@@ -65,51 +65,83 @@ Known defects of the present code
 
 **Iterations**
 
-* The spatial solvers print no warning when ``maxNeutronIterations`` is
-  reached; check the ``neutroResidual`` lines. Point kinetics with solid fuel
-  (no iterations) reports a residual of 0 to the coupling loop.
+* Point kinetics with solid fuel (no iterations) reports a residual of 0 to
+  the coupling loop.
 
 **SP3**
 
-* Transients: the fission source is evaluated once per call, so the power
-  depends on the number of time steps and of coupling iterations
-  (zero-dimensional test with :math:`\Delta t = 10^{-3}` s: 1.27 instead of
-  2.01 times the initial power at 0.1 s; reflected slab at +200 pcm, 5 steps
-  of 1 ms: 1.0100 W with one call per step, 1.0299 W with three). Each call
-  moves the flux by this lag, so the residual that a call returns to a
-  coupling loop does not fall with the coupling iterations: in the 2D_MSFR
-  transients it is 4e-5 to 3e-3 in the second and third iteration of a time
-  step, and their loop (``maxResidual`` 5e-5) makes ``maxIterations``
-  iterations at every step. Use diffusion for transients.
-* ``implicitPredictor`` makes SP3 transients diverge. A critical slab (1
-  group, fixed-value ends, steps of 1 ms) that should stay at 1 W gives 1.73,
-  2.89, 3.85, -2.69 and -76.1 W in its first five steps; in a 2D_MSFR
-  transient with solid fuel the power goes from :math:`2.0 \times 10^7` W to
-  :math:`2.65 \times 10^7` W at the first step and :math:`-1.8 \times 10^8` W
-  at the second, and the run stops at the third (negative fluid
-  temperature). Do not use it with SP3.
+* Transients: an inner iteration solves the zeroth and then the second
+  moment of each group, and only the zeroth-moment equation holds the
+  prompt fission of the group implicitly. A time step then needs more inner
+  iterations the closer a reactivity step is to :math:`\beta`. In a
+  one-group reflected slab, after a step of 0.5, 0.75, 0.9 and 0.97
+  :math:`\beta` from a converged eigenvalue state, with time steps of 1 ms
+  and exact linear solves, the residual of the first time step is
+  multiplied by 0.915, 0.954, 0.980 and 0.99 at each inner iteration after
+  its first iterations. To reach ``neutronIterationResidual``
+  :math:`10^{-10}` a time step takes 144 inner iterations on average at
+  0.5 :math:`\beta` (209 at the first; 32 with ``aitkenAcceleration``) and
+  270 on average at 0.75 :math:`\beta`, where the first two time steps
+  stopped at the limit of 300 (residuals :math:`7.2 \times 10^{-9}` and
+  :math:`1.5 \times 10^{-10}`); at 0.9 :math:`\beta` every time step stopped
+  at 300. Diffusion takes 2 to 3. At
+  0.5 :math:`\beta` the power is that of diffusion within
+  :math:`4 \times 10^{-5}` after the first time step and
+  :math:`1.5 \times 10^{-7}` after 10 ms. With ``maxNeutronIterations`` 50
+  and ``neutronIterationResidual`` :math:`10^{-6}`, the settings of the slab
+  and 2D_MSFR tutorials (the default of ``maxNeutronIterations`` is 10), the
+  power after the first time step is 0.57 %, 7.1 % and 33 % below that of
+  diffusion at 0.5, 0.75 and 0.9 :math:`\beta`, and within 0.75 % of it
+  after 10 ms. In the shortened 2D_MSFR transient with solid fuel of the
+  regression tests, which starts from an unconverged eigenvalue state, 245
+  of 383 calls stop at
+  ``maxNeutronIterations`` (50) during the power excursion of the first
+  0.55 s, with ``neutroResidual`` from :math:`4 \times 10^{-6}` to
+  :math:`7 \times 10^{-4}` against :math:`10^{-6}` requested; diffusion
+  from the same kind of start stops in 239 of 345 calls, and both make about
+  13,300 inner iterations. The first call of a run that stops at
+  ``maxNeutronIterations`` with the residual above
+  ``neutronIterationResidual`` prints a warning; the later ones show it
+  only in their ``neutroResidual`` lines. Earlier
+  versions kept the fission source of the start of each call during the
+  inner iterations, so that the power depended on the number of time steps
+  and of coupling iterations (in the slab, 1.014 instead of 2.010 times the
+  initial power after 10 steps of 1 ms).
+* ``implicitPredictor`` gives SP3 transients a wrong starting flux. Where the
+  inner iterations converge, the result does not depend on it: a critical
+  slab (1 group, fixed-value ends, steps of 1 ms) stays at its power as
+  without the predictor (earlier versions: 1.73, 2.89, 3.85, -2.69 and
+  -76.1 times the initial power in the first five steps). Where they stop at
+  ``maxNeutronIterations`` it does: in a 2D_MSFR transient with solid fuel,
+  10 steps of 1 ms in which every call stops at 50 iterations, the power
+  reaches :math:`1.65 \times 10^8` W with the predictor and
+  :math:`5.06 \times 10^7` W without (earlier versions:
+  :math:`5.8 \times 10^9` W at the third step, then a stop). Do not use it
+  with SP3.
 
 **Boundary condition albedoSP3**
 
-* The face values that the condition computes and writes have the albedo
-  correction with the wrong sign; for the zeroth moment they are
-  :math:`\phi^*_P + (\gamma d/D)(\phi^*_P - c\,\Phi_{2,b})`, while the
-  gradient coefficients used in the matrix imply
-  :math:`\phi^*_P - (\gamma d/D)(\phi^*_P - c\,\Phi_{2,b})`. The boundary
-  values written are wrong for every solver, diffusion included. In SP3 the
-  face values of each moment enter the condition of the other moment, so the
-  solution changes.
-* The second-moment condition uses a diffusion coefficient 9/7 times too
-  large.
-* The condition is imposed at the cell centre instead of the face (boundary
-  current multiplied by about :math:`1 + \gamma d/D`).
-* The default of ``diffCoeffName`` names no field: always give ``Dalbedo``.
-* Its normal gradient leaves out the term of the other moment, and only the
-  SP3 predictors (``integralPredictor`` and ``implicitPredictor``) use it:
-  with ``albedoSP3`` boundaries the leakage of their balances is wrong
-  (critical slab with :math:`\gamma = 0.5` at both ends: the flux integral
-  predicted by ``integralPredictor`` is 0.48 times the right one). Do not
-  combine the SP3 ``integralPredictor`` with ``albedoSP3``.
+* By default (``faceConsistent false``) the condition is imposed at the cell
+  centre instead of the face (boundary current multiplied by about
+  :math:`1 + \gamma d/D`; keff error first order in the size of the boundary
+  cells). The face value, the cell value extrapolated with the same
+  gradient, is negative where :math:`\gamma d/D > 1` (coarse boundary
+  cells). ``faceConsistent true`` imposes it at the face (error second
+  order; :ref:`boundary conditions <userguide_neutronics_initialAndBC>`).
+* A run started from a written time does not use the written face values:
+  the condition recomputes them when the fields are read, before the solver
+  sets ``Dalbedo`` and ``fluxStarAlbedo`` (1 m and 0 at that point). With
+  the condition on both SP3 moments, each of which takes the face value of
+  the other, the first iteration then starts from other face values than the
+  uninterrupted run. In a slab of 30 cells (:math:`\gamma` 0.5), a converged
+  eigenvalue run restarted from its written time has :math:`k_\mathrm{eff}`
+  -42.7, -11.1 and -1.9 pcm from the uninterrupted run at the first three
+  iterations (-36.5 pcm at the first with ``faceConsistent true``), at most
+  1.1 pcm from the fourth on and 0.003 pcm after 20. Diffusion, and SP3 with
+  the condition on the zeroth moment only, restart without a difference. A
+  transient started from a written time uses the recomputed face values in
+  the integral predictor and the first inner iteration of its first time
+  step.
 
 **Adjoint**
 
@@ -119,16 +151,8 @@ Known defects of the present code
 
 **Point kinetics**
 
-* ``coolantFeedbackZones`` is ignored: the code reads ``coolFeedbackZones``.
-  In a shortened 2D_FFTF test the coolant-density reactivity at 2 s is
-  0.165 pcm with the zones ignored and 0.351 pcm with them applied.
-* Called more than once per time step (coupling loop, FMU loop), the solver
-  rescales the fields again at each call, so the rescaling compounds
-  (shortened 2D_FFTF test: +0.51 % in 2 s).
 * Liquid fuel: with ``pseudoTimeStepsList``, groups with 0 steps are not
   initialised when another group has steps.
-* The GEM flow is computed as the sum of face flux times face area, which has
-  the unit of a flow times an area.
 
 **Mesh and mapping**
 
@@ -141,9 +165,9 @@ Known defects of the present code
   at each evaluation from a prescribed value or gradient
   (``uniformFixedValue``, ``fixedGradient``, ``mixed``) keeps the axial
   component of that value or gradient, which enters ``radExp`` in the cells
-  next to it: in a slab with cells of 0.01 m and an axial displacement of
-  0.02 m at its ends, the end cells get 1.0 (``uniformFixedValue``) and 0.005
-  (``fixedGradient``) instead of 0.
+  next to it: in a slab with cells of 0.01 m, the end cells get 1.0 with
+  ``uniformFixedValue`` at an axial displacement of 0.02 m and 0.005 with
+  ``fixedGradient`` at an axial gradient of 0.02, instead of 0.
 * Liquid fuel, all solvers: where ``rhoCool`` is not mapped (default
   :math:`10^{-15}` kg/m\ :sup:`3`) the precursor diffusion coefficient is
   :math:`\rho/10^{-15}` times too large (:math:`4 \times 10^{18}` for a salt
@@ -168,8 +192,8 @@ Known defects of the present code
 
 **Inputs that no code reads, without a message**
 
-``coolantFeedbackZones`` (*nuclearData*), and ``integralPredictor``,
-``implicitPredictor``, ``aitkenAcceleration`` for SN. ``initialPowerDensity``
+``integralPredictor``, ``implicitPredictor``, ``aitkenAcceleration`` for
+SN. ``initialPowerDensity``
 is read only by the fluid region (``phaseProperties``). The other keywords
 that no code reads (``model``, ``isExternalSource``,
 ``externalSourceModulationNameFromFMU``, ``externalReactivityNameFromFMU``,

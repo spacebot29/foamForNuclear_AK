@@ -42,10 +42,11 @@ Class
 Description
     Reactivity term of the gas expansion modules (GEM) of the FFTF, for
     point kinetics. The flow fraction \f$f\f$ is the flow through a face
-    zone of the fluid region (the sum over its faces of the face flux phi
-    times the face area, with the sign of the zone orientation) divided by
-    the flow at the start of the transient; the sodium level in the GEM
-    follows the FFTF correlation
+    zone of the fluid region (the sum over its faces of the face flux phi,
+    with the sign of the zone orientation, in the unit of phi: kg/s with
+    rhoPimpleFoam, m3/s with the other fluid solvers) divided by the flow
+    at the start of the transient; the sodium level in the GEM follows the
+    FFTF correlation
 
     \f[
         h = \frac{265 - 539504/(2440.13 + (100 f)^2)}{100} - h_{ref}
@@ -57,8 +58,10 @@ Description
     is active only with at least two pairs in the map; it prints the
     level ("Level is") and, when interpolated, the reactivity ("Reactivity
     finally is"). The reference flow is kept in reactorState
-    (GEMReferenceFlow) for restarts, so a case has at most one active GEM
-    term (checked by pointKineticsFeedback).
+    (GEMReferencePhi) for restarts, so a case has at most one active GEM
+    term (checked by pointKineticsFeedback). A restart that finds only
+    GEMReferenceFlow, the area-weighted flow written by earlier versions,
+    stops with an error.
 
     Dictionary entries:
     \table
@@ -133,12 +136,13 @@ class GEMFeedback
         //- Fluid region whose phi gives the flow
         const word fluidRegion_;
 
-        //- Volumetric flux of the fluid region [m3/s], found at the first
+        //- Face flux phi of the fluid region (kg/s with rhoPimpleFoam,
+        //  m3/s with the other fluid solvers), found at the first
         //  evaluation
         const surfaceScalarField* phiPtr_;
 
-        //- Flow through the face zone at the start of the transient
-        //  [m5/s] (see zoneFlow())
+        //- Flow through the face zone at the start of the transient, in
+        //  the unit of phi (see zoneFlow())
         scalar intPhiRef_;
 
         //- True if intPhiRef_ was read from reactorState (restart), so that
@@ -155,10 +159,9 @@ class GEMFeedback
         //- Patch of each of phiFaces_, -1 for an internal face
         labelList phiPatches_;
 
-        //- Surface areas of the phiFaces_ [m2], with the sign of the face
-        //  zone orientation (flipMap). They are computed once from the
-        //  faceAreas() of the mesh
-        scalarList phiMagSf_;
+        //- True for each of phiFaces_ whose flux counts with the opposite
+        //  sign: the flipMap entry of the face zone
+        boolList phiFlips_;
 
         //- Sodium level at the last evaluation [m] (0 when not active)
         scalar level_;
@@ -171,7 +174,8 @@ class GEMFeedback
         void setZoneFaces();
 
         //- Integral flow through the face zone: the sum over its faces and
-        //  over all processors of phi times the face area [m5/s]
+        //  over all processors of phi, with the sign of the zone
+        //  orientation, in the unit of phi
         scalar zoneFlow() const;
 
 
@@ -211,7 +215,7 @@ public:
         //- True if the levels of map are strictly descending
         static bool descendingLevels(const List<Pair<scalar>>& map);
 
-        //- Set GEMReferenceFlow in reactorState, once the reference flow
+        //- Set GEMReferencePhi in reactorState, once the reference flow
         //  is established at the first evaluation
         virtual void writeRestartState
         (

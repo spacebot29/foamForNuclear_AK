@@ -13,6 +13,12 @@ description: |-
   of ``neutronicsProperties``) are held and adjusted by the class
   ``discontinuityFactors``.
 
+  The keywords of ``neutronicsProperties`` are taken from the dictionary that
+  the neutronics solver registers on the mesh: XS checks that
+  ``constant/<region>/neutronicsProperties`` exists and then looks that
+  dictionary up, so that a code that builds XS without a neutronics solver
+  stops with a failed lookup.
+
   The list ``states`` must not be empty, its first state is ``reference``,
   and a state lists each zone once (the run stops otherwise).
 

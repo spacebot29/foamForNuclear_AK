@@ -310,10 +310,11 @@ reference and one state that changes both ``TFuel`` and ``rhoCool``), make
 the interpolation singular; the run then stops at start-up with an error
 naming the zone, the states and the variables. States close to one line pass
 this check, and the interpolation can then give values far from those of the
-states: with the laws ``lin`` and ``nuSigmaEff`` 5.5675, 5.6 and 5.7 1/m at
-three states of the ``TFuel``-``rhoCool`` plane, the third 0.05
-kg/m\ :sup:`3` off the line through the other two, the value at a point 6.7
-kg/m\ :sup:`3` off that line was 14.58 1/m, and :math:`k_\mathrm{eff}` 2.57.
+states: with the law ``lin`` for both variables and ``nuSigmaEff`` 5.5675,
+5.6 and 5.7 1/m at three states of the ``TFuel``-``rhoCool`` plane, the third
+0.05 kg/m\ :sup:`3` off the line through the other two, the value at a point
+6.7 kg/m\ :sup:`3` off that line was 14.58 1/m, and :math:`k_\mathrm{eff}`
+2.57.
 
 **Exclusions.** ``doNotParametrize`` (*neutronicsProperties*, list of group
 indices starting from 0) keeps the reference cross-sections for the listed

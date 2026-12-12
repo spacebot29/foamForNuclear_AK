@@ -135,6 +135,14 @@ Foam::word Foam::solvers::pointKineticNeutronics::readFluidRegionName
 
 void Foam::solvers::pointKineticNeutronics::solveSolidFuel()
 {
+    // Powers [W] that the fields represent: those of the previous solve,
+    // of this time step or of the previous one. The fields are rescaled
+    // from them, so that the solves of a time step repeated by a coupling
+    // loop do not compound the rescaling
+    const scalar fieldPower(power_);
+    const scalar fieldFissionPower(prke_.fissionPower());
+    const scalarList fieldPrecursorPowers(prke_.precursorPowers());
+
     // True in the first time step of the run, whose first solve
     // establishes the feedback references
     bool initialize = false;
@@ -182,7 +190,6 @@ void Foam::solvers::pointKineticNeutronics::solveSolidFuel()
     if (timeIndex_ != mesh_.time().timeIndex())
     {
         timeIndex_ = mesh_.time().timeIndex();
-        powerOld_ = power_;
         prke_.storeOldValues();
         source_.storeOldValues();
     }
@@ -200,19 +207,20 @@ void Foam::solvers::pointKineticNeutronics::solveSolidFuel()
     // Update total power
     power_ = prke_.fissionPower() + decayPower_;
 
-    // Re-scale fluxes by change in fissionPower, powerDensity by change in
-    // total power and the precursors, if they were initially present, by
-    // change in their precursor power
-    const scalar powerDensityScaleFactor = power_/powerOld_;
+    // Rescale the fluxes by the ratio of the new fission power to the one
+    // they represent, the power densities by that of the total power and
+    // the precursors, if they were initially present, by that of their
+    // precursor power
+    const scalar powerDensityScaleFactor = power_/fieldPower;
     scaler_.scale
     (
-        prke_.fissionPower()/prke_.fissionPowerOld(),
+        prke_.fissionPower()/fieldFissionPower,
         powerDensityScaleFactor
     );
     scaler_.scalePrecursors
     (
         prke_.precursorPowers(),
-        prke_.precursorPowersOld()
+        fieldPrecursorPowers
     );
 
     // Keep the restart state in reactorState current. reactorState is
@@ -221,7 +229,7 @@ void Foam::solvers::pointKineticNeutronics::solveSolidFuel()
     // solve
     setRestartState();
 
-    // Power fields of other regions, by change in total power
+    // Power fields of other regions, by the same ratio of the total power
     scaler_.scaleOtherRegions(mesh_.time(), powerDensityScaleFactor);
 
     Info<< endl << "pointKinetics: " << endl;
@@ -231,6 +239,10 @@ void Foam::solvers::pointKineticNeutronics::solveSolidFuel()
 
 void Foam::solvers::pointKineticNeutronics::solveLiquidFuel()
 {
+    // Powers [W] that the fields represent, as in solveSolidFuel()
+    const scalar fieldPower(power_);
+    const scalar fieldFissionPower(prke_.fissionPower());
+
     // Get solution control
     const dictionary& neutronTransport =
         mesh_.solutionDict().subDict("neutronTransport");
@@ -263,7 +275,6 @@ void Foam::solvers::pointKineticNeutronics::solveLiquidFuel()
     if (timeIndex_ != mesh_.time().timeIndex())
     {
         timeIndex_ = mesh_.time().timeIndex();
-        powerOld_ = power_;
         prke_.storeOldValues();
         source_.storeOldValues();
     }
@@ -395,12 +406,13 @@ void Foam::solvers::pointKineticNeutronics::solveLiquidFuel()
     );
     power_ = prke_.fissionPower() + decayPower_;
 
-    // Re-scale fluxes by change in fissionPower, powerDensity and the
-    // power fields of other regions by change in total power
-    const scalar powerDensityScaleFactor = power_/powerOld_;
+    // Rescale the fluxes by the ratio of the new fission power to the one
+    // they represent, the power densities and the power fields of other
+    // regions by that of the total power
+    const scalar powerDensityScaleFactor = power_/fieldPower;
     scaler_.scale
     (
-        prke_.fissionPower()/prke_.fissionPowerOld(),
+        prke_.fissionPower()/fieldFissionPower,
         powerDensityScaleFactor
     );
     scaler_.scaleOtherRegions(mesh_.time(), powerDensityScaleFactor);
@@ -497,7 +509,6 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
     totalReactivity_(0.0),
     prke_(nuclearData_, reactorState_, initialFissionPower_),
     timeIndex_(mesh.time().timeIndex()),
-    powerOld_(power_),
     defaultPrec_
     (
         IOobject
@@ -898,7 +909,7 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
             const word key :
             {
                 "fissionPower", "powerTarget", "externalSourcePowerRef",
-                "externalSourceModulation", "powerRecord", "GEMReferenceFlow"
+                "externalSourceModulation", "powerRecord", "GEMReferencePhi"
             }
         )
         {

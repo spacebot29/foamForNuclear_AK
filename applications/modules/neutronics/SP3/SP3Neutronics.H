@@ -49,22 +49,32 @@ Description
     \f[
         \phi_g = \frac{\Phi^*_{0,g} - 2 \Phi^*_{2,g}}{f_g}
     \f]
-    The zeroth-moment equation is the diffusion equation of the group with
-    the second moment in its removal and time-derivative sources. The
-    second-moment equation has the diffusion coefficient
-    \f$3/(7 \Sigma_{t,g} f_g)\f$ and the removal coefficient
-    \f$(5 \Sigma_{t,g}/3 + 4 \Sigma_{r,g}/3)/f_g\f$: in both equations
-    every term in the moments times f is divided by f. The total cross
-    section \f$\Sigma_{t,g}\f$ (removal plus in-group scattering) must be
+    in the cells and on the boundary faces: the patches of flux<g> (those
+    of defaultFlux) are not evaluated. The zeroth-moment equation is the
+    diffusion equation of the group with the second moment in its removal
+    and time-derivative sources. The second-moment equation has the
+    diffusion coefficient \f$3/(7 \Sigma_{t,g} f_g)\f$ and the removal
+    coefficient \f$(5 \Sigma_{t,g}/3 + 4 \Sigma_{r,g}/3)/f_g\f$: in both
+    equations every term in the moments times f is divided by f. The total
+    cross section \f$\Sigma_{t,g}\f$ (removal plus in-group scattering) must be
     positive in every cell: the solver stops with an error naming the group
     and the cell zones where it is 0 (SP3 is not valid in void), and warns
     once per group and run where it is negative (cross sections extrapolated
     outside the states of nuclearData), since the second-moment diffusion
     coefficient is negative there. The coupling of the two moments and the
-    fission, delayed and in-scatter sources are explicit. The albedoSP3
+    delayed and in-scatter sources are explicit. The fission source is that
+    of the start of the call in eigenvalue mode; in transient mode it is
+    updated after the solves of each group, and the prompt fission of the
+    group itself is implicit in its zeroth moment. The albedoSP3
     patches of each moment read the other moment through the work field
-    fluxStarAlbedo and the diffusion coefficient through Dalbedo. The
-    second-moment operator is assembled before each solve, and so is the
+    fluxStarAlbedo and a diffusion coefficient through Dalbedo: D of the
+    group for the zeroth moment, \f$1/(3 \Sigma_{t,g})\f$ for the second,
+    whose albedoSP3 condition multiplies it by 27/35 to
+    \f$9/(35 \Sigma_{t,g})\f$, the diffusion coefficient of the
+    second-moment equation in its standard form (the solved equation is
+    that form times 5/3), so that both conditions are the P3 Marshak
+    conditions.
+    The second-moment operator is assembled before each solve, and so is the
     zeroth-moment operator in eigenvalue mode and, when the zeroth moments
     have albedoSP3 patches, in transient mode, so that their condition
     reads the second moment of the latest inner iteration; otherwise the
@@ -190,8 +200,10 @@ class SP3Neutronics
         virtual void setAlbedoFields(const label energyI) override;
 
         //- Zeroth-moment operator of group energyI: time derivative,
-        //  leakage and removal. Its albedoSP3 patches read Dalbedo and
-        //  fluxStarAlbedo, which the caller sets first (setAlbedoFields())
+        //  leakage and removal, and in transient mode the prompt fission of
+        //  the group itself, implicit in fluxStar<g>. Its albedoSP3 patches
+        //  read Dalbedo and fluxStarAlbedo, which the caller sets first
+        //  (setAlbedoFields())
         virtual tmp<fvMatrix<scalar>> groupOperator
         (
             const label energyI
@@ -206,10 +218,15 @@ class SP3Neutronics
         //- One inner iteration: for each group, the zeroth-moment equation
         //  and then the second-moment equation, each solved once with the
         //  explicit sources; neutroResidual is set to the largest initial
-        //  residual of the solves. The coefficient fields of the group (time
-        //  coefficient of both moments; Dalbedo, diffusion and removal
-        //  coefficients of the second moment, from one total cross section)
-        //  are built for the group and freed after it
+        //  residual of the solves. In transient mode the fission source is
+        //  updated group by group: the group's contribution is taken out
+        //  before its solves (its fluxStar part is in the operator, its
+        //  fluxStar2 part in the source of the zeroth moment; the second
+        //  moment uses the scalar flux after the zeroth-moment solve) and
+        //  added with the new scalar flux after them. The coefficient fields
+        //  of the group (time coefficient of both moments; Dalbedo,
+        //  diffusion and removal coefficients of the second moment, from one
+        //  total cross section) are built for the group and freed after it
         virtual void solveGroups(scalar& neutroResidual) override;
 
         //- Log line "neutroResidual (neutroIter: <n>): <r> after Aitken
@@ -238,8 +255,9 @@ class SP3Neutronics
 
         //- Set the albedo work fields for the albedoSP3 patches of the
         //  second moment of group energyI: fluxStarAlbedo = the zeroth
-        //  moment, Dalbedo = 3/(7 sigmaTotal), with the total cross
-        //  section sigmaTotal [1/m]
+        //  moment, Dalbedo = 1/(3 sigmaTotal), with the total cross
+        //  section sigmaTotal [1/m] (the P3 Marshak condition: albedoSP3
+        //  uses (27/35) Dalbedo = 9/(35 sigmaTotal))
         void setSecondMomentAlbedoFields
         (
             const label energyI,

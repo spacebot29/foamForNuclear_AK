@@ -149,18 +149,27 @@ Entries
      - s, W
      - PK, ``powerMonitoring``: part of the power history still needed for
        the delayed power. Written; read on restart.
-   * - ``GEMReferenceFlow``
+   * - ``GEMReferencePhi``
      - scalar
      - flow at the first solve
      - see notes
      - PK with GEM: reference flow through the face zone of the GEM term
-       (``flowFaceZone``; ``GEMFlowFaceZone`` with the flat keywords), in the
-       internal units of the GEM flow (sum of face flux times face area).
-       Written; read on restart.
+       (``flowFaceZone``; ``GEMFlowFaceZone`` with the flat keywords): the
+       sum of the face flux ``phi`` over the zone, in the unit of ``phi``
+       (kg/s with rhoPimpleFoam, m3/s with onePhase, onePhaseLegacy,
+       twoPhase and compressibleInterFoam). Written; read on restart.
 
 ``pTarget``, the name of ``power`` until January 2026, stops the run at
 start-up with an error that names ``power``. Earlier versions (from January
 2026) ignored it without a message, so that the spatial solvers took 1 W.
+
+``GEMReferenceFlow``, written by earlier versions as the GEM reference flow,
+is the sum over the zone of the face flux times the face area (m5/s with a
+volumetric ``phi``); this version does not read it. A restart (``fissionPower``
+present) with an active GEM term that finds ``GEMReferenceFlow`` without
+``GEMReferencePhi`` stops at start-up with an error naming both keys: the old
+value cannot be converted, since that needs the face fluxes at the start of
+the transient. Restart such a transient from its steady state.
 
 .. note::
 
@@ -186,16 +195,27 @@ Spatial solvers: an eigenvalue run needs only ``power`` (and optionally an
 initial ``keff``). A transient restarts from a time written by the eigenvalue
 run, whose *reactorState* contains the converged ``keff``.
 
-In eigenvalue mode each iteration multiplies ``keff`` by the power of the new
-fluxes divided by the target power, which is the power of the previous fluxes
-on the cross sections and cell volumes of the previous iteration. The first
-iteration of a run normalises the fluxes to the target power on the current
-cross sections and volumes. With feedback or mesh deformation, which change
-them between iterations, an eigenvalue run restarted before convergence
-therefore has another ``keff`` in its first iterations than the uninterrupted
-run (3D_SmallESFR restarted after 5 iterations: ``keff`` 60 pcm higher at
-iteration 6 with diffusion and 55 pcm with SN, 1.1 and 51 pcm at iteration
-7); the converged ``keff`` is the same.
+In eigenvalue mode each iteration first scales the fluxes of the previous
+iteration to the target power on the current cross sections and cell volumes,
+which feedback and mesh deformation change between iterations, then multiplies
+``keff`` by the power of the new fluxes divided by the target power: the ratio
+of the powers of two successive fluxes on one operator. An eigenvalue run
+restarted before convergence therefore continues the uninterrupted run
+(3D_SmallESFR restarted after 5 of 15 iterations, with the mesh of the restart
+time deleted as described in :ref:`userguide_neutronics_coupling`: ``keff``
+within 0.005 pcm of the uninterrupted run with diffusion and 0.0002 pcm with
+SN). SP3 with ``albedoSP3`` on both moments does not: its first iteration
+after a restart starts from recomputed face values (-42.7 pcm in a 30-cell
+slab; :ref:`userguide_neutronics_limitations`). Earlier versions scaled the fluxes on the current cross sections and
+volumes only at the first iteration of a run, so that before convergence
+``keff`` also contained the change of the power of the previous fluxes between
+two iterations: in 3D_SmallESFR up to 136 pcm lower with diffusion and 357 pcm
+lower with SN, whose single outer iteration per call accumulates it, and a
+restart after 5 iterations differed from the uninterrupted run by 59 pcm
+(diffusion) and 55 pcm (SN) at iteration 6. The converged ``keff`` is the
+same within what the tolerance of the flux solvers allows: once the group
+solves take no iteration, ``keff`` stays where the iteration stands (2D_MSFR
+eigenvalue stage: 0.6 pcm between the two versions after 2000 iterations).
 
 Point kinetics: a new transient needs ``power``, the total power of the
 domain, consistent with the ``powerDensity`` field of the start time and with
@@ -213,7 +233,7 @@ solve the solver adds the restart entries
 transient, restart from its last written time. To start a new transient from a
 written time, delete ``fissionPower``, ``powerTarget``,
 ``externalSourcePowerRef``, ``externalSourceModulation``, ``powerRecord`` and
-``GEMReferenceFlow``, keep ``power``, and delete ``precursorPowers`` for an
+``GEMReferencePhi``, keep ``power``, and delete ``precursorPowers`` for an
 equilibrium start and the ``*Ref`` entries to take the current averages as
 references. With ``writePrecision 17`` in ``system/controlDict`` a restart
 reproduces the point-kinetics state exactly.

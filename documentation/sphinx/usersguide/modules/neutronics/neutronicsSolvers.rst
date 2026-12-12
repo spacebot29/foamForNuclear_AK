@@ -60,8 +60,15 @@ CROCUS reactor).
 * With 21 or more energy groups the second moments are named
   ``fluxStar2nd<g>`` instead of ``fluxStar2<g>`` (``fluxStar2<g>`` would be
   the name of ``fluxStar<g+20>``), with a warning at start-up.
-* Limits of the present code: transients (the fission source is not updated
-  within a time step; ``implicitPredictor`` diverges), see
+* Transients: the fission source is updated within the inner iterations,
+  as in diffusion. The inner iterations converge more slowly than in
+  diffusion, the more so the closer a reactivity step is to
+  :math:`\beta` (one-group slab, step of 0.75 :math:`\beta`: 270 inner
+  iterations per time step of 1 ms on average, the first two time steps
+  unconverged after 300, against 3 in diffusion), and
+  ``implicitPredictor`` gives a wrong starting flux. The first call of a run
+  that stops at ``maxNeutronIterations`` with the residual above
+  ``neutronIterationResidual`` prints a warning. See
   :ref:`userguide_neutronics_limitations`.
 * Tutorial: ``reactorCases/3D_KIWI-B-4E`` (steady state, followed by a
   point-kinetics transient).
@@ -83,9 +90,10 @@ Discrete ordinates with anisotropic scattering up to Legendre order 7.
   accelerated: in a 5-step SN transient of ``3D_SmallESFR`` every time step
   stopped at the limit of 50 sweeps, with a residual above
   :math:`10^{-3}` for a tolerance of :math:`10^{-6}`.
-* Eigenvalue mode: at the first time step the fluxes are normalised to
-  ``power`` before the precursors are computed, as in the other solvers.
-  Earlier versions computed the precursors of that step from the fluxes
+* Eigenvalue mode: at every time step the fluxes of the previous step are
+  normalised to ``power`` on the current cross sections and cell volumes
+  before the precursors are computed, as in the other solvers.
+  Earlier versions computed the precursors of the first step from the fluxes
   before the normalisation, so the first iteration had the delayed source
   of the initial flux level (from the uniform flux 1 of the tutorials,
   :math:`10^{-16}` or less of its value at ``power``):

@@ -456,11 +456,13 @@ void Foam::solvers::SNNeutronics::correctPhysics()
     // Update mapped fields
     updateLiquidFuelTransport();
 
-    // Fluxes of the last call, at the first time step in eigenvalue mode
-    // normalised to the target power
+    // Fluxes of the last call, in eigenvalue mode normalised to the target
+    // power on the current cross sections and cell volumes, so that
+    // updateKeff() takes the ratio of two powers on one operator (at the
+    // first call of a run, the initial fluxes)
     updateScalarFluxes();
 
-    if (eigenvalueNeutronics_ && firstTimeStep())
+    if (eigenvalueNeutronics_)
     {
         normalise(power());
     }
@@ -510,6 +512,8 @@ void Foam::solvers::SNNeutronics::correctPhysics()
 
     // The log line gives the power before the normalisation
     printFinalResidual(neutroIter, neutroResidual, pTot);
+
+    warnIterationLimit(neutroIter, neutroResidual);
 
     if (eigenvalueNeutronics_)
     {

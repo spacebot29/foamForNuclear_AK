@@ -81,7 +81,8 @@ Description
     (boronReactivityTimeProfile). The averages use fuelFeedbackZones
     (Doppler, TFuel, TClad), coolFeedbackZones (TCool, rhoCool),
     structFeedbackZones (TStruct), structMechFeedbackZones (TStructMech)
-    and drivelineFeedbackZones (driveline). Entries are copied as tokens,
+    and drivelineFeedbackZones (driveline); an entry coolantFeedbackZones,
+    which no version read, stops the run. Entries are copied as tokens,
     so the terms read the values of nuclearData exactly; the zone lists and
     the maps are read under their own keywords first, so that an error
     for invalid input names the keyword of nuclearData, and
@@ -190,9 +191,11 @@ class pointKineticsFeedback
         //- Append the term name built from dict
         void addTerm(const word& name, const dictionary& dict);
 
-        //- FatalIOError for an entry reactivityFeedback of nuclearData
-        //  that is not a dictionary and, with the block, for a flat
-        //  keyword of nuclearData that only terms of the block would read
+        //- FatalIOError for an entry coolantFeedbackZones of nuclearData
+        //  (never read: the coolant zones are coolFeedbackZones), for an
+        //  entry reactivityFeedback that is not a dictionary and, with the
+        //  block, for a flat keyword of nuclearData that only terms of the
+        //  block would read
         void checkFlatKeywords(const dictionary& nuclearData) const;
 
         //- Add the terms of the flat keywords of nuclearData and

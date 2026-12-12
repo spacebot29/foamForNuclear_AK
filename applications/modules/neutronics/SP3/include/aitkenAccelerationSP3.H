@@ -5,11 +5,12 @@
 // that of the integrals of the zeroth moments fluxStar<g>; an
 // extrapolation scales both moments of the group by the same factor and
 // rebuilds the scalar flux with the SP3 relation
-// (fluxStar - 2 fluxStar2)/discFactor. Unlike the diffusion snippet it
-// does not recompute the fission source: SP3 keeps the fission source of
-// the start of the call during its inner iterations, and a source
-// recomputed at each extrapolation changes the equations that these
-// iterations solve, so that they do not converge
+// (fluxStar - 2 fluxStar2)/discFactor. The fission source is then
+// recomputed from the scaled fluxes, as in the diffusion snippet: in
+// transient mode solveGroups() updates it group by group, taking out the
+// contribution of each group's flux before its solves, so that it must
+// match the fluxes. Extrapolations happen in transient mode only: the state
+// is reset at every call, and an eigenvalue call makes one inner iteration
 
 if (aitkenIterCounter == 0)
 {
@@ -86,6 +87,8 @@ else if (aitkenIterCounter == 2)
             integralFlux0[energyI] =
                 (fvc::domainIntegrate(fluxStar_[energyI])).value();
         }
+
+        updateFissionSource();
 
         aitkenIterNo++;
 

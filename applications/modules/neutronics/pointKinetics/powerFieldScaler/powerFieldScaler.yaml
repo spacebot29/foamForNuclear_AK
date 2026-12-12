@@ -1,16 +1,20 @@
 description: |-
   Fields that the ``pointKinetics`` solver rescales after each solve, since
   point kinetics computes powers, not their spatial distribution: the group
-  fluxes ``flux<g>`` and ``oneGroupFlux`` by the change of the fission power
-  $P_f/P_f^n$ over the time step; ``powerDensity`` and
-  ``secondaryPowerDensity`` by the change of the total power $P/P^n$; with
-  solid fuel the precursor fields ``prec<k>`` found at the start by the
-  change of the precursor power of their group (fields beyond the number of
+  fluxes ``flux<g>`` and ``oneGroupFlux`` by the ratio $P_f/P_f^*$ of the
+  new fission power to the one they represent; ``powerDensity`` and
+  ``secondaryPowerDensity`` by that of the total power, $P/P^*$; with
+  solid fuel the precursor fields ``prec<k>`` found at the start by that of
+  the precursor power of their group (fields beyond the number of
   entries of ``Beta`` are not rescaled; a warning at start-up reports a
   difference between the two numbers); and the power fields of
   other regions listed in the ``updatePowerFields`` dictionary of
   ``nuclearData`` (one entry per region, ``<region> <field>;`` or
-  ``<region> (<field> <field> ...);``) by $P/P^n$.
+  ``<region> (<field> <field> ...);``) by $P/P^*$. The starred powers are
+  those of the previous solve, of the same time step or of the previous
+  one: a time step solved several times by a coupling loop
+  (``picardLoop``, ``picardLoopNoFluid``, FMU iterations) leaves the fields
+  at the power of its last solve.
   Internal class, not selected by the user; its keywords are documented on
   the ``pointKinetics`` page.
 

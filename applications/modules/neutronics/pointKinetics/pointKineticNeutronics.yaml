@@ -217,9 +217,12 @@ description: |-
     the starting steady state), ``externalSourceModulation``, ``powerTarget``
     and, in ``powerMonitoring`` mode, ``powerRecord`` (the part of the power
     history still needed for the delayed power);
-  - with a GEM: ``GEMReferenceFlow``, the integral flow through
-    ``GEMFlowFaceZone`` at the start of the transient, to which the GEM level
-    refers.
+  - with a GEM: ``GEMReferencePhi``, the flow through ``GEMFlowFaceZone`` at
+    the start of the transient (sum of the face flux ``phi``, in its unit), to
+    which the GEM level refers. ``GEMReferenceFlow``, the area-weighted flow
+    written by earlier versions, is not read: a restart that finds it without
+    ``GEMReferencePhi`` stops with an error naming both keys (restart such a
+    transient from its steady state).
 
   Liquid fuel also writes the field ``initOneGroupFlux``, the flux shape of the
   precursor source.
@@ -234,7 +237,7 @@ description: |-
   the source refers to the starting fission power and the GEM reference flow is
   taken at the first time step. To start a *new* transient from a written time,
   delete ``fissionPower``, ``powerTarget``, ``externalSourcePowerRef``,
-  ``externalSourceModulation``, ``powerRecord`` and ``GEMReferenceFlow`` (and
+  ``externalSourceModulation``, ``powerRecord`` and ``GEMReferencePhi`` (and
   ``precursorPowers`` for an equilibrium start); keep ``power``. For liquid fuel,
   restart with ``initPrecursorsLiquidFuel false``, otherwise the first time step
   re-initializes the precursors.
@@ -377,8 +380,11 @@ options:
     default: all cells
     description: |-
       Flat keyword of older versions; cell zones of the coolant temperature
-      and density terms. ``coolantFeedbackZones``, found in some inputs, is
-      not read.
+      and density terms. An entry ``coolantFeedbackZones`` (found in inputs
+      of earlier versions, never read: the coolant terms were averaged over
+      the whole mesh) stops the run at construction with an error naming
+      ``coolFeedbackZones`` and the ``zones`` of the ``TCool`` and
+      ``rhoCool`` terms of the block.
   - key: structFeedbackZones
     type: list[word]
     required: false

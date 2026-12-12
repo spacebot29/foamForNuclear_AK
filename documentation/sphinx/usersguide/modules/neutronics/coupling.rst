@@ -258,8 +258,9 @@ Entries of *controlDict*
    * - ``maxPowerVariation``
      - scalar [-]
      - 0.025
-     - target relative power change per time step; transients only, from the
-       second time step of a run (start or restart) on
+     - target relative power change per time step; transients only: from
+       the second time step of a run (start or restart) on, the power change
+       over each time step limits the next one
    * - ``adjustTimeStep``, ``deltaT``, ``minDeltaT``, ``useStoredDeltaT``
      - \-
      - \-

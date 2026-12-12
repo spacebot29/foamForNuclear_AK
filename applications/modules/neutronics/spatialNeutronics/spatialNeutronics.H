@@ -47,8 +47,11 @@ Description
       of the step), XS update, controls of fvSolution
       neutronTransport (neutronIterationResidual, default 1e-5;
       maxNeutronIterations, default 10; solver flags in readControls());
-    - fluxes from their moments (updateFluxes()), normalised to the target
-      power at the first time step in eigenvalue mode;
+    - fluxes from their moments (updateFluxes()); in eigenvalue mode the
+      fluxes of the previous call normalised to the target power on the
+      current cross sections and cell volumes, so that keff is the ratio
+      of two powers on one operator (at the first call of a run, the
+      initial fluxes);
     - solver steps before the inner iterations (beforeIterations()) and,
       in transient mode, the group operators of the call
       (assembleGroupMatrices()); in eigenvalue mode, and in SP3 when the
@@ -61,7 +64,10 @@ Description
       where liquid-fuel precursors keep the solve of beforeIterations()
       (precursorsInIterations()); the largest initial residual of the
       group solves of all the iterations is the residual of the call for
-      the coupling loops (getResidual());
+      the coupling loops (getResidual()); in transient mode a warning the
+      first time in the run that a call stops at maxNeutronIterations
+      with the residual above neutronIterationResidual
+      (warnIterationLimit());
     - power densities and total power (the log lines give this power); in
       eigenvalue mode keff from the total and target powers, fluxes and
       power densities normalised to the target power, discontinuity
@@ -86,10 +92,10 @@ Description
     precursor fields belong to delayedNeutronPrecursors.
 
     SNNeutronics uses the fields and the source updates of this class but
-    keeps a correctPhysics() of its own: it normalises the fluxes of the
-    first eigenvalue step after the precursor solve that precedes the
-    iterations, and its iterations solve the precursors only in transient
-    mode.
+    keeps a correctPhysics() of its own: it normalises the fluxes in
+    eigenvalue mode as this sequence does, before the precursor solve that
+    precedes the iterations, and its iterations solve the precursors only
+    in transient mode.
 
 \mainauthor
     Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>,
@@ -294,6 +300,10 @@ protected:
         //  10), read at every call
         label maxNeutronIterations_;
 
+        //- Whether warnIterationLimit() has printed its warning (once per
+        //  run)
+        bool iterationLimitWarned_ = false;
+
         //- integralPredictor of fvSolution neutronTransport (default
         //  false), read at every call by the solvers with predictors
         //  (readAccelerationControls())
@@ -331,10 +341,6 @@ protected:
         {
             return *scatteringSourceExtraPtr_;
         }
-
-        //- Whether the current time step is the first of the run (time
-        //  index one above the start index)
-        bool firstTimeStep() const;
 
         //- Stop with an input error if the cross sections do not store the
         //  scattering fields (isLowMemory true in neutronicsProperties),
@@ -523,6 +529,17 @@ protected:
                 const scalar neutroResidual,
                 const scalar pTot
             ) const = 0;
+
+            //- Warning, the first time in the run, when a call in transient
+            //  mode ends its inner iterations with neutroResidual above
+            //  neutronIterationResidual (so at maxNeutronIterations): solver,
+            //  region, time, iterations neutroIter and residual. Called
+            //  after the final residual line (diffusion, SP3, SN)
+            void warnIterationLimit
+            (
+                const label neutroIter,
+                const scalar neutroResidual
+            );
 
             //- Adjust the discontinuity factors to the fluxes, in
             //  eigenvalue mode

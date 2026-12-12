@@ -1,10 +1,18 @@
 description: |-
   Reactivity term of the gas expansion modules (GEM) of the FFTF, for point
   kinetics. The flow fraction $f$ is the flow through the face zone
-  ``flowFaceZone`` of the fluid region ``fluidRegion``, computed from its
-  face flux ``phi``, divided by the flow at the start of the transient, which
-  is kept in ``reactorState`` (``GEMReferenceFlow``) for restarts. The sodium
-  level in the GEM follows the FFTF correlation
+  ``flowFaceZone`` of the fluid region ``fluidRegion`` (the sum of its face
+  flux ``phi`` over the faces of the zone, with the sign of the zone
+  orientation, in the unit of ``phi``: kg/s with rhoPimpleFoam, m3/s with
+  onePhase, onePhaseLegacy, twoPhase and compressibleInterFoam) divided by
+  the flow at the start of the transient, which is kept in ``reactorState``
+  (``GEMReferencePhi``) for restarts. Earlier versions multiplied each face
+  flux by the face area and kept the result as ``GEMReferenceFlow``: a
+  restart of a transient with an active GEM term that finds
+  ``GEMReferenceFlow`` without ``GEMReferencePhi`` stops with an error naming
+  both keys, since the old value cannot be converted (it needs the face
+  fluxes at the start of the transient); restart such a transient from its
+  steady state. The sodium level in the GEM follows the FFTF correlation
 
   $$h = \frac{265 - 539504/\left(2440.13 + (100 f)^2\right)}{100} - h_{ref}$$
 
@@ -58,7 +66,7 @@ options:
       required when the term is active. Internal faces, boundary faces
       (patch value; faces on empty patches carry no flux) and, in parallel,
       faces on processor patches (counted once) are supported. The flow
-      through it at the first solve of the transient (``GEMReferenceFlow``)
+      through it at the first solve of the transient (``GEMReferencePhi``)
       must not be 0: the run stops with an error otherwise.
   - key: fluidRegion
     type: word

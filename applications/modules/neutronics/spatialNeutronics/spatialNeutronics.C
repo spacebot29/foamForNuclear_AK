@@ -88,12 +88,6 @@ Foam::solvers::spatialNeutronics::newSourceField
 
 // * * * * * * * * * * * * Protected Member Functions  * * * * * * * * * * * //
 
-bool Foam::solvers::spatialNeutronics::firstTimeStep() const
-{
-    return (mesh_.time().timeIndex() - mesh_.time().startTimeIndex()) == 1;
-}
-
-
 void Foam::solvers::spatialNeutronics::checkStoredScattering() const
 {
     if (xs_.isLowMemory())
@@ -343,7 +337,11 @@ void Foam::solvers::spatialNeutronics::solveCorrection()
 {
     updateFluxes();
 
-    if (eigenvalueNeutronics_ && firstTimeStep())
+    // Eigenvalue mode: the fluxes of the previous call normalised to the
+    // target power on the current cross sections and cell volumes, so that
+    // updateKeff() takes the ratio of two powers on one operator (at the
+    // first call of a run, the initial fluxes)
+    if (eigenvalueNeutronics_)
     {
         normalise(power());
     }
@@ -393,6 +391,8 @@ void Foam::solvers::spatialNeutronics::solveCorrection()
     // The log lines give the power before the normalisation (scripts parse
     // the lines "power:" and "pow:")
     printFinalResidual(neutroIter, neutroResidual, pTot);
+
+    warnIterationLimit(neutroIter, neutroResidual);
 
     if (eigenvalueNeutronics_)
     {
@@ -521,6 +521,43 @@ void Foam::solvers::spatialNeutronics::printIterationResidual
 {
     Info<< "neutroResidual (neutroIter: " << neutroIter << "): "
         << neutroResidual << endl;
+}
+
+
+void Foam::solvers::spatialNeutronics::warnIterationLimit
+(
+    const label neutroIter,
+    const scalar neutroResidual
+)
+{
+    // In transient mode the inner iterations stop before
+    // maxNeutronIterations only when the residual is not above
+    // neutronIterationResidual (the test of the loop); eigenvalue mode
+    // makes one iteration per call. The residual is that of the linear
+    // solves, the same on every processor
+    if
+    (
+        eigenvalueNeutronics_
+     || iterationLimitWarned_
+     || !(neutroResidual > neutronIterationResidual_)
+    )
+    {
+        return;
+    }
+
+    WarningInFunction
+        << type() << ", region " << mesh_.name() << ", time "
+        << mesh_.time().timeName() << ": the neutron iterations of the"
+        << " call stopped at maxNeutronIterations (" << neutroIter
+        << " iterations) with the residual " << neutroResidual
+        << " above neutronIterationResidual " << neutronIterationResidual_
+        << " (neutronTransport of fvSolution), so the fluxes of this call"
+        << " are not converged. Increase maxNeutronIterations or reduce"
+        << " deltaT. This warning is printed once per run: later calls that"
+        << " stop at the limit show it only in their final residual line"
+        << endl;
+
+    iterationLimitWarned_ = true;
 }
 
 

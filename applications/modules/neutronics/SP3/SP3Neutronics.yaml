@@ -17,6 +17,11 @@ description: |-
   ``fluxStar2<g>``, the factor times the scalar flux, so that the zone
   integrals of the scalar flux reproduce the ratios of ``integralFlux`` of
   *nuclearData*.
+  The scalar fluxes ``flux<g>`` are ``fluxStar<g>`` minus twice
+  ``fluxStar2<g>``, divided by the factor, on the boundary faces too: their
+  patches have the types of ``defaultFlux``, but an ``albedoSP3`` patch of
+  ``flux<g>`` is not evaluated, and its written values are those of the two
+  moments.
 
 admonitions:
   - kind: warning

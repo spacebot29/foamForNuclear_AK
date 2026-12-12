@@ -95,8 +95,12 @@ reactivityFeedback
     {
         type                    linearFieldFeedback;
         field                   TCool;
-        // Whole mesh, as before: the zone list of this case was given
-        // as coolantFeedbackZones (DRI_GPL DRI_IFU DRI_OFU), which was not read
+        zones
+        (
+            "DRI_GPL"
+            "DRI_IFU"
+            "DRI_OFU"
+        );
         coefficient             0;  // 1/K
     }
 
@@ -104,8 +108,12 @@ reactivityFeedback
     {
         type                    linearFieldFeedback;
         field                   rhoCool;
-        // Whole mesh, as before: the zone list of this case was given
-        // as coolantFeedbackZones (DRI_GPL DRI_IFU DRI_OFU), which was not read
+        zones
+        (
+            "DRI_GPL"
+            "DRI_IFU"
+            "DRI_OFU"
+        );
         coefficient             1.5E-05;  // m3/kg
     }
 

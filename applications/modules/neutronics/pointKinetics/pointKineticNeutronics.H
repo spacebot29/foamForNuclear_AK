@@ -301,9 +301,6 @@ protected:
         //- Time index of the last solve, to detect a new time step
         label timeIndex_;
 
-        //- Total power [W] at the end of the last time step
-        scalar powerOld_;
-
         //- Template "defaultPrec" [1/m3] of the precursor fields of liquid
         //  fuel; read if present, written
         volScalarField defaultPrec_;
@@ -362,9 +359,10 @@ protected:
         //  external source and decay power at the current time, then one
         //  implicit Euler step of the point-kinetics equations for the
         //  fission power, the precursor powers and the external source
-        //  power. Rescales the fluxes and precursors by the change of
-        //  fission power and precursor powers, the power densities and the
-        //  fields of updatePowerFields by the change of total power
+        //  power. Rescales the fluxes and precursors by the ratio of the new
+        //  fission power and precursor powers to those of the previous
+        //  solve (the powers the fields represent), the power densities and
+        //  the fields of updatePowerFields by that of the total power
         void solveSolidFuel();
 
         //- Liquid fuel: feedback references and reactivity as

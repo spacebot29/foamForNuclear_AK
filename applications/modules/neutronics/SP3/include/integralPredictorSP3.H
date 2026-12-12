@@ -50,8 +50,9 @@
 
     for(label energyI=0; energyI<xs_.energyGroups() ; energyI++)
     {
-
-        Dalbedo() = D[energyI];
+        // The albedoSP3 patches of the zeroth moment give fvc::laplacian
+        // the gradient of the solve, which reads D and the second moment
+        setAlbedoFields(energyI);
 
         const tmp<volScalarField> tphi(scalarFlux(energyI));
 
@@ -121,8 +122,7 @@
 
         // Boundary values with the parameters of the solve: the albedoSP3
         // patches of the zeroth moment read D and the second moment, those
-        // of the second moment its own diffusion coefficient and the
-        // zeroth moment
+        // of the second moment 1/(3 Sigma_t) and the zeroth moment
         setAlbedoFields(energyI);
         fluxStar_[energyI].correctBoundaryConditions();
 
@@ -137,9 +137,9 @@
         setSecondMomentAlbedoFields(energyI, tsigmaTotal());
         fluxStar2_[energyI].correctBoundaryConditions();
 
-        // Scalar flux with the SP3 relation
+        // Scalar flux with the SP3 relation, boundary values included
+        // (its patches are not evaluated, as in solveGroups())
         flux_[energyI] = scalarFlux(energyI);
-        flux_[energyI].correctBoundaryConditions();
     }
 
     updateFissionSource();

@@ -57,7 +57,7 @@ The module is based on OpenFOAM®.
      - no
    * - Transient mode
      - yes
-     - yes (a)
+     - yes
      - not tested
      - no
      - yes
@@ -105,7 +105,7 @@ The module is based on OpenFOAM®.
      - \-
    * - Acceleration options
      - integral and implicit predictors, Aitken
-     - integral and implicit predictors (b), Aitken
+     - integral and implicit predictors (a), Aitken
      - Aitken on :math:`k_\mathrm{eff}`
      - none
      - \-
@@ -122,9 +122,8 @@ The module is based on OpenFOAM®.
      - ``adjointDefaultFlux``
      - none
 
-Known defects behind the marks: (a) the fission source is not updated within
-a time step; (b) the implicit predictor makes SP3 transients diverge, and the
-integral predictor is wrong with ``albedoSP3`` boundaries.
+Known defect behind the mark: (a) the implicit predictor gives SP3
+transients a wrong starting flux.
 
 -------------------------------------------------------------------------------
 

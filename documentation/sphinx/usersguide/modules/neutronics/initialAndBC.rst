@@ -217,8 +217,45 @@ not 1 (:ref:`Fiorina et al., 2016 <FIORINA2016212>`).
 with :math:`a` the albedo (ratio of the returning to the outgoing partial
 current), :math:`\gamma = 0.5` for vacuum, and :math:`c = 3/4` for SP3 (0 for
 diffusion and adjoint). With ``forSecondMoment true`` it applies the
-corresponding condition of the second SP3 moment. In SP3 the condition of each
-moment takes the other moment of the latest inner iteration.
+Marshak condition of the second SP3 moment (from the half-range moments of the
+P3 angular flux)
+
+.. math::
+
+   -\frac{9}{35\,\Sigma_t}\,\frac{\partial \Phi_2}{\partial n}
+   = \gamma\,\Big(\frac{21}{20}\,\Phi_2 - \frac{3}{20}\,\phi^*\Big)
+
+with :math:`\Phi_2` the second moment and :math:`\phi^*` the zeroth moment
+(:math:`\Phi_0` in :ref:`the SP3 equations <userguide_neutronics_formulation>`;
+:math:`9/(35\,\Sigma_t)` is the diffusion coefficient of the second-moment
+equation written there divided by 5/3). For :math:`\gamma = 0.5` the two
+conditions give the outward currents :math:`\phi^*/2 - 3\Phi_2/8` and
+:math:`21\Phi_2/40 - 3\phi^*/40`. In SP3 the condition of each
+moment takes the other moment of the latest inner iteration. The face value
+(written in the time folders, and read by the condition of the other moment)
+is the value of the boundary cell extrapolated to the face with the normal
+gradient that the condition gives: on the zeroth moment
+:math:`\phi^*_b = \phi^*_P - (\gamma d/D)(\phi^*_P - c\,\Phi_{2,b})`, with
+:math:`d` the distance between the cell centre and the face.
+
+By default the condition is applied with the value :math:`\phi^*_P` of the
+boundary cell instead of the face value, as written above, which makes the
+boundary current larger by the factor :math:`1 + \gamma\,d/D` (first order
+in :math:`d`). With ``faceConsistent true`` it is applied with the face value,
+:math:`-D\,(\phi^*_b - \phi^*_P)/d = \gamma\,(\phi^*_b - c\,\Phi_{2,b})`, so that
+
+.. math::
+
+   \phi^*_b = \frac{\phi^*_P + (\gamma d/D)\,c\,\Phi_{2,b}}{1 + \gamma d/D},
+
+and likewise on the second moment, where the factor is
+:math:`1 + (21/20)\,\gamma\,d\,/\,(9/(35\,\Sigma_t))`. On a bare slab
+(one group, 1.5 m, :math:`\gamma = 0.5` at both ends, :math:`D` = 0.1275 m)
+with 15 cells (:math:`\gamma d/D` = 0.20) keff differs from the analytical
+value by -556 pcm in diffusion and -457 pcm in SP3 by default, and by +18 and
++26 pcm with ``faceConsistent true``; the difference decreases as :math:`d`
+by default and as :math:`d^2` with ``faceConsistent true`` (-5.3 and +0.002
+pcm in diffusion with 1500 cells).
 
 .. list-table::
    :widths: 22 18 60
@@ -231,15 +268,21 @@ moment takes the other moment of the latest inner iteration.
      - 0.5
      - :math:`\gamma`; 0.5 is vacuum, 0 is reflection
    * - ``diffCoeffName``
-     - ``diffCoeffName``
-     - name of the diffusion-coefficient field; must be ``Dalbedo`` (the
-       default names no field and stops the run)
+     - ``Dalbedo``
+     - name of the diffusion-coefficient field; keep the default (earlier
+       versions had the default ``diffCoeffName``, which names no field and
+       stopped the run)
    * - ``fluxStarAlbedo``
      - ``fluxStarAlbedo``
      - name of the field of the other SP3 moment; keep the default
    * - ``forSecondMoment``
      - ``false``
      - ``true`` on ``fluxStar2<g>`` and ``defaultFlux2`` (SP3)
+   * - ``faceConsistent``
+     - ``false``
+     - ``true`` applies the condition with the face value instead of the
+       value of the boundary cell; set it on both moments in SP3. Written to
+       the time folders only when ``true``
 
 .. code-block:: cpp
 
@@ -287,16 +330,14 @@ example ``zeroGradient`` at walls and outlets.
    Known defects of ``albedoSP3``, with :math:`P` the boundary cell and
    :math:`d` the distance between its centre and the face:
 
-   * The face values computed and written by the condition have the albedo
-     correction with the wrong sign. For the zeroth moment they are
-     :math:`\phi^*_P + (\gamma d/D)(\phi^*_P - c\,\Phi_{2,b})`, while the
-     gradient coefficients used in the matrix imply
-     :math:`\phi^*_P - (\gamma d/D)(\phi^*_P - c\,\Phi_{2,b})`. The boundary
-     values written are wrong for every solver, diffusion included. In SP3
-     the face values of each moment enter the condition of the other moment,
-     so the solution changes.
-   * The second-moment condition uses a diffusion coefficient 9/7 times too
-     large, so its boundary current is 7/9 of the Marshak value.
-   * The condition is imposed at the cell centre instead of the face, which
-     multiplies the boundary current by about :math:`1 + \gamma\,d/D`. This
-     effect decreases with the size of the boundary cells.
+   * With ``faceConsistent false`` (the default) the condition is imposed at
+     the cell centre instead of the face, which multiplies the boundary
+     current by about :math:`1 + \gamma\,d/D`. This effect decreases with
+     the size of the boundary cells. Where :math:`\gamma\,d/D > 1` the face
+     value is negative. ``faceConsistent true`` removes it.
+   * A run started from a written time recomputes the face values instead of
+     reading them. With the condition on both SP3 moments the first
+     iteration differs from that of the uninterrupted run (30-cell slab:
+     :math:`k_\mathrm{eff}` -42.7 pcm at the first eigenvalue iteration after
+     a restart, back within 1.1 pcm from the fourth;
+     :ref:`userguide_neutronics_limitations`).

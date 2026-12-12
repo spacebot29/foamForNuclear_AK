@@ -112,24 +112,26 @@ it. All entries are optional.
      - integer
      - 10
      - all five
-     - maximum number of sweeps per call; no warning when it is reached
+     - maximum number of sweeps per call. In transient mode the first call
+       of a run that stops at this limit with the residual above
+       ``neutronIterationResidual`` prints a warning (diffusion, SP3, SN:
+       solver, region, time, sweeps, residual; later calls that stop there
+       show it only in their ``neutroResidual`` lines; PK liquid fuel: one
+       line at each later call)
    * - ``integralPredictor``
      - bool
      - ``false``
      - diffusion, SP3
      - before the sweeps, rescales the fluxes so that their integral over the
        region is that predicted by an integral neutron balance (transient
-       only; SP3: balance of the scalar fluxes, both moments rescaled; not
-       with ``albedoSP3`` boundaries, see :ref:`limitations
-       <userguide_neutronics_limitations>`)
+       only; SP3: balance of the scalar fluxes, both moments rescaled)
    * - ``implicitPredictor``
      - bool
      - ``false``
      - diffusion, SP3
      - before the sweeps, solves in each cell the coupled group balance with
-       the leakage of the previous iterate (transient only; SP3 transients
-       diverge with it, see :ref:`limitations
-       <userguide_neutronics_limitations>`)
+       the leakage of the previous iterate (transient only; not to be used
+       with SP3, see :ref:`limitations <userguide_neutronics_limitations>`)
    * - ``aitkenAcceleration``
      - bool
      - ``false``
@@ -246,8 +248,9 @@ change per time step), :math:`\Delta t_\mathrm{max}` = ``maxDeltaT`` [s]
 solve of the step. Inside a coupling loop (``picardLoop``,
 ``picardLoopNoFluid``, FMU iterations) the later calls of a step keep
 :math:`P_\mathrm{old}`, so that :math:`v` is the power change over the whole
-step. All solvers apply the power criterion in transients from the second time
-step of a run on. After the first time step of a run (a start, or a restart
+step. In transients, in all solvers, from the second time step of a run on,
+the power change over each time step limits the next one. After the first time
+step of a run (a start, or a restart
 such as a transient restarted at t = 200 s), whose :math:`P_\mathrm{old}` is
 the power of the initial state before any solve, and at every step in
 eigenvalue mode, where each call normalises the power to the target, the
@@ -267,7 +270,14 @@ and ``endTime`` now give fewer iterations (stage steadyStateN of 3D_KIWI-B-4E
 with the settings of those versions: 23 instead of 297). Check that
 :math:`k_\mathrm{eff}` has converged, or set ``adjustTimeStep false``. In
 transients the neutronics no longer limits the second time step, which can be
-1.2 times the first whatever the power change in the first.
+1.2 times the first whatever the power change in the first. A diffusion run
+from t = 0 whose first time step is the ``deltaT`` of *controlDict* behaves
+as before. With a shorter first time step (a smaller ``deltaT`` in
+``0/uniform/time``) earlier versions skipped the criterion until the time
+passed that ``deltaT``, and with a first time step that OpenFOAM lengthens to
+reach a write time they applied it after that step; in both cases, from the
+second time step on, the power change over each time step now limits the next
+one.
 
 -------------------------------------------------------------------------------
 

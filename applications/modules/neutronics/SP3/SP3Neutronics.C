@@ -217,7 +217,13 @@ void Foam::solvers::SP3Neutronics::setSecondMomentAlbedoFields
 )
 {
     fluxStarAlbedo() = fluxStar_[energyI];
-    Dalbedo() = 1.0/sigmaTotal*3.0/7.0;
+
+    // albedoSP3 (forSecondMoment true) divides by (27/35) Dalbedo: with
+    // 1/(3 Sigma_t) this is 9/(35 Sigma_t), the diffusion coefficient of
+    // the second-moment equation in its standard form (the solved one is
+    // that form times 5/3), so that the boundary current of the second
+    // moment is the P3 Marshak value
+    Dalbedo() = 1.0/(3.0*sigmaTotal);
 }
 
 
@@ -228,7 +234,7 @@ Foam::solvers::SP3Neutronics::groupOperator(const label energyI) const
     const PtrList<volScalarField>& sigmaRemoval = xs_.sigmaRemoval();
     const PtrList<volScalarField>& discFactor = xs_.discFactor();
 
-    return
+    tmp<fvMatrix<scalar>> tgroupOperator
     (
         fvm::ddt(timeCoefficient(energyI), fluxStar_[energyI])
       - fvm::laplacian
@@ -242,6 +248,21 @@ Foam::solvers::SP3Neutronics::groupOperator(const label energyI) const
             fluxStar_[energyI]
         )
     );
+
+    // Transient mode: prompt fission of the group itself, implicit in
+    // fluxStar<g> (as in diffusion). Its part in the second moment,
+    // -2 fluxStar2<g>/discFactor, is in the source of solveGroups()
+    if (!eigenvalueNeutronics_)
+    {
+        tgroupOperator.ref() -= fvm::Sp
+        (
+            xs_.nuSigmaEff()[energyI]*(1.0-xs_.BetaTot())
+           *xs_.chiPrompt()[energyI]/keff_/discFactor[energyI],
+            fluxStar_[energyI]
+        );
+    }
+
+    return tgroupOperator;
 }
 
 
@@ -253,6 +274,7 @@ bool Foam::solvers::SP3Neutronics::assembleAtSolve() const
 
 void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
 {
+    const PtrList<volScalarField>& nuSigmaEff = xs_.nuSigmaEff();
     const PtrList<volScalarField>& sigmaRemoval = xs_.sigmaRemoval();
     const List<List<PtrList<volScalarField>>>& sigmaFromToP =
         xs_.sigmaFromTo();
@@ -261,9 +283,16 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
     const PtrList<volScalarField>& chiDelayed = xs_.chiDelayed();
     const volScalarField& BetaTot = xs_.BetaTot();
     const PtrList<volScalarField>& discFactor = xs_.discFactor();
-    const volScalarField& fissionSource = neutroSource();
+    volScalarField& fissionSource = neutroSource();
     const volScalarField& delayedSource = delayedNeutroSource();
     const volScalarField& scatteringSource = scatteringSourceExtra();
+
+    // Transient mode: the fission source follows the inner iterations, as
+    // in diffusion. The contribution of a group is taken out before its
+    // solves and added again with its new scalar flux after them; the
+    // zeroth-moment operator holds the prompt fission of the group itself
+    // (groupOperator()). Eigenvalue mode keeps the source of the call
+    const bool transient = !eigenvalueNeutronics_;
 
     neutroResidual = 0.0;
 
@@ -280,6 +309,11 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
 
         updateScatteringSource(energyI);
 
+        if (transient)
+        {
+            fissionSource -= nuSigmaEff[energyI]*flux_[energyI];
+        }
+
         // Operator of the group: assembled now in eigenvalue mode and with
         // albedoSP3 patches (assembleAtSolve()), the one of groupMatrices_
         // (copied) otherwise
@@ -294,10 +328,23 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
         const tmp<volScalarField> ttimeCoeff(timeCoefficient(energyI));
         const volScalarField& timeCoeff = ttimeCoeff();
 
+        // Fission source of the zeroth-moment equation [1/m3/s]. Transient
+        // mode: the other groups and the second-moment part of the group's
+        // own scalar flux, (fluxStar - 2 fluxStar2)/discFactor, whose
+        // fluxStar part is in the operator
+        const tmp<volScalarField> tzerothMomentFission
+        (
+            transient
+          ? fissionSource
+          - nuSigmaEff[energyI]*fluxStar2_[energyI]*2.0/discFactor[energyI]
+          : tmp<volScalarField>(fissionSource)
+        );
+        const volScalarField& zerothMomentFission = tzerothMomentFission();
+
         fvMatrix<scalar> neutroEq
         (
             tgroupOperator
-          - fissionSource*(1.0-BetaTot)*chiPrompt[energyI]/keff_
+          - zerothMomentFission*(1.0-BetaTot)*chiPrompt[energyI]/keff_
           - delayedSource*chiDelayed[energyI]
           - scatteringSource
           - (
@@ -345,7 +392,18 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
         );
         const volScalarField& sigmaR2 = tsigmaR2();
 
-        // Its albedoSP3 patches read the zeroth moment and 3/(7 Sigma_t)
+        // Fission source of the second-moment equation [1/m3/s]. Transient
+        // mode: with the scalar flux of the group after its zeroth-moment
+        // solve
+        const tmp<volScalarField> tsecondMomentFission
+        (
+            transient
+          ? fissionSource + nuSigmaEff[energyI]*scalarFlux(energyI)
+          : tmp<volScalarField>(fissionSource)
+        );
+        const volScalarField& secondMomentFission = tsecondMomentFission();
+
+        // Its albedoSP3 patches read the zeroth moment and 1/(3 Sigma_t)
         setSecondMomentAlbedoFields(energyI, sigmaTotal);
         fvMatrix<scalar>  neutroEq2
         (
@@ -366,7 +424,7 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
             )
           - (sigmaRemoval[energyI]*(fluxStar_[energyI]/discFactor[energyI]))
            *2.0/3.0
-          + fissionSource*(1.0-BetaTot)*chiPrompt[energyI]/keff_*2.0/3.0
+          + secondMomentFission*(1.0-BetaTot)*chiPrompt[energyI]/keff_*2.0/3.0
           + delayedSource*chiDelayed[energyI]*2.0/3.0
           + scatteringSource*2.0/3.0
           - fvc::ddt
@@ -379,8 +437,16 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
         neutroResidual =
             max(neutroResidual, neutroEq2.solve().max().initialResidual());
 
+        // Internal and boundary values from the two moments. The patches
+        // of flux<g> (those of defaultFlux) are not evaluated: an albedoSP3
+        // patch would apply the zeroth-moment condition to the scalar flux
+        // with Dalbedo and fluxStarAlbedo of the second-moment solve
         flux_[energyI] = scalarFlux(energyI);
-        flux_[energyI].correctBoundaryConditions();
+
+        if (transient)
+        {
+            fissionSource += nuSigmaEff[energyI]*flux_[energyI];
+        }
     }
 }
 

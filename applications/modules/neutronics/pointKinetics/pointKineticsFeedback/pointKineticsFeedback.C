@@ -316,6 +316,20 @@ void Foam::neutronicsModels::pointKineticsFeedback::checkFlatKeywords
     const dictionary& nuclearData
 ) const
 {
+    // coolantFeedbackZones, written in some inputs, was never read: the
+    // coolant terms averaged over the whole mesh, without a message
+    if (nuclearData.found("coolantFeedbackZones", keyType::LITERAL))
+    {
+        FatalIOErrorInFunction(nuclearData)
+            << "No version reads coolantFeedbackZones: earlier versions"
+            << " ignored the list without a message and averaged the coolant"
+            << " temperature and density (TCool, rhoCool) over the whole"
+            << " mesh. Rename it to coolFeedbackZones (flat keywords), or"
+            << " give the zones in the TCool and rhoCool terms of the "
+            << blockKeyword << " block"
+            << exit(FatalIOError);
+    }
+
     // An entry of this name that is not a dictionary would be taken for an
     // absent block
     const entry* blockEntryPtr(nuclearData.findEntry(blockKeyword));
@@ -587,7 +601,7 @@ void Foam::neutronicsModels::pointKineticsFeedback::checkTerms
         }
     }
 
-    // One active GEM term: its reference flow is kept as GEMReferenceFlow
+    // One active GEM term: its reference flow is kept as GEMReferencePhi
     wordList GEMTerms;
     for (const reactivityFeedback& t : terms_)
     {
@@ -604,7 +618,7 @@ void Foam::neutronicsModels::pointKineticsFeedback::checkTerms
         FatalIOErrorInFunction(block)
             << "More than one active GEM reactivity term: "
             << flatOutput(GEMTerms) << ". The reference flow of a restart is"
-            << " kept for one term only (GEMReferenceFlow of reactorState)"
+            << " kept for one term only (GEMReferencePhi of reactorState)"
             << exit(FatalIOError);
     }
 }

@@ -6,9 +6,13 @@ description: |-
   At each call the solver updates the cross sections, reads the controls
   of the ``neutronTransport`` dictionary of ``fvSolution``
   (``neutronIterationResidual``, default 1e-5; ``maxNeutronIterations``,
-  default 10), then iterates over the group equations and the precursor
-  equations until the largest initial residual of the group solves is
-  below ``neutronIterationResidual`` or ``maxNeutronIterations`` is
+  default 10), in eigenvalue mode normalises the fluxes of the previous
+  call to the target power on the updated cross sections and cell volumes
+  (so that keff is the ratio of two powers on one operator; at the first
+  call of a run, the initial fluxes), then iterates over the group
+  equations and the precursor equations until the largest initial
+  residual of the group solves is below ``neutronIterationResidual`` or
+  ``maxNeutronIterations`` is
   reached (one iteration in eigenvalue mode, in which liquid-fuel
   precursors keep their solve before the iteration, made with the same
   fission source), and finally computes the power densities, the total
@@ -18,6 +22,13 @@ description: |-
   the adjoint writes no power). The largest initial residual of the group
   solves of all the iterations is the residual that the solver returns to
   the coupling loops of ``regionsDict``.
+  In transient mode the first call of a run whose iterations stop at
+  ``maxNeutronIterations`` with the residual above
+  ``neutronIterationResidual`` prints a warning that names the solver, the
+  region, the time, the iterations and the residual, and says that the
+  fluxes of the call are not converged (diffusion, SP3 and SN, whose own
+  sequence does the same); later calls that stop there show it only in
+  their ``neutroResidual`` lines.
   Internal class, not selected by the user.
 
 options: []

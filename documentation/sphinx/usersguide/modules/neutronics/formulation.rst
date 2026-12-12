@@ -130,7 +130,9 @@ The groups are solved one after the other with the latest available fluxes. In
 transient mode the fission term of group :math:`g` itself is implicit and the
 sweep over the groups, followed by the precursor equations, is repeated until
 the largest initial residual of the group equations is below
-``neutronIterationResidual`` or ``maxNeutronIterations`` sweeps are done. In
+``neutronIterationResidual`` or ``maxNeutronIterations`` sweeps are done (the
+first call of a run that stops at that limit with the residual above
+``neutronIterationResidual`` prints a warning). In
 eigenvalue mode :math:`F` is taken from the previous time step and one sweep is
 made per time step (see `Eigenvalue mode`_).
 
@@ -171,12 +173,20 @@ must be positive in every cell: SP3 cannot be used in void zones (where it is
 0 the solver stops with an error naming the group and the zones; where it is
 negative it warns, once per group and run). SP3 has no external source.
 
-.. note::
-
-   Known defect of the present code: in transient mode :math:`F` is evaluated
-   once per call of the solver and not updated during the sweeps, so the
-   computed power depends on the number of time steps and of coupling
-   iterations. See :ref:`userguide_neutronics_limitations`.
+Each sweep solves, group after group, the equation of :math:`\Phi_0` and then
+that of :math:`\Phi_2`, once each, with the latest available moments. In
+transient mode :math:`F` follows the sweeps as in diffusion: the contribution
+of group :math:`g` is taken out before its two solves and added with its new
+:math:`\phi_g` after them; the prompt fission of the group itself is implicit
+in :math:`\Phi_{0,g}` (its part in :math:`\Phi_{2,g}` explicit), and the
+equation of :math:`\Phi_{2,g}` uses :math:`\phi_g` from the new
+:math:`\Phi_{0,g}`. The sweeps are repeated as in diffusion. Since the two
+moments are solved one after the other, a time step needs more sweeps than in
+diffusion, the more so the closer a reactivity step is to :math:`\beta` (see
+:ref:`userguide_neutronics_limitations`).
+Earlier versions evaluated :math:`F` once per call of the solver in transient
+mode and kept it during the sweeps, so that the computed power depended on the
+number of time steps and of coupling iterations.
 
 -------------------------------------------------------------------------------
 
@@ -318,8 +328,10 @@ Eigenvalue mode
 With ``eigenvalueNeutronics true`` the time derivatives are dropped and each
 time step of the run is one power iteration:
 
-1. at the first time step of a run the fluxes are scaled so that
-   :math:`P = P_t`;
+1. the fluxes of the previous step (at the first step of a run, the initial
+   fluxes) are scaled so that :math:`P = P_t` on the cross sections and cell
+   volumes of the current step, which feedback and mesh deformation change
+   between steps;
 2. the precursors (solid and liquid fuel) are computed from the steady
    precursor equations with :math:`F` from the previous step, which gives
    :math:`S_d`, and one sweep over the groups is made with these :math:`F`
@@ -343,11 +355,16 @@ receive power densities that correspond to :math:`P_t` at every iteration.
 
 The update uses the power :math:`P` (computed with ``sigmaPow``) instead of a
 neutron production integral; both give the same converged
-:math:`k_\mathrm{eff}`. The number of time steps of the run sets the number of
-power iterations; the run continues after :math:`k_\mathrm{eff}` has converged,
-and the convergence is checked in the log (lines ``keff_ = ...``). In a coupled
-run, the other regions advance at the same time steps, so the coupled steady
-state and the eigenvalue converge together.
+:math:`k_\mathrm{eff}`. Since step 1 normalises on the operator of the step,
+:math:`P/P_t` is the ratio of the powers of two successive fluxes on one
+operator, and a restarted eigenvalue run continues the uninterrupted one
+(:ref:`neutronics_the-reactorstate-dictionary`; except SP3 with ``albedoSP3``
+on both moments, :ref:`userguide_neutronics_limitations`). The number of time steps of
+the run sets the number of power iterations; the run continues after
+:math:`k_\mathrm{eff}` has converged, and the convergence is checked in the log
+(lines ``keff_ = ...``). In a coupled run, the other regions advance at the
+same time steps, so the coupled steady state and the eigenvalue converge
+together.
 
 -------------------------------------------------------------------------------
 

@@ -51,12 +51,33 @@ Description
     integralFlux, dfAdjust; adjustDiscFactors, useGivenDiscFactors,
     groupsWoDF) are held and adjusted by the class discontinuityFactors.
 
+    Files read: constant/<region>/nuclearData; constant/<region>/CRmove
+    (controlRods, optional); <start time>/uniform/discontinuityFactors
+    (discontinuityFactors, optional); with isReadXS true, the cross-section
+    fields of the start time. The keywords of neutronicsProperties are taken
+    from the dictionary that the neutronics solver registers on the mesh: XS
+    checks that constant/<region>/neutronicsProperties exists and then looks
+    that dictionary up, so that a code that builds XS without a neutronics
+    solver stops with a failed lookup.
+
+    Fields written at write times: with isWriteXS true, D<g>,
+    nuSigmaEff<g>, sigmaPow<g>, sigmaRemoval<g>, chiPrompt<g>,
+    chiDelayed<g> and, without isLowMemory, sigmaFromToP<l>_<g'>_<g>;
+    discFactor<g> when the discontinuity factors are written
+    (adjustDiscFactors true, or factors read from the start time); the
+    fields of xsVariables that no other solver has registered, which XS
+    creates (read if present; axExp and radExp are not written); disp (read
+    if present). IV<g>, Beta<k> and lambda<k> are not written.
+
 \mainauthor of this file (and associated .C or included .H files)
     Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>, EPFL (Switzerland);
     Thomas Guilbaud <thomas.guilbaud@epfl.ch>, EPFL/Transmutex SA (Switzerland)
 
 SourceFiles
     XS.C
+
+\par Documentation
+    XS.yaml
 
 \*---------------------------------------------------------------------------*/
 

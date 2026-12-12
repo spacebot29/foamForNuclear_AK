@@ -60,12 +60,16 @@ Description
 
     The solver keeps its own sequence in correctPhysics(): the precursor
     equations are solved before the outer iterations, with the fluxes of
-    the last call (at the first time step in eigenvalue mode normalised to
-    the target power first, as in the other spatial solvers), and in
-    transient mode again after each outer iteration, with its fluxes. In
-    each outer iteration every group runs inner iterations over all
-    directions until their residual is below innToOutTolerance times the
-    outer residual or maxInnerIter iterations are done.
+    the last call (in eigenvalue mode normalised first to the target power
+    on the current cross sections and cell volumes, as in the other spatial
+    solvers), and in transient mode again after each outer iteration, with
+    its fluxes. In each outer iteration every group runs inner iterations
+    over all directions until their residual is below innToOutTolerance
+    times the outer residual or maxInnerIter iterations are done. In
+    transient mode the first call of the run whose outer iterations stop
+    at maxNeutronIterations with the residual above
+    neutronIterationResidual prints a warning (warnIterationLimit() of
+    spatialNeutronics).
 
     With an entry for the region in meshDeformation of system/regionsDict,
     deformMesh() moves the mesh (deformMesh() of the base class solver) and

@@ -344,10 +344,20 @@ one of the FFTF modules and is not configurable. The reactivity is
 interpolated in ``reactivityMap``, a list of (level [m], reactivity [-]) pairs
 in strictly descending order of level (checked at start-up), and held at the
 end values outside the map. The reference flow is written to *reactorState*
-as ``GEMReferenceFlow``; a reference flow of 0 (a face zone that no flow
-crosses) stops the run with an error. The flow is computed as the sum over the
-faces of the fluid face flux multiplied by the face area; for a uniform face
-size this is proportional to the flow.
+as ``GEMReferencePhi``; a reference flow of 0 (a face zone that no flow
+crosses) stops the run with an error. The flow is the sum of the face flux
+``phi`` over the faces of the zone, with the sign of the zone orientation, in
+the unit of ``phi``: kg/s with rhoPimpleFoam, m3/s with onePhase,
+onePhaseLegacy, twoPhase and compressibleInterFoam. Earlier versions multiplied
+each face flux by the face area, so that the flow fraction also depended on how
+the flow was distributed over faces of different size; in the 2D_FFTF tutorial,
+whose zone faces differ in area by a factor 25, the flow fraction changes by at
+most 2.1e-4 with the fix, the GEM reactivity by at most 0.085 pcm and the power
+by at most 0.016 %. These versions wrote the area-weighted reference flow as
+``GEMReferenceFlow``, which is not read: a restart that finds it without
+``GEMReferencePhi`` stops with an error naming both keys, since the old value
+cannot be converted without the face fluxes at the start of the transient.
+Restart such a transient from its steady state.
 
 **Imposed reactivities.** A ``timeProfileReactivity`` term gives an absolute
 reactivity as a function of time (any ``Function1`` type, or ``fmi`` for a
@@ -499,12 +509,17 @@ Without the block, the coefficients ``feedbackCoeff<...>`` and
 * a term of the block named as a term of the table must have its ``type``,
   since the log prints it on the line of that term.
 
-.. note::
-
-   Known defect: the coolant zone list of the flat keywords is read under the
-   keyword ``coolFeedbackZones``. The keyword ``coolantFeedbackZones``, used
-   in earlier versions of some tutorials and of this guide, is ignored without
-   a message, and the coolant terms are then averaged over the whole mesh.
+The coolant zone list of the flat keywords is ``coolFeedbackZones``. An
+entry ``coolantFeedbackZones`` in *nuclearData* (written in earlier versions
+of the tutorials ``2D_FFTF``, ``1D_MSR_pointKinetics`` and
+``1D_thermalMSR_pointKinetics`` and of this guide) stops the run at start-up
+with an error that names ``coolFeedbackZones`` and the ``zones`` of the
+``TCool`` and ``rhoCool`` terms, with or without the block. Earlier versions
+ignored it without a message and averaged the coolant temperature and density
+over the whole mesh. In ``2D_FFTF``, whose coolant zones ``DRI_GPL DRI_IFU
+DRI_OFU`` hold 17.8 % of the volume, the coolant density reactivity after 2 s
+of a shortened transient is 0.17 pcm with the whole mesh and 0.39 pcm with the
+zones.
 
 -------------------------------------------------------------------------------
 
@@ -571,17 +586,29 @@ precursor source. It is set at start-up:
 
 After each solve the fields are rescaled:
 
-* ``flux<g>`` and ``oneGroupFlux`` by :math:`P_f / P_{f,\mathrm{old}}`;
-* ``powerDensity`` and ``secondaryPowerDensity`` by :math:`P/P_\mathrm{old}`;
+* ``flux<g>`` and ``oneGroupFlux`` by :math:`P_f / P_f^*`;
+* ``powerDensity`` and ``secondaryPowerDensity`` by :math:`P/P^*`;
 * ``prec<k>`` (solid fuel, if read from the start time) by
-  :math:`C_k / C_{k,\mathrm{old}}`, the change of the precursor power of
+  :math:`C_k / C_k^*`, the ratio for the precursor power of
   delayed group :math:`k`. When the number of ``prec<k>`` fields differs from
   the number of entries of ``Beta`` a warning at start-up says so: the fields
   beyond the delayed groups are not rescaled, and the group structure of the
   spatial run that wrote the fields should match that of ``Beta``;
-* each field listed in ``updatePowerFields`` by :math:`P/P_\mathrm{old}`.
+* each field listed in ``updatePowerFields`` by :math:`P/P^*`.
 
-The ``old`` values are those at the beginning of the time step.
+The starred values are the powers the fields represent, those of the previous
+solve: at the first solve of a time step the powers at its beginning, at a
+later solve of the same step (``picardLoop``, ``picardLoopNoFluid``, FMU
+iterations) those of the solve before. After the last solve of a step the
+fields correspond to its powers, however many times the step was solved.
+Earlier versions divided by the powers at the beginning of the step at every
+solve, so that the rescaling compounded over the solves of a step (the power
+density of the shortened 2D_FFTF test was 0.51 % above the point-kinetics
+power after 2 s). Runs that solve point kinetics once per time step were not
+affected: a ``Level_0`` coupling without loop, or a loop that converges at its
+first sweep, as in the full 2D_FFTF tutorial (one solve in each of its 15,646
+transient time steps).
+
 ``powerDensity`` and ``secondaryPowerDensity`` are read from the start time or
 mapped in from another region. ``power`` in *reactorState* is the total power
 of the domain; it equals the volume integral of ``fuelFraction`` times
@@ -605,14 +632,6 @@ when no mapping is used:
 One entry per region, with one field name or a list of field names; a second
 entry for the same region replaces the first, so list all the fields of a
 region in one entry.
-
-.. note::
-
-   Known defect: when ``pointKinetics`` is called more than once per time step
-   (inside a coupling loop of ``regionsDict``, or with an FMU loop), each call
-   rescales the fields again by the ratio to the beginning of the step, so the
-   rescaling compounds (shortened 2D_FFTF test: +0.51 % drift of the fields
-   in 2 s).
 
 -------------------------------------------------------------------------------
 
@@ -780,7 +799,7 @@ At every solve the solver writes to *reactorState* the state needed to continue
 the transient: ``power``, ``fissionPower``, ``precursorPowers`` (solid fuel),
 the feedback references, ``precEquilibriumReactivity`` (liquid fuel),
 ``powerTarget``, ``externalSourcePowerRef``, ``externalSourceModulation`` and
-``powerRecord`` (external source), ``GEMReferenceFlow`` (GEM). The presence of
+``powerRecord`` (external source), ``GEMReferencePhi`` (GEM). The presence of
 ``fissionPower`` marks a restart state: the solver then reads these entries
 instead of recomputing them, and prints
 ``pointKinetics: restart state read from reactorState: (...)``.
@@ -953,16 +972,14 @@ entries have no default; a missing one stops the run.
      - \-, s, \-
      - one entry per precursor group
 
-Keywords found in some inputs that no code reads: ``coolantFeedbackZones``
-(use the ``zones`` of the coolant terms, or ``coolFeedbackZones`` with the flat
-keywords) and ``externalReactivityNameFromFMU`` (use a
-``timeProfileReactivity`` term with ``timeProfile { type fmi; nameFromFMU
-<port>; }``; a warning at start-up names it).
+Keyword found in some inputs that no code reads: ``externalReactivityNameFromFMU``
+(use a ``timeProfileReactivity`` term with ``timeProfile { type fmi;
+nameFromFMU <port>; }``; a warning at start-up names it).
+``coolantFeedbackZones`` stops the run (see the flat keywords above).
 
 Example (sodium-cooled fast reactor, values of the tutorial
-``reactorCases/2D_FFTF`` without its GEM term, with zones for the coolant
-density term; the zero coolant-temperature and ``TStructMech`` terms are left
-out):
+``reactorCases/2D_FFTF`` without its GEM term; the zero coolant-temperature
+and ``TStructMech`` terms are left out):
 
 .. code-block:: cpp
 

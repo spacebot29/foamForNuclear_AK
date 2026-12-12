@@ -123,8 +123,10 @@ Info<<
         Dalbedo() = D[energyI];
         fluxStarAlbedo() = fluxStar2_[energyI];
         fluxStar_[energyI].correctBoundaryConditions();
+
+        // Scalar flux with the SP3 relation, boundary values included
+        // (its patches are not evaluated, as in solveGroups())
         flux_[energyI] = scalarFlux(energyI);
-        flux_[energyI].correctBoundaryConditions();
     }
 
     updateFissionSource();

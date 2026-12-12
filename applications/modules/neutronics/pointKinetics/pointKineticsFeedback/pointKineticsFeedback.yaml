@@ -64,7 +64,10 @@ description: |-
   coefficients are required. With the block they are optional (0 when
   absent), the flat terms are built only for the names that the block does
   not define, and a flat keyword that only terms of the block would read
-  stops the run, so that a term is not given twice. Each term of the block
+  stops the run, so that a term is not given twice. An entry
+  ``coolantFeedbackZones``, which no version read (the coolant terms were
+  averaged over the whole mesh), stops the run with an error naming
+  ``coolFeedbackZones``. Each term of the block
   equivalent to the flat keywords is written in the same order with the
   same values; the flat Doppler term has ``referenceKey TFuelRef`` and the
   flat driveline term ``TDrivelineRef``. The flat Doppler term keeps

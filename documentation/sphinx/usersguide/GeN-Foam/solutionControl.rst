@@ -70,13 +70,16 @@ several  specialized keywords including:
    * - ``adjustTimeStep``
      - Whether or not to adjust the time step based on the conditions below.
    * - ``maxDeltaT``
-     - Maximum temperature increment in a time step.
+     - Largest time step [s]: upper limit of the time step proposed by each
+       region solver.
    * - ``maxCo``
      - Maximum Courant number for single-phase flow solvers.
    * - ``maxPowerVariation``
      - Maximum relative power increment in a time step. The neutronics
-       applies it in transients only, from the second time step of a run
-       (start or restart) on.
+       applies it in transients only: from the second time step of a run
+       (start or restart) on, the power change over each time step limits
+       the next one; the second time step itself can be 1.2 times the
+       first.
    * - ``maxCoTwoPhase``
      - Maximum Courant number for two-phase flow solvers.
    * - ``marginToPhaseChange``

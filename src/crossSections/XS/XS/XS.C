@@ -1574,11 +1574,11 @@ void Foam::XS::transformVariables()
         if (variableName == "radExp")
         {
             // Displacement without its axial component, d - (d & n) n with
-            // n the unit axialOrientation, on the patch types of disp.
-            // == sets the patch values too (fixedValue patches ignore =);
-            // correctBoundaryConditions() then evaluates the patches that
-            // follow the cells (zeroGradient). A patch type that sets its
-            // value in updateCoeffs() (uniformFixedValue) gets d back
+            // n the unit axialOrientation: == sets the patch values too
+            // (fixedValue patches ignore =), correctBoundaryConditions() the
+            // zeroGradient ones. A prescribed value (uniformFixedValue, set in
+            // updateCoeffs()) or gradient (fixedGradient, mixed, in evaluate())
+            // keeps its axial component on the patch.
             tmp<volVectorField> tDNeutroRad(new volVectorField(disp_));
             volVectorField& DNeutroRad = tDNeutroRad.ref();
 

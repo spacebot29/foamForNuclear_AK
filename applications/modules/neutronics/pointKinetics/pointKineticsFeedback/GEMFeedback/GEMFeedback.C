@@ -94,11 +94,10 @@ void Foam::neutronicsModels::GEMFeedback::setZoneFaces()
     const faceZone& zone(THMesh.faceZones()[flowFaceZone_]);
     const boolList& flip(zone.flipMap());
     const polyBoundaryMesh& patches(THMesh.boundaryMesh());
-    const scalarField magSf(mag(THMesh.faceAreas()));
 
     DynamicList<label> faces(zone.size());
     DynamicList<label> facePatches(zone.size());
-    DynamicList<scalar> faceMagSf(zone.size());
+    DynamicList<bool> faceFlips(zone.size());
     forAll(zone, i)
     {
         const label facei(zone[i]);
@@ -125,11 +124,11 @@ void Foam::neutronicsModels::GEMFeedback::setZoneFaces()
 
         faces.append(patchFacei);
         facePatches.append(patchi);
-        faceMagSf.append(flip[i] ? -magSf[facei] : magSf[facei]);
+        faceFlips.append(flip[i]);
     }
     phiFaces_.transfer(faces);
     phiPatches_.transfer(facePatches);
-    phiMagSf_.transfer(faceMagSf);
+    phiFlips_.transfer(faceFlips);
 
     // The reference flow is the one at the start of the transient: on a
     // restart it was read from reactorState
@@ -147,14 +146,14 @@ void Foam::neutronicsModels::GEMFeedback::setZoneFaces()
             << fluidRegion_ << " is 0 ("
             << (
                    intPhiRefRestored_
-                 ? "GEMReferenceFlow of reactorState"
+                 ? "GEMReferencePhi of reactorState"
                  : "the flow at the first solve of the transient"
                )
             << "): the GEM level is computed from the flow divided by this"
             << " reference. "
             << (
                    intPhiRefRestored_
-                 ? "Set GEMReferenceFlow of reactorState to the flow at the"
+                 ? "Set GEMReferencePhi of reactorState to the flow at the"
                    " start of the transient"
                  : "Give flowFaceZone (GEMFlowFaceZone of nuclearData for the"
                    " flat keywords) a faceZone that the flow crosses"
@@ -168,16 +167,19 @@ Foam::scalar Foam::neutronicsModels::GEMFeedback::zoneFlow() const
 {
     const surfaceScalarField& phi(*phiPtr_);
 
+    // Sum of the face fluxes, which are already flows through the faces
+    // (unit of phi); earlier versions multiplied each by the face area
     scalar flow(0);
     forAll(phiFaces_, i)
     {
         const label patchi(phiPatches_[i]);
-        flow +=
+        const scalar phif
         (
             patchi < 0
           ? phi[phiFaces_[i]]
           : phi.boundaryField()[patchi][phiFaces_[i]]
-        )*phiMagSf_[i];
+        );
+        flow += phiFlips_[i] ? -phif : phif;
     }
 
     return returnReduce(flow, sumOp<scalar>());
@@ -252,7 +254,7 @@ Foam::neutronicsModels::GEMFeedback::GEMFeedback
         feedback.restart()
       ? feedback.reactorState().getOrDefault<scalar>
         (
-            "GEMReferenceFlow",
+            "GEMReferencePhi",
             0,
             keyType::LITERAL
         )
@@ -261,11 +263,11 @@ Foam::neutronicsModels::GEMFeedback::GEMFeedback
     intPhiRefRestored_
     (
         feedback.restart()
-     && feedback.reactorState().found("GEMReferenceFlow", keyType::LITERAL)
+     && feedback.reactorState().found("GEMReferencePhi", keyType::LITERAL)
     ),
     phiFaces_(0),
     phiPatches_(0),
-    phiMagSf_(0),
+    phiFlips_(0),
     level_(0)
 {
     // The map must be indexed by descending sodium level values (the flat
@@ -275,6 +277,32 @@ Foam::neutronicsModels::GEMFeedback::GEMFeedback
         FatalIOErrorInFunction(dict)
             << "reactivityMap of the reactivity term " << name
             << " should be indexed by descending sodium level values"
+            << exit(FatalIOError);
+    }
+
+    // GEMReferenceFlow, written by earlier versions, is the flow weighted
+    // by the face areas: this version does not read it, and a restart that
+    // would take the reference from the current flow instead stops
+    const dictionary& reactorState(feedback.reactorState());
+    if
+    (
+        active_
+     && feedback.restart()
+     && !intPhiRefRestored_
+     && reactorState.found("GEMReferenceFlow", keyType::LITERAL)
+    )
+    {
+        FatalIOErrorInFunction(reactorState)
+            << "GEMReferenceFlow of reactorState was written by a version"
+            << " before GEMReferencePhi, in another unit: the sum of the face"
+            << " flux phi times the face area over the GEM face zone (m5/s"
+            << " with a volumetric phi). The GEM term " << name << " takes its"
+            << " reference from GEMReferencePhi, the sum of phi over"
+            << " flowFaceZone at the start of the transient (unit of phi),"
+            << " and this version does not read GEMReferenceFlow. The old"
+            << " value cannot be converted, since that needs the face fluxes"
+            << " at the start of the transient: restart the transient from"
+            << " its steady state"
             << exit(FatalIOError);
     }
 }
@@ -307,7 +335,7 @@ void Foam::neutronicsModels::GEMFeedback::writeRestartState
     // GEM reference flow, established at the first solve of the transient
     if (phiPtr_ != nullptr)
     {
-        reactorState.set("GEMReferenceFlow", intPhiRef_);
+        reactorState.set("GEMReferencePhi", intPhiRef_);
     }
 }
 

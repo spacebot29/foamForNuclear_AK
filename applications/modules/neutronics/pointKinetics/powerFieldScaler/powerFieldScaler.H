@@ -42,15 +42,17 @@ Class
 Description
     Fields that the pointKinetics solver rescales after each solve, since
     point kinetics has no spatial solution of its own: the group fluxes
-    flux<g> and oneGroupFlux by the change of the fission power,
-    \f$P_f/P_f^n\f$; powerDensity and secondaryPowerDensity by the change
-    of the total power, \f$P/P^n\f$; with solid fuel the precursors
-    prec<k> read at the start by the change of their precursor power,
-    \f$C_k/C_k^n\f$ (when \f$C_k^n \neq 0\f$; prec<k> of k at or beyond
-    the number of delayed groups are not rescaled); and the power fields of
-    other regions listed in the updatePowerFields dictionary of
-    nuclearData (one field name or a list of field names per region), read
-    once, by \f$P/P^n\f$.
+    flux<g> and oneGroupFlux by the ratio of the new fission power to the
+    one they represent, \f$P_f/P_f^*\f$; powerDensity and
+    secondaryPowerDensity by that of the total power, \f$P/P^*\f$; with
+    solid fuel the precursors prec<k> read at the start by that of their
+    precursor power, \f$C_k/C_k^*\f$ (when \f$C_k^* \neq 0\f$; prec<k>
+    of k at or beyond the number of delayed groups are not rescaled); and
+    the power fields of other regions listed in the updatePowerFields
+    dictionary of nuclearData (one field name or a list of field names per
+    region), read once, by \f$P/P^*\f$. The starred powers are those of
+    the previous solve, of the same time step or of the previous one, which
+    the fields represent; the solver passes the ratios.
 
 \mainauthor
     Stefan Radman <stefanradman92@gmail.com; stefan.radman@epfl.ch;>;
@@ -148,14 +150,14 @@ public:
         //  and the power densities by powerFactor [-]
         void scale(const scalar fluxFactor, const scalar powerFactor);
 
-        //- Multiply the precursor field k by C[k]/Cold[k], the change of
-        //  its precursor power, where Cold[k] is not 0, for k below the
-        //  number of delayed groups (size of C); the fields of higher k
-        //  are left unchanged
+        //- Multiply the precursor field k by C[k]/Cfield[k], the ratio of
+        //  its new precursor power to the one it represents, where
+        //  Cfield[k] is not 0, for k below the number of delayed groups
+        //  (size of C); the fields of higher k are left unchanged
         void scalePrecursors
         (
             const scalarList& C,
-            const scalarList& Cold
+            const scalarList& Cfield
         );
 
         //- Multiply the power fields of other regions (updatePowerFields)
