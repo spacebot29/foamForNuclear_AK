@@ -83,6 +83,18 @@ void Foam::solvers::neutronics::warnUnreadKeyword
 }
 
 
+void Foam::solvers::neutronics::storeStepStartPower()
+{
+    const label timeIndex = mesh_.time().timeIndex();
+
+    if (timeIndex != pTotOldTimeIndex_)
+    {
+        pTotOld_ = power();
+        pTotOldTimeIndex_ = timeIndex;
+    }
+}
+
+
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 Foam::solvers::neutronics::neutronics
@@ -118,6 +130,7 @@ Foam::solvers::neutronics::neutronics
     keff_(reactorState_.getOrDefault<scalar>("keff", 1.0)),
     pTarget_(reactorState_.getOrDefault<scalar>("power", 1.0)),
     pTotOld_(pTarget_),
+    pTotOldTimeIndex_(-1),
     powerDensity_
     (
         IOobject
@@ -296,7 +309,6 @@ Foam::solvers::neutronics::neutronics
     (
         IOdictionary::getOrDefault<bool>("liquidFuel", false)
     ),
-    maxDeltaTFirstStepGuard_(false),
     originalPoints_(mesh_.points()),
     externalSource_
     (
@@ -390,15 +402,20 @@ Foam::solvers::neutronics::neutronics
 
 Foam::scalar Foam::solvers::neutronics::maxDeltaT()
 {
-    const dictionary& controlDict = mesh_.time().controlDict();
+    const Time& runTime = mesh_.time();
+    const dictionary& controlDict = runTime.controlDict();
 
     const scalar newDeltaT =
         controlDict.getOrDefault<scalar>("maxDeltaT", GREAT);
 
+    // No power-variation limit in eigenvalue mode, where every call
+    // normalises the power to the target, and after the first time step of
+    // a run (start or restart), whose start power pTotOld_ is that of the
+    // initial state, before any solve or cross-section update
     if
     (
-        maxDeltaTFirstStepGuard_
-     && mesh_.time().value() <= controlDict.get<scalar>("deltaT")
+        eigenvalueNeutronics_
+     || runTime.timeIndex() == runTime.startTimeIndex() + 1
     )
     {
         return newDeltaT;

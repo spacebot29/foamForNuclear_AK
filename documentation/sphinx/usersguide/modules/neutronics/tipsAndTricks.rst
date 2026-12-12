@@ -15,8 +15,9 @@ Usual workflow
    converged ``keff`` of *reactorState* keeps the initial state critical) or
    with ``pointKinetics`` selected in ``regionsDict``. Point kinetics rescales
    the ``powerDensity`` written by the steady state; keep the ``power``
-   written in *reactorState* at that time, which is computed from the same
-   flux. ``power`` is the total power of the domain, :math:`\int_V q\,dV`.
+   written in *reactorState* at that time, the target power to which the
+   written ``powerDensity`` corresponds. ``power`` is the total power of the
+   domain, :math:`\int_V q\,dV`.
    ``powerDensity`` is per unit fuel volume, so with
    the same ``fuelFraction`` in all fuel zones its volume integral is
    ``power``/``fuelFraction`` (1.49 times ``power`` in ``3D_KIWI-B-4E``,

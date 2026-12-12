@@ -312,12 +312,13 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
             )*2.0
         );
 
-        scalar initRes = neutroEq.solve().max().initialResidual();
-        neutroResidual = max(neutroResidual,initRes);
+        // One solve of each moment per group and inner iteration. Its
+        // initial residual measures the convergence of the inner iterations
+        // (as in diffusionNeutronics::solveGroups())
+        const scalar initRes = neutroEq.solve().max().initialResidual();
+        neutroResidual = max(neutroResidual, initRes);
 
         Info<< "neutro Residual = " << initRes << nl << endl;
-
-        residual_=max(residual_, neutroEq.solve().max().initialResidual());
 
         // Second moment, with the total cross section Sigma_t = removal +
         // in-group scattering. As in the zeroth-moment equation, every term
@@ -375,9 +376,8 @@ void Foam::solvers::SP3Neutronics::solveGroups(scalar& neutroResidual)
             )*2.0/3.0
         );
 
-        initRes = neutroEq2.solve().max().initialResidual();
-        neutroResidual = max(neutroResidual,initRes);
-        residual_=max(residual_, neutroEq2.solve().max().initialResidual());
+        neutroResidual =
+            max(neutroResidual, neutroEq2.solve().max().initialResidual());
 
         flux_[energyI] = scalarFlux(energyI);
         flux_[energyI].correctBoundaryConditions();

@@ -171,10 +171,10 @@ void Foam::solvers::diffusionNeutronics::solveGroups(scalar& neutroResidual)
           - scatteringSource
         );
 
-        scalar initRes = neutroEq.solve().max().initialResidual();
-        neutroResidual = max(neutroResidual,initRes);
-
-        residual_ = max(neutroEq.solve().max().initialResidual(), residual_);
+        // One solve per group and inner iteration. Its initial residual
+        // measures the convergence of the inner iterations
+        const scalar initRes = neutroEq.solve().max().initialResidual();
+        neutroResidual = max(neutroResidual, initRes);
 
         flux_[energyI]=fluxStar_[energyI]/discFactor[energyI];
         flux_[energyI].correctBoundaryConditions();
@@ -285,8 +285,6 @@ Foam::solvers::diffusionNeutronics::diffusionNeutronics
             << " for a keff calculation" << nl
             << exit(FatalIOError);
     }
-
-    maxDeltaTFirstStepGuard_ = true;
 
     neutronicsModels::createGroupFields
     (

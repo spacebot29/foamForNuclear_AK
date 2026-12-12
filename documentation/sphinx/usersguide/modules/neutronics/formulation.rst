@@ -175,8 +175,8 @@ negative it warns, once per group and run). SP3 has no external source.
 
    Known defect of the present code: in transient mode :math:`F` is evaluated
    once per call of the solver and not updated during the sweeps, so the
-   computed power depends on the number of time steps. See
-   :ref:`userguide_neutronics_limitations`.
+   computed power depends on the number of time steps and of coupling
+   iterations. See :ref:`userguide_neutronics_limitations`.
 
 -------------------------------------------------------------------------------
 
@@ -320,18 +320,26 @@ time step of the run is one power iteration:
 
 1. at the first time step of a run the fluxes are scaled so that
    :math:`P = P_t`;
-2. one sweep over the groups with :math:`F` and :math:`S_d` from the previous
-   step; the precursors (solid and liquid fuel) are computed from the steady
-   precursor equations, which gives :math:`S_d`;
+2. the precursors (solid and liquid fuel) are computed from the steady
+   precursor equations with :math:`F` from the previous step, which gives
+   :math:`S_d`, and one sweep over the groups is made with these :math:`F`
+   and :math:`S_d`. Diffusion and SP3 solve the solid-fuel precursors again
+   after the sweep, with the same :math:`F` (same values); the adjoint solves
+   its precursors after the sweep only;
 3. :math:`k_\mathrm{eff} \leftarrow k_\mathrm{eff}\,P/P_t`, limited to the
    interval [0.1, 5] with a warning in the log;
-4. fluxes scaled by :math:`P_t/P`; ``keff`` written to *reactorState*;
+4. fluxes, ``powerDensity`` and ``secondaryPowerDensity`` scaled by
+   :math:`P_t/P`; ``keff`` and :math:`P_t` (as ``power``) written to
+   *reactorState* (the adjoint solver keeps the ``power`` read);
    discontinuity factors adjusted if ``adjustDiscFactors true`` (diffusion,
    SP3, adjoint).
 
-``powerDensity`` and the ``power`` written to *reactorState* are computed
-between steps 2 and 3, from the fluxes before the scaling of step 4, so they
-correspond to :math:`P` and are consistent with each other.
+The power densities are computed between steps 2 and 3, from the fluxes
+before the scaling of step 4, and scaled with them, so the written fluxes,
+power densities and ``power`` all correspond to :math:`P_t`. The log lines
+``power:`` and ``pow:`` give :math:`P`, which differs from :math:`P_t` by the
+last change of :math:`k_\mathrm{eff}`. In a coupled run the other regions
+receive power densities that correspond to :math:`P_t` at every iteration.
 
 The update uses the power :math:`P` (computed with ``sigmaPow``) instead of a
 neutron production integral; both give the same converged

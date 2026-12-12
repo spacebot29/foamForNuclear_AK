@@ -74,7 +74,9 @@ several  specialized keywords including:
    * - ``maxCo``
      - Maximum Courant number for single-phase flow solvers.
    * - ``maxPowerVariation``
-     - Maximum relative power increment in a time step.
+     - Maximum relative power increment in a time step. The neutronics
+       applies it in transients only, from the second time step of a run
+       (start or restart) on.
    * - ``maxCoTwoPhase``
      - Maximum Courant number for two-phase flow solvers.
    * - ``marginToPhaseChange``

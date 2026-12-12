@@ -151,9 +151,9 @@ class diffusionNeutronics
         virtual void assembleGroupMatrices() override;
 
         //- One inner iteration: the Aitken extrapolation if enabled, then
-        //  each group equation solved (twice) with the explicit sources;
+        //  each group equation solved once with the explicit sources;
         //  neutroResidual is set to the largest initial residual of the
-        //  first solves
+        //  solves
         virtual void solveGroups(scalar& neutroResidual) override;
 
         //- Log lines "power: <P>" and "Final neutroResidual at neutroIter

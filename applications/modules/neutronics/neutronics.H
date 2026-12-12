@@ -148,9 +148,15 @@ protected:
         //- Target power [W], reactorState power (default 1)
         scalar pTarget_;
 
-        //- Total power [W] at the start of the last call, before its
-        //  solve; maxDeltaT() compares the power after the call with it
+        //- Total power [W] at the start of the time step: power() at the
+        //  first call of the step, before its solve
+        //  (storeStepStartPower()); maxDeltaT() compares the power after
+        //  the step with it
         scalar pTotOld_;
+
+        //- Time index of the step whose start power pTotOld_ holds (-1
+        //  before the first call)
+        label pTotOldTimeIndex_;
 
         //- Fuel power density "powerDensity" [W/m3]; read if present,
         //  written
@@ -209,8 +215,12 @@ protected:
         //  empty for solid fuel. Created by createLiquidFuelTransport()
         autoPtr<neutronicsModels::liquidFuelTransport> liquidFuelTransport_;
 
-        //- Largest initial residual [-] of the linear solves of the last
-        //  call; 0 for point kinetics, which does not set it
+        //- Residual [-] of the last call for the coupling loops
+        //  (getResidual()): diffusion, SP3, adjoint and SN, the largest
+        //  initial residual of the group (SN: direction) solves of all the
+        //  iterations of the call; liquid-fuel point kinetics, the largest
+        //  initial residual of the precursor equations; 0 for solid-fuel
+        //  point kinetics, which does not set it
         scalar residual_;
 
         //- neutronicsProperties eigenvalueNeutronics (default false):
@@ -224,11 +234,6 @@ protected:
         //- neutronicsProperties liquidFuel (default false): precursors
         //  carried by the fuel (e.g. molten-salt reactors)
         const bool liquidFuel_;
-
-        //- maxDeltaT() applies no power-variation limit while the time is
-        //  not larger than the deltaT of controlDict (set by
-        //  diffusionNeutronics)
-        bool maxDeltaTFirstStepGuard_;
 
         //- Mesh points [m] at construction; deformMesh() moves the mesh to
         //  these points plus the displacement and leaves them unchanged
@@ -288,6 +293,12 @@ protected:
             const string& instead
         );
 
+        //- Set pTotOld_ to power() at the first call of a time step (a new
+        //  time index), before its solve; the later calls of the same
+        //  step (coupling loops, FMU iterations) leave it, so that
+        //  maxDeltaT() measures the power change over the whole step
+        void storeStepStartPower();
+
 
 public:
 
@@ -327,9 +338,10 @@ public:
         virtual scalar power() const = 0;
 
         //- Maximum time step [s]: maxDeltaT of controlDict, limited so that
-        //  the relative power change per time step stays near
-        //  maxPowerVariation (default 0.025) and the step grows by at most
-        //  20 %
+        //  the relative power change over a time step (power() against
+        //  pTotOld_) stays near maxPowerVariation (default 0.025) and the
+        //  step grows by at most 20 %; not limited in eigenvalue mode and
+        //  after the first time step of a run (start or restart)
         virtual scalar maxDeltaT() override;
 
         //- Copy the fields that controlDict removeBaffles and the regionsDict
@@ -384,8 +396,8 @@ public:
             return eigenvalueNeutronics_;
         }
 
-        //- Largest initial residual [-] of the linear solves of the last
-        //  call; 0 for point kinetics
+        //- Residual [-] of the last call (residual_); 0 for solid-fuel point
+        //  kinetics
         virtual scalar getResidual() override
         {
             return residual_;

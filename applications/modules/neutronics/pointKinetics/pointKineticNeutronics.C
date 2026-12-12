@@ -934,7 +934,9 @@ void Foam::solvers::pointKineticNeutronics::setRestartState()
 
 void Foam::solvers::pointKineticNeutronics::correctPhysics()
 {
-    pTotOld_ = power_;
+    // Power at the start of the time step, for the time-step control (set
+    // by the first call of the step)
+    storeStepStartPower();
 
     if (!liquidFuel_)
     {

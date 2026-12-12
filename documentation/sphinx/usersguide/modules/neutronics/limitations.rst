@@ -63,37 +63,24 @@ Model limits
 Known defects of the present code
 ---------------------------------
 
-**Power density and eigenvalue**
+**Iterations**
 
-* Eigenvalue mode: the ``power`` written to *reactorState* is computed before
-  the last normalisation (relative difference from the target
-  :math:`3.4 \times 10^{-4}` after 20 steps of 2D_MSFR). It is consistent
-  with the written ``powerDensity``, so a point-kinetics transient started
-  from that time should keep it; an eigenvalue run restarted from that time
-  takes it as its target, so reset ``power`` to the target before such a
-  restart.
-
-**Iterations and time step**
-
-* Diffusion, SP3 and adjoint solve each group equation twice per sweep. In
-  ``2D_externalSourceDiffusion`` the second solves took 52,544 of the 104,464
-  linear-solver iterations (50 %); in eigenvalue cases they mostly take 0
-  iterations (0 to 3 % of the total).
 * The spatial solvers print no warning when ``maxNeutronIterations`` is
   reached; check the ``neutroResidual`` lines. Point kinetics with solid fuel
   (no iterations) reports a residual of 0 to the coupling loop.
-* SP3, SN, adjoint and point kinetics apply the power criterion of the time
-  step from the first step, and diffusion does so in runs that do not start
-  at t = 0: eigenvalue runs with ``adjustTimeStep true`` can get time steps
-  many orders of magnitude too small. In coupling loops the
-  criterion sees only the last sweep.
 
 **SP3**
 
 * Transients: the fission source is evaluated once per call, so the power
-  depends on the number of time steps (zero-dimensional test with
-  :math:`\Delta t = 10^{-3}` s: 1.27 instead of 2.01 times the initial power
-  at 0.1 s). Use diffusion for transients.
+  depends on the number of time steps and of coupling iterations
+  (zero-dimensional test with :math:`\Delta t = 10^{-3}` s: 1.27 instead of
+  2.01 times the initial power at 0.1 s; reflected slab at +200 pcm, 5 steps
+  of 1 ms: 1.0100 W with one call per step, 1.0299 W with three). Each call
+  moves the flux by this lag, so the residual that a call returns to a
+  coupling loop does not fall with the coupling iterations: in the 2D_MSFR
+  transients it is 4e-5 to 3e-3 in the second and third iteration of a time
+  step, and their loop (``maxResidual`` 5e-5) makes ``maxIterations``
+  iterations at every step. Use diffusion for transients.
 * ``implicitPredictor`` makes SP3 transients diverge. A critical slab (1
   group, fixed-value ends, steps of 1 ms) that should stay at 1 W gives 1.73,
   2.89, 3.85, -2.69 and -76.1 W in its first five steps; in a 2D_MSFR

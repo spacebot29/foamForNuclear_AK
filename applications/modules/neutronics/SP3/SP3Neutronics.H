@@ -204,12 +204,12 @@ class SP3Neutronics
         virtual bool assembleAtSolve() const override;
 
         //- One inner iteration: for each group, the zeroth-moment equation
-        //  and then the second-moment equation, each solved twice with the
+        //  and then the second-moment equation, each solved once with the
         //  explicit sources; neutroResidual is set to the largest initial
-        //  residual of the first solves. The coefficient fields of the
-        //  group (time coefficient of both moments; Dalbedo, diffusion and
-        //  removal coefficients of the second moment, from one total cross
-        //  section) are built for the group and freed after it
+        //  residual of the solves. The coefficient fields of the group (time
+        //  coefficient of both moments; Dalbedo, diffusion and removal
+        //  coefficients of the second moment, from one total cross section)
+        //  are built for the group and freed after it
         virtual void solveGroups(scalar& neutroResidual) override;
 
         //- Log line "neutroResidual (neutroIter: <n>): <r> after Aitken

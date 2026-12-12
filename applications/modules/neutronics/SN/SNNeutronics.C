@@ -402,7 +402,9 @@ Foam::solvers::SNNeutronics::SNNeutronics
 
 void Foam::solvers::SNNeutronics::correctPhysics()
 {
-    pTotOld_ = power();
+    // Power at the start of the time step, for the time-step control (set
+    // by the first call of the step)
+    storeStepStartPower();
 
     residual_ = 0;
 
@@ -494,17 +496,25 @@ void Foam::solvers::SNNeutronics::correctPhysics()
 
     pTot = updatePowerDensities();
 
+    // The log line gives the power before the normalisation
     printFinalResidual(neutroIter, neutroResidual, pTot);
 
     if (eigenvalueNeutronics_)
     {
         updateKeff(pTot);
 
+        // Fluxes and power densities normalised to the target power, which
+        // is then the power of the written fields and of reactorState
         normalise(pTot);
-    }
+        normalisePowerDensities(pTot);
 
-    // Output the integrated power in reactor state
-    writePower(pTot);
+        writePower(pTarget_);
+    }
+    else
+    {
+        // Output the integrated power in reactor state
+        writePower(pTot);
+    }
 
     residual_ = max(residual_, neutroResidual);
 }

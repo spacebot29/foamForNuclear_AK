@@ -179,13 +179,15 @@ Example (tutorial ``reactorCases/3D_SmallESFR``):
        maxNeutronIterations        50;
    }
 
-.. note::
-
-   Known defects: diffusion, SP3 and adjoint solve each group equation twice
-   per sweep, and the residual passed to a coupling loop is that of the second
-   solve. In ``2D_externalSourceDiffusion`` the second solves took 52,544 of
-   the 104,464 linear-solver iterations (50 %); in eigenvalue cases they mostly
-   take 0 iterations (0 to 3 % of the total).
+Diffusion, SP3 and adjoint solve each group equation once per sweep (SP3:
+each of its two moments). The largest initial residual of these solves is the
+residual of the sweep (``neutroResidual`` line, compared with
+``neutronIterationResidual``). The residual passed to a coupling loop of
+``regionsDict`` (compared with its ``maxResidual``) is the largest residual of
+all the sweeps of the call, in general that of the first sweep, which measures
+how far the flux of the previous call (time step or coupling iteration) is
+from the equations of this call. SN does the same with the residuals of its
+direction solves.
 
 -------------------------------------------------------------------------------
 
@@ -239,22 +241,33 @@ the region solvers. Each neutronics solver proposes
 
 where :math:`m` = ``maxPowerVariation`` (default 0.025, i.e. 2.5 % power
 change per time step), :math:`\Delta t_\mathrm{max}` = ``maxDeltaT`` [s]
-(default unlimited) and :math:`P_\mathrm{old}` the power at the beginning of
-the last call. The diffusion solver skips the power criterion while the
-current time is not larger than the ``deltaT`` of *controlDict*, which is the
-first time step of a run that starts at t = 0. A diffusion run that starts
-later, for example a transient restarted at t = 200 s, applies the criterion
-from its first step, as SP3, SN, adjoint and point kinetics always do.
+(default unlimited), :math:`P` the power at the end of the time step and
+:math:`P_\mathrm{old}` the power at its beginning, before the first neutronics
+solve of the step. Inside a coupling loop (``picardLoop``,
+``picardLoopNoFluid``, FMU iterations) the later calls of a step keep
+:math:`P_\mathrm{old}`, so that :math:`v` is the power change over the whole
+step. All solvers apply the power criterion in transients from the second time
+step of a run on. After the first time step of a run (a start, or a restart
+such as a transient restarted at t = 200 s), whose :math:`P_\mathrm{old}` is
+the power of the initial state before any solve, and at every step in
+eigenvalue mode, where each call normalises the power to the target, the
+neutronics proposes :math:`\Delta t_\mathrm{max}`. The time step of an
+eigenvalue run then grows by 20 % per step (the largest growth GeN-Foam
+allows) up to ``maxDeltaT`` and the limits of the other solvers. Each time
+step of an eigenvalue run is one power iteration (one update of
+:math:`k_\mathrm{eff}`), so ``deltaT``, ``endTime`` and these limits set the
+number of iterations; ``adjustTimeStep false`` fixes it at ``endTime`` minus
+the start time, divided by ``deltaT``.
 
-.. note::
-
-   Known defects: in eigenvalue runs with ``adjustTimeStep true``, the power
-   change of the first iterations can reduce the time step of SP3, SN and
-   adjoint (and of diffusion in a run that does not start at t = 0) by many
-   orders of magnitude; use ``adjustTimeStep false`` or a
-   large ``maxPowerVariation`` for eigenvalue runs. Inside a coupling loop
-   :math:`P_\mathrm{old}` is reset at every call, so the criterion sees only
-   the change of the last sweep.
+Earlier versions also applied the power criterion after the first time step
+of a run: SP3, SN, adjoint and point kinetics in every run, diffusion in runs
+that do not start at t = 0. In eigenvalue runs this could cut the time step
+after the first iteration by many orders of magnitude, so the same ``deltaT``
+and ``endTime`` now give fewer iterations (stage steadyStateN of 3D_KIWI-B-4E
+with the settings of those versions: 23 instead of 297). Check that
+:math:`k_\mathrm{eff}` has converged, or set ``adjustTimeStep false``. In
+transients the neutronics no longer limits the second time step, which can be
+1.2 times the first whatever the power change in the first.
 
 -------------------------------------------------------------------------------
 

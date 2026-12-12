@@ -245,6 +245,16 @@ Foam::scalar Foam::solvers::spatialNeutronics::updatePowerDensities()
 }
 
 
+void Foam::solvers::spatialNeutronics::normalisePowerDensities
+(
+    const scalar pTot
+)
+{
+    powerDensity_ *= pTarget_ / pTot;
+    secondaryPowerDensity_ *= pTarget_ / pTot;
+}
+
+
 void Foam::solvers::spatialNeutronics::updateKeff(const scalar pTot)
 {
     Info<< "Target power = " << pTarget_ << nl
@@ -301,8 +311,9 @@ Foam::solvers::spatialNeutronics::timeCoefficient(const label energyI) const
 
 void Foam::solvers::spatialNeutronics::prepareCorrection()
 {
-    // Compute old power (for adaptive time step setting)
-    pTotOld_ = power();
+    // Power at the start of the time step, for the time-step control (set
+    // by the first call of the step)
+    storeStepStartPower();
 
     residual_ = 0;
 
@@ -351,7 +362,17 @@ void Foam::solvers::spatialNeutronics::solveCorrection()
 
         solveGroups(neutroResidual);
 
-        updatePrecursors();
+        // Residual of the call for the coupling loops: the largest initial
+        // residual of all its inner iterations. That of the first one
+        // measures how far the flux of the previous call (time step or
+        // coupling iteration) is from the equations of this call; that of
+        // the last one, the convergence of the inner iterations
+        residual_ = max(residual_, neutroResidual);
+
+        if (precursorsInIterations())
+        {
+            updatePrecursors();
+        }
 
         neutroIter++;
 
@@ -369,20 +390,27 @@ void Foam::solvers::spatialNeutronics::solveCorrection()
 
     const scalar pTot = updatePowerDensities();
 
+    // The log lines give the power before the normalisation (scripts parse
+    // the lines "power:" and "pow:")
     printFinalResidual(neutroIter, neutroResidual, pTot);
 
     if (eigenvalueNeutronics_)
     {
         updateKeff(pTot);
 
+        // Fluxes and power densities normalised to the target power, which
+        // is then the power of the written fields and of reactorState
         normalise(pTot);
+        normalisePowerDensities(pTot);
         adjustDiscFactors();
+
+        writePower(pTarget_);
     }
-
-    // Output the integrated power in reactor state
-    writePower(pTot);
-
-    residual_ = max(residual_, neutroResidual);
+    else
+    {
+        // Output the integrated power in reactor state
+        writePower(pTot);
+    }
 
     updateOneGroupFlux();
 
@@ -472,6 +500,16 @@ void Foam::solvers::spatialNeutronics::updatePrecursors()
     precursors_.correct(neutroSource(), keff_);
 
     updateDelayedSource();
+}
+
+
+bool Foam::solvers::spatialNeutronics::precursorsInIterations() const
+{
+    // In eigenvalue mode the fission source and keff do not change within
+    // the call, so the equations are those solved by beforeIterations().
+    // A liquid fuel would restart its iterative transport solve from that
+    // result; the diagonal solve of a solid fuel gives the same values
+    return !(eigenvalueNeutronics_ && liquidFuel_);
 }
 
 

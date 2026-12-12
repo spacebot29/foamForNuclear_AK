@@ -244,14 +244,12 @@ Entries of *controlDict*
    * - ``maxPowerVariation``
      - scalar [-]
      - 0.025
-     - target relative power change per time step
+     - target relative power change per time step; transients only, from the
+       second time step of a run (start or restart) on
    * - ``adjustTimeStep``, ``deltaT``, ``minDeltaT``, ``useStoredDeltaT``
      - \-
      - \-
-     - standard entries of GeN-Foam; the diffusion solver also compares the
-       current time with ``deltaT`` and skips the power criterion of the time
-       step while the time is not larger (the first step of a run that starts
-       at t = 0)
+     - standard entries of GeN-Foam
    * - ``solveFMI``
      - bool
      - ``false``

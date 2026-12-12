@@ -43,7 +43,8 @@ Description
     flux fields, explicit sources, delayed neutron precursors, power and
     keff, and the solve sequence of one call of correctPhysics():
 
-    - old power (time-step control), XS update, controls of fvSolution
+    - power at the start of the time step (time-step control; first call
+      of the step), XS update, controls of fvSolution
       neutronTransport (neutronIterationResidual, default 1e-5;
       maxNeutronIterations, default 10; solver flags in readControls());
     - fluxes from their moments (updateFluxes()), normalised to the target
@@ -56,11 +57,16 @@ Description
     - inner iterations: group equations (solveGroups()) and precursors
       (updatePrecursors()), until the largest initial residual of the
       group solves is below neutronIterationResidual or
-      maxNeutronIterations is reached; one iteration in eigenvalue mode;
-    - power densities and total power; in eigenvalue mode keff from the
-      total and target powers, fluxes normalised to the target power and
-      discontinuity factors adjusted; total power in reactorState;
-      one-group flux.
+      maxNeutronIterations is reached; one iteration in eigenvalue mode,
+      where liquid-fuel precursors keep the solve of beforeIterations()
+      (precursorsInIterations()); the largest initial residual of the
+      group solves of all the iterations is the residual of the call for
+      the coupling loops (getResidual());
+    - power densities and total power (the log lines give this power); in
+      eigenvalue mode keff from the total and target powers, fluxes and
+      power densities normalised to the target power, discontinuity
+      factors adjusted and the target power in reactorState; in transient
+      mode the total power in reactorState; one-group flux.
 
     Fields, registered on the mesh of the neutronics region (name prefix
     "adjoint" for the adjoint solver: adjointDefaultFlux, adjointFlux<g>,
@@ -392,6 +398,11 @@ protected:
         //  SMALL); returns the total power [W], the volume integral of q
         scalar updatePowerDensities();
 
+        //- Scale powerDensity_ and secondaryPowerDensity_ by pTarget_/pTot,
+        //  the factor of normalise() for the total power pTot [W], so that
+        //  in eigenvalue mode they are those of the normalised fluxes
+        void normalisePowerDensities(const scalar pTot);
+
         //- Update keff_ from the total power pTot [W] and the target power:
         //  keff_ *= pTot/pTarget_, limited to [0.1, 5], stored in
         //  reactorState
@@ -413,10 +424,11 @@ protected:
         tmp<volScalarField> timeCoefficient(const label energyI) const;
 
         //- First part of correctPhysics(), before the fluxes change: power
-        //  at the start of the call (time-step control), residual reset,
-        //  log line "Solving neutronics", XS update and the controls of
-        //  fvSolution neutronTransport. SN has a correctPhysics() of its own
-        //  that calls neither this nor solveCorrection()
+        //  at the start of the time step (time-step control; first call of
+        //  the step), residual reset, log line "Solving neutronics", XS
+        //  update and the controls of fvSolution neutronTransport. SN has a
+        //  correctPhysics() of its own that calls neither this nor
+        //  solveCorrection()
         void prepareCorrection();
 
         //- Second part of correctPhysics(): fluxes, inner iterations, power
@@ -488,6 +500,14 @@ protected:
             //  update the delayed neutron source
             virtual void updatePrecursors();
 
+            //- Whether an inner iteration solves the precursors after the
+            //  group equations (updatePrecursors()): not in eigenvalue mode
+            //  with liquid fuel, whose precursors keep the solve of
+            //  beforeIterations(), made with the same fission source, keff
+            //  and fuel transport. The adjoint, whose only precursor solve
+            //  is the one of the iteration, overrides it
+            virtual bool precursorsInIterations() const;
+
             //- Log line after an inner iteration
             virtual void printIterationResidual
             (
@@ -508,7 +528,9 @@ protected:
             //  eigenvalue mode
             virtual void adjustDiscFactors();
 
-            //- Store the total power pTot [W] in reactorState
+            //- Store the power pTot [W] in reactorState: the target power in
+            //  eigenvalue mode, the total power of the call in transient
+            //  mode
             virtual void writePower(const scalar pTot);
 
             //- Last step of a call; nothing by default

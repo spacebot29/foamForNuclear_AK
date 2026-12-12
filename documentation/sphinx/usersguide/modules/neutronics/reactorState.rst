@@ -63,11 +63,11 @@ Entries
      - W
      - Total power of the domain (spatial solvers: :math:`\int_V q\,dV`, see
        :ref:`userguide_neutronics_formulation`). Eigenvalue mode: target
-       power :math:`P_t` to which the fluxes are normalised; the value written
-       is the power before the normalisation of the last iteration (see the
-       note). Transient mode (spatial): not used; the computed power is
-       written (not by the adjoint solver). PK: initial total power, must be
-       > 0; the current power is written at every solve.
+       power :math:`P_t` to which the fluxes and power densities are
+       normalised at every iteration; written unchanged, so that a restart
+       keeps the target (see the note). Transient mode (spatial): not used;
+       the computed power is written. PK: initial total power, must be > 0;
+       the current power is written at every solve.
    * - ``precursorPowers``
      - list (K)
      - equilibrium
@@ -162,15 +162,18 @@ Entries that no code reads: ``pTarget`` (the target power is ``power``).
 
 .. note::
 
-   Known defect: in eigenvalue mode the ``power`` written is the power
-   computed before the flux normalisation of the last iteration,
-   :math:`P_t\,k_n/k_{n-1}`. It equals :math:`P_t` only at convergence (in a
-   20-step 2D_MSFR test it differed by :math:`3.4 \times 10^{-4}` relative).
-   The written ``powerDensity`` is computed from the same flux, so the two
-   are consistent: keep the written ``power`` when a point-kinetics transient
-   starts from that time. An eigenvalue run restarted from that time takes
-   the written value as its target; reset ``power`` to the intended target
-   before such a restart.
+   In eigenvalue mode the written fluxes, ``powerDensity``,
+   ``secondaryPowerDensity`` and ``power`` correspond to the target
+   :math:`P_t`, so a point-kinetics transient started from a written time
+   starts at :math:`P_t`, consistently with ``powerDensity``, and an
+   eigenvalue run restarted from it keeps the target. The log lines
+   ``power:`` and ``pow:`` give the power computed before the normalisation
+   of the iteration, :math:`P_t\,k_n/k_{n-1}`, which tends to :math:`P_t` as
+   :math:`k_\mathrm{eff}` converges. Earlier versions wrote the ``power`` and
+   the power densities before the normalisation (in a 20-step 2D_MSFR test
+   :math:`3.4 \times 10^{-4}` above :math:`P_t`), and an eigenvalue run
+   restarted from such a time took that ``power`` as its target: set
+   ``power`` to the target in a start time written by an earlier version.
 
 -------------------------------------------------------------------------------
 

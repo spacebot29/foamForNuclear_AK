@@ -163,12 +163,13 @@ void Foam::solvers::adjointDiffusionNeutronics::solveGroups
           - scatteringSource
         );
 
-        scalar initRes = neutroEq.solve().max().initialResidual();
-        neutroResidual = max(neutroResidual,initRes);
+        // One solve per group and inner iteration. Its initial residual
+        // measures the convergence of the inner iterations (as in
+        // diffusionNeutronics::solveGroups())
+        const scalar initRes = neutroEq.solve().max().initialResidual();
+        neutroResidual = max(neutroResidual, initRes);
 
         Info<< "neutro Residual = " << initRes << nl << endl;
-
-        residual_=max(neutroEq.solve().max().initialResidual(), residual_);
 
         flux_[energyI]=fluxStar_[energyI]/discFactor[energyI];
         flux_[energyI].correctBoundaryConditions();

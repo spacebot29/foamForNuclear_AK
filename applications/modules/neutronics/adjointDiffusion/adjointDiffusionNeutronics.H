@@ -142,16 +142,23 @@ class adjointDiffusionNeutronics
             const label energyI
         ) const override;
 
-        //- One inner iteration: each group equation solved (twice) with the
+        //- One inner iteration: each group equation solved once with the
         //  explicit sources and the transposed scattering matrix;
         //  neutroResidual is set to the largest initial residual of the
-        //  first solves
+        //  solves
         virtual void solveGroups(scalar& neutroResidual) override;
 
         //- Solve the adjoint precursor equations with the source
         //  lambda*adjointFlux_chiD_, then update adjointFlux_chiD_ and
         //  adjointPrec_beta_
         virtual void updatePrecursors() override;
+
+        //- The adjoint precursors are solved in the inner iteration only
+        //  (beforeIterations() does not solve them): always true
+        virtual bool precursorsInIterations() const override
+        {
+            return true;
+        }
 
         //- Log lines "power: <P>" and "Final neutroResidual at neutroIter
         //  no <n>: <r> - pow:<P>" (two blanks before "no")

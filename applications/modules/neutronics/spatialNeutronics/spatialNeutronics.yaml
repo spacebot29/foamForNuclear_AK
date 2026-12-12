@@ -9,8 +9,15 @@ description: |-
   default 10), then iterates over the group equations and the precursor
   equations until the largest initial residual of the group solves is
   below ``neutronIterationResidual`` or ``maxNeutronIterations`` is
-  reached (one iteration in eigenvalue mode), and finally computes the
-  power densities, the total power and, in eigenvalue mode, keff.
+  reached (one iteration in eigenvalue mode, in which liquid-fuel
+  precursors keep their solve before the iteration, made with the same
+  fission source), and finally computes the power densities, the total
+  power and, in eigenvalue mode, keff; in eigenvalue mode it then
+  normalises the fluxes and the power densities to the target power
+  (``power`` of reactorState; diffusion, SP3 and SN write it unchanged,
+  the adjoint writes no power). The largest initial residual of the group
+  solves of all the iterations is the residual that the solver returns to
+  the coupling loops of ``regionsDict``.
   Internal class, not selected by the user.
 
 options: []
