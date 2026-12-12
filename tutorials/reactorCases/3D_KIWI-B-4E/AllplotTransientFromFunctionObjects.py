@@ -32,6 +32,7 @@ From LA-3185-MS (page 66, 327):
 
 import sys
 import os
+import re
 import matplotlib.pyplot as plt
 import matplotlib.ticker as ticker
 import numpy as np
@@ -121,6 +122,11 @@ if (
         names=["Time", "volIntegrate(powerDensity)"]
     )
 
+# Drop rows with fewer columns than the header: at the first time of the
+# transient magU is not yet available, and the row would shift the columns.
+dataInlet = dataInlet.dropna().reset_index(drop=True)
+dataOutlet = dataOutlet.dropna().reset_index(drop=True)
+
 
 # Extract axial temperature for station 26
 timeFolders = [
@@ -137,7 +143,7 @@ for timeFolder in timeFolders:
         tempTstation26 = []
         try:
             for radius in range(1, 9):
-                axialFileName: str = f"FluidAxialR{radius}_T_Tmatrix.lumpedNuclearStructure_Tmax.lumpedNuclearStructure_Tsurface.lumpedNuclearStructure_magU_p_powerDensityNeutronics.xy"
+                axialFileName: str = f"FluidAxialR{radius}_T_Tmatrix.lumpedNuclearStructure_Tmax.lumpedNuclearStructure_Tsurface.lumpedNuclearStructure_magU_p_powerDensityStructure.xy"
                 fieldNames = axialFileName.split('.xy')[0].split('_')[1:]
                 dataAxialSample = pd.read_csv(
                     f"{folderName}/postProcessing/sampleFluidDict/fluidRegion/{timeFolder}/{axialFileName}",
@@ -215,6 +221,26 @@ try:
 
 except:
     print(f"{folderName}/log.GeN-Foam does not exist")
+
+# The log prints the time with timePrecision digits (5 in Allrun_parallel,
+# whole seconds here), coarser than the time step. With a fixed time step,
+# rebuild the time of each step from deltaT; the start time is the mean
+# offset of the printed times, rounded to a multiple of deltaT.
+try:
+    with open(folderName+"/system/controlDict", 'r') as file:
+        controlDict = file.read()
+    adjustTimeStep = re.search(r"^\s*adjustTimeStep\s+(\w+)\s*;", controlDict, re.M)
+    deltaT = float(re.search(r"^\s*deltaT\s+([^;\s]+)\s*;", controlDict, re.M).group(1))
+    if (
+        len(set(time)) < len(time)
+        and adjustTimeStep is not None
+        and adjustTimeStep.group(1) in ("false", "off", "no")
+    ):
+        tStart = np.mean([t - (k+1)*deltaT for k, t in enumerate(time)])
+        tStart = round(tStart/deltaT)*deltaT
+        time = [tStart + (k+1)*deltaT for k in range(len(time))]
+except (OSError, AttributeError, ValueError):
+    print(f"Time of each step not rebuilt: {folderName}/system/controlDict")
 
 
 #==============================================================================*
