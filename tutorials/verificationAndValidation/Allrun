@@ -1,0 +1,36 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Runs every verification and validation case: each folder under
+# verification/ and validation/ that holds an Allrun. A case passes when its
+# Allrun exits with 0. Output of each case in <case>/log.Allrun, summary in
+# summary.txt. Exit status: the number of failed cases.
+#
+# Usage: ./Allrun [folder ...]   (default: verification validation; a folder
+#                                 such as verification/neutronics runs only
+#                                 the cases under it)
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+folders="${*:-verification validation}"
+summary=summary.txt
+: > $summary
+
+failed=0
+for script in $(find $folders -mindepth 2 -name Allrun 2>/dev/null | sort)
+do
+    case=${script%/Allrun}
+    start=$(date +%s)
+    if $script > $case/log.Allrun 2>&1
+    then
+        result=passed
+    else
+        result=FAILED
+        failed=$((failed + 1))
+    fi
+    echo "$result  $case ($(( $(date +%s) - start )) s)" | tee -a $summary
+done
+
+echo "$failed failed" | tee -a $summary
+exit $failed
+
+#------------------------------------------------------------------------------
