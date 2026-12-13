@@ -1,0 +1,62 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  =========                 |
+  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
+   \\    /   O peration     | Website:  https://openfoam.org
+    \\  /    A nd           |
+     \\/     M anipulation  |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Sector of a sphere of radius R: a pyramid with its apex at the centre, 5 by
+// 5 degrees around the x axis, NCELLS cells along x (replaced by runBare) and
+// one cell across. The faces x = constant are planes, so that face areas grow
+// as x^2 and cell volumes as x^3, as in the one-dimensional sphere, and the
+// cell centres lie on the x axis. Zero gradient on the sides is exact for a
+// radial flux. Outer face: patch top (zero flux in the tutorial's
+// defaultFlux); sides: patch walls (zero gradient); the first cell is a
+// pyramid.
+
+R       1.5;
+y       #eval{ $R*tan(degToRad(2.5)) };
+ym      #eval{ -$y };
+
+vertices
+(
+    (0  0   0)
+    ($R $ym $ym)
+    ($R $y  $ym)
+    ($R $y  $y)
+    ($R $ym $y)
+);
+
+blocks
+(
+    hex (0 1 2 0 0 4 3 0) zone0 (NCELLS 1 1) simpleGrading (1 1 1)
+);
+
+boundary
+(
+    top
+    {
+        type patch;
+        faces
+        (
+            (1 2 3 4)
+        );
+    }
+);
+
+defaultPatch
+{
+    name walls;
+    type patch;
+}
+
+// ************************************************************************* //

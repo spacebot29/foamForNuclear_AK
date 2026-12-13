@@ -1,0 +1,61 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Runs a bare-reactor case of this folder on a sequence of meshes.
+# Called by the Allrun of a case, from the case folder:
+#     ../runBare <cells> ...
+# Each mesh runs in run/n<cells>, a copy of the slab tutorial
+# guidedCases/1_reactorSlab_1D_1Gr_neutronicDiffusion (one group, one zone,
+# zero flux on patch top, zero gradient on patch walls) with 500 power
+# iterations, results written with 16 digits and the flux solves converged
+# to round-off. Mesh: the blockMeshDict of the case folder with NCELLS
+# replaced by <cells>, or without one the slab of the tutorial with <cells>
+# cells along it. Output of each run in run/n<cells>/log.*
+#------------------------------------------------------------------------------
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+tutorial=../../../../../guidedCases/1_reactorSlab_1D_1Gr_neutronicDiffusion
+
+rm -rf run
+
+for n in "$@"
+do
+    case=run/n$n
+    mkdir -p $case
+    cp -r $tutorial/0.orig $tutorial/constant $tutorial/system $case/
+    rm -rf $case/constant/neutroRegion/polyMesh
+    (
+        set -e
+        blockMeshDict=$case/system/neutroRegion/blockMeshDict
+        if [ -f blockMeshDict ]
+        then
+            sed "s/NCELLS/$n/" blockMeshDict > $blockMeshDict
+        else
+            sed -i "s/zone0 (1 1 151)/zone0 (1 1 $n)/" $blockMeshDict
+            grep -q "zone0 (1 1 $n)" $blockMeshDict
+        fi
+
+        cd $case
+
+        # 500 power iterations (one per time step), results with 16 digits
+        foamDictionary -entry adjustTimeStep -set false system/controlDict
+        foamDictionary -entry deltaT -set 0.002 system/controlDict
+        foamDictionary -entry writeControl -set runTime system/controlDict
+        foamDictionary -entry writePrecision -set 16 system/controlDict
+
+        # Flux solves converged to round-off
+        fvSolution=system/neutroRegion/fvSolution
+        foamDictionary -entry 'solvers/"flux.*|adjointFlux.*"/tolerance' \
+            -set 1e-12 $fvSolution
+        foamDictionary -entry 'solvers/"flux.*|adjointFlux.*"/relTol' \
+            -set 0 $fvSolution
+
+        restore0Dir
+        runApplication blockMesh -region neutroRegion
+        runApplication GeN-Foam
+        runApplication postProcess -region neutroRegion -latestTime \
+            -funcs '(writeCellCentres writeCellVolumes)'
+    ) > $case/log.Allrun 2>&1 || { echo "$case: run failed, see $case/log.*"; exit 1; }
+done
+
+#------------------------------------------------------------------------------

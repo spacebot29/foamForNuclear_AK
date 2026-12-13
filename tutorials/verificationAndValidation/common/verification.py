@@ -96,6 +96,33 @@ def rms(values):
     return math.sqrt(sum(v*v for v in values)/len(values))
 
 
+def shape_error(values, reference, weights):
+    """Weighted RMS difference of two distributions, each divided by its
+    weighted mean (weights: cell volumes)."""
+    w = sum(weights)
+    mv = sum(v*x for v, x in zip(values, weights))/w
+    mr = sum(r*x for r, x in zip(reference, weights))/w
+    return math.sqrt(sum(x*(v/mv - r/mr)**2
+                         for v, r, x in zip(values, reference, weights))/w)
+
+
+# * * * * * * * * * * * * * * Special functions  * * * * * * * * * * * * * * #
+
+# First zero of the Bessel function J0
+J0_FIRST_ZERO = 2.404825557695773
+
+
+def bessel_j0(x):
+    """Bessel function J0 by its power series (relative error below 1e-15
+    for |x| <= 6)."""
+    term, total, k = 1.0, 0.0, 0
+    while abs(term) > 1e-18*max(1.0, abs(total)) or k < 3:
+        total += term
+        k += 1
+        term *= -(x/2.0)**2/k**2
+    return total
+
+
 # * * * * * * * * * * * * * * * * * * Checks * * * * * * * * * * * * * * * * #
 
 class Checks:

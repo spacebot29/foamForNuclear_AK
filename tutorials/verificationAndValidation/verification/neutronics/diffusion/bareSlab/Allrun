@@ -2,61 +2,17 @@
 #------------------------------------------------------------------------------
 # Verification: one-group diffusion eigenvalue of a bare slab
 #
-# The slab of tutorial guidedCases/1_reactorSlab_1D_1Gr_neutronicDiffusion
-# (one zone, zero flux on both ends) is copied to run/n<cells> and solved on
-# meshes of 10 to 160 cells, with the flux solves converged to round-off and
-# 100 power iterations. check.py compares keff and the flux shape with the
-# analytical solution (keff = nuSigmaEff/(sigmaRemoval + D (pi/L)^2),
-# flux ~ sin(pi z/L)) and the observed order of their errors with 2.
+# The slab of the tutorial (thickness 1.5 m) with 10 to 160 cells along it.
+# Cross sections and boundary conditions of the slab tutorial, run by
+# ../runBare; check.py compares keff and the flux shape with the analytical
+# solution and the observed order of their errors with 2 (../bareCheck.py).
 # Exit status: the number of failed checks.
 #------------------------------------------------------------------------------
 cd "${0%/*}" || exit 1
 
-. $WM_PROJECT_DIR/bin/tools/RunFunctions
-
-tutorial=../../../../../guidedCases/1_reactorSlab_1D_1Gr_neutronicDiffusion
 meshes="10 20 40 80 160"
 
-rm -rf run
-
-for n in $meshes
-do
-    case=run/n$n
-    mkdir -p $case
-    cp -r $tutorial/0.orig $tutorial/constant $tutorial/system $case/
-    (
-        set -e
-        cd $case
-
-        # n cells along the slab
-        sed -i "s/zone0 (1 1 151)/zone0 (1 1 $n)/" \
-            system/neutroRegion/blockMeshDict
-        if ! grep -q "zone0 (1 1 $n)" system/neutroRegion/blockMeshDict
-        then
-            echo "$case: the cell count of blockMeshDict was not changed"
-            exit 1
-        fi
-
-        # 100 power iterations (one per time step), results with 16 digits
-        foamDictionary -entry adjustTimeStep -set false system/controlDict
-        foamDictionary -entry deltaT -set 0.01 system/controlDict
-        foamDictionary -entry writeControl -set runTime system/controlDict
-        foamDictionary -entry writePrecision -set 16 system/controlDict
-
-        # Flux solves converged to round-off
-        fvSolution=system/neutroRegion/fvSolution
-        foamDictionary -entry 'solvers/"flux.*|adjointFlux.*"/tolerance' \
-            -set 1e-12 $fvSolution
-        foamDictionary -entry 'solvers/"flux.*|adjointFlux.*"/relTol' \
-            -set 0 $fvSolution
-
-        restore0Dir
-        runApplication blockMesh -region neutroRegion
-        runApplication GeN-Foam
-        runApplication postProcess -region neutroRegion -latestTime \
-            -func writeCellCentres
-    ) > $case/log.Allrun 2>&1 || { echo "$case: run failed, see $case/log.*"; exit 1; }
-done
+../runBare $meshes || exit 1
 
 python3 check.py $meshes
 
