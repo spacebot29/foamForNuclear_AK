@@ -75,6 +75,205 @@ Foam::neutronicsModels::SNScatteringSource::isotropicIntraSource() const
 }
 
 
+void Foam::neutronicsModels::SNScatteringSource::realHarmonics
+(
+    const vector& omega,
+    const label lMax,
+    scalarList& values
+)
+{
+    const scalar mu = omega.z();
+    const scalar sinTheta = Foam::sqrt(max(1 - sqr(mu), scalar(0)));
+    const scalar phi = Foam::atan2(omega.y(), omega.x());
+
+    // Associated Legendre functions P_l^m(mu), l and m up to lMax, without
+    // the Condon-Shortley phase (it cancels in the products)
+    scalarSquareMatrix legendre(lMax + 1, Zero);
+    scalar pmm = 1;
+    for (label m = 0; m <= lMax; ++m)
+    {
+        if (m > 0)
+        {
+            pmm *= (2*m - 1)*sinTheta;
+        }
+        legendre(m, m) = pmm;
+        if (m < lMax)
+        {
+            legendre(m + 1, m) = (2*m + 1)*mu*pmm;
+        }
+        for (label l = m + 2; l <= lMax; ++l)
+        {
+            legendre(l, m) =
+                (
+                    (2*l - 1)*mu*legendre(l - 1, m)
+                  - (l + m - 1)*legendre(l - 2, m)
+                )/(l - m);
+        }
+    }
+
+    values.resize((lMax + 1)*(lMax + 1) - 1);
+    label k = 0;
+    for (label l = 1; l <= lMax; ++l)
+    {
+        scalarList norm(l + 1);
+        forAll(norm, m)
+        {
+            // sqrt((2 - delta_m0) (l - m)!/(l + m)!)
+            scalar ratio = (m ? 2 : 1);
+            for (label i = l - m + 1; i <= l + m; ++i)
+            {
+                ratio /= i;
+            }
+            norm[m] = Foam::sqrt(ratio);
+        }
+        for (label m = 0; m <= l; ++m)
+        {
+            values[k++] = norm[m]*legendre(l, m)*Foam::cos(m*phi);
+        }
+        for (label m = 1; m <= l; ++m)
+        {
+            values[k++] = norm[m]*legendre(l, m)*Foam::sin(m*phi);
+        }
+    }
+}
+
+
+bool Foam::neutronicsModels::SNScatteringSource::buildHarmonics()
+{
+    const label lMax = xs_.legendreMoments() - 1;
+    const vectorField& directions = quadrature_.directions();
+    const scalarField& weights = quadrature_.weights();
+    const label nDirections = quadrature_.size();
+    const List<direction>& folded = quadrature_.foldedComponents();
+    const label nImages = 1 << folded.size();
+    const label nAll = (lMax + 1)*(lMax + 1) - 1;
+
+    labelList order(nAll);
+    {
+        label k = 0;
+        for (label l = 1; l <= lMax; ++l)
+        {
+            for (label i = 0; i < 2*l + 1; ++i)
+            {
+                order[k++] = l;
+            }
+        }
+    }
+
+    // R_lm of each direction, and R_lm averaged over its mirror images
+    scalarRectangularMatrix values(nDirections, nAll);
+    scalarRectangularMatrix averaged(nDirections, nAll, Zero);
+    scalarList harmonics(nAll);
+
+    forAll(directions, directionI)
+    {
+        realHarmonics(directions[directionI], lMax, harmonics);
+        forAll(harmonics, k)
+        {
+            values(directionI, k) = harmonics[k];
+        }
+
+        for (label imageI = 0; imageI < nImages; ++imageI)
+        {
+            vector omega = directions[directionI];
+            forAll(folded, i)
+            {
+                if (imageI & (1 << i))
+                {
+                    omega[folded[i]] = -omega[folded[i]];
+                }
+            }
+            realHarmonics(omega, lMax, harmonics);
+            forAll(harmonics, k)
+            {
+                averaged(directionI, k) += harmonics[k]/nImages;
+            }
+        }
+    }
+
+    // Check: sum over m of R_lm(Omega_d') times the averaged R_lm(Omega_d)
+    // against the Legendre matrix P_l[d'][d] (averaged over the mirror
+    // images of d)
+    scalar maxError = 0;
+    for (label l = 1; l <= lMax; ++l)
+    {
+        const scalarSquareMatrix& legendreMatrix =
+            quadrature_.legendreMatrix(l);
+
+        for (label directionJ = 0; directionJ < nDirections; ++directionJ)
+        {
+            for (label directionI = 0; directionI < nDirections; ++directionI)
+            {
+                scalar sum = 0;
+                forAll(order, k)
+                {
+                    if (order[k] == l)
+                    {
+                        sum +=
+                            values(directionJ, k)*averaged(directionI, k);
+                    }
+                }
+                maxError =
+                    max
+                    (
+                        maxError,
+                        mag(sum - legendreMatrix[directionJ][directionI])
+                    );
+            }
+        }
+    }
+
+    if (maxError > 1e-10)
+    {
+        Info<< "SN anisotropic scattering: the spherical harmonics differ"
+            << " from the Legendre matrices by up to " << maxError
+            << ", so the sources use the matrix of direction pairs" << endl;
+
+        return false;
+    }
+
+    // Harmonics that average to zero on every direction (odd about a folded
+    // component) add nothing and are left out
+    DynamicList<label> kept(nAll);
+    forAll(order, k)
+    {
+        scalar maxValue = 0;
+        for (label directionI = 0; directionI < nDirections; ++directionI)
+        {
+            maxValue = max(maxValue, mag(averaged(directionI, k)));
+        }
+        if (maxValue > 1e-12)
+        {
+            kept.push_back(k);
+        }
+    }
+
+    nHarmonics_ = kept.size();
+    harmonicOrder_.resize(nHarmonics_);
+    sourceHarmonics_.resize(nDirections, nHarmonics_);
+    targetHarmonics_.resize(nDirections, nHarmonics_);
+
+    forAll(kept, i)
+    {
+        const label k = kept[i];
+        harmonicOrder_[i] = order[k];
+        for (label directionI = 0; directionI < nDirections; ++directionI)
+        {
+            sourceHarmonics_(directionI, i) =
+                weights[directionI]*(2.0*order[k] + 1.0)
+               *values(directionI, k);
+            targetHarmonics_(directionI, i) = averaged(directionI, k);
+        }
+    }
+
+    Info<< "SN anisotropic scattering: " << nHarmonics_ << " spherical"
+        << " harmonics of orders 1 to " << lMax << " (largest difference"
+        << " from the Legendre matrices " << maxError << ")" << endl;
+
+    return true;
+}
+
+
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 Foam::neutronicsModels::SNScatteringSource::SNScatteringSource
@@ -91,11 +290,27 @@ Foam::neutronicsModels::SNScatteringSource::SNScatteringSource
     angularFlux_(angularFlux),
     energyI_(-1),
     keff_(1.0),
-    anisotropicKernel_(max(xs.legendreMoments() - 1, 0)),
+    anisotropicKernel_(),
+    nHarmonics_(0),
+    harmonicOrder_(),
+    sourceHarmonics_(),
+    targetHarmonics_(),
+    intraMoments_(),
+    lastDirection_(-1),
+    lastPsi_(),
     sigmaS_(),
     intraSources_(),
     extraSources_()
 {
+    if (xs.legendreMoments() < 2 || buildHarmonics())
+    {
+        return;
+    }
+
+    // Matrix of direction pairs, if the harmonics do not reproduce the
+    // Legendre matrices
+    anisotropicKernel_.resize(xs.legendreMoments() - 1);
+
     const scalarField& weights = quadrature_.weights();
     const label nDirections = quadrature_.size();
 
@@ -135,6 +350,10 @@ void Foam::neutronicsModels::SNScatteringSource::prepareGroup
 
     energyI_ = energyI;
     keff_ = keff;
+
+    // The in-group moments are summed again at the first
+    // updateIntraSource() of the group
+    lastDirection_ = -1;
 
     // Scattering cross sections into group energyI of the pairs of the
     // transfer mask, and moment 0 of the group itself (removal term):
@@ -213,7 +432,7 @@ void Foam::neutronicsModels::SNScatteringSource::prepareGroup
     const label nKernel = anisotropicKernel_.size();
 
     DynamicList<label> sourceGroups(flux_.size());
-    if (nKernel)
+    if (nKernel || nHarmonics_)
     {
         forAll(flux_, energyJ)
         {
@@ -226,6 +445,79 @@ void Foam::neutronicsModels::SNScatteringSource::prepareGroup
 
     if (sourceGroups.empty())
     {
+        return;
+    }
+
+    if (nHarmonics_)
+    {
+        // Harmonic moments of each source group, sum_d' w_d' (2l + 1)
+        // R_lm(Omega_d') psi_g',d', times its scattering cross section of
+        // order l into energyI, summed over the source groups; cell by cell,
+        // harmonic k of cell c at c nHarmonics_ + k
+        const label nK = nHarmonics_;
+        const label nCells = flux_[energyI].size();
+        scalarField sourceMoments(nCells*nK, Zero);
+        scalarField groupMoments(nCells*nK);
+        List<const scalar*> sigmaK(nK);
+
+        for (const label energyJ : sourceGroups)
+        {
+            groupMoments = Zero;
+
+            forAll(angularFlux_[energyJ], directionJ)
+            {
+                const scalar* a = sourceHarmonics_[directionJ];
+                const scalarField& psi =
+                    angularFlux_[energyJ][directionJ].primitiveField();
+
+                forAll(psi, cellI)
+                {
+                    scalar* moments = groupMoments.data() + cellI*nK;
+                    const scalar psiC = psi[cellI];
+                    for (label k = 0; k < nK; ++k)
+                    {
+                        moments[k] += a[k]*psiC;
+                    }
+                }
+            }
+
+            forAll(sigmaK, k)
+            {
+                sigmaK[k] =
+                    sigmaS_[harmonicOrder_[k]][energyJ]()
+                   .primitiveField().cdata();
+            }
+
+            for (label cellI = 0; cellI < nCells; ++cellI)
+            {
+                const scalar* moments = groupMoments.cdata() + cellI*nK;
+                scalar* sum = sourceMoments.data() + cellI*nK;
+                for (label k = 0; k < nK; ++k)
+                {
+                    sum[k] += sigmaK[k][cellI]*moments[k];
+                }
+            }
+        }
+
+        // Added to the source of every direction with its harmonics
+        forAll(extraSources_, directionI)
+        {
+            const scalar* b = targetHarmonics_[directionI];
+            scalarField& source =
+                extraSources_[directionI].primitiveFieldRef();
+
+            forAll(source, cellI)
+            {
+                const scalar* moments = sourceMoments.cdata() + cellI*nK;
+                scalar sum = 0;
+                for (label k = 0; k < nK; ++k)
+                {
+                    sum += b[k]*moments[k];
+                }
+                source[cellI] += sum;
+            }
+        }
+
         return;
     }
 
@@ -315,6 +607,87 @@ void Foam::neutronicsModels::SNScatteringSource::updateIntraSource
         );
     }
 
+    if (nHarmonics_)
+    {
+        if (!transferPresent(energyI, energyI))
+        {
+            return;
+        }
+
+        // In-group moments, sum_d' w_d' (2l + 1) R_lm(Omega_d') psi_g,d':
+        // summed over the directions at the first call of the group, then
+        // updated with the change of the angular flux of the direction
+        // solved since the last call
+        const label nK = nHarmonics_;
+        const PtrList<volScalarField>& groupPsi = angularFlux_[energyI];
+        const label nCells = flux_[energyI].size();
+
+        if (lastDirection_ < 0)
+        {
+            intraMoments_.resize_nocopy(nCells*nK);
+            intraMoments_ = Zero;
+
+            forAll(groupPsi, directionJ)
+            {
+                const scalar* a = sourceHarmonics_[directionJ];
+                const scalarField& psi = groupPsi[directionJ].primitiveField();
+
+                forAll(psi, cellI)
+                {
+                    scalar* moments = intraMoments_.data() + cellI*nK;
+                    const scalar psiC = psi[cellI];
+                    for (label k = 0; k < nK; ++k)
+                    {
+                        moments[k] += a[k]*psiC;
+                    }
+                }
+            }
+        }
+        else
+        {
+            const scalar* a = sourceHarmonics_[lastDirection_];
+            const scalarField& psi = groupPsi[lastDirection_].primitiveField();
+
+            forAll(psi, cellI)
+            {
+                scalar* moments = intraMoments_.data() + cellI*nK;
+                const scalar change = psi[cellI] - lastPsi_[cellI];
+                for (label k = 0; k < nK; ++k)
+                {
+                    moments[k] += a[k]*change;
+                }
+            }
+        }
+
+        lastPsi_ = groupPsi[directionI].primitiveField();
+        lastDirection_ = directionI;
+
+        // Source of the direction: its harmonics times the in-group cross
+        // sections of their order times the moments
+        List<const scalar*> sigmaK(nK);
+        forAll(sigmaK, k)
+        {
+            sigmaK[k] =
+                sigmaS_[harmonicOrder_[k]][energyI]().primitiveField().cdata();
+        }
+
+        const scalar* b = targetHarmonics_[directionI];
+        scalarField& source = intraSources_[directionI].primitiveFieldRef();
+
+        forAll(source, cellI)
+        {
+            const scalar* moments = intraMoments_.cdata() + cellI*nK;
+            scalar sum = 0;
+            for (label k = 0; k < nK; ++k)
+            {
+                sum += b[k]*sigmaK[k][cellI]*moments[k];
+            }
+            source[cellI] += sum;
+        }
+
+        return;
+    }
+
     // Anisotropic part, if the group scatters into itself: for each source
     // direction, the in-group cross sections of moments 1 to L-1 with the
     // kernel weights, times the angular flux
@@ -364,6 +737,9 @@ void Foam::neutronicsModels::SNScatteringSource::clear()
     intraSources_.clear();
     extraSources_.clear();
     sigmaS_.clear();
+    intraMoments_.clear();
+    lastPsi_.clear();
+    lastDirection_ = -1;
 }
 
 

@@ -31,12 +31,21 @@ formulation: |-
   + \sum_{d'} w_{d'} \psi_{g,d'} \sum_{l=1}^{L} (2l + 1)
   P_l(\Omega_{d'} \cdot \Omega_d) \, \Sigma_{s,l,g \to g}$$
 
-  The anisotropic part of $S^E$ is summed over the source groups into the
-  moments $m_{l,d'}$, cell by cell, before the angular kernel
-  $w_{d'} (2l + 1) P_l(\Omega_{d'} \cdot \Omega_d)$ is applied: the
-  kernel, whose cost grows with the square of the number of directions,
-  is applied once per group solved instead of once per source group. The
-  kernel is computed once at construction.
+  The anisotropic parts use the addition theorem,
+  $P_l(\Omega_{d'} \cdot \Omega_d) = \sum_m R_{lm}(\Omega_{d'})
+  R_{lm}(\Omega_d)$, with the real spherical harmonics $R_{lm}$ ($2l + 1$
+  per order; on a folded 2-D quadrature $R_{lm}(\Omega_d)$ is averaged
+  over the mirror images of $d$, as the Legendre matrices are). The
+  moments $\sum_{d'} w_{d'} (2l + 1) R_{lm}(\Omega_{d'}) \psi_{d'}$ are
+  summed once per cell and harmonic, so that the cost grows with the
+  number of directions instead of its square; for $S^E$ they are summed
+  over the source groups with their cross sections, and for $S^I$ they
+  are updated before each direction with the change of the angular flux
+  solved before it. At construction the harmonics are checked against the
+  Legendre matrices of the quadrature (largest difference $10^{-10}$, about
+  $10^{-15}$ in the tutorials); if they do not reproduce them, the kernel
+  $w_{d'} (2l + 1) P_l(\Omega_{d'} \cdot \Omega_d)$ of the direction
+  pairs is used, and the log says so.
 
   The scattering terms are taken only for the pairs of groups whose cross
   section is not 0 in a zone, a state or a Legendre order of

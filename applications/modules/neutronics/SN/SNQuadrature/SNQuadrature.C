@@ -494,6 +494,7 @@ void Foam::neutronicsModels::SNQuadrature::foldEmptyDirections
     weights_ = scalar(nImages)*keptWeights;
     fullSetIndices_ = kept;
     nDirections_ = nKept;
+    foldedComponents_ = emptyCmpts;
 
     Info<< nl << "SN directions: the mesh is empty in " << emptyNames
         << ", where a direction and its mirror have the same angular flux, so "
@@ -516,7 +517,8 @@ Foam::neutronicsModels::SNQuadrature::SNQuadrature
     directions_(),
     weights_(),
     legendreMatrices_(nLegendreMoments),
-    fullSetIndices_()
+    fullSetIndices_(),
+    foldedComponents_()
 {
     // legendrePolynomial() and the theoretical integrals of the report end
     // at order 7

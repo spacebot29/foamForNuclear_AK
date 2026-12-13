@@ -160,6 +160,10 @@ class SNQuadrature
         //  name angularFlux_<g>_d<d>
         labelList fullSetIndices_;
 
+        //- Components (x 0, y 1, z 2) of the empty directions of the mesh
+        //  about which the directions are folded; empty if not folded
+        List<direction> foldedComponents_;
+
 
     // Private Member Functions
 
@@ -222,6 +226,14 @@ public:
         const scalarField& weights() const noexcept
         {
             return weights_;
+        }
+
+        //- Components about which the directions are folded: the Legendre
+        //  matrices average the second direction over its mirror images
+        //  about these components; empty if not folded
+        const List<direction>& foldedComponents() const noexcept
+        {
+            return foldedComponents_;
         }
 
         //- Matrix P_l(Omega_i . Omega_j) of the Legendre moment l (folded

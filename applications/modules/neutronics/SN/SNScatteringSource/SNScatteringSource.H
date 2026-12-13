@@ -77,6 +77,23 @@ Description
     \f$ \Sigma_{s,l,g' \to g} \f$ the scattering cross section of moment l
     and L the number of Legendre moments of XS.
 
+    Both anisotropic sums use the addition theorem,
+    \f$ P_l(\Omega_{d'} \cdot \Omega_d) = \sum_m R_{lm}(\Omega_{d'})
+    R_{lm}(\Omega_d) \f$, with the real spherical harmonics \f$ R_{lm} \f$
+    (m = 0 to l with \f$ \cos m\varphi \f$, m = 1 to l with
+    \f$ \sin m\varphi \f$, normalised so that the sum over m gives
+    \f$ P_l \f$; on a folded quadrature \f$ R_{lm}(\Omega_d) \f$ is
+    averaged over the mirror images of d, as the Legendre matrices are).
+    The moments \f$ \sum_{d'} w_{d'} (2l + 1) R_{lm}(\Omega_{d'})
+    \psi_{d'} \f$ are summed once per cell and harmonic, so that a sweep
+    costs about \f$ 2 N_d (L^2 - 1) \f$ products per cell instead of
+    \f$ N_d^2 (L - 1) \f$ with the matrix of direction pairs. The in-group
+    moments are updated in each updateIntraSource() with the change of the
+    angular flux of the direction solved before. At construction the
+    harmonics are checked against the Legendre matrices of SNQuadrature
+    (largest difference 1e-10); if they do not reproduce them, the matrix
+    of direction pairs is used.
+
     The scattering terms are taken only for the group pairs that XS marks
     as scattering (sigmaFromToYesNo: a cross section other than 0 in a
     zone, a state or a Legendre moment of nuclearData; every pair with
@@ -116,6 +133,7 @@ SourceFiles
 #include "refPtr.H"
 #include "XS.H"
 #include "SNQuadrature.H"
+#include "scalarMatrices.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -160,6 +178,35 @@ class SNScatteringSource
         //  l-1), source direction d' (row) and direction d (column)
         List<scalarSquareMatrix> anisotropicKernel_;
 
+        //- Number of real spherical harmonics R_lm, l = 1 to L-1, of the
+        //  anisotropic sources (0: no anisotropic scattering, or the matrix
+        //  of direction pairs anisotropicKernel_ is used)
+        label nHarmonics_;
+
+        //- Legendre order l of each harmonic
+        labelList harmonicOrder_;
+
+        //- w_d' (2l + 1) R_lm(Omega_d') [-] of each source direction d'
+        //  (row) and harmonic (column)
+        scalarRectangularMatrix sourceHarmonics_;
+
+        //- R_lm(Omega_d) [-] of each direction d (row) and harmonic
+        //  (column), averaged over the mirror images of d on a folded
+        //  quadrature
+        scalarRectangularMatrix targetHarmonics_;
+
+        //- In-group moments [1/m2/s] of the group being solved, cell by
+        //  cell (harmonic k of cell c at c nHarmonics_ + k): the sum over
+        //  the directions d' of sourceHarmonics_ times the angular flux
+        scalarField intraMoments_;
+
+        //- Direction of the last updateIntraSource() of the group, -1
+        //  after prepareGroup() (the moments are then summed again)
+        label lastDirection_;
+
+        //- Angular flux of lastDirection_ [1/m2/s] before its solve
+        scalarField lastPsi_;
+
         //- Scattering cross sections [1/m] into the group being solved,
         //  per Legendre moment and source group: references to the fields
         //  of XS, or the fields built by XS with isLowMemory; set for the
@@ -194,6 +241,22 @@ class SNScatteringSource
         //  scattering cross section of moment 0, for the group and keff of
         //  prepareGroup()
         tmp<volScalarField> isotropicIntraSource() const;
+
+        //- Real spherical harmonics of omega for l = 1 to lMax, in the
+        //  order of harmonicOrder_: for each l, m = 0 to l with
+        //  cos(m phi), then m = 1 to l with sin(m phi), normalised by
+        //  sqrt((2 - delta_m0) (l - m)!/(l + m)!)
+        static void realHarmonics
+        (
+            const vector& omega,
+            const label lMax,
+            scalarList& values
+        );
+
+        //- Build sourceHarmonics_ and targetHarmonics_ and check them
+        //  against the Legendre matrices of the quadrature; false if they
+        //  do not reproduce them
+        bool buildHarmonics();
 
 
 public:
