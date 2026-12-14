@@ -7,7 +7,7 @@
 #
 # Usage: ./Allrun [folder ...]   (default: verification validation; a folder
 #                                 such as verification/neutronics runs only
-#                                 the cases under it)
+#                                 the cases under it, a case folder that case)
 #------------------------------------------------------------------------------
 cd "${0%/*}" || exit 1
 
@@ -16,7 +16,18 @@ summary=summary.txt
 : > $summary
 
 failed=0
-for script in $(find $folders -mindepth 2 -name Allrun 2>/dev/null | sort)
+# A folder that holds an Allrun is a case; otherwise its cases are searched
+scripts=$(for f in $folders
+do
+    if [ -x $f/Allrun ]
+    then
+        echo $f/Allrun
+    else
+        find $f -mindepth 2 -name Allrun 2>/dev/null
+    fi
+done | sort)
+
+for script in $scripts
 do
     case=${script%/Allrun}
     start=$(date +%s)

@@ -1,0 +1,89 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: one-group diffusion with a manufactured external source,
+# orthogonal and non-orthogonal meshes
+#
+# A square of 1 m (blockMeshDict, 8 to 128 cells per side) with the cross
+# sections of the slab tutorial, zero flux on the sides, fixed-source mode
+# (eigenvalueNeutronics false, externalSourceNeutronics true, steadyState
+# time scheme, inner iterations converged to round-off) and the source that
+# gives the flux Phi0 sin(pi x/L) sin(pi y/L)
+# (makeSource.py). Two sequences: run/orthogonal and run/nonOrthogonal, whose
+# interior points are moved by 0.05 L sin(2 pi x/L) sin(pi y/L) in x and
+# the symmetric term in y. check.py compares the flux with the manufactured
+# one and the observed order of the error with 2.
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+tutorial=../../../../../guidedCases/1_reactorSlab_1D_1Gr_neutronicDiffusion
+meshes="8 16 32 64 128"
+Phi0=1e12
+
+rm -rf run
+for mesh in orthogonal nonOrthogonal
+do
+    for n in $meshes
+    do
+        case=run/$mesh/n$n
+        mkdir -p $case
+        cp -r $tutorial/0.orig $tutorial/constant $tutorial/system $case/
+        rm -rf $case/constant/neutroRegion/polyMesh
+        sed "s/NCELLS/$n/g" blockMeshDict > $case/system/neutroRegion/blockMeshDict
+        cp defaultFlux $case/0.orig/neutroRegion/defaultFlux
+        rm -f $case/0.orig/neutroRegion/defaultFlux2
+        (
+            set -e
+            cd $case
+
+            # Fixed-source steady state in one time step: on the distorted
+            # meshes the operators are assembled before each inner
+            # iteration, so that the explicit non-orthogonal correction
+            # follows the flux (before 2a1e16d13 it kept that of the start
+            # of the step, here zero, and the error stayed at 4.7e-2 on all
+            # meshes)
+            foamDictionary -entry eigenvalueNeutronics -set false \
+                constant/neutroRegion/neutronicsProperties
+            foamDictionary -entry externalSourceNeutronics -set true \
+                constant/neutroRegion/neutronicsProperties
+            foamDictionary -entry ddtSchemes/default -set steadyState \
+                system/neutroRegion/fvSchemes
+            for e in "adjustTimeStep false" "deltaT 1" "endTime 1" \
+                     "writeControl runTime" "writeInterval 1" \
+                     "writePrecision 16"
+            do
+                foamDictionary -entry ${e% *} -set ${e#* } system/controlDict
+            done
+            fvSolution=system/neutroRegion/fvSolution
+            for eqn in '"flux.*|adjointFlux.*"' '"prec.*|precStar.*|adjointPrec.*"'
+            do
+                foamDictionary -entry "solvers/$eqn/tolerance" -set 1e-12 $fvSolution
+                foamDictionary -entry "solvers/$eqn/relTol" -set 0 $fvSolution
+            done
+            foamDictionary -entry neutronTransport/neutronIterationResidual \
+                -set 1e-12 $fvSolution
+            foamDictionary -entry neutronTransport/maxNeutronIterations \
+                -set 1000 $fvSolution
+
+            restore0Dir
+            runApplication blockMesh -region neutroRegion
+            if [ $mesh = nonOrthogonal ]
+            then
+                python3 ../../../makeSource.py distort 0.05
+            fi
+            runApplication checkMesh -region neutroRegion
+            runApplication -s centres postProcess -region neutroRegion -time 0 \
+                -func writeCellCentres
+            python3 ../../../makeSource.py source $Phi0
+            runApplication GeN-Foam
+            runApplication -s result postProcess -region neutroRegion \
+                -latestTime -funcs '(writeCellCentres writeCellVolumes)'
+        ) > $case/log.Allrun 2>&1 || { echo "$case: failed, see its log files"; exit 1; }
+    done
+done
+
+python3 check.py $Phi0 $meshes
+
+#------------------------------------------------------------------------------
