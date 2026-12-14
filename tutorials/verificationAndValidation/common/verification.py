@@ -61,6 +61,16 @@ def read_group_list(path, keyword, zone=None):
     return values
 
 
+def read_list(path, keyword):
+    """List of an entry 'keyword ( v1 ... vn );' that occurs once in the
+    file."""
+    m = re.findall(r'(?:^|[\s{;])' + re.escape(keyword) + r'\s*\(([^()]*)\)\s*;',
+                   _text(path))
+    if len(m) != 1:
+        raise ValueError(f'{path}: {len(m)} entries {keyword}, expected one')
+    return [float(x) for x in m[0].split()]
+
+
 def read_field(path):
     """Internal field of an ASCII volScalarField or volVectorField: a list of
     floats or of 3-tuples. A uniform field is returned as one value."""
