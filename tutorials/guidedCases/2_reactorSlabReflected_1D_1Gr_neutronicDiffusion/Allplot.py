@@ -152,15 +152,16 @@ if __name__ == "__main__":
         # Extract keff
         keff = getKeff(f"{timeStep}/uniform/reactorState")
 
-        print(f"\nAt t={timeStep}, keff = {keff}, expected keff = 1.0\n")
+        print(f"\nAt t={timeStep}, keff = {keff}, expected keff = 1.000272\n")
 
 
     # Test only keff
     if (isTest):
-        expectedKeff = 1.0
-        # Tolerance on the result of the tutorial mesh (keff = 1.0000227);
-        # refined meshes converge to keff = 1.0002, about 2e-4 from 1
-        error = 5e-5
+        # Analytical value: B from D_c B tan(B a) = D_r kappa coth(kappa b),
+        # kappa^2 = sigmaRemoval_r/D_r, a = 1.197/2 m, b = 0.5 m, then
+        # keff = nuSigmaEff/(sigmaRemoval_c + D_c B^2)
+        expectedKeff = 1.000272
+        error = 1e-5
 
         keff = getKeff(f"{timeStep}/uniform/reactorState")
 

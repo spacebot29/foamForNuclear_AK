@@ -332,6 +332,14 @@ class NeutronicsSolver(Solver):
         self.fvSchemes.divSchemes['div(facePhi_,angularFlux_)'] = 'Gauss upwind'
 
         self.fvSchemes.laplacianSchemes['default'] = 'Gauss linear corrected'
+        # Neutron flux of diffusion, SP3 and adjoint diffusion: harmonic
+        # interpolation of D/discFactor keeps the current continuous where the
+        # coefficient jumps between zones
+        if self.solver in ("diffusionNeutronics", "SP3Neutronics",
+                           "adjointDiffusionNeutronics"):
+            self.fvSchemes.laplacianSchemes[
+                r'laplacian\(.*,(fluxStar|adjointFluxStar).*\)'
+            ] = 'Gauss harmonic corrected'
 
         self.fvSchemes.interpolationSchemes['default'] = 'linear'
 

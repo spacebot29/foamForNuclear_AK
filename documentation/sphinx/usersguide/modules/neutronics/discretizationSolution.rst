@@ -205,8 +205,8 @@ All terms use the ``default`` entries of *fvSchemes*, except two named terms:
   ``Gauss upwind``.
 
 The names of the other terms are built from temporary fields (for example
-``laplacian((D0|discFactor0),fluxStar0)``), so only ``default`` entries apply
-to them. The tutorials use:
+``laplacian((D0|discFactor0),fluxStar0)``), so they are reached by
+``default`` entries or by regular expressions. The tutorials use:
 
 .. code-block:: cpp
 
@@ -218,9 +218,32 @@ to them. The tutorials use:
        "div(phi_,precStar_)"           Gauss upwind;     // liquid fuel
        "div(facePhi_,angularFlux_)"    Gauss upwind;     // SN
    }
-   laplacianSchemes      { default Gauss linear corrected; }
+   laplacianSchemes
+   {
+       default                                          Gauss linear corrected;
+       "laplacian\(.*,(fluxStar|adjointFluxStar).*\)"   Gauss harmonic corrected;
+   }
    interpolationSchemes  { default linear; }
    snGradSchemes         { default corrected; }
+
+The second ``laplacianSchemes`` entry applies to the neutron-flux terms of
+diffusion, SP3 (both moments) and the adjoint diffusion, whose names end in
+``fluxStar<g>``, ``fluxStar2<g>`` or ``adjointFluxStar<g>``; the ``default``
+entry stays for the other Laplacian terms of the region, such as the diffusion
+of liquid-fuel precursors and the mesh motion. Use ``harmonic`` interpolation
+for the neutron flux (``Gauss harmonic uncorrected`` on orthogonal meshes).
+The diffusion coefficient jumps at the boundaries between zones, and the
+harmonic interpolation gives there the face value that keeps the current
+continuous, :math:`D_f = (d_P + d_N)/(d_P/D_P + d_N/D_N)` with :math:`d_P`
+and :math:`d_N` the distances from the two cell centres to the face. Linear
+interpolation gives a distance-weighted arithmetic mean of :math:`D_P` and
+:math:`D_N`, and :math:`k_\mathrm{eff}` and the fluxes then converge only at
+first order with the mesh size. On the mesh of the tutorial
+``guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion`` (one group,
+core and reflector cells of about 8 and 3 mm), :math:`k_\mathrm{eff}` differs
+from the analytical value by -24 pcm with ``Gauss linear corrected`` and by
+0.4 pcm with ``Gauss harmonic corrected``. Where the coefficient is uniform
+the two interpolations give the same face values.
 
 In eigenvalue mode the equations have no time derivative: the ``ddtSchemes``
 entry is not used by the neutronics, and no old-time level of the fluxes and

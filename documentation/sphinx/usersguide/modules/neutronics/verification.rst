@@ -31,13 +31,13 @@ results do not change unnoticed; they are not independent references.
    * - ``guidedCases/1_reactorSlab_1D_1Gr_neutronicDiffusion``
      - diffusion, eigenvalue, one group, bare slab
      - :math:`k_\mathrm{eff}`
-     - 1, the analytical value for the critical length of the slab
-       (relative tolerance :math:`10^{-5}`)
+     - 1.0000040, the analytical value for the slab of 1.5 m (relative
+       tolerance :math:`10^{-5}`)
    * - ``guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion``
      - diffusion, eigenvalue, one group, reflected slab
      - :math:`k_\mathrm{eff}`
-     - 1, the analytical value for the critical slab (relative tolerance
-       :math:`5 \times 10^{-5}`)
+     - 1.000272, the analytical value for this core and reflector
+       (relative tolerance :math:`10^{-5}`)
    * - ``featureCases/2D_externalSourceDiffusion``
      - diffusion with external source, fixed-source iterations
      - total power, volume integrals of the group fluxes and sources;
