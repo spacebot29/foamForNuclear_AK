@@ -1,0 +1,45 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: adjoint diffusion eigenvalue
+#
+# Three runs of ../../diffusion/runCase (500 power iterations, solves
+# converged to round-off; caseSetup selects the variant):
+#   run/forwardSlab    the slab tutorial, diffusion, 40 cells;
+#   run/adjointSlab    the same with adjointDiffusionNeutronics;
+#   run/adjointTwoGroup  adjointDiffusionNeutronics on the two-group infinite
+#                      medium of ../../diffusion/twoGroupInfiniteMedium;
+#   run/twoGroupSlab, run/adjointTwoGroupSlab
+#                      the reflected-slab tutorial with two groups
+#                      (data/nuclearData.twoGroupSlab), 48 core cells and 20
+#                      in each reflector, diffusion and adjoint;
+#   run/transposedTwoGroupSlab
+#                      the same mesh, diffusion, with the scattering matrix
+#                      transposed, chi and nuSigmaEff exchanged and the groups
+#                      in reverse order (data/nuclearData.twoGroupSlabTransposed).
+# check.py: adjoint keff equal to the forward keff and the one-group adjoint
+# flux equal in shape to the forward flux (the one-group operator is
+# self-adjoint); two-group adjoint keff equal to k-infinity and the ratio of
+# the adjoint group fluxes equal to its analytical value; two-group slab:
+# adjoint keff equal to the forward keff, and the adjoint fluxes equal to the
+# forward fluxes of the transposed data, groups reversed (the finite-volume
+# diffusion operator is symmetric, so that the discrete adjoint operator is
+# the forward operator with the group coupling transposed).
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+rm -rf run
+variant=forward runDir=run/forwardSlab ../../diffusion/runCase 40 || exit 1
+variant=adjoint runDir=run/adjointSlab ../../diffusion/runCase 40 || exit 1
+variant=adjointTwoGroup runDir=run/adjointTwoGroup ../../diffusion/runCase 4 \
+    || exit 1
+slab=../../../../../guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion
+for variant in twoGroupSlab adjointTwoGroupSlab transposedTwoGroupSlab
+do
+    tutorial=$slab variant=$variant runDir=run/$variant \
+        ../../diffusion/runCase 48 || exit 1
+done
+
+python3 check.py
+
+#------------------------------------------------------------------------------
