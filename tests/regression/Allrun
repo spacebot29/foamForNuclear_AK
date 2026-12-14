@@ -1,0 +1,46 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Runs every regression case: each folder under tests/regression/<module>
+# that holds an Allrun. A case passes when its Allrun exits with 0. Output of
+# each case in <case>/log.Allrun, summary in summary.txt. Exit status: the
+# number of failed cases.
+#
+# Usage: ./Allrun [folder ...]   (default: every module; a module folder runs
+#                                 its cases, a case folder that case)
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+folders="${*:-$(find . -mindepth 1 -maxdepth 1 -type d ! -name __pycache__ | sort)}"
+summary=summary.txt
+: > $summary
+
+scripts=$(for f in $folders
+do
+    if [ -x $f/Allrun ]
+    then
+        echo $f/Allrun
+    else
+        find $f -mindepth 2 -name Allrun 2>/dev/null
+    fi
+done | sort)
+
+failed=0
+for script in $scripts
+do
+    case=${script%/Allrun}
+    case=${case#./}
+    start=$(date +%s)
+    if $script > $case/log.Allrun 2>&1
+    then
+        result=passed
+    else
+        result=FAILED
+        failed=$((failed + 1))
+    fi
+    echo "$result  $case ($(( $(date +%s) - start )) s)" | tee -a $summary
+done
+
+echo "$failed failed" | tee -a $summary
+exit $failed
+
+#------------------------------------------------------------------------------

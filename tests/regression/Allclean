@@ -1,0 +1,8 @@
+#!/bin/sh
+cd "${0%/*}" || exit 1
+for script in $(find . -mindepth 3 -name Allclean)
+do
+    $script
+    rm -f ${script%/Allclean}/log.Allrun
+done
+rm -f summary.txt
