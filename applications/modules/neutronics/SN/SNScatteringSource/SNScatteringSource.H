@@ -87,12 +87,15 @@ Description
     The moments \f$ \sum_{d'} w_{d'} (2l + 1) R_{lm}(\Omega_{d'})
     \psi_{d'} \f$ are summed once per cell and harmonic, so that a sweep
     costs about \f$ 2 N_d (L^2 - 1) \f$ products per cell instead of
-    \f$ N_d^2 (L - 1) \f$ with the matrix of direction pairs. The in-group
+    \f$ N_d^2 (L - 1) \f$ with the matrix of direction pairs (the form
+    before; Legendre matrices of SNQuadrature). The in-group
     moments are updated in each updateIntraSource() with the change of the
     angular flux of the direction solved before. At construction the
-    harmonics are checked against the Legendre matrices of SNQuadrature
-    (largest difference 1e-10); if they do not reproduce them, the matrix
-    of direction pairs is used.
+    harmonics are checked against the Legendre matrices of SNQuadrature:
+    by the addition theorem they reproduce them for any directions (and
+    after the averaging over mirror images), so that a difference above
+    1e-10 is an error of the harmonics or of the quadrature and stops the
+    run.
 
     The scattering terms are taken only for the group pairs that XS marks
     as scattering (sigmaFromToYesNo: a cross section other than 0 in a
@@ -173,14 +176,8 @@ class SNScatteringSource
         //  solved, set by prepareGroup()
         scalar keff_;
 
-        //- Weights of the anisotropic scattering kernel [-],
-        //  w_d' (2l + 1) P_l(Omega_d' . Omega_d), for l = 1 to L-1 (element
-        //  l-1), source direction d' (row) and direction d (column)
-        List<scalarSquareMatrix> anisotropicKernel_;
-
         //- Number of real spherical harmonics R_lm, l = 1 to L-1, of the
-        //  anisotropic sources (0: no anisotropic scattering, or the matrix
-        //  of direction pairs anisotropicKernel_ is used)
+        //  anisotropic sources (0: no anisotropic scattering)
         label nHarmonics_;
 
         //- Legendre order l of each harmonic
@@ -254,9 +251,9 @@ class SNScatteringSource
         );
 
         //- Build sourceHarmonics_ and targetHarmonics_ and check them
-        //  against the Legendre matrices of the quadrature; false if they
-        //  do not reproduce them
-        bool buildHarmonics();
+        //  against the Legendre matrices of the quadrature (an error if
+        //  they do not reproduce them)
+        void buildHarmonics();
 
 
 public:

@@ -138,7 +138,7 @@ void Foam::neutronicsModels::SNScatteringSource::realHarmonics
 }
 
 
-bool Foam::neutronicsModels::SNScatteringSource::buildHarmonics()
+void Foam::neutronicsModels::SNScatteringSource::buildHarmonics()
 {
     const label lMax = xs_.legendreMoments() - 1;
     const vectorField& directions = quadrature_.directions();
@@ -223,13 +223,17 @@ bool Foam::neutronicsModels::SNScatteringSource::buildHarmonics()
         }
     }
 
+    // By the addition theorem the harmonics reproduce the Legendre matrices
+    // for any directions, also after the averaging over mirror images: a
+    // difference is an error of the harmonics or of the quadrature
     if (maxError > 1e-10)
     {
-        Info<< "SN anisotropic scattering: the spherical harmonics differ"
-            << " from the Legendre matrices by up to " << maxError
-            << ", so the sources use the matrix of direction pairs" << endl;
-
-        return false;
+        FatalErrorInFunction
+            << "SN anisotropic scattering: the spherical harmonics differ"
+            << " from the Legendre matrices of the quadrature by up to "
+            << maxError << " (tolerance 1e-10), which the addition theorem"
+            << " excludes: an error of the harmonics or of the quadrature"
+            << exit(FatalError);
     }
 
     // Harmonics that average to zero on every direction (odd about a folded
@@ -269,8 +273,6 @@ bool Foam::neutronicsModels::SNScatteringSource::buildHarmonics()
     Info<< "SN anisotropic scattering: " << nHarmonics_ << " spherical"
         << " harmonics of orders 1 to " << lMax << " (largest difference"
         << " from the Legendre matrices " << maxError << ")" << endl;
-
-    return true;
 }
 
 
@@ -290,7 +292,6 @@ Foam::neutronicsModels::SNScatteringSource::SNScatteringSource
     angularFlux_(angularFlux),
     energyI_(-1),
     keff_(1.0),
-    anisotropicKernel_(),
     nHarmonics_(0),
     harmonicOrder_(),
     sourceHarmonics_(),
@@ -302,36 +303,9 @@ Foam::neutronicsModels::SNScatteringSource::SNScatteringSource
     intraSources_(),
     extraSources_()
 {
-    if (xs.legendreMoments() < 2 || buildHarmonics())
+    if (xs.legendreMoments() >= 2)
     {
-        return;
-    }
-
-    // Matrix of direction pairs, if the harmonics do not reproduce the
-    // Legendre matrices
-    anisotropicKernel_.resize(xs.legendreMoments() - 1);
-
-    const scalarField& weights = quadrature_.weights();
-    const label nDirections = quadrature_.size();
-
-    forAll(anisotropicKernel_, kernelI)
-    {
-        const label momentL = kernelI + 1;
-        const scalarSquareMatrix& legendreMatrix =
-            quadrature_.legendreMatrix(momentL);
-
-        scalarSquareMatrix& kernel = anisotropicKernel_[kernelI];
-        kernel.resize(nDirections);
-
-        for (label directionJ = 0; directionJ < nDirections; ++directionJ)
-        {
-            for (label directionI = 0; directionI < nDirections; ++directionI)
-            {
-                kernel[directionJ][directionI] =
-                    weights[directionJ]*(2.0*momentL + 1.0)
-                   *legendreMatrix[directionJ][directionI];
-            }
-        }
+        buildHarmonics();
     }
 }
 
@@ -429,10 +403,8 @@ void Foam::neutronicsModels::SNScatteringSource::prepareGroup
     }
 
     // Anisotropic part, from the other groups of the transfer mask
-    const label nKernel = anisotropicKernel_.size();
-
     DynamicList<label> sourceGroups(flux_.size());
-    if (nKernel || nHarmonics_)
+    if (nHarmonics_)
     {
         forAll(flux_, energyJ)
         {
@@ -513,67 +485,6 @@ void Foam::neutronicsModels::SNScatteringSource::prepareGroup
                 for (label k = 0; k < nK; ++k)
                 {
                     sum += b[k]*moments[k];
-                }
-                source[cellI] += sum;
-            }
-        }
-
-        return;
-    }
-
-    // Moments l = 1 to L-1 of the angular fluxes of direction directionJ,
-    // summed over the source groups with their scattering cross sections
-    // into energyI [1/m3/s]; cell-major, moment l of cell cellI at
-    // cellI*nKernel + l - 1
-    const label nCells = flux_[energyI].size();
-    scalarField groupMoments(nCells*nKernel);
-    List<const scalar*> sigmaJ(nKernel);
-    scalarList kernelWeights(nKernel);
-
-    forAll(angularFlux_[energyI], directionJ)
-    {
-        groupMoments = Zero;
-
-        for (const label energyJ : sourceGroups)
-        {
-            forAll(sigmaJ, kernelI)
-            {
-                sigmaJ[kernelI] =
-                    sigmaS_[kernelI + 1][energyJ]().primitiveField().cdata();
-            }
-
-            const scalarField& psi =
-                angularFlux_[energyJ][directionJ].primitiveField();
-
-            forAll(psi, cellI)
-            {
-                scalar* moments = groupMoments.data() + cellI*nKernel;
-                for (label kernelI = 0; kernelI < nKernel; ++kernelI)
-                {
-                    moments[kernelI] += sigmaJ[kernelI][cellI]*psi[cellI];
-                }
-            }
-        }
-
-        // Added to the source of every direction with the kernel weights
-        forAll(extraSources_, directionI)
-        {
-            forAll(kernelWeights, kernelI)
-            {
-                kernelWeights[kernelI] =
-                    anisotropicKernel_[kernelI][directionJ][directionI];
-            }
-
-            scalarField& source =
-                extraSources_[directionI].primitiveFieldRef();
-
-            forAll(source, cellI)
-            {
-                const scalar* moments = groupMoments.cdata() + cellI*nKernel;
-                scalar sum = 0;
-                for (label kernelI = 0; kernelI < nKernel; ++kernelI)
-                {
-                    sum += kernelWeights[kernelI]*moments[kernelI];
                 }
                 source[cellI] += sum;
             }
@@ -683,50 +594,6 @@ void Foam::neutronicsModels::SNScatteringSource::updateIntraSource
                 sum += b[k]*sigmaK[k][cellI]*moments[k];
             }
             source[cellI] += sum;
-        }
-
-        return;
-    }
-
-    // Anisotropic part, if the group scatters into itself: for each source
-    // direction, the in-group cross sections of moments 1 to L-1 with the
-    // kernel weights, times the angular flux
-    const label nKernel = anisotropicKernel_.size();
-
-    if (!nKernel || !transferPresent(energyI, energyI))
-    {
-        return;
-    }
-
-    List<const scalar*> sigmaI(nKernel);
-    forAll(sigmaI, kernelI)
-    {
-        sigmaI[kernelI] =
-            sigmaS_[kernelI + 1][energyI]().primitiveField().cdata();
-    }
-    scalarList kernelWeights(nKernel);
-
-    scalarField& source = intraSources_[directionI].primitiveFieldRef();
-
-    forAll(angularFlux_[energyI], directionJ)
-    {
-        forAll(kernelWeights, kernelI)
-        {
-            kernelWeights[kernelI] =
-                anisotropicKernel_[kernelI][directionJ][directionI];
-        }
-
-        const scalarField& psi =
-            angularFlux_[energyI][directionJ].primitiveField();
-
-        forAll(source, cellI)
-        {
-            scalar sigma = 0;
-            for (label kernelI = 0; kernelI < nKernel; ++kernelI)
-            {
-                sigma += kernelWeights[kernelI]*sigmaI[kernelI][cellI];
-            }
-            source[cellI] += sigma*psi[cellI];
         }
     }
 }

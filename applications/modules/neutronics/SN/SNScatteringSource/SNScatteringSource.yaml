@@ -42,10 +42,11 @@ formulation: |-
   over the source groups with their cross sections, and for $S^I$ they
   are updated before each direction with the change of the angular flux
   solved before it. At construction the harmonics are checked against the
-  Legendre matrices of the quadrature (largest difference $10^{-10}$, about
-  $10^{-15}$ in the tutorials); if they do not reproduce them, the kernel
-  $w_{d'} (2l + 1) P_l(\Omega_{d'} \cdot \Omega_d)$ of the direction
-  pairs is used, and the log says so.
+  Legendre matrices of the quadrature: by the addition theorem they
+  reproduce them for any directions, also after the averaging over mirror
+  images (about $10^{-15}$ in the tutorials), so that a difference above
+  $10^{-10}$ is an error of the harmonics or of the quadrature and stops the
+  run.
 
   The scattering terms are taken only for the pairs of groups whose cross
   section is not 0 in a zone, a state or a Legendre order of
