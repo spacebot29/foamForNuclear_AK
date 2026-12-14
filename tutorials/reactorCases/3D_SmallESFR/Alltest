@@ -43,7 +43,7 @@ isConverge . "Steady state"
 export LC_NUMERIC="en_US.UTF-8"
 keff=$(foamDictionary ./processor0/200/uniform/reactorState -entry keff -value)
 
-expectedKeff=0.936827
+expectedKeff=0.941690 # 0.936827 with linear interpolation of D in the flux terms
 
 # --- Check that results are correct
 isInRange()

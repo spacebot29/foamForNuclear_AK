@@ -35,7 +35,10 @@ purgeWrite      0;
 
 writeFormat     ascii;
 
-writePrecision  6;
+// 8 digits: the transient reads keff from uniform/reactorState; with 6
+// digits its rounding (up to 5e-7) changed the power of the null transient
+// by 0.1 % in 10 s
+writePrecision  8;
 
 writeCompression off;
 

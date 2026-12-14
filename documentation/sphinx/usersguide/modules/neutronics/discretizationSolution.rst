@@ -252,6 +252,13 @@ precursors is stored or written (no files ``fluxStar<g>_0``, ``prec<k>_0`` or
 starts from an eigenvalue result therefore starts from its fields alone: with
 ``backward`` the first time step takes them as both old-time levels.
 
+Write the eigenvalue result with at least 8 digits (``writePrecision`` in
+*controlDict*) when a transient starts from it: the transient reads
+:math:`k_\mathrm{eff}` from *uniform/reactorState*, and 6 digits leave an
+error of up to :math:`5 \times 10^{-7}` in :math:`k_\mathrm{eff}`, about
+0.05 pcm of reactivity. In the null transient of ``reactorCases/2D_MSFR`` this
+changed the power by 0.1 % in 10 s, against 1.2e-6 with 8 digits.
+
 -------------------------------------------------------------------------------
 
 Time step (*controlDict*)
