@@ -1,0 +1,24 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: interpolation of parametrized cross sections (lin, log, sqrt)
+#
+# The bare slab of the tutorial (40 cells) with its cross sections given at
+# two fuel temperatures (overlay/: reference 900 K, hot 1600 K) and a uniform
+# fuel temperature of 1225 K, run with each law of the variable TFuel
+# (caseSetup; ../runCase, run/<law>). With one variable the interpolation is
+# linear between the two states in the variable transformed by its law;
+# check.py computes the cross sections from it and compares keff with the
+# discrete eigenvalue of the scheme for them.
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+rm -rf run
+for law in lin log sqrt
+do
+    law=$law runDir=run/$law ../runCase 40 || exit 1
+done
+
+python3 check.py 40
+
+#------------------------------------------------------------------------------
