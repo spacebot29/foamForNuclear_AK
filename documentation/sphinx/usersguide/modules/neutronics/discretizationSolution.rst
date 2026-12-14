@@ -199,7 +199,7 @@ Schemes (*fvSchemes*)
 All terms use the ``default`` entries of *fvSchemes*, except two named terms:
 
 * ``div(phi_,precStar_)``: convection of the liquid-fuel precursors (spatial
-  solvers and point kinetics). ``Gauss upwind`` is recommended; without an
+  solvers, adjoint included, and point kinetics). ``Gauss upwind`` is recommended; without an
   entry the ``default`` divergence scheme is used.
 * ``div(facePhi_,angularFlux_)``: streaming term of SN. The tutorials use
   ``Gauss upwind``.

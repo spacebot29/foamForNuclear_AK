@@ -72,12 +72,19 @@ formulation: |-
   with the face flux $\varphi$ and the diffusivity of the forward
   equation (:ref:`spatialNeutronics <spatialNeutronics>`): the convection
   with $-\varphi$, without continuity correction, is the adjoint of the
-  corrected forward convection. It uses the ``fvSchemes`` entry
-  ``div(-phi,adjointPrecStar<k>)``.
+  corrected forward convection. It uses the ``fvSchemes`` entry of the
+  forward convection, ``div(phi_,precStar_)``: with ``Gauss upwind`` its
+  matrix is the transpose of the forward one.
 
   Each call makes one iteration: the fission and delayed terms are those of
   the adjoint fluxes at the start of the call, normalised to the target
-  power, and of the precursors of the previous call; the precursor
+  power, and of the precursors of the previous call. The groups are solved
+  from the last (lowest energy) to the first: the transposed scattering
+  matrix couples each group to the groups below it, so that this order
+  lags only the up-scattering terms, as the forward order does in the
+  forward solvers (in the forward order, keff of a two-group infinite
+  medium does not converge and stays between the limits 0.1 and 5). The
+  precursor
   equations are solved after the group equations, with $A_D$ of the start
   of the call. keff is then updated from the power computed with the
   adjoint fluxes, as in :ref:`spatialNeutronics <spatialNeutronics>`.
@@ -124,16 +131,17 @@ options:
     description: |-
       ``albedoSP3`` patch: field of the other SP3 moment, 0 here. Do not
       change.
-  - key: "div(-phi,adjointPrecStar<k>)"
+  - key: "div(phi_,precStar_)"
     dictionary: fvSchemes
     location: divSchemes
     type: word
     required: false
     default: "default entry"
     description: |-
-      Liquid fuel: scheme of the adjoint precursor convection, one name per
-      precursor group (for example the entry
-      ``"div\(-phi,adjointPrecStar.*\)"``).
+      Liquid fuel: scheme of the adjoint precursor convection, the entry of
+      the forward convection (``Gauss upwind`` in the tutorials). Without
+      it the ``default`` scheme is used: with ``Gauss linear`` the
+      precursor solves of 2D_MSFR diverge.
 
 usage:
   - title: Adjoint eigenvalue calculation

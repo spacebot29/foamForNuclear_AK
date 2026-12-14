@@ -59,8 +59,8 @@ Description
     solves), decayCoeff lambda alpha (plus alpha over the pseudo time step),
     the face flux phi, continuityCoeff and the face diffusivity
     interpolate(alpha)*interpolate(D) of liquidFuelTransport. The adjoint
-    (delayedNeutronPrecursors::correctAdjoint()) passes -phi and no
-    continuity coefficient. The terms are added to the first one in the
+    (delayedNeutronPrecursors::correctAdjoint()) passes -phi, the scheme
+    entry of the forward convection and no continuity coefficient. The terms are added to the first one in the
     order above.
 
 \mainauthor

@@ -111,14 +111,6 @@ Known defects of the present code
 **Adjoint**
 
 * ``powerDensity`` is overwritten with values computed from the importance.
-* Liquid fuel: the iterations diverge. In the eigenvalue stage of
-  ``2D_MSFR`` run with this solver (20 iterations), 123 of the 160 linear
-  solves of the adjoint precursor equations stop at 1000 iterations, 66 of
-  them with a final residual above the initial one, and
-  :math:`k_\mathrm{eff}` goes from 0.971 at the first iteration to the lower
-  limit 0.1 at the second and reaches the upper limit 5 four times in the
-  next 18 (0.317 at the last). With solid fuel the same case gives 0.856 at
-  the second iteration and 0.898 at the last. The cause is not known.
 
 **Point kinetics**
 

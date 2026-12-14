@@ -95,7 +95,9 @@ Description
     neutron spectrum times the adjoint flux (adjointFlux_chiD of the
     solver). The adjoint convection term, with the face flux -\phi and no
     continuity correction, is the adjoint of the corrected forward
-    convection; it uses the fvSchemes entry div(-phi,adjointPrecStar<k>).
+    convection; it uses the fvSchemes entry of the forward convection,
+    div(phi_,precStar_), so that with Gauss upwind its matrix is the
+    transpose of the forward one.
     The adjoint solver runs in eigenvalue mode only.
 
     Fields, registered on the mesh of the neutronics region, with the

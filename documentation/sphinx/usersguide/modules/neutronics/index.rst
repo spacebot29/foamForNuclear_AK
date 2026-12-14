@@ -68,7 +68,7 @@ For a case prepared for an earlier version, read
      - yes
      - yes
      - yes
-     - diverges (b)
+     - yes
      - yes
    * - External source
      - yes
@@ -125,9 +125,8 @@ For a case prepared for an earlier version, read
      - ``adjointDefaultFlux``
      - none
 
-Known defects behind the marks: (a) the implicit predictor gives SP3
-transients a wrong starting flux; (b) the iterations of the adjoint diverge
-with liquid fuel in the only case tested.
+Known defect behind the mark (a): the implicit predictor gives SP3
+transients a wrong starting flux.
 
 -------------------------------------------------------------------------------
 

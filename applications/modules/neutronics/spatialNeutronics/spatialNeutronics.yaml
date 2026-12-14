@@ -334,8 +334,8 @@ options:
     default: "default entry"
     description: |-
       Liquid fuel: scheme of the precursor convection of diffusion, SP3 and
-      SN (``Gauss upwind`` in the tutorials). The adjoint uses
-      ``div(-phi,adjointPrecStar<k>)``.
+      SN (``Gauss upwind`` in the tutorials), and of the adjoint precursor
+      convection of adjointDiffusion.
 
 usage:
   - title: Iteration controls

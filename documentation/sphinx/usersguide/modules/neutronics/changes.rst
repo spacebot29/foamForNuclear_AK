@@ -125,6 +125,28 @@ Inputs that stop the run or are read differently
 Numerical changes that move results
 -----------------------------------
 
+* Adjoint diffusion, order of the groups
+  (:ref:`userguide_neutronics_formulation`). Earlier versions swept the
+  groups of ``adjointDiffusionNeutronics`` from the first to the last, which
+  lags the down-scattering terms of its transposed scattering matrix: with
+  more than one group :math:`k_\mathrm{eff}` did not converge. On a two-group
+  infinite medium (:math:`k_\infty` = 1.1838791) it ended between the
+  limits 0.1 and 5 (0.354 after 500 iterations); in the eigenvalue stage of
+  ``2D_MSFR`` with solid fuel it was 0.898 after 20 iterations and still
+  changing by 0.9 % per iteration. This version sweeps from the last group to
+  the first and gives :math:`k_\infty` in every digit.
+
+* Adjoint diffusion with liquid fuel, scheme of the precursor convection
+  (:ref:`userguide_neutronics_numerics`). Earlier versions used the
+  ``default`` divergence scheme for it (``Gauss linear`` in the tutorials):
+  in the eigenvalue stage of ``2D_MSFR`` most of the precursor solves stopped
+  at 1000 iterations with a final residual above the initial one, and
+  :math:`k_\mathrm{eff}` reached the limits 0.1 and 5 (0.317 after 20
+  iterations). This version uses the entry of the forward convection,
+  ``div(phi_,precStar_)`` (``Gauss upwind`` in the tutorials), and gives
+  0.973009102 after 150 iterations, against 0.973009105 from diffusion on the
+  same state.
+
 * Boundary condition ``albedoSP3`` (:ref:`userguide_neutronics_initialAndBC`,
   :ref:`albedoSP3FvPatchField <albedoSP3FvPatchField>`). Earlier versions
   applied the condition with the value :math:`\phi^*_P` of the boundary cell
@@ -322,5 +344,3 @@ Other changes
   had the default ``diffCoeffName``, which names no field, and stopped with a
   lookup error when the keyword was missing. The default is now ``Dalbedo``.
 
-* Adjoint with liquid fuel (:ref:`userguide_neutronics_limitations`). The
-  iterations diverged in earlier versions in the same way as in this version.

@@ -248,9 +248,9 @@ the importance :math:`\phi^\dagger_g` (fields ``adjointFluxStar<g>`` and
 For liquid fuel the adjoint precursor equation has the transport terms of the
 forward equation below with the face flux reversed (:math:`-\varphi`) and
 without the continuity correction, which makes its convection the adjoint of
-the corrected forward convection. With liquid fuel the iterations of the
-adjoint diverge in the only case tested
-(:ref:`userguide_neutronics_limitations`). :math:`C^\dagger_k` has the
+the corrected forward convection; it uses the scheme entry of the forward
+convection, ``div(phi_,precStar_)``, so that with ``Gauss upwind`` its matrix
+is the transpose of the forward one. :math:`C^\dagger_k` has the
 unit of :math:`\phi^\dagger`, 1/(m\ :sup:`2` s). The solver is meant for
 eigenvalue mode only.
 
@@ -361,8 +361,13 @@ time step of the run is one power iteration:
 2. the precursors (solid and liquid fuel) are computed from the steady
    precursor equations with :math:`F` from the previous step, which gives
    :math:`S_d`, and one sweep over the groups is made with these :math:`F`
-   and :math:`S_d`. The precursors are solved once per step; the adjoint
-   solves its precursors after the sweep only;
+   and :math:`S_d`, from the first group to the last, so that the
+   up-scattering terms are those of the previous step. The adjoint sweeps
+   from the last group to the first: its scattering matrix is transposed,
+   so that this order lags its up-scattering terms (the forward
+   down-scattering ones would make its iterations diverge). The precursors
+   are solved once per step; the adjoint solves its precursors after the
+   sweep only;
 3. :math:`k_\mathrm{eff} \leftarrow k_\mathrm{eff}\,P/P_t`, limited to the
    interval [0.1, 5] with a warning in the log;
 4. fluxes, ``powerDensity`` and ``secondaryPowerDensity`` scaled by

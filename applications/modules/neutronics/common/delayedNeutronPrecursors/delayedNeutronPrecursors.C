@@ -189,8 +189,12 @@ void Foam::neutronicsModels::delayedNeutronPrecursors::correctAdjoint
 
         forAll(prec_, precI)
         {
-            // Convection with -phi; the empty scheme name selects the
-            // fvSchemes entry div(-phi,<name of precStar>)
+            // Convection with -phi, with the scheme of the forward
+            // convection (entry div(phi_,precStar_)): with upwind, the
+            // matrix is the transpose of the forward one. Without the
+            // entry, the default divergence scheme (Gauss linear in the
+            // tutorials) makes the steady equation lose diagonal dominance
+            // and its iterative solve diverge (2D_MSFR)
             fvScalarMatrix precEq
             (
                 precursorTransportEqn
@@ -200,7 +204,7 @@ void Foam::neutronicsModels::delayedNeutronPrecursors::correctAdjoint
                     lambda[precI]*alpha,
                     chiDelayedFlux*lambda[precI],
                     -phi,
-                    word::null,
+                    "div(phi_,precStar_)",
                     tmp<volScalarField>(),
                     tmp<surfaceScalarField>(tdiffusivity())
                 )

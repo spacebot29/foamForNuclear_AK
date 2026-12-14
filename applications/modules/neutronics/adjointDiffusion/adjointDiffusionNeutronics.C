@@ -135,7 +135,15 @@ void Foam::solvers::adjointDiffusionNeutronics::solveGroups
 
     neutroResidual = 0.0;
 
-    forAll(flux_, energyI)
+    // Groups from the last (lowest energy) to the first: the transposed
+    // scattering matrix couples each group to the groups below it, so that
+    // this order uses the new fluxes in the down-scattering terms and lags
+    // only the up-scattering ones, as the forward solver does in the
+    // forward order. In the forward order the down-scattering terms would
+    // be lagged: with one inner iteration per call in eigenvalue mode, the
+    // fluxes then oscillate from call to call and keff does not converge
+    // (two-group infinite medium: keff between 0.1 and 5)
+    forAllReverse(flux_, energyI)
     {
         setAlbedoFields(energyI);
         updateScatteringSource(energyI, true);

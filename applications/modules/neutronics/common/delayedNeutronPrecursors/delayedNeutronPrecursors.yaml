@@ -13,8 +13,8 @@ description: |-
 
   Internal class, not selected by the user. The keywords it uses
   (``liquidFuel``, ``eigenvalueNeutronics``, ``precGroups``, the
-  ``fvSchemes`` entries ``div(phi_,precStar_)`` and
-  ``div(-phi,adjointPrecStar<k>)``) are listed on the solver pages
+  ``fvSchemes`` entry ``div(phi_,precStar_)``) are listed on the solver
+  pages
   :ref:`diffusionNeutronics <diffusionNeutronics>`,
   :ref:`SP3Neutronics <SP3Neutronics>`,
   :ref:`SNNeutronics <SNNeutronics>` and
@@ -64,7 +64,8 @@ formulation: |-
   where $A_D$ [1/m2/s] is the sum over the energy groups of the delayed
   neutron spectrum times the adjoint flux. The adjoint convection term,
   with the face flux $-\phi$ and no continuity correction, is the adjoint
-  of the corrected forward convection; it uses the ``fvSchemes`` entry
-  ``div(-phi,adjointPrecStar<k>)``.
+  of the corrected forward convection; it uses the ``fvSchemes`` entry of
+  the forward convection, ``div(phi_,precStar_)``, so that with
+  ``Gauss upwind`` its matrix is the transpose of the forward one.
 
 options: []

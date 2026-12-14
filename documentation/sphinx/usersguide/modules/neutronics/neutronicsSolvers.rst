@@ -121,8 +121,12 @@ eigenvalue mode.
   overwrites ``powerDensity`` and ``secondaryPowerDensity`` with values
   computed from the importance, which have no physical meaning: do not map
   them to other regions.
-* Liquid fuel: the iterations diverge in the only case tested
-  (:ref:`userguide_neutronics_limitations`).
+* Liquid fuel: the adjoint precursor convection uses the scheme entry of
+  the forward solvers, ``div(phi_,precStar_)``
+  (:ref:`userguide_neutronics_numerics`). In the eigenvalue stage of
+  ``2D_MSFR`` (150 iterations from one thermal-hydraulic state, solves to
+  :math:`10^{-10}`) :math:`k_\mathrm{eff}` is 0.973009102, against
+  0.973009105 from ``diffusionNeutronics`` on the same state.
 * No tutorial uses this solver.
 
 -------------------------------------------------------------------------------
