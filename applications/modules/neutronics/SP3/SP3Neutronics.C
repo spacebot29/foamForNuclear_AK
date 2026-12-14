@@ -285,7 +285,8 @@ Foam::solvers::SP3Neutronics::groupOperator(const label energyI) const
 
 bool Foam::solvers::SP3Neutronics::assembleAtSolve() const
 {
-    return eigenvalueNeutronics_ || zerothMomentAlbedo_;
+    return
+        spatialNeutronics::assembleAtSolve() || zerothMomentAlbedo_;
 }
 
 

@@ -245,6 +245,13 @@ from the analytical value by -24 pcm with ``Gauss linear corrected`` and by
 0.4 pcm with ``Gauss harmonic corrected``. Where the coefficient is uniform
 the two interpolations give the same face values.
 
+The non-orthogonal correction of a ``corrected`` Laplacian is explicit: it is
+computed from the flux when the operator is assembled. In transient mode the
+group operators are therefore assembled before each inner iteration on a
+non-orthogonal mesh, so that the correction follows the iterations (on an
+orthogonal mesh, where it is zero, once per time step). A fixed-source steady
+state reached in one time step thus includes the correction.
+
 In eigenvalue mode the equations have no time derivative: the ``ddtSchemes``
 entry is not used by the neutronics, and no old-time level of the fluxes and
 precursors is stored or written (no files ``fluxStar<g>_0``, ``prec<k>_0`` or

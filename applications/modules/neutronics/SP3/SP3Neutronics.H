@@ -210,7 +210,8 @@ class SP3Neutronics
         ) const override;
 
         //- Whether each zeroth-moment operator is assembled just before its
-        //  solve: in eigenvalue mode, and in transient mode when the zeroth
+        //  solve: in the cases of spatialNeutronics (eigenvalue mode,
+        //  non-orthogonal mesh), and in transient mode when the zeroth
         //  moments have albedoSP3 patches, so that their condition reads
         //  the second moment of the latest inner iteration
         virtual bool assembleAtSolve() const override;

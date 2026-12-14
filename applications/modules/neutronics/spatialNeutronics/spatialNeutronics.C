@@ -361,6 +361,8 @@ void Foam::solvers::spatialNeutronics::solveCorrection()
 
     beforeIterations();
 
+    updateMeshOrthogonality();
+
     assembleGroupMatrices();
 
     label neutroIter = 0;
@@ -488,6 +490,26 @@ Foam::solvers::spatialNeutronics::groupOperator(const label) const
     NotImplemented;
 
     return nullptr;
+}
+
+
+void Foam::solvers::spatialNeutronics::updateMeshOrthogonality()
+{
+    const surfaceVectorField& corr = mesh_.nonOrthCorrectionVectors();
+
+    scalar maxCorr = gMax(mag(corr.primitiveField())());
+
+    forAll(corr.boundaryField(), patchi)
+    {
+        const fvsPatchVectorField& pcorr = corr.boundaryField()[patchi];
+
+        if (pcorr.coupled() && pcorr.size())
+        {
+            maxCorr = max(maxCorr, max(mag(pcorr)));
+        }
+    }
+
+    nonOrthogonalMesh_ = (returnReduce(maxCorr, maxOp<scalar>()) > 1e-10);
 }
 
 

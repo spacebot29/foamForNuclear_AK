@@ -54,9 +54,11 @@ Description
       initial fluxes);
     - solver steps before the inner iterations (beforeIterations()) and,
       in transient mode, the group operators of the call
-      (assembleGroupMatrices()); in eigenvalue mode, and in SP3 when the
-      zeroth moments have albedoSP3 patches (assembleAtSolve()), each
-      group operator is assembled just before its solve;
+      (assembleGroupMatrices()); in eigenvalue mode, on a non-orthogonal
+      mesh (so that the explicit non-orthogonal correction of a corrected
+      Laplacian follows the inner iterations), and in SP3 when the zeroth
+      moments have albedoSP3 patches (assembleAtSolve()), each group
+      operator is assembled just before its solve;
     - inner iterations: group equations (solveGroups()) and precursors
       (updatePrecursors()), until the largest initial residual of the
       group solves is below neutronIterationResidual or
@@ -320,6 +322,15 @@ protected:
         //  (assembleAtSolve())
         PtrList<fvMatrix<scalar>> groupMatrices_;
 
+        //- Whether the mesh has non-orthogonal faces (non-zero
+        //  non-orthogonal correction vectors on internal or coupled
+        //  faces), set at every call (the mesh can move). The explicit
+        //  non-orthogonal correction of a corrected Laplacian is computed
+        //  from the flux at assembly, so that an operator kept over the
+        //  inner iterations would keep the correction of the flux at the
+        //  start of the call
+        bool nonOrthogonalMesh_ = false;
+
         //- neutronIterationResidual of fvSolution neutronTransport
         //  (default 1e-5), read at every call
         scalar neutronIterationResidual_;
@@ -520,11 +531,16 @@ protected:
 
             //- Whether each group operator is assembled just before its
             //  solve (groupOperatorForSolve()) instead of once per call:
-            //  in eigenvalue mode (one inner iteration per call)
+            //  in eigenvalue mode (one inner iteration per call) and on a
+            //  non-orthogonal mesh, where the explicit non-orthogonal
+            //  correction must follow the flux of the inner iterations
             virtual bool assembleAtSolve() const
             {
-                return eigenvalueNeutronics_;
+                return eigenvalueNeutronics_ || nonOrthogonalMesh_;
             }
+
+            //- Set nonOrthogonalMesh_ from the current mesh
+            void updateMeshOrthogonality();
 
             //- The operators of all groups in groupMatrices_, which the
             //  inner iterations reuse; nothing with assembleAtSolve() (see
