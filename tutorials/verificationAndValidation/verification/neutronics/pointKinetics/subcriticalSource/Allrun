@@ -1,0 +1,22 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: point kinetics with an external source, source step and
+# prompt jump
+#
+# A subcritical system (subcritical index 0.03, six delayed groups, Lambda
+# 1e-6 s) at equilibrium with its external source; the source is halved at
+# t = 0. Solved by the pointKinetics solver to t = 1 s with time steps of 0.01
+# to 0.000625 s (../runSteps, overlay/, caseSetup). check.py compares
+# P(0.05 s)/P(0), after the prompt drop, and P(1 s)/P(0) with the analytical
+# solution (../prke.py) and the observed order of the errors with 1.
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+steps="0.01 0.005 0.0025 0.00125 0.000625"
+
+nuclearData=nuclearData ../runSteps $steps || exit 1
+
+python3 check.py $steps
+
+#------------------------------------------------------------------------------

@@ -1,0 +1,6 @@
+#!/bin/bash
+# Run by ../runSteps in each run folder: external source on, subcritical
+# index 0.03 (the system is at equilibrium with the source S = zeta P(0))
+foamDictionary -entry externalSourceNeutronics -set true \
+    constant/neutroRegion/neutronicsProperties
+foamDictionary -entry subcriticalIndex -set 0.03 0.orig/uniform/reactorState

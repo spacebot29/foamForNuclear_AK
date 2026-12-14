@@ -3,8 +3,11 @@ Analytical solutions of the point-kinetics equations, as integrated by the
 pointKinetics solver (Lambda = promptGenerationTime, beta_k = Beta,
 lambda_k = lambda, P the fission power, C_k the precursor powers):
 
-    dP/dt   = (rho - beta)/Lambda P + sum_k lambda_k C_k
+    dP/dt   = (rho - zeta - beta)/Lambda P + sum_k lambda_k C_k + S/Lambda
     dC_k/dt = beta_k/Lambda P - lambda_k C_k
+
+with the subcritical index zeta and the source power S of the external
+source (both 0 without it).
 
 Standard library only.
 """
@@ -52,3 +55,22 @@ def step_response(rho, Lambda, beta, lam, t):
         sumA += A
         total += A*math.exp(w*t)
     return total, sumA
+
+
+def source_step_response(m, zeta, rho, Lambda, beta, lam, t):
+    """P(t)/P(0) of a subcritical system (index zeta) at equilibrium with the
+    source S = zeta P(0), after the source is multiplied by m and the
+    reactivity set to rho at t = 0: the Laplace transform gives
+        P(t)/P(0) = m zeta/(zeta - rho)
+                  + sum_j (Lambda + sum_k beta_k/(omega_j + lambda_k)
+                           + m zeta/omega_j)
+                          /(Lambda + sum_k beta_k lambda_k/(omega_j + lambda_k)^2)
+                    exp(omega_j t)
+    with omega_j the inhour roots for the reactivity rho - zeta (all
+    negative when rho < zeta)."""
+    total = m*zeta/(zeta - rho)
+    for w in inhour_roots(rho - zeta, Lambda, beta, lam):
+        A = ((Lambda + sum(b/(w + l) for b, l in zip(beta, lam)) + m*zeta/w)
+             / (Lambda + sum(b*l/(w + l)**2 for b, l in zip(beta, lam))))
+        total += A*math.exp(w*t)
+    return total

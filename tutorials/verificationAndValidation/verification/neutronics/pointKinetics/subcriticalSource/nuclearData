@@ -1,0 +1,37 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      nuclearData;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Point kinetics, six groups of the slab tutorial, no imposed reactivity.
+// nuFission and energyPerFission only enter the beam power (output).
+
+promptGenerationTime 1e-06;
+
+Beta   ( 7.2315e-05 0.000609661 0.000471181 0.00118907 0.000445487 9.58515e-05 );
+
+lambda ( 0.0125371 0.0300828 0.109879 0.325484 1.3036 9.51817 );
+
+nuFission           2.45;
+energyPerFission    32e-12;
+
+reactivityFeedback
+{
+    externalReactivity
+    {
+        type        timeProfileReactivity;
+        timeProfile
+        {
+            type    table;
+            table   table ( ( 0 0 ) );
+        }
+    }
+}
+
+// ************************************************************************* //
