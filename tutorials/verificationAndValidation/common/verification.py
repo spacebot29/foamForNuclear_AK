@@ -199,12 +199,19 @@ class Checks:
         self.rows.append((name, value, reference, tolerance, relative, ok))
         return ok
 
+    def add_minimum(self, name, value, minimum):
+        """Passes when value >= minimum (e.g. a count from a log)."""
+        ok = value >= minimum
+        self.rows.append((name, value, minimum, None, False, ok))
+        return ok
+
     def report(self):
         print(f'\n{self.title}\n')
         print(f'{"check":<48} {"value":>17} {"reference":>17} '
               f'{"tolerance":>11}  result')
         for name, value, reference, tolerance, relative, ok in self.rows:
-            tol = f'{tolerance:.1e}' + (' rel' if relative else '')
+            tol = ('minimum' if tolerance is None
+                   else f'{tolerance:.1e}' + (' rel' if relative else ''))
             print(f'{name:<48} {value:>17.12g} {reference:>17.12g} {tol:>11}  '
                   + ('passed' if ok else 'FAILED'))
         failed = sum(1 for r in self.rows if not r[-1])

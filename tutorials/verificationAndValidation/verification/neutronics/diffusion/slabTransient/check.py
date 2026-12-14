@@ -16,6 +16,11 @@ uniform/reactorState at 1 (start), 1.5 and 2. alpha: ln(P(2)/P(1.5))/0.5,
 against the largest root of the inhour equation (the other root, about
 -1.5e5 1/s, has decayed).
 
+With aitkenAcceleration true (run/aitken) the inner iterations are
+accelerated (Aitken extrapolation of the group integrals); a test run gave
+the result without it to 8e-10, so the tolerance is 1e-8, and the
+extrapolation must be applied at least once (checked from the log).
+
 A test run (deltaT 0.01 s) matched implicit Euler on these equations to
 2.6e-10 at every compared step. The tolerances were set before the runs from
 that model: at deltaT 0.000625 s errors +3.1e-7 (0.5 s), +6.2e-7 (1 s) and
@@ -80,5 +85,21 @@ for name, x, r, tol, tolR in [
                v.observed_order(e[-2], e[-1]), 1.0, 0.2)
     checks.add(f'{name} extrapolated with order 1',
                v.richardson(x[-2], x[-1], 1), r, tolR, relative=True)
+
+# Aitken acceleration of the inner iterations: the finest time step again,
+# with aitkenAcceleration true
+P0, P1, P2 = (v.read_scalar(f'run/aitken/{t}/uniform/reactorState', 'power')
+              for t in ('1', '1.5', '2'))
+with open('run/aitken/log.GeN-Foam') as f:
+    log = f.read()
+applied = log.count('Intra-step Aitken acceleration no')
+print(f'\nAitken: applied {applied} times, refused '
+      f'{log.count("Aitken not performed")} times')
+checks.add_minimum('Aitken acceleration applied (number of times)',
+                   applied, 1)
+checks.add('P(1 s)/P0 with Aitken, against the run without', P2/P0,
+           values[1][-1], 1e-8, relative=True)
+checks.add('alpha with Aitken, against the run without',
+           math.log(P2/P1)/0.5, values[2][-1], 1e-8, relative=True)
 
 sys.exit(checks.report())

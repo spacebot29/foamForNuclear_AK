@@ -11,6 +11,8 @@
 # equations exactly; check.py compares P at 0.5 and 1 s after the step and
 # the asymptotic inverse period alpha with the analytical solution
 # (../../pointKinetics/prke.py) and the observed order of the errors with 1.
+# run/aitken: the finest time step again with aitkenAcceleration true, whose
+# result must equal that of run/dt<finest>.
 # Exit status: the number of failed checks.
 #------------------------------------------------------------------------------
 cd "${0%/*}" || exit 1
@@ -56,9 +58,16 @@ cp nuclearData run/eigen/constant/neutroRegion/nuclearData
     runApplication GeN-Foam
 ) > run/eigen/log.Allrun 2>&1 || { echo "run/eigen: failed, see its log files"; exit 1; }
 
-for dt in $steps
+for dt in $steps aitken
 do
     case=run/dt$dt
+    aitken=false
+    if [ $dt = aitken ]
+    then
+        case=run/aitken
+        dt=${steps##* }
+        aitken=true
+    fi
     mkdir -p $case
     cp -r run/eigen/0 run/eigen/1 run/eigen/constant run/eigen/system $case/
     cp nuclearData.step $case/constant/neutroRegion/nuclearData
@@ -70,6 +79,8 @@ do
         foamDictionary -entry deltaT -set $dt system/controlDict
         foamDictionary -entry endTime -set 2 system/controlDict
         foamDictionary -entry writeInterval -set 0.5 system/controlDict
+        foamDictionary -entry neutronTransport/aitkenAcceleration \
+            -set $aitken system/neutroRegion/fvSolution
         runApplication GeN-Foam
     ) > $case/log.Allrun 2>&1 || { echo "$case: failed, see its log files"; exit 1; }
 done
