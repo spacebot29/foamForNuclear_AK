@@ -28,12 +28,30 @@ def read_scalar(path, keyword):
     return float(m[0])
 
 
-def read_group_list(path, keyword):
+def zone_text(path, zone):
+    """Text of the dictionary 'zone { ... }' that occurs once in the file
+    (a zone of a nuclearData with one state)."""
+    text = _text(path)
+    starts = [m.end() for m in
+              re.finditer(r'(?:^|\s)' + re.escape(zone) + r'\s*\{', text)]
+    if len(starts) != 1:
+        raise ValueError(f'{path}: {len(starts)} dictionaries {zone}, '
+                         'expected one')
+    depth, i = 1, starts[0]
+    while depth:
+        depth += {'{': 1, '}': -1}.get(text[i], 0)
+        i += 1
+    return text[starts[0]:i - 1]
+
+
+def read_group_list(path, keyword, zone=None):
     """List of an entry 'keyword nonuniform List<scalar> n (v1 ... vn);' that
-    occurs once in the file (a nuclearData with one zone and one state)."""
+    occurs once in the file, or in the dictionary of the zone if given (a
+    nuclearData with one state)."""
+    text = zone_text(path, zone) if zone else _text(path)
     m = re.findall(re.escape(keyword)
                    + r'\s+nonuniform\s+List<scalar>\s+(\d+)\s*\(([^)]*)\)',
-                   _text(path))
+                   text)
     if len(m) != 1:
         raise ValueError(f'{path}: {len(m)} entries {keyword}, expected one')
     values = [float(x) for x in m[0][1].split()]

@@ -1,0 +1,20 @@
+#!/bin/bash
+# Run by ../runCase in each run folder, with the number n of core cells (a
+# multiple of 12) as argument: n core cells and 5n/12 cells in each reflector
+# (0.09975 and 0.1 m for n = 12), and the interpolation of the diffusion
+# coefficient to the faces in the neutron-flux terms given by $scheme (linear
+# or harmonic), on the entry of these terms (the tutorial's default entry
+# does not reach them)
+n=$1
+nRefl=$((5*n/12))
+f=system/neutroRegion/blockMeshDict
+sed -i -e "s/reflector (1 1 150)/reflector (1 1 $nRefl)/" \
+       -e "s/core      (1 1 151)/core      (1 1 $n)/" $f
+if ! grep -q "core      (1 1 $n)" $f \
+|| [ "$(grep -c "reflector (1 1 $nRefl)" $f)" != 2 ]
+then
+    echo "the cell counts of blockMeshDict were not changed"
+    exit 1
+fi
+foamDictionary -entry 'laplacianSchemes/"laplacian\(.*,(fluxStar|adjointFluxStar).*\)"' \
+    -set "Gauss $scheme corrected" system/neutroRegion/fvSchemes

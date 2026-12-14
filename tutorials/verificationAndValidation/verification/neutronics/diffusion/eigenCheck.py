@@ -1,6 +1,6 @@
 """
-Checks shared by the one-group, one-zone eigenvalue cases of this folder,
-run by runCase on meshes each twice as fine as the one before.
+Checks shared by the one-group eigenvalue cases of this folder, run by
+runCase on meshes each twice as fine as the one before.
 
 Analytical solution, keff = nuSigmaEff/(sigmaRemoval + D B^2):
     slab        thickness L (dz), zero flux at both ends
@@ -11,9 +11,16 @@ Analytical solution, keff = nuSigmaEff/(sigmaRemoval + D B^2):
                 B = j01/R, flux ~ J0(j01 r/R)
     sphere      radius R, zero flux at R
                 B = pi/R, flux ~ sin(pi r/R)/(pi r/R)
-with the cross sections read from the nuclearData of the runs, L or R from
-their blockMeshDict and gamma from their 0/neutroRegion/defaultFlux (r is x
-on the sector meshes of the cylinder and the sphere).
+    reflectedSlab  core of thickness 2a (lCore) between reflectors of
+                thickness b (lRefl), zero flux outside, z = 0 at the centre:
+                Dc B tan(B a) = Dr kappa coth(kappa b), kappa^2 = Sr_r/Dr,
+                keff = nuSigmaEff_c/(sigmaRemoval_c + Dc B^2),
+                flux ~ cos(B z) in the core, cos(B a) sinh(kappa (a + b - |z|))
+                /sinh(kappa b) in the reflectors
+with the cross sections read from the nuclearData of the runs (zones core
+and reflector for the reflected slab), L, R, lCore and lRefl from their
+blockMeshDict and gamma from their 0/neutroRegion/defaultFlux (r is x on
+the sector meshes of the cylinder and the sphere).
 
 Flux shape error: volume-weighted RMS difference, at the cell centres, of the
 computed and analytical fluxes, each divided by its volume-weighted mean.
@@ -31,19 +38,22 @@ TIME = '1'
 
 
 def check(geometry, meshes, keffTol, shapeTol, shapeOrder=True,
-          extrapolatedTol=1e-8, iterationTol=1e-12, orderTol=0.2):
+          extrapolatedTol=1e-8, iterationTol=1e-12, orderTol=0.2, order=2,
+          runDir='run', title=None):
     """Prints the errors on each mesh and the checks; returns the number of
     failed checks. Tolerances on the finest mesh: keffTol (relative),
-    shapeTol; extrapolatedTol (relative) on keff extrapolated with order 2
-    from the two finest meshes; iterationTol on the keff change at the last
-    power iteration. The observed orders of the keff error and, if shapeOrder,
-    of the flux shape error must be within orderTol of 2."""
+    shapeTol; extrapolatedTol (relative) on keff extrapolated with the
+    expected order from the two finest meshes; iterationTol on the keff
+    change at the last power iteration. The observed orders of the keff error
+    and, if shapeOrder, of the flux shape error must be within orderTol of
+    the expected order. Runs in <runDir>/n<cells>."""
 
-    first = f'run/n{meshes[0]}'
+    first = f'{runDir}/n{meshes[0]}'
     nuclearData = f'{first}/constant/neutroRegion/nuclearData'
-    nuSigmaEff = v.read_group_list(nuclearData, 'nuSigmaEff')[0]
-    sigmaRemoval = v.read_group_list(nuclearData, 'sigmaRemoval')[0]
-    D = v.read_group_list(nuclearData, 'D')[0]
+    zone = 'core' if geometry == 'reflectedSlab' else None
+    nuSigmaEff = v.read_group_list(nuclearData, 'nuSigmaEff', zone)[0]
+    sigmaRemoval = v.read_group_list(nuclearData, 'sigmaRemoval', zone)[0]
+    D = v.read_group_list(nuclearData, 'D', zone)[0]
     blockMeshDict = f'{first}/system/neutroRegion/blockMeshDict'
 
     if geometry == 'slab':
@@ -69,6 +79,21 @@ def check(geometry, meshes, keffTol, shapeTol, shapeOrder=True,
         B = math.pi/size
         axis = 0
         shape = lambda r: math.sin(B*r)/(B*r)  # noqa: E731
+    elif geometry == 'reflectedSlab':
+        a = v.read_scalar(blockMeshDict, 'lCore')/2
+        b = v.read_scalar(blockMeshDict, 'lRefl')
+        size = 2*(a + b)
+        Dr = v.read_group_list(nuclearData, 'D', 'reflector')[0]
+        kappa = math.sqrt(
+            v.read_group_list(nuclearData, 'sigmaRemoval', 'reflector')[0]/Dr)
+        # Root of D B tan(B a) - Dr kappa coth(kappa b) in (0, pi/(2a))
+        B = v.bisect(lambda x: D*x*math.tan(x*a)
+                     - Dr*kappa/math.tanh(kappa*b),
+                     1e-9/a, (1 - 1e-12)*math.pi/(2*a))
+        axis = 2
+        C = math.cos(B*a)/math.sinh(kappa*b)
+        shape = lambda z: (math.cos(B*z) if abs(z) <= a  # noqa: E731
+                           else C*math.sinh(kappa*(a + b - abs(z))))
     else:
         raise ValueError(f'unknown geometry {geometry}')
 
@@ -80,7 +105,7 @@ def check(geometry, meshes, keffTol, shapeTol, shapeOrder=True,
 
     keffs, kErr, fErr, iterChange = [], [], [], []
     for i, n in enumerate(meshes):
-        case = f'run/n{n}'
+        case = f'{runDir}/n{n}'
         keff = v.read_keff(case, TIME)
         history = v.keff_history(f'{case}/log.GeN-Foam')
         flux = v.read_field(f'{case}/{TIME}/neutroRegion/flux0')
@@ -97,20 +122,22 @@ def check(geometry, meshes, keffTol, shapeTol, shapeOrder=True,
         print(f'{n:>6} {keff:>18.15f} {kErr[i]:>12.4e} {kOrder:>6.3f} '
               f'{fErr[i]:>11.4e} {fOrder:>6.3f} {iterChange[i]:>17.3e}')
 
-    title = {'slab': 'Bare slab', 'albedoSlab': 'Slab with albedoSP3',
-             'cylinder': 'Bare cylinder', 'sphere': 'Bare sphere'}[geometry]
+    title = title or {'slab': 'Bare slab',
+                      'albedoSlab': 'Slab with albedoSP3',
+                      'cylinder': 'Bare cylinder',
+                      'sphere': 'Bare sphere'}[geometry]
     checks = v.Checks(f'{title}, one-group diffusion eigenvalue')
     nf = meshes[-1]
     checks.add(f'keff on {nf} cells', keffs[-1], kRef, keffTol, relative=True)
     checks.add('observed order of the keff error',
-               v.observed_order(kErr[-2], kErr[-1]), 2.0, orderTol)
-    checks.add('keff extrapolated with order 2',
-               v.richardson(keffs[-2], keffs[-1], 2), kRef, extrapolatedTol,
-               relative=True)
+               v.observed_order(kErr[-2], kErr[-1]), order, orderTol)
+    checks.add(f'keff extrapolated with order {order}',
+               v.richardson(keffs[-2], keffs[-1], order), kRef,
+               extrapolatedTol, relative=True)
     checks.add(f'flux shape error on {nf} cells', fErr[-1], 0.0, shapeTol)
     if shapeOrder:
         checks.add('observed order of the flux shape error',
-                   v.observed_order(fErr[-2], fErr[-1]), 2.0, orderTol)
+                   v.observed_order(fErr[-2], fErr[-1]), order, orderTol)
     checks.add('largest keff change at the last power iteration',
                max(iterChange), 0.0, iterationTol)
 
