@@ -42,15 +42,18 @@ def inhour_roots(rho, Lambda, beta, lam):
     return roots
 
 
-def step_response(rho, Lambda, beta, lam, t):
-    """P(t)/P(0) after a reactivity step rho at t = 0 from equilibrium
-    precursors: sum_j A_j exp(omega_j t), with the residues of the Laplace
-    transform A_j = (Lambda + sum_k beta_k/(omega_j + lambda_k))
+def step_response(rho, Lambda, beta, lam, t, gamma=1.0):
+    """P(t)/P(0) after a reactivity step rho at t = 0, with the precursors at
+    gamma times their equilibrium with P(0), C_k(0) = gamma beta_k P(0)
+    /(lambda_k Lambda) (gamma = 1: equilibrium; a step of the fission cross
+    section by 1/(1 - rho) leaves them at gamma = 1 - rho of the new
+    equilibrium): sum_j A_j exp(omega_j t), with the residues of the Laplace
+    transform A_j = (Lambda + gamma sum_k beta_k/(omega_j + lambda_k))
     /(Lambda + sum_k beta_k lambda_k/(omega_j + lambda_k)^2). Returns the
     value and the sum of the A_j (1 by construction)."""
     total, sumA = 0.0, 0.0
     for w in inhour_roots(rho, Lambda, beta, lam):
-        A = ((Lambda + sum(b/(w + l) for b, l in zip(beta, lam)))
+        A = ((Lambda + gamma*sum(b/(w + l) for b, l in zip(beta, lam)))
              / (Lambda + sum(b*l/(w + l)**2 for b, l in zip(beta, lam))))
         sumA += A
         total += A*math.exp(w*t)
