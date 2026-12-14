@@ -1,15 +1,19 @@
 """
-Checks shared by the bare-reactor cases of this folder: one group, one zone,
-zero flux on the outer boundary, run by runBare on meshes each twice as fine
-as the one before.
+Checks shared by the one-group, one-zone eigenvalue cases of this folder,
+run by runCase on meshes each twice as fine as the one before.
 
 Analytical solution, keff = nuSigmaEff/(sigmaRemoval + D B^2):
-    slab      thickness L (dz)  B = pi/L     flux ~ sin(pi z/L)
-    cylinder  radius R          B = j01/R    flux ~ J0(j01 r/R)
-    sphere    radius R          B = pi/R     flux ~ sin(pi r/R)/(pi r/R)
-with the cross sections read from the nuclearData of the runs and L or R
-from their blockMeshDict (r is x on the sector meshes of the cylinder and
-the sphere).
+    slab        thickness L (dz), zero flux at both ends
+                B = pi/L, flux ~ sin(pi z/L)
+    albedoSlab  thickness L, -D dflux/dn = gamma flux at both ends
+                tan(B L/2) = gamma/(D B), flux ~ cos(B (z - L/2))
+    cylinder    radius R, zero flux at R
+                B = j01/R, flux ~ J0(j01 r/R)
+    sphere      radius R, zero flux at R
+                B = pi/R, flux ~ sin(pi r/R)/(pi r/R)
+with the cross sections read from the nuclearData of the runs, L or R from
+their blockMeshDict and gamma from their 0/neutroRegion/defaultFlux (r is x
+on the sector meshes of the cylinder and the sphere).
 
 Flux shape error: volume-weighted RMS difference, at the cell centres, of the
 computed and analytical fluxes, each divided by its volume-weighted mean.
@@ -47,6 +51,14 @@ def check(geometry, meshes, keffTol, shapeTol, shapeOrder=True,
         B = math.pi/size
         axis = 2
         shape = lambda r: math.sin(B*r)  # noqa: E731
+    elif geometry == 'albedoSlab':
+        size = v.read_scalar(blockMeshDict, 'dz')
+        gamma = v.read_scalar(f'{first}/0/neutroRegion/defaultFlux', 'gamma')
+        # Root of tan(B L/2) - gamma/(D B) in (0, pi/L), by bisection
+        B = v.bisect(lambda b: math.tan(b*size/2) - gamma/(D*b),
+                     1e-9/size, (1 - 1e-12)*math.pi/size)
+        axis = 2
+        shape = lambda r: math.cos(B*(r - size/2))  # noqa: E731
     elif geometry == 'cylinder':
         size = v.read_scalar(blockMeshDict, 'R')
         B = v.J0_FIRST_ZERO/size
@@ -85,7 +97,9 @@ def check(geometry, meshes, keffTol, shapeTol, shapeOrder=True,
         print(f'{n:>6} {keff:>18.15f} {kErr[i]:>12.4e} {kOrder:>6.3f} '
               f'{fErr[i]:>11.4e} {fOrder:>6.3f} {iterChange[i]:>17.3e}')
 
-    checks = v.Checks(f'Bare {geometry}, one-group diffusion eigenvalue')
+    title = {'slab': 'Bare slab', 'albedoSlab': 'Slab with albedoSP3',
+             'cylinder': 'Bare cylinder', 'sphere': 'Bare sphere'}[geometry]
+    checks = v.Checks(f'{title}, one-group diffusion eigenvalue')
     nf = meshes[-1]
     checks.add(f'keff on {nf} cells', keffs[-1], kRef, keffTol, relative=True)
     checks.add('observed order of the keff error',

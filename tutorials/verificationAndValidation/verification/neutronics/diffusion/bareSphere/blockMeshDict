@@ -1,9 +1,4 @@
 /*--------------------------------*- C++ -*----------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     | Website:  https://openfoam.org
-    \\  /    A nd           |
-     \\/     M anipulation  |
 \*---------------------------------------------------------------------------*/
 FoamFile
 {
@@ -15,7 +10,7 @@ FoamFile
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 // Sector of a sphere of radius R: a pyramid with its apex at the centre, 5 by
-// 5 degrees around the x axis, NCELLS cells along x (replaced by runBare) and
+// 5 degrees around the x axis, NCELLS cells along x (replaced by runCase) and
 // one cell across. The faces x = constant are planes, so that face areas grow
 // as x^2 and cell volumes as x^3, as in the one-dimensional sphere, and the
 // cell centres lie on the x axis. Zero gradient on the sides is exact for a

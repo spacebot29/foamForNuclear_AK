@@ -1,9 +1,4 @@
 /*--------------------------------*- C++ -*----------------------------------*\
-  =========                 |
-  \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox
-   \\    /   O peration     | Website:  https://openfoam.org
-    \\  /    A nd           |
-     \\/     M anipulation  |
 \*---------------------------------------------------------------------------*/
 FoamFile
 {
@@ -15,7 +10,7 @@ FoamFile
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 // Sector of an infinite cylinder of radius R: 5 degrees around the z axis,
-// NCELLS cells along x (replaced by runBare), one cell across and along z.
+// NCELLS cells along x (replaced by runCase), one cell across and along z.
 // The faces x = constant are planes, so that face areas grow as x and cell
 // volumes as x^2, as in the one-dimensional cylinder, and the cell centres
 // lie on the x axis. Zero gradient on the sides is exact for a radial flux.

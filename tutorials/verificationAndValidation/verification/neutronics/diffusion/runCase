@@ -1,15 +1,19 @@
 #!/bin/bash
 #------------------------------------------------------------------------------
-# Runs a bare-reactor case of this folder on a sequence of meshes.
+# Runs a case of this folder on a sequence of meshes.
 # Called by the Allrun of a case, from the case folder:
-#     ../runBare <cells> ...
+#     ../runCase <cells> ...
 # Each mesh runs in run/n<cells>, a copy of the slab tutorial
 # guidedCases/1_reactorSlab_1D_1Gr_neutronicDiffusion (one group, one zone,
-# zero flux on patch top, zero gradient on patch walls) with 500 power
-# iterations, results written with 16 digits and the flux solves converged
-# to round-off. Mesh: the blockMeshDict of the case folder with NCELLS
-# replaced by <cells>, or without one the slab of the tutorial with <cells>
-# cells along it. Output of each run in run/n<cells>/log.*
+# zero flux on patches top and bottom, zero gradient on patch walls) with
+# 500 power iterations, results written with 16 digits and the flux solves
+# converged to round-off. From the case folder, if present:
+#   blockMeshDict  the mesh, with NCELLS replaced by <cells> (without it, the
+#                  slab of the tutorial with <cells> cells along it);
+#   overlay/       files copied over the tutorial's (e.g. nuclearData);
+#   caseSetup      script run in each run folder before the run, with
+#                  <cells> as argument (e.g. other boundary conditions).
+# Output of each run in run/n<cells>/log.*
 #------------------------------------------------------------------------------
 
 . $WM_PROJECT_DIR/bin/tools/RunFunctions
@@ -35,7 +39,18 @@ do
             grep -q "zone0 (1 1 $n)" $blockMeshDict
         fi
 
+        if [ -d overlay ]
+        then
+            cp -r overlay/. $case/
+        fi
+
+        setup=$PWD/caseSetup
         cd $case
+
+        if [ -x "$setup" ]
+        then
+            "$setup" $n
+        fi
 
         # 500 power iterations (one per time step), results with 16 digits
         foamDictionary -entry adjustTimeStep -set false system/controlDict

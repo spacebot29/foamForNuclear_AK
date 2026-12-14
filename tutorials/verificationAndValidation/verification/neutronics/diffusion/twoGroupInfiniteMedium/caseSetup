@@ -1,0 +1,5 @@
+#!/bin/bash
+# Run by ../runCase in each run folder: zero gradient on both ends of the
+# slab (patches top and bottom), so that the medium is infinite
+foamDictionary -entry 'boundaryField/"(top|bottom)"' -set \
+    '{ type zeroGradient; }' 0.orig/neutroRegion/defaultFlux

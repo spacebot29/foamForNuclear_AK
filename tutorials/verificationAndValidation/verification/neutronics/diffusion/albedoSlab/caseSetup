@@ -1,0 +1,8 @@
+#!/bin/bash
+# Run by ../runCase in each run folder: albedoSP3 with gamma 0.5 on both
+# ends of the slab (patches top and bottom) instead of zero flux
+foamDictionary -entry 'boundaryField/"(top|bottom)"' -set \
+    '{ type albedoSP3; gamma 0.5; diffCoeffName Dalbedo;
+       fluxStarAlbedo fluxStarAlbedo; forSecondMoment false;
+       value uniform 1; }' \
+    0.orig/neutroRegion/defaultFlux

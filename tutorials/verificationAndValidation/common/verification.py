@@ -106,6 +106,35 @@ def shape_error(values, reference, weights):
                          for v, r, x in zip(values, reference, weights))/w)
 
 
+def bisect(f, a, b, tol=1e-15):
+    """Root of f in [a, b], where f changes sign, by bisection."""
+    fa = f(a)
+    if fa*f(b) > 0:
+        raise ValueError('bisect: f does not change sign in the interval')
+    while b - a > tol*max(1.0, abs(a)):
+        m = 0.5*(a + b)
+        fm = f(m)
+        if fa*fm <= 0:
+            b = m
+        else:
+            a, fa = m, fm
+    return 0.5*(a + b)
+
+
+def read_matrix(path, keyword):
+    """Matrix of an entry 'keyword n m ( ( a b ... ) ... );' that occurs once
+    in the file, as a list of rows."""
+    m = re.findall(re.escape(keyword) + r'\s+(\d+)\s+(\d+)\s*\(((?:\s*\([^)]*\))*)\s*\)',
+                   _text(path))
+    if len(m) != 1:
+        raise ValueError(f'{path}: {len(m)} entries {keyword}, expected one')
+    rows = [[float(x) for x in r.split()]
+            for r in re.findall(r'\(([^()]*)\)', m[0][2])]
+    if len(rows) != int(m[0][0]) or any(len(r) != int(m[0][1]) for r in rows):
+        raise ValueError(f'{path}: {keyword} is not {m[0][0]} x {m[0][1]}')
+    return rows
+
+
 # * * * * * * * * * * * * * * Special functions  * * * * * * * * * * * * * * #
 
 # First zero of the Bessel function J0

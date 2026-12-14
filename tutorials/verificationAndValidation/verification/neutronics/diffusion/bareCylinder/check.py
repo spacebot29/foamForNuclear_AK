@@ -1,5 +1,5 @@
 """
-Checks of the bare-cylinder case (run by Allrun): see ../bareCheck.py.
+Checks of the bare-cylinder case (run by Allrun): see ../eigenCheck.py.
 
 Usage: python3 check.py <cells> ... (the meshes of run/n<cells>, coarse to
 fine, each twice as fine as the one before)
@@ -13,8 +13,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import bareCheck  # noqa: E402
+import eigenCheck  # noqa: E402
 
 meshes = [int(n) for n in sys.argv[1:]] or [10, 20, 40, 80, 160]
 
-sys.exit(bareCheck.check('cylinder', meshes, keffTol=5e-7, shapeTol=2e-5))
+sys.exit(eigenCheck.check('cylinder', meshes, keffTol=5e-7, shapeTol=2e-5))
