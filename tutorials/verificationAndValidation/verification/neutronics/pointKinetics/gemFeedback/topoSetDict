@@ -1,0 +1,33 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      topoSetDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Face zone coreCut: the 25 faces of the fluid mesh at z = 0.48 m, across the
+// whole flow (the flux through it is the inlet flow)
+
+actions
+(
+    {
+        name    cutFaces;
+        type    faceSet;
+        action  new;
+        source  boxToFace;
+        box     (-1 -1 0.47) (2 2 0.49);
+    }
+    {
+        name    coreCut;
+        type    faceZoneSet;
+        action  new;
+        source  setToFaceZone;
+        faceSet cutFaces;
+    }
+);
+
+// ************************************************************************* //

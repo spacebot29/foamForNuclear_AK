@@ -1,0 +1,17 @@
+    // GEM term of reactorCases/2D_FFTF (map of reactivity against sodium level)
+    // on the face zone coreCut of the fluid region (topoSetDict)
+    GEM
+    {
+        type            GEMFeedback;
+        reactivityMap
+        (
+            ( 0.2046 0e-5 ) ( 0.1024 0e-5 ) ( 0.0046 0e-5 ) ( 0 0e-5 )
+            ( -0.0954 -1e-5 ) ( -0.1954 -5e-5 ) ( -0.2954 -20e-5 )
+            ( -0.3954 -45e-5 ) ( -0.4943 -76e-5 ) ( -0.5954 -120e-5 )
+            ( -0.6954 -170e-5 ) ( -0.7954 -230e-5 ) ( -0.8954 -285e-5 )
+            ( -0.9954 -340e-5 ) ( -2.216 -467e-5 )
+        );
+        sodiumLevelRef  2.216;
+        flowFaceZone    coreCut;
+        fluidRegion     fluidRegion;
+    }
