@@ -1,0 +1,46 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      nuclearData;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Liquid-fuel point kinetics: kinetic data of the tutorial
+// reactorCases/1D_MSR_pointKinetics (eight groups), flux 1 in the core and 0
+// outside, no reactivity terms. The precursor equilibrium is reached by a
+// march of 400 backward Euler pseudo-time steps of 10 s per group.
+
+promptGenerationTime 1.26e-6;
+
+Beta   ( 2.114580e-04 4.231390e-04 3.737000e-04 5.789020e-04
+         8.929690e-04 1.426090e-04 1.926010e-04 3.738980e-05 );
+
+lambda ( 1.246670e-02 2.829170e-02 4.252440e-02 1.330420e-01
+         2.924670e-01 6.664880e-01 1.634780e+00 3.099610e+00 );
+
+initialOneGroupFluxByZone
+{
+    core    1.0;
+}
+
+pseudoTimeSteps     400;
+pseudoTimeStepSize  10;
+
+reactivityFeedback
+{
+    externalReactivity
+    {
+        type        timeProfileReactivity;
+        timeProfile
+        {
+            type    table;
+            table   table ( ( 0 0 ) );
+        }
+    }
+}
+
+// ************************************************************************* //
