@@ -35,8 +35,12 @@ dictionaries=$tutorial/dictionaries
     cp ../../$dictionaries/steadyState/regionsDict system/
     GeN-Foam -initializeMappedFields > log.initialize 2>&1
     GeN-Foam > log.GeN-Foam 2>&1
-) > run/log.steadyState 2>&1 || { echo "run/steadyState: failed, see its log files"; exit 1; }
-
+) > run/log.steadyState 2>&1
+# Status tested apart: set -e is ignored in a command of a || list
+if [ $? -ne 0 ]
+then
+    echo "run/steadyState: failed, see its log files"; exit 1;
+fi
 cp -r run/steadyState run/transient
 rm -f run/transient/log.*
 (
@@ -88,8 +92,12 @@ PYEOF
            writeControl timeStep; log false; }"
     GeN-Foam -initializeMappedFields > log.initialize 2>&1
     GeN-Foam > log.GeN-Foam 2>&1
-) > run/log.transient 2>&1 || { echo "run/transient: failed, see its log files"; exit 1; }
-
+) > run/log.transient 2>&1
+# Status tested apart: set -e is ignored in a command of a || list
+if [ $? -ne 0 ]
+then
+    echo "run/transient: failed, see its log files"; exit 1;
+fi
 python3 check.py
 
 #------------------------------------------------------------------------------

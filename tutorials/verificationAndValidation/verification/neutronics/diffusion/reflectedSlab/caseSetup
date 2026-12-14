@@ -1,4 +1,5 @@
 #!/bin/bash
+set -e
 # Run by ../runCase in each run folder, with the number n of core cells (a
 # multiple of 12) as argument: n core cells and 5n/12 cells in each reflector
 # (0.09975 and 0.1 m for n = 12), and the interpolation of the diffusion

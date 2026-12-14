@@ -60,7 +60,12 @@ do
         restore0Dir
         runApplication blockMesh -region neutroRegion
         runApplication GeN-Foam
-    ) > $case/log.Allrun 2>&1 || { echo "$case: failed, see its log files"; exit 1; }
+    ) > $case/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$case: failed, see its log files"; exit 1;
+    fi
 done
 
 python3 check.py $quadratures

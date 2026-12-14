@@ -33,15 +33,20 @@ run_one()    # folder, core cells, pseudo-time steps
         restore0Dir
         runApplication blockMesh -region neutroRegion
         runApplication GeN-Foam
-    ) > $1/log.Allrun 2>&1 || { echo "$1: failed, see its log files"; exit 1; }
+    ) > $1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
 }
 
 rm -rf run
 for n in $meshes
 do
-    run_one run/n$n $n 400 || exit 1
+    run_one run/n$n $n 400
 done
-run_one run/direct$finest $finest 0 || exit 1
+run_one run/direct$finest $finest 0
 
 python3 check.py $meshes
 
