@@ -1,0 +1,36 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Cube of 1 m (2 x 2 x 2 cells, cell zone zone0), all faces in patch walls.
+// The same mesh for the neutronics and the solid region.
+
+vertices
+(
+    (0 0 0) (1 0 0) (1 1 0) (0 1 0)
+    (0 0 1) (1 0 1) (1 1 1) (0 1 1)
+);
+
+blocks
+(
+    hex (0 1 2 3 4 5 6 7) zone0 (2 2 2) simpleGrading (1 1 1)
+);
+
+boundary
+(
+);
+
+defaultPatch
+{
+    name walls;
+    type patch;
+}
+
+// ************************************************************************* //

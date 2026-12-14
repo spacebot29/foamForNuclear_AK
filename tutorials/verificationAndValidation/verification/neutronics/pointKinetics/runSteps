@@ -8,8 +8,10 @@
 # the pointKinetics solver in transient mode, the nuclearData file of the case
 # folder, a fixed deltaT, endTime (default 1 s), and the results written at
 # endTime with 16 digits. The tutorial's 0/uniform/reactorState gives the
-# initial power; the precursors start at equilibrium. Output of each run in
-# <runDir>/dt<deltaT>/log.*
+# initial power; the precursors start at equilibrium. From the case folder,
+# if present: overlay/ (files copied over the tutorial's) and caseSetup
+# (script run in each run folder before the run, with deltaT as argument).
+# Output of each run in <runDir>/dt<deltaT>/log.*
 #------------------------------------------------------------------------------
 
 . $WM_PROJECT_DIR/bin/tools/RunFunctions
@@ -28,8 +30,13 @@ do
     mkdir -p $case
     cp -r $tutorial/0.orig $tutorial/constant $tutorial/system $case/
     cp $nuclearData $case/constant/neutroRegion/nuclearData
+    if [ -d overlay ]
+    then
+        cp -r overlay/. $case/
+    fi
     (
         set -e
+        setup=$PWD/caseSetup
         cd $case
         foamDictionary -entry regionSolvers/Level_0/neutroRegion \
             -set pointKinetics system/regionsDict
@@ -41,6 +48,11 @@ do
         foamDictionary -entry writeControl -set runTime system/controlDict
         foamDictionary -entry writeInterval -set $endTime system/controlDict
         foamDictionary -entry writePrecision -set 16 system/controlDict
+
+        if [ -x "$setup" ]
+        then
+            "$setup" $dt
+        fi
 
         restore0Dir
         runApplication blockMesh -region neutroRegion

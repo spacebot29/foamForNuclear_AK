@@ -1,0 +1,42 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      nuclearData;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Point kinetics, one delayed group (total beta and lambda of the six groups
+// of the slab tutorial). Reactivity step at t = 0 to beta + 0.01 (1000 pcm
+// above prompt critical), and the temperature feedback -1 pcm/K on the solid
+// temperature mapped from solidRegion.
+
+promptGenerationTime 1e-06;
+
+Beta   ( 0.0028835655 );
+
+lambda ( 0.084001855 );
+
+reactivityFeedback
+{
+    externalReactivity
+    {
+        type        timeProfileReactivity;
+        timeProfile
+        {
+            type    table;
+            table   table ( ( 0 0.0128835655 ) );
+        }
+    }
+    TSolid
+    {
+        type        linearFieldFeedback;
+        field       TSolid;
+        coefficient -1e-05;
+    }
+}
+
+// ************************************************************************* //

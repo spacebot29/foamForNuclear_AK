@@ -1,0 +1,5 @@
+#!/bin/bash
+# Run by ../runSteps in each run folder: the solid region (mesh and
+# removeBaffles entry)
+foamDictionary -entry removeBaffles/solidRegion -set false system/controlDict
+blockMesh -region solidRegion > log.blockMesh.solidRegion 2>&1
