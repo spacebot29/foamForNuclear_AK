@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: Diffusion with adjusted discontinuity factors reaching the integral
+# flux targets of core and reflector.
 # Regression case slabDiffAdj: tutorial guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion, edited by setup, run with "./Allrun";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion

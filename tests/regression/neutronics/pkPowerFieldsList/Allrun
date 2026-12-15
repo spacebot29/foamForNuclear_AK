@@ -1,4 +1,5 @@
 #!/bin/bash
+# Purpose: Point kinetics scaling a list of power fields of the coupled stage.
 # Regression case pkPowerFieldsList: tutorial featureCases/2D_onePhaseAndPointKineticsCoupling, edited by setup, run with "./Allrun_harness";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=featureCases/2D_onePhaseAndPointKineticsCoupling

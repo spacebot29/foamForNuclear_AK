@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: Diffusion step of 0.9 beta with the tutorial settings (inner
+# residual 1e-6, 50 iterations).
 # Regression case slabDiffStep09: tutorial guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion, edited by setup, run with "./Allrun_harness";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion

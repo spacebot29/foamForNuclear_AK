@@ -1,4 +1,5 @@
 #!/bin/bash
+# Purpose: Prompt point kinetics: no delayed groups.
 # Regression case pkPrompt: tutorial featureCases/2D_onePhaseAndPointKineticsCoupling, edited by setup, run with "./Allrun_harness";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=featureCases/2D_onePhaseAndPointKineticsCoupling

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: 2D_MSFR liquid-fuel transient (inner residual 1e-10) in which the
+# intra-step Aitken extrapolation acts.
 # Regression case msfrAitkenShort: tutorial reactorCases/2D_MSFR, edited by setup, run with "./Allrun";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=reactorCases/2D_MSFR

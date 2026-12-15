@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: Diffusion transient with the predictors in a coupling loop of 6
+# calls per step.
 # Regression case slabDiffPredPicard: tutorial guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion, edited by setup, run with "./Allrun_harness";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion

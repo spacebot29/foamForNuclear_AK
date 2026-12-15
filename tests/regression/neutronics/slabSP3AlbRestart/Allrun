@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: SP3 eigenvalue with albedoSP3 on both moments, restarted from a
+# written time.
 # Regression case slabSP3AlbRestart: tutorial guidedCases/1_reactorSlab_1D_1Gr_neutronicDiffusion, edited by setup, run with "./Allrun_harness";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=guidedCases/1_reactorSlab_1D_1Gr_neutronicDiffusion

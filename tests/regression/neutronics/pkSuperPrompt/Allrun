@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: Negative: the run stops (exit status 1) with "the implicit Euler
+# step of the point-kinetics equations is too long for the state"
 # Regression case pkSuperPrompt: tutorial featureCases/2D_onePhaseAndPointKineticsCoupling, edited by setup, run with "./Allrun_harness";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=featureCases/2D_onePhaseAndPointKineticsCoupling

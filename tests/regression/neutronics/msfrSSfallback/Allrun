@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: 2D_MSFR liquid-fuel steady state with no fluid region found:
+# precursor face flux built from U and alpha.
 # Regression case msfrSSfallback: tutorial reactorCases/2D_MSFR, edited by setup, run with "./Allrun";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=reactorCases/2D_MSFR

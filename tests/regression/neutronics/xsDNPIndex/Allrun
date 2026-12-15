@@ -1,4 +1,7 @@
 #!/bin/bash
+# Purpose: Negative: the run stops (exit status 1) with "doNotParametrize lists
+# the group 1, outside the energy groups 0 to 0 (energyGroups 1 in
+# nuclearData)"
 # Regression case xsDNPIndex: tutorial guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion, edited by setup, run with "./Allrun_harness";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion

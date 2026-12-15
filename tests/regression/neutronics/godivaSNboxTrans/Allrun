@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: SN transient: the Godiva box (P0, low memory, 8 directions), then 5
+# transient steps converged in each call.
 # Regression case godivaSNboxTrans: tutorial reactorCases/Godiva_SN, edited by setup, run with "./Allrun_harness";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=reactorCases/Godiva_SN

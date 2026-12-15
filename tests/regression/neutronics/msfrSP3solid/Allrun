@@ -1,4 +1,5 @@
 #!/bin/bash
+# Purpose: 2D_MSFR with SP3 and solid fuel: eigenvalue and transient.
 # Regression case msfrSP3solid: tutorial reactorCases/2D_MSFR, edited by setup, run with "./Allrun";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=reactorCases/2D_MSFR

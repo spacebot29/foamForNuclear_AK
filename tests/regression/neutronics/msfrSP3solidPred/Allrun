@@ -1,4 +1,5 @@
 #!/bin/bash
+# Purpose: msfrSP3solid with the SP3 predictors, 10 transient steps of 1 ms.
 # Regression case msfrSP3solidPred: tutorial reactorCases/2D_MSFR, edited by setup, run with "./Allrun";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=reactorCases/2D_MSFR

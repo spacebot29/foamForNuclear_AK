@@ -1,4 +1,5 @@
 #!/bin/bash
+# Purpose: Subcritical point kinetics with externalSourceMode powerMonitoring.
 # Regression case pkPowerMonitoring: tutorial featureCases/2D_onePhaseAndSubcriticalPointKineticsCoupling, edited by setup, run with "./Allrun_rampReactivity";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=featureCases/2D_onePhaseAndSubcriticalPointKineticsCoupling

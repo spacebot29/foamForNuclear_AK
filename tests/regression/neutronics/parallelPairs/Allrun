@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: Serial against parallel runs: compares the references of the pairs
+# listed in pairs.
 # Serial against parallel: for each pair of the file pairs, the quantities
 # stored in the references of a serial run and of the same run on several
 # processors (keff, power, totalPower, reactivity; not the numbers of inner

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: Point kinetics with precursor files for 8 groups and 6 delayed
+# groups in nuclearData (warning, extra fields kept).
 # Regression case pkPrec8: tutorial featureCases/2D_onePhaseAndPointKineticsCoupling, edited by setup, run with "./Allrun_harness";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=featureCases/2D_onePhaseAndPointKineticsCoupling

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: Overlapping cell zones in nuclearData: the overlap listed before
+# core.
 # Regression case ovlBefore: tutorial guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion, edited by setup, run with "./Allrun_harness";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion

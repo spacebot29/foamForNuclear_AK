@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: 2D_FFTF transient with the gas expansion module level in the sloped
+# intervals of its reactivity map.
 # Regression case fftfGEM: tutorial reactorCases/2D_FFTF, edited by setup, run with "./Allrun_parallel";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=reactorCases/2D_FFTF

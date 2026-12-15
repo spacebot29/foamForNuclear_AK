@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: Fixed-source diffusion (2D_externalSourceDiffusion) with cross
+# sections parametrized in TFuel (two states) and delayed neutrons.
 # Regression case extSourceDNP: tutorial featureCases/2D_externalSourceDiffusion, edited by setup, run with "./Allmesh && ./Allrun 1";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=featureCases/2D_externalSourceDiffusion

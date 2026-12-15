@@ -1,4 +1,5 @@
 #!/bin/bash
+# Purpose: smallEsfrSP3Transient with both SP3 predictors.
 # Regression case smallEsfrSP3TransientPred: tutorial reactorCases/3D_SmallESFR, edited by setup, run with "./Allrun_harness";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=reactorCases/3D_SmallESFR

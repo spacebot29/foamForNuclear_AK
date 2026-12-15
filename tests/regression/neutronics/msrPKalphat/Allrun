@@ -1,4 +1,7 @@
 #!/bin/bash
+# Purpose: Negative: the run stops (exit status 1) with "into alphat of region
+# neutroRegion. The liquid-fuel precursor diffusivity no longer has a field
+# alphat"
 # Regression case msrPKalphat: tutorial reactorCases/1D_MSR_pointKinetics, edited by setup, run with "./Allrun_harness";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=reactorCases/1D_MSR_pointKinetics

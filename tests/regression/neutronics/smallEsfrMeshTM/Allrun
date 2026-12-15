@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: 3D_SmallESFR with the thermo-mechanical region under mesh
+# deformation as well.
 # Regression case smallEsfrMeshTM: tutorial reactorCases/3D_SmallESFR, edited by setup, run with "./Allrun_parallel";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=reactorCases/3D_SmallESFR

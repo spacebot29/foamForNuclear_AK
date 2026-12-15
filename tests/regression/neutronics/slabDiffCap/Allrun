@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: The run ends and warns: "diffusionNeutronics, region neutroRegion,
+# time 300.001: the neutron iterations of the call stopped at ..."
 # Regression case slabDiffCap: tutorial guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion, edited by setup, run with "./Allrun_harness";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion

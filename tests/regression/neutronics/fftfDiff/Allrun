@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: 2D_FFTF in diffusion: 24-group eigenvalue calculation coupled with
+# the thermal-hydraulics.
 # Regression case fftfDiff: tutorial reactorCases/2D_FFTF, edited by setup, run with "./Allrun_powerFromDiffusion";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=reactorCases/2D_FFTF

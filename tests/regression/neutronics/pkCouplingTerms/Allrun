@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: Point-kinetics coupling tutorial with non-zero coefficients for the
+# reactivity terms that the tutorials leave at 0.
 # Regression case pkCouplingTerms: tutorial featureCases/2D_onePhaseAndPointKineticsCoupling, edited by setup, run with "./Allrun";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=featureCases/2D_onePhaseAndPointKineticsCoupling

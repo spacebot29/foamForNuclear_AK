@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: SP3 with adjusted discontinuity factors reaching the integral flux
+# targets.
 # Regression case slabSP3adj: tutorial guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion, edited by setup, run with "./Allrun";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion

@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: Negative: the run stops (exit status 1) with "scatteringMatrixP0 is
+# 2 x 2; it must be 1 x 1 (energyGroups)"
 # Regression case xsScatSize: tutorial guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion, edited by setup, run with "./Allrun_harness";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion

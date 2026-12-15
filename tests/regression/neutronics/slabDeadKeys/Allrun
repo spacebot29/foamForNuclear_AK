@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: Slab with keywords that no code reads (model, isExternalSource,
+# ROMAcceleration): warnings, same results.
 # Regression case slabDeadKeys: tutorial guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion, edited by setup, run with "./Allrun";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion

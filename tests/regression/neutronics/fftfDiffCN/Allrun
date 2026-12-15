@@ -1,4 +1,5 @@
 #!/bin/bash
+# Purpose: fftfDiff with the Crank-Nicolson time scheme (coefficient 0.9).
 # Regression case fftfDiffCN: tutorial reactorCases/2D_FFTF, edited by setup, run with "./Allrun_powerFromDiffusion";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=reactorCases/2D_FFTF

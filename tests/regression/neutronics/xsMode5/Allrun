@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: Negative: the run stops (exit status 1) with "polyharmonicSplineMode
+# 5 is not 1, 2 or 3"
 # Regression case xsMode5: tutorial guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion, edited by setup, run with "./Allrun_harness";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion

@@ -1,4 +1,5 @@
 #!/bin/bash
+# Purpose: slabRadExpOblique along x with fixed displacements at the ends.
 # Regression case slabRadExpFixed: tutorial guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion, edited by setup, run with "./Allrun_harness";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion

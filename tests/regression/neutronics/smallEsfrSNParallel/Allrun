@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: smallEsfrSN with converged neutronics solves, 4 processors
+# (parallelPairs).
 # Regression case smallEsfrSNParallel (smallEsfrSN with converged solves, 4 processors): tutorial reactorCases/3D_SmallESFR, edited by setup, run with "./Allrun_parallel";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=reactorCases/3D_SmallESFR

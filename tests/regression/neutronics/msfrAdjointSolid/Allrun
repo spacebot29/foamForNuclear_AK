@@ -1,4 +1,5 @@
 #!/bin/bash
+# Purpose: 2D_MSFR adjoint eigenvalue calculation with solid fuel.
 # Regression case msfrAdjointSolid: tutorial reactorCases/2D_MSFR, edited by setup, run with "./Allrun";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=reactorCases/2D_MSFR

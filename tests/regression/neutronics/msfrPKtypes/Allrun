@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: Liquid-fuel point kinetics on the 2D_MSFR meshes, whose fluid and
+# neutronics patches differ in type.
 # Regression case msfrPKtypes: tutorial reactorCases/2D_MSFR, edited by setup, run with "./Allrun_harness";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=reactorCases/2D_MSFR

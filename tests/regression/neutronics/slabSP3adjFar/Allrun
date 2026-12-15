@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: slabSP3adj with a reflector target SP3 cannot reach: the factor
+# falls below 0.01 and XS warns.
 # Regression case slabSP3adjFar: tutorial guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion, edited by setup, run with "./Allrun";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion

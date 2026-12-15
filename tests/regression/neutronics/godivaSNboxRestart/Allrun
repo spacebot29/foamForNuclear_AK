@@ -1,4 +1,5 @@
 #!/bin/bash
+# Purpose: The Godiva box eigenvalue restarted from a written time.
 # Regression case godivaSNboxRestart: tutorial reactorCases/Godiva_SN, edited by setup, run with "./Allrun_harness";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=reactorCases/Godiva_SN

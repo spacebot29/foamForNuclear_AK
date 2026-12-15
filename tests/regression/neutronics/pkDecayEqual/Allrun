@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: Negative: the run stops (exit status 1) with "point kinetics needs a
+# positive fission power"
 # Regression case pkDecayEqual: tutorial featureCases/2D_onePhaseAndPointKineticsCoupling, edited by setup, run with "./Allrun_harness";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=featureCases/2D_onePhaseAndPointKineticsCoupling

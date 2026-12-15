@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: Point kinetics scaling a power field of another region
+# (updatePowerFields).
 # Regression case pkPowerFields: tutorial featureCases/2D_onePhaseAndPointKineticsCoupling, edited by setup, run with "./Allrun";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=featureCases/2D_onePhaseAndPointKineticsCoupling

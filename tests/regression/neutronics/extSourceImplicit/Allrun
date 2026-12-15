@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: 2D_externalSourceDiffusion with the implicit predictor of the
+# fluxes.
 # Regression case extSourceImplicit: tutorial featureCases/2D_externalSourceDiffusion, edited by setup, run with "./Allmesh && ./Allrun 1";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=featureCases/2D_externalSourceDiffusion

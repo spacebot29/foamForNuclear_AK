@@ -1,4 +1,6 @@
 #!/bin/bash
+# Purpose: Liquid-fuel point kinetics with a transient external source and its
+# modulation.
 # Regression case msrPKsrc: tutorial reactorCases/1D_MSR_pointKinetics, edited by setup, run with "./Allrun_harness";
 # quantities of the logs compared with reference (../../common/runCase)
 tutorial=reactorCases/1D_MSR_pointKinetics
