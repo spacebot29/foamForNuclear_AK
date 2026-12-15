@@ -4,9 +4,151 @@ Verification
 ============
 
 This page lists the tests of the neutronics solvers that come with the code:
-the ``Alltest`` scripts of the tutorials, the comparisons with measurements in
-the tutorial pages, and the checks quoted in this guide. What has no test is
-listed at the end.
+the verification cases, which compare the solvers with analytical solutions
+and benchmarks, the negative tests of the inputs, the ``Alltest`` scripts of
+the tutorials, the comparisons with measurements in the tutorial pages, and the
+checks quoted in this guide. What has no test is listed at the end.
+
+-------------------------------------------------------------------------------
+
+Verification cases
+------------------
+
+The cases are in ``tutorials/verificationAndValidation/verification/neutronics``,
+one folder per case under a folder per solver. Each case copies a tutorial,
+changes it (mesh, cross sections, boundary conditions, solver), runs it on a
+sequence of meshes or time steps, and compares the results with a reference
+computed by its ``check.py`` from the inputs of the runs. The scripts use the
+Python standard library only. Run them with
+
+.. code-block:: bash
+
+   cd tutorials/verificationAndValidation
+   ./Allrun                                  # every case
+   ./Allrun verification/neutronics/SN       # the cases of one folder
+   ./Allrun verification/neutronics/SN/soodSlab   # one case
+   ./Allclean
+
+Each case writes ``log.Allrun`` with its table of checks; ``summary.txt`` lists
+the cases, and the exit status of ``Allrun`` is the number of failed cases.
+``tutorials/Alltest`` does not run them. The 19 cases take about 5 minutes
+on one core.
+
+The tolerances were set before the runs, from a model of the discrete
+equations (the discrete eigenvalue of the finite-volume scheme, implicit Euler
+on the point-kinetics equations, a replica of the SN sweep) where one exists;
+the runs then reproduce that model to round-off, and the checks on the error
+against the analytical solution test the observed order of convergence and the
+value extrapolated with that order. The results below are those of the finest
+mesh or time step.
+
+.. list-table::
+   :widths: 22 30 48
+   :header-rows: 1
+
+   * - Case
+     - Reference
+     - Result
+   * - ``diffusion/bareSlab``, ``bareCylinder``, ``bareSphere``
+     - one group, zero flux: :math:`k = \nu\Sigma_f/(\Sigma_r + D B^2)`,
+       flux :math:`\sin`, :math:`J_0`, :math:`\sin(Br)/(Br)`
+     - :math:`k_\mathrm{eff}` error :math:`+3.2 \times 10^{-6}`,
+       :math:`-1.9 \times 10^{-7}`, :math:`-9.0 \times 10^{-7}` at 160 cells,
+       order 2.00 for :math:`k_\mathrm{eff}` and flux; cylinder and sphere on
+       sector meshes
+   * - ``diffusion/albedoSlab``
+     - one group, ``albedoSP3`` with :math:`\gamma` = 0.5:
+       :math:`\tan(BL/2) = \gamma/(DB)`
+     - error :math:`+1.6 \times 10^{-6}` at 160 cells, order 2.00
+   * - ``diffusion/twoGroupInfiniteMedium``
+     - two groups, up- and down-scattering: :math:`k_\infty` and flux ratio
+     - equal to :math:`10^{-15}`
+   * - ``diffusion/reflectedSlab``
+     - one group, core and reflector: transcendental equation of the
+       interface
+     - linear interpolation of :math:`D`: error :math:`-5.6 \times 10^{-5}`,
+       order 0.88; harmonic: :math:`+4.6 \times 10^{-6}`, order 2.00
+       (:ref:`userguide_neutronics_numerics`)
+   * - ``diffusion/manufacturedSource``
+     - fixed-source mode, manufactured flux :math:`\sin \sin` on a square,
+       orthogonal and non-orthogonal meshes (11.7 to 13.1 degrees)
+     - RMS error :math:`3.2 \times 10^{-5}` and :math:`2.1 \times 10^{-5}`
+       at 128 cells per side, order 2.00 and 1.99, one steady time step
+   * - ``diffusion/slabTransient``
+     - transient after a uniform :math:`\nu\Sigma_f` step: point kinetics of
+       the discrete fundamental mode (inhour roots); also with
+       ``aitkenAcceleration``
+     - :math:`P(1\,\mathrm{s})/P_0` error :math:`+6.2 \times 10^{-7}`,
+       period :math:`+1.4 \times 10^{-5}` at :math:`\Delta t` = 0.625 ms,
+       order 1.00; Aitken equal to the plain run to :math:`10^{-11}`
+   * - ``diffusion/xsParametrization``
+     - cross sections at two fuel temperatures, laws ``lin``, ``log``,
+       ``sqrt``: interpolated cross sections and discrete eigenvalue
+     - equal to :math:`8 \times 10^{-13}`
+   * - ``SP3/bareSlab``
+     - one group, zero flux on both moments: closed form of the SP3 modes
+     - equal to the discrete eigenvalue to :math:`4 \times 10^{-12}`; order
+       2.00 against the continuous value
+   * - ``SP3/albedoSlab``
+     - one group, ``albedoSP3`` on both moments (P3 Marshak vacuum
+       condition): two spatial modes coupled by the boundary conditions
+     - error :math:`+2.4 \times 10^{-6}` at 160 cells, order 2.00
+   * - ``SN/infiniteMedium``
+     - two groups with P1 and P2 scattering, five quadratures; one group
+     - :math:`k_\infty` and flux ratio to :math:`6 \times 10^{-12}` with
+       every quadrature
+   * - ``SN/soodSlab``
+     - one-group Pu-239 slabs of LA-13511 (Sood, Forster and Parsons, 1999):
+       PUa-1-0-SL (isotropic) and PUa-1-2-SL (P1 and P2), transport
+       :math:`k_\mathrm{eff}` = 1
+     - equal to a Python solution of the same discrete equations to
+       :math:`3 \times 10^{-14}`; order 1 (upwind streaming); continuous SN
+       :math:`k_\mathrm{eff}` 0.9999986 and 0.9999859 with a half-range
+       Gauss quadrature, 0.99177 with ``quadratureSet_S8`` (full range)
+   * - ``adjoint/adjointDiffusion``
+     - one-group slab (self-adjoint); two-group infinite medium; two-group
+       reflected slab against the forward solution and against the forward
+       solution of the transposed data
+     - adjoint :math:`k_\mathrm{eff}` equal to the forward one to
+       :math:`1.6 \times 10^{-12}`, adjoint fluxes to
+       :math:`4.7 \times 10^{-13}`
+   * - ``pointKinetics/stepReactivity``
+     - 100 pcm step, one and six groups: inhour roots and residues
+     - error :math:`-3.8 \times 10^{-6}` (six groups) at
+       :math:`\Delta t` = 0.625 ms, order 1.00
+   * - ``pointKinetics/nordheimFuchs``
+     - prompt burst of an adiabatic solid with temperature feedback (coupled
+       region ``extendedThermoMechanics``): Nordheim-Fuchs model
+     - peak power :math:`+5.0 \times 10^{-3}`, temperature rise
+       :math:`+2.6 \times 10^{-3}` at :math:`\Delta t = 5 \times 10^{-7}` s, order
+       1.02; extrapolated values :math:`4 \times 10^{-5}` from the model
+       (its delayed neutrons left out)
+   * - ``pointKinetics/subcriticalSource``
+     - subcritical system, source halved: Laplace transform
+     - error :math:`+2.4 \times 10^{-6}`, order 1.00
+   * - ``pointKinetics/liquidFuelDrift``
+     - plug flow in a loop: reactivity lost by precursor drift
+     - error :math:`-1.1 \times 10^{-3}` at 160 core cells, order 1.00
+       (upwind), extrapolated value :math:`3.7 \times 10^{-6}` from the
+       analytical one
+   * - ``pointKinetics/gemFeedback``
+     - GEM term on a flow transient of
+       ``featureCases/2D_onePhaseAndPointKineticsCoupling``: correlation of
+       the sodium level and reactivity map
+     - equal at every time step to :math:`10^{-16}`
+
+-------------------------------------------------------------------------------
+
+Negative tests of the inputs
+----------------------------
+
+``tests/regression/neutronics/negativeInputs`` (run by ``tests/regression/Allrun``)
+makes one wrong edit per entry to a base case (the slab tutorial, with
+diffusion and with point kinetics) and checks that the run stops with the
+expected message: wrong types and duplicated terms of ``reactivityFeedback``,
+GEM maps not in descending levels, two active GEM terms, zero flux in every
+cell, a ``zones`` dictionary outside the states, a first state not named
+``reference``. The two bases must run.
 
 -------------------------------------------------------------------------------
 
@@ -144,9 +286,11 @@ Checks quoted in this guide
 Not covered by a test
 ---------------------
 
-* The adjoint solver: no tutorial, and with liquid fuel it does not
-  converge.
-* SN transients and SP3 transients: no tutorial.
+* The adjoint solver with liquid fuel: compared with diffusion only in the
+  eigenvalue stage of ``2D_MSFR`` (:ref:`userguide_neutronics_subsolvers`),
+  no verification case.
+* Liquid fuel in the spatial solvers: only the tutorial ``2D_MSFR``.
+* SN transients and SP3 transients: no tutorial and no verification case.
 * Control-rod motion (*CRmove*): only the exercise
   ``guidedCases/ESFRWorkshop/3D_Small_PLOF/transient`` moves a rod, and the
   workshop exercises have no ``Alltest``.
