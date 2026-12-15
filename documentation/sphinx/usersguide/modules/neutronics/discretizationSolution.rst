@@ -171,7 +171,13 @@ no effect there. ``ROMAcceleration``, written by the Python API, is not read
 SN is not accelerated in transient mode: in a 5-step SN transient of
 ``3D_SmallESFR`` with ``neutronIterationResidual 1e-6``, every time step
 stopped at the limit of 50 sweeps with a residual between
-:math:`1.5 \times 10^{-3}` and :math:`2.8 \times 10^{-3}`.
+:math:`1.5 \times 10^{-3}` and :math:`2.8 \times 10^{-3}`. The inner sweeps
+hold the prompt fission of the group, so that, when the time term
+:math:`1/(v\,\Delta t)` is small against :math:`\Sigma_t` (fast neutrons),
+they contract by about :math:`1 - \beta\,\Sigma_a/\Sigma_t` per sweep (0.998
+in a one-group critical medium): thousands of sweeps per time step to
+converge. The normalised residual of OpenFOAM also stays at 1 for a uniform
+field, so that in an infinite medium no residual test ends the iterations.
 
 Example (tutorial ``reactorCases/3D_SmallESFR``):
 

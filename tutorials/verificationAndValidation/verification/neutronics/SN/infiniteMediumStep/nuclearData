@@ -1,0 +1,55 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+|       ______          _   __           ______                               |
+|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
+|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
+|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
+|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
+|    Copyright (C) 2015 - 2022 EPFL                                           |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      nuclearData;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Slab tutorial data with one delayed group (total beta of its six groups,
+// lambda = beta/sum(beta_k/lambda_k)).
+
+energyGroups    1;
+
+precGroups      1;
+
+xsVariables // Leave empty if no parametrized XS
+{}
+
+states
+(
+    reference // Mandatory state
+    {
+        zones
+        (
+            zone0
+            {
+                fuelFraction    0.4;
+                sigmaRemoval    nonuniform List<scalar> 1 (5.0082);
+                nuSigmaEff      nonuniform List<scalar> 1 (5.5675);
+                sigmaPow        nonuniform List<scalar> 1 (1);
+                scatteringMatrixP0 1 1 ( ( 0.1 ) );
+                discFactor      nonuniform List<scalar> 1 (1);
+                chiPrompt       nonuniform List<scalar> 1 (1);
+                chiDelayed      nonuniform List<scalar> 1 (1);
+                IV              nonuniform List<scalar> 1 (0.1);
+                D               nonuniform List<scalar> 1 (0.1275);
+                integralFlux    nonuniform List<scalar> 1 (1);
+                lambda          nonuniform List<scalar> 1 (0.084001855);
+                Beta            nonuniform List<scalar> 1 (0.0028835655);
+            }
+        );
+    }
+);
+
+
+// ************************************************************************* //

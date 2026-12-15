@@ -31,7 +31,7 @@ Python standard library only. Run them with
 
 Each case writes ``log.Allrun`` with its table of checks; ``summary.txt`` lists
 the cases, and the exit status of ``Allrun`` is the number of failed cases.
-``tutorials/Alltest`` does not run them. The 20 cases take about 5 minutes
+``tutorials/Alltest`` does not run them. The 22 cases take about 7 minutes
 on one core.
 
 The tolerances were set before the runs, from a model of the discrete
@@ -107,6 +107,21 @@ mesh or time step.
      - two groups with P1 and P2 scattering, five quadratures; one group
      - :math:`k_\infty` and flux ratio to :math:`6 \times 10^{-12}` with
        every quadrature
+   * - ``SP3/bareSlabStep``
+     - transient after a uniform :math:`\nu\Sigma_f` step (100 pcm): the two
+       moments keep the shape of the discrete fundamental mode, and their
+       amplitudes and the precursors solve three linear ODEs (implicit Euler
+       and exact solution)
+     - equal to implicit Euler on those equations to :math:`2 \times 10^{-9}`
+       on every time step; order 1.03, extrapolated values within
+       :math:`5 \times 10^{-8}` of the exact solution
+   * - ``SN/infiniteMediumStep``
+     - transient of an infinite medium after a uniform :math:`\nu\Sigma_f`
+       step: point kinetics, inhour roots (slow neutrons, :math:`1/v` = 0.1
+       s/m, so that the sweeps converge)
+     - error :math:`-2.2 \times 10^{-6}` at :math:`\Delta t` = 1.25 ms, as
+       implicit Euler predicts; order 1.00, extrapolated values within
+       :math:`10^{-9}`
    * - ``SN/soodSlab``
      - one-group Pu-239 slabs of LA-13511 (Sood, Forster and Parsons, 1999):
        PUa-1-0-SL (isotropic) and PUa-1-2-SL (P1 and P2), transport
@@ -328,7 +343,8 @@ Not covered by a test
   prescribed plug flow and the tutorial ``2D_MSFR``; no case with precursor
   diffusion or with a flow computed by a fluid region, other than that
   tutorial.
-* SN transients and SP3 transients: no tutorial and no verification case.
+* SN and SP3 transients: one verification case each (an infinite medium and
+  a bare slab after a reactivity step), no tutorial.
 * Control-rod motion (*CRmove*): only the exercise
   ``guidedCases/ESFRWorkshop/3D_Small_PLOF/transient`` moves a rod, and the
   workshop exercises have no ``Alltest``.
