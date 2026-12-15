@@ -6,7 +6,9 @@
 #------------------------------------------------------------------------------
 summary=$1; results=$2; title=$3; what=$4
 commit=$(git rev-parse --short HEAD 2>/dev/null)
-git diff --quiet HEAD 2>/dev/null || commit="$commit (with uncommitted changes)"
+# (the results files themselves do not count as uncommitted changes)
+git diff --quiet HEAD -- "$(git rev-parse --show-toplevel)" ':(exclude)*Results*.md' \
+    2>/dev/null || commit="$commit (with uncommitted changes)"
 {
     echo "# $title"
     echo
