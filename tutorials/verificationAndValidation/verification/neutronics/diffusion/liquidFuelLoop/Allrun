@@ -1,0 +1,57 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: liquid-fuel diffusion eigenvalue with precursor drift
+#
+# A one-dimensional loop of 12 m (case/): core of 3 m and out-of-core part of
+# 9 m, cyclic ends, plug flow at 1 m/s given as the field U of the neutronics
+# region (no fluid region), one group and one precursor group, no precursor
+# diffusion. The core has a large D (flat flux), the loop no fission and a
+# negligible D, so that it takes part only through the precursors carried out
+# of the core. diffusionNeutronics on 10 to 160 core cells (3 times as many in
+# the loop), and adjointDiffusionNeutronics on the finest mesh. check.py
+# compares keff with the eigenvalue of the same discrete equations computed
+# in Python, with the flat-flux value k_inf (1 - beta (1 - f)) through the
+# observed order (1, upwind convection), and the adjoint keff with the
+# forward one.
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+meshes="10 20 40 80 160"
+finest=160
+
+run_one()    # folder, core cells, solver
+{
+    mkdir -p $1
+    cp -r case/0.orig case/constant case/system $1/
+    (
+        set -e
+        cd $1
+        sed -i "s/NCORE/$2/; s/NLOOP/$((3*$2))/" system/neutroRegion/blockMeshDict
+        sed -i "s/neutroRegion    diffusionNeutronics;/neutroRegion    $3;/" \
+            system/regionsDict
+        grep -q "neutroRegion    $3;" system/regionsDict
+        sed 's/^\( *object *\)defaultFlux;/\1adjointDefaultFlux;/' \
+            0.orig/neutroRegion/defaultFlux > 0.orig/neutroRegion/adjointDefaultFlux
+        restore0Dir
+        runApplication blockMesh -region neutroRegion
+        runApplication GeN-Foam
+    ) > $1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+for n in $meshes
+do
+    run_one run/n$n $n diffusionNeutronics
+done
+run_one run/adjoint$finest $finest adjointDiffusionNeutronics
+
+python3 check.py $meshes
+
+#------------------------------------------------------------------------------

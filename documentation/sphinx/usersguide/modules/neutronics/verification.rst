@@ -31,7 +31,7 @@ Python standard library only. Run them with
 
 Each case writes ``log.Allrun`` with its table of checks; ``summary.txt`` lists
 the cases, and the exit status of ``Allrun`` is the number of failed cases.
-``tutorials/Alltest`` does not run them. The 19 cases take about 5 minutes
+``tutorials/Alltest`` does not run them. The 20 cases take about 5 minutes
 on one core.
 
 The tolerances were set before the runs, from a model of the discrete
@@ -81,6 +81,16 @@ mesh or time step.
      - :math:`P(1\,\mathrm{s})/P_0` error :math:`+6.2 \times 10^{-7}`,
        period :math:`+1.4 \times 10^{-5}` at :math:`\Delta t` = 0.625 ms,
        order 1.00; Aitken equal to the plain run to :math:`10^{-11}`
+   * - ``diffusion/liquidFuelLoop``
+     - liquid fuel: one-dimensional loop with plug flow given as the field
+       ``U`` of the neutronics region, flat flux in the core, one precursor
+       group: :math:`k = k_\infty (1 - \beta (1 - f))`, :math:`f` the
+       fraction of the precursors that decay in the core; forward against
+       adjoint
+     - error :math:`+4.3 \times 10^{-6}` at 160 core cells, order 1.00
+       (upwind convection), equal to a Python solution of the same discrete
+       equations to :math:`4 \times 10^{-11}`; adjoint :math:`k_\mathrm{eff}`
+       equal to the forward one to :math:`4 \times 10^{-12}`
    * - ``diffusion/xsParametrization``
      - cross sections at two fuel temperatures, laws ``lin``, ``log``,
        ``sqrt``: interpolated cross sections and discrete eigenvalue
@@ -286,10 +296,10 @@ Checks quoted in this guide
 Not covered by a test
 ---------------------
 
-* The adjoint solver with liquid fuel: compared with diffusion only in the
-  eigenvalue stage of ``2D_MSFR`` (:ref:`userguide_neutronics_subsolvers`),
-  no verification case.
-* Liquid fuel in the spatial solvers: only the tutorial ``2D_MSFR``.
+* Liquid fuel in the spatial solvers: one verification case with a
+  prescribed plug flow and the tutorial ``2D_MSFR``; no case with precursor
+  diffusion or with a flow computed by a fluid region, other than that
+  tutorial.
 * SN transients and SP3 transients: no tutorial and no verification case.
 * Control-rod motion (*CRmove*): only the exercise
   ``guidedCases/ESFRWorkshop/3D_Small_PLOF/transient`` moves a rod, and the
