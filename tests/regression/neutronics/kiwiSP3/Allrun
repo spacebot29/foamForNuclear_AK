@@ -1,0 +1,6 @@
+#!/bin/bash
+# Regression case kiwiSP3: tutorial reactorCases/3D_KIWI-B-4E, edited by setup, run with "./Allrun_harness";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=reactorCases/3D_KIWI-B-4E
+command="./Allrun_harness"
+. "${0%/*}/../../common/runCase"

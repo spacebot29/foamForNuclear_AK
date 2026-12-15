@@ -1,0 +1,6 @@
+#!/bin/bash
+# Regression case fftfDiff: tutorial reactorCases/2D_FFTF, edited by setup, run with "./Allrun_powerFromDiffusion";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=reactorCases/2D_FFTF
+command="./Allrun_powerFromDiffusion"
+. "${0%/*}/../../common/runCase"

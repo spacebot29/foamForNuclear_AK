@@ -1,0 +1,6 @@
+#!/bin/bash
+# Regression case removeBafflesN: tutorial featureCases/2D_fullCoupling, edited by setup, run with "./Allrun";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=featureCases/2D_fullCoupling
+command="./Allrun"
+. "${0%/*}/../../common/runCase"

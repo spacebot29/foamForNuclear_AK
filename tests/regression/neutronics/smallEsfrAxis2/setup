@@ -1,0 +1,20 @@
+#!/bin/bash
+# Edits of the regression case smallEsfrAxis2, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+patch_smallEsfr () 
+{ 
+    foamDictionary system/controlDict -entry endTime -set 10 > /dev/null 2>&1;
+    foamDictionary system/controlDict -entry writeInterval -set 5 > /dev/null 2>&1;
+    sed -i -E '/"(CRDisp|fuelDisp)"/,/\}/ s/^(\s*solver\s+)PBiCG;/\1PBiCGStab;/' system/thermoMechanicalRegion/fvSolution;
+    grep -cE '^\s*solver\s+PBiCGStab;' system/thermoMechanicalRegion/fvSolution | grep -qx 2 || echo "patch_smallEsfr: solver not patched" 1>&2
+}
+patch_smallEsfrAxis2 () 
+{ 
+    patch_smallEsfr;
+    sed -i -E 's/^(axialOrientation\s+)\(0 0 1\);/\1(0 0 2);/' constant/neutroRegion/neutronicsProperties;
+    grep -qE '^axialOrientation\s+\(0 0 2\);' constant/neutroRegion/neutronicsProperties || echo "smallEsfrAxis2: not patched" 1>&2
+}
+
+patch_smallEsfrAxis2

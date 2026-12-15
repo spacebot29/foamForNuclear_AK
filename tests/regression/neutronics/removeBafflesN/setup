@@ -1,0 +1,12 @@
+#!/bin/bash
+# Edits of the regression case removeBafflesN, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+patch_removeBafflesN () 
+{ 
+    sed -i -E '/^removeBaffles/,/^\}/ s/^(\s*neutroRegion\s+)false;/\1true;/' rootCase/system/controlDict;
+    grep -A5 '^removeBaffles' rootCase/system/controlDict | grep -q 'neutroRegion *true;' || echo "removeBafflesN: not patched" 1>&2
+}
+
+patch_removeBafflesN

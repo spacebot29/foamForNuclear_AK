@@ -1,0 +1,62 @@
+#!/bin/bash
+# Edits of the regression case msfrSSpar, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+patch_msfr () 
+{ 
+    sed -i -E 's/^endTimeTH=15$/endTimeTH=1/; s/^endTimeEN=165$/endTimeEN=6/; s/^endTimeTransient=175$/endTimeTransient=7/' Allrun;
+    sed -i -E 's/(-entry writeInterval -set )50(\s*)$/\15\2/; s/(-entry writeInterval -set )10(\s*)$/\11\2/' Allrun;
+    grep -q '^endTimeEN=6$' Allrun || echo "patch_msfr: Allrun not patched" 1>&2;
+    grep -q 'writeInterval -set 5' Allrun || echo "patch_msfr: writeInterval not patched" 1>&2
+}
+patch_msfrSS () 
+{ 
+    patch_msfr;
+    sed -i -E 's/^all_cases=.*/all_cases="steadyStateTH steadyStateEN"/' Allrun
+}
+patch_msfrSSpar () 
+{ 
+    patch_msfrSS;
+    cat > Allrun_harness <<'EOS'
+#!/bin/bash
+cd ${0%/*} || exit 1
+./Allrun || exit 1
+s=steadyStateEN
+c=steadyStateENpar
+rm -rf $c; mkdir -p $c
+cp -r $s/0 $s/1 $s/constant $s/system $c/
+for r in fluidRegion neutroRegion; do
+cat > $c/system/$r/decomposeParDict <<DD
+FoamFile { version 2.0; format ascii; class dictionary; object decomposeParDict; }
+numberOfSubdomains 4;
+method scotch;
+DD
+done
+cp $c/system/fluidRegion/decomposeParDict $c/system/decomposeParDict
+decomposePar -region fluidRegion -copyUniform -force -case $c > $c/log.decomposePar 2>&1 || exit 1
+decomposePar -region neutroRegion -copyUniform -case $c >> $c/log.decomposePar 2>&1 || exit 1
+for p in $c/processor*; do mkdir -p $p/1/uniform; cp $c/1/uniform/reactorState $p/1/uniform/; done
+{ mpirun -np 4 GeN-Foam -parallel -case $c 2>&1; echo $? > $c/log.exitGeN-Foam; } > $c/log.GeN-Foam
+exit $(cat $c/log.exitGeN-Foam)
+EOS
+
+    chmod +x Allrun_harness
+}
+
+patch_msfrSSpar
+
+# Converged neutronics solves and the fluid energy frozen in the eigenvalue
+# stage, so that the serial stage and its repetition on 4 processors give the
+# same keff to round-off (parallelPairs, tolerance 1e-9)
+f=rootCase/system/neutroRegion/fvSolution
+for e in '"flux.*|adjointFlux.*"' '"prec.*|precStar.*|adjointPrec.*"'
+do
+    foamDictionary $f -entry "solvers/$e/tolerance" -set 1e-12 > /dev/null
+    foamDictionary $f -entry "solvers/$e/relTol" -set 0 > /dev/null
+    foamDictionary $f -entry "solvers/$e/maxIter" -set 5000 > /dev/null
+done
+foamDictionary $f -entry 'solvers/"flux.*|adjointFlux.*"/relTol' -value | grep -qx 0 || echo "msfrSSpar: flux relTol not patched" >&2
+foamDictionary $f -entry 'solvers/"prec.*|precStar.*|adjointPrec.*"/relTol' -value | grep -qx 0 || echo "msfrSSpar: prec relTol not patched" >&2
+sed -i -E '/setSteadyStateEN\(\)/,/^\}/ s/(-entry PIMPLE\/solveEnergy -set )true/\1false/' Allrun
+awk '/setSteadyStateEN\(\)/,/^\}/' Allrun | grep -q 'solveEnergy -set false' || echo "msfrSSpar: energy not frozen" >&2

@@ -1,0 +1,42 @@
+#!/bin/bash
+# Edits of the regression case smallEsfrSP3Transient, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+patch_smallEsfr () 
+{ 
+    foamDictionary system/controlDict -entry endTime -set 10 > /dev/null 2>&1;
+    foamDictionary system/controlDict -entry writeInterval -set 5 > /dev/null 2>&1;
+    sed -i -E '/"(CRDisp|fuelDisp)"/,/\}/ s/^(\s*solver\s+)PBiCG;/\1PBiCGStab;/' system/thermoMechanicalRegion/fvSolution;
+    grep -cE '^\s*solver\s+PBiCGStab;' system/thermoMechanicalRegion/fvSolution | grep -qx 2 || echo "patch_smallEsfr: solver not patched" 1>&2
+}
+_smallEsfrSolver () 
+{ 
+    patch_smallEsfr;
+    sed -i -E "s/^(\s*neutroRegion\s+)diffusionNeutronics;/\1$1;/" system/regionsDict;
+    grep -q "neutroRegion *$1;" system/regionsDict || echo "smallEsfr variant: regionsDict not patched" 1>&2
+}
+_smallEsfrTransient () 
+{ 
+    _smallEsfrSolver $1;
+    foamDictionary system/controlDict -entry endTime -set 5 > /dev/null;
+    cat > Allrun_harness <<'EOF'
+#!/bin/bash
+cd ${0%/*} || exit 1
+./Allrun_parallel || exit 1
+foamDictionary constant/neutroRegion/neutronicsProperties -entry eigenvalueNeutronics -set false
+foamDictionary system/controlDict -entry startFrom -set latestTime
+foamDictionary system/controlDict -entry endTime -set 5.05
+foamDictionary system/controlDict -entry deltaT -set 0.01
+mv log.GeN-Foam log.GeN-Foam.eigenvalue
+mpirun -np 4 GeN-Foam -parallel > log.GeN-Foam 2>&1
+EOF
+
+    chmod +x Allrun_harness
+}
+patch_smallEsfrSP3Transient () 
+{ 
+    _smallEsfrTransient SP3Neutronics
+}
+
+patch_smallEsfrSP3Transient

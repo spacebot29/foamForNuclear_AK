@@ -1,0 +1,32 @@
+#!/bin/bash
+# Edits of the regression case extSourceModulated, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+patch_extSourceModulated () 
+{ 
+    cat > rootCase/constant/neutroRegion/externalSource <<'FOAMEOF'
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    location    "constant/neutroRegion";
+    object      externalSource;
+}
+
+externalSourceModulationTimeProfile
+{
+    type        table;
+    table       table
+    (
+        (0      1)
+        (1e-4   1.5)
+        (1e3    1.5)
+    );
+}
+FOAMEOF
+
+}
+
+patch_extSourceModulated

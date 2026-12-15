@@ -7,10 +7,18 @@
 #
 # Usage: ./Allrun [folder ...]   (default: every module; a module folder runs
 #                                 its cases, a case folder that case)
+#        ./Allrun --list <file>  the case folders listed in the file, one per
+#                                 line (neutronics/quickCases: before every
+#                                 merge; neutronics/longCases: before a release)
+#        UPDATE=1 ./Allrun ...   writes the references instead of comparing
 #------------------------------------------------------------------------------
 cd "${0%/*}" || exit 1
 
-folders="${*:-$(find . -mindepth 1 -maxdepth 1 -type d ! -name __pycache__ | sort)}"
+if [ "$1" = --list ]
+then
+    set -- $(grep -v '^#' "$2")
+fi
+folders="${*:-$(find . -mindepth 1 -maxdepth 1 -type d ! -name __pycache__ ! -name common | sort)}"
 summary=summary.txt
 : > $summary
 

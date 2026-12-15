@@ -1,0 +1,6 @@
+#!/bin/bash
+# Regression case smallEsfrAdjoint: tutorial reactorCases/3D_SmallESFR, edited by setup, run with "./Allrun_parallel";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=reactorCases/3D_SmallESFR
+command="./Allrun_parallel"
+. "${0%/*}/../../common/runCase"

@@ -1,0 +1,24 @@
+#!/bin/bash
+# Edits of the regression case msfrPKstage, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+patch_msfrPKstage () 
+{ 
+    python3 - <<'PYEOF'
+import re
+s = open('rootCase/0/neutroRegion/defaultFlux').read()
+m = re.search(r'(\n\s*walls\s*\{)(.*?)(\n\s*\})', s, re.S)
+body = ('\n        type            albedoSP3;\n        gamma           0.1;\n'
+        '        diffCoeffName   Dalbedo;\n        fluxStarAlbedo  fluxStarAlbedo;\n'
+        '        forSecondMoment 0;\n        value           uniform 1;')
+s = s[:m.start(2)] + body + s[m.end(2):]
+s, n = re.subn(r'(\bobject\s+)defaultFlux;', r'\1flux0;', s)
+assert n == 1
+open('rootCase/0/neutroRegion/flux0', 'w').write(s)
+PYEOF
+
+    grep -q 'albedoSP3;' rootCase/0/neutroRegion/flux0 || echo "msfrPKstage: flux0 not written" 1>&2
+}
+
+patch_msfrPKstage
