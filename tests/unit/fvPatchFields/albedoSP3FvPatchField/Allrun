@@ -1,0 +1,11 @@
+#!/bin/bash
+# Runs Test-albedoSP3FvPatchField on a copy of case/. Exit status: the number
+# of failed checks.
+cd "${0%/*}" || exit 1
+rm -rf run
+cp -r case run
+blockMesh -case run > run/log.blockMesh 2>&1 || { echo "blockMesh failed"; exit 1; }
+Test-albedoSP3FvPatchField -case run > run/log.test 2>&1
+status=$?
+grep "passed, " run/log.test | sed 's/^ */    /'
+exit $status

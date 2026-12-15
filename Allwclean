@@ -44,5 +44,7 @@ wclean ./applications/solvers/offbeat
 wclean ./applications/utilities/reconstructParSMP
 
 # clean tests
-wclean ./tests/hydrogenThermophysicalProperties
-wclean ./tests/radialBasisFunctions
+wclean ./tests/unit/thermophysicalProperties/hydrogenThermophysicalProperties
+wclean ./tests/unit/interpolationModels/radialBasisFunctions
+wclean ./tests/unit/fvPatchFields/albedoSP3FvPatchField
+wclean ./tests/unit/neutronicsSolvers/SNQuadrature

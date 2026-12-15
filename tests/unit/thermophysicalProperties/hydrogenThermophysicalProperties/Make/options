@@ -1,5 +1,5 @@
 EXE_INC = \
-    -I../../src/thermophysicalProperties/lnInclude \
+    -I../../../../src/thermophysicalProperties/lnInclude \
     -I$(LIB_SRC)/thermophysicalModels/thermophysicalProperties/lnInclude \
 
 EXE_LIBS = \

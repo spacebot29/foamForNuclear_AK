@@ -1,0 +1,34 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      phi2;
+}
+dimensions      [0 -2 -1 0 0 0 0];
+internalField   nonuniform List<scalar> 4 (2 1.5 1.2 0.7);
+boundaryField
+{
+    bottom
+    {
+        type            albedoSP3;
+        gamma           0.25;
+        diffCoeffName   Dalbedo;
+        fluxStarAlbedo  fluxStarAlbedo;
+        forSecondMoment true;
+        value           uniform 1;
+    }
+    top
+    {
+        type            albedoSP3;
+        gamma           0.5;
+        diffCoeffName   Dalbedo;
+        fluxStarAlbedo  fluxStarAlbedo;
+        forSecondMoment true;
+        value           uniform 1;
+    }
+    sides
+    {
+        type            empty;
+    }
+}

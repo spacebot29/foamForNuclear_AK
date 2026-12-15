@@ -1,41 +1,48 @@
 #!/bin/bash
-#----------------------------------------------------------------------------#
-#       ______          _   __           ______                              #
-#      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___    #
-#     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \   #
-#    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /   #
-#    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/    #
-#    Copyright (C) 2015 - 2022 EPFL                                          #
-#----------------------------------------------------------------------------#
-
-cd ${0%/*} || exit 1    # Run from this directory
-
-#==============================================================================*
-
-# Source tutorial run functions
-. $WM_PROJECT_DIR/bin/tools/RunFunctions
-
-#==============================================================================*
-
-RED='\033[0;31m'
-GREEN='\033[0;32m'
-NC='\033[0m'
+#------------------------------------------------------------------------------
+# Runs the unit tests: each folder tests/unit/<library>/<class> holds the
+# program Test-<class> (built by Allwmake) and, if the test needs a case, an
+# Allrun that prepares it and runs the program. A test passes when the
+# program (or its Allrun) exits with 0; the programs return the number of
+# failed checks (tests/unit/include/unitTest.H). Output of each test in
+# test.out; exit status: the number of failed tests.
+#
+# Usage: ./Alltest [folder ...]   (default: unit; e.g. unit/fvPatchFields)
+#
+# The regression cases (tests/regression) and the verification cases
+# (tutorials/verificationAndValidation) have their own Allrun.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
 
 resFile=test.out
+: > $resFile
 
+failed=0
+for dir in $(find ${*:-unit} -mindepth 0 -type d -name Make | sort)
+do
+    test=$(dirname $dir)
+    name=$(basename $test)
+    echo "Test $name ($test)" | tee -a $resFile
+    if [ -x $test/Allrun ]
+    then
+        $test/Allrun >> $resFile 2>&1
+    else
+        Test-$name >> $resFile 2>&1
+    fi
+    status=$?
+    if [ $status -eq 0 ]
+    then
+        echo "    passed" | tee -a $resFile
+    else
+        echo "    FAILED (exit $status)" | tee -a $resFile
+        failed=$((failed + 1))
+    fi
+done
 
-echo "Test hydrogen thermophysical properties"
-Test-hydrogenThermophysicalProperties >> $resFile
+# Remove color tags of the older tests
+sed -i -e "s/\x1b\[[0-9;]*m//g" -e "s/\*\*\*\*//" $resFile
 
-echo "Test radial basis functions"
-Test-radialBasisFunctions >> $resFile
+echo "$failed failed" | tee -a $resFile
+exit $failed
 
-
-# Remove color tags
-sed -i "s/\[0m//" $resFile
-sed -i "s/\[32m//" $resFile
-sed -i "s/\[33m//" $resFile
-sed -i "s/\*\*\*\*//" $resFile
-
-
-#==============================================================================*
+#------------------------------------------------------------------------------
