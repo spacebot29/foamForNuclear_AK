@@ -1,5 +1,5 @@
 # Quick regression set, run before every merge: ./Allrun --list neutronics/quickCases
-# (about 25 min; negative cases, slabs and Godiva boxes, point kinetics,
+# (about 30 min; negative cases, slabs and Godiva boxes, point kinetics,
 # variants of the large tutorials, serial against parallel)
 neutronics/extSourceDNP
 neutronics/extSourceImplicit

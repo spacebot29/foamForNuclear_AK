@@ -9,7 +9,7 @@ not with independent references: those are the verification cases of
 
 ```bash
 cd tests/regression
-./Allrun --list neutronics/quickCases    # before every merge (about 25 min)
+./Allrun --list neutronics/quickCases    # before every merge (about 30 min)
 ./Allrun --list neutronics/longCases     # before a release (about 80 min)
 ./Allrun neutronics/slabSP3df            # one case
 ./Allclean

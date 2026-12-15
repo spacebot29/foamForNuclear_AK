@@ -177,7 +177,7 @@ power and reactivity terms) are compared with stored values within
 .. code-block:: bash
 
    cd tests/regression
-   ./Allrun --list neutronics/quickCases   # 130 cases, about 25 min, before every merge
+   ./Allrun --list neutronics/quickCases   # 130 cases, about 30 min, before every merge
    ./Allrun --list neutronics/longCases    # 8 cases, about 80 min, before a release
 
 The quick set includes serial against parallel runs (``neutronics/parallelPairs``): the

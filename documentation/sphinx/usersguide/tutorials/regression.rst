@@ -4,6 +4,39 @@
 Regression test suite
 -----------------------
 
+Tests of the modules
+--------------------
+
+The tests are being moved out of the tutorials, one module at a time; the
+neutronics module is the first. For a moved module, three suites replace the
+tutorials as tests (each needs the OpenFOAM environment, foamForNuclear built
+with ``Allwmake``, which also builds the unit tests, ``python3`` and MPI with up
+to 5 processes):
+
+.. code :: bash
+
+    # Unit tests of single classes (tests/unit/<library>/<class>), seconds
+    tests/Alltest
+
+    # Regression cases, results compared with stored values (tests/regression)
+    cd tests/regression
+    ./Allrun --list neutronics/quickCases   # before every merge, about 30 min
+    ./Allrun --list neutronics/longCases    # before a release, about 80 min
+    UPDATE=1 ./Allrun <case> ...            # rewrite the stored values of the
+                                            # cases whose results move on purpose
+
+    # Verification cases, comparison with analytical solutions and benchmarks
+    # (tutorials/verificationAndValidation), about 5 min
+    tutorials/verificationAndValidation/Allrun
+
+Each runner writes a ``summary.txt`` and exits with the number of failed tests.
+``tests/regression/README.md`` describes the regression cases; the
+verification cases of the neutronics module and their results are listed in
+:ref:`userguide_neutronics_verification`.
+
+Tutorials
+---------
+
 The `Alltest <https://gitlab.com/foamForNuclear/foamForNuclear/-/blob/master/tutorials/Alltest?ref_type=heads>`_
 script runs all registered tutorials and OFFBEAT verification cases to check
 that FFN behaves as expected after any change. It is an extensive process that
