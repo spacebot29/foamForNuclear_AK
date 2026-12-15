@@ -15,7 +15,9 @@ Tests
 Before a merge request, run the tests of the modules that the change touches
 (:ref:`regression`): ``tests/Alltest`` (unit tests), the quick regression set
 (``tests/regression/Allrun --list <module>/quickCases``) and the verification
-cases (``tutorials/verificationAndValidation/Allrun``). A change that moves
+cases (``tutorials/verificationAndValidation/Allrun``), and commit the results
+files they write; and the tutorials' ``Alltest``, at every commit until all
+modules have unit tests and verification cases. A change that moves
 results on purpose updates the stored values of the regression cases it moves
 (``UPDATE=1``) in the same merge request, and its description says why they
 moved.

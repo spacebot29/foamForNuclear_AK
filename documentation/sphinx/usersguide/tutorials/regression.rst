@@ -8,10 +8,9 @@ Tests of the modules
 --------------------
 
 The tests are being moved out of the tutorials, one module at a time; the
-neutronics module is the first. For a moved module, three suites replace the
-tutorials as tests (each needs the OpenFOAM environment, foamForNuclear built
-with ``Allwmake``, which also builds the unit tests, ``python3`` and MPI with up
-to 5 processes):
+neutronics module is the first. A moved module has three suites (each needs
+the OpenFOAM environment, foamForNuclear built with ``Allwmake``, which also
+builds the unit tests, ``python3`` and MPI with up to 5 processes):
 
 .. code :: bash
 
@@ -29,10 +28,17 @@ to 5 processes):
     # (tutorials/verificationAndValidation), about 5 min
     tutorials/verificationAndValidation/Allrun
 
-Each runner writes a ``summary.txt`` and exits with the number of failed tests.
-``tests/regression/README.md`` describes the regression cases; the
-verification cases of the neutronics module and their results are listed in
-:ref:`userguide_neutronics_verification`.
+Each runner exits with the number of failed tests and writes its results with
+the date and the commit (``tests/regression/regressionResults.md``,
+``regressionResults-long.md``,
+``tutorials/verificationAndValidation/verificationResults.md``), committed
+with the change they were run on. ``tests/regression/README.md`` describes the
+regression cases; the verification cases of the neutronics module and their
+results are listed in :ref:`userguide_neutronics_verification`.
+
+The tutorials' ``Alltest`` below is still run at every release, and at every
+commit until the other modules have unit tests and verification cases; for the
+moved modules it checks that the tutorials run.
 
 Tutorials
 ---------

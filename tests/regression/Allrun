@@ -11,11 +11,15 @@
 #                                 line (neutronics/quickCases: before every
 #                                 merge; neutronics/longCases: before a release)
 #        UPDATE=1 ./Allrun ...   writes the references instead of comparing
+# With --list the results go also to regressionResults.md (quickCases) or
+# regressionResults-long.md (longCases), to be committed.
 #------------------------------------------------------------------------------
 cd "${0%/*}" || exit 1
 
+list=
 if [ "$1" = --list ]
 then
+    list=$2
     set -- $(grep -v '^#' "$2")
 fi
 folders="${*:-$(find . -mindepth 1 -maxdepth 1 -type d ! -name __pycache__ ! -name common | sort)}"
@@ -49,6 +53,20 @@ do
 done
 
 echo "$failed failed" | tee -a $summary
+
+# A list writes its results file: regressionResults.md (quickCases),
+# regressionResults-long.md (longCases), regressionResults-<list>.md otherwise
+if [ -n "$list" ]
+then
+    name=$(basename $list)
+    case $name in
+        quickCases) results=regressionResults.md ;;
+        longCases) results=regressionResults-long.md ;;
+        *) results=regressionResults-$name.md ;;
+    esac
+    common/writeResults $summary $results "Regression results" \
+        "./Allrun --list $list"
+fi
 exit $failed
 
 #------------------------------------------------------------------------------

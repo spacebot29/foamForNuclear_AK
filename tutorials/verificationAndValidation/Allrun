@@ -3,7 +3,8 @@
 # Runs every verification and validation case: each folder under
 # verification/ and validation/ that holds an Allrun. A case passes when its
 # Allrun exits with 0. Output of each case in <case>/log.Allrun, summary in
-# summary.txt. Exit status: the number of failed cases.
+# summary.txt; the whole suite (no argument) also writes verificationResults.md,
+# to be committed. Exit status: the number of failed cases.
 #
 # Usage: ./Allrun [folder ...]   (default: verification validation; a folder
 #                                 such as verification/neutronics runs only
@@ -42,6 +43,13 @@ do
 done
 
 echo "$failed failed" | tee -a $summary
+
+# The whole suite writes verificationResults.md, to be committed
+if [ $# -eq 0 ]
+then
+    ../../tests/regression/common/writeResults $summary verificationResults.md \
+        "Verification results" "tutorials/verificationAndValidation/Allrun"
+fi
 exit $failed
 
 #------------------------------------------------------------------------------

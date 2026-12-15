@@ -168,7 +168,8 @@ Regression cases
 ----------------
 
 ``tests/regression`` holds the cases that check that results do not change
-unnoticed, in place of the tutorials: 138 cases of the neutronics module, each
+unnoticed (the tutorials' ``Alltest`` still checks that the tutorials run):
+138 cases of the neutronics module, each
 a copy of a tutorial with edits (shorter runs, other solvers and options), whose
 quantities (:math:`k_\mathrm{eff}`, power, inner iterations, point-kinetics
 power and reactivity terms) are compared with stored values within

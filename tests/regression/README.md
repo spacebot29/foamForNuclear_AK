@@ -1,9 +1,10 @@
 # Regression cases
 
-Cases that check that results do not change unnoticed, in place of the
-tutorials. They compare with values written by an earlier run of the code,
-not with independent references: those are the verification cases of
-`tutorials/verificationAndValidation`.
+Cases that check that results do not change unnoticed. They compare with
+values written by an earlier run of the code, not with independent
+references: those are the verification cases of
+`tutorials/verificationAndValidation`. The tutorials' `Alltest` still checks
+that the tutorials run.
 
 ## Running
 
