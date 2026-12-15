@@ -5,8 +5,8 @@ Verification
 
 This page lists the tests of the neutronics solvers that come with the code:
 the verification cases, which compare the solvers with analytical solutions
-and benchmarks, the negative tests of the inputs, the ``Alltest`` scripts of
-the tutorials, the comparisons with measurements in the tutorial pages, and the
+and benchmarks, the negative tests of the inputs, the regression cases, which
+compare with stored values, the ``Alltest`` scripts of the tutorials, the comparisons with measurements in the tutorial pages, and the
 checks quoted in this guide. What has no test is listed at the end.
 
 -------------------------------------------------------------------------------
@@ -158,12 +158,39 @@ diffusion and with point kinetics) and checks that the run stops with the
 expected message: wrong types and duplicated terms of ``reactivityFeedback``,
 GEM maps not in descending levels, two active GEM terms, zero flux in every
 cell, a ``zones`` dictionary outside the states, a first state not named
-``reference``. The two bases must run.
+``reference``. The two bases must run. The regression cases below add 41
+negative cases (control-rod inputs, inputs of earlier versions, inputs of the
+cross sections, settings that point kinetics or SP3 cannot use).
 
 -------------------------------------------------------------------------------
 
-Regression tests
+Regression cases
 ----------------
+
+``tests/regression`` holds the cases that check that results do not change
+unnoticed, in place of the tutorials: 138 cases of the neutronics module, each
+a copy of a tutorial with edits (shorter runs, other solvers and options), whose
+quantities (:math:`k_\mathrm{eff}`, power, inner iterations, point-kinetics
+power and reactivity terms) are compared with stored values within
+:math:`10^{-6}`, and negative cases that must stop with a given message.
+
+.. code-block:: bash
+
+   cd tests/regression
+   ./Allrun --list neutronics/quickCases   # 130 cases, about 25 min, before every merge
+   ./Allrun --list neutronics/longCases    # 8 cases, about 80 min, before a release
+
+The quick set includes serial against parallel runs (``neutronics/parallelPairs``): the
+reflected slab with a control rod, ``3D_SmallESFR`` in SP3 and SN, and the
+liquid-fuel eigenvalue stage of ``2D_MSFR`` on 4 processors, which agree with
+the serial runs within :math:`3 \times 10^{-7}` (the coupled regions keep the
+tolerances of the tutorial) and :math:`10^{-13}`. ``tests/regression/README.md``
+describes the cases and how to change the stored values.
+
+-------------------------------------------------------------------------------
+
+Tutorial tests
+--------------
 
 ``tutorials/Alltest`` (:ref:`regression`) runs the ``Alltest`` script of each
 tutorial below. The script runs the ``Allrun`` of the tutorial, checks that

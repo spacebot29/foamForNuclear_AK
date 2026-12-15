@@ -35,12 +35,12 @@ import sys
 PATTERNS = [
     ('keff', re.compile(r'^keff_ = (\S+)', re.M)),
     ('power', re.compile(r'^power: (\S+)', re.M)),
-    ('totalPower', re.compile(r'totalPower = (\S+) W')),
-    ('totalReactivity', re.compile(r'totalReactivity = (\S+) pcm')),
+    ('totalPower', re.compile(r'totalPower\s*=\s*(\S+) W')),
+    ('totalReactivity', re.compile(r'totalReactivity\s*=\s*(\S+) pcm')),
     ('pow', re.compile(r'Final neutroResidual at neutroIter no\s*\d+:\s*\S+ - pow:(\S+)')),
     ('iterations', re.compile(r'Final neutroResidual at neutroIter no\s*(\d+):')),
 ]
-TERM = re.compile(r'^\s*-> (\w+) = (\S+) pcm', re.M)
+TERM = re.compile(r'^\s*-> (\w+)\s*=\s*(\S+) pcm', re.M)
 
 
 def logs(run):

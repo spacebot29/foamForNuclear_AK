@@ -1,0 +1,6 @@
+#!/bin/bash
+# Regression case msfrSP3solidCN: tutorial reactorCases/2D_MSFR, edited by setup, run with "./Allrun";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=reactorCases/2D_MSFR
+command="./Allrun"
+. "${0%/*}/../../common/runCase"
