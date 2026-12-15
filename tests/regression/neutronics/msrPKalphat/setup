@@ -1,0 +1,42 @@
+#!/bin/bash
+# Edits of the regression case msrPKalphat, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+_msrStageHead () 
+{ 
+    sed -i -E 's/^cases=.*/cases="steadyState transient"/' Allrun;
+    sed -i -E '/^setTransient\(\)/,/^\}/ s/(-entry endTime -set )400$/\1100/' Allrun;
+    grep -q '^cases="steadyState transient"$' Allrun || echo "lf variant: cases not patched" 1>&2;
+    awk '/^setTransient\(\)/,/^\}/' Allrun | grep -q 'endTime -set 100$' || echo "lf variant: endTime not patched" 1>&2;
+    cat > Allrun_harness <<'EOS'
+#!/bin/bash
+cd ${0%/*} || exit 1
+./Allrun || exit 1
+s=transient
+c=lfStage
+rm -rf $c; mkdir -p $c
+cp -r $s/constant $s/system $s/100 $c/
+rm -f $c/100/neutroRegion/U_
+sed -i -E 's/^(endTime\s+).*;/\1100.03;/; s/^(deltaT\s+).*;/\10.001;/; s/^(adjustTimeStep\s+).*;/\1false;/; s/^(writeInterval\s+).*;/\11;/; s/^(writeControl\s+).*;/\1timeStep;/' $c/system/controlDict
+EOS
+
+}
+_msrStageRun () 
+{ 
+    echo "{ $1 2>&1; echo \$? > \$c/log.exitGeN-Foam; } > \$c/log.GeN-Foam" >> Allrun_harness;
+    echo 'exit $(cat $c/log.exitGeN-Foam)' >> Allrun_harness;
+    chmod +x Allrun_harness
+}
+patch_msrPKalphat () 
+{ 
+    _msrStageHead;
+    cat >> Allrun_harness <<'EOS'
+sed -i -E '/^\s*sourceFields\s*\(/ s/ nut \);/ thermo:alpha );/; /^\s*targetFields\s*\(/ s/ nut \);/ alphat );/' $c/system/regionsDict
+grep -q ' alphat );' $c/system/regionsDict || echo "msrPKalphat: regionsDict not patched" >&2
+EOS
+
+    _msrStageRun 'GeN-Foam -case $c'
+}
+
+patch_msrPKalphat

@@ -1,0 +1,6 @@
+#!/bin/bash
+# Regression case pkSubcriticalDecay: tutorial featureCases/2D_onePhaseAndSubcriticalPointKineticsCoupling, edited by setup, run with "./Allrun_rampSource";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=featureCases/2D_onePhaseAndSubcriticalPointKineticsCoupling
+command="./Allrun_rampSource"
+. "${0%/*}/../../common/runCase"

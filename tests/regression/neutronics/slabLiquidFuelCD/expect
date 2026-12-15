@@ -1,0 +1,1 @@
+.|1|liquidFuel in system/controlDict is read by no solver: a liquid fuel is set by liquidFuel in constant/neutroRegion/neutronicsProperties (now false). Move the entry there

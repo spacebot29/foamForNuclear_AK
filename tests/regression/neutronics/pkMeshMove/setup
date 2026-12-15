@@ -1,0 +1,116 @@
+#!/bin/bash
+# Edits of the regression case pkMeshMove, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+_pkStage () 
+{ 
+    sed -i -E 's/^cases=.*/cases="steadyState transientNoDriveline"/' Allrun;
+    sed -i -E '/setTransientNoDriveline\(\)/,/^\}/ s/(-entry endTime -set )200$/\1100/' Allrun;
+    grep -q '^cases="steadyState transientNoDriveline"$' Allrun || echo "pk variant: cases not patched" 1>&2;
+    awk '/setTransientNoDriveline\(\)/,/^\}/' Allrun | grep -q 'endTime -set 100$' || echo "pk variant: endTime not patched" 1>&2;
+    cat > Allrun_harness <<'EOS'
+#!/bin/bash
+cd ${0%/*} || exit 1
+./Allrun || exit 1
+s=transientNoDriveline
+c=pkStage
+rm -rf $c; mkdir -p $c/100
+cp -r $s/constant $s/system $c/
+cp -r $s/100/neutroRegion $s/100/uniform $c/100/
+cat > $c/system/regionsDict <<'RD'
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      regionsDict;
+}
+regionSolvers
+{
+    Level_0
+    {
+        neutroRegion    pointKinetics;
+    }
+}
+mappings
+{
+    neutroRegion
+    {
+    }
+}
+RD
+sed -i -E 's/^(endTime\s+).*;/\1100.003;/; s/^(deltaT\s+).*;/\10.001;/; s/^(writeInterval\s+).*;/\11;/; s/^(adjustTimeStep\s+).*;/\1false;/' $c/system/controlDict
+EOS
+
+    printf '%s\n' "$1" >> Allrun_harness;
+    echo '{ GeN-Foam -case $c 2>&1; echo $? > $c/log.exitGeN-Foam; } > $c/log.GeN-Foam' >> Allrun_harness;
+    chmod +x Allrun_harness
+}
+patch_pkMeshMove () 
+{ 
+    cat > makeDispFO <<'EOFO'
+makeDisp
+{
+    type            coded;
+    libs            (utilityFunctionObjects);
+    name            makeDisp;
+    region          neutroRegion;
+    codeInclude
+    #{
+        #include "volFields.H"
+    #};
+    codeRead
+    #{
+        const fvMesh& mesh = time().lookupObject<fvMesh>("neutroRegion");
+        if (!mesh.foundObject<volVectorField>("disp"))
+        {
+            volVectorField* dPtr = new volVectorField
+            (
+                IOobject
+                (
+                    "disp",
+                    time().timeName(),
+                    mesh,
+                    IOobject::NO_READ,
+                    IOobject::NO_WRITE,
+                    IOobject::REGISTER
+                ),
+                mesh,
+                dimensionedVector(dimLength, Zero)
+            );
+            regIOobject::store(dPtr);
+            Info<< "makeDisp: disp registered in neutroRegion" << endl;
+        }
+    #};
+    codeExecute
+    #{
+        const fvMesh& mesh = time().lookupObject<fvMesh>("neutroRegion");
+        volVectorField& disp = mesh.lookupObjectRef<volVectorField>("disp");
+        const label k = time().timeIndex() - time().startTimeIndex();
+        const volScalarField z(mesh.C().component(vector::Z));
+        disp.primitiveFieldRef().replace
+        (
+            vector::Z,
+            0.05*k*sqr(z.primitiveField())
+        );
+        disp.correctBoundaryConditions();
+        forAll(disp.boundaryField(), patchi)
+        {
+            fvPatchVectorField& pf = disp.boundaryFieldRef()[patchi];
+            pf.replace(vector::Z, 0.05*k*sqr(z.boundaryField()[patchi]));
+        }
+        Info<< "makeDisp: step " << k << ", max disp z "
+            << gMax(disp.primitiveField().component(vector::Z)) << endl;
+    #};
+}
+EOFO
+
+    _pkStage 'grep -q "^functions" $c/system/controlDict && echo "pkMeshMove: controlDict has functions" >&2
+cp makeDispFO $c/system/
+printf "\nfunctions\n{\n    #include \"makeDispFO\"\n}\n" >> $c/system/controlDict
+printf "\nmeshDeformation\n{\n    neutroRegion\n    {\n        displacementField   disp;\n    }\n}\n" >> $c/system/regionsDict'
+    echo 'rm -rf $c/dynamicCode' >> Allrun_harness
+}
+
+patch_pkMeshMove

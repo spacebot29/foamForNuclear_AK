@@ -1,0 +1,26 @@
+#!/bin/bash
+# Edits of the regression case slabPTarget, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+_slabNeg () 
+{ 
+    cat > Allrun_harness <<'EOS'
+#!/bin/bash
+cd ${0%/*} || exit 1
+rm -rf 0; cp -r 0.orig 0
+blockMesh -region neutroRegion > log.blockMesh 2>&1
+{ GeN-Foam 2>&1; echo $? > log.exitGeN-Foam; } > log.GeN-Foam
+exit 0
+EOS
+
+    chmod +x Allrun_harness
+}
+patch_slabPTarget () 
+{ 
+    sed -i -E 's/^power(\s+1e6;)$/pTarget\1/' 0.orig/uniform/reactorState;
+    grep -qE '^pTarget\s+1e6;' 0.orig/uniform/reactorState || echo "slabPTarget: pTarget not set" 1>&2;
+    _slabNeg
+}
+
+patch_slabPTarget

@@ -1,0 +1,23 @@
+#!/bin/bash
+# Edits of the regression case pkSubcriticalDecay, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+patch_pkSubcriticalDecay () 
+{ 
+    sed -i 's|^\(\s*\)cp dictionaries/transient/regionsDict $2/system/regionsDict$|&\n\1python3 ../decayProfile.py $2|' Allrun_rampSource;
+    cat > decayProfile.py <<'PYEOF'
+import glob, os, sys
+case = sys.argv[1]
+times = sorted((d for d in os.listdir(case) if d.replace('.', '', 1).isdigit()), key=float)
+f = os.path.join(case, times[-1], 'uniform', 'reactorState')
+s = open(f).read()
+s += '\ndecayPowerTimeProfile\n{\n    type        table;\n    table       table\n    (\n        (0      5e5)\n        (150    5e5)\n        (250    2e5)\n    );\n}\n'
+open(f, 'w').write(s)
+PYEOF
+
+    sed -i 's|python3 ../decayProfile.py|python3 decayProfile.py|' Allrun_rampSource
+    grep -q 'decayProfile.py' Allrun_rampSource || echo "pkSubcriticalDecay: not patched" 1>&2
+}
+
+patch_pkSubcriticalDecay

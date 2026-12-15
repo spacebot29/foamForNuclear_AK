@@ -1,0 +1,6 @@
+#!/bin/bash
+# Regression case pkLambda5: tutorial featureCases/2D_onePhaseAndPointKineticsCoupling, edited by setup, run with "./Allrun_harness";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=featureCases/2D_onePhaseAndPointKineticsCoupling
+command="./Allrun_harness"
+. "${0%/*}/../../common/runCase"

@@ -1,0 +1,14 @@
+#!/bin/bash
+# Edits of the regression case pkPowerMonitoring, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+patch_pkPowerMonitoring () 
+{ 
+    sed -i -E 's/^(externalSourceMode\s+)transient;/\1powerMonitoring;/' rootCase/constant/neutroRegion/externalSource;
+    echo 'modulationFactor    0.5;' >> rootCase/constant/neutroRegion/externalSource;
+    echo 'powerModulationDelay 0.5;' >> rootCase/constant/neutroRegion/externalSource;
+    grep -q 'externalSourceMode *powerMonitoring;' rootCase/constant/neutroRegion/externalSource || echo "pkPowerMonitoring: not patched" 1>&2
+}
+
+patch_pkPowerMonitoring

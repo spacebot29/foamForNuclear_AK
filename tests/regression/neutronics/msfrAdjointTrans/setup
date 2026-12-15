@@ -1,0 +1,68 @@
+#!/bin/bash
+# Edits of the regression case msfrAdjointTrans, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+_msfrAdjointSolvers () 
+{ 
+    python3 - <<'PYEOF'
+f = 'rootCase/system/neutroRegion/fvSolution'
+s = open(f).read()
+i = s.index('solvers'); j = s.index('{', i)
+add = """
+    "adjointFlux.*"
+    {
+        solver PCG;
+        preconditioner DIC;
+        tolerance 1e-6;
+        relTol 1e-3;
+    }
+    "adjointPrec.*"
+    {
+        solver PBiCG;
+        preconditioner DILU;
+        tolerance 1e-6;
+        relTol 1e-3;
+    }
+"""
+open(f, 'w').write(s[:j + 1] + add + s[j + 1:])
+PYEOF
+
+}
+patch_msfr () 
+{ 
+    sed -i -E 's/^endTimeTH=15$/endTimeTH=1/; s/^endTimeEN=165$/endTimeEN=6/; s/^endTimeTransient=175$/endTimeTransient=7/' Allrun;
+    sed -i -E 's/(-entry writeInterval -set )50(\s*)$/\15\2/; s/(-entry writeInterval -set )10(\s*)$/\11\2/' Allrun;
+    grep -q '^endTimeEN=6$' Allrun || echo "patch_msfr: Allrun not patched" 1>&2;
+    grep -q 'writeInterval -set 5' Allrun || echo "patch_msfr: writeInterval not patched" 1>&2
+}
+_msfrSolver () 
+{ 
+    patch_msfr;
+    sed -i -E "s/^(\s*neutroRegion\s+)diffusionNeutronics;/\1$1;/" dictionaries/steadyState/regionsDict_steadyStateEN dictionaries/transient/regionsDict;
+    grep -q "neutroRegion *$1;" dictionaries/steadyState/regionsDict_steadyStateEN || echo "msfr variant: regionsDict not patched" 1>&2
+}
+patch_msfrAdjoint () 
+{ 
+    _msfrSolver adjointDiffusionNeutronics;
+    sed -i -E 's/^all_cases=.*/all_cases="steadyStateTH steadyStateEN"/' Allrun;
+    sed -E "s/^(\s*object\s+)defaultFlux;/\1adjointDefaultFlux;/" rootCase/0/neutroRegion/defaultFlux > rootCase/0/neutroRegion/adjointDefaultFlux;
+    _msfrAdjointSolvers;
+    sed -i -E '/setSteadyStateEN\(\)/,/^\}/ s/(-entry PIMPLE\/solveEnergy -set )true/\1false/' Allrun
+}
+patch_msfrAdjointTrans () 
+{ 
+    patch_msfrAdjoint;
+    sed -i -E 's/^all_cases=.*/all_cases="steadyStateTH steadyStateEN transient"/' Allrun;
+    sed -i -E 's/^endTimeTransient=7$/endTimeTransient=6.001/' Allrun;
+    sed -i -E '/setTransient\(\)/,/^\}/ s/(-entry adjustTimeStep -set )true/\1false/' Allrun;
+    sed -i -E '/setTransient\(\)/,/^\}/ s/(-entry writeInterval -set )1(\s*)$/\10.001\2/' Allrun;
+    sed -i -E '/setTransient\(\)/,/^\}/ s/(-entry PIMPLE\/solveEnergy -set )true/\1false/' Allrun;
+    grep -q '^all_cases="steadyStateTH steadyStateEN transient"$' Allrun || echo "msfrAdjointTrans: cases not patched" 1>&2;
+    grep -q '^endTimeTransient=6.001$' Allrun || echo "msfrAdjointTrans: endTime not patched" 1>&2;
+    awk '/setTransient\(\)/,/^\}/' Allrun | grep -q 'solveEnergy -set false' || echo "msfrAdjointTrans: energy not frozen" 1>&2;
+    sed -i -E 's#^(\s*)GeN-Foam -case \$caseName 2>&1 \| tee "\$caseName/log.GeN-Foam"$#\1{ GeN-Foam -case $caseName 2>\&1; echo $? > "$caseName/log.exitGeN-Foam"; } | tee "$caseName/log.GeN-Foam"#' Allrun;
+    grep -q 'log.exitGeN-Foam' Allrun || echo "msfrAdjointTrans: exit status not recorded" 1>&2
+}
+
+patch_msfrAdjointTrans

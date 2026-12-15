@@ -1,0 +1,28 @@
+#!/bin/bash
+# Edits of the regression case msrPK2, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+patch_msrPK2 () 
+{ 
+    rm -f rootCase/0/neutroRegion/U_;
+    for d in rootCase/system/neutroRegion/decomposeParDict rootCase/system/fluidRegion/decomposeParDict;
+    do
+        sed -i -E 's/^(numberOfSubdomains\s+)[0-9]+;/\12;/' $d;
+    done;
+    cp rootCase/system/fluidRegion/decomposeParDict rootCase/system/decomposeParDict;
+    sed -i 's|^    GeN-Foam -case $caseName 2>&1 \| tee "$caseName/log.GeN-Foam"$|    decomposePar -region fluidRegion -copyUniform -force -case $caseName > $caseName/log.decomposePar 2>\&1\n    decomposePar -region neutroRegion -copyUniform -case $caseName >> $caseName/log.decomposePar 2>\&1\n    for d in $caseName/[0-9]*/uniform/reactorState; do t=$(basename $(dirname $(dirname $d))); for p in $caseName/processor*; do [ -d $p/$t/uniform ] \&\& cp $d $p/$t/uniform/; done; done\n    mpirun -np 2 GeN-Foam -parallel -case $caseName 2>\&1 \| tee "$caseName/log.GeN-Foam"\n    reconstructPar -region fluidRegion -case $caseName > $caseName/log.reconstructPar 2>\&1\n    reconstructPar -region neutroRegion -case $caseName >> $caseName/log.reconstructPar 2>\&1|' Allrun;
+    grep -q 'mpirun -np 2 GeN-Foam' Allrun || echo "msrPK2: Allrun not patched" 1>&2;
+    python3 - <<'PYEOF'
+s = open('Allrun').read()
+for d in ('neutroRegion', 'uniform'):
+    old = 'cp -r $caseName/0/%s $caseName/$endTimeSS/\n' % d
+    new = 'mkdir -p $caseName/$endTimeSS/%s && cp -r $caseName/0/%s/. $caseName/$endTimeSS/%s/\n' % (d, d, d)
+    assert old in s, d
+    s = s.replace(old, new)
+open('Allrun', 'w').write(s)
+PYEOF
+
+}
+
+patch_msrPK2

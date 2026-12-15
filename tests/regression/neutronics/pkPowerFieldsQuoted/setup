@@ -1,0 +1,65 @@
+#!/bin/bash
+# Edits of the regression case pkPowerFieldsQuoted, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+patch_pkPowerFields () 
+{ 
+    for f in dictionaries/transient/nuclearData_noBoron dictionaries/transient/nuclearData_withBoron;
+    do
+        printf '\nupdatePowerFields\n{\n    fluidRegion     powerDensityStructure;\n}\n' >> $f;
+    done
+}
+patch_pkPowerFieldsList () 
+{ 
+    patch_pkPowerFields;
+    sed -i -E 's/^cases=.*/cases="steadyState transientNoDriveline"/' Allrun;
+    sed -i -E '/setTransientNoDriveline\(\)/,/^\}/ s/(-entry endTime -set )200$/\1100/' Allrun;
+    grep -q '^cases="steadyState transientNoDriveline"$' Allrun || echo "pkPowerFieldsList: cases not patched" 1>&2;
+    awk '/setTransientNoDriveline\(\)/,/^\}/' Allrun | grep -q 'endTime -set 100$' || echo "pkPowerFieldsList: endTime not patched" 1>&2;
+    cat > Allrun_harness <<'EOS'
+#!/bin/bash
+cd ${0%/*} || exit 1
+./Allrun || exit 1
+s=transientNoDriveline
+c=listStage
+rm -rf $c; mkdir -p $c
+cp -r $s/constant $s/system $s/100 $c/
+sed -i -E 's/^(endTime\s+).*;/\1100.003;/; s/^(deltaT\s+).*;/\10.001;/; s/^(writeInterval\s+).*;/\11;/; s/^(adjustTimeStep\s+).*;/\1false;/; s/^(writeControl\s+).*;/\1timeStep;/' $c/system/controlDict
+python3 -I - $c '(powerDensityStructure powerDensityLiquid)' <<'PYEOF'
+import re, sys
+d, entry = sys.argv[1], sys.argv[2]
+p = d + '/system/regionsDict'
+s = open(p).read()
+s, n = re.subn(r'\n    fluidRegion\n    \{\n        neutroRegion\n        \{[^}]*\}\n    \}', '\n    fluidRegion\n    {\n    }', s)
+assert n == 1, 'mapping'
+open(p, 'w').write(s)
+p = d + '/constant/neutroRegion/nuclearData'
+s = open(p).read()
+s, n = re.subn(r'\nupdatePowerFields\n\{[^}]*\}\n', '\nupdatePowerFields\n{\n    fluidRegion     %s;\n}\n' % entry, s)
+assert n == 1, 'updatePowerFields'
+open(p, 'w').write(s)
+q = d + '/100/fluidRegion/powerDensityLiquid'
+t = open(q).read()
+t, n = re.subn(r'internalField\s+[^;]*;', 'internalField   uniform 1e5;', t, count=1)
+assert n == 1, 'powerDensityLiquid'
+open(q, 'w').write(t)
+s = open(p).read()
+s, n = re.subn(r'(externalReactivityTimeProfile\s*\{.*?table\s*\()(.*?)(\)\s*;)', r'\1 (0 0.0001) \3', s, flags=re.S)
+assert n == 1, 'profile'
+open(p, 'w').write(s)
+PYEOF
+{ GeN-Foam -case $c 2>&1; echo $? > $c/log.exitGeN-Foam; } > $c/log.GeN-Foam
+exit $(cat $c/log.exitGeN-Foam)
+EOS
+
+    chmod +x Allrun_harness
+}
+patch_pkPowerFieldsQuoted () 
+{ 
+    patch_pkPowerFieldsList;
+    sed -i "s|^python3 -I - \$c '(powerDensityStructure powerDensityLiquid)' <<'PYEOF'\$|python3 -I - \$c '\"powerDensityStructure\"' <<'PYEOF'|" Allrun_harness;
+    grep -q "^python3 -I - \$c '\"powerDensityStructure\"' <<'PYEOF'\$" Allrun_harness || echo "pkPowerFieldsQuoted: entry not patched" 1>&2
+}
+
+patch_pkPowerFieldsQuoted

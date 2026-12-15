@@ -1,0 +1,6 @@
+#!/bin/bash
+# Regression case msrPKmixed: tutorial reactorCases/1D_MSR_pointKinetics, edited by setup, run with "./Allrun_harness";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=reactorCases/1D_MSR_pointKinetics
+command="./Allrun_harness"
+. "${0%/*}/../../common/runCase"

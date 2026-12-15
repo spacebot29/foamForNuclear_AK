@@ -1,0 +1,14 @@
+#!/bin/bash
+# Edits of the regression case pkPowerFields, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+patch_pkPowerFields () 
+{ 
+    for f in dictionaries/transient/nuclearData_noBoron dictionaries/transient/nuclearData_withBoron;
+    do
+        printf '\nupdatePowerFields\n{\n    fluidRegion     powerDensityStructure;\n}\n' >> $f;
+    done
+}
+
+patch_pkPowerFields

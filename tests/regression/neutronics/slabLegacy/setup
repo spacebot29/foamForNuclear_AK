@@ -1,0 +1,26 @@
+#!/bin/bash
+# Edits of the regression case slabLegacy, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+_slab10 () 
+{ 
+    sed -i -E 's/^(endTime\s+).*;/\110;/; s/^(deltaT\s+).*;/\11;/; s/^(writeInterval\s+).*;/\110;/; s/^(adjustTimeStep\s+).*;/\1false;/' system/controlDict;
+    grep -qE '^endTime\s+10;' system/controlDict || echo "_slab10: controlDict not patched" 1>&2
+}
+patch_slabLegacy () 
+{ 
+    _slab10;
+    cat > Allrun_harness <<'EOS'
+#!/bin/bash
+cd ${0%/*} || exit 1
+rm -rf 0; cp -r 0.orig 0
+blockMesh -region neutroRegion > log.blockMesh 2>&1
+{ GeN-Foam -legacy 2>&1; echo $? > log.exitGeN-Foam; } > log.GeN-Foam
+exit 0
+EOS
+
+    chmod +x Allrun_harness
+}
+
+patch_slabLegacy

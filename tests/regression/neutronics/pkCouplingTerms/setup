@@ -1,0 +1,24 @@
+#!/bin/bash
+# Edits of the regression case pkCouplingTerms, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+patch_pkCouplingTerms () 
+{ 
+    for f in dictionaries/transient/nuclearData_noBoron dictionaries/transient/nuclearData_withBoron;
+    do
+        if grep -q '^reactivityFeedback' $f; then
+            for tv in TClad:-1e-06 TCool:-2e-06 rhoCool:1e-05 TStruct:-1.5e-06 TStructMech:-5e-07;
+            do
+                python3 ../../../common/blockset.py $f ${tv%%:*} coefficient ${tv#*:} || echo "pkCouplingTerms: $f $tv not patched" 1>&2;
+            done;
+            continue;
+        fi;
+        sed -i -E 's/^(feedbackCoeffTClad\s+)0;/\1-1e-06;/; s/^(feedbackCoeffTCool\s+)0;/\1-2e-06;/;
+                   s/^(feedbackCoeffRhoCool\s+)0;/\11e-05;/; s/^(feedbackCoeffTStruct\s+)0;/\1-1.5e-06;/;
+                   s/^(feedbackCoeffTStructMech\s+)0;/\1-5e-07;/' $f;
+        [ $(grep -cE '^feedbackCoeff(TClad|TCool|RhoCool|TStruct|TStructMech) +-?[1-9]' $f) = 5 ] || echo "pkCouplingTerms: $f not patched" 1>&2;
+    done
+}
+
+patch_pkCouplingTerms

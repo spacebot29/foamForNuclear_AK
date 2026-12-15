@@ -1,0 +1,46 @@
+#!/bin/bash
+# Edits of the regression case pkCouplingBlock, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+declare -- v="godivaSN2Dy"
+
+patch_pkCouplingTerms () 
+{ 
+    for f in dictionaries/transient/nuclearData_noBoron dictionaries/transient/nuclearData_withBoron;
+    do
+        if grep -q '^reactivityFeedback' $f; then
+            for tv in TClad:-1e-06 TCool:-2e-06 rhoCool:1e-05 TStruct:-1.5e-06 TStructMech:-5e-07;
+            do
+                python3 ../../../common/blockset.py $f ${tv%%:*} coefficient ${tv#*:} || echo "pkCouplingTerms: $f $tv not patched" 1>&2;
+            done;
+            continue;
+        fi;
+        sed -i -E 's/^(feedbackCoeffTClad\s+)0;/\1-1e-06;/; s/^(feedbackCoeffTCool\s+)0;/\1-2e-06;/;
+                   s/^(feedbackCoeffRhoCool\s+)0;/\11e-05;/; s/^(feedbackCoeffTStruct\s+)0;/\1-1.5e-06;/;
+                   s/^(feedbackCoeffTStructMech\s+)0;/\1-5e-07;/' $f;
+        [ $(grep -cE '^feedbackCoeff(TClad|TCool|RhoCool|TStruct|TStructMech) +-?[1-9]' $f) = 5 ] || echo "pkCouplingTerms: $f not patched" 1>&2;
+    done
+}
+patch_pkCouplingBlock () 
+{ 
+    patch_pkCouplingTerms;
+    for v in noBoron withBoron;
+    do
+        grep -q '^reactivityFeedback' dictionaries/transient/nuclearData_$v || python3 ../../../common/flat2block.py dictionaries/transient/nuclearData_$v dictionaries/transient/neutronicsProperties_$v || echo "pkCouplingBlock: nuclearData_$v not converted" 1>&2;
+        grep -q '^reactivityFeedback' dictionaries/transient/nuclearData_$v && ! grep -qE '^ *(feedbackCoeff|absoluteDriveline|controlRodReactivityMap|[a-zA-Z]+TimeProfile)' dictionaries/transient/nuclearData_$v || echo "pkCouplingBlock: nuclearData_$v has flat keywords" 1>&2;
+    done;
+    python3 - <<'PYEOF'
+import re
+s = open('Allrun').read()
+pat = re.compile(r"sed -i 's/\^\[\[:space:\]\]\*absoluteDrivelineExpansionCoeff\[\[:space:\]\]\.\*/"
+                 r"absoluteDrivelineExpansionCoeff ([^;]+);/'")
+s, n = pat.subn(lambda m: "sed -i 's/^\\( *expansionCoefficient *\\).*/\\1" + m.group(1) + ";/'", s)
+assert n in (0, 3), n
+open('Allrun', 'w').write(s)
+PYEOF
+
+    [ $(grep -c 'expansionCoefficient \*' Allrun) = 3 ] || echo "pkCouplingBlock: Allrun not patched" 1>&2
+}
+
+patch_pkCouplingBlock

@@ -7,7 +7,8 @@
 # controlDict; the edits of <case>/setup (a bash script run in the copy; a
 # line "not patched" on its output, an edit that found nothing to change, or
 # an error message is a failure); the command; then regression.py compares the quantities of the
-# logs with <case>/reference (UPDATE=1: writes the reference instead).
+# logs with <case>/reference (UPDATE=1: writes the reference instead), or,
+# for a negative test (<case>/expect), the exit status and message.
 # Exit status: 0 when the run ends and every quantity matches.
 #------------------------------------------------------------------------------
 caseDir=$(cd "${0%/*}" && pwd)
@@ -45,6 +46,27 @@ fi
 
 bash -c "$command" > log.run 2>&1
 status=$?
+
+# Negative test: <case>/expect holds "<folder>|<exit status>|<message>[|<log>]";
+# the solver run in <folder> of the copy must end with that exit status
+# (written to <folder>/log.exitGeN-Foam) and print the message in <log>
+# (default log.GeN-Foam)
+if [ -f "$caseDir/expect" ]
+then
+    IFS='|' read -r stage expected message logFile < "$caseDir/expect"
+    got=$(cat "$stage/log.exitGeN-Foam" 2>/dev/null)
+    if [ "$got" = "$expected" ] \
+    && grep -qF "$message" "$stage/${logFile:-log.GeN-Foam}" 2>/dev/null
+    then
+        echo "expected end: exit status $got and the message: $message"
+        exit 0
+    fi
+    echo "expected exit status $expected and the message '$message' in"
+    echo "$stage/${logFile:-log.GeN-Foam}; got exit status '$got'"
+    tail -20 "$stage/${logFile:-log.GeN-Foam}" 2>/dev/null
+    exit 1
+fi
+
 if [ $status -ne 0 ]
 then
     echo "the command '$command' failed with exit status $status, see run/log.run"
