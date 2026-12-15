@@ -12,7 +12,10 @@
 #           tutorials' Alltest --quick (every tutorial but the multi-hour ones)
 # --release the same with the long regression sets (regressionLong) and the
 #           complete tutorials' Alltest
-# -j        number of tutorials run at the same time by tutorials/Alltest
+# -j        number of tutorials that tutorials/Alltest runs at the same time,
+#           each as its own Allrun runs it (serially, or on the processors of
+#           its Allrun_parallel: the processes add up); the other suites run
+#           one case at a time
 #
 # Each suite writes its results file (tests/test.out,
 # tutorials/verificationAndValidation/verificationResults.md,

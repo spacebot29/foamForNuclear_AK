@@ -18,8 +18,11 @@ processes:
 
 ``--merge`` runs the unit tests, the verification cases, the quick regression
 sets and the tutorials' ``Alltest --quick``; ``--release`` adds the long
-regression sets and runs the complete tutorials' ``Alltest`` (``-j``: tutorials
-run at the same time). The script prints one line per suite and exits with the
+regression sets and runs the complete tutorials' ``Alltest``. ``-j`` is the
+number of tutorials that the tutorials' ``Alltest`` runs at the same time, each
+as its own ``Allrun`` runs it (serially, or on the processors of its
+``Allrun_parallel``, so that the processes add up); it decomposes no case, and
+the other suites run one case at a time. The script prints one line per suite and exits with the
 number of suites that failed. What it runs changes as the modules move.
 
 The tests are being moved out of the tutorials, one module at a time; the
