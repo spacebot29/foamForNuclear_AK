@@ -1,0 +1,37 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: SN eigenvalue of bare slabs of the one-group benchmarks of
+# Sood, Forster and Parsons, LA-13511 (1999)
+#
+# PUa-1-0-SL (isotropic scattering, half-thickness 1.853722 cm) and
+# PUa-1-2-SL (P1 and P2 scattering, 0.76378 cm), for which the transport
+# keff is 1 (data/, written by makeData.py), solved by SNNeutronics with 50
+# to 400 cells across the slab (../../diffusion/runCase with the slab
+# tutorial, caseSetup) and two quadratures: data/quadratureSet_doubleGauss8
+# (8 polar points per half-range) and, for PUa-1-0-SL, quadratureSet_S8 of
+# reactorCases/Godiva_SN (Gauss-Legendre in the polar cosine). check.py
+# compares keff with the eigenvalue of the same discrete equations (upwind
+# streaming, the quadrature of the run) computed in Python, with the
+# eigenvalue of the SN equations continuous in space (fine-mesh diamond
+# difference, extrapolated), through the observed order of the error (1),
+# and the latter with the benchmark keff 1.
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+meshes="50 100 200 400"
+tutorial=../../../../../guidedCases/1_reactorSlab_1D_1Gr_neutronicDiffusion
+runs="PUa-1-0-SL:quadratureSet_doubleGauss8 PUa-1-2-SL:quadratureSet_doubleGauss8
+PUa-1-0-SL:quadratureSet_S8"
+
+rm -rf run
+for r in $runs
+do
+    problem=${r%:*} quadrature=${r#*:} tutorial=$tutorial \
+        runDir=run/$problem-$quadrature ../../diffusion/runCase $meshes \
+        || exit 1
+done
+
+python3 check.py $meshes $runs
+
+#------------------------------------------------------------------------------

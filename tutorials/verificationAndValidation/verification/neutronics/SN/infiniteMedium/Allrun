@@ -9,10 +9,12 @@
 # solved by SNNeutronics in eigenvalue mode (legendreMoments 2) with each
 # quadrature of the tutorial
 # reactorCases/Godiva_SN (1, 4 and 16 directions per octant, Chebyshev-
-# Legendre S4 and S8; run/<quadrature>). check.py compares keff and the ratio
-# of the group fluxes with the two-group infinite-medium values. (One group
-# is not used: the SN in-group source holds the group's own prompt fission,
-# so that the eigenvalue iteration diverges when it dominates.)
+# Legendre S4 and S8; run/<quadrature>), and with one group (the tutorial's
+# nuclearData, S4, run/oneGroup). check.py compares keff and the ratio of
+# the group fluxes with the infinite-medium values. (Before the eigenvalue
+# mode of SN took the fission source of the start of the call, the one-group
+# iteration diverged: the group's own prompt fission was in the inner
+# iterations.)
 # Exit status: the number of failed checks.
 #------------------------------------------------------------------------------
 cd "${0%/*}" || exit 1
@@ -24,16 +26,19 @@ sets=../../../../../reactorCases/Godiva_SN/constant/neutroRegion
 quadratures="quadratureSet1 quadratureSet quadratureSet16 quadratureSet_S4 quadratureSet_S8"
 
 rm -rf run
-for q in $quadratures
+for q in $quadratures oneGroup
 do
     case=run/$q
+    set=$q
+    moments=2
+    [ $q = oneGroup ] && { set=quadratureSet_S4; moments=0; }
     mkdir -p $case
     cp -r $tutorial/0.orig $tutorial/constant $tutorial/system $case/
     rm -rf $case/constant/neutroRegion/polyMesh
-    file=$(find $sets -name $q | head -1)
-    [ -f "$file" ] || { echo "no quadrature file $q"; exit 1; }
+    file=$(find $sets -name $set | head -1)
+    [ -f "$file" ] || { echo "no quadrature file $set"; exit 1; }
     cp $file $case/constant/neutroRegion/quadratureSet
-    cp nuclearData $case/constant/neutroRegion/nuclearData
+    [ $q = oneGroup ] || cp nuclearData $case/constant/neutroRegion/nuclearData
     (
         set -e
         cd $case
@@ -41,7 +46,7 @@ do
         grep -q "zone0 (1 1 4)" system/neutroRegion/blockMeshDict
         foamDictionary -entry regionSolvers/Level_0/neutroRegion \
             -set SNNeutronics system/regionsDict
-        foamDictionary -entry legendreMoments -set 2 \
+        foamDictionary -entry legendreMoments -set $moments \
             constant/neutroRegion/neutronicsProperties
         foamDictionary -entry 'boundaryField/"(top|bottom)"' \
             -set '{ type zeroGradient; }' 0.orig/neutroRegion/defaultFlux

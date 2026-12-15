@@ -8,7 +8,8 @@ solution is uniform and isotropic (the P1 and P2 sources vanish), and with
 chi = (1, 0), removal Sr, scattering S01 and S10 (read from the runs)
     keff = (nuSf0 Sr1 + nuSf1 S01)/(Sr0 Sr1 - S01 S10),
     flux1/flux0 = S01/Sr1,
-for any quadrature. The tolerances are round-off.
+for any quadrature; with one group (run/oneGroup) keff = nuSf0/Sr0. The
+tolerances are round-off.
 """
 
 import os
@@ -43,4 +44,15 @@ for q in quadratures:
                relative=True)
     checks.add_minimum(f'anisotropic harmonic source built, {q}',
                        int(harmonics), 1)
+case = 'run/oneGroup'
+nuclearData = f'{case}/constant/neutroRegion/nuclearData'
+kRef = (v.read_group_list(nuclearData, 'nuSigmaEff')[0]
+        / v.read_group_list(nuclearData, 'sigmaRemoval')[0])
+history = v.keff_history(f'{case}/log.GeN-Foam')
+print(f'one group: keff {history[-1]:.15f} (k-infinity {kRef:.15f}), '
+      f'{len(history)} iterations, last change '
+      f'{abs(history[-1] - history[-2]):.1e}')
+checks.add('one group: keff', history[-1], kRef, 1e-10, relative=True)
+checks.add('one group: keff change at the last iteration',
+           abs(history[-1] - history[-2]), 0.0, 1e-12)
 sys.exit(checks.report())
