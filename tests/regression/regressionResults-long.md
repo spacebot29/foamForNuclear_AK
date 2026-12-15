@@ -1,18 +1,18 @@
 # Regression results
 
-- Date: 2026-12-15 14:50
-- Commit: d7014fa06
+- Date: 2026-12-15 17:21
+- Commit: a2abab2bd
 - OpenFOAM: v2606, linux64GccDPInt32Opt
 - Run: ./Allrun --list neutronics/longCases
 - Result: 0 failed
 
 | case | result | time (s) |
 |:-----|:-------|---------:|
-| neutronics/fftfBlock | passed | 275 |
-| neutronics/fftfGEM | passed | 276 |
-| neutronics/fftfGEMRestart | passed | 289 |
-| neutronics/msfrAitkenShort | passed | 408 |
-| neutronics/msfrSP3 | passed | 450 |
-| neutronics/msfrSP3solid | passed | 217 |
-| neutronics/msfrSP3solidBW | passed | 223 |
-| neutronics/msfrSP3solidCN | passed | 216 |
+| neutronics/fftfBlock | passed | 274 |
+| neutronics/fftfGEM | passed | 274 |
+| neutronics/fftfGEMRestart | passed | 287 |
+| neutronics/msfrAitkenShort | passed | 407 |
+| neutronics/msfrSP3 | passed | 458 |
+| neutronics/msfrSP3solid | passed | 213 |
+| neutronics/msfrSP3solidBW | passed | 219 |
+| neutronics/msfrSP3solidCN | passed | 223 |
