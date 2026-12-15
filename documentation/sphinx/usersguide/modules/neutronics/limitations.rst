@@ -76,7 +76,8 @@ Known defects of the present code
   multiplied by 0.915, 0.954, 0.980 and 0.99 at each inner iteration after
   its first iterations. To reach ``neutronIterationResidual``
   :math:`10^{-10}` a time step takes 144 inner iterations on average at
-  0.5 :math:`\beta` (209 at the first; 32 with ``aitkenAcceleration``) and
+  0.5 :math:`\beta` (209 at the first, 134 at the next ones; 55 and 30
+  with ``aitkenAcceleration``) and
   270 on average at 0.75 :math:`\beta`, where the first two time steps
   stopped at the limit of 300 (residuals :math:`7.2 \times 10^{-9}` and
   :math:`1.5 \times 10^{-10}`); at 0.9 :math:`\beta` every time step stopped

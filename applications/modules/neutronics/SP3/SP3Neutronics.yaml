@@ -157,7 +157,11 @@ options:
       successive iterations of a call; both moments of a group are scaled by
       the same factor. Not applied when, for a group, the ratio of the last
       two changes of the integral is above 0.975 (no effect in eigenvalue
-      mode, one iteration per call).
+      mode, one iteration per call). In a one-group reflected slab after a
+      step of 0.5 beta (``neutronIterationResidual`` 1e-10) it reduced the
+      inner iterations of 10 time steps of 1 ms from 1439 to 323, with the
+      same power within 1e-9; it is refused in the slower series of steps
+      closer to beta (ratio above 0.975).
   - key: gamma
     dictionary: defaultFlux, defaultFlux2
     location: boundaryField/<patch>

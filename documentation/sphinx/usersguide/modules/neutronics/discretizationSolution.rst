@@ -139,7 +139,12 @@ it. All entries are optional.
      - Aitken extrapolation of the group flux integrals over three successive
        sweeps, applied when the ratio of successive changes is below 0.975
        (transient only). SP3 extrapolates the integrals of the zeroth moments
-       and scales both moments of the group.
+       and scales both moments of the group. It acts only in time steps that
+       need more than three sweeps with a steady decrease of the residual: in
+       a one-group SP3 slab after a step of 0.5 :math:`\beta`
+       (``neutronIterationResidual`` :math:`10^{-10}`) it reduced the sweeps
+       of 10 time steps from 1439 to 323. Diffusion time steps converge in 2
+       to 4 sweeps, where it has no effect.
    * - ``aitkenAccelerationEigenvalue``
      - bool
      - ``false``

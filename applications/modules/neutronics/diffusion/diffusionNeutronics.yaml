@@ -104,7 +104,10 @@ options:
       Aitken extrapolation of the integrals of ``fluxStar<g>`` over three
       successive iterations of a call; each group flux is scaled to its
       extrapolated integral. Not applied when, for a group, the ratio of
-      the last two changes of the integral is above 0.975.
+      the last two changes of the integral is above 0.975. It acts only in
+      calls that need more than three iterations with a steady decrease of
+      the residual; diffusion calls usually converge in 2 to 4 iterations,
+      where it has no effect (it is useful with SP3).
   - key: gamma
     dictionary: defaultFlux
     location: boundaryField/<patch>
