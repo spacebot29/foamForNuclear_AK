@@ -3,35 +3,8 @@
 # by ../../common/runCase; a line "not patched" marks an edit that
 # found nothing to change
 
-patch_fftfDiff () 
-{ 
-    sed -i -E 's/^endTimeSS_N=.*/endTimeSS_N=10/; s/^cases=.*/cases="steadyStateN"/' Allrun_powerFromDiffusion;
-    grep -q '^cases="steadyStateN"' Allrun_powerFromDiffusion || echo "fftfDiff: not patched" 1>&2;
-    python3 - <<'PYEOF'
-p = 'dictionaries/steadyStates_powerFromDiffusion/regionsDict_steadyStateN'
-s = open(p).read()
-assert 'regionSolvers' not in s
-s = s.replace('mappings\n', 'regionSolvers\n{\n    Level_0\n    {\n        neutroRegion    diffusionNeutronics;\n    }\n}\n\nmappings\n', 1)
-assert 'regionSolvers' in s
-open(p, 'w').write(s)
-# the 24-group nuclearData declares five xsVariables but its single state
-# (reference) gives no value for them, which the current XS format requires:
-# empty xsVariables in the copy, each zone keeps its reference cross sections
-# (a test of the 24-group code paths, not of FFTF physics)
-import re
-p = 'rootCase/constant/neutroRegion/nuclearData'
-s = open(p).read()
-s, n = re.subn(r'\nxsVariables\s*\{[^}]*\}', '\nxsVariables\n{\n}', s, count=1)
-assert n == 1
-open(p, 'w').write(s)
-PYEOF
+. "$(dirname "$0")/../../common/setupFunctions.sh"
 
-}
-_cn () 
-{ 
-    sed -i -E '/ddtSchemes/,/\}/ s/^(\s*default\s+)Euler;/\1CrankNicolson 0.9;/' "$1";
-    grep -q 'CrankNicolson 0.9;' "$1" || echo "CN not patched: $1" 1>&2
-}
 patch_fftfDiffCN () 
 { 
     patch_fftfDiff;

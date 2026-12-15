@@ -3,12 +3,13 @@
 # by ../../common/runCase; a line "not patched" marks an edit that
 # found nothing to change
 
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
 patch_slabSP3AlbFC () 
 { 
     sed -i -E 's/^(\s*neutroRegion\s+)diffusionNeutronics;/\1SP3Neutronics;/' system/regionsDict;
     sed -i -E 's/\(1 1 151\)/(1 1 30)/' system/neutroRegion/blockMeshDict;
     sed -i -E "s/^(endTime\s+).*;/\1300;/; s/^(deltaT\s+).*;/\11;/; s/^(writeInterval\s+).*;/\1300;/; s/^(adjustTimeStep\s+).*;/\1false;/; s/^(writePrecision\s+).*;/\117;/" system/controlDict;
-    sed -i -E 's/^pTarget(\s+)/power\1/' 0.orig/uniform/reactorState;
     python3 -I - <<'PYEOF'
 import re
 def alb(path, second):
@@ -37,6 +38,7 @@ PYEOF
     grep -q '^power ' 0.orig/uniform/reactorState || echo "patch_slabSP3AlbFC: reactorState not patched" 1>&2;
     [ "$(cat 0.orig/neutroRegion/defaultFlux 0.orig/neutroRegion/defaultFlux2 | grep -c 'faceConsistent  true;')" = 2 ] || echo "patch_slabSP3AlbFC: albedo not patched" 1>&2
 }
+
 patch_slabSP3AlbRestart () 
 { 
     patch_slabSP3AlbFC;

@@ -188,7 +188,7 @@ unnoticed (the tutorials' ``Alltest`` still checks that the tutorials run):
 a copy of a tutorial with edits (shorter runs, other solvers and options), whose
 quantities (:math:`k_\mathrm{eff}`, power, inner iterations, point-kinetics
 power and reactivity terms) are compared with stored values within
-:math:`10^{-6}`, and negative cases that must stop with a given message.
+:math:`10^{-6}` (inner iterations within 10 %), and negative cases that must stop with a given message.
 
 .. code-block:: bash
 

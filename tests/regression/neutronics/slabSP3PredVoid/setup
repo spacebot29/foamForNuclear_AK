@@ -3,37 +3,8 @@
 # by ../../common/runCase; a line "not patched" marks an edit that
 # found nothing to change
 
-_slabVoid () 
-{ 
-    sed -i -E 's/^(adjustTimeStep\s+).*;/\1false;/; s/^(deltaT\s+).*;/\10.001;/; s/^(endTime\s+).*;/\10.002;/; s/^(writeControl\s+).*;/\1timeStep;/; s/^(writeInterval\s+).*;/\110;/' system/controlDict;
-    sed -i -E 's/^(\s*neutroRegion\s+)diffusionNeutronics;/\1SP3Neutronics;/' system/regionsDict;
-    sed -i -E 's/^(\s*eigenvalueNeutronics\s+)true;/\1false;/' constant/neutroRegion/neutronicsProperties;
-    sed -i -E "s/^(\s*integralPredictor\s+)false;/\1$1;/" system/neutroRegion/fvSolution;
-    python3 -I - <<'PYEOF'
-import re
-f = 'constant/neutroRegion/nuclearData'; t = open(f).read()
-i = t.index('reflector'); r = t[i:]
-r, n1 = re.subn(r'sigmaRemoval\s+nonuniform List<scalar> 1 \(3\);', 'sigmaRemoval    nonuniform List<scalar> 1 (0);', r, count=1)
-r, n2 = re.subn(r'scatteringMatrixP0 1 1 \( \( 0\.1 \) \);', 'scatteringMatrixP0 1 1 ( ( 0 ) );', r, count=1)
-assert n1 == n2 == 1, (n1, n2)
-open(f, 'w').write(t[:i] + r)
-PYEOF
+. "$(dirname "$0")/../../common/setupFunctions.sh"
 
-    grep -qE '^endTime\s+0.002;' system/controlDict || echo "_slabVoid: controlDict not patched" 1>&2;
-    grep -qE '^\s*neutroRegion\s+SP3Neutronics;' system/regionsDict || echo "_slabVoid: regionsDict not patched" 1>&2;
-    grep -qE '^\s*eigenvalueNeutronics\s+false;' constant/neutroRegion/neutronicsProperties || echo "_slabVoid: neutronicsProperties not patched" 1>&2;
-    grep -qE "^\s*integralPredictor\s+$1;" system/neutroRegion/fvSolution || echo "_slabVoid: fvSolution not patched" 1>&2;
-    cat > Allrun_harness <<'EOS'
-#!/bin/bash
-cd ${0%/*} || exit 1
-rm -rf 0; cp -r 0.orig 0
-blockMesh -region neutroRegion > log.blockMesh 2>&1
-{ GeN-Foam 2>&1; echo $? > log.exitGeN-Foam; } > log.GeN-Foam
-exit 0
-EOS
-
-    chmod +x Allrun_harness
-}
 patch_slabSP3PredVoid () 
 { 
     _slabVoid true

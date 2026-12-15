@@ -3,19 +3,8 @@
 # by ../../common/runCase; a line "not patched" marks an edit that
 # found nothing to change
 
-_slabNeg () 
-{ 
-    cat > Allrun_harness <<'EOS'
-#!/bin/bash
-cd ${0%/*} || exit 1
-rm -rf 0; cp -r 0.orig 0
-blockMesh -region neutroRegion > log.blockMesh 2>&1
-{ GeN-Foam 2>&1; echo $? > log.exitGeN-Foam; } > log.GeN-Foam
-exit 0
-EOS
+. "$(dirname "$0")/../../common/setupFunctions.sh"
 
-    chmod +x Allrun_harness
-}
 patch_slabLiquidFuelCD () 
 { 
     grep -qE '^power\s+1e6;' 0.orig/uniform/reactorState || echo "slabLiquidFuelCD: power not set" 1>&2;

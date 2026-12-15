@@ -3,34 +3,8 @@
 # by ../../common/runCase; a line "not patched" marks an edit that
 # found nothing to change
 
-patch_msfr () 
-{ 
-    sed -i -E 's/^endTimeTH=15$/endTimeTH=1/; s/^endTimeEN=165$/endTimeEN=6/; s/^endTimeTransient=175$/endTimeTransient=7/' Allrun;
-    sed -i -E 's/(-entry writeInterval -set )50(\s*)$/\15\2/; s/(-entry writeInterval -set )10(\s*)$/\11\2/' Allrun;
-    grep -q '^endTimeEN=6$' Allrun || echo "patch_msfr: Allrun not patched" 1>&2;
-    grep -q 'writeInterval -set 5' Allrun || echo "patch_msfr: writeInterval not patched" 1>&2
-}
-_msfrSolver () 
-{ 
-    patch_msfr;
-    sed -i -E "s/^(\s*neutroRegion\s+)diffusionNeutronics;/\1$1;/" dictionaries/steadyState/regionsDict_steadyStateEN dictionaries/transient/regionsDict;
-    grep -q "neutroRegion *$1;" dictionaries/steadyState/regionsDict_steadyStateEN || echo "msfr variant: regionsDict not patched" 1>&2
-}
-_msfrSolid () 
-{ 
-    _msfrSolver $1;
-    sed -i -E 's/^(\s*liquidFuel\s+)true;/\1false;/' rootCase/constant/neutroRegion/neutronicsProperties;
-    grep -q 'liquidFuel *false;' rootCase/constant/neutroRegion/neutronicsProperties || echo "msfr solid: not patched" 1>&2
-}
-patch_msfrSP3solid () 
-{ 
-    _msfrSolid SP3Neutronics
-}
-_cn () 
-{ 
-    sed -i -E '/ddtSchemes/,/\}/ s/^(\s*default\s+)Euler;/\1CrankNicolson 0.9;/' "$1";
-    grep -q 'CrankNicolson 0.9;' "$1" || echo "CN not patched: $1" 1>&2
-}
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
 patch_msfrSP3solidCN () 
 { 
     patch_msfrSP3solid;

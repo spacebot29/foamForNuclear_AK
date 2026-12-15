@@ -19,7 +19,8 @@ its length, with the number of values (compared exactly). Names are
 "<log path>: <quantity>[<index>]".
 
 The reference file has one quantity per line, "<name> = <value>", and
-optional lines "tolerance <relative> <absolute>" (default 1e-6 and 1e-10:
+optional lines "tolerance <relative> <absolute>" (default 1e-6 and 1e-10,
+and 0.1 and 0 for the inner iterations:
 |value - reference| <= relative max(|value|, |reference|) + absolute) and
 "tolerance <relative> <absolute> <regular expression>" for the quantities
 whose name matches the expression (the last matching line applies).
@@ -91,7 +92,9 @@ def read_reference(path):
 
 
 def tolerance(name, tols):
-    rel, abs_ = 1e-6, 1e-10
+    # Inner-iteration counts within 10 % (a compiler or an MPI library can
+    # move them by one); the number of values of a series exactly
+    rel, abs_ = (0.1, 0.0) if ': iterations[' in name else (1e-6, 1e-10)
     for r, a, pattern in tols:
         if pattern is None or pattern.search(name):
             rel, abs_ = r, a

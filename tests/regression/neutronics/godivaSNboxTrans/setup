@@ -3,32 +3,8 @@
 # by ../../common/runCase; a line "not patched" marks an edit that
 # found nothing to change
 
-_godivaBox () 
-{ 
-    rm -rf constant/neutroRegion/polyMesh 0/neutroRegion/polyMesh 0/neutroRegion/cellToRegion;
-    cat > system/neutroRegion/blockMeshDict <<'EOB'
-FoamFile
-{
-    version     2.0;
-    format      ascii;
-    class       dictionary;
-    object      blockMeshDict;
-}
-scale 1;
-vertices
-(
-    (-0.0874 -0.0874 -0.0874) (0.0874 -0.0874 -0.0874)
-    (0.0874 0.0874 -0.0874) (-0.0874 0.0874 -0.0874)
-    (-0.0874 -0.0874 0.0874) (0.0874 -0.0874 0.0874)
-    (0.0874 0.0874 0.0874) (-0.0874 0.0874 0.0874)
-);
-blocks ( hex (0 1 2 3 4 5 6 7) uranium (10 10 10) simpleGrading (1 1 1) );
-edges ();
-boundary ();
-defaultPatch { name defaultFaces; type patch; }
-EOB
+. "$(dirname "$0")/../../common/setupFunctions.sh"
 
-}
 patch_godivaSNboxTrans () 
 { 
     _godivaBox;

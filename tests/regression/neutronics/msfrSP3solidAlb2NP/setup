@@ -3,51 +3,8 @@
 # by ../../common/runCase; a line "not patched" marks an edit that
 # found nothing to change
 
-_msfrAlb2 () 
-{ 
-    python3 - <<'PYEOF'
-import re
-s = open('rootCase/0/neutroRegion/defaultFlux').read()
-s, n1 = re.subn(r'(object\s+)defaultFlux;', r'\1defaultFlux2;', s, count=1)
-s, n2 = re.subn(r'forSecondMoment\s+0;', 'forSecondMoment 1;', s)
-assert (n1, n2) == (1, 4), (n1, n2)
-open('rootCase/0/neutroRegion/defaultFlux2', 'w').write(s)
-PYEOF
+. "$(dirname "$0")/../../common/setupFunctions.sh"
 
-    grep -c 'forSecondMoment 1;' rootCase/0/neutroRegion/defaultFlux2 | grep -q 4 || echo "$1: defaultFlux2 not patched" 1>&2
-}
-patch_msfr () 
-{ 
-    sed -i -E 's/^endTimeTH=15$/endTimeTH=1/; s/^endTimeEN=165$/endTimeEN=6/; s/^endTimeTransient=175$/endTimeTransient=7/' Allrun;
-    sed -i -E 's/(-entry writeInterval -set )50(\s*)$/\15\2/; s/(-entry writeInterval -set )10(\s*)$/\11\2/' Allrun;
-    grep -q '^endTimeEN=6$' Allrun || echo "patch_msfr: Allrun not patched" 1>&2;
-    grep -q 'writeInterval -set 5' Allrun || echo "patch_msfr: writeInterval not patched" 1>&2
-}
-_msfrSolver () 
-{ 
-    patch_msfr;
-    sed -i -E "s/^(\s*neutroRegion\s+)diffusionNeutronics;/\1$1;/" dictionaries/steadyState/regionsDict_steadyStateEN dictionaries/transient/regionsDict;
-    grep -q "neutroRegion *$1;" dictionaries/steadyState/regionsDict_steadyStateEN || echo "msfr variant: regionsDict not patched" 1>&2
-}
-_msfrSolid () 
-{ 
-    _msfrSolver $1;
-    sed -i -E 's/^(\s*liquidFuel\s+)true;/\1false;/' rootCase/constant/neutroRegion/neutronicsProperties;
-    grep -q 'liquidFuel *false;' rootCase/constant/neutroRegion/neutronicsProperties || echo "msfr solid: not patched" 1>&2
-}
-patch_msfrSP3solid () 
-{ 
-    _msfrSolid SP3Neutronics
-}
-_msfrTransient10ms () 
-{ 
-    sed -i -E 's/^endTimeTransient=7$/endTimeTransient=6.01/' Allrun;
-    sed -i -E '/setTransient\(\)/,/^\}/ s/(-entry adjustTimeStep -set )true/\1false/' Allrun;
-    sed -i -E '/setTransient\(\)/,/^\}/ s/(-entry writeInterval -set )1(\s*)$/\10.005\2/' Allrun;
-    grep -q '^endTimeTransient=6.01$' Allrun || echo "msfr 10 ms: endTime not patched" 1>&2;
-    grep -q 'adjustTimeStep -set false' Allrun || echo "msfr 10 ms: adjustTimeStep not patched" 1>&2;
-    grep -q 'writeInterval -set 0.005' Allrun || echo "msfr 10 ms: writeInterval not patched" 1>&2
-}
 patch_msfrSP3solidAlb2NP () 
 { 
     patch_msfrSP3solid;

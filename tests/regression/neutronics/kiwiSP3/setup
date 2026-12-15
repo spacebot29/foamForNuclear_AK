@@ -3,6 +3,8 @@
 # by ../../common/runCase; a line "not patched" marks an edit that
 # found nothing to change
 
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
 patch_kiwiSP3 () 
 { 
     cat > Allrun_harness <<'EOS'

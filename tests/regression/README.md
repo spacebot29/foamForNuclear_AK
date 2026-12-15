@@ -29,7 +29,8 @@ exit status of `Allrun` is the number of failed cases.
 
 - `Allrun`: the tutorial copied and the command run in the copy;
 - `setup`: the edits made to the copy (shorter runs, other solvers or
-  options); a line `not patched` that it prints means that an edit found
+  options), with the functions shared by several cases in
+  `common/setupFunctions.sh`; a line `not patched` that it prints means that an edit found
   nothing to change, and fails the case, as an error message does;
 - `reference`: the stored quantities, written with `UPDATE=1`;
 - `expect` (negative cases): `<folder>|<exit status>|<message>[|<log>]`, the
@@ -42,7 +43,8 @@ exit status of `Allrun` is the number of failed cases.
 the series of `keff`, `power`, the power and inner iterations of each call,
 `totalPower`, `totalReactivity` and the reactivity terms, at their last
 value and at a quarter, a half and three quarters of each series, with the
-length of the series. The tolerance is 1e-6 relative and 1e-10 absolute;
+length of the series. The tolerance is 1e-6 relative and 1e-10 absolute
+(the inner-iteration counts within 10 %, the lengths of the series exactly);
 a `reference` can set others (`tolerance <relative> <absolute> [<pattern>]`).
 
 `neutronics/parallelPairs` compares the stored values (not new runs) of serial and parallel

@@ -3,10 +3,8 @@
 # by ../../common/runCase; a line "not patched" marks an edit that
 # found nothing to change
 
-_meshDefEntry () 
-{ 
-    printf '\nmeshDeformation\n{\n    neutroRegion\n    {\n        displacementField   disp;\n    }\n}\n' >> $1
-}
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
 patch_slabMeshDefShort () 
 { 
     _meshDefEntry system/regionsDict;

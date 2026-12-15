@@ -3,53 +3,8 @@
 # by ../../common/runCase; a line "not patched" marks an edit that
 # found nothing to change
 
-_msfrAdjointSolvers () 
-{ 
-    python3 - <<'PYEOF'
-f = 'rootCase/system/neutroRegion/fvSolution'
-s = open(f).read()
-i = s.index('solvers'); j = s.index('{', i)
-add = """
-    "adjointFlux.*"
-    {
-        solver PCG;
-        preconditioner DIC;
-        tolerance 1e-6;
-        relTol 1e-3;
-    }
-    "adjointPrec.*"
-    {
-        solver PBiCG;
-        preconditioner DILU;
-        tolerance 1e-6;
-        relTol 1e-3;
-    }
-"""
-open(f, 'w').write(s[:j + 1] + add + s[j + 1:])
-PYEOF
+. "$(dirname "$0")/../../common/setupFunctions.sh"
 
-}
-patch_msfr () 
-{ 
-    sed -i -E 's/^endTimeTH=15$/endTimeTH=1/; s/^endTimeEN=165$/endTimeEN=6/; s/^endTimeTransient=175$/endTimeTransient=7/' Allrun;
-    sed -i -E 's/(-entry writeInterval -set )50(\s*)$/\15\2/; s/(-entry writeInterval -set )10(\s*)$/\11\2/' Allrun;
-    grep -q '^endTimeEN=6$' Allrun || echo "patch_msfr: Allrun not patched" 1>&2;
-    grep -q 'writeInterval -set 5' Allrun || echo "patch_msfr: writeInterval not patched" 1>&2
-}
-_msfrSolver () 
-{ 
-    patch_msfr;
-    sed -i -E "s/^(\s*neutroRegion\s+)diffusionNeutronics;/\1$1;/" dictionaries/steadyState/regionsDict_steadyStateEN dictionaries/transient/regionsDict;
-    grep -q "neutroRegion *$1;" dictionaries/steadyState/regionsDict_steadyStateEN || echo "msfr variant: regionsDict not patched" 1>&2
-}
-patch_msfrAdjoint () 
-{ 
-    _msfrSolver adjointDiffusionNeutronics;
-    sed -i -E 's/^all_cases=.*/all_cases="steadyStateTH steadyStateEN"/' Allrun;
-    sed -E "s/^(\s*object\s+)defaultFlux;/\1adjointDefaultFlux;/" rootCase/0/neutroRegion/defaultFlux > rootCase/0/neutroRegion/adjointDefaultFlux;
-    _msfrAdjointSolvers;
-    sed -i -E '/setSteadyStateEN\(\)/,/^\}/ s/(-entry PIMPLE\/solveEnergy -set )true/\1false/' Allrun
-}
 patch_msfrAdjointTrans () 
 { 
     patch_msfrAdjoint;

@@ -3,76 +3,8 @@
 # by ../../common/runCase; a line "not patched" marks an edit that
 # found nothing to change
 
-_godivaTight () 
-{ 
-    foamDictionary system/controlDict -entry endTime -set $1 > /dev/null;
-    foamDictionary system/controlDict -entry writeInterval -set $1 > /dev/null;
-    python3 -I - <<'PYEOF'
-import re
-p = 'system/neutroRegion/fvSolution'; s = open(p).read()
-for key, tol in (('angularFlux.*', '1e-14'), ('prec.*', '1e-30')):
-    i = s.index('"' + key); j = s.index('{', i); k = s.index('}', j)
-    b = re.sub(r'(\n\s*tolerance\s+)[^;]*;', r'\g<1>%s;' % tol, s[j:k])
-    b = re.sub(r'(\n\s*relTol\s+)[^;]*;', r'\g<1>0;', b)
-    s = s[:j] + b + s[k:]
-open(p, 'w').write(s)
-PYEOF
+. "$(dirname "$0")/../../common/setupFunctions.sh"
 
-}
-_godivaBox () 
-{ 
-    rm -rf constant/neutroRegion/polyMesh 0/neutroRegion/polyMesh 0/neutroRegion/cellToRegion;
-    cat > system/neutroRegion/blockMeshDict <<'EOB'
-FoamFile
-{
-    version     2.0;
-    format      ascii;
-    class       dictionary;
-    object      blockMeshDict;
-}
-scale 1;
-vertices
-(
-    (-0.0874 -0.0874 -0.0874) (0.0874 -0.0874 -0.0874)
-    (0.0874 0.0874 -0.0874) (-0.0874 0.0874 -0.0874)
-    (-0.0874 -0.0874 0.0874) (0.0874 -0.0874 0.0874)
-    (0.0874 0.0874 0.0874) (-0.0874 0.0874 0.0874)
-);
-blocks ( hex (0 1 2 3 4 5 6 7) uranium (10 10 10) simpleGrading (1 1 1) );
-edges ();
-boundary ();
-defaultPatch { name defaultFaces; type patch; }
-EOB
-
-}
-_godivaBoxEmpty () 
-{ 
-    local nx=$1 ny=$2 nz=$3 faces="" c;
-    shift 3;
-    for c in "$@";
-    do
-        case $c in 
-            x)
-                faces="$faces (0 4 7 3) (1 2 6 5)"
-            ;;
-            y)
-                faces="$faces (0 1 5 4) (3 7 6 2)"
-            ;;
-            z)
-                faces="$faces (0 3 2 1) (4 5 6 7)"
-            ;;
-        esac;
-    done;
-    _godivaBox;
-    sed -i -E "s/\(10 10 10\)/($nx $ny $nz)/; s/^boundary \(\);/boundary\n(\n    emptyFaces { type empty; faces ($faces); }\n);/" system/neutroRegion/blockMeshDict
-}
-patch_godivaSN2Dy () 
-{ 
-    _godivaBoxEmpty 20 1 20 y;
-    _godivaTight 60;
-    blockMesh -region neutroRegion > log.blockMesh 2>&1;
-    grep -qE 'type\s+empty;' constant/neutroRegion/polyMesh/boundary || echo "godivaSN2Dy: not patched" 1>&2
-}
 patch_godivaSN2DyRestart () 
 { 
     patch_godivaSN2Dy;

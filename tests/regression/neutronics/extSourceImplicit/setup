@@ -3,6 +3,8 @@
 # by ../../common/runCase; a line "not patched" marks an edit that
 # found nothing to change
 
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
 patch_extSourceImplicit () 
 { 
     sed -i -E 's/^(\s*implicitPredictor\s+)false;/\1true;/' rootCase/system/neutroRegion/fvSolution;

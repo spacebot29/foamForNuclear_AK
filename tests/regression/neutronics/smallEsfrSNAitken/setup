@@ -3,38 +3,8 @@
 # by ../../common/runCase; a line "not patched" marks an edit that
 # found nothing to change
 
-patch_smallEsfr () 
-{ 
-    foamDictionary system/controlDict -entry endTime -set 10 > /dev/null 2>&1;
-    foamDictionary system/controlDict -entry writeInterval -set 5 > /dev/null 2>&1;
-    sed -i -E '/"(CRDisp|fuelDisp)"/,/\}/ s/^(\s*solver\s+)PBiCG;/\1PBiCGStab;/' system/thermoMechanicalRegion/fvSolution;
-    grep -cE '^\s*solver\s+PBiCGStab;' system/thermoMechanicalRegion/fvSolution | grep -qx 2 || echo "patch_smallEsfr: solver not patched" 1>&2
-}
-_smallEsfrSolver () 
-{ 
-    patch_smallEsfr;
-    sed -i -E "s/^(\s*neutroRegion\s+)diffusionNeutronics;/\1$1;/" system/regionsDict;
-    grep -q "neutroRegion *$1;" system/regionsDict || echo "smallEsfr variant: regionsDict not patched" 1>&2
-}
-_addNeutroSolver () 
-{ 
-    python3 - "$1" "$2" <<'PYEOF'
-import sys
-f = 'system/neutroRegion/fvSolution'
-s = open(f).read()
-i = s.index('solvers')
-j = s.index('{', i)
-body = sys.argv[2].replace('\\n', '\n')
-entry = '\n    "%s"\n    {\n%s    }\n' % (sys.argv[1], body)
-open(f, 'w').write(s[:j + 1] + entry + s[j + 1:])
-PYEOF
+. "$(dirname "$0")/../../common/setupFunctions.sh"
 
-}
-patch_smallEsfrSN () 
-{ 
-    _smallEsfrSolver SNNeutronics;
-    _addNeutroSolver 'angularFlux.*' '        solver PBiCGStab;\n        preconditioner DILU;\n        tolerance 1e-7;\n        relTol 1e-1;\n'
-}
 patch_smallEsfrSNAitken () 
 { 
     patch_smallEsfrSN;

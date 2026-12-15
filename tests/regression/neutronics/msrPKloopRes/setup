@@ -3,68 +3,8 @@
 # by ../../common/runCase; a line "not patched" marks an edit that
 # found nothing to change
 
-_msrStageRun () 
-{ 
-    echo "{ $1 2>&1; echo \$? > \$c/log.exitGeN-Foam; } > \$c/log.GeN-Foam" >> Allrun_harness;
-    echo 'exit $(cat $c/log.exitGeN-Foam)' >> Allrun_harness;
-    chmod +x Allrun_harness
-}
-_msrStageHead () 
-{ 
-    sed -i -E 's/^cases=.*/cases="steadyState transient"/' Allrun;
-    sed -i -E '/^setTransient\(\)/,/^\}/ s/(-entry endTime -set )400$/\1100/' Allrun;
-    grep -q '^cases="steadyState transient"$' Allrun || echo "lf variant: cases not patched" 1>&2;
-    awk '/^setTransient\(\)/,/^\}/' Allrun | grep -q 'endTime -set 100$' || echo "lf variant: endTime not patched" 1>&2;
-    cat > Allrun_harness <<'EOS'
-#!/bin/bash
-cd ${0%/*} || exit 1
-./Allrun || exit 1
-s=transient
-c=lfStage
-rm -rf $c; mkdir -p $c
-cp -r $s/constant $s/system $s/100 $c/
-rm -f $c/100/neutroRegion/U_
-sed -i -E 's/^(endTime\s+).*;/\1100.03;/; s/^(deltaT\s+).*;/\10.001;/; s/^(adjustTimeStep\s+).*;/\1false;/; s/^(writeInterval\s+).*;/\11;/; s/^(writeControl\s+).*;/\1timeStep;/' $c/system/controlDict
-EOS
+. "$(dirname "$0")/../../common/setupFunctions.sh"
 
-}
-_msrLoop () 
-{ 
-    _msrStageHead;
-    cat >> Allrun_harness <<'EOS'
-printf 'externalReactivityTimeProfile\n{\n    type        table;\n    table       table\n    (\n        (   0   0.0001    )\n    );\n}\n' >> $c/constant/neutroRegion/nuclearData
-python3 -I - $c/system/regionsDict MAXRESIDUAL <<'PYEOF'
-import re, sys
-p = sys.argv[1]
-s = open(p).read()
-new = '''regionSolvers
-{
-    Level_0
-    {
-        Level_1     picardLoop;
-    }
-    Level_1
-    {
-        subSolvers
-        {
-            fluidRegion     onePhase;
-            neutroRegion    pointKinetics;
-        }
-        maxResidual     %s;
-        maxIterations   3;
-    }
-}
-''' % sys.argv[2]
-s, n = re.subn(r'regionSolvers\s*\{\s*Level_0\s*\{[^}]*\}\s*\}\n', new, s)
-assert n == 1
-open(p, 'w').write(s)
-PYEOF
-EOS
-
-    sed -i "s/ MAXRESIDUAL <<'PYEOF'$/ $1 <<'PYEOF'/" Allrun_harness
-    grep -q "regionsDict $1 <<'PYEOF'" Allrun_harness || echo "_msrLoop: maxResidual not patched" 1>&2;
-    _msrStageRun 'GeN-Foam -case $c'
-}
 patch_msrPKloopRes () 
 { 
     _msrLoop 1e-5

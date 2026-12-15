@@ -3,21 +3,6 @@
 # by ../../common/runCase; a line "not patched" marks an edit that
 # found nothing to change
 
-patch_fftf () 
-{ 
-    sed -i -E 's/^endTimeSS=900$/endTimeSS=20/; s/^endTimeT=1200$/endTimeT=22/' Allrun_parallel;
-    grep -q '^endTimeSS=20$' Allrun_parallel || echo "patch_fftf: Allrun_parallel not patched" 1>&2
-}
-patch_fftfGEM () 
-{ 
-    patch_fftf;
-    f=rootCase/constant/neutroRegion/nuclearData;
-    if grep -q '^reactivityFeedback' $f; then
-        python3 ../../../common/blockset.py $f GEM sodiumLevelRef 2.316 && python3 ../../../common/blockset.py $f TCool coefficient -2.0E-06 || echo "fftfGEM: nuclearData not patched" 1>&2;
-        return;
-    fi;
-    sed -i -E 's/^(GEMSodiumLevelRef\s+)2\.216;/\12.316;/; s/^(feedbackCoeffTCool\s+)0;/\1-2.0E-06;/' $f;
-    grep -q '^GEMSodiumLevelRef   2.316;' $f && grep -q '^feedbackCoeffTCool          -2.0E-06;' $f || echo "fftfGEM: nuclearData not patched" 1>&2
-}
+. "$(dirname "$0")/../../common/setupFunctions.sh"
 
 patch_fftfGEM
