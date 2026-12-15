@@ -1,0 +1,61 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Runs one regression case. Sourced by the Allrun of a case folder, which sets
+#     tutorial   path of the tutorial under tutorials/
+#     command    command run in the copy (default ./Allrun)
+# Steps, in <case>/run: copy of the tutorial; writePrecision 17 in every
+# controlDict; the edits of <case>/setup (a bash script run in the copy; a
+# line "not patched" on its output, an edit that found nothing to change, or
+# an error message is a failure); the command; then regression.py compares the quantities of the
+# logs with <case>/reference (UPDATE=1: writes the reference instead).
+# Exit status: 0 when the run ends and every quantity matches.
+#------------------------------------------------------------------------------
+caseDir=$(cd "${0%/*}" && pwd)
+common=$(cd "$caseDir/../../common" && pwd)
+tutorials=$(cd "$common/../../../tutorials" && pwd)
+command=${command:-./Allrun}
+
+cd "$caseDir" || exit 1
+rm -rf run
+cp -r "$tutorials/$tutorial" run || exit 1
+cd run || exit 1
+
+find . -name controlDict -type f | while read -r f
+do
+    if grep -qE '^\s*writePrecision' "$f"
+    then
+        sed -i -E 's/^(\s*writePrecision\s+)[0-9]+;/\117;/' "$f"
+    else
+        sed -i -E '0,/^\s*writeFormat/s//writePrecision  17;\n&/' "$f"
+    fi
+done
+
+if [ -f "$caseDir/setup" ]
+then
+    bash "$caseDir/setup" > log.setup 2>&1
+    status=$?
+    if [ $status -ne 0 ] \
+    || grep -qE "not patched|Traceback|FOAM FATAL|[Ee]rror:" log.setup
+    then
+        echo "setup failed (exit $status), see run/log.setup"
+        cat log.setup
+        exit 1
+    fi
+fi
+
+bash -c "$command" > log.run 2>&1
+status=$?
+if [ $status -ne 0 ]
+then
+    echo "the command '$command' failed with exit status $status, see run/log.run"
+    tail -20 log.run
+    exit 1
+fi
+
+cd "$caseDir" || exit 1
+if [ -n "$UPDATE" ]
+then
+    python3 "$common/regression.py" update run reference
+else
+    python3 "$common/regression.py" check run reference
+fi

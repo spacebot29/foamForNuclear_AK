@@ -1,0 +1,6 @@
+#!/bin/bash
+# Regression case ovlBefore: tutorial guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion, edited by setup, run with "./Allrun_harness";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion
+command="./Allrun_harness"
+. "${0%/*}/../../common/runCase"

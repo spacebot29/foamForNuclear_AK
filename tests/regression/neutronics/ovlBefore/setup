@@ -1,0 +1,109 @@
+#!/bin/bash
+# Edits of the regression case ovlBefore, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+_slabDF () 
+{ 
+    sed -i -E "s/^(\s*neutroRegion\s+)diffusionNeutronics;/\1$1;/" system/regionsDict;
+    sed -i -E 's/^(internalField\s+)uniform 1;/\1uniform 0;/' 0.orig/neutroRegion/defaultFlux2;
+    sed -i -E "s/^(endTime\s+).*;/\1$2;/; s/^(deltaT\s+).*;/\11;/; s/^(writeInterval\s+).*;/\1$2;/; s/^(adjustTimeStep\s+).*;/\1false;/" system/controlDict;
+    if [ -n "$5" ]; then
+        sed -i -E 's/^(adjustDiscFactors\s+)false;/\1true;/' constant/neutroRegion/neutronicsProperties;
+        grep -qE '^adjustDiscFactors\s+true;' constant/neutroRegion/neutronicsProperties || echo "_slabDF: adjustDiscFactors not patched" 1>&2;
+    fi;
+    python3 -I - "$3" "$4" "$5" <<'PYEOF'
+import re, sys
+fc, fr, ir = sys.argv[1:4]
+p = 'constant/neutroRegion/nuclearData'; s = open(p).read()
+def put(s, zone, key, v):
+    i = s.index(zone); j = s.index(key, i); k = s.index(';', j)
+    return s[:j] + key.ljust(16) + 'nonuniform List<scalar> 1 (%s)' % v + s[k:]
+s = put(s, 'core', 'discFactor', fc)
+s = put(s, 'reflector', 'discFactor', fr)
+if ir:
+    s = put(s, 'reflector', 'integralFlux', ir)
+open(p, 'w').write(s)
+p = 'system/neutroRegion/fvSolution'; s = open(p).read()
+i = s.index('"flux.*'); j = s.index('{', i); k = s.index('}', j)
+b = re.sub(r'(\n\s*tolerance\s+)[^;]*;', r'\g<1>1e-12;', s[j:k])
+b = re.sub(r'(\n\s*relTol\s+)[^;]*;', r'\g<1>0;', b)
+open(p, 'w').write(s[:j] + b + s[k:])
+PYEOF
+
+    grep -qE "^\s*neutroRegion\s+$1;" system/regionsDict || echo "_slabDF: regionsDict not patched" 1>&2;
+    grep -q 'uniform 0;' 0.orig/neutroRegion/defaultFlux2 || echo "_slabDF: defaultFlux2 not patched" 1>&2;
+    grep -qE "^endTime\s+$2;" system/controlDict || echo "_slabDF: controlDict not patched" 1>&2;
+    grep -q "discFactor      nonuniform List<scalar> 1 ($4);" constant/neutroRegion/nuclearData || echo "_slabDF: nuclearData not patched" 1>&2
+}
+_xsSlab () 
+{ 
+    _slabDF diffusionNeutronics $1 1 1;
+    local np=${2:-1};
+    cat > Allrun_harness <<EOS
+#!/bin/bash
+cd \${0%/*} || exit 1
+rm -rf 0 processor*; cp -r 0.orig 0
+blockMesh -region neutroRegion > log.blockMesh 2>&1
+if [ $np -gt 1 ]; then
+    foamDictionary system/neutroRegion/decomposeParDict -entry numberOfSubdomains -set $np > /dev/null 2>&1
+    foamDictionary system/neutroRegion/decomposeParDict -entry simpleCoeffs/n -set "(1 1 $np)" > /dev/null 2>&1
+    decomposePar -region neutroRegion > log.decomposePar 2>&1
+    { mpirun -np $np GeN-Foam -parallel 2>&1; echo \$? > log.exitGeN-Foam; } > log.GeN-Foam
+    reconstructPar -region neutroRegion > log.reconstructPar 2>&1
+else
+    { GeN-Foam 2>&1; echo \$? > log.exitGeN-Foam; } > log.GeN-Foam
+fi
+exit 0
+EOS
+
+    chmod +x Allrun_harness
+}
+_xsgen () 
+{ 
+    python3 -I ../../../common/xsgen.py "$@"
+}
+_xsnp () 
+{ 
+    python3 -I - "$1" "$2" <<'PYEOF'
+import re, sys
+k, v = sys.argv[1:3]
+p = 'constant/neutroRegion/neutronicsProperties'; s = open(p).read()
+pat = re.compile(r'^(\s*%s\s+)[^;]*;' % re.escape(k), re.M)
+if pat.search(s):
+    s = pat.sub(lambda m: m.group(1) + v + ';', s, count=1)
+else:
+    s = s.rstrip() + '\n\n%s %s;\n' % (k, v)
+open(p, 'w').write(s)
+PYEOF
+
+    grep -qE "^\s*$1\s+$(printf '%s' "$2" | sed 's/[][()\.*^$]/\\&/g');" constant/neutroRegion/neutronicsProperties || echo "_xsnp: $1 not set" 1>&2
+}
+_xsOvl () 
+{ 
+    _xsSlab 3;
+    _xsnp isWriteXS true;
+    sed -i -E 's/^(writeInterval\s+).*;/\11;/' system/controlDict;
+    local zl='["reflector", "core", "ovl"]';
+    [ $1 = before ] && zl='["reflector", "ovl", "core"]';
+    _xsgen nd constant/neutroRegion/nuclearData '{"vars": [["TFuel", "lin"]], "zones": {"reflector": {}, "core": {}, "ovl": {"like": "core", "D": 0.3, "nuSigmaEff": 5.0}}, "states": [{"name": "reference", "values": {"TFuel": 900.0}, "zones": '"$zl"'}, {"name": "s1", "values": {"TFuel": 1200.0}, "zones": {"core": {"D": 0.13}}}]}';
+    _xsgen field 0.orig/neutroRegion/TFuel TFuel '[0 0 0 1 0 0 0]' 1200;
+    cat > system/neutroRegion/topoSetDict <<'EOD'
+FoamFile { version 2.0; format ascii; class dictionary; object topoSetDict; }
+actions
+(
+    { name ovlSet; type cellSet; action new; source boxToCell; box (-1 -1 -0.1) (1 1 0.1); }
+    { name ovl; type cellZoneSet; action new; source setToCellZone; set ovlSet; }
+);
+EOD
+
+    sed -i 's|^blockMesh -region neutroRegion > log.blockMesh 2>&1$|blockMesh -region neutroRegion > log.blockMesh 2>\&1\ntopoSet -region neutroRegion > log.topoSet 2>\&1|' Allrun_harness
+    grep -q '^topoSet' Allrun_harness || echo "_xsOvl: Allrun_harness not patched" 1>&2;
+    grep -qE '^writeInterval\s+1;' system/controlDict || echo "_xsOvl: controlDict not patched" 1>&2
+}
+patch_ovlBefore () 
+{ 
+    _xsOvl before
+}
+
+patch_ovlBefore

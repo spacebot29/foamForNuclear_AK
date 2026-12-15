@@ -1,0 +1,72 @@
+#!/bin/bash
+# Edits of the regression case slabDiffStep09, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+_slabStep () 
+{ 
+    sed -i -E "s/^(\s*neutroRegion\s+)diffusionNeutronics;/\1$1;/" system/regionsDict;
+    if [ "$1" = SP3Neutronics ]; then
+        sed -i -E 's/^(internalField\s+)uniform 1;/\1uniform 0;/' 0.orig/neutroRegion/defaultFlux2;
+        grep -q 'uniform 0;' 0.orig/neutroRegion/defaultFlux2 || echo "_slabStep: defaultFlux2 not patched" 1>&2;
+    fi;
+    sed -i -E "s/^(endTime\s+).*;/\1300;/; s/^(deltaT\s+).*;/\11;/; s/^(writeInterval\s+).*;/\1300;/; s/^(adjustTimeStep\s+).*;/\1false;/; s/^(writePrecision\s+).*;/\117;/" system/controlDict;
+    grep -qE "^\s*neutroRegion\s+$1;" system/regionsDict || echo "_slabStep: regionsDict not patched" 1>&2;
+    grep -qE "^endTime\s+300;" system/controlDict || echo "_slabStep: controlDict not patched" 1>&2;
+    grep -qE "^writePrecision\s+17;" system/controlDict || echo "_slabStep: writePrecision not patched" 1>&2;
+    python3 -I - "$5" "$6" <<'PYEOF'
+import re, sys
+fc, fr = sys.argv[1:3]
+p = 'system/neutroRegion/fvSolution'; s = open(p).read()
+for key in ('"flux.*', '"prec.*'):
+    i = s.index(key); j = s.index('{', i); k = s.index('}', j)
+    b = re.sub(r'(\n\s*tolerance\s+)[^;]*;', r'\g<1>1e-14;', s[j:k])
+    b = re.sub(r'(\n\s*relTol\s+)[^;]*;', r'\g<1>0;', b)
+    s = s[:j] + b + s[k:]
+open(p, 'w').write(s)
+if fc:
+    p = 'constant/neutroRegion/nuclearData'; s = open(p).read()
+    def put(s, zone, key, v):
+        i = s.index(zone); j = s.index(key, i); k = s.index(';', j)
+        return s[:j] + key.ljust(16) + 'nonuniform List<scalar> 1 (%s)' % v + s[k:]
+    s = put(s, 'core', 'discFactor', fc)
+    s = put(s, 'reflector', 'discFactor', fr)
+    open(p, 'w').write(s)
+PYEOF
+
+    [ -z "$5" ] || grep -q "discFactor      nonuniform List<scalar> 1 ($6);" constant/neutroRegion/nuclearData || echo "_slabStep: nuclearData not patched" 1>&2;
+    printf '#!/bin/bash\ncd ${0%%/*} || exit 1\nF=%s; RES=%s; MAXIT=%s\n' "$2" "$3" "$4" > Allrun_harness;
+    cat >> Allrun_harness <<'EOS'
+rm -rf 0; cp -r 0.orig 0
+blockMesh -region neutroRegion > log.blockMesh 2>&1
+GeN-Foam > log.GeN-Foam 2>&1 || exit 1
+sed -i -E 's/^(eigenvalueNeutronics\s+)true;/\1false;/' constant/neutroRegion/neutronicsProperties
+grep -q 'eigenvalueNeutronics *false;' constant/neutroRegion/neutronicsProperties || exit 1
+sed -i -E "s/^(endTime\s+).*;/\1300.01;/; s/^(deltaT\s+).*;/\10.001;/; s/^(writeControl\s+).*;/\1timeStep;/; s/^(writeInterval\s+).*;/\11;/" system/controlDict
+python3 -I - "$F" "$RES" "$MAXIT" <<'PYEOF' || exit 1
+import re, sys
+f, res, maxit = float(sys.argv[1]), sys.argv[2], sys.argv[3]
+beta = 0.0028835655
+p = 'system/neutroRegion/fvSolution'; s = open(p).read()
+for k, v in (('integralPredictor', 'false'), ('implicitPredictor', 'false'),
+             ('aitkenAcceleration', 'false'), ('neutronIterationResidual', res),
+             ('maxNeutronIterations', maxit)):
+    s, n = re.subn(r'(\n\s*%s\s+)[^;]*;' % k, r'\g<1>%s;' % v, s)
+    assert n == 1, k
+open(p, 'w').write(s)
+p = '300/uniform/reactorState'; s = open(p).read()
+m = re.search(r'\nkeff\s+([^;]+);', s)
+s = s[:m.start()] + '\nkeff            %.17g;' % (float(m.group(1))*(1 - f*beta)) + s[m.end():]
+open(p, 'w').write(s)
+PYEOF
+GeN-Foam > log.GeN-Foam.transient 2>&1
+EOS
+
+    chmod +x Allrun_harness
+}
+patch_slabDiffStep09 () 
+{ 
+    _slabStep diffusionNeutronics 0.9 1e-6 50
+}
+
+patch_slabDiffStep09

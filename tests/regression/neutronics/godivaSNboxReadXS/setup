@@ -1,0 +1,64 @@
+#!/bin/bash
+# Edits of the regression case godivaSNboxReadXS, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+_godivaBox () 
+{ 
+    rm -rf constant/neutroRegion/polyMesh 0/neutroRegion/polyMesh 0/neutroRegion/cellToRegion;
+    cat > system/neutroRegion/blockMeshDict <<'EOB'
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+scale 1;
+vertices
+(
+    (-0.0874 -0.0874 -0.0874) (0.0874 -0.0874 -0.0874)
+    (0.0874 0.0874 -0.0874) (-0.0874 0.0874 -0.0874)
+    (-0.0874 -0.0874 0.0874) (0.0874 -0.0874 0.0874)
+    (0.0874 0.0874 0.0874) (-0.0874 0.0874 0.0874)
+);
+blocks ( hex (0 1 2 3 4 5 6 7) uranium (10 10 10) simpleGrading (1 1 1) );
+edges ();
+boundary ();
+defaultPatch { name defaultFaces; type patch; }
+EOB
+
+}
+patch_godivaSNbox () 
+{ 
+    _godivaBox;
+    foamDictionary system/controlDict -entry endTime -set 2 > /dev/null;
+    foamDictionary system/controlDict -entry writeInterval -set 2 > /dev/null;
+    sed -i -E 's/^(isLowMemory\s+)true;/\1false;/' constant/neutroRegion/neutronicsProperties;
+    grep -qE '^isLowMemory\s+false;' constant/neutroRegion/neutronicsProperties || echo "godivaSNbox: not patched" 1>&2;
+    blockMesh -region neutroRegion > log.blockMesh 2>&1
+}
+patch_godivaSNboxReadXS () 
+{ 
+    patch_godivaSNbox;
+    cat > Allrun_harness <<'EOS'
+#!/bin/bash
+cd ${0%/*} || exit 1
+p=constant/neutroRegion/neutronicsProperties
+foamDictionary -entry isWriteXS -set true $p > /dev/null
+foamDictionary system/controlDict -entry endTime -set 1 > /dev/null
+foamDictionary system/controlDict -entry writeInterval -set 1 > /dev/null
+GeN-Foam > log.GeN-Foam 2>&1 || exit 1
+foamDictionary -entry isWriteXS -set false $p > /dev/null
+foamDictionary -entry isReadXS -set true $p > /dev/null
+foamDictionary system/controlDict -entry startFrom -set latestTime > /dev/null
+foamDictionary system/controlDict -entry endTime -set 2 > /dev/null
+foamDictionary -entry internalField -set "uniform 0.5" 1/neutroRegion/sigmaFromToP0_5_2 > /dev/null || exit 1
+foamDictionary -entry internalField -set "uniform 0.2" 1/neutroRegion/sigmaFromToP1_5_2 > /dev/null || exit 1
+GeN-Foam > log.GeN-Foam.restart 2>&1
+EOS
+
+    chmod +x Allrun_harness
+}
+
+patch_godivaSNboxReadXS

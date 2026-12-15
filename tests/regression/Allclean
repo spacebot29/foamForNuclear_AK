@@ -1,8 +1,16 @@
-#!/bin/sh
+#!/bin/bash
+# Removes the runs of the regression cases: the Allclean of a case if it has
+# one, otherwise its folder run/; and the logs of the runner
 cd "${0%/*}" || exit 1
-for script in $(find . -mindepth 3 -name Allclean)
+for script in $(find . -mindepth 3 -maxdepth 3 -name Allrun)
 do
-    $script
-    rm -f ${script%/Allclean}/log.Allrun
+    case=${script%/Allrun}
+    if [ -x $case/Allclean ]
+    then
+        $case/Allclean
+    else
+        rm -rf $case/run
+    fi
+    rm -f $case/log.Allrun
 done
 rm -f summary.txt

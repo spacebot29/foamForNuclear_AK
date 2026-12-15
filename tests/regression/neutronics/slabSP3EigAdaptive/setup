@@ -1,0 +1,26 @@
+#!/bin/bash
+# Edits of the regression case slabSP3EigAdaptive, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+patch_slabSP3EigAdaptive () 
+{ 
+    sed -i -E 's/^(\s*neutroRegion\s+)diffusionNeutronics;/\1SP3Neutronics;/' system/regionsDict;
+    sed -i -E 's/^(internalField\s+)uniform 1;/\1uniform 0;/' 0.orig/neutroRegion/defaultFlux2;
+    sed -i -E 's/^(endTime\s+).*;/\10.006;/; s/^(deltaT\s+).*;/\10.001;/; s/^(writeControl\s+).*;/\1timeStep;/; s/^(writeInterval\s+).*;/\11;/; s/^(adjustTimeStep\s+).*;/\1true;/; s/^(maxDeltaT\s+).*;/\11;/' system/controlDict;
+    grep -qE '^\s*neutroRegion\s+SP3Neutronics;' system/regionsDict || echo "slabSP3EigAdaptive: regionsDict not patched" 1>&2;
+    grep -q 'uniform 0;' 0.orig/neutroRegion/defaultFlux2 || echo "slabSP3EigAdaptive: defaultFlux2 not patched" 1>&2;
+    grep -qE '^endTime\s+0.006;' system/controlDict || echo "slabSP3EigAdaptive: controlDict not patched" 1>&2;
+    grep -qE '^maxPowerVariation\s+0.01;' system/controlDict || echo "slabSP3EigAdaptive: maxPowerVariation not 0.01" 1>&2;
+    cat > Allrun_harness <<'EOS'
+#!/bin/bash
+cd ${0%/*} || exit 1
+rm -rf 0; cp -r 0.orig 0
+blockMesh -region neutroRegion > log.blockMesh 2>&1
+GeN-Foam > log.GeN-Foam 2>&1
+EOS
+
+    chmod +x Allrun_harness
+}
+
+patch_slabSP3EigAdaptive

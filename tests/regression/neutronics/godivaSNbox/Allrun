@@ -1,0 +1,6 @@
+#!/bin/bash
+# Regression case godivaSNbox: tutorial reactorCases/Godiva_SN, edited by setup, run with "./Allrun";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=reactorCases/Godiva_SN
+command="./Allrun"
+. "${0%/*}/../../common/runCase"

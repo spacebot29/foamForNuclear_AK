@@ -1,0 +1,91 @@
+#!/bin/bash
+# Edits of the regression case godivaSNboxDilRestart, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+_godivaBox () 
+{ 
+    rm -rf constant/neutroRegion/polyMesh 0/neutroRegion/polyMesh 0/neutroRegion/cellToRegion;
+    cat > system/neutroRegion/blockMeshDict <<'EOB'
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+scale 1;
+vertices
+(
+    (-0.0874 -0.0874 -0.0874) (0.0874 -0.0874 -0.0874)
+    (0.0874 0.0874 -0.0874) (-0.0874 0.0874 -0.0874)
+    (-0.0874 -0.0874 0.0874) (0.0874 -0.0874 0.0874)
+    (0.0874 0.0874 0.0874) (-0.0874 0.0874 0.0874)
+);
+blocks ( hex (0 1 2 3 4 5 6 7) uranium (10 10 10) simpleGrading (1 1 1) );
+edges ();
+boundary ();
+defaultPatch { name defaultFaces; type patch; }
+EOB
+
+}
+_meshDefEntry () 
+{ 
+    printf '\nmeshDeformation\n{\n    neutroRegion\n    {\n        displacementField   disp;\n    }\n}\n' >> $1
+}
+patch_godivaSNboxDilRestart () 
+{ 
+    _godivaBox;
+    foamDictionary system/controlDict -entry endTime -set 1 > /dev/null;
+    foamDictionary system/controlDict -entry writeInterval -set 1 > /dev/null;
+    sed -i -E 's/^(isLowMemory\s+)true;/\1false;/' constant/neutroRegion/neutronicsProperties;
+    grep -qE '^isLowMemory\s+false;' constant/neutroRegion/neutronicsProperties || echo "godivaSNboxDilRestart: not patched" 1>&2;
+    _meshDefEntry system/regionsDict;
+    blockMesh -region neutroRegion > log.blockMesh 2>&1;
+    postProcess -func writeCellCentres -region neutroRegion -time 0 > log.cellCentres 2>&1;
+    python3 - 0/neutroRegion/C 0/neutroRegion/disp <<'PY'
+import re, sys
+s = open(sys.argv[1]).read()
+m = re.search(r'internalField\s+nonuniform\s+List<vector>\s*(\d+)\s*\(', s)
+n = int(m.group(1))
+v = re.findall(r'\(([^()]*)\)', s[m.end():])[:n]
+d = '\n'.join('(%s)' % ' '.join(repr(0.02*float(a)) for a in x.split()) for x in v)
+open(sys.argv[2], 'w').write('''FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volVectorField;
+    location    "0/neutroRegion";
+    object      disp;
+}
+dimensions      [0 1 0 0 0 0 0];
+internalField   nonuniform List<vector>
+%d
+(
+%s
+);
+boundaryField
+{
+    defaultFaces
+    {
+        type            zeroGradient;
+    }
+}
+''' % (n, d))
+PY
+
+    rm -f 0/neutroRegion/C 0/neutroRegion/C?
+    grep -q 'List<vector>' 0/neutroRegion/disp || echo "godivaSNboxDilRestart: disp not written" 1>&2;
+    cat > Allrun_harness <<'EOS'
+#!/bin/bash
+cd ${0%/*} || exit 1
+GeN-Foam > log.GeN-Foam 2>&1 || exit 1
+foamDictionary system/controlDict -entry startFrom -set latestTime > /dev/null
+foamDictionary system/controlDict -entry endTime -set 2 > /dev/null
+GeN-Foam > log.GeN-Foam.restart 2>&1
+EOS
+
+    chmod +x Allrun_harness
+}
+
+patch_godivaSNboxDilRestart

@@ -1,0 +1,12 @@
+#!/bin/bash
+# Edits of the regression case slab1Secondary, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+patch_slab1Secondary () 
+{ 
+    sed -i -E 's/^(\s*)fuelFraction\s+0\.4;$/\1fuelFraction 0.4;\n\1fractionToSecondaryPower 0.1;\n\1secondaryPowerVolumeFraction 0.2;/' constant/neutroRegion/nuclearData;
+    grep -qE '^\s*fractionToSecondaryPower 0\.1;' constant/neutroRegion/nuclearData || echo "slab1Secondary: not patched" 1>&2
+}
+
+patch_slab1Secondary
