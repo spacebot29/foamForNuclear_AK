@@ -61,7 +61,7 @@ albedoSP3FvPatchField<Type>::albedoSP3FvPatchField
 :
     fvPatchField<Type>(p, iF),
     gamma_(scalar(0.5)),
-    diffCoeffName_("diffCoeffName"),
+    diffCoeffName_("Dalbedo"),
     fluxStarAlbedo_("fluxStarAlbedo"),
     forSecondMoment_(false)
 {}
@@ -94,11 +94,17 @@ albedoSP3FvPatchField<Type>::albedoSP3FvPatchField
 :
     fvPatchField<Type>(p, iF, dict),
     gamma_(dict.lookupOrDefault<scalar>("gamma", scalar(0.5))),
-    diffCoeffName_(dict.lookupOrDefault<word>("diffCoeffName", "diffCoeffName")),
+    diffCoeffName_(dict.lookupOrDefault<word>("diffCoeffName", "Dalbedo")),
     fluxStarAlbedo_(dict.lookupOrDefault<word>("fluxStarAlbedo", "fluxStarAlbedo")),
     forSecondMoment_(dict.lookupOrDefault<bool>("forSecondMoment", false))
 {
-    evaluate();
+    // The face values are those of the value entry, not evaluated: when
+    // the field is read, Dalbedo and fluxStarAlbedo do not yet hold the
+    // values of the solve that wrote it, so that evaluate() would replace
+    // the written face values (the b of each SP3 moment is the face value
+    // of the other) with other ones. The neutronics solvers evaluate the
+    // patches of the default fields (defaultFlux, defaultFlux2) when they
+    // read them
 }
 
 
@@ -155,19 +161,34 @@ void albedoSP3FvPatchField<Type>::rmap
 
 
 template<class Type>
-void albedoSP3FvPatchField<Type>::evaluate(const Pstream::commsTypes)
+tmp<scalarField> albedoSP3FvPatchField<Type>::marshakInternalCoeff() const
 {
-    if (!this->updated())
-    {
-        this->updateCoeffs();
-    }
-
     const Field<scalar>& diffCoeff =
         this->patch().template lookupPatchField<volScalarField, scalar>
         (
             diffCoeffName_
         );
-    const Field<scalar> fluxStarAlbedo =
+
+    if (forSecondMoment_)
+    {
+        return - gamma_/(diffCoeff*27.0/35.0)*21.0/20.0;
+    }
+    else
+    {
+        return - gamma_/diffCoeff;
+    }
+}
+
+
+template<class Type>
+tmp<scalarField> albedoSP3FvPatchField<Type>::marshakBoundaryCoeff() const
+{
+    const Field<scalar>& diffCoeff =
+        this->patch().template lookupPatchField<volScalarField, scalar>
+        (
+            diffCoeffName_
+        );
+    const Field<scalar>& fluxStarAlbedo =
         this->patch().template lookupPatchField<volScalarField, scalar>
         (
             fluxStarAlbedo_
@@ -175,22 +196,55 @@ void albedoSP3FvPatchField<Type>::evaluate(const Pstream::commsTypes)
 
     if (forSecondMoment_)
     {
-        Field<Type>::operator=
-        (
-            this->patchInternalField()
-            + (this->patchInternalField()*gamma_/diffCoeff*21.0/20.0)/this->patch().deltaCoeffs()
-            - (Type(pTraits<Type>::one)*fluxStarAlbedo*gamma_/(diffCoeff*27.0/35.0)*3.0/20.0)/this->patch().deltaCoeffs()
-        );
+        return fluxStarAlbedo*gamma_/(diffCoeff*27.0/35.0)*3.0/20.0;
     }
     else
     {
-        Field<Type>::operator=
-        (
-            this->patchInternalField()
-            + (this->patchInternalField()*gamma_/diffCoeff)/this->patch().deltaCoeffs()
-            - (Type(pTraits<Type>::one)*fluxStarAlbedo*gamma_/diffCoeff*3.0/4.0)/this->patch().deltaCoeffs()
-        );
+        return fluxStarAlbedo*gamma_/diffCoeff*3.0/4.0;
     }
+}
+
+
+template<class Type>
+tmp<scalarField> albedoSP3FvPatchField<Type>::snGradInternalCoeff() const
+{
+    // Condition imposed with the face value phi_P + d snGrad:
+    // snGrad = (a phi_P + b)/(1 - a d)
+    const scalarField a(marshakInternalCoeff());
+
+    return a/(1.0 - a/this->patch().deltaCoeffs());
+}
+
+
+template<class Type>
+tmp<scalarField> albedoSP3FvPatchField<Type>::snGradBoundaryCoeff() const
+{
+    return
+        marshakBoundaryCoeff()
+       /(1.0 - marshakInternalCoeff()/this->patch().deltaCoeffs());
+}
+
+
+template<class Type>
+void albedoSP3FvPatchField<Type>::evaluate(const Pstream::commsTypes)
+{
+    if (!this->updated())
+    {
+        this->updateCoeffs();
+    }
+
+    // Face value from the cell value and the gradient of the matrix over
+    // the distance 1/deltaCoeffs from the cell centre to the face
+    const Field<Type> pif(this->patchInternalField());
+
+    Field<Type>::operator=
+    (
+        pif
+      + (
+            pif*snGradInternalCoeff()
+          + Type(pTraits<Type>::one)*snGradBoundaryCoeff()
+        )/this->patch().deltaCoeffs()
+    );
 
     fvPatchField<Type>::evaluate();
 }
@@ -202,21 +256,11 @@ tmp<Field<Type> > albedoSP3FvPatchField<Type>::valueInternalCoeffs
     const tmp<scalarField>&
 ) const
 {
-    const Field<scalar>& diffCoeff =
-        this->patch().template lookupPatchField<volScalarField, scalar>
-        (
-            diffCoeffName_
-        );
-
-    if (forSecondMoment_)
-    {
-        return Type(pTraits<Type>::one) * (1 + gamma_/(diffCoeff*27.0/35.0)*21.0/20.0/this->patch().deltaCoeffs());
-    }
-    else
-    {
-        return Type(pTraits<Type>::one) * (1 + gamma_/diffCoeff/this->patch().deltaCoeffs());
-    }
+    return
+        Type(pTraits<Type>::one)
+       *(1.0 + snGradInternalCoeff()/this->patch().deltaCoeffs());
 }
+
 
 template<class Type>
 tmp<Field<Type> > albedoSP3FvPatchField<Type>::valueBoundaryCoeffs
@@ -224,27 +268,9 @@ tmp<Field<Type> > albedoSP3FvPatchField<Type>::valueBoundaryCoeffs
     const tmp<scalarField>&
 ) const
 {
-    const Field<scalar>& diffCoeff =
-        this->patch().template lookupPatchField<volScalarField, scalar>
-        (
-            diffCoeffName_
-        );
-    const Field<scalar>& fluxStarAlbedo =
-        this->patch().template lookupPatchField<volScalarField, scalar>
-        (
-            fluxStarAlbedo_
-        );
-
-    if (forSecondMoment_)
-    {
-        return -Type(pTraits<Type>::one) * (fluxStarAlbedo*gamma_/(diffCoeff*27.0/35.0)*3.0/20.0/this->patch().deltaCoeffs());
-    }
-    else
-    {
-        return -Type(pTraits<Type>::one) * (fluxStarAlbedo*gamma_/diffCoeff*3.0/4.0/this->patch().deltaCoeffs());
-    }
-
-
+    return
+        Type(pTraits<Type>::one)
+       *snGradBoundaryCoeff()/this->patch().deltaCoeffs();
 }
 
 
@@ -252,20 +278,7 @@ template<class Type>
 tmp<Field<Type> > albedoSP3FvPatchField<Type>::
 gradientInternalCoeffs() const
 {
-    const Field<scalar>& diffCoeff =
-        this->patch().template lookupPatchField<volScalarField, scalar>
-        (
-            diffCoeffName_
-        );
-
-    if (forSecondMoment_)
-    {
-        return Type(pTraits<Type>::one)*(- gamma_/(diffCoeff*27.0/35.0)*21.0/20.0);
-    }
-    else
-    {
-        return Type(pTraits<Type>::one)*(- gamma_/diffCoeff);
-    }
+    return Type(pTraits<Type>::one)*snGradInternalCoeff();
 }
 
 
@@ -273,37 +286,20 @@ template<class Type>
 tmp<Field<Type> > albedoSP3FvPatchField<Type>::
 gradientBoundaryCoeffs() const
 {
-    const Field<scalar>& diffCoeff =
-        this->patch().template lookupPatchField<volScalarField, scalar>
-        (
-            diffCoeffName_
-        );
-    const Field<scalar>& fluxStarAlbedo =
-        this->patch().template lookupPatchField<volScalarField, scalar>
-        (
-            fluxStarAlbedo_
-        );
-
-    if (forSecondMoment_)
-    {
-        return Type(pTraits<Type>::one)*fluxStarAlbedo*gamma_/(diffCoeff*27.0/35.0)*3.0/20.0;
-    }
-    else
-    {
-        return Type(pTraits<Type>::one)*fluxStarAlbedo*gamma_/diffCoeff*3.0/4.0;
-    }
+    return Type(pTraits<Type>::one)*snGradBoundaryCoeff();
 }
+
 
 template<class Type>
 tmp<Field<Type> > albedoSP3FvPatchField<Type>::snGrad() const
 {
-    const Field<scalar>& diffCoeff =
-        this->patch().template lookupPatchField<volScalarField, scalar>
-        (
-            diffCoeffName_
-        );
+    // The normal gradient of the matrix and of evaluate(), for
+    // fvc::laplacian and fvc::snGrad (the leakage of the predictors)
+    const Field<Type> pif(this->patchInternalField());
 
-    return (- (this->patchInternalField()*gamma_/diffCoeff));
+    return
+        pif*snGradInternalCoeff()
+      + Type(pTraits<Type>::one)*snGradBoundaryCoeff();
 }
 
 template<class Type>

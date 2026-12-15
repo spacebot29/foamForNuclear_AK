@@ -1,0 +1,69 @@
+description: |-
+  Discontinuity factors of the cross sections (``XS``) of the spatial
+  neutronics solvers: the factor $f_{z,g}$ of each zone $z$ of
+  ``nuclearData`` and energy group $g$, from the entry ``discFactor`` of the
+  zone in the reference state. The solvers except SN solve for
+  $\phi^*_g = f_g \phi_g$ (fields ``fluxStar<g>``), and ``XS`` sets the
+  fields ``discFactor<g>`` from these factors. With ``adjustDiscFactors``
+  true in ``neutronicsProperties`` the factors of the zones with ``dfAdjust``
+  true are recomputed after each eigenvalue iteration (diffusion, SP3 and
+  adjoint), except for the groups listed in ``groupsWoDF``, so that the zone
+  integrals of the flux reproduce the ratios of ``integralFlux``:
+
+  $$f_{z,g} = \frac{\int_z \phi^*_g \, dV \big/ \sum_{z' \in A} \int_{z'} \phi^*_g \, dV}{I_{z,g} \big/ \sum_{z' \in A} I_{z',g}}$$
+
+  where $A$ is the set of zones with ``dfAdjust`` true and $I_{z,g}$ is
+  ``integralFlux``; in SP3, $\phi^*_g$ is the zeroth-moment flux times the
+  factor. The log prints ``discFactorList: zone <z>, energy <g>: <f>`` for
+  each zone and group at each adjustment. With ``adjustDiscFactors`` true
+  the factors are written at each write time to
+  ``<time>/uniform/discontinuityFactors`` (one list per zone, after the
+  adjustment of that time step), and ``XS`` writes the fields
+  ``discFactor<g>``. A run that starts from a time with this file takes its
+  factors (log line ``Discontinuity factors read from <file>``; a zone that
+  the file does not list keeps its ``discFactor``, with a warning) unless
+  ``useGivenDiscFactors`` is true, and then writes them at each write time
+  as well. ``adjustDiscFactors`` true with no zone with ``dfAdjust`` true
+  stops with an error; an adjusted factor that falls below 0.01, rises above
+  100 or takes the other sign than at the start gives a warning, once per
+  zone and group (an ``integralFlux`` ratio out of reach of the model drives
+  a factor towards 0 or infinity). Not supported with moving control rods:
+  each zone is integrated over its own cells, while the rod and follower
+  cells beyond the tip take the factor of the other zone. Internal class,
+  not selected by
+  the user; its keywords are entries of ``neutronicsProperties``
+  (``adjustDiscFactors``, ``useGivenDiscFactors``, ``groupsWoDF``) and of
+  each zone of the reference state of ``nuclearData`` (``discFactor``,
+  ``integralFlux``, ``dfAdjust``).
+
+options:
+  - key: adjustDiscFactors
+    type: bool
+    required: false
+    default: false
+    description: Recompute the discontinuity factors after each eigenvalue iteration (neutronicsProperties).
+  - key: useGivenDiscFactors
+    type: bool
+    required: false
+    default: false
+    description: Start from the discFactor values of nuclearData even when the start time has the adjusted factors of <time>/uniform/discontinuityFactors (neutronicsProperties); false uses that file when it exists.
+  - key: groupsWoDF
+    type: list[label]
+    required: false
+    default: ()
+    description: Energy groups (indices from 0) whose factors are not adjusted (neutronicsProperties); an index outside 0 to energyGroups - 1 stops with an error at start-up, also with adjustDiscFactors false.
+  - key: discFactor
+    type: list[scalar]
+    required: true
+    default:
+    description: Discontinuity factor of the zone per energy group (each zone of the reference state of nuclearData).
+  - key: integralFlux
+    type: list[scalar]
+    required: true
+    default:
+    description: Reference integral flux of the zone per energy group, for the adjustment (each zone of the reference state); with adjustDiscFactors true it must be positive in a zone with dfAdjust true, in each group not listed in groupsWoDF (the run stops otherwise).
+  - key: dfAdjust
+    type: bool
+    required: false
+    default: true
+    description: The adjustment sets the factors of the zone (each zone of the reference state).

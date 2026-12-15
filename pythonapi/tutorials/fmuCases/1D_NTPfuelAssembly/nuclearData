@@ -84,7 +84,7 @@ fuelFeedbackZones
     fuelElement
 );
 
-coolantFeedbackZones
+coolFeedbackZones
 (
     fuelElement
     centralUnloadedFuelElement

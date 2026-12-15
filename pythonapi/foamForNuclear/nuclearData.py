@@ -957,17 +957,17 @@ class NuclearDataState(OpenFOAMDict):
 
         refState = NuclearDataState(
             "reference",
-            parameters={'Tfuel': 1000, 'rhoCool': 1000},
+            parameters={'TFuel': 1000, 'rhoCool': 1000},
             zones=[...]
         )
-        Tfuel1200K = NuclearDataState(
-            "Tfuel1200K",
-            parameters={'Tfuel': 1200}, # Assume by default that rhoCool is not perturb and uses rhoCool = 1000
+        TFuel1200K = NuclearDataState(
+            "TFuel1200K",
+            parameters={'TFuel': 1200}, # rhoCool takes its reference value 1000
             zones=[...]
         )
-        TfuelAndRhoHot = NuclearDataState(
-            "TfuelAndRhoHot",
-            parameters={'Tfuel': 1200, 'rhoCool': 900},
+        TFuelAndRhoHot = NuclearDataState(
+            "TFuelAndRhoHot",
+            parameters={'TFuel': 1200, 'rhoCool': 900},
             zones=[...]
         )
 
@@ -1006,7 +1006,7 @@ class NuclearDataState(OpenFOAMDict):
         nuclear data have been prepared.
         Example ::
 
-            {'Tfuel': 300, 'rhoCool': 980}
+            {'TFuel': 300, 'rhoCool': 980}
 
     zones : list[NuclearDataZone]
         List of nuclear data zones
@@ -1068,8 +1068,8 @@ class NuclearDataState(OpenFOAMDict):
 
     def add_parameters(self, name: str, value: int | float | Vector) -> None:
         """
-        Add value at which the XS has been generated (e.g Tfuel = 1000).
-        Can be called multiple times for multiple parameters (e.g Tfuel = 1000,
+        Add value at which the XS has been generated (e.g TFuel = 1000).
+        Can be called multiple times for multiple parameters (e.g TFuel = 1000,
         rhoCool = 1000).
 
         Parameters

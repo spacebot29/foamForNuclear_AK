@@ -39,7 +39,7 @@ setTransient() {
     echo "Setting $2 case..."
     cp dictionaries/transient/neutronicsProperties $2/constant/neutroRegion/neutronicsProperties
     cp dictionaries/transient/nuclearData $2/constant/neutroRegion/nuclearData
-    foamDictionary $2/constant/neutroRegion/nuclearData -entry externalReactivityTimeProfile.startTime -set $endTimeSteadyState
+    foamDictionary $2/constant/neutroRegion/nuclearData -entry reactivityFeedback.externalReactivity.timeProfile.startTime -set $endTimeSteadyState
     foamDictionary $2/system/controlDict -entry endTime -set $endTimeTransient
     foamDictionary $2/system/controlDict -entry deltaT -set 1e-7
     foamDictionary $2/system/controlDict -entry writeControl -set adjustableRunTime

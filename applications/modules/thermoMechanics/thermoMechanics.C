@@ -178,8 +178,7 @@ Foam::solvers::thermoMechanics::thermoMechanics
     ),
     TMEntries_(this->subDict("materials")),
     zonesNumber_(TMEntries_.toc().size()),
-    initialResidual_(1.0),
-    originalPoints_(mesh_.points())
+    initialResidual_(1.0)
 
 {
     PtrList<scalar> TFuelRefList(zonesNumber_);
@@ -368,49 +367,6 @@ void Foam::solvers::thermoMechanics::correctBaffleLessField(word fieldName, fvMe
         VolFieldType& field = baffleLessMesh.lookupObjectRef<VolFieldType>(fieldName+".baffleLess");
         field.primitiveFieldRef() = mesh_.lookupObject<VolFieldType>(fieldName).primitiveField();
         field.correctBoundaryConditions();
-    }
-}
-
-
-
-void Foam::solvers::thermoMechanics::deformMesh()
-{
-    // Look for the multiRegionDict
-
-    const IOdictionary couplingDict
-    (
-        IOobject
-        (
-            "regionsDict",
-            runTime().time().system(),
-            runTime().db(),
-            IOobject::READ_IF_PRESENT,
-            IOobject::NO_WRITE
-        )
-    );
-
-    if (couplingDict.found("meshDeformation"))
-    {
-
-        const dictionary deformDict(couplingDict.subDict("meshDeformation"));
-
-        const wordList regions(deformDict.toc());
-
-        forAll(regions, regioni)
-        {
-            if (regions[regioni] == mesh_.name())
-            {
-                const volPointInterpolation& meshPointInterpolation = volPointInterpolation::New(mesh_);
-
-                tmp<pointVectorField> meshPointsDisplacement = meshPointInterpolation.interpolate(mesh_.lookupObject<volVectorField>(deformDict.subDict(mesh_.name()).get<word>("displacementField")));
-
-                tmp<pointField> displacedPoints =originalPoints_ + meshPointsDisplacement->internalField();
-
-                mesh_.movePoints(displacedPoints);
-
-
-            }
-        }
     }
 }
 

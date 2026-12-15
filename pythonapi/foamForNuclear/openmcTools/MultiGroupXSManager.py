@@ -171,7 +171,7 @@ class MultiGroupXSManager(object):
 
             # Zones
             file.write("fuelFeedbackZones ();\n\n")
-            file.write("coolantFeedbackZones ();\n\n")
+            file.write("coolFeedbackZones ();\n\n")
             file.write("structFeedbackZones ();\n\n")
             file.write("drivelineFeedbackZones ();\n\n\n")
 

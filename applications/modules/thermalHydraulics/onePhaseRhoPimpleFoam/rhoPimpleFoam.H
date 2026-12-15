@@ -113,9 +113,6 @@ private:
     scalar residual_;
     scalar cumulativeContErr_;
 
-    //- Original mesh
-    pointField originalPoints_;
-
     bool solveEnergy_;
 
     volSymmTensorField stressTensor_;
@@ -156,8 +153,6 @@ public:
 
         template<class Type>
         void correctBaffleLessField(word fieldName, fvMesh& baffleLessMesh);
-
-        void deformMesh();
 
 };
 

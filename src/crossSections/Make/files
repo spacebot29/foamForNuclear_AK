@@ -1,4 +1,6 @@
 XS/nuclearDataOneEnergy/nuclearDataOneEnergy.C
+XS/controlRods/controlRods.C
+XS/discontinuityFactors/discontinuityFactors.C
 XS/XS/XS.C
 
 LIB = $(FOAM_USER_LIBBIN)/libCrossSections

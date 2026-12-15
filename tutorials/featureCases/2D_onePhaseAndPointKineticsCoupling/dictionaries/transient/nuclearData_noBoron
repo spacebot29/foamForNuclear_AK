@@ -37,38 +37,88 @@ lambda
     9.51817
 );
 
-feedbackCoeffDoppler        0;
-
-feedbackCoeffTFuel          -3e-06;
-
-feedbackCoeffTClad          0;
-
-feedbackCoeffTCool          0;
-
-feedbackCoeffRhoCool        0;
-
-feedbackCoeffTStruct        0;
-
-feedbackCoeffTStructMech    0;
-
-absoluteDrivelineExpansionCoeff 8e-05;
-
-controlRodReactivityMap
-(
-    (  0.1 -0.01 )
-    (  0.0  0.0  )
-    ( -0.1  0.01 )
-);
-
-//- Evolution of the external reactivity
-externalReactivityTimeProfile
+//- Reactivity terms of point kinetics, summed in this order (see the
+//  point-kinetics page of the user guide)
+reactivityFeedback
 {
-    type        table;
-    table       table
-    (
-        (   0   0.0005767131    ) //- i.e. 57.67131 pcm, == 0.2*Beta
-    );
-}
+    //- Evolution of the external reactivity
+    externalReactivity
+    {
+        type                    timeProfileReactivity;
+        timeProfile
+        {
+            type        table;
+            table       table
+            (
+                (   0   0.0005767131    ) //- i.e. 57.67131 pcm, == 0.2*Beta
+            );
+        }
+    }
 
+    Doppler
+    {
+        type                    dopplerFeedback;
+        field                   TFuel;
+        coefficient             0;
+        law                     log;
+        referenceKey            TFuelRef;  // shared with TFuel
+    }
+
+    TFuel
+    {
+        type                    linearFieldFeedback;
+        field                   TFuel;
+        coefficient             -3e-06;  // 1/K
+    }
+
+    TClad
+    {
+        type                    linearFieldFeedback;
+        field                   TClad;
+        coefficient             0;  // 1/K
+    }
+
+    TCool
+    {
+        type                    linearFieldFeedback;
+        field                   TCool;
+        coefficient             0;  // 1/K
+    }
+
+    rhoCool
+    {
+        type                    linearFieldFeedback;
+        field                   rhoCool;
+        coefficient             0;  // m3/kg
+    }
+
+    TStruct
+    {
+        type                    linearFieldFeedback;
+        field                   TStruct;
+        coefficient             0;  // 1/K
+    }
+
+    TStructMech
+    {
+        type                    linearFieldFeedback;
+        field                   TStructMech;
+        coefficient             0;  // 1/K
+    }
+
+    driveline
+    {
+        type                    drivelineFeedback;
+        field                   TStruct;
+        expansionCoefficient    8e-05;  // m/K
+        reactivityMap
+        (
+            (  0.1 -0.01 )
+            (  0.0  0.0  )
+            ( -0.1  0.01 )
+        );
+        referenceKey            TDrivelineRef;  // key of earlier versions
+    }
+}
 
 // ************************************************************************* //

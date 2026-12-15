@@ -1,0 +1,61 @@
+description: |-
+  Reactivity term of the gas expansion modules (GEM) of the FFTF, for point
+  kinetics, selected by ``type GEMFeedback;`` in a term of the block
+  ``reactivityFeedback`` of ``nuclearData``. The sodium level in the GEM
+  follows the flow through a face zone of the fluid region, and the
+  reactivity is read from a map of the level.
+
+  The term is active only when ``reactivityMap`` has at least two pairs; a
+  case has at most one active GEM term (checked), and an active term needs
+  ``sodiumLevelRef`` and ``flowFaceZone``. The fluid region named by
+  ``fluidRegion`` must create the face flux ``phi`` (for example
+  ``onePhase``, ``twoPhase``): a region without it stops the run with an error naming the
+  region. The flow at the start of the transient is kept in
+  ``reactorState`` (``GEMReferencePhi``) for restarts and must not be 0.
+  The point-kinetics log block prints the reactivity of the term (``-> GEM            = ``)
+  and the level (``GEMSodiumLevel = <h> m``). Example (values of the tutorial
+  ``reactorCases/2D_FFTF``, map shortened):
+
+  .. code-block:: cpp
+
+     GEM
+     {
+         type            GEMFeedback;
+         reactivityMap
+         (
+             ( 0.2046    0       )
+             ( 0         0       )
+             ( -0.0954   -1e-5   )
+             ( -2.216    -467e-5 )
+         );
+         sodiumLevelRef  2.216;
+         flowFaceZone    coreMiddleCut;
+     }
+
+  The flat keywords of earlier versions are ``GEMReactivityMap``,
+  ``GEMSodiumLevelRef``, ``GEMFlowFaceZone`` and ``fluidRegionName``
+  (``nuclearData``; ``fluidRegionName`` is also read from
+  ``neutronicsProperties`` when ``nuclearData`` has none).
+
+  Its entries (``reactivityMap``, ``sodiumLevelRef``, ``flowFaceZone``,
+  ``fluidRegion``) are listed on the page of
+  :ref:`pointKinetics <pointKineticNeutronics>`.
+
+formulation: |-
+  The flow fraction $f$ is the flow through the face zone ``flowFaceZone``
+  of the fluid region (the sum of its face flux ``phi`` over the faces of
+  the zone, with the sign of the zone orientation, in the unit of ``phi``:
+  kg/s with rhoPimpleFoam, m3/s with onePhase, onePhaseLegacy, twoPhase and
+  compressibleInterFoam) divided by the flow at the start of the transient.
+  Internal faces, boundary faces (faces on ``empty`` patches carry no flux)
+  and, in parallel, faces on processor patches (counted once) are
+  included. The sodium level follows the FFTF correlation
+
+  $$h = \frac{265 - 539504/\left(2440.13 + (100 f)^2\right)}{100} - h_{ref}$$
+
+  in m, with $h_{ref}$ = ``sodiumLevelRef``, and the reactivity is
+  interpolated linearly at $h$ in ``reactivityMap``, a list of (level in m,
+  reactivity) pairs ordered by strictly descending level (checked), with
+  the end values outside the map.
+
+options: []

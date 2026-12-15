@@ -1,0 +1,20 @@
+description: |-
+  Base class of the reactivity terms of point kinetics. Each term is a
+  sub-dictionary of the block ``reactivityFeedback`` of ``nuclearData``,
+  named after the term, whose ``type`` entry selects the kind of term:
+  :ref:`dopplerFeedback <dopplerFeedback>`,
+  :ref:`linearFieldFeedback <linearFieldFeedback>`,
+  :ref:`drivelineFeedback <drivelineFeedback>`,
+  :ref:`GEMFeedback <GEMFeedback>` or
+  :ref:`timeProfileReactivity <timeProfileReactivity>`; the other entries
+  are those of the type. A term named as a term of the flat keywords
+  (``externalReactivity``, ``Doppler``, ``TFuel``, ``TClad``, ``TCool``,
+  ``rhoCool``, ``TStruct``, ``TStructMech``, ``driveline``, ``GEM``,
+  ``boronReactivity``) must have the type of that term. The terms are
+  dimensionless (1 = 100000 pcm), summed by
+  :ref:`pointKineticsFeedback <pointKineticsFeedback>`.
+
+  Not a type of its own. The ``type`` entry and the entries of every type
+  are listed on the page of :ref:`pointKinetics <pointKineticNeutronics>`.
+
+options: []

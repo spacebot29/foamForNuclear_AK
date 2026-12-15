@@ -1,0 +1,71 @@
+description: |-
+  Delayed neutron precursors of the spatial neutronics solvers (diffusion,
+  SP3, SN and adjoint diffusion): the precursor fields and the solution of
+  the forward and adjoint precursor equations.
+
+  Fields of the neutronics region, read if present and written:
+  ``defaultPrec``, ``precStar<k>`` (precursors per fuel volume) and
+  ``prec<k>`` (precursors per total volume), :math:`k = 0 \ldots K - 1`;
+  ``precStar<k>`` and ``prec<k>`` are copies of ``defaultPrec`` when their
+  files do not exist. The adjoint diffusion solver uses
+  ``adjointDefaultPrec``, ``adjointPrecStar<k>`` and ``adjointPrec<k>``.
+  Units: 1/m3 in diffusion, SP3 and SN, 1/m2/s in the adjoint.
+
+  Internal class, not selected by the user. The keywords it uses
+  (``liquidFuel``, ``eigenvalueNeutronics``, ``precGroups``, the
+  ``fvSchemes`` entry ``div(phi_,precStar_)``) are listed on the solver
+  pages
+  :ref:`diffusionNeutronics <diffusionNeutronics>`,
+  :ref:`SP3Neutronics <SP3Neutronics>`,
+  :ref:`SNNeutronics <SNNeutronics>` and
+  :ref:`adjointDiffusionNeutronics <adjointDiffusionNeutronics>`
+  (inherited options included).
+
+formulation: |-
+  Solid fuel, for the precursors per total volume $C_k$ (``prec<k>``):
+
+  $$(1 - e) \frac{\partial C_k}{\partial t} + \lambda_k C_k =
+  \frac{\beta_k}{k_{eff}} F$$
+
+  with $e = 1$ in eigenvalue mode (no time derivative) and 0 otherwise,
+  $F$ the fission source of the solver [1/m3/s], and $\beta_k$ and
+  $\lambda_k$ [1/s] the delayed neutron fraction and decay constant of
+  :ref:`XS <XS>`.
+
+  Liquid fuel (``liquidFuel true``), for the precursors per fuel volume
+  $C^*_k$ (``precStar<k>``), with $C_k = \alpha C^*_k$:
+
+  $$(1 - e) \left[\frac{\partial (\alpha C^*_k)}{\partial t}
+  - C^*_k \frac{\partial \alpha}{\partial t}\right]
+  + \lambda_k \alpha C^*_k + \nabla \cdot (\phi C^*_k)
+  - C^*_k \nabla \cdot \phi
+  - \nabla \cdot (\alpha_f D_{prec,f} \nabla C^*_k)
+  = \frac{\beta_k}{k_{eff}} F$$
+
+  with the fuel volume fraction $\alpha$, the precursor face flux $\phi$
+  [m3/s] and the precursor diffusivity $D_{prec}$ [m2/s] of
+  :ref:`liquidFuelTransport <liquidFuelTransport>`; the terms in $C^*_k$
+  times the time derivative of $\alpha$ and the divergence of $\phi$ are
+  the continuity correction. The convection term uses the ``fvSchemes``
+  entry ``div(phi_,precStar_)``.
+
+  Adjoint precursors $C^+_k$ (adjoint diffusion, eigenvalue mode only),
+  solid fuel:
+
+  $$(1 - e) \frac{\partial C^+_k}{\partial t} + \lambda_k C^+_k
+  = \lambda_k A_D$$
+
+  and liquid fuel, for $C^{+*}_k$ with $C^+_k = \alpha C^{+*}_k$:
+
+  $$(1 - e) \frac{\partial (\alpha C^{+*}_k)}{\partial t}
+  + \lambda_k \alpha C^{+*}_k - \nabla \cdot (\phi C^{+*}_k)
+  - \nabla \cdot (\alpha_f D_{prec,f} \nabla C^{+*}_k) = \lambda_k A_D$$
+
+  where $A_D$ [1/m2/s] is the sum over the energy groups of the delayed
+  neutron spectrum times the adjoint flux. The adjoint convection term,
+  with the face flux $-\phi$ and no continuity correction, is the adjoint
+  of the corrected forward convection; it uses the ``fvSchemes`` entry of
+  the forward convection, ``div(phi_,precStar_)``, so that with
+  ``Gauss upwind`` its matrix is the transpose of the forward one.
+
+options: []

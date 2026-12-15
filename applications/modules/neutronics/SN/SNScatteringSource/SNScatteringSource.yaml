@@ -1,0 +1,59 @@
+description: |-
+  Scattering and prompt fission sources of the SN solver for the energy
+  group being solved, per direction. The extra-group source $S^E_{g,d}$
+  from the other groups is built once per group, the in-group source
+  $S^I_{g,d}$ before the solve of each direction with the latest angular
+  fluxes. The sources are not registered and not written.
+
+  Internal class, not selected by the user. The keywords that act on it
+  (``legendreMoments``, ``isLowMemory``, ``isReadXS``) are listed on the
+  page of :ref:`SNNeutronics <SNNeutronics>`, whose formulation gives the
+  transport equation with both sources.
+
+formulation: |-
+  With the scalar fluxes $\phi_{g'}$, the angular fluxes $\psi_{g',d'}$,
+  the quadrature weights $w_{d'}$ (sum 1) and the Legendre polynomials
+  $P_l$ of :ref:`SNQuadrature <SNQuadrature>`, and the scattering cross
+  sections $\Sigma_{s,l,g' \to g}$ of order $l$ up to $L$ =
+  ``legendreMoments``:
+
+  $$S^E_{g,d} = \sum_{g' \ne g} \phi_{g'} \left(
+  \frac{1 - \beta}{k_{eff}} \nu\Sigma_{f,g'} \chi_{p,g}
+  + \Sigma_{s,0,g' \to g} \right)
+  + \sum_{d'} w_{d'} \sum_{l=1}^{L} (2l + 1)
+  P_l(\Omega_{d'} \cdot \Omega_d) \, m_{l,d'} ,
+  \qquad
+  m_{l,d'} = \sum_{g' \ne g} \Sigma_{s,l,g' \to g} \psi_{g',d'}$$
+
+  $$S^I_{g,d} = \phi_g \left(
+  \frac{1 - \beta}{k_{eff}} \nu\Sigma_{f,g} \chi_{p,g}
+  + \Sigma_{s,0,g \to g} \right)
+  + \sum_{d'} w_{d'} \psi_{g,d'} \sum_{l=1}^{L} (2l + 1)
+  P_l(\Omega_{d'} \cdot \Omega_d) \, \Sigma_{s,l,g \to g}$$
+
+  The anisotropic parts use the addition theorem,
+  $P_l(\Omega_{d'} \cdot \Omega_d) = \sum_m R_{lm}(\Omega_{d'})
+  R_{lm}(\Omega_d)$, with the real spherical harmonics $R_{lm}$ ($2l + 1$
+  per order; on a folded 2-D quadrature $R_{lm}(\Omega_d)$ is averaged
+  over the mirror images of $d$, as the Legendre matrices are). The
+  moments $\sum_{d'} w_{d'} (2l + 1) R_{lm}(\Omega_{d'}) \psi_{d'}$ are
+  summed once per cell and harmonic, so that the cost grows with the
+  number of directions instead of its square; for $S^E$ they are summed
+  over the source groups with their cross sections, and for $S^I$ they
+  are updated before each direction with the change of the angular flux
+  solved before it. At construction the harmonics are checked against the
+  Legendre matrices of the quadrature: by the addition theorem they
+  reproduce them for any directions, also after the averaging over mirror
+  images (about $10^{-15}$ in the tutorials), so that a difference above
+  $10^{-10}$ is an error of the harmonics or of the quadrature and stops the
+  run.
+
+  The scattering terms are taken only for the pairs of groups whose cross
+  section is not 0 in a zone, a state or a Legendre order of
+  ``nuclearData`` (every pair with ``isReadXS true``); the other pairs are
+  0 in every cell. The in-group cross section of order 0 is always taken.
+  The cross sections are the fields stored by :ref:`XS <XS>` or, with
+  ``isLowMemory true``, fields that XS builds for the group being solved;
+  both settings take the same pairs.
+
+options: []

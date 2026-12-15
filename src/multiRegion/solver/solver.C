@@ -39,6 +39,10 @@ License
 
 #include "solver.H"
 #include "localEulerDdtScheme.H"
+#include "IOdictionary.H"
+#include "volFields.H"
+#include "pointFields.H"
+#include "volPointInterpolation.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
@@ -90,6 +94,94 @@ Foam::solver::~solver()
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
 
+void Foam::solver::deformMesh()
+{
+    // Read at every call, as the other readers of regionsDict
+    const IOdictionary regionsDict
+    (
+        IOobject
+        (
+            "regionsDict",
+            runTime_.system(),
+            runTime_,
+            IOobject::READ_IF_PRESENT,
+            IOobject::NO_WRITE
+        )
+    );
+
+    if (!regionsDict.found("meshDeformation"))
+    {
+        return;
+    }
+
+    const dictionary& deformDict = regionsDict.subDict("meshDeformation");
+
+    if (!deformDict.found(mesh_.name(), keyType::LITERAL))
+    {
+        return;
+    }
+
+    const dictionary& regionDict =
+        deformDict.subDict(mesh_.name(), keyType::LITERAL);
+
+    const word dispName(regionDict.get<word>("displacementField"));
+
+    const volVectorField* dispPtr = mesh_.findObject<volVectorField>(dispName);
+
+    if (!dispPtr)
+    {
+        FatalIOErrorInFunction(regionDict)
+            << "meshDeformation in system/regionsDict moves region "
+            << mesh_.name() << " with the displacement field " << dispName
+            << ", but the region has no volVectorField " << dispName
+            << " (the neutronics solver pointKinetics creates none)." << nl
+            << "volVectorFields of region " << mesh_.name() << ": "
+            << mesh_.sortedNames<volVectorField>()
+            << exit(FatalIOError);
+    }
+
+    // The undeformed points, from the constant instance: the mesh of a
+    // restarted run holds the deformed points written at its start time
+    if (!undeformedPointsPtr_)
+    {
+        undeformedPointsPtr_.reset
+        (
+            new pointIOField
+            (
+                IOobject
+                (
+                    "points",
+                    runTime_.constant(),
+                    polyMesh::meshSubDir,
+                    mesh_,
+                    IOobject::MUST_READ,
+                    IOobject::NO_WRITE,
+                    IOobject::NO_REGISTER
+                )
+            )
+        );
+
+        if (undeformedPointsPtr_->size() != mesh_.nPoints())
+        {
+            FatalErrorInFunction
+                << "meshDeformation of region " << mesh_.name() << ": "
+                << undeformedPointsPtr_->objectPath() << " has "
+                << undeformedPointsPtr_->size() << " points, the mesh "
+                << mesh_.nPoints()
+                << exit(FatalError);
+        }
+    }
+
+    const tmp<pointVectorField> pointDisp
+    (
+        volPointInterpolation::New(mesh_).interpolate(*dispPtr)
+    );
+
+    mesh_.movePoints(undeformedPointsPtr_() + pointDisp().internalField());
+
+    Info<< "Deforming " << mesh_.name()
+        << " mesh according to displacement field " << dispName << endl;
+}
 
 
 // ************************************************************************* //

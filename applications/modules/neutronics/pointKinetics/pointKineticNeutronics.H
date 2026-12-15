@@ -1,23 +1,23 @@
-/*---------------------------------------------------------------------------*\
-|       ______          _   __           ______                               |
-|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
-|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
-|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
-|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
-|    Copyright (C) 2015 - 2022 EPFL                                           |
-|                                                                             |
-|    Built on OpenFOAM v2512                                                  |
-|    Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.          |
--------------------------------------------------------------------------------
+/*--------------------------------------------------------------------------*\
+|       ______ ______ _   __    |                                            |
+|      / ____// ____// | / /    | foamForNuclear                             |
+|     / /_   / /_   /  |/ /     | Website: https://gitlab.com/foamForNuclear |
+|    / __/  / __/  / /|  /      |                                            |
+|   /_/    /_/    /_/ |_/       |                                            |
+|  Copyright (C) 2015 - 2022 EPFL                                            |
+|                                                                            |
+|  Built on OpenFOAM v2512                                                   |
+|  Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.           |
+------------------------------------------------------------------------------
 License
-    This file is part of GeN-Foam.
+    This file is part of foamForNuclear.
 
-    GeN-Foam is free software; you can redistribute it and/or modify it
+    foamForNuclear is free software; you can redistribute it and/or modify it
     under the terms of the GNU General Public License as published by the
     Free Software Foundation; either version 2 of the License, or (at your
     option) any later version.
 
-    GeN-Foam is distributed in the hope that it will be useful, but WITHOUT
+    foamForNuclear is distributed in the hope that it will be useful, but WITHOUT
     ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
     FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
     for more details.
@@ -36,74 +36,101 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::pointKineticNeutronics
-
-Group
-    none
+    Foam::solvers::pointKineticNeutronics
 
 Description
-    Run-time selectable point-kinetic based neutronics solver [@RADMAN2022108891].
-    This solver can be run in both solid and liquid fuel simulation [@HABTEMARIAM2024110237].
-    It includes options for a time dependent external reactivity, and an external
-    reactivity input coming from an FMU.
+    Run-time selectable point-kinetics neutronics solver
+    [@RADMAN2022108891], for solid and liquid fuel
+    [@HABTEMARIAM2024110237], selected as pointKinetics in regionSolvers of
+    system/regionsDict. Transient mode only: with eigenvalueNeutronics true
+    the constructor stops with an error. The solver has no cross sections
+    and no spatial solution: the flux shape is the one read at the start,
+    and the fields of the region are rescaled with the computed powers
+    (powerFieldScaler).
 
-    The module solves the following point-kinetics equations:
+    Each solve is one implicit Euler step (prkeIntegrator) from the values
+    \f$P_f^n\f$, \f$C_k^n\f$ at the start of the time step, for the fission
+    power \f$P_f\f$ and the precursor powers \f$C_k\f$ [W]:
+    \f[
+        \frac{P_f - P_f^n}{\Delta t}
+          = \frac{\rho - \zeta - \beta}{\Lambda} P_f
+          + \sum_k \lambda_k C_k + \frac{S}{\Lambda} ,
+        \qquad
+        \frac{C_k - C_k^n}{\Delta t}
+          = \frac{\beta_k}{\Lambda} P_f - \lambda_k C_k ,
+        \qquad
+        \rho = \rho_{eq} + \sum_j \rho_j
+    \f]
+    with the prompt generation time \f$\Lambda\f$, \f$\beta_k\f$ and
+    \f$\lambda_k\f$ of nuclearData, \f$\beta = \sum_k \beta_k\f$, the
+    subcritical index \f$\zeta\f$ and the source power \f$S\f$ of
+    externalNeutronSource (0 without the source). The reactivity is the
+    reactivity \f$\rho_{eq}\f$ removed by the drift of the precursors
+    (liquid fuel; 0 with solid fuel) plus the terms \f$\rho_j\f$ of
+    pointKineticsFeedback (dopplerFeedback, linearFieldFeedback,
+    drivelineFeedback, GEMFeedback, timeProfileReactivity), given by the
+    reactivityFeedback block of nuclearData or by the flat keywords of
+    earlier versions; the terms on fields use averages weighted by the
+    square of oneGroupFlux. The total power is \f$P = P_f + P_d\f$, with
+    the decay power \f$P_d\f$ of decayPowerTimeProfile (reactorState; 0
+    without it). With liquid fuel the precursor powers come from transport
+    equations of the precursors carried by the fuel
+    (liquidFuelPointKinetics), iterated with \f$P_f\f$ in each solve.
 
-    $$
-    \begin{align}
-        \frac{dP}{dt} & = \frac{\rho_{tot} - \zeta - \beta_{tot}}{\Lambda} P
-            + \sum_{i=1}^N \lambda_i C_i + \frac{S}{\Lambda} \\
-        \frac{dC_i}{dt} & = \frac{\beta_i}{\Lambda} P
-            - \lambda_i C_i \quad \forall i \in [1; N]
-    \end{align}
-    $$
+    Files read: constant/<region>/nuclearData (required: kinetic
+    parameters, reactivity terms, flux shape, liquid-fuel entries; no
+    states), constant/<region>/neutronicsProperties (mode flags,
+    liquid-fuel options, fastNeutrons for the flat Doppler term),
+    <time>/uniform/reactorState (power required; decay power,
+    subcriticality, references and restart state; written at every write
+    time), constant/<region>/externalSource (with externalSourceNeutronics
+    true) and, with liquid fuel, system/<region>/fvSolution
+    (neutronTransport: neutronIterationResidual, default 1e-5, and
+    maxNeutronIterations, default 10; the solver of precPKStar<k>) and
+    system/<region>/fvSchemes (div(phi_,precStar_)).
 
-    $\rho_{tot}$: the total reactivity that can be decomposed as:
-
-    $$
-        \rho_{tot} =
-            \begin{cases}
-                \text{fast}    & -\alpha_D \ln\left( \frac{T_{fuel}}{T_{fuel}^{ref}} \right) \\
-                \text{thermal} &  \alpha_D \left( \sqrt{T_{fuel}} - \sqrt{T_{fuel}^{ref}} \right)
-            \end{cases}
-            + \alpha_{fuel} (T_{fuel} - T_{fuel}^{ref})
-            + \alpha_{clad} (T_{clad} - T_{clad}^{ref})
-            + \alpha_{cool}^{T} (T_{cool} - T_{cool}^{ref})
-            + \alpha_{cool}^{\rho} (\rho_{cool} - \rho_{cool}^{ref}) \\
-            + \alpha_{struct} (T_{struct} - T_{struct}^{ref})
-            + \alpha_{struct}^{mech} (T_{struct}^{mech} - T_{struct}^{mech,ref})
-            + \rho_{driveline}
-            + \rho_{GEM}
-            + \rho_{boron}
-            + \rho_{ext}
-            + \rho_{ext}^{FMU}
-    $$
-
-\vartable
-    P           | Core power
-    C_i         | Precursor power
-    S           | Optional external source power
-    \beta_{tot} | Total delayed neutron fraction
-    \beta_i     | Delayed neutron fraction for the ith delayed neutron precursor group
-    \lambda_i   | Decay constant for the ith delayed neutron precursor group
-    \Lambda     | Prompt generation lifetime
-    \zeta       | Optional subcritical index
-    S           | Optional external neutron source power
-    \alpha_D             | Doppler feedback coefficient
-    \alpha_{fuel}        | Fuel axial expansion feedback coefficient
-    \alpha_{clad}        | Cladding temperature feedback coefficient
-    \alpha_{cool}^{T}    | Coolant temperature feedback coefficient
-    \alpha_{cool}^{\rho} | Coolant density coefficient
-    \alpha_{struct}      | Core radial expansion feedback coefficient
-    \alpha_{struct}^{mech} | Core expansion feedback coefficient from the mechanical mesh
-    \rho_{driveline}     | Control rod driveline expansion reactivity contribution
-    \rho_{boron}         | Boron concentration reactivity contribution
-    \rho_{ext}           | External reactivity contribution
-    \rho_{ext}^{FMU}     | External reactivity contribution from an FMU
-\endvartable
-
+    Fields, besides those of neutronics:
+    \table
+        Name             | Unit   | Read       | Written
+        flux<g>          | 1/m2/s | if present | if read, or energyGroups > 1
+        prec<k>          | 1/m3   | if present | if read
+        defaultPrec      | 1/m3   | if present | yes
+        precPKStar<k>    | W/m3   | if present | liquid fuel
+        precPK<k>        | W/m3   | if present | liquid fuel
+        initOneGroupFlux | 1/m2/s | if present | liquid fuel
+    \endtable
+    Without flux<g> files the solver creates energyGroups (nuclearData,
+    default 1) fields equal to oneGroupFlux divided by their number, after
+    setting oneGroupFlux by zone from initialOneGroupFluxByZone of
+    nuclearData when present; with them, oneGroupFlux is their sum. On a
+    restart the oneGroupFlux read is kept (neither set by zone nor summed).
+    defaultPrec is the initial value of precPKStar<k> and precPK<k>
+    (liquid fuel). The liquid-fuel fields U, alpha, nut and mu are those of
+    liquidFuelTransport.
 
 Usage
+
+Reactivity terms in nuclearData (pointKineticsFeedback; the flat keywords
+of older versions, such as feedbackCoeffTFuel, still work):
+\verbatim
+    reactivityFeedback
+    {
+        Doppler
+        {
+            type            dopplerFeedback;
+            field           TFuel;
+            zones           (fuel);
+            coefficient     5e-3;
+            law             log;
+        }
+        TCool
+        {
+            type            linearFieldFeedback;
+            field           TCool;
+            coefficient     -2e-6;
+        }
+    }
+\endverbatim
 
 Example of time dependant source entries:
 \verbatim
@@ -131,17 +158,22 @@ Example of time dependant source entries:
     }
 \endverbatim
 
-Optional external reactivity input from FMU in nuclearData file.
-The default initial value is 0.
+External reactivity from an FMU in nuclearData: a time profile of type
+fmi (externalReactivityNameFromFMU, in older inputs, is read by no code and
+gives a warning):
 \verbatim
-    externalReactivityNameFromFMU   gfExtReact;
+    externalReactivityTimeProfile
+    {
+        type            fmi;
+        nameFromFMU     gfExtReact;
+        initialValue    0.0;
+    }
 \endverbatim
 
-Optional external neutron source file "externalSource"
+Optional external neutron source file "externalSource", active with
+externalSourceNeutronics true in neutronicsProperties (isExternalSource,
+in older inputs, is read by no code and gives a warning)
 \verbatim
-    //- If true, add the external source to the point-kinetics equations
-    isExternalSource    true;
-
     //- External source mode
     externalSourceMode  transient; // powerMonitoring // transient
 
@@ -151,12 +183,10 @@ Optional external neutron source file "externalSource"
     //- Neutron yield of the spallation of proton on heavy metal
     nuSource            15.5; // [neutron/proton]
 
-    //- Optional external source input from FMU in externalSource file.
-    //- The externalSourceMode must be set to transient. The default initial value
-    //-is 1.
-    externalSourceModulationNameFromFMU     gfExternalSourceMod;
-
-    //- External modulation time profile (time, modulation factor)
+    //- External modulation time profile (time, modulation factor); a
+    //  value from an FMU through type fmi and nameFromFMU
+    //  (externalSourceModulationNameFromFMU, in older inputs, is read by
+    //  no code and gives a warning)
     externalSourceModulationTimeProfile
     {
         type        table;
@@ -176,15 +206,29 @@ feedback state; liquid fuel also writes the field initOneGroupFlux. The
 constructor reads it back when reactorState has fissionPower, and then keeps
 the oneGroupFlux read. The reactorState entries are text with writePrecision
 digits: with writePrecision 17 the point-kinetics state is restored exactly.
+The fields flux<g>, oneGroupFlux and prec<k> are rescaled to the powers of
+the solve in the time steps that are written (powerFieldScaler), so that the
+written files match reactorState; between write times they keep the
+amplitude of the last write time or of the start.
 
+
+\mainauthor
+    Stefan Radman <stefanradman92@gmail.com; stefan.radman@epfl.ch;>;
+    Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>,
+    EPFL (Switzerland); Thomas Guilbaud <thomas.guilbaud@epfl.ch>,
+    EPFL/Transmutex SA (Switzerland)
+
+\contribution
+    Brenton Holladay <brent10@tamu.edu>, Texas A&M University (USA): decay
+    power with liquid fuel;
+    Carlo Fiorina <carlo.fiorina@tamu.edu>, Texas A&M University (USA):
+    solver steps as member functions and classes
 
 SourceFiles
     pointKineticNeutronics.C
 
-\mainauthor of this file (and associated .C or included .H files):
-    Stefan Radman <stefanradman92@gmail.com; stefan.radman@epfl.ch;>;
-    Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>, EPFL (Switzerland);
-    Thomas Guilbaud <thomas.guilbaud@epfl.ch>, EPFL/Transmutex SA (Switzerland)
+\par Documentation
+    pointKineticNeutronics.yaml
 
 \*---------------------------------------------------------------------------*/
 
@@ -192,8 +236,11 @@ SourceFiles
 #define pointKineticNeutronics_H
 
 #include "neutronics.H"
-#include "Function1.H"
-#include "interpolationTable.H"
+#include "prkeIntegrator.H"
+#include "externalNeutronSource.H"
+#include "powerFieldScaler.H"
+#include "liquidFuelPointKinetics.H"
+#include "pointKineticsFeedback.H"
 #include "timeProfile.H"
 #include "dynamicFvMesh.H"
 
@@ -201,10 +248,11 @@ SourceFiles
 
 namespace Foam
 {
-namespace solvers{
+namespace solvers
+{
 
 /*---------------------------------------------------------------------------*\
-                          Class pointKineticNeutronics Declaration
+                   Class pointKineticNeutronics Declaration
 \*---------------------------------------------------------------------------*/
 
 class pointKineticNeutronics
@@ -213,387 +261,196 @@ class pointKineticNeutronics
 {
 protected:
 
-    //-
-    IOdictionary nuclearData_;
+    // Protected Data
+
+        //- Dictionary "nuclearData" of constant/<region>: kinetics
+        //  parameters, reactivity feedback and initial flux shape; must be
+        //  read
+        IOdictionary nuclearData_;
+
+        //- Fluid region of the liquid-fuel precursor flux and of the GEM
+        //  term of the flat keywords (readFluidRegionName())
+        const word fluidRegionName_;
+
+        //- True on a restart of this solver: reactorState holds the state
+        //  stored by setRestartState in an earlier run (marked by
+        //  fissionPower)
+        const bool restart_;
+
+        //- Total power [W], sum of fission power and decay power
+        scalar power_;
+
+        //- Decay power [W], from decayPowerTimeProfile_
+        scalar decayPower_;
+
+        //- Decay power [W] in time, decayPowerTimeProfile of reactorState;
+        //  optional
+        timeProfile decayPowerTimeProfile_;
+
+        //- Fission power at the start of the run [W], from
+        //  initialFissionPower(); sets decayPower_ at the start time
+        const scalar initialFissionPower_;
+
+        //- External neutron source (with externalSourceNeutronics); its
+        //  subcritical index enters the point-kinetics equations also
+        //  without a source, with a warning at construction
+        neutronicsModels::externalNeutronSource source_;
+
+        //- Reactivity [-] of the liquid-fuel precursor drift, beta minus
+        //  the beta with recirculation, which keeps the initial state
+        //  steady: computed by the precursor initialisation
+        //  (initPrecursorsLiquidFuel) or read from reactorState
+        //  precEquilibriumReactivity; 0 for solid fuel
+        scalar precEquilibriumReactivity_;
+
+        //- Total reactivity [-] of the last solve
+        scalar totalReactivity_;
+
+        //- Point-kinetics equations: fission power and precursor powers
+        neutronicsModels::prkeIntegrator prke_;
+
+        //- Time index of the last solve, to detect a new time step
+        label timeIndex_;
+
+        //- Template "defaultPrec" [1/m3] of the precursor fields of liquid
+        //  fuel; read if present, written
+        volScalarField defaultPrec_;
+
+        //- Reactivity feedback: the reactivity terms and the cell masks of
+        //  their averages
+        neutronicsModels::pointKineticsFeedback feedback_;
+
+        //- Number of energy groups (for scaling fluxes of a possibly
+        //  existing previous simulation)
+        label energyGroups_;
+
+        //- Neutron flux [1/m2/s] per energy group, rescaled by the power
+        //  at the write times
+        PtrList<volScalarField> fluxes_;
+
+        //- Delayed neutron precursors per precursor group, rescaled by the
+        //  precursor powers at the write times
+        PtrList<volScalarField> prec_;
+
+        //- Fields rescaled with the computed powers: power densities and
+        //  the power fields of other regions (updatePowerFields) after each
+        //  solve, fluxes and precursors at the write times
+        neutronicsModels::powerFieldScaler scaler_;
+
+        //- Liquid-fuel precursors (precPK<k>, precPKStar<k>), flux shape of
+        //  their source and fuel cells; empty for solid fuel
+        autoPtr<neutronicsModels::liquidFuelPointKinetics> liquid_;
+
+
+    // Protected Member Functions
+
+        //- Fission power at the start of the run [W]: reactorState
+        //  fissionPower on a restart, else the total power power; with a
+        //  decay power profile, sets decayPower to its value at the start
+        //  time and, except on a restart, subtracts it from the power
+        static scalar initialFissionPower
+        (
+            const dictionary& reactorState,
+            const bool restart,
+            const scalar power,
+            timeProfile& decayPowerTimeProfile,
+            const Time& runTime,
+            scalar& decayPower
+        );
+
+        //- Solid fuel: feedback references at the first solve, reactivity,
+        //  external source and decay power at the current time, then one
+        //  implicit Euler step of the point-kinetics equations for the
+        //  fission power, the precursor powers and the external source
+        //  power. Rescales the fluxes and precursors by the ratio of the new
+        //  fission power and precursor powers to those of the previous
+        //  solve (the powers the fields represent), the power densities and
+        //  the fields of updatePowerFields by that of the total power
+        void solveSolidFuel();
+
+        //- Liquid fuel: feedback references and reactivity as
+        //  solveSolidFuel; with initPrecursorsLiquidFuel, at every solve of
+        //  the first time step, the equilibrium precursors (pseudo time
+        //  stepping or a steady solve) and the reactivity their drift
+        //  removes; then the precursor transport equations (precPKStar<k>)
+        //  and the fission power, iterated until the precursor residual is
+        //  below neutronIterationResidual. Rescales the fluxes and the power
+        //  fields as solveSolidFuel
+        void solveLiquidFuel();
+
+        //- Print the power, the reactivity terms, the external source and
+        //  the feedback averages of a solve
+        void printInfo() const;
 
-    //- True on a restart of this solver: reactorState holds the state
-    //  stored by setRestartState in an earlier run (marked by fissionPower)
-    const bool restart_;
-
-    //- Total power, sum of fission power and decay power
-    scalar power_;
-
-    //- Point kinetics operates on fissionPower
-    scalar fissionPower_;
-
-    //- Decay power value set by decayPowerPtr_
-    scalar decayPower_;
-
-    //- Optional decay power
-    timeProfile decayPowerTimeProfile_;
-
-    //- Due to whatever the user might please
-    timeProfile externalReactivityTimeProfile_;
-
-    //- External source mode
-    //  - transient: user input power variation by modulation
-    //  - powerMonitoring: adapt source power to keep subcritical power constant
-    string externalSourceMode_;
-
-    //- Anti-reactivity due to the subcritical configuration of the core. Also
-    //  Noted as zeta
-    scalar subcriticalIndex_;
-
-    //- ksrc of the system. Allows to compute the subcritical-index in case it
-    //  is not provided
-    scalar ksrc_;
-
-    //- Avg number of neutrons generated by fission
-    scalar nuFission_;
-    //- Avg number of neutrons generated by high energy reaction (e.g. spallation)
-    scalar nuSource_;
-    //- Avg energy released per fission
-    scalar energyPerFission_;
-    //- Energy of the particle beam in case external source from particle
-    //  accelerator
-    scalar beamEnergy_;
-
-    // G_0 = energyPerFission*nuSource/(nuFission*beamEnergy)
-    scalar intrinsicGain_;
-
-    //- Source modulation value set by externalSourceModulationTimeProfile_ (m_I)
-    scalar externalSourceModulation_;
-
-    //- External source power (S)
-    scalar externalSourcePower_;
-    scalar externalSourcePowerOld_;
-    scalar externalSourcePowerRef_;
-
-    //- External source beam power (P_src)
-    scalar externalSourceBeamPower_;
-
-    //- External source beam intensity (I_src)
-    scalar externalSourceBeamIntensity_;
-
-    //- Power to target during subcritical powerMonitoring mode using the
-    //  modulation of the external source
-    scalar powerTarget_;
-
-    //- Record of the subcritical power in case of the powerMonitoring mode.
-    List<Tuple2<scalar, scalar>> powerRecordPtr_;
-
-    //- Modulation factor to change the efficienty of the source power
-    //  modulation (k_m)
-    scalar modulationFactor_;
-
-    //- Delay between the power of the subcritical system and the external
-    //  source modulation
-    scalar powerModulationDelay_;
-
-    //- Used to set an initial steady state for liquid fuel
-    scalar precEquilibriumReactivity_;
-
-    //- Estimated value of Beta for liquid fuel
-    scalar liquidFuelBeta_;
-
-    //-
-    scalar totalReactivity_;
-
-    //-
-    scalar promptGenerationTime_;
-
-    //- Total effective delayed neutron fraction
-    scalar beta_;
-
-    //- Effective delayed fractions for each delayed group
-    scalarList betas_;
-
-    //- Decay constants for each delayed group
-    scalarList lambdas_;
-
-    //- Precursor "power" for each delayed group in W to be compatible with
-    //  point kinetics being solved for power rather than neutron density
-    scalarList precursorPowers_;
-
-    //- Number of delayed groups
-    label delayedGroups_;
-
-    //- Old time power, precursorPowers to be used to calculate derivatives,
-    //  as well as timeIndex to check if time step has changed (can't think
-    //  of a better way to get something equivalent to the finalInnerIter flag)
-    label timeIndex_;
-    scalar powerOld_;
-    scalar fissionPowerOld_;
-    scalarList precursorPowersOld_;
-
-    // default precursor field. Only used for liquid fuel
-    volScalarField defaultPrec_;
-
-    //- Feedback coefficients in 1/K (i.e. 1e5 pcm/K)
-    scalar coeffTFuel_;
-    scalar coeffTClad_;
-    scalar coeffTCool_;
-    scalar coeffRhoCool_;
-    scalar coeffTStruct_;
-    scalar coeffTStructMech_;
-
-    //- Absolute driveline expansion coefficient in m/K
-    scalar coeffDrivelineExp_;
-
-    //- Optional Boron reactivity curve
-    timeProfile boronReactivityTimeProfile_;
-
-    //- Reference integral values for feedbacks
-    scalar TFuelRef_;
-    scalar TCladRef_;
-    scalar TCoolRef_;
-    scalar rhoCoolRef_;
-    scalar TStructRef_;
-    scalar TStructMechRef_;
-    scalar TDrivelineRef_;
-
-    //- True once the feedback references (T*Ref_, rhoCoolRef_; for liquid
-    //  fuel also precEquilibriumReactivity_) are established, at the first
-    //  solve of the run. Later solves of the first time step (Picard sweeps)
-    //  keep them, instead of reading back the values that reactorState holds
-    //  rounded to writePrecision
-    bool feedbackRefsSet_;
-
-    //- Fields necessary when an albedo boundary condition has been used
-    //  to calculate the initial fluxes
-    volScalarField Dalbedo_;
-    volScalarField fluxStarAlbedo_;
-
-    //- Initial flux
-    volScalarField initOneGroupFlux_;
-
-    //- Normalized initial flux
-    volScalarField initOneGroupFluxN_;
-
-    //- Integral of the square of the normalized flux
-    scalar domainIntegratedInitOneGroupFluxN_;
-
-    //- Number of energy groups (for scaling fluxes of a possibly existing
-    //  previous simulation)
-    label energyGroups_;
-
-    //- Group-wise fluxes
-    PtrList<volScalarField> fluxes_;
-
-    //- Delayed-group-wise precursor concentrations
-    PtrList<volScalarField> prec_;
-
-    //- Delayed-group-wise precursor concentrations resulting from point
-    //  kinetics calculations with liquid fuel. This second set of fields is
-    //  necessary because the unit for precursors in point kinetics is power,
-    //   instead of 1/m3
-    PtrList<volScalarField> precPK_;//reconstructed based on porosity
-    PtrList<volScalarField> precPKStar_;//solved for
-
-    //- If true, fuel temperature feedback (Doppler) computed as
-    //  deltaReactivity = -coeffDoppler*ln(TFuel/TFuelRef) with
-    //  coeffDoppler being the Doppler constant. If false, Doppler feedback
-    //  computed as deltaReactivity = coeffDoppler*(sqrt(TFuel) - sqrt(TFuelRef))
-    bool fastNeutrons_;
-
-    //- Doppler constant if doing fastNeutrons
-    scalar coeffDoppler_;
-
-
-    //- Field to mark where PRKEs should be produced
-    volScalarField isFuel_;
-
-    //- Fields to mark which cells are part of X and which aren't, used for
-    //  computing the 0-D feedback values (TFuel, TStructures, etc...).
-    //  Indeed, the spatial extent of these marker fields should reflect
-    //  the spatial extent of the domain that was perturbed in neutronics
-    //  calculations to compute feedback coefficients
-
-    //- For TFuel and TCladding
-    volScalarField fuelFeedbackCellField_;
-
-    //- For rhoCoolant and TCoolant
-    volScalarField coolFeedbackCellField_;
-
-    //- For TStructures
-    volScalarField structFeedbackCellField_;
-
-    //- For TStructures from TM
-    volScalarField structMechFeedbackCellField_;
-
-    //- For the control rod driveline
-    volScalarField drivelineFeedbackCellField_;
-
-    //- Pairs of control rod insertion value (in m w.r.t. a reference) vs
-    // reactivity in absolute units (i.e. 1e5 pcm)
-    List<Pair<scalar>> controlRodReactivityMap_;
-
-    //- Schmidt number. Only used for liquid fuel
-    scalar ScNo_;
-
-    //- Flag to initialize the concentration of precursors to their
-    //  equilibrium value at the beginning of the simulation
-    bool initPrecursorsLiquidFuel_;
-
-    //- Pseudo time stepping parameters for precursor initialization
-    //  Use per-precursor pseudo time stepping to improve numerical
-    //  stability when initializing the precursor distribution
-    labelList pseudoTimeSteps_;
-    scalarList pseudoTimeStepSizes_;
-    scalarList pseudoTimeRelaxations_;
-
-    //- GEM related
-
-    //- Reactivity map
-    List<Pair<scalar>> GEMReactivityMap_;
-
-    //- Reference height of sodium in GEM
-    scalar GEMSodiumLevelRef_;
-
-    //- Ref to volumetric flux on fluid mesh
-    const surfaceScalarField* phiOrig_;
-
-    //- Reference surface-integrated value of phi
-    scalar intPhiRef_;
-
-    //- True if intPhiRef_ was read from reactorState (restart), so that it
-    //  is not re-established from the flow at the start of the run
-    bool intPhiRefRestored_;
-
-    //- Faces of GEMFlowFaceZone over which to compute integral flow
-    //  values: the face label of an internal face, the index in its patch of
-    //  a boundary face (see phiPatches_). Faces on empty patches, and faces
-    //  on processor patches of which this processor is not the owner, are
-    //  left out
-    labelList phiFaces_;
-
-    //- Patch of each of phiFaces_, -1 for an internal face
-    labelList phiPatches_;
-
-    //- Surface areas of the phiFaces_, with the sign of the face zone
-    //  orientation (flipMap). They are computed once from the faceAreas()
-    //  of the mesh
-    scalarList phiMagSf_;
-
-private:
-
-    //- Disallow default bitwise copy construct
-    pointKineticNeutronics(const pointKineticNeutronics&);
-
-    //- Disallow default bitwise assignment
-    void operator=(const pointKineticNeutronics&);
 
 public:
 
     //- Runtime type information
-        TypeName("pointKinetics");
+    TypeName("pointKinetics");
 
-    //- Constructors
 
-        //- Construct from mesh, read data from IOdictionaries
-        pointKineticNeutronics(dynamicFvMesh& mesh);
+    // Constructors
+
+        //- Construct from the mesh of the neutronics region
+        explicit pointKineticNeutronics(dynamicFvMesh& mesh);
+
+        //- No copy construct
+        pointKineticNeutronics(const pointKineticNeutronics&) = delete;
+
+        //- No copy assignment
+        void operator=(const pointKineticNeutronics&) = delete;
+
 
     //- Destructor
-        virtual ~pointKineticNeutronics(){}
+    virtual ~pointKineticNeutronics() = default;
 
-    //- Member Functions
 
-        //- Calc keff from reactivity
+    // Member Functions
+
+        //- Effective multiplication factor [-] from the total reactivity,
+        //  1/(1 - rho)
         virtual scalar keff() const override
         {
             return 1.0/(1.0-totalReactivity_);
         }
 
-        //- Update all the oneGroupFlux related quantities following changes in
-        //  the oneGroupFlux after proper initialization
-        void setInitOneGroupFlux();
-
-        //- Update the quantities derived from initOneGroupFlux: its
-        //  normalised shape and the fuel-weighted integral of its square
-        void normaliseInitOneGroupFlux();
-
-        //- Used to set the *FeedbackCellField fields
-        void setCellField
-        (
-            volScalarField& feedbackCellField,
-            const word& keyword
-        );
-
-        //- Set beam parameter from the external source power S
-        void setBeamParameters();
-
-        //- Compute driveline expansion reactivity from controlRod reactivity
-        //  map given the absolute driveline expansion in meters
-        scalar calcDrivelineReactivity(const scalar& drivelineExpansion);
-
-        //- Integral flow through GEMFlowFaceZone (sum over all processors)
-        scalar GEMZoneFlow() const;
-
-        //- Compute GEM sodium height and their reactivity contributions
-        Pair<scalar> calcGEMLevelAndReactivity();
-
         //- Store in reactorState the state that a restart needs to resume
         //  the transient (power, fission power, precursor powers, external
         //  source state, GEM reference flow). Called at the end of each
-        //  solve, so that reactorState (AUTO_WRITE) is current whenever it is
-        //  written; the constructor reads the state back on a restart
+        //  solve, so that reactorState (AUTO_WRITE) is current whenever it
+        //  is written; the constructor reads the state back on a restart
         void setRestartState();
 
-        //- Solve pointKinetics
-        virtual void correctPhysics();
-        virtual void correctTightlyCoupledPhysics();
+        //- Solve pointKinetics: solveSolidFuel() or solveLiquidFuel()
+        virtual void correctPhysics() override;
 
-        virtual scalar maxDeltaT();
 
-        //- To split strings. The file where I got this function originally
-        //  defined is in classes/thermalHydraulics/models/include. However,
-        //  including things from thermalHydraulics in neutronics, even if it's
-        //  just a helper function such as this one, is tremendously
-        //  un-elegant. I don't want the code structure to be spaghetti, so
-        //  I am re-implementing the function here
+    // Access
 
-        //- The deliminter is a char, so it must be provided in single-
-        //  quotation marks. Type can be either word or string
-        template<class Type>
-        List<Type> split(const Type& compoundItem, char d)
+        //- Neutron flux [1/m2/s] per energy group, with the amplitude of
+        //  the last write time (or of the start)
+        virtual const PtrList<volScalarField>& fluxes() const override
         {
-            List<Type> items(1, "");
-            int i = 0;
-            for (char const &c : compoundItem)
-            {
-                if (c == d)
-                {
-                    i += 1;
-                    items.append("");
-                }
-                else items[i] += c;
-            }
-            return items;
+            return fluxes_;
         }
 
-        //- Access
+        //- Delayed neutron precursors per precursor group, with the
+        //  amplitude of the last write time (or of the start)
+        virtual const PtrList<volScalarField>& precursors() const override
+        {
+            return prec_;
+        }
 
-            //- Return fluxes
-            virtual const PtrList<volScalarField> fluxes() const
-            {
-                return fluxes_;
-            };
-
-            //- Return precursors
-            virtual const PtrList<volScalarField> precursors() const
-            {
-                return prec_;
-            };
-
-            //- Return power
-            virtual scalar power() const
-            {
-                return power_;
-            };
+        //- Total power [W]
+        virtual scalar power() const override
+        {
+            return power_;
+        }
 };
 
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
 } // End namespace solvers
 } // End namespace Foam
 

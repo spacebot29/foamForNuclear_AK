@@ -59,14 +59,16 @@ reactivityDriveline=$(extract "-> driveline")
 reactivityGEM=$(extract "-> GEM")
 totalPower=$(extract "totalPower")
 
-# Updated for the customPimpleControl fix, which no longer skips time steps or the *Final settings.
-expectedDoppler=238.4388 # 238.1535
-expectedClad=0.912395 # 0.8706593
-expectedDensity="-2.372096" # "-2.523688"
-expectedStructures="-5.52882" # "-5.55205"
-expectedDriveline="-7.459141" # "-7.249654"
-expectedGEM="-464.8499" # "-464.8492"
-expectedTotalPower=28793.78 # 28761.75
+# Updated for the coolant zones of the TCool and rhoCool terms (DRI_GPL DRI_IFU DRI_OFU instead of
+# the whole mesh) and for the GEM flow without the face-area weighting (changes below 3e-5); the
+# comments give the values before the coolant zones, after the customPimpleControl fix.
+expectedDoppler=238.6235 # 238.4388
+expectedClad=0.9262951 # 0.912395
+expectedDensity="-2.242792" # "-2.372096"
+expectedStructures="-5.186732" # "-5.52882"
+expectedDriveline="-7.094463" # "-7.459141"
+expectedGEM="-464.8499" # "-464.8499"
+expectedTotalPower=28727.14 # 28793.78
 
 
 # --- Check results are correct

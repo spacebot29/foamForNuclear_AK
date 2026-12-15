@@ -1,0 +1,54 @@
+description: |-
+  Liquid-fuel fields of the neutronics solvers (diffusion, SP3, SN, adjoint
+  diffusion, point kinetics), created when ``liquidFuel`` is true in
+  ``neutronicsProperties``, and the coefficients of the precursor equation
+  that all solvers share: the precursor face flux, the precursor
+  diffusivity and the continuity coefficient.
+
+  Fields of the neutronics region:
+
+  \table
+      Name | Unit | Read | Written | Content
+      ``U`` | m/s | if present | yes | fuel velocity, mapped from the fluid region
+      ``alpha`` | \- | no | point kinetics | fuel volume fraction, mapped; starts at 1
+      ``nut`` | m2/s | point kinetics, if present | point kinetics | turbulent kinematic viscosity, mapped; starts at 0 and stays 0 when no mapping fills it (laminar fluid)
+      ``mu`` | kg/m/s | no | no | dynamic viscosity, mapped; starts at 0, in point kinetics at the ``mu`` entry of ``nuclearData``
+      ``phi`` | m3/s | no | no | precursor face flux; starts as the flux of ``U``
+      ``diffCoeffPrec`` | m2/s | no | no | precursor diffusivity
+  \endtable
+
+  ``U``, ``alpha``, ``nut`` and ``mu`` are filled by the ``mappings`` of
+  ``regionsDict``.
+
+  Internal class, not selected by the user. The keywords it uses
+  (``liquidFuel``, ``fluidRegionName``, ``ScNo``, ``ScNoTurbulent``) are
+  listed on the pages of the solvers (inherited options included), for
+  example :ref:`diffusionNeutronics <diffusionNeutronics>` and
+  :ref:`pointKinetics <pointKineticNeutronics>`.
+
+formulation: |-
+  $$D_{prec} = \frac{\nu_t}{Sc_t} + \frac{\mu}{\rho_{cool} \, Sc} , \qquad
+  (\alpha D_{prec})_f = \alpha_f \, D_{prec,f} , \qquad
+  c = \frac{\partial \alpha}{\partial t} + \nabla \cdot \phi$$
+
+  where $\nu_t$ is ``nut``, $\mu$ is ``mu``, $Sc_t$ and $Sc$ are the
+  turbulent and molecular Schmidt numbers (``ScNoTurbulent`` and ``ScNo``
+  of ``neutronicsProperties``, default 1 each; with ``ScNo`` 1 the
+  molecular term equals the kinematic viscosity, while a physical
+  molecular Schmidt number for a molten salt is about 1000), $\rho_{cool}$
+  is the mapped coolant density ``rhoCool``, $(\alpha D_{prec})_f$ the face
+  diffusivity of the precursor equation (linear interpolation of each
+  factor) and $c$ the coefficient of its continuity correction (without the
+  time derivative in eigenvalue mode and in the steady solves).
+
+  The face flux ``phi`` is the ``alphaPhi`` of the fluid region
+  (``fluidRegionName`` of ``nuclearData``, else of
+  ``neutronicsProperties``, default ``fluidRegion``), copied face by face
+  when the fluid mesh is identical to the neutronics mesh on every
+  processor (cells, faces, patches, cell centres), else the flux of
+  $\vec{U} \alpha$, which is not divergence-free. The choice is made at the
+  first solve, the same on every processor, and logged once
+  (``updatePrecursorFlux: ...``). A patch empty in one region only gets no
+  fuel flux in the copy.
+
+options: []

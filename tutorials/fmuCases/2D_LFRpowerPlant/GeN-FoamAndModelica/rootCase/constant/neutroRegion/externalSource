@@ -16,8 +16,6 @@ FoamFile
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-isExternalSource    false;
-
 externalSourceMode  transient; // powerMonitoring // transient
 
 beamEnergy          1.28160e-10; // [J/proton],

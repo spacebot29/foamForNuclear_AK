@@ -58,10 +58,6 @@ solveThermalMechanics   false;
 solveFMI                true;
 
 
-//- Global options ------------------------------------------------------------*
-
-liquidFuel          false;
-
 //- Time step control options -------------------------------------------------*
 
 adjustTimeStep      false;

@@ -1086,6 +1086,13 @@ def transform_content(content, is_options_section=False):
     return transformed_content
 
 
+def _in_section(sectionKey, relpath: str) -> bool:
+    """Whether a page path belongs to a section: sectionKey is a path
+    fragment or a tuple of fragments."""
+    keys = (sectionKey,) if isinstance(sectionKey, str) else sectionKey
+    return any(key in relpath for key in keys)
+
+
 def generate_cppapi_index(
         cppapi_folder: str,
         class_entries: dict,
@@ -1096,6 +1103,8 @@ def generate_cppapi_index(
     ----------
     sections: list[tuple]
         tuple = (Key word path folder in generated folder, Section name, Section Depth, Add content)
+        The key word is a path fragment, or a tuple of fragments (a page
+        whose path contains any of them is listed).
     """
     root = Path(cppapi_folder).resolve()
 
@@ -1142,7 +1151,7 @@ def generate_cppapi_index(
             cppapi_index += "   :hidden:\n"
             cppapi_index += "   :maxdepth: 1\n\n"
             for _, relpath in filtered_class_entries.items():
-                if (sectionKey in relpath):
+                if _in_section(sectionKey, relpath):
                     cppapi_index += f"   {relpath}\n"
 
             cppapi_index += "\n"
@@ -1150,7 +1159,7 @@ def generate_cppapi_index(
             cppapi_index += ".. list-table::\n"
             cppapi_index += "    :widths: 50 50\n\n"
             for name, relpath in filtered_class_entries.items():
-                if (sectionKey in relpath):
+                if _in_section(sectionKey, relpath):
                     cppapi_index += f"    * - :doc:`{relpath}`\n"
 
                     # Read description from ABS path: the first sentence
@@ -1218,7 +1227,7 @@ def generate_cppapi_index(
         relpath
         for key, _name, _depth, add_content in sections if add_content
         for relpath in filtered_class_entries.values()
-        if key in relpath
+        if _in_section(key, relpath)
     }
     for relpath in sorted(set(filtered_class_entries.values()) - indexed):
         _mark_orphan(Path(cppapi_folder) / f"{relpath}.rst")
@@ -1273,8 +1282,33 @@ def main():
         sections=[
             # Key word, Section name, Section Depth, Add content
 
-            # Neutronics
-            ("modules/neutronics", "Neutronics", 0, True),
+            # Neutronics: the region solvers, then the classes they use
+            ("modules/neutronics", "Neutronics", 0, False),
+            (
+                (
+                    "modules/neutronics/neutronics",
+                    "modules/neutronics/spatialNeutronics/spatialNeutronics",
+                    "modules/neutronics/diffusion/diffusionNeutronics",
+                    "modules/neutronics/SP3/SP3Neutronics",
+                    "modules/neutronics/SN/SNNeutronics",
+                    "modules/neutronics/adjointDiffusion/adjointDiffusionNeutronics",
+                    "modules/neutronics/pointKinetics/pointKineticNeutronics",
+                ),
+                "Solvers", 1, True
+            ),
+            (
+                (
+                    "modules/neutronics/common/",
+                    "modules/neutronics/SN/SNQuadrature/",
+                    "modules/neutronics/SN/SNScatteringSource/",
+                    "modules/neutronics/pointKinetics/prkeIntegrator/",
+                    "modules/neutronics/pointKinetics/externalNeutronSource/",
+                    "modules/neutronics/pointKinetics/powerFieldScaler/",
+                    "modules/neutronics/pointKinetics/liquidFuelPointKinetics/",
+                    "modules/neutronics/pointKinetics/pointKineticsFeedback/",
+                ),
+                "Helper classes", 1, True
+            ),
             ("crossSections/XS", "Cross-sections", 1, True),
             # Thermal-hydraulics
             ("modules/thermalHydraulics", "Thermal-hydraulics", 0, False),

@@ -1,0 +1,39 @@
+description: |-
+  Reactivity term of point kinetics given as a function of time, selected
+  by ``type timeProfileReactivity;`` in a term of the block
+  ``reactivityFeedback`` of ``nuclearData``. Example, 57.7 pcm inserted at
+  $t = 0$:
+
+  .. code-block:: cpp
+
+     externalReactivity
+     {
+         type            timeProfileReactivity;
+         timeProfile
+         {
+             type        table;
+             table       table
+             (
+                 ( 0   5.767131e-4 )
+             );
+         }
+     }
+
+  The flat keywords of earlier versions give two such terms:
+  ``externalReactivityTimeProfile`` (``externalReactivity``, first in the
+  sum) and ``boronReactivityTimeProfile`` (``boronReactivity``, last of
+  the terms of the flat keywords).
+
+  Its entry ``timeProfile`` is listed on the page of
+  :ref:`pointKinetics <pointKineticNeutronics>`.
+
+formulation: |-
+  $$\rho(t) = f(t - t_s)$$
+
+  with $f$ the profile ``timeProfile`` (a table or another ``Function1``,
+  or an FMU input with ``type fmi``; see
+  :ref:`timeProfile <timeProfile>`), $t$ the current time and $t_s$ the
+  ``startTime`` entry of the profile (default 0); $\rho = 0$ without a
+  profile.
+
+options: []

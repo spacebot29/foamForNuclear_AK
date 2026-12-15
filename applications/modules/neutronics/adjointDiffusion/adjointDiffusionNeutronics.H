@@ -1,23 +1,23 @@
-/*---------------------------------------------------------------------------*\
-|       ______          _   __           ______                               |
-|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
-|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
-|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
-|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
-|    Copyright (C) 2015 - 2022 EPFL                                           |
-|                                                                             |
-|    Built on OpenFOAM v2512                                                  |
-|    Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.          |
--------------------------------------------------------------------------------
+/*--------------------------------------------------------------------------*\
+|       ______ ______ _   __    |                                            |
+|      / ____// ____// | / /    | foamForNuclear                             |
+|     / /_   / /_   /  |/ /     | Website: https://gitlab.com/foamForNuclear |
+|    / __/  / __/  / /|  /      |                                            |
+|   /_/    /_/    /_/ |_/       |                                            |
+|  Copyright (C) 2015 - 2022 EPFL                                            |
+|                                                                            |
+|  Built on OpenFOAM v2512                                                   |
+|  Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.           |
+------------------------------------------------------------------------------
 License
-    This file is part of GeN-Foam.
+    This file is part of foamForNuclear.
 
-    GeN-Foam is free software; you can redistribute it and/or modify it
+    foamForNuclear is free software; you can redistribute it and/or modify it
     under the terms of the GNU General Public License as published by the
     Free Software Foundation; either version 2 of the License, or (at your
     option) any later version.
 
-    GeN-Foam is distributed in the hope that it will be useful, but WITHOUT
+    foamForNuclear is distributed in the hope that it will be useful, but WITHOUT
     ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
     FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
     for more details.
@@ -36,34 +36,64 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::adjointDiffusionNeutronics
+    Foam::solvers::adjointDiffusionNeutronics
 
 Description
-    Derived class for adjointDiffusion neutronics.
+    Multi-group adjoint neutron diffusion solver on the solve sequence of
+    spatialNeutronics: the diffusion operator with the transposed
+    scattering, fission and delayed neutron terms. For each energy group g,
+    with the adjoint flux \f$\phi^+_g\f$ = adjointFluxStar<g> over the
+    discontinuity factor:
+    \f[
+        \frac{1}{v_g} \frac{\partial \phi^+_g}{\partial t}
+      = \nabla \cdot (D_g \nabla \phi^+_g) - \Sigma_{r,g} \phi^+_g
+      + \frac{(1 - \beta_{tot})}{k_{eff}} \nu\Sigma_{f,g}
+        \sum_h \chi_{p,h} \phi^+_h
+      + \frac{\nu\Sigma_{f,g}}{k_{eff}} \sum_k \beta_k C^+_k
+      + \sum_{h \ne g} \Sigma_{g \to h} \phi^+_h
+    \f]
+    with the adjoint precursors \f$C^+_k\f$ of delayedNeutronPrecursors,
+    whose source is \f$\lambda_k \sum_h \chi_{d,h} \phi^+_h\f$. The flux
+    and precursor fields carry the prefix "adjoint" (adjointDefaultFlux,
+    adjointFlux<g>, adjointFluxStar<g>, adjointPrec<k>); the solver
+    creates no neutroSource or delayedNeutroSource and writes no power to
+    reactorState. Eigenvalue mode only: with eigenvalueNeutronics false
+    the constructor stops with FatalIOError, since a time-dependent adjoint
+    runs backward in time. powerDensity and secondaryPowerDensity are
+    computed from the adjoint fluxes: they have no physical meaning and
+    are not to be mapped to other regions. The coding was not tested: use
+    at your own risk.
 
-\mainauthor of this file (and associated .C or included .H files):
-    Equations: Jun Shi <junshi@berkeley.edu>
-    Coding: Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>, EPFL (Swizerland)
+    Fields, besides those of spatialNeutronics:
+    \table
+        Name             | Unit   | Read | Written
+        adjointPrec_beta | 1/m2/s | no   | yes
+        adjointFlux_chiP | 1/m2/s | no   | no
+        adjointFlux_chiD | 1/m2/s | no   | no
+    \endtable
 
-    The coding was not tested. Use at your own risk!
+\mainauthor
+    Jun Shi <junshi@berkeley.edu> (equations); Carlo Fiorina
+    <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>, EPFL (Switzerland)
+    (coding)
 
 SourceFiles
     adjointDiffusionNeutronics.C
+
+\par Documentation
+    adjointDiffusionNeutronics.yaml
 
 \*---------------------------------------------------------------------------*/
 
 #ifndef adjointDiffusionNeutronics_H
 #define adjointDiffusionNeutronics_H
 
-#include "neutronics.H"
-#include "XS.H"
-#include "dynamicFvMesh.H"
+#include "spatialNeutronics.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
 namespace Foam
 {
-
 namespace solvers
 {
 
@@ -73,112 +103,106 @@ namespace solvers
 
 class adjointDiffusionNeutronics
 :
-    public neutronics
+    public spatialNeutronics
 {
-protected:
+    // Private Data
 
-    //- Cross sections
-    XS xs_;
+        //- Sum over the precursor groups of Beta*adjointPrec
+        //  "adjointPrec_beta" [1/m2/s]; not read, written
+        volScalarField adjointPrec_beta_;
 
-    //- Fields
-    volScalarField Dalbedo_;
-    PtrList<volScalarField> flux_;
-    PtrList<volScalarField> fluxStar_;
-    PtrList<volScalarField> prec_;//prec per total volume
-    PtrList<volScalarField> precStar_;//prec per volume salt
-    volScalarField fluxStarAlbedo_;
-    volScalarField defaultFlux_;
-    volScalarField defaultPrec_;
+        //- Sum over the groups of chiPrompt*adjointFlux "adjointFlux_chiP"
+        //  [1/m2/s]; not read, not written
+        volScalarField adjointFlux_chiP_;
 
-    //- Derived fields
-    volScalarField scatteringSourceExtra_;
+        //- Sum over the groups of chiDelayed*adjointFlux "adjointFlux_chiD"
+        //  [1/m2/s]; not read, not written
+        volScalarField adjointFlux_chiD_;
 
-    //- Calc
-    List<scalar> calculated_beta_eff;
-    volScalarField adjointPrec_beta_;
-    volScalarField adjointFlux_chiP_;
-    volScalarField adjointFlux_chiD_;
-
-private:
-
-    // Private data
 
     // Private Member Functions
 
-        //- Disallow default bitwise copy construct
-        adjointDiffusionNeutronics(const adjointDiffusionNeutronics&);
+        //- Fields of the adjoint solver: prefix "adjoint", precursors in
+        //  1/m2/s, no neutroSource and delayedNeutroSource
+        static fieldOptions adjointFields();
 
-        //- Disallow default bitwise assignment
-        void operator=(const adjointDiffusionNeutronics&);
+        //- Delayed term adjointPrec_beta_ [1/m2/s] of the adjoint group
+        //  equations, sum over the precursor groups of Beta*adjointPrec
+        void updatePrecBeta();
+
+        //- adjointFlux_chiP_, adjointPrec_beta_ and adjointFlux_chiD_ (in
+        //  this order), then the liquid-fuel transport
+        virtual void beforeIterations() override;
+
+        //- Operator of group energyI: leakage and removal (eigenvalue mode,
+        //  explicit fission source). Its albedoSP3 patches read Dalbedo,
+        //  which the caller sets to D of the group first
+        virtual tmp<fvMatrix<scalar>> groupOperator
+        (
+            const label energyI
+        ) const override;
+
+        //- One inner iteration: each group equation solved once, from the
+        //  last group to the first, with the explicit sources and the
+        //  transposed scattering matrix; neutroResidual is set to the
+        //  largest initial residual of the solves
+        virtual void solveGroups(scalar& neutroResidual) override;
+
+        //- Solve the adjoint precursor equations with the source
+        //  lambda*adjointFlux_chiD_, then update adjointFlux_chiD_ and
+        //  adjointPrec_beta_
+        virtual void updatePrecursors() override;
+
+        //- The adjoint precursors are solved in the inner iteration only
+        //  (beforeIterations() does not solve them): always true
+        virtual bool precursorsInIterations() const override
+        {
+            return true;
+        }
+
+        //- Log line "power: <P>", then the final line of the base class
+        virtual void printFinalResidual
+        (
+            const label neutroIter,
+            const scalar neutroResidual,
+            const scalar pTot
+        ) const override;
+
+        //- The adjoint writes no power to reactorState
+        virtual void writePower(const scalar) override
+        {}
+
+        //- adjointFlux_chiP_, adjointFlux_chiD_ and adjointPrec_beta_ of
+        //  the new fluxes and precursors
+        virtual void endOfStep() override;
 
 
 public:
 
     //- Runtime type information
-        TypeName("adjointDiffusionNeutronics");
+    TypeName("adjointDiffusionNeutronics");
 
 
     // Constructors
 
-        //- Construct from mesh, read data from IOdictionaries
-        adjointDiffusionNeutronics(dynamicFvMesh& mesh);
+        //- Construct from the mesh of the neutronics region
+        explicit adjointDiffusionNeutronics(dynamicFvMesh& mesh);
+
+        //- No copy construct
+        adjointDiffusionNeutronics(const adjointDiffusionNeutronics&) = delete;
+
+        //- No copy assignment
+        void operator=(const adjointDiffusionNeutronics&) = delete;
+
 
     //- Destructor
-        virtual ~adjointDiffusionNeutronics();
-
-
-    // Member Functions
-
-        //- Return fluxes
-        virtual const PtrList<volScalarField> fluxes() const
-        {
-            return flux_;
-        }
-
-        //- Return precursors
-        virtual const PtrList<volScalarField> precursors() const
-        {
-            return prec_;
-        }
-
-        //- Return power
-        virtual scalar power() const
-        {
-            scalar pTot = 0;
-            forAll(flux_, energyI)
-            {
-                pTot += fvc::domainIntegrate
-                (
-                    flux_[energyI] * xs_.sigmaPow()[energyI]
-                ).value();
-            }
-            return pTot;
-        }
-
-        // virtual void getCouplingFieldRefs
-        // (
-        //     const objectRegistry& srcTH,
-        //     const meshToMesh& neutroToFluid,
-        //     const objectRegistry& srcTM,
-        //     const meshToMesh& neutroToMech
-        // );
-
-        // virtual void interpolateCouplingFields
-        // (
-        //     const meshToMesh& neutroToFluid,
-        //     const meshToMesh& neutroToMech
-        // );
-
-        //- Correct/update the properties
-        virtual void correctPhysics();
-        virtual void correctTightlyCoupledPhysics();
-
-        virtual scalar maxDeltaT();
+    virtual ~adjointDiffusionNeutronics() = default;
 };
 
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-} //End namespace solvers
+
+} // End namespace solvers
 } // End namespace Foam
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

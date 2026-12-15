@@ -1,0 +1,42 @@
+description: |-
+  Base class of the reactivity terms of point kinetics that depend on the
+  average of a field over cell zones and on its change from a reference:
+  :ref:`dopplerFeedback <dopplerFeedback>`,
+  :ref:`linearFieldFeedback <linearFieldFeedback>` and
+  :ref:`drivelineFeedback <drivelineFeedback>`. Not a type of its own.
+
+  The field is a field of the neutronics region: one that neutronics
+  creates (``TFuel``, ``TClad``, ``TCool``, ``rhoCool``, ``TStruct``,
+  ``TStructMech``, ``powerDensity``, ...) or a new name. A new field is
+  created by the term when the start time has a file of this name or a
+  mapping of ``regionsDict`` into the neutronics region lists it in
+  ``targetFields``: dimensionless and 0, read from the start time if a file
+  exists and written with the other fields; the log line starts with
+  ``Reactivity term <name>: field <field> created in region <region>``.
+  Any other name stops
+  the run with the list of the fields of the region, so that a misspelled
+  name does not give a field of zeros. ``oneGroupFlux`` must be non-zero
+  in at least one cell of the zones: otherwise the run stops at the first
+  solve with an error naming the zones and the terms.
+
+  The reference is the entry ``referenceKey`` of ``reactorState`` (default
+  ``<name>Ref``, with ``<name>`` the name of the term) if present,
+  otherwise the average at the first solve of the run, which is then
+  written to ``reactorState`` so that a restart continues from the same
+  reference. Terms that share a ``referenceKey`` must average the same
+  field over the same zones (checked at start-up).
+
+  Its entries (``field``, ``zones``, ``referenceKey``) are listed on the
+  page of :ref:`pointKinetics <pointKineticNeutronics>`.
+
+formulation: |-
+  $$\bar{x} = \frac{\sum_i \phi_i^2 V_i \, x_i}{\sum_i \phi_i^2 V_i}$$
+
+  with the sums over the cells $i$ of the zones (all cells when no zone is
+  given), the field $x$, the cell volumes $V_i$ and the one-group flux
+  $\phi$ = ``oneGroupFlux``. The weights are those of
+  :ref:`pointKineticsFeedback <pointKineticsFeedback>`, computed at the
+  first solve of the run and kept (computed again at every solve while the
+  mesh moves).
+
+options: []

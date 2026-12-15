@@ -34,6 +34,10 @@ divSchemes
 laplacianSchemes
 {
     default         Gauss linear corrected;
+    // Neutron flux of diffusion, SP3 (both moments) and adjoint diffusion:
+    // harmonic interpolation of D/discFactor keeps the current continuous
+    // where the coefficient jumps between zones (user guide, Schemes)
+    "laplacian\(.*,(fluxStar|adjointFluxStar).*\)" Gauss harmonic corrected;
 }
 
 interpolationSchemes

@@ -16,19 +16,18 @@ FoamFile
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-isExternalSource    true;
-
 externalSourceMode  transient; // powerMonitoring // transient
 
 beamEnergy          1.28160e-10; // [J/proton]
 
 nuSource            17.3; // [neutron/proton]
 
-externalSourceModulationNameFromFMU     gfExternalSourceMod;
-
-/*
+//- Modulation sent by the FMU master to the input gfExternalSourceMod
+//  (Allrun.py); it acts only with externalSourceNeutronics true in
+//  neutronicsProperties
 externalSourceModulationTimeProfile
 {
+    /*
     type        table;
     startTime   1500000000;
     table       table
@@ -40,8 +39,12 @@ externalSourceModulationTimeProfile
         // (51     0)
         // (51.01  2)
     );
+    */
+
+    type         fmi;
+    nameFromFMU  gfExternalSourceMod;
+    initialValue 1.0;
 }
-*/
 
 
 // ************************************************************************* //

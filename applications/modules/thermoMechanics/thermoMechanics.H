@@ -109,8 +109,6 @@ protected:
         //- Initialize residual
         double initialResidual_;
 
-        pointField originalPoints_;
-
 private:
 
     // Private Member Functions
@@ -213,8 +211,6 @@ public:
 
         template<class Type>
         void correctBaffleLessField(word fieldName, fvMesh& baffleLessMesh);
-
-        virtual void deformMesh();
 };
 
 

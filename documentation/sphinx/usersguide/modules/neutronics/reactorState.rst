@@ -1,107 +1,243 @@
 .. _neutronics_the-reactorstate-dictionary:
 
 The *reactorState* dictionary
------------------------------
+=============================
 
-The *reactorState* dictionary is found under the *timeFolder/uniform/*
-sub-folder. Its main keywords are:
+*reactorState* holds the scalar state of the neutronics: the multiplication
+factor, the power and, for point kinetics, the state needed to continue a
+transient. It is read from ``<startTime>/uniform/reactorState`` and written to
+``<time>/uniform/reactorState`` at every write time. The file is in the time
+directory of the case, outside the region directories, so a case has one
+*reactorState* and one neutronics region: the solver of a second neutronics
+region stops with an error at start-up.
 
-:keff: is used in the spatial kinetics solvers as an initial guess for ``keff`` when
-       doing an eigenvalue calculation. It is then updated automatically at each
-       time step (i.e., at each power iteration) with the calculated value of
-       ``keff``. When performing a transient calculation with the spatial kinetics
-       solvers, ``keff`` is instead used to divide the neutron source term and is
-       not updated during the simulation. Typically, to run spatial kinetics
-       transient simulations, one first runs an eigenvalue calculation. The
-       resulting ``keff`` will be the one that makes the reactor critical in a
-       subsequent transient simulation. ``keff`` is disregarded by the point
-       kinetics sub-solver.
-:power: is used in the spatial kinetics solvers as target power when doing an
-        eigenvalue calculation. The point kinetics sub-solver takes it as the
-        initial total power. As power, the neutronics module
-        uses what it finds under ``powerDensity`` of the *neutroRegion*, or under
-        the ``powerDensity`` of the *fluidRegion* if it does not find a
-        powerDensity in the neutroRegion, and rescales it by the ratio of the
-        computed power to the previous one: ``power`` must be consistent with
-        the mentioned power densities. With a decay power table, the initial
-        fission power is ``power`` minus the decay power. The point kinetics
-        sub-solver stores the current power here at every solve, so that a
-        restart resumes from it (see below).
-:precursorPowers: can be read by the point kinetics sub-solver in case the user
-                  wishes to set initial concentrations of precursors. If not
-                  found, precursor concentrations are initialized to be in
-                  equilibrium with the starting conditions (i.e. a steady state
-                  is assumed), :math:`C_i(0) = \frac{\beta_i}{\lambda_i \Lambda} \text{power}`.
-                  With solid fuel, the point kinetics sub-solver stores the
-                  current values here at every solve.
+In a parallel run each processor reads and writes its own copy,
+``processor<N>/<time>/uniform/reactorState``. ``decomposePar -allRegions`` on
+a case with several regions links ``<time>/uniform`` into each processor
+directory, or copies it with ``-copyUniform`` (tutorial
+``reactorCases/3D_SmallESFR``, ``Allrun_parallel``). A decomposition of the
+neutronics region alone does not; copy the directory by hand, as the tutorial
+``reactorCases/Godiva_SN`` does in ``Allrun_parallel``:
 
-The point kinetics sub-solver additionally writes and re-reads the reference
-state used to evaluate the feedback reactivities, so that a restart resumes
-from a consistent condition:
+.. code-block:: bash
 
-:TFuelRef, TCladRef, TCoolRef, rhoCoolRef, TStructRef, TStructMechRef, TDrivelineRef:
-    the reference temperatures and coolant density against which the feedback
-    reactivities are computed (:math:`\alpha_x (x - x^{ref})`). They are
-    established at the first time step of a run (defaulting to the current
-    field values if absent) and stored here. On a restart they are read back
-    from *reactorState*, so the feedback baseline is preserved rather than
-    reset to the restart-time values. Any of them may also be set by hand to
-    impose a specific reference.
-:precEquilibriumReactivity: (liquid fuel only) the reactivity offset that makes
-    the circulating-fuel configuration critical at the start of the transient,
-    :math:`\rho_{eq} = \beta_{tot} - \beta_{tot}^{eff}`. It is computed once,
-    when the equilibrium precursor distribution is initialized
-    (``initPrecursorsLiquidFuel true`` in *neutronicsProperties*), and stored here. On a
-    restart it is read back, so the (potentially hours-long) equilibrium solve
-    does not have to be repeated: initialize once with the flag on, then restart
-    subsequent transients with the flag off to reuse the stored value together
-    with the persisted precursor fields. See the point-kinetics solver
-    documentation for the full run-once / restart-many workflow.
+   decomposePar -region neutroRegion
+   for i in 0 1 2 3; do cp -r 0/uniform processor$i/0; done
 
-To continue an interrupted transient, the point kinetics sub-solver also stores
-its own state here at every solve, and reads it back when *reactorState*
-contains ``fissionPower``:
+Without the file the spatial solvers run with ``keff`` 1 and ``power`` 1 W,
+without a message, and point kinetics stops because ``power`` is missing. A
+time written by a parallel run in which the neutronics was solved contains the
+file in each processor directory. The steady state of ``reactorCases/2D_FFTF``
+solves only the fluid region, so its ``Allrun_parallel`` copies
+*reactorState* from ``processor<N>/0/uniform`` into the restart time of each
+processor directory before the point-kinetics transient.
 
-:fissionPower: the fission power, i.e. ``power`` minus the decay power. Its
-    presence marks a restart state.
-:externalSourcePowerRef, externalSourceModulation, powerTarget, powerRecord:
-    (external source only) the source power of the starting steady state, the
-    modulation applied to it, the target power and, in ``powerMonitoring``
-    mode, the part of the power history still needed for the delayed power.
-:GEMReferenceFlow: (gas expansion modules only) the flow through
-    ``GEMFlowFaceZone`` at the start of the transient, to which the GEM level
-    refers.
+-------------------------------------------------------------------------------
 
-To start a new transient from a written time instead of continuing the old
-one, delete these entries and keep ``power`` (also delete ``precursorPowers``
-for an equilibrium start). The entries are written with ``writePrecision``
-significant digits, also in binary format: with ``writePrecision 17`` a
-restart reproduces the point kinetics state exactly.
+Entries
+-------
 
+"Spatial" means diffusion, SP3, SN and adjoint; "PK" point kinetics.
 
-All neutronics models can be used for liquid-fuel reactors. One can
-activate this option using the ``liquidFuel`` keyword in */constant/(nameOfNeutronicsRegion)/neutronicsProperties*.
-Of course, in such cases, one should pay attention to setting proper boundary
-conditions for the precursors.
+.. list-table::
+   :widths: 22 12 14 9 43
+   :header-rows: 1
 
-A commented *reactorState* can be found in `3D_SmallESFR
-<https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/reactorCases/3D_SmallESFR/extendedThermoMechanics/0/uniform/reactorState>`_.
+   * - Entry
+     - Type
+     - Default
+     - Unit
+     - Read and written by
+   * - ``keff``
+     - scalar
+     - 1
+     - \-
+     - Read by the spatial solvers. Eigenvalue mode: initial guess, updated
+       and written after every power iteration, limited to [0.1, 5].
+       Transient mode: constant that divides the fission source; use the
+       value of the eigenvalue run that gave the initial state. Not used by
+       PK.
+   * - ``power``
+     - scalar
+     - spatial: 1; PK: required
+     - W
+     - Total power of the domain (spatial solvers: :math:`\int_V q\,dV`, see
+       :ref:`userguide_neutronics_formulation`). Eigenvalue mode: target
+       power :math:`P_t` to which the fluxes and power densities are
+       normalised at every iteration; written unchanged, so that a restart
+       keeps the target (see the note). Transient mode (spatial): not used;
+       the computed power is written. PK: initial total power, must be > 0;
+       the current power is written at every solve.
+   * - ``precursorPowers``
+     - list (K)
+     - equilibrium
+     - W
+     - PK: initial precursor powers :math:`C_k`; absent: equilibrium
+       :math:`C_k = \beta_k P_f/(\lambda_k \Lambda)`. Must have as many
+       entries as ``Beta``. Written at every solve (solid fuel).
+   * - ``decayPowerTimeProfile``
+     - time profile
+     - absent (0)
+     - W
+     - PK: decay power :math:`P_\mathrm{decay}(t)`, added to the fission
+       power; the fission power of a new transient is ``power`` minus the
+       decay power at the start time. Not modified by the solver. Format:
+       :ref:`timeProfile <timeProfile>`.
+   * - ``subcriticalIndex``
+     - scalar
+     - 0
+     - \-
+     - PK: :math:`\zeta` in the power equation (also without external
+       source: a non-zero value with ``externalSourceNeutronics false``
+       gives a warning at start-up); computed from ``ksrc`` when only
+       ``ksrc`` is given and the external source is active.
+   * - ``ksrc``
+     - scalar
+     - 1
+     - \-
+     - PK with external source: source multiplication factor,
+       :math:`\zeta = (1-k_\mathrm{src})/k_\mathrm{src}`.
+   * - ``TFuelRef``, ``TCladRef``, ``TCoolRef``, ``TStructRef``,
+       ``TStructMechRef``, ``TDrivelineRef``
+     - scalar
+     - current average
+     - K
+     - PK: reference values of the feedback terms of the flat keywords (the
+       entry ``referenceKey`` of a term of the block ``reactivityFeedback``,
+       default ``<name>Ref``). Read at the first time step of a run if
+       present, otherwise taken from the current flux-weighted averages; then
+       written.
+   * - ``rhoCoolRef``
+     - scalar
+     - current average
+     - kg/m\ :sup:`3`
+     - PK: reference coolant density, as above.
+   * - ``precEquilibriumReactivity``
+     - scalar
+     - 0, with a warning
+     - \-
+     - PK, liquid fuel: :math:`\rho_\mathrm{eq} = \beta - \beta_\mathrm{LF}`.
+       Computed and written when ``initPrecursorsLiquidFuel true``; read
+       otherwise.
+   * - ``fissionPower``
+     - scalar
+     - ``power``
+     - W
+     - PK: written at every solve. Its presence marks a restart state: the
+       entries below are then read back instead of recomputed.
+   * - ``powerTarget``
+     - scalar
+     - ``power``
+     - W
+     - PK with external source: target power of ``powerMonitoring``. Written;
+       read on restart.
+   * - ``externalSourcePowerRef``
+     - scalar
+     - :math:`\zeta P_f`
+     - W
+     - PK with external source: source power of the initial steady state.
+       Written; read on restart.
+   * - ``externalSourceModulation``
+     - scalar
+     - 1
+     - \-
+     - PK with external source: current modulation :math:`m`. Written; read on
+       restart.
+   * - ``powerRecord``
+     - list of (time power)
+     - ()
+     - s, W
+     - PK, ``powerMonitoring``: part of the power history still needed for
+       the delayed power. Written; read on restart.
+   * - ``GEMReferencePhi``
+     - scalar
+     - flow at the first solve
+     - see notes
+     - PK with GEM: reference flow through the face zone of the GEM term
+       (``flowFaceZone``; ``GEMFlowFaceZone`` with the flat keywords): the
+       sum of the face flux ``phi`` over the zone, in the unit of ``phi``
+       (kg/s with rhoPimpleFoam, m3/s with onePhase, onePhaseLegacy,
+       twoPhase and compressibleInterFoam). Written; read on restart.
 
-.. note ::
+.. note::
 
-    Please note that in parallel calculations, the updated *reactorState* can be 
-    found in *timeStep/uniform/*.
+   In eigenvalue mode the written fluxes, ``powerDensity``,
+   ``secondaryPowerDensity`` and ``power`` correspond to the target
+   :math:`P_t`, so a point-kinetics transient started from a written time
+   starts at :math:`P_t`, consistently with ``powerDensity``, and an
+   eigenvalue run restarted from it keeps the target. The log lines
+   ``power:`` and ``pow:`` give the power computed before the normalisation
+   of the iteration, :math:`P_t\,k_n/k_{n-1}`, which tends to :math:`P_t` as
+   :math:`k_\mathrm{eff}` converges.
 
+-------------------------------------------------------------------------------
 
-.. warning ::
+Starting and restarting
+-----------------------
 
-    The *powerDensity* file written to disk is the power density calculated
-    by neutronics (``sigmaPow<g>`` multiplied by ``flux<g>``), DIVIDED by the ``fuelFraction``
-    indicated in *nuclearData*. This means that it provides the power density IN the
-    fuel, not spread over the cross-section homogenization region. For instance, if
-    the model is an assembly with its own one-group cross-section set and the fuel fraction is specified
-    0.3, ``powerDensity`` will be equal to:
+Spatial solvers: an eigenvalue run needs only ``power`` (and optionally an
+initial ``keff``). A transient restarts from a time written by the eigenvalue
+run, whose *reactorState* contains the converged ``keff``.
 
-    .. math::
+In eigenvalue mode each iteration first scales the fluxes of the previous
+iteration to the target power on the current cross sections and cell volumes,
+which feedback and mesh deformation change between iterations, then multiplies
+``keff`` by the power of the new fluxes divided by the target power: the ratio
+of the powers of two successive fluxes on one operator. An eigenvalue run
+restarted before convergence therefore continues the uninterrupted run
+(3D_SmallESFR restarted after 5 of 15 iterations, with the mesh of the restart
+time deleted as described in :ref:`userguide_neutronics_coupling`: ``keff``
+within 0.005 pcm of the uninterrupted run with diffusion and 0.0002 pcm with
+SN; a 30-cell slab in SP3 with ``albedoSP3`` on both moments restarts with the
+same ``keff`` in every digit).
 
-        q''' = \frac{\sum_g \kappa_g \Sigma_{f,g} \phi_g}{\alpha_{fuel}} = \frac{\sum_g \text{sigmaPower}_g \times \text{flux}_g}{\text{fuelFraction}}
+Point kinetics: a new transient needs ``power``, the total power of the
+domain, consistent with the ``powerDensity`` field of the start time and with
+the thermal-hydraulics: ``power`` equals
+:math:`\int_V (\varepsilon_f\,\mathtt{powerDensity} +
+\varepsilon_2\,\mathtt{secondaryPowerDensity})\,dV`, where
+:math:`\varepsilon_f` and :math:`\varepsilon_2` are the ``fuelFraction`` and
+``secondaryPowerVolumeFraction`` of the spatial *nuclearData* that produced
+the fields (with ``fractionToSecondaryPower`` 0 the second term is 0);
+``power`` is therefore smaller than the volume integral of ``powerDensity``
+whenever ``fuelFraction`` is below 1 - ``fractionToSecondaryPower``. Keep the
+value written by the eigenvalue run, which satisfies this relation. At every
+solve the solver adds the restart entries
+(``fissionPower`` and those listed above). To continue an interrupted
+transient, restart from its last written time. To start a new transient from a
+written time, delete ``fissionPower``, ``powerTarget``,
+``externalSourcePowerRef``, ``externalSourceModulation``, ``powerRecord`` and
+``GEMReferencePhi``, keep ``power``, and delete ``precursorPowers`` for an
+equilibrium start and the ``*Ref`` entries to take the current averages as
+references. With ``writePrecision 17`` in ``system/controlDict`` a restart
+reproduces the point-kinetics state exactly.
+
+Examples. Spatial eigenvalue run:
+
+.. code-block:: cpp
+
+   keff    1.0;
+   power   3.0e9;      // W
+
+Point kinetics with decay power (from the tutorial ``reactorCases/2D_FFTF``,
+shortened):
+
+.. code-block:: cpp
+
+   power   1.111111e6;     // W, total power at the start
+   decayPowerTimeProfile
+   {
+       type        table;
+       startTime   910;      // the table time is t - startTime
+       table       table
+       (
+           ( -12   55667 )
+           (  -2   55667 )
+           ( ... )
+       );
+   }
+
+The Python API reads ``keff`` with foamlib
+(``pythonapi/foamForNuclear/case/case.py``). The ``Alltest`` scripts of
+``2D_MSFR``, ``3D_SmallESFR`` and ``Godiva_SN`` read it with
+``foamDictionary <time>/uniform/reactorState -entry keff -value``.

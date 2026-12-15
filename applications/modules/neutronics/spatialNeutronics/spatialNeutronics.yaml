@@ -1,0 +1,373 @@
+type_name: spatialNeutronics
+
+description: |-
+  Base class of the four spatial neutronics solvers: cross sections, group
+  fluxes, fission, delayed and scattering sources, delayed neutron
+  precursors, power and keff, and the solve sequence of one call.
+
+  Internal class, not selected by the user. It is the base of
+  :ref:`diffusionNeutronics <diffusionNeutronics>`,
+  :ref:`SP3Neutronics <SP3Neutronics>`, :ref:`SNNeutronics <SNNeutronics>`
+  and :ref:`adjointDiffusionNeutronics <adjointDiffusionNeutronics>`, whose
+  pages list the options below together with those of
+  :ref:`neutronics <neutronics>`. It uses the cross sections of
+  :ref:`XS <XS>`, the precursor equations of
+  :ref:`delayedNeutronPrecursors <delayedNeutronPrecursors>` and, with
+  liquid fuel, the fields and coefficients of
+  :ref:`liquidFuelTransport <liquidFuelTransport>`, which have no options
+  of their own: their entries are listed here. The keywords of the cross
+  sections in *neutronicsProperties* and the top-level keywords of
+  *nuclearData* are listed here; the content of the states and zones of
+  *nuclearData* is on the :ref:`XS <XS>` page and in
+  :ref:`userguide_neutronics_nuclearData`.
+
+  Input files, besides those of :ref:`neutronics <neutronics>`:
+
+  \table
+      File | Required | Content
+      ``constant/<region>/nuclearData`` | yes | cross sections (:ref:`XS <XS>`)
+      ``constant/<region>/neutronicsProperties`` | no | options of the cross sections (table below)
+      ``constant/<region>/CRmove`` | no | control-rod motion (:ref:`userguide_neutronics_crmove`)
+      ``system/<region>/fvSolution`` | yes | sub-dictionary ``neutronTransport`` (required, entries optional) and the linear solvers
+      ``system/<region>/fvSchemes`` | yes | schemes (:ref:`userguide_neutronics_numerics`)
+  \endtable
+
+  Fields of the region, besides those of :ref:`neutronics <neutronics>`
+  (group index g from 0 to ``energyGroups`` - 1, precursor index k from 0
+  to ``precGroups`` - 1; the adjoint solver adds the prefix ``adjoint``:
+  ``adjointDefaultFlux``, ``adjointFlux<g>``, ``adjointFluxStar<g>``,
+  ``adjointDefaultPrec``, ``adjointPrecStar<k>``, ``adjointPrec<k>``):
+
+  \table
+      Field | Unit | Read at start | Written | Content
+      ``defaultFlux`` | 1/(m2 s) | required | yes | initial value and boundary conditions of the group fluxes
+      ``flux<g>`` | 1/(m2 s) | if present, else ``defaultFlux`` | yes | scalar flux of group g
+      ``fluxStar<g>`` | 1/(m2 s) | if present, else ``defaultFlux`` | yes | unknown of the group equation, the flux times the discontinuity factor (not SN)
+      ``neutroSource``, ``delayedNeutroSource`` | 1/(m3 s) | no | SN only | fission source and delayed neutron source (not the adjoint)
+      ``defaultPrec`` | 1/m3 | if present (default 0) | yes | initial value of the precursor fields
+      ``precStar<k>`` | 1/m3 | if present, else ``defaultPrec`` | yes | precursors per unit fuel volume (liquid fuel)
+      ``prec<k>`` | 1/m3 | if present, else ``defaultPrec`` | yes | precursors per unit total volume
+      ``U`` | m/s | if present | yes | liquid fuel: fuel velocity, mapped from the fluid region
+      ``alpha`` | - | no (default 1) | no | liquid fuel: fuel volume fraction, mapped
+      ``nut``, ``mu`` | m2/s, kg/(m s) | no (default 0) | no | liquid fuel: turbulent kinematic viscosity and dynamic viscosity, mapped
+  \endtable
+
+  The files ``<time>/uniform/discontinuityFactors`` (adjusted factors) and,
+  with ``isWriteXS``, the cross-section fields are written by
+  :ref:`XS <XS>`. *fastNeutrons* of *neutronicsProperties* is read only
+  by point kinetics.
+
+formulation: |-
+  **Solve sequence of one call** (diffusion, SP3, SN and adjoint):
+
+  1. The total power at the start of the time step is stored (first call
+     of the step, for the time-step control of
+     :ref:`neutronics <neutronics>`), the cross sections are updated and
+     ``neutronTransport`` of *fvSolution* is read.
+  2. The fluxes $\phi_g$ are computed from the unknowns of the solver. In
+     eigenvalue mode they are multiplied by $P_{target}/P$, with $P$
+     computed on the updated cross sections and cell volumes, so that keff
+     is updated from the ratio of two powers on one operator.
+  3. Before the iterations: liquid-fuel face flux and diffusivity, fission
+     source $F = \sum_h \nu\Sigma_{f,h} \phi_h$, precursor equations, and
+     in transient mode the predictors of diffusion and SP3.
+  4. Iterations: the group equations of the solver, then (transient mode)
+     the precursor equations, until the largest initial residual of the
+     group solves of an iteration is below ``neutronIterationResidual`` or
+     ``maxNeutronIterations`` iterations are made. Eigenvalue mode makes
+     one iteration, with the fission source of the start of the call, and
+     the precursors keep the solve of step 3 (the adjoint solves its
+     precursors in the iteration).
+  5. Power densities and total power. Eigenvalue mode:
+     $k_{eff} \leftarrow k_{eff}\,P/P_{target}$, limited to [0.1, 5] (a
+     warning ``keff <k> is outside [0.1, 5] and is set to <limit>`` at
+     every step that limits it), fluxes and
+     power densities multiplied by $P_{target}/P$, discontinuity factors
+     adjusted (``adjustDiscFactors``), ``power`` of *reactorState* set to
+     $P_{target}$. Transient mode: ``power`` set to $P$.
+  6. ``oneGroupFlux`` is the sum of the written ``flux<g>``.
+
+  The residual passed to the coupling loops of ``regionsDict`` is the
+  largest initial residual of the group solves of all the iterations of the
+  call. In transient mode the first call of a run whose iterations stop at
+  ``maxNeutronIterations`` with the residual above
+  ``neutronIterationResidual`` prints a warning (solver, region, time,
+  iterations, residual); later calls show it only in their
+  ``neutroResidual`` lines. In eigenvalue mode the group and precursor
+  equations have no time derivative, so no old-time level of the fluxes
+  and precursors is stored or written.
+
+  **Log lines.** In the four solvers each iteration starts with
+  ``Neutron iteration no:  <n>`` and ends with
+  ``neutroResidual (neutroIter: <n>): <residual>``. Each call prints
+  ``power: <P>`` (diffusion and adjoint only),
+  ``Final neutroResidual at neutroIter no <n>: <residual> - pow:<P>`` and,
+  in eigenvalue mode,
+  ``Target power = <P_target>``, ``keff_ previous = <k>`` and
+  ``keff_ = <k>``. ``tools/residualsPlot`` and several ``Alltest``
+  scripts parse these lines.
+
+  **Power.** With $\Sigma_{pow,g}$ = ``sigmaPow`` [J/m] and, from
+  *nuclearData*, the fuel volume fraction $\epsilon_f$ (``fuelFraction``),
+  the secondary-structure volume fraction $\epsilon_s$
+  (``secondaryPowerVolumeFraction``) and the fraction $x_s$ of the power
+  deposited in that structure (``fractionToSecondaryPower``):
+
+  $$
+  q = \sum_g \Sigma_{pow,g}\,\phi_g , \qquad
+  P = \int_V q \, dV , \qquad
+  q_{fuel} = \frac{(1 - x_s)\,q}{\max(\epsilon_f, 10^{-15})} , \qquad
+  q_{s} = \frac{x_s\,q}{\max(\epsilon_s, 10^{-15})}
+  $$
+
+  where $q_{fuel}$ is ``powerDensity`` and $q_s$ is
+  ``secondaryPowerDensity``.
+
+  **Delayed neutron precursors** (forward solvers; the adjoint equations
+  are on the :ref:`adjointDiffusionNeutronics <adjointDiffusionNeutronics>`
+  page). The delayed source of the group equations is
+  $\chi_{d,g} S_d$ with $S_d = \sum_k \lambda_k C_k$. With solid fuel, for
+  $C_k$ = ``prec<k>``:
+
+  $$
+  (1 - e) \frac{\partial C_k}{\partial t} + \lambda_k C_k = \frac{\beta_k}{k_{eff}} F
+  $$
+
+  and with liquid fuel, for $C^*_k$ = ``precStar<k>`` with
+  $C_k = \alpha C^*_k$:
+
+  $$
+  (1 - e) \left[\frac{\partial (\alpha C^*_k)}{\partial t} - C^*_k \frac{\partial \alpha}{\partial t}\right]
+  + \lambda_k \alpha C^*_k + \nabla \cdot (\varphi C^*_k) - C^*_k \nabla \cdot \varphi
+  - \nabla \cdot \left((\alpha D_{prec})_f \nabla C^*_k\right) = \frac{\beta_k}{k_{eff}} F
+  $$
+
+  where $e$ is 1 in eigenvalue mode and 0 in transient mode, $\beta_k$ and
+  $\lambda_k$ come from *nuclearData*, $\alpha$ is the mapped fuel volume
+  fraction and $\varphi$ the precursor face flux [m3/s]: the ``alphaPhi`` of the
+  fluid region copied face by face when the fluid mesh is identical to the
+  neutronics mesh on every processor, else the flux of the mapped
+  $\mathbf{U} \alpha$ (the choice is made at the first solve and logged
+  once). The precursor diffusivity is
+
+  $$
+  D_{prec} = \frac{\nu_t}{Sc_t} + \frac{\mu}{\rho_{cool}\,Sc} , \qquad
+  (\alpha D_{prec})_f = \alpha_f \, D_{prec,f}
+  $$
+
+  with the mapped ``nut`` ($\nu_t$), ``mu`` ($\mu$) and ``rhoCool``
+  ($\rho_{cool}$), $Sc_t$ = ``ScNoTurbulent`` and $Sc$ = ``ScNo``. The
+  terms in $C^*_k$ times $\partial \alpha / \partial t$ and
+  $\nabla \cdot \varphi$ correct the convection for a flux that is not
+  divergence-free.
+
+options:
+  - key: neutronIterationResidual
+    dictionary: fvSolution
+    location: neutronTransport
+    type: scalar
+    required: false
+    default: "1e-05"
+    description: |-
+      Tolerance of the iterations of a call on the largest initial residual
+      of the group solves of an iteration (transient mode).
+  - key: maxNeutronIterations
+    dictionary: fvSolution
+    location: neutronTransport
+    type: label
+    required: false
+    default: "10"
+    description: |-
+      Largest number of iterations per call (transient mode; eigenvalue
+      mode makes one). The first call of a run that stops at this limit
+      with the residual above ``neutronIterationResidual`` prints a warning.
+  - key: energyGroups
+    dictionary: nuclearData
+    type: label
+    required: false
+    default: "1"
+    description: |-
+      Number of energy groups :math:`G`; the group fields are numbered from
+      0 to :math:`G - 1`. Read by :ref:`XS <XS>`.
+  - key: precGroups
+    dictionary: nuclearData
+    type: label
+    required: false
+    default: "1"
+    description: |-
+      Number of delayed neutron precursor groups :math:`K`; the precursor
+      fields are numbered from 0 to :math:`K - 1`. Read by :ref:`XS <XS>`.
+  - key: xsVariables
+    dictionary: nuclearData
+    type: dictionary
+    required: true
+    default:
+    description: |-
+      ``{ <field> <law>; }``: the fields on which the cross sections depend
+      and their interpolation law (``lin``, ``log`` or ``sqrt``); may be
+      empty. See :ref:`XS <XS>`.
+  - key: states
+    dictionary: nuclearData
+    type: list
+    required: true
+    default:
+    description: |-
+      Cross-section states, the first named ``reference``, each with its
+      ``zones`` (cross sections, kinetic data, discontinuity factors and
+      ``integralFlux`` per cell zone). See :ref:`XS <XS>` and
+      :ref:`userguide_neutronics_nuclearData`.
+  - key: legendreMoments
+    dictionary: neutronicsProperties
+    type: label
+    required: false
+    default: "0"
+    description: |-
+      Highest Legendre order :math:`L` of the scattering; *nuclearData*
+      must give ``scatteringMatrixP0`` to ``scatteringMatrixP<L>``. Used by
+      SN only (at most 7, SN stops with an error above); diffusion, SP3 and
+      the adjoint use the order 0. A negative value stops every solver at
+      construction.
+  - key: isLowMemory
+    dictionary: neutronicsProperties
+    type: bool
+    required: false
+    default: "false"
+    description: |-
+      Do not store the scattering cross sections: SN builds those of the
+      group being solved when it needs them. SN only: diffusion, SP3 and the
+      adjoint stop with an error at construction with ``true``.
+  - key: isReadXS
+    dictionary: neutronicsProperties
+    type: bool
+    required: false
+    default: "false"
+    description: |-
+      Use the cross-section fields of the start time (as written with
+      ``isWriteXS``) for the whole run, without interpolation. See
+      :ref:`XS <XS>`.
+  - key: isWriteXS
+    dictionary: neutronicsProperties
+    type: bool
+    required: false
+    default: "false"
+    description: |-
+      Write the interpolated cross-section fields at the write times.
+  - key: axialOrientation
+    dictionary: neutronicsProperties
+    type: vector
+    required: false
+    default: "(0 0 1)"
+    description: |-
+      Axial direction of the core (any non-zero vector, normalised), used
+      for the axial and radial expansion and the control-rod motion.
+  - key: polyharmonicSplineMode
+    dictionary: neutronicsProperties
+    type: label
+    required: false
+    default: "1"
+    description: |-
+      Kernel of the cross-section interpolation between the states: 1, 2 or
+      3 (another value stops with an error at construction). See
+      :ref:`userguide_neutronics_nuclearData`.
+  - key: doNotParametrize
+    dictionary: neutronicsProperties
+    type: labelList
+    required: false
+    default: "()"
+    description: |-
+      Energy groups (from 0) that keep the cross sections of the reference
+      state, the scattering from these groups included. An index outside 0
+      to :math:`G - 1` stops with an error at construction.
+  - key: adjustDiscFactors
+    dictionary: neutronicsProperties
+    type: bool
+    required: false
+    default: "false"
+    description: |-
+      Eigenvalue mode: after each call, adjust the discontinuity factors so
+      that the zone integrals of the scalar flux reproduce the ratios of
+      ``integralFlux`` of *nuclearData*; written to
+      ``<time>/uniform/discontinuityFactors``. Diffusion, SP3 and the
+      adjoint; SN uses no discontinuity factors.
+  - key: useGivenDiscFactors
+    dictionary: neutronicsProperties
+    type: bool
+    required: false
+    default: "false"
+    description: |-
+      ``true``: start from the ``discFactor`` of *nuclearData*; ``false``:
+      start from ``<startTime>/uniform/discontinuityFactors`` when the file
+      exists.
+  - key: groupsWoDF
+    dictionary: neutronicsProperties
+    type: labelList
+    required: false
+    default: "()"
+    description: |-
+      Energy groups (from 0) whose discontinuity factors are not adjusted.
+      An index outside 0 to :math:`G - 1` stops with an error at
+      construction.
+  - key: ScNo
+    dictionary: neutronicsProperties
+    type: scalar
+    required: false
+    default: "1"
+    description: |-
+      Liquid fuel: molecular Schmidt number :math:`Sc` of the precursor
+      diffusivity (formulation). With 1 the molecular term equals the
+      kinematic viscosity :math:`\mu/\rho_{cool}`; a physical molecular
+      Schmidt number of the precursors in a molten salt is about 1000.
+  - key: ScNoTurbulent
+    dictionary: neutronicsProperties
+    type: scalar
+    required: false
+    default: "1"
+    description: |-
+      Liquid fuel: turbulent Schmidt number :math:`Sc_t` of the precursor
+      diffusivity; the turbulent part is the mapped ``nut`` divided by it
+      (0 without a mapping of ``nut``).
+  - key: "div(phi_,precStar_)"
+    dictionary: fvSchemes
+    location: divSchemes
+    type: word
+    required: false
+    default: "default entry"
+    description: |-
+      Liquid fuel: scheme of the precursor convection of diffusion, SP3 and
+      SN (``Gauss upwind`` in the tutorials), and of the adjoint precursor
+      convection of adjointDiffusion.
+
+usage:
+  - title: Iteration controls
+    comment: |-
+      ``system/<region>/fvSolution`` (tutorial ``reactorCases/3D_SmallESFR``,
+      diffusion):
+    snippet: |-
+      neutronTransport
+      {
+          integralPredictor           false;
+          implicitPredictor           false;
+          aitkenAcceleration          false;
+          neutronIterationResidual    1e-6;
+          maxNeutronIterations        50;
+      }
+  - title: Liquid fuel
+    comment: |-
+      ``constant/neutroRegion/neutronicsProperties`` and the mappings into
+      the neutronics region of ``system/regionsDict`` (tutorial
+      ``reactorCases/2D_MSFR``, eigenvalue stage):
+    snippet: |-
+      eigenvalueNeutronics    true;
+      liquidFuel              true;
+
+      mappings
+      {
+          neutroRegion
+          {
+              fluidRegion
+              {
+                  sourceFields    ( T thermo:rho T T.cladAvForNeutronics T.passiveStructure U mu alpha nut );
+                  targetFields    ( TCool rhoCool TFuel TClad TStructMech U mu alpha nut );
+              }
+          }
+      }

@@ -56,7 +56,6 @@ timeFolder1.append(T)
 timeFolder1.append(U)
 
 pointKineticsData = ffn.nuclearData.PointKineticsData(
-    fastNeutrons=True,
     promptGenerationTime=3.571485e-05,
     delayedFractions=[
         2.285127e-04,  # (4.402223e-08)
@@ -89,6 +88,9 @@ pointKineticsData.externalReactivityTimeProfile = ffn.TimeProfile(
 )
 neutronicsSolver.nuclearData = pointKineticsData
 neutronicsSolver.solver = "pointKinetics"
+# Thermal spectrum: the Doppler term on the square-root law, with
+# feedbackCoeffDoppler in [1/sqrt(K)] (as in tutorials/reactorCases/3D_KIWI-B-4E)
+neutronicsSolver.fastNeutrons = False
 neutronicsSolver.eigenvalueNeutronics = False
 
 settings.endTime = 1000

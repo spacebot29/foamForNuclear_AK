@@ -107,7 +107,7 @@ These commands are grouped in the [`Allpostprocess_parallel`](./Allpostprocess_p
 
 ![](./images/3D_KIWI-B-4E_fig_results_transientShutdown.gif)
 
-*Fig 9. Evolution of hydrogen temperature and power density during the shutdown transient. Slices are fast and thermal fluxes distributions.*
+*Fig 9. Evolution of hydrogen temperature and power density during the shutdown transient. Slices are fast and thermal fluxes distributions. Made with an earlier version of the code and the log Doppler law.*
 
 
 ## Publication
