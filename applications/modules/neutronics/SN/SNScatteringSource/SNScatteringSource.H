@@ -71,7 +71,10 @@ Description
     \f]
     is rebuilt by updateIntraSource() before the solve of each direction,
     with the latest angular fluxes, for the group and keff of the last
-    prepareGroup(). Here \f$ \phi \f$ is the scalar flux,
+    prepareGroup(). The fission terms of both sources are present only
+    when prepareGroup() is called with promptFission (transient mode); in
+    eigenvalue mode the solver adds the fission source of the start of the
+    call instead. Here \f$ \phi \f$ is the scalar flux,
     \f$ \psi \f$ the angular flux, \f$ w_{d'} \f$ the quadrature weights
     (sum 1), \f$ P_l \f$ the Legendre matrices of SNQuadrature,
     \f$ \Sigma_{s,l,g' \to g} \f$ the scattering cross section of moment l
@@ -176,6 +179,10 @@ class SNScatteringSource
         //  solved, set by prepareGroup()
         scalar keff_;
 
+        //- Whether the sources hold the prompt fission of the current
+        //  fluxes (transient mode), set by prepareGroup()
+        bool promptFission_;
+
         //- Number of real spherical harmonics R_lm, l = 1 to L-1, of the
         //  anisotropic sources (0: no anisotropic scattering)
         label nHarmonics_;
@@ -234,9 +241,9 @@ class SNScatteringSource
         }
 
         //- Isotropic in-group source [1/m3/s] of the group being solved:
-        //  its flux times its prompt fission over keff and its in-group
-        //  scattering cross section of moment 0, for the group and keff of
-        //  prepareGroup()
+        //  its flux times its in-group scattering cross section of moment 0
+        //  and, if promptFission_, its prompt fission over keff, for the
+        //  group and keff of prepareGroup()
         tmp<volScalarField> isotropicIntraSource() const;
 
         //- Real spherical harmonics of omega for l = 1 to lMax, in the
@@ -286,8 +293,16 @@ public:
         //- Take the scattering cross sections into group energyI and build
         //  the extra-group source of every direction, with the
         //  multiplication factor keff [-]; the in-group sources are built by
-        //  updateIntraSource()
-        void prepareGroup(const label energyI, const scalar keff);
+        //  updateIntraSource(). With promptFission the sources hold the
+        //  prompt fission of the current scalar fluxes (transient mode);
+        //  without it scattering only (eigenvalue mode, where the solver
+        //  adds the fission source of the start of the call)
+        void prepareGroup
+        (
+            const label energyI,
+            const scalar keff,
+            const bool promptFission
+        );
 
         //- Rebuild the in-group source of direction directionI from the
         //  current fluxes, for the group and keff of prepareGroup()

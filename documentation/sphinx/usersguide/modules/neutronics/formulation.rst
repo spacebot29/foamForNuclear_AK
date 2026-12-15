@@ -216,7 +216,10 @@ polynomial of order :math:`l`. The streaming term uses the face flux
 For each group, the sweep over the directions is repeated (inner iterations)
 until the largest inner residual is below ``innToOutTolerance`` times the outer
 residual or ``maxInnerIter`` sweeps are done. The outer iterations over the
-groups follow the diffusion solver. SN does not use discontinuity factors and
+groups follow the diffusion solver: in eigenvalue mode the prompt fission
+source is that of the fluxes at the start of the call (each call is one power
+iteration), in transient mode that of the latest scalar fluxes, the group's
+own term updated in the inner iterations. SN does not use discontinuity factors and
 has no external source. The precursors are solved before the outer iterations,
 with the fluxes of the previous call; in transient mode they are solved again
 after each outer iteration, with its scalar fluxes, so that the delayed source

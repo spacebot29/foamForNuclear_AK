@@ -66,6 +66,11 @@ Foam::neutronicsModels::SNScatteringSource::isotropicIntraSource() const
     const PtrList<volScalarField>& chiPrompt = xs_.chiPrompt();
     const volScalarField& BetaTot = xs_.BetaTot();
 
+    if (!promptFission_)
+    {
+        return flux_[energyI_]*sigmaS_[0][energyI_]();
+    }
+
     return
         flux_[energyI_]
        *(
@@ -292,6 +297,7 @@ Foam::neutronicsModels::SNScatteringSource::SNScatteringSource
     angularFlux_(angularFlux),
     energyI_(-1),
     keff_(1.0),
+    promptFission_(true),
     nHarmonics_(0),
     harmonicOrder_(),
     sourceHarmonics_(),
@@ -315,7 +321,8 @@ Foam::neutronicsModels::SNScatteringSource::SNScatteringSource
 void Foam::neutronicsModels::SNScatteringSource::prepareGroup
 (
     const label energyI,
-    const scalar keff
+    const scalar keff,
+    const bool promptFission
 )
 {
     const PtrList<volScalarField>& nuSigmaEff = xs_.nuSigmaEff();
@@ -324,6 +331,7 @@ void Foam::neutronicsModels::SNScatteringSource::prepareGroup
 
     energyI_ = energyI;
     keff_ = keff;
+    promptFission_ = promptFission;
 
     // The in-group moments are summed again at the first
     // updateIntraSource() of the group
@@ -371,7 +379,14 @@ void Foam::neutronicsModels::SNScatteringSource::prepareGroup
             continue;
         }
 
-        if (sigmaS_[0][energyJ])
+        if (!promptFission)
+        {
+            if (sigmaS_[0][energyJ])
+            {
+                isotropicExtraSource += flux_[energyJ]*sigmaS_[0][energyJ]();
+            }
+        }
+        else if (sigmaS_[0][energyJ])
         {
             isotropicExtraSource +=
                 flux_[energyJ]

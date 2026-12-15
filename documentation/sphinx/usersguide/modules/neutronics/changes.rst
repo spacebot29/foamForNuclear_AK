@@ -125,6 +125,21 @@ Inputs that stop the run or are read differently
 Numerical changes that move results
 -----------------------------------
 
+* SN in eigenvalue mode, fission source
+  (:ref:`userguide_neutronics_formulation`). Earlier versions took the prompt
+  fission of the other groups from their latest fluxes and that of the group
+  itself into the inner iterations, with :math:`k_\mathrm{eff}` from the power
+  ratio: a one-group problem did not converge (the converged inner problem
+  gives :math:`k' = \beta k_\infty/(1 - (1-\beta) k_\infty/k)`, slope
+  :math:`-(1-\beta)/\beta` at :math:`k_\infty`). This version takes the
+  fission source of the start of each call, as diffusion and SP3: converged
+  eigenvalues are unchanged (a 2-D Godiva box, 60 iterations: 1.3095471885 in
+  every digit) and the iterations converge at the rate of the power method,
+  more slowly in that case (keff error after 20 iterations
+  :math:`1.2 \times 10^{-6}`, earlier :math:`1.1 \times 10^{-7}`); results
+  after a few iterations change (Godiva box after one iteration: 0.878,
+  earlier 0.996).
+
 * Adjoint diffusion, order of the groups
   (:ref:`userguide_neutronics_formulation`). Earlier versions swept the
   groups of ``adjointDiffusionNeutronics`` from the first to the last, which

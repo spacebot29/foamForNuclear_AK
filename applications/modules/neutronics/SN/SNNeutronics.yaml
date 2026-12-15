@@ -106,10 +106,15 @@ formulation: |-
   fluxes; each group repeats the sweep over its directions until the
   largest initial residual of the sweep is below ``innToOutTolerance``
   times the largest residual of the outer iteration so far, or
-  ``maxInnerIter`` sweeps are made. The fission terms of $S^E$ and $S^I$
-  use the latest scalar fluxes; the fission source $F$ of the precursor
-  equations is computed before the iterations and, in transient mode,
-  again after each outer iteration. The streaming term uses the
+  ``maxInnerIter`` sweeps are made. In transient mode the fission terms of
+  $S^E$ and $S^I$ use the latest scalar fluxes. In eigenvalue mode $S^E$
+  and $S^I$ hold scattering only, and the prompt fission source of each
+  group is $(1 - \beta)\chi_{p,g} F/k_{eff}$ with the fission source $F$
+  of the start of the call, as in diffusion and SP3, so that each call is
+  one power iteration (with the fission of the group itself in the inner
+  iterations, a one-group problem does not converge). The fission source
+  $F$ of the precursor equations is computed before the iterations and,
+  in transient mode, again after each outer iteration. The streaming term uses the
   ``fvSchemes`` entry ``div(facePhi_,angularFlux_)``.
 
   With ``aitkenAccelerationEigenvalue``, at the start of each call the keff

@@ -162,7 +162,10 @@ void Foam::solvers::SNNeutronics::solveGroups(scalar& neutroResidual)
     const PtrList<volScalarField>& IV = xs_.IV();
     const PtrList<volScalarField>& sigmaRemoval = xs_.sigmaRemoval();
     const PtrList<volScalarField>& chiDelayed = xs_.chiDelayed();
+    const PtrList<volScalarField>& chiPrompt = xs_.chiPrompt();
+    const volScalarField& BetaTot = xs_.BetaTot();
     const volScalarField& delayedSource = delayedNeutroSource();
+    const volScalarField& fissionSource = neutroSource();
 
     // The equations have a time derivative in transient mode only: in
     // eigenvalue mode no old-time level of the angular fluxes is stored
@@ -172,13 +175,23 @@ void Foam::solvers::SNNeutronics::solveGroups(scalar& neutroResidual)
 
     forAll(flux_, energyI)
     {
-        scatteringSource_.prepareGroup(energyI, keff_);
+        // Transient mode: the prompt fission of the current fluxes in the
+        // sources of scatteringSource_, that of the group itself updated in
+        // the inner iterations. Eigenvalue mode: the fission source of the
+        // start of the call (beforeIterations()), as in diffusion and SP3,
+        // so that each call is one power iteration. With the prompt fission
+        // of the group in the inner iterations and keff from the power
+        // ratio, a one-group eigenvalue problem does not converge (the
+        // converged inner problem gives k_new = beta k_inf/(1 - (1 - beta)
+        // k_inf/k), slope -(1 - beta)/beta at k_inf)
+        scatteringSource_.prepareGroup(energyI, keff_, transient);
         scalar innerResidual = 0.0;
         label innerIter = 0;
 
         // Terms that are the same for all directions of the group, built
         // once: time coefficient (transient mode), total cross section
-        // (removal and in-group scattering) and delayed source. The time
+        // (removal and in-group scattering) and delayed source, plus the
+        // prompt fission source in eigenvalue mode. The time
         // coefficient keeps the name of the expression it replaces, which
         // forms the ddt scheme key; the other two are the Sp coefficient and
         // a source. They are used through const references: an operator
@@ -195,7 +208,10 @@ void Foam::solvers::SNNeutronics::solveGroups(scalar& neutroResidual)
         );
         const tmp<volScalarField> tgroupDelayedSource
         (
-            delayedSource * chiDelayed[energyI]
+            transient
+          ? delayedSource * chiDelayed[energyI]
+          : delayedSource * chiDelayed[energyI]
+          + fissionSource*(1 - BetaTot)*chiPrompt[energyI]/keff_
         );
         const volScalarField& sigmaTotal = tsigmaTotal();
         const volScalarField& groupDelayedSource = tgroupDelayedSource();
