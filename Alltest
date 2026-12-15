@@ -1,0 +1,87 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Runs the tests of foamForNuclear (after ./Allwmake, in the OpenFOAM
+# environment).
+#
+# Usage: ./Alltest --merge   [-j <jobs>]   before every merge
+#        ./Alltest --release [-j <jobs>]   before a release
+#
+# --merge   unit tests (tests/Alltest), verification cases
+#           (tutorials/verificationAndValidation/Allrun), the quick regression
+#           sets (tests/regression, the lists in regressionQuick below) and the
+#           tutorials' Alltest --quick (every tutorial but the multi-hour ones)
+# --release the same with the long regression sets (regressionLong) and the
+#           complete tutorials' Alltest
+# -j        number of tutorials run at the same time by tutorials/Alltest
+#
+# Each suite writes its results file (tests/test.out,
+# tutorials/verificationAndValidation/verificationResults.md,
+# tests/regression/regressionResults*.md, tutorials/regressionResults*.md).
+# Exit status: the number of suites that failed.
+#
+# The modules move from the tutorials to unit, verification and regression
+# tests one at a time: add the lists of a moved module below; the tutorials'
+# Alltest stays until every module has moved.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+regressionQuick="neutronics/quickCases"
+regressionLong="neutronics/longCases"
+
+mode=
+jobs=1
+while [ $# -gt 0 ]
+do
+    case "$1" in
+        --merge|--release) mode=${1#--}; shift ;;
+        -j) jobs=$2; shift 2 ;;
+        -j*) jobs=${1#-j}; shift ;;
+        *) mode=; break ;;
+    esac
+done
+if [ -z "$mode" ]
+then
+    sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
+    exit 1
+fi
+
+failed=0
+results=()
+run()   # name, folder, command ...
+{
+    local name=$1 dir=$2
+    shift 2
+    local start=$(date +%s)
+    echo "== $name ($dir: $*)"
+    if (cd "$dir" && "$@")
+    then
+        results+=("passed  $name ($(( $(date +%s) - start )) s)")
+    else
+        results+=("FAILED  $name ($(( $(date +%s) - start )) s)")
+        failed=$((failed + 1))
+    fi
+}
+
+run "unit tests" tests ./Alltest
+run "verification cases" tutorials/verificationAndValidation ./Allrun
+for list in $regressionQuick
+do
+    run "regression $list" tests/regression ./Allrun --list $list
+done
+if [ $mode = release ]
+then
+    for list in $regressionLong
+    do
+        run "regression $list" tests/regression ./Allrun --list $list
+    done
+    run "tutorials" tutorials ./Alltest -j $jobs
+else
+    run "tutorials (--quick)" tutorials ./Alltest --quick -j $jobs
+fi
+
+echo
+printf '%s\n' "${results[@]}"
+echo "$failed suites failed"
+exit $failed
+
+#------------------------------------------------------------------------------

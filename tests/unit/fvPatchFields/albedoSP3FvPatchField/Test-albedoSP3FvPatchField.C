@@ -24,7 +24,8 @@ Description
       fvc::laplacian(Dalbedo, phi) (value and gradient coefficients
       consistent with snGrad());
     - the copy constructor (clone()), the copy with another internal field
-      (clone(iF)) and the mapping constructor (identity addressing) keep
+      (clone(iF)) and the mapping constructor (identity addressing, through
+      fvPatchScalarField::New) keep
       gamma, forSecondMoment and the names, and give the same snGrad();
     - what write() writes, read back as a dictionary (a restart), gives
       the same forSecondMoment and names, and the dictionary constructor on
@@ -34,7 +35,6 @@ Description
 \*---------------------------------------------------------------------------*/
 
 #include "fvCFD.H"
-#include "albedoSP3FvPatchField.H"
 #include "directFvPatchFieldMapper.H"
 #include "OStringStream.H"
 #include "IStringStream.H"
@@ -66,6 +66,19 @@ scalar snGradReference
       : 3.0/4.0*gamma/Deff*otherMomentFace;
 
     return (a*phiP + b)/(1 - a*d);
+}
+
+// The dictionary that a patch field writes (gamma, forSecondMoment, names,
+// value), read back. The test uses albedoSP3FvPatchField only through
+// fvPatchScalarField (selection by type, virtual functions): naming the class
+// would instantiate its copy constructors here, which the library does not
+// export
+dictionary written(const fvPatchScalarField& pf)
+{
+    OStringStream os;
+    pf.write(os);
+    IStringStream is(os.str());
+    return dictionary(is);
 }
 
 } // End anonymous namespace
@@ -161,17 +174,16 @@ int main(int argc, char *argv[])
                 pf[0], phiP + d*ref, 1e-13
             );
 
-            const auto& apf = refCast<const albedoSP3FvPatchField<scalar>>(pf);
-            checks.relative("gamma read, " + where, apf.gamma(), gammas[i], 0);
+            checks.condition("type albedoSP3, " + where, pf.type() == "albedoSP3");
+            checks.relative("gamma read, " + where,
+                written(pf).get<scalar>("gamma"), gammas[i], 0);
 
             // Copy constructor
             tmp<fvPatchScalarField> tcopy(pf.clone());
-            const auto& copy =
-                refCast<const albedoSP3FvPatchField<scalar>>(tcopy());
-            checks.relative("clone(): gamma, " + where, copy.gamma(),
-                gammas[i], 0);
-            checks.relative("clone(): snGrad, " + where, copy.snGrad()()[0],
-                ref, 1e-13);
+            checks.relative("clone(): gamma, " + where,
+                written(tcopy()).get<scalar>("gamma"), gammas[i], 0);
+            checks.relative("clone(): snGrad, " + where,
+                tcopy().snGrad()()[0], ref, 1e-13);
 
             // Copy with an internal field
             tmp<fvPatchScalarField> tcopyIF(pf.clone(phi.internalField()));
@@ -181,12 +193,13 @@ int main(int argc, char *argv[])
             // Mapping constructor, identity addressing
             const labelList addressing(identity(patch.size()));
             const directFvPatchFieldMapper mapper(addressing);
-            albedoSP3FvPatchField<scalar> mapped
+            tmp<fvPatchScalarField> tmapped
             (
-                apf, patch, phi.internalField(), mapper
+                fvPatchScalarField::New(pf, patch, phi.internalField(), mapper)
             );
-            checks.relative("mapped: gamma, " + where, mapped.gamma(),
-                gammas[i], 0);
+            const fvPatchScalarField& mapped = tmapped();
+            checks.relative("mapped: gamma, " + where,
+                written(mapped).get<scalar>("gamma"), gammas[i], 0);
             checks.relative("mapped: face value, " + where, mapped[0], pf[0],
                 1e-15);
             checks.relative("mapped: snGrad, " + where, mapped.snGrad()()[0],
@@ -194,27 +207,25 @@ int main(int argc, char *argv[])
 
             // write(), then the dictionary constructor on what it wrote (a
             // restart)
-            OStringStream os;
-            mapped.write(os);
-            IStringStream is(os.str());
-            const dictionary written(is);
+            const dictionary dict(written(mapped));
             checks.condition
             (
                 "write(): forSecondMoment read back, " + where,
-                written.get<bool>("forSecondMoment") == second
+                dict.get<bool>("forSecondMoment") == second
             );
             checks.condition
             (
                 "write(): names read back, " + where,
-                written.get<word>("diffCoeffName") == "Dalbedo"
-             && written.get<word>("fluxStarAlbedo") == "fluxStarAlbedo"
+                dict.get<word>("diffCoeffName") == "Dalbedo"
+             && dict.get<word>("fluxStarAlbedo") == "fluxStarAlbedo"
             );
-            albedoSP3FvPatchField<scalar> restarted
+            tmp<fvPatchScalarField> trestarted
             (
-                patch, phi.internalField(), written
+                fvPatchScalarField::New(patch, phi.internalField(), dict)
             );
-            checks.relative("restarted: gamma, " + where, restarted.gamma(),
-                gammas[i], 0);
+            const fvPatchScalarField& restarted = trestarted();
+            checks.relative("restarted: gamma, " + where,
+                written(restarted).get<scalar>("gamma"), gammas[i], 0);
             checks.relative("restarted: face value, " + where, restarted[0],
                 pf[0], 1e-15);
             checks.relative("restarted: snGrad, " + where,

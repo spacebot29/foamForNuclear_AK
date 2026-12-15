@@ -8,6 +8,10 @@ that the tutorials run.
 
 ## Running
 
+`./Alltest --merge` and `./Alltest --release` at the root of the repository run
+these cases together with the unit tests, the verification cases and the
+tutorials. Alone:
+
 ```bash
 cd tests/regression
 ./Allrun --list neutronics/quickCases    # before every merge (about 30 min)

@@ -7,10 +7,24 @@ Regression test suite
 Tests of the modules
 --------------------
 
+One command runs every test, in the OpenFOAM environment after ``./Allwmake``
+(which also builds the unit tests), with ``python3`` and MPI with up to 5
+processes:
+
+.. code :: bash
+
+    ./Alltest --merge   [-j <jobs>]   # before every merge
+    ./Alltest --release [-j <jobs>]   # before a release
+
+``--merge`` runs the unit tests, the verification cases, the quick regression
+sets and the tutorials' ``Alltest --quick``; ``--release`` adds the long
+regression sets and runs the complete tutorials' ``Alltest`` (``-j``: tutorials
+run at the same time). The script prints one line per suite and exits with the
+number of suites that failed. What it runs changes as the modules move.
+
 The tests are being moved out of the tutorials, one module at a time; the
-neutronics module is the first. A moved module has three suites (each needs
-the OpenFOAM environment, foamForNuclear built with ``Allwmake``, which also
-builds the unit tests, ``python3`` and MPI with up to 5 processes):
+neutronics module is the first. A moved module has three suites, which can
+also be run alone:
 
 .. code :: bash
 
