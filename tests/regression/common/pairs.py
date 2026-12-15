@@ -7,7 +7,7 @@ names two logs whose quantities (names "<log>: <quantity>[<index>]" in
 <case>/reference) are compared: every quantity of the first log whose name
 matches the regular expression <pattern> (default: all but the inner
 iterations) must be in the second and agree within <tolerance> relative
-(default 1e-6; 1e-10 absolute). Exit status: the number of differences.
+(default 1e-6; 1e-10 absolute). Exit status 1 if any differs.
 """
 
 import os
@@ -55,4 +55,4 @@ for line in open(pairsFile):
         print(f'FAILED  no quantity of {caseA} {logA}')
         failed += 1
 print(f'{failed} differences')
-sys.exit(failed)
+sys.exit(1 if failed else 0)

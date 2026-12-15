@@ -14,31 +14,61 @@
 # With --list the results go also to regressionResults.md (quickCases) or
 # regressionResults-long.md (longCases), to be committed.
 #------------------------------------------------------------------------------
+callerDir=$PWD
 cd "${0%/*}" || exit 1
+
+# A folder given relative to this directory or to the caller's
+resolve()
+{
+    if [ -e "$1" ]
+    then
+        echo "$1"
+    elif [ -e "$callerDir/$1" ]
+    then
+        realpath --relative-to=. "$callerDir/$1"
+    fi
+}
 
 list=
 if [ "$1" = --list ]
 then
-    list=$2
-    set -- $(grep -v '^#' "$2")
+    list=$(resolve "$2")
+    if [ -z "$2" ] || [ ! -f "$list" ] || ! grep -qv '^\s*\(#\|$\)' "$list"
+    then
+        echo "--list: no list file '$2', or no case in it"
+        exit 1
+    fi
+    set -- $(grep -v '^\s*\(#\|$\)' "$list")
 fi
 folders="${*:-$(find . -mindepth 1 -maxdepth 1 -type d ! -name __pycache__ ! -name common | sort)}"
 summary=summary.txt
 : > $summary
 
+missing=0
 scripts=$(for f in $folders
 do
-    if [ -x $f/Allrun ]
+    r=$(resolve "$f")
+    if [ -n "$r" ] && [ -x "$r/Allrun" ]
     then
-        echo $f/Allrun
+        echo "$r/Allrun"
+    elif [ -n "$r" ] && [ -d "$r" ] \
+      && [ -n "$(find "$r" -mindepth 2 -maxdepth 2 -name Allrun)" ]
+    then
+        find "$r" -mindepth 2 -maxdepth 2 -name Allrun
     else
-        find $f -mindepth 2 -name Allrun 2>/dev/null
+        echo "MISSING:$f"
     fi
 done | sort)
 
 failed=0
 for script in $scripts
 do
+    if [ "${script#MISSING:}" != "$script" ]
+    then
+        echo "FAILED  ${script#MISSING:} (no such case or folder)" | tee -a $summary
+        failed=$((failed + 1))
+        continue
+    fi
     case=${script%/Allrun}
     case=${case#./}
     start=$(date +%s)
@@ -67,6 +97,6 @@ then
     common/writeResults $summary $results "Regression results" \
         "./Allrun --list $list"
 fi
-exit $failed
+exit $(( failed > 255 ? 255 : failed ))
 
 #------------------------------------------------------------------------------

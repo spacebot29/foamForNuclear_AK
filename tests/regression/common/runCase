@@ -67,6 +67,15 @@ then
     exit 1
 fi
 
+# Positive case: every solver run that wrote its exit status must have ended
+# normally (the scripts of the cases write log.exitGeN-Foam and end with 0)
+bad=$(find . -name log.exitGeN-Foam -exec grep -Lx 0 {} + 2>/dev/null)
+if [ -n "$bad" ]
+then
+    echo "a solver run ended with a non-zero exit status: $bad"
+    exit 1
+fi
+
 if [ $status -ne 0 ]
 then
     echo "the command '$command' failed with exit status $status, see run/log.run"

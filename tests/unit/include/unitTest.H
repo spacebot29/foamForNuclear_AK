@@ -7,8 +7,8 @@ Description
     Shared checks of the unit tests (tests/unit/<library>/<class>): a table
     of named comparisons, each with a relative or absolute tolerance or a
     condition, printed as passed or FAILED, and report(), which prints the
-    totals and returns the number of failed checks for the exit status of
-    the test program. tests/Alltest fails when a program returns non-zero.
+    totals and returns 1 if any check failed, for the exit status of the
+    test program. tests/Alltest fails when a program returns non-zero.
 
     Usage:
     \verbatim
@@ -101,12 +101,13 @@ public:
         line(name, ok, string());
     }
 
-    //- Print the totals; return the number of failed checks
+    //- Print the totals; return 1 if any check failed, 0 otherwise (an
+    //  exit status, which a count could wrap to 0 at 256)
     label report() const
     {
         Info<< "  " << title_.c_str() << ": " << nPassed_ << " passed, "
             << nFailed_ << " failed" << nl << endl;
-        return nFailed_;
+        return nFailed_ > 0 ? 1 : 0;
     }
 };
 

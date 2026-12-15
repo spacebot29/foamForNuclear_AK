@@ -36,13 +36,13 @@ also be run alone:
 
     # Regression cases, results compared with stored values (tests/regression)
     cd tests/regression
-    ./Allrun --list neutronics/quickCases   # before every merge, about 30 min
-    ./Allrun --list neutronics/longCases    # before a release, about 80 min
+    ./Allrun --list neutronics/quickCases   # before every merge, about 25 min
+    ./Allrun --list neutronics/longCases    # before a release, about 40 min
     UPDATE=1 ./Allrun <case> ...            # rewrite the stored values of the
                                             # cases whose results move on purpose
 
     # Verification cases, comparison with analytical solutions and benchmarks
-    # (tutorials/verificationAndValidation), about 5 min
+    # (tutorials/verificationAndValidation), about 6 min
     tutorials/verificationAndValidation/Allrun
 
 Each runner exits with the number of failed tests and writes its results with

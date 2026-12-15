@@ -18,7 +18,18 @@ resFile=test.out
 : > $resFile
 
 failed=0
-for dir in $(find ${*:-unit} -mindepth 0 -type d -name Make | sort)
+folders=
+for f in ${*:-unit}
+do
+    if [ -d "$f" ] && [ -n "$(find "$f" -type d -name Make)" ]
+    then
+        folders="$folders $f"
+    else
+        echo "FAILED  $f: no such folder, or no test in it" | tee -a $resFile
+        failed=$((failed + 1))
+    fi
+done
+for dir in $(find $folders -mindepth 0 -type d -name Make 2>/dev/null | sort)
 do
     test=$(dirname $dir)
     name=$(basename $test)
@@ -43,6 +54,6 @@ done
 sed -i -e "s/\x1b\[[0-9;]*m//g" -e "s/\*\*\*\*//" $resFile
 
 echo "$failed failed" | tee -a $resFile
-exit $failed
+exit $(( failed > 255 ? 255 : failed ))
 
 #------------------------------------------------------------------------------

@@ -14,8 +14,8 @@ tutorials. Alone:
 
 ```bash
 cd tests/regression
-./Allrun --list neutronics/quickCases    # before every merge (about 30 min)
-./Allrun --list neutronics/longCases     # before a release (about 80 min)
+./Allrun --list neutronics/quickCases    # before every merge (about 25 min)
+./Allrun --list neutronics/longCases     # before a release (about 40 min)
 ./Allrun neutronics/slabSP3df            # one case
 ./Allclean
 ```
@@ -45,7 +45,7 @@ value and at a quarter, a half and three quarters of each series, with the
 length of the series. The tolerance is 1e-6 relative and 1e-10 absolute;
 a `reference` can set others (`tolerance <relative> <absolute> [<pattern>]`).
 
-`neutronics/parallelPairs` compares the references of serial and parallel
+`neutronics/parallelPairs` compares the stored values (not new runs) of serial and parallel
 runs of the same case (`pairs`). `neutronics/negativeInputs` holds the
 negative tests of the inputs as a table (`run.py`).
 

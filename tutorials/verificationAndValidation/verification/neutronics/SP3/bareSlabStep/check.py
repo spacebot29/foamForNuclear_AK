@@ -15,7 +15,7 @@ iterations converged to 1e-10), and against the exact solution with the
 observed order (1) and the value extrapolated with order 1.
 Tolerances set before the runs from the model: implicit Euler errors 6.0e-7
 (0.5 s) and 1.2e-6 (1 s) at deltaT 0.00125 s, values extrapolated with order
-1 within 2e-8 of the exact ones.
+1 within 2e-8 (0.5 s) and 4.2e-8 (1 s) of the exact ones (tolerance 1e-7).
 """
 
 import math

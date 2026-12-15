@@ -2,8 +2,9 @@
 # Purpose: Serial against parallel runs: compares the references of the pairs
 # listed in pairs.
 # Serial against parallel: for each pair of the file pairs, the quantities
-# stored in the references of a serial run and of the same run on several
-# processors (keff, power, totalPower, reactivity; not the numbers of inner
+# stored in the references (not new runs: each case of a pair is compared with
+# its own reference when it runs) of a serial run and of the same run on
+# several processors (keff, power, totalPower, reactivity; not the numbers of inner
 # iterations, which the decomposed preconditioners change) must agree within
 # 1e-6 relative. Exit status: the number of differences.
 cd "${0%/*}" || exit 1

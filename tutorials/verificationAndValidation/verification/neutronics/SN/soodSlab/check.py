@@ -19,10 +19,14 @@ with m > 0 vanish). Three references, computed here:
   - continuous in space: diamond difference on 400 and 800 cells,
     extrapolated with order 2: the observed order of the keff error of the
     runs must be 1, and keff extrapolated with order 1 must equal it;
-  - transport: keff 1 (LA-13511) for the SN equations continuous in space,
-    within the effect of the quadrature (double Gauss: 1.4e-6 for
-    PUa-1-0-SL, 1.4e-5 for PUa-1-2-SL, whose r_c has 5 digits) or, for the
-    full-range Gauss-Legendre S8 set, reported only.
+  - transport: keff 1 (LA-13511, "unity to at least five decimal places")
+    for the SN equations continuous in space with the double-Gauss set,
+    within 1e-5 (PUa-1-0-SL: 1.4e-6) and 5e-5 (PUa-1-2-SL, whose r_c is
+    given with 5 digits: 1.4e-5); 16 polar points per half-range instead of
+    8 move these values by 5e-7 and 7e-7, and 5e-6 cm on r_c moves keff by
+    4.4e-6, so that most of the difference is within the accuracy of the
+    benchmark values; for the full-range Gauss-Legendre S8 set, reported
+    only.
 Tolerances set before the runs with the same Python solver on the
 half-thickness of the benchmarks, double Gauss: continuous SN keff
 0.9999986 (PUa-1-0-SL) and 0.9999859 (PUa-1-2-SL); upwind keff error

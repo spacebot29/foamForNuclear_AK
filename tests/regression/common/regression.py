@@ -23,8 +23,9 @@ optional lines "tolerance <relative> <absolute>" (default 1e-6 and 1e-10:
 |value - reference| <= relative max(|value|, |reference|) + absolute) and
 "tolerance <relative> <absolute> <regular expression>" for the quantities
 whose name matches the expression (the last matching line applies).
-check prints the comparison and exits with the number of differences
-(a quantity missing on either side counts as one); update writes the
+check prints the comparison and the number of differences (a quantity
+missing on either side counts as one) and exits with 1 if there is any;
+a quantity given twice in the reference is an error. update writes the
 file, keeping its tolerance lines.
 """
 
@@ -83,6 +84,8 @@ def read_reference(path):
                          re.compile(parts[3]) if len(parts) > 3 else None))
             continue
         name, value = line.rsplit(' = ', 1)
+        if name in ref:
+            raise SystemExit(f'{path}: quantity {name} given twice')
         ref[name] = float(value)
     return ref, tols
 
@@ -130,7 +133,7 @@ def main():
         print(f'{"passed" if ok else "FAILED"}  {name}: {a!r} '
               f'(reference {b!r}, relative difference {diff:.2e})')
     print(f'{len(ref)} quantities, {failed} differences')
-    return failed
+    return 1 if failed else 0
 
 
 if __name__ == '__main__':

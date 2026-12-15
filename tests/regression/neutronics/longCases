@@ -1,5 +1,5 @@
 # Long regression set, run before a release: ./Allrun --list neutronics/longCases
-# (about 80 min: msfrSP3 20 min, msfrAitkenShort 16 min)
+# (about 40 min: msfrSP3 8 min, msfrAitkenShort 7 min)
 neutronics/fftfBlock
 neutronics/fftfGEM
 neutronics/fftfGEMRestart

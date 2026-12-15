@@ -31,7 +31,7 @@ Python standard library only. Run them with
 
 Each case writes ``log.Allrun`` with its table of checks; ``summary.txt`` lists
 the cases, and the exit status of ``Allrun`` is the number of failed cases.
-``tutorials/Alltest`` does not run them. The 22 cases take about 7 minutes
+``tutorials/Alltest`` does not run them. The 22 cases take about 6 minutes
 on one core.
 
 The tolerances were set before the runs, from a model of the discrete
@@ -193,14 +193,15 @@ power and reactivity terms) are compared with stored values within
 .. code-block:: bash
 
    cd tests/regression
-   ./Allrun --list neutronics/quickCases   # 130 cases, about 30 min, before every merge
-   ./Allrun --list neutronics/longCases    # 8 cases, about 80 min, before a release
+   ./Allrun --list neutronics/quickCases   # 130 cases, about 25 min, before every merge
+   ./Allrun --list neutronics/longCases    # 8 cases, about 40 min, before a release
 
-The quick set includes serial against parallel runs (``neutronics/parallelPairs``): the
-reflected slab with a control rod, ``3D_SmallESFR`` in SP3 and SN, and the
-liquid-fuel eigenvalue stage of ``2D_MSFR`` on 4 processors, which agree with
-the serial runs within :math:`3 \times 10^{-7}` (the coupled regions keep the
-tolerances of the tutorial) and :math:`10^{-13}`. ``tests/regression/README.md``
+The quick set includes cases run in serial and on 4 processors: the reflected
+slab with a control rod, ``3D_SmallESFR`` in SP3 and SN, and the liquid-fuel
+eigenvalue stage of ``2D_MSFR``. ``neutronics/parallelPairs`` compares their
+stored values, which agree within :math:`3 \times 10^{-7}` (the coupled regions
+keep the tolerances of the tutorial) and :math:`10^{-13}`; each of these cases
+is compared with its stored values when it runs. ``tests/regression/README.md``
 describes the cases and how to change the stored values.
 
 -------------------------------------------------------------------------------
