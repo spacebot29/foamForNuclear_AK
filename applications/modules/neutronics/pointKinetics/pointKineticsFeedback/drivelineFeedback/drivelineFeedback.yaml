@@ -1,0 +1,45 @@
+description: |-
+  Control-rod driveline reactivity term of point kinetics: the expansion of
+  the driveline follows the change of the average structure temperature
+  from its reference (see
+  :ref:`fieldAverageFeedback <fieldAverageFeedback>`), and the reactivity
+  is read from a map of the expansion. Selected by
+  ``type drivelineFeedback;`` in a term of the block
+  ``reactivityFeedback`` of ``nuclearData``. Example:
+
+  .. code-block:: cpp
+
+     driveline
+     {
+         type                    drivelineFeedback;
+         field                   TStruct;
+         zones                   ( driveline );
+         expansionCoefficient    7e-5;       // m/K
+         reactivityMap
+         (
+             ( -0.05   500e-5 )
+             (  0      0      )
+             (  0.05  -500e-5 )
+         );
+     }
+
+  The flat keywords of earlier versions are
+  ``absoluteDrivelineExpansionCoeff``, ``controlRodReactivityMap`` and
+  ``drivelineFeedbackZones``, with the field ``TStruct`` and the reference
+  ``TDrivelineRef``.
+
+  Its entries (``field``, ``zones``, ``referenceKey``,
+  ``expansionCoefficient``, ``reactivityMap``) are listed on the page of
+  :ref:`pointKinetics <pointKineticNeutronics>`.
+
+formulation: |-
+  $$\Delta z = c_{exp} \left(\bar{T} - \bar{T}_{ref}\right)$$
+
+  with the flux-squared average $\bar{T}$ of the field, its reference
+  $\bar{T}_{ref}$ and $c_{exp}$ = ``expansionCoefficient`` in m/K. The
+  reactivity is interpolated linearly at $\Delta z$ in ``reactivityMap``,
+  a list of (expansion in m, reactivity) pairs ordered by descending or
+  ascending expansion; outside the map it is the reactivity of the nearest
+  end, and a map with fewer than two pairs gives 0.
+
+options: []

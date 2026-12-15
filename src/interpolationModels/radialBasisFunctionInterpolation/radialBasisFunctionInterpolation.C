@@ -132,8 +132,10 @@ scalar polyharmonicSplineFunction
         case 4:
             return(sqr(rSquare) * 0.5 * log(rSquare));
         default:
-            Info<< "Polyharmonic spline mode " << mode << " not in range [1; 4], return 0"
-                << endl;
+            FatalErrorInFunction
+                << "Polyharmonic spline mode " << mode
+                << " not in range [1; 4]"
+                << exit(FatalError);
             break;
     }
     return(0);

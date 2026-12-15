@@ -1,4 +1,3 @@
-
 {
     Info<< "Accelerating neutronic solution: integral predictor" << endl;
 
@@ -30,26 +29,54 @@
     dimensionedScalar sourceTermInt("", (dimless/dimTime), scalar(0.0));
     dimensionedScalar sourceTerm("", (dimless/dimLength), scalar(0.0));
 
-    dimensionedScalar scatteringSourceTermInt("", (dimless/dimTime), scalar(0.0));
-    dimensionedScalar scatteringSourceTerm("", (dimless/dimLength), scalar(0.0));
+    dimensionedScalar scatteringSourceTermInt
+    (
+        "",
+        (dimless/dimTime),
+        scalar(0.0)
+    );
+    dimensionedScalar scatteringSourceTerm
+    (
+        "",
+        (dimless/dimLength),
+        scalar(0.0)
+    );
 
     for (label energyI = 0; energyI < xs_.energyGroups(); energyI++)
     {
-        Dalbedo_ = D[energyI];
+        Dalbedo() = D[energyI];
 
-        temporalTermInt += fvc::domainIntegrate(IV[energyI] * fluxStar_[energyI]/discFactor[energyI]/mesh_.time().deltaT());
+        temporalTermInt +=
+            fvc::domainIntegrate
+            (
+                IV[energyI] * fluxStar_[energyI]/discFactor[energyI]
+               /mesh_.time().deltaT()
+            );
 
-        leakageTermInt += fvc::domainIntegrate(fvc::laplacian(D[energyI]/discFactor[energyI], fluxStar_[energyI]));
+        leakageTermInt +=
+            fvc::domainIntegrate
+            (
+                fvc::laplacian
+                (
+                    D[energyI]/discFactor[energyI],
+                    fluxStar_[energyI]
+                )
+            );
 
-        removalTermInt += fvc::domainIntegrate(sigmaRemoval[energyI] * fluxStar_[energyI]/discFactor[energyI]);
+        removalTermInt +=
+            fvc::domainIntegrate
+            (
+                sigmaRemoval[energyI] * fluxStar_[energyI]/discFactor[energyI]
+            );
 
-        #include "calcScatteringSource.H"
+        updateScatteringSource(energyI);
         scatteringSourceTermInt += fvc::domainIntegrate(scatteringSourceExtra_);
     }
 
     sourceTermInt = fvc::domainIntegrate(neutroSource_/keff_ * (1.0-BetaTot));
 
-    dimensionedScalar precursorTermInt = fvc::domainIntegrate(delayedNeutroSource_);
+    dimensionedScalar precursorTermInt =
+        fvc::domainIntegrate(delayedNeutroSource_);
 
     temporalTerm = temporalTermInt/integralFlux;
 
@@ -64,7 +91,12 @@
     dimensionedScalar precursorTerm = precursorTermInt;
 
     Info<< "Predict new integral flux " << endl;
-    dimensionedScalar newIntegralFlux = (precursorTerm + integralFluxOld*temporalTerm)/(temporalTerm-leakageTerm+removalTerm-sourceTerm-scatteringSourceTerm);
+    dimensionedScalar newIntegralFlux =
+        (precursorTerm + integralFluxOld*temporalTerm)
+       /(
+            temporalTerm-leakageTerm+removalTerm-sourceTerm
+           -scatteringSourceTerm
+        );
 
     Info<< "Old integral flux: " << integralFlux.value() << nl
         << "New predicted integral flux: " << newIntegralFlux.value()
@@ -73,16 +105,18 @@
     Info<< "Reconstruct fluxes " << endl;
     forAll(fluxStar_, energyI)
     {
-        Dalbedo_ = D[energyI];
+        Dalbedo() = D[energyI];
 
-        fluxStarAlbedo_ *= 0.0;
-
-        fluxStar_[energyI] *= newIntegralFlux/integralFluxOld;
+        // The current iterate, whose integral is integralFlux, scaled to
+        // the predicted integral (integralFluxOld is the integral at the
+        // previous time step, equal to integralFlux only at the first call
+        // of a time step)
+        fluxStar_[energyI] *= newIntegralFlux/integralFlux;
         fluxStar_[energyI].correctBoundaryConditions();
 
         flux_[energyI] = fluxStar_[energyI]/discFactor[energyI];
         flux_[energyI].correctBoundaryConditions();
     }
 
-    #include "initializeNeutroSource.H"
+    updateFissionSource();
 }

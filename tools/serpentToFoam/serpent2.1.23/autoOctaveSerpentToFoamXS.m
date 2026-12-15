@@ -144,7 +144,7 @@ fprintf(fid, "// kinf absorption = %.6f +/- %.6f (ABS_KINF)\n\n", ABS_KINF(1, 1)
 
 if (strcmp("N", coreState))
     fprintf(fid, "// keff    %.6e; // In 0/uniform/reactorState\n\n", keff);
-    fprintf(fid, "// pTarget %.6e; // In 0/uniform/reactorState\n\n", pTarget);
+    fprintf(fid, "// power   %.6e; // In 0/uniform/reactorState\n\n", pTarget);
 end
 if (strcmp("R",  coreState))
     fprintf(fid, "expansionFromNominal %.6e;\n\n", expansionFromNominalR);

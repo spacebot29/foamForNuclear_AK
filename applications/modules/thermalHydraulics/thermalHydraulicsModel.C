@@ -258,8 +258,7 @@ Foam::solvers::thermalHydraulicsModel::thermalHydraulicsModel
         mesh_,
         dimensionedScalar("", dimPower/dimVol, 0.0),
         zeroGradientFvPatchScalarField::typeName
-    ),
-    originalPoints_(mesh_.points())
+    )
 {
     -
     setRefCell
@@ -399,50 +398,6 @@ void Foam::solvers::thermalHydraulicsModel::correctBaffleLessField(word fieldNam
         VolFieldType& field = baffleLessMesh.lookupObjectRef<VolFieldType>(fieldName+".baffleLess");
         field.primitiveFieldRef() = mesh_.lookupObject<VolFieldType>(fieldName).primitiveField();
         field.correctBoundaryConditions();
-    }
-}
-
-void Foam::solvers::thermalHydraulicsModel::deformMesh()
-{
-    // Look for the regionsDict
-    const IOdictionary couplingDict
-    (
-        IOobject
-        (
-            "regionsDict",
-            runTime().time().system(),
-            runTime().db(),
-            IOobject::READ_IF_PRESENT,
-            IOobject::NO_WRITE
-        )
-    );
-
-    if (couplingDict.found("meshDeformation"))
-    {
-
-        const dictionary deformDict(couplingDict.subDict("meshDeformation"));
-
-        const wordList regions(deformDict.toc());
-
-        forAll(regions, regioni)
-        {
-            if (regions[regioni] == mesh_.name())
-            {
-                const volPointInterpolation& meshPointInterpolation = volPointInterpolation::New(mesh_);
-
-                tmp<pointVectorField> meshPointsDisplacement = meshPointInterpolation.interpolate
-                (
-                    mesh_.lookupObject<volVectorField>
-                    (
-                        deformDict.subDict(mesh_.name()).get<word>("displacementField")
-                    )
-                );
-
-                tmp<pointField> displacedPoints = originalPoints_ + meshPointsDisplacement->internalField();
-
-                mesh_.movePoints(displacedPoints);
-            }
-        }
     }
 }
 

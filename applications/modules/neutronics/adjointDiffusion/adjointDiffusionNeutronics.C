@@ -1,23 +1,23 @@
-/*---------------------------------------------------------------------------*\
-|       ______          _   __           ______                               |
-|      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___     |
-|     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \    |
-|    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /    |
-|    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/     |
-|    Copyright (C) 2015 - 2022 EPFL                                           |
-|                                                                             |
-|    Built on OpenFOAM v2512                                                  |
-|    Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.          |
--------------------------------------------------------------------------------
+/*--------------------------------------------------------------------------*\
+|       ______ ______ _   __    |                                            |
+|      / ____// ____// | / /    | foamForNuclear                             |
+|     / /_   / /_   /  |/ /     | Website: https://gitlab.com/foamForNuclear |
+|    / __/  / __/  / /|  /      |                                            |
+|   /_/    /_/    /_/ |_/       |                                            |
+|  Copyright (C) 2015 - 2022 EPFL                                            |
+|                                                                            |
+|  Built on OpenFOAM v2512                                                   |
+|  Copyright 2011-2016 OpenFOAM Foundation, 2017-2025 OpenCFD Ltd.           |
+------------------------------------------------------------------------------
 License
-    This file is part of GeN-Foam.
+    This file is part of foamForNuclear.
 
-    GeN-Foam is free software; you can redistribute it and/or modify it
+    foamForNuclear is free software; you can redistribute it and/or modify it
     under the terms of the GNU General Public License as published by the
     Free Software Foundation; either version 2 of the License, or (at your
     option) any later version.
 
-    GeN-Foam is distributed in the hope that it will be useful, but WITHOUT
+    foamForNuclear is distributed in the hope that it will be useful, but WITHOUT
     ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or
     FITNESS FOR A PARTICULAR PURPOSE.  See the GNU General Public License
     for more details.
@@ -40,7 +40,8 @@ License
 #include "adjointDiffusionNeutronics.H"
 #include "zeroGradientFvPatchFields.H"
 #include "addToRunTimeSelectionTable.H"
-#include "coordinateSystem.H"
+#include "fvm.H"
+#include "fvMatrices.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
@@ -61,6 +62,149 @@ namespace solvers
 
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
+Foam::solvers::spatialNeutronics::fieldOptions
+Foam::solvers::adjointDiffusionNeutronics::adjointFields()
+{
+    fieldOptions opts;
+    opts.prefix = "adjoint";
+    opts.precursorDims.reset(dimless/dimArea/dimTime);
+    opts.sources = false;
+
+    return opts;
+}
+
+
+void Foam::solvers::adjointDiffusionNeutronics::updatePrecBeta()
+{
+    precursors_.weightedSum(xs_.Beta(), adjointPrec_beta_);
+}
+
+
+void Foam::solvers::adjointDiffusionNeutronics::beforeIterations()
+{
+    // Adjoint fission and delayed terms of the group equations and source
+    // of the adjoint precursor equations
+    weightedFluxSum(xs_.chiPrompt(), adjointFlux_chiP_);
+    updatePrecBeta();
+
+    weightedFluxSum(xs_.chiDelayed(), adjointFlux_chiD_);
+
+    // Update mapped fields
+    updateLiquidFuelTransport();
+}
+
+
+Foam::tmp<Foam::fvMatrix<Foam::scalar>>
+Foam::solvers::adjointDiffusionNeutronics::groupOperator
+(
+    const label energyI
+) const
+{
+    const PtrList<volScalarField>& D = xs_.D();
+    const PtrList<volScalarField>& sigmaRemoval = xs_.sigmaRemoval();
+    const PtrList<volScalarField>& discFactor = xs_.discFactor();
+
+    // Eigenvalue mode (the only mode of this solver): no time derivative,
+    // so that no old-time level of adjointFluxStar<g> is stored, and the
+    // fission term explicit
+    return
+    (
+      - fvm::laplacian
+        (
+            D[energyI]/discFactor[energyI],
+            fluxStar_[energyI]
+        )
+      + fvm::Sp
+        (
+            sigmaRemoval[energyI]/discFactor[energyI],
+            fluxStar_[energyI]
+        )
+    );
+}
+
+
+void Foam::solvers::adjointDiffusionNeutronics::solveGroups
+(
+    scalar& neutroResidual
+)
+{
+    const PtrList<volScalarField>& nuSigmaEff = xs_.nuSigmaEff();
+    const volScalarField& BetaTot = xs_.BetaTot();
+    const PtrList<volScalarField>& discFactor = xs_.discFactor();
+    const volScalarField& scatteringSource = scatteringSourceExtra();
+
+    neutroResidual = 0.0;
+
+    // Groups from the last (lowest energy) to the first: the transposed
+    // scattering matrix couples each group to the groups below it, so that
+    // this order uses the new fluxes in the down-scattering terms and lags
+    // only the up-scattering ones, as the forward solver does in the
+    // forward order. In the forward order the down-scattering terms would
+    // be lagged: with one inner iteration per call in eigenvalue mode, the
+    // fluxes then oscillate from call to call and keff does not converge
+    // (two-group infinite medium: keff between 0.1 and 5)
+    forAllReverse(flux_, energyI)
+    {
+        setAlbedoFields(energyI);
+        updateScatteringSource(energyI, true);
+
+        // Operator of the group: assembled now in eigenvalue mode, the one
+        // of groupMatrices_ (copied) in transient mode
+        const tmp<fvMatrix<scalar>> tgroupOperator
+        (
+            groupOperatorForSolve(energyI)
+        );
+
+        fvMatrix<scalar> neutroEq
+        (
+            tgroupOperator
+          - adjointFlux_chiP_*(1.0-BetaTot)*nuSigmaEff[energyI]/keff_
+          - 1/keff_*nuSigmaEff[energyI]*adjointPrec_beta_
+          - scatteringSource
+        );
+
+        // One solve per group and inner iteration. Its initial residual
+        // measures the convergence of the inner iterations (as in
+        // diffusionNeutronics::solveGroups())
+        const scalar initRes = neutroEq.solve().max().initialResidual();
+        neutroResidual = max(neutroResidual, initRes);
+
+        flux_[energyI]=fluxStar_[energyI]/discFactor[energyI];
+        flux_[energyI].correctBoundaryConditions();
+    }
+}
+
+
+void Foam::solvers::adjointDiffusionNeutronics::updatePrecursors()
+{
+    precursors_.correctAdjoint(adjointFlux_chiD_);
+
+    weightedFluxSum(xs_.chiDelayed(), adjointFlux_chiD_);
+    updatePrecBeta();
+}
+
+
+void Foam::solvers::adjointDiffusionNeutronics::printFinalResidual
+(
+    const label neutroIter,
+    const scalar neutroResidual,
+    const scalar pTot
+) const
+{
+    Info<< "power: " << pTot << endl;
+
+    spatialNeutronics::printFinalResidual(neutroIter, neutroResidual, pTot);
+}
+
+
+void Foam::solvers::adjointDiffusionNeutronics::endOfStep()
+{
+    // Adjoint terms of the new fluxes and precursors
+    weightedFluxSum(xs_.chiPrompt(), adjointFlux_chiP_);
+    weightedFluxSum(xs_.chiDelayed(), adjointFlux_chiD_);
+    updatePrecBeta();
+}
+
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -69,81 +213,7 @@ Foam::solvers::adjointDiffusionNeutronics::adjointDiffusionNeutronics
     dynamicFvMesh& mesh
 )
 :
-    neutronics(mesh),
-    xs_(mesh),
-    Dalbedo_
-    (
-        IOobject
-        (
-            "Dalbedo",
-            mesh.time().timeName(),
-            mesh,
-            IOobject::NO_READ,
-            IOobject::NO_WRITE
-        ),
-        mesh,
-        dimensionedScalar("", dimensionSet(0,1,0,0,0,0,0), 1.0),
-        zeroGradientFvPatchScalarField::typeName
-    ),
-    flux_(xs_.energyGroups()),
-    fluxStar_(xs_.energyGroups()),
-    prec_(xs_.precGroups()),
-    precStar_(xs_.precGroups()),
-    fluxStarAlbedo_
-    (
-        IOobject
-        (
-            "fluxStarAlbedo",
-            mesh.time().timeName(),
-            mesh,
-            IOobject::NO_READ,
-            IOobject::NO_WRITE
-        ),
-        mesh,
-        dimensionedScalar("", dimensionSet(0,-2,-1,0,0,0,0), 0.0),
-        zeroGradientFvPatchScalarField::typeName
-    ),
-    defaultFlux_
-    (
-        IOobject
-        (
-            "adjointDefaultFlux",
-            mesh.time().timeName(),
-            mesh,
-            IOobject::MUST_READ,
-            IOobject::AUTO_WRITE
-        ),
-        mesh
-    ),
-    defaultPrec_
-    (
-        IOobject
-        (
-            "adjointDefaultPrec",
-            mesh.time().timeName(),
-            mesh,
-            IOobject::READ_IF_PRESENT,
-            IOobject::AUTO_WRITE
-        ),
-        mesh,
-        dimensionedScalar("", dimensionSet(0,-2,-1,0,0,0,0), 0.0),
-        zeroGradientFvPatchScalarField::typeName
-    ),
-    scatteringSourceExtra_
-    (
-        IOobject
-        (
-            "scatteringSourceExtra",
-            mesh.time().timeName(),
-            mesh,
-            IOobject::NO_READ,
-            IOobject::NO_WRITE
-        ),
-        mesh,
-        dimensionedScalar("", dimensionSet(0,-3,-1,0,0,0,0), 0.0),
-        zeroGradientFvPatchScalarField::typeName
-    ),
-    calculated_beta_eff(xs_.precGroups()),
+    spatialNeutronics(mesh, adjointFields()),
     adjointPrec_beta_
     (
         IOobject
@@ -187,52 +257,23 @@ Foam::solvers::adjointDiffusionNeutronics::adjointDiffusionNeutronics
         zeroGradientFvPatchScalarField::typeName
     )
 {
-    #include "createNeutronicsFieldsAdjoint.H"
+    checkStoredScattering();
+
+    // A time-dependent adjoint runs backward in time; this solver has the
+    // operator of the adjoint eigenvalue problem only
+    if (!eigenvalueNeutronics_)
+    {
+        FatalIOErrorInFunction(static_cast<const dictionary&>(*this))
+            << "adjointDiffusionNeutronics solves the adjoint eigenvalue"
+            << " problem only: set eigenvalueNeutronics true (a transient"
+            << " adjoint would have to run backward in time)" << nl
+            << exit(FatalIOError);
+    }
+
+    warnExternalSourceIgnored();
+
+    updateOneGroupFlux();
 }
 
-
-// * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
-
-Foam::solvers::adjointDiffusionNeutronics::~adjointDiffusionNeutronics()
-{}
-
-
-// * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
-
-void Foam::solvers::adjointDiffusionNeutronics::correctPhysics()
-{
-    pTotOld_ = power();
-
-    residual_ = 0;
-
-    #include "solveNeutronicsAdjoint.H"
-}
-
-
-void Foam::solvers::adjointDiffusionNeutronics::correctTightlyCoupledPhysics()
-{
-    correctPhysics();
-}
-
-
-scalar Foam::solvers::adjointDiffusionNeutronics::maxDeltaT()
-{
-    scalar newDeltaT = mesh_.time().controlDict().lookupOrDefault<scalar>("maxDeltaT", GREAT);
-    scalar maxPowerVariation =
-        mesh_.time().controlDict().lookupOrDefault<scalar>
-        (
-            "maxPowerVariation",
-            0.025
-        );
-    scalar pTot = power();
-
-    scalar powerVariation = mag((pTot - pTotOld_) / (pTotOld_ + SMALL));
-
-    scalar maxDeltaTNeutroFact = mag(maxPowerVariation/(powerVariation + SMALL));
-
-    scalar deltaTNeutroFact = min(min(maxDeltaTNeutroFact, 1.0 + 0.1*maxDeltaTNeutroFact), 1.2);
-
-    return min(deltaTNeutroFact*mesh_.time().deltaTValue(), newDeltaT);
-}
 
 // ************************************************************************* //

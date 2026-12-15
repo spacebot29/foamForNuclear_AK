@@ -1,0 +1,50 @@
+description: |-
+  Discrete-ordinates quadrature of the SN solver. It reads the directions
+  $\Omega_d$ and weights $w_d$ of the first octant from
+  ``constant/<region>/quadratureSet``, mirrors them into the eight octants
+  and computes the Legendre matrices of the scattering kernel. At
+  construction it
+  prints a consistency report of the directions and a table of the
+  integrals of each Legendre matrix over the directions with their
+  theoretical values, then one line ``SN directions: ...`` with the
+  octants solved, or why the octants were not folded.
+
+  Internal class, not selected by the user. The entries of
+  ``quadratureSet`` (``discreteDirectionsOct``, ``directionUxOct``,
+  ``directionUyOct``, ``directionUzOct``, ``directionWeightsOct``) and
+  ``legendreMoments`` are listed on the page of
+  :ref:`SNNeutronics <SNNeutronics>`; the file is described in
+  :ref:`userguide_neutronics_quadratureSet`.
+
+formulation: |-
+  The directions are normalised to unit vectors and the weights to
+  $\sum_d w_d = 1$ (instead of $4 \pi$). For each Legendre order $l$ from
+  0 to ``legendreMoments`` the matrix
+
+  $$P_{l,ij} = P_l(\Omega_i \cdot \Omega_j)$$
+
+  holds the Legendre polynomial of order $l$ of the cosine between the
+  directions $i$ and $j$. The polynomials are implemented up to order 7:
+  ``legendreMoments`` above 7 stops the run with an error.
+
+  On a mesh with empty directions (``empty`` patches: 2-D or 1-D), a
+  direction and its mirror about them have the same angular flux when the
+  faces that carry a flux have no area component along them. If every
+  internal and non-``empty`` boundary face has an area component below
+  $10^{-10} |\mathbf{S}_f|$ along the empty directions, only the octants
+  with positive components along them are solved (4 in 2-D, 2 in 1-D).
+  With $E$ empty directions the weight of a kept direction $j$ becomes
+  $2^E w_j$ and the Legendre matrices are averaged over the images
+  $\Omega_{j^*}$ of direction $j$ under the mirrors ($j$ included):
+
+  $$P_{l,ij} = 2^{-E} \sum_{j^*} P_l(\Omega_i \cdot \Omega_{j^*})$$
+
+  In 2-D the scattering kernel of
+  :ref:`SNScatteringSource <SNScatteringSource>` then has the weight
+  $w_j [P_l(\Omega_i \cdot \Omega_j) + P_l(\Omega_i \cdot \Omega_{j^*})]$,
+  and the sums over the solved directions (scalar flux, scattering
+  sources) equal those over the eight octants. The kept
+  directions keep their index in the eight octants in the field names. A
+  ``wedge`` mesh is not folded.
+
+options: []

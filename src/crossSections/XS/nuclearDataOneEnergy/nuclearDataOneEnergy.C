@@ -39,6 +39,8 @@ License
 
 
 #include "nuclearDataOneEnergy.H"
+#include "SquareMatrix.H"
+#include "radialBasisFunctionInterpolation.H"
 
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
@@ -108,20 +110,37 @@ void Foam::nuclearDataOneEnergy::build()
             }
         }
 
-        // Compute radial basis function weights
-        weights_ = Foam::radialBasisFunctionInterpolation::solvePolyharmonicSpline
-        (
-            pointList_, data_, invRBFmatrix_, polyharmonicSplineMode_
-        );
+        // Compute radial basis function weights; the inverse of the RBF
+        // matrix is needed for them only
+        SquareMatrix<scalar> invRBFmatrix;
+        weights_ =
+            Foam::radialBasisFunctionInterpolation::solvePolyharmonicSpline
+            (
+                pointList_, data_, invRBFmatrix, polyharmonicSplineMode_
+            );
     }
 }
 
-scalar Foam::nuclearDataOneEnergy::getRef() const
+Foam::scalar Foam::nuclearDataOneEnergy::getRef() const
 {
     return(data_.first());
 }
 
-scalar Foam::nuclearDataOneEnergy::get
+
+bool Foam::nuclearDataOneEnergy::nonZero() const
+{
+    for (const scalar value : data_)
+    {
+        if (value != 0)
+        {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+Foam::scalar Foam::nuclearDataOneEnergy::get
 (
     const List<scalar>& parameters,
     const bool isParametrize
@@ -148,9 +167,94 @@ scalar Foam::nuclearDataOneEnergy::get
 }
 
 
+void Foam::nuclearDataOneEnergy::kernelValues
+(
+    const List<scalar>& parameters,
+    scalarList& reducedValues,
+    scalarList& kernel,
+    boolList& apart
+) const
+{
+    reducedValues.resize(reducedParamIdx_.size());
+    forAll(reducedParamIdx_, paramI)
+    {
+        reducedValues[paramI] = parameters[reducedParamIdx_[paramI]];
+    }
+
+    if (reducedParamIdx_.empty())
+    {
+        kernel.clear();
+        apart.clear();
+        return;
+    }
+
+    // Distances and kernel as in polyharmonicSpline(), which skips the data
+    // points at distance 0
+    kernel.resize(pointList_.first().size());
+    apart.resize(pointList_.first().size());
+
+    forAll(kernel, dataI)
+    {
+        scalar rSquare(0.0);
+        forAll(reducedValues, paramI)
+        {
+            rSquare += sqr(reducedValues[paramI] - pointList_[paramI][dataI]);
+        }
+
+        apart[dataI] = (rSquare > 0);
+        kernel[dataI] =
+            apart[dataI]
+          ? Foam::radialBasisFunctionInterpolation::polyharmonicSplineFunction
+            (
+                rSquare,
+                polyharmonicSplineMode_
+            )
+          : 0;
+    }
+}
+
+
+Foam::scalar Foam::nuclearDataOneEnergy::get
+(
+    const scalarList& reducedValues,
+    const scalarList& kernel,
+    const boolList& apart,
+    const bool isParametrize
+) const
+{
+    if (reducedParamIdx_.size() == 0 || !isParametrize)
+    {
+        return(data_.first());
+    }
+
+    // Polynomial part, then the kernel terms, in the order of
+    // polyharmonicSpline()
+    const label nx(pointList_.first().size());
+
+    scalar res(weights_[nx]);
+    forAll(reducedValues, paramI)
+    {
+        res += weights_[nx+paramI+1] * reducedValues[paramI];
+    }
+
+    forAll(kernel, dataI)
+    {
+        if (apart[dataI])
+        {
+            res += weights_[dataI] * kernel[dataI];
+        }
+    }
+
+    return res;
+}
+
+
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
-bool Foam::nuclearDataOneEnergy::isAllSameValues(const scalarList list) const
+bool Foam::nuclearDataOneEnergy::isAllSameValues
+(
+    const scalarList& list
+) const
 {
     const scalar first(list.first());
     forAll(list, idxI)

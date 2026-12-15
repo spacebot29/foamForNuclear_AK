@@ -1,95 +1,185 @@
-description: |
-  Subclass for diffusion neutronics.
-  Reference publications [@FIORINA201524] [@FIORINA201515226] [@FIORINA2016212].
+type_name: diffusionNeutronics
 
-  The module solves the multi-group diffusion equations:
+description: |-
+  Multigroup neutron diffusion solver with discontinuity factors, in
+  eigenvalue or transient mode, with liquid fuel and an external source.
 
-  $$
-  \begin{align}
-      \frac{1}{v_g} \frac{\partial \phi_g}{\partial t} = &
-          \nabla D_g \nabla \phi_g
-          + \frac{\chi_{p,g}}{k_{eff}} (1-\beta_{tot}) \nu \Sigma_{f,g} \phi_g \\
-          & - \Sigma_{r,g} \phi_g
-          + \frac{\chi_{p,g}}{k_{eff}} (1-\beta_{tot}) S_{n,g} \\
-          & + \chi_{d,g} S_d
-          + S_{s,g}
-          + S_g
-          \quad \forall g \in [1; G]
-  \end{align}
-  $$
+  Region solver selected as ``diffusionNeutronics`` in ``regionSolvers`` of
+  ``system/regionsDict``. It runs the solve sequence of
+  :ref:`spatialNeutronics <spatialNeutronics>` (its options and those of
+  :ref:`neutronics <neutronics>` are listed below as inherited options)
+  with the group equations of the formulation below, and is the only
+  spatial solver with an external source. The solver and its verification
+  are described in :ref:`Fiorina et al., 2016 <FIORINA2016212>`; the user
+  guide is :ref:`usersguide_modules_neutronics`. Tutorials:
+  ``guidedCases/1_reactorSlab_1D_1Gr_neutronicDiffusion``,
+  ``reactorCases/3D_SmallESFR``, ``reactorCases/2D_MSFR`` (liquid fuel),
+  ``featureCases/2D_externalSourceDiffusion`` (external source).
 
-  $$
-      \frac{\partial C_k}{\partial t} + \nabla \cdot (\mathbf{u} C_k) =
-          \frac{\beta_k}{k_{eff}} \sum_h \nu \Sigma_{f,h} \phi_h
-          - \lambda_k C_k
-          \quad \forall k \in [1; N]
-  $$
-
-  with the explicit source term:
-
-  $$
-  \begin{align}
-      S_{n,g} & = \sum_{h \neq g} \nu \Sigma_{f,h} \phi_h \\
-      S_d     & = \sum_k \lambda_k C_k \\
-      S_{s,g} & = \sum_{h \neq g} \Sigma_{h \rightarrow g} \phi_h
-  \end{align}
-  $$
+  Fields of the region, besides those of
+  :ref:`spatialNeutronics <spatialNeutronics>` and
+  :ref:`neutronics <neutronics>`:
 
   \table
-    Parameter        | Description
-    $\phi_g$         | Neutron flux for the gth energy group
-    $C_k$            | Concentration of the kth delayed neutron precursor group
-    $D_g$            | Neutron diffusion coefficient for the gth energy group
-    $\chi_{p,g}$     | Prompt neutron yield for the gth energy group
-    $\chi_{d,g}$     | Delayed neutron yield for the ith energy group
-    $k_{eff}$        | Effective multiplication factor
-    $\beta_{tot}$    | Total delayed neutron fraction
-    $\beta_k$        | Delayed neutron fraction for the kth delayed neutron precursor group
-    $\nu$            | Average number of neutrons per fission
-    $\Sigma_{f,g}$   | Fission cross section for the gth energy group
-    $\Sigma_{r,g}$   | Removal (disappearance) cross section for the gth energy group
-    $\Sigma_{h \rightarrow g}$ | Group-transfer cross section from the hth to the gth energy group
-    $S_{n,g}$        | Fission neutron source from neutron energy groups others than the gth
-    $S_d$            | Delayed neutron source
-    $S_{s,g}$        | Scattering neutron source from neutron energy groups others than the gth
-    $S_g$            | External neutron source for the gth energy group
-    $\mathbf{u}$     | Fuel velocity
-    $v_g$            | Average neutron velocity for the gth energy group
-    $\lambda_k$      | Decay constant for the kth delayed neutron precursor group
+      Field | Unit | Read at start | Written | Content
+      ``defaultExternalSourceFlux`` | 1/(m3 s) | if present (default 0) | yes | initial value of the external source of every group
+      ``externalSourceFlux<g>`` | 1/(m3 s) | if present, else ``defaultExternalSourceFlux`` | with ``externalSourceNeutronics`` | external source of group g
   \endtable
 
-options:
-  - key: eigenvalueNeutronics
-    type: boolean
-    required: true
-    default:
-    description: Solve the diffusion equations in eigenvalue mode.
-  - key: externalSourceNeutronics
-    type: boolean
-    required: false
-    default: false
-    description: Solve the diffusion equations in external source mode.
+  Boundary conditions of ``defaultFlux`` (and of ``flux<g>`` and
+  ``fluxStar<g>`` read from their files): any condition of a scalar field,
+  usually ``zeroGradient`` (symmetry), ``fixedValue`` 0 or ``albedoSP3``
+  (vacuum or albedo; options below and
+  :ref:`albedoSP3 <albedoSP3FvPatchField>`).
 
-  - key: energyGroups
-    type: label
-    required: true
-    default:
-    description: <description>
-  - key: precGroups
-    type: label
-    required: true
-    default:
-    description: <description>
+formulation: |-
+  For each energy group g the solver solves for $\phi^*_g$ =
+  ``fluxStar<g>``, the flux $\phi_g$ = ``flux<g>`` times the discontinuity
+  factor $f_g$ (``discFactor``):
+
+  $$
+  \frac{\partial}{\partial t}\left(\frac{\phi^*_g}{v_g f_g}\right)
+  - \nabla \cdot \left(\frac{D_g}{f_g} \nabla \phi^*_g\right)
+  + \frac{\Sigma_{r,g}}{f_g} \phi^*_g
+  = \frac{(1 - \beta)\,\chi_{p,g}}{k_{eff}} F + \chi_{d,g} S_d
+  + \sum_{h \ne g} \Sigma_{h \to g} \phi_h + m(t)\, s_g
+  $$
+
+  with $\phi_g = \phi^*_g / f_g$, $F = \sum_h \nu\Sigma_{f,h} \phi_h$,
+  $S_d = \sum_k \lambda_k C_k$ (precursor equations on the
+  :ref:`spatialNeutronics <spatialNeutronics>` page),
+  $\beta = \sum_k \beta_k$, and from *nuclearData* the inverse velocity
+  $1/v_g$ (``IV``), $D_g$ (``D``), the removal cross section
+  $\Sigma_{r,g}$ (``sigmaRemoval``), $\nu\Sigma_{f,g}$ (``nuSigmaEff``),
+  the prompt and delayed spectra $\chi_{p,g}$, $\chi_{d,g}$
+  (``chiPrompt``, ``chiDelayed``) and the transfer cross sections
+  $\Sigma_{h \to g}$ (``scatteringMatrixP0``, row h, column g). The
+  external source is $s_g$ = ``externalSourceFlux<g>`` times
+  $m(t)$, the value of ``externalSourceModulationTimeProfile`` (1 without
+  it), evaluated once per call; it is present only with
+  ``externalSourceNeutronics true``.
+
+  Eigenvalue mode: no time derivative and no external source; $F$ is that
+  of the fluxes at the start of the call, normalised to the target power,
+  and keff follows from the power after the call (see
+  :ref:`spatialNeutronics <spatialNeutronics>`).
+
+  Transient mode: the fission of group g itself is implicit; the fission
+  source of the other groups is updated after the solve of each group, the
+  scattering source before it, and the delayed source after the precursor
+  solve of each iteration. ``integralPredictor`` and
+  ``implicitPredictor`` act once per call, before the iterations;
+  ``aitkenAcceleration`` at the start of each iteration (it needs three
+  iterations of the call, so it has no effect in eigenvalue mode).
+
+options:
+  - key: integralPredictor
+    dictionary: fvSolution
+    location: neutronTransport
+    type: bool
+    required: false
+    default: "false"
+    description: |-
+      Transient mode: before the iterations, scale the fluxes so that their
+      integral over the region is that given by an integral neutron balance
+      (time, leakage, removal, fission, delayed and scattering terms of the
+      previous fluxes).
+  - key: implicitPredictor
+    dictionary: fvSolution
+    location: neutronTransport
+    type: bool
+    required: false
+    default: "false"
+    description: |-
+      Transient mode: before the iterations, solve in each cell the coupled
+      balance of the groups, with the leakage of the previous fluxes, for
+      the starting fluxes of the iterations.
+  - key: aitkenAcceleration
+    dictionary: fvSolution
+    location: neutronTransport
+    type: bool
+    required: false
+    default: "false"
+    description: |-
+      Aitken extrapolation of the integrals of ``fluxStar<g>`` over three
+      successive iterations of a call; each group flux is scaled to its
+      extrapolated integral. Not applied when, for a group, the ratio of
+      the last two changes of the integral is above 0.975. It acts only in
+      calls that need more than three iterations with a steady decrease of
+      the residual; diffusion calls usually converge in 2 to 4 iterations,
+      where it has no effect (it is useful with SP3).
+  - key: gamma
+    dictionary: defaultFlux
+    location: boundaryField/<patch>
+    type: scalar
+    required: false
+    default: "0.5"
+    description: |-
+      ``albedoSP3`` patch: :math:`\gamma = (1 - a)/(2 (1 + a))` for the
+      albedo :math:`a`; 0.5 is the vacuum (Marshak) condition. The
+      condition imposes :math:`-D \, \partial\phi/\partial n = \gamma \phi`
+      at the face (:ref:`albedoSP3 <albedoSP3FvPatchField>`).
+  - key: forSecondMoment
+    dictionary: defaultFlux
+    location: boundaryField/<patch>
+    type: bool
+    required: false
+    default: "false"
+    description: |-
+      ``albedoSP3`` patch: ``true`` only on the second moments of SP3; keep
+      ``false`` in diffusion.
+  - key: diffCoeffName
+    dictionary: defaultFlux
+    location: boundaryField/<patch>
+    type: word
+    required: false
+    default: "Dalbedo"
+    description: |-
+      ``albedoSP3`` patch: field of the diffusion coefficient, set by the
+      solver to :math:`D_g` before each group solve. Do not change.
+  - key: fluxStarAlbedo
+    dictionary: defaultFlux
+    location: boundaryField/<patch>
+    type: word
+    required: false
+    default: "fluxStarAlbedo"
+    description: |-
+      ``albedoSP3`` patch: field of the other SP3 moment, 0 in diffusion. Do
+      not change.
 
 usage:
-  - comment: |
-      In the ``constant/neutronicsProperties`` file, for keff calculation in a
-      critical reactor
-    snippet: |
-      eigenvalueNeutronics        true;
-
-  - comment: |
-      For a subcritical reactor driven by an external neutron source
-    snippet: |
+  - title: Eigenvalue calculation
+    comment: |-
+      ``constant/<region>/neutronicsProperties``:
+    snippet: |-
+      eigenvalueNeutronics    true;
+      liquidFuel              false;
+      adjustDiscFactors       false;
+      axialOrientation        (0 0 1);
+      polyharmonicSplineMode  1;
+  - title: Vacuum boundary
+    comment: |-
+      ``0/<region>/defaultFlux``:
+    snippet: |-
+      boundaryField
+      {
+          outerBoundary
+          {
+              type            albedoSP3;
+              gamma           0.5;
+              value           uniform 0;
+          }
+      }
+  - title: External source
+    comment: |-
+      Tutorial ``featureCases/2D_externalSourceDiffusion``: in
+      ``constant/neutroRegion/neutronicsProperties``
+    snippet: |-
       eigenvalueNeutronics        false;
       externalSourceNeutronics    true;
+  - comment: |-
+      and in ``0/neutroRegion/defaultExternalSourceFlux`` the source of
+      every group (or one file ``externalSourceFlux<g>`` per group):
+    snippet: |-
+      dimensions      [ 0 -3 -1 0 0 0 0 ];
+      internalField   uniform 1e3;

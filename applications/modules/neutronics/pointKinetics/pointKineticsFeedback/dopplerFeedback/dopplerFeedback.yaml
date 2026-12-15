@@ -1,0 +1,49 @@
+description: |-
+  Doppler reactivity term of point kinetics, from the average fuel
+  temperature and its reference (see
+  :ref:`fieldAverageFeedback <fieldAverageFeedback>`), selected by
+  ``type dopplerFeedback;`` in a term of the block ``reactivityFeedback``
+  of ``nuclearData``. With a non-zero coefficient the reference
+  temperature must be positive, for both laws: 0 K (for example the
+  average of a field that no mapping fills before the first solve) stops
+  the run with an error naming the ``reactorState`` entry. The log prints
+  the term on the line ``-> Doppler (fast)`` for both laws when the term is
+  called ``Doppler``. Example:
+
+  .. code-block:: cpp
+
+     Doppler
+     {
+         type            dopplerFeedback;
+         field           TFuel;
+         zones           ( fuel );
+         coefficient     5e-3;
+         law             log;
+     }
+
+  The flat keyword of earlier versions is ``feedbackCoeffDoppler``, with
+  the law set by ``fastNeutrons`` of ``neutronicsProperties`` (``true``:
+  ``log``) and the average of ``TFuel`` over ``fuelFeedbackZones``; that
+  term has the reference ``TFuelRef``, which it shares with the fuel
+  temperature term.
+
+  Its entries (``field``, ``zones``, ``referenceKey``, ``coefficient``,
+  ``law``) are listed on the page of
+  :ref:`pointKinetics <pointKineticNeutronics>`.
+
+formulation: |-
+  For a fast spectrum (``law log``):
+
+  $$\rho_D = -\alpha_D \ln\left(\frac{\bar{T}}{\bar{T}_{ref}}\right)$$
+
+  with both temperatures limited to at least ``SMALL`` (a positive
+  $\alpha_D$ gives negative feedback); for a thermal spectrum
+  (``law sqrt``):
+
+  $$\rho_D = \alpha_D \left(\sqrt{\bar{T}} - \sqrt{\bar{T}_{ref}}\right)$$
+
+  with $\alpha_D$ in 1/sqrt(K), negative for negative feedback. $\bar{T}$
+  is the flux-squared average of the field, $\bar{T}_{ref}$ its reference
+  and $\alpha_D$ = ``coefficient``.
+
+options: []

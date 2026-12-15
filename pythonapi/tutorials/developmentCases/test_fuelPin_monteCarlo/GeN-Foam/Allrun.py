@@ -206,7 +206,7 @@ if __name__ == "__main__":
     print(f"keff = {model.keff()}")
 
     model.plot_residuals(
-        parameters=['fluxStar0', 'fluxStar1', 'angularFlux_1_0'],
+        parameters=['fluxStar0', 'fluxStar1', 'angularFlux_1_d0'],
         title='Neutronics'
     )
 

@@ -1,4 +1,3 @@
-
 bool aitkenYesNo = true;
 
 if (aitkenIterCounter_ == 0) // only happening at first timeStep
@@ -25,26 +24,14 @@ else if (aitkenIterCounter_ == 2)
         aitkenYesNo = false;
     }
 
-
     if (aitkenYesNo)
     {
         Info<< "Intra-step eigenvalue Aitken acceleration no: " << aitkenIterNo_
             << "... " << endl;
 
-        //keff2_=keff_;
-        /*
-        scalar aitkenScaling =
-        (
-            (
-                keff0_
-                - (keff1_-keff0_)
-                * (keff1_-keff0_)
-                / (keff2_-2*keff1_+keff0_)
-            )/keff2_
-        );
-        keff_ *= aitkenScaling ;
-        */
-        keff_ = keff0_ - pow(keff1_ - keff0_, 2.0) / (keff2_ - 2.0*keff1_ + keff0_);
+        keff_ =
+            keff0_
+          - pow(keff1_ - keff0_, 2.0) / (keff2_ - 2.0*keff1_ + keff0_);
 
         keff0_ = keff_;
 
@@ -55,7 +42,7 @@ else if (aitkenIterCounter_ == 2)
     }
     else
     {
-        Info << "Aitken not performed because of diverging series" << endl;
+        Info<< "Aitken not performed because of diverging series" << endl;
 
         keff0_ = keff1_;
         keff1_ = keff2_;

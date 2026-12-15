@@ -1,0 +1,38 @@
+description: |-
+  Reactivity term of point kinetics linear in the change of the average of
+  a field from its reference (see
+  :ref:`fieldAverageFeedback <fieldAverageFeedback>`), selected by
+  ``type linearFieldFeedback;`` in a term of the block
+  ``reactivityFeedback`` of ``nuclearData``. Example, a coolant
+  temperature term averaged over two zones:
+
+  .. code-block:: cpp
+
+     TCool
+     {
+         type            linearFieldFeedback;
+         field           TCool;
+         zones           ( core reflector );
+         coefficient     -2e-6;      // 1/K
+     }
+
+  The flat keywords of earlier versions give six such terms:
+  ``feedbackCoeffTFuel`` and ``feedbackCoeffTClad`` (fuel and cladding
+  temperatures over ``fuelFeedbackZones``), ``feedbackCoeffTCool`` and
+  ``feedbackCoeffRhoCool`` (coolant temperature and density over
+  ``coolFeedbackZones``), ``feedbackCoeffTStruct`` (structure temperature
+  over ``structFeedbackZones``) and ``feedbackCoeffTStructMech``
+  (structure temperature of the thermal-mechanics mesh over
+  ``structMechFeedbackZones``).
+
+  Its entries (``field``, ``zones``, ``referenceKey``, ``coefficient``)
+  are listed on the page of :ref:`pointKinetics <pointKineticNeutronics>`.
+
+formulation: |-
+  $$\rho = \alpha \left(\bar{x} - \bar{x}_{ref}\right)$$
+
+  with the flux-squared average $\bar{x}$ of the field, its reference
+  $\bar{x}_{ref}$ and the coefficient $\alpha$ = ``coefficient`` in
+  1/(unit of the field).
+
+options: []

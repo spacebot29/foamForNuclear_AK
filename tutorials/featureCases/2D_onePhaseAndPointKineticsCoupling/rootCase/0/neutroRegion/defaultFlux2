@@ -29,7 +29,7 @@ boundaryField
 
     frontAndBack
     {
-        type            emtpy;
+        type            empty;
     }
 }
 

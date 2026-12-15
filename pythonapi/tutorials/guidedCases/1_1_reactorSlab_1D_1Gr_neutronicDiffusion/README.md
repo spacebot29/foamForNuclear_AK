@@ -106,7 +106,7 @@ The script should output the shape of the flux and compare it to the analytic fo
 
 - How the $k_\text{eff}$ is affected when increasing/decreasing the fuel length?
 - How the $k_\text{eff}$ is affected when increasing/decreasing `nuSigmaEff`, `sigmaRemoval` or `D` in [`constant/neutroRegion/nuclearData`](./constant/neutroRegion/nuclearData)
-- Does the normalization power `pTarget` in [`0.orig/uniform/reactorState`](./0.orig/uniform/reactorState) affects the $k_\text{eff}$?
+- Does the normalization power `power` in [`0.orig/uniform/reactorState`](./0.orig/uniform/reactorState) affect the $k_\text{eff}$?
 - Should the neutron flux vanishes at the top and bottom boundaries?
     - To check this, it is possible to change the neutron flux boundary conditions from `fixedValue` to an albedo boundary condition `albedoSP3`. You can uncomment the albedo boundary condition and comment the `fixedValue` boundary condition in [`0.orig/neutroRegion/defaultFlux`](./0.orig/neutroRegion/defaultFlux).
     - Then clean and run the simulation.

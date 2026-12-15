@@ -251,9 +251,9 @@ their names:
       - alpha+phaseName e.g. alpha.liquid (twoPhase) alpha (onePhase)
       - alpha ***
       - N/A
-    * - Thermal turbulent diffusivity
-      - alphat (if exists)
-      - alphat
+    * - Turbulent kinematic viscosity
+      - nut (turbulent models only)
+      - nut
       - N/A
 
 

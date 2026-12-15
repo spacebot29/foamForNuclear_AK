@@ -15,23 +15,21 @@ FoamFile
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-// This is the model used to solve neutronics. It can be:
-// - diffusionNeutronics
-// - SP3Neutronics
-// - SNNeutronics
-// - pointKinetics
-// - adjointDiffusion
+// The neutronics solver is selected in system/regionsDict:
+// diffusionNeutronics, SP3Neutronics, SNNeutronics,
+// adjointDiffusionNeutronics or pointKinetics.
 //
-// adjointDiffusion has been developed only as an eigenvalue solver.
+// adjointDiffusionNeutronics solves eigenvalue problems only.
 // The others can be used for transient calculations. However, the
 // SN transient solver has not been tested. In addition, it is
-// currently not accelrated, thus extremely slow (it can require
-// hundreds of iterations per time step).
+// not accelerated, thus slow (it can require hundreds of iterations
+// per time step).
 
 eigenvalueNeutronics    true; // transient calculation if set to false
 
-// If true interpolates cross section with logarithmic temp for fuel
-// (otherwise, square root)
+// Doppler law of point kinetics with the flat keyword feedbackCoeffDoppler:
+// true logarithmic (fast spectrum), false square root. The spatial solvers
+// do not read it (cross-section laws are set by xsVariables in nuclearData)
 fastNeutrons            true;
 
 // Highly specialized flag. Please refer to Fiorina et al., Annals of Nuclear
@@ -49,7 +47,6 @@ axialOrientation    (0 0 1);
 // - 1: phi(r) = |r|  -> linear interpolation
 // - 2: phi(r) = r^2 ln(r)
 // - 3: phi(r) = |r^3|
-// - 4: phi(r) = r^4 ln(r)
 polyharmonicSplineMode  1;
 
 

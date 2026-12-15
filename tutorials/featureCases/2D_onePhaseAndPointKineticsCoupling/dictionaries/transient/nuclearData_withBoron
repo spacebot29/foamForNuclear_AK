@@ -37,59 +37,113 @@ lambda
     9.51817
 );
 
-feedbackCoeffDoppler        0;
-
-feedbackCoeffTFuel          -3e-06;
-
-feedbackCoeffTClad          0;
-
-feedbackCoeffTCool          0;
-
-feedbackCoeffRhoCool        0;
-
-feedbackCoeffTStruct        0;
-
-feedbackCoeffTStructMech    0;
-
-absoluteDrivelineExpansionCoeff 8e-05;
-
-controlRodReactivityMap
-(
-    (  0.1 -0.01 )
-    (  0.0  0.0  )
-    ( -0.1  0.01 )
-);
-
-//- Evolution of the external reactivity
-externalReactivityTimeProfile
+//- Reactivity terms of point kinetics, summed in this order (see the
+//  point-kinetics page of the user guide)
+reactivityFeedback
 {
-    type        table;
-    table       table
-    (
-        (   0   0.0005767131    ) //- i.e. 57.67131 pcm, == 0.2*Beta
-    );
-}
+    //- Evolution of the external reactivity
+    externalReactivity
+    {
+        type                    timeProfileReactivity;
+        timeProfile
+        {
+            type        table;
+            table       table
+            (
+                (   0   0.0005767131    ) //- i.e. 57.67131 pcm, == 0.2*Beta
+            );
+        }
+    }
 
-//- Evolution of decay power in time
-boronReactivityTimeProfile
-{
-    type        table;
-    table       table
-    (
-        (   100   0   )
-        (   101   1e-5   )
-        (   102   2e-5   )
-        (   103   3e-5   )
-        (   104   4e-5   )
-        (   105   5e-5   )
-        (   106   6e-5   )
-        (   107   7e-5   )
-        (   108   8e-5   )
-        (   109   9e-5   )
-        (   110   1e-4   )
-        (   200   1e-4   )
-    );
-}
+    Doppler
+    {
+        type                    dopplerFeedback;
+        field                   TFuel;
+        coefficient             0;
+        law                     log;
+        referenceKey            TFuelRef;  // shared with TFuel
+    }
 
+    TFuel
+    {
+        type                    linearFieldFeedback;
+        field                   TFuel;
+        coefficient             -3e-06;  // 1/K
+    }
+
+    TClad
+    {
+        type                    linearFieldFeedback;
+        field                   TClad;
+        coefficient             0;  // 1/K
+    }
+
+    TCool
+    {
+        type                    linearFieldFeedback;
+        field                   TCool;
+        coefficient             0;  // 1/K
+    }
+
+    rhoCool
+    {
+        type                    linearFieldFeedback;
+        field                   rhoCool;
+        coefficient             0;  // m3/kg
+    }
+
+    TStruct
+    {
+        type                    linearFieldFeedback;
+        field                   TStruct;
+        coefficient             0;  // 1/K
+    }
+
+    TStructMech
+    {
+        type                    linearFieldFeedback;
+        field                   TStructMech;
+        coefficient             0;  // 1/K
+    }
+
+    driveline
+    {
+        type                    drivelineFeedback;
+        field                   TStruct;
+        expansionCoefficient    8e-05;  // m/K
+        reactivityMap
+        (
+            (  0.1 -0.01 )
+            (  0.0  0.0  )
+            ( -0.1  0.01 )
+        );
+        referenceKey            TDrivelineRef;  // key of earlier versions
+    }
+
+    //- Evolution of the boron reactivity
+    boronReactivity
+    {
+        type                    timeProfileReactivity;
+        timeProfile
+        {
+            type        table;
+            table       table
+            (
+                (   100   0   )
+                (   101   1e-5   )
+                (   102   2e-5   )
+                (   103   3e-5   )
+                (   104   4e-5   )
+                (   105   5e-5   )
+                (   106   6e-5   )
+                (   107   7e-5   )
+                (   108   8e-5   )
+                (   109   9e-5   )
+                (   110   1e-4   )
+                (   200   1e-4   )
+            );
+        }
+    }
+}
 
 // ************************************************************************* //

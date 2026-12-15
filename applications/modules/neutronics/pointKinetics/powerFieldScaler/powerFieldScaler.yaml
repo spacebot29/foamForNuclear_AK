@@ -1,0 +1,38 @@
+description: |-
+  Fields that the ``pointKinetics`` solver rescales with the computed
+  powers. Point kinetics computes powers, not their spatial distribution,
+  so it rescales the group fluxes ``flux<g>`` and ``oneGroupFlux``, the
+  power densities ``powerDensity`` and ``secondaryPowerDensity``, with
+  solid fuel the precursor fields ``prec<k>`` read at the start, and the
+  power fields of other regions listed in the ``updatePowerFields``
+  dictionary of ``nuclearData`` (one entry per region,
+  ``<region> <field>;`` or ``<region> (<field> <field> ...);``).
+
+  The power densities and the fields of ``updatePowerFields``, which other
+  regions read, are rescaled after each solve. ``flux<g>``,
+  ``oneGroupFlux`` and ``prec<k>`` are output only: the ratios of the
+  solves are multiplied into one factor per field, applied in the time
+  steps that are written, so that the written files carry the powers of
+  ``reactorState``. Between write times these fields keep the amplitude of
+  the last write time or of the start.
+
+  Internal class, not selected by the user. Its keyword
+  ``updatePowerFields`` is listed on the page of
+  :ref:`pointKinetics <pointKineticNeutronics>`.
+
+formulation: |-
+  The scale factor of a solve is $P_f/P_f^*$ for ``flux<g>`` and
+  ``oneGroupFlux``, the ratio of the new fission power to the one they
+  represent; $P/P^*$ for ``powerDensity``, ``secondaryPowerDensity`` and
+  the fields of ``updatePowerFields``, the ratio of the total powers; and
+  $C_k/C_k^*$ for ``prec<k>`` (solid fuel), the ratio of the precursor
+  powers of group $k$, when $C_k^* \neq 0$. Fields ``prec<k>`` with $k$ at
+  or beyond the number of entries of ``Beta`` are not rescaled; a warning
+  at start-up reports the difference between the two numbers.
+
+  The starred powers are those of the previous solve, of the same time
+  step or of the previous one: a time step solved several times by a
+  coupling loop (``picardLoop``, ``picardLoopNoFluid``, FMU iterations)
+  leaves the fields at the power of its last solve.
+
+options: []

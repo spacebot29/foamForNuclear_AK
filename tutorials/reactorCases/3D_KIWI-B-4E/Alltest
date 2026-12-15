@@ -10,7 +10,8 @@ cd ${0%/*} || exit 1    # Run from this directory
 
 nCores=8
 
-# Steady-state end times
+# Steady-state end times (steadyStateN: 320 fixed time steps of 0.625 ms, one
+# power iteration each)
 endTimeSSN=0.2
 endTimeSSFM=2
 endTimeSSTH=20
@@ -50,7 +51,8 @@ setSteadyStateN()
 
     foamDictionary $1/system/controlDict -entry endTime -set $endTimeSSN
     foamDictionary $1/system/controlDict -entry writeInterval -set 0.1
-    foamDictionary $1/system/controlDict -entry deltaT -set 1e-3
+    foamDictionary $1/system/controlDict -entry deltaT -set 6.25e-4
+    foamDictionary $1/system/controlDict -entry adjustTimeStep -set false
 
     cp dictionaries/steadyState/regionsDict_steadyStateN $1/system/regionsDict
     GeN-Foam -initializeMappedFields -case $1 > $1/log.GeN-Foam.initializeMappedFields
@@ -67,6 +69,8 @@ setSteadyStateFM()
     foamDictionary $1/system/controlDict -entry endTime -set $endTimeSSFM
     foamDictionary $1/system/controlDict -entry writeInterval -set 0.2
     foamDictionary $1/system/controlDict -entry deltaT -set 1e-5
+    # adjustable time steps again (steadyStateN, copied here, runs fixed steps)
+    foamDictionary $1/system/controlDict -entry adjustTimeStep -set true
     foamDictionary $1/system/fluidRegion/fvSolution -entry PIMPLE.solveEnergy -set false
     cp dictionaries/steadyState/regionsDict_steadyStateFM $1/system/regionsDict
     for i in `seq 0 $(($nCores-1))`
@@ -324,11 +328,14 @@ echo "  -> $error2 % maximum relative error for (Tout)" | tee -a $resFile
 echo | tee -a $resFile
 echo   "|                         | Simulated | Expected  | Error [%] |" | tee -a $resFile
 echo   "|:------------------------|:---------:|:---------:|:---------:|" | tee -a $resFile
-testAndPrintLine "keff"                    $keff              1.0940776 $errorKeff 5
+# keff and outlet temperature updated for the albedoSP3 fixes (face values,
+# second-moment Dalbedo, face-consistent Robin condition); before: 1.0940776
+# and 1762.667 K
+testAndPrintLine "keff"                    $keff              1.0958907 $errorKeff 5
 testAndPrintLine "Total power neutro [MW]" $scaledPowerNeutro 905       $error1 5
 testAndPrintLine "Total power fluid  [MW]" $scaledPowerFluid  905       $error1 5
 # testAndPrintLine "Total mass flow  [kg/s]" $massFlowrate      31.0      $error2 2
-testAndPrintLine "Outlet temperature  [K]" $Tout              1762.667  $error2 2
+testAndPrintLine "Outlet temperature  [K]" $Tout              1765.772  $error2 2
 
 # --- Print summary of the table of test passed
 echo | tee -a $resFile

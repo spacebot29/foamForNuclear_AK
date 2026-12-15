@@ -17,7 +17,7 @@ FoamFile
 
 solvers
 {
-    "prec.*|precStar.*|adjoint_prec.*"
+    "prec.*|precStar.*|adjointPrec.*"
     {
         solver           PBiCG; // Stab;
         preconditioner   DILU;
@@ -31,7 +31,7 @@ solvers
         */
     }
 
-    "flux.*|adjoint_flux.*"
+    "flux.*|adjointFlux.*"
     {
         solver          PCG;
         preconditioner  DIC;
@@ -66,9 +66,9 @@ solvers
 
 neutronTransport
 {
-    integralPredictor           true; // integral neutron balance made at each time step to predict fluxes at next step (can be unstable)
-    implicitPredictor           false;
-    aitkenAcceleration          true;
+    // SN does not read integralPredictor, implicitPredictor and
+    // aitkenAcceleration. Its own entries: aitkenAccelerationEigenvalue
+    // (default false), innToOutTolerance (0.01), maxInnerIter (3)
     neutronIterationResidual    0.000001; // required accuracy for the coupling of different energy groups
     maxNeutronIterations        50; // up to 3-400 if no acceleration techniques
 }

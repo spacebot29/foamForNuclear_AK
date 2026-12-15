@@ -45,8 +45,9 @@ solvers
     }
     "CRDisp"
     {
-
-        solver          PBiCG;
+        // PBiCGStab: PBiCG diverged on this upwind advection equation (residual
+        // 1.8e19 after 1000 iterations) when the power changed slightly
+        solver          PBiCGStab;
         preconditioner  DILU;
         tolerance       1e-5;
         relTol          0.01;

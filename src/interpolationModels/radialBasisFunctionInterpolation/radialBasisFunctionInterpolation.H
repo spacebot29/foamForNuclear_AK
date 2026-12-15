@@ -89,7 +89,8 @@ scalar gaussianRadialBasisFunction
     const scalarList eps
 );
 
-//- Polyharmonic spline function
+//- Polyharmonic spline kernel of the squared distance rSquare: r, r^2 ln r,
+//  r^3, r^4 ln r for mode 1 to 4; another mode stops with an error
 scalar polyharmonicSplineFunction
 (
     const scalar rSquare,

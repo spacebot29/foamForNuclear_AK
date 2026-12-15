@@ -246,6 +246,12 @@ public:
             return thermalResidual_;
         }
 
+        //- No mesh motion from system/regionsDict: OFFBEAT moves the mesh of
+        //  its region itself in its updated-Lagrangian modes, so a
+        //  meshDeformation entry for the region is ignored (as fuelBehaviour)
+        virtual void deformMesh()
+        {}
+
 };
 
 

@@ -90,7 +90,8 @@ int main(int argc, char *argv[])
     argList::addBoolOption
     (
         "legacy",
-        "Run GeN-Foam in legacy mode (V.1)"
+        "Not supported: stops with an error (GeN-Foam V1 input); select the"
+        " solvers in system/regionsDict"
     );
 
     argList::addBoolOption
@@ -102,15 +103,21 @@ int main(int argc, char *argv[])
     #include "setRootCase.H"
     #include "createTime.H"
 
-    const bool legacy(args.found("legacy"));
     const bool mappingMode(args.found("initializeMappedFields"));
 
-    if (legacy)
+    // The conversion of GeN-Foam V1 input (controlDict switches such as
+    // solveNeutronics and solveFluidMechanics, model in
+    // neutronicsProperties) wrote constant/multiRegionCouplingDict and
+    // selected solvers that no longer exist; the regions and their coupling
+    // are read from system/regionsDict
+    if (args.found("legacy"))
     {
-        Info<< nl << "Running GeN-Foam in legacy mode (V.1)" << nl << endl;
-        #include "modifyDictLegacy.H"
-
-        Info<< nl << "Dictionaries modified" << nl << endl;
+        FatalErrorInFunction
+            << "The option -legacy (GeN-Foam V1 input) is not supported:"
+            << " select the solver of each region, the coupling loops and"
+            << " the mappings in system/regionsDict (regionSolvers, mappings;"
+            << " see the tutorials) and run GeN-Foam without -legacy"
+            << exit(FatalError);
     }
 
     // Create the region meshes and solvers

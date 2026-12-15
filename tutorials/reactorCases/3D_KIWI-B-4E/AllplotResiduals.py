@@ -149,7 +149,7 @@ class Residuals:
 
 # Residuals to plot
 ResidualsNeutronics = Residuals(
-    parameters=["fluxStar0", "fluxStar1", "fluxStar20", "fluxStar21", "angularFlux_0_0", "angularFlux_1_0", "neutroResidual"],
+    parameters=["fluxStar0", "fluxStar1", "fluxStar20", "fluxStar21", "angularFlux_0_d0", "angularFlux_1_d0", "neutroResidual"],
     regionName="Neutronics"
 )
 ResidualsFluid = Residuals(

@@ -156,12 +156,13 @@ if __name__ == "__main__":
         # Extract keff
         keff = getKeff(f"{timeStep}/uniform/reactorState")
 
-        print(f"\nAt t={timeStep}, keff = {keff}, expected keff = 1.0\n")
+        print(f"\nAt t={timeStep}, keff = {keff}, expected keff = 1.0000040\n")
 
 
     # Test only keff
     if (isTest):
-        expectedKeff = 1.0
+        # Analytical value nuSigmaEff/(sigmaRemoval + D (pi/L)^2), L = 1.5 m
+        expectedKeff = 1.0000040
         error = 1e-5
 
         keff = getKeff(f"{timeStep}/uniform/reactorState")

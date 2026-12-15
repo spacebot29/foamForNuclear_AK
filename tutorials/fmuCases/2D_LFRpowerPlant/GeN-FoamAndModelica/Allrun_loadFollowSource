@@ -54,7 +54,6 @@ then
 
     foamDictionary constant/neutroRegion/neutronicsProperties -entry eigenvalueNeutronics -set false
     foamDictionary constant/neutroRegion/neutronicsProperties -entry externalSourceNeutronics -set false
-    foamDictionary constant/neutroRegion/externalSource -entry isExternalSource -set true
     cp constant/regionsDict_transient constant/regionsDict
 
     cp ../rootCase/system/controlDict system/
@@ -107,7 +106,6 @@ sed -i "s/isLoadFollowSource = False/isLoadFollowSource = True/" secondaryCircui
 
 # Set simulation parameters
 cp constant/regionsDict_transient constant/regionsDict
-foamDictionary constant/neutroRegion/externalSource -entry isExternalSource -set true
 foamDictionary constant/neutroRegion/neutronicsProperties -entry eigenvalueNeutronics -set false
 foamDictionary constant/neutroRegion/neutronicsProperties -entry externalSourceNeutronics -set true
 foamDictionary system/controlDict -entry endTime -set $(($timeSteadyState + $timeTransient))

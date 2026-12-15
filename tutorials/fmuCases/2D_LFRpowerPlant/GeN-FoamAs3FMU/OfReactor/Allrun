@@ -11,8 +11,6 @@ fi
 
 runApplication dictModifier dictMod.json
 
-foamDictionary constant/neutroRegion/externalSource -entry isExternalSource -set false
-
 GeN-Foam > log.GeN-Foam
 
 #------------------------------------------------------------------------------

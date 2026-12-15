@@ -36,8 +36,8 @@ mappings
     {
         fluidRegion
         {
-            sourceFields    ( T thermo:rho T T.cladAvForNeutronics T.passiveStructure U mu alpha thermo:alpha );
-            targetFields    ( TCool rhoCool TFuel TClad TStructMech U mu alpha alphat );
+            sourceFields    ( T thermo:rho T T.cladAvForNeutronics T.passiveStructure U mu alpha );
+            targetFields    ( TCool rhoCool TFuel TClad TStructMech U mu alpha );
         }
     }
 }

@@ -30,7 +30,6 @@ setSteadyState()
 {
     runCloneCase $1 $2
     printf "Setting steady state...\n"
-    foamDictionary $2/constant/neutroRegion/neutronicsProperties -entry model -set diffusionNeutronics
     foamDictionary $2/constant/neutroRegion/neutronicsProperties -entry eigenvalueNeutronics -set true
     foamDictionary $2/system/controlDict -entry startTime -set 0
     foamDictionary $2/system/controlDict -entry endTime -set 100
@@ -45,7 +44,6 @@ setTransientNoDriveline()
 {
     runCloneCase $1 $2
     printf "Setting transient without driveline case...\n"
-    foamDictionary $2/constant/neutroRegion/neutronicsProperties -entry model -set pointKinetics
     foamDictionary $2/constant/neutroRegion/neutronicsProperties -entry eigenvalueNeutronics -set false
     foamDictionary $2/system/controlDict -entry startTime -set 100
     foamDictionary $2/system/controlDict -entry endTime -set 200

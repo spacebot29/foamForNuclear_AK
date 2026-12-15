@@ -1,17 +1,32 @@
 EXE_INC = \
     -I. \
-    -I./albedoSP3 \
-    -I./include \
+    -I./common/liquidFuelTransport \
+    -I./common/delayedNeutronPrecursors \
+    -I./common/groupFields \
+    -I./common/zoneMask \
+    -I./spatialNeutronics \
     -I./diffusion \
     -I./diffusion/include \
     -I./SP3 \
     -I./SP3/include \
     -I./SN \
+    -I./SN/SNQuadrature \
+    -I./SN/SNScatteringSource \
     -I./SN/include \
     -I./adjointDiffusion \
-    -I./adjointDiffusion/include \
     -I./pointKinetics \
-    -I./pointKinetics/include \
+    -I./pointKinetics/prkeIntegrator \
+    -I./pointKinetics/externalNeutronSource \
+    -I./pointKinetics/powerFieldScaler \
+    -I./pointKinetics/liquidFuelPointKinetics \
+    -I./pointKinetics/pointKineticsFeedback \
+    -I./pointKinetics/pointKineticsFeedback/reactivityFeedback \
+    -I./pointKinetics/pointKineticsFeedback/fieldAverageFeedback \
+    -I./pointKinetics/pointKineticsFeedback/dopplerFeedback \
+    -I./pointKinetics/pointKineticsFeedback/linearFieldFeedback \
+    -I./pointKinetics/pointKineticsFeedback/drivelineFeedback \
+    -I./pointKinetics/pointKineticsFeedback/GEMFeedback \
+    -I./pointKinetics/pointKineticsFeedback/timeProfileReactivity \
     -I./../../../src/multiRegion/lnInclude \
     -I./../../../src/crossSections/lnInclude \
     -I./../../../src/profiles/lnInclude \

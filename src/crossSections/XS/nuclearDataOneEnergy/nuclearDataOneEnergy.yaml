@@ -1,44 +1,60 @@
 description: |-
-  Object for a single nuclear quantity handling at a specific energy. The
-  interpolation scheme used is based on the polyharmonic spline radial basis
-  function (RBF). This class is able to interpolate any
-  number of perturbed states for any number of parameters. This class is mainly
-  used by the ``XS`` object.
+  Interpolation of one nuclear quantity between the cross-section states,
+  used by :ref:`XS <XS>`: one object per zone, energy group and quantity
+  (``D``, ``nuSigmaEff``, ``sigmaPow``, ``sigmaRemoval``, ``chiPrompt``,
+  ``chiDelayed``, and each pair of groups of each order of the scattering
+  matrices). It holds the value of the quantity in each state that gives
+  the zone and the values of the variables of ``xsVariables`` in that
+  state, after their law (``lin``, ``log`` or ``sqrt``), and interpolates
+  with a polyharmonic spline radial basis function (RBF) for any number of
+  states and variables. ``chiPrompt`` and ``chiDelayed`` keep the value of
+  the reference state.
+
+  Internal class, not selected by the user. Its keyword
+  ``polyharmonicSplineMode`` (``neutronicsProperties``) is listed on the
+  page of :ref:`XS <XS>` and on the solver pages.
+
+  \mainauthor of this file (and associated .C or included .H files):
+    Thomas Guilbaud <thomas.guilbaud@epfl.ch>, EPFL/Transmutex SA (Switzerland)
+
+formulation: |-
+  At the point $\textbf{x}$ of the variables (after their law), the
+  quantity is
 
   $$
-  \sigma_{E_g, \Omega_l}(\textbf{x})
-      = \sum_{i=1}^{N_{perturb}} w_i \phi(\|\textbf{x} - \textbf{c}_i\|)
+  \sigma(\textbf{x})
+      = \sum_{i=1}^{N} w_i \, \varphi(\|\textbf{x} - \textbf{c}_i\|)
       + v_0
-      + \sum_{k=1}^{N_{param}} v_k x_k
+      + \sum_{k=1}^{M} v_k x_k
   $$
 
-  The default basis function form used is linear
+  with the $N$ states $\textbf{c}_i$ that give the zone and the $M$
+  variables that take more than one value among them; the other variables
+  are not used. Without such a variable (one state, or the same values in
+  every state) the value of the reference state is used, as for the groups
+  of ``doNotParametrize``. The basis function is set by
+  ``polyharmonicSplineMode`` of ``neutronicsProperties``:
 
-  $$
-  \phi(\| \textbf{x} - \textbf{c}_i \|) = \| \textbf{x} - \textbf{c}_i \| \quad
-  (\phi(r) = | r |)
-  $$
+  :`1` (default): :math:`\varphi(r) = r`
+  :`2`: :math:`\varphi(r) = r^2 \ln(r)`
+  :`3`: :math:`\varphi(r) = r^3`
 
-  It is possible to use higher order basis functions using
-  ``polyharmonicSplineMode`` in the ``nuclearData`` file:
+  with :math:`\varphi(0) = 0`. ``XS`` stops with an error for another
+  mode: mode 4 of the interpolation library,
+  :math:`\varphi(r) = r^4 \ln(r)`, needs a quadratic polynomial part to be
+  solvable for every set of distinct states, and the linear part above
+  makes its matrix singular for some state spacings.
 
-  :`1`: :math:`\phi(r) = |r|`
-  :`2`: :math:`\phi(r) = r^2 \ln(r)`
-  :`3`: :math:`\phi(r) = |r^3|`
-  :`4`: :math:`\phi(r) = r^4 \ln(r)`
-
-  The weights $w_i$ and $v_j$ are determined such that the function
-  interpolates $N_{perturb}$ given points $(\textbf{c}_i, \sigma_{i})$
-  (for i = 1, 2, …, $N_{perturb}$) and fulfills the $N_{param} + 1$
-  orthogonality conditions
+  The weights $w_i$ and $v_k$ are such that the function interpolates the
+  $N$ values $\sigma_i$ at the points $\textbf{c}_i$ and fulfils the
+  $M + 1$ orthogonality conditions
 
   $$
   \sum_{i=1}^{N} w_{i} = 0 \quad \quad
   \sum_{i=1}^{N} w_{i} \textbf{c}_{i} = \textbf{0}
   $$
 
-  All together, these constraints are equivalent to the symmetric linear system
-  of equations
+  that is, the symmetric linear system
 
   $$
   \begin{bmatrix} A & B \\ B^{\textrm {T}} & 0 \end{bmatrix}
@@ -50,7 +66,7 @@ description: |-
   where
 
   $$
-  A_{i,j} = \phi(|\textbf{c}_i - \textbf{c}_j|)
+  A_{i,j} = \varphi(\|\textbf{c}_i - \textbf{c}_j\|)
   \quad \quad
   B = \begin{bmatrix}
       1 & 1 & \cdots & 1 \\
@@ -60,10 +76,10 @@ description: |-
   \sigma = \left[ \sigma_1, \sigma_2, \ldots, \sigma_N \right]^{\textrm {T}}
   $$
 
-
-  \mainauthor of this file (and associated .C or included .H files):
-    Thomas Guilbaud <thomas.guilbaud@epfl.ch>, EPFL/Transmutex SA (Switzerland)
+  The system is solvable when the points $\textbf{c}_i$ are distinct and
+  affinely independent in the varied variables (the rank of $B$ equals
+  $M + 1$); ``XS`` checks this for each zone before it builds the
+  interpolation and stops with an error naming the zone and the states
+  otherwise.
 
 options: []
-
-usage: []

@@ -108,10 +108,11 @@ computed by hand and compared with the `liquidFuelBeta[pcm]` value printed in
 `log.GeN-Foam` after the precursor initialization.
 
 In this tutorial the one-group flux (used as source shape and weighting
-function) is 1 in the `core` zone and 0 elsewhere. The precursor diffusion
-coefficient, `(alphat + mu/ScNo)/rho`, is about 2.7e-6 m2/s, which gives a
-core Peclet number above 1e5, so diffusion changes the result by less than
-0.01 pcm. The salt therefore behaves as plug flow with a uniform precursor
+function) is 1 in the `core` zone and 0 elsewhere. The fluid is laminar, so
+`regionsDict` maps no turbulent viscosity `nut` and the precursor diffusion
+coefficient, `nut/ScNoTurbulent + mu/(rho*ScNo)`, is its molecular part,
+`mu/rho` with `ScNo` 1, about 2.4e-6 m2/s. This gives a core Peclet number
+above 1e5, so diffusion changes the result by less than 0.01 pcm. The salt therefore behaves as plug flow with a uniform precursor
 source and a uniform importance in the core.
 
 Following a fuel parcel around the loop until it reaches a periodic steady

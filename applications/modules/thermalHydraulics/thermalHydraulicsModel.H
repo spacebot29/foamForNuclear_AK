@@ -213,9 +213,6 @@ protected:
         //- Mapped power density to liquid from neutronics
         volScalarField powerDensityNeutronicsToLiquid_;
 
-    //- Original mesh
-    pointField originalPoints_;
-
 public:
 
     //- Runtime type information
@@ -265,9 +262,6 @@ public:
         //-
         template<class Type>
         void correctBaffleLessField(word fieldName, fvMesh& baffleLessMesh);
-
-        //-
-        virtual void deformMesh();
 
 
         // Access

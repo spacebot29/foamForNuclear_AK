@@ -19,21 +19,6 @@ precGroups      6;
 
 energyGroups    2;
 
-
-//- Relevant only for pointKinetics
-
-promptGenerationTime 1e-06;
-Beta            ( 7.2315e-05 0.000609661 0.000471181 0.00118907 0.000445487 9.58515e-05 );
-lambda          ( 0.0125371 0.0300828 0.109879 0.325484 1.3036 9.51817 );
-feedbackCoeffDoppler 0;
-feedbackCoeffTFuel 0;
-feedbackCoeffTClad 0;
-feedbackCoeffTCool 0;
-feedbackCoeffRhoCool 0;
-feedbackCoeffTStruct 0;
-absoluteDrivelineExpansionCoeff 0;
-controlRodReactivityMap (  );
-
 //- Relevant only for diffusionNeutronics
 
 xsVariables // empty dictionary as no parameterized cross-sections are used
@@ -70,6 +55,5 @@ states
         );
     }
 );
-
 
 // ************************************************************************* //

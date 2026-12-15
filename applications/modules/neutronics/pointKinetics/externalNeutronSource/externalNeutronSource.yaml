@@ -1,0 +1,54 @@
+description: |-
+  External neutron source of the ``pointKinetics`` solver, for subcritical
+  systems such as accelerator-driven ones. It computes the source power
+  $S$ of the point-kinetics equations, the subcritical index $\zeta$ and
+  the beam parameters.
+
+  Reads ``externalSourceMode``, ``modulationFactor``,
+  ``powerModulationDelay``, ``nuSource`` and ``beamEnergy`` from
+  ``externalSource``, ``nuFission`` and ``energyPerFission`` from
+  ``nuclearData``, ``subcriticalIndex`` and ``ksrc`` from
+  ``reactorState``, and on a restart the source state of ``reactorState``
+  (``powerTarget``, ``externalSourcePowerRef``,
+  ``externalSourceModulation``, ``powerRecord``), which it writes at the
+  write times. The source acts with ``externalSourceNeutronics true`` in
+  ``neutronicsProperties``; ``externalSourceMode`` must then be
+  ``transient`` or ``powerMonitoring``, and negative values of
+  ``nuFission``, ``beamEnergy``, ``energyPerFission`` or ``nuSource`` stop
+  the run when ``nuFission`` or ``beamEnergy`` is not positive. Without the
+  source, $\zeta$ from ``subcriticalIndex`` (not from ``ksrc``) still
+  enters the point-kinetics equations, with no source term, and a non-zero
+  ``subcriticalIndex`` gives a warning at start-up that names both keys.
+
+  Internal class, not selected by the user. Its keywords are listed on the
+  page of :ref:`pointKinetics <pointKineticNeutronics>`; the user guide
+  page is :ref:`userguide_neutronics_externalSource`.
+
+formulation: |-
+  $$S = m_I \, S_{ref} , \qquad S_{ref} = \zeta P_f(t_0)$$
+
+  with the fission power at the start of the transient $P_f(t_0)$ (on a
+  restart $S_{ref}$ is read back from ``externalSourcePowerRef``) and the
+  subcritical index $\zeta$ = ``subcriticalIndex``, or
+  $(1 - k_{src})/k_{src}$ when only ``ksrc`` is given. The modulation
+  $m_I$ starts at 1. With ``externalSourceMode transient`` it is the value
+  of ``externalSourceModulationTimeProfile`` (when given); with
+  ``powerMonitoring`` it is updated once per time step so that the power
+  stays at its target,
+
+  $$m_I \leftarrow m_I \left(1 + k_m
+  \frac{P_{target} - P(t - \tau)}{P_{target}} \Delta t\right)$$
+
+  with ``modulationFactor`` $k_m$, ``powerModulationDelay`` $\tau$, the
+  total power $P$ interpolated in the record of the earlier time steps,
+  and $P_{target}$ the total power at the start of the transient (read
+  back from ``powerTarget`` on a restart). The beam power
+  is $S/G_0$, with the intrinsic gain
+
+  $$G_0 = \frac{E_f \, \nu_{src}}{\nu_f \, E_{beam}}$$
+
+  (``energyPerFission`` $E_f$, ``nuSource`` $\nu_{src}$, ``nuFission``
+  $\nu_f$, ``beamEnergy`` $E_{beam}$), and the beam intensity is the beam
+  power divided by $E_{beam}$; both are computed only when $G_0 > 0$.
+
+options: []

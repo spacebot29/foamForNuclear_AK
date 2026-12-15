@@ -102,7 +102,7 @@ class App(object):
 
         # Perturbation variables, Nominal and non-Nominal cases
         self.reactorState = ParameterGroup.ParameterGroup("Reactor State", "S", "reactorState")
-        self.reactorState.addParameter("pTarget", tk.StringVar(self.master), default="1", unit="W")
+        self.reactorState.addParameter("power", tk.StringVar(self.master), default="1", unit="W")
         # self.reactorState.addParameter("keff", tk.StringVar(self.master), default="1")
         self.reactorState.addParameter("externalReactivity", tk.StringVar(self.master), default="0")
 

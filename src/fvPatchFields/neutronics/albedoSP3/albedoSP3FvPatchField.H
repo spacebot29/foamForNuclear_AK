@@ -39,24 +39,71 @@ Class
     Foam::albedoSP3FvPatchField
 
 Description
-    Albedo boundary condition for SP3 or diffusion calculations. Please note that the
-    boundary condition needs to be set both for first and second moments in SP3.
+    Albedo boundary condition for SP3 or diffusion calculations. In SP3 the
+    condition is to be set on both moments (defaultFlux and defaultFlux2).
+
+    The condition is the Marshak condition imposed with the face value
+    phi_b: the normal gradient is snGrad = a phi_b + b, with
+    \f[
+        a = -\frac{\gamma}{D}, \qquad
+        b = \frac{3}{4} \frac{\gamma}{D} \phi_{2,b}
+    \f]
+    on the zeroth moment and
+    \f[
+        a = -\frac{21}{20} \frac{\gamma}{(27/35) D}, \qquad
+        b = \frac{3}{20} \frac{\gamma}{(27/35) D} \Phi_{0,b}
+    \f]
+    on the second moment (forSecondMoment true), where D is the field named
+    by diffCoeffName and phi_{2,b}, Phi_{0,b} are the face values of the
+    field named by fluxStarAlbedo (the other SP3 moment; 0 in diffusion).
+    SP3Neutronics sets D to the diffusion coefficient of the group for the
+    zeroth moment and to 1/(3 Sigma_t) for the second, so that (27/35) D is
+    9/(35 Sigma_t), the second-moment diffusion coefficient of the P3
+    Marshak condition.
+    With the face value phi_b = phi_P + d snGrad, d = 1/deltaCoeffs the
+    distance between the centre of the boundary cell and the face, the
+    matrix takes the gradient coefficients of
+    \f[
+        \mathrm{snGrad} = \frac{a \phi_P + b}{1 - a\,d}
+    \f]
+    (on the zeroth moment
+    snGrad = -gamma (phi_P - (3/4) phi_{2,b})/(D + gamma d),
+    with phi_{2,b} = 0 in diffusion); evaluate() and the value coefficients
+    give the face value phi_P + d snGrad. The keff error of this form is of
+    second order in the size of the boundary cells.
+    snGrad(), which fvc::laplacian and fvc::snGrad use (the leakage of the
+    integral and implicit predictors), returns the same normal gradient as
+    the matrix.
+    diffCoeffName defaults to Dalbedo and fluxStarAlbedo to fluxStarAlbedo,
+    the fields that the diffusion, SP3, adjoint and point-kinetics solvers
+    create and set; gamma defaults to 0.5 (vacuum).
+    The value entry gives the face values when the field is read, so that a
+    run started from a written time continues with the face values of the
+    run that wrote it; the neutronics solvers evaluate the patches of the
+    default fields (defaultFlux, defaultFlux2) after reading them.
 
 Usage
     \verbatim
     <patchName>
     {
         type            albedoSP3;
-        gamma           0.5; // defined as (1-alpha)/(1+alpha)/2, alpha being the albedo coefficient
-        diffCoeffName   Dalbedo;  //not to be changed
-        fluxStarAlbedo  fluxStarAlbedo; //not to be changed
-        forSecondMoment false;  //true in case it is a condition for a second moment flux (for SP3 calculations)
+        // (1 - albedo)/(1 + albedo)/2; optional, default 0.5 (vacuum)
+        gamma           0.5;
+        // optional, default Dalbedo; the field the solvers set
+        diffCoeffName   Dalbedo;
+        // optional, default fluxStarAlbedo; the field the solvers set
+        fluxStarAlbedo  fluxStarAlbedo;
+        // true on the second moment of SP3 (defaultFlux2); default false
+        forSecondMoment false;
         value           uniform 1;
     }
     \endverbatim
 
 SourceFiles
     albedoSP3FvPatchField.C
+
+\par Documentation
+    albedoSP3FvPatchField.yaml
 
 \mainauthor Author of this file (and associated .C or included .H files):
     Carlo Fiorina <carlo.fiorina@outlook.com; carlo.fiorina@epfl.ch;>, EPFL (Switzerland)
@@ -103,6 +150,25 @@ class albedoSP3FvPatchField
 
     //- Bool to change BC based on moment (0 or 2)
     bool forSecondMoment_;
+
+
+    // Private Member Functions
+
+        //- Coefficient a of the Marshak condition snGrad = a phi_b + b
+        //  [1/m]
+        tmp<scalarField> marshakInternalCoeff() const;
+
+        //- Term b of the Marshak condition snGrad = a phi_b + b, from the
+        //  face values of the other moment [unit of the field/m]
+        tmp<scalarField> marshakBoundaryCoeff() const;
+
+        //- Coefficient of phi_P in the normal gradient of the matrix and
+        //  of evaluate(): a/(1 - a d) [1/m]
+        tmp<scalarField> snGradInternalCoeff() const;
+
+        //- Term of the normal gradient of the matrix and of evaluate()
+        //  without phi_P: b/(1 - a d) [unit of the field/m]
+        tmp<scalarField> snGradBoundaryCoeff() const;
 
 public:
 

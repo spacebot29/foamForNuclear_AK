@@ -75,15 +75,15 @@ python3 AllcomputeMainParameters.py $caseName/log.postProcess.functions
 
 # Axial distribution
 python3 AllplotAxialDistribution.py \
-    $pathF/FluidAxialR5_T_Tmatrix.lumpedNuclearStructure_Tmax.lumpedNuclearStructure_Tsurface.lumpedNuclearStructure_magU_p_powerDensityNeutronics.xy \
+    $pathF/FluidAxialR5_T_Tmatrix.lumpedNuclearStructure_Tmax.lumpedNuclearStructure_Tsurface.lumpedNuclearStructure_magU_p_powerDensityStructure.xy \
     $pathN/NeutroAxialR5_TCool_TFuel_flux0_flux1_oneGroupFlux_powerDensity_rhoCool.xy
 
 python3 AllplotAxialDistribution.py \
-    $pathF/FluidAxialR4_T_Tmatrix.lumpedNuclearStructure_Tmax.lumpedNuclearStructure_Tsurface.lumpedNuclearStructure_magU_p_powerDensityNeutronics.xy \
+    $pathF/FluidAxialR4_T_Tmatrix.lumpedNuclearStructure_Tmax.lumpedNuclearStructure_Tsurface.lumpedNuclearStructure_magU_p_powerDensityStructure.xy \
     $pathN/NeutroAxialR4_TCool_TFuel_flux0_flux1_oneGroupFlux_powerDensity_rhoCool.xy
 
 python3 AllplotAxialDistribution.py \
-    $pathF/FluidAxialR1_T_Tmatrix.lumpedNuclearStructure_Tmax.lumpedNuclearStructure_Tsurface.lumpedNuclearStructure_magU_p_powerDensityNeutronics.xy \
+    $pathF/FluidAxialR1_T_Tmatrix.lumpedNuclearStructure_Tmax.lumpedNuclearStructure_Tsurface.lumpedNuclearStructure_magU_p_powerDensityStructure.xy \
     $pathN/NeutroAxialR1_TCool_TFuel_flux0_flux1_oneGroupFlux_powerDensity_rhoCool.xy
 
 

@@ -15,7 +15,6 @@ FoamFile
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-
 //- Relevant only for pointKinetics
 
 promptGenerationTime 1.26e-06;
@@ -44,28 +43,75 @@ lambda
     3.099610e+00
 );
 
-feedbackCoeffDoppler    0.037772632;
+//- Reactivity terms of point kinetics, summed in this order (see the
+//  point-kinetics page of the user guide)
+reactivityFeedback
+{
+    Doppler
+    {
+        type                    dopplerFeedback;
+        field                   TFuel;
+        coefficient             0.037772632;
+        law                     log;
+        referenceKey            TFuelRef;  // shared with TFuel
+    }
 
-feedbackCoeffTFuel          0;
+    TFuel
+    {
+        type                    linearFieldFeedback;
+        field                   TFuel;
+        coefficient             0;  // 1/K
+    }
 
-feedbackCoeffTClad          0;
+    TClad
+    {
+        type                    linearFieldFeedback;
+        field                   TClad;
+        coefficient             0;  // 1/K
+    }
 
-feedbackCoeffTCool          0;
+    TCool
+    {
+        type                    linearFieldFeedback;
+        field                   TCool;
+        coefficient             0;  // 1/K
+    }
 
-feedbackCoeffRhoCool        4.55597e-05;
+    rhoCool
+    {
+        type                    linearFieldFeedback;
+        field                   rhoCool;
+        coefficient             4.55597e-05;  // m3/kg
+    }
 
-feedbackCoeffTStruct        0;
+    TStruct
+    {
+        type                    linearFieldFeedback;
+        field                   TStruct;
+        coefficient             0;  // 1/K
+    }
 
-feedbackCoeffTStructMech    0;
+    TStructMech
+    {
+        type                    linearFieldFeedback;
+        field                   TStructMech;
+        coefficient             0;  // 1/K
+    }
 
-absoluteDrivelineExpansionCoeff 0;
-
-controlRodReactivityMap
-(
-    (  0.1 -0.01 )
-    (  0.0  0.0  )
-    ( -0.1  0.01 )
-);
+    driveline
+    {
+        type                    drivelineFeedback;
+        field                   TStruct;
+        expansionCoefficient    0;  // m/K
+        reactivityMap
+        (
+            (  0.1 -0.01 )
+            (  0.0  0.0  )
+            ( -0.1  0.01 )
+        );
+        referenceKey            TDrivelineRef;  // key of earlier versions
+    }
+}
 
 energyGroups    6;
 
@@ -369,6 +415,5 @@ states
         );
     }
 );
-
 
 // ************************************************************************* //

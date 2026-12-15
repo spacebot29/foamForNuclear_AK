@@ -41,6 +41,20 @@ Class
 Description
     Abstract base class for run-time selectable region solvers.
 
+    deformMesh() moves the mesh of a region that has an entry in
+    meshDeformation of system/regionsDict (read at every call): the new
+    points are the undeformed points, read from
+    constant/<region>/polyMesh/points at the first call that finds the
+    entry, plus the displacement field of the entry interpolated to the
+    points. A restarted run therefore does not add the displacement to the
+    deformed points written at its start time. The region must have the
+    displacement field as a volVectorField; without it the run stops.
+
+\mainauthor
+    Giovanni Nervi <giovanni.nervi@epfl.ch>, EPFL (Switzerland): author of
+    this file and of the mesh deformation of deformMesh(), moved here from
+    the neutronics, thermo-mechanics and thermal-hydraulics solvers
+
 SourceFiles
     solver.C
     solverNew.C
@@ -52,6 +66,8 @@ SourceFiles
 
 #include "dynamicFvMesh.H"
 #include "argList.H"
+#include "pointIOField.H"
+#include "autoPtr.H"
 // #include "pimpleNoLoopControl.H"
 // #include "fvModels.H"
 // #include "fvConstraints.H"
@@ -72,6 +88,11 @@ class solver
 private:
 
     // Private Member Data
+
+        //- Undeformed points of the mesh [m], read by deformMesh() from
+        //  constant/<region>/polyMesh/points at its first call that finds
+        //  a meshDeformation entry for the region; empty otherwise
+        autoPtr<pointIOField> undeformedPointsPtr_;
 
 
     // Private Member Functions
@@ -179,8 +200,11 @@ public:
         //- BaffleLess mesh handling
         virtual void correctBaffleLessFields(){};
 
-        //- Deform region mesh
-        virtual void deformMesh(){};
+        //- Move the mesh points to the undeformed points plus the
+        //  displacement field of the meshDeformation entry of the region in
+        //  system/regionsDict, interpolated to the points; nothing without
+        //  an entry for the region
+        virtual void deformMesh();
 
 
     // Access Functions

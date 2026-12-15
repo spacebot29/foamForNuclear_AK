@@ -18,7 +18,6 @@ FoamFile
 
 fastNeutrons              true;
 
-
 //- Parameters relevant only for Diffusion Neutronics
 
 energyGroups              2; // from MACRO_NG
@@ -28,7 +27,6 @@ precGroups                6; // from LAMBDA
 adjustDiscFactors         false;
 
 useGivenDiscFactors       false;
-
 
 //- Parameters relevant only for Point-Kinetics
 
@@ -57,91 +55,160 @@ lambda ( // from FWD_ANA_LAMBDA
     7.642120e+00 // (0.00836)
 );
 
-
-// Doppler constant -> affect the slope of max fuel temp ULOF
-feedbackCoeffDoppler    566e-5;
-
-// Axial expansion
-// feedbackCoeffTFuel          -0.242e-5; // Linked
-feedbackCoeffTFuel          -0.155e-5; // Free
-
-feedbackCoeffTClad          0.039e-5; // [1/K]
-
-// Coolant thermal expansion
-feedbackCoeffTCool          -0.268e-5; // [1/K]
-
-feedbackCoeffRhoCool        0; // [1/(kg/m^3)]
-
-// Radial expansion
-feedbackCoeffTStruct        -0.789e-5; // [1/K]
-
-feedbackCoeffTStructMech        0.0;
-
-
-//- Represents the reactivity instertion ramp in this case
-externalReactivityTimeProfile
+//- Reactivity terms of point kinetics, summed in this order (see the
+//  point-kinetics page of the user guide)
+reactivityFeedback
 {
-    // type        table;
+    //- Represents the reactivity instertion ramp in this case
+    externalReactivity
+    {
+        type                    timeProfileReactivity;
+        timeProfile
+        {
+            // type        table;
 
-    // startTime   1500000;
+            // startTime   1500000;
 
-    // table       table
-    // (
-    //     (   0       0       )
-    //     (   10      250e-5  )
-    // );
+            // table       table
+            // (
+            //     (   0       0       )
+            //     (   10      250e-5  )
+            // );
 
-    type          fmi;
-    nameFromFMU   gfExternalReactivity;
-    initialValue  0.0;
+            type          fmi;
+            nameFromFMU   gfExternalReactivity;
+            initialValue  0.0;
+        }
+    }
+
+    // Doppler constant -> affect the slope of max fuel temp ULOF
+    Doppler
+    {
+        type                    dopplerFeedback;
+        field                   TFuel;
+        zones
+        (
+            innerFuel
+            outerFuel
+            outerUpperFuelAssembly
+            innerLowerFuelAssembly
+            innerUpperFuelAssembly
+            outerLowerFuelAssembly
+        );
+        coefficient             566e-5;
+        law                     log;
+        referenceKey            TFuelRef;  // shared with TFuel
+    }
+
+    // Axial expansion
+    TFuel
+    {
+        type                    linearFieldFeedback;
+        field                   TFuel;
+        zones
+        (
+            innerFuel
+            outerFuel
+            outerUpperFuelAssembly
+            innerLowerFuelAssembly
+            innerUpperFuelAssembly
+            outerLowerFuelAssembly
+        );
+        // coefficient           -0.242e-5;  // Linked
+        coefficient             -0.155e-5;  // Free
+    }
+
+    TClad
+    {
+        type                    linearFieldFeedback;
+        field                   TClad;
+        zones
+        (
+            innerFuel
+            outerFuel
+            outerUpperFuelAssembly
+            innerLowerFuelAssembly
+            innerUpperFuelAssembly
+            outerLowerFuelAssembly
+        );
+        coefficient             0.039e-5;  // [1/K]
+    }
+
+    // Coolant thermal expansion
+    TCool
+    {
+        type                    linearFieldFeedback;
+        field                   TCool;
+        zones
+        (
+            innerFuel
+            outerFuel
+            outerUpperFuelAssembly
+            innerLowerFuelAssembly
+            innerUpperFuelAssembly
+            outerLowerFuelAssembly
+        );
+        coefficient             -0.268e-5;  // [1/K]
+    }
+
+    rhoCool
+    {
+        type                    linearFieldFeedback;
+        field                   rhoCool;
+        zones
+        (
+            innerFuel
+            outerFuel
+            outerUpperFuelAssembly
+            innerLowerFuelAssembly
+            innerUpperFuelAssembly
+            outerLowerFuelAssembly
+        );
+        coefficient             0;  // [1/(kg/m^3)]
+    }
+
+    // Radial expansion
+    TStruct
+    {
+        type                    linearFieldFeedback;
+        field                   TStruct;
+        zones
+        (
+            innerFuelDiagrid
+            outerFuelDiagrid
+            innerUpperFuelAssembly
+            outerUpperFuelAssembly
+        );
+        coefficient             -0.789e-5;  // [1/K]
+    }
+
+    TStructMech
+    {
+        type                    linearFieldFeedback;
+        field                   TStructMech;
+        coefficient             0.0;  // 1/K
+    }
+
+    //- Driveline
+    driveline
+    {
+        type                    drivelineFeedback;
+        field                   TStruct;
+        zones
+        (
+            innerUpperFuelAssembly
+            outerUpperFuelAssembly
+        );
+        expansionCoefficient    2e-5;  // [m/K], SS316L: 1.6e-5
+        reactivityMap
+        (
+            ( 0.1   -0.01   )
+            ( 0     0       )
+            ( -0.1  0.01    )
+        );
+        referenceKey            TDrivelineRef;  // key of earlier versions
+    }
 }
-
-
-//- Driveline
-absoluteDrivelineExpansionCoeff 2e-5; // [m/K], SS316L: 1.6e-5
-
-controlRodReactivityMap
-(
-    ( 0.1   -0.01   )
-    ( 0     0       )
-    ( -0.1  0.01    )
-);
-
-
-fuelFeedbackZones
-(
-    innerFuel
-    outerFuel
-    outerUpperFuelAssembly
-    innerLowerFuelAssembly
-    innerUpperFuelAssembly
-    outerLowerFuelAssembly
-);
-
-coolFeedbackZones
-(
-    innerFuel
-    outerFuel
-    outerUpperFuelAssembly
-    innerLowerFuelAssembly
-    innerUpperFuelAssembly
-    outerLowerFuelAssembly
-);
-
-structFeedbackZones
-(
-    innerFuelDiagrid
-    outerFuelDiagrid
-    innerUpperFuelAssembly
-    outerUpperFuelAssembly
-);
-
-drivelineFeedbackZones
-(
-    innerUpperFuelAssembly
-    outerUpperFuelAssembly
-);
-
 
 xsVariables
 {}
