@@ -76,10 +76,13 @@ Foam::FSDragCoefficientModels::NoKazimi::NoKazimi
     scalar Dp(dict.get<scalar>("pinDiameter"));
     scalar Dw(dict.get<scalar>("wireDiameter"));
     scalar H(dict.get<scalar>("wireLeadLen"));
-    scalar Pt(Dp+1.0444*Dw);
-    A_ = (32/sqrt(100.0*H))*pow(Pt/Dp, 1.5);
+    scalar Pt(dict.getOrDefault<scalar>("pinPitch", Dp + 1.0444*Dw));
+    //  Wilson and Kazimi, MIT-EL 80-010 (1980), eq. 6-11 and 6-15 to 6-17;
+    //  No and Kazimi, MIT-EL 83-003 (1983), eq. 5.1.1-3 to 5.1.1-6. The
+    //  laminar constant 32 is for H in m
+    A_ = 32.0/sqrt(H)*pow(Pt/Dp, 1.5);
     B_ = 1.034/pow(Pt/Dp, 0.124);
-    C_ = 29.7*pow(Pt/Dp, 6.9)/pow(H/(Dp+Dw), 2.239);
+    C_ = 29.7*pow(Pt/Dp, 6.94)/pow(H/Dp, 2.239);
 }
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -90,13 +93,9 @@ Foam::scalar Foam::FSDragCoefficientModels::NoKazimi::value
 ) const
 {
     const scalar& Rei(Re(celli));
-    scalar fl(A_/Rei);              //  I am missing a *pow(Twall/Tbulk, 1.5)
-                                    //  for simplicity, as Twall is 0 in those
-                                    //  structure regions where there are no
-                                    //  powerModels or passiveModels specified
-                                    //  I could handle it via additional ifs,
-                                    //  but eh
-    scalar ft(0.316*(B_+C_*pow(Rei,0.086))/pow(Rei, 0.25));
+    scalar fl(A_/Rei);
+    //  Novendstern's multiplier with the exponent 0.885
+    scalar ft(0.316*pow(B_ + C_*pow(Rei, 0.086), 0.885)/pow(Rei, 0.25));
     if (Rei > 400)
     {
         if (Rei < 2600)
