@@ -133,24 +133,6 @@ PIMPLE
     //      verified;
     momentumMode                faceCentered;
 
-    //- The following feature only has an effect in the twoPhase solver and
-    //  only when using the faceCentered momentum algorithm.
-    //- Experimental feature by the authors. This coefficient blends two
-    //  different ways of reconstructing the velocity field after the pressure
-    //  equation solution. If set to 1, the velocity is reconstructed so to
-    //  take into account differences between cell-center porosities and
-    //  face porosities, so that the resulting velocity field is completely
-    //  free of both oscillations (if not using faceCentered) or smearing
-    //  (if using face momentum) at porous interfaces. If set to 0, it
-    //  does nothing. If set in between, it blends the two velocity solutions
-    //  together, reducing oscillations/smearing but eliminating them. The
-    //  issue with always having this set to 1 is that it was noticed that
-    //  while oscillations along the main flow direction were eliminated, in
-    //  certain circumstances (e.g. changes in fluid-structure drag coeff) it
-    //  could acutally lead to velocity oscillations in the plane perpendicular
-    //  to the main flow direction. Fairly ironic. Experiment for yourself and
-    //  see what works
-    oscillationLimiterFraction 0;
 }
 
 relaxationFactors
