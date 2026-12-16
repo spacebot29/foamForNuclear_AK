@@ -69,18 +69,7 @@ Foam::solvers::rhoPimpleFoam::rhoPimpleFoam
     pimple_(mesh),
     pThermo_(fluidThermo::New(mesh)),
     thermo_(pThermo_()),
-    p_
-    (
-        IOobject
-        (
-            "p",
-            mesh.time().timeName(),
-            mesh,
-            IOobject::MUST_READ,
-            IOobject::AUTO_WRITE
-        ),
-        mesh
-    ),
+    p_(thermo_.p()),
     rho_
     (
         IOobject

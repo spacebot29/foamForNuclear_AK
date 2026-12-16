@@ -87,7 +87,8 @@ private:
     autoPtr<fluidThermo> pThermo_;
     fluidThermo& thermo_;
 
-    volScalarField p_;
+    //- Pressure: the thermo's field, as in rhoPimpleFoam
+    volScalarField& p_;
     volScalarField rho_;
     volVectorField U_;
     surfaceScalarField phi_;
