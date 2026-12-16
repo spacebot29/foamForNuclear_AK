@@ -440,8 +440,8 @@ void Foam::FSPair::correct
             {
                 tensor& Kdi(Kd_[i]);
                 Kdi[0] = max(Kdi[0], KdFS);
-                Kdi[4] = max(Kdi[0], KdFS);
-                Kdi[8] = max(Kdi[0], KdFS);
+                Kdi[4] = max(Kdi[4], KdFS);
+                Kdi[8] = max(Kdi[8], KdFS);
             }
         }
         Kd_.correctBoundaryConditions();
