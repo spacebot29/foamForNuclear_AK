@@ -4,7 +4,7 @@ const surfaceScalarField& phi2(fluid2_.phi());
 word phirScheme("div(phir,alpha)");
 scalar minAlphaSp
 (
-    alphaDict.lookupOrDefault<scalar>("minAlphaSp", 1e-6)
+    alphaDict.getOrDefault<scalar>("minAlphaSp", 1e-6)
 );
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -417,17 +417,17 @@ auto solve = [&](word solvePhase, scalar rDeltaT)
 // the alphaEqns (user provided but it should never exceed 0.5)
 word solvePhase
 (
-    alphaDict.lookupOrDefault<word>("solvePhase", "both")
+    alphaDict.getOrDefault<word>("solvePhase", "both")
 );
 
 bool adjustSubCycles
 (
-    alphaDict.lookupOrDefault<bool>("adjustSubCycles", false)
+    alphaDict.getOrDefault<bool>("adjustSubCycles", false)
 );
 
 label maxSubCycles
 (
-    alphaDict.lookupOrDefault<label>("maxSubCycles", 50)
+    alphaDict.getOrDefault<label>("maxSubCycles", 50)
 );
 
 scalar alphaMaxCoNum
@@ -439,7 +439,7 @@ label nSubCycles
 (
     (adjustSubCycles and bothPhasesArePresent_) ?
     min(ceil((CoNum_+SMALL)/alphaMaxCoNum), maxSubCycles) :
-    alphaDict.lookupOrDefault<label>("nSubCycles", 1)
+    alphaDict.getOrDefault<label>("nSubCycles", 1)
 );
 
 Info<< "MULES:  Solving for "

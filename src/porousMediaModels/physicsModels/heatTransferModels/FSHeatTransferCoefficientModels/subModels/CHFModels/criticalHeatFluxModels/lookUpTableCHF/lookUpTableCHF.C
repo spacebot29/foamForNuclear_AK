@@ -89,13 +89,13 @@ Foam::criticalHeatFluxModels::lookUpTableCHF::lookUpTableCHF
     qualityValues_(dict.lookup("qualityValues")),
     data_(PtrList<FieldField<Field, scalar>>(dict.lookup("data"), PtrListScalarFieldFieldINewGF())),
     pMethod(InterpolateTableBaseGF::interpolationMethodNames_[
-        dict.lookupOrDefault<word>("pressureInterpolationMethod", "linear")
+        dict.getOrDefault<word>("pressureInterpolationMethod", "linear")
     ]),
     gMethod_(InterpolateTableBaseGF::interpolationMethodNames_[
-        dict.lookupOrDefault<word>("massFlowRateInterpolationMethod", "linear")
+        dict.getOrDefault<word>("massFlowRateInterpolationMethod", "linear")
     ]),
     xeMethod_(InterpolateTableBaseGF::interpolationMethodNames_[
-        dict.lookupOrDefault<word>("qualityInterpolationMethod", "linear")
+        dict.getOrDefault<word>("qualityInterpolationMethod", "linear")
     ]),
     pTable_(pressureValues_, data_, pMethod)
 {}

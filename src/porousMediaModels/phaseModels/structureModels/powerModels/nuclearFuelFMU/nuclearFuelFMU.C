@@ -225,16 +225,16 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
         // Read region dict entries
         scalar fractionOfPowerFromNeutronics
         (
-            dict.lookupOrDefault<scalar>("fractionOfPowerFromNeutronics", 1.0)
+            dict.getOrDefault<scalar>("fractionOfPowerFromNeutronics", 1.0)
         );
         scalar fuelFraction
         (
-            dict.lookupOrDefault<scalar>("fuelFraction", 1.0)
+            dict.getOrDefault<scalar>("fuelFraction", 1.0)
         );
         scalarList xPos(0);
         scalarList yPos(0);
         const scalarField axialLoc(dict.get<scalarField>("axialLocations"));
-        const scalar fuelLength(dict.lookupOrDefault<scalar>
+        const scalar fuelLength(dict.getOrDefault<scalar>
         (
             "fuelLength", axialLoc[axialLoc.size()-1] - axialLoc[0]
         ));
@@ -286,7 +286,7 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
         axialLoc_.append(axialLoc);
         fuelLength_.append(fuelLength);
         zMethod_.append((InterpolateTableBaseGF::interpolationMethodNames_[
-            dict.lookupOrDefault<word>("axialPowerInterpolationMethod", "linear")
+            dict.getOrDefault<word>("axialPowerInterpolationMethod", "linear")
         ]));
         radialBasisFunctionMethod_.append(radialBasisFunctionMethod);
 
@@ -363,9 +363,9 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
         const word axialLocNameToFMU(dict.get<word>("axialLocationsNameToFMU"));
         const wordList avgPowerDensityNameToFMU(dict.get<wordList>("avgPowerDensityNameToFMU"));
         const wordList axialProfilePowerDensityNameToFMU(dict.get<wordList>("axialProfilePowerDensityNameToFMU"));
-        const wordList TstructNameToFMU(dict.lookupOrDefault<wordList>("TstructNameToFMU", {}));
-        const wordList TfluidNameToFMU(dict.lookupOrDefault<wordList>("TfluidNameToFMU", {}));
-        const wordList htcNameToFMU(dict.lookupOrDefault<wordList>("htcNameToFMU", {}));
+        const wordList TstructNameToFMU(dict.getOrDefault<wordList>("TstructNameToFMU", {}));
+        const wordList TfluidNameToFMU(dict.getOrDefault<wordList>("TfluidNameToFMU", {}));
+        const wordList htcNameToFMU(dict.getOrDefault<wordList>("htcNameToFMU", {}));
         const wordList TFuelNameFromFMU
         (
             isFuelTemperatureFieldFromFMU
@@ -383,10 +383,10 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
 
         const scalar initPowerDensityFromDict(dict.get<scalar>("initPowerDensity"));
         const scalar initTemperatureFromDict(dict.get<scalar>("initTstruct"));
-        relaxationFactorTfluid_.append(dict.lookupOrDefault<scalar>("relaxationFactorTfluid", 1.0));
-        relaxationFactorTstruct_.append(dict.lookupOrDefault<scalar>("relaxationFactorTstruct", 1.0));
-        relaxationFactorProfilePowerDensity_.append(dict.lookupOrDefault<scalar>("relaxationFactorPowerDensity", 1.0));
-        relaxationFactorHtc_.append(dict.lookupOrDefault<scalar>("relaxationFactorHtc", 1.0));
+        relaxationFactorTfluid_.append(dict.getOrDefault<scalar>("relaxationFactorTfluid", 1.0));
+        relaxationFactorTstruct_.append(dict.getOrDefault<scalar>("relaxationFactorTstruct", 1.0));
+        relaxationFactorProfilePowerDensity_.append(dict.getOrDefault<scalar>("relaxationFactorPowerDensity", 1.0));
+        relaxationFactorHtc_.append(dict.getOrDefault<scalar>("relaxationFactorHtc", 1.0));
 
         // Init old value lists for relaxation
         List<List<scalar>> oldTfluidTemp_(0);
@@ -554,7 +554,7 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
             // Average power density
             data.storeObj
             (
-                fmiState_.lookupOrDefault<scalar>
+                fmiState_.getOrDefault<scalar>
                 (
                     avgPowerDensityNameToFMU[nameI], initPowerDensityFromDict
                 ),
@@ -565,7 +565,7 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
             // Axial distribution of power density
             scalarList initPowerDensity
             (
-                fmiState_.lookupOrDefault<scalarList>
+                fmiState_.getOrDefault<scalarList>
                 (
                     axialProfilePowerDensityNameToFMU[nameI],
                     oldProfilePowerDensityTemp_[nameI]
@@ -584,7 +584,7 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
             {
                 scalarList initTstruct
                 (
-                    fmiState_.lookupOrDefault<scalarList>
+                    fmiState_.getOrDefault<scalarList>
                     (
                         TstructNameToFMU[nameI],
                         oldTstructTemp_[nameI]
@@ -603,7 +603,7 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
             {
                 scalarList initTfluid
                 (
-                    fmiState_.lookupOrDefault<scalarList>
+                    fmiState_.getOrDefault<scalarList>
                     (
                         TfluidNameToFMU[nameI],
                         oldTfluidTemp_[nameI]
@@ -621,7 +621,7 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
             {
                 scalarList initHtc
                 (
-                    fmiState_.lookupOrDefault<scalarList>
+                    fmiState_.getOrDefault<scalarList>
                     (
                         htcNameToFMU[nameI],
                         oldHtcTemp_[nameI]
@@ -641,7 +641,7 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
                 // Fuel temperature
                 scalarList initTFuel
                 (
-                    fmiState_.lookupOrDefault<scalarList>
+                    fmiState_.getOrDefault<scalarList>
                     (
                         TFuelNameFromFMU[nameI],
                         scalarList(axialLoc.size(), initTemperatureFromDict)
@@ -659,7 +659,7 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
                 // Cladding temperature
                 scalarList initTClad
                 (
-                    fmiState_.lookupOrDefault<scalarList>
+                    fmiState_.getOrDefault<scalarList>
                     (
                         TCladNameFromFMU[nameI],
                         scalarList(axialLoc.size(), initTemperatureFromDict)
@@ -678,7 +678,7 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
             {
                 scalarList initHeatFlux
                 (
-                    fmiState_.lookupOrDefault<scalarList>
+                    fmiState_.getOrDefault<scalarList>
                     (
                         heatFluxNameFromFMU[nameI],
                         scalarList(axialLoc.size(), initHeatFluxFromDict)
@@ -695,7 +695,7 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
             {
                 scalarList initRhoCpdTdt
                 (
-                    fmiState_.lookupOrDefault<scalarList>
+                    fmiState_.getOrDefault<scalarList>
                     (
                         rhoCpdTdtNameFromFMU[nameI],
                         scalarList(axialLoc.size(), initRhoCpdTdtFromDict)
@@ -1559,9 +1559,9 @@ void Foam::powerModels::nuclearFuelFMU::correctInputsForFMUs
     // Get name of the FMI ports for output to the FMUs
     const wordList avgPowerDensityNameToFMU(dict.get<wordList>("avgPowerDensityNameToFMU"));
     const wordList axialProfilePowerDensityNameToFMU(dict.get<wordList>("axialProfilePowerDensityNameToFMU"));
-    const wordList TstructNameToFMU(dict.lookupOrDefault<wordList>("TstructNameToFMU", {}));
-    const wordList TfluidNameToFMU(dict.lookupOrDefault<wordList>("TfluidNameToFMU", {}));
-    const wordList htcNameToFMU(dict.lookupOrDefault<wordList>("htcNameToFMU", {}));
+    const wordList TstructNameToFMU(dict.getOrDefault<wordList>("TstructNameToFMU", {}));
+    const wordList TfluidNameToFMU(dict.getOrDefault<wordList>("TfluidNameToFMU", {}));
+    const wordList htcNameToFMU(dict.getOrDefault<wordList>("htcNameToFMU", {}));
 
     // Read region values
     // const scalar& fractionOfPowerFromNeutronics(fractionOfPowerFromNeutronics_[regioni]);

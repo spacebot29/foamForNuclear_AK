@@ -103,7 +103,7 @@ Foam::fluid::fluid
     (
         stateOfMatterNames_.get
         (
-            dict_.lookupOrDefault<word>
+            dict_.getOrDefault<word>
             (
                 "stateOfMatter",
                 "undetermined"
@@ -147,7 +147,7 @@ Foam::fluid::fluid
             IOobject::READ_IF_PRESENT,
             (
                 (
-                    mesh.time().controlDict().lookupOrDefault<bool>
+                    mesh.time().controlDict().getOrDefault<bool>
                     (
                         "writeRestartFields",
                         true
@@ -170,7 +170,7 @@ Foam::fluid::fluid
             IOobject::READ_IF_PRESENT,
             (
                 (
-                    mesh.time().controlDict().lookupOrDefault<bool>
+                    mesh.time().controlDict().getOrDefault<bool>
                     (
                         "writeRestartFields",
                         true
@@ -193,7 +193,7 @@ Foam::fluid::fluid
             IOobject::READ_IF_PRESENT,
             (
                 (
-                    mesh.time().controlDict().lookupOrDefault<bool>
+                    mesh.time().controlDict().getOrDefault<bool>
                     (
                         "writeRestartFields",
                         true
@@ -216,7 +216,7 @@ Foam::fluid::fluid
             IOobject::READ_IF_PRESENT,
             (
                 (
-                    mesh.time().controlDict().lookupOrDefault<bool>
+                    mesh.time().controlDict().getOrDefault<bool>
                     (
                         "writeRestartFields",
                         true
@@ -325,7 +325,7 @@ Foam::fluid::fluid
             IOobject::READ_IF_PRESENT,
             (
                 (
-                    mesh.time().controlDict().lookupOrDefault<bool>
+                    mesh.time().controlDict().getOrDefault<bool>
                     (
                         "writeContinuityErrors",
                         false
@@ -356,7 +356,7 @@ Foam::fluid::fluid
     ),
     thermoResidualAlpha_
     (
-        dimensionedScalar::lookupOrDefault
+        dimensionedScalar::getOrDefault
         (
             "thermoResidualAlpha",
             dict_,
@@ -611,7 +611,7 @@ Foam::fluid::fluid
                 IOobject::NO_READ,
                 (
                     readPhi
-                 || mesh.time().controlDict().lookupOrDefault<bool>
+                 || mesh.time().controlDict().getOrDefault<bool>
                     (
                         "writeRestartFields",
                         true
@@ -690,7 +690,7 @@ void Foam::fluid::initTwoPhaseFields() const
                     IOobject::NO_READ,
                     (
                         (
-                            mesh_.time().controlDict().lookupOrDefault<bool>
+                            mesh_.time().controlDict().getOrDefault<bool>
                             (
                                 "writeAllFields",
                                 false
@@ -719,7 +719,7 @@ void Foam::fluid::initTwoPhaseFields() const
                 IOobject::NO_READ,
                 (
                     (
-                        mesh_.time().controlDict().lookupOrDefault<bool>
+                        mesh_.time().controlDict().getOrDefault<bool>
                         (
                             "writeAllFields",
                             false

@@ -110,7 +110,7 @@ Foam::regimeMapModels::twoParameters::twoParameters
     (
         interpolationModeNames_.get
         (
-            this->lookupOrDefault<word>
+            this->getOrDefault<word>
             (
                 "interpolationMode",
                 "linear"

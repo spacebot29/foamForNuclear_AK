@@ -207,7 +207,7 @@ Foam::phaseChangeModel::phaseChangeModel
     //  Read residualIACells from cellZones
     wordList residualIARegions
     (
-        this->lookupOrDefault<wordList>
+        this->getOrDefault<wordList>
         (
             "residualInterfacialAreaRegions",
             wordList()

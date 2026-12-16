@@ -63,7 +63,7 @@ void porousKEpsilon2PhaseCorrected<BasicTurbulenceModel>::correctNut()
     this->nut_.correctBoundaryConditions();
 
     //  Correct alphat before nut is stabilized
-    this->Prt_ = dimensioned<scalar>::lookupOrDefault
+    this->Prt_ = dimensioned<scalar>::getOrDefault
     (
         "Prt",
         this->coeffDict(),
@@ -454,7 +454,7 @@ porousKEpsilon2PhaseCorrected<BasicTurbulenceModel>::porousKEpsilon2PhaseCorrect
                 scalar DhStruct(regionDict.get<scalar>("DhStruct"));
                 scalar laminarReStruct
                 (
-                    regionDict.lookupOrDefault<scalar>
+                    regionDict.getOrDefault<scalar>
                     (
                         "laminarReStruct",
                         defaultLaminarReStruct

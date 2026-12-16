@@ -36,7 +36,7 @@
         (
             "", 
             dimPressure/dimTime, 
-            pimple_.dict().lookupOrDefault<scalar>("maxDpdt", 1e6)
+            pimple_.dict().getOrDefault<scalar>("maxDpdt", 1e6)
         );
         dpdtPtr.reset
         (
@@ -109,7 +109,7 @@
 
     scalar c
     (
-        pimple_.dict().lookupOrDefault<scalar>
+        pimple_.dict().getOrDefault<scalar>
         (
             "continuityErrorScaleFactor", 
             1.0
@@ -143,7 +143,7 @@
     }
 
     //- Add kinetic energy contributions
-    if (runTime_.controlDict().lookupOrDefault("includeKineticEnergy", false))
+    if (runTime_.controlDict().getOrDefault("includeKineticEnergy", false))
     {
         volScalarField K1(0.5*U1&U1);
         E1Eqn +=

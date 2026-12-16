@@ -54,7 +54,7 @@
     }
 
     //- Add kinetic energy contributions
-    if (runTime_.controlDict().lookupOrDefault("includeKineticEnergy", true))
+    if (runTime_.controlDict().getOrDefault("includeKineticEnergy", true))
     {
         //- Kinetic energy per unit volume
         volScalarField K(0.5*U&U);

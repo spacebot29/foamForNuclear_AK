@@ -242,7 +242,7 @@ Foam::solvers::twoPhase::twoPhase
     (
         partialEliminationModeNames_.get
         (
-            pimple_.dict().lookupOrDefault<word>
+            pimple_.dict().getOrDefault<word>
             (
                 "partialEliminationMode",
                 "none"
@@ -258,7 +258,7 @@ Foam::solvers::twoPhase::twoPhase
                 (
                     "UContinuityErrorCompensationMode"
                 ) :
-                pimple_.dict().lookupOrDefault<word>
+                pimple_.dict().getOrDefault<word>
                 (
                     "continuityErrorCompensationMode",
                     "SuSp"
@@ -274,7 +274,7 @@ Foam::solvers::twoPhase::twoPhase
                 (
                     "heContinuityErrorCompensationMode"
                 ) :
-                pimple_.dict().lookupOrDefault<word>
+                pimple_.dict().getOrDefault<word>
                 (
                     "continuityErrorCompensationMode",
                     "SuSp"
@@ -285,7 +285,7 @@ Foam::solvers::twoPhase::twoPhase
     (
         heStabilizationModeNames_.get
         (
-            pimple_.dict().lookupOrDefault<word>
+            pimple_.dict().getOrDefault<word>
             (
                 "enthalpyStabilizationMode",
                 "cutoff"
@@ -294,7 +294,7 @@ Foam::solvers::twoPhase::twoPhase
     ),
     oscillationLimiterFraction_
     (
-        pimple_.dict().lookupOrDefault<scalar>
+        pimple_.dict().getOrDefault<scalar>
         (
             "oscillationLimiterFraction",
             0.0
@@ -585,13 +585,13 @@ scalar Foam::solvers::twoPhase::maxDeltaT()
     bothPhasesArePresent_ = (phase1 and phase2);
 
     scalar maxDeltaT =
-        runTime_.controlDict().lookupOrDefault<scalar>("maxDeltaT", GREAT);
+        runTime_.controlDict().getOrDefault<scalar>("maxDeltaT", GREAT);
 
     scalar minDeltaT =
-        runTime_.controlDict().lookupOrDefault<scalar>("minDeltaT", 1e-69);
+        runTime_.controlDict().getOrDefault<scalar>("minDeltaT", 1e-69);
 
     scalar maxCo =
-        runTime_.controlDict().lookupOrDefault<scalar>("maxCo", 1.0);
+        runTime_.controlDict().getOrDefault<scalar>("maxCo", 1.0);
 
 
     if (runTime_.controlDict().found("maxCoTwoPhase"))
@@ -645,7 +645,7 @@ scalar Foam::solvers::twoPhase::maxDeltaT()
     scalar f =
         std::abs
         (
-            runTime_.controlDict().lookupOrDefault<scalar>
+            runTime_.controlDict().getOrDefault<scalar>
             (
                 "maxDeltaTMaxRelInc",
                 0.1

@@ -75,7 +75,7 @@ Foam::FSDragCoefficientModels::ReynoldsPower::ReynoldsPower
     ),
     coeff_(dict.get<scalar>("coeff")),
     exp_(dict.get<scalar>("exp")),
-    const_(dict.lookupOrDefault<scalar>("const", 0.0))
+    const_(dict.getOrDefault<scalar>("const", 0.0))
 {}
 
 

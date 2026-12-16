@@ -555,12 +555,12 @@ Foam::structure::structure
 
                 vector localX
                 (
-                    zoneDict.lookupOrDefault<vector>("localX", vector(1,0,0))
+                    zoneDict.getOrDefault<vector>("localX", vector(1,0,0))
                 );
                 localX /= mag(localX);
                 vector localZ
                 (
-                    zoneDict.lookupOrDefault<vector>("localZ", vector(0,0,1))
+                    zoneDict.getOrDefault<vector>("localZ", vector(0,0,1))
                 );
                 localZ /= mag(localZ);
                 // Non orthogonality absorption
@@ -631,7 +631,7 @@ Foam::structure::structure
             // lDh_ is equal to Dh cell by cell)
             vector lDhAnisotropy
             (
-                zoneDict.lookupOrDefault<vector>
+                zoneDict.getOrDefault<vector>
                 (
                     "localDhAnisotropy",
                     vector::one

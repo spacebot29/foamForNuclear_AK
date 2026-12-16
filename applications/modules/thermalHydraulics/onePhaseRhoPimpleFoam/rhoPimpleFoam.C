@@ -350,8 +350,8 @@ scalar Foam::solvers::rhoPimpleFoam::maxDeltaT()
         << " max: " << CoNum << endl;
 
 
-    scalar newDeltaT = mesh_.time().controlDict().lookupOrDefault<scalar>("maxDeltaT", GREAT);
-    scalar maxCo =mesh_.time().controlDict().lookupOrDefault<scalar>("maxCo", 1.0);
+    scalar newDeltaT = mesh_.time().controlDict().getOrDefault<scalar>("maxDeltaT", GREAT);
+    scalar maxCo =mesh_.time().controlDict().getOrDefault<scalar>("maxCo", 1.0);
     scalar maxDeltaTFact = maxCo/(CoNum + SMALL);
     scalar deltaTFact =  min(min(maxDeltaTFact, 1.0 + 0.1*maxDeltaTFact), 1.2);
 

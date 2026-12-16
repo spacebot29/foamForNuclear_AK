@@ -52,7 +52,7 @@ namespace
 //- True if the restart fields are written (controlDict writeRestartFields)
 bool writeRestartFields(const Foam::Time& runTime)
 {
-    return runTime.controlDict().lookupOrDefault<bool>
+    return runTime.controlDict().getOrDefault<bool>
     (
         "writeRestartFields",
         true
@@ -561,8 +561,8 @@ void Foam::solvers::onePhase::calcCumulContErr()
 scalar Foam::solvers::onePhase::maxDeltaT()
 {
     this->correctCourant();
-    scalar newDeltaT = runTime_.controlDict().lookupOrDefault<scalar>("maxDeltaT", GREAT);
-    scalar maxCo = runTime_.controlDict().lookupOrDefault<scalar>("maxCo", 1.0);
+    scalar newDeltaT = runTime_.controlDict().getOrDefault<scalar>("maxDeltaT", GREAT);
+    scalar maxCo = runTime_.controlDict().getOrDefault<scalar>("maxCo", 1.0);
     scalar maxDeltaTFact = maxCo/(CoNum_ + SMALL);
     scalar deltaTFact = min(min(maxDeltaTFact, 1.0 + 0.1*maxDeltaTFact), 1.2);
     return min(deltaTFact*runTime_.deltaTValue(),newDeltaT);

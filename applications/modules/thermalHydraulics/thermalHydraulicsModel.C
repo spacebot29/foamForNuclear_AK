@@ -208,14 +208,14 @@ Foam::solvers::thermalHydraulicsModel::thermalHydraulicsModel
     ),
     forcePRef_
     (
-        pimple_.dict().lookupOrDefault<bool>("forcePRef", false)
+        pimple_.dict().getOrDefault<bool>("forcePRef", false)
     ),
     initialFluidMass_("initialFluidMass", dimMass, 0),
     momentumMode_
     (
         momentumModeNames_.get
         (
-            pimple_.dict().lookupOrDefault<word>
+            pimple_.dict().getOrDefault<word>
             (
                 "momentumMode",
                 "cellCentered"
@@ -224,7 +224,7 @@ Foam::solvers::thermalHydraulicsModel::thermalHydraulicsModel
     ),
     porousInterfaceSharpness_
     (
-        pimple_.dict().lookupOrDefault<scalar>
+        pimple_.dict().getOrDefault<scalar>
         (
             "porousInterfaceSharpness",
             0.0
@@ -259,7 +259,6 @@ Foam::solvers::thermalHydraulicsModel::thermalHydraulicsModel
         zeroGradientFvPatchScalarField::typeName
     )
 {
-    -
     setRefCell
     (
         p_,
@@ -399,36 +398,5 @@ void Foam::solvers::thermalHydraulicsModel::correctBaffleLessField(word fieldNam
         field.correctBoundaryConditions();
     }
 }
-
-// void Foam::thermalHydraulicsModel::adjustTimeStep()
-// {
-//     this->correctCourant();
-
-//     bool adjustTimeStep =
-//         runTime_.controlDict().lookupOrDefault("adjustTimeStep", false);
-
-//     scalar maxCo =
-//         runTime_.controlDict().lookupOrDefault<scalar>("maxCo", 1.0);
-
-//     scalar maxDeltaT =
-//         runTime_.controlDict().lookupOrDefault<scalar>("maxDeltaT", GREAT);
-
-//     if (adjustTimeStep)
-//     {
-//         scalar maxDeltaTFact = maxCo/(CoNum_ + SMALL);
-//         scalar deltaTFact =
-//             min(min(maxDeltaTFact, 1.0 + 0.1*maxDeltaTFact), 1.2);
-
-//         runTime_.setDeltaT
-//         (
-//             min
-//             (
-//                 deltaTFact*runTime_.deltaTValue(),
-//                 maxDeltaT
-//             )
-//         );
-//     }
-// }
-
 
 // ************************************************************************* //

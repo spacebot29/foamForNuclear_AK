@@ -233,7 +233,7 @@ Foam::powerModels::nuclearFuelPin::nuclearFuelPin
         regionIndexToRegionName_.append(region);
 
         // Read region dict entries
-        scalar fractionOfPowerFromNeutronics(dict.lookupOrDefault<scalar>("fractionOfPowerFromNeutronics",1.0));
+        scalar fractionOfPowerFromNeutronics(dict.getOrDefault<scalar>("fractionOfPowerFromNeutronics",1.0));
         scalar rfi(dict.get<scalar>("fuelInnerRadius"));
         scalar rfo(dict.get<scalar>("fuelOuterRadius"));
         scalar rci(dict.get<scalar>("cladInnerRadius"));

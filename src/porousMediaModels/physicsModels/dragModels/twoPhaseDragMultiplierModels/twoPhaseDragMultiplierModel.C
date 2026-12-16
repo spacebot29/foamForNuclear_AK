@@ -78,7 +78,7 @@ Foam::twoPhaseDragMultiplierModel::twoPhaseDragMultiplierModel
     mKd_(nullptr),
     maxPhi2_
     (
-        dict.lookupOrDefault<scalar>("maxPhi2", 1000)
+        dict.getOrDefault<scalar>("maxPhi2", 1000)
     )
 {
     //  Set ptr to multiplier fluid

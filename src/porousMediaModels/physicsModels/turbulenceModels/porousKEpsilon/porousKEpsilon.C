@@ -63,7 +63,7 @@ void porousKEpsilon<BasicTurbulenceModel>::correctNut()
     this->nut_.correctBoundaryConditions();
 
     //  Correct alphat before nut is stabilized
-    this->Prt_ = dimensioned<scalar>::lookupOrDefault
+    this->Prt_ = dimensioned<scalar>::getOrDefault
     (
         "Prt",
         this->coeffDict(),
@@ -436,7 +436,7 @@ porousKEpsilon<BasicTurbulenceModel>::porousKEpsilon
                 scalar DhStruct(regionDict.get<scalar>("DhStruct"));
                 scalar laminarReStruct
                 (
-                    regionDict.lookupOrDefault<scalar>
+                    regionDict.getOrDefault<scalar>
                     (
                         "laminarReStruct",
                         defaultLaminarReStruct

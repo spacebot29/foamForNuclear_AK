@@ -36,11 +36,11 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::thermalHydraulicsModels::rhoPimpleFoam
+    Foam::solvers::rhoPimpleFoam
 
 Description
-    This class encapsulates a the OpenFOAM solver rhoPimpleFoam.
-    It mirrors the v2506 version of OpenFOAM-ESI
+    This class encapsulates the OpenFOAM solver rhoPimpleFoam. Its equations
+    are those of rhoPimpleFoam in OpenFOAM v2606 (unchanged in v2612)
 
 SourceFiles
     rhoPimpleFoam.C
@@ -160,7 +160,7 @@ public:
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-} // End namespace thermalHydraulicsModels
+} // End namespace solvers
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

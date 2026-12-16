@@ -87,7 +87,7 @@ Foam::FSPair::FSPair
     structure_(structureRef),
     minRe_
     (
-        dimensionedScalar::lookupOrDefault
+        dimensionedScalar::getOrDefault
         (
             "residualFluidStructureRe",
             dict,
@@ -447,7 +447,7 @@ void Foam::FSPair::correct
         //  Limit drag factor
         scalar KdFS
         (
-            pimple_.lookupOrDefault<scalar>("minKdFS", 0)
+            pimple_.getOrDefault<scalar>("minKdFS", 0)
         );
         if (KdFS != 0)
         {

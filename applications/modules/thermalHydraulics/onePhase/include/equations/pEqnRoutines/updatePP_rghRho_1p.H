@@ -6,8 +6,8 @@ p_ = max(p_rgh_ + rho*gh_, pMin_);
 dimensionedScalar deltaPClosed("deltaPClosed", p_.dimensions(), 0);
 
 //- Correct p_ in closed volumes.
-//  Do this outside on the last correct() loop as otherwise the loop itself
-//  gets as stable as the Italian government
+//  Done at the last corrector (or when the PISO loop has converged): done
+//  at every corrector it makes the loop unstable
 if
 (
     p_rgh_.needReference() //- i.e. closed volume
@@ -36,7 +36,7 @@ and (pimple_.corrPISO() == pimple_.nCorrPISO() or convergedPISO)
           - fvc::domainIntegrate(fluid_*(rho + psi*(p_rgh_ - p_rgh_0)))
         );
 
-        Info<< "Compressibile relative mass defect = "
+        Info<< "Compressible relative mass defect = "
         << (deltaMass.value()/initialFluidMass_).value() << endl;
 
         deltaPClosed = deltaMass/compressibility;

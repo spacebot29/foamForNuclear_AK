@@ -32,7 +32,7 @@ auto solveAlpha = [&]
     //  always treated entirely explicitly.
     scalar minAlphaSp
     (
-        alphaDict.lookupOrDefault<scalar>("minAlphaSp", 1e-4)
+        alphaDict.getOrDefault<scalar>("minAlphaSp", 1e-4)
     );
     minAlphaSp = max(minAlphaSp, 1e-69);
     volScalarField::Internal Sp

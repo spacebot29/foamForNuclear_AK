@@ -185,7 +185,7 @@ void Foam::FSDragFactor::correctField(volTensorField& Kd) const
 {
     scalar minMagU
     (
-        pair_.mesh().solutionDict().subDict("PIMPLE").lookupOrDefault<scalar>
+        pair_.mesh().solutionDict().subDict("PIMPLE").getOrDefault<scalar>
         (
             "minMagU",
             0

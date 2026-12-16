@@ -174,7 +174,7 @@ Foam::FFPair::FFPair
     ),
     minRe_
     (
-        dimensionedScalar::lookupOrDefault
+        dimensionedScalar::getOrDefault
         (
             "residualFluidFluidRe",
             dict,
@@ -594,15 +594,15 @@ void Foam::FFPair::correct
         //  Limit drag coefficient
         scalar KdFF0
         (
-            pimple_.dict().lookupOrDefault<scalar>("minKdFF", 1)
+            pimple_.dict().getOrDefault<scalar>("minKdFF", 1)
         );
         scalar KdFF1
         (
-            pimple_.dict().lookupOrDefault<scalar>("maxKdFF", KdFF0)
+            pimple_.dict().getOrDefault<scalar>("maxKdFF", KdFF0)
         );
         scalar a1
         (
-            pimple_.dict().lookupOrDefault<scalar>("maxAlphaKdFF", 0)
+            pimple_.dict().getOrDefault<scalar>("maxAlphaKdFF", 0)
         );
         if (KdFF1 != KdFF0 and a1 != 0)
         {

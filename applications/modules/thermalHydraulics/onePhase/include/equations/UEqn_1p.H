@@ -1,6 +1,6 @@
 //- The velocity predictor is missing in this implementation for
 //  consistency with the two-phase treatment. It could be implemented
-//  to improve convergence of specifc cases
+//  to improve convergence of specific cases
 
 //- Field refs
 volVectorField& U(fluid_.U());

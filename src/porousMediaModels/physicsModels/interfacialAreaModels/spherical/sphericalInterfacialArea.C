@@ -76,7 +76,7 @@ Foam::interfacialAreaModels::spherical::spherical
     dispersed_(pair.alphaDispersed()),
     continuous_(pair.alphaContinuous()),
     DhDispersed_(pair.DhDispersed()),
-    cutoffAlpha_(dict.lookupOrDefault<scalar>("cutoffAlpha", 0.9))
+    cutoffAlpha_(dict.getOrDefault<scalar>("cutoffAlpha", 0.9))
 {
     if
     (

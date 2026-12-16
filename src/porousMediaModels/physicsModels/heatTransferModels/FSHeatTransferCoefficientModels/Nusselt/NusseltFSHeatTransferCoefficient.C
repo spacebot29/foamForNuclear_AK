@@ -83,7 +83,7 @@ Foam::FSHeatTransferCoefficientModels::Nusselt::Nusselt
     B_(dict.get<scalar>("coeff")),
     C_(dict.get<scalar>("expRe")),
     D_(dict.get<scalar>("expPr")),
-    E_(dict.lookupOrDefault<scalar>("expTc", 0.0)),
+    E_(dict.getOrDefault<scalar>("expTc", 0.0)),
     usePeclet_(C_ == D_)
 {}
 

@@ -127,7 +127,7 @@ Foam::powerOffCriterionModels::fieldValue::fieldValue
         )
     ),
     threshold_(this->get<scalar>("threshold")),
-    timeDelay_(this->lookupOrDefault<scalar>("timeDelay", 0.0)),
+    timeDelay_(this->getOrDefault<scalar>("timeDelay", 0.0)),
     time0_(0.0),
     fieldPtr_(nullptr),
     InfoFlag_(false)

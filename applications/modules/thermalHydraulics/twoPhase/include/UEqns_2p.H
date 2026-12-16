@@ -155,7 +155,7 @@ const volTensorField& Kd2s(F2SPair_.Kd());
 
     scalar c
     (
-        pimple_.dict().lookupOrDefault<scalar>
+        pimple_.dict().getOrDefault<scalar>
         (
             "continuityErrorScaleFactor", 
             1.0

@@ -288,7 +288,7 @@ void Foam::heatExchanger::constructSecondaryHX(bool& constructed)
             mesh_,
             Foam::meshToMesh::interpolationMethod
             (
-                this->lookupOrDefault("interpolationMethod", 2)
+                this->getOrDefault("interpolationMethod", 2)
             ),
             Foam::meshToMesh::procMapMethod::pmAABB,
             false
