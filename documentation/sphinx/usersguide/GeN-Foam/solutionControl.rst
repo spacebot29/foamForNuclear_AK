@@ -73,7 +73,11 @@ several  specialized keywords including:
      - Largest time step [s]: upper limit of the time step proposed by each
        region solver.
    * - ``maxCo``
-     - Maximum Courant number for single-phase flow solvers.
+     - Courant number that sets the time step of the single-phase fluid
+       solvers onePhase (with the interstitial velocity) and rhoPimpleFoam,
+       with ``adjustTimeStep true``. Default 1. The time step grows by at
+       most a factor 1.2 per step (see
+       :ref:`userguide_thermalhydraulics_timeStep`).
    * - ``maxPowerVariation``
      - Maximum relative power increment in a time step. The neutronics
        applies it in transients only: from the second time step of a run
@@ -86,6 +90,13 @@ several  specialized keywords including:
      - Temperature margin before triggering phase change. 
    * - ``useStoredDeltaT``
      - With ``adjustTimeStep true``: if ``true``, a run whose start time has a stored time step (*uniform/time*, i.e. a time written by a previous run) starts with that step. By default (``false``) the first step is the smaller of the stored step and ``deltaT``, so that a transient started from a steady state begins with the small ``deltaT``. Set it to ``true`` to continue an interrupted transient with its own time-step sequence. (Without ``adjustTimeStep`` every run uses ``deltaT``.)
+   * - ``writeContinuityErrors``
+     - Write the continuity error ``contErr`` of the fluid of the
+       porous-medium solvers. Default ``false``; onePhase writes it also with
+       ``writeRestartFields``.
+   * - ``includeKineticEnergy``
+     - Include the kinetic energy in the energy equation of onePhase.
+       Default ``true``.
    * - ``writeRestartFields``
      - Write, at each write time, the thermal-hydraulic state that a restart reads back besides the usual fields (fluxes; for the onePhase solver also the energy and the continuity error, see its documentation). With it, a onePhase restart continues the interrupted run exactly (``writePrecision 17`` and ``timePrecision 17``, also in binary format, and ``useStoredDeltaT true``). Default ``true``.
 
@@ -112,7 +123,7 @@ Example controlDict
 Relatively complete examples of *controlDict* for single-phase flow can be found in
 `2D_FFTF <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/reactorCases/2D_FFTF/rootCase/system/controlDict>`_
 and
-`3D_SmallESFR <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/reactorCases/3D_SmallESFR/extendedThermoMechanics/system/controlDict>`_,
+`3D_SmallESFR <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/reactorCases/3D_SmallESFR/system/controlDict>`_,
 while an explanation of the two-phase flow options can be found in
 `1D_boiling <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/featureCases/1D_boiling/system/controlDict>`_.
 

@@ -1,5 +1,26 @@
 description: |-
-  Class to manage the fluid-structure (i.e. fluid-wall) heat transfer coefficient models. Available runtime selectable models include:
+  Base class of the correlations of the fluid-structure heat-transfer
+  coefficient :math:`h` [W/(m\ :sup:`2` K)], selected with ``type`` in the
+  zone dictionaries of ``heatTransferModels`` in ``physicsModels`` of
+  *phaseProperties* (see
+  :ref:`modules_thermalHydraulics_porousMedium_physicsModels`). The heat
+  exchanged per unit volume between the fluid and the structure is
+  :math:`h\,a\,(T_s - T)`, with :math:`a` the area per unit volume of the
+  power model or of the passive structure (``volumetricArea``).
+
+  The single-phase correlations (``NusseltReynoldsPrandtlPower``,
+  ``NusseltAndWall``, ``NusseltWallAndHfromFMU``) compute
+  :math:`h = Nu\,\kappa / D_h` with :math:`\kappa` the thermal
+  conductivity of the fluid, :math:`D_h` the ``Dh`` of
+  *structureProperties*, :math:`Pr = c_p \mu / \kappa` and the Reynolds
+  number of :ref:`FSPair <FSPair>` (limited from below by
+  ``residualFluidStructureRe``, default 10). They do not check a validity
+  range. Besides the correlations, ``type constant`` (``value``: :math:`h`
+  in W/(m\ :sup:`2` K)) and ``type byRegime`` (see
+  :ref:`byRegimeModel <byRegimeModel>`) can be used. The other models
+  listed are for twoPhase.
+
+  Available runtime selectable models include:
 
   .. toctree::
      :maxdepth: 1
@@ -35,23 +56,31 @@ description: |-
 
 usage:
   - comment: |-
-      The fluid-structure drag coefficient model is constructed at run-time via the
-      heatTransferModels subdictionary of the physicsModel subdictionary of the phaseProperties dictionary. 
+      ``heatTransferModels`` of a onePhase case: one dictionary per cell
+      zone (or zones separated by ``:``). In twoPhase cases the zone
+      dictionaries are inside a pair dictionary such as
+      ``"liquid.structure"``.
     snippet: |-
       physicsModels
       {
-        heatTransferModels
-        {
-          "vapour.structure"
+          dragModels
           {
-              "heated"
+              // ...
+          }
+          heatTransferModels
+          {
+              "core"
               {
-                  type    multiRegimeBoilingVapourTRACE;
-                  annularFlowModel
-                  {
-                      type                CachardVapour;
-                  }
+                  type    NusseltReynoldsPrandtlPower;
+                  const   4.82;
+                  coeff   0.0185;
+                  expRe   0.827;
+                  expPr   0.827;
+              }
+              "heatExchanger"
+              {
+                  type    constant;
+                  value   5000;
               }
           }
-        }
       }

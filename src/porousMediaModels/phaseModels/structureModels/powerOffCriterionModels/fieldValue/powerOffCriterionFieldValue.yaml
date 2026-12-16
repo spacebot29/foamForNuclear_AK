@@ -1,46 +1,65 @@
 description: |-
-  Turns power off if the field value maximum exceeds a provided value.
+  Selected as ``fieldValueThreshold``. Sets the power of the zone to zero
+  when the maximum or minimum over the mesh of a field is above or below a
+  threshold, after a delay.
+
+  The criterion is met when the value (``fieldOperation`` of
+  ``fieldName`` over the whole mesh of the region) is at or above
+  (``valueAboveThreshold``) or at or below (``valueBelowThreshold``) the
+  ``threshold``. ``timeDelay`` counts the time during which the criterion
+  has been met without interruption: if the criterion is lost before the
+  delay has elapsed, the delay starts again the next time it is met. Once
+  the power is off it stays off (latched), whatever the field does
+  afterwards. The power-off is reported once in the log, with the time
+  since which the criterion was met.
+
+  Restart: the time since which the criterion is met and the power-off
+  state are written at each write time in
+  *<time>/uniform/powerOffCriterion.<dictionary name>* and read back when
+  the run starts from that time.
 
 options:
   - key: fieldName
     type: word
     required: true
     default:
-    description: Name of the volScalarField used for the criterion evaluation
+    description: Name of the volScalarField of the region that is checked.
   - key: fieldOperation
     type: word
     required: true
     default:
-    description: Field operation performed to obtain value for comparison against  a threshold. Currently, only min and max are available.
+    description: |-
+      ``max`` or ``min`` of the field over the mesh.
   - key: criterion
-    type: scalar
+    type: word
     required: true
     default:
-    description: Criterion to be applied. Currently, only valueAboveThreshold and valueBelowThreshold are available
+    description: |-
+      ``valueAboveThreshold`` or ``valueBelowThreshold``.
   - key: threshold
     type: scalar
     required: true
     default:
-    description: Threshold
+    description: Threshold, in the unit of the field.
   - key: timeDelay
     type: scalar
     required: false
-    default: '0.0'
-    description: Time delay between the satifaction of the criterion and the moment power is actually turned off
+    default: "0"
+    description: |-
+      Time [s] during which the criterion must be met without interruption
+      before the power is turned off.
 
 usage:
   - comment: |-
-      Example of usage:
+      ``powerOffCriterionModel`` in the ``powerModel`` of a zone: power off
+      0.1 s after the maximum vapour fraction reaches 0.957:
     snippet: |-
-      type            fieldValueThreshold;
-
-      fieldName       "normalized.alpha.vapour";
-
-      fieldOperation  max;
-
-      criterion       valueAboveThreshold;
-
-      threshold       0.957;
-
-      timeDelay       0.0;
-
+      powerOffCriterionModel
+      {
+          type            fieldValueThreshold;
+          fieldName       "normalized.alpha.vapour";
+          fieldOperation  max;
+          criterion       valueAboveThreshold;
+          threshold       0.957;
+          timeDelay       0.1;
+      }

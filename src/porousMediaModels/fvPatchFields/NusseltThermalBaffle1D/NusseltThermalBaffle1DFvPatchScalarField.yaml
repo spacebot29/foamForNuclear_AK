@@ -1,6 +1,6 @@
 description: |-
   This BC models heat conduction through a thin 1-D baffle thermally coupling
-  two parts of a mesh modeled as porous media (for non-porous media, please see the standrard OpenFOAM 1D baffle BC). By 'thin' we mean that the thermal inertia of the
+  two parts of a mesh modeled as porous media (for clear fluids, see OpenFOAM's 1-D thermal baffle condition). By 'thin' we mean that the thermal inertia of the
   baffle is neglected and that baffle wall temperatures on both sides are
   predicted via an instantaneous heat flux balance. The fluid-baffle heat
   transfer coefficients for wall-fluid (and the other wall-fluid pair if
@@ -13,16 +13,30 @@ description: |-
   fluid type object also sets the aforementioned fields for the owner
   and nbr patchFields of the other fluid temperature. This is done to
   preserve the implicitness of the method and to avoid useless extra
-  caculations.
-  This approach weakens encapsulation, but it is required here to maintain
-  a stable and fully implicit coupling across the baffle.
+  calculations.
+
+  The wall conductance is :math:`k/t` (``kappa``/``thickness``), read on the
+  owner (master) patch only. The four Nusselt coefficients are required on
+  the owner patch; on the neighbour patch they default to the values of the
+  owner. The two patches are coupled through OpenFOAM's mapped-patch
+  sampling (``samplePatch``, and ``sampleRegion`` for another region). The
+  condition is compiled in the library ``libPorousMediaModels``; the FMU
+  tutorial ``fmuCases/2D_LFRpowerPlant/GeN-FoamAs3FMU`` uses it.
 
 
 options:
+  - key: samplePatch
+    type: word
+    required: true
+    description: Patch on the other side of the baffle.
+  - key: value
+    type: scalarField
+    required: true
+    description: Initial value of the patch temperature [K].
   - key: coeff
     type: scalar
     required: true
-    description: coeff in $Nu = const + coeff \times Re^{expRe} Pr^{expPr}$
+    description: coeff in $Nu = const + coeff \times Re^{expRe} Pr^{expPr}$ (owner patch; neighbour default the owner value)
   - key: const
     type: scalar
     required: true
@@ -38,11 +52,11 @@ options:
   - key: kappa
     type: scalar
     required: true
-    description: Baffle thermal conductivity
+    description: Baffle thermal conductivity [W/(m K)], owner patch only
   - key: thickness
     type: scalar
     required: true
-    description: Baffle thickness
+    description: Baffle thickness [m], owner patch only
 
 usage:
   - comment: |-

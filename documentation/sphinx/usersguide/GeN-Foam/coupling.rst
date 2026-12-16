@@ -460,7 +460,16 @@ Current loops available in *GeN-Foam* include:
 
 .. toctree::
    :maxdepth: 1
-   :glob:
+
+   ../../cppapi/generated/multiRegion/loop/loopModels/picardLoop/picardLoop
+   ../../cppapi/generated/multiRegion/loop/loopModels/picardLoopNoFluid/picardLoopNoFluid
+   ../../cppapi/generated/multiRegion/loop/loopModels/CHTLoop/CHTLoop
+   ../../cppapi/generated/multiRegion/loop/loopModels/FSILoop/FSILoop
+
+The residual that each thermal-hydraulics solver reports to the loops, and
+the fluid solvers that ``CHTLoop`` (onePhase, rhoPimpleFoam) and ``FSILoop``
+(rhoPimpleFoam only) accept, are described in
+:ref:`userguide_thermalhydraulics_solvers`.
 
 
 

@@ -1,0 +1,109 @@
+description: |-
+  Velocity condition on a pair of ``discontinuousCyclicAMI`` patches that
+  conserves the mass flow across a change of flow area, fluid fraction or
+  density, and splits it at a junction of several branches, for the
+  onePhase solver in 1-D piping networks (tutorial
+  ``featureCases/1D_pipingNetwork``). It needs the fields ``alpha``,
+  ``thermo:rho`` and ``alphaRhoPhi`` of a onePhase region.
+
+  The velocity seen across the interface is the AMI interpolation of the
+  neighbour velocity, scaled and shifted:
+
+  .. math::
+
+     \mathbf{U}_\mathrm{nbr} = s\,\mathbf{U}_n - \sigma\,\mathbf{n},
+     \qquad s = \frac{(\alpha \rho A)_n}{(\alpha \rho A)}, \qquad
+     \sigma = \frac{\sum_c \dot{m}_c}{\alpha \rho A}
+
+  with :math:`A` the total area of the patch, :math:`\mathbf{n}` its unit
+  normal, and :math:`\dot{m}_c` the mass flux ``alphaRhoPhi`` of the patches
+  listed in ``connectedPatches`` (the other branches of the junction).
+  :math:`\sigma` is relaxed with ``underRelaxation``. Without
+  ``connectedPatches``, :math:`\sigma` = 0 and the condition conserves
+  :math:`\alpha \rho U A` across the interface.
+
+  With ``correctFluxAndAreas true`` (on the patch that feeds several
+  branches), the face areas of the patch are divided by the number of
+  branches :math:`N` (the patch and its ``connectedPatches``) at start-up,
+  with the centres and volumes of the adjacent cells, and the cell volumes
+  ``V`` are written. :math:`A` is then the area before the division. The
+  flux of HbyA through the patch in the pressure equation is multiplied by
+  :math:`N \dot{m}_n / (\dot{m}_n + \sum_c \dot{m}_c)`, with
+  :math:`\dot{m}_n` the mass flux of the neighbour patch; this factor is
+  applied in the modes ``cellCentered`` and
+  ``cellCenteredFaceReconstruction`` only.
+
+admonitions:
+  - kind: warning
+    body: |-
+      The flux factor of ``correctFluxAndAreas`` is not applied in the
+      ``faceCentered`` mode (``pEqnf_1p.H`` does not include
+      ``correctFluxHbyAForDiscontinuity.H``). The ``autoMap`` function of the
+      class calls itself, so that a topology change of the mesh that maps the
+      field would not return.
+
+options:
+  - key: type
+    type: word
+    required: true
+    default:
+    description: "``conditionalCyclicAMI``"
+  - key: patchType
+    type: word
+    required: true
+    default:
+    description: "``discontinuousCyclicAMI`` (the type of the mesh patch)."
+  - key: connectedPatches
+    type: wordList
+    required: false
+    default: ()
+    description: |-
+      Patches of the other branches of the junction, whose mass flux is
+      subtracted.
+  - key: correctFluxAndAreas
+    type: bool
+    required: false
+    default: "false"
+    description: |-
+      Divide the face areas by the number of branches and correct the flux
+      of HbyA (see above).
+  - key: underRelaxation
+    type: scalar
+    required: false
+    default: "1"
+    description: Relaxation factor of :math:`\sigma`.
+  - key: scalingFactors
+    type: scalarField
+    required: false
+    default: "1"
+    description: State (:math:`s`), written at each write time and read back.
+  - key: sigma
+    type: scalarField
+    required: false
+    default: "0"
+    description: State (:math:`\sigma` [m/s]), written and read back.
+  - key: fluxCorrectionFactors
+    type: scalarField
+    required: false
+    default: "1"
+    description: State, written and read back.
+
+usage:
+  - comment: |-
+      ``U`` at a junction of ``featureCases/1D_pipingNetwork``: pipe 1 feeds
+      pipes 2 and 12.
+    snippet: |-
+      pipe1topipe2_outletAMI
+      {
+          type                conditionalCyclicAMI;
+          patchType           discontinuousCyclicAMI;
+          connectedPatches    (pipe12_inletAMI);
+          correctFluxAndAreas true;
+      }
+
+      pipe2_inletAMI
+      {
+          type                conditionalCyclicAMI;
+          patchType           discontinuousCyclicAMI;
+          connectedPatches    (pipe12_inletAMI);
+      }

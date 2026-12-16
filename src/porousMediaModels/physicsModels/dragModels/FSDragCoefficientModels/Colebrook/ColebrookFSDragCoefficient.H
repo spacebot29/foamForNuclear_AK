@@ -61,8 +61,8 @@ Description
     \endtable
 
 Usage
-    Example of mandatory dictionary entries (with this coefficients, this
-    is the Filonenko correlation):
+    Example of mandatory dictionary entries (with these coefficients, this
+    is the Filonenko correlation f = (1.82 log10(Re) - 1.64)^-2):
 
     \verbatim
     <cellZoneName>
@@ -70,7 +70,7 @@ Usage
         type    Colebrook;
         coeff   1.82;
         const   -1.64;
-        exp     2.0;
+        exp     -2.0;
     }
     \endverbatim
 

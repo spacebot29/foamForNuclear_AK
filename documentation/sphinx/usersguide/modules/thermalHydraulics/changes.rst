@@ -1,0 +1,226 @@
+.. _userguide_thermalhydraulics_changes:
+
+Changes from earlier versions
+=============================
+
+This page lists what changes for a case prepared for an earlier version of the
+single-phase thermal-hydraulics (the solvers ``onePhase`` and ``rhoPimpleFoam``
+and the porous-medium models they use): the inputs that now stop the run or are
+read differently, with what to write instead, and the corrections that move
+results, with their size where it was measured on a tutorial. The other pages
+of this guide describe the code of this version only. Where a correction is not
+used by any tutorial, its size is given for the example of its description.
+
+-------------------------------------------------------------------------------
+
+Inputs that stop the run or are read differently
+------------------------------------------------
+
+* ``pRefValue`` in ``PIMPLE`` of *fvSolution*, onePhase
+  (:ref:`onePhase <onePhase>`). Earlier versions read it as an integer, so
+  that a non-integral value such as ``1e5`` or ``101325.0`` stopped the run
+  with a read error. It is now read as a scalar, and ``pRefCell`` as a label.
+
+* A drag dictionary without ``type`` and without any of ``localX``,
+  ``localY``, ``localZ`` in ``dragModels`` (:ref:`FSDragFactor
+  <FSDragFactor>`), for instance with a misspelt ``localz``. Earlier versions
+  built no model and gave zero drag in the zones of the dictionary without a
+  message. It now stops the run with an error that names the dictionary. Give
+  ``type``, or the directional dictionaries with their correct names.
+
+* Overlapping regimes in a ``oneParameter`` regime map (:ref:`oneParameter
+  <oneParameter>`): the upper bound of a regime above the lower bound of the
+  next. Earlier versions accepted them and gave decreasing thresholds and
+  negative weights. They now stop the run, and so does a cell whose parameter
+  falls in no regime. Give bounds that do not overlap; a gap between two
+  regimes is an interpolation interval.
+
+* ``NusseltWallAndHfromFMU`` without ``HNameFromFMU``
+  (:ref:`NusseltWallAndHfromFMU <NusseltWallAndHfromFMUFSHeatTransferCoefficient>`).
+  Earlier versions stopped at the first evaluation with a lookup error on the
+  default name ``HCoupled``. The missing key is now reported as such at
+  start-up. Write ``HNameFromFMU``.
+
+* ``oscillationLimiterFraction`` in ``PIMPLE`` of *fvSolution*. The entry is
+  read by twoPhase only; onePhase has never read it, although earlier versions
+  of its descriptor and six input files of onePhase tutorials set it. It is removed from
+  those tutorials. For the weight of the velocity reconstruction of onePhase,
+  write ``porousInterfaceSharpness`` (modes ``cellCenteredFaceReconstruction``
+  and ``faceCentered``).
+
+* ``onePhaseLegacy`` in ``regionSolvers``. The guide and some descriptors
+  listed this solver, which was not compiled; selecting it stopped the run
+  with an unknown solver type. It is removed. Use ``onePhase``.
+
+* ``moveMeshOuterCorrectors`` in ``PIMPLE``, rhoPimpleFoam
+  (:ref:`rhoPimpleFoam <rhoPimpleFoam>`). Earlier versions read the key
+  ``moveMeshOuterCorrectors_`` (with a trailing underscore) instead. The key of
+  OpenFOAM's rhoPimpleFoam is now read.
+
+* ``FSILoop`` with ``onePhase`` as the fluid solver. Earlier versions accepted
+  it, but onePhase computes no stress tensor, so the solid received a zero
+  traction. ``FSILoop`` now accepts only ``rhoPimpleFoam`` as the fluid solver.
+  It also accepts the solid solver ``legacyThermoMechanics``, which it
+  rejected because of a misspelt name.
+
+* ``removeBaffles`` with rhoPimpleFoam. Earlier versions looked up the mesh
+  without baffles as a dynamic mesh and stopped the run. It now works as in
+  onePhase.
+
+* ``solveEnergy false`` with rhoPimpleFoam. The energy equation was still
+  solved in the tightly coupled correction of the multi-region loops; it now
+  follows the switch.
+
+-------------------------------------------------------------------------------
+
+Corrections that move results
+-----------------------------
+
+* Pressure level of closed incompressible domains, onePhase
+  (:ref:`onePhase <onePhase>`). ``p_rgh`` is fixed to ``pRefValue`` at
+  ``pRefCell`` and ``p`` = ``p_rgh`` + :math:`\rho g h`. Earlier versions did
+  not shift ``p`` afterwards, so ``p`` at the reference cell was ``pRefValue``
+  + :math:`\rho\, g\, h(\mathrm{pRefCell})`, for instance 9.8 kPa above
+  ``pRefValue`` for water 1 m from the ``hRef`` level. ``p`` now equals
+  ``pRefValue`` at ``pRefCell``, as in buoyantPimpleFoam. In the closed loops
+  ``2D_MSFR`` and ``2D_cavityBoussinesq`` ``p`` and ``p_rgh`` move to the
+  ``pRefValue`` level (by 0.16 of the largest :math:`|p|` in ``2D_MSFR`` and
+  0.45 % in ``2D_cavityBoussinesq``), and velocity and temperature change by
+  at most :math:`5 \times 10^{-6}` (relative). Properties that depend on the
+  pressure change with it. With the corrections of this section other than
+  ddtCorr together (the comparison of the tutorial runs does not separate
+  them), ``1D_MSR_pointKinetics`` changes by about :math:`10^{-5}` in
+  temperature and pressure and :math:`5 \times 10^{-5}` in the precursors,
+  and ``1D_thermalMSR_pointKinetics`` by at most :math:`10^{-5}`.
+
+* Closed compressible domains, onePhase. The uniform pressure shift that keeps
+  the fluid mass :math:`\int \alpha \rho \, dV` at its initial value divided
+  the mass defect by :math:`\int \psi \, dV`, without the fluid fraction, so it
+  was too small by the mean fluid fraction (0.4 in a pin bundle), and the
+  density saw the shift only at the next update of the thermophysical model
+  (never with ``solveEnergy false``). It now divides by
+  :math:`\int \alpha \psi \, dV` and adds the shift to the density update. No
+  tutorial has a closed compressible domain.
+
+* Face flux in the modes ``cellCentered`` and ``cellCenteredFaceReconstruction``,
+  onePhase. Earlier versions built the face flux without the
+  time-step-consistent correction (ddtCorr) of OpenFOAM's pressure-based
+  solvers, so transient results in clear fluid depended on the time step. The
+  correction is now applied where the face fluid fraction is above 0.99 (clear
+  fluid), and not with the ``steadyState`` ddt scheme. Among the tutorials only
+  ``2D_MSFR`` changes: the velocity by 0.4 % on average (at most 0.22 m/s, in
+  241 of its 8595 cells), the temperature by 0.2 K on average (at most
+  5.3 K), and :math:`k_\mathrm{eff}` by +1.8 pcm.
+
+* Pressure work with the internal energy ``e``, onePhase. Earlier versions
+  subtracted :math:`\alpha\,\partial p/\partial t`, the pressure work of the
+  enthalpy form, whatever the energy variable. With ``e`` the term is now
+  :math:`\nabla \cdot (\alpha \phi p) + (\partial \alpha/\partial t -
+  \dot{m}_\mathrm{err}/\rho)\, p`, as in OpenFOAM's AnisothermalPhaseModel,
+  and needs the scheme ``div(alphaPhi,p)``. Cases with ``h`` are unchanged; no
+  tutorial uses ``e`` in a fluid region.
+
+* ``alphaRhoMagU`` (:math:`\alpha \rho |\mathbf{U}|`, a possible regime-map
+  parameter), onePhase. Earlier versions updated it only in the modes
+  ``cellCenteredFaceReconstruction`` and ``faceCentered``, and with the
+  :math:`|\mathbf{U}|` of the previous corrector; in the default mode
+  ``cellCentered`` it kept its initial value. It is now updated in every mode.
+  Only cases with a regime map on ``alphaRhoMagU`` change; no tutorial has
+  one.
+
+* Pressure of rhoPimpleFoam (:ref:`rhoPimpleFoam <rhoPimpleFoam>`). Earlier
+  versions solved a second pressure field, so that the field written as ``p``
+  was that of the thermophysical model, never updated, and the density was
+  computed from the initial pressure. The solved pressure is now that of the
+  thermophysical model. In ``2D_HronTurekFSI3`` (incompressible) the written
+  ``p`` at 0.2 s was uniform 0 and is now the solved field (-4286 to 6970 Pa);
+  velocity and stress tensor are unchanged. Compressible fluids now get the
+  density of the current pressure.
+
+* Residual of rhoPimpleFoam reported to the multi-region loops. Earlier
+  versions reported 0, so a ``picardLoop`` saw the fluid as converged. It is
+  now the largest initial residual of the pressure and energy solves of the
+  call.
+
+* NoKazimi friction factor (:ref:`NoKazimi <NoKazimiFSDragCoefficient>`).
+  The laminar constant took the wire lead in cm in a formula written for m,
+  so the laminar friction factor was 10 times too low (:math:`f\,Re` 9.64
+  instead of 96.4 for D 7.6 mm, wire 1.6 mm, H 0.2 m). The turbulent
+  multiplier lacked the exponent 0.885 and used 6.9 for 6.94 and
+  :math:`H/(D + D_w)` for :math:`H/D`: the turbulent friction factor was
+  9.7 % too high at :math:`Re = 10^4` for that geometry (0.04016 instead of
+  0.03661). The pitch is now read from ``pinPitch``. No tutorial uses this
+  model.
+
+* BaxiDalleDonne friction factor
+  (:ref:`BaxiDalleDonne <BaxiDalleDonneFSDragCoefficient>`). The laminar
+  constant 80 of the 2008 review of Bubelis and Schikorr is the Fanning value;
+  their 2016 revision, now followed, uses 320. The laminar friction factor was
+  4 times too low (:math:`f\,Re` 24.1 instead of 96.4 for the geometry above)
+  and the turbulent friction factor 9.7 % too high at :math:`Re = 10^4`. The
+  pitch is now read from ``pinPitch``. No tutorial uses this model.
+
+* ``minKdFS`` (:ref:`FSPair <FSPair>`). Earlier versions set the yy and zz
+  components of the drag tensor to the limited xx component, so any
+  anisotropic drag became isotropic with the xx value in every cell when
+  ``minKdFS`` was above 0. Each diagonal component is now limited by itself.
+  No tutorial sets ``minKdFS``.
+
+* Directional drag with flow in the negative direction of a local axis
+  (:ref:`FSPair <FSPair>`). The directional Reynolds number was computed from
+  the signed velocity component and limited to 10, so reverse flow used
+  :math:`Re = 10`: with the Rehme correlation in the FFTF geometry and
+  :math:`|Re_z|` = 1000, :math:`f` = 6.55 instead of 0.100. The magnitude of
+  the component is now used.
+
+* Directional drag in a rotated local frame (:ref:`FSPair <FSPair>`). The
+  off-diagonal terms of the drag tensor were kept and rotated again at every
+  call: with the local X axis at 30 degrees in the x-y plane and a local drag
+  diag(1, 10, 1), :math:`K_{d,xx}` was 3.25, 6.63, 8.31 and 9.16 after calls
+  1 to 4 instead of 3.25 at every call. The drag is now rotated back to the
+  local frame and reduced to its diagonal before the models and the
+  relaxation. Cases without a local frame, or with local axes along the
+  global ones, are unchanged.
+
+* ``byRegime`` inside ``localX``, ``localY`` or ``localZ``
+  (:ref:`byRegimeModel <byRegimeModel>`). The regime models used the
+  isotropic Reynolds number instead of the directional one. They now use the
+  Reynolds number of their axis.
+
+* Edges of the gaps of a ``oneParameter`` regime map
+  (:ref:`oneParameter <oneParameter>`). A parameter equal to the lower edge of
+  a gap fell in no interval, and one equal to the upper edge got twice the
+  value of the upper regime. With the bounds laminar (0 1000) and turbulent
+  (2300 2301) of the tutorials, Re = 1000 and Re = 2300 were affected. Every
+  value now falls in one interval :math:`[t_0, t_1)`.
+
+* ``fieldValueThreshold`` power-off criterion
+  (:ref:`fieldValueThreshold <powerOffCriterionFieldValue>`). Earlier versions
+  counted the delay from the first time the criterion was met without
+  resetting it, gave the power back as soon as the criterion was no longer met,
+  and restarted the delay on a restart. The power now stays off once off, the
+  delay counts the time the criterion has been met without interruption, and
+  the state is written in *<time>/uniform/powerOffCriterion.<dictionary name>*
+  and read back on a restart. No tutorial uses this criterion.
+
+-------------------------------------------------------------------------------
+
+Other changes
+-------------
+
+* ``NusseltThermalBaffle1D`` (:ref:`NusseltThermalBaffle1D
+  <NusseltThermalBaffle1DFvPatchScalarField>`) is compiled, in the library
+  ``libPorousMediaModels``. Earlier versions did not compile it, although an
+  FMU tutorial selects it.
+
+* The structure type ``byZone`` is removed; it was not compiled. A ``type``
+  entry in ``structureProperties`` is not read.
+
+* The power-off criteria report the power-off once in the log instead of at
+  every call.
+
+* Engel friction factor (:ref:`Engel <EngelFSDragCoefficient>`). The code is
+  unchanged: its constants 99/Re and 0.48/Re\ :sup:`0.25` are the authors'
+  corrected values (corrigenda of 1980 and 1982). The descriptor and the class
+  header cited the uncorrected 110/Re and 0.55/Re\ :sup:`0.25` and are
+  corrected.

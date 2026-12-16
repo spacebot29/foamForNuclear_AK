@@ -1,84 +1,105 @@
 description: |-
-  Same as the standard OpenFOAM kEpsilon model in non-porous regions, while
-  forcing k and epsilon to their equilibrium values
-  inside porous zones. These equilibium values can be set in the
-  porousKepsionProperties sub-dictionary. k and epsilon are
-  determined based on correlations for tubulent intensity (I) and lengh
-  scale (L). Turbulent intensity correlations are in the form
-  :math:`turbulenceIntensityCoeff*Reynolds^{turbulenceIntensityExp}`,
-  with Reynolds number calculated by the structure class, according
-  to the input data in phaseProperties.
-  Please note that a porous medium simulation using the porousKEpsilon
-  model entails the risk of an unstable solution. This is due to the fact
-  that the turbulent viscosity will be that of the sub-scale structure, and
-  thus not enough to stabilize a solution on the length scale of the coarse
-  mesh. To address this problem, one can define the keyword DhStruct. This keyword defines the hydraulic diameter of the whole
-  porous structure. The code uses it to make sure the turbulent viscosity
-  results in a  laminar Reynolds number (defaulted to 500).
+  k-epsilon model for porous-medium solvers. In cells without structure it
+  is the standard k-epsilon model. In cells with structure
+  (``alpha.structure`` > 0) the production and dissipation terms are
+  replaced by a relaxation of k and epsilon towards equilibrium values set
+  by correlations of the turbulence intensity :math:`I` and length scale
+  :math:`L`:
 
+  .. math::
+
+     I = c_I\, Re^{n_I}, \qquad
+     k_\mathrm{eq} = 1.5\,(I\,|\mathbf{U}|)^2, \qquad
+     \varepsilon_\mathrm{eq} = \frac{C_\mu^{3/4}\, k_\mathrm{eq}^{1.5}}{c_L D_h}
+
+  with :math:`Re` the fluid-structure Reynolds number of
+  :ref:`FSPair <FSPair>`, :math:`D_h` the ``Dh`` of *structureProperties*,
+  :math:`c_I` = ``turbulenceIntensityCoeff``, :math:`n_I` =
+  ``turbulenceIntensityExp`` and :math:`c_L` =
+  ``turbulenceLengthScaleCoeff``. The relaxation source of k is
+  :math:`\alpha \rho\, (|\mathbf{U}|/\ell)\,(k_\mathrm{eq} - k)`, and the
+  same for epsilon, with :math:`\ell` = ``convergenceLength``.
+
+  The entries of each zone are given in ``porousKEpsilonProperties``, an
+  entry at the top level of *turbulenceProperties* (beside ``RAS``), with
+  one dictionary per cell zone (or zones separated by ``:``). Every zone of
+  *structureProperties* whose volume fraction is not zero everywhere must
+  have an entry, otherwise the run stops.
+
+  The turbulent viscosity of the sub-scale structure is too small to damp
+  oscillations on the scale of the mesh. With ``DhStruct`` in a zone, the
+  viscosity :math:`|\mathbf{U}|\, D_\mathrm{struct} / Re_\mathrm{lam}` is
+  added to :math:`\nu_t` in its cells, so that the Reynolds number on the
+  scale :math:`D_\mathrm{struct}` of the whole structure does not exceed
+  ``laminarReStruct``. The turbulent thermal diffusivity is computed before
+  this addition.
+
+  Coefficients of ``porousKEpsilonCoeffs`` (in ``RAS``) and defaults:
+  ``Cmu`` 0.09, ``C1`` 1.44, ``C2`` 1.92, ``C3`` 0, ``sigmak`` 1.0,
+  ``sigmaEps`` 1.3, ``Prt`` 1.0 (turbulent Prandtl number).
 
 options:
-  - key: DhStruct
-    type: scalar
-    required: true
-    default:
-    description: Hydraulic diameter of the whole porous structure. Used to rescale the turbulent viscosity and improve numerical stability.
   - key: convergenceLength
+    location: porousKEpsilonProperties/<zones>
     type: scalar
     required: true
     default:
-    description: k and epsilon will exponentially converge to equilibrium according  to this exponent
+    description: |-
+      Length :math:`\ell` [m] over which k and epsilon relax to their
+      equilibrium values (relaxation rate :math:`|\mathbf{U}|/\ell`).
   - key: turbulenceIntensityCoeff
+    location: porousKEpsilonProperties/<zones>
     type: scalar
     required: true
     default:
-    description: :math:`turbulenceIntensityCoeff` in :math:`turbulenceIntensityCoeff*Reynolds^{turbulenceIntensityExp}`
+    description: Factor :math:`c_I` of the turbulence intensity correlation.
   - key: turbulenceIntensityExp
+    location: porousKEpsilonProperties/<zones>
     type: scalar
     required: true
     default:
-    description:  :math:`turbulenceIntensityExp` in :math:`turbulenceIntensityCoeff*Reynolds^{turbulenceIntensityExp}`
+    description: Exponent :math:`n_I` of Re in the turbulence intensity correlation.
   - key: turbulenceLengthScaleCoeff
+    location: porousKEpsilonProperties/<zones>
     type: scalar
     required: true
     default:
-    description:  :math:`turbulenceLengthScaleCoeff` in :math:`turbulenceIntensityCoeff*Reynolds^{turbulenceIntensityExp}`
+    description: Factor :math:`c_L` of ``Dh`` in the turbulence length scale.
+  - key: DhStruct
+    location: porousKEpsilonProperties/<zones>
+    type: scalar
+    required: false
+    default:
+    description: |-
+      Hydraulic diameter of the whole structure :math:`D_\mathrm{struct}`
+      [m]. When given, the viscosity described above is added.
+  - key: laminarReStruct
+    location: porousKEpsilonProperties/<zones>
+    type: scalar
+    required: false
+    default: "500"
+    description: Reynolds number :math:`Re_\mathrm{lam}` on the scale ``DhStruct``, with ``DhStruct``.
 
 usage:
   - comment: |-
-      This is an example of ``turbulenceProperties`` dictionary
+      *constant/<region>/turbulenceProperties*:
     snippet: |-
+      simulationType  RAS;
+
       RAS
       {
-          RASModel            porousKEpsilon;
-          turbulence          on;
-          printCoeffs         on;
-
-          porousKEpsilonCoeffs
-          {
-              Cmu       0.09;
-              C1        1.44;
-              C2        1.92;
-              C3        1.92;
-              Cp        0.25;
-              sigmak    1.0;
-              sigmaEps  1.3;
-              Prt       1.0;
-          }
+          RASModel        porousKEpsilon;
+          turbulence      on;
+          printCoeffs     on;
       }
+
       porousKEpsilonProperties
       {
-          "zones of application"
+          "innerCore:outerCore"
           {
-              convergenceLength           0.5; 
+              convergenceLength           0.5;
               turbulenceIntensityCoeff    0.16;
               turbulenceIntensityExp      -0.125;
               turbulenceLengthScaleCoeff  0.07;
           }
       }
-
-
-notes:
-  - This model requires that each porous region in ``structure.regions()`` with
-    non-zero volume fraction appears in ``porousKEpsilonProperties``.
-

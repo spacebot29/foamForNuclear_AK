@@ -1,0 +1,72 @@
+.. _userguide_thermalhydraulics_limitations:
+
+Limitations and known defects
+=============================
+
+The first section lists the limits of the single-phase solvers (onePhase
+and rhoPimpleFoam) and of their models. The second lists defects of the
+code of this version, found by reading it; none of them is exercised by a
+tutorial. The pages that document an affected input describe the code as it
+is.
+
+-------------------------------------------------------------------------------
+
+Model limits
+------------
+
+* No local time stepping: neither onePhase nor rhoPimpleFoam creates the
+  field ``rDeltaT``, so that the ddt scheme ``localEuler`` stops the run.
+* onePhase has no momentum predictor (``momentumPredictor`` is not read).
+* In the mode ``faceCentered`` the time derivative of the face flux is first
+  order (implicit Euler) whatever the ddt scheme.
+* The time-step-consistent flux correction (ddtCorr) is applied only in
+  clear fluid (face fluid fraction of at least 0.99) and not in the mode
+  ``faceCentered``: in porous zones, transient results of the cell-centred
+  modes depend on the time step.
+* onePhase does not support mesh motion: the fluxes are not made relative to
+  the motion of the mesh, so that a ``meshDeformation`` of a onePhase region
+  breaks the mass balance. rhoPimpleFoam moves only under ``FSILoop``.
+* The structure has a volume fraction and a hydraulic diameter constant in
+  time; it exchanges heat only with the fluid of its cell (no conduction
+  between cells); each zone has at most one power model and one passive
+  structure.
+* The drag and heat-transfer correlations do not check their range of
+  validity; the Reynolds number is only limited from below
+  (``residualFluidStructureRe``). The directional drag uses the magnitude of
+  the velocity and the scalar ``Dh`` in its prefactor.
+* Not exercised by any tutorial: the internal energy ``e`` as energy
+  variable of onePhase, closed domains with a compressible fluid,
+  ``implicitWallHeatFlux``, the boundary condition ``pressureTank``.
+* The first time step of a run is not reduced to ``maxCo``: it is the
+  smaller of ``deltaT`` and the stored time step.
+* rhoPimpleFoam: no gravity term (as OpenFOAM's rhoPimpleFoam); the
+  cumulative continuity error restarts from zero at each run.
+
+-------------------------------------------------------------------------------
+
+Known defects of the present code
+---------------------------------
+
+* ``pressureTank``: the patch value
+  :math:`p_0 + \bar{\rho}\,|\mathbf{g}|\,(L - \overline{gh_f})` adds a level
+  in m to ``ghf`` in m\ :sup:`2`/s\ :sup:`2`
+  (``pressureTankFvPatchScalarField.C:183``); it is correct only where
+  ``ghf`` is zero. The tank mass is initialised only when the time index is
+  1 (``:144``), so that a restart starts from a zero tank mass.
+* ``conditionalCyclicAMI``: ``autoMap`` calls itself
+  (``conditionalCyclicAMIFvPatchVectorField.C:320``), which would not
+  return on a topology change of the mesh; the flux factor of
+  ``correctFluxAndAreas`` is not applied in the mode ``faceCentered``
+  (``pEqnf_1p.H`` does not include ``correctFluxHbyAForDiscontinuity.H``).
+* Boussinesq equation of state in onePhase: :math:`p = p_{rgh} + \rho_0\,
+  gh` uses the constant ``rho0`` while the buoyancy flux uses the variable
+  density, so that the written ``p`` differs from the hydrostatic pressure
+  by :math:`gh\,(\rho - \rho_0)` (for instance 2 kPa for a density change
+  of 2 % over a head of 10 m); the flow is not affected
+  (``updatePP_rghRho_1p.H:2``).
+* When ``pMin`` limits :math:`p`, the density update uses the unlimited
+  :math:`p_{rgh}` (``updatePP_rghRho_1p.H:51``).
+* rhoPimpleFoam: ``dpdt`` keeps its value of the start time when ``dpdt`` is
+  false in *thermophysicalProperties* (non-zero only if the start time holds
+  ``p_0``); the energy variable is not checked to be ``h`` or ``e``
+  (``rhoPimpleFoam.C``, constructor).

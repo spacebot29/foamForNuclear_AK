@@ -1,5 +1,9 @@
 description: |-
-  Base class for dispersion models defining which phase is dispersed and how. Available runtime selectable models include:
+  Base class of the models of the dispersion coefficient of a pair of
+  fluids, that is which fluid is dispersed in the other. Used by twoPhase
+  only (``pairGeometryModels`` of *phaseProperties*); onePhase does not read
+  it. Available models (``constant`` here is the dispersion model below,
+  not the templated ``constant`` model):
 
   .. toctree::
      :maxdepth: 1
@@ -7,34 +11,35 @@ description: |-
 
      ./**
 
-
 options: []
 
 usage:
   - comment: |-
-      The dispersion model is constructed at run-time via the  dispersionModel subdictionary of the pairGeometryModels subdictionary of the physicsModel subdictionary of the phaseProperties dictionary. An example is reported below. Please note that the example makes use of the byRegime templated model, allowing to give different types to different regimes. Notice also that the constant model used in the example is not the templated constant model used elsewhere in foamForNuclear, but the constantDispersion sub-model listed above. 
+      ``dispersionModel`` of the pair ``liquid.vapour`` in
+      ``pairGeometryModels`` of ``physicsModels``, with a different
+      dispersed phase in each regime of the regime map ``annularMist``:
     snippet: |-
       physicsModels
       {
-        pairGeometryModels
-        {
-            "liquid.vapour"
-            {
-                dispersionModel
-                {
-                    type        byRegime;
-                    regimeMap   "annularMist";
-                    "annular"
-                    {
-                        type                constant;
-                        dispersedPhase      "vapour";
-                    }
-                    "mist"
-                    {
-                        type                constant;
-                        dispersedPhase      "liquid";
-                    }
-                }
-            }
-        }
+          pairGeometryModels
+          {
+              "liquid.vapour"
+              {
+                  dispersionModel
+                  {
+                      type        byRegime;
+                      regimeMap   "annularMist";
+                      "annular"
+                      {
+                          type            constant;
+                          dispersedPhase  "vapour";
+                      }
+                      "mist"
+                      {
+                          type            constant;
+                          dispersedPhase  "liquid";
+                      }
+                  }
+              }
+          }
       }

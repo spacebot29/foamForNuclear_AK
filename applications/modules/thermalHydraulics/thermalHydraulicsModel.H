@@ -59,8 +59,8 @@ SourceFiles
 #include "customPimpleControl.H"
 #include "runTimeSelectionTables.H"
 
-// It is pointless to include these in the .C files as any derived solver
-// class will need all of these anyway, so I include them in the header too
+// Included in the header rather than in the .C files, since every derived
+// solver needs all of them
 #include "volFields.H"
 #include "UniformField.H"
 #include "surfaceFields.H"

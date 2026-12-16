@@ -1,6 +1,74 @@
 description: |-
-  Class to model a generic fluid phase. It mainly acts as a variable
-      placeholder, as little functionality is deferred to the class itself.
+  Fluid of the porous-medium solvers: velocity, flux, thermophysical model
+  (``thermophysicalProperties``), turbulence model and the fields used by
+  the correlations (Reynolds and Prandtl numbers, hydraulic diameter). It
+  is built by the solver and not selected by the user.
 
+  In onePhase its entries are read from ``fluidProperties`` in
+  *phaseProperties*, or from the top level of *phaseProperties* without
+  ``fluidProperties``; in twoPhase from the dictionary of each fluid. The
+  energy variable is ``h`` or ``e``; a thermophysical model whose name
+  contains ``Boussinesq`` is detected as Boussinesq. In onePhase the fluid
+  fraction is 1 - ``alpha.structure`` and only ``initialPowerDensity``
+  below has an effect.
 
+options:
+  - key: initialPowerDensity
+    type: dictionary
+    required: false
+    default:
+    description: |-
+      Power density deposited in the fluid [W/m\ :sup:`3`] by cell zone,
+      as ``<zone> <value>;`` entries, used when ``powerDensityLiquid`` is not
+      in the start time.
+  - key: stateOfMatter
+    type: word
+    required: false
+    default: undetermined
+    description: State of the fluid (twoPhase).
+  - key: initialAlpha
+    type: dictionary
+    required: false
+    default:
+    description: |-
+      Phase fraction of the fluid by cell zone, as ``<zone> <value>;``
+      entries (twoPhase).
+  - key: dispersedDiameterModel
+    type: dictionary
+    required: false
+    default:
+    description: Diameter model of the fluid when dispersed (twoPhase).
+  - key: thermoResidualAlpha
+    type: scalar
+    required: false
+    default: "0"
+    description: Threshold of the normalised phase fraction used in the thermophysical update of twoPhase.
+  - key: minXLM
+    type: scalar
+    required: false
+    default: "1e-4"
+    description: Lower limit of the Lockhart-Martinelli parameter (twoPhase).
+  - key: maxXLM
+    type: scalar
+    required: false
+    default: 1/minXLM
+    description: Upper limit of the Lockhart-Martinelli parameter (twoPhase).
+  - key: residualAlpha
+    type: scalar
+    required: false
+    default: "1e-6"
+    description: Residual phase fraction (twoPhase).
 
+usage:
+  - comment: |-
+      onePhase: power deposited in the fluid of the zone ``core`` when no
+      ``powerDensityLiquid`` field is in the start time
+      (*constant/<region>/phaseProperties*):
+    snippet: |-
+      fluidProperties
+      {
+          initialPowerDensity
+          {
+              core    1e8;
+          }
+      }

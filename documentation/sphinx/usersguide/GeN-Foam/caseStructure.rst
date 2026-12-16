@@ -11,7 +11,7 @@ traditional OpenFOAM solvers (e.g., ``pimpleFoam`` or ``simpleFoam``) only have
 the ``0/``, ``constant`` and ``system`` folders, in GeN-Foam, each of these
 solvers is further subdivided in different sub-folders, one for every region the
 user is solving for. In the example below, the user is making use of one fluid
-region, two fluid regions, and one neutronics region.  In GeN-Foam, one region
+region, two solid regions, and one neutronics region.  In GeN-Foam, one region
 is always associated with a single module. For multi-physics simulations
 involving multiple modules on the same region of space (e.g., porous-medium
 thermal-hydraulics and diffusion neutronics in a reactor core), the user must
@@ -25,7 +25,8 @@ employ multiple overlapped meshes coupled via mesh-to-mesh projection.
     │   ├── fluidRegion/                # Fluid region fields
     │   │   ├── T                       # Temperature
     │   │   ├── U                       # Velocity
-    │   │   └── p_rgh                   # Pressure
+    │   │   └── p_rgh                   # Pressure minus rho*g*h (onePhase,
+    │   │                               # twoPhase; p for rhoPimpleFoam)
     │   ├── solidRegion1/               # Solid region 1 fields
     │   │   ├── T
     │   │   └── D                       # Displacement
@@ -37,8 +38,8 @@ employ multiple overlapped meshes coupled via mesh-to-mesh projection.
     ├── constant/
     │   ├── fluidRegion/
     │   │   ├── polyMesh/
-    │   │   └── g
-    │   │   └── phaseProperties
+    │   │   └── g                       # onePhase, twoPhase
+    │   │   └── phaseProperties         # onePhase, twoPhase
     │   │   └── thermophysicalProperties
     │   │   └── turbulenceProperties
     │   ├── solidRegion1/

@@ -120,7 +120,8 @@ PIMPLE
     //      some multiphase solvers (e.g. reactingMultiphaseEulerFoam), with
     //      minor improvements. All the terms that end in the pressure equation
     //      are evaulated at the faces and the velocity is reconstructed from
-    //      the fluxes. The time derivative is hard-coded to Euler forward.
+    //      the fluxes. The time derivative of the face flux is first-order
+    //      implicit (Euler), whatever the ddt scheme of fvSchemes.
     //      This algorithm appears to be marginally more diffusive than the
     //      cellCentered one, yet it grants significant advantages in terms
     //      of velocity oscillation reduction (completely in onePhase,

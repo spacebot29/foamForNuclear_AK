@@ -1,0 +1,19 @@
+description: |-
+  Surface-field condition of the mesh patch type ``discontinuousCyclicAMI``
+  (see :ref:`discontinuousCyclicAMI <discontinuousCyclicAMIFvPatchField>`).
+  The surface fields on these patches, for instance the face fluxes, are not
+  coupled across the interface: each patch keeps its own face values. The
+  condition stops the run if the patch is not of type
+  ``discontinuousCyclicAMI``.
+
+options:
+  - key: type
+    type: word
+    required: true
+    default:
+    description: "``discontinuousCyclicAMI``"
+  - key: value
+    type: Field
+    required: true
+    default:
+    description: Face values of the patch, when the field is read from a file.
