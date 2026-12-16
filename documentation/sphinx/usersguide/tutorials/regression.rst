@@ -8,8 +8,9 @@ Tests of the modules
 --------------------
 
 One command runs every test, in the OpenFOAM environment after ``./Allwmake``
-(which also builds the unit tests), with ``python3`` and MPI with up to 5
-processes:
+(which also builds the unit tests), with MPI and with ``python3`` providing
+numpy, matplotlib, pandas and scipy (the tests of the tutorials import them;
+``./Alltest`` checks them at start):
 
 .. code :: bash
 

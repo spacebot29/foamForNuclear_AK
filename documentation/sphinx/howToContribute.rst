@@ -12,7 +12,8 @@ Contributions are accepted using standard GitLab procedures.
 Tests
 -----
 
-Before a merge request, run ``./Alltest --merge`` (:ref:`regression`): unit
+Before a merge request, run ``./Alltest --merge`` (:ref:`regression`; it needs
+``python3`` with numpy, matplotlib, pandas and scipy): unit
 tests, verification cases, the quick regression sets and the tutorials'
 ``Alltest --quick``; before a release, ``./Alltest --release``. Commit the
 results files they write with the change. A change that moves
