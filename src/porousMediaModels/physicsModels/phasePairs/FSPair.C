@@ -394,9 +394,9 @@ void Foam::FSPair::correct
             scalar alphaByNu(fluid_.normalized()[i]/nu[i]);
             vector Ui(R[i]&U[i]);
             const vector& lDhi(lDh[i]);
-            lRe_[i][0] = max(alphaByNu*Ui[0]*lDhi[0], minRe);
-            lRe_[i][1] = max(alphaByNu*Ui[1]*lDhi[1], minRe);
-            lRe_[i][2] = max(alphaByNu*Ui[2]*lDhi[2], minRe);
+            lRe_[i][0] = max(alphaByNu*mag(Ui[0])*lDhi[0], minRe);
+            lRe_[i][1] = max(alphaByNu*mag(Ui[1])*lDhi[1], minRe);
+            lRe_[i][2] = max(alphaByNu*mag(Ui[2])*lDhi[2], minRe);
         }
     }
     else
@@ -406,9 +406,9 @@ void Foam::FSPair::correct
             scalar alphaByNu(fluid_.normalized()[i]/nu[i]);
             const vector& Ui(U[i]);
             const vector& lDhi(lDh[i]);
-            lRe_[i][0] = max(alphaByNu*Ui[0]*lDhi[0], minRe);
-            lRe_[i][1] = max(alphaByNu*Ui[1]*lDhi[1], minRe);
-            lRe_[i][2] = max(alphaByNu*Ui[2]*lDhi[2], minRe);
+            lRe_[i][0] = max(alphaByNu*mag(Ui[0])*lDhi[0], minRe);
+            lRe_[i][1] = max(alphaByNu*mag(Ui[1])*lDhi[1], minRe);
+            lRe_[i][2] = max(alphaByNu*mag(Ui[2])*lDhi[2], minRe);
         }
     }
     Re_.correctBoundaryConditions();
