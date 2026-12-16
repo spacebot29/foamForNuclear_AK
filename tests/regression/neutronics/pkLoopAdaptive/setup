@@ -1,0 +1,16 @@
+#!/bin/bash
+# Edits of the regression case pkLoopAdaptive, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_pkLoopAdaptive () 
+{ 
+    _pkStage 'printf "FoamFile\n{\n    version     2.0;\n    format      ascii;\n    class       dictionary;\n    object      regionsDict;\n}\nregionSolvers\n{\n    Level_0\n    {\n        Level_1     picardLoop;\n    }\n    Level_1\n    {\n        subSolvers\n        {\n            neutroRegion    pointKinetics;\n        }\n        maxResidual     -1;\n        maxIterations   3;\n    }\n}\nmappings\n{\n    neutroRegion\n    {\n    }\n}\n" > $c/system/regionsDict
+sed -i -E "s/^(endTime\s+).*;/\1100.05;/; s/^(adjustTimeStep\s+).*;/\1true;/; s/^(writeInterval\s+).*;/\1100000;/; s/^(maxDeltaT\s+).*;/\11;/; s/^(maxPowerVariation\s+).*;/\10.01;/" $c/system/controlDict
+grep -qE "^adjustTimeStep\s+true;" $c/system/controlDict || echo "pkLoopAdaptive: controlDict not patched" >&2
+grep -qE "^maxPowerVariation\s+0.01;" $c/system/controlDict || echo "pkLoopAdaptive: maxPowerVariation not set" >&2'
+}
+
+patch_pkLoopAdaptive

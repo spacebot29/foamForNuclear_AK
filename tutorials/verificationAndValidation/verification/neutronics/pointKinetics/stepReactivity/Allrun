@@ -1,0 +1,26 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: point kinetics, reactivity step
+#
+# A step of 100 pcm at t = 0 from equilibrium precursors, with one and with
+# six delayed groups (nuclearData_1group, nuclearData_6group; Lambda 1e-6 s),
+# solved by the pointKinetics solver to t = 1 s with time steps of 0.01 to
+# 0.000625 s (../runSteps). check.py compares P(1 s)/P(0) with the analytical
+# solution (inhour roots and residues, ../prke.py) and the observed order of
+# the error with 1 (implicit Euler).
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+steps="0.01 0.005 0.0025 0.00125 0.000625"
+
+rm -rf run
+for groups in 1 6
+do
+    nuclearData=nuclearData_${groups}group runDir=run/g$groups \
+        ../runSteps $steps || exit 1
+done
+
+python3 check.py $steps
+
+#------------------------------------------------------------------------------

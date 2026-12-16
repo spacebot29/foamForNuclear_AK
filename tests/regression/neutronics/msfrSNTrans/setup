@@ -1,0 +1,23 @@
+#!/bin/bash
+# Edits of the regression case msfrSNTrans, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_msfrSNTrans () 
+{ 
+    patch_msfrSN;
+    sed -i -E 's/^all_cases=.*/all_cases="steadyStateTH steadyStateEN transient"/' Allrun;
+    sed -i -E 's/^endTimeTransient=7$/endTimeTransient=6.002/' Allrun;
+    sed -i -E '/setTransient\(\)/,/^\}/ s/(-entry adjustTimeStep -set )true/\1false/' Allrun;
+    sed -i -E '/setTransient\(\)/,/^\}/ s/(-entry writeInterval -set )1(\s*)$/\10.001\2/' Allrun;
+    sed -i -E '/setTransient\(\)/,/^\}/ s|^(\s*cp dictionaries/transient/regionsDict \$1/system/regionsDict)$|\1\n    foamDictionary $1/system/neutroRegion/fvSolution -entry neutronTransport/maxNeutronIterations -set 3|' Allrun;
+    grep -q '^all_cases="steadyStateTH steadyStateEN transient"$' Allrun || echo "msfrSNTrans: cases not patched" 1>&2;
+    grep -q '^endTimeTransient=6.002$' Allrun || echo "msfrSNTrans: endTime not patched" 1>&2;
+    awk '/setTransient\(\)/,/^\}/' Allrun | grep -q 'adjustTimeStep -set false' || echo "msfrSNTrans: adjustTimeStep not patched" 1>&2;
+    awk '/setTransient\(\)/,/^\}/' Allrun | grep -q 'writeInterval -set 0.001' || echo "msfrSNTrans: writeInterval not patched" 1>&2;
+    awk '/setTransient\(\)/,/^\}/' Allrun | grep -q 'maxNeutronIterations -set 3' || echo "msfrSNTrans: maxNeutronIterations not patched" 1>&2
+}
+
+patch_msfrSNTrans

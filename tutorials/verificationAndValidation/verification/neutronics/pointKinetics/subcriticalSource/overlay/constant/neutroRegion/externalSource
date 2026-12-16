@@ -1,0 +1,25 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      externalSource;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// The source power is the modulation times zeta P(0); the modulation drops
+// from 1 to 0.5 at t = 0.
+
+externalSourceMode  transient;
+beamEnergy          1.28160e-10;    // [J/proton], 800 MeV/proton
+nuSource            15.5;           // [neutron/proton]
+
+externalSourceModulationTimeProfile
+{
+    type        table;
+    table       table ( ( 0 0.5 ) );
+}
+
+// ************************************************************************* //

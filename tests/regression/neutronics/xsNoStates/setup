@@ -1,0 +1,14 @@
+#!/bin/bash
+# Edits of the regression case xsNoStates, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_xsNoStates () 
+{ 
+    _xsSlab 1;
+    _xsgen nd constant/neutroRegion/nuclearData '{"vars": [], "zones": {"core": {}, "reflector": {}}, "states": []}'
+}
+
+patch_xsNoStates

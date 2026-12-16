@@ -1,0 +1,18 @@
+#!/bin/bash
+# Purpose: Negative tests of the inputs as a table (run.py): each entry must
+# stop with its message.
+#------------------------------------------------------------------------------
+# Regression: negative tests of the neutronics inputs (run.py)
+#
+# Point-kinetics reactivity terms (block not a dictionary, pattern key, flat
+# name with another type, shared reference over another field, GEM map not
+# descending, two GEM terms, zero flux in every cell) and cross
+# sections (zones outside the states, first state not reference): each edit
+# of a base case must stop the run with its message; the bases must run.
+# Exit status: the number of failed entries.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+python3 run.py
+
+#------------------------------------------------------------------------------

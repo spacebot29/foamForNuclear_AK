@@ -1,0 +1,59 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Sector of an infinite cylinder of radius R: 5 degrees around the z axis,
+// NCELLS cells along x (replaced by runCase), one cell across and along z.
+// The faces x = constant are planes, so that face areas grow as x and cell
+// volumes as x^2, as in the one-dimensional cylinder, and the cell centres
+// lie on the x axis. Zero gradient on the sides is exact for a radial flux.
+// Outer face: patch top (zero flux in the tutorial's defaultFlux); sides:
+// patch walls (zero gradient); the faces on the axis have no area and are
+// removed by blockMesh.
+
+R       1.5;
+y       #eval{ $R*tan(degToRad(2.5)) };
+ym      #eval{ -$y };
+dz      0.1;
+
+vertices
+(
+    (0  0   0)
+    ($R $ym 0)
+    ($R $y  0)
+    (0  0   $dz)
+    ($R $ym $dz)
+    ($R $y  $dz)
+);
+
+blocks
+(
+    hex (0 1 2 0 3 4 5 3) zone0 (NCELLS 1 1) simpleGrading (1 1 1)
+);
+
+boundary
+(
+    top
+    {
+        type patch;
+        faces
+        (
+            (1 2 5 4)
+        );
+    }
+);
+
+defaultPatch
+{
+    name walls;
+    type patch;
+}
+
+// ************************************************************************* //

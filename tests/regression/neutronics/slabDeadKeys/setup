@@ -1,0 +1,17 @@
+#!/bin/bash
+# Edits of the regression case slabDeadKeys, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_slabDeadKeys () 
+{ 
+    _slab10;
+    echo 'model diffusionNeutronics;' >> constant/neutroRegion/neutronicsProperties;
+    printf 'FoamFile { version 2.0; format ascii; class dictionary; object externalSource; }\nisExternalSource true;\nexternalSourceModulationNameFromFMU gfMod;\n' > constant/neutroRegion/externalSource;
+    sed -i -E 's/^(\s*ROMAcceleration\s+)false;/\1true;/' system/neutroRegion/fvSolution;
+    grep -q 'ROMAcceleration *true;' system/neutroRegion/fvSolution || echo "slabDeadKeys: ROMAcceleration not patched" 1>&2
+}
+
+patch_slabDeadKeys

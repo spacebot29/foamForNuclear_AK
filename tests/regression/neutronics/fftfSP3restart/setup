@@ -1,0 +1,34 @@
+#!/bin/bash
+# Edits of the regression case fftfSP3restart, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_fftfSP3restart () 
+{ 
+    patch_fftfDiff;
+    sed -i -E 's/^endTimeSS_N=.*/endTimeSS_N=0.5/' Allrun_powerFromDiffusion;
+    sed -i -E 's/^(\s*neutroRegion\s+)diffusionNeutronics;/\1SP3Neutronics;/' dictionaries/steadyStates_powerFromDiffusion/regionsDict_steadyStateN;
+    sed -i -E 's/^(internalField\s+)uniform 1;/\1uniform 0;/' rootCase/0/neutroRegion/defaultFlux2;
+    grep -q 'SP3Neutronics;' dictionaries/steadyStates_powerFromDiffusion/regionsDict_steadyStateN || echo "fftfSP3restart: not patched" 1>&2;
+    cat > Allrun_harness <<'EOS'
+#!/bin/bash
+cd ${0%/*} || exit 1
+./Allrun_powerFromDiffusion || exit 1
+c=steadyStateN
+foamDictionary $c/system/controlDict -entry endTime -set 1 > /dev/null
+foamDictionary $c/system/controlDict -entry writeInterval -set 0.5 > /dev/null
+GeN-Foam -case $c > $c/log.GeN-Foam.restart 2>&1 || exit 1
+foamDictionary $c/constant/neutroRegion/neutronicsProperties -entry eigenvalueNeutronics -set false > /dev/null
+foamDictionary $c/system/controlDict -entry deltaT -set 0.001 > /dev/null
+foamDictionary $c/system/controlDict -entry endTime -set 1.003 > /dev/null
+foamDictionary $c/system/controlDict -entry writeControl -set timeStep > /dev/null
+foamDictionary $c/system/controlDict -entry writeInterval -set 1 > /dev/null
+GeN-Foam -case $c > $c/log.GeN-Foam.transient 2>&1
+EOS
+
+    chmod +x Allrun_harness
+}
+
+patch_fftfSP3restart

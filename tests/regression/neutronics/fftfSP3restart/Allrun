@@ -1,0 +1,8 @@
+#!/bin/bash
+# Purpose: 2D_FFTF in SP3 (24 groups): one eigenvalue step, a restart, then
+# three transient steps.
+# Regression case fftfSP3restart: tutorial reactorCases/2D_FFTF, edited by setup, run with "./Allrun_harness";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=reactorCases/2D_FFTF
+command="./Allrun_harness"
+. "${0%/*}/../../common/runCase"

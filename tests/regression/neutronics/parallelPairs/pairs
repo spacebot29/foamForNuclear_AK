@@ -1,0 +1,9 @@
+# <case> <log> <case> <log>: the quantities of the first log (serial run) and of
+# the second (parallel run), from the references of the two cases; optional:
+# a pattern of the quantities compared and the relative tolerance (default
+# all but the inner iterations, 1e-6). rodSlabPar has another target power:
+# keff only
+rodSlab log.GeN-Foam rodSlabPar log.GeN-Foam ^keff
+smallEsfrSP3Serial log.GeN-Foam smallEsfrSP3Parallel log.GeN-Foam
+smallEsfrSNSerial log.GeN-Foam smallEsfrSNParallel log.GeN-Foam
+msfrSSpar steadyStateEN/log.GeN-Foam msfrSSpar steadyStateENpar/log.GeN-Foam ^(keff|pow|power) 1e-9

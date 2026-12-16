@@ -1,0 +1,20 @@
+#!/bin/bash
+# Edits of the regression case smallEsfrSNAitken, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_smallEsfrSNAitken () 
+{ 
+    patch_smallEsfrSN;
+    python3 - <<'PYEOF'
+f = 'system/neutroRegion/fvSolution'
+s = open(f).read()
+i = s.index('neutronTransport'); j = s.index('{', i)
+open(f, 'w').write(s[:j + 1] + '\n    aitkenAccelerationEigenvalue true;' + s[j + 1:])
+PYEOF
+
+}
+
+patch_smallEsfrSNAitken

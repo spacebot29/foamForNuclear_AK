@@ -1,0 +1,59 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      nuclearData;
+}
+// One group, one precursor group. Core: large D (flat flux); loop: no
+// fission and a negligible D (the harmonic face value at the core-loop faces,
+// about 2 D_loop/h, decouples it): keff depends on the loop only through the
+// precursors carried out of the core.
+
+energyGroups    1;
+precGroups      1;
+xsVariables
+{}
+states
+(
+    reference
+    {
+        zones
+        (
+            core
+            {
+                fuelFraction    1;
+                sigmaRemoval    nonuniform List<scalar> 1 (1.0);
+                nuSigmaEff      nonuniform List<scalar> 1 (1.05);
+                sigmaPow        nonuniform List<scalar> 1 (1);
+                scatteringMatrixP0 1 1 ( ( 0 ) );
+                discFactor      nonuniform List<scalar> 1 (1);
+                chiPrompt       nonuniform List<scalar> 1 (1);
+                chiDelayed      nonuniform List<scalar> 1 (1);
+                IV              nonuniform List<scalar> 1 (1e-07);
+                D               nonuniform List<scalar> 1 (100);
+                integralFlux    nonuniform List<scalar> 1 (1);
+                lambda          nonuniform List<scalar> 1 (0.1);
+                Beta            nonuniform List<scalar> 1 (0.0065);
+            }
+            loop
+            {
+                fuelFraction    1;
+                sigmaRemoval    nonuniform List<scalar> 1 (1.0);
+                nuSigmaEff      nonuniform List<scalar> 1 (0);
+                sigmaPow        nonuniform List<scalar> 1 (0);
+                scatteringMatrixP0 1 1 ( ( 0 ) );
+                discFactor      nonuniform List<scalar> 1 (1);
+                chiPrompt       nonuniform List<scalar> 1 (1);
+                chiDelayed      nonuniform List<scalar> 1 (1);
+                IV              nonuniform List<scalar> 1 (1e-07);
+                D               nonuniform List<scalar> 1 (1e-14);
+                integralFlux    nonuniform List<scalar> 1 (1);
+                lambda          nonuniform List<scalar> 1 (0.1);
+                Beta            nonuniform List<scalar> 1 (0.0065);
+            }
+        );
+    }
+);

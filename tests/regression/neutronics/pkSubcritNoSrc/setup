@@ -1,0 +1,13 @@
+#!/bin/bash
+# Edits of the regression case pkSubcritNoSrc, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_pkSubcritNoSrc () 
+{ 
+    _pkStage 'echo "subcriticalIndex 0.01;" >> $c/100/uniform/reactorState'
+}
+
+patch_pkSubcritNoSrc

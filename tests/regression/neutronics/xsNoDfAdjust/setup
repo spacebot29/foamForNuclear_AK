@@ -1,0 +1,15 @@
+#!/bin/bash
+# Edits of the regression case xsNoDfAdjust, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_xsNoDfAdjust () 
+{ 
+    _xsSlab 1;
+    _xsnp adjustDiscFactors true;
+    _xsgen nd constant/neutroRegion/nuclearData '{"vars": [], "zones": {"core": {"dfAdjust": false}, "reflector": {"dfAdjust": false, "integralFlux": 0.12}}, "states": [{"name": "reference", "zones": ["core", "reflector"]}]}'
+}
+
+patch_xsNoDfAdjust

@@ -1,0 +1,16 @@
+#!/bin/bash
+# Edits of the regression case msfrAdjointSolid, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_msfrAdjointSolid () 
+{ 
+    _msfrSolid adjointDiffusionNeutronics;
+    sed -i -E 's/^all_cases=.*/all_cases="steadyStateTH steadyStateEN"/' Allrun;
+    sed -E "s/^(\s*object\s+)defaultFlux;/\1adjointDefaultFlux;/" rootCase/0/neutroRegion/defaultFlux > rootCase/0/neutroRegion/adjointDefaultFlux;
+    _msfrAdjointSolvers
+}
+
+patch_msfrAdjointSolid

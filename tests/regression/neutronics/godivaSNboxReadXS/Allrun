@@ -1,0 +1,8 @@
+#!/bin/bash
+# Purpose: The Godiva box writing its cross sections, then restarted reading
+# them (isReadXS).
+# Regression case godivaSNboxReadXS: tutorial reactorCases/Godiva_SN, edited by setup, run with "./Allrun_harness";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=reactorCases/Godiva_SN
+command="./Allrun_harness"
+. "${0%/*}/../../common/runCase"

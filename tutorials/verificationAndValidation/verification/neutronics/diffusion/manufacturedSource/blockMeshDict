@@ -1,0 +1,49 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Square of side L = 1 m, NCELLS x NCELLS cells (replaced by Allrun), one cell
+// of 0.1 m in z (front and back empty). Zero flux on the four sides (patches
+// bottom: y = 0 and x = 0; top: y = L and x = L).
+
+L       1;
+dz      0.1;
+
+vertices
+(
+    (0  0  0) ($L 0  0) ($L $L 0) (0  $L 0)
+    (0  0  $dz) ($L 0  $dz) ($L $L $dz) (0  $L $dz)
+);
+
+blocks
+(
+    hex (0 1 2 3 4 5 6 7) zone0 (NCELLS NCELLS 1) simpleGrading (1 1 1)
+);
+
+boundary
+(
+    bottom
+    {
+        type patch;
+        faces ( (0 1 5 4) (3 0 4 7) );
+    }
+    top
+    {
+        type patch;
+        faces ( (2 3 7 6) (1 2 6 5) );
+    }
+    frontAndBack
+    {
+        type empty;
+        faces ( (0 3 2 1) (4 5 6 7) );
+    }
+);
+
+// ************************************************************************* //

@@ -1,0 +1,21 @@
+#!/bin/bash
+# Edits of the regression case pkDrivelineOut, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_pkDrivelineOut () 
+{ 
+    _pkStage 'sed -i -E "s/^(absoluteDrivelineExpansionCoeff\s+).*;/\18e-5;/" $c/constant/neutroRegion/nuclearData
+python3 -I - $c/constant/neutroRegion/nuclearData <<'"'"'PY'"'"'
+import re, sys
+p = sys.argv[1]; s = open(p).read()
+s, n = re.subn(r"(controlRodReactivityMap\s*\()[^;]*?(\)\s*;)", r"\1 ( 0.1 -0.001 ) ( 0.0 0.0 ) ( -0.1 0.001 ) \2", s)
+assert n == 1
+open(p, "w").write(s)
+PY
+echo "TDrivelineRef       -2000;" >> $c/100/uniform/reactorState'
+}
+
+patch_pkDrivelineOut

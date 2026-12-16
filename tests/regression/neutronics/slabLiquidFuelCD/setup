@@ -1,0 +1,15 @@
+#!/bin/bash
+# Edits of the regression case slabLiquidFuelCD, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_slabLiquidFuelCD () 
+{ 
+    grep -qE '^power\s+1e6;' 0.orig/uniform/reactorState || echo "slabLiquidFuelCD: power not set" 1>&2;
+    echo 'liquidFuel      false;' >> system/controlDict;
+    _slabNeg
+}
+
+patch_slabLiquidFuelCD

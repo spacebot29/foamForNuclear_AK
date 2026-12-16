@@ -1,0 +1,20 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: one-group diffusion eigenvalue of a bare sphere
+#
+# A sphere of radius 1.5 m, as a 5-by-5-degree pyramid with 10 to 160 cells
+# along the radius (blockMeshDict).
+# Cross sections and boundary conditions of the slab tutorial, run by
+# ../runCase; check.py compares keff and the flux shape with the analytical
+# solution and the observed order of their errors with 2 (../eigenCheck.py).
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+meshes="10 20 40 80 160"
+
+../runCase $meshes || exit 1
+
+python3 check.py $meshes
+
+#------------------------------------------------------------------------------

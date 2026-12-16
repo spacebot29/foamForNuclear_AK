@@ -1,0 +1,29 @@
+#!/bin/bash
+# Edits of the regression case slabSP3PredAlb, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_slabSP3PredAlb () 
+{ 
+    _slabPred SP3Neutronics 200 1;
+    python3 -I - <<'PYEOF'
+def alb(path, second):
+    s = open(path).read()
+    i = s.index('"(top|bottom)"'); j = s.index('{', i); k = s.index('}', j)
+    body = ('\n        type            albedoSP3;\n        gamma           0.5;\n'
+            '        forSecondMoment %s;\n        value           uniform %s;\n    '
+            % (('true', '0') if second else ('false', '1')))
+    open(path, 'w').write(s[:j+1] + body + s[k:])
+alb('0.orig/neutroRegion/defaultFlux', False)
+alb('0.orig/neutroRegion/defaultFlux2', True)
+PYEOF
+
+    [ "$(cat 0.orig/neutroRegion/defaultFlux 0.orig/neutroRegion/defaultFlux2 | grep -c 'type            albedoSP3;')" = 2 ] || echo "patch_slabSP3PredAlb: albedo not patched" 1>&2;
+    if grep -q 'diffCoeffName' 0.orig/neutroRegion/defaultFlux 0.orig/neutroRegion/defaultFlux2; then
+        echo "patch_slabSP3PredAlb: diffCoeffName present" 1>&2;
+    fi
+}
+
+patch_slabSP3PredAlb

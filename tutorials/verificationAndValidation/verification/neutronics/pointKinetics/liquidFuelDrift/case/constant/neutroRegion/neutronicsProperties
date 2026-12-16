@@ -1,0 +1,17 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      neutronicsProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+eigenvalueNeutronics        false;
+liquidFuel                  true;
+initPrecursorsLiquidFuel    true;
+fastNeutrons                true;
+
+// ************************************************************************* //

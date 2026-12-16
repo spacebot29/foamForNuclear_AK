@@ -1,0 +1,24 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: point kinetics with temperature feedback, Nordheim-Fuchs burst
+#
+# A cube of 1 m with uniform power: point kinetics in neutroRegion (one
+# delayed group, Lambda 1e-6 s, a reactivity step to 1000 pcm above prompt
+# critical at t = 0) and an adiabatic solid in solidRegion (heat conduction of
+# extendedThermoMechanics, rho c = 2e5 J/(m3 K), zero gradient on all faces)
+# heated by the power density; the solid temperature gives the feedback
+# -1 pcm/K. Solved to 4 ms with time steps of 8e-6 to 5e-7 s (../runSteps,
+# overlay/, caseSetup). check.py compares the peak power and the temperature
+# rise with the Nordheim-Fuchs solution of the prompt model and the observed
+# order of their convergence with 1.
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+steps="8e-06 4e-06 2e-06 1e-06 5e-07"
+
+nuclearData=nuclearData endTime=0.004 ../runSteps $steps || exit 1
+
+python3 check.py $steps
+
+#------------------------------------------------------------------------------

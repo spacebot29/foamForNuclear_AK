@@ -1,0 +1,29 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: one-group diffusion eigenvalue of a reflected slab
+#
+# The tutorial guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion
+# (core 1.197 m between reflectors of 0.5 m with another diffusion
+# coefficient, zero flux outside) with 12 to 192 core cells and 5 to 80 cells
+# in each reflector (caseSetup), run by ../runCase twice: with the diffusion
+# coefficient interpolated to the faces linearly (arithmetic mean at the
+# core-reflector face) and harmonically (flux-continuous). check.py compares
+# keff and the flux shape with the analytical solution and the observed order
+# of their errors with 1 (linear) and 2 (harmonic) (../eigenCheck.py).
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+meshes="12 24 48 96 192"
+tutorial=../../../../../guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion
+
+rm -rf run
+for scheme in linear harmonic
+do
+    tutorial=$tutorial runDir=run/$scheme scheme=$scheme \
+        ../runCase $meshes || exit 1
+done
+
+python3 check.py $meshes
+
+#------------------------------------------------------------------------------

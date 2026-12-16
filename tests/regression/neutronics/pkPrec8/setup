@@ -1,0 +1,13 @@
+#!/bin/bash
+# Edits of the regression case pkPrec8, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_pkPrec8 () 
+{ 
+    _pkStage 'for k in 6 7; do sed -E "s/^(\s*object\s+)prec5;/\1prec$k;/" $c/100/neutroRegion/prec5 > $c/100/neutroRegion/prec$k; done'
+}
+
+patch_pkPrec8

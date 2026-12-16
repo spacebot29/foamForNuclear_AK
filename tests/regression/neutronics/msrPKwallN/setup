@@ -1,0 +1,42 @@
+#!/bin/bash
+# Edits of the regression case msrPKwallN, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_msrPKwallN () 
+{ 
+    _msrStageHead;
+    cat >> Allrun_harness <<'EOS'
+sed -i -E 's/^(endTime\s+).*;/\1100.005;/' $c/system/controlDict
+python3 -I - $c <<'PYEOF'
+import os, re, sys
+d = sys.argv[1]
+p = d + '/constant/neutroRegion/polyMesh/boundary'
+s = open(p).read()
+m = re.search(r'\n    defaultFaces\n    \{[^}]*\}', s)
+b = re.sub(r'(\n\s*type\s+)\w+;', r'\g<1>wall;', m.group(0))
+b = re.sub(r'(\n\s*inGroups\s+List<word>\s*1\()\w+\);', r'\g<1>wall);', b)
+assert 'wall;' in b
+s = s[:m.start()] + b + s[m.end():]
+open(p, 'w').write(s)
+entry = 'defaultFaces\n    {\n        type            zeroGradient;\n    }'
+fd = d + '/100/neutroRegion'
+for f in sorted(os.listdir(fd)):
+    q = os.path.join(fd, f)
+    if not os.path.isfile(q):
+        continue
+    t = open(q).read()
+    t, n = re.subn(r'(?<=\n)(\s*)defaultFaces\s*\{[^}]*\}', lambda m: m.group(1) + entry, t, count=1)
+    if n == 0:
+        t, n = re.subn(r'(\nboundaryField\s*\n\{)', r'\1\n    ' + entry + '\n', t, count=1)
+    assert n == 1, q
+    open(q, 'w').write(t)
+PYEOF
+EOS
+
+    _msrStageRun 'GeN-Foam -case $c'
+}
+
+patch_msrPKwallN

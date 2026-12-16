@@ -1,0 +1,15 @@
+#!/bin/bash
+# Edits of the regression case pkGEMOldKey, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_pkGEMOldKey () 
+{ 
+    _pkStage 'printf "GEMReactivityMap\n(\n    ( 0.2046 0 )\n    ( 0 -1e-05 )\n);\nGEMSodiumLevelRef 2.216;\nGEMFlowFaceZone coreMiddleCut;\n" >> $c/constant/neutroRegion/nuclearData
+printf "fissionPower 10000000;\nGEMReferenceFlow 1;\n" >> $c/100/uniform/reactorState
+grep -q "^GEMFlowFaceZone coreMiddleCut;" $c/constant/neutroRegion/nuclearData && grep -q "^GEMReferenceFlow 1;" $c/100/uniform/reactorState || echo "pkGEMOldKey: inputs not patched" >&2'
+}
+
+patch_pkGEMOldKey

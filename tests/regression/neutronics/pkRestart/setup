@@ -1,0 +1,26 @@
+#!/bin/bash
+# Edits of the regression case pkRestart, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_pkRestart () 
+{ 
+    cat > Allrun_restart <<'SHEOF'
+#!/bin/bash
+cd ${0%/*} || exit 1
+rm -rf transientRestart && cp -r transientRampSource transientRestart || exit 1
+rm -f transientRestart/log.*
+for d in transientRestart/[0-9]*; do
+    t=$(basename $d)
+    python3 -c "import sys; sys.exit(0 if float('$t') > 200 else 1)" && rm -rf $d
+done
+foamDictionary transientRestart/system/controlDict -entry startFrom -set latestTime > /dev/null
+GeN-Foam -case transientRestart > transientRestart/log.GeN-Foam 2>&1
+SHEOF
+
+    chmod +x Allrun_restart
+}
+
+patch_pkRestart

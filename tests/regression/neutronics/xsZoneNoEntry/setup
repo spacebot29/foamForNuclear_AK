@@ -1,0 +1,14 @@
+#!/bin/bash
+# Edits of the regression case xsZoneNoEntry, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_xsZoneNoEntry () 
+{ 
+    _xsSlab 1;
+    _xsgen nd constant/neutroRegion/nuclearData '{"vars": [], "zones": {"core": {}}, "states": [{"name": "reference", "zones": ["core"]}]}'
+}
+
+patch_xsZoneNoEntry

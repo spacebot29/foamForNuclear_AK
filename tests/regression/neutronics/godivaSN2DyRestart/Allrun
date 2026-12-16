@@ -1,0 +1,8 @@
+#!/bin/bash
+# Purpose: godivaSN2Dy restarted with the angular-flux files of all 8 octants
+# present.
+# Regression case godivaSN2DyRestart: tutorial reactorCases/Godiva_SN, edited by setup, run with "./Allrun_harness";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=reactorCases/Godiva_SN
+command="./Allrun_harness"
+. "${0%/*}/../../common/runCase"

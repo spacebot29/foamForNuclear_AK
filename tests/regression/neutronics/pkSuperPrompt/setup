@@ -1,0 +1,15 @@
+#!/bin/bash
+# Edits of the regression case pkSuperPrompt, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_pkSuperPrompt () 
+{ 
+    _pkStage 'sed -i "s/(   0   0.0005767131    )/(   0   0.003171922    )/" $c/constant/neutroRegion/nuclearData
+grep -q "0.003171922" $c/constant/neutroRegion/nuclearData || echo "pkSuperPrompt: reactivity not patched" >&2
+sed -i -E "s/^(deltaT\s+).*;/\10.01;/; s/^(endTime\s+).*;/\1100.03;/" $c/system/controlDict'
+}
+
+patch_pkSuperPrompt

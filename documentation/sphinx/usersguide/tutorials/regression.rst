@@ -4,6 +4,63 @@
 Regression test suite
 -----------------------
 
+Tests of the modules
+--------------------
+
+One command runs every test, in the OpenFOAM environment after ``./Allwmake``
+(which also builds the unit tests), with MPI and with ``python3`` providing
+numpy, matplotlib, pandas and scipy (the tests of the tutorials import them;
+``./Alltest`` checks them at start):
+
+.. code :: bash
+
+    ./Alltest --merge   [-j <jobs>]   # before every merge
+    ./Alltest --release [-j <jobs>]   # before a release
+
+``--merge`` runs the unit tests, the verification cases, the quick regression
+sets and the tutorials' ``Alltest --quick``; ``--release`` adds the long
+regression sets and runs the complete tutorials' ``Alltest``. ``-j`` is the
+number of tutorials that the tutorials' ``Alltest`` runs at the same time, each
+as its own ``Allrun`` runs it (serially, or on the processors of its
+``Allrun_parallel``, so that the processes add up); it decomposes no case, and
+the other suites run one case at a time. The script prints one line per suite and exits with the
+number of suites that failed. What it runs changes as the modules move.
+
+The tests are being moved out of the tutorials, one module at a time; the
+neutronics module is the first. A moved module has three suites, which can
+also be run alone:
+
+.. code :: bash
+
+    # Unit tests of single classes (tests/unit/<library>/<class>), seconds
+    tests/Alltest
+
+    # Regression cases, results compared with stored values (tests/regression)
+    cd tests/regression
+    ./Allrun --list neutronics/quickCases   # before every merge, about 25 min
+    ./Allrun --list neutronics/longCases    # before a release, about 40 min
+    UPDATE=1 ./Allrun <case> ...            # rewrite the stored values of the
+                                            # cases whose results move on purpose
+
+    # Verification cases, comparison with analytical solutions and benchmarks
+    # (tutorials/verificationAndValidation), about 6 min
+    tutorials/verificationAndValidation/Allrun
+
+Each runner exits with the number of failed tests and writes its results with
+the date and the commit (``tests/regression/regressionResults.md``,
+``regressionResults-long.md``,
+``tutorials/verificationAndValidation/verificationResults.md``), committed
+with the change they were run on. ``tests/regression/README.md`` describes the
+regression cases; the verification cases of the neutronics module and their
+results are listed in :ref:`userguide_neutronics_verification`.
+
+The tutorials' ``Alltest`` below is still run at every release, and at every
+commit until the other modules have unit tests and verification cases; for the
+moved modules it checks that the tutorials run.
+
+Tutorials
+---------
+
 The `Alltest <https://gitlab.com/foamForNuclear/foamForNuclear/-/blob/master/tutorials/Alltest?ref_type=heads>`_
 script runs all registered tutorials and OFFBEAT verification cases to check
 that FFN behaves as expected after any change. It is an extensive process that

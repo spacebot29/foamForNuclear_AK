@@ -1,0 +1,56 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      nuclearData;
+}
+// Two-group reflected slab (adjoint/adjointDiffusion)
+
+energyGroups    2;
+precGroups      6;
+xsVariables
+{}
+states
+(
+    reference
+    {
+        zones
+        (
+            core
+            {
+                fuelFraction    0.4;
+                sigmaRemoval    nonuniform List<scalar> 2 (2.5 8);
+                nuSigmaEff      nonuniform List<scalar> 2 (0.5 13);
+                sigmaPow        nonuniform List<scalar> 2 (3e-12 1.6e-10);
+                scatteringMatrixP0 2 2 ( ( 30 1.5 ) ( 0.1 60 ) );
+                discFactor      nonuniform List<scalar> 2 (1 1);
+                chiPrompt       nonuniform List<scalar> 2 (1 0);
+                chiDelayed      nonuniform List<scalar> 2 (1 0);
+                IV              nonuniform List<scalar> 2 (5e-08 4e-06);
+                D               nonuniform List<scalar> 2 (0.15 0.05);
+                integralFlux    nonuniform List<scalar> 2 (1 1);
+                lambda          nonuniform List<scalar> 6 (0.0125371 0.0300828 0.109879 0.325484 1.3036 9.51817);
+                Beta            nonuniform List<scalar> 6 (7.2315e-05 0.000609661 0.000471181 0.00118907 0.000445487 9.58515e-05);
+            }
+            reflector
+            {
+                fuelFraction    0;
+                sigmaRemoval    nonuniform List<scalar> 2 (1 1.2);
+                nuSigmaEff      nonuniform List<scalar> 2 (0 0);
+                sigmaPow        nonuniform List<scalar> 2 (0 0);
+                scatteringMatrixP0 2 2 ( ( 20 0.9 ) ( 0.05 40 ) );
+                discFactor      nonuniform List<scalar> 2 (1 1);
+                chiPrompt       nonuniform List<scalar> 2 (0 0);
+                chiDelayed      nonuniform List<scalar> 2 (0 0);
+                IV              nonuniform List<scalar> 2 (5e-08 4e-06);
+                D               nonuniform List<scalar> 2 (0.2 0.08);
+                integralFlux    nonuniform List<scalar> 2 (1 1);
+                lambda          nonuniform List<scalar> 6 (0.0125371 0.0300828 0.109879 0.325484 1.3036 9.51817);
+                Beta            nonuniform List<scalar> 6 (7.2315e-05 0.000609661 0.000471181 0.00118907 0.000445487 9.58515e-05);
+            }
+        );
+    }
+);

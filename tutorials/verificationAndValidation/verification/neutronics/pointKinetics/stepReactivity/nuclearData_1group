@@ -1,0 +1,34 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      nuclearData;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Point kinetics, one group: beta of the six groups below, lambda = beta/sum(beta_k/lambda_k); reactivity step of 100 pcm at
+// t = 0 from equilibrium precursors.
+
+promptGenerationTime 1e-06;
+
+Beta   ( 0.0028835655 );
+
+lambda ( 0.084001855 );
+
+reactivityFeedback
+{
+    externalReactivity
+    {
+        type        timeProfileReactivity;
+        timeProfile
+        {
+            type    table;
+            table   table ( ( 0 0.001 ) );
+        }
+    }
+}
+
+// ************************************************************************* //

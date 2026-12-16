@@ -1,0 +1,8 @@
+#!/bin/bash
+# Purpose: Negative: the run stops (exit status 1) with
+# "adjointDiffusionNeutronics solves the adjoint eigenvalue problem only"
+# Regression case msfrAdjointTrans: tutorial reactorCases/2D_MSFR, edited by setup, run with "./Allrun";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=reactorCases/2D_MSFR
+command="./Allrun"
+. "${0%/*}/../../common/runCase"

@@ -1,0 +1,14 @@
+#!/bin/bash
+# Edits of the regression case xsLawExp, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_xsLawExp () 
+{ 
+    _xsSlab 1;
+    _xsLaw exp 1200.0
+}
+
+patch_xsLawExp

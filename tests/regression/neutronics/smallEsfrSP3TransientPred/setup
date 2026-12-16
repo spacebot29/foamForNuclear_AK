@@ -1,0 +1,15 @@
+#!/bin/bash
+# Edits of the regression case smallEsfrSP3TransientPred, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_smallEsfrSP3TransientPred () 
+{ 
+    _smallEsfrTransient SP3Neutronics;
+    sed -i -E 's/^(\s*integralPredictor\s+)false;/\1true;/; s/^(\s*implicitPredictor\s+)false;/\1true;/' system/neutroRegion/fvSolution;
+    grep -c 'Predictor *true;' system/neutroRegion/fvSolution | grep -q 2 || echo "smallEsfrSP3TransientPred: not patched" 1>&2
+}
+
+patch_smallEsfrSP3TransientPred

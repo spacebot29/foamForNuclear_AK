@@ -1,0 +1,16 @@
+#!/bin/bash
+# Edits of the regression case smallEsfrSNSerial, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_smallEsfrSN
+
+# Pair with smallEsfrSNParallel (parallelPairs): neutronics solves converged, 5 iterations
+foamDictionary system/controlDict -entry endTime -set 5 > /dev/null
+foamDictionary system/neutroRegion/fvSolution -entry 'solvers/"angularFlux.*"/tolerance' -set 1e-12 > /dev/null
+foamDictionary system/neutroRegion/fvSolution -entry 'solvers/"angularFlux.*"/relTol' -set 0 > /dev/null
+foamDictionary system/neutroRegion/fvSolution -entry neutronTransport/maxInnerIter -set 100 > /dev/null
+foamDictionary system/neutroRegion/fvSolution -entry neutronTransport/innToOutTolerance -set 1e-6 > /dev/null
+foamDictionary system/neutroRegion/fvSolution -entry 'solvers/"angularFlux.*"/relTol' -value | grep -qx 0 || echo "smallEsfrSNSerial: relTol not patched" >&2

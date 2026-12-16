@@ -1,0 +1,13 @@
+#!/bin/bash
+# Edits of the regression case msrPKloop, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_msrPKloop () 
+{ 
+    _msrLoop 1e-30
+}
+
+patch_msrPKloop

@@ -1,0 +1,39 @@
+#!/bin/bash
+# Run by runCase in each run folder, with the number of cells as argument and
+# $variant:
+#   forward          nothing to do;
+#   adjoint          adjoint solver, its default flux as the forward one;
+#   adjointTwoGroup  the same on the two-group infinite medium: cross sections
+#                    of ../../diffusion/twoGroupInfiniteMedium, zero gradient
+#                    everywhere;
+#   twoGroupSlab, adjointTwoGroupSlab, transposedTwoGroupSlab
+#                    the reflected-slab tutorial (mesh and harmonic flux
+#                    terms set by ../../diffusion/reflectedSlab/caseSetup)
+#                    with data/nuclearData.twoGroupSlab, forward and adjoint,
+#                    and with data/nuclearData.twoGroupSlabTransposed,
+#                    forward
+set -e
+here=${0%/*}
+case "$variant" in
+    twoGroupSlab|adjointTwoGroupSlab|transposedTwoGroupSlab)
+        scheme=harmonic $here/../../diffusion/reflectedSlab/caseSetup $1
+        data=twoGroupSlab
+        [ "$variant" = transposedTwoGroupSlab ] && data=twoGroupSlabTransposed
+        cp $here/data/nuclearData.$data constant/neutroRegion/nuclearData
+        ;;
+esac
+case "$variant" in
+    forward|twoGroupSlab|transposedTwoGroupSlab) exit 0 ;;
+esac
+foamDictionary -entry regionSolvers/Level_0/neutroRegion \
+    -set adjointDiffusionNeutronics system/regionsDict
+if [ "$variant" = adjointTwoGroup ]
+then
+    cp $here/../../diffusion/twoGroupInfiniteMedium/overlay/constant/neutroRegion/nuclearData \
+        constant/neutroRegion/nuclearData
+    foamDictionary -entry 'boundaryField/"(top|bottom)"' \
+        -set '{ type zeroGradient; }' 0.orig/neutroRegion/defaultFlux
+fi
+sed 's/^\( *object *\)defaultFlux;/\1adjointDefaultFlux;/' \
+    0.orig/neutroRegion/defaultFlux > 0.orig/neutroRegion/adjointDefaultFlux
+grep -q "adjointDefaultFlux;" 0.orig/neutroRegion/adjointDefaultFlux

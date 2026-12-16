@@ -1,0 +1,15 @@
+#!/bin/bash
+# Edits of the regression case xsWoDFIndex, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_xsWoDFIndex () 
+{ 
+    _xsSlab 1;
+    _xsnp adjustDiscFactors true;
+    _xsnp groupsWoDF '(-1)'
+}
+
+patch_xsWoDFIndex

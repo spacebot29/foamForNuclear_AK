@@ -1,0 +1,13 @@
+#!/bin/bash
+# Edits of the regression case pkMeshDef, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_pkMeshDef () 
+{ 
+    _pkStage 'printf "\nmeshDeformation\n{\n    neutroRegion\n    {\n        displacementField   disp;\n    }\n}\n" >> $c/system/regionsDict'
+}
+
+patch_pkMeshDef

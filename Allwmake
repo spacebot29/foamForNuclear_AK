@@ -310,8 +310,10 @@ echo
 echo    "Make tests"
 echo -e "----------\n"
 
-makeDir ./tests/hydrogenThermophysicalProperties
-makeDir ./tests/radialBasisFunctions
+makeDir ./tests/unit/thermophysicalProperties/hydrogenThermophysicalProperties
+makeDir ./tests/unit/interpolationModels/radialBasisFunctions
+makeDir ./tests/unit/fvPatchFields/albedoSP3FvPatchField
+makeDir ./tests/unit/neutronicsSolvers/SNQuadrature
 
 echo -e "\nMake tests completed\n"
 

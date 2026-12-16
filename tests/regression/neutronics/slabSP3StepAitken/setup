@@ -1,0 +1,12 @@
+#!/bin/bash
+# Edits of the regression case slabSP3StepAitken (SP3, step of 0.5 beta,
+# neutronIterationResidual 1e-10, at most 300 inner iterations, with
+# aitkenAcceleration: the case where it reduces the inner iterations), run
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+_slabStep SP3Neutronics 0.5 1e-10 300
+sed -i "s/('aitkenAcceleration', 'false')/('aitkenAcceleration', 'true')/" Allrun_harness
+grep -q "('aitkenAcceleration', 'true')" Allrun_harness || echo "slabSP3StepAitken: aitkenAcceleration not patched" >&2

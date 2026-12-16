@@ -1,0 +1,34 @@
+#!/bin/bash
+# Edits of the regression case msrPKsrc, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_msrPKsrc () 
+{ 
+    _msrStageHead;
+    cat >> Allrun_harness <<'EOS'
+sed -i -E 's/^(externalSourceNeutronics\s+).*;/\1true;/' $c/constant/neutroRegion/neutronicsProperties
+grep -q '^externalSourceNeutronics' $c/constant/neutroRegion/neutronicsProperties || echo 'externalSourceNeutronics true;' >> $c/constant/neutroRegion/neutronicsProperties
+echo 'ksrc                0.98;' >> $c/100/uniform/reactorState
+cat > $c/constant/neutroRegion/externalSource <<'ES'
+FoamFile { version 2.0; format ascii; class dictionary; object externalSource; }
+externalSourceMode  transient;
+externalSourceModulationTimeProfile
+{
+    type        table;
+    table       table
+    (
+        (0          1)
+        (100.002    1)
+        (100.003    2)
+    );
+}
+ES
+EOS
+
+    _msrStageRun 'GeN-Foam -case $c'
+}
+
+patch_msrPKsrc

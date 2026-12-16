@@ -1,0 +1,103 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: point kinetics, GEM reactivity term
+#
+# The tutorial featureCases/2D_onePhaseAndPointKineticsCoupling (fluid region
+# onePhase, point kinetics): its steady state (run/steadyState), then a
+# transient from 100 to 120 s (run/transient) in which the inlet velocity
+# falls linearly from 1 to 0.5 m/s between 100 and 110 s, with the GEM term
+# of 2D_FFTF (gemTerm) on the face zone coreCut (topoSetDict) and a function
+# object that writes the sum of phi over that zone at every time step.
+# check.py compares, at every time step, the sodium level and the GEM
+# reactivity printed by the solver with the GEM correlation and the linear
+# interpolation of the map, from the flow written by the function object.
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+tutorial=../../../../../featureCases/2D_onePhaseAndPointKineticsCoupling
+
+rm -rf run
+mkdir -p run
+cp -r $tutorial/rootCase run/steadyState
+dictionaries=$tutorial/dictionaries
+
+(
+    set -e
+    cd run/steadyState
+    for e in "startTime 0" "endTime 100" "deltaT 1" \
+             "writeControl adjustableRunTime" "writeInterval 100"
+    do
+        foamDictionary system/controlDict -entry ${e% *} -set ${e#* }
+    done
+    cp ../../$dictionaries/steadyState/neutronicsProperties constant/neutroRegion/
+    cp ../../$dictionaries/steadyState/nuclearData constant/neutroRegion/
+    cp ../../$dictionaries/steadyState/regionsDict system/
+    GeN-Foam -initializeMappedFields > log.initialize 2>&1
+    GeN-Foam > log.GeN-Foam 2>&1
+) > run/log.steadyState 2>&1
+# Status tested apart: set -e is ignored in a command of a || list
+if [ $? -ne 0 ]
+then
+    echo "run/steadyState: failed, see its log files"; exit 1;
+fi
+cp -r run/steadyState run/transient
+rm -f run/transient/log.*
+(
+    set -e
+    cd run/transient
+    for e in "startTime 100" "endTime 120" "deltaT 1e-6" "writeControl timeStep" \
+             "writeInterval 1000000" "writePrecision 16"
+    do
+        foamDictionary system/controlDict -entry ${e% *} -set ${e#* }
+    done
+    cp ../../$dictionaries/transient/neutronicsProperties_noBoron \
+        constant/neutroRegion/neutronicsProperties
+    cp ../../$dictionaries/transient/nuclearData_noBoron \
+        constant/neutroRegion/nuclearData
+    cp ../../$dictionaries/transient/regionsDict system/regionsDict
+    sed -i 's/^\( *expansionCoefficient *\).*/\10;/' \
+        constant/neutroRegion/nuclearData
+
+    # GEM term, face zone, inlet ramp, flow through the face zone
+    python3 - <<'PYEOF'
+p = 'constant/neutroRegion/nuclearData'
+s = open(p).read()
+i = s.index('{', s.index('reactivityFeedback')) + 1
+s = s[:i] + '\n' + open('../../gemTerm').read() + s[i:]
+open(p, 'w').write(s)
+p = '100/fluidRegion/U'
+s = open(p).read()
+a = '''    inlet
+    {
+        type            fixedValue;
+        value           uniform (0 0 1);
+    }'''
+assert a in s
+s = s.replace(a, '''    inlet
+    {
+        type            uniformFixedValue;
+        uniformValue    table ( (100 (0 0 1)) (110 (0 0 0.5)) (200 (0 0 0.5)) );
+        value           uniform (0 0 1);
+    }''')
+open(p, 'w').write(s)
+PYEOF
+    cp ../../topoSetDict system/fluidRegion/topoSetDict
+    topoSet -region fluidRegion > log.topoSet 2>&1
+    grep -q "^functions" system/controlDict || printf '\nfunctions\n{\n}\n' >> system/controlDict
+    foamDictionary system/controlDict -entry functions/gemFlow -set \
+        "{ type surfaceFieldValue; libs (fieldFunctionObjects);
+           region fluidRegion; regionType faceZone; name coreCut;
+           operation sum; fields (phi); writeFields false;
+           writeControl timeStep; log false; }"
+    GeN-Foam -initializeMappedFields > log.initialize 2>&1
+    GeN-Foam > log.GeN-Foam 2>&1
+) > run/log.transient 2>&1
+# Status tested apart: set -e is ignored in a command of a || list
+if [ $? -ne 0 ]
+then
+    echo "run/transient: failed, see its log files"; exit 1;
+fi
+python3 check.py
+
+#------------------------------------------------------------------------------

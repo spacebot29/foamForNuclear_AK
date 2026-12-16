@@ -1,0 +1,16 @@
+#!/bin/bash
+# Edits of the regression case smallEsfrAdjoint, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_smallEsfrAdjoint () 
+{ 
+    _smallEsfrSolver adjointDiffusionNeutronics;
+    sed -E 's/^(\s*object\s+)defaultFlux;/\1adjointDefaultFlux;/' 0/neutroRegion/defaultFlux > 0/neutroRegion/adjointDefaultFlux;
+    _addNeutroSolver 'adjointFlux.*' '        solver PCG;\n        preconditioner DIC;\n        tolerance 1e-6;\n        relTol 1e-3;\n';
+    _addNeutroSolver 'adjointPrec.*' '        solver PBiCG;\n        preconditioner DILU;\n        tolerance 1e-6;\n        relTol 1e-3;\n'
+}
+
+patch_smallEsfrAdjoint

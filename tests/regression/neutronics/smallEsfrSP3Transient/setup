@@ -1,0 +1,13 @@
+#!/bin/bash
+# Edits of the regression case smallEsfrSP3Transient, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_smallEsfrSP3Transient () 
+{ 
+    _smallEsfrTransient SP3Neutronics
+}
+
+patch_smallEsfrSP3Transient

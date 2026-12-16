@@ -1,0 +1,13 @@
+#!/bin/bash
+# Edits of the regression case slabDiffAdj, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_slabDiffAdj () 
+{ 
+    _slabDF diffusionNeutronics 200 1 1 0.12
+}
+
+patch_slabDiffAdj

@@ -1,0 +1,8 @@
+#!/bin/bash
+# Purpose: SN with the Godiva_SN data (23 groups, P3) on a 2-D box mesh empty
+# in z (folded octants).
+# Regression case godivaSN2D: tutorial reactorCases/Godiva_SN, edited by setup, run with "./Allrun";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=reactorCases/Godiva_SN
+command="./Allrun"
+. "${0%/*}/../../common/runCase"

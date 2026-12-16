@@ -1,0 +1,57 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      nuclearData;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Two groups, one zone; fission spectrum in group 0 only, scattering from 0
+// to 1 and from 1 to 0 (the diagonal of the scattering matrix is not used by
+// diffusion). sigmaPow is not proportional to nuSigmaEff, so that keff, a
+// ratio of powers, is checked also with another weighting of the groups.
+// Precursor data of the slab tutorial.
+
+energyGroups    2;
+
+precGroups      6;
+
+xsVariables
+{}
+
+states
+(
+    reference
+    {
+        zones
+        (
+            zone0
+            {
+                fuelFraction    0.4;
+                sigmaRemoval    nonuniform List<scalar> 2 (2.5 8);
+                nuSigmaEff      nonuniform List<scalar> 2 (0.5 13);
+                sigmaPow        nonuniform List<scalar> 2 (3e-12 1.6e-10);
+                scatteringMatrixP0 2 2 ( ( 30 1.5 ) ( 0.1 60 ) );
+                discFactor      nonuniform List<scalar> 2 (1 1);
+                chiPrompt       nonuniform List<scalar> 2 (1 0);
+                chiDelayed      nonuniform List<scalar> 2 (1 0);
+                IV              nonuniform List<scalar> 2 (5e-08 4e-06);
+                D               nonuniform List<scalar> 2 (0.012 0.004);
+                integralFlux    nonuniform List<scalar> 2 (1 1);
+                lambda          nonuniform List<scalar> 6
+                (
+                    0.0125371 0.0300828 0.109879 0.325484 1.3036 9.51817
+                );
+                Beta            nonuniform List<scalar> 6
+                (
+                    7.2315e-05 0.000609661 0.000471181 0.00118907 0.000445487 9.58515e-05
+                );
+            }
+        );
+    }
+);
+
+// ************************************************************************* //

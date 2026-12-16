@@ -1,0 +1,15 @@
+#!/bin/bash
+# Edits of the regression case xsCellsNoZone, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_xsCellsNoZone () 
+{ 
+    _xsSlab 1;
+    _xsgen mesh system/neutroRegion/blockMeshDict '{"axis": "z", "blocks": [["reflector", -1.0985, -0.5985, 150], ["core", -0.5985, 0.5985, 151], [null, 0.5985, 1.0985, 150]]}';
+    rm -rf constant/neutroRegion/polyMesh
+}
+
+patch_xsCellsNoZone

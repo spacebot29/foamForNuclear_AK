@@ -1,0 +1,117 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: one-group SN transient of an infinite medium, reactivity step
+#
+# The slab tutorial reduced to a column of 4 cells with zero gradient on all
+# boundaries (no leakage: every direction has the same, uniform solution),
+# one group and one delayed group (nuclearData, those of
+# ../../diffusion/slabTransient with slow neutrons, IV = 1/v = 0.1 s/m: see
+# below), solved by SNNeutronics with the S4
+# quadrature of reactorCases/Godiva_SN: eigenvalue stage to t = 1 (run/eigen),
+# then transients restarted from it with nuSigmaEff divided by 1 - 0.001
+# (nuclearData.step), to t = 2 with time steps of 0.01 to 0.00125 s
+# (run/dt<deltaT>), with 3 outer and 35 inner iterations per time step
+# (converged to round-off; see the comment below). With fast neutrons the
+# time term IV/deltaT is negligible against Sigma_t, and the inner sweeps of
+# SN, which hold the prompt fission of the group, contract by about
+# 1 - beta Sigma_a/Sigma_t = 0.998 per sweep: thousands of sweeps per time
+# step. With IV = 0.1 s/m they contract by 0.34 at deltaT 0.01 s and less at
+# smaller steps; the point-kinetics reference holds for any IV. The amplitude follows the point-kinetics equations exactly;
+# check.py compares P at 0.5 and 1 s after the step and the asymptotic
+# inverse period alpha with the analytical solution
+# (../../pointKinetics/prke.py) and the observed order of the errors with 1.
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+tutorial=../../../../../guidedCases/1_reactorSlab_1D_1Gr_neutronicDiffusion
+steps="0.01 0.005 0.0025 0.00125"
+sets=../../../../../reactorCases/Godiva_SN/constant/neutroRegion
+
+rm -rf run
+mkdir -p run/eigen
+cp -r $tutorial/0.orig $tutorial/constant $tutorial/system run/eigen/
+cp nuclearData run/eigen/constant/neutroRegion/nuclearData
+(
+    set -e
+    cd run/eigen
+    sed -i "s/zone0 (1 1 151)/zone0 (1 1 4)/" system/neutroRegion/blockMeshDict
+    grep -q "zone0 (1 1 4)" system/neutroRegion/blockMeshDict
+    foamDictionary -entry regionSolvers/Level_0/neutroRegion -set SNNeutronics \
+        system/regionsDict
+    foamDictionary -entry legendreMoments -set 0 \
+        constant/neutroRegion/neutronicsProperties
+    cp $(find ../../$sets -name quadratureSet_S4 | head -1) \
+        constant/neutroRegion/quadratureSet
+    foamDictionary -entry 'boundaryField/"(top|bottom)"' \
+        -set '{ type zeroGradient; }' 0.orig/neutroRegion/defaultFlux
+
+    # Eigenvalue stage: 500 power iterations to t = 1, 16 digits
+    foamDictionary -entry adjustTimeStep -set false system/controlDict
+    foamDictionary -entry deltaT -set 0.002 system/controlDict
+    foamDictionary -entry endTime -set 1 system/controlDict
+    foamDictionary -entry writeControl -set runTime system/controlDict
+    foamDictionary -entry writeInterval -set 1 system/controlDict
+    foamDictionary -entry writePrecision -set 16 system/controlDict
+
+    # Linear solves and inner iterations of the transient converged to
+    # round-off
+    fvSolution=system/neutroRegion/fvSolution
+    for eqn in '"angularFlux.*"' '"prec.*|precStar.*|adjointPrec.*"'
+    do
+        foamDictionary -entry "solvers/$eqn/tolerance" -set 1e-12 $fvSolution
+        foamDictionary -entry "solvers/$eqn/relTol" -set 0 $fvSolution
+    done
+    foamDictionary -entry neutronTransport/neutronIterationResidual \
+        -set 1e-12 $fvSolution
+    # Fixed iteration counts: the normalised residual of OpenFOAM stays at 1
+    # for a uniform field (its normalisation is as large as the residual), so
+    # that no residual test ends the iterations or the linear solves. 3 outer
+    # iterations (the precursor coupling converges at once) and 35 inner
+    # sweeps (0.34^35 = 4e-17) converge them to round-off; the angular-flux
+    # solves stop at 5 iterations (the uniform solution needs one)
+    foamDictionary -entry neutronTransport/maxNeutronIterations \
+        -set 3 $fvSolution
+    foamDictionary -entry neutronTransport/maxInnerIter -set 35 $fvSolution
+    foamDictionary -entry 'solvers/"angularFlux.*"/maxIter' -set 5 \
+        $fvSolution
+    foamDictionary -entry neutronTransport/innToOutTolerance -set 1e-6 \
+        $fvSolution
+
+    restore0Dir
+    runApplication blockMesh -region neutroRegion
+    runApplication GeN-Foam
+) > run/eigen/log.Allrun 2>&1
+# Status tested apart: set -e is ignored in a command of a || list
+if [ $? -ne 0 ]
+then
+    echo "run/eigen: failed, see its log files"; exit 1;
+fi
+for dt in $steps
+do
+    case=run/dt$dt
+    mkdir -p $case
+    cp -r run/eigen/0 run/eigen/1 run/eigen/constant run/eigen/system $case/
+    cp nuclearData.step $case/constant/neutroRegion/nuclearData
+    (
+        set -e
+        cd $case
+        foamDictionary -entry eigenvalueNeutronics -set false \
+            constant/neutroRegion/neutronicsProperties
+        foamDictionary -entry deltaT -set $dt system/controlDict
+        foamDictionary -entry endTime -set 2 system/controlDict
+        foamDictionary -entry writeInterval -set 0.5 system/controlDict
+        runApplication GeN-Foam
+    ) > $case/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$case: failed, see its log files"; exit 1;
+    fi
+done
+
+python3 check.py $steps
+
+#------------------------------------------------------------------------------

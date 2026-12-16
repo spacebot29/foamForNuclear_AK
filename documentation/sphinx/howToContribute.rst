@@ -8,6 +8,29 @@ Merge request
 
 Contributions are accepted using standard GitLab procedures.
 
+-----
+Tests
+-----
+
+Before a merge request, run ``./Alltest --merge`` (:ref:`regression`; it needs
+``python3`` with numpy, matplotlib, pandas and scipy): unit
+tests, verification cases, the quick regression sets and the tutorials'
+``Alltest --quick``; before a release, ``./Alltest --release``. Commit the
+results files they write with the change. A change that moves
+results on purpose updates the stored values of the regression cases it moves
+(``UPDATE=1``) in the same merge request, and its description says why they
+moved.
+
+A new feature comes with its tests:
+
+- a unit test (``tests/unit/<library>/<class>``) for what a class computes
+  without a case;
+- a verification case (``tutorials/verificationAndValidation/verification/<module>``)
+  when an analytical solution or a benchmark exists;
+- otherwise a regression case (``tests/regression/<module>/<case>``): a tutorial,
+  the edits that reach the feature, and stored values;
+- a negative case for each input check that stops the run.
+
 ---------
 Tutorials
 ---------

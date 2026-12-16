@@ -1,0 +1,46 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      regionsDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Point kinetics in neutroRegion, heat conduction in solidRegion (OFFBEAT,
+// no mechanics). At the start of each time step the solid temperature T is
+// mapped to the field TSolid of the reactivity feedback, and the power density
+// to the heat source Q of the solid.
+
+regionSolvers
+{
+    Level_0
+    {
+        neutroRegion    pointKinetics;
+        solidRegion     extendedThermoMechanics;
+    }
+}
+
+mappings
+{
+    neutroRegion
+    {
+        solidRegion
+        {
+            sourceFields    ( T );
+            targetFields    ( TSolid );
+        }
+    }
+    solidRegion
+    {
+        neutroRegion
+        {
+            sourceFields    ( powerDensity );
+            targetFields    ( Q );
+        }
+    }
+}
+
+// ************************************************************************* //

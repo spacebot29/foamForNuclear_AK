@@ -1,0 +1,13 @@
+#!/bin/bash
+# Edits of the regression case pkDecayEqual, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_pkDecayEqual () 
+{ 
+    _pkStage 'printf "decayPowerTimeProfile\n{\n    type        table;\n    table       table\n    (\n        (0      1e7)\n        (200    1e7)\n    );\n}\n" >> $c/100/uniform/reactorState'
+}
+
+patch_pkDecayEqual

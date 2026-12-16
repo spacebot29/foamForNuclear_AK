@@ -1,0 +1,22 @@
+#!/bin/bash
+# Edits of the regression case xsScatSize, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_xsScatSize () 
+{ 
+    _xsSlab 1;
+    _xsgen nd constant/neutroRegion/nuclearData '{"vars": [], "zones": {"core": {}, "reflector": {}}, "states": [{"name": "reference", "zones": ["core", "reflector"]}]}';
+    python3 -I - <<'PYEOF'
+p = 'constant/neutroRegion/nuclearData'; s = open(p).read()
+i = s.index('core'); j = s.index('scatteringMatrixP0', i); k = s.index(';', j)
+s = s[:j] + 'scatteringMatrixP0 2 2 ( ( 0.1 0 ) ( 0 0.1 ) )' + s[k:]
+open(p, 'w').write(s)
+PYEOF
+
+    grep -q 'scatteringMatrixP0 2 2' constant/neutroRegion/nuclearData || echo "xsScatSize: not patched" 1>&2
+}
+
+patch_xsScatSize

@@ -1,0 +1,5 @@
+# Runs of the regression cases and logs of the runner (Allclean removes them)
+*/*/run/
+*/*/log.Allrun
+summary.txt
+__pycache__/

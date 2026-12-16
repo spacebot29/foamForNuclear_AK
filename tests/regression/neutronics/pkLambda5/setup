@@ -1,0 +1,21 @@
+#!/bin/bash
+# Edits of the regression case pkLambda5, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_pkLambda5 () 
+{ 
+    _pkStage 'python3 - $c/constant/neutroRegion/nuclearData <<'"'"'PY'"'"'
+import re, sys
+f = sys.argv[1]; t = open(f).read()
+m = re.search(r"^(lambda\s*\()([^)]*)(\))", t, re.M)
+x = m.group(2).split()
+assert len(x) == 6
+t = t[:m.start(2)] + " " + " ".join(x[:5]) + " " + t[m.end(2):]
+open(f, "w").write(t)
+PY'
+}
+
+patch_pkLambda5

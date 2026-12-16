@@ -1,0 +1,23 @@
+#!/bin/bash
+# Edits of the regression case slabLegacy, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_slabLegacy () 
+{ 
+    _slab10;
+    cat > Allrun_harness <<'EOS'
+#!/bin/bash
+cd ${0%/*} || exit 1
+rm -rf 0; cp -r 0.orig 0
+blockMesh -region neutroRegion > log.blockMesh 2>&1
+{ GeN-Foam -legacy 2>&1; echo $? > log.exitGeN-Foam; } > log.GeN-Foam
+exit 0
+EOS
+
+    chmod +x Allrun_harness
+}
+
+patch_slabLegacy

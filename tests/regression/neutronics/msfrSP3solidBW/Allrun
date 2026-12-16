@@ -1,0 +1,7 @@
+#!/bin/bash
+# Purpose: msfrSP3solid with the backward time scheme.
+# Regression case msfrSP3solidBW: tutorial reactorCases/2D_MSFR, edited by setup, run with "./Allrun";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=reactorCases/2D_MSFR
+command="./Allrun"
+. "${0%/*}/../../common/runCase"

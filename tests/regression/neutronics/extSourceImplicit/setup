@@ -1,0 +1,15 @@
+#!/bin/bash
+# Edits of the regression case extSourceImplicit, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_extSourceImplicit () 
+{ 
+    sed -i -E 's/^(\s*implicitPredictor\s+)false;/\1true;/' rootCase/system/neutroRegion/fvSolution;
+    grep -q 'implicitPredictor *true;' rootCase/system/neutroRegion/fvSolution || echo "extSourceImplicit: not patched" 1>&2;
+    sed -i -E 's/^(endTime\s+)[0-9.eE+-]+;/\15e-5;/; s/^(writeInterval\s+)[0-9.eE+-]+;/\15e-5;/' rootCase/system/controlDict
+}
+
+patch_extSourceImplicit
