@@ -219,6 +219,14 @@ Foam::regimeMapModels::oneParameter::oneParameter
     interpolationFlags_.append(false);
     for (int i = 1; i < bounds.size(); i++)
     {
+        if (bounds[i-1][1] > bounds[i][0])
+        {
+            FatalErrorInFunction
+                << "Regimes " << tmpNames[i-1] << " and " << tmpNames[i]
+                << " of regime map " << this->name() << " overlap: the upper bound "
+                << bounds[i-1][1] << " of the first is above the lower bound "
+                << bounds[i][0] << " of the second" << exit(FatalError);
+        }
         if (bounds[i-1][1] != bounds[i][0])
         {
             names_.append("");
@@ -294,7 +302,10 @@ void Foam::regimeMapModels::oneParameter::correct()
                     {
                         const scalar& c0(t1_pByDt[j]);
                         const scalar& c1(p_t0ByDt[j]);
-                        if (c0 >= 0 and c1 > 0)
+                        //  p in [t0, t1), as the plain regimes and the
+                        //  quadratic interpolation: each value of p is in
+                        //  exactly one interval
+                        if (c0 > 0 and c1 >= 0)
                         {
                             DynamicList<Tuple2<label,scalar>>& regimeLabelCoeffsj
                             (
