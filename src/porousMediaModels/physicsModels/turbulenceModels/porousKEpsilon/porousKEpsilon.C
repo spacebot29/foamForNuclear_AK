@@ -146,7 +146,7 @@ porousKEpsilon<BasicTurbulenceModel>::porousKEpsilon
 
     Cmu_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "Cmu",
             this->coeffDict_,
@@ -155,7 +155,7 @@ porousKEpsilon<BasicTurbulenceModel>::porousKEpsilon
     ),
     C1_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "C1",
             this->coeffDict_,
@@ -164,7 +164,7 @@ porousKEpsilon<BasicTurbulenceModel>::porousKEpsilon
     ),
     C2_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "C2",
             this->coeffDict_,
@@ -173,7 +173,7 @@ porousKEpsilon<BasicTurbulenceModel>::porousKEpsilon
     ),
     C3_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "C3",
             this->coeffDict_,
@@ -182,7 +182,7 @@ porousKEpsilon<BasicTurbulenceModel>::porousKEpsilon
     ),
     sigmak_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "sigmak",
             this->coeffDict_,
@@ -191,7 +191,7 @@ porousKEpsilon<BasicTurbulenceModel>::porousKEpsilon
     ),
     sigmaEps_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "sigmaEps",
             this->coeffDict_,
@@ -568,7 +568,6 @@ void porousKEpsilon<BasicTurbulenceModel>::correct()
             )
         )
     );
-    //equilibriumEpsilon_.correctBoundaryConditions();
     equilibriumEpsilon_ =
     (
         Cmu3by4_*pow(equilibriumK_, 1.5)
@@ -581,20 +580,7 @@ void porousKEpsilon<BasicTurbulenceModel>::correct()
             )
         )
     );
-    //equilibriumK_.correctBoundaryConditions();
 
-    /*
-    Info<< "eqEpsilon (avg min max) = "
-        << equilibriumEpsilon_.weightedAverage(this->mesh_.V()).value()
-        << " " << min(equilibriumEpsilon_).value()
-        << " " << max(equilibriumEpsilon_).value()
-        << " " << equilibriumEpsilon_.dimensions() << endl;
-    Info<< "eqK (avg min max) = "
-        << equilibriumK_.weightedAverage(this->mesh_.V()).value()
-        << " " << min(equilibriumK_).value()
-        << " " << max(equilibriumK_).value()
-        << " " << equilibriumK_.dimensions() << endl;
-    */
 
     //  magU/convergenceLength gives the inverse of the convergence time scale,
     //  i.e. what was previously know/provided as convergenceRate

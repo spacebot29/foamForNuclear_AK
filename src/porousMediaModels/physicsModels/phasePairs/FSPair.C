@@ -371,18 +371,6 @@ void Foam::FSPair::correct
     Re_ = max(Re_, minRe_);
 
     //  Calculate anisotropic reynolds
-    /*  This was the original formulation. Below is the much more efficient one
-        which is cell-by-cell, as I do not really care about BC values
-    //  Rotate U in the local frame, make an outer product with lDh so that
-    //  we get a matrix whose diagonal elements are the components of lRe.
-    //  Then directly set these diagonal elemets (I guess this is the most
-    //  efficient approch)
-    volTensorField tlRet =
-        fluid_.normalized()*(structure_.Rg2l()&U)*lDh/fluid_.thermo().nu()();
-    lRe_.replace(0, max(tlRet.component(0), minRe_));
-    lRe_.replace(1, max(tlRet.component(4), minRe_));
-    lRe_.replace(2, max(tlRet.component(8), minRe_));
-    */
     scalar minRe(minRe_.value());
     if (structure_.hasLocalReferenceFrame())
     {

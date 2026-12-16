@@ -49,7 +49,7 @@ Foam::twoPhaseDragMultiplierModel::New
     const objectRegistry& objReg
 )
 {
-    word type(dict.lookup("type"));
+    word type(dict.get<word>("type"));
 
     Info<< "Selecting twoPhaseDragMultiplierModel: "
         << type << endl;

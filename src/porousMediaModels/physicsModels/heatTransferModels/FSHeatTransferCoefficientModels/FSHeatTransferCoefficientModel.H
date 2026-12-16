@@ -79,7 +79,7 @@ protected:
     const FSPair& pair_;
 
     //- Ptr to list of cells in which this model applies
-    DynamicList<label>* cellsPtr_;
+    autoPtr<DynamicList<label>> cellsPtr_;
 
     //- Wall temperature increment of the derivative of the htc [K]
     static const scalar deltaTwall_;

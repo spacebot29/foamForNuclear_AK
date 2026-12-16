@@ -47,7 +47,7 @@ Foam::autoPtr<Foam::phaseChangeModel> Foam::phaseChangeModel::New
     const dictionary& dict
 )
 {
-    word type(dict.lookup("type"));
+    word type(dict.get<word>("type"));
 
     Info<< "Selecting phaseChangeModel: "
         << type << endl;

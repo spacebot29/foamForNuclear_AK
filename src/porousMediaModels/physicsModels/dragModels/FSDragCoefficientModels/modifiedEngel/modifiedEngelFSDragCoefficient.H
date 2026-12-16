@@ -66,7 +66,7 @@ Description
     Stefan Radman (sradman@protonmail.com / stefan.radman@epfl.ch)
 
 SourceFiles
-    modifiedEngel.C
+    modifiedEngelFSDragCoefficient.C
 
 \*---------------------------------------------------------------------------*/
 

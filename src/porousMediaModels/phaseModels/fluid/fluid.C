@@ -501,7 +501,8 @@ Foam::fluid::fluid
     }
     if (Boussinesq_)
     {
-        rho0Ptr_ =
+        rho0Ptr_.reset
+        (
             new volScalarField
             (
                 IOobject
@@ -518,7 +519,8 @@ Foam::fluid::fluid
                     thermo_->subDict("mixture").subDict("equationOfState")
                 ),
                 zeroGradientFvPatchScalarField::typeName
-            );
+            )
+        );
     }
 
     // The rest of the constructor is only for correctly setting the

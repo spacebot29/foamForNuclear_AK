@@ -146,7 +146,7 @@ porousKEpsilon2PhaseCorrected<BasicTurbulenceModel>::porousKEpsilon2PhaseCorrect
 
     Cmu_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "Cmu",
             this->coeffDict_,
@@ -155,7 +155,7 @@ porousKEpsilon2PhaseCorrected<BasicTurbulenceModel>::porousKEpsilon2PhaseCorrect
     ),
     C1_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "C1",
             this->coeffDict_,
@@ -164,7 +164,7 @@ porousKEpsilon2PhaseCorrected<BasicTurbulenceModel>::porousKEpsilon2PhaseCorrect
     ),
     C2_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "C2",
             this->coeffDict_,
@@ -173,7 +173,7 @@ porousKEpsilon2PhaseCorrected<BasicTurbulenceModel>::porousKEpsilon2PhaseCorrect
     ),
     C3_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "C3",
             this->coeffDict_,
@@ -182,7 +182,7 @@ porousKEpsilon2PhaseCorrected<BasicTurbulenceModel>::porousKEpsilon2PhaseCorrect
     ),
     sigmak_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "sigmak",
             this->coeffDict_,
@@ -191,7 +191,7 @@ porousKEpsilon2PhaseCorrected<BasicTurbulenceModel>::porousKEpsilon2PhaseCorrect
     ),
     sigmaEps_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "sigmaEps",
             this->coeffDict_,

@@ -39,7 +39,7 @@ Class
     Foam::FSDragCoefficientModels::Rehme
 
 Description
-    Rheme correlation for pressure drop
+    Rehme correlation for pressure drop
 
     $$
         P_t = D_p + 1.0444 D_w \\
@@ -85,7 +85,7 @@ Usage
     \endverbatim
 
 SourceFiles
-    Rehme.C
+    RehmeFSDragCoefficient.C
 
 \mainauthor Author:
     Stefan Radman (sradman@protonmail.com / stefan.radman@epfl.ch)

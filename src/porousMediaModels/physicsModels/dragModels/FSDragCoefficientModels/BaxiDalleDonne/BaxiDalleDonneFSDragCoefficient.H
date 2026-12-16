@@ -42,7 +42,7 @@ Description
     Baxi-Dalle Donne correlation for pressure drop
 
 SourceFiles
-    BaxiDalleDonne.C
+    BaxiDalleDonneFSDragCoefficient.C
 
 \*---------------------------------------------------------------------------*/
 

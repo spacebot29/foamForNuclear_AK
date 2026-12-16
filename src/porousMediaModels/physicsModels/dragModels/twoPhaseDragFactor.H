@@ -82,7 +82,7 @@ protected :
     //-
     volTensorField KdTotU_;
 
-    //- Drag coefficient for an isotropiuc drag factor
+    //- Drag coefficient for an isotropic drag factor
     autoPtr<twoPhaseDragMultiplierModel> twoPhaseDragMultiplierPtr_;
 
 public:

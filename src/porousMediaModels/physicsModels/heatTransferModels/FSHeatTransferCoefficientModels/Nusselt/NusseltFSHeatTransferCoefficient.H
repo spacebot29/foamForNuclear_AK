@@ -63,7 +63,7 @@ Description
         const           | Value of const            | yes   |
         expRe           | Value of exp Reynolds     | yes   |
         expPr           | Value of exp Prandtl      | yes   |
-        expTc           | Balue of exp Tc           | no    | 0
+        expTc           | Value of exp Tc           | no    | 0
     \endtable
 
 
@@ -184,7 +184,7 @@ public:
 
     //- Member Functions
 
-        //- Drag coefficient
+        //- Heat transfer coefficient
         virtual scalar value(const label& celli) const;
 };
 

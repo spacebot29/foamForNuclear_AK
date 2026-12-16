@@ -57,7 +57,7 @@ Foam::autoPtr<Foam::powerModel> Foam::powerModel::New
     if (!ctorPtr)
     {
         FatalErrorInFunction
-            << "Unknown type type "
+            << "Unknown type "
             << type << endl << endl
             << "Valid powerModel types are : " << endl
             << powerModelsConstructorTablePtr_->sortedToc()

@@ -44,8 +44,8 @@ Description
 
 
 Usage
-    The following sub-dictionary should be included as a powerModel
-    in phaseProperties.
+    The following sub-dictionary should be included in the dragModels
+    dictionary of phaseProperties.
 
     Example for isotropic:
     \verbatim
@@ -157,7 +157,7 @@ protected :
     //-
     mutable scalarField halfAlphaRhoMagUByDh_;
 
-    //- Drag coefficient for an isotropiuc drag factor
+    //- Drag coefficient for an isotropic drag factor
     autoPtr<FSDragCoefficientModel> fdPtr_;
 
     //- Table of drag coefficients for an anisotropic drag factor

@@ -47,7 +47,7 @@ Foam::autoPtr<Foam::powerOffCriterionModel> Foam::powerOffCriterionModel::New
     const dictionary& dict
 )
 {
-    word type(dict.lookup("type"));
+    word type(dict.get<word>("type"));
 
     Info<< "Selecting powerOffCriterionModel type :" << type << endl;
 
@@ -56,7 +56,7 @@ Foam::autoPtr<Foam::powerOffCriterionModel> Foam::powerOffCriterionModel::New
     if (!ctorPtr)
     {
         FatalErrorInFunction
-            << "Unknown type type "
+            << "Unknown type "
             << type << endl << endl
             << "Valid powerOffCriterionModel types are : " << endl
             << powerOffCriterionModelsConstructorTablePtr_->sortedToc()

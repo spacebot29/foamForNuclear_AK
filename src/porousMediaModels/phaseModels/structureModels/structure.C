@@ -748,7 +748,7 @@ Foam::structure::structure
     {
         word key(dict.toc()[i]);
         if (key == "type") continue;
-        const dictionary regionDict(dict_.subDict(key));
+        const dictionary& regionDict(dict_.subDict(key));
         if (regionDict.isDict("powerModel"))
         {
             const dictionary& powerModelDict

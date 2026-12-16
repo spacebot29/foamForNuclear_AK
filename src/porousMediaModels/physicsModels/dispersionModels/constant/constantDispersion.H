@@ -39,7 +39,7 @@ Class
     Foam::dispersionModels::constant
 
 Description
-    Class to handle fluid-structure interfacial contact contact fractions
+    Constant dispersion coefficient of the fluid
 
 \mainauthor
     Stefan Radman (stefan.radman@epfl.ch / stefanradman92@gmail.com)

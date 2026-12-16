@@ -48,7 +48,7 @@ Foam::autoPtr<Foam::regimeMapModel> Foam::regimeMapModel::New
     const dictionary& dict
 )
 {
-    word type(dict.lookup("type"));
+    word type(dict.get<word>("type"));
 
     Info<< endl << "Constructing regimeMap " << dict.dictName()
         << " of type: " << type << endl;
@@ -58,7 +58,7 @@ Foam::autoPtr<Foam::regimeMapModel> Foam::regimeMapModel::New
     if (!ctorPtr)
     {
         FatalErrorInFunction
-            << "Unknown type type "
+            << "Unknown type "
             << type << endl << endl
             << "Valid regimeMapModel types are : " << endl
             << regimeMapModelsConstructorTablePtr_->sortedToc()
