@@ -21,7 +21,7 @@ included in the thermal-hydraulics module of foamForNuclear:
    <br><br>
 
 
-Power densities can be provided to the :ref:`onePhase <onePhase>`, :ref:`onePhaseLegacy <onePhaseLegacy>` and :ref:`twoPhase <twoPhase>` solvers direclty as fields in the initial time folder. There two types of power densities:
+Power densities can be provided to the :ref:`onePhase <onePhase>` and :ref:`twoPhase <twoPhase>` solvers directly as fields in the initial time folder. There two types of power densities:
 
    - ``powerDensityLiquid`` is given to the liquid
    - ``powerDensityStructure`` is given to the structure and used by the :doc:`../../../../../cppapi/generated/porousMediaModels/phaseModels/structureModels/powerModels/powerModel` (see :ref:`structureProperties  <modules_thermalHydraulics_porousMedium_structureProperties>`). 

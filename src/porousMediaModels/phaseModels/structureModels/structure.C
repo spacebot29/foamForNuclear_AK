@@ -233,7 +233,8 @@ Foam::structure::structure
 
     // Correct header class names. This is necessary for all volScalarField members
     // of the structure that are read/written from disk because, for reasons still
-    // unclear, their header class defaults to "byZone" instead of "volScalarField",
+    // unclear, their header class defaults to the type name of this class
+    // instead of "volScalarField",
     // which breaks field reading.
     //
     // NOTE: Changing the headerClassName via headerClassName() works for member
@@ -438,15 +439,6 @@ Foam::structure::structure
                 // time step folder, and a volumeFraction keyword is not found
                 // in the passive subStructure dict, init value to region
                 // alpha value, read before
-
-                // NOTE: Oddly enough, the class keyword in the file headers
-                // of alphapas_, Tpas_, are set to byZone rather than
-                // volScalarField. This is due to some weird dark magic of
-                // the runTimeSelection mechanism, which I have no will to
-                // investigate. Thus, to check that fields are present, the
-                // headerType that needs to be looked for is byZone, not
-                // volScalarField. Thanks to Carlo for finding out about this
-                // odd behaviour
                 else if (!alphaHeaderOk)
                 {
                     scalar alpha(zoneDict.get<scalar>("volumeFraction"));

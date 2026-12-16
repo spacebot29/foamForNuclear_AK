@@ -4,7 +4,7 @@
 The *phaseProperties* dictionary
 --------------------------------
 
-The *phaseProperties* dictionary is a specialized dictionary that must be used in solvers that feature one- or two-phase porous-medium capabilities: :ref:`onePhase <onePhase>`, :ref:`onePhaseLegacy <onePhaseLegacy>`, :ref:`twoPhase <twoPhase>`. A porous-medium formulation derives from a volume averaging of the Navier-Stokes equations. The volume averaging results in source terms that
+The *phaseProperties* dictionary is a specialized dictionary that must be used in solvers that feature one- or two-phase porous-medium capabilities: :ref:`onePhase <onePhase>`, :ref:`twoPhase <twoPhase>`. A porous-medium formulation derives from a volume averaging of the Navier-Stokes equations. The volume averaging results in source terms that
 describe the interaction (drag and heat transfer) of the fluid with the
 sub-scale structure. In foamForNuclear, these source terms are modeled using
 user-selectable correlations for drag (e.g., correlations for the Darcy friction

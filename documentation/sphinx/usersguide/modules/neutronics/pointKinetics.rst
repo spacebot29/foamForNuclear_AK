@@ -353,7 +353,7 @@ as ``GEMReferencePhi``; a reference flow of 0 (a face zone that no flow
 crosses) stops the run with an error. The flow is the sum of the face flux
 ``phi`` over the faces of the zone, with the sign of the zone orientation, in
 the unit of ``phi``: kg/s with rhoPimpleFoam, m3/s with onePhase,
-onePhaseLegacy, twoPhase and compressibleInterFoam.
+twoPhase and compressibleInterFoam.
 
 **Imposed reactivities.** A ``timeProfileReactivity`` term gives an absolute
 reactivity as a function of time (any ``Function1`` type, or ``fmi`` for a

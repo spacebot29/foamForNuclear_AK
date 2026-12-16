@@ -166,6 +166,7 @@ physicsModels/templatedModels/constant/constantModels.C
 physicsModels/templatedModels/byRegime/byRegimeModels.C
 
 fvPatchFields/porousStructureCoupledTemperature/porousStructureCoupledTemperatureFvPatchScalarField.C
+fvPatchFields/NusseltThermalBaffle1D/NusseltThermalBaffle1DFvPatchScalarField.C
 
 
 LIB = $(FOAM_USER_LIBBIN)/libPorousMediaModels

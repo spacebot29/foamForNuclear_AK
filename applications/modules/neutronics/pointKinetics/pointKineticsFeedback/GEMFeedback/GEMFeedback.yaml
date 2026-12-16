@@ -45,7 +45,7 @@ formulation: |-
   The flow fraction $f$ is the flow through the face zone ``flowFaceZone``
   of the fluid region (the sum of its face flux ``phi`` over the faces of
   the zone, with the sign of the zone orientation, in the unit of ``phi``:
-  kg/s with rhoPimpleFoam, m3/s with onePhase, onePhaseLegacy, twoPhase and
+  kg/s with rhoPimpleFoam, m3/s with onePhase, twoPhase and
   compressibleInterFoam) divided by the flow at the start of the transient.
   Internal faces, boundary faces (faces on ``empty`` patches carry no flux)
   and, in parallel, faces on processor patches (counted once) are
