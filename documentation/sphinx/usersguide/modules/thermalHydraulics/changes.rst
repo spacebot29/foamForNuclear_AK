@@ -203,10 +203,28 @@ Corrections that move results
   the state is written in *<time>/uniform/powerOffCriterion.<dictionary name>*
   and read back on a restart. No tutorial uses this criterion.
 
+* ``pressureTank`` boundary condition (:ref:`pressureTank
+  <pressureTankFvPatchScalarField>`). The patch value was
+  :math:`p_0 + \bar\rho\,|\mathbf{g}|\,(L - \overline{gh_f})`, with terms of
+  different units (m and m\ :sup:`2`/s\ :sup:`2`); it is now
+  :math:`p_0 + \bar\rho\,(|\mathbf{g}|\,L - \overline{gh_f})`, the value of
+  ``p_rgh`` below a free surface at the height ``level`` above the patch. The
+  values agree only where ``ghf`` is zero on the patch. A restart now reads
+  the tank mass back (``totalMass``); earlier versions restarted from a zero
+  mass. No tutorial uses this condition.
+
+* ``pMin`` in ``PIMPLE``, onePhase. Where the pressure limit acted, the
+  density was updated with the unlimited pressure change; it now follows the
+  limited pressure. Cases where ``pMin`` does not act are unchanged.
+
 -------------------------------------------------------------------------------
 
 Other changes
 -------------
+
+* ``conditionalCyclicAMI`` boundary condition: mapping the patch field (mesh
+  changes, ``decomposePar``, ``reconstructPar``, ``mapFields``) recursed
+  without end; it now maps as ``discontinuousCyclicAMI``.
 
 * ``NusseltThermalBaffle1D`` (:ref:`NusseltThermalBaffle1D
   <NusseltThermalBaffle1DFvPatchScalarField>`) is compiled, in the library
