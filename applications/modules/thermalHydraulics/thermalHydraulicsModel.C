@@ -200,12 +200,11 @@ Foam::solvers::thermalHydraulicsModel::thermalHydraulicsModel
     ),
     pRefCell_
     (
-        
-        pimple_.dict().lookupOrDefault("pRefCell", 0)
+        pimple_.dict().getOrDefault<label>("pRefCell", 0)
     ),
     pRefValue_
     (
-        pimple_.dict().lookupOrDefault("pRefValue", 0)
+        pimple_.dict().getOrDefault<scalar>("pRefValue", 0)
     ),
     forcePRef_
     (
