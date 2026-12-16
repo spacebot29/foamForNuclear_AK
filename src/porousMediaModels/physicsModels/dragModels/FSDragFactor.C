@@ -176,6 +176,14 @@ Foam::FSDragFactor::FSDragFactor
         {
             halfAlphaRhoMagUByDh_ = scalarField(cells_.size(), 0);
         }
+        else
+        {
+            FatalIOErrorInFunction(*this)
+                << "The drag model " << this->dictName() << " has neither a "
+                << "type (isotropic drag) nor any of localX, localY, localZ "
+                << "(directional drag): it would give no drag"
+                << exit(FatalIOError);
+        }
     }
 }
 
