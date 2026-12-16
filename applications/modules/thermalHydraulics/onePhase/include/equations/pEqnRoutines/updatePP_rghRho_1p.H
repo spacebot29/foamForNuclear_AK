@@ -14,7 +14,18 @@ if
 and (pimple_.corrPISO() == pimple_.nCorrPISO() or convergedPISO)
 )
 {
-    if (compressible and !fluid_.Boussinesq())
+    if (!compressible)
+    {
+        //- p_rgh is determined up to a constant: set p to pRefValue in
+        //  pRefCell, as buoyantPimpleFoam
+        p_ += dimensionedScalar
+        (
+            "p",
+            p_.dimensions(),
+            pRefValue_ - getRefCellValue(p_, pRefCell_)
+        );
+    }
+    else if (!fluid_.Boussinesq())
     {
         //- Uniform pressure change that brings the fluid mass, with the
         //  density update of this corrector, back to the initial mass
