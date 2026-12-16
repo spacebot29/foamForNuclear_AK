@@ -137,7 +137,7 @@ Foam::FSDragFactor::FSDragFactor
                     pair_.mesh()
                 )
             );
-            fdPtrs_[X]->cmpt() = 0;
+            fdPtrs_[X]->setCmpt(0);
             validX_ = true;
         }
         if (this->found(Y))
@@ -153,7 +153,7 @@ Foam::FSDragFactor::FSDragFactor
                     pair_.mesh()
                 )
             );
-            fdPtrs_[Y]->cmpt() = 1;
+            fdPtrs_[Y]->setCmpt(1);
             validY_ = true;
         }
         if (this->found(Z))
@@ -169,7 +169,7 @@ Foam::FSDragFactor::FSDragFactor
                     pair_.mesh()
                 )
             );
-            fdPtrs_[Z]->cmpt() = 2;
+            fdPtrs_[Z]->setCmpt(2);
             validZ_ = true;
         }
         if (validX_ or validY_ or validZ_)

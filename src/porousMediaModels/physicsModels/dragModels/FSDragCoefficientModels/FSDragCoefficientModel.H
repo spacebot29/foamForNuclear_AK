@@ -137,9 +137,17 @@ public:
             return (cmpt_ == -1) ? Re_[celli] : lRe_[celli][cmpt_];
         }
 
-        label& cmpt()
+        label cmpt() const
         {
             return cmpt_;
+        }
+
+        //- Set the component of the directional Reynolds number lRe used by
+        //  Re() (-1: the isotropic Re). Virtual so that a model made of
+        //  sub-models (byRegime) passes it on to them
+        virtual void setCmpt(const label cmpt)
+        {
+            cmpt_ = cmpt;
         }
 };
 
