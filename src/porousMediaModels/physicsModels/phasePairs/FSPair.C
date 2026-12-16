@@ -55,6 +55,16 @@ namespace Foam
 }
 
 
+namespace
+{
+    //- Whether the mesh holds more than one fluid (two-phase): the pair
+    //  fields are then named after the fluid
+    bool severalFluids(const Foam::fvMesh& mesh)
+    {
+        return mesh.thisDb().lookupClass<Foam::fluid>().size() > 1;
+    }
+}
+
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 Foam::FSPair::FSPair
@@ -69,7 +79,7 @@ Foam::FSPair::FSPair
         IOobject
         (
             (
-                (fluidRef.mesh().thisDb().lookupClass<fluid>().size() > 1) ?
+                severalFluids(fluidRef.mesh()) ?
                 IOobject::groupName(fluidRef.name(), "structure") :
                 "fluid.structure"
             ),
@@ -100,7 +110,7 @@ Foam::FSPair::FSPair
         IOobject
         (
             (
-                (mesh_.thisDb().lookupClass<fluid>().size() > 1) ?
+                severalFluids(mesh_) ?
                 IOobject::groupName("Re", this->name()) :
                 "Re"
             ),
@@ -118,7 +128,7 @@ Foam::FSPair::FSPair
         IOobject
         (
             (
-                (mesh_.thisDb().lookupClass<fluid>().size() > 1) ?
+                severalFluids(mesh_) ?
                 IOobject::groupName("lRe", this->name()) :
                 "lRe"
             ),
@@ -136,7 +146,7 @@ Foam::FSPair::FSPair
         IOobject
         (
             (
-                (mesh_.thisDb().lookupClass<fluid>().size() > 1) ?
+                severalFluids(mesh_) ?
                 IOobject::groupName("Kd", this->name()) :
                 "Kd"
             ),
@@ -154,7 +164,7 @@ Foam::FSPair::FSPair
         IOobject
         (
             (
-                (mesh_.thisDb().lookupClass<fluid>().size() > 1) ?
+                severalFluids(mesh_) ?
                 IOobject::groupName("htc", this->name()) :
                 "htc"
             ),

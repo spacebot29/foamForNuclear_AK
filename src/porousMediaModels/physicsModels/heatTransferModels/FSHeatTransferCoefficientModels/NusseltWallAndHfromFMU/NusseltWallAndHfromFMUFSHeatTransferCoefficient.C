@@ -132,26 +132,11 @@ Foam::scalar Foam::FSHeatTransferCoefficientModels::NusseltWallAndHfromFMU::valu
     const scalar H_fromFMU =
         data.getObj<scalar>(HNameFromFMU_,commDataLayer::causality::in);
 
-    //  I am creating a scalar on return to (hopefully) force Return Value
-    //  Optimizations (RVOs, C++ performance stuff)
-    scalar H_fluid;
-    if (B_ != 0)
-    {
-        if (usePeclet_)
-            H_fluid = scalar
-            (
-                (kappa_[celli]/Dh_[celli])*
-                (A_ + B_*pow(Re_[celli]*Pr_[celli], C_))
-            );
-        else
-            H_fluid = scalar
-            (
-                (kappa_[celli]/Dh_[celli])*
-                (A_ + B_*pow(Re_[celli], C_)*pow(Pr_[celli], D_))
-            );
-    }
-    else
-        H_fluid = scalar((kappa_[celli]/Dh_[celli])*A_);
+    const scalar H_fluid
+    (
+        (kappa_[celli]/Dh_[celli])
+       *NusseltNumber(Re_[celli], Pr_[celli], A_, B_, C_, D_, usePeclet_)
+    );
 
     //return(H_fluid*H_wall / (H_fluid + H_wall));
     return

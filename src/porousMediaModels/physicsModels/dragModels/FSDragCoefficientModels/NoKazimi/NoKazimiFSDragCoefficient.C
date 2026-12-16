@@ -96,28 +96,7 @@ Foam::scalar Foam::FSDragCoefficientModels::NoKazimi::value
     scalar fl(A_/Rei);
     //  Novendstern's multiplier with the exponent 0.885
     scalar ft(0.316*pow(B_ + C_*pow(Rei, 0.086), 0.885)/pow(Rei, 0.25));
-    if (Rei > 400)
-    {
-        if (Rei < 2600)
-        {
-            scalar psi
-            (
-                min
-                (
-                    max
-                    (
-                        ((Rei-400.0)/2200.0),
-                        0.0
-                    ),
-                    1.0
-                )
-            );
-            return sqrt(psi)*ft+sqrt(1.0-psi)*fl;
-        }
-        else
-            return ft;
-    }
-    return fl;
+    return blendLaminarTurbulent(Rei, fl, ft, 400, 2600);
 }
 
 // ************************************************************************* //

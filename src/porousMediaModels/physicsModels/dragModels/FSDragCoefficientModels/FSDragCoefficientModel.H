@@ -130,6 +130,31 @@ public:
 
         virtual scalar value(const label& celli) const = 0;
 
+        //- Blend of a laminar and a turbulent friction factor over the
+        //  transition range: fLam for Re <= ReLam, fTurb for Re >= ReTurb,
+        //  sqrt(1 - psi)*fLam + sqrt(psi)*fTurb in between, with
+        //  psi = (Re - ReLam)/(ReTurb - ReLam)
+        static scalar blendLaminarTurbulent
+        (
+            const scalar Re,
+            const scalar fLam,
+            const scalar fTurb,
+            const scalar ReLam,
+            const scalar ReTurb
+        )
+        {
+            if (Re <= ReLam)
+            {
+                return fLam;
+            }
+            if (Re >= ReTurb)
+            {
+                return fTurb;
+            }
+            const scalar psi((Re - ReLam)/(ReTurb - ReLam));
+            return sqrt(psi)*fTurb + sqrt(1.0 - psi)*fLam;
+        }
+
     //- Access
 
         const scalar& Re(const label& celli) const

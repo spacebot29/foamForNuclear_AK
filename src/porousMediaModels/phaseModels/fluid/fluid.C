@@ -79,6 +79,23 @@ Foam::fluid::stateOfMatterNames_
     }
 );
 
+namespace
+{
+    //- Write option of the fields that a restart reads back: written with
+    //  writeRestartFields true in controlDict (the default)
+    Foam::IOobject::writeOption restartWriteOption(const Foam::fvMesh& mesh)
+    {
+        return
+            mesh.time().controlDict().getOrDefault<bool>
+            (
+                "writeRestartFields",
+                true
+            )
+          ? Foam::IOobject::AUTO_WRITE
+          : Foam::IOobject::NO_WRITE;
+    }
+}
+
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 Foam::fluid::fluid
@@ -145,17 +162,7 @@ Foam::fluid::fluid
             mesh.time().timeName(),
             mesh,
             IOobject::READ_IF_PRESENT,
-            (
-                (
-                    mesh.time().controlDict().getOrDefault<bool>
-                    (
-                        "writeRestartFields",
-                        true
-                    )
-                ) ?
-                IOobject::AUTO_WRITE :
-                IOobject::NO_WRITE
-            )
+            restartWriteOption(mesh)
         ),
         mesh,
         dimensionedScalar("", dimVol/dimTime, 0)
@@ -168,17 +175,7 @@ Foam::fluid::fluid
             mesh.time().timeName(),
             mesh,
             IOobject::READ_IF_PRESENT,
-            (
-                (
-                    mesh.time().controlDict().getOrDefault<bool>
-                    (
-                        "writeRestartFields",
-                        true
-                    )
-                ) ?
-                IOobject::AUTO_WRITE :
-                IOobject::NO_WRITE
-            )
+            restartWriteOption(mesh)
         ),
         mesh,
         dimensionedScalar("", dimMass/dimTime, 0)
@@ -191,17 +188,7 @@ Foam::fluid::fluid
             mesh.time().timeName(),
             mesh,
             IOobject::READ_IF_PRESENT,
-            (
-                (
-                    mesh.time().controlDict().getOrDefault<bool>
-                    (
-                        "writeRestartFields",
-                        true
-                    )
-                ) ?
-                IOobject::AUTO_WRITE :
-                IOobject::NO_WRITE
-            )
+            restartWriteOption(mesh)
         ),
         mesh,
         dimensionedScalar("", dimMass/dimArea/dimTime, 0)
@@ -214,17 +201,7 @@ Foam::fluid::fluid
             mesh.time().timeName(),
             mesh,
             IOobject::READ_IF_PRESENT,
-            (
-                (
-                    mesh.time().controlDict().getOrDefault<bool>
-                    (
-                        "writeRestartFields",
-                        true
-                    )
-                ) ?
-                IOobject::AUTO_WRITE :
-                IOobject::NO_WRITE
-            )
+            restartWriteOption(mesh)
         ),
         mesh,
         dimensionedScalar("", dimless/dimTime, 0)
@@ -611,16 +588,7 @@ Foam::fluid::fluid
                 mesh.time().timeName(),
                 mesh,
                 IOobject::NO_READ,
-                (
-                    readPhi
-                 || mesh.time().controlDict().getOrDefault<bool>
-                    (
-                        "writeRestartFields",
-                        true
-                    )
-                ) ?
-                IOobject::AUTO_WRITE :
-                IOobject::NO_WRITE
+                readPhi ? IOobject::AUTO_WRITE : restartWriteOption(mesh)
             ),
             fvc::flux(U_),
             phiTypes

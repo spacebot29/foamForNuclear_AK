@@ -39,6 +39,33 @@ License
 
 #include "IOFieldField.H"
 
+template<template<class> class Field, class Type>
+bool Foam::IOFieldField<Field,Type>::readIfRequested()
+{
+    if
+    (
+        (
+            readOpt() == IOobject::MUST_READ
+         || readOpt() == IOobject::MUST_READ_IF_MODIFIED
+        )
+     || (readOpt() == IOobject::READ_IF_PRESENT && headerOk())
+    )
+    {
+        //  readStream(typeName) >> *this has a problem with the operator
+        //  ">>" for Field<Type> (no "new" for Field<Type>): use the read
+        //  function with the right pointer instead
+        FieldField<Field, Type>::readIstream
+        (
+            readStream(typeName),
+            IOFieldField<Field, Type>::INew()
+        );
+        close();
+        return true;
+    }
+    return false;
+}
+
+
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 template<template<class> class Field, class Type>
@@ -58,26 +85,7 @@ Foam::IOFieldField<Field,Type>::IOFieldField(const IOobject& io)
             << endl;
     }
 
-    if
-    (
-        (
-            io.readOpt() == IOobject::MUST_READ
-         || io.readOpt() == IOobject::MUST_READ_IF_MODIFIED
-        )
-     || (io.readOpt() == IOobject::READ_IF_PRESENT && headerOk())
-    )
-    {
-        //  readStream(typeName) >> *this; // there was a problem with the
-        //  operator ">>" for Field<Type> (the function "new" is missing for
-        //  Field<Type>) problem work around: skip that operator, directly use
-        //  the read function and provide it with the right pointer.
-        FieldField<Field, Type>::readIstream
-        (
-            readStream(typeName),
-            IOFieldField<Field, Type>::INew()
-        );
-        close();
-    }
+    readIfRequested();
 }
 
 
@@ -102,27 +110,7 @@ Foam::IOFieldField<Field,Type>::IOFieldField
             << endl;
     }
 
-    if
-    (
-        (
-            io.readOpt() == IOobject::MUST_READ
-         || io.readOpt() == IOobject::MUST_READ_IF_MODIFIED
-        )
-     || (io.readOpt() == IOobject::READ_IF_PRESENT && headerOk())
-    )
-    {
-        //  readStream(typeName) >> *this; // there was a problem with the
-        //  operator ">>" for Field<Type> (the function "new" is missing for
-        //  Field<Type>) problem work around: skip that operator, directly use
-        //  the read function and provide it with the right pointer.
-        FieldField<Field, Type>::readIstream
-        (
-            readStream(typeName),
-            IOFieldField<Field, Type>::INew()
-        );
-        close();
-    }
-    else
+    if (!readIfRequested())
     {
         FieldField<Field,Type>::setSize(size);
     }
@@ -154,27 +142,7 @@ Foam::IOFieldField<Field,Type>::IOFieldField
             << endl;
     }
 
-    if
-    (
-        (
-                io.readOpt() == IOobject::MUST_READ
-            ||  io.readOpt() == IOobject::MUST_READ_IF_MODIFIED
-        )
-        ||  (io.readOpt() == IOobject::READ_IF_PRESENT && headerOk())
-    )
-    {
-        //  readStream(typeName) >> *this; // there was a problem with the
-        //  operator ">>" for Field<Type> (the function "new" is missing for
-        //  Field<Type>) problem work around: skip that operator, directly use
-        //  the read function and provide it with the right pointer.
-        FieldField<Field, Type>::readIstream
-        (
-            readStream(typeName),
-            IOFieldField<Field, Type>::INew()
-        );
-        close();
-    }
-    else
+    if (!readIfRequested())
     {
         PtrList<Field<Type> >::operator=(f);
         //FieldField<Field,Type>(f);
@@ -213,26 +181,7 @@ Foam::IOFieldField<Field,Type>::IOFieldField
     PtrList<Field<Type>>::transfer(*fieldPtr);
     delete fieldPtr;
 
-    if
-    (
-        (
-                io.readOpt() == IOobject::MUST_READ
-            ||  io.readOpt() == IOobject::MUST_READ_IF_MODIFIED
-        )
-        ||  (io.readOpt() == IOobject::READ_IF_PRESENT && headerOk())
-    )
-    {
-        //  readStream(typeName) >> *this; // there was a problem with the
-        //  operator ">>" for Field<Type> (the function "new" is missing for
-        //  Field<Type>) problem work around: skip that operator, directly use
-        //  the read function and provide it with the right pointer.
-        FieldField<Field, Type>::readIstream
-        (
-            readStream(typeName),
-            IOFieldField<Field, Type>::INew()
-        );
-        close();
-    }
+    readIfRequested();
 }
 
 
