@@ -416,6 +416,21 @@ void Foam::FSPair::correct
 
     if (correctFluidDynamics)
     {
+        //  Kd_ holds the drag of the previous call in the global frame. The
+        //  drag models write the diagonal of the drag in the local frame:
+        //  rotate back and keep the diagonal, so that the models and the
+        //  relaxation act in the local frame and the off-diagonal terms do
+        //  not accumulate from call to call
+        if (structure_.hasLocalReferenceFrame())
+        {
+            structure_.globalToLocalRotateField(Kd_);
+            forAll(Kd_, i)
+            {
+                const tensor& Kdi(Kd_[i]);
+                Kd_[i] = tensor(Kdi.xx(), 0, 0, 0, Kdi.yy(), 0, 0, 0, Kdi.zz());
+            }
+            Kd_.correctBoundaryConditions();
+        }
         myOps::storePrevIterIfRelax(Kd_);
         //  Correct drag factor
         forAllIter
