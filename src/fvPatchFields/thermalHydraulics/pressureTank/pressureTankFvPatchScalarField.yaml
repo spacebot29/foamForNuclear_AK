@@ -5,7 +5,7 @@ description: |-
   through the patch. The condition needs the fields ``thermo:rho``,
   ``alphaRhoPhi``, ``g`` and ``ghf`` of a onePhase region.
 
-  At the first time step of a run the tank mass is
+  At a fresh start the tank mass is
   :math:`M = \bar{\rho}\,L\,A`, with :math:`\bar{\rho}` the mean of
   ``thermo:rho`` over the patch faces, :math:`L` = ``level`` and
   :math:`A` = ``area``. At each evaluation the level is
@@ -16,31 +16,26 @@ description: |-
 
   with :math:`\dot{m}_f` the mass flux ``alphaRhoPhi`` of the patch faces
   (positive out of the domain), and :math:`M` is advanced by the mass of the
-  previous time step once per time step. The patch value is uniform:
+  previous time step once per time step. The condition is for ``p_rgh``.
+  With the free surface at the height :math:`L` above the patch, the static
+  pressure at the patch is :math:`p_0 + \bar{\rho}\,|\mathbf{g}|\,L`, and the
+  patch value is
 
   .. math::
 
-     p = p_0 + \bar{\rho}\,|\mathbf{g}|\,(L - \overline{gh_f})
-     \quad (L > 0), \qquad p = p_0 \quad (L \le 0)
+     p_{rgh} = p_0 + \bar{\rho}\,(|\mathbf{g}|\,L - \overline{gh_f})
+     \quad (L > 0), \qquad p_{rgh} = p_0 \quad (L \le 0)
 
   with :math:`\overline{gh_f}` the mean over the patch of ``ghf``
   (:math:`\mathbf{g} \cdot \mathbf{x}_f + |\mathbf{g}|\,h_\mathrm{ref}`,
   in m\ :sup:`2`/s\ :sup:`2`).
 
 admonitions:
-  - kind: warning
+  - kind: note
     body: |-
-      The two terms in the parenthesis of the patch value have different
-      units (m and m\ :sup:`2`/s\ :sup:`2`): the value is correct only if
-      ``ghf`` is zero on the patch, for instance with the patch at the level
-      ``hRef``. No tutorial uses this condition.
-  - kind: warning
-    body: |-
-      The tank mass is computed from ``level`` only when the time index is 1,
-      that is in the first time step of a run started from a time without
-      *uniform/time*. A restart reads the time index of the start time, so
-      the tank mass starts from zero instead. ``level`` and ``totalMass`` are
-      written at each write time; ``totalMass`` is not read.
+      ``level`` and ``totalMass`` are written at each write time; a restart
+      reads ``totalMass`` back, so the tank keeps its mass. No tutorial uses
+      this condition.
 
 options:
   - key: type
