@@ -317,7 +317,7 @@ void Foam::conditionalCyclicAMIFvPatchVectorField::autoMap
     const fvPatchFieldMapper& m
 )
 {
-    conditionalCyclicAMIFvPatchVectorField::autoMap(m);
+    discontinuousCyclicAMIFvPatchField<vector>::autoMap(m);
 }
 
 
@@ -327,10 +327,7 @@ void Foam::conditionalCyclicAMIFvPatchVectorField::rmap
     const labelList& addr
 )
 {
-    conditionalCyclicAMIFvPatchVectorField::rmap(ptf, addr);
-
-    const conditionalCyclicAMIFvPatchVectorField& tiptf =
-        refCast<const conditionalCyclicAMIFvPatchVectorField>(ptf);
+    discontinuousCyclicAMIFvPatchField<vector>::rmap(ptf, addr);
 }
 
 
