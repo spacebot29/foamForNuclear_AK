@@ -1,0 +1,22 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: one-group SP3 eigenvalue of a bare slab, zero flux on both
+# moments
+#
+# The slab tutorial (1.5 m, 10 to 160 cells) solved by SP3Neutronics
+# (caseSetup), zero flux on both moments at both ends (the tutorial's
+# defaultFlux and defaultFlux2), run by ../../diffusion/runCase (500 power
+# iterations, solves converged to round-off). check.py compares keff with
+# the discrete eigenvalue of the SP3 operators for the mode sin(pi z/L) on
+# each mesh, and with the continuous SP3 value (order 2).
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+meshes="10 20 40 80 160"
+
+../../diffusion/runCase $meshes || exit 1
+
+python3 check.py $meshes
+
+#------------------------------------------------------------------------------

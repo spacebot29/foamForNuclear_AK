@@ -1,0 +1,8 @@
+#!/bin/bash
+# Purpose: 2D_MSFR liquid-fuel eigenvalue stage, then repeated on 4 processors
+# (converged solves, energy frozen; parallelPairs).
+# Regression case msfrSSpar: tutorial reactorCases/2D_MSFR, edited by setup, run with "./Allrun_harness";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=reactorCases/2D_MSFR
+command="./Allrun_harness"
+. "${0%/*}/../../common/runCase"

@@ -1,0 +1,23 @@
+#!/bin/bash
+# Edits of the regression case msfrAdjointTrans, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_msfrAdjointTrans () 
+{ 
+    patch_msfrAdjoint;
+    sed -i -E 's/^all_cases=.*/all_cases="steadyStateTH steadyStateEN transient"/' Allrun;
+    sed -i -E 's/^endTimeTransient=7$/endTimeTransient=6.001/' Allrun;
+    sed -i -E '/setTransient\(\)/,/^\}/ s/(-entry adjustTimeStep -set )true/\1false/' Allrun;
+    sed -i -E '/setTransient\(\)/,/^\}/ s/(-entry writeInterval -set )1(\s*)$/\10.001\2/' Allrun;
+    sed -i -E '/setTransient\(\)/,/^\}/ s/(-entry PIMPLE\/solveEnergy -set )true/\1false/' Allrun;
+    grep -q '^all_cases="steadyStateTH steadyStateEN transient"$' Allrun || echo "msfrAdjointTrans: cases not patched" 1>&2;
+    grep -q '^endTimeTransient=6.001$' Allrun || echo "msfrAdjointTrans: endTime not patched" 1>&2;
+    awk '/setTransient\(\)/,/^\}/' Allrun | grep -q 'solveEnergy -set false' || echo "msfrAdjointTrans: energy not frozen" 1>&2;
+    sed -i -E 's#^(\s*)GeN-Foam -case \$caseName 2>&1 \| tee "\$caseName/log.GeN-Foam"$#\1{ GeN-Foam -case $caseName 2>\&1; echo $? > "$caseName/log.exitGeN-Foam"; } | tee "$caseName/log.GeN-Foam"#' Allrun;
+    grep -q 'log.exitGeN-Foam' Allrun || echo "msfrAdjointTrans: exit status not recorded" 1>&2
+}
+
+patch_msfrAdjointTrans

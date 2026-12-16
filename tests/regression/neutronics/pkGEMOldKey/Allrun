@@ -1,0 +1,9 @@
+#!/bin/bash
+# Purpose: Negative: the run stops (exit status 1) with "GEMReferenceFlow of
+# reactorState was written by a version before GEMReferencePhi, in another
+# unit: the sum ..."
+# Regression case pkGEMOldKey: tutorial featureCases/2D_onePhaseAndPointKineticsCoupling, edited by setup, run with "./Allrun_harness";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=featureCases/2D_onePhaseAndPointKineticsCoupling
+command="./Allrun_harness"
+. "${0%/*}/../../common/runCase"

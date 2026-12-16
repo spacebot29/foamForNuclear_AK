@@ -1,0 +1,18 @@
+#!/bin/bash
+# Edits of the regression case extSourceDNP, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_extSourceDNP () 
+{ 
+    python3 -I ../../../common/dnp.py rootCase;
+    ( cd rootCase && _xsnp isWriteXS true && _xsnp doNotParametrize '(0)' );
+    for e in "endTime 1e-06" "adjustTimeStep false" "writeControl timeStep" "writeInterval 1";
+    do
+        foamDictionary rootCase/system/controlDict -entry ${e% *} -set ${e#* } > /dev/null 2>&1;
+    done
+}
+
+patch_extSourceDNP

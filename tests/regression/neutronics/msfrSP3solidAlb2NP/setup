@@ -1,0 +1,18 @@
+#!/bin/bash
+# Edits of the regression case msfrSP3solidAlb2NP, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_msfrSP3solidAlb2NP () 
+{ 
+    patch_msfrSP3solid;
+    _msfrAlb2 msfrSP3solidAlb2NP;
+    _msfrTransient10ms;
+    if grep -q 'Predictor *true;' rootCase/system/neutroRegion/fvSolution; then
+        echo "msfrSP3solidAlb2NP: predictors on" 1>&2;
+    fi
+}
+
+patch_msfrSP3solidAlb2NP

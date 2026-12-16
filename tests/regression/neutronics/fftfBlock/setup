@@ -1,0 +1,16 @@
+#!/bin/bash
+# Edits of the regression case fftfBlock, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_fftfBlock () 
+{ 
+    patch_fftfGEM;
+    f=rootCase/constant/neutroRegion/nuclearData;
+    grep -q '^reactivityFeedback' $f || python3 ../../../common/flat2block.py $f rootCase/constant/neutroRegion/neutronicsProperties || echo "fftfBlock: not converted" 1>&2;
+    grep -q '^reactivityFeedback' $f && ! grep -qE '^ *(feedbackCoeff|absoluteDriveline|GEM[A-Za-z]+|controlRodReactivityMap|(fuel|cool|struct|driveline)FeedbackZones)\b' $f || echo "fftfBlock: nuclearData has flat keywords" 1>&2
+}
+
+patch_fftfBlock

@@ -1,0 +1,13 @@
+#!/bin/bash
+# Edits of the regression case slabSP3Void, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_slabSP3Void () 
+{ 
+    _slabVoid false
+}
+
+patch_slabSP3Void

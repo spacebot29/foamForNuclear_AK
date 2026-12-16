@@ -1,0 +1,8 @@
+#!/bin/bash
+# Purpose: Slab writing its cross sections, then restarted reading a modified
+# nuSigmaEff (isReadXS).
+# Regression case slabReadXS: tutorial guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion, edited by setup, run with "./Allrun_harness";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion
+command="./Allrun_harness"
+. "${0%/*}/../../common/runCase"

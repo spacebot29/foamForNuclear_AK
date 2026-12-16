@@ -1,0 +1,15 @@
+EXE_INC = \
+    -I../../../../src/interpolationModels/lnInclude \
+    -I$(LIB_SRC)/meshTools/lnInclude \
+    -I$(LIB_SRC)/finiteVolume/lnInclude
+
+EXE_LIBS = \
+    -L$(FOAM_USER_LIBBIN) -lInterpolationModels \
+    -lmeshTools \
+    -lfiniteVolume \
+    -lfvOptions
+
+ifneq (,$(findstring FMU4FOAM,$(LIB_FMU4FOAM)))
+    EXE_INC += -I$(LIB_FMU4FOAM)/ECI4FOAM/src/externalComm/lnInclude
+    EXE_LIBS += -lexternalComm
+endif

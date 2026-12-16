@@ -1,0 +1,23 @@
+#!/bin/bash
+# Edits of the regression case msfrAitkenShort, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_msfrAitken () 
+{ 
+    patch_msfr;
+    sed -i -E 's/^(\s*neutronIterationResidual\s+)[0-9.eE+-]+;/\11e-10;/' rootCase/system/neutroRegion/fvSolution;
+    grep -q 'neutronIterationResidual *1e-10;' rootCase/system/neutroRegion/fvSolution || echo "msfrAitken: not patched" 1>&2
+}
+
+patch_msfrAitkenShort () 
+{ 
+    patch_msfrAitken;
+    sed -i -E 's/^endTimeTransient=7$/endTimeTransient=6.3/' Allrun;
+    sed -i -E '/setTransient\(\)/,/^\}/ s/(-entry writeInterval -set )1(\s*)$/\10.3\2/' Allrun;
+    grep -q '^endTimeTransient=6.3$' Allrun || echo "msfrAitkenShort: not patched" 1>&2
+}
+
+patch_msfrAitkenShort

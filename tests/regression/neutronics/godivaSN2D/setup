@@ -1,0 +1,16 @@
+#!/bin/bash
+# Edits of the regression case godivaSN2D, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_godivaSN2D () 
+{ 
+    _godivaBoxEmpty 20 20 1 z;
+    _godivaTight 60;
+    blockMesh -region neutroRegion > log.blockMesh 2>&1;
+    grep -qE 'type\s+empty;' constant/neutroRegion/polyMesh/boundary || echo "godivaSN2D: not patched" 1>&2
+}
+
+patch_godivaSN2D

@@ -1,0 +1,4 @@
+# Runs and output of the unit tests (Allclean removes them)
+unit/*/*/run/
+unit/*/*/log.wmake
+test.out

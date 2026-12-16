@@ -1,0 +1,15 @@
+#!/bin/bash
+# Edits of the regression case msfrSSfallback, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_msfrSSfallback () 
+{ 
+    patch_msfrSS;
+    printf '\nfluidRegionName noFluidRegion;\n' >> rootCase/constant/neutroRegion/neutronicsProperties;
+    grep -q '^fluidRegionName noFluidRegion;' rootCase/constant/neutroRegion/neutronicsProperties || echo "patch_msfrSSfallback: not patched" 1>&2
+}
+
+patch_msfrSSfallback

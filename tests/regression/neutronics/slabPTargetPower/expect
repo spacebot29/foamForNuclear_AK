@@ -1,0 +1,1 @@
+.|1|pTarget in 0/uniform/reactorState is read by no solver: the target power (eigenvalue calculation) and the initial power (point kinetics) are the entry power, in W, of the same file. Delete pTarget (power is 1000000 W)

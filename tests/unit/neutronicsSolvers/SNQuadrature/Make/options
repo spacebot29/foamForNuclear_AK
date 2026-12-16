@@ -1,0 +1,20 @@
+EXE_INC = \
+    -I../../include \
+    -I../../../../applications/modules/neutronics/lnInclude \
+    -I$(LIB_SRC)/finiteVolume/lnInclude \
+    -I$(LIB_SRC)/meshTools/lnInclude
+
+/* libNeutronicsSolvers needs the symbols of the other libraries of the code:
+   the list of applications/solvers/GeN-Foam */
+EXE_LIBS = \
+    -L$(FOAM_USER_LIBBIN) \
+    -lInterpolationModels -lSolutionControl -lProfiles -lCrossSections \
+    -lPorousMediaModels -lThermophysicalProperties -lMultiRegion \
+    -lFvPatchFields -lFluidSolvers -lNeutronicsSolvers \
+    -lThermoMechanicsSolvers -lFuelSolvers -lOFSolvers -lMHDSolvers \
+    -loffbeat -lsciantix \
+    -lcompressibleTransportModels -lfluidThermophysicalModels \
+    -lsolidThermo -lsolidSpecie -lspecie \
+    -lcompressibleTurbulenceModels -lturbulenceModels \
+    -lmeshTools -lfiniteVolume -lfvOptions -lregionModels -lsampling \
+    -lODE -lgenericPatchFields -lreconstruct -ldynamicMesh -ldynamicFvMesh

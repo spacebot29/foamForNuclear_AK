@@ -1,0 +1,8 @@
+#!/bin/bash
+# Purpose: Point-kinetics coupling tutorials with every feedback term written
+# as a reactivityFeedback block.
+# Regression case pkCouplingBlock: tutorial featureCases/2D_onePhaseAndPointKineticsCoupling, edited by setup, run with "./Allrun";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=featureCases/2D_onePhaseAndPointKineticsCoupling
+command="./Allrun"
+. "${0%/*}/../../common/runCase"

@@ -1,0 +1,22 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: one-group diffusion eigenvalue of a slab with the albedoSP3
+# condition
+#
+# The slab of the tutorial (thickness 1.5 m) with 10 to 160 cells along it and
+# albedoSP3 with gamma 0.5 (vacuum, albedo 0) on both ends instead of zero
+# flux (caseSetup). Cross sections of the slab tutorial, run by ../runCase;
+# check.py compares keff and the flux shape with the analytical solution of
+# the Robin problem, tan(B L/2) = gamma/(D B), and the observed order of their
+# errors with 2 (../eigenCheck.py).
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+meshes="10 20 40 80 160"
+
+../runCase $meshes || exit 1
+
+python3 check.py $meshes
+
+#------------------------------------------------------------------------------

@@ -1,0 +1,14 @@
+#!/bin/bash
+# Edits of the regression case pkCoolantZones, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_pkCoolantZones () 
+{ 
+    _pkStage 'printf "coolantFeedbackZones\n(\n    fuel\n);\n" >> $c/constant/neutroRegion/nuclearData
+grep -q "^coolantFeedbackZones" $c/constant/neutroRegion/nuclearData || echo "pkCoolantZones: nuclearData not patched" >&2'
+}
+
+patch_pkCoolantZones

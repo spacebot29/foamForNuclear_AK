@@ -1,0 +1,15 @@
+#!/bin/bash
+# Edits of the regression case xsDupState, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_xsDupState () 
+{ 
+    _xsSlab 1;
+    _xsgen nd constant/neutroRegion/nuclearData '{"vars": [["TFuel", "lin"]], "zones": {"core": {}, "reflector": {}}, "states": [{"name": "reference", "values": {"TFuel": 900.0}, "zones": ["core", "reflector"]}, {"name": "s1", "values": {"TFuel": 1200.0}, "zones": {"core": {"nuSigmaEff": 5.6}}}, {"name": "s2", "values": {"TFuel": 1200.0}, "zones": {"core": {"nuSigmaEff": 5.7}}}]}';
+    _xsgen field 0.orig/neutroRegion/TFuel TFuel '[0 0 0 1 0 0 0]' 1000
+}
+
+patch_xsDupState

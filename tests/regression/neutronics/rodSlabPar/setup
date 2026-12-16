@@ -1,0 +1,13 @@
+#!/bin/bash
+# Edits of the regression case rodSlabPar, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_rodSlabPar () 
+{ 
+    _xsRod z follower 0 100 4
+}
+
+patch_rodSlabPar

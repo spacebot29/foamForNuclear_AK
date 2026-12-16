@@ -1,0 +1,25 @@
+#!/bin/bash
+# Edits of the regression case rodFollowerEmpty, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_rodFollowerEmpty () 
+{ 
+    _xsRod z follower 0 100;
+    _xsgen mesh system/neutroRegion/blockMeshDict '{"axis": "z", "blocks": [["reflector", -1.0985, -0.5985, 150], ["core", -0.5985, 0.5985, 151], ["rod", 0.5985, 1.0985, 150]]}';
+    cat > system/neutroRegion/topoSetDict <<'EOD'
+FoamFile { version 2.0; format ascii; class dictionary; object topoSetDict; }
+actions
+(
+    { name followerSet; type cellSet; action new; source boxToCell; box (10 10 10) (11 11 11); }
+    { name follower; type cellZoneSet; action new; source setToCellZone; set followerSet; }
+);
+EOD
+
+    sed -i 's|^blockMesh -region neutroRegion > log.blockMesh 2>&1$|blockMesh -region neutroRegion > log.blockMesh 2>\&1\ntopoSet -region neutroRegion > log.topoSet 2>\&1|' Allrun_harness
+    grep -q '^topoSet' Allrun_harness || echo "rodFollowerEmpty: Allrun_harness not patched" 1>&2
+}
+
+patch_rodFollowerEmpty

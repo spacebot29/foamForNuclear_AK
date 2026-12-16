@@ -1,0 +1,5 @@
+#!/bin/bash
+set -e
+# Run by runCase in each run folder: the SP3 solver
+foamDictionary -entry regionSolvers/Level_0/neutroRegion -set SP3Neutronics \
+    system/regionsDict

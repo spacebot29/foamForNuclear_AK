@@ -1,0 +1,82 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Runs every verification and validation case: each folder under
+# verification/ and validation/ that holds an Allrun. A case passes when its
+# Allrun exits with 0. Output of each case in <case>/log.Allrun, summary in
+# summary.txt; the whole suite (no argument) also writes verificationResults.md,
+# to be committed. Exit status: the number of failed cases.
+#
+# Usage: ./Allrun [folder ...]   (default: verification validation; a folder
+#                                 such as verification/neutronics runs only
+#                                 the cases under it, a case folder that case)
+#------------------------------------------------------------------------------
+callerDir=$PWD
+cd "${0%/*}" || exit 1
+
+# A folder given relative to this directory or to the caller's
+resolve()
+{
+    if [ -e "$1" ]
+    then
+        echo "$1"
+    elif [ -e "$callerDir/$1" ]
+    then
+        realpath --relative-to=. "$callerDir/$1"
+    fi
+}
+
+folders="${*:-verification validation}"
+summary=summary.txt
+: > $summary
+
+failed=0
+# A folder that holds an Allrun is a case; otherwise its cases are searched
+# (the copies of tutorials in the run folders of the cases are not cases; a
+# folder given as argument must hold cases; validation/ may not exist yet)
+scripts=$(for f in $folders
+do
+    r=$(resolve "$f")
+    if [ -n "$r" ] && [ -x "$r/Allrun" ]
+    then
+        echo "$r/Allrun"
+    elif [ -n "$r" ] && [ -d "$r" ] \
+      && [ -n "$(find "$r" -mindepth 2 -name Allrun -not -path '*/run/*')" ]
+    then
+        find "$r" -mindepth 2 -name Allrun -not -path '*/run/*'
+    elif [ $# -gt 0 ] || [ "$f" = verification ]
+    then
+        echo "MISSING:$f"
+    fi
+done | sort)
+
+for script in $scripts
+do
+    if [ "${script#MISSING:}" != "$script" ]
+    then
+        echo "FAILED  ${script#MISSING:} (no such case or folder)" | tee -a $summary
+        failed=$((failed + 1))
+        continue
+    fi
+    case=${script%/Allrun}
+    start=$(date +%s)
+    if $script > $case/log.Allrun 2>&1
+    then
+        result=passed
+    else
+        result=FAILED
+        failed=$((failed + 1))
+    fi
+    echo "$result  $case ($(( $(date +%s) - start )) s)" | tee -a $summary
+done
+
+echo "$failed failed" | tee -a $summary
+
+# The whole suite writes verificationResults.md, to be committed
+if [ $# -eq 0 ]
+then
+    ../../tests/regression/common/writeResults $summary verificationResults.md \
+        "Verification results" "tutorials/verificationAndValidation/Allrun"
+fi
+exit $(( failed > 255 ? 255 : failed ))
+
+#------------------------------------------------------------------------------

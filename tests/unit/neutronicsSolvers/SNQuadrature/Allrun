@@ -1,0 +1,36 @@
+#!/bin/bash
+# Runs Test-SNQuadrature with each quadrature set of quadratureSets/ (copies of
+# the sets of reactorCases/Godiva_SN), on
+# a 3-D mesh (8 octants) and a 1-D mesh (sides empty: 2 octants solved, the
+# weights times 4). Exit status: the number of failed runs.
+cd "${0%/*}" || exit 1
+sets=quadratureSets
+failed=0
+rm -rf run
+for mesh in 3D 1D
+do
+    for q in quadratureSet1 quadratureSet quadratureSet16 quadratureSet_S4 \
+             quadratureSet_S8
+    do
+        c=run/$mesh-$q
+        mkdir -p run
+        cp -r case $c
+        if [ $mesh = 3D ]
+        then
+            sed -i "s/CELLS/2 2 2/; s/SIDES/patch/" $c/system/blockMeshDict
+        else
+            sed -i "s/CELLS/1 1 4/; s/SIDES/empty/" $c/system/blockMeshDict
+        fi
+        mkdir -p $c/constant
+        cp $sets/$q $c/constant/quadratureSet
+        if blockMesh -case $c > $c/log.blockMesh 2>&1 \
+        && Test-SNQuadrature -case $c > $c/log.test 2>&1
+        then
+            echo "    passed $mesh $q"
+        else
+            echo "    FAILED $mesh $q (see $c/log.test)"
+            failed=$((failed + 1))
+        fi
+    done
+done
+exit $failed

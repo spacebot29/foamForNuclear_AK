@@ -1,0 +1,15 @@
+#!/bin/bash
+# Edits of the regression case smallEsfrAxis2, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_smallEsfrAxis2 () 
+{ 
+    patch_smallEsfr;
+    sed -i -E 's/^(axialOrientation\s+)\(0 0 1\);/\1(0 0 2);/' constant/neutroRegion/neutronicsProperties;
+    grep -qE '^axialOrientation\s+\(0 0 2\);' constant/neutroRegion/neutronicsProperties || echo "smallEsfrAxis2: not patched" 1>&2
+}
+
+patch_smallEsfrAxis2

@@ -1,0 +1,22 @@
+#!/bin/bash
+# Edits of the regression case smallEsfrMeshTM, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_smallEsfrMeshTM () 
+{ 
+    patch_smallEsfr;
+    python3 - system/regionsDict <<'PY'
+import re, sys
+p = sys.argv[1]; s = open(p).read()
+m = re.search(r'\nmeshDeformation\s*\{', s)
+s = s[:m.end()] + '\n    thermoMechanicalRegion\n    {\n        displacementField   meshDisp;\n    }\n' + s[m.end():]
+open(p, 'w').write(s)
+PY
+
+    grep -A12 '^meshDeformation' system/regionsDict | grep -q thermoMechanicalRegion || echo "smallEsfrMeshTM: regionsDict not patched" 1>&2
+}
+
+patch_smallEsfrMeshTM

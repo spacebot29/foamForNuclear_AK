@@ -1,0 +1,18 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: two-group diffusion eigenvalue of an infinite medium
+#
+# The slab tutorial with four cells, zero gradient on every boundary
+# (caseSetup) and two-group cross sections with down- and up-scattering and
+# fission in both groups (overlay/constant/neutroRegion/nuclearData), run by
+# ../runCase. check.py compares keff with k-infinity and the ratio of the
+# group fluxes with its analytical value.
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+../runCase 4 || exit 1
+
+python3 check.py
+
+#------------------------------------------------------------------------------

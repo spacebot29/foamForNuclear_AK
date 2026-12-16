@@ -1,0 +1,8 @@
+#!/bin/bash
+# Purpose: msfrSN followed by two transient steps (SN with liquid fuel in
+# transient mode).
+# Regression case msfrSNTrans: tutorial reactorCases/2D_MSFR, edited by setup, run with "./Allrun";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=reactorCases/2D_MSFR
+command="./Allrun"
+. "${0%/*}/../../common/runCase"

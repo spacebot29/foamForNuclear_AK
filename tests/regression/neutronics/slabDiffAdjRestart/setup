@@ -1,0 +1,25 @@
+#!/bin/bash
+# Edits of the regression case slabDiffAdjRestart, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_slabDiffAdjRestart () 
+{ 
+    _slabDF diffusionNeutronics 100 1 1 0.12;
+    cat > Allrun_harness <<'EOS'
+#!/bin/bash
+cd ${0%/*} || exit 1
+rm -rf 0; cp -r 0.orig 0
+blockMesh -region neutroRegion > log.blockMesh 2>&1
+{ GeN-Foam 2>&1; echo $? > log.exitGeN-Foam.1; } > log.GeN-Foam.1
+foamDictionary system/controlDict -entry endTime -set 200 > /dev/null 2>&1
+{ GeN-Foam 2>&1; echo $? > log.exitGeN-Foam; } > log.GeN-Foam
+exit 0
+EOS
+
+    chmod +x Allrun_harness
+}
+
+patch_slabDiffAdjRestart

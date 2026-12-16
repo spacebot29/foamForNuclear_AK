@@ -1,0 +1,78 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: SN eigenvalue of an infinite medium, five quadratures
+#
+# The slab tutorial reduced to a column of 4 cells with zero gradient on all
+# boundaries (each direction finds its own value at every face: no leakage),
+# two-group cross sections with P1 and P2 scattering matrices (nuclearData;
+# the anisotropic sources must vanish for the uniform, isotropic flux),
+# solved by SNNeutronics in eigenvalue mode (legendreMoments 2) with each
+# quadrature of the tutorial
+# reactorCases/Godiva_SN (1, 4 and 16 directions per octant, Chebyshev-
+# Legendre S4 and S8; run/<quadrature>), and with one group (the tutorial's
+# nuclearData, S4, run/oneGroup). check.py compares keff and the ratio of
+# the group fluxes with the infinite-medium values. (Before the eigenvalue
+# mode of SN took the fission source of the start of the call, the one-group
+# iteration diverged: the group's own prompt fission was in the inner
+# iterations.)
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+tutorial=../../../../../guidedCases/1_reactorSlab_1D_1Gr_neutronicDiffusion
+sets=../../../../../reactorCases/Godiva_SN/constant/neutroRegion
+quadratures="quadratureSet1 quadratureSet quadratureSet16 quadratureSet_S4 quadratureSet_S8"
+
+rm -rf run
+for q in $quadratures oneGroup
+do
+    case=run/$q
+    set=$q
+    moments=2
+    [ $q = oneGroup ] && { set=quadratureSet_S4; moments=0; }
+    mkdir -p $case
+    cp -r $tutorial/0.orig $tutorial/constant $tutorial/system $case/
+    rm -rf $case/constant/neutroRegion/polyMesh
+    file=$(find $sets -name $set | head -1)
+    [ -f "$file" ] || { echo "no quadrature file $set"; exit 1; }
+    cp $file $case/constant/neutroRegion/quadratureSet
+    [ $q = oneGroup ] || cp nuclearData $case/constant/neutroRegion/nuclearData
+    (
+        set -e
+        cd $case
+        sed -i "s/zone0 (1 1 151)/zone0 (1 1 4)/" system/neutroRegion/blockMeshDict
+        grep -q "zone0 (1 1 4)" system/neutroRegion/blockMeshDict
+        foamDictionary -entry regionSolvers/Level_0/neutroRegion \
+            -set SNNeutronics system/regionsDict
+        foamDictionary -entry legendreMoments -set $moments \
+            constant/neutroRegion/neutronicsProperties
+        foamDictionary -entry 'boundaryField/"(top|bottom)"' \
+            -set '{ type zeroGradient; }' 0.orig/neutroRegion/defaultFlux
+
+        # 20 power iterations, results with 16 digits, sweeps converged
+        for e in "adjustTimeStep false" "deltaT 0.05" "endTime 1" \
+                 "writeControl runTime" "writeInterval 1" "writePrecision 16"
+        do
+            foamDictionary -entry ${e% *} -set ${e#* } system/controlDict
+        done
+        foamDictionary -entry 'solvers/"angularFlux.*"/tolerance' -set 1e-12 \
+            system/neutroRegion/fvSolution
+        foamDictionary -entry 'solvers/"angularFlux.*"/relTol' -set 0 \
+            system/neutroRegion/fvSolution
+
+        restore0Dir
+        runApplication blockMesh -region neutroRegion
+        runApplication GeN-Foam
+    ) > $case/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$case: failed, see its log files"; exit 1;
+    fi
+done
+
+python3 check.py $quadratures
+
+#------------------------------------------------------------------------------

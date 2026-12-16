@@ -1,0 +1,6 @@
+#!/bin/bash
+set -e
+# Run by ../runCase in each run folder: the law of the parametrization
+# variable TFuel ($law: lin, log or sqrt)
+sed -i "s/TFuel   LAW;/TFuel   $law;/" constant/neutroRegion/nuclearData
+grep -q "TFuel   $law;" constant/neutroRegion/nuclearData

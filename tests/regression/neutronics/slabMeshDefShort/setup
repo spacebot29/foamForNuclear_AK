@@ -1,0 +1,33 @@
+#!/bin/bash
+# Edits of the regression case slabMeshDefShort, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_slabMeshDefShort () 
+{ 
+    _meshDefEntry system/regionsDict;
+    grep -q '^meshDeformation' system/regionsDict || echo "slabMeshDefShort: regionsDict not patched" 1>&2;
+    cat > Allrun_harness <<'EOS'
+#!/bin/bash
+cd ${0%/*} || exit 1
+rm -rf 0; cp -r 0.orig 0
+blockMesh -region neutroRegion > log.blockMesh 2>&1
+mkdir -p 0/neutroRegion/polyMesh
+cp constant/neutroRegion/polyMesh/points 0/neutroRegion/polyMesh/points
+python3 - constant/neutroRegion/polyMesh/points <<'PY'
+import re, sys
+p = sys.argv[1]; s = open(p).read()
+m = re.search(r'\n(\d+)\n\(\n', s)
+n = int(m.group(1)); lines = s[m.end():].split('\n')
+open(p, 'w').write(s[:m.start()] + '\n%d\n(\n' % (n - 1) + '\n'.join(lines[1:]))
+PY
+{ GeN-Foam 2>&1; echo $? > log.exitGeN-Foam; } > log.GeN-Foam
+exit 0
+EOS
+
+    chmod +x Allrun_harness
+}
+
+patch_slabMeshDefShort

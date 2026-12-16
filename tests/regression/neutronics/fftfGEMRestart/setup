@@ -1,0 +1,33 @@
+#!/bin/bash
+# Edits of the regression case fftfGEMRestart, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_fftfGEMRestart () 
+{ 
+    patch_fftfGEM;
+    cat > Allrun_harness <<'EOS'
+#!/bin/bash
+cd ${0%/*} || exit 1
+./Allrun_parallel
+[ -d transient/processor4 ] || exit 1
+t=$(ls transient/processor0 | grep -E '^[0-9]' | sort -g | tail -2 | head -1)
+r=transientRestart
+mkdir $r
+cp -r transient/system transient/constant $r/
+for i in 0 1 2 3 4; do
+    mkdir $r/processor$i
+    cp -r transient/processor$i/constant transient/processor$i/$t $r/processor$i/
+done
+dt=$(sed -n -E 's/^deltaT +([^;]+);/\1/p' $r/processor0/$t/uniform/time)
+sed -i -E "s/^(deltaT\s+).*;/\1$dt;/" $r/system/controlDict
+echo "restart time $t, deltaT $dt" > $r/log.restartTime
+mpirun -np 5 GeN-Foam -parallel -case $r > $r/log.GeN-Foam 2>&1
+EOS
+
+    chmod +x Allrun_harness
+}
+
+patch_fftfGEMRestart

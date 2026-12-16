@@ -1,0 +1,15 @@
+#!/bin/bash
+# Edits of the regression case msfrSP3, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_msfrSP3 () 
+{ 
+    _msfrSolver SP3Neutronics;
+    sed -i -E 's/^endTimeTransient=7$/endTimeTransient=6.3/' Allrun;
+    sed -i -E '/setTransient\(\)/,/^\}/ s/(-entry writeInterval -set )1(\s*)$/\10.3\2/' Allrun
+}
+
+patch_msfrSP3

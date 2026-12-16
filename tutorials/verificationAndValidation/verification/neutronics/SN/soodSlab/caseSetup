@@ -1,0 +1,39 @@
+#!/bin/bash
+set -e
+# Run by ../../diffusion/runCase in each run folder (cells along the slab set
+# by runCase), with $problem (data/nuclearData.<problem>,
+# data/thickness.<problem>) and $quadrature (data/<quadrature>, or a set of
+# reactorCases/Godiva_SN): SNNeutronics, one group, vacuum (inletOutlet) on
+# the slab faces, zero gradient on the side walls (no leakage across them),
+# 50 power iterations, sweeps converged in each call
+here=${0%/*}
+sets=$here/../../../../../reactorCases/Godiva_SN/constant/neutroRegion
+foamDictionary -entry regionSolvers/Level_0/neutroRegion -set SNNeutronics \
+    system/regionsDict
+cp $here/data/nuclearData.$problem constant/neutroRegion/nuclearData
+moments=$(grep -c scatteringMatrixP constant/neutroRegion/nuclearData)
+foamDictionary -entry legendreMoments -set $((moments - 1)) \
+    constant/neutroRegion/neutronicsProperties
+if [ -f $here/data/$quadrature ]
+then
+    cp $here/data/$quadrature constant/neutroRegion/quadratureSet
+else
+    cp $(find $sets -name $quadrature | head -1) \
+        constant/neutroRegion/quadratureSet
+fi
+# sed, not foamDictionary: foamDictionary would expand the $dz of the vertices
+# and write 6 digits
+sed -i "s/^dz .*/dz      $(cat $here/data/thickness.$problem);/" \
+    system/neutroRegion/blockMeshDict
+grep -q "^dz      $(cat $here/data/thickness.$problem);" \
+    system/neutroRegion/blockMeshDict
+foamDictionary -entry 'boundaryField/"(top|bottom)"' -set \
+    '{ type inletOutlet; phi facePhi; inletValue uniform 0;
+       value uniform 0; }' 0.orig/neutroRegion/defaultFlux
+foamDictionary -entry endTime -set 0.1 system/controlDict
+fvSolution=system/neutroRegion/fvSolution
+foamDictionary -entry 'solvers/"angularFlux.*"' -set \
+    '{ solver PBiCGStab; preconditioner DILU; tolerance 1e-13; relTol 0; }' \
+    $fvSolution
+foamDictionary -entry neutronTransport/innToOutTolerance -set 1e-4 $fvSolution
+foamDictionary -entry neutronTransport/maxInnerIter -set 50 $fvSolution

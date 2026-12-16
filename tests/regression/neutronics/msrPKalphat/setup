@@ -1,0 +1,19 @@
+#!/bin/bash
+# Edits of the regression case msrPKalphat, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_msrPKalphat () 
+{ 
+    _msrStageHead;
+    cat >> Allrun_harness <<'EOS'
+sed -i -E '/^\s*sourceFields\s*\(/ s/ nut \);/ thermo:alpha );/; /^\s*targetFields\s*\(/ s/ nut \);/ alphat );/' $c/system/regionsDict
+grep -q ' alphat );' $c/system/regionsDict || echo "msrPKalphat: regionsDict not patched" >&2
+EOS
+
+    _msrStageRun 'GeN-Foam -case $c'
+}
+
+patch_msrPKalphat

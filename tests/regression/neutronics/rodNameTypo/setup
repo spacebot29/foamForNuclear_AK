@@ -1,0 +1,15 @@
+#!/bin/bash
+# Edits of the regression case rodNameTypo, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_rodNameTypo () 
+{ 
+    _xsRod z follower 0 100;
+    sed -i 's/^    rod$/    rodTypo/' constant/neutroRegion/CRmove;
+    grep -q '^    rodTypo$' constant/neutroRegion/CRmove || echo "rodNameTypo: not patched" 1>&2
+}
+
+patch_rodNameTypo

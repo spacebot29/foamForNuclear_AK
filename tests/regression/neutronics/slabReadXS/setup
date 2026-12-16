@@ -1,0 +1,30 @@
+#!/bin/bash
+# Edits of the regression case slabReadXS, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_slabReadXS () 
+{ 
+    _xsSlab 1;
+    _xsnp isWriteXS true;
+    sed -i '/^exit 0$/d' Allrun_harness;
+    cat >> Allrun_harness <<'EOS'
+mv log.GeN-Foam log.GeN-Foam.1; mv log.exitGeN-Foam log.exitGeN-Foam.1
+python3 -I - <<'PY'
+p = '1/neutroRegion/nuSigmaEff0'; s = open(p).read()
+i = s.index('internalField'); j = s.index('(', i); k = s.index(')', j)
+vals = [repr(float(x) * 1.1) for x in s[j+1:k].split()]
+open(p, 'w').write(s[:j+1] + '\n' + '\n'.join(vals) + '\n' + s[k:])
+PY
+foamDictionary system/controlDict -entry endTime -set 2 > /dev/null 2>&1
+foamDictionary constant/neutroRegion/neutronicsProperties -entry isReadXS -set true > /dev/null 2>&1
+grep -qE '^isReadXS\s+true;' constant/neutroRegion/neutronicsProperties || echo "slabReadXS: isReadXS not set" >&2
+{ GeN-Foam 2>&1; echo $? > log.exitGeN-Foam; } > log.GeN-Foam
+exit 0
+EOS
+
+}
+
+patch_slabReadXS

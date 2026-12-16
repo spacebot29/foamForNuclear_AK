@@ -1,0 +1,14 @@
+#!/bin/bash
+# Edits of the regression case smallEsfrSNTransient, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_smallEsfrSNTransient () 
+{ 
+    _smallEsfrTransient SNNeutronics;
+    _addNeutroSolver 'angularFlux.*' '        solver PBiCGStab;\n        preconditioner DILU;\n        tolerance 1e-7;\n        relTol 1e-1;\n'
+}
+
+patch_smallEsfrSNTransient

@@ -1,0 +1,13 @@
+#!/bin/bash
+# Edits of the regression case slabSP3adj, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_slabSP3adj () 
+{ 
+    _slabDF SP3Neutronics 200 1 1 0.12
+}
+
+patch_slabSP3adj

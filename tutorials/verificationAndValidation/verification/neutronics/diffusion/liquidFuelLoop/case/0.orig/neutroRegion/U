@@ -1,0 +1,31 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volVectorField;
+    object      U;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Fuel velocity 1 m/s along the loop: transit times 3 s in the core, 9 s
+// outside
+
+dimensions      [0 1 -1 0 0 0 0];
+
+internalField   uniform (0 0 1);
+
+boundaryField
+{
+    "(top|bottom)"
+    {
+        type            cyclic;
+    }
+    sides
+    {
+        type            empty;
+    }
+}
+
+// ************************************************************************* //

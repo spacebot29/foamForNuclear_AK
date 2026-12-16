@@ -1,0 +1,20 @@
+#!/bin/bash
+# Edits of the regression case msfrSP3solidBW, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+_bw () 
+{ 
+    sed -i -E '/ddtSchemes/,/\}/ s/^(\s*default\s+)Euler;/\1backward;/' "$1";
+    grep -q 'default *backward;' "$1" || echo "backward not patched: $1" 1>&2
+}
+
+patch_msfrSP3solidBW () 
+{ 
+    patch_msfrSP3solid;
+    _bw rootCase/system/neutroRegion/fvSchemes
+}
+
+patch_msfrSP3solidBW

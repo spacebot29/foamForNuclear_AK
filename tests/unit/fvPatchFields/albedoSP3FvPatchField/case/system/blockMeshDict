@@ -1,0 +1,25 @@
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+// A column of 4 cells of 0.1 m along z, 0.25 m high: patches bottom and top
+// (the tested conditions), sides empty
+vertices
+(
+    (0 0 0) (0.1 0 0) (0.1 0.1 0) (0 0.1 0)
+    (0 0 0.25) (0.1 0 0.25) (0.1 0.1 0.25) (0 0.1 0.25)
+);
+blocks ( hex (0 1 2 3 4 5 6 7) (1 1 4) simpleGrading (1 1 1) );
+boundary
+(
+    bottom { type patch; faces ( (0 3 2 1) ); }
+    top    { type patch; faces ( (4 5 6 7) ); }
+    sides
+    {
+        type empty;
+        faces ( (0 1 5 4) (1 2 6 5) (2 3 7 6) (3 0 4 7) );
+    }
+);

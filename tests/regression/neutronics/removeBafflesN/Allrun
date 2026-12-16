@@ -1,0 +1,8 @@
+#!/bin/bash
+# Purpose: 2D_fullCoupling with removeBaffles for the neutronics region
+# (baffle-less copies of its fields).
+# Regression case removeBafflesN: tutorial featureCases/2D_fullCoupling, edited by setup, run with "./Allrun";
+# quantities of the logs compared with reference (../../common/runCase)
+tutorial=featureCases/2D_fullCoupling
+command="./Allrun"
+. "${0%/*}/../../common/runCase"

@@ -1,0 +1,15 @@
+#!/bin/bash
+# Edits of the regression case slabPTargetPower, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_slabPTargetPower () 
+{ 
+    sed -i -E 's/^(power\s+1e6;)$/\1\npTarget         5;/' 0.orig/uniform/reactorState;
+    grep -qE '^pTarget\s+5;' 0.orig/uniform/reactorState || echo "slabPTargetPower: pTarget not set" 1>&2;
+    _slabNeg
+}
+
+patch_slabPTargetPower

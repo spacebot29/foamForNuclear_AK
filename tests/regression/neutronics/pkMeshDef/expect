@@ -1,0 +1,1 @@
+pkStage|1|meshDeformation in system/regionsDict moves region neutroRegion with the displacement field disp, but the region has no volVectorField disp (the neutronics solver pointKinetics creates none).

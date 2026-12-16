@@ -1,0 +1,24 @@
+#!/bin/bash
+# Edits of the regression case slabRadExpFixed, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_slabRadExpFixed () 
+{ 
+    patch_slabRadExpOblique;
+    _xsnp axialOrientation '(1 0 0)';
+    python3 -I - <<'PYEOF'
+p = '0.orig/neutroRegion/disp'; s = open(p).read()
+old = '    "(top|bottom)"\n    {\n        type            zeroGradient;\n    }'
+new = ('    bottom\n    {\n        type            fixedValue;\n        value           uniform (-0.02 -0.004 -0.01);\n    }\n'
+       '    top\n    {\n        type            fixedValue;\n        value           uniform (0.02 0.004 0.01);\n    }')
+assert s.count(old) == 1
+open(p, 'w').write(s.replace(old, new))
+PYEOF
+
+    [ "$(grep -c 'type            fixedValue;' 0.orig/neutroRegion/disp)" = 2 ] || echo "slabRadExpFixed: disp not patched" 1>&2
+}
+
+patch_slabRadExpFixed

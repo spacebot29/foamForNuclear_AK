@@ -1,0 +1,15 @@
+#!/bin/bash
+# Edits of the regression case msrPKmixed, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_msrPKmixed () 
+{ 
+    patch_msrPKshift;
+    sed -i 's|^labels = \[(i//160 + 1) % 4 for i in range(640)\]$|labels = [0]*200 + [1]*120 + [2]*160 + [3]*160|' Allrun_harness;
+    grep -q '^labels = \[0\]\*200 + \[1\]\*120 + \[2\]\*160 + \[3\]\*160$' Allrun_harness || echo "msrPKmixed: decomposition not patched" 1>&2
+}
+
+patch_msrPKmixed

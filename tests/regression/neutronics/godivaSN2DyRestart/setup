@@ -1,0 +1,36 @@
+#!/bin/bash
+# Edits of the regression case godivaSN2DyRestart, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+patch_godivaSN2DyRestart () 
+{ 
+    patch_godivaSN2Dy;
+    cat > Allrun_harness <<'EOS'
+#!/bin/bash
+cd ${0%/*} || exit 1
+GeN-Foam > log.GeN-Foam 2>&1 || exit 1
+python3 -I - <<'PYEOF'
+import re
+d = '60/neutroRegion/'
+for g in range(23):
+    src = open(d + 'angularFlux_%d_d0' % g).read()
+    for m in list(range(8, 16)) + list(range(24, 32)):
+        name = 'angularFlux_%d_d%d' % (g, m)
+        s = re.sub(r'(\n\s*object\s+)angularFlux_\d+_d\d+;', r'\g<1>%s;' % name, src)
+        s, n = re.subn(r'internalField\s+nonuniform List<scalar>\s*\n\d+\n\([^)]*\)\n;', 'internalField   uniform 0;', s)
+        assert n == 1, name
+        open(d + name, 'w').write(s)
+PYEOF
+foamDictionary system/controlDict -entry startFrom -set latestTime > /dev/null
+foamDictionary system/controlDict -entry endTime -set 62 > /dev/null
+foamDictionary system/controlDict -entry writeInterval -set 2 > /dev/null
+GeN-Foam > log.GeN-Foam.restart 2>&1
+EOS
+
+    chmod +x Allrun_harness
+}
+
+patch_godivaSN2DyRestart
