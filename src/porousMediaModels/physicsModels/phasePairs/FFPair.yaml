@@ -55,7 +55,8 @@ description: |-
   with :math:`a` the smaller of the two normalised phase fractions,
   :math:`a_1` = ``maxAlphaKdFF``, :math:`K_{d,\mathrm{max}}` = ``maxKdFF``
   and :math:`K_{d,\mathrm{min,0}}` = ``minKdFF``; the field is then relaxed
-  with the field relaxation factor of ``Kd.<fluid1>.<fluid2>``, if given.
+  with the field relaxation factor of ``Kd.<fluid1>.<fluid2>``, if given
+  (also without a drag model).
   Then the virtual-mass coefficient.
 
   When the energy is solved: the interfacial heat-transfer coefficients

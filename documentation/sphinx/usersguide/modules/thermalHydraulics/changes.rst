@@ -440,3 +440,11 @@ measured yet.
   fluid-2 entry. Each coefficient is now built from its own entry; a fluid
   without one has a zero coefficient. Every tutorial that gives the entries
   gives both, so that none changes.
+
+* Relaxation of the fluid-fluid drag without a drag model
+  (:ref:`FFPair <FFPair>`). The drag coefficient ``Kd.<fluid1>.<fluid2>`` is
+  limited from below by ``minKdFF`` also without a drag model and is then
+  relaxed, but earlier versions stored its previous iteration only with a
+  drag model, so that a field relaxation factor for it without a drag model
+  stopped the run. The previous iteration is now always stored. All the
+  two-phase tutorials have a drag model, so that none changes.

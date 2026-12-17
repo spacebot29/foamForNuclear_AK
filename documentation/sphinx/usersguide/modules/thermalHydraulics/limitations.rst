@@ -231,6 +231,3 @@ Models:
   the run stops with a floating point exception in any cell where that
   fluid fills the free volume (single-phase cells, which every case has at
   the start); it also uses :math:`c_p` in place of the Prandtl number.
-* Do not set a field relaxation factor for ``Kd.<fluid1>.<fluid2>`` without
-  a fluid-fluid drag model: the previous iteration of the field is then not
-  stored before its relaxation.

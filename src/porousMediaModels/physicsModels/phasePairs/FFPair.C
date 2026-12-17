@@ -585,10 +585,11 @@ void Foam::FFPair::correct
 
     if (correctFluidDynamics)
     {
-        //  Correct drag coefficient
+        //  Correct drag coefficient. The previous iteration is stored also
+        //  without a drag model, since the limited field is relaxed below
+        myOps::storePrevIterIfRelax(Kd_);
         if (KdPtr_.good())
         {
-            myOps::storePrevIterIfRelax(Kd_);
             KdPtr_->correctField(Kd_);
         }
         //  Limit drag coefficient
