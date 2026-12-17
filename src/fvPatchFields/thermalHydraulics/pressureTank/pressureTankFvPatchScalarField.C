@@ -204,7 +204,8 @@ void Foam::pressureTankFvPatchScalarField::write(Ostream& os) const
     os.writeEntry("level", level_);
     os.writeEntry("area", area_);    
     os.writeEntry("p0", p0_);
-    os.writeEntry("totalMass", totalMass_);
+    //  With the outflow of the last step, which the next step would add
+    os.writeEntry("totalMass", totalMass_ + deltaM_);
 
     fvPatchField<scalar>::writeValueEntry(os);
 }

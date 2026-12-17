@@ -68,9 +68,9 @@ Foam::conditionalCyclicAMIFvPatchVectorField::conditionalCyclicAMIFvPatchVectorF
 )
 :
     discontinuousCyclicAMIFvPatchField<vector>(ptf, p, iF, mapper),
-    scalingFactors_(ptf.scalingFactors_),
-    sigma_(ptf.sigma_),
-    fluxCorrectionFactors_(ptf.fluxCorrectionFactors_),
+    scalingFactors_(ptf.scalingFactors_, mapper),
+    sigma_(ptf.sigma_, mapper),
+    fluxCorrectionFactors_(ptf.fluxCorrectionFactors_, mapper),
     connectedPatches_(ptf.connectedPatches_),
     correctFluxAndAreas_(ptf.correctFluxAndAreas_),
     underRelaxation_(ptf.underRelaxation_)
@@ -318,6 +318,9 @@ void Foam::conditionalCyclicAMIFvPatchVectorField::autoMap
 )
 {
     discontinuousCyclicAMIFvPatchField<vector>::autoMap(m);
+    scalingFactors_.autoMap(m);
+    sigma_.autoMap(m);
+    fluxCorrectionFactors_.autoMap(m);
 }
 
 
@@ -328,6 +331,12 @@ void Foam::conditionalCyclicAMIFvPatchVectorField::rmap
 )
 {
     discontinuousCyclicAMIFvPatchField<vector>::rmap(ptf, addr);
+
+    const conditionalCyclicAMIFvPatchVectorField& tiptf =
+        refCast<const conditionalCyclicAMIFvPatchVectorField>(ptf);
+    scalingFactors_.rmap(tiptf.scalingFactors_, addr);
+    sigma_.rmap(tiptf.sigma_, addr);
+    fluxCorrectionFactors_.rmap(tiptf.fluxCorrectionFactors_, addr);
 }
 
 
