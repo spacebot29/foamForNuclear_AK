@@ -20,8 +20,9 @@ class LottesFlinn(TwoPhaseDragMultiplierModel):
         Fluid whose fluid-structure drag is multiplied (the liquid).
     dryoutModel : str, optional
         Wall friction where the liquid vanishes: ``"vapourFloor"`` (the code's
-        default if None) or ``"filmBreakdown"`` (TRACE). Both need a drag model
-        for the other fluid (``fluid2_structure.dragModels``).
+        default if None) or ``"filmBreakdown"`` (TRACE, liquid multiplier fluid
+        only). Both need a drag model for the other fluid (the dragModels of its
+        fluid-structure pair, fluid1_structure or fluid2_structure).
     criticalFilmThickness : int | float, optional
         Film thickness of the film breakdown [m] (code default 25e-6).
     """
@@ -42,8 +43,9 @@ class LockhartMartinelli(TwoPhaseDragMultiplierModel):
         Fluid whose fluid-structure drag is multiplied (the liquid).
     dryoutModel : str, optional
         Wall friction where the liquid vanishes: ``"vapourFloor"`` (the code's
-        default if None) or ``"filmBreakdown"`` (TRACE). Both need a drag model
-        for the other fluid (``fluid2_structure.dragModels``).
+        default if None) or ``"filmBreakdown"`` (TRACE, liquid multiplier fluid
+        only). Both need a drag model for the other fluid (the dragModels of its
+        fluid-structure pair, fluid1_structure or fluid2_structure).
     criticalFilmThickness : int | float, optional
         Film thickness of the film breakdown [m] (code default 25e-6).
     """
@@ -64,8 +66,9 @@ class Kaiser88(TwoPhaseDragMultiplierModel):
         Fluid whose fluid-structure drag is multiplied (the liquid).
     dryoutModel : str, optional
         Wall friction where the liquid vanishes: ``"vapourFloor"`` (the code's
-        default if None) or ``"filmBreakdown"`` (TRACE). Both need a drag model
-        for the other fluid (``fluid2_structure.dragModels``).
+        default if None) or ``"filmBreakdown"`` (TRACE, liquid multiplier fluid
+        only). Both need a drag model for the other fluid (the dragModels of its
+        fluid-structure pair, fluid1_structure or fluid2_structure).
     criticalFilmThickness : int | float, optional
         Film thickness of the film breakdown [m] (code default 25e-6).
     """

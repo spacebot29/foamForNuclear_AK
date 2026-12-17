@@ -483,7 +483,7 @@ measured yet.
   times the fluid fraction, with :math:`a_d` the normalised dispersed
   fraction and :math:`\alpha_r` the larger ``residualAlpha`` of the two
   fluids. Tutorials: ``1D_boiling``, ``1D_HX/twoPhase``,
-  ``1D_PSBT_SC/PhaseII_Ex1_01_5215``, ``2D_voidMotionNoPhaseChange``.
+  ``2D_voidMotionNoPhaseChange``.
 
 * ``enthalpyStabilizationMode cutoff``: the lower limit of the energy of
   both fluids, 100 J/kg in every cell, is now the entry ``enthalpyCutoff`` of

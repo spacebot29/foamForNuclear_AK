@@ -73,7 +73,9 @@ options:
     description: |-
       Residual phase fraction (twoPhase): lower limit of the phase fraction
       in the face momentum coefficients of the mode ``faceCentered``, in the
-      diagonal of the cell-centred modes and in the turbulence correction.
+      diagonal of the cell-centred modes and in the turbulence correction;
+      the larger value of the two fluids limits the dispersed fraction in the
+      ``SchillerNaumann`` drag.
 
 usage:
   - comment: |-

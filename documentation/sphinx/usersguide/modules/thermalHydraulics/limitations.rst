@@ -119,9 +119,13 @@ Model limits of twoPhase
 * MULES (``solvers/alpha/solver MULES``): the bounded part of the limited
   flux is computed from the mixture (superficial) flux, so that in porous
   zones a phase-fraction front is transported partly at the superficial
-  velocity where the limiter acts; next to walls, symmetry planes and
-  outlets the local bounds of the limiter are widened to [0, fluid
-  fraction].
+  velocity where the limiter acts. The effect is small: a void front
+  advected without slip through 0.6 m (120 cells) of a channel with a
+  structure fraction of 0.5 arrives within 0.8 of a cell of its exact
+  position, as in clear fluid (0.6 of a cell), with the limiter active
+  (``linear`` scheme), and within half a cell with ``vanLeer``. Next to
+  walls, symmetry planes and outlets the local bounds of the limiter are
+  widened to [0, fluid fraction].
 * A field relaxation factor given as a regular expression (``"alpha.*"``,
   ``"phi.*"``) also matches the names with ``Final``, so that the phase
   fractions and fluxes are relaxed in the final outer iteration too and do
@@ -187,6 +191,15 @@ Models:
   receives no wall heat and no wall friction: the vapour model of
   ``multiRegimeBoilingVapourTRACE`` then has no effect after the critical
   heat flux.
+* ``CachardLiquid`` and ``CachardVapour`` (inverted annular film boiling)
+  are used at every void fraction after the critical heat flux (TRACE uses
+  them up to 0.6 and interpolates to dispersed flow film boiling up to
+  0.9). Where the vapour fraction is zero the film thickness is zero and
+  the phase term vanishes, so that the liquid receives the radiation term
+  alone and the wall produces no vapour: in ``1D_CHF/imposedPower`` at
+  90 s, cells with subcooled liquid and no vapour have a wall at 2670 K and
+  a coefficient of about 1130 W/(m\ :sup:`2` K), while TRACE's coefficient
+  grows without bound as the film vanishes.
 * ``lookUpTableCHF``: the bundle factor uses :math:`\exp(-|x_e|^3/2)` and
   no upper limit instead of :math:`\min(1, \ldots\exp(-x_e^{1/3}/2))`, so
   that the critical heat flux is 15 to 38 % high for :math:`P/D` = 1.33;

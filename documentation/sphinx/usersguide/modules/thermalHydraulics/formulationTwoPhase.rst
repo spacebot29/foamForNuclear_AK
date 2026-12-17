@@ -287,7 +287,10 @@ The two gravity terms are :math:`-\alpha_k \nabla p + \alpha_k \rho_k
      - as onePhase, per fluid (scheme ``div(alphaRhoPhiNu,U)``)
    * - fluid-structure drag
      - ``fvm::Sp(tr(Kd)/3, U)`` and ``dev(Kd) & U``; with a two-phase
-       friction multiplier, :math:`\mathbf{K}_{d,k} = f_k K_{tot}U/|\mathbf{U}_k|`
+       friction multiplier,
+       :math:`\mathbf{K}_{d,k} = (f_k K_{tot}U + \delta_{ko} K_oU)/|\mathbf{U}_k|`,
+       with :math:`K_oU` the friction of the other fluid :math:`o` alone at
+       dryout
        (see :ref:`twoPhaseDragMultiplierModel <twoPhaseDragMultiplierModel>`)
    * - fluid-fluid drag
      - ``fvm::Sp(Kd, U)`` in the matrix, except with

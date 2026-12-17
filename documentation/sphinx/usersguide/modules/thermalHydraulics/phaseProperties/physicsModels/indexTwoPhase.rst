@@ -92,8 +92,9 @@ force on fluid 1 per unit volume is :math:`K_d (\mathbf{U}_2 - \mathbf{U}_1)`.
 with ``maxKdFF`` and ``maxAlphaKdFF``, by a limit that rises to ``maxKdFF``
 where one phase vanishes. The formula of :math:`f_d` and of the resulting
 :math:`K_d` of each model is on its page; for instance ``SchillerNaumann``
-gives :math:`K_d = (1-\alpha_s)\,0.75\, C_D\, a_d\, \rho_c |\mathbf{U}_r|/d`,
-with :math:`a_d` the normalised fraction of the dispersed phase.
+gives :math:`K_d = (1-\alpha_s)\,0.75\, C_D \max(a_d, \alpha_r)\, \rho_c
+|\mathbf{U}_r|/d`, with :math:`a_d` the normalised fraction of the dispersed
+phase and :math:`\alpha_r` the larger ``residualAlpha`` of the two fluids.
 
 **Fluid-structure drag.** Without a multiplier, the drag of each fluid comes
 from its own correlation of ``"<fluid>.structure"``, with the prefactor
@@ -104,9 +105,11 @@ the free volume); it is not multiplied by the contact partition. With a
 the single-phase friction of that fluid alone, the multiplier
 :math:`\phi^2` scales it, and the result :math:`K_{tot}U` (field ``KdTotU``)
 replaces the drag of both fluids: fluid :math:`k` receives the friction
-force :math:`f_k K_{tot}U`, with :math:`f_k` its contact partition. The drag
-model given for the other fluid is evaluated and discarded. Where the
-multiplier fluid vanishes the friction of both fluids goes to zero (see
+force :math:`f_k K_{tot}U`, with :math:`f_k` its contact partition. Where
+the multiplier fluid vanishes :math:`K_{tot}U` goes to zero, and
+``dryoutModel`` gives the other fluid alone its friction on the dry wall
+(field ``KdOtherU``), computed with the drag model of that fluid, which is
+therefore required (see
 :ref:`twoPhaseDragMultiplierModel <twoPhaseDragMultiplierModel>`).
 
 **Martinelli parameter.** The multipliers and the Chen flow enhancement
@@ -131,8 +134,9 @@ the wall temperature minus the temperature of the fluid of the pair, and is
 multiplied by the contact partition :math:`f_k` (field ``f.<k>.structure``).
 A fluid-structure pair without ``contactPartitionModel`` gets
 ``complementary``, :math:`1 - f_j`. With ``constant 1`` for the liquid, as
-in the tutorials, the vapour has :math:`f = 0`: its wall heat transfer and,
-with a multiplier, its wall friction are zero whatever its models.
+in the tutorials, the vapour has :math:`f = 0`: its wall heat transfer is
+zero whatever its models and, with a multiplier, its wall friction is only
+that of ``dryoutModel``.
 
 **Interfacial heat transfer.** The heat received by fluid :math:`k` from
 the interface is :math:`a_i H^i_k (T_i - T_k)`, with :math:`a_i` the
@@ -278,12 +282,23 @@ Sodium boiling in a pin bundle (from the tutorial ``1D_boiling``, shortened):
                   exp     -0.125; // coeff b in A*Re^b
                }
          }
+
+         "vapour.structure"     // vapour alone, used by dryoutModel
+         {
+               "low:mid:top"
+               {
+                  type    ReynoldsPower;
+                  coeff   2;
+                  exp     -0.125;
+               }
+         }
       }
 
       twoPhaseDragMultiplierModel
       {
          type                Kaiser88;
          multiplierFluid     liquid;
+         dryoutModel         vapourFloor;  // default
       }
 
       heatTransferModels

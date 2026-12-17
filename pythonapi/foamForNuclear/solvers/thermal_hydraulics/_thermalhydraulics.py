@@ -91,7 +91,7 @@ class PimpleOptions(OpenFOAMDict):
         Set the pressure reference also in an open domain [false].
     residualKd : float
         Not read by any solver of this version.
-    continuityErrorCompensationMode, continuityErrorScaleFactor, partialEliminationMode, massTransferSafetyFactor, enthalpyStabilizationMode, maxTInterfaceDdt : optional
+    continuityErrorCompensationMode, continuityErrorScaleFactor, partialEliminationMode, massTransferSafetyFactor, enthalpyStabilizationMode, enthalpyCutoff, maxTInterfaceDdt : optional
         twoPhase only.
     oscillationLimiterFraction : float
         twoPhase only; onePhase does not read it (its velocity reconstruction
@@ -131,6 +131,7 @@ class PimpleOptions(OpenFOAMDict):
             partialEliminationMode: str=None,
             massTransferSafetyFactor: float=None,
             enthalpyStabilizationMode: str=None,
+            enthalpyCutoff: float=None,
             oscillationLimiterFraction: float=None,
             maxTInterfaceDdt: float=None,
             correctPhi: bool=None
@@ -158,6 +159,7 @@ class PimpleOptions(OpenFOAMDict):
         self.partialEliminationMode = partialEliminationMode
         self.massTransferSafetyFactor = massTransferSafetyFactor
         self.enthalpyStabilizationMode = enthalpyStabilizationMode
+        self.enthalpyCutoff = enthalpyCutoff
         self.oscillationLimiterFraction = oscillationLimiterFraction
         self.maxTInterfaceDdt = maxTInterfaceDdt
         self.correctPhi = correctPhi
