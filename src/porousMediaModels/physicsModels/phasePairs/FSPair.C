@@ -358,6 +358,28 @@ Foam::FSPair::FSPair
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
+Foam::label Foam::FSPair::nCellsWithoutDragModel() const
+{
+    boolList covered(mesh_.nCells(), false);
+    forAllConstIters(KdPtrs_, iter)
+    {
+        for (const label celli : iter.val()->cells())
+        {
+            covered[celli] = true;
+        }
+    }
+    label n(0);
+    forAll(covered, celli)
+    {
+        if (!covered[celli])
+        {
+            ++n;
+        }
+    }
+    return returnReduce(n, sumOp<label>());
+}
+
+
 void Foam::FSPair::correct
 (
     const bool& correctFluidDynamics,

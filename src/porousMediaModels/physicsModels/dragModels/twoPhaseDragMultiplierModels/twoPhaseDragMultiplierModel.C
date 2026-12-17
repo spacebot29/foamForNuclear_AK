@@ -79,6 +79,13 @@ Foam::twoPhaseDragMultiplierModel::twoPhaseDragMultiplierModel
     maxPhi2_
     (
         dict.getOrDefault<scalar>("maxPhi2", 1000)
+    ),
+    oKd_(nullptr),
+    DhPtr_(nullptr),
+    filmBreakdown_(false),
+    criticalFilmThickness_
+    (
+        dict.getOrDefault<scalar>("criticalFilmThickness", 25e-6)
     )
 {
     //  Set ptr to multiplier fluid
@@ -102,6 +109,62 @@ Foam::twoPhaseDragMultiplierModel::twoPhaseDragMultiplierModel
         mesh_.lookupObject<FSPair>(mFluidPtr_->name()+".structure")
     );
     mKd_ = &(pair.Kd());
+    DhPtr_ = &(pair.structureRef().Dh());
+
+    //  Drag of the other fluid, for its friction where the wall is dry
+    const FSPair& oPair
+    (
+        mesh_.lookupObject<FSPair>(oFluidPtr_->name()+".structure")
+    );
+    if (!oPair.hasDragModels())
+    {
+        FatalIOErrorInFunction(dict)
+            << "the wall friction of the two-phase multiplier needs the drag "
+            << "of the other fluid alone at dryout: give a drag model for "
+            << "\"" << oPair.name() << "\" in dragModels (for instance the "
+            << "correlation of \"" << pair.name() << "\")"
+            << exit(FatalIOError);
+    }
+    const label nUncovered(oPair.nCellsWithoutDragModel());
+    if (nUncovered > 0)
+    {
+        FatalIOErrorInFunction(dict)
+            << "the drag models of \"" << oPair.name() << "\" do not cover "
+            << nUncovered << " cells of the mesh: the two-phase multiplier "
+            << "acts in every cell and needs the drag of the other fluid "
+            << "alone there; give a drag model for every zone"
+            << exit(FatalIOError);
+    }
+    oKd_ = &(oPair.Kd());
+
+    const word dryout
+    (
+        dict.getOrDefault<word>("dryoutModel", "vapourFloor")
+    );
+    if (dryout == "filmBreakdown")
+    {
+        filmBreakdown_ = true;
+        if (!mFluidPtr_->isLiquid())
+        {
+            FatalIOErrorInFunction(dict)
+                << "dryoutModel filmBreakdown describes the breakdown of a "
+                << "liquid film: multiplierFluid " << mFluidPtr_->name()
+                << " must have stateOfMatter liquid"
+                << exit(FatalIOError);
+        }
+    }
+    else if (dryout != "vapourFloor")
+    {
+        FatalIOErrorInFunction(dict)
+            << "dryoutModel " << dryout << " not known: use vapourFloor or "
+            << "filmBreakdown" << exit(FatalIOError);
+    }
+    if (criticalFilmThickness_ <= 0)
+    {
+        FatalIOErrorInFunction(dict)
+            << "criticalFilmThickness must be positive"
+            << exit(FatalIOError);
+    }
 }
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -134,13 +197,73 @@ Foam::tensor Foam::twoPhaseDragMultiplierModel::value
         );
 }
 
-void Foam::twoPhaseDragMultiplierModel::correctField(volTensorField& KdTotU)
+Foam::scalar Foam::twoPhaseDragMultiplierModel::wettedFraction
+(
+    const label& celli
+) const
 {
+    if (!filmBreakdown_)
+    {
+        return 1.0;
+    }
+    //- Film breakdown into rivulets of thickness delta_c (TRACE theory
+    //  manual, eq. 4-181): fraction of the wall covered by the multiplier
+    //  fluid, with the thin-film approximation
+    return
+        min
+        (
+            mFluidPtr_->normalized()[celli]*(*DhPtr_)[celli]
+           /(4.0*criticalFilmThickness_),
+            1.0
+        );
+}
+
+void Foam::twoPhaseDragMultiplierModel::correctField
+(
+    volTensorField& KdTotU,
+    volTensorField& KdOtherU
+) const
+{
+    const volScalarField& oAlpha(oFluidPtr_->normalized());
+    const volScalarField& oMagU(oFluidPtr_->magU());
+    const volScalarField& oDh(oFluidPtr_->Dh());
     forAll(mesh_.cells(), i)
     {
-        KdTotU[i] = this->value(i);
+        const tensor twoPhase(this->value(i));
+
+        //- Drag of the other fluid with the hydraulic diameter of the
+        //  structure: its drag model takes the prefactor from the diameter
+        //  of the fluid, which is that of the bubbles or drops where the
+        //  fluid is dispersed (the Reynolds number already uses the
+        //  structure diameter)
+        const tensor oKdWall((*oKd_)[i]*oDh[i]/(*DhPtr_)[i]);
+        if (filmBreakdown_)
+        {
+            //- Wetted part of the wall: two-phase friction; dry part: the
+            //  other fluid with its own friction factor and velocity (TRACE
+            //  theory manual, eq. 4-182, 4-183)
+            const scalar w(wettedFraction(i));
+            KdTotU[i] = w*twoPhase;
+            KdOtherU[i] = (1.0 - w)*oKdWall*oMagU[i];
+        }
+        else
+        {
+            //- Floor at the friction of the other fluid flowing alone at its
+            //  own mass flux (the limit of the Lockhart-Martinelli form as
+            //  the multiplier fluid vanishes); the part above the two-phase
+            //  friction goes to the other fluid
+            const tensor alone(oKdWall*sqr(oAlpha[i])*oMagU[i]);
+            const scalar magTwoPhase(mag(twoPhase));
+            const scalar magAlone(mag(alone));
+            KdTotU[i] = twoPhase;
+            KdOtherU[i] =
+                (magAlone > magTwoPhase)
+              ? (1.0 - magTwoPhase/magAlone)*alone
+              : tensor::zero;
+        }
     }
     KdTotU.correctBoundaryConditions();
+    KdOtherU.correctBoundaryConditions();
 }
 
 // ************************************************************************* //

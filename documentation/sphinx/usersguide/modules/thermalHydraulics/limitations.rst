@@ -170,15 +170,14 @@ Solver:
 
 Models:
 
-* Two-phase friction multipliers: where the multiplier fluid vanishes, the
-  wall friction of both fluids goes to zero (as the square of its
-  normalised fraction); there is no switch to the friction of the other
-  fluid alone, so that near dryout the wall friction is much lower than
-  that of the vapour alone (about 100 times at a liquid fraction of
-  :math:`10^{-3}`). ``KottowskiSavatteri``, ``Kaiser74``, ``Kaiser88`` and
-  ``ChenKalish`` jump to 1 where the multiplier fluid fills 99.99 % of the
-  free volume (from 1.6, 1.6, 0.91 and 5.3); ``Kaiser88`` is below 1 for
-  :math:`X > 26.6`.
+* Two-phase friction multipliers: ``KottowskiSavatteri``, ``Kaiser74``,
+  ``Kaiser88`` and ``ChenKalish`` clamp :math:`X` to [0.07, 30], so that
+  below :math:`X` = 0.07 (sodium near 1 bar: quality above about 0.25)
+  :math:`\phi^2` stays at its value there (509 for ``KottowskiSavatteri``)
+  and the two-phase friction falls below that of the vapour alone until
+  ``dryoutModel`` takes over; they jump to 1 where the multiplier fluid
+  fills 99.99 % of the free volume (from 1.6, 1.6, 0.91 and 5.3);
+  ``Kaiser88`` is below 1 for :math:`X > 26.6`.
 * If a field relaxation factor acts on the fluid-structure drag
   (``"Kd.*"``) with a multiplier, the drag of the multiplier fluid is
   relaxed towards the two-phase drag of the previous iteration; ``minKdFS``

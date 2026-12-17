@@ -202,6 +202,10 @@ thSolver.fluid_fluid.dragModels.append(
 thSolver.fluid1_structure.dragModels.append(
     porous.drag.ReynoldsPower(coeff=0.316, exp=-0.25, zones=["pPipe", "sPipe", "pHX", "sHX", "heater"])
 )
+# Vapour alone: the two-phase multiplier uses it where the wall is dry
+thSolver.fluid2_structure.dragModels.append(
+    porous.drag.ReynoldsPower(coeff=0.316, exp=-0.25, zones=["pPipe", "sPipe", "pHX", "sHX", "heater"])
+)
 
 # Heat Transfer Models
 thSolver.fluid1_structure.heatTransferModels.append(

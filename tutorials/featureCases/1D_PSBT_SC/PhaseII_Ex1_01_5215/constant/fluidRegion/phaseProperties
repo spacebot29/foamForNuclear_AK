@@ -363,11 +363,30 @@ physicsModels
                 exp     -0.25;
             }
         }
+        "vapour.structure"
+        {
+            //left and down region
+            "leftdownregioninletcorner:leftdownregioninletside1:leftdownregioninletside2:leftdownregioninletcenter1:leftdownregioninletcenter2:leftdownregionheatedcorner:leftdownregionheatedside1:leftdownregionheatedside2:leftdownregionheatedcenter1:leftdownregionheatedcenter2:leftdownregionoutletcorner:leftdownregionoutletside1:leftdownregionoutletside2:leftdownregionoutletcenter1:leftdownregionoutletcenter2"
+            {
+                type    ReynoldsPower;
+                coeff   0.316;
+                exp     -0.25;
+            }
+
+            //right and down region
+            "rightdownregioninletcorner:rightdownregioninletside:rightdownregioninletcenter1:rightdownregioninletcenter2:rightdownregionheatedcorner:rightdownregionheatedside:rightdownregionheatedcenter1:rightdownregionheatedcenter2:rightdownregionoutletcorner:rightdownregionoutletside:rightdownregionoutletcenter1:rightdownregionoutletcenter2"
+            {
+                type    ReynoldsPower;
+                coeff   0.316;
+                exp     -0.25;
+            }
+        }
     }
 
     twoPhaseDragMultiplierModel
     {
         type                LockhartMartinelli;
+        dryoutModel         filmBreakdown;
         multiplierFluid     "liquid";
     }
 

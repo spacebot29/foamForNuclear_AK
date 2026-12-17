@@ -200,6 +200,12 @@ public:
         //  for fluid-structure drag.
         void correctField(volTensorField& Kd) const;
 
+        //- Cells in which this model operates
+        const labelList& cells() const
+        {
+            return cells_;
+        }
+
 };
 
 

@@ -89,6 +89,22 @@ protected:
     //- Maximum allowable value of phi2
     scalar maxPhi2_;
 
+    //- Ptr to the drag tensor of the other fluid, from its own drag model
+    //  (used for its friction where the wall is dry)
+    const volTensorField* oKd_;
+
+    //- Hydraulic diameter of the structure (for the film breakdown)
+    const volScalarField* DhPtr_;
+
+    //- Wall friction at dryout: film breakdown of the TRACE theory manual
+    //  (true) or a floor at the friction of the other fluid flowing alone
+    //  (false); dictionary entry dryoutModel (filmBreakdown, vapourFloor)
+    bool filmBreakdown_;
+
+    //- Film thickness below which the film breaks into rivulets [m]
+    //  (filmBreakdown; TRACE: 25e-6 m)
+    scalar criticalFilmThickness_;
+
 public:
 
     //- Runtime type information
@@ -145,8 +161,24 @@ public:
             const label& celli
         ) const;
 
-        //-
-        void correctField(volTensorField& KdTotByU);
+        //- The other fluid (not the multiplier fluid)
+        const fluid& otherFluid() const
+        {
+            return *oFluidPtr_;
+        }
+
+        //- Fraction of the wall wetted by the multiplier fluid: 1 with
+        //  vapourFloor; min(1, alpha_m Dh/(4 delta_c)) with filmBreakdown
+        scalar wettedFraction(const label& celli) const;
+
+        //- Set the two-phase wall friction force (shared by the two fluids
+        //  according to their contact partitions) and the friction force
+        //  of the other fluid alone where the wall is dry
+        void correctField
+        (
+            volTensorField& KdTotU,
+            volTensorField& KdOtherU
+        ) const;
 };
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

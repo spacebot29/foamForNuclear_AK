@@ -508,3 +508,17 @@ measured yet.
   ``PhaseII_Ex3_11-0312_power_increase`` (PSBT bundle, rod diameter
   9.5 mm), ``3D_heatedTubeCoupledWater`` (tube).
 
+* Two-phase friction multipliers (``twoPhaseDragMultiplierModel``): new entry
+  ``dryoutModel`` (``vapourFloor``, default, or ``filmBreakdown``, as the
+  TRACE theory manual, with ``criticalFilmThickness``, default 25 micron),
+  which needs a drag model for the other fluid (``"vapour.structure"`` in
+  ``dragModels``) in every cell: a case without it stops at start-up. Earlier versions let
+  the wall friction of both fluids go to zero with the square of the liquid
+  fraction, so that near dryout it was far below that of the vapour alone
+  (1/170 of it at a quality of 0.9 in sodium near 1 bar with
+  ``KottowskiSavatteri``) and zero where the liquid was absent. Tutorials:
+  the water cases (``1D_CHF``, the four ``1D_PSBT_SC`` cases,
+  ``3D_heatedTubeCoupledWater``) use ``filmBreakdown``; ``2D_KNS37-L22``,
+  ``1D_boiling``, ``1D_HX/twoPhase`` and ``2D_voidMotionNoPhaseChange`` use
+  ``vapourFloor``; each got a ``"vapour.structure"`` drag equal to that of
+  the liquid.

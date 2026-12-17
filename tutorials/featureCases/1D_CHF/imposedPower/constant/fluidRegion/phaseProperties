@@ -158,11 +158,21 @@ physicsModels
                 exp     -0.25;
             }
         }
+        "vapour.structure"
+        {
+            "dummyIn:heated"
+            {
+                type    ReynoldsPower;
+                coeff   0.316;
+                exp     -0.25;
+            }
+        }
     }
 
     twoPhaseDragMultiplierModel
     {
         type                LockhartMartinelli;
+        dryoutModel         filmBreakdown;
         multiplierFluid     "liquid";
     }
 

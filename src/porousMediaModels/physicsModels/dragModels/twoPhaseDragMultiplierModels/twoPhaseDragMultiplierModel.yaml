@@ -43,8 +43,42 @@ description: |-
   :ref:`contactPartitionModel <contactPartitionModel>`). The friction force
   on fluid :math:`k` is therefore :math:`f_k K_{tot}U`, along
   :math:`\mathbf{U}_k`. With :math:`f_1 + f_2 = 1` the mixture pressure
-  gradient is :math:`\phi^2` times that of the multiplier fluid alone. The
-  drag model given for the other fluid is evaluated and then overwritten.
+  gradient is :math:`\phi^2` times that of the multiplier fluid alone.
+
+  **Dryout.** Where the multiplier fluid vanishes :math:`K_{tot}U` goes to
+  zero with :math:`\tilde{\alpha}_m^2`. ``dryoutModel`` adds a friction
+  :math:`K_{o}U` (field ``KdOtherU``) given to the other fluid :math:`o`
+  alone, :math:`K_{d,o} \mathrel{+}= K_oU/|\mathbf{U}_o|`, computed with the
+  drag tensor :math:`K_{d,o}^{*}` of the pair ``<o>.structure`` from its own
+  drag model, which is therefore required in every cell of the mesh (the
+  run stops at start-up if a cell is in no zone of its ``dragModels``),
+  rescaled to the hydraulic
+  diameter of the structure (the drag model takes its prefactor from the
+  diameter of the fluid, that of the bubbles or drops where it is
+  dispersed):
+
+  * ``vapourFloor`` (default): the total friction is not less than that of
+    the other fluid flowing alone at its own mass flux,
+    :math:`F_o = K_{d,o}^{*}\,\tilde{\alpha}_o^2 |\mathbf{U}_o|` (the limit of
+    the Lockhart-Martinelli form as the multiplier fluid vanishes):
+    :math:`K_oU = \max(1 - |K_{tot}U|/|F_o|, 0)\, F_o`, with the norms of
+    the tensors (with a directional drag the floor is not applied direction
+    by direction);
+  * ``filmBreakdown``: the film of the multiplier fluid breaks into rivulets
+    of thickness :math:`\delta_c` = ``criticalFilmThickness`` (TRACE theory
+    manual, eq. 4-181 to 4-183), which wet the fraction
+    :math:`f_w = \min(1, \tilde{\alpha}_m D_h/(4\delta_c))` of the wall, with
+    :math:`D_h` the hydraulic diameter of the structure; the two-phase
+    friction is :math:`f_w K_{tot}U` and the dry wall gives
+    :math:`K_oU = (1 - f_w)\, K_{d,o}^{*} |\mathbf{U}_o|`; the multiplier
+    fluid must have ``stateOfMatter liquid``.
+
+  With 25 micron and :math:`D_h` = 5 mm, :math:`f_w < 1` above a void
+  fraction of 0.98. ``KdOtherU`` is relaxed with its field relaxation factor
+  (``"KdOtherU.*"``); where the floor switches on during a transient a factor
+  below 1 avoids a sudden change of the friction (``1D_boiling`` stops at
+  6.45 s without it and runs to its end with 0.3). Both give the friction of the other fluid alone where
+  the multiplier fluid is absent.
   ``KdTotU`` is relaxed with the field relaxation factor of ``KdTotU``, if
   one is given, except in the first time step of a run.
 
@@ -109,6 +143,21 @@ options:
     required: false
     default: "1000"
     description: Upper limit of :math:`\phi^2`.
+  - key: dryoutModel
+    type: word
+    required: false
+    default: vapourFloor
+    description: |-
+      Wall friction where the multiplier fluid vanishes: ``vapourFloor`` or
+      ``filmBreakdown`` (see above). Both need a drag model for
+      ``"<other fluid>.structure"`` in ``dragModels``.
+  - key: criticalFilmThickness
+    type: scalar
+    required: false
+    default: "25e-6"
+    description: |-
+      Film thickness :math:`\delta_c` [m] below which the film breaks into
+      rivulets (``filmBreakdown``).
 
 usage:
   - comment: |-
@@ -133,11 +182,21 @@ usage:
                       exp     -0.25;
                   }
               }
+              "vapour.structure"
+              {
+                  "heated"
+                  {
+                      type    ReynoldsPower;
+                      coeff   0.316;
+                      exp     -0.25;
+                  }
+              }
           }
           twoPhaseDragMultiplierModel
           {
               type                LockhartMartinelli;
               multiplierFluid     liquid;
               maxPhi2             1000;
+              dryoutModel         filmBreakdown;
           }
       }
