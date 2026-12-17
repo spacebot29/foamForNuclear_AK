@@ -8,14 +8,24 @@ description: |-
      h = \frac{2\, k_v}{\max(\delta, 10^{-6})}
 
   with :math:`k_v` the vapour conductivity and :math:`\delta` the film
-  thickness of :ref:`CachardLiquid <CachardLiquidFSHeatTransferCoefficient>`, computed with the same
-  inputs: the local pressure as the pitch, a rod diameter fixed at 0.01 m
-  and :math:`D_h` the vapour diameter (field ``Dh.vapour``). As coded the
-  coefficient is below 10\ :sup:`-6` W/(m\ :sup:`2` K) (about 120-150
-  W/(m\ :sup:`2` K) with the pitch of a PWR bundle at 7 MPa and void 0.3). The fluids must be named
-  ``liquid`` and ``vapour``. The model has no entries.
+  thickness of :ref:`CachardLiquid <CachardLiquidFSHeatTransferCoefficient>`, with the same
+  entries (``geometry``, ``pinDiameter``) and :math:`D_h` the
+  hydraulic diameter of the structure (about 140 W/(m\ :sup:`2` K) in a PWR
+  bundle at 7 MPa and void 0.3). The fluids must be named ``liquid`` and
+  ``vapour``.
 
-options: []
+options:
+  - key: geometry
+    type: word
+    required: false
+    default: rodBundle
+    description: |-
+      ``rodBundle`` (film thickness of eq. 6-155) or ``tube`` (eq. 6-149).
+  - key: pinDiameter
+    type: scalar
+    required: true
+    default:
+    description: Rod diameter :math:`D_R` [m]; required with ``geometry rodBundle``.
 
 usage:
   - comment: |-
@@ -23,5 +33,6 @@ usage:
     snippet: |-
       annularFlowModel
       {
-          type    CachardVapour;
+          type        CachardVapour;
+          pinDiameter 0.0095;
       }

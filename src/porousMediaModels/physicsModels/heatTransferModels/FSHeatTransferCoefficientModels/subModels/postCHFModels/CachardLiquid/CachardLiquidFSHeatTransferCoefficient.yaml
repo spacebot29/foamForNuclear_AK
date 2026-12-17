@@ -2,19 +2,23 @@ description: |-
   Wall-to-liquid heat transfer in inverted-annular film boiling, the model of
   the TRACE theory manual (eq. 6-148 to 6-159, after de Cachard), used as
   ``annularFlowModel`` of
-  :ref:`multiRegimeBoilingTRACECHF <multiRegimeBoilingTRACECHFFSHeatTransferCoefficient>`. As coded:
+  :ref:`multiRegimeBoilingTRACECHF <multiRegimeBoilingTRACECHFFSHeatTransferCoefficient>`:
 
   .. math::
 
-     \delta = \frac{D_h}{2} \left[ \sqrt{1 + \alpha \left( \frac{4}{\pi}
-     \left(\frac{P}{D_R}\right)^2 - 1 \right)} - 1 \right],
-     \qquad
+     \delta = \frac{D_h}{2} \left[ \sqrt{1 + \alpha \frac{D_h}{D_R}} - 1
+     \right] \ \text{(rod bundle)}, \qquad
+     \delta = \frac{D_h}{2} \left( 1 - \sqrt{1 - \alpha} \right)
+     \ \text{(tube)}
+
+  .. math::
+
      \delta^* = \delta \left( \frac{\rho_v\, g\, (\rho_l - \rho_v)}{\mu_v^2}
      \right)^{1/3}
 
   .. math::
 
-     Nu = \max\left(0,\ 1.3\,(0.268\, \delta^{*\,0.77} - 0.34)\right),
+     Nu = \max\left(0,\ c\,(0.268\, \delta^{*\,0.77} - 0.34)\right),
      \qquad
      h_\Gamma = \frac{k_v}{\delta}\, Nu\, \frac{T_w - T_\mathrm{sat}}{T_w - T_l}
 
@@ -23,7 +27,9 @@ description: |-
      h = h_\Gamma + \frac{\sigma_{SB}\,(T_w^2 + T_\mathrm{sat}^2)(T_w + T_\mathrm{sat})}
      {1/(\varepsilon_l \sqrt{1-\alpha}) + 1/\varepsilon_w - 1}
 
-  with :math:`\alpha` the normalised vapour fraction, :math:`k_v`,
+  with :math:`c` = 1.3 for a rod bundle and 1 for a tube,
+  :math:`\alpha` the normalised vapour fraction, :math:`D_h` the hydraulic
+  diameter of the structure, :math:`D_R` = ``pinDiameter``, :math:`k_v`,
   :math:`\mu_v`, :math:`\rho_v` the vapour properties, :math:`\rho_l` the
   liquid density, :math:`\varepsilon_w` = ``wallEmissivity``,
   :math:`\varepsilon_l` = ``liquidEmissivity`` and :math:`g` = 9.81
@@ -33,16 +39,14 @@ description: |-
   the radiation term is written with :math:`T_\mathrm{sat}`, as in the
   manual.
 
-  In the code the pitch :math:`P` is the local pressure ``p`` [Pa], the rod
-  diameter :math:`D_R` is fixed at 0.01 m and :math:`D_h` is the field
-  ``Dh.vapour`` (the vapour diameter of its ``dispersedDiameterModel``
-  where the vapour is dispersed, the hydraulic diameter of the structure
-  where it is continuous). With the pressure in place of the pitch the film
-  thickness is of the order of 10\ :sup:`5` m and :math:`h_\Gamma` is
-  negligible: the coefficient is the radiation term alone (69 W/(m\ :sup:`2`
-  K) at 7 MPa, :math:`T_w` 900 K, void 0.3, against about 620 from the
-  manual). The bundle formula is used for every geometry, also tubes, and
-  at every void fraction (TRACE uses it up to 0.6). The fluids must be
+  TRACE (eq. 6-155) writes :math:`4/\pi\,(P/D_R)^2 - 1` in place of
+  :math:`D_h/D_R`, with :math:`P` the pitch; the two are equal for a square
+  lattice, and :math:`D_h/D_R` (the flow area over the rod area) keeps the film
+  consistent with the hydraulic diameter of each zone. The prefactor
+  :math:`D_h/2` is that printed in TRACE (a film uniform around the rod would
+  give :math:`D_R/2`); it is kept, since the Nusselt correlation was fitted
+  with it. The formula is used at every void fraction (TRACE uses it up to 0.6 and
+  interpolates to dispersed flow film boiling up to 0.9). The fluids must be
   named ``liquid`` and ``vapour`` (field names fixed in the code).
 
   References: USNRC, TRACE V5.0 Theory Manual, Vol. 1 (ADAMS ML120060218),
@@ -60,6 +64,18 @@ options:
     required: true
     default:
     description: Emissivity of the liquid :math:`\varepsilon_l`.
+  - key: geometry
+    type: word
+    required: false
+    default: rodBundle
+    description: |-
+      ``rodBundle`` (film thickness of eq. 6-155, Nusselt factor 1.3) or
+      ``tube`` (eq. 6-149, factor 1).
+  - key: pinDiameter
+    type: scalar
+    required: true
+    default:
+    description: Rod diameter :math:`D_R` [m]; required with ``geometry rodBundle``.
 
 usage:
   - comment: |-
@@ -70,4 +86,15 @@ usage:
           type                CachardLiquid;
           wallEmissivity      0.84;
           liquidEmissivity    0.95;
+          pinDiameter         0.0095;
+      }
+  - comment: |-
+      In a tube:
+    snippet: |-
+      annularFlowModel
+      {
+          type                CachardLiquid;
+          wallEmissivity      0.84;
+          liquidEmissivity    0.95;
+          geometry            tube;
       }

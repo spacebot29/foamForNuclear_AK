@@ -153,6 +153,7 @@ physicsModels
                 annularFlowModel
                 {
                     type                CachardLiquid;
+                    geometry            tube;
                     wallEmissivity      0.84; //Inconel 600
                     liquidEmissivity    0.95; //Water ?
                 }
@@ -182,6 +183,7 @@ physicsModels
                 annularFlowModel
                 {
                     type                CachardVapour;
+                    geometry            tube;
                 }
             }
         }

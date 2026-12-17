@@ -490,3 +490,21 @@ measured yet.
   ``PIMPLE`` (default 100 J/kg, so that results do not change), so that
   fluids colder than the reference temperature of a sensible energy can be
   computed.
+
+* Inverted annular film boiling ``CachardLiquid`` and ``CachardVapour``: new
+  required entry ``pinDiameter`` (rod bundle), or ``geometry tube``. Earlier versions computed the vapour-film thickness
+  with the local pressure in Pa in place of the rod pitch, a rod diameter
+  fixed at 0.01 m and the vapour diameter in place of the hydraulic
+  diameter, so that the film was of the order of 10\ :sup:`5` m thick:
+  after the critical heat flux the vapour coefficient was below
+  10\ :sup:`-6` W/(m\ :sup:`2` K) and that of the liquid was the radiation
+  term alone (69 W/(m\ :sup:`2` K) instead of several hundred at 7 MPa,
+  void 0.3).
+  The film thickness, the Nusselt factor (1.3 for rod bundles, 1 for tubes)
+  and the hydraulic diameter of the structure now follow the TRACE theory
+  manual (eq. 6-149, 6-155 to 6-157), with :math:`D_h/D_R` in place of the
+  square-lattice term :math:`4/\pi\,(P/D_R)^2 - 1`. Tutorials: ``1D_CHF`` (both cases),
+  ``1D_PSBT_SC/PhaseII_Ex2_04_6770`` and
+  ``PhaseII_Ex3_11-0312_power_increase`` (PSBT bundle, rod diameter
+  9.5 mm), ``3D_heatedTubeCoupledWater`` (tube).
+

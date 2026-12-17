@@ -75,17 +75,20 @@ class CachardVapour
 {
 private:
 
-    //- Ref to pressure
-    const volScalarField& p_;
-
     //- Ref to normalized void fraction
     const volScalarField& alpha_;
 
     //- Ref to the thermal conductivity of the vapour
     const volScalarField& kg_;
 
-    //- Ref to the hydraulic diameter
+    //- Hydraulic diameter of the structure (channel)
     const volScalarField& Dh_;
+
+    //- Rod diameter of the rod bundle (pinDiameter)
+    scalar rodDiameter_;
+
+    //- Tube geometry (geometry tube) instead of a rod bundle
+    const bool tube_;
 
     //- Reference parameter
     //- Gravity constant

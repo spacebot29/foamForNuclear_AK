@@ -194,6 +194,7 @@ usage:
                   type                CachardLiquid;
                   wallEmissivity      0.84;
                   liquidEmissivity    0.95;
+                  pinDiameter         0.0095;
               }
           }
       }
@@ -204,7 +205,8 @@ usage:
               type    multiRegimeBoilingVapourTRACE;
               annularFlowModel
               {
-                  type    CachardVapour;
+                  type        CachardVapour;
+                  pinDiameter 0.0095;
               }
           }
       }

@@ -38,7 +38,8 @@ usage:
               type    multiRegimeBoilingVapourTRACE;
               annularFlowModel
               {
-                  type    CachardVapour;
+                  type        CachardVapour;
+                  pinDiameter 0.0095;
               }
           }
       }

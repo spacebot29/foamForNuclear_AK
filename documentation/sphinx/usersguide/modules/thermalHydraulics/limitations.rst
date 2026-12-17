@@ -188,12 +188,6 @@ Models:
   receives no wall heat and no wall friction: the vapour model of
   ``multiRegimeBoilingVapourTRACE`` then has no effect after the critical
   heat flux.
-* ``CachardLiquid`` and ``CachardVapour`` use the pressure in Pa in place of
-  the rod pitch, a rod diameter fixed at 0.01 m and the vapour diameter as
-  hydraulic diameter: after the critical heat flux the vapour coefficient
-  is below 10\ :sup:`-6` W/(m\ :sup:`2` K) and that of the liquid is the
-  radiation term alone (69 instead of about 620 W/(m\ :sup:`2` K) at 7 MPa,
-  void 0.3).
 * ``lookUpTableCHF``: the bundle factor uses :math:`\exp(-|x_e|^3/2)` and
   no upper limit instead of :math:`\min(1, \ldots\exp(-x_e^{1/3}/2))`, so
   that the critical heat flux is 15 to 38 % high for :math:`P/D` = 1.33;
