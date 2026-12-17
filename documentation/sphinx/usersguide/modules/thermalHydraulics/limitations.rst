@@ -52,6 +52,10 @@ Known defects of the present code
 * ``conditionalCyclicAMI``: the flux factor of ``correctFluxAndAreas`` is
   not applied in the mode ``faceCentered`` (``pEqnf_1p.H`` does not include
   ``correctFluxHbyAForDiscontinuity.H``).
+* Pipe junctions are handled by onePhase only. The two-phase solver does not
+  give the two sides of a ``discontinuousCyclicAMI`` junction the same flux
+  (see :ref:`Junction patches <userguide_thermalhydraulics_discretizationSolution>`)
+  and does not apply the flux factor of ``conditionalCyclicAMI``.
 * Boussinesq equation of state in onePhase: :math:`p = p_{rgh} + \rho_0\,
   gh` uses the constant ``rho0`` while the buoyancy flux uses the variable
   density, so that the written ``p`` differs from the hydrostatic pressure

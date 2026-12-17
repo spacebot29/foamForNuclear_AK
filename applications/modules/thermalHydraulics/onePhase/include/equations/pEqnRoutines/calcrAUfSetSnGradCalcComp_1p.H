@@ -5,6 +5,9 @@ surfaceScalarField rAUf
     mag(alphaf*alpharAUf)
 );
 
+//- Same conductance and predicted flux on the two sides of junction patches
+#include "junctionFluxes_1p.H"
+
 //- Update the fixedFluxPressure BCs to ensure flux consistency. Please
 //  make sure that wherever you use this BC, the U is NOT zeroGradient,
 //  as the boundary U (and thus phi) are not yet updated at this point.

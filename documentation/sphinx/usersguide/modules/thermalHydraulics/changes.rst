@@ -238,6 +238,20 @@ Corrections that move results
   density was updated with the unlimited pressure change; it now follows the
   limited pressure. Cases where ``pMin`` does not act are unchanged.
 
+* Pipe junctions (``discontinuousCyclicAMI`` patches), onePhase
+  (:ref:`numerics <userguide_thermalhydraulics_discretizationSolution>`).
+  Each side built the flux through the shared faces from its own cells, so
+  that where the drag or the fluid fraction changes across a junction the
+  flow leaving one pipe differed from the flow entering the next one. Between
+  two pipes of hydraulic diameters 0.1 and 0.01 m and fluid fractions 0.8 and
+  0.4, 10 % of the flow was lost at the junction (7.98 to 7.18 kg/s). The two
+  sides now share one coefficient and one predicted flux, and the flow is
+  kept across the junction. In the tutorial ``1D_pipingNetwork`` the outflow
+  exceeded the inflow (783.8 kg/s) by 0.46 kg/s, and the outlet temperature
+  changes from 309.1201 to 309.1189 K. The pressure matrix is now symmetric,
+  and the tutorial solves ``p_rgh`` with ``PCG``: ``PBiCGStab`` did not
+  converge on its first time step before this change and diverges after it.
+
 * ``pressureJumpAMI`` and restarts
   (:ref:`pressureJumpAMI <pressureJumpAMIFvPatchScalarField>`). The entries
   ``pumpVelocityTable``, ``nominalVelocity``, ``sourceTable`` and

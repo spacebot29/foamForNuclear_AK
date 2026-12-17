@@ -151,6 +151,37 @@ or only of the final outer iteration with ``finalOnLastPimpleIterOnly
 true`` (OpenFOAM's ``pimpleControl``); when the correctors stop early
 (``correctUntilConvergence``), they are not used.
 
+Junction patches
+~~~~~~~~~~~~~~~~
+
+The pipe junctions (``discontinuousCyclicAMI`` patches, with
+``conditionalCyclicAMI`` on ``U`` and ``pressureJumpAMI`` on ``p_rgh``)
+couple only the fields read from the case. The fields built by the solver
+(:math:`\alpha`, :math:`1/A`, :math:`\mathbf{H}/A`) take on each side the
+value of the cell next to the face. Each pair of faces therefore gets one
+coefficient and one predicted flux, those of the two half-cells in series
+(``junctionFluxes_1p.H``):
+
+.. math::
+
+   \frac{1}{G} = \frac{1 - w}{G_s} + \frac{w}{G_n}, \qquad
+   \phi^*_\alpha = G \left[ (1 - w)\,\frac{\phi^*_{\alpha,s}}{G_s}
+   + w\,\frac{\phi^*_{\alpha,n}}{G_n} \right]
+
+with :math:`G = D_p\,|\mathbf{S}_f|`, :math:`w = d_n/(d_s + d_n)` the
+interpolation weight of the side (:math:`d` the distances of the two cell
+centres from the face), and the subscripts :math:`s` and :math:`n` for the
+values of this side and of the other side, :math:`\phi^*_{\alpha,n}` taken
+in the direction of this side. In steady one-dimensional flow this is the
+exact flux through the two half-cells. The flux that leaves one side enters
+the other, and the pressure matrix is symmetric. The faces of the two
+patches are paired through the AMI interpolation, which is exact when the
+faces match one to one, as in the one-dimensional pipe networks. In the
+mode ``cellCentered`` the velocity of a cell next to a junction takes from
+the junction face the difference between the flux and the predicted flux of
+its own side, divided by its fluid fraction, as it does from its internal
+faces.
+
 ddtCorr
 ~~~~~~~
 
