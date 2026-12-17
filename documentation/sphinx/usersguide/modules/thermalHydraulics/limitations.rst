@@ -149,14 +149,18 @@ Known defects of twoPhase and of the two-phase models
 Solver:
 
 * Boiling with flow reversal: the tutorial ``2D_KNS37-L22`` (sodium boiling
-  in a 37-pin bundle) stops with a floating point exception between 13 and
-  15.5 s of its 18 s, after the axial liquid flow reverses in most of the
-  boiling region (up to 300 of 406 cells). Before the directional Reynolds
-  number of the drag models was taken from the velocity magnitude, that
-  reverse flow had the friction of Re = 10 (about 65 times too high with
-  ``Rehme``), which damped the reversals and let the run finish. A maximum
-  two-phase Courant number of 0.4 or 0.3 and 20 outer iterations do not
-  avoid the stop.
+  in a 37-pin bundle) stops with a floating point exception at 16.3 s of its
+  18 s (in the Nusselt term of the nucleate boiling), after the axial liquid
+  flow reverses in most of the boiling region (up to 300 of 406 cells) and
+  the liquid temperature exceeds 1400 K from 14 s, some 250 K above
+  saturation.
+  Before the directional Reynolds number of the drag models was taken from
+  the velocity magnitude, that reverse flow had the friction of Re = 10
+  (about 65 times too high with ``Rehme``), which damped the reversals and
+  let the run finish. Without the dryout treatment of the friction
+  multiplier the run stopped between 13 and 15.5 s; a maximum two-phase
+  Courant number of 0.4 or 0.3 and 20 outer iterations did not avoid the
+  stop.
 * ``minAlphaSp 0`` with ``implicitUpwind`` is replaced by
   :math:`10^{-69}` and makes almost every negative source implicit, the
   opposite of its meaning with ``MULES``.
