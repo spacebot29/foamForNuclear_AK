@@ -260,8 +260,15 @@ Corrections that move results
   exceeded the inflow (783.8 kg/s) by 0.46 kg/s, and the outlet temperature
   changes from 309.1201 to 309.1189 K. The pressure matrix is now symmetric
   (the faces of the two patches match one to one), and the tutorial solves
-  ``p_rgh`` with ``PCG``: ``PBiCGStab`` did not
-  converge on its first time step before this change and diverges after it.
+  ``p_rgh`` with ``PCG``: with ``PBiCGStab`` the first pressure solve of the
+  tutorial does not converge, before and after this change, and after it
+  the run then stops with a floating point exception. At the duplicated
+  faces of a T-junction the interpolation weights are now computed from the
+  cell geometry corrected by ``correctFluxAndAreas`` (0.500 at the pipe8 to
+  pipe10 junction); serial runs and restarts used the geometry before the
+  correction (0.526), so that a parallel run changed after a restart. The
+  outlet temperature of the tutorial goes from 309.1201 to 309.1189 K with
+  both changes, the same in serial and on 2 processors.
 
 * ``pressureJumpAMI`` and restarts
   (:ref:`pressureJumpAMI <pressureJumpAMIFvPatchScalarField>`). The entries

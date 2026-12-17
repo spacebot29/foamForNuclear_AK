@@ -207,6 +207,12 @@ Foam::conditionalCyclicAMIFvPatchVectorField::conditionalCyclicAMIFvPatchVectorF
 
 
         this->patch().boundaryMesh().mesh().V().write();
+
+        // The interpolation weights and delta coefficients may have been
+        // computed with the geometry before the correction (by the fields
+        // read before this one); compute them again from the corrected one
+        const_cast<fvMesh&>(this->patch().boundaryMesh().mesh())
+            .surfaceInterpolation::movePoints();
     }
 }
 
