@@ -193,10 +193,25 @@ const volTensorField& Kd2s(F2SPair_.Kd());
         }
     }
 
-    UEqn1.relax();
+    //- Relaxation of the momentum matrices, only with an equation factor
+    //  below 1: fvMatrix::relax(1) is not neutral (it makes the matrix
+    //  diagonally dominant and moves boundary coefficients), and the
+    //  two-phase tutorials, which set ".*" 1, do not converge with it
+    //  together with the momentum transfer of phase change
+    auto relaxBelowOne = [](fvVectorMatrix& UEqn)
+    {
+        const volVectorField& U = UEqn.psi();
+        const word name(U.select(U.mesh().data().isFinalIteration()));
+        scalar factor = 1;
+        if (U.mesh().relaxEquation(name, factor) && factor < 1)
+        {
+            UEqn.relax(factor);
+        }
+    };
+    relaxBelowOne(UEqn1);
     fvOptions_.constrain(UEqn1);
     fvOptions_.correct(U1);
-    UEqn2.relax();
+    relaxBelowOne(UEqn2);
     fvOptions_.constrain(UEqn2);
     fvOptions_.correct(U2);
 }

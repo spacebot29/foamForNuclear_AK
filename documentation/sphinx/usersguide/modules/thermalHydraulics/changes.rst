@@ -375,15 +375,11 @@ measured yet.
 
 * Relaxation of the momentum matrices, twoPhase. Earlier versions did not
   relax them, so that the equation relaxation factor of ``U.<fluid>`` had no
-  effect. It is now applied, as in OpenFOAM's reactingTwoPhaseEulerFoam. A
-  factor of 1 is not neutral: OpenFOAM's matrix relaxation first makes the
-  matrix diagonally dominant and adds the difference, times the current
-  velocity, to the source. This changes the outer iterations in the cells
-  where the matrix is not diagonally dominant (in ``faceCentered`` the
-  momentum matrix has no time derivative) and next to boundaries whose
-  coefficients differ between the velocity components (slip, symmetry); a
-  converged time step is unchanged. Tutorials: all the two-phase tutorials
-  set the factor 1 through ``".*"`` in ``relaxationFactors/equations``.
+  effect. It is now applied when it is below 1. A factor of 1 leaves the
+  matrices as before: OpenFOAM's matrix relaxation with factor 1 is not
+  neutral (it makes the matrix diagonally dominant and moves boundary
+  coefficients), and the two-phase tutorials, which set ``".*" 1``, did not
+  converge with it together with the momentum transfer of phase change.
 
 * Closed domains (no fixed-value boundary of ``p_rgh``), twoPhase. Earlier
   versions fixed ``p_rgh`` at ``pRefCell`` to ``pRefValue`` at every
