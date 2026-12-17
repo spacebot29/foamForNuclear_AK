@@ -52,6 +52,11 @@ Inputs that stop the run or are read differently
   the owner patch; ``1D_pipingNetwork`` now gives its loss coefficient of
   0.9 to the outlet patches only, which are the owners (same results).
 
+* Pipe junctions (``discontinuousCyclicAMI``) in twoPhase. Earlier versions
+  ran them with a flux through the junction that differed between its two
+  sides and without the flux factor of ``conditionalCyclicAMI``; no tutorial
+  uses them. A twoPhase region with such patches now stops at start-up.
+
 * ``NusseltWallAndHfromFMU`` without ``HNameFromFMU``
   (:ref:`NusseltWallAndHfromFMU <NusseltWallAndHfromFMUFSHeatTransferCoefficient>`).
   Earlier versions stopped at the first evaluation with a lookup error on the

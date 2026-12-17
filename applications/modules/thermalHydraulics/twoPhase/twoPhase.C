@@ -292,6 +292,22 @@ Foam::solvers::twoPhase::twoPhase
         )
     )
 {
+    // Pipe junctions: the two-phase pressure equation does not give the two
+    // sides of a discontinuousCyclicAMI junction the same flux, nor apply the
+    // flux factor of conditionalCyclicAMI (see onePhase)
+    forAll(mesh.boundary(), patchi)
+    {
+        if (mesh.boundary()[patchi].type() == "discontinuousCyclicAMI")
+        {
+            FatalErrorInFunction
+                << "Patch " << mesh.boundary()[patchi].name() << " is a"
+                << " discontinuousCyclicAMI pipe junction, which twoPhase does"
+                << " not handle (the fluxes of the two sides would differ);"
+                << " pipe junctions are handled by onePhase"
+                << exit(FatalError);
+        }
+    }
+
     setRefCell
     (
         p_,
