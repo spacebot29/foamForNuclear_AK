@@ -118,9 +118,8 @@ options:
       other), ``explicit`` (partial elimination of OpenFOAM's
       reactingTwoPhaseEulerFoam, applied to the fluxes after the pressure
       solution) or ``implicit`` (the two face momentum equations solved
-      together for the two fluxes, the mode of all the tutorials).
-      ``implicitWithDmdt`` is accepted but gives no coupling: each fluid is
-      then dragged towards rest by :math:`K_d`; do not use it.
+      together for the two fluxes, the mode of all the tutorials). Any other
+      value stops the run.
   - key: continuityErrorCompensationMode
     dictionary: fvSolution
     location: PIMPLE

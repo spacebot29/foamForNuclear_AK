@@ -407,3 +407,10 @@ measured yet.
   AnisothermalPhaseModel, and needs the scheme ``div(alphaPhi,p)``;
   ``maxDpdt`` limits only the enthalpy form. Cases with ``h`` are unchanged;
   no tutorial uses ``e``.
+
+* ``partialEliminationMode implicitWithDmdt`` in ``PIMPLE``, twoPhase.
+  Earlier versions accepted it, but its implementation was never finished:
+  the momentum equations then had the implicit fluid-fluid drag of each
+  fluid without the explicit term of the other, so that each fluid was
+  dragged towards rest by :math:`K_d`. It now stops the run with an error
+  that lists the valid modes. Use ``implicit``. No tutorial uses it.

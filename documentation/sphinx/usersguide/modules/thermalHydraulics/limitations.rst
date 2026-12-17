@@ -140,9 +140,6 @@ Known defects of twoPhase and of the two-phase models
 
 Solver:
 
-* ``partialEliminationMode implicitWithDmdt`` is accepted but gives no
-  coupling between the fluids: each fluid is dragged towards rest by
-  :math:`K_d`. Do not use it.
 * In a parallel run with ``maxCoTwoPhase`` and ``marginToPhaseChange``, the
   temperature test is made on each processor, so that the processors can
   propose different time steps (``twoPhase.C``, ``maxDeltaT``).

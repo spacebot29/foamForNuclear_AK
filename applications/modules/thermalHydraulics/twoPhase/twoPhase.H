@@ -93,8 +93,7 @@ public:
     {
         none,
         legacy,
-        implicit,
-        implicitWithDmdt
+        implicit
     };
 
     static const Enum<partialEliminationMode> partialEliminationModeNames_;

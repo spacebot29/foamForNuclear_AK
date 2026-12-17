@@ -92,10 +92,6 @@ Foam::solvers::twoPhase::partialEliminationModeNames_
         {
             partialEliminationMode::implicit,
             "implicit"
-        },
-        {
-            partialEliminationMode::implicitWithDmdt,
-            "implicitWithDmdt"
         }
     }
 );
@@ -231,13 +227,11 @@ Foam::solvers::twoPhase::twoPhase
     ),
     partialEliminationMode_
     (
-        partialEliminationModeNames_.get
+        partialEliminationModeNames_.getOrDefault
         (
-            pimple_.dict().getOrDefault<word>
-            (
-                "partialEliminationMode",
-                "none"
-            )
+            "partialEliminationMode",
+            pimple_.dict(),
+            partialEliminationMode::none
         )
     ),
     UContErrCompensationMode_
