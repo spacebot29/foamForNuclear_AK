@@ -238,6 +238,15 @@ Corrections that move results
   density was updated with the unlimited pressure change; it now follows the
   limited pressure. Cases where ``pMin`` does not act are unchanged.
 
+* ``pressureJumpAMI`` and restarts
+  (:ref:`pressureJumpAMI <pressureJumpAMIFvPatchScalarField>`). The entries
+  ``pumpVelocityTable``, ``nominalVelocity``, ``sourceTable`` and
+  ``underRelaxation`` were not written to the time folders, so that a
+  restart ran the pump at its nominal speed, without the source table and
+  without relaxation. They are now written. For a pump between two pipes
+  running at half speed, the flow went back after a restart from 4.22 kg/s to
+  the full-speed 8.88 kg/s.
+
 -------------------------------------------------------------------------------
 
 Other changes

@@ -343,6 +343,18 @@ void Foam::pressureJumpAMIFvPatchScalarField::write(Ostream& os) const
         pumpCoeffs_.writeEntry("pumpCoeffs", os);
         os.writeEntry("bernoulli", bernoulliCorrection_);
         os.writeEntry("lossCoeff", pressureLossCoeff_);
+        os.writeEntry("underRelaxation", underRelaxation_);
+
+        if (sourceTable_)
+        {
+            sourceTable_->writeData(os);
+        }
+
+        if (pumpVelocityTable_)
+        {
+            pumpVelocityTable_->writeData(os);
+            os.writeEntry("nominalVelocity", nominalVelocity_);
+        }
     }
 
     fvPatchField<scalar>::writeValueEntry(os);
