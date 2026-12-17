@@ -314,7 +314,10 @@ the previous call is rotated back to the local frame and reduced to its
 diagonal, so that the relaxation acts on the local components. Each local
 diagonal component is limited from below by ``minKdFS`` of ``PIMPLE`` (0:
 no limit), and :math:`\mathbf{K}_d` is relaxed with the field relaxation
-factor of ``Kd``, if one is given. Off-diagonal terms arise only from the
+factor of ``Kd``, if one is given. In the final outer iteration OpenFOAM
+looks up ``KdFinal`` instead, so a factor given as ``Kd`` alone does not act
+there (the written field is then unrelaxed); ``"Kd.*"`` sets both.
+Off-diagonal terms arise only from the
 rotation, and enter the momentum equation explicitly.
 
 -------------------------------------------------------------------------------
@@ -400,7 +403,8 @@ The heat-transfer coefficient of the single-phase correlations is
 :math:`Pr` (see
 :ref:`FSHeatTransferCoefficientModel <FSHeatTransferCoefficientModel>`); it
 is zero in the cells of no zone of ``heatTransferModels``, and it is relaxed
-with the field relaxation factor of ``htc``, if one is given.
+with the field relaxation factor of ``htc``, if one is given (``htcFinal`` in
+the final outer iteration, as for ``Kd``).
 
 -------------------------------------------------------------------------------
 
