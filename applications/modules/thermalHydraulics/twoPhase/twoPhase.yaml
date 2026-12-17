@@ -64,7 +64,8 @@ description: |-
   With ``default none`` in ``divSchemes``, *fvSchemes* needs
   ``div(alphaRhoPhi,U)``, ``div(alphaRhoPhiNu,U)``, ``div(alphaRhoPhi,he)``
   (the literal name ``he``), ``div(alphaRhoPhi,K)`` with
-  ``includeKineticEnergy true``, ``div(phi,alpha)`` and
+  ``includeKineticEnergy true``, ``div(alphaPhi,p)`` with the internal
+  energy ``e``, ``div(phi,alpha)`` and
   ``div(phir,alpha)`` with the MULES solver, ``div(phi.<fluid>,U.<fluid>)``
   with virtual mass, besides those of the turbulence models.
   ``ddt(alpha,rho,U)`` is used in the cell-centred modes only.
@@ -171,7 +172,7 @@ options:
     type: scalar
     required: false
     default: "1e6"
-    description: Limit of :math:`|\partial p/\partial t|` [Pa/s] in the pressure work.
+    description: Limit of :math:`|\partial p/\partial t|` [Pa/s] in the pressure work of the enthalpy form.
   - key: oscillationLimiterFraction
     dictionary: fvSolution
     location: PIMPLE

@@ -28,8 +28,16 @@
         fluid2_.thermo().alphaEff(fluid2_.turbulence().alphat())()
     );
 
+    //- Energy variable of each fluid: internal energy e or enthalpy h
+    const bool e1(he1.member() == "e");
+    const bool e2(he2.member() == "e");
+
     autoPtr<volScalarField> dpdtPtr;
-    if (fluid1_.thermo().dpdt() or fluid2_.thermo().dpdt())
+    if
+    (
+        (!e1 and fluid1_.thermo().dpdt())
+     or (!e2 and fluid2_.thermo().dpdt())
+    )
     {
         //- dp/dt of the pressure-work term, clipped to +-maxDpdt (PIMPLE,
         //  default 1e6 Pa/s)
@@ -103,10 +111,29 @@
         +   fvOptions_(alpha2, rho2, he2)
     );
 
-    if (fluid1_.thermo().dpdt())
+    //- Pressure work. Internal energy: the phase form of p*div(U), as
+    //  OpenFOAM's AnisothermalPhaseModel and onePhase; enthalpy:
+    //  -alpha*dp/dt, with dp/dt clipped to +-maxDpdt
+    if (e1)
+    {
+        E1Eqn +=
+            fvc::div(fluid1_.alphaPhi(), p_, "div(alphaPhi,p)")
+          + (fvc::ddt(alpha1) - contErr1/rho1)*p_;
+    }
+    else if (fluid1_.thermo().dpdt())
+    {
         E1Eqn -= alpha1*dpdtPtr();
-    if (fluid2_.thermo().dpdt())
+    }
+    if (e2)
+    {
+        E2Eqn +=
+            fvc::div(fluid2_.alphaPhi(), p_, "div(alphaPhi,p)")
+          + (fvc::ddt(alpha2) - contErr2/rho2)*p_;
+    }
+    else if (fluid2_.thermo().dpdt())
+    {
         E2Eqn -= alpha2*dpdtPtr();
+    }
 
     scalar c
     (

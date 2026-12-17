@@ -398,3 +398,12 @@ measured yet.
   value at the start of the run. The fluids count as compressible when
   :math:`\int (\alpha_1 \psi_1 + \alpha_2 \psi_2)\, dV / V` is at least
   10\ :sup:`-8` s\ :sup:`2`/m\ :sup:`2`. No tutorial has a closed domain.
+
+* Pressure work with the internal energy ``e``, twoPhase. Earlier versions
+  subtracted :math:`\alpha_k\,\partial p/\partial t`, the pressure work of
+  the enthalpy form, whatever the energy variable. With ``e`` the term is now
+  :math:`\nabla \cdot (\alpha_k \phi_k p) + (\partial \alpha_k/\partial t -
+  \dot{m}_{\mathrm{err},k}/\rho_k)\, p`, as in onePhase and OpenFOAM's
+  AnisothermalPhaseModel, and needs the scheme ``div(alphaPhi,p)``;
+  ``maxDpdt`` limits only the enthalpy form. Cases with ``h`` are unchanged;
+  no tutorial uses ``e``.

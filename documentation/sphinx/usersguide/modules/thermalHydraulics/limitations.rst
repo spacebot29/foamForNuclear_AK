@@ -108,8 +108,6 @@ Model limits of twoPhase
 * Closed domains with compressible fluids: the fluid mass that the
   pressure correction keeps is that of the start time of each run, also on
   a restart.
-* With the internal energy ``e`` the pressure work is that of the enthalpy
-  form, :math:`-\alpha_k\,\partial p/\partial t`.
 * The cell-centred modes have no time-step-consistent flux correction
   (ddtCorr). In ``cellCentered`` the field ``alphaRhoMagU.<fluid>`` is not
   updated after the velocity, so that a regime map that uses it lags. Use
