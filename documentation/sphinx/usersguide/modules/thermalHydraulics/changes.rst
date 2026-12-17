@@ -358,3 +358,17 @@ measured yet.
   reactingTwoPhaseEulerFoam. The change grows with the slip between the
   fluids. Tutorials: all those with a phase-change model, that is every
   two-phase tutorial but ``2D_voidMotionNoPhaseChange``.
+
+* Residual phase fraction in the modes ``cellCentered`` and
+  ``cellCenteredFaceReconstruction``, twoPhase. The momentum diagonal of
+  each fluid includes :math:`\max(\alpha_r - \alpha_k, 0)\,\rho_k/\Delta t`
+  (:math:`\alpha_r` = ``residualAlpha``), but ``HbyA`` lacked the matching
+  source with the old velocity, so that the velocity of a fluid with
+  :math:`\alpha_k < \alpha_r` was pulled towards zero; with
+  ``partialEliminationMode`` ``none`` or ``explicit`` its pressure-gradient
+  coefficient was also :math:`\alpha_k/A_k`, which vanishes with the fluid.
+  The source is now added in all three ``partialEliminationMode`` and, with
+  ``none`` and ``explicit``, the coefficient is :math:`\max(\alpha_k,
+  \alpha_r)/A_k`, as in OpenFOAM's reactingTwoPhaseEulerFoam. Only cells
+  where a fluid is below ``residualAlpha`` change. No tutorial uses these
+  modes.

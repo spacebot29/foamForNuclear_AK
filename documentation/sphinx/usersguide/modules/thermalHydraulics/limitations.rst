@@ -113,11 +113,8 @@ Model limits of twoPhase
 * With the internal energy ``e`` the pressure work is that of the enthalpy
   form, :math:`-\alpha_k\,\partial p/\partial t`.
 * The cell-centred modes have no time-step-consistent flux correction
-  (ddtCorr), and their ``HbyA`` lacks the source that matches the
-  residual-fraction term of the diagonal, so that the velocity of a fluid
-  with :math:`\alpha_k <` ``residualAlpha`` is pulled towards zero. In
-  ``cellCentered`` the field ``alphaRhoMagU.<fluid>`` is not updated after
-  the velocity, so that a regime map that uses it lags. Use
+  (ddtCorr). In ``cellCentered`` the field ``alphaRhoMagU.<fluid>`` is not
+  updated after the velocity, so that a regime map that uses it lags. Use
   ``faceCentered``.
 * MULES (``solvers/alpha/solver MULES``): the bounded part of the limited
   flux is computed from the mixture (superficial) flux, so that in porous
