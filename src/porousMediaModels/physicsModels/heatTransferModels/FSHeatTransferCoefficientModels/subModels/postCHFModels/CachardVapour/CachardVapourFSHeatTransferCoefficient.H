@@ -91,13 +91,6 @@ private:
     //- Gravity constant
     const scalar gravity_;
 
-    //- Values send to CachardLiquid
-    /*//- hInit = k_g/delta -> initial heat transfer coefficient without turbulence
-    mutable volScalarField hInit_;
-
-    //- Nusselt Number
-    mutable volScalarField Nuwl_;*/
-
 
 public:
 

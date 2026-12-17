@@ -94,7 +94,7 @@ Foam::interfacialAreaModels::NoKazimi::NoKazimi
     )
     {
         FatalErrorInFunction
-            << "NoKazimi model only work for gas-liquid systems! Set the "
+            << "NoKazimi model only works for gas-liquid systems! Set the "
             << "stateOfMatter keyword in the fluid properties dictionaries to"
             << "specify the stateOfMatter of each fluid"
             << exit(FatalError);

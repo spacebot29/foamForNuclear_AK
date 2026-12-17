@@ -125,22 +125,14 @@ Foam::FSHeatTransferCoefficientModels::multiRegimeBoilingVapourTRACE::value
 
     // Refs
     const scalar& Twi(Tw_[celli]);
-    const scalar& POSTCHFi(CHFBool_[celli]);    // 0 = PreCHF, 1 = Transition, 2 = PostCHF
+    const scalar& POSTCHFi(CHFBool_[celli]);    // 0 = PreCHF, 1 = PostCHF, 2 = Transition (set by multiRegimeBoilingTRACECHF)
     const scalar& wfTBi(wfTB_[celli]);          // Weight for transition
     const scalar& TLFi(TLF_[celli]);            // Leidenfrost Temperature -> Used for transition
 
     if (POSTCHFi>=1)    // In POSTCHF MODEL
     {
-        // If alpha < 0.6, inverted annular model used, else need to be coded = later.
-        /*if (alphai<0.6)
-        {
-            // Annular flow model
-        }
-        else
-        {
-            // Need to be coded - Invert slug + Dispersed flow
-            return 0.0
-        }*/
+        // Only the annular flow model is used, at any void fraction (no
+        // inverted slug or dispersed flow model)
 
         if (POSTCHFi==1) // Post CHF Region only for inverted annular
         {

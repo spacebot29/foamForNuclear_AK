@@ -173,13 +173,13 @@ void Foam::FSHeatTransferCoefficientModels::multiRegimeBoiling::setDmdtW
 ) const
 {
     // No sub-cooled boiling possible if a model for the temperature of
-    // onest of nucleate boiling (ONB) is not provided
-    if (TONBPtr_.valid())
+    // onset of nucleate boiling (ONB) is not provided
+    if (TONBPtr_.good())
     {
         // Fraction of the "real" (i.e. after superposition) pool boiling
         // heat flux that results in net vapour generation
         scalar f(1.0);
-        if (SCBFPtr_.valid())
+        if (SCBFPtr_.good())
         {
             f = SCBFPtr_->value(celli, qNBi);
         }
@@ -189,11 +189,9 @@ void Foam::FSHeatTransferCoefficientModels::multiRegimeBoiling::setDmdtW
 
         // If fluid1 is liquid and 2 is vapour then L > 0 and
         // this sub-cooled boiling term is also > 0. If fluid2
-        // is liquid and fluid1 is vapour then L < 0 and
-        // everything still  works out in terms of the dmdtW
-        // sign, as I recall that it is positive for phase
-        // changes from fluid1 to fluid2 and negative
-        // vice-versa
+        // is liquid and fluid1 is vapour then L < 0, so that dmdtW
+        // keeps its convention: positive for phase change from
+        // fluid1 to fluid2 and negative vice-versa
         (*dmdtWPtr_)[celli] =
             pair_.structureRef().iAact()[celli]*qSCDmdti/
             FFPairPtr_->L()[celli];
@@ -229,7 +227,7 @@ Foam::scalar Foam::FSHeatTransferCoefficientModels::multiRegimeBoiling::qNB
     // (i.e. superposing the heat fluxes, not the htcs)
     if (qMode_)
     {
-        if (SPtr_.valid())  // If a suppression factor model is the one that
+        if (SPtr_.good())  // If a suppression factor model is the one that
                             // is used to turn-off pool boiling as the flow
                             // becomes increasingly annular
             qNBi =
@@ -238,8 +236,8 @@ Foam::scalar Foam::FSHeatTransferCoefficientModels::multiRegimeBoiling::qNB
                     pow(qFCi, exp_) + pow(SPtr_->value(celli)*qPBi, exp_),
                     oneByExp_
                 );
-        else if (TONBPtr_.valid())  // If doing things the TRACE way, i.e.
-                                    // avoiding discontinuities at the onest
+        else if (TONBPtr_.good())  // If doing things the TRACE way, i.e.
+                                    // avoiding discontinuities at the onset
                                     // of boiling via a qBI term
         {
             // Calc pool boiling heat flux at the onset of boiling (ONB,
@@ -266,7 +264,7 @@ Foam::scalar Foam::FSHeatTransferCoefficientModels::multiRegimeBoiling::qNB
     else
     {
         scalar htcNBi(0.0);
-        if (SPtr_.valid())
+        if (SPtr_.good())
             htcNBi =
             (
                 pow
@@ -341,7 +339,7 @@ Foam::FSHeatTransferCoefficientModels::multiRegimeBoiling::value
     if (Twi < Tsati)    // Wall below saturation, either condensing or
                         // nothing special happens
     {
-        if (htcCndPtr_.valid()) // If a film condensation model has been
+        if (htcCndPtr_.good()) // If a film condensation model has been
                                 // specified
         {
             if (alphai <= 0.8) // Nothing special
@@ -370,7 +368,7 @@ Foam::FSHeatTransferCoefficientModels::multiRegimeBoiling::value
         // and set it equal to Tsati
         TONBi_ =
         (
-            (TONBPtr_.valid()) ?
+            (TONBPtr_.good()) ?
             TONBPtr_->value(celli, htc2pFCi_) :
             Tsati
         );

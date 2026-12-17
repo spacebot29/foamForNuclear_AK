@@ -241,7 +241,7 @@ void mixtureKEpsilon<BasicTurbulenceModel>::correctInletOutlet
 template<class BasicTurbulenceModel>
 void mixtureKEpsilon<BasicTurbulenceModel>::initMixtureFields()
 {
-    if (rhom_.valid()) return;
+    if (rhom_.good()) return;
 
     // Local references to gas-phase properties
     const mixtureKEpsilon<BasicTurbulenceModel>& turbd =
@@ -353,9 +353,9 @@ void mixtureKEpsilon<BasicTurbulenceModel>::setFluidNames() const
     {
         FatalErrorInFunction
             << "The mixtureKEpsilon turbulence model only works for "
-            << "liquid-gas systems. Set the  the stateOfMatter entry in "
+            << "liquid-gas systems. Set the stateOfMatter entry in "
             << "phaseProperties." << fluid1.name() << "Properties and/or "
-            << "phaseProperties." << fluid2.name() << "Properties) to "
+            << "phaseProperties." << fluid2.name() << "Properties to "
             << "distinguish between gas and liquid"
             << exit(FatalError);
     }

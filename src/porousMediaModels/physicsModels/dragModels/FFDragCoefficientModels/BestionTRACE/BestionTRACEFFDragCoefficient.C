@@ -94,7 +94,7 @@ Foam::FFDragCoefficientModels::BestionTRACE::BestionTRACE
             << "The BestionTRACE model only works for liquid-gas systems. Set "
             << "the stateOfMatter entry in "
             << "phaseProperties." << fluid1.name() << "Properties and/or "
-            << "phaseProperties." << fluid2.name() << "Properties) to "
+            << "phaseProperties." << fluid2.name() << "Properties to "
             << "distinguish between gas and liquid"
             << exit(FatalError);
     }
@@ -109,7 +109,6 @@ Foam::scalar Foam::FFDragCoefficientModels::BestionTRACE::value
 {
     scalar avap(vapour_.normalized()[celli]);
 	const scalar Cm (0.188);
-    //return avap*pow(1.0-avap,3)*(vapour_.rho()[celli])/(pair_.DhContinuous()[celli]*pow(Cm,2))*2/liquid_.rho()[celli];
     return 2*avap*pow(1.0-avap,3)*(vapour_.rho()[celli])/pow(Cm,2)/(pair_.DhContinuous()[celli])/pair_.rhoContinuous()[celli]*(pair_.DhDispersed()[celli]);
 }
 

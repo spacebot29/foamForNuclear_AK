@@ -40,7 +40,7 @@ Class
 
 Description
     Heat transfer coefficient for pool boiling scenarios calculated via the
-    correlation devised by Shah, primarly for liquid metals such as sodium or
+    correlation devised by Shah, primarily for liquid metals such as sodium or
     Na-K alloys
 
     IMPLEMENTATION NOTES
@@ -53,7 +53,7 @@ Description
     $$
 
     with C, n, m being constants, pR being the reduced pressure (i.e. the
-    ration of the fluid pressure to the fluid pressure at its critical point)
+    ratio of the fluid pressure to the fluid pressure at its critical point)
     and q being the heat flux between wall and fluid. Needless to say, this form
     is not particularly suitable for a numerical implementation in its current
     form as htcPB is required to compute q in the first place. In general:
@@ -65,7 +65,7 @@ Description
     with htc being the total heat transfer coefficient between wall and fluid,
     Twall being the wall temperature and Tf the fluid temperature. By assuming
     that htc ~ htcPB (i.e. that most of the heat flux is due to the pool
-    boiling mechanism), one can tha equate:
+    boiling mechanism), one can then equate:
 
     $$
     htcPB = C * (htcPB*(Twall-Tf))^n * pR^m
@@ -79,7 +79,7 @@ Description
 
     Which is how the correlation is implemented here.
     The assumption of htc ~ htcPB can be rather crude but it is widely employed
-    to yiled a feasable numerical implementation in other computer codes too.
+    to yield a feasible numerical implementation in other computer codes too.
     The TRACE code is an example, even though the pool boiling correlation used
     in TRACE is the Gorenflo correlation, not the Shah one. Nonetheless, it is
     still a correlation in which htcPB is a function of the wall heat flux
@@ -90,10 +90,13 @@ Description
     C = 6.9, m = 0.12 if pR > 1e-3
     n = 0.7 always
 
-    Clearly the discotinuity at pR = 1e-3 should be avoided for numerical
-    stabilitiy. For this reason, the values of C and m are linearly interpolated
-    in the range (pR0_, pR0_+deltaPR_). Currently, pR0_ = 5e-4 and deltaPR_ = 1e-3.
-    The choice of these values is arbitrary and should/could change in the future.
+    The discontinuity at pR = 1e-3 is avoided for numerical stability: the
+    values of C and m are linearly interpolated in the range
+    (pR0_, pR0_+deltaPR_). Currently, pR0_ = 5e-4 and deltaPR_ = 1e-3. The
+    choice of these values is arbitrary and should/could change in the future.
+    Note that C*pR^m changes by only 0.5 % at pR = 1e-3 (from 2.997 to 3.012),
+    while interpolating C and m separately gives 3.183 at pR = 1e-3, 5.7 %
+    above both branches.
 
 SourceFiles
     ShahFSHeatTransferCoefficient.C

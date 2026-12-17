@@ -94,7 +94,7 @@ Foam::FFDragCoefficientModels::Bestion::Bestion
             << "The Bestion model only works for liquid-gas systems. Set "
             << "the stateOfMatter entry in "
             << "phaseProperties." << fluid1.name() << "Properties and/or "
-            << "phaseProperties." << fluid2.name() << "Properties) to "
+            << "phaseProperties." << fluid2.name() << "Properties to "
             << "distinguish between gas and liquid"
             << exit(FatalError);
     }
@@ -110,23 +110,9 @@ Foam::scalar Foam::FFDragCoefficientModels::Bestion::value
     scalar avap(vapour_.normalized()[celli]);
 	const scalar Cm (0.188);
     scalar Co(1.2-0.2*sqrt(vapour_.rho()[celli]/liquid_.rho()[celli])); // Global Formula used in previous TRACE
-    //scalar Co(1.2);   // Ancient Formula
-    //scalar Co(1.0);   // New formula for the new TRACE
     scalar Ps(
         (Co==1.0) ? 1.0 : min(pow(((1.0-Co*avap)*vapour_.magU()[celli]/max(1.0-avap,SMALL)-Co*liquid_.magU()[celli])/max(pair_.magUr()[celli],SMALL),2),0.05)
         );
-    // TODO: Eliminate following commented lines?
-    // Test for verification //
-    //const volScalarField& a1(pair_.fluid1());
-    //const volScalarField& a2(pair_.fluid2());
-    //Info << " HERE mag UR -- " << pair_.magUr()[celli]<< endl;
-    //Info << " HERE mag UL -- " << liquid_.magU()[celli]<< endl;
-    //Info << " HERE mag UV -- " << vapour_.magU()[celli]<< endl;
-    //Info << " HERE avap -*-  " << avap << endl;
-    //Info << " HERE PS - " << Ps << endl;
-    //Info << " **** KD **** " << 2.0*avap*pow(1.0-avap,3)*(pair_.DhDispersed()[celli]/pair_.DhContinuous()[celli])*(vapour_.rho()[celli]/liquid_.rho()[celli])*Ps/pow(Cm,2) << endl;
-    //Info << " **** KD 2 **** " << (a1[celli]+a2[celli])*avap*pow(1.0-avap,3)/(pair_.DhContinuous()[celli])*(vapour_.rho()[celli])*pair_.magUr()[celli]*Ps/pow(Cm,2) << endl;
-
     return 2.0*avap*pow(1.0-avap,3)*(pair_.DhDispersed()[celli]/pair_.DhContinuous()[celli])*(vapour_.rho()[celli]/liquid_.rho()[celli])*Ps/pow(Cm,2);
 }
 

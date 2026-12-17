@@ -39,7 +39,9 @@ Class
     Foam::saturationModels::waterTRACE
 
 Description
-    Saturation model for water in the 0.01-350 *C range based on TRACE:
+    Saturation model for water based on TRACE, with separate correlations
+    below 90.56 kPa (p limited from below to 610.8 Pa), up to 13.97 MPa, up to
+    22.12 MPa and above 22.12 MPa:
     https://www.nrc.gov/docs/ML1200/ML120060218.pdf
 
 \mainauthor
@@ -76,12 +78,6 @@ private :
 
     const volScalarField& p_;
 
-    /*
-    // ----- Stefan Radman Version - Interpolation NIST  ----- //
-    const scalar A_;
-    const scalar B_;
-    const scalar C_;
-    */
     // Constants
     const scalar Rv_;
 

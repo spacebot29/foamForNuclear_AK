@@ -76,12 +76,6 @@ waterTRACE
     ),
     iT_(pcm.pair().iT()),
     p_(pcm.mesh().lookupObject<volScalarField>("p")),
-    /*
-    // GeN-Foam Model
-    A_(1e6*2.590718143628726e-10),
-    B_(273.159),
-    C_(4.247368421052632),
-    */
     // Constant of water
     Rv_(461.4975)  // J/kg/K
 
@@ -95,10 +89,6 @@ Foam::scalar Foam::saturationModels::waterTRACE::valuePSat
 ) const
 {
     const scalar& T(iT_[celli]);
-    /*
-    // ----- Stefan Radman Version - Interpolation NIST  ----- //
-    return A_*pow(T-B_, C_);
-    */
 
     // ----- TRACE Version - different formulas according to temperature ----- //
      if (T<370.4251)
@@ -150,11 +140,6 @@ Foam::scalar Foam::saturationModels::waterTRACE::valuePSatPrime
     const scalar& T(iT_[celli]);
     const scalar& ps(p_[celli]);
 
-    /*
-    // ----- Stefan Radman Version - Interpolation NIST  ----- //
-    return C_*A_*pow(T-B_, C_-1.0);
-    */
-
     if (T<370.4251)
     {
         scalar Ts = T;
@@ -204,13 +189,6 @@ Foam::scalar Foam::saturationModels::waterTRACE::valueTSat
 ) const
 {
     const scalar& pi(p_[celli]);
-    /*
-    // ----- Stefan Radman Version - Interpolation NIST  ----- //
-    scalar TsRAD(pow(pi/A_, 1.0/C_) + B_ );
-    //Info << "Tsat Interpolation NIST --" << TsRAD << endl;
-    */
-
-    // ------------------------------------------------------------//
 
     // ----- TRACE Version - different formulas according to pressure ----- //
 

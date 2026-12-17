@@ -300,7 +300,7 @@ Foam::FSHeatTransferCoefficientModels::multiRegimeBoilingTRACECHF::value
     if (Twi < Tsati)    // Wall below saturation, either condensing or
                         // nothing special happens
     {
-        if (htcCndPtr_.valid()) // If a film condensation model has been specified
+        if (htcCndPtr_.good()) // If a film condensation model has been specified
         {
             if (alphai <= 0.8) // Nothing special
                 return htc2pFCi;
@@ -328,11 +328,10 @@ Foam::FSHeatTransferCoefficientModels::multiRegimeBoilingTRACECHF::value
         // and set it equal to Tsati
         scalar TONBi
         (
-            (TONBPtr_.valid()) ?
+            (TONBPtr_.good()) ?
             TONBPtr_->value(celli, htc2pFCi) :
             Tsati
         );
-        //Info << "TONB --- " << TONBi << " ---" << endl;
         if (Twi < TONBi)    // Wall above saturation but below onset of
                             // nucleate boiling, nothing special
         {
@@ -341,9 +340,9 @@ Foam::FSHeatTransferCoefficientModels::multiRegimeBoilingTRACECHF::value
         else // Wall above onset of nucleate boiling
 // -------------------------- Pre CHF Situation -------------------------- //
         {
-            scalar qCHFi // Critical Heat Flux -> Only constant coded yet
+            scalar qCHFi // Critical heat flux (1e15 without a CHF model)
             (
-                (qCHFPtr_.valid())
+                (qCHFPtr_.good())
                 ? qCHFPtr_->value(celli)
                 : 1e15
             );
@@ -373,7 +372,7 @@ Foam::FSHeatTransferCoefficientModels::multiRegimeBoilingTRACECHF::value
 
             scalar dT(Twi-Tfi);
             dT = (dT >= 0.0) ? max(dT, 1e-3) : min(dT, -1e-3);
-            if (Twi<TCHF) // This part was already coded by Stefan
+            if (Twi<TCHF) // Nucleate boiling, below the CHF temperature
             {
                 scalar hPBi(htcPBPtr_->value(celli));
                 scalar qPBi(hPBi*(Twi-Tsati));
@@ -396,18 +395,15 @@ Foam::FSHeatTransferCoefficientModels::multiRegimeBoilingTRACECHF::value
                 // nucleate boiling heat transfer coefficient are computed
                 // in the same way, outside and after this scope
                 scalar f(1.0);
-                if (SCBFPtr_.valid())
+                if (SCBFPtr_.good())
                 {
                     f = SCBFPtr_->value(celli, qNBi);
                 }
                 scalar qSCDmdti(f*(qNBi-qFCi));
-                     // If fluid1 is liquid and 2 is vapour then L > 0 and
-                // this sub-cooled boiling term is also > 0. If fluid2
-                // is liquid and fluid1 is vapour then L < 0 and
-                // everything still  works out in terms of the dmdtW
-                // sign, as I recall that it is positive for phase
-                // changes from fluid1 to fluid2 and negative
-                // vice-versa
+                // dmdtW is positive for phase change from fluid1 to
+                // fluid2. It is divided by Li = |L| here, so the
+                // sub-cooled boiling term always goes from fluid1 to
+                // fluid2, i.e. fluid1 is assumed to be the liquid
                 (*dmdtWPtr_)[celli] = Areai*qSCDmdti/Li;
 
                 return qNBi/dT;
@@ -421,7 +417,7 @@ Foam::FSHeatTransferCoefficientModels::multiRegimeBoilingTRACECHF::value
                 // set to Tw -> no hysteresis zone.
                 scalar TLFi
                 (
-                    (TLFPtr_.valid()) ?
+                    (TLFPtr_.good()) ?
                     TLFPtr_->value(celli) :
                     Twi
                 );
@@ -440,7 +436,7 @@ Foam::FSHeatTransferCoefficientModels::multiRegimeBoilingTRACECHF::value
                     const_cast<scalar&>(Twi) = TLFi;
                     scalar hFBiMIN
                     (
-                        (htcAFPtr_.valid())
+                        (htcAFPtr_.good())
                             ? htcAFPtr_->value(celli)
                             : 0
                     );
@@ -451,7 +447,6 @@ Foam::FSHeatTransferCoefficientModels::multiRegimeBoilingTRACECHF::value
 
                     scalar dTCHF(TCHF-TLFi);
                     dTCHF = (dTCHF >= 0.0) ? max(dTCHF, 1e-6) : min(dTCHF, -1e-6);
-                    //scalar wfTB(sqrt(1-alphai)*sqr((Twi-TLFi)/dTCHF));
                     // Weight for the transition boiling - also needed for MultiRegimeVapour
                     scalar wfTB(sqr((Twi-TLFi)/dTCHF));
                     wfTB_[celli] = wfTB;
@@ -460,7 +455,10 @@ Foam::FSHeatTransferCoefficientModels::multiRegimeBoilingTRACECHF::value
                     dT = (dT >= 0.0) ? max(dT, 1e-6) : min(dT, -1e-6);
                     scalar hwlTB(qCHFi*wfTB/dT);
 
-                    // Same as Stefan did :
+                    // Wall mass transfer from the heat flux that produces
+                    // vapour, wfTB*qCHF + (1-wfTB)*hGamma*(Tw - Tf), with
+                    // hGamma that of the annular flow model (hGammaCachard)
+                    // at TLF, times the heated area, divided by |L|
                     (*dmdtWPtr_)[celli] =
                         (qCHFi*Areai*wfTB+Areai*(1-wfTB)*hGammaiMIN*(Twi-Tfi))/max(Li,1e-6);
                     return (hwlTB+(1-wfTB)*hFBiMIN);
@@ -470,7 +468,7 @@ Foam::FSHeatTransferCoefficientModels::multiRegimeBoilingTRACECHF::value
                 {
                     scalar hFBi
                     (
-                        (htcAFPtr_.valid())
+                        (htcAFPtr_.good())
                             ? htcAFPtr_->value(celli)
                             : 0
                     );

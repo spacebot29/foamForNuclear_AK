@@ -45,7 +45,7 @@ Description
 
     with alpha being the normalized phase fraction (by the void fraction) of
     the multiplierFluid and exp defaulting to 2 (which is the actual
-    Lottes-Flinn model). The exp can be user-provided (it is know from e.g.
+    Lottes-Flinn model). The exp can be user-provided (it is known from e.g.
     TRACE development that this exponent can be slightly smaller for bubbly
     flows, e.g. in the 1.7-1.8 range).
 

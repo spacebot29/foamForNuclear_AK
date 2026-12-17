@@ -205,7 +205,7 @@ Foam::FSHeatTransferCoefficientModels::multiRegimeBoilingTRACE::value
     if (Twi < Tsati)    // Wall below saturation, either condensing or
                         // nothing special happens
     {
-        if (htcCndPtr_.valid()) // If a film condensation model has been
+        if (htcCndPtr_.good()) // If a film condensation model has been
                                 // specified
         {
             if (alphai <= 0.8) // Nothing special
@@ -234,7 +234,7 @@ Foam::FSHeatTransferCoefficientModels::multiRegimeBoilingTRACE::value
         // and set it equal to Tsati
         scalar TONBi
         (
-            (TONBPtr_.valid())
+            (TONBPtr_.good())
             ? TONBPtr_->value(celli, htc2pFCi)
             : Tsati
         );
@@ -269,19 +269,16 @@ Foam::FSHeatTransferCoefficientModels::multiRegimeBoilingTRACE::value
                 // nucleate boiling heat transfer coefficient are computed
                 // in the same way, outside and after this scope
                 scalar f(1.0);
-                if (SCBFPtr_.valid())
+                if (SCBFPtr_.good())
                 {
                     f = SCBFPtr_->value(celli, qNBi);
                 }
                 scalar qSCDmdti(f*(qNBi-qFCi));
 
-                // If fluid1 is liquid and 2 is vapour then L > 0 and
-                // this sub-cooled boiling term is also > 0. If fluid2
-                // is liquid and fluid1 is vapour then L < 0 and
-                // everything still  works out in terms of the dmdtW
-                // sign, as I recall that it is positive for phase
-                // changes from fluid1 to fluid2 and negative
-                // vice-versa
+                // dmdtW is positive for phase change from fluid1 to
+                // fluid2. It is divided by |L| here, so the sub-cooled
+                // boiling term always goes from fluid1 to fluid2, i.e.
+                // fluid1 is assumed to be the liquid
                 (*dmdtWPtr_)[celli] =
                     pair_.structureRef().iAact()[celli]*qSCDmdti/
                     mag(FFPairPtr_->L()[celli]);

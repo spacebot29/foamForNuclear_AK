@@ -410,7 +410,7 @@ porousKEpsilon2PhaseCorrected<BasicTurbulenceModel>::porousKEpsilon2PhaseCorrect
             {
                 scalar defaultLaminarReStruct(500);
                 nutStabilization_ = true;
-                if (!DhStructPtr_.valid())
+                if (!DhStructPtr_.good())
                 {
                     DhStructPtr_.reset
                     (
@@ -428,7 +428,7 @@ porousKEpsilon2PhaseCorrected<BasicTurbulenceModel>::porousKEpsilon2PhaseCorrect
                         )
                     );
                 }
-                if (!laminarReStructPtr_.valid())
+                if (!laminarReStructPtr_.good())
                 {
                     laminarReStructPtr_.reset
                     (
@@ -592,7 +592,6 @@ void porousKEpsilon2PhaseCorrected<BasicTurbulenceModel>::correct()
             )
         )
     );
-    //equilibriumEpsilon_.correctBoundaryConditions();
     equilibriumEpsilon_ =
     (
         Cmu3by4_*pow(equilibriumK_, 1.5)
@@ -605,21 +604,6 @@ void porousKEpsilon2PhaseCorrected<BasicTurbulenceModel>::correct()
             )
         )
     );
-    //equilibriumK_.correctBoundaryConditions();
-
-    /*
-    Info<< "eqEpsilon (avg min max) = "
-        << equilibriumEpsilon_.weightedAverage(this->mesh_.V()).value()
-        << " " << min(equilibriumEpsilon_).value()
-        << " " << max(equilibriumEpsilon_).value()
-        << " " << equilibriumEpsilon_.dimensions() << endl;
-    Info<< "eqK (avg min max) = "
-        << equilibriumK_.weightedAverage(this->mesh_.V()).value()
-        << " " << min(equilibriumK_).value()
-        << " " << max(equilibriumK_).value()
-        << " " << equilibriumK_.dimensions() << endl;
-    */
-
     //  magU/convergenceLength gives the inverse of the convergence time scale,
     //  i.e. what was previously know/provided as convergenceRate
     tmp<volScalarField> alphaRhoConv

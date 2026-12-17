@@ -427,7 +427,7 @@ Foam::FFPair::FFPair
 
 void Foam::FFPair::addVirtualMassForce(fvVectorMatrix& UEqn) const
 {
-    if (virtualMassPtr_.valid())
+    if (virtualMassPtr_.good())
     {
         UEqn += virtualMassPtr_->force(UEqn.psi().name());
     }
@@ -455,7 +455,7 @@ void Foam::FFPair::correct
     const scalarField& continuity1(fluid2_.dispersion());
     const scalarField& continuity2(fluid1_.dispersion());
 
-    //  Update dipsersed/continuous phase fractions
+    //  Update dispersed/continuous phase fractions
     alphaDispersed_.primitiveFieldRef() =
         fluid1_.primitiveField()*fluid1_.dispersion()
     +   fluid2_.primitiveField()*fluid2_.dispersion();
@@ -586,7 +586,7 @@ void Foam::FFPair::correct
     if (correctFluidDynamics)
     {
         //  Correct drag coefficient
-        if (KdPtr_.valid())
+        if (KdPtr_.good())
         {
             myOps::storePrevIterIfRelax(Kd_);
             KdPtr_->correctField(Kd_);
@@ -631,7 +631,7 @@ void Foam::FFPair::correct
         Kd_.relax();
 
         //  Correct virtual mass forces
-        if (virtualMassPtr_.valid())
+        if (virtualMassPtr_.good())
         {
             virtualMassPtr_->correct();
         }
@@ -642,13 +642,13 @@ void Foam::FFPair::correct
         //  Correct heat transfer coefficient
         volScalarField& htc1(*htcs_[fluid1_.name()]);
         volScalarField& htc2(*htcs_[fluid2_.name()]);
-        if (htc1Ptr_.valid())
+        if (htc1Ptr_.good())
         {
             myOps::storePrevIterIfRelax(htc1);
             htc1Ptr_->correctField(htc1);
             htc1.relax();
         }
-        if (htc2Ptr_.valid())
+        if (htc2Ptr_.good())
         {
             myOps::storePrevIterIfRelax(htc2);
             htc2Ptr_->correctField(htc2);
@@ -658,7 +658,7 @@ void Foam::FFPair::correct
         //  Correct interfacial temperature and/or mass transfer
         fluid1_.correctThermoResidualMarkers();
         fluid2_.correctThermoResidualMarkers();
-        if (phaseChangePtr_.valid())
+        if (phaseChangePtr_.good())
         {
             //  Limits interfacial area, updates interfacial temperature,
             //  latent heat and mass transfer
@@ -713,7 +713,7 @@ void Foam::FFPair::correct
             -   fvm::Sp(htc2*iA_/Cp2, he2)
             )();
 
-        if (phaseChangePtr_.valid())
+        if (phaseChangePtr_.good())
         {
             *heSources_[he1.name()] += phaseChangePtr_->heSource(he1.name());
             *heSources_[he2.name()] += phaseChangePtr_->heSource(he2.name());

@@ -39,7 +39,9 @@ Class
     Foam::twoPhaseDragMultiplierModels::LockhartMartinelli
 
 Description
-    Class to handle fluid-structure friction coefficient (drag) multipliers.
+    Lockhart-Martinelli two-phase friction multiplier in the Chisholm form,
+    phi2 = 1 + C/X + 1/X^2, with X the Martinelli parameter of the multiplier
+    fluid and C a dictionary entry (default 20), limited to maxPhi2.
 
 \mainauthor
     Stefan Radman (sradman@protonmail.com / stefan.radman@epfl.ch)

@@ -39,7 +39,7 @@ Class
     Foam::FFDragCoefficientModels::SchillerNaumann
 
 Description
-    Schiller-Neumann model for interfacial friction.
+    Schiller-Naumann model for interfacial friction.
 
 SourceFiles
     SchillerNaumannFFDragCoefficient.C
@@ -72,12 +72,11 @@ class SchillerNaumann
 {
 public:
 
-    // TODO: Is it Naumann or Neumann?
     TypeName("SchillerNaumann");
 
     //- Constructors
 
-        //- Construct for a fluid-structure pair
+        //- Construct for a fluid-fluid pair
         SchillerNaumann
         (
             const FFPair& pair,

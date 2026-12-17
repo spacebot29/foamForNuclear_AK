@@ -143,9 +143,9 @@ void LaheyKEpsilon<BasicTurbulenceModel>::setFluidNames() const
     {
         FatalErrorInFunction
             << "The LaheyKEpsilon turbulence model only works for "
-            << "liquid-gas systems. Set the  the stateOfMatter entry in "
+            << "liquid-gas systems. Set the stateOfMatter entry in "
             << "phaseProperties." << fluid1.name() << "Properties and/or "
-            << "phaseProperties." << fluid2.name() << "Properties) to "
+            << "phaseProperties." << fluid2.name() << "Properties to "
             << "distinguish between gas and liquid"
             << exit(FatalError);
     }

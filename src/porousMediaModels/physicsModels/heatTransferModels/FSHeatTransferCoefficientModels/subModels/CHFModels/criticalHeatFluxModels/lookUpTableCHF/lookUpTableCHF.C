@@ -84,9 +84,9 @@ Foam::criticalHeatFluxModels::lookUpTableCHF::lookUpTableCHF
     FFPairPtr_(nullptr),
     Dh_(pair.structureRef().Dh()),
     PitchToDiameter_(dict.get<scalar>("PitchToDiameter")),
-    pressureValues_(dict.lookup("pressureValues")),
-    massFlowRateValues_(dict.lookup("massFlowRateValues")),
-    qualityValues_(dict.lookup("qualityValues")),
+    pressureValues_(dict.get<scalarField>("pressureValues")),
+    massFlowRateValues_(dict.get<scalarField>("massFlowRateValues")),
+    qualityValues_(dict.get<scalarField>("qualityValues")),
     data_(PtrList<FieldField<Field, scalar>>(dict.lookup("data"), PtrListScalarFieldFieldINewGF())),
     pMethod(InterpolateTableBaseGF::interpolationMethodNames_[
         dict.getOrDefault<word>("pressureInterpolationMethod", "linear")
@@ -144,7 +144,6 @@ Foam::scalar Foam::criticalHeatFluxModels::lookUpTableCHF::value
     scalar hVi(fluid2.thermo().he()[celli]);
     // Calculate the mixture enthalpy in this cell.
     // Since the enthalpy of vapour phase is always similar to saturated properties, we assume the enthalpy of vapour phase equal to saturated property.
-//    scalar hMixi(xi*hLi+(1.0-xi)*hVi);
     scalar hMixi(xi*hLi+(1.0-xi)*hVsati);
     // Calculate the equilibrium quality in this cell
     scalar EquilibriumQualityi((hMixi-hLsati)/Li);

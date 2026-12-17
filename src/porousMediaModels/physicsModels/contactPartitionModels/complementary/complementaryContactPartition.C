@@ -73,7 +73,6 @@ Foam::contactPartitionModels::complementary::complementary
         dict,
         objReg
     ),
-    //complementaryPair_(nullptr),
     complementaryModel_(nullptr)
 {}
 
@@ -105,18 +104,6 @@ void Foam::contactPartitionModels::complementary::correctField
     volScalarField& f
 )
 {
-    /*
-    if (complementaryPair_ == nullptr)
-    {
-        HashTable<const FSPair*> pairs(mesh_.lookupClass<FSPair>());
-        complementaryPair_ =
-        &(
-            (pair_.name() == pairs[pairs.toc()[0]]->name()) ?
-            pairs[pairs.toc()[1]] : pairs[pairs.toc()[0]]
-        );
-    }
-    f = 1.0-complementaryPair_->f();
-    */
     if (complementaryModel_ == nullptr)
     {
         HashTable<const contactPartitionModel*> models

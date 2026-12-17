@@ -40,18 +40,20 @@ Class
 
 Description
     Phase change models that compute mass transfer based on interfacial
-    heat fluxes. There are three possible modes that can be selected:
+    heat fluxes. If q1i and q2i are the respective heat fluxes from the
+    bulk of phase 1/2 to the interface and L is the latent heat, the
+    interfacial mass transfer due to each side is q1i/L and q2i/L. There are
+    four possible modes that can be selected:
 
     -   conductionLimited: dmdt_ is computed so to conserve total energy
         transfer across interface if the interfacial heat fluxes do not
-        balance out. It q1i and q2i are the respective heat fluxes form the
-        bulk of phase 1/2 to the interface, then dmdt_ = (q1i+q2i)/L with L
-        being the latent heat. This is the approach found in TRACE
-        (check theory manual, https://www.nrc.gov/docs/ML0710/ML071000097.pdf)
-        but it is not suited if there is a massive difference in the volumetric
-        heat capacity (J/K/m3) of the phases (such as in the case of sodium, due
-        to the density difference of a factor ~ 2000). It can be very unstable
-        and not converge at all in such scenarios;
+        balance out, i.e. dmdt_ = (q1i+q2i)/L. This is the approach found in
+        TRACE (check theory manual,
+        https://www.nrc.gov/docs/ML0710/ML071000097.pdf) but it is not suited
+        if there is a massive difference in the volumetric heat capacity
+        (J/K/m3) of the phases (such as in the case of sodium, due to the
+        density difference of a factor ~ 2000). It can be very unstable and
+        not converge at all in such scenarios;
 
     -   twoPhaseDriven: evaporation is driven uniquely by liquid superheat and
         condensation is driven uniquely by vapor undercooling. There is no need
@@ -61,26 +63,38 @@ Description
         otherwise);
 
     -   onePhaseDriven: both evaporation and condensation are driven uniquely
-        by one phase's superheat or cooling. Implemented as a counterpart to
-        twoPhaseDriven.
+        by the superheat or undercooling of the phase given by drivingPhase.
+        Implemented as a counterpart to twoPhaseDriven;
 
-    The latent heat is computed as a difference of the enthalpies of formation
-    (specified in the thermoPhysicalProperties of each phase under the Hf
-    keyword). Thus, the vapour phase is the phase with the highest enthalpy of
-    formation. The latent heat can be adjusted as described in the TRACE theory
-    manual to avoid thermal-run-aways in particular scenarios. This feature can
-    be enabled via the correctLatentHeat flag in the phaseChangeModel subDict,
-    but it is not recommended if dealing with phases with a low volumetric
-    heat capacity, as described before (e.g. Sodium).
+    -   mixedDriven: the driving phase contributes as in onePhaseDriven, the
+        other phase as in twoPhaseDriven. drivingPhase is read only for
+        onePhaseDriven, so with mixedDriven the driving phase is always
+        fluid2.
+
+    The latent heat is computed by the model selected in the latentHeatModel
+    sub-dictionary (FinkLeibowitz, water, or fromThermophysicalProperties,
+    i.e. the difference of the enthalpies of formation Hf given in the
+    thermophysicalProperties of each phase). The latent heat can be adjusted
+    as described in the TRACE theory manual to avoid thermal run-aways in
+    particular scenarios. This feature is enabled by the adjust flag of the
+    latentHeatModel sub-dictionary, but it is not recommended if dealing with
+    phases with a low volumetric heat capacity, as described before (e.g.
+    sodium).
 
     Dict example
     \verbatim
     phaseChangeModel
     {
         type            heatDriven;
-        mode            onePhaseDriven; //- conductionLimited;//twoPhaseDriven;
+        mode            onePhaseDriven; //- conductionLimited, twoPhaseDriven,
+                                        //  mixedDriven
         drivingPhase    "phaseName";    //- (required only for onePhaseDriven)
-        correctLatentHeat   false;      //- defaults to false
+
+        latentHeatModel
+        {
+            type        FinkLeibowitz;
+            adjust      false;          //- defaults to false
+        }
 
         saturationModel                 //- Unrelated to the heatDriven model
         {

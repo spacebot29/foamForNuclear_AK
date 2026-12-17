@@ -81,7 +81,7 @@ Note
     Cd is computed by taking into consideration the dispersed Dh and continuous
     rho, while the source terms in this model are hard-coded to use the
     gas Dh and liquid rho in the different terms. Why? Read the paper from
-    Lahey, this model was devised only for these dipsersed gas / continuous
+    Lahey, this model was devised only for these dispersed gas / continuous
     liquid scenarios
 
 \*---------------------------------------------------------------------------*/
