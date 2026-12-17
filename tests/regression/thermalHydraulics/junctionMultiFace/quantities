@@ -1,0 +1,3 @@
+field . latest fluid U p_rgh
+series massFlow1 sum\(pipe1_outletAMI\) of alphaRhoPhi = (\S+)
+series massFlow2 sum\(pipe2_inletAMI\) of alphaRhoPhi = (\S+)

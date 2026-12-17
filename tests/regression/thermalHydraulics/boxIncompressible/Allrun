@@ -1,0 +1,9 @@
+#!/bin/bash
+# Purpose: Closed column (the primary channel of 1D_HX, walls only) heated at
+# rest, incompressible fluid: p in pRefCell (the bottom cell, maximum of p) equal
+# to pRefValue 101325.5.
+# Regression case boxIncompressible: tutorial featureCases/1D_HX/onePhase, edited by setup, run with "./Allrun_th";
+# quantities of the logs and fields (quantities) compared with reference (../../common/runCase)
+tutorial=featureCases/1D_HX/onePhase
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

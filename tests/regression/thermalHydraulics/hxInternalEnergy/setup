@@ -1,0 +1,12 @@
+#!/bin/bash
+# Edits of the regression case hxInternalEnergy, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+# The pressure work of e, div(alphaPhi,p) and (ddt(alpha) - contErr/rho) p,
+# needs a scheme for div(alphaPhi,p)
+_hxShort 1 0.5
+_thCompressible e
+_thSet system/fluidRegion/fvSchemes 'divSchemes/div(alphaPhi,p)' 'Gauss linear'

@@ -1,0 +1,27 @@
+#!/bin/bash
+# Edits of the regression case junctionMultiFace, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+# The two pipes of junctionPipes (_pipeJunctionCase) with 3 x 3 cells across
+# each section: junction patches of 9 faces matching one to one. The sums of
+# alphaRhoPhi over the two junction patches are written to the log. Runs:
+# serial (run/), 2 processors with simple (2 1 1), cut at the junction
+# (run/par2x), and 4 processors with simple (1 2 2), cut across the section
+# (run/par4yz); the parallel runs are reconstructed and compared with the
+# serial one.
+_pipeJunctionCase 3 3
+_pipePatchSums pipe1_outletAMI pipe2_inletAMI
+for d in par2x par4yz
+do
+    mkdir $d
+    cp -r 0 constant system $d/
+done
+_pipeDecompose par2x 2 'method simple; coeffs { n (2 1 1); }'
+_pipeDecompose par4yz 4 'method simple; coeffs { n (1 2 2); }'
+_pipeRunVariants .:1 par2x:2 par4yz:4
+# The parallel runs, reconstructed, against the serial one (fields U, p_rgh
+# and T at the end, relative difference 1e-6 at most)
+_pipeCompare 1e-6 . par2x par4yz

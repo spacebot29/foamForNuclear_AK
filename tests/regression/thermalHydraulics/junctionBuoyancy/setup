@@ -1,0 +1,92 @@
+#!/bin/bash
+# Edits of the regression case junctionBuoyancy, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+# The two pipes of junctionPipes (_pipeJunctionCase), then: pipe2 from
+# z = 0.2 to 1.2 m, vertical, joined to the end of pipe1 by a rotation of 90
+# degrees about (0 1 0) through (1 0 0.2); outlet at the top of pipe2 at
+# p_rgh 0; gravity (0 0 -9.81); density 1148 - 0.5 T kg/m3 (icoPolynomial);
+# no heating; inlet velocity 0; no source, loss or Bernoulli term in the
+# jump (the initial velocity of the tutorial is 0); pipe1 at 300 K and pipe2
+# at 350 K (setFields). 5 s in steps of
+# 0.05 s. Sums of alphaRhoPhi on the junction patches written to the log.
+_pipeJunctionCase
+cat > system/fluid/blockMeshDict <<'EOB'
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+
+scale   1;
+
+vertices
+(
+    (0 -0.05 -0.05) (1 -0.05 -0.05) (1 0.05 -0.05) (0 0.05 -0.05)
+    (0 -0.05  0.05) (1 -0.05  0.05) (1 0.05  0.05) (0 0.05  0.05)
+
+    (1.15 -0.05 0.2) (1.25 -0.05 0.2) (1.25 0.05 0.2) (1.15 0.05 0.2)
+    (1.15 -0.05 1.2) (1.25 -0.05 1.2) (1.25 0.05 1.2) (1.15 0.05 1.2)
+);
+
+blocks
+(
+    hex (0 1 2 3 4 5 6 7) pipe1 (10 1 1) simpleGrading (1 1 1)
+    hex (8 9 10 11 12 13 14 15) pipe2 (1 1 10) simpleGrading (1 1 1)
+);
+
+boundary
+(
+    inlet { type patch; faces ((0 4 7 3)); }
+    outlet { type patch; faces ((12 13 14 15)); }
+    pipe1_outletAMI
+    {
+        type            discontinuousCyclicAMI;
+        neighbourPatch  pipe2_inletAMI;
+        transform       rotational;
+        rotationAxis    (0 1 0);
+        rotationCentre  (1 0 0.2);
+        faces           ((1 2 6 5));
+    }
+    pipe2_inletAMI
+    {
+        type            discontinuousCyclicAMI;
+        neighbourPatch  pipe1_outletAMI;
+        transform       rotational;
+        rotationAxis    (0 -1 0);
+        rotationCentre  (1 0 0.2);
+        faces           ((8 11 10 9));
+    }
+);
+
+defaultPatch
+{
+    name pipeWall;
+    type wall;
+}
+EOB
+_thEdit constant/fluid/g 't = t.replace("(0 -9.81 0)", "(0 0 -9.81)", 1)'
+_thEdit constant/fluid/thermophysicalProperties 't = t.replace("rhoCoeffs<8>    (998 -0 0 0 0 0 0 0);", "rhoCoeffs<8>    (1148 -0.5 0 0 0 0 0 0);", 1)'
+_thEdit constant/fluid/phaseProperties 't = re.sub(r"\n\s*powerModel\s*\{[^{}]*\}", "", t, 1)'
+_pipeBC U '    inlet { type fixedValue; value uniform (0 0 0); }
+    outlet { type zeroGradient; }
+    pipeWall { type slip; }
+    ".*AMI" { type conditionalCyclicAMI; patchType discontinuousCyclicAMI; }'
+_pipeBC p_rgh '    inlet { type zeroGradient; }
+    outlet { type fixedValue; value uniform 0; }
+    pipeWall { type zeroGradient; }
+    ".*AMI" { type pressureJumpAMI; patchType discontinuousCyclicAMI; bernoulli off; }'
+cat > system/fluid/setFieldsDict <<'EOS'
+FoamFile { version 2.0; format ascii; class dictionary; object setFieldsDict; }
+defaultFieldValues ( volScalarFieldValue T 300 );
+regions ( zoneToCell { zone pipe2; fieldValues ( volScalarFieldValue T 350 ); } );
+EOS
+echo 'setFields -region fluid' > prepare.sh
+_thSet system/controlDict endTime 5
+_pipePatchSums pipe1_outletAMI pipe2_inletAMI
+_pipeRunVariants .:1

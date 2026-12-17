@@ -1,0 +1,31 @@
+# Quick regression set of the single-phase thermal-hydraulics, run before
+# every merge: ./Allrun --list thermalHydraulics/quickCases (about 2 min;
+# negative inputs, 1D_HX variants, the channel of the verification case
+# correlations, pipe junctions, the thermal baffle)
+thermalHydraulics/negativeInputs
+thermalHydraulics/hxBase
+thermalHydraulics/channelFaceCentered
+thermalHydraulics/channelCellCenteredFR
+thermalHydraulics/hxPowerOffRestart
+thermalHydraulics/boxIncompressible
+thermalHydraulics/boxCompressible
+thermalHydraulics/hxInletBCs
+thermalHydraulics/hxMappedParabolic
+thermalHydraulics/hxInternalEnergy
+thermalHydraulics/directionalByRegime
+thermalHydraulics/channelCellCentered
+thermalHydraulics/regimeMapEdges
+thermalHydraulics/junctionPipes
+thermalHydraulics/junctionPump
+thermalHydraulics/junctionNetwork
+thermalHydraulics/junctionMultiFace
+thermalHydraulics/junctionReverse
+thermalHydraulics/junctionTee
+thermalHydraulics/junctionNetworkParallel
+thermalHydraulics/junctionRestartParallel
+thermalHydraulics/junctionBuoyancy
+thermalHydraulics/junctionNonMatching
+thermalHydraulics/junctionTeeFaces
+thermalHydraulics/junctionPumpFaces
+thermalHydraulics/junctionNetworkCutT
+thermalHydraulics/baffleNusselt

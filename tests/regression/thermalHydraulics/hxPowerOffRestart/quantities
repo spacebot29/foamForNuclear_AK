@@ -1,0 +1,6 @@
+field . 2 fluidRegion T T.fixedPower powerDensity.fixedPower
+field . latest fluidRegion T T.fixedPower powerDensity.fixedPower
+series powerOff Power off at t = (\S+) s
+series criterionMetSince \(criterion on T met since t = (\S+) s\)
+series heaterPower Total power in fixedPower model for region heater = (\S+) W
+series Tmax ^T \(avg min max\) = \S+ \S+ (\S+) K

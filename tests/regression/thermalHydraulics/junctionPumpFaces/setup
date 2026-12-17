@@ -1,0 +1,13 @@
+#!/bin/bash
+# Edits of the regression case junctionPumpFaces, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+# The two pipes of junctionPipes with 3 x 3 cells across each section and a
+# pump curve on pipe1_outletAMI: a pump on a patch of more than one face,
+# which must stop with the message of pressureJumpAMI (expect).
+_pipeJunctionCase 3 3
+_thEdit 0/fluid/p_rgh 't = t.replace("lossCoeff       1.5;", "lossCoeff       1.5;\n        pumpCoeffs      (10 0 -1);", 1)'
+_pipeRunVariants .:1

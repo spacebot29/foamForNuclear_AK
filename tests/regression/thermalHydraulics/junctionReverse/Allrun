@@ -1,0 +1,9 @@
+#!/bin/bash
+# Purpose: the two pipes of junctionPipes with the inlet velocity reversed from +1 to
+# -1 m/s between 3 and 5 s: mass flows on the two sides of the junction, and
+# the jump of pressureJumpAMI with the loss of the upstream side, now pipe2.
+# Regression case junctionReverse: tutorial featureCases/1D_pipingNetwork, edited by setup, run with "./Allrun_th";
+# quantities of the logs and fields (quantities) compared with reference (../../common/runCase)
+tutorial=featureCases/1D_pipingNetwork
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

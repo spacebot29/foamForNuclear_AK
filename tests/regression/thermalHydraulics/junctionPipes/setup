@@ -1,0 +1,44 @@
+#!/bin/bash
+# Edits of the regression case junctionPipes, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+# Water (rho 998) enters pipe1 at 1 m/s and 300 K; pipe1: fluid fraction
+# 0.8, Dh 0.1 m, heated (fixedPower); pipe2: fluid fraction 0.4, Dh 0.01 m;
+# outlet at p_rgh 0; gravity across the pipes. 10 s in steps of 0.05 s.
+# Jump of p_rgh on the owner patch pipe1_outletAMI, neighbour minus owner:
+#     S f(t) - K rho_o |U_o|^2/2 + (rho_o |U_o|^2 - rho_n |U_n|^2)/2
+# with S = 500 Pa, f(t) from 0 at 0 s to 1 at 2 s, K = 1.5, relaxation 0.5
+# and the face velocities U_o, U_n of the two patches. The values on the two
+# patches are written to the log (functions pipe1_outletAMI, pipe2_inletAMI).
+# alpha, created by the solver, is not coupled across the interface (patch
+# value equal to the cell value on each side); T, read from 0/, is.
+_pipeJunctionCase
+_pipePatchValues pipe1_outletAMI pipe2_inletAMI
+# Variants in subfolders: dragOnly (pipe2 with the fluid fraction 0.8 of
+# pipe1, Dh 0.01 m) and porosityOnly (pipe2 with the Dh 0.1 m of pipe1,
+# fluid fraction 0.4): the junction with only the drag or only the fluid
+# fraction changing across it
+for d in dragOnly porosityOnly
+do
+    mkdir $d
+    cp -r 0 constant system $d/
+done
+_thEdit dragOnly/constant/fluid/phaseProperties 't = t.replace("volumeFraction  0.6;", "volumeFraction  0.2;", 1)'
+_thEdit porosityOnly/constant/fluid/phaseProperties 't = t.replace("Dh              0.01;", "Dh              0.1;", 1)'
+cat > Allrun_th <<'SHEOF'
+#!/bin/bash
+cd ${0%/*} || exit 1
+for d in . dragOnly porosityOnly
+do
+    (
+        cd $d || exit 1
+        blockMesh -region fluid > log.blockMesh 2>&1 || exit 1
+        { GeN-Foam 2>&1; echo $? > log.exitGeN-Foam; } > log.GeN-Foam
+        [ "$(cat log.exitGeN-Foam)" = 0 ]
+    ) || exit 1
+done
+SHEOF
+chmod +x Allrun_th

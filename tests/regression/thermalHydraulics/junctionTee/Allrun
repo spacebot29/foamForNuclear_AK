@@ -1,0 +1,11 @@
+#!/bin/bash
+# Purpose: a T-junction: pipe A feeds pipe B, whose inlet face coincides with the end
+# of A, and pipe C, offset by 0.25 m (duplicated outlet faces of A,
+# connectedPatches, correctFluxAndAreas): the split of the flow and the mass
+# flows on both sides of each junction, in serial and on 2 processors with A
+# on one and B and C on the other.
+# Regression case junctionTee: tutorial featureCases/1D_pipingNetwork, edited by setup, run with "./Allrun_th";
+# quantities of the logs and fields (quantities) compared with reference (../../common/runCase)
+tutorial=featureCases/1D_pipingNetwork
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

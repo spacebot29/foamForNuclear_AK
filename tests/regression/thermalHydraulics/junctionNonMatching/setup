@@ -1,0 +1,12 @@
+#!/bin/bash
+# Edits of the regression case junctionNonMatching, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+# The two pipes of junctionPipes with 3 x 3 cells across pipe1 and 2 x 2
+# across pipe2: the junction faces do not match one to one, and the run must
+# stop with the message of junctionFluxes_1p.H (expect).
+_pipeJunctionCase 3 2
+_pipeRunVariants .:1

@@ -1,0 +1,8 @@
+#!/bin/bash
+# Purpose: Momentum mode faceCentered on the channel of the verification case
+# correlations (structure volume fraction from 0 to 0.6 cell by cell), ReynoldsPower drag.
+# Regression case channelFaceCentered: tutorial verificationAndValidation/verification/thermalHydraulics/correlations, edited by setup, run with "./Allrun_th";
+# quantities of the logs and fields (quantities) compared with reference (../../common/runCase)
+tutorial=verificationAndValidation/verification/thermalHydraulics/correlations
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

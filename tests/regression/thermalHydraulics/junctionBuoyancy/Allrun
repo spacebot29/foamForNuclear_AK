@@ -1,0 +1,11 @@
+#!/bin/bash
+# Purpose: hydrostatic equilibrium across a junction: the two pipes of junctionPipes,
+# pipe2 turned vertical (rotational transform), gravity along -z, pipe1 at
+# 300 K and pipe2 at 350 K, density 1148 - 0.5 T kg/m3, no flow, no heating,
+# no jump: the velocity must stay near zero; the buoyancy flux and the
+# variable density enter the shared junction flux.
+# Regression case junctionBuoyancy: tutorial featureCases/1D_pipingNetwork, edited by setup, run with "./Allrun_th";
+# quantities of the logs and fields (quantities) compared with reference (../../common/runCase)
+tutorial=featureCases/1D_pipingNetwork
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

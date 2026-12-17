@@ -1,0 +1,104 @@
+#!/bin/bash
+# Edits of the regression case regimeMapEdges, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+# Map "edges" on the structure hydraulic diameter Dh, exact in each zone
+# (r0 2.26e-5, r1 6.74e-4, r2 2.24e-3, r3 8.24e-3, r4 0.0134, r5 0.0179,
+# r6 0.0303, r7 0.0792, r8 0.382, r9 1.19 m). Regimes given out of order and
+# one with its bounds reversed (both sorted by the map): low (0 0.0134),
+# mid (0.0303 0.0792), high (1.19 0.0792); gap [0.0134, 0.0303) between low
+# and mid, none between mid and high. Darcy friction factors 0.02 (low),
+# 0.04 (mid), 0.08 (high): ReynoldsPower with exp 0. Expected factors, with
+# f = 2 Dh Kd.xx/((1 - alpha_s) rho |U|) from the zone values printed by the
+# functions zone_r3 to zone_r7:
+#   r3 0.02; r4 (lower edge of the gap) 0.02; r6 (upper edge of the gap,
+#   lower bound of mid) 0.04; r7 (bound shared by mid and high) 0.08;
+#   r5 inside the gap, x = (0.0179 - 0.0134)/(0.0303 - 0.0134) = 0.266272:
+#   linear 0.02 (1 - x) + 0.04 x = 0.0253254, quadratic (x below 1/2,
+#   weight of low 1 - 2 x^2 = 0.858201) 0.0228360
+_corrChannel ReynoldsPower
+cat > constant/fluidRegion/models <<'EOT'
+dragModels
+{
+    "r0:r1:r2:r3:r4:r5:r6:r7:r8:r9"
+    {
+        type        byRegime;
+        regimeMap   edges;
+        low  { type ReynoldsPower; coeff 0.02; exp 0; }
+        mid  { type ReynoldsPower; coeff 0.04; exp 0; }
+        high { type ReynoldsPower; coeff 0.08; exp 0; }
+    }
+}
+
+heatTransferModels
+{
+    "r0:r1:r2:r3:r4:r5:r6:r7:r8:r9"
+    {
+        type    NusseltReynoldsPrandtlPower;
+        const   4.3636363636363636;
+        coeff   0;
+        expRe   0;
+        expPr   0;
+    }
+}
+EOT
+_thEdit constant/fluidRegion/phaseProperties 't = re.sub(r"regimeMapModels\s*\{\s*\}", """regimeMapModels
+{
+    edges
+    {
+        type                oneParameter;
+        parameter           Dh;
+        interpolationMode   linear;
+        regimeBounds
+        {
+            high    (1.19 0.0792);
+            low     (0 0.0134);
+            mid     (0.0303 0.0792);
+        }
+    }
+}""", t, count=1)'
+# Zone values of Kd and U written to the log at each time step
+{
+    echo 'functions'
+    echo '{'
+    for z in r3 r4 r5 r6 r7
+    do
+        cat <<EOT
+    zone_$z
+    {
+        type            volFieldValue;
+        libs            (fieldFunctionObjects);
+        region          fluidRegion;
+        regionType      cellZone;
+        name            $z;
+        operation       average;
+        fields          (Kd U);
+        writeFields     false;
+        writeToFile     false;
+        log             true;
+    }
+EOT
+    done
+    echo '}'
+} >> system/controlDict
+# The same with quadratic interpolation, in quadratic/
+mkdir quadratic
+cp -r 0 constant system quadratic/
+_thEdit quadratic/constant/fluidRegion/phaseProperties 't = t.replace("interpolationMode   linear;", "interpolationMode   quadratic;", 1)'
+cat > Allrun_th <<'SHEOF'
+#!/bin/bash
+cd ${0%/*} || exit 1
+for d in . quadratic
+do
+    (
+        cd $d || exit 1
+        blockMesh -region fluidRegion > log.blockMesh 2>&1 || exit 1
+        { GeN-Foam 2>&1; echo $? > log.exitGeN-Foam; } > log.GeN-Foam
+        [ "$(cat log.exitGeN-Foam)" = 0 ]
+    ) || exit 1
+done
+SHEOF
+chmod +x Allrun_th

@@ -1,0 +1,8 @@
+#!/bin/bash
+# Purpose: The closed column of boxIncompressible with a compressible fluid
+# (perfectFluid): the fluid mass (fluidMass in the log) is kept while p rises.
+# Regression case boxCompressible: tutorial featureCases/1D_HX/onePhase, edited by setup, run with "./Allrun_th";
+# quantities of the logs and fields (quantities) compared with reference (../../common/runCase)
+tutorial=featureCases/1D_HX/onePhase
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

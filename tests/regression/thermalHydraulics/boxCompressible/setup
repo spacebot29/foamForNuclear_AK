@@ -1,0 +1,14 @@
+#!/bin/bash
+# Edits of the regression case boxCompressible, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+# perfectFluid (psi about 1e-7 s2/m2): the closed-volume correction of onePhase
+# shifts p to keep the initial fluid mass; the function object fluidMass
+# writes the mass to the log at every time step
+_hxShort 1 0.5
+_hxBox
+_thCompressible h
+_thFluidMass

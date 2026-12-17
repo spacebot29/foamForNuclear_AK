@@ -1,0 +1,12 @@
+#!/bin/bash
+# Purpose: oneParameter regime map at its edges: byRegime drag on a map of the
+# hydraulic diameter Dh of the zones of the channel of the verification case
+# correlations, with constant friction factors per regime, so that the cell
+# at the lower edge of the gap, the cell inside the gap, the cell at its upper
+# edge and the cell at the bound shared by two regimes get known weights;
+# linear (run) and quadratic (run/quadratic) interpolation.
+# Regression case regimeMapEdges: tutorial verificationAndValidation/verification/thermalHydraulics/correlations, edited by setup, run with "./Allrun_th";
+# quantities of the logs and fields (quantities) compared with reference (../../common/runCase)
+tutorial=verificationAndValidation/verification/thermalHydraulics/correlations
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

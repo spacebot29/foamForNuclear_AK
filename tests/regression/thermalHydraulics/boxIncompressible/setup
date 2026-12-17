@@ -1,0 +1,15 @@
+#!/bin/bash
+# Edits of the regression case boxIncompressible, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+# icoPolynomial density of the tutorial (psi = 0): p is shifted so that it is
+# pRefValue in pRefCell 0, the bottom cell, where p is largest
+_hxShort 1 0.5
+_hxBox
+# (sed: foamDictionary writes 6 significant digits)
+sed -i -E 's/^(\s*pRefValue\s+)[^;]*;/\1101325.5;/' system/fluidRegion/fvSolution
+grep -qE '^\s*pRefValue\s+101325.5;' system/fluidRegion/fvSolution \
+    || echo "boxIncompressible: pRefValue not patched"

@@ -1,0 +1,12 @@
+#!/bin/bash
+# Purpose: the two pipes of junctionPipes with 3 x 3 cells across each section, so
+# that the junction patches have 9 faces matching one to one: mass flows
+# through the two junction patches in serial, on 2 processors cut at the
+# junction (each pipe on its own processor, the AMI distributed) and on 4
+# processors cut across the section (the faces of both patches split over
+# the processors).
+# Regression case junctionMultiFace: tutorial featureCases/1D_pipingNetwork, edited by setup, run with "./Allrun_th";
+# quantities of the logs and fields (quantities) compared with reference (../../common/runCase)
+tutorial=featureCases/1D_pipingNetwork
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

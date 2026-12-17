@@ -31,7 +31,7 @@
 #------------------------------------------------------------------------------
 cd "${0%/*}" || exit 1
 
-regressionQuick="neutronics/quickCases"
+regressionQuick="neutronics/quickCases thermalHydraulics/quickCases"
 regressionLong="neutronics/longCases"
 
 mode=

@@ -1,0 +1,10 @@
+#!/bin/bash
+# Purpose: pump curve of pressureJumpAMI (pumpCoeffs, pump speed from
+# pumpVelocityTable, nominalVelocity) between two equal pipes with the
+# pressure given at both ends: flow from the balance of pump head and
+# friction, speed halved between 4 and 5 s; restart from 8 s to 12 s.
+# Regression case junctionPump: tutorial featureCases/1D_pipingNetwork, edited by setup, run with "./Allrun_th";
+# quantities of the logs and fields (quantities) compared with reference (../../common/runCase)
+tutorial=featureCases/1D_pipingNetwork
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

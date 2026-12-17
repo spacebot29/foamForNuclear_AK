@@ -27,7 +27,8 @@ the other suites run one case at a time. The script prints one line per suite an
 number of suites that failed. What it runs changes as the modules move.
 
 The tests are being moved out of the tutorials, one module at a time; the
-neutronics module is the first. A moved module has three suites, which can
+neutronics module is the first, the single-phase thermal-hydraulics the
+second. A moved module has three suites, which can
 also be run alone:
 
 .. code :: bash
@@ -39,6 +40,7 @@ also be run alone:
     cd tests/regression
     ./Allrun --list neutronics/quickCases   # before every merge, about 25 min
     ./Allrun --list neutronics/longCases    # before a release, about 40 min
+    ./Allrun --list thermalHydraulics/quickCases   # before every merge, about 30 s
     UPDATE=1 ./Allrun <case> ...            # rewrite the stored values of the
                                             # cases whose results move on purpose
 
@@ -48,11 +50,21 @@ also be run alone:
 
 Each runner exits with the number of failed tests and writes its results with
 the date and the commit (``tests/regression/regressionResults.md``,
-``regressionResults-long.md``,
+``regressionResults-long.md``, ``regressionResults-thermalHydraulics.md``,
 ``tutorials/verificationAndValidation/verificationResults.md``), committed
 with the change they were run on. ``tests/regression/README.md`` describes the
 regression cases; the verification cases of the neutronics module and their
 results are listed in :ref:`userguide_neutronics_verification`.
+
+A regression case compares quantities taken from the solver logs (keff,
+power, reactivity of the neutronics) with the values stored in its file
+``reference``. The thermal-hydraulics cases also compare field values of the
+last time step: a file ``quantities`` in the case lists, for a folder, a time
+and a region, the fields whose volume-weighted average and integral, minimum
+and maximum over the cells are stored (each component of a vector or tensor
+field), and the series of values of other log lines (for instance the maximum
+temperature that onePhase prints, or the value of a ``volFieldValue`` function
+object). The format is described in ``tests/regression/README.md``.
 
 The tutorials' ``Alltest`` below is still run at every release, and at every
 commit until the other modules have unit tests and verification cases; for the
