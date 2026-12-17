@@ -1,0 +1,29 @@
+// Models of the directional runs (included in physicsModels of
+// phaseProperties): a different correlation on each axis of the local frame
+// (file directionalFrame). No heat-transfer model.
+
+dragModels
+{
+    "r0:r1:r2:r3:r4:r5:r6:r7:r8:r9"
+    {
+        localX
+        {
+            type    Engel;
+        }
+        localY
+        {
+            type    ReynoldsPower;
+            coeff   0.96;
+            exp     -0.145;
+        }
+        localZ
+        {
+            type                Churchill;
+            surfaceRoughness    1e-3;
+        }
+    }
+}
+
+heatTransferModels
+{
+}

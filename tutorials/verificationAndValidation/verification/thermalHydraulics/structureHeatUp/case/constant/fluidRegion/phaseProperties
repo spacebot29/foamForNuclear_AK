@@ -1,0 +1,64 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      phaseProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// One zone, structure volume fraction 0.6, with a fixedPower structure:
+// 4e8 W/m3 of structure, 400 m2 of surface per m3 of cell, rho c_p = 4e6
+// J/(m3 K), initial temperature 500 K, and a constant heat-transfer
+// coefficient of 6000 W/(m2 K): time constant alpha_s rho c_p/(a H) = 1 s,
+// steady temperature 500 + alpha_s q'''/(a H) = 600 K with the fluid at
+// 500 K. Allrun sets the coefficient to 0 for the run without heat transfer.
+
+structureProperties
+{
+    heater
+    {
+        Dh              0.005;
+        volumeFraction  0.6;
+
+        powerModel
+        {
+            type            fixedPower;
+            volumetricArea  400;
+            powerDensity    4e8;
+            T               500;
+            rho             8000;
+            Cp              500;
+        }
+    }
+}
+
+regimeMapModels
+{
+}
+
+physicsModels
+{
+    dragModels
+    {
+        heater
+        {
+            type    ReynoldsPower;
+            coeff   0.316;
+            exp     -0.25;
+        }
+    }
+
+    heatTransferModels
+    {
+        heater
+        {
+            type    constant;
+            value   6000;
+        }
+    }
+}
+
+// ************************************************************************* //

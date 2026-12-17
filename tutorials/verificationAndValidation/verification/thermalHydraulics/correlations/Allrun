@@ -1,0 +1,74 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: fluid-structure drag and heat-transfer correlations (onePhase)
+#
+# A channel of ten cells along x (case/), each cell a cell zone with its own
+# Dh and structure volume fraction, so that the Reynolds number goes from 4
+# to 2e5 along the channel; constant fluid properties, inlet velocity 2 m/s,
+# flow and pressure only (no energy equation), time steps of 1e4 s to a
+# steady flow.
+# - One run per drag correlation (run/<correlation>, models/<correlation>):
+#   Churchill, Colebrook, ReynoldsPower, Engel, modifiedEngel, Rehme,
+#   NoKazimi, BaxiDalleDonne, each with one heat-transfer model
+#   (NusseltReynoldsPrandtlPower or NusseltAndWall).
+# - Two directional runs (models/directional): local frame rotated by 30
+#   degrees about z, localDhAnisotropy (0.5 3 2), a different correlation on
+#   localX, localY, localZ, relaxation factor 0.7 on Kd in every outer
+#   iteration (Kd and KdFinal), 20 time steps of 3 outer iterations, all
+#   written; flow along +x (run/directional) and along -x
+#   (run/directionalReverse).
+# check.py evaluates the published correlations and compares the written
+# Re, Kd and htc with them cell by cell.
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+correlations="Churchill Colebrook ReynoldsPower Engel modifiedEngel Rehme
+NoKazimi BaxiDalleDonne"
+
+run_one()    # folder, models file, [directional|directionalReverse]
+{
+    mkdir -p $1
+    cp -r case/0.orig case/constant case/system $1/
+    cp models/$2 $1/constant/fluidRegion/models
+    (
+        set -e
+        cd $1
+        if [ -n "$3" ]
+        then
+            cp ../../models/directionalFrame constant/fluidRegion/frame
+            foamDictionary system/fluidRegion/fvSolution \
+                -entry relaxationFactors/fields -set '{ "Kd.*" 0.7; }'
+            foamDictionary system/controlDict -entry endTime -set 2e5
+            foamDictionary system/controlDict -entry writeInterval -set 1
+        fi
+        if [ "$3" = directionalReverse ]
+        then
+            # Inlet on the right, velocity -2 m/s
+            sed -i 's/\bleft\b/INLET/; s/\bright\b/left/; s/\bINLET\b/right/;
+                    s/(2 0 0)/(-2 0 0)/' 0.orig/fluidRegion/*
+        fi
+        restore0Dir
+        runApplication blockMesh -region fluidRegion
+        runApplication GeN-Foam
+    ) > $1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+for c in $correlations
+do
+    run_one run/$c $c
+done
+run_one run/directional directional directional
+run_one run/directionalReverse directional directionalReverse
+
+python3 check.py $correlations
+
+#------------------------------------------------------------------------------

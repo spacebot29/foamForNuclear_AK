@@ -1,0 +1,74 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      phaseProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Structure volume fraction 0.6 with a fixedPower structure: 4e8 W/m3 of
+// structure, rho c_p = 4e6 J/(m3 K), initial temperature 500 K, so that its
+// temperature rises by 100 K/s while the power is on; no heat transfer to
+// the fluid (constant coefficient 0). The power goes off 0.105 s after the
+// maximum of the fluid temperature T over the mesh (inlet face included)
+// reaches 600 K, if it stays at or above 600 K for that time.
+
+structureProperties
+{
+    heater
+    {
+        Dh              0.005;
+        volumeFraction  0.6;
+
+        powerModel
+        {
+            type            fixedPower;
+            volumetricArea  400;
+            powerDensity    4e8;
+            T               500;
+            rho             8000;
+            Cp              500;
+
+            powerOffCriterionModel
+            {
+                type            fieldValueThreshold;
+                fieldName       T;
+                fieldOperation  max;
+                criterion       valueAboveThreshold;
+                threshold       600;
+                timeDelay       0.105;
+            }
+        }
+    }
+}
+
+regimeMapModels
+{
+}
+
+physicsModels
+{
+    dragModels
+    {
+        heater
+        {
+            type    ReynoldsPower;
+            coeff   0.316;
+            exp     -0.25;
+        }
+    }
+
+    heatTransferModels
+    {
+        heater
+        {
+            type    constant;
+            value   0;
+        }
+    }
+}
+
+// ************************************************************************* //

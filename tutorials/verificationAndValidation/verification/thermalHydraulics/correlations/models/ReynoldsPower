@@ -1,0 +1,27 @@
+// Models of the run ReynoldsPower (included in physicsModels of
+// phaseProperties).
+// Drag: Drew, Koo and McAdams (1932), Darcy form f = 0.0056 + 0.5 Re^-0.32.
+// Heat: laminar, uniform heat flux, Nu = 48/11.
+
+dragModels
+{
+    "r0:r1:r2:r3:r4:r5:r6:r7:r8:r9"
+    {
+        type    ReynoldsPower;
+        coeff   0.5;
+        exp     -0.32;
+        const   0.0056;
+    }
+}
+
+heatTransferModels
+{
+    "r0:r1:r2:r3:r4:r5:r6:r7:r8:r9"
+    {
+        type    NusseltReynoldsPrandtlPower;
+        const   4.3636363636363636;
+        coeff   0;
+        expRe   0;
+        expPr   0;
+    }
+}

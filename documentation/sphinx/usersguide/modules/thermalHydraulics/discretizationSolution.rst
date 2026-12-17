@@ -200,7 +200,11 @@ correction of OpenFOAM's Euler multiphase solvers
 
 It makes the face flux of a converged time step independent of the time
 step size, as the ddtCorr of single-phase OpenFOAM solvers does; without
-it, transient results in clear fluid change with :math:`\Delta t`. The
+it, transient results in clear fluid change with :math:`\Delta t`. It acts
+on the face flux: in ``cellCentered`` the cell velocity of a converged time
+step still depends on the time step where the momentum diagonal varies
+between neighbouring cells (see :ref:`userguide_thermalhydraulics_limitations`).
+The
 weight :math:`w_f` is 1 where the face interpolate of the cell average of
 the face fluid fractions is at least 0.99 (clear fluid, at least about one
 cell away from a porous zone) and 0 elsewhere, and on every boundary patch

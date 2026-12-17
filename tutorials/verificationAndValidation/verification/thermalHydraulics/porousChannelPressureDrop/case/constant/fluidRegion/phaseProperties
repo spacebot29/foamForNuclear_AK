@@ -1,0 +1,48 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      phaseProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// One zone over the whole channel, structure volume fraction 0.6 (fluid
+// fraction 0.4). Allrun sets coeff and exp of the drag for each velocity:
+// 64 and -1 (laminar tube flow, f = 64/Re) for the low velocity, 0.316 and
+// -0.25 (Blasius) for the high one.
+
+structureProperties
+{
+    channel
+    {
+        Dh              0.005;
+        volumeFraction  0.6;
+    }
+}
+
+regimeMapModels
+{
+}
+
+physicsModels
+{
+    dragModels
+    {
+        channel
+        {
+            type    ReynoldsPower;
+            coeff   64;
+            exp     -1;
+            const   0;
+        }
+    }
+
+    heatTransferModels
+    {
+    }
+}
+
+// ************************************************************************* //

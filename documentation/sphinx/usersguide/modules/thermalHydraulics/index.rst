@@ -14,8 +14,8 @@ the coolant density and velocity. rhoPimpleFoam is OpenFOAM's rhoPimpleFoam
 as a region solver, for clear fluids coupled to solids (``CHTLoop``,
 ``FSILoop``). The module is based on OpenFOAM®.
 
-The pages on the formulation, the solvers, the numerics and the limitations
-cover the single-phase solvers onePhase and rhoPimpleFoam.
+The pages on the formulation, the solvers, the numerics, the verification and
+the limitations cover the single-phase solvers onePhase and rhoPimpleFoam.
 
 .. toctree::
    :numbered:
@@ -29,5 +29,6 @@ cover the single-phase solvers onePhase and rhoPimpleFoam.
    thermophysicalProperties
    turbulenceProperties
    phaseProperties/index
+   verification
    limitations
    changes

@@ -1,0 +1,28 @@
+// Models of the run BaxiDalleDonne (included in physicsModels of
+// phaseProperties).
+// Drag: Baxi and Dalle Donne as given by Bubelis and Schikorr (2016), pitch by
+// default Dp + 1.0444 Dw. Heat: Seban and Shimazaki (1951), Nu = 5 + 0.025
+// Pe^0.8.
+
+dragModels
+{
+    "r0:r1:r2:r3:r4:r5:r6:r7:r8:r9"
+    {
+        type            BaxiDalleDonne;
+        pinDiameter     0.005842;
+        wireDiameter    0.001445;
+        wireLeadLen     0.302;
+    }
+}
+
+heatTransferModels
+{
+    "r0:r1:r2:r3:r4:r5:r6:r7:r8:r9"
+    {
+        type    NusseltReynoldsPrandtlPower;
+        const   5;
+        coeff   0.025;
+        expRe   0.8;
+        expPr   0.8;
+    }
+}

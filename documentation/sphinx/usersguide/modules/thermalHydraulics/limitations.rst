@@ -19,6 +19,29 @@ Model limits
 * onePhase has no momentum predictor (``momentumPredictor`` is not read).
 * In the mode ``faceCentered`` the time derivative of the face flux is first
   order (implicit Euler) whatever the ddt scheme.
+* In the mode ``cellCentered`` the steady state depends on the time step
+  where the momentum diagonal varies between neighbouring cells (wall and
+  boundary cells): the cell velocity is
+  :math:`\mathbf{H}/A` minus the reconstruction of the face pressure fluxes
+  weighted by :math:`(\alpha/A)_f`, the form of OpenFOAM's Euler multiphase
+  solvers, which leaves a term in :math:`(1/A)_f - 1/A`. In a clear-fluid
+  channel at Re 100 the steady pressure drop changes by 0.3 % and the
+  velocity by 2 % of the inlet velocity (wall cells near the inlet) between
+  time steps of 1 and 0.1 s (verification case ``channelStartUp``). The
+  other two modes do not have this term.
+* In the cell-centred modes the drag on a face between a zone without drag
+  and one with drag gets the weight :math:`(A'+c)/(2(A'+c)+K_d)` instead of
+  1/2, with :math:`A'` the convection and viscous diagonal and
+  :math:`c = \alpha\rho/\Delta t`: the drag is first order in space there
+  and depends on the time step. In a one-dimensional pump loop the flow is
+  1.27 % high with ``cellCenteredFaceReconstruction`` (verification case
+  ``pumpAndHeatExchanger``).
+* An equation relaxation factor of 1 for ``U`` (for instance ``".*" 1``)
+  still calls ``fvMatrix::relax``, which makes the momentum matrix
+  diagonally dominant: in a cell where the convection diagonal is zero, as
+  an inflow cell with a ``zeroGradient`` velocity, this adds a term first
+  order in the time step to transients (zero at steady state). For
+  transients give no equation relaxation factor for ``U``.
 * The time-step-consistent flux correction (ddtCorr) is applied only in
   clear fluid (face fluid fraction of at least 0.99) and not in the mode
   ``faceCentered``: in porous zones, transient results of the cell-centred

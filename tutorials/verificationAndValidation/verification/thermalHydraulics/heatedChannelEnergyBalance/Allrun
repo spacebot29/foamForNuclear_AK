@@ -1,0 +1,52 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: energy balance of a heated porous channel (onePhase)
+#
+# A channel of 1 m along x (case/), 20 cells, empty sides, structure volume
+# fraction 0.6 and Dh = 5 mm everywhere; zones entry (0 to 0.25 m), heater
+# (0.25 to 0.75 m, fixedPower structure, 1e8 W/m3 of structure, 400 m2/m3)
+# and exit (0.75 to 1 m). Constant fluid properties (rhoConst, hConst),
+# interstitial inlet velocity 1 m/s at 500 K (fixedFluxExtrapolatedPressure
+# on p_rgh), fixed outlet pressure, heat transfer to the fluid by
+# Dittus-Boelter, 20 time steps of 1e4 s to the steady state. One run per
+# momentum mode, run/<mode>.
+# check.py compares the outlet temperature with the global energy balance and,
+# cell by cell in the heater, the difference between the structure and the
+# fluid temperatures with the balance of the structure (see its header).
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+modes="cellCentered cellCenteredFaceReconstruction faceCentered"
+
+run_one()    # folder, momentum mode
+{
+    mkdir -p $1
+    cp -r case/0.orig case/constant case/system $1/
+    (
+        set -e
+        cd $1
+        foamDictionary system/fluidRegion/fvSolution \
+            -entry PIMPLE/momentumMode -set $2
+        restore0Dir
+        runApplication blockMesh -region fluidRegion
+        runApplication GeN-Foam
+    ) > $1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+for mode in $modes
+do
+    run_one run/$mode $mode
+done
+
+python3 check.py $modes
+
+#------------------------------------------------------------------------------
