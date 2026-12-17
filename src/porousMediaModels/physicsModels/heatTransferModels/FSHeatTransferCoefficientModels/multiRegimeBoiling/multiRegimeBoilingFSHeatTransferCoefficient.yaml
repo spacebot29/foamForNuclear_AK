@@ -12,7 +12,10 @@ description: |-
     :math:`q_{NB} = [q_{FC}^e + (S q_{PB})^e]^{1/e}` with a
     ``suppressionFactorModel``; otherwise
     :math:`[q_{FC}^e + (q_{PB} - q_{BI})^e]^{1/e}` with a
-    ``nucleateBoilingOnsetModel``, or :math:`[q_{FC}^e + q_{PB}^e]^{1/e}`;
+    ``nucleateBoilingOnsetModel``, or :math:`[q_{FC}^e + q_{PB}^e]^{1/e}`,
+    each power with the sign of its base
+    (:math:`\mathrm{sign}(x)\,|x|^e`), so that a negative :math:`q_{FC}`
+    (liquid hotter than the wall) lowers :math:`q_{NB}`;
     :math:`h = q_{NB}/(T_w - T_l)`;
   * ``heatFluxSuperposition false``:
     :math:`h = [(F h_{FC})^e + (S h_{PB})^e]^{1/e}` (:math:`S = 1` without
@@ -25,8 +28,7 @@ description: |-
   latent heat, so it works for either order of the fluids. Defects of the
   code: with ``heatFluxSuperposition false``, :math:`q_{NB}` for
   :math:`\dot{m}_W` is computed with the coefficient left by the previous
-  cell; with a non-integer exponent a negative sum (liquid hotter than the
-  wall) gives NaN; a wall colder than the liquid above :math:`T_{ONB}` is
+  cell; a wall colder than the liquid above :math:`T_{ONB}` is
   given :math:`T_w - T_l = -10^{-3}` K; there is no critical heat flux.
   No tutorial uses this model.
 

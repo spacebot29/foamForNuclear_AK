@@ -183,11 +183,10 @@ Models:
   no upper limit instead of :math:`\min(1, \ldots\exp(-x_e^{1/3}/2))`, so
   that the critical heat flux is 15 to 38 % high for :math:`P/D` = 1.33;
   the cost grows with the square of the number of cells.
-* Multi-regime boiling: with the liquid hotter than the wall above the
-  onset of boiling the nucleate-boiling flux is the cube root of a negative
-  number (NaN); ``multiRegimeBoilingTRACE`` and ``multiRegimeBoiling`` set
-  any negative wall-to-liquid temperature difference to -10\ :sup:`-3` K
-  there; the film-condensation blend between void fractions 0.8 and 0.9 has
+* Multi-regime boiling: above the onset of boiling,
+  ``multiRegimeBoilingTRACE`` and ``multiRegimeBoiling`` set any negative
+  wall-to-liquid temperature difference to -10\ :sup:`-3` K; the
+  film-condensation blend between void fractions 0.8 and 0.9 has
   a weight of -8 to -7; ``multiRegimeBoiling`` with
   ``heatFluxSuperposition false`` computes the wall boiling with the
   coefficient of the previous cell. The wall boiling of the TRACE models

@@ -18,8 +18,8 @@ description: |-
   :ref:`multiRegimeBoilingTRACECHF <multiRegimeBoilingTRACECHFFSHeatTransferCoefficient>`. For a wall
   colder than the liquid above :math:`T_{ONB}` the code sets
   :math:`T_w - T_l` to -10\ :sup:`-3` K whatever its value (so that
-  :math:`h = -1000\, q_{NB}`), and the cube root of a negative sum gives
-  NaN. ``suppressionFactorModel`` is read and not used.
+  :math:`h = -1000\, q_{NB}`); the cube root of a negative sum keeps its
+  sign. ``suppressionFactorModel`` is read and not used.
 
 options:
   - key: forcedConvectionModel

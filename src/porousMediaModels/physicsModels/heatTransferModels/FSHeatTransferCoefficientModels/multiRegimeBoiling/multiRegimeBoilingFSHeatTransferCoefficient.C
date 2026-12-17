@@ -58,6 +58,20 @@ namespace FSHeatTransferCoefficientModels
 }
 }
 
+// * * * * * * * * * * * * * * * Local Functions * * * * * * * * * * * * * * //
+
+namespace
+{
+    //- Power with the sign of the base, sign(x)*|x|^e. The superposition of
+    //  the heat fluxes stays defined where the forced-convection flux is
+    //  negative (fluid hotter than the wall), where pow gives NaN for a
+    //  non-integer exponent or a negative sum
+    inline Foam::scalar signedPow(const Foam::scalar x, const Foam::scalar e)
+    {
+        return Foam::sign(x)*Foam::pow(Foam::mag(x), e);
+    }
+}
+
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -231,9 +245,10 @@ Foam::scalar Foam::FSHeatTransferCoefficientModels::multiRegimeBoiling::qNB
                             // is used to turn-off pool boiling as the flow
                             // becomes increasingly annular
             qNBi =
-                pow
+                signedPow
                 (
-                    pow(qFCi, exp_) + pow(SPtr_->value(celli)*qPBi, exp_),
+                    signedPow(qFCi, exp_)
+                  + signedPow(SPtr_->value(celli)*qPBi, exp_),
                     oneByExp_
                 );
         else if (TONBPtr_.good())  // If doing things the TRACE way, i.e.
@@ -248,10 +263,20 @@ Foam::scalar Foam::FSHeatTransferCoefficientModels::multiRegimeBoiling::qNB
             scalar hPBONBi(htcPBPtr_->value(celli));
             const_cast<scalar&>(Twi) = Twi00;
             scalar qBIi(hPBONBi*(TONBi_-Tsati));
-            qNBi = pow(pow(qFCi, exp_) + pow(qPBi-qBIi, exp_), oneByExp_);
+            qNBi =
+                signedPow
+                (
+                    signedPow(qFCi, exp_) + signedPow(qPBi-qBIi, exp_),
+                    oneByExp_
+                );
         }
         else // If previous methods are not applicable
-            qNBi = pow(pow(qFCi, exp_) + pow(qPBi, exp_), oneByExp_);
+            qNBi =
+                signedPow
+                (
+                    signedPow(qFCi, exp_) + signedPow(qPBi, exp_),
+                    oneByExp_
+                );
         if (cacheValues)
         {
             scalar dT(Twi-Tfi);

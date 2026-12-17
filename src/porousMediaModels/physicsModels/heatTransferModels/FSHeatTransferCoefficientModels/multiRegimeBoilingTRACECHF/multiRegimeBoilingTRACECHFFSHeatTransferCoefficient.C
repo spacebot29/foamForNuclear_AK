@@ -389,7 +389,11 @@ Foam::FSHeatTransferCoefficientModels::multiRegimeBoilingTRACECHF::value
 
                 // Explicit heat fluxes
                 scalar qBIi(hPBONBi*(TONBi-Tsati));
-                scalar qNBi = pow(pow(qFCi, 3)+pow(qPBi-qBIi, 3), 1.0/3.0);
+                // Cube root with the sign of its argument: the sum is
+                // negative where the fluid is hotter than the wall
+                // (qFCi < 0), and pow(sum, 1/3) would then give NaN
+                scalar qNB3i(pow(qFCi, 3) + pow(qPBi-qBIi, 3));
+                scalar qNBi(sign(qNB3i)*pow(mag(qNB3i), 1.0/3.0));
                 // Please note that only the dmdtW is set in this scope as
                 // the subcooled boiling heat transfer coefficient and the
                 // nucleate boiling heat transfer coefficient are computed

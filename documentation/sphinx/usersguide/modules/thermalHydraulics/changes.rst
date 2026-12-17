@@ -448,3 +448,19 @@ measured yet.
   drag model, so that a field relaxation factor for it without a drag model
   stopped the run. The previous iteration is now always stored. All the
   two-phase tutorials have a drag model, so that none changes.
+
+* Nucleate boiling with the liquid hotter than the wall
+  (:ref:`multiRegimeBoilingTRACECHF <multiRegimeBoilingTRACECHFFSHeatTransferCoefficient>`,
+  :ref:`multiRegimeBoilingTRACE <multiRegimeBoilingTRACEFSHeatTransferCoefficient>`,
+  :ref:`multiRegimeBoiling <multiRegimeBoilingFSHeatTransferCoefficient>`).
+  Above the onset of boiling the nucleate-boiling flux superposes the
+  forced-convection flux :math:`q_{FC}`, negative where the liquid is hotter
+  than the wall, and the pool-boiling flux. Earlier versions took the cube
+  root (``multiRegimeBoiling``: the power :math:`1/e`, and the power
+  :math:`e` of each flux) with ``pow``, which gives NaN for a negative sum
+  (and for a negative flux with a non-integer :math:`e`). The powers now
+  keep the sign of their base, so that a negative :math:`q_{FC}` lowers the
+  nucleate-boiling flux. Where the bases are not negative the values are
+  unchanged to the last digit; the tutorials that use these models
+  (``1D_CHF``, the four ``1D_PSBT_SC`` cases, ``3D_heatedTubeCoupledWater``)
+  run to their end, so that they do not reach the NaN and do not change.

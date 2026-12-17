@@ -36,8 +36,8 @@ description: |-
     :math:`h_{PB}` from ``poolBoilingModel``, :math:`f_{sub}` from
     ``subCooledBoilingFractionModel`` (1 without), :math:`a_w` the heated
     area per unit volume of the active structure and :math:`L` the latent
-    heat. With a liquid hotter than the wall (:math:`q_{FC} < 0`) the cube
-    root of a negative sum gives NaN;
+    heat. With a liquid hotter than the wall (:math:`q_{FC} < 0`) the sum
+    can be negative; the cube root keeps its sign;
   * :math:`T_{CHF} \le T_w < T_{LF}`, transition boiling:
     :math:`w = [(T_w - T_{LF})/(T_{CHF} - T_{LF})]^2`,
     :math:`h = w\, q_{CHF}/(T_w - T_l) + (1-w)\, h_{FB}(T_{LF})`,
