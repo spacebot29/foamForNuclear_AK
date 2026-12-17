@@ -250,6 +250,10 @@ Other changes
   ``scalingFactors``, ``sigma`` and ``fluxCorrectionFactors``, which were
   copied unmapped.
 
+* ``conditionalCyclicAMI``: its copy constructors did not copy
+  ``correctFluxAndAreas``, so that copies of the patch field had an undefined
+  value of it.
+
 * ``NusseltThermalBaffle1D`` (:ref:`NusseltThermalBaffle1D
   <NusseltThermalBaffle1DFvPatchScalarField>`) is compiled, in the library
   ``libPorousMediaModels``. Earlier versions did not compile it, although an

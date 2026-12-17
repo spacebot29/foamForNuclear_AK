@@ -159,6 +159,7 @@ Foam::conditionalCyclicAMIFvPatchVectorField::conditionalCyclicAMIFvPatchVectorF
     sigma_(ptf.sigma_),
     fluxCorrectionFactors_(ptf.fluxCorrectionFactors_),
     connectedPatches_(ptf.connectedPatches_),
+    correctFluxAndAreas_(ptf.correctFluxAndAreas_),
     underRelaxation_(ptf.underRelaxation_)
 {}
 
@@ -174,6 +175,7 @@ Foam::conditionalCyclicAMIFvPatchVectorField::conditionalCyclicAMIFvPatchVectorF
     sigma_(ptf.sigma_),
     fluxCorrectionFactors_(ptf.fluxCorrectionFactors_),
     connectedPatches_(ptf.connectedPatches_),
+    correctFluxAndAreas_(ptf.correctFluxAndAreas_),
     underRelaxation_(ptf.underRelaxation_)
 {}
 
