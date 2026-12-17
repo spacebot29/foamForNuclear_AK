@@ -217,9 +217,6 @@ Models:
   ``cutoffAlpha``; ``LaheyKEpsilon`` and ``mixtureKEpsilon`` recover the drag
   coefficient of the sphere from :math:`K_d` with a formula that does not
   give it with the convention of twoPhase.
-* ``heatTransferModels/"<fluid1>.<fluid2>"``: the coefficient of fluid 2 is
-  built only when that of fluid 1 is given; a fluid-2 entry alone is
-  ignored, a fluid-1 entry alone stops the run.
 * ``heatDriven`` with ``mode mixedDriven`` ignores ``drivingPhase`` and
   always uses fluid 2 as the driving fluid. ``forcedConstant`` gives no mass
   transfer after the first outer iteration.

@@ -432,3 +432,11 @@ measured yet.
   sub-cycles with ``adjustSubCycles`` change in porous zones. Tutorials: all
   the two-phase tutorials adjust the time step and all but
   ``3D_heatedTubeCoupledWater`` (no structure) have porous zones.
+
+* Interfacial heat transfer of fluid 2 (``heatTransferModels/"<pair>"``,
+  :ref:`FFPair <FFPair>`). Earlier versions built the coefficient of fluid 2
+  only when the sub-dictionary of fluid 1 existed: a fluid-2 entry alone was
+  ignored, and a fluid-1 entry alone stopped the run looking for the
+  fluid-2 entry. Each coefficient is now built from its own entry; a fluid
+  without one has a zero coefficient. Every tutorial that gives the entries
+  gives both, so that none changes.

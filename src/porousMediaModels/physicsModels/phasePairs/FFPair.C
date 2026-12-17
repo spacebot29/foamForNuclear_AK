@@ -357,7 +357,7 @@ Foam::FFPair::FFPair
                         mesh_
                     )
                 );
-            if (pairDict.found(fluid1_.name()))
+            if (pairDict.found(fluid2_.name()))
                 htc2Ptr_.reset
                 (
                     FFHeatTransferCoefficientModel::New
