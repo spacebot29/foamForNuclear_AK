@@ -99,10 +99,13 @@ Foam::conditionalCyclicAMIFvPatchVectorField::conditionalCyclicAMIFvPatchVectorF
     fluxCorrectionFactors_.assign("fluxCorrectionFactors", dict, p.size(), IOobjectOption::LAZY_READ);
 
     // The branch fluxes and the flux factor of a T-junction are face values
-    // of patches that the code pairs face by face: one face only
+    // of patches that the code pairs face by face: one face only. Not
+    // checked in a processor case read by a serial utility (reconstructPar),
+    // where the patch is not coupled and its size is that of one processor.
     if
     (
-        (connectedPatches_.size() || correctFluxAndAreas_)
+        this->discontinuousCyclicAMIPatch().coupled()
+     && (connectedPatches_.size() || correctFluxAndAreas_)
      && returnReduce(p.size(), sumOp<label>()) != 1
     )
     {

@@ -130,7 +130,12 @@ Foam::pressureJumpAMIFvPatchScalarField::pressureJumpAMIFvPatchScalarField
         }
     }
 
-    if (pump && returnReduce(p.size(), sumOp<label>()) != 1)
+    if
+    (
+        pump
+     && this->discontinuousCyclicAMIPatch().coupled()
+     && returnReduce(p.size(), sumOp<label>()) != 1
+    )
     {
         FatalIOErrorInFunction(dict)
             << "Patch " << p.name() << ": a pump (pumpCoeffs) needs a patch"
