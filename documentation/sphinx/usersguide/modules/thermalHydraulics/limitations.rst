@@ -161,10 +161,12 @@ Solver:
   and their old values are 0, gives a division by zero in the MULES
   solution.
 * ``enthalpyStabilizationMode cutoff`` limits the energy of both fluids
-  from below to 100 J/kg in every cell: with a sensible enthalpy that is
-  zero at the reference temperature of the thermophysical model (298.15 K
-  by default), temperatures below about that value cannot be reached. Use
-  ``source`` for cold fluids.
+  from below to ``enthalpyCutoff`` (default 100 J/kg) in every cell: with a
+  sensible enthalpy that is zero at the reference temperature of the
+  thermophysical model (298.15 K by default), temperatures below about that
+  value cannot be reached with the default. For cold fluids give a lower
+  ``enthalpyCutoff`` (for water at 280 K, about -80 kJ/kg) or use
+  ``source``.
 
 Models:
 

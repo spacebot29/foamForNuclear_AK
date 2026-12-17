@@ -484,3 +484,9 @@ measured yet.
   fraction and :math:`\alpha_r` the larger ``residualAlpha`` of the two
   fluids. Tutorials: ``1D_boiling``, ``1D_HX/twoPhase``,
   ``1D_PSBT_SC/PhaseII_Ex1_01_5215``, ``2D_voidMotionNoPhaseChange``.
+
+* ``enthalpyStabilizationMode cutoff``: the lower limit of the energy of
+  both fluids, 100 J/kg in every cell, is now the entry ``enthalpyCutoff`` of
+  ``PIMPLE`` (default 100 J/kg, so that results do not change), so that
+  fluids colder than the reference temperature of a sensible energy can be
+  computed.

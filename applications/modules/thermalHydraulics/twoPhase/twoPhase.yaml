@@ -162,9 +162,23 @@ options:
       Treatment of the energy of a fluid whose normalised phase fraction is
       below its ``thermoResidualAlpha``: ``cutoff`` (after the solution the
       energy is set to its value at the interfacial temperature, and limited
-      from below by 100 J/kg everywhere) or ``source`` (a relaxation source
-      towards that value, with a time constant of 10\ :sup:`-12` s, in the
-      equation). Without ``thermoResidualAlpha`` neither acts.
+      from below by ``enthalpyCutoff`` everywhere) or ``source`` (a relaxation
+      source towards that value, with a time constant of 10\ :sup:`-12` s, in
+      the equation). Without ``thermoResidualAlpha`` only the lower limit of
+      ``cutoff`` acts.
+  - key: enthalpyCutoff
+    dictionary: fvSolution
+    location: PIMPLE
+    type: scalar
+    required: false
+    default: "100"
+    description: |-
+      Lower limit, in J/kg, of the energy (h or e) of both fluids in every
+      cell with ``enthalpyStabilizationMode cutoff``. With a sensible energy
+      that is zero at the reference temperature of the thermophysical model
+      (298.15 K by default), the default 100 J/kg keeps the fluids above about
+      that temperature; give a lower value for colder fluids (for water at
+      280 K, about -80 kJ/kg).
   - key: maxDpdt
     dictionary: fvSolution
     location: PIMPLE

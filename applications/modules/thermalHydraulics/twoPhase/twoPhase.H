@@ -186,6 +186,11 @@ private:
         //- Enthalpy stabilization mode for vanishing phases (cutoff, source)
         const heStabilizationMode heStabilizationMode_;
 
+        //- Lower limit of the energy of both fluids in every cell with
+        //  enthalpyStabilizationMode cutoff (PIMPLE entry enthalpyCutoff,
+        //  J/kg, default 100)
+        const scalar heCutoff_;
+
         //- PIMPLE entry oscillationLimiterFraction (default 0). It is read
         //  but not used anywhere in the solver. The blending of the
         //  face-momentum velocity reconstruction with a moving phase

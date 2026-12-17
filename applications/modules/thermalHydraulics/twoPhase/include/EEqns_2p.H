@@ -296,13 +296,13 @@
             max
             (
                 pos1*he1 + neg1*he1i, 
-                dimensionedScalar("", dimEnergy/dimMass, 100)
+                dimensionedScalar("", dimEnergy/dimMass, heCutoff_)
             );
         he2 = 
             max
             (
                 pos2*he2 + neg2*he2i, 
-                dimensionedScalar("", dimEnergy/dimMass, 100)
+                dimensionedScalar("", dimEnergy/dimMass, heCutoff_)
             );
     }
     

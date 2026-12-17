@@ -586,7 +586,8 @@ dictionary of fluid :math:`k`, where :math:`\tilde{\alpha}_k < t_k`
 
 * ``cutoff`` (default): after the solution :math:`h_k = h_k(p, T_i)`; in
   this mode the energies of both fluids are then limited from below by
-  100 J/kg in every cell;
+  ``enthalpyCutoff`` (``PIMPLE``, default 100 J/kg) in every cell, also
+  without ``thermoResidualAlpha``;
 * ``source``: :math:`Q_{st,k} = C\,(h_k(p, T_i) - h_k)`, implicit in
   :math:`h_k`, with :math:`C = t_k \rho_k/\tau` and :math:`\tau = 10^{-12}` s.
 

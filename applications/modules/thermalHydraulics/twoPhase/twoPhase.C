@@ -279,6 +279,10 @@ Foam::solvers::twoPhase::twoPhase
             )
         )
     ),
+    heCutoff_
+    (
+        pimple_.dict().getOrDefault<scalar>("enthalpyCutoff", 100)
+    ),
     oscillationLimiterFraction_
     (
         pimple_.dict().getOrDefault<scalar>
