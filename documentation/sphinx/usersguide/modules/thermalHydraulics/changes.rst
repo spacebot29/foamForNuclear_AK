@@ -464,3 +464,17 @@ measured yet.
   unchanged to the last digit; the tutorials that use these models
   (``1D_CHF``, the four ``1D_PSBT_SC`` cases, ``3D_heatedTubeCoupledWater``)
   run to their end, so that they do not reach the NaN and do not change.
+
+* Face fluxes in the modes ``cellCentered`` and
+  ``cellCenteredFaceReconstruction``, twoPhase. Earlier versions built the
+  flux of each fluid without the time-step-consistent correction (ddtCorr),
+  so that transient results in clear fluid depended on the time step. As in
+  onePhase and OpenFOAM's Euler multiphase solvers, the correction
+  :math:`\alpha_k^o \rho_k^o (\phi_k^o - \mathbf{U}_k^o \cdot
+  \mathbf{S}_f)/\Delta t`, divided by the momentum diagonal, is now added to
+  the flux of each fluid where its face phase fraction is at least 0.99
+  (clear fluid where that fluid is nearly alone), on interior, processor and
+  cyclic faces, and not with the ``steadyState`` ddt scheme. With
+  ``partialEliminationMode implicit`` it is divided through the inverse of
+  the partial elimination, as the other terms of the flux. No tutorial uses
+  these modes.

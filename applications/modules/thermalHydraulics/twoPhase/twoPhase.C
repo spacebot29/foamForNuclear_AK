@@ -39,6 +39,8 @@ License
 
 #include "twoPhase.H"
 #include "addToRunTimeSelectionTable.H"
+#include "processorFvPatch.H"
+#include "cyclicFvPatch.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 

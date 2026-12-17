@@ -108,10 +108,14 @@ Model limits of twoPhase
 * Closed domains with compressible fluids: the fluid mass that the
   pressure correction keeps is that of the start time of each run, also on
   a restart.
-* The cell-centred modes have no time-step-consistent flux correction
-  (ddtCorr). In ``cellCentered`` the field ``alphaRhoMagU.<fluid>`` is not
-  updated after the velocity, so that a regime map that uses it lags. Use
-  ``faceCentered``.
+* The time-step-consistent flux correction (ddtCorr) of the cell-centred
+  modes is applied to each fluid only where its face phase fraction is at
+  least 0.99 (clear fluid where that fluid is nearly alone): elsewhere,
+  transient results of these modes depend on the time step. It is not
+  applied on the AMI-type couplings, and its coefficient is that of the
+  Euler scheme also with ``backward``. In ``cellCentered`` the field
+  ``alphaRhoMagU.<fluid>`` is not updated after the velocity, so that a
+  regime map that uses it lags. Use ``faceCentered``.
 * MULES (``solvers/alpha/solver MULES``): the bounded part of the limited
   flux is computed from the mixture (superficial) flux, so that in porous
   zones a phase-fraction front is transported partly at the superficial
