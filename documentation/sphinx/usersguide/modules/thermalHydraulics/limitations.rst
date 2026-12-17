@@ -41,6 +41,12 @@ Model limits
   ``implicitWallHeatFlux``, the boundary condition ``pressureTank``.
 * The first time step of a run is not reduced to ``maxCo``: it is the
   smaller of ``deltaT`` and the stored time step.
+* Pipe junctions (``discontinuousCyclicAMI``): the faces of the two
+  patches must match one to one; a T-junction patch (``connectedPatches`` or
+  ``correctFluxAndAreas`` of ``conditionalCyclicAMI``) and a patch with a
+  pump (``pumpCoeffs`` of ``pressureJumpAMI``) must have one face; in
+  parallel, each cell next to a ``correctFluxAndAreas`` patch must be on the
+  same processor as all its neighbours. The run stops at start-up otherwise.
 * rhoPimpleFoam: no gravity term (as OpenFOAM's rhoPimpleFoam); the
   cumulative continuity error restarts from zero at each run.
 

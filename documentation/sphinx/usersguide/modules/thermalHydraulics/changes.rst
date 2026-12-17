@@ -35,6 +35,16 @@ Inputs that stop the run or are read differently
   falls in no regime. Give bounds that do not overlap; a gap between two
   regimes is an interpolation interval.
 
+* Pipe junctions (``discontinuousCyclicAMI``) whose faces do not match one
+  to one, T-junction patches (``connectedPatches`` or
+  ``correctFluxAndAreas``) and pump patches (``pumpCoeffs``) with more than
+  one face, and, in parallel, a processor boundary at a cell next to a
+  ``correctFluxAndAreas`` patch. Earlier versions stopped with a floating
+  point exception on non-matching faces, used the flux of each face as the
+  flow rate of a pump and of the branches of a T-junction, and did not run
+  junctions in parallel. These cases now stop at start-up with a message;
+  the faces of the two patches of a junction must match one to one.
+
 * ``NusseltWallAndHfromFMU`` without ``HNameFromFMU``
   (:ref:`NusseltWallAndHfromFMU <NusseltWallAndHfromFMUFSHeatTransferCoefficient>`).
   Earlier versions stopped at the first evaluation with a lookup error on the
@@ -248,8 +258,9 @@ Corrections that move results
   sides now share one coefficient and one predicted flux, and the flow is
   kept across the junction. In the tutorial ``1D_pipingNetwork`` the outflow
   exceeded the inflow (783.8 kg/s) by 0.46 kg/s, and the outlet temperature
-  changes from 309.1201 to 309.1189 K. The pressure matrix is now symmetric,
-  and the tutorial solves ``p_rgh`` with ``PCG``: ``PBiCGStab`` did not
+  changes from 309.1201 to 309.1189 K. The pressure matrix is now symmetric
+  (the faces of the two patches match one to one), and the tutorial solves
+  ``p_rgh`` with ``PCG``: ``PBiCGStab`` did not
   converge on its first time step before this change and diverges after it.
 
 * ``pressureJumpAMI`` and restarts
@@ -267,9 +278,10 @@ Corrections that move results
   read the values of the other side of a junction on its own processor, and
   ``pressureJumpAMI`` the flux of a face that a processor may not hold. The
   junction conditions now take the values of the other side through the AMI
-  interpolation. ``1D_pipingNetwork`` on 2 and 4 processors, with the two
-  sides of every junction on different processors, gives the flows of the
-  serial run to 3e-6 and the outlet temperature to 1e-8. The
+  interpolation. ``1D_pipingNetwork`` on 2 processors (scotch) and on 2 and
+  4 processors with the two sides of every junction on different processors
+  (manual decompositions) gives the flows of the serial run to 3e-6 and the
+  outlet temperature to 1e-8. The
   utilities (``decomposePar``) need the libraries of the junction patches,
   ``libs (Patches FvPatchFields);`` in *controlDict*, as the tutorial now
   has; without them they read the junction patches as generic patches and

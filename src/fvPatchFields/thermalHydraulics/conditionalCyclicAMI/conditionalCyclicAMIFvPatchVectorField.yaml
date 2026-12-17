@@ -38,9 +38,20 @@ admonitions:
     body: |-
       The flux factor of ``correctFluxAndAreas`` is not applied in the
       ``faceCentered`` mode (``pEqnf_1p.H`` does not include
-      ``correctFluxHbyAForDiscontinuity.H``). The ``autoMap`` function of the
-      class calls itself, so that a topology change of the mesh that maps the
-      field would not return.
+      ``correctFluxHbyAForDiscontinuity.H``).
+  - kind: note
+    body: |-
+      A T-junction patch (``connectedPatches`` or ``correctFluxAndAreas``)
+      must have one face. The neighbour of each connected patch must hold the
+      faces of the same cells as this patch (the duplicated faces of the
+      feeding pipe) or as the neighbour of this patch (the other branches):
+      the fluxes of the connected patches are mapped through these
+      duplicates. In parallel, each cell next to a ``correctFluxAndAreas``
+      patch must be on the same processor as all its neighbours, since its
+      geometry is corrected after the mesh is built. The run stops at
+      start-up otherwise. The values of the other side of a junction come
+      through the AMI interpolation, also when the two sides are on
+      different processors.
 
 options:
   - key: type

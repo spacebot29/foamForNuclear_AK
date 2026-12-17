@@ -40,6 +40,7 @@ License
 #include "conditionalCyclicAMIFvPatchVectorField.H"
 #include "addToRunTimeSelectionTable.H"
 #include "primitiveMeshTools.H"
+#include "processorPolyPatch.H"
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -97,10 +98,68 @@ Foam::conditionalCyclicAMIFvPatchVectorField::conditionalCyclicAMIFvPatchVectorF
     sigma_.assign("sigma", dict, p.size(), IOobjectOption::LAZY_READ);
     fluxCorrectionFactors_.assign("fluxCorrectionFactors", dict, p.size(), IOobjectOption::LAZY_READ);
 
+    // The branch fluxes and the flux factor of a T-junction are face values
+    // of patches that the code pairs face by face: one face only
+    if
+    (
+        (connectedPatches_.size() || correctFluxAndAreas_)
+     && returnReduce(p.size(), sumOp<label>()) != 1
+    )
+    {
+        FatalIOErrorInFunction(dict)
+            << "Patch " << p.name() << " of field "
+            << this->internalField().name() << ": a T-junction patch"
+            << " (connectedPatches or correctFluxAndAreas) must have one"
+            << " face; it has " << returnReduce(p.size(), sumOp<label>())
+            << exit(FatalIOError);
+    }
+
 
     if(correctFluxAndAreas_)
     {
         scalar nBranch = connectedPatches_.size()+1;
+
+        // The centre and volume of the cells next to the patch are corrected
+        // below, after the mesh is built: a processor on the other side of a
+        // face of these cells would keep the uncorrected geometry
+        if (Pstream::parRun())
+        {
+            const polyMesh& mesh = this->patch().boundaryMesh().mesh();
+            const polyBoundaryMesh& pbm = mesh.boundaryMesh();
+
+            label nProcessorFaces = 0;
+
+            for (const label celli : this->patch().faceCells())
+            {
+                for (const label facei : mesh.cells()[celli])
+                {
+                    if
+                    (
+                        !mesh.isInternalFace(facei)
+                     && isA<processorPolyPatch>(pbm[pbm.whichPatch(facei)])
+                    )
+                    {
+                        ++nProcessorFaces;
+                    }
+                }
+            }
+
+            reduce(nProcessorFaces, sumOp<label>());
+
+            if (nProcessorFaces)
+            {
+                FatalIOErrorInFunction(dict)
+                    << "Patch " << p.name() << " (correctFluxAndAreas): "
+                    << nProcessorFaces << " faces of the cells next to it are"
+                    << " on processor boundaries. The geometry of these cells"
+                    << " is corrected after the mesh is built and the other"
+                    << " processor would not see it: decompose so that each"
+                    << " cell next to a correctFluxAndAreas patch is on the"
+                    << " same processor as all its neighbours (for instance"
+                    << " with a manual decomposition), or run in serial"
+                    << exit(FatalIOError);
+            }
+        }
 
         // Rescale polypatch areas
 

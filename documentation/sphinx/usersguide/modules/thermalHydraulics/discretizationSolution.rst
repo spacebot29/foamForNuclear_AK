@@ -173,11 +173,13 @@ interpolation weight of the side (:math:`d` the distances of the two cell
 centres from the face), and the subscripts :math:`s` and :math:`n` for the
 values of this side and of the other side, :math:`\phi^*_{\alpha,n}` taken
 in the direction of this side. In steady one-dimensional flow this is the
-exact flux through the two half-cells. The flux that leaves one side enters
-the other, and the pressure matrix is symmetric. The faces of the two
-patches are paired through the AMI interpolation, also when the two sides
-are on different processors; the pairing is exact when the faces match one
-to one, as in the one-dimensional pipe networks. In the
+exact flux through the two half-cells. The faces of the two patches are
+paired through the AMI interpolation, also when the two sides are on
+different processors. Since :math:`G` and :math:`\phi^*_\alpha` scale with
+the face area, the faces must match one to one (each face overlapping one
+face of the other patch), as in the one-dimensional pipe networks; the run
+stops otherwise. The flux that leaves one side then enters the other, and
+the pressure matrix is symmetric. In the
 mode ``cellCentered`` the velocity of a cell next to a junction takes from
 the junction face the difference between the flux and the predicted flux of
 its own side, divided by its fluid fraction, as it does from its internal

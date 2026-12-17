@@ -20,9 +20,9 @@ description: |-
   * :math:`S` = ``pSource`` [Pa] and :math:`f(t)` = ``sourceTable`` (1
     without it);
   * the loss :math:`K` = ``lossCoeff`` uses the density and velocity of the
-    upstream side :math:`u`: the owner side (sign -) when the mass flux of
-    the first face of the owner patch is positive or zero, the neighbour
-    side (sign +) otherwise;
+    upstream side :math:`u`, face by face: the owner side (sign -) where the
+    mass flux of the owner face is positive or zero, the neighbour side
+    (sign +) otherwise;
   * :math:`b` = 1 with ``bernoulli true`` (the default), 0 otherwise;
     subscripts :math:`o` and :math:`n` denote the owner and the neighbour
     side, the neighbour values being interpolated to the owner faces;
@@ -30,8 +30,8 @@ description: |-
     :math:`\Delta p_\mathrm{pump} = \rho_o |\mathbf{g}| \sum_i c_i\,
     r^{2-i}\,Q^i`, with :math:`c_i` = ``pumpCoeffs`` (pump head in m as a
     polynomial of the flow), :math:`Q` the volumetric flux ``alphaPhi`` of
-    each owner face [m\ :sup:`3`/s] (the flow rate for a patch of one face,
-    as in 1-D networks) and :math:`r` the ratio of ``pumpVelocityTable`` to
+    the owner face [m\ :sup:`3`/s], the flow rate, since a patch with a pump
+    must have one face (the run stops otherwise), and :math:`r` the ratio of ``pumpVelocityTable`` to
     ``nominalVelocity`` (1 without a table; all coefficients 0 when
     :math:`r` is below :math:`10^{-15}`).
 
@@ -104,9 +104,9 @@ options:
 admonitions:
   - kind: note
     body: |-
-      The flow direction is taken from the first face of the owner patch
-      only, and ``pumpCoeffs`` use the flux of each face: the condition is
-      meant for patches of one face or for uniform flow over the patch.
+      A patch with a pump (non-zero ``pumpCoeffs``) must have one face; the
+      run stops at start-up otherwise. The flow direction of the loss term
+      is taken face by face.
 
 usage:
   - comment: |-

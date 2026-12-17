@@ -119,6 +119,26 @@ Foam::pressureJumpAMIFvPatchScalarField::pressureJumpAMIFvPatchScalarField
         sourceTable_ = Function1<scalar>::New("sourceTable", dict, &this->db());
     }
 
+    // The pump head is a function of the flux of each face, taken as the
+    // flow rate: one face only
+    bool pump = false;
+    for (const scalar c : pumpCoeffs_)
+    {
+        if (c != 0)
+        {
+            pump = true;
+        }
+    }
+
+    if (pump && returnReduce(p.size(), sumOp<label>()) != 1)
+    {
+        FatalIOErrorInFunction(dict)
+            << "Patch " << p.name() << ": a pump (pumpCoeffs) needs a patch"
+            << " of one face; it has "
+            << returnReduce(p.size(), sumOp<label>())
+            << exit(FatalIOError);
+    }
+
 
 }
 

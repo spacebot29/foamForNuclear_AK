@@ -13,17 +13,60 @@
 //  the values of the side and G_n, F_n those of the other side, F_n taken in
 //  the direction of F_s. In steady one-dimensional flow this gives the exact
 //  flux through the two half-cells. The faces of the two patches are paired
-//  through the AMI interpolation, which is exact for faces that map one to
-//  one, as in the one-dimensional pipe networks.
-//  junctionPhiHbyA0 keeps the predicted flux of each side, for the velocity
-//  reconstruction of the cellCentered mode, which takes on each face the
-//  difference between the flux and the predicted flux of the cell.
+//  through the AMI interpolation, also across processors; G and F scale with
+//  the face area, so that the pairing keeps the flux only for faces that
+//  match one to one (each face overlaps one face of the other patch), as in
+//  the one-dimensional pipe networks: other junctions stop the run.
+//  junctionPhiHbyA0 keeps the predicted flux of each side. It is built in
+//  every momentum mode and used by the velocity reconstruction of the
+//  cellCentered mode, which takes on each face the difference between the
+//  flux and the predicted flux of the cell.
 PtrList<scalarField> junctionPhiHbyA0(mesh_.boundary().size());
 {
     const surfaceScalarField::Boundary& wbf = mesh_.weights().boundaryField();
     const surfaceScalarField::Boundary& magSfbf = mesh_.magSf().boundaryField();
     surfaceScalarField::Boundary& rAUfbf = rAUf.boundaryFieldRef();
     surfaceScalarField::Boundary& phiHbyAbf = phiHbyA.boundaryFieldRef();
+
+    //- Faces matched one to one (checked on the owner side, which holds
+    //  the AMI)
+    forAll(mesh_.boundary(), patchi)
+    {
+        if (isA<discontinuousCyclicAMIFvPatch>(mesh_.boundary()[patchi]))
+        {
+            const discontinuousCyclicAMIFvPatch& jp =
+                refCast<const discontinuousCyclicAMIFvPatch>
+                (
+                    mesh_.boundary()[patchi]
+                );
+
+            if (jp.owner())
+            {
+                const AMIPatchToPatchInterpolation& ami = jp.AMI();
+
+                bool oneToOne = true;
+                for (const labelList& addr : ami.srcAddress())
+                {
+                    oneToOne = oneToOne && (addr.size() == 1);
+                }
+                for (const labelList& addr : ami.tgtAddress())
+                {
+                    oneToOne = oneToOne && (addr.size() == 1);
+                }
+
+                if (!returnReduceAnd(oneToOne))
+                {
+                    FatalErrorInFunction
+                        << "Junction patches " << jp.name() << " and "
+                        << jp.neighbPatch().name() << ": their faces do not"
+                        << " match one to one (each face must overlap one"
+                        << " face of the other patch). The fluxes of the two"
+                        << " sides are paired face by face and would not be"
+                        << " conserved" << exit(FatalError);
+                }
+            }
+        }
+    }
 
     //- Values of each side before the change
     PtrList<scalarField> G0(mesh_.boundary().size());
