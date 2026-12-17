@@ -218,7 +218,9 @@ junctions, where the velocity is discontinuous by design). The coefficient
 OpenFOAM's Euler multiphase solvers; with ``backward`` the correction is
 therefore not the exact time-step-consistent term of that scheme. The
 correction is not applied when the ddt scheme of ``ddt(alpha,rho,U)`` is
-``steadyState``.
+``steadyState``. twoPhase applies the same correction to the flux of each
+fluid in its cell-centred modes, with the face phase fraction of that fluid
+in the weight (``ddtCorr_2p.H``).
 
 Velocity reconstruction
 ~~~~~~~~~~~~~~~~~~~~~~~
@@ -329,7 +331,8 @@ matrix before the fluxes are built; the field factor of ``p_rgh`` acts in
 the cell-centred modes; the equation and field factors of ``h`` (or ``e``)
 act on the energy; field factors ``Kd`` and ``htc`` relax the drag tensor
 and the heat-transfer coefficient between outer iterations. In twoPhase
-the equation factor of ``U.<fluid>`` has no effect, the field factor of
+the equation factor of ``U.<fluid>`` relaxes the momentum matrices only
+when it is below 1, the field factor of
 ``p_rgh`` acts in every mode, and the field factors of ``alpha.<fluid>``
 and ``phi.<fluid>`` relax the phase fractions and fluxes; a regular
 expression such as ``"alpha.*"`` also matches the name with ``Final`` and

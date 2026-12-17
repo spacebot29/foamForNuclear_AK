@@ -18,11 +18,12 @@ and needs the scheme ``div(alphaPhi,p)`` in *fvSchemes*. A thermophysical
 model whose name contains ``Boussinesq`` is treated as Boussinesq.
 
 The :ref:`twoPhase <twoPhase>` solver also accepts ``h`` and ``e`` for each
-fluid, but uses the pressure work of the enthalpy form,
-:math:`-\alpha_k\,\partial p/\partial t`, with both, when ``dpdt`` is
-true in the dictionary of the fluid; :math:`\partial p/\partial t` is
-limited to :math:`\pm` ``maxDpdt`` of ``PIMPLE`` (default
-:math:`10^6` Pa/s). With phase change, energy balances computed from the
+fluid. With ``h``, the pressure work :math:`-\alpha_k\,\partial p/\partial t`
+is included when ``dpdt`` is true in the dictionary of the fluid, with
+:math:`\partial p/\partial t` limited to :math:`\pm` ``maxDpdt`` of
+``PIMPLE`` (default :math:`10^6` Pa/s). With ``e``, the pressure work is that
+of the internal-energy form, as in onePhase, and needs the scheme
+``div(alphaPhi,p)`` in *fvSchemes*. With phase change, energy balances computed from the
 enthalpies close only if the formation enthalpies ``Hf`` of the two fluids
 make their enthalpies at saturation differ by the latent heat (see
 :ref:`modules_thermalHydraulics_porousMedium_physicsModelsTwoPhase`).

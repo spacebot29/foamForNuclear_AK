@@ -304,19 +304,27 @@ The two gravity terms are :math:`-\alpha_k \nabla p + \alpha_k \rho_k
 
 The turbulence models of both fluids are corrected at the start of the
 momentum step, with the phase fractions temporarily limited from below by
-``residualAlpha`` of each fluid. The momentum matrices are not relaxed (the
-equation relaxation factor of ``U.<k>`` has no effect) and not solved.
+``residualAlpha`` of each fluid. The momentum matrices are relaxed only with
+an equation relaxation factor of ``U.<k>`` (``U.<k>Final`` in the final outer
+iteration) below 1, and are not solved.
 
-**Phase change.** There is no momentum transfer by phase change: the terms
-are commented out in ``UEqns_2p.H``. Since the continuity error contains
-:math:`\dot{m}`, the equations solved with the default compensation are, in
-advective form,
-:math:`\alpha_1\rho_1 D\mathbf{U}_1/Dt - \dot{m}\,\mathbf{U}_1 = \mathbf{F}_1`
+**Phase change.** The mass that changes phase carries the velocity of the
+fluid that loses it, as in OpenFOAM's
+``MomentumTransferPhaseSystem::addMassTransferMomentumTransfer``: with
+:math:`\dot{m}_{12} = \max(\dot{m}, 0)` and
+:math:`\dot{m}_{21} = \max(-\dot{m}, 0)`, the momentum equation of fluid 1
+gets :math:`\dot{m}_{12}\mathbf{U}_1` (implicit) and
+:math:`-\dot{m}_{21}\mathbf{U}_2`, that of fluid 2
+:math:`\dot{m}_{21}\mathbf{U}_2` (implicit) and
+:math:`-\dot{m}_{12}\mathbf{U}_1`, on the side of the time derivative. Since
+the continuity error contains :math:`\dot{m}`, the equations solved with the
+default compensation are, for evaporation of fluid 1 (:math:`\dot{m} > 0`)
+and in advective form,
+:math:`\alpha_1\rho_1 D\mathbf{U}_1/Dt = \mathbf{F}_1`
 and
-:math:`\alpha_2\rho_2 D\mathbf{U}_2/Dt + \dot{m}\,\mathbf{U}_2 = \mathbf{F}_2`.
-For evaporation of fluid 1 (:math:`\dot{m} > 0`), the momentum carried by the
-vapour produced, :math:`\dot{m}\,\mathbf{U}_1`, is added to the liquid instead
-of the vapour; the momentum of the mixture is conserved.
+:math:`\alpha_2\rho_2 D\mathbf{U}_2/Dt = \mathbf{F}_2 + \dot{m}\,(\mathbf{U}_1 - \mathbf{U}_2)`,
+and the symmetric form for :math:`\dot{m} < 0`; the momentum of the mixture
+is conserved.
 
 -------------------------------------------------------------------------------
 
@@ -406,14 +414,27 @@ In the modes ``cellCentered`` and ``cellCenteredFaceReconstruction``
 
    r_k = \frac{1}{A_k + \max(\alpha_r - \alpha_k, 0)\, \rho_k/\Delta t},
    \qquad
-   \phi^*_k = (r_k \mathbf{H}_k)_f \cdot \mathbf{S}_f + r_{k,f}\, \phi_{S,k},
-   \qquad D_k = (\alpha_k r_k)_f
+   \phi^*_k = (r_k \mathbf{H}_k)_f \cdot \mathbf{S}_f + r_{k,f}\, \phi_{S,k}
+   + \phi_{t,k},
+   \qquad D_k = (\max(\alpha_k, \alpha_r)\, r_k)_f
 
 with the same three treatments of the coupling (for ``implicit``,
 :math:`r_k` and :math:`D_k` as above with the cell coefficients, interpolated
-to the faces). There is no time-step-consistent flux correction (ddtCorr),
-and ``HbyA`` has no source term matching the residual-fraction term of the
-diagonal. In ``cellCentered`` the cell velocity is
+to the faces). :math:`\mathbf{H}_k` includes the source
+:math:`\max(\alpha_r - \alpha_k, 0)\,\rho_k \mathbf{U}_k^o/\Delta t` that
+matches the residual-fraction term of the diagonal, so that the velocity of a
+nearly absent fluid keeps its old value instead of going to zero.
+:math:`\phi_{t,k}` is the time-step-consistent flux correction (ddtCorr,
+``pEqnRoutines/ddtCorr_2p.H``), as in onePhase and in OpenFOAM's Euler
+multiphase solvers:
+:math:`\phi_{t,k} = (\alpha_k^o \rho_k^o r_k)_f
+\,[\phi_k^o - (\mathbf{U}_k^o)_f\cdot\mathbf{S}_f]/\Delta t`
+on the faces where the face phase fraction of the fluid is at least 0.99
+(clear fluid with that fluid nearly alone), on interior, processor and
+cyclic faces only, and zero with the ``steadyState`` scheme; with
+``implicit`` it goes through the inverse of the coupling as
+:math:`\mathbf{H}_k` does. Without it, transient results in clear fluid
+depend on the time step. In ``cellCentered`` the cell velocity is
 :math:`\mathbf{U}_k = r_k\mathbf{H}_k + R(\ldots)` as in onePhase; in
 ``cellCenteredFaceReconstruction`` it is reconstructed from the fluxes. No
 tutorial uses these modes.
@@ -440,9 +461,16 @@ only with a phase-change model), solved ``nNonOrthogonalCorrectors`` + 1
 times. The ``fixedFluxPressure`` patches get the gradient that matches the
 boundary fluxes :math:`\alpha_{1,f}\phi_1 + \alpha_{2,f}\phi_2`. The
 reference cell (``pRefCell`` or ``pRefPoint``, ``pRefValue``) is applied
-whenever ``p_rgh`` has no fixed-value boundary, or with ``forcePRef``; there
-is no closed-domain correction of the pressure level or of the mass. At the
-last non-orthogonal corrector:
+whenever ``p_rgh`` has no fixed-value boundary, or with ``forcePRef``. In a
+closed domain, as in onePhase, at the last corrector: if the fluids are
+incompressible (mean of :math:`\alpha_1\psi_1 + \alpha_2\psi_2` over the
+domain below :math:`10^{-8}` s\ :sup:`2`/m\ :sup:`2`), :math:`p` is shifted
+uniformly to ``pRefValue`` in the reference cell (the densities do not see
+the shift); if they are compressible, the reference holds :math:`p_{rgh}` at
+its current value and :math:`p` changes uniformly by the amount that brings
+the fluid mass :math:`\int(\alpha_1\rho_1 + \alpha_2\rho_2)\,dV` back to
+its value at the start of the run (not with a Boussinesq fluid). At the last
+non-orthogonal corrector:
 
 .. math::
 
@@ -489,9 +517,10 @@ with :math:`h_k` replaced by :math:`e_k` for the internal energy. The terms:
 * pressure work :math:`-\alpha_k\,\partial p/\partial t`, with
   :math:`\partial p/\partial t` limited to :math:`\pm` ``maxDpdt`` (default
   :math:`10^6` Pa/s), included when ``dpdt`` is true in the
-  *thermophysicalProperties* of the fluid; the same form is used with
-  :math:`e` (onePhase uses the form of OpenFOAM's AnisothermalPhaseModel for
-  :math:`e`);
+  *thermophysicalProperties* of the fluid; with :math:`e`, always,
+  :math:`\nabla\cdot(\alpha_k \mathbf{U}_k\, p) + (\partial\alpha_k/\partial t
+  - \dot{m}_{\mathrm{err},k}/\rho_k)\, p`, evaluated explicitly, the form of
+  OpenFOAM's AnisothermalPhaseModel and of onePhase;
 * kinetic energy :math:`W_{K,k}` as in onePhase, only with
   ``includeKineticEnergy true`` in *controlDict* (default false for
   twoPhase);
@@ -573,12 +602,12 @@ the Courant numbers
 
    Co = \frac{\Delta t}{2} \max_P \frac{\sum_f |\phi|}{\alpha_P V_P},
    \qquad
-   Co_r = \frac{\Delta t}{2} \max_P \frac{\sum_f |\phi_1 - \phi_2|}{\alpha_P V_P}
+   Co_r = \frac{\Delta t}{2} \max_P \frac{\sum_f |\phi_1 - \phi_2|}{V_P}
 
-and uses :math:`\max(Co, Co_r)`. Since :math:`\phi_k` are interstitial
-fluxes, the division by :math:`\alpha_P` makes :math:`Co_r` larger by
-:math:`1/\alpha` than the Courant number of the relative velocity in porous
-zones. The proposed time step is
+and uses :math:`\max(Co, Co_r)`. :math:`\phi_k` are fluxes of the
+interstitial velocities, so that :math:`Co_r` is not divided by the fluid
+fraction (as in OpenFOAM's reactingTwoPhaseEulerFoam). The proposed time
+step is
 
 .. math::
 
@@ -593,8 +622,8 @@ limit) and :math:`\Delta t_\mathrm{min}` = ``minDeltaT`` (default
 ``maxCoTwoPhase`` when both fluids are present somewhere in the domain
 (largest phase fraction of each at least :math:`10^{-6}`) or, with
 ``marginToPhaseChange``, when only one fluid is present and its temperature
-is within that margin of :math:`T_i` in some cell (in a parallel run this
-test is made on each processor). GeN-Foam then takes the smallest proposal
+is within that margin of :math:`T_i` in some cell of the domain (over all
+processors in a parallel run). GeN-Foam then takes the smallest proposal
 of all the solvers (see :ref:`userguide_thermalhydraulics_timeStep`).
 
 -------------------------------------------------------------------------------
