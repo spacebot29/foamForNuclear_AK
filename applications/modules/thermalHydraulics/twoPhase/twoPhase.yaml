@@ -335,8 +335,7 @@ options:
     description: |-
       Temperature margin [K]: with ``maxCoTwoPhase``, a single-phase domain
       uses ``maxCoTwoPhase`` when the temperature of the fluid present is
-      within this margin of the interfacial temperature in some cell. In a
-      parallel run the test is made on each processor separately.
+      within this margin of the interfacial temperature in some cell.
   - key: maxDeltaTMaxRelInc
     dictionary: controlDict
     type: scalar

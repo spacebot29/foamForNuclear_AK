@@ -566,13 +566,15 @@ scalar Foam::solvers::twoPhase::maxDeltaT()
                     )
                 );
 
+                //- Smallest distance to the interfacial temperature over
+                //  the whole domain (all processors)
                 scalar DT1
                 (
-                    min(mag(fluid1_.T()-FFPair_.iT())().primitiveField())
+                    gMin(mag(fluid1_.T()-FFPair_.iT())().primitiveField())
                 );
                 scalar DT2
                 (
-                    min(mag(fluid2_.T()-FFPair_.iT())().primitiveField())
+                    gMin(mag(fluid2_.T()-FFPair_.iT())().primitiveField())
                 );
                 if
                 (

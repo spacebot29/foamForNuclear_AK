@@ -140,9 +140,6 @@ Known defects of twoPhase and of the two-phase models
 
 Solver:
 
-* In a parallel run with ``maxCoTwoPhase`` and ``marginToPhaseChange``, the
-  temperature test is made on each processor, so that the processors can
-  propose different time steps (``twoPhase.C``, ``maxDeltaT``).
 * The Courant number of the relative velocity is divided by the fluid
   fraction although the phase fluxes are already interstitial: in porous
   zones it is :math:`1/\alpha` too large (2 at :math:`\alpha = 0.5`), which

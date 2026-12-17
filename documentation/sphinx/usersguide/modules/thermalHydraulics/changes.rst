@@ -414,3 +414,10 @@ measured yet.
   fluid without the explicit term of the other, so that each fluid was
   dragged towards rest by :math:`K_d`. It now stops the run with an error
   that lists the valid modes. Use ``implicit``. No tutorial uses it.
+
+* ``marginToPhaseChange`` in parallel runs, twoPhase. With ``maxCoTwoPhase``
+  and only one fluid present, earlier versions made the temperature test of
+  ``marginToPhaseChange`` on each processor, so that the processors could
+  propose different time steps when the temperature was near the
+  interfacial one on some of them only. The test is now made over the whole
+  domain. Serial runs are unchanged; no two-phase tutorial runs in parallel.
