@@ -117,13 +117,24 @@ const volTensorField& Kd2s(F2SPair_.Kd());
         fvOptions_(alpha2, rho2, U2)
     );
 
-    //- Add mass transfer contributions
+    //- Momentum transfer due to phase change: the mass that changes phase
+    //  carries the velocity of the fluid that loses it. The continuity error
+    //  of each fluid includes dmdt (dmdt > 0 from fluid1 to fluid2, see
+    //  correctContErrs), so that, with the continuity-error term below, the
+    //  equations without these terms would be, for dmdt > 0,
+    //      alpha1*rho1*DU1/Dt - dmdt*U1 = F1
+    //      alpha2*rho2*DU2/Dt + dmdt*U2 = F2
+    //  With them they are
+    //      alpha1*rho1*DU1/Dt = F1
+    //      alpha2*rho2*DU2/Dt = F2 + dmdt*(U1 - U2)
+    //  and the symmetric form for dmdt < 0, as in OpenFOAM's
+    //  MomentumTransferPhaseSystem::addMassTransferMomentumTransfer
     if (FFPair_.phaseChange())
     {
-        volScalarField dmdt12(posPart(FFPair_.dmdt()));
-        volScalarField dmdt21(-negPart(FFPair_.dmdt())); 
-        //UEqn1 += fvm::Sp(dmdt12, U1) - dmdt21*U2;
-        //UEqn2 += fvm::Sp(dmdt21, U2) - dmdt12*U1;
+        const volScalarField dmdt12(posPart(FFPair_.dmdt()));
+        const volScalarField dmdt21(-negPart(FFPair_.dmdt()));
+        UEqn1 += fvm::Sp(dmdt12, U1) - dmdt21*U2;
+        UEqn2 += fvm::Sp(dmdt21, U2) - dmdt12*U1;
     }
 
     //- Add virtual mass forces, if applicable

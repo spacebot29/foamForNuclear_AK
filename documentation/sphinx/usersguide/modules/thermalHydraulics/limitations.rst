@@ -103,12 +103,6 @@ Known defects of the single-phase solvers
 Model limits of twoPhase
 ------------------------
 
-* There is no momentum transfer by phase change (the terms are commented
-  out in ``UEqns_2p.H``): the momentum carried by the mass that changes
-  phase stays with the fluid that loses the mass instead of going to the
-  fluid that receives it. The momentum of the mixture is conserved; the
-  error in each fluid grows with the slip and acts in every case with phase
-  change.
 * No lift, wall-lubrication or turbulent-dispersion forces; no momentum
   predictor; no local time stepping, MRF or mesh motion.
 * Closed domains (no fixed-value boundary of ``p_rgh``): the pressure

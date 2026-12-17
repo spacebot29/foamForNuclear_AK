@@ -9,7 +9,8 @@ and the porous-medium models they use): the inputs that now stop the run or are
 read differently, with what to write instead, and the corrections that move
 results, with their size where it was measured on a tutorial. The other pages
 of this guide describe the code of this version only. Where a correction is not
-used by any tutorial, its size is given for the example of its description.
+used by any tutorial, its size is given for the example of its description. The
+last section does the same for the two-phase solver ``twoPhase`` and its models.
 
 -------------------------------------------------------------------------------
 
@@ -332,3 +333,28 @@ Other changes
   corrected values (corrigenda of 1980 and 1982). The descriptor and the class
   header cited the uncorrected 110/Re and 0.55/Re\ :sup:`0.25` and are
   corrected.
+
+-------------------------------------------------------------------------------
+
+twoPhase and the two-phase models
+---------------------------------
+
+Changes for cases of the two-phase solver :ref:`twoPhase <twoPhase>` and of
+the models of its *phaseProperties*. Each entry names the two-phase tutorials
+that use the corrected code; the size of the change in them has not been
+measured yet.
+
+* Momentum transfer by phase change, twoPhase. Earlier versions left the
+  momentum of the mass that changes phase with the fluid that loses it. With
+  :math:`\dot{m} > 0` from fluid 1 to fluid 2 the momentum equations were
+  :math:`\alpha_1 \rho_1\, D\mathbf{U}_1/Dt - \dot{m}\,\mathbf{U}_1 =
+  \mathbf{F}_1` and :math:`\alpha_2 \rho_2\, D\mathbf{U}_2/Dt +
+  \dot{m}\,\mathbf{U}_2 = \mathbf{F}_2`: the momentum of the mixture was
+  conserved, but fluid 1 kept the momentum :math:`\dot{m}\,\mathbf{U}_1` that
+  fluid 2 should receive. They are now :math:`\alpha_1 \rho_1\,
+  D\mathbf{U}_1/Dt = \mathbf{F}_1` and :math:`\alpha_2 \rho_2\,
+  D\mathbf{U}_2/Dt = \mathbf{F}_2 + \dot{m}\,(\mathbf{U}_1 - \mathbf{U}_2)`,
+  and the symmetric form for :math:`\dot{m} < 0`, as in OpenFOAM's
+  reactingTwoPhaseEulerFoam. The change grows with the slip between the
+  fluids. Tutorials: all those with a phase-change model, that is every
+  two-phase tutorial but ``2D_voidMotionNoPhaseChange``.

@@ -41,9 +41,9 @@ description: |-
   inherited, default ``cellCentered``; all the tutorials use
   ``faceCentered``), the continuity errors and, with ``solveEnergy``, the
   two energy equations. The coupling of the momentum equations through the
-  fluid-fluid drag is set by ``partialEliminationMode``. Momentum transfer
-  due to phase change is not included (see
-  :ref:`userguide_thermalhydraulics_limitations`).
+  fluid-fluid drag is set by ``partialEliminationMode``. The mass that
+  changes phase carries the velocity of the fluid that loses it (momentum
+  transfer due to phase change).
 
   **Time step**
 
