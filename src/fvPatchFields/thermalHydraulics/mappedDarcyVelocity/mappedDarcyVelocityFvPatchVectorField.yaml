@@ -23,10 +23,9 @@ options:
     required: true
     default:
     description: |-
-      Indicates whether the *current* region is porous. Controls how the mapped
-      velocity is rescaled to ensure Darcy flux conservation:
-        * true  → divide mapped velocity by ``alpha``.
-        * false → multiply mapped velocity by ``alpha``.
+      Whether this side is porous: true divides the mapped velocity by the
+      porosity ``alpha`` of this side, false multiplies it by the porosity of
+      the sampled side, so that the Darcy flux ``alpha*U`` is kept.
 
 fields-read:
   - name: U
