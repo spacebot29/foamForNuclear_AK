@@ -1,48 +1,44 @@
 description: |-
-  Continuous-phase k-epsilon model including bubble-generated turbulence.
+  k-epsilon model of the continuous liquid with bubble-generated turbulence
+  (Lahey), a port of OpenFOAM's ``LaheyKEpsilon`` for twoPhase, selected as
+  ``RASModel`` in *turbulenceProperties.<liquid>*. The liquid and the gas
+  are identified by ``stateOfMatter``; ``liquidName`` and ``gasName`` are
+  not read. The coefficients are read from ``LaheyKEpsilonCoeffs`` in
+  ``RAS``: those of kEpsilon and ``alphaInversion`` (0.3), ``Cp`` (0.25),
+  ``C3`` (equal to ``C2``) and ``Cmub`` (0.6).
 
-  Reference: 
-      Lahey Jr, R. T. (2005). The simulation of multidimensional multiphase flows. Nuclear Engineering and Design, 235(10), 1043-1060.
+  The bubble source terms use the drag coefficient :math:`C_D` of OpenFOAM's
+  formulation, which the code recovers from the fluid-fluid drag
+  coefficient of twoPhase as
+  :math:`C_D = 2 K_d d/(\rho_c\, |\mathbf{U}_r|\, \alpha_l \alpha_g/(\alpha_l + \alpha_g))`.
+  With the convention of
+  :ref:`FFDragCoefficientModel <FFDragCoefficientModel>` this is not the
+  drag coefficient of the sphere (for ``SchillerNaumann`` it is
+  :math:`1.5\, C_D (1-\alpha_s)^2/(\alpha_l \alpha_g)`). No tutorial uses the
+  model and it is not tested.
 
-  The default model coefficients are
-
-  \verbatim
-      LaheyKEpsilonCoeffs
-      {
-          Cmu             0.09;
-          C1              1.44;
-          C2              1.92;
-          C3              -0.33;
-          sigmak          1.0;
-          sigmaEps        1.3;
-          Cp              0.25;
-          Cmub            0.6;
-          alphaInversion  0.3;
-      }
-  \endverbatim
+  Reference: R.T. Lahey Jr., The simulation of multidimensional multiphase
+  flows, Nucl. Eng. Des. 235 (2005) 1043-1060.
 
 options:
-  - key: mixtureKEpsilonCoeffs
+  - key: LaheyKEpsilonCoeffs
     type: dictionary
     required: false
-    default: "Cmu 0.09; C1 1.44; C2 1.92; C3 C2; Cp 0.25; sigmak 1.0; sigmaEps 1.3;"
-    description: "Coefficient sub-dictionary for the mixture k–ε model containing Cmu, C1, C2, C3, Cp, sigmak and sigmaEps."
+    default:
+    description: |-
+      Coefficients (in ``RAS``): ``Cmu``, ``C1``, ``C2``, ``sigmak``,
+      ``sigmaEps`` of kEpsilon, and ``alphaInversion`` 0.3, ``Cp`` 0.25,
+      ``C3`` = ``C2``, ``Cmub`` 0.6.
 
 usage:
   - comment: |-
-      The model is selected in the RAS section of the``turbulenceProperties`` dictionary for the gas and
-      liquid phases. A minimal example for a phase using ``LaheyKEpsilon`` is:
+      *constant/<region>/turbulenceProperties.liquid*:
     snippet: |-
       simulationType  RAS;
 
       RAS
       {
           RASModel        LaheyKEpsilon;
-
           turbulence      on;
-
           printCoeffs     on;
-
-          liquidName      "liquid";
-          gasName         "vapour";
       }

@@ -2,7 +2,12 @@ description: |-
   Model selected as ``constant``: the same value in every cell of the zone.
   The meaning and unit of ``value`` are those of the model family: the
   Darcy friction factor for the fluid-structure drag, the heat-transfer
-  coefficient in W/(m\ :sup:`2` K) for the fluid-structure heat transfer.
+  coefficient in W/(m\ :sup:`2` K) for the fluid-structure heat transfer;
+  in twoPhase, the factor :math:`f_d` of the fluid-fluid drag, the
+  interfacial heat-transfer coefficient in W/(m\ :sup:`2` K), the contact
+  partition (0 to 1), the fluid diameter in m, the interfacial area density
+  in 1/m, the latent heat in J/kg (positive; the sign follows the order of
+  the fluids) and the virtual-mass coefficient.
   Available families: see :ref:`constantModels <constantModels>`.
 
 options:

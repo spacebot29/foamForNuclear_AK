@@ -19,7 +19,9 @@ Thermal-hydraulics calculations are performed by region solvers selected in
 :ref:`thermalHydraulicsModel <thermalHydraulicsModel>`, which reads the entries
 common to both; ``rhoPimpleFoam`` does not. The equations of onePhase are on
 the page :ref:`userguide_thermalhydraulics_formulation`, its numerics on
-:ref:`userguide_thermalhydraulics_discretizationSolution`. For a case
+:ref:`userguide_thermalhydraulics_discretizationSolution`; the equations,
+numerics and time step of twoPhase on
+:ref:`userguide_thermalhydraulics_formulation_twoPhase`. For a case
 prepared for an earlier version, read :ref:`userguide_thermalhydraulics_changes`.
 
 -------------------------------------------------------------------------------
@@ -193,8 +195,27 @@ uses this coupling.
 twoPhase
 --------
 
-See :ref:`twoPhase <twoPhase>` and the two-phase pages of
-:ref:`userguide_thermalhydraulics_porousMedium`.
+twoPhase solves a mass, a momentum and an energy balance for each of two
+fluids, with one pressure ``p_rgh``, in clear-fluid and porous cells. Its
+pressure-velocity algorithm derives from that of OpenFOAM's
+reactingTwoPhaseEulerFoam (no momentum predictor, partial elimination of the
+interphase drag, the ``faceMomentum`` variant as the ``faceCentered``
+mode); the phase fractions are solved by MULES (explicit, with sub-cycles)
+or by an implicit upwind scheme. The equations as coded, the steps of a time
+step, the pressure equation in each mode and the time-step control are on
+the page :ref:`userguide_thermalhydraulics_formulation_twoPhase`; the inputs
+on the class page :ref:`twoPhase <twoPhase>`; the models of
+*phaseProperties* on
+:ref:`modules_thermalHydraulics_porousMedium_physicsModelsTwoPhase` and
+:ref:`modules_thermalHydraulics_porousMedium_twoPhaseSpecific`.
+
+For the loops, ``correctPhysics`` runs one time step,
+``correctTightlyCoupledPhysics`` corrects the models and solves the energy
+equations (if ``solveEnergy``), ``getResidual`` returns the largest initial
+residual of the ``p_rgh`` and energy solves since the last
+``correctPhysics`` began and ``getThermalResidual`` that of the energy
+solves. twoPhase can be used in ``picardLoop`` and ``picardLoopNoFluid``;
+``CHTLoop`` and ``FSILoop`` do not accept it.
 
 -------------------------------------------------------------------------------
 
@@ -204,7 +225,7 @@ Time step
 ---------
 
 With ``adjustTimeStep true`` in *controlDict*, each solver proposes a time
-step from its Courant number
+step. onePhase and rhoPimpleFoam use their Courant number
 :math:`Co = \tfrac{1}{2}\,\Delta t \max_P \left(\sum_f |\phi_f| /
 V_P\right)`, with the volume flux of the fluid :math:`\phi_\alpha/\alpha` in
 onePhase (the interstitial velocity) and :math:`\phi/\rho` in
@@ -223,7 +244,12 @@ OpenFOAM's ``setDeltaT.H``. GeN-Foam takes the smallest proposal of all the
 solvers, limits it from below by ``minDeltaT`` (default :math:`10^{-300}`
 s, ``VSMALL``) and from above by 1.2 times the previous time step. The
 Courant number is computed at the end of the time step, so that it limits
-the next one. The first time step is the smaller of ``deltaT`` and the time
+the next one. twoPhase uses another formula, with ``maxCoTwoPhase``,
+``marginToPhaseChange``, ``maxDeltaTMaxRelInc`` (growth of at most 10 % by
+default), the Courant number of the relative velocity and its own default
+``minDeltaT`` of :math:`10^{-69}` s (see
+:ref:`userguide_thermalhydraulics_formulation_twoPhase`). The first time step
+is the smaller of ``deltaT`` and the time
 step stored in the start time (or the stored one with ``useStoredDeltaT
 true``), without a check of the Courant number.
 

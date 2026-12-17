@@ -1,41 +1,51 @@
-description: |
-  Bestion fluid–fluid drag coefficient model for liquid–gas systems.
+description: |-
+  Bestion interfacial drag for bubbly and slug flow, with a profile-slip
+  factor:
 
-admonitions:
-  - kind: warning
-    body: |
-      Applicable **only** to liquid–gas systems. Ensure ``stateOfMatter`` is set
-      correctly in ``phaseProperties.<phaseName>Properties`` to distinguish gas and liquid.
-  - kind: note
-    body: |
-      This model is selected solely by its runtime ``typeName`` and defines no additional options.
+  .. math::
+
+     f_d = \frac{2\, a (1-a)^3}{C_m^2}\, \frac{d}{D_{h,c}}\,
+     \frac{\rho_v}{\rho_l}\, P_s,
+     \qquad C_m = 0.188
+
+  .. math::
+
+     P_s = \min\left( \frac{\left[ \frac{1 - C_0 a}{1-a}\,|\mathbf{U}_v|
+     - C_0\, |\mathbf{U}_l| \right]^2}{|\mathbf{U}_r|^2},\ 0.05 \right),
+     \qquad C_0 = 1.2 - 0.2 \sqrt{\rho_v/\rho_l}
+
+  so that, with the convention of
+  :ref:`FFDragCoefficientModel <FFDragCoefficientModel>`,
+
+  .. math::
+
+     K_d = (1-\alpha_s)\, \frac{a (1-a)^3\, \rho_c\, (\rho_v/\rho_l)\, P_s\,
+     |\mathbf{U}_r|}{C_m^2\, D_{h,c}}
+
+  with :math:`a` the normalised vapour fraction and :math:`D_{h,c}` the
+  diameter of the continuous fluid (field ``DhContinuous``). In the TRACE
+  theory manual (eq. 4-15, 4-17, 4-31, 4-32) the profile-slip factor is
+  limited from below, :math:`P_s \ge 0.05`; the code limits it from above,
+  :math:`P_s = \min((\text{profile slip}/|\mathbf{U}_r|)^2, 0.05)`, so that
+  :math:`P_s = 0.05` whenever the profile slip exceeds 22 %
+  (:math:`\sqrt{0.05}`) of the relative velocity, and :math:`K_d` is always
+  at least 20 times lower than that of ``BestionTRACE``. :math:`P_s` uses the magnitudes of the velocities, so
+  that it does not distinguish counter-current flow. With the liquid
+  continuous, :math:`\rho_c (\rho_v/\rho_l) = \rho_v`.
+
+  References: D. Bestion, The physical closure laws in the CATHARE code,
+  Nucl. Eng. Des. 124 (1990) 229-245; USNRC, TRACE V5.0 Theory Manual,
+  Vol. 1 (ADAMS ML120060218), section 4.
 
 options: []
 
 usage:
-  - comment: |
-      The drag model is specified via the ``type`` entry in the ``physicsModels/dragModels/<zoneName>`` subdictionary of the ``phaseProperties`` file.
-      (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g.
-      ``constant/fluidRegion``).
-
-      Here is a snippet of a ``phaseProperties`` file enabling the Bestion fluid–fluid drag model:
-    snippet: |
-      // ... other phaseProperties subdictionaries
-
-      physicsModels
+  - comment: |-
+      In ``dragModels`` of ``physicsModels`` in
+      *constant/<region>/phaseProperties*; ``stateOfMatter`` must be
+      ``liquid`` for one fluid and ``gas`` for the other:
+    snippet: |-
+      "liquid.vapour"
       {
-          dragModels
-          {
-              "<zoneName>"
-              {
-                  type Bestion;
-              }
-
-              // ... other zone subdictionaries
-
-          }
-
-          // ... other physicsModels subdictionaries
+          type    Bestion;
       }
-
-      // ... other subdictionaries

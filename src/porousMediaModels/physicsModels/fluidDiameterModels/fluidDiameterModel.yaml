@@ -1,5 +1,20 @@
 description: |-
-  Class to handle fluid diameter models
+  Diameter of a fluid of twoPhase where it is dispersed, selected with
+  ``type`` in ``dispersedDiameterModel`` of the dictionary
+  ``<fluid>Properties`` in *phaseProperties*. The fluid diameter (field
+  ``Dh.<fluid>``) is
+
+  .. math::
+
+     D_{h,k} = \delta_k\, d_k + (1 - \delta_k)\, D_h
+
+  with :math:`\delta_k` the dispersion coefficient of the fluid (see
+  :ref:`dispersionModel <dispersionModel>`), :math:`d_k` the value of the
+  model and :math:`D_h` the hydraulic diameter of the structure. The
+  dispersed and continuous diameters of the fluid-fluid pair (fields
+  ``DhDispersed``, ``DhContinuous``) are those of the dispersed and of the
+  continuous fluid. Besides the models below, the templated ``constant``
+  (``value`` = :math:`d_k` in m) and ``byRegime`` are available.
 
   .. toctree::
      :maxdepth: 1
@@ -7,13 +22,11 @@ description: |-
 
      ./**
 
-
 options: []
 
 usage:
   - comment: |-
-      The fluid diameter model is constructed at run-time via the
-      dispersedDiameterModel subdictionary of the fluid1 or fluid2 Properties subdictionary. 
+      Dispersed diameters of both fluids in *constant/<region>/phaseProperties*:
     snippet: |-
       fluid1 "liquid";
       fluid2 "vapour";
@@ -24,21 +37,15 @@ usage:
           dispersedDiameterModel
           {
               type    constant;
-              value   0.001;
+              value   1e-4;
           }
-          thermoResidualAlpha 1e-6;
       }
-
       vapourProperties
       {
           stateOfMatter   gas;
-
           dispersedDiameterModel
           {
               type    constant;
-              value   0.001;
+              value   1e-3;
           }
-          thermoResidualAlpha 1e-2;
       }
-
-

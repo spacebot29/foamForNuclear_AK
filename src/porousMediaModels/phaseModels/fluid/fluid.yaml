@@ -25,39 +25,55 @@ options:
     type: word
     required: false
     default: undetermined
-    description: State of the fluid (twoPhase).
+    description: |-
+      ``liquid``, ``gas`` or ``undetermined`` (twoPhase). The phase-change
+      models, the interfacial-area models and all the fluid-fluid drag
+      models except ``SchillerNaumann`` stop the run unless one fluid is
+      ``liquid`` and the other ``gas``; the power density of the neutronics
+      is deposited only in a ``liquid`` fluid.
   - key: initialAlpha
     type: dictionary
     required: false
     default:
     description: |-
       Phase fraction of the fluid by cell zone, as ``<zone> <value>;``
-      entries (twoPhase).
+      entries, set at construction over the field read (twoPhase).
   - key: dispersedDiameterModel
     type: dictionary
     required: false
     default:
-    description: Diameter model of the fluid when dispersed (twoPhase).
+    description: |-
+      Diameter of the fluid where it is dispersed (twoPhase; see
+      :ref:`fluidDiameterModel <fluidDiameterModel>`).
   - key: thermoResidualAlpha
     type: scalar
     required: false
     default: "0"
-    description: Threshold of the normalised phase fraction used in the thermophysical update of twoPhase.
+    description: |-
+      Normalised phase fraction below which the energy of the fluid is
+      brought to its value at the interfacial temperature
+      (``enthalpyStabilizationMode`` of twoPhase), and the interfacial
+      temperature without phase change is that of the other fluid.
   - key: minXLM
     type: scalar
     required: false
     default: "1e-4"
-    description: Lower limit of the Lockhart-Martinelli parameter (twoPhase).
+    description: |-
+      Lower limit of the Martinelli parameter of the fluid (twoPhase; see
+      :ref:`twoPhaseDragMultiplierModel <twoPhaseDragMultiplierModel>`).
   - key: maxXLM
     type: scalar
     required: false
     default: 1/minXLM
-    description: Upper limit of the Lockhart-Martinelli parameter (twoPhase).
+    description: Upper limit of the Martinelli parameter of the fluid (twoPhase).
   - key: residualAlpha
     type: scalar
     required: false
     default: "1e-6"
-    description: Residual phase fraction (twoPhase).
+    description: |-
+      Residual phase fraction (twoPhase): lower limit of the phase fraction
+      in the face momentum coefficients of the mode ``faceCentered``, in the
+      diagonal of the cell-centred modes and in the turbulence correction.
 
 usage:
   - comment: |-

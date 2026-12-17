@@ -1,51 +1,54 @@
-description: |
-  NoKazimi fluid–fluid drag coefficient model for liquid–gas systems. Includes
-  pin-lattice geometry effects via the ``pinPitch`` and ``pinDiameter`` inputs.
+description: |-
+  No-Kazimi interfacial drag for sodium in a triangular pin lattice:
 
-admonitions:
-  - kind: warning
-    body: |
-      Applicable **only** to liquid–gas systems. Ensure ``stateOfMatter`` is set
-      correctly in ``phaseProperties.<phaseName>Properties`` to distinguish gas and liquid.
+  .. math::
+
+     f_d = d\, A\, \min(a, 0.99)\, \min\left( \frac{1-a}{0.043},\ 1 \right)
+     0.005 \left( 1 + 234.3\, (1 - \sqrt{a})^{1.15} \right),
+     \qquad
+     A = \frac{4 \pi}{D \left( 2\sqrt{3}\, (P/D)^2 - \pi \right)}
+
+  with :math:`P` = ``pinPitch``, :math:`D` = ``pinDiameter`` (:math:`A` is
+  4 divided by the hydraulic diameter of the lattice) and :math:`a` the
+  normalised vapour fraction, so that, with the convention of
+  :ref:`FFDragCoefficientModel <FFDragCoefficientModel>`, the dispersed
+  diameter cancels:
+
+  .. math::
+
+     K_d = (1-\alpha_s)\, 0.0025\, A\, \min(a, 0.99)\,
+     \min\left( \frac{1-a}{0.043},\ 1 \right)
+     \left( 1 + 234.3\, (1 - \sqrt{a})^{1.15} \right) \rho_c\, |\mathbf{U}_r|
+
+  The source (No and Kazimi, Table 5.4) uses the vapour density and keeps
+  the drag after dryout (:math:`a > 0.957`) equal to that before; the code
+  uses :math:`\rho_c`, multiplies by the post-dryout factor
+  :math:`\min((1-a)/0.043, 1)` and limits :math:`a` to 0.99.
+
+  Reference: H.C. No, M.S. Kazimi, MIT-EL 83-003, Massachusetts Institute of
+  Technology (1983).
 
 options:
   - key: pinPitch
     type: scalar
     required: true
-    default: null
-    description: Pin-to-pin pitch (same units as ``pinDiameter``).
+    default:
+    description: Pin pitch :math:`P` [m].
   - key: pinDiameter
     type: scalar
     required: true
-    default: null
-    description: Pin (rod) outer diameter.
+    default:
+    description: Pin outer diameter :math:`D` [m].
 
 usage:
-  - comment: |
-      The drag model is specified via the ``type`` entry in the ``physicsModels/dragModels/<zoneName>`` subdictionary of the ``phaseProperties`` file.
-      (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g.
-      ``constant/fluidRegion``).
-
-      Here is a snippet of a ``phaseProperties`` file enabling the NoKazimi fluid–fluid drag model:
-    snippet: |
-      // ... other phaseProperties subdictionaries
-
-      physicsModels
+  - comment: |-
+      In ``dragModels`` of ``physicsModels`` in
+      *constant/<region>/phaseProperties*; ``stateOfMatter`` must be
+      ``liquid`` for one fluid and ``gas`` for the other:
+    snippet: |-
+      "liquid.vapour"
       {
-        dragModels
-        {
-          "<zoneName>"
-          {
-            type NoKazimi;
-            pinPitch    0.012;  // example value [m]
-            pinDiameter 0.009;  // example value [m]
-          }
-
-          // ... other zone subdictionaries
-
-        }
-
-        // ... other physicsModels subdictionaries
+          type        NoKazimi;
+          pinPitch    0.00927;
+          pinDiameter 0.0085;
       }
-
-      // ... other subdictionaries

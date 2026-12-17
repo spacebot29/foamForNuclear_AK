@@ -1,66 +1,82 @@
 description: |-
-  Same as porousKEpsilon but turbulent intensity correlation in the form
-  :math:`turbulenceIntensityCoeff*Reynolds^{turbulenceIntensityExp} +
-  turbulenceIntensityAlphaCoeff *
-  * (1-alpha)`, where alpha is the phase fraction.
+  Porous-medium k-epsilon model for one fluid of twoPhase, selected as
+  ``RASModel`` in *turbulenceProperties.<fluid>*. It is
+  :ref:`porousKEpsilon <porousKEpsilon>` with the turbulence intensity of the
+  equilibrium values in the structure corrected for the other phase:
 
+  .. math::
+
+     I = c_I\, Re^{n_I} + c_\alpha\, (1 - \tilde{\alpha}_k), \qquad
+     k_\mathrm{eq} = 1.5\,(I\,|\mathbf{U}_k|)^2
+
+  with :math:`Re` the Reynolds number of the pair ``<k>.structure``,
+  :math:`\tilde{\alpha}_k` the phase fraction of fluid :math:`k` normalised
+  by the fluid fraction and :math:`c_\alpha` =
+  ``turbulenceIntensityAlphaCoeff``. Everything else (equilibrium epsilon,
+  relaxation, ``DhStruct``, ``laminarReStruct``, coefficients) is as in
+  porousKEpsilon. The zone entries are in the dictionary
+  ``porousKEpsilon2PhaseCorrectedProperties`` at the top level of
+  *turbulenceProperties.<fluid>*, one dictionary per cell zone (or zones
+  separated by ``:``).
 
 options:
-  - key: DhStruct
-    type: scalar
-    required: true
-    default:
-    description: Hydraulic diameter of the whole porous structure. Used to rescale the turbulent viscosity and improve numerical stability.
   - key: convergenceLength
     type: scalar
     required: true
     default:
-    description: k and epsilon will exponentially converge to equilibrium according  to this exponent
+    description: Length :math:`\ell` [m] of the relaxation of k and epsilon to equilibrium (zone dictionary).
   - key: turbulenceIntensityCoeff
     type: scalar
     required: true
     default:
-    description: :math:`turbulenceIntensityCoeff` in :math:`turbulenceIntensityCoeff*Reynolds^{turbulenceIntensityExp}`
+    description: :math:`c_I` (zone dictionary).
   - key: turbulenceIntensityExp
     type: scalar
     required: true
     default:
-    description:  :math:`turbulenceIntensityExp` in :math:`turbulenceIntensityCoeff*Reynolds^{turbulenceIntensityExp}`
+    description: :math:`n_I` (zone dictionary).
+  - key: turbulenceIntensityAlphaCoeff
+    type: scalar
+    required: true
+    default:
+    description: :math:`c_\alpha` (zone dictionary).
   - key: turbulenceLengthScaleCoeff
     type: scalar
     required: true
     default:
-    description:  :math:`turbulenceLengthScaleCoeff` in :math:`turbulenceIntensityCoeff*Reynolds^{turbulenceIntensityExp}`
+    description: :math:`c_L` of the equilibrium epsilon (zone dictionary).
+  - key: DhStruct
+    type: scalar
+    required: false
+    default:
+    description: Size of the whole structure [m] for the added viscosity (zone dictionary; see porousKEpsilon).
+  - key: laminarReStruct
+    type: scalar
+    required: false
+    default: "500"
+    description: Largest Reynolds number on the scale ``DhStruct`` (zone dictionary).
 
 usage:
   - comment: |-
-      This is an example of ``turbulenceProperties`` dictionary
-    snippet: |
+      *constant/<region>/turbulenceProperties.liquid* (one file per fluid):
+    snippet: |-
       simulationType  RAS;
 
       RAS
       {
           RASModel        porousKEpsilon2PhaseCorrected;
-
           turbulence      on;
-
           printCoeffs     on;
-
-          liquidName      "liquid";
-          gasName         "vapour";
       }
 
       porousKEpsilon2PhaseCorrectedProperties
       {
-          "regionsName"
+          "heated"
           {
-              convergenceLength           0.1;
-              turbulenceIntensityCoeff    2.6;//3.2;//1.6;//0.32;//0.16;
-              turbulenceIntensityAlphaCoeff   100;//20;//10;//5;
-              turbulenceIntensityExp      -0.125;
-              turbulenceLengthScaleCoeff  0.07;
+              convergenceLength               0.1;
+              turbulenceIntensityCoeff        2.6;
+              turbulenceIntensityExp          -0.125;
+              turbulenceIntensityAlphaCoeff   100;
+              turbulenceLengthScaleCoeff      0.07;
           }
       }
-
-notes:
-  - Note that multiphase simulation require a ``turbulenceProperties`` dictionary for every phase (e.g., turbulenceProperties.liquid and turbulenceProperties.vapour)

@@ -1,37 +1,32 @@
 description: |-
-  Model by Kaiser et al. for the multiplier, specifically for sodium
-  two-phase flows:
+  Two-phase friction multiplier of Kaiser, Peppler and Vöröss for sodium:
 
-  phi = 8.2/(X^0.55)
+  .. math::
 
-  X2 is the well-known Lockhart-Martinelli
-  parameter defined as:
+     \phi^2 = \frac{67.24}{\min(\max(X, 0.07), 30)^{1.1}}
 
-  X2 = (mu_I/mu_O)^0.2 * (flowQuality_I/flowQuality_O)^1.8 * rho_O/rho_I
+  that is :math:`\phi = 8.2/X^{0.55}`, with :math:`X` the Martinelli
+  parameter :math:`X_{tt}` of the multiplier fluid (field
+  ``XLM.<multiplierFluid>``; see
+  :ref:`twoPhaseDragMultiplierModel <twoPhaseDragMultiplierModel>`). The
+  range 0.07-30 of :math:`X` is that of Kottowski-Savatteri, applied here by
+  the code. For :math:`X \ge 30` it gives :math:`\phi^2 = 1.595`; it jumps
+  to 1 where the normalised fraction of the multiplier fluid exceeds
+  0.9999. The result is limited to ``maxPhi2``.
 
-  Please note that X in use in phi is X = sqrt(X2) and that phi2 = phi^2
-
-  Kaiser, A., Peppler, W., Vöröss, L., 1974. "Type of flow, pressure drop,
-  and critical heat flux of a two-phase sodium flow". Nucl. Eng. Des. 30,
-  pp. 305–315.
-
+  Reference: A. Kaiser, W. Peppler, L. Vöröss, Type of flow, pressure drop,
+  and critical heat flux of a two-phase sodium flow, Nucl. Eng. Des. 30
+  (1974) 305-315. The constants of the code are those of the class header;
+  they were not checked against the paper.
 
 options: []
 
 usage:
-  - comment: |
-      The two-phase drag multiplier model is specified via the ``type`` entry in the ``physicsModels/twoPhaseDragMultiplierModel/<zoneName>`` subdictionary of the ``phaseProperties`` file.
-      (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g.
-      ``constant/fluidRegion``).
-
-      Here is a snippet of a ``phaseProperties`` file enabling the Kaiser74 drag multiplier model drag model:
-    snippet: |
-      physicsModels
+  - comment: |-
+      In ``physicsModels`` of *constant/<region>/phaseProperties*:
+    snippet: |-
+      twoPhaseDragMultiplierModel
       {
-          twoPhaseDragMultiplierModel
-          {
-              type                Kaiser74;
-              multiplierFluid     "liquid";
-          }
+          type                Kaiser74;
+          multiplierFluid     liquid;
       }
-

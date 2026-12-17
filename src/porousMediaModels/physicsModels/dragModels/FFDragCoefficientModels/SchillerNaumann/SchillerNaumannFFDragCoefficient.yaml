@@ -1,41 +1,40 @@
-description: |
-  Schiller-Neumann model for interfacial friction.
+description: |-
+  Schiller-Naumann drag of a dispersed sphere:
 
-admonitions:
-  - kind: warning
-    body: |
-      Applicable **only** to liquid–gas systems. Ensure ``stateOfMatter`` is set
-      correctly in ``phaseProperties.<phaseName>Properties`` to distinguish gas and liquid.
-  - kind: note
-    body: |
-      This model is selected solely by its runtime ``typeName`` and defines no additional options.
+  .. math::
+
+     f_d = 1.5\, C_D, \qquad
+     C_D = \begin{cases}
+       24\,(1 + 0.15\, Re^{0.687})/Re & Re < 1000 \\
+       0.44 & Re \ge 1000
+     \end{cases}
+
+  so that, with the convention of
+  :ref:`FFDragCoefficientModel <FFDragCoefficientModel>`,
+
+  .. math::
+
+     K_d = (1-\alpha_s)\, \frac{3}{4}\, C_D\, \frac{\rho_c\, |\mathbf{U}_r|}{d}
+
+  with :math:`Re` the pair Reynolds number (dispersed diameter, continuous
+  viscosity, limited from below by ``residualFluidFluidRe``). The usual
+  form for dispersed spheres, as in OpenFOAM's ``SchillerNaumann`` drag, is
+  :math:`\frac{3}{4} C_D\, \alpha_d\, \rho_c |\mathbf{U}_r|/d`: the code has
+  no factor of the dispersed-phase fraction, so that :math:`K_d` is larger
+  by the inverse of the normalised dispersed fraction (10 times at 10 %
+  void). The model does not need ``stateOfMatter``.
+
+  Reference: L. Schiller, A. Naumann, Über die grundlegenden Berechnungen
+  bei der Schwerkraftaufbereitung, Z. Ver. Dtsch. Ing. 77 (1933) 318-320.
 
 options: []
 
 usage:
-  - comment: |
-      The drag model is specified via the ``type`` entry in the ``physicsModels/dragModels/<zoneName>`` subdictionary of the ``phaseProperties`` file.
-      (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g.
-      ``constant/fluidRegion``).
-
-      Here is a snippet of a ``phaseProperties`` file enabling the ScillerNaumann fluid–fluid drag model:
-    snippet: |
-      // ... other phaseProperties subdictionaries
-
-      physicsModels
+  - comment: |-
+      In ``dragModels`` of ``physicsModels`` in
+      *constant/<region>/phaseProperties*:
+    snippet: |-
+      "liquid.vapour"
       {
-        dragModels
-        {
-          "<zoneName>"
-          {
-            type ScillerNaumann;
-          }
-
-          // ... other zone subdictionaries
-
-        }
-
-        // ... other physicsModels subdictionaries
+          type    SchillerNaumann;
       }
-
-      // ... other subdictionaries

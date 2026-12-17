@@ -20,6 +20,16 @@ description: |-
   :ref:`byRegimeModel <byRegimeModel>`) can be used. The other models
   listed are for twoPhase.
 
+  In twoPhase the zone dictionaries are inside the dictionary of each
+  fluid-structure pair (``"<fluid>.structure"``). Every coefficient,
+  including those of the boiling models, is referred to
+  :math:`T_w - T_k`, the wall temperature minus the temperature of fluid
+  :math:`k`, and is multiplied by the contact partition :math:`f_k` of the
+  pair (see :ref:`contactPartitionModel <contactPartitionModel>`). The
+  multi-regime boiling models also produce vapour at the wall (wall mass
+  transfer), which enters the phase change (see
+  :ref:`phaseChangeModel <phaseChangeModel>`).
+
   Available runtime selectable models include:
 
   .. toctree::

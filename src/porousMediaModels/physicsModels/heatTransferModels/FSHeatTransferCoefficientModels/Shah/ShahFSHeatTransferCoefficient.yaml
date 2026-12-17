@@ -1,96 +1,51 @@
 description: |-
-  Heat transfer coefficient for pool boiling scenarios calculated via the
-  correlation devised by Shah, primarily for liquid metals such as sodium or
-  Na–K alloys.
-
-  **IMPLEMENTATION NOTES**
-
-  The original Shah pool-boiling heat transfer coefficient is given by:
+  Pool-boiling heat-transfer coefficient of Shah for liquid metals
+  (twoPhase), in the wall-temperature form obtained from
+  :math:`h = C\, q^{0.7} p_r^m` with :math:`q = h\,\Delta T`:
 
   .. math::
 
-      htc_{PB} = C \, q^{n} \, p_{R}^{m}
+     h = \left( C\, p_r^{m}\, \Delta T^{0.7} \right)^{1/0.3},
+     \qquad \Delta T = T_w - T > 0 \ (h = 0 \ \text{otherwise})
 
-  where :math:`C`, :math:`n`, and :math:`m` are constants, :math:`p_{R}` is the
-  reduced pressure (ratio of fluid pressure to critical pressure), and :math:`q`
-  is the wall–fluid heat flux. This form is not directly usable numerically
-  because :math:`htc_{PB}` depends on :math:`q`, while :math:`q` depends on
-  :math:`htc`. In general:
+  with :math:`T_w` the wall temperature, :math:`T` the temperature of the
+  fluid of the pair (not the saturation temperature),
+  :math:`p_r = p/p_c` and :math:`p_c` = 35 MPa fixed in the code. The
+  constants go linearly from :math:`(C, m)` = (13.7, 0.22) at
+  :math:`p_r \le 5\times10^{-4}` to (6.9, 0.12) at
+  :math:`p_r \ge 1.5\times10^{-3}`; the published correlation switches
+  between the two sets at :math:`p_r = 10^{-3}`, and the separate
+  interpolation of :math:`C` and :math:`m` gives up to 6 % more
+  :math:`C p_r^m` than either set inside the band (3.183 against 2.997 and
+  3.012 at :math:`p_r = 10^{-3}`), that is up to 20 % more :math:`h` in the
+  wall-temperature form, where :math:`h \propto (C p_r^m)^{1/0.3}`. With ``useExplicitHeatFlux true``,
+  :math:`h = C\, q^{0.7} p_r^m` with :math:`q` the field
+  ``heatFlux.structure`` of the previous iteration.
 
-  .. math::
+  Since :math:`\Delta T` uses the fluid temperature, the model gives a
+  boiling coefficient wherever the wall is hotter than the liquid, also
+  below saturation: there is no onset criterion. The critical pressure of
+  sodium measured by Bhise and Bonilla and recommended by Fink and Leibowitz
+  is 25.64 MPa; 35 MPa is close to an older estimate. Whether Shah fitted
+  :math:`C` and :math:`m` with 35 MPa was not checked.
 
-      q = htc \, (T_{\mathrm{wall}} - T_{f})
-
-  where :math:`htc` is the total heat transfer coefficient, :math:`T_{\mathrm{wall}}`
-  the wall temperature, and :math:`T_f` the fluid temperature.
-
-  By assuming :math:`htc \approx htc_{PB}` — a common approximation used in
-  other codes as well — one obtains:
-
-  .. math::
-
-      htc_{PB}
-      = C \,
-        \left(
-          htc_{PB} \, (T_{\mathrm{wall}} - T_f)
-        \right)^{n}
-        p_{R}^{m}
-
-  which can be rearranged to isolate :math:`htc_{PB}`:
-
-  .. math::
-
-      htc_{PB}
-      =
-      \left[
-        C \,
-        (T_{\mathrm{wall}} - T_f)^{n}
-        \, p_{R}^{m}
-      \right]^{\frac{1}{1-n}}
-
-  This rearranged form is used in the implementation. Although the assumption
-  :math:`htc \approx htc_{PB}` is crude, it is widely employed in practice to
-  obtain a numerically feasible formulation. For example, the TRACE code uses a
-  similar strategy (though with the Gorenflo correlation rather than Shah’s),
-  where :math:`htc_{PB}` depends on wall heat flux.
-
-  **On parameters :math:`C`, :math:`m`, and :math:`n`**
-
-  Shah provided the following values:
-
-  - :math:`C = 13.7`, :math:`m = 0.22` for :math:`p_R < 10^{-3}`
-  - :math:`C = 6.9`,  :math:`m = 0.12` for :math:`p_R > 10^{-3}`
-  - :math:`n = 0.7` always
-
-  The discontinuity at :math:`p_R = 10^{-3}` is undesirable numerically.
-  Therefore, the implementation linearly interpolates :math:`C` and :math:`m`
-  in the interval :math:`(pR0, \, pR0 + \Delta p_R)`, where currently
-  :math:`pR0 = 5\times10^{-4}` and :math:`\Delta p_R = 10^{-3}`. These values
-  are somewhat arbitrary and may (should) be revised in the future.
+  Reference: M.M. Shah, A survey of experimental heat transfer data for
+  nucleate pool boiling of liquid metals and a new correlation, Int. J. Heat
+  Fluid Flow 13 (1992).
 
 options:
   - key: useExplicitHeatFlux
     type: bool
     required: false
-    default: 'false'
-    description: |
+    default: "false"
+    description: Use the heat-flux form with ``heatFlux.structure``.
 
 usage:
   - comment: |-
-      The Shah heat transfer model is constructed at run-time via the
-      heatTransferModels subdictionary of the physicsModel subdictionary of the phaseProperties dictionary. 
+      As the pool-boiling sub-model of ``superpositionNucleateBoiling``:
     snippet: |-
-      physicsModels
+      poolBoiling
       {
-        heatTransferModels
-        {
-          "liquid.structure"
-          {
-              "heated"
-              {
-                  type    Shah;
-              }
-          }
-        }
+          type                Shah;
+          useExplicitHeatFlux false;
       }
-

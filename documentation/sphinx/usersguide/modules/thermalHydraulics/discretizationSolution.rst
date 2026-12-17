@@ -9,7 +9,10 @@ describes how onePhase discretizes and solves the equations of
 :ref:`userguide_thermalhydraulics_formulation` within the time step of
 :ref:`userguide_thermalhydraulics_solvers`, and which entries it reads.
 rhoPimpleFoam reads the entries of OpenFOAM's rhoPimpleFoam and
-``solveEnergy`` (required) in ``PIMPLE``; twoPhase is described on its page.
+``solveEnergy`` (required) in ``PIMPLE``; the discretization of twoPhase is
+described on :ref:`userguide_thermalhydraulics_formulation_twoPhase` and
+its entries on :ref:`twoPhase <twoPhase>`. The momentum modes and the
+velocity reconstruction below apply to twoPhase too, per fluid.
 
 -------------------------------------------------------------------------------
 
@@ -325,7 +328,12 @@ Entries of *fvSolution*
 matrix before the fluxes are built; the field factor of ``p_rgh`` acts in
 the cell-centred modes; the equation and field factors of ``h`` (or ``e``)
 act on the energy; field factors ``Kd`` and ``htc`` relax the drag tensor
-and the heat-transfer coefficient between outer iterations.
+and the heat-transfer coefficient between outer iterations. In twoPhase
+the equation factor of ``U.<fluid>`` has no effect, the field factor of
+``p_rgh`` acts in every mode, and the field factors of ``alpha.<fluid>``
+and ``phi.<fluid>`` relax the phase fractions and fluxes; a regular
+expression such as ``"alpha.*"`` also matches the name with ``Final`` and
+acts in the final outer iteration.
 
 -------------------------------------------------------------------------------
 
