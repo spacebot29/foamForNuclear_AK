@@ -3,7 +3,7 @@ description: |-
 
   .. math::
 
-     f_d = 1.5\, C_D, \qquad
+     f_d = 1.5\, C_D\, \max(a_d, \alpha_r), \qquad
      C_D = \begin{cases}
        24\,(1 + 0.15\, Re^{0.687})/Re & Re < 1000 \\
        0.44 & Re \ge 1000
@@ -14,15 +14,15 @@ description: |-
 
   .. math::
 
-     K_d = (1-\alpha_s)\, \frac{3}{4}\, C_D\, \frac{\rho_c\, |\mathbf{U}_r|}{d}
+     K_d = (1-\alpha_s)\, \frac{3}{4}\, C_D\, \max(a_d, \alpha_r)\,
+     \frac{\rho_c\, |\mathbf{U}_r|}{d}
 
-  with :math:`Re` the pair Reynolds number (dispersed diameter, continuous
-  viscosity, limited from below by ``residualFluidFluidRe``). The usual
-  form for dispersed spheres, as in OpenFOAM's ``SchillerNaumann`` drag, is
-  :math:`\frac{3}{4} C_D\, \alpha_d\, \rho_c |\mathbf{U}_r|/d`: the code has
-  no factor of the dispersed-phase fraction, so that :math:`K_d` is larger
-  by the inverse of the normalised dispersed fraction (10 times at 10 %
-  void). The model does not need ``stateOfMatter``.
+  with :math:`a_d` the normalised fraction of the dispersed phase,
+  :math:`\alpha_r` the larger ``residualAlpha`` of the two fluids and
+  :math:`Re` the pair Reynolds number (dispersed diameter, continuous
+  viscosity, limited from below by ``residualFluidFluidRe``). In clear
+  fluid this is the usual form for dispersed spheres, as OpenFOAM's
+  ``SchillerNaumann`` drag. The model does not need ``stateOfMatter``.
 
   Reference: L. Schiller, A. Naumann, Über die grundlegenden Berechnungen
   bei der Schwerkraftaufbereitung, Z. Ver. Dtsch. Ing. 77 (1933) 318-320.

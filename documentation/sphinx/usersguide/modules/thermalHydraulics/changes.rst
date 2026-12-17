@@ -474,3 +474,13 @@ measured yet.
   ``partialEliminationMode implicit`` it is divided through the inverse of
   the partial elimination, as the other terms of the flux. No tutorial uses
   these modes.
+
+* Interfacial drag ``SchillerNaumann``. Earlier versions had no factor of the
+  dispersed-phase fraction, so that the drag was larger than the usual form
+  for dispersed spheres by the inverse of the normalised dispersed fraction
+  (10 times at 10 % void). It is now
+  :math:`\frac{3}{4} C_D \max(a_d, \alpha_r)\, \rho_c |\mathbf{U}_r|/d`
+  times the fluid fraction, with :math:`a_d` the normalised dispersed
+  fraction and :math:`\alpha_r` the larger ``residualAlpha`` of the two
+  fluids. Tutorials: ``1D_boiling``, ``1D_HX/twoPhase``,
+  ``1D_PSBT_SC/PhaseII_Ex1_01_5215``, ``2D_voidMotionNoPhaseChange``.

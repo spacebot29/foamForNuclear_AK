@@ -92,9 +92,8 @@ force on fluid 1 per unit volume is :math:`K_d (\mathbf{U}_2 - \mathbf{U}_1)`.
 with ``maxKdFF`` and ``maxAlphaKdFF``, by a limit that rises to ``maxKdFF``
 where one phase vanishes. The formula of :math:`f_d` and of the resulting
 :math:`K_d` of each model is on its page; for instance ``SchillerNaumann``
-gives :math:`K_d = (1-\alpha_s)\,0.75\, C_D \rho_c |\mathbf{U}_r|/d`, without
-the dispersed-phase fraction of the usual form (see
-:ref:`userguide_thermalhydraulics_limitations`).
+gives :math:`K_d = (1-\alpha_s)\,0.75\, C_D\, a_d\, \rho_c |\mathbf{U}_r|/d`,
+with :math:`a_d` the normalised fraction of the dispersed phase.
 
 **Fluid-structure drag.** Without a multiplier, the drag of each fluid comes
 from its own correlation of ``"<fluid>.structure"``, with the prefactor

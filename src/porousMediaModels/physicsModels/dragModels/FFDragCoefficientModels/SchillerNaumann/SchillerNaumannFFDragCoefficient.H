@@ -39,7 +39,9 @@ Class
     Foam::FFDragCoefficientModels::SchillerNaumann
 
 Description
-    Schiller-Naumann model for interfacial friction.
+    Schiller-Naumann model for interfacial friction of dispersed spheres:
+    fd = 1.5 Cd max(a_d, residualAlpha), with a_d the normalized fraction of
+    the dispersed phase, so that Kd = 0.75 Cd alpha_d rho_c |U_r|/d.
 
 SourceFiles
     SchillerNaumannFFDragCoefficient.C
