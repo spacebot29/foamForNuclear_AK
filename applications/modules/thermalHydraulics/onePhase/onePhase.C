@@ -41,6 +41,8 @@ License
 #include "addToRunTimeSelectionTable.H"
 #include "regimeMapModel.H"
 #include "IOFieldField.H"
+#include "processorFvPatch.H"
+#include "cyclicFvPatch.H"
 
 // * * * * * * * * * * * * * * * Local Functions * * * * * * * * * * * * * * //
 
