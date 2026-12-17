@@ -213,8 +213,6 @@ void Foam::pressureJumpAMIFvPatchScalarField::updateCoeffs()
         const scalarField& fluxOwner = 
             this->patch().lookupPatchField<surfaceScalarField, scalar>("alphaRhoPhi");
 
-        bool ownerToSlave = (fluxOwner[0]>=0);
-
         const vectorField& vOwner  = 
             this->patch().lookupPatchField<volVectorField, vector>("U");
 
@@ -285,12 +283,24 @@ void Foam::pressureJumpAMIFvPatchScalarField::updateCoeffs()
             
         }
 
-        scalarField newJump = 
-        (
-            ownerToSlave? 
-                correctedSource - pressureLossCoeff_*0.5*rhoOwner*pow(magUOwner, 2) + pumpSource :
-                correctedSource + pressureLossCoeff_*0.5*rhoSlaveOnMaster*pow(magUSlave,2) + pumpSource
-        );
+        // Loss with the velocity of the upstream side, face by face (a
+        // processor may hold none of the faces of the patch)
+        scalarField newJump(correctedSource.size());
+
+        forAll(newJump, facei)
+        {
+            newJump[facei] =
+            (
+                (fluxOwner[facei] >= 0)
+              ? correctedSource[facei]
+              - pressureLossCoeff_*0.5*rhoOwner[facei]*pow(magUOwner[facei], 2.0)
+              + pumpSource[facei]
+              : correctedSource[facei]
+              + pressureLossCoeff_*0.5*rhoSlaveOnMaster[facei]
+               *pow(magUSlave[facei], 2.0)
+              + pumpSource[facei]
+            );
+        }
 
         if(bernoulliCorrection_)
         {  

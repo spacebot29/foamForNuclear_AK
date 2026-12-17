@@ -195,7 +195,12 @@ void Foam::conditionalCyclicAMIFvPatchVectorField::updateCoeffs()
                 this->neighbourPatchField()
             );
 
-    scalingFactors_ = nbrPatch.massConservationCoeffs()/massConservationCoeffs();
+    // Through the AMI, so that the two sides may be on different processors
+    scalingFactors_ =
+        this->discontinuousCyclicAMIPatch().interpolate
+        (
+            nbrPatch.massConservationCoeffs()
+        )/massConservationCoeffs();
 
     
     // Now also compute Sigma
@@ -217,16 +222,17 @@ void Foam::conditionalCyclicAMIFvPatchVectorField::updateCoeffs()
             } 
         }
 
-        const surfaceScalarField flux  = this->db().lookupObject<surfaceScalarField>("alphaRhoPhi");
-        
         scalarField restOfFlux(this->size(),0);
 
         forAll(connectedPatchIndeces, i) // sum of fluxes in all directions except the neighb patch
         {
-            restOfFlux += flux.boundaryField()[connectedPatchIndeces[i]];
+            restOfFlux += mappedFlux(connectedPatchIndeces[i]);
         }
 
-        scalarField nbrFlux = flux.boundaryField()[this->discontinuousCyclicAMIPatch().neighbPatch().index()];
+        const scalarField nbrFlux
+        (
+            mappedFlux(this->discontinuousCyclicAMIPatch().neighbPatchID())
+        );
 
 
         if(correctFluxAndAreas_)
@@ -260,6 +266,95 @@ Foam::conditionalCyclicAMIFvPatchVectorField::massConservationCoeffs() const
     return (alpha*rho*area);
 }
 
+namespace Foam
+{
+    //- Whether two patches hold the same faces (duplicates): same number of
+    //  faces and same sum of face centres over all processors
+    static bool sameFaces(const fvPatch& a, const fvPatch& b)
+    {
+        if (returnReduce(a.size(), sumOp<label>()) != returnReduce(b.size(), sumOp<label>()))
+        {
+            return false;
+        }
+
+        const scalar scale = gSum(mag(a.Cf())) + gSum(a.magSf()) + VSMALL;
+
+        return mag(gSum(a.Cf()) - gSum(b.Cf())) <= 1e-8*scale;
+    }
+}
+
+
+Foam::tmp<Foam::scalarField>
+Foam::conditionalCyclicAMIFvPatchVectorField::mappedFlux
+(
+    const label patchi
+) const
+{
+    const surfaceScalarField& flux =
+        this->db().lookupObject<surfaceScalarField>("alphaRhoPhi");
+
+    const discontinuousCyclicAMIFvPatch& jp =
+        this->discontinuousCyclicAMIPatch();
+
+    if (patchi == jp.neighbPatchID())
+    {
+        return jp.interpolate(flux.boundaryField()[patchi]);
+    }
+
+    const fvPatch& cp = this->patch().boundaryMesh()[patchi];
+
+    if (!isA<discontinuousCyclicAMIFvPatch>(cp))
+    {
+        FatalErrorInFunction
+            << "Connected patch " << cp.name() << " of patch "
+            << jp.name() << " is not a discontinuousCyclicAMI patch"
+            << exit(FatalError);
+    }
+
+    // The flux of the connected patch on the faces of its neighbour, which
+    // is a duplicate either of this patch (the side of the junction with
+    // the duplicated faces) or of the neighbour of this patch (the other
+    // branches)
+    const discontinuousCyclicAMIFvPatch& dp =
+        refCast<const discontinuousCyclicAMIFvPatch>(cp).neighbPatch();
+
+    tmp<scalarField> tonD(dp.interpolate(flux.boundaryField()[patchi]));
+
+    // Decided on global data only, so that all processors take the same
+    // branch (the interpolations are collective)
+    const bool duplicateOfThis = sameFaces(dp, jp);
+    const bool duplicateOfNbr = sameFaces(dp, jp.neighbPatch());
+
+    if (!duplicateOfThis && !duplicateOfNbr)
+    {
+        FatalErrorInFunction
+            << "Connected patch " << cp.name() << " of patch " << jp.name()
+            << ": its neighbour " << dp.name() << " holds the faces neither"
+            << " of " << jp.name() << " nor of " << jp.neighbPatch().name()
+            << exit(FatalError);
+    }
+
+    const label expectedSize =
+        duplicateOfThis ? this->size() : jp.neighbPatch().size();
+
+    if (tonD().size() != expectedSize)
+    {
+        FatalErrorInFunction
+            << "Connected patch " << cp.name() << " of patch " << jp.name()
+            << ": its neighbour " << dp.name() << " has " << tonD().size()
+            << " faces on this processor instead of " << expectedSize
+            << exit(FatalError);
+    }
+
+    if (duplicateOfThis)
+    {
+        return tonD;
+    }
+
+    return jp.interpolate(tonD());
+}
+
+
 Foam::scalarField
 Foam::conditionalCyclicAMIFvPatchVectorField::fluxCorrectionFactors() const
 {
@@ -267,11 +362,12 @@ Foam::conditionalCyclicAMIFvPatchVectorField::fluxCorrectionFactors() const
     {
         scalar nBranch = connectedPatches_.size()+1;
 
-        const surfaceScalarField flux  = this->db().lookupObject<surfaceScalarField>("alphaRhoPhi");
-        
         scalarField restOfFlux = sigma_*massConservationCoeffs();
-    
-        scalarField nbrFlux = flux.boundaryField()[this->discontinuousCyclicAMIPatch().neighbPatch().index()];
+
+        const scalarField nbrFlux
+        (
+            mappedFlux(this->discontinuousCyclicAMIPatch().neighbPatchID())
+        );
         return  (nBranch*nbrFlux/(nbrFlux+restOfFlux+VSMALL));
     }
     else

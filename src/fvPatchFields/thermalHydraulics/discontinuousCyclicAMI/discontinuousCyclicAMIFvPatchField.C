@@ -489,6 +489,13 @@ void Foam::discontinuousCyclicAMIFvPatchField<Type>::initEvaluate
     const Pstream::commsTypes commsType
 )
 {
+    // An uncoupled field takes the values of its own cells in evaluate(),
+    // which receives nothing: start no exchange
+    if (!coupled_)
+    {
+        return;
+    }
+
     if (!this->updated())
     {
         this->updateCoeffs();

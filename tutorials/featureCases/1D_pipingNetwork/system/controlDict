@@ -16,6 +16,10 @@ FoamFile
 
 application     GeN-Foam;
 
+// Libraries of the junction patches, for the utilities (decomposePar,
+// foamToVTK, ...); GeN-Foam links them itself
+libs            (Patches FvPatchFields);
+
 startFrom       latestTime;
 
 stopAt          endTime;

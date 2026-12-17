@@ -175,8 +175,9 @@ values of this side and of the other side, :math:`\phi^*_{\alpha,n}` taken
 in the direction of this side. In steady one-dimensional flow this is the
 exact flux through the two half-cells. The flux that leaves one side enters
 the other, and the pressure matrix is symmetric. The faces of the two
-patches are paired through the AMI interpolation, which is exact when the
-faces match one to one, as in the one-dimensional pipe networks. In the
+patches are paired through the AMI interpolation, also when the two sides
+are on different processors; the pairing is exact when the faces match one
+to one, as in the one-dimensional pipe networks. In the
 mode ``cellCentered`` the velocity of a cell next to a junction takes from
 the junction face the difference between the flux and the predicted flux of
 its own side, divided by its fluid fraction, as it does from its internal

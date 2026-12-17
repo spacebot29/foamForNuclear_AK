@@ -261,6 +261,20 @@ Corrections that move results
   running at half speed, the flow went back after a restart from 4.22 kg/s to
   the full-speed 8.88 kg/s.
 
+* Pipe junctions in parallel. A case with ``discontinuousCyclicAMI``
+  junctions stopped at its first time step on several processors
+  ("Outstanding recv request(s)"); once past that, ``conditionalCyclicAMI``
+  read the values of the other side of a junction on its own processor, and
+  ``pressureJumpAMI`` the flux of a face that a processor may not hold. The
+  junction conditions now take the values of the other side through the AMI
+  interpolation. ``1D_pipingNetwork`` on 2 and 4 processors, with the two
+  sides of every junction on different processors, gives the flows of the
+  serial run to 3e-6 and the outlet temperature to 1e-8. The
+  utilities (``decomposePar``) need the libraries of the junction patches,
+  ``libs (Patches FvPatchFields);`` in *controlDict*, as the tutorial now
+  has; without them they read the junction patches as generic patches and
+  stop for a missing ``value``.
+
 -------------------------------------------------------------------------------
 
 Other changes
