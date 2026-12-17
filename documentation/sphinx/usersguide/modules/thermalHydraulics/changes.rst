@@ -384,3 +384,17 @@ measured yet.
   coefficients differ between the velocity components (slip, symmetry); a
   converged time step is unchanged. Tutorials: all the two-phase tutorials
   set the factor 1 through ``".*"`` in ``relaxationFactors/equations``.
+
+* Closed domains (no fixed-value boundary of ``p_rgh``), twoPhase. Earlier
+  versions fixed ``p_rgh`` at ``pRefCell`` to ``pRefValue`` at every
+  corrector and corrected nothing after the solution: with incompressible
+  fluids ``p`` at the reference cell was ``pRefValue`` + :math:`\rho_m\, g\,
+  h(\mathrm{pRefCell})`; with compressible fluids the reference acted as a
+  mass source and the fluid mass was not kept. As in onePhase, ``p`` is now
+  shifted to ``pRefValue`` at ``pRefCell`` for incompressible fluids; for
+  compressible fluids the reference holds the current ``p_rgh`` and a
+  uniform pressure change, added to the density update, keeps the mass of
+  both fluids, :math:`\int (\alpha_1 \rho_1 + \alpha_2 \rho_2)\, dV`, at its
+  value at the start of the run. The fluids count as compressible when
+  :math:`\int (\alpha_1 \psi_1 + \alpha_2 \psi_2)\, dV / V` is at least
+  10\ :sup:`-8` s\ :sup:`2`/m\ :sup:`2`. No tutorial has a closed domain.

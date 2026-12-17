@@ -105,11 +105,9 @@ Model limits of twoPhase
 
 * No lift, wall-lubrication or turbulent-dispersion forces; no momentum
   predictor; no local time stepping, MRF or mesh motion.
-* Closed domains (no fixed-value boundary of ``p_rgh``): the pressure
-  equation fixes ``p_rgh`` at ``pRefCell`` to ``pRefValue`` at every
-  corrector, also for compressible fluids, where it acts as a mass source,
-  and there is no correction of the pressure level or of the mass as in
-  onePhase. Use a fixed-value ``p_rgh`` boundary.
+* Closed domains with compressible fluids: the fluid mass that the
+  pressure correction keeps is that of the start time of each run, also on
+  a restart.
 * With the internal energy ``e`` the pressure work is that of the enthalpy
   form, :math:`-\alpha_k\,\partial p/\partial t`.
 * The cell-centred modes have no time-step-consistent flux correction

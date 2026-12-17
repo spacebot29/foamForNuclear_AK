@@ -381,6 +381,11 @@ Foam::solvers::twoPhase::twoPhase
     fluid1_.normalized() = fluid1_/movingAlpha_;
     fluid2_.normalized() = fluid2_/movingAlpha_;
 
+    //  Fluid mass to which the pressure of closed compressible volumes is
+    //  corrected (updatePP_rghRho_2p.H): the mass of the start time
+    initialFluidMass_ =
+        fvc::domainIntegrate(fluid1_*fluid1_.rho() + fluid2_*fluid2_.rho());
+
     //  Set the bothPhasesArePresent_ flag for the first time step. It is
     //  updated in maxDeltaT (choice of maxCoTwoPhase) and used to avoid
     //  alpha sub-cycles if only one phase is present
