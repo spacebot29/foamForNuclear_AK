@@ -193,10 +193,10 @@ const volTensorField& Kd2s(F2SPair_.Kd());
         }
     }
 
-    //UEqn1.relax();
+    UEqn1.relax();
     fvOptions_.constrain(UEqn1);
     fvOptions_.correct(U1);
-    //UEqn2.relax();
+    UEqn2.relax();
     fvOptions_.constrain(UEqn2);
     fvOptions_.correct(U2);
 }

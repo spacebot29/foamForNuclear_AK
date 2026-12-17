@@ -71,10 +71,10 @@ description: |-
 
   **Relaxation**
 
-  The equation factor of ``U.<fluid>`` is not applied (the relaxation of the
-  momentum matrices is not active). Field factors act on ``p_rgh``, on
-  ``alpha.<fluid>`` (inside the phase-fraction solution), on
-  ``phi.<fluid>`` (modes ``faceCentered`` and
+  The equation factor of ``U.<fluid>`` relaxes the momentum matrices; as in
+  OpenFOAM, a factor of 1 still makes them diagonally dominant. Field
+  factors act on ``p_rgh``, on ``alpha.<fluid>`` (inside the phase-fraction
+  solution), on ``phi.<fluid>`` (modes ``faceCentered`` and
   ``cellCenteredFaceReconstruction``), on the energies, and on the fields of
   the models (``Kd.<pair>``, ``htc.<pair>``, ``KdTotU``, ``T.interface``,
   ``dmdt.<pair>``, ``L.<pair>``, ``dispersion``). A regular expression such

@@ -127,8 +127,6 @@ Model limits of twoPhase
   fractions and fluxes are relaxed in the final outer iteration too and do
   not satisfy their equations exactly at the end of the time step. Give
   ``alpha.<fluid>Final 1`` and ``phi.<fluid>Final 1`` explicitly.
-* The momentum matrices are not relaxed: the equation factor of
-  ``U.<fluid>`` has no effect.
 * The face-flux correction of ``discontinuousCyclicAMI`` junctions
   (onePhase) is not applied.
 * Not exercised by any tutorial: the cell-centred modes,

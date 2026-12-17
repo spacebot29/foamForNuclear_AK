@@ -372,3 +372,15 @@ measured yet.
   \alpha_r)/A_k`, as in OpenFOAM's reactingTwoPhaseEulerFoam. Only cells
   where a fluid is below ``residualAlpha`` change. No tutorial uses these
   modes.
+
+* Relaxation of the momentum matrices, twoPhase. Earlier versions did not
+  relax them, so that the equation relaxation factor of ``U.<fluid>`` had no
+  effect. It is now applied, as in OpenFOAM's reactingTwoPhaseEulerFoam. A
+  factor of 1 is not neutral: OpenFOAM's matrix relaxation first makes the
+  matrix diagonally dominant and adds the difference, times the current
+  velocity, to the source. This changes the outer iterations in the cells
+  where the matrix is not diagonally dominant (in ``faceCentered`` the
+  momentum matrix has no time derivative) and next to boundaries whose
+  coefficients differ between the velocity components (slip, symmetry); a
+  converged time step is unchanged. Tutorials: all the two-phase tutorials
+  set the factor 1 through ``".*"`` in ``relaxationFactors/equations``.
