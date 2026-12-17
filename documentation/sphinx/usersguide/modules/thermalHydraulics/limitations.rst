@@ -140,10 +140,6 @@ Known defects of twoPhase and of the two-phase models
 
 Solver:
 
-* The Courant number of the relative velocity is divided by the fluid
-  fraction although the phase fluxes are already interstitial: in porous
-  zones it is :math:`1/\alpha` too large (2 at :math:`\alpha = 0.5`), which
-  reduces the time step and increases the number of sub-cycles.
 * ``minAlphaSp 0`` with ``implicitUpwind`` is replaced by
   :math:`10^{-69}` and makes almost every negative source implicit, the
   opposite of its meaning with ``MULES``.

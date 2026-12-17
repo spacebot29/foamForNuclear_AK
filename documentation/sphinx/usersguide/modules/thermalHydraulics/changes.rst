@@ -421,3 +421,14 @@ measured yet.
   propose different time steps when the temperature was near the
   interfacial one on some of them only. The test is now made over the whole
   domain. Serial runs are unchanged; no two-phase tutorial runs in parallel.
+
+* Courant number of the relative velocity, twoPhase. Earlier versions
+  divided :math:`|\phi_1 - \phi_2|`, already a flux of the interstitial
+  velocities, by the fluid fraction, so that in porous zones this Courant
+  number was too large by the inverse of the fluid fraction (2 at a fluid
+  fraction of 0.5). It is no longer divided, as in OpenFOAM's
+  reactingTwoPhaseEulerFoam. Where it is the largest Courant number, the
+  time step proposed with ``adjustTimeStep`` and the number of MULES
+  sub-cycles with ``adjustSubCycles`` change in porous zones. Tutorials: all
+  the two-phase tutorials adjust the time step and all but
+  ``3D_heatedTubeCoupledWater`` (no structure) have porous zones.

@@ -512,6 +512,10 @@ void Foam::solvers::twoPhase::correctCourant()
     Info<< "Courant Number (avg max) = " << meanCoNum_
         << " " << CoNum_ << endl;
 
+    //- Courant number of the relative velocity. The phase fluxes phi1, phi2
+    //  are fluxes of the interstitial velocities, so that, unlike the
+    //  mixture flux above, they are not divided by the fluid fraction (as
+    //  OpenFOAM's reactingTwoPhaseEulerFoam, CourantNos.H)
     scalar UrCoNum =
         0.5*gMax
         (
@@ -519,7 +523,6 @@ void Foam::solvers::twoPhase::correctCourant()
             (
                 mag(fluid1_.phi()-fluid2_.phi())
             )().primitiveField()/
-            movingAlpha_/
             mesh_.V().field()
         )*runTime_.deltaTValue();
 
