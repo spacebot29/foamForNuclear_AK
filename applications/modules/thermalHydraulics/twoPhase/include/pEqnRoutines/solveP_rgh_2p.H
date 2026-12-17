@@ -20,7 +20,7 @@ solverPerformance pPerf =
 
 bool converged =
 ( 
-    pPerf.max().nIterations() ==  0.0 
+    pPerf.max().nIterations() == 0
 );
 
 residual_ = max(residual_, pPerf.max().initialResidual());

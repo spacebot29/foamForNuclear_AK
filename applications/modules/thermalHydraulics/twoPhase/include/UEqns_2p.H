@@ -8,19 +8,13 @@ volScalarField& rho2(fluid2_.rho());
 fvVectorMatrix UEqn1(U1, dimMass*dimLength/dimTime/dimTime);
 fvVectorMatrix UEqn2(U2, dimMass*dimLength/dimTime/dimTime);
 
-//- Correct turbulence. What about this copy-setting fuss? Well, the standard
-//  OpenFOAM turbulence models (e.g. kEpsilon) do not limit the phase fraction
-//  before constructing the epsilon and k equations. This means that if a phase
-//  fraction happens to be 0 somewhere, it will end up causing some null
-//  entries in the k or epsilon matrices (...).
-//  The solutions are: 1) copy some of the standard kEpslion models and make
-//  them part of FFSEulerFoam and make the changes directly in the turbulence
-//  classes; 2) limit the phase fractions before solving the turbulence models
-//  and then reset them to the un-limited values cached before. Option 1)
-//  is a NO-NO as I don't want to break compatibility with standard OpenFOAM
-//  stuff and I want to avoid code duplication too (as if "code duplication" 
-//  is a concern in a code that is 22k+ lines without even counting the 
-//  underlying OpenFOAM library)
+//- Correct turbulence with the phase fractions temporarily limited to
+//  residualAlpha. The standard OpenFOAM turbulence models (e.g. kEpsilon) do
+//  not limit the phase fraction before constructing the k and epsilon
+//  equations, so a phase fraction of 0 gives null entries in their matrices.
+//  The phase fractions are limited before the turbulence correction and then
+//  reset to the unlimited values cached here, so that the standard models can
+//  be used unchanged
 volScalarField fluid10(fluid1_);
 volScalarField fluid20(fluid2_);
 fluid1_.volScalarField::operator=(max(fluid1_, fluid1_.residualAlpha()));
@@ -49,10 +43,10 @@ const volTensorField& Kd2s(F2SPair_.Kd());
         //- Diffusion term (i.e. fluid1_.turbulence().divDevRhoReff(U1))
         //  but re-expressed so to: 1) either allow to use a tensor
         //  diffusivity (i.e. nuEff1*structure_.tortuosity()) if the 
-        //  structure is tortuous; 2) if not tortuous, still allow me to
-        //  specify the div interpolation scheme (i.e. "div(alphaRhoPhiNu,U))
+        //  structure is tortuous; 2) if not tortuous, still allow the user
+        //  to specify the div interpolation scheme ("div(alphaRhoPhiNu,U)")
     +   (
-            (structure_.tortuosityPtr().valid()) ? 
+            (structure_.tortuosityPtr().good()) ? 
             (
             -   fvm::laplacian
                 (
@@ -89,10 +83,10 @@ const volTensorField& Kd2s(F2SPair_.Kd());
         //- Diffusion term (i.e. fluid2_.turbulence().divDevRhoReff(U2))
         //  but re-expressed so to: 1) either allow to use a tensor
         //  diffusivity (i.e. nuEff2*structure_.tortuosity()) if the 
-        //  structure is tortuous; 2) if not tortuous, still allow me to
-        //  specify the div interpolation scheme (i.e. "div(alphaRhoPhiNu,U))
+        //  structure is tortuous; 2) if not tortuous, still allow the user
+        //  to specify the div interpolation scheme ("div(alphaRhoPhiNu,U)")
     +   (
-            (structure_.tortuosityPtr().valid()) ? 
+            (structure_.tortuosityPtr().good()) ? 
             (
             -   fvm::laplacian
                 (
@@ -136,17 +130,17 @@ const volTensorField& Kd2s(F2SPair_.Kd());
     FFPair_.addVirtualMassForce(UEqn1);
     FFPair_.addVirtualMassForce(UEqn2);
 
-    //- The implicit and implicitWithDmdt are formulated differently
-    //  even when there is no mass transfer. I should write the derivations
-    //  somewhere down in the source code (eventually)
+    //- With partialEliminationMode implicit the fluid-fluid drag is
+    //  included in the pressure equation (pEqn_2p.H, pEqnf_2p.H). In all the
+    //  other modes its implicit part is added here
     if (partialEliminationMode_ != partialEliminationMode::implicit)
     {
         UEqn1 += fvm::Sp(Kd12, U1);
         UEqn2 += fvm::Sp(Kd12, U2);
     }
 
-    //- The time derivative is manually added to the pressure equation
-    //  contribution if doing faceMomentum. Otherwise, do it here
+    //- In the faceCentered momentum mode the time derivative is added in the
+    //  pressure equation (pEqnf_2p.H). Otherwise, add it here
     if (momentumMode_ != momentumMode::faceCentered) 
     {
         UEqn1 += fvm::ddt(alpha1, rho1, U1);

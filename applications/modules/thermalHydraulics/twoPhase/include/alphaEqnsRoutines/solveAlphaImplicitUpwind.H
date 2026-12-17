@@ -1,7 +1,5 @@
-//- Solve MULES only for solveFluid, while otherFluid is computed
-//  to ensure continuity. This is an alternative to always solving both
-//  phase fractions with MULES. Needs testing to see which one performs
-//  better in which scenarios
+//- Solve the phase-fraction equation of solveFluid with an implicit upwind
+//  scheme; otherFluid is set to 1 - alpha.structure - solveFluid
 auto solveAlpha = [&]
 (
     fluid& solveFluid,
@@ -17,16 +15,16 @@ auto solveAlpha = [&]
     //
     //  ddt(alpha_i) + div(phi_i, alpha_i) = dgdt
     //
-    //  However, I'll cheat and treat dgdt as if it was made of:
+    //  However, dgdt is treated as if it was made of:
     //
     //  dgdt = alpha*Sp + Su
     //
-    //  and I will treat the Sp term implicitly ONLY when it contributes
+    //  and the Sp term is treated implicitly ONLY when it contributes
     //  positively to the discretized matrix diagonal, i.e. when
     //  -alpha*Sp (moved it to the left hand side) is positive, i.e. only
     //  when Sp is negative. Thus Sp = dgdt/alpha when dgdt < 0. As it
     //  necessitates a division by alpha, it is limited to a minimum alpha,
-    //  below which, even if dgdt is nevagative, it is treated explicitly
+    //  below which, even if dgdt is negative, it is treated explicitly
     //  in Su. This approach is also used in the MULES variant of the
     //  alphaEqns. The minimum alpha is minAlphaSp. If set to 0, dgdt is
     //  always treated entirely explicitly.

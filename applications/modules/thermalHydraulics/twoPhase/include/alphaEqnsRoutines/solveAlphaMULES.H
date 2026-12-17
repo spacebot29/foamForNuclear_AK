@@ -13,10 +13,9 @@ scalar minAlphaSp
 
 // START OF LAMBDA FUNCTION DEFINITIONS
 
-// Solve MULES only for solveFluid, while otherFluid is computed
-// to ensure continuity. This is an alternative to always solving both
-// phase fractions with MULES. Needs testing to see which one performs
-// better in which scenarios
+// Solve the phase-fraction equation of solveFluid with MULES; otherFluid is
+// set to movingAlpha - solveFluid, clipped to [0, movingAlpha]. This is the
+// alternative to solving both phase fractions with MULES (solvePhase both)
 auto solveAlpha = [&]
 (
     fluid& solveFluid,
@@ -123,12 +122,9 @@ auto solveAlpha = [&]
 
 ///////////////////////////////////////////////////////////////////////////////
 
-// This is a lambda function (standard C++ stuff) that solves the volume
-// fraction equations with the MULES algorithm (explicit) with a given
-// timestep (rDeltaT is its inverse). This function by itself does nothing
-// until it's called, later in this file. Also, the [&] specification
-// allows this function to have access to all of the variables defined in
-// the scope in which the lambda functions is being defined
+// Solve both phase-fraction equations with the MULES algorithm (explicit)
+// for the inverse time step rDeltaT. The lambda captures by reference ([&])
+// the variables of the enclosing scope and is called further down
 auto solveAlphas = [&](scalar rDeltaT)
 {
     // Initialize the advective fluxes to be used in the explicit
@@ -399,22 +395,15 @@ auto solve = [&](word solvePhase, scalar rDeltaT)
 ///////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////////////////////////////////
 
-// All right, let's talk sub-cycles. The phase fraction equations are the
-// only fully-explicit set of equations, which means that ultimately all
-// my Courant number limitations will come from here, and here only. How
-// can we deal with having larger Courant numbers? The idea is stupidly
-// simple: solve the phase fraction equations over a time step N times
-// smaller for N times, such that the Courant number that is "felt/seen"
-// by the phase fraction equations is smaller by N times. This spares us
-// from having to globally reduce the time step for all of the physics of
-// the solver. This technique is typically referred to as "sub-cycling".
-// While it exists in other multiphase solvers, their implementation is
-// different for resons I can't seem to comprehend, and their
-// implementations do not appear to work with my way of using MULES.
-// Nonetheless, what I did here works and is as simple as it gets.
-// Furthermore, I introduced a simple way to adjust the number of
-// sub-cycles at runTime based on a user provided maximum Co num for
-// the alphaEqns (user provided but it should never exceed 0.5)
+// Sub-cycling. The phase-fraction equations are the only fully explicit
+// equations of the solver, so they set the Courant-number limit. With N
+// sub-cycles they are solved N times with a time step N times smaller, so
+// that their Courant number is N times smaller, without reducing the time
+// step of the other equations. The sub-cycles are run by the loop below,
+// not by the alphaSubCycle class of the OpenFOAM multiphase solvers, which
+// did not work with this use of MULES. With adjustSubCycles true and both
+// phases present, N = min(ceil(Co/alphaMaxCo), maxSubCycles), where
+// alphaMaxCo should not exceed 0.5; otherwise N = nSubCycles (default 1)
 word solvePhase
 (
     alphaDict.getOrDefault<word>("solvePhase", "both")
@@ -451,25 +440,22 @@ Info<< "MULES:  Solving for "
     << ", No SubCycles " << nSubCycles << " (alphaCo = "
     << (CoNum_/nSubCycles) << ")" << endl;
 
-// Rescale the inverse of the time-step by nSubCycles (it's the essence of
-// sub-cycling)
+// Inverse of the sub-cycle time step
 scalar rDeltaT(nSubCycles/mesh_.time().deltaTValue());
 
-// If not doing sub-cycling, solve the phase fraction equations once with
-// the global time step and call it a day
+// Without sub-cycling, solve the phase fraction equations once with the
+// global time step
 if (nSubCycles == 1)
 {
     solve(solvePhase, rDeltaT);
 }
 else
 {
-    // Cache old time fields. This is required as the explicitSolve and
-    // limit functions in MULES require access to the old time step
-    // alpha field. But beware, MULES should "see" the old time step
-    // field with respect to the local, shorter deltaT. This is done
-    // later, in the loop. However, when I get out of MULES, I should
-    // reset the old time step fields with respect to the global time
-    // step, not the sub-cycled one. Thus, cache these fields
+    // Cache the old-time fields. The explicitSolve and limit functions of
+    // MULES use the old-time alpha field, which in each sub-cycle must be
+    // the field at the start of that sub-cycle (set in the loop below).
+    // After the sub-cycles the old-time fields are reset to those of the
+    // global time step, cached here
     volScalarField alpha10(alpha1.oldTime());
     volScalarField alpha20(alpha2.oldTime());
 
@@ -497,16 +483,14 @@ else
         dimensionedScalar("", dimVolume/dimTime, 0)
     );
 
-    // Using the alphaSubCycle class (like ALL the other multiphase
-    // solvers do) makes everything go wrong. Why? I have no clue.
-    // Nonetheless what I did here works, so...
+    // Sub-cycles, run without the alphaSubCycle class (see above)
     for (label subCycle = 0; subCycle < nSubCycles; subCycle++)
     {
         // Compute new alphas, alphaPhis with reduced timeStep
         solve(solvePhase, rDeltaT);
 
-        // Set the computed alphas as oldTime fields (required to make it
-        // work)
+        // Set the computed alphas as oldTime fields, the starting point of
+        // the next sub-cycle
         alpha1.oldTime() = alpha1;
         alpha2.oldTime() = alpha2;
 

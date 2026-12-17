@@ -36,13 +36,13 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::thermalHydraulicsModels::twoPhase
+    Foam::solvers::twoPhase
 
 Description
     This class encapsulates a two fluid + 1 stationary structure
     Eulerian solver.
 
-    Detailed documentation will come soon. For now refer to [Overview](../../../../user_guide/thermalHydraulics/porousMedium.md)
+    See the user guide, thermal-hydraulics module.
 
 SourceFiles
     twoPhase.C
@@ -144,7 +144,8 @@ private:
         //- Fluid2 - structure
         FSPair F2SPair_;
 
-    //-
+    //- Two-phase friction multiplier model (optional, built only if
+    //  physicsModels.twoPhaseDragMultiplierModel is given and not empty)
         autoPtr<twoPhaseDragFactor> twoPhaseDragFactorPtr_;
 
     //- Mixture quantities
@@ -162,16 +163,18 @@ private:
 
     //- Global flags for time/subCycle control
 
-        //- Self explanatory
+        //- True if both fluids are present in the domain. Used to choose
+        //  maxCoTwoPhase in maxDeltaT and the number of alpha sub-cycles
+        //  with adjustSubCycles
         bool bothPhasesArePresent_;
 
-        //- True if the temperature of of one of the two fluids is within a
-        //  certain margin from saturation temperature
+        //- Initialised to false and not used: maxDeltaT tests the margin
+        //  to phase change (marginToPhaseChange) directly
         bool withinMarginToPhaseChange_;
 
     //- Solution control
 
-        //-
+        //- Solver of the phase-fraction equations (MULES, implicitUpwind)
         const alphaEqnsSolver alphaEqnsSolver_;
 
         //- partialElimination mode
@@ -181,22 +184,15 @@ private:
         const contErrCompensationMode UContErrCompensationMode_;
         const contErrCompensationMode heContErrCompensationMode_;
 
-        //-
+        //- Enthalpy stabilization mode for vanishing phases (cutoff, source)
         const heStabilizationMode heStabilizationMode_;
 
-        //- Feature that removes velocity oscillations and/or smearing in the
-        //  main flow direction. However, if dealing with structures that have
-        //  large porosity gradiens (i.e. > 0.5 between consecutive cells) or
-        //  large gradients in the structure drag tensor, this feature may
-        //  actually induce velocity oscillations in the directions
-        //  perpendicular to the main flow direction (nedless to say, not in
-        //  1D). Only applicable to the face-momentum based algorithm.
-        //  This factor weights the "traditional" faceMomentum velocity
-        //  reconstruction (the one which always causes smearing/oscillations)
-        //  in the main flow direction) with a moving phase fraction-adjusted
-        //  velocity reconstruction (which may induced the aforementioned
-        //  transversal oscillations). If set to 0, it is a pure "traditional"
-        //  faceMomentum.
+        //- PIMPLE entry oscillationLimiterFraction (default 0). It is read
+        //  but not used anywhere in the solver. The blending of the
+        //  face-momentum velocity reconstruction with a moving phase
+        //  fraction-adjusted reconstruction that it describes is done by
+        //  porousInterfaceSharpness (thermalHydraulicsModel, used in
+        //  reconstructU_2p.H)
         const scalar oscillationLimiterFraction_;
 
 public:
@@ -249,9 +245,6 @@ public:
         //- Update and print Courant number
         virtual void correctCourant();
 
-        //- Custom adjustTimeStep
-        // virtual void adjustTimeStep();
-
         //- Update continuity errors of the fluid
         void correctContErrs();
 
@@ -267,7 +260,7 @@ public:
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-} // End namespace thermalHydraulicsModels
+} // End namespace solvers
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

@@ -31,7 +31,7 @@ if (!implicitPartialElimination)
     surfaceScalarField rAUKdf1(fvc::interpolate(rAUKd1));
     surfaceScalarField rAUKdf2(fvc::interpolate(rAUKd2));
 
-    //- Interpolate 1/A to faces and limit
+    //- Interpolate alpha/A to faces
     surfaceScalarField alpharAUf1
     (
         fvc::interpolate(alpha1*rAU1)
@@ -279,7 +279,7 @@ else    //- i.e. if doing implicitPartialElimination
         //- Correct boundary fluxes
         #include "correctBoundaryFlux_2p.H"
 
-        //- Construct H/A fields and limit to avoid problems for alpha = 0
+        //- Construct H/A fields
         volVectorField H1(UEqn1.H());
         volVectorField H2(UEqn2.H());
         volVectorField HbyA1
