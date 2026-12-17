@@ -133,28 +133,28 @@ void Foam::mappedDarcyVelocityFvPatchVectorField::updateCoeffs()
         nbrMesh
     ).boundary()[mpp.samplePolyPatch().index()];
 
-    scalarField porosity =
-        nbrPatch.lookupPatchField<volScalarField, scalar>("alpha");
+    //  The Darcy flux alpha*U is kept across the interface. A porous side
+    //  (isPorousRegion true) samples a clear-fluid side and divides by its own
+    //  porosity; a clear-fluid side samples a porous side and multiplies by
+    //  the porosity of that side
+    vectorField darcyFlux
+    (
+        nbrPatch.lookupPatchField<volVectorField, vector>("U")
+    );
 
-    vectorField velocity =
-        nbrPatch.lookupPatchField<volVectorField, vector>("U");
-
-    
-
-    vectorField darcyFlux(velocity);
-
-    if(isPorousRegion_)
+    if (!isPorousRegion_)
     {
-        darcyFlux /= porosity;
+        darcyFlux *=
+            nbrPatch.lookupPatchField<volScalarField, scalar>("alpha");
     }
-    else
-    {
-        darcyFlux *= porosity;
-    }
-
-
 
     mpp.distribute(darcyFlux);
+
+    if (isPorousRegion_)
+    {
+        darcyFlux /=
+            this->patch().lookupPatchField<volScalarField, scalar>("alpha");
+    }
 
     this->operator==(darcyFlux);
 
