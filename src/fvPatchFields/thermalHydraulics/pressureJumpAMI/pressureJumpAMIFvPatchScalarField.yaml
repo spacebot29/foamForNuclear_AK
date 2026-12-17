@@ -106,7 +106,9 @@ admonitions:
     body: |-
       A patch with a pump (non-zero ``pumpCoeffs``) must have one face; the
       run stops at start-up otherwise. The flow direction of the loss term
-      is taken face by face.
+      is taken face by face. The jump entries (``pumpCoeffs``, ``pSource``,
+      ``sourceTable``, ``lossCoeff``, ``pumpVelocityTable``) are read on the
+      owner patch only; given on the neighbour patch, they stop the run.
 
 usage:
   - comment: |-

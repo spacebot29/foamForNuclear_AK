@@ -277,6 +277,69 @@ Foam::solvers::onePhase::onePhase
         initialFluidMassIO_.writeOpt(IOobject::AUTO_WRITE);
     }
 
+    // Pipe junctions (discontinuousCyclicAMI): the junction flux of the
+    // pressure equation (junctionFluxes_1p.H) pairs the faces of the two
+    // patches one to one, and the flux factor of correctFluxAndAreas is not
+    // applied in the faceCentered mode
+    forAll(mesh_.boundary(), patchi)
+    {
+        if (!isA<discontinuousCyclicAMIFvPatch>(mesh_.boundary()[patchi]))
+        {
+            continue;
+        }
+
+        const discontinuousCyclicAMIFvPatch& jp =
+            refCast<const discontinuousCyclicAMIFvPatch>
+            (
+                mesh_.boundary()[patchi]
+            );
+
+        if (jp.owner())
+        {
+            const AMIPatchToPatchInterpolation& ami = jp.AMI();
+
+            bool oneToOne = true;
+            for (const labelList& addr : ami.srcAddress())
+            {
+                oneToOne = oneToOne && (addr.size() == 1);
+            }
+            for (const labelList& addr : ami.tgtAddress())
+            {
+                oneToOne = oneToOne && (addr.size() == 1);
+            }
+
+            if (!returnReduceAnd(oneToOne))
+            {
+                FatalErrorInFunction
+                    << "Junction patches " << jp.name() << " and "
+                    << jp.neighbPatch().name() << ": their faces do not"
+                    << " match one to one (each face must overlap one face"
+                    << " of the other patch). The fluxes of the two sides are"
+                    << " paired face by face and would not be conserved"
+                    << exit(FatalError);
+            }
+        }
+
+        const volVectorField& U = fluid_.U();
+        if
+        (
+            momentumMode_ == momentumMode::faceCentered
+         && isA<conditionalCyclicAMIFvPatchVectorField>(U.boundaryField()[patchi])
+         && refCast<const conditionalCyclicAMIFvPatchVectorField>
+            (
+                U.boundaryField()[patchi]
+            ).correctFluxAndAreas()
+        )
+        {
+            FatalErrorInFunction
+                << "Patch " << jp.name() << " (correctFluxAndAreas): the"
+                << " flux factor of a T-junction is not applied in the"
+                << " momentum mode faceCentered, and the flow would not be"
+                << " conserved at the junction; use cellCentered or"
+                << " cellCenteredFaceReconstruction" << exit(FatalError);
+        }
+    }
+
     Info << endl;
 }
 

@@ -38,12 +38,18 @@ Inputs that stop the run or are read differently
 * Pipe junctions (``discontinuousCyclicAMI``) whose faces do not match one
   to one, T-junction patches (``connectedPatches`` or
   ``correctFluxAndAreas``) and pump patches (``pumpCoeffs``) with more than
-  one face, and, in parallel, a processor boundary at a cell next to a
-  ``correctFluxAndAreas`` patch. Earlier versions stopped with a floating
-  point exception on non-matching faces, used the flux of each face as the
-  flow rate of a pump and of the branches of a T-junction, and did not run
-  junctions in parallel. These cases now stop at start-up with a message;
-  the faces of the two patches of a junction must match one to one.
+  one face, ``correctFluxAndAreas`` in the mode ``faceCentered``, the jump
+  entries of ``pressureJumpAMI`` (``pumpCoeffs``, ``pSource``,
+  ``sourceTable``, ``lossCoeff``, ``pumpVelocityTable``) on the neighbour
+  patch of a junction, and, in parallel, a processor boundary at a cell next
+  to a ``correctFluxAndAreas`` patch. Earlier versions stopped with a
+  floating point exception on non-matching faces, used the flux of each face
+  as the flow rate of a pump and of the branches of a T-junction, lost
+  0.09 % of the flow at a T-junction in ``faceCentered``, ignored the jump
+  entries of the neighbour patch, and did not run junctions in parallel.
+  These cases now stop at start-up with a message. Give the jump entries on
+  the owner patch; ``1D_pipingNetwork`` now gives its loss coefficient of
+  0.9 to the outlet patches only, which are the owners (same results).
 
 * ``NusseltWallAndHfromFMU`` without ``HNameFromFMU``
   (:ref:`NusseltWallAndHfromFMU <NusseltWallAndHfromFMUFSHeatTransferCoefficient>`).
@@ -289,10 +295,10 @@ Corrections that move results
   4 processors with the two sides of every junction on different processors
   (manual decompositions) gives the flows of the serial run to 3e-6 and the
   outlet temperature to 1e-8. The
-  utilities (``decomposePar``) need the libraries of the junction patches,
-  ``libs (Patches FvPatchFields);`` in *controlDict*, as the tutorial now
-  has; without them they read the junction patches as generic patches and
-  stop for a missing ``value``.
+  utilities (``decomposePar``, ``reconstructPar``) need the libraries of the
+  junction patches, ``libs (Patches FvPatchFields);`` in *controlDict*, as
+  the tutorial now has; without them they read the junction patches as
+  generic patches and stop for a missing ``value``.
 
 -------------------------------------------------------------------------------
 

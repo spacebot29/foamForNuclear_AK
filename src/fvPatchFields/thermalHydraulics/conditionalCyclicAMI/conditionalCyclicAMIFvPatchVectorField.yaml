@@ -34,11 +34,13 @@ description: |-
   ``cellCenteredFaceReconstruction`` only.
 
 admonitions:
-  - kind: warning
+  - kind: note
     body: |-
-      The flux factor of ``correctFluxAndAreas`` is not applied in the
-      ``faceCentered`` mode (``pEqnf_1p.H`` does not include
-      ``correctFluxHbyAForDiscontinuity.H``).
+      The flux factor of ``correctFluxAndAreas`` is applied in the modes
+      ``cellCentered`` and ``cellCenteredFaceReconstruction`` only; with
+      ``faceCentered`` the run stops at start-up. After it corrects the face
+      areas and the cell geometry, the condition has the interpolation
+      weights computed again from the corrected geometry.
   - kind: note
     body: |-
       A T-junction patch (``connectedPatches`` or ``correctFluxAndAreas``)

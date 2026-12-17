@@ -144,6 +144,35 @@ Foam::pressureJumpAMIFvPatchScalarField::pressureJumpAMIFvPatchScalarField
             << exit(FatalIOError);
     }
 
+    // The jump is computed on the owner patch only: entries of the jump
+    // given on the neighbour patch would be ignored
+    if (!this->discontinuousCyclicAMIPatch().owner())
+    {
+        bool source = false;
+        for (const scalar s : source_)
+        {
+            if (s != 0)
+            {
+                source = true;
+            }
+        }
+
+        if
+        (
+            pump || source || pressureLossCoeff_ != 0
+         || sourceTable_ || pumpVelocityTable_
+        )
+        {
+            FatalIOErrorInFunction(dict)
+                << "Patch " << p.name() << " is the neighbour patch of the"
+                << " junction: the jump (pumpCoeffs, pSource, sourceTable,"
+                << " lossCoeff, pumpVelocityTable) is read on the owner patch "
+                << this->discontinuousCyclicAMIPatch().neighbPatch().name()
+                << " only; give these entries there"
+                << exit(FatalIOError);
+        }
+    }
+
 
 }
 

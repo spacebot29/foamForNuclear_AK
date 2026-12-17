@@ -46,7 +46,11 @@ Model limits
   ``correctFluxAndAreas`` of ``conditionalCyclicAMI``) and a patch with a
   pump (``pumpCoeffs`` of ``pressureJumpAMI``) must have one face; in
   parallel, each cell next to a ``correctFluxAndAreas`` patch must be on the
-  same processor as all its neighbours. The run stops at start-up otherwise.
+  same processor as all its neighbours; ``correctFluxAndAreas`` is not
+  available in the mode ``faceCentered``, which does not apply its flux
+  factor; the jump entries of ``pressureJumpAMI`` (``pumpCoeffs``,
+  ``pSource``, ``sourceTable``, ``lossCoeff``, ``pumpVelocityTable``) are
+  given on the owner patch only. The run stops at start-up otherwise.
 * rhoPimpleFoam: no gravity term (as OpenFOAM's rhoPimpleFoam); the
   cumulative continuity error restarts from zero at each run.
 
@@ -55,9 +59,6 @@ Model limits
 Known defects of the present code
 ---------------------------------
 
-* ``conditionalCyclicAMI``: the flux factor of ``correctFluxAndAreas`` is
-  not applied in the mode ``faceCentered`` (``pEqnf_1p.H`` does not include
-  ``correctFluxHbyAForDiscontinuity.H``).
 * Pipe junctions are handled by onePhase only. The two-phase solver does not
   give the two sides of a ``discontinuousCyclicAMI`` junction the same flux
   (see :ref:`Junction patches <userguide_thermalhydraulics_discretizationSolution>`)
