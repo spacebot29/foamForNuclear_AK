@@ -22,7 +22,9 @@ Model limits
 * The time-step-consistent flux correction (ddtCorr) is applied only in
   clear fluid (face fluid fraction of at least 0.99) and not in the mode
   ``faceCentered``: in porous zones, transient results of the cell-centred
-  modes depend on the time step.
+  modes depend on the time step. It is not applied on the AMI-type couplings
+  (cyclicAMI, discontinuousCyclicAMI), and its coefficient is that of the
+  Euler scheme also with ``backward``.
 * onePhase does not support mesh motion: the fluxes are not made relative to
   the motion of the mesh, so that a ``meshDeformation`` of a onePhase region
   breaks the mass balance. rhoPimpleFoam moves only under ``FSILoop``.

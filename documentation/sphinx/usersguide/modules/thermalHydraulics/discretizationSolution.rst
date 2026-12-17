@@ -145,9 +145,15 @@ step size, as the ddtCorr of single-phase OpenFOAM solvers does; without
 it, transient results in clear fluid change with :math:`\Delta t`. The
 weight :math:`w_f` is 1 where the face interpolate of the cell average of
 the face fluid fractions is at least 0.99 (clear fluid, at least about one
-cell away from a porous zone) and 0 elsewhere, on non-coupled boundaries
-and on cyclicAMI patches. The correction is not applied when the ddt scheme
-of ``ddt(alpha,rho,U)`` is ``steadyState``.
+cell away from a porous zone) and 0 elsewhere, and on every boundary patch
+other than processor and cyclic patches: it is zero on non-coupled patches
+and on the AMI-type couplings (cyclicAMI and the discontinuousCyclicAMI pipe
+junctions, where the velocity is discontinuous by design). The coefficient
+:math:`1/\Delta t` is that of the Euler scheme whatever the ddt scheme, as in
+OpenFOAM's Euler multiphase solvers; with ``backward`` the correction is
+therefore not the exact time-step-consistent term of that scheme. The
+correction is not applied when the ddt scheme of ``ddt(alpha,rho,U)`` is
+``steadyState``.
 
 Velocity reconstruction
 ~~~~~~~~~~~~~~~~~~~~~~~

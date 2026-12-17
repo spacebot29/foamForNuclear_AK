@@ -107,10 +107,15 @@ Corrections that move results
   time-step-consistent correction (ddtCorr) of OpenFOAM's pressure-based
   solvers, so transient results in clear fluid depended on the time step. The
   correction is now applied where the face fluid fraction is above 0.99 (clear
-  fluid), and not with the ``steadyState`` ddt scheme. Among the tutorials only
-  ``2D_MSFR`` changes: the velocity by 0.4 % on average (at most 0.22 m/s, in
-  241 of its 8595 cells), the temperature by 0.2 K on average (at most
-  5.3 K), and :math:`k_\mathrm{eff}` by +1.8 pcm.
+  fluid), on interior, processor and cyclic faces, and not with the
+  ``steadyState`` ddt scheme. It changes the transient results of clear-fluid
+  cases with the cell-centred modes. Among the tutorials compared at the last
+  time written by their tests, ``2D_MSFR`` changes: the velocity by 0.4 % on
+  average (at most 0.22 m/s, in 241 of its 8595 cells), the temperature by
+  0.2 K on average (at most 5.3 K), and :math:`k_\mathrm{eff}` by +1.8 pcm.
+  Transient cases also change during the transient: in ``1D_pipingNetwork``
+  the velocity at :math:`t` = 0.1 s changed by up to 0.025 m/s
+  (:math:`|\mathbf{U}|` 0.55 m/s) before the junctions were excluded.
 
 * Pressure work with the internal energy ``e``, onePhase. Earlier versions
   subtracted :math:`\alpha\,\partial p/\partial t`, the pressure work of the
@@ -185,7 +190,8 @@ Corrections that move results
 * ``byRegime`` inside ``localX``, ``localY`` or ``localZ``
   (:ref:`byRegimeModel <byRegimeModel>`). The regime models used the
   isotropic Reynolds number instead of the directional one. They now use the
-  Reynolds number of their axis.
+  Reynolds number of their axis. The weights of the regimes still come from
+  the parameter of the regime map (for instance the isotropic ``Re``).
 
 * Edges of the gaps of a ``oneParameter`` regime map
   (:ref:`oneParameter <oneParameter>`). A parameter equal to the lower edge of
@@ -222,9 +228,12 @@ Corrections that move results
 Other changes
 -------------
 
-* ``conditionalCyclicAMI`` boundary condition: mapping the patch field (mesh
-  changes, ``decomposePar``, ``reconstructPar``, ``mapFields``) recursed
-  without end; it now maps as ``discontinuousCyclicAMI``.
+* ``conditionalCyclicAMI`` boundary condition: its ``autoMap`` and ``rmap``
+  called themselves, so any mapping of the patch field through them (mesh
+  changes, ``mapFields``) recursed without end. They now map as
+  ``discontinuousCyclicAMI`` and also map the per-face fields
+  ``scalingFactors``, ``sigma`` and ``fluxCorrectionFactors``, which were
+  copied unmapped.
 
 * ``NusseltThermalBaffle1D`` (:ref:`NusseltThermalBaffle1D
   <NusseltThermalBaffle1DFvPatchScalarField>`) is compiled, in the library
