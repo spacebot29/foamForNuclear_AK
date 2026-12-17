@@ -390,7 +390,7 @@ class SiCParfume(YoungModulus):
 
 @ffn_define
 class Polynomial(YoungModulus):
-    """
+    r"""
     The `polynomial` YoungModulus model gives the Young's modulus as a
     polynomial of the temperature, in every cell of the material. It is meant
     for materials without a dedicated correlation in the library, such as a

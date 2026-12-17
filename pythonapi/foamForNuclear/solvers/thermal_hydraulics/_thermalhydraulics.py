@@ -36,30 +36,75 @@ from foamForNuclear.fvOptions import FvOptions
 
 class PimpleOptions(OpenFOAMDict):
     """
-    PIMPLE options
+    Entries of the ``PIMPLE`` dictionary of *system/<region>/fvSolution*.
+
+    The defaults below are those written by the API; the solver defaults,
+    used when an entry is set to `None` (not written), are given in
+    brackets.
 
     Parameters
     ----------
     nCorrectors : int
+        Largest number of pressure correctors per outer iteration [1].
     nOuterCorrectors : int
+        Largest number of outer (PIMPLE) iterations per time step [1].
     solveEnergy : bool
-        Solve the energy equation flag
+        Solve the energy equation. Required by onePhase, twoPhase and
+        rhoPimpleFoam.
     solveFluidMechanics : bool
-        Solve fluid mechanics flag
+        Solve the momentum and pressure equations. Required by onePhase and
+        twoPhase; not read by rhoPimpleFoam.
     nNonOrthogonalCorrectors : int
+        Non-orthogonal correctors of each pressure corrector [0].
     minNOuterCorrectors : int
+        With ``residualControl``, smallest number of outer iterations
+        (customPimpleControl of onePhase and twoPhase) [1].
+    momentumPredictor : bool
+        Not read by onePhase and twoPhase (no momentum predictor); read by
+        rhoPimpleFoam and compressibleInterFoam.
     momentumMode : str
+        onePhase and twoPhase: ``cellCentered``,
+        ``cellCenteredFaceReconstruction`` or ``faceCentered``
+        [``cellCentered``].
     correctUntilConvergence : bool
+        onePhase and twoPhase: stop the pressure correctors after a corrector
+        whose first ``p_rgh`` solve needed no iteration of the linear solver
+        [false].
     porousInterfaceSharpness : float
+        onePhase and twoPhase, modes ``cellCenteredFaceReconstruction`` and
+        ``faceCentered``: weight of the velocity reconstruction [0].
     minMagU : float
-        This limits the minimum magnitude of U that can be used in the
-        calculation of the drag factor. Defaults to 0. Only (possibly) useful in
-        certain two-phase scenarios.
+        Lower limit of the velocity magnitude [m/s] in the fluid-structure
+        drag [0].
+    minKdFS : float
+        Lower limit [kg/(m3 s)] of each diagonal component of the
+        fluid-structure drag tensor; `None` (not written) for no limit.
+    pMin : float
+        Lower limit of the pressure [Pa]. Required by onePhase and twoPhase.
+    pRefCell : int
+        Reference cell of the pressure, read only in a closed domain or with
+        ``forcePRef`` [0].
+    pRefValue : float
+        Pressure [Pa] at ``pRefCell`` in a closed domain (incompressible
+        fluids in onePhase) [0].
+    forcePRef : bool
+        Set the pressure reference also in an open domain [false].
+    residualKd : float
+        Not read by any solver of this version.
+    continuityErrorCompensationMode, continuityErrorScaleFactor, partialEliminationMode, massTransferSafetyFactor, enthalpyStabilizationMode, maxTInterfaceDdt : optional
+        twoPhase only.
+    oscillationLimiterFraction : float
+        twoPhase only; onePhase does not read it (its velocity reconstruction
+        uses ``porousInterfaceSharpness``).
+    correctPhi : bool
+        rhoPimpleFoam [false] and compressibleInterFoam.
 
+    Notes
+    -----
     An option set to `None` is not written: the solver then uses its own
     default. The entries of these options follow the attributes, also after
     an export: set them through the attributes, not as items of the
-    dictionary.
+    dictionary. ``pRefPoint`` is not available as an attribute.
     """
 
     def __init__(
@@ -75,9 +120,11 @@ class PimpleOptions(OpenFOAMDict):
             correctUntilConvergence: bool=False,
             porousInterfaceSharpness: float=0.0,
             minMagU: float=0.0,
+            minKdFS: float=None,
             pMin: float=10000,
             pRefCell: int=0,
             pRefValue: float=100000,
+            forcePRef: bool=None,
             residualKd: float=None,
             continuityErrorCompensationMode: str=None,
             continuityErrorScaleFactor: float=None,
@@ -100,9 +147,11 @@ class PimpleOptions(OpenFOAMDict):
         self.correctUntilConvergence = correctUntilConvergence
         self.porousInterfaceSharpness = porousInterfaceSharpness
         self.minMagU = minMagU
+        self.minKdFS = minKdFS
         self.pMin = pMin
         self.pRefCell = pRefCell
         self.pRefValue = pRefValue
+        self.forcePRef = forcePRef
         self.residualKd = residualKd
         self.continuityErrorCompensationMode = continuityErrorCompensationMode
         self.continuityErrorScaleFactor = continuityErrorScaleFactor
@@ -125,7 +174,8 @@ class PimpleOptions(OpenFOAMDict):
         for key in (
             'nOuterCorrectors', 'solveEnergy', 'solveFluidMechanics',
             'momentumMode', 'correctUntilConvergence', 'porousInterfaceSharpness',
-            'minMagU', 'pMin', 'pRefCell', 'pRefValue', 'residualKd',
+            'minMagU', 'minKdFS', 'pMin', 'pRefCell', 'pRefValue', 'forcePRef',
+            'residualKd',
             'minNOuterCorrectors',
             'continuityErrorCompensationMode', 'continuityErrorScaleFactor',
             'momentumPredictor', 'partialEliminationMode', 'massTransferSafetyFactor',
@@ -252,6 +302,24 @@ class PimpleOptions(OpenFOAMDict):
     def minMagU(self, minMagU) -> None:
         check_type("minMagU", minMagU, (float, int), none_ok=True)
         self._minMagU = minMagU
+
+    @property
+    def minKdFS(self):
+        return self._minKdFS
+
+    @minKdFS.setter
+    def minKdFS(self, minKdFS) -> None:
+        check_type("minKdFS", minKdFS, (float, int), none_ok=True)
+        self._minKdFS = minKdFS
+
+    @property
+    def forcePRef(self):
+        return self._forcePRef
+
+    @forcePRef.setter
+    def forcePRef(self, forcePRef) -> None:
+        check_type("forcePRef", forcePRef, bool, none_ok=True)
+        self._forcePRef = forcePRef
 
     @property
     def pMin(self):
@@ -669,7 +737,10 @@ class OnePhase(ThermalHydraulicsSolver):
             expected_type=HeatExchangerModel,
             items=[struct for struct in self.structures if isinstance(struct, HeatExchangerModel)]
         )
-        structure_properties_dict.append(heatExchangers)
+        # An empty heatExchangers dictionary would still create the fields
+        # T.HX and iA.HX: write it only with heat exchangers
+        if (len(heatExchangers) > 0):
+            structure_properties_dict.append(heatExchangers)
         buf.write(f"{structure_properties_dict!r}\n")
 
         # Regime maps
@@ -775,7 +846,10 @@ class TwoPhase(ThermalHydraulicsSolver):
             expected_type=HeatExchangerModel,
             items=[struct for struct in self.structures if isinstance(struct, HeatExchangerModel)]
         )
-        structure_properties_dict.append(heatExchangers)
+        # An empty heatExchangers dictionary would still create the fields
+        # T.HX and iA.HX: write it only with heat exchangers
+        if (len(heatExchangers) > 0):
+            structure_properties_dict.append(heatExchangers)
         buf.write(f"{structure_properties_dict!r}\n")
 
         # Regime maps

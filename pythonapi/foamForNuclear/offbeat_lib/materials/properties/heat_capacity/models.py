@@ -290,7 +290,7 @@ class Molybdenum(HeatCapacity):
 
 @ffn_define
 class Polynomial(HeatCapacity):
-    """
+    r"""
     The `polynomial` heatCapacity model gives the specific heat capacity as a
     polynomial of the temperature, in every cell of the material. It is meant
     for materials without a dedicated correlation in the library, such as a

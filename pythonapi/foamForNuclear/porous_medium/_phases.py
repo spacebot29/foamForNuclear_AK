@@ -28,7 +28,6 @@ class PassiveProperties(FoamForNuclearDict):
 
 def _trigger_compute_hydraulic_parameters(instance, attribute, newValue):
     object.__setattr__(instance, attribute.name, newValue)
-    print("trigger")
     instance.compute_hydraulic_parameters(
         pitch=instance.pitch,
         elementDiameter=instance.elementDiameter,
@@ -45,10 +44,15 @@ class Structure(FoamForNuclearDict):
     Structure property
 
     Two modes:
-    - `volumeFraction` and `Dh` are provided, nothing happen
-    - `pitch`, `elementDiameter`, `latticeType`, `spacerThickness`,
-    `gridFraction` and `wireDiameter` are provided, `volumeFraction` and `Dh`
-    are computed based on the previous parameters
+    - `volumeFraction` and `Dh` are provided;
+    - `pitch` and `elementDiameter` (with `latticeType`, `spacerThickness`,
+      `gridFraction` and `wireDiameter`) are provided: `volumeFraction` and
+      `Dh` are computed from them, at construction and when one of them
+      changes. These geometric inputs are not written to
+      `structureProperties`.
+
+    `Dh` is required by the code in every zone; `volumeFraction` unless the
+    field `alpha.structure` is in the start time.
 
     Parameters
     ----------
@@ -75,16 +79,16 @@ class Structure(FoamForNuclearDict):
         Local X axes of the reference frame in this cellZone. These entries ARE
         NOT MANDATORY and default to `Vector(1, 0, 0)`.
     localZ : Vector
-        Local Y axes of the reference frame in this cellZone. These entries ARE
-        NOT MANDATORY and default to `Vector(0, 0, 1)`.
+        Local Z axis of the reference frame in this cellZone, in global
+        coordinates. Optional, default `Vector(0, 0, 1)`.
     localDhAnisotropy : Vector
-        Used to compute a "directional hydraulic diameter". It builds upon
-        the initial idea of GeN-Foam to use a directional Reyonlds number
-        (i.e. different for reference frame direction). In particular, the
-        i-th directional Reynolds will "see" a hydraulic diameter of
-        Dh*localDhAnisotropy[i]. localDhAnisotropy is rotated to the local
-        reference frame. This entry IS NOT MANDATORY and defaults to
-        `Vector(1, 1, 1)`
+        Factors, in the local frame, of `Dh` in the directional Reynolds
+        numbers: the i-th directional Reynolds number uses
+        Dh*localDhAnisotropy[i]. Used only by the directional drag models
+        (localX, localY, localZ); no effect on an isotropic drag or on the heat
+        transfer. A component 0 sets that Reynolds number to its floor
+        (residualFluidStructureRe, default 10). Optional, default
+        `Vector(1, 1, 1)`.
     localTortuosity : Vector
         Tortuosity of the porous structure (in this cellZone) expressed in
         the local reference frame. This vector quantifies the deformation
@@ -124,16 +128,16 @@ class Structure(FoamForNuclearDict):
         Local X axes of the reference frame in this cellZone. These entries ARE
         NOT MANDATORY and default to `Vector(1, 0, 0)`.
     localZ : Vector
-        Local Y axes of the reference frame in this cellZone. These entries ARE
-        NOT MANDATORY and default to `Vector(0, 0, 1)`.
+        Local Z axis of the reference frame in this cellZone, in global
+        coordinates. Optional, default `Vector(0, 0, 1)`.
     localDhAnisotropy : Vector
-        Used to compute a "directional hydraulic diameter". It builds upon
-        the initial idea of GeN-Foam to use a directional Reyonlds number
-        (i.e. different for reference frame direction). In particular, the
-        i-th directional Reynolds will "see" a hydraulic diameter of
-        Dh*localDhAnisotropy[i]. localDhAnisotropy is rotated to the local
-        reference frame. This entry IS NOT MANDATORY and defaults to
-        `Vector(1, 1, 1)`
+        Factors, in the local frame, of `Dh` in the directional Reynolds
+        numbers: the i-th directional Reynolds number uses
+        Dh*localDhAnisotropy[i]. Used only by the directional drag models
+        (localX, localY, localZ); no effect on an isotropic drag or on the heat
+        transfer. A component 0 sets that Reynolds number to its floor
+        (residualFluidStructureRe, default 10). Optional, default
+        `Vector(1, 1, 1)`.
     localTortuosity : Vector
         Tortuosity of the porous structure (in this cellZone) expressed in
         the local reference frame. This vector quantifies the deformation
@@ -160,32 +164,38 @@ class Structure(FoamForNuclearDict):
     pitch: int | float | None = field(
         default=0,
         validator=v.optional(v.and_(v.instance_of((int, float)), v.ge(0),)),
-        on_setattr=_trigger_compute_hydraulic_parameters
+        on_setattr=_trigger_compute_hydraulic_parameters,
+        metadata={"ffn_internal": True}
     )
     elementDiameter: int | float | None = field(
         default=0,
         validator=v.optional(v.and_(v.instance_of((int, float)), v.ge(0),)),
-        on_setattr=_trigger_compute_hydraulic_parameters
+        on_setattr=_trigger_compute_hydraulic_parameters,
+        metadata={"ffn_internal": True}
     )
     latticeType: str | None = field(
         default="hexagon",
         validator=v.optional(v.and_(v.instance_of(str), v.in_(_LATTICE_TYPES),)),
-        on_setattr=_trigger_compute_hydraulic_parameters
+        on_setattr=_trigger_compute_hydraulic_parameters,
+        metadata={"ffn_internal": True}
     )
     spacerThickness: int | float | None = field(
         default=0,
         validator=v.optional(v.and_(v.instance_of((int, float)), v.ge(0),)),
-        on_setattr=_trigger_compute_hydraulic_parameters
+        on_setattr=_trigger_compute_hydraulic_parameters,
+        metadata={"ffn_internal": True}
     )
     gridFraction: int | float | None = field(
         default=0,
         validator=v.optional(v.and_(v.instance_of((int, float)), v.ge(0), v.le(1),)),
-        on_setattr=_trigger_compute_hydraulic_parameters
+        on_setattr=_trigger_compute_hydraulic_parameters,
+        metadata={"ffn_internal": True}
     )
     wireDiameter: int | float | None = field(
         default=0,
         validator=v.optional(v.and_(v.instance_of((int, float)), v.ge(0),)),
-        on_setattr=_trigger_compute_hydraulic_parameters
+        on_setattr=_trigger_compute_hydraulic_parameters,
+        metadata={"ffn_internal": True}
     )
     localX: Vector | None = None
     localZ: Vector | None = None
@@ -193,6 +203,18 @@ class Structure(FoamForNuclearDict):
     localTortuosity: Vector | None = None
     powerModel: PowerModel | None = None
     passiveProperties: PassiveProperties | None = None
+
+    def __attrs_post_init__(self):
+        if (self.pitch and self.elementDiameter):
+            self.compute_hydraulic_parameters(
+                pitch=self.pitch,
+                elementDiameter=self.elementDiameter,
+                latticeType=self.latticeType,
+                spacerThickness=self.spacerThickness,
+                gridFraction=self.gridFraction,
+                wireDiameter=self.wireDiameter
+            )
+        super().__attrs_post_init__()
 
     def __repr__(self, depth = 0):
         textZones = "\"" + ':'.join(self.zones) + "\""
@@ -236,7 +258,6 @@ class Structure(FoamForNuclearDict):
         wireDiameter : float
             Diameter of the wire (default 0) used in hexagonal assemblies
         """
-        print("hello")
         if (
             pitch is None
             or elementDiameter is None
@@ -320,10 +341,10 @@ class Fluid(FoamForNuclearDict):
         volumeFraction tends to 0. This defaults to `1e-9` and IS NOT a mandatory
         entry;
     writeRestartFields : bool
-        If true, write additional fields to disk that quickly allow residuals to
-        converge to their pre-restart values if restarting the simulation from a
-        certain time-step. This entry IS NOT MANDATORY and defaults to `False` to
-        save disk space;
+        Not used: the solvers read ``writeRestartFields`` from *controlDict*
+        (default true), set with
+        :class:`foamForNuclear.control` (``writeRestartFields``). Kept so that
+        existing scripts run; it is not written to *phaseProperties*.
     """
     name: str = field(default="fluid", metadata={"ffn_internal": True})
     stateOfMatter: str = field(
@@ -334,4 +355,4 @@ class Fluid(FoamForNuclearDict):
     turbulenceProperties: TurbulenceProperties = field(factory=TurbulenceProperties, metadata={"ffn_internal": True})
     dispersedDiameterModel: DispersedDiameterModel | None = None
     thermoResidualAlpha: int | float | None = None
-    writeRestartFields: bool | None = None
+    writeRestartFields: bool | None = field(default=None, metadata={"ffn_internal": True})

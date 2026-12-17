@@ -128,7 +128,7 @@ class ZircaloyIaea(Density):
 
 @ffn_define
 class Polynomial(Density):
-    """
+    r"""
     The `polynomial` density model gives the density as a polynomial of the
     temperature, in every cell of the material. It is meant for materials
     without a dedicated correlation in the library, such as a structural steel
