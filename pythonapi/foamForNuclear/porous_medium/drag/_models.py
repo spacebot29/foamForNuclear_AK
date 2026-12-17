@@ -238,8 +238,14 @@ class Bestion(DragModel):
     """
     Bestion Model for interfacial friction in fluid-fluid interactions.
     The Bestion model only works for liquid-gas systems.
+
+    Parameters
+    ----------
+    maxProfileSlip : int | float, optional
+        Upper limit of the profile-slip factor (code default 20).
     """
     TYPE: ClassVar[str] = "Bestion"
+    maxProfileSlip: int | float | None = None
 
 
 @ffn_define

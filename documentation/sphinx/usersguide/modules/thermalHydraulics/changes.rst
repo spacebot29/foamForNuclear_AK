@@ -522,3 +522,14 @@ measured yet.
   ``1D_boiling``, ``1D_HX/twoPhase`` and ``2D_voidMotionNoPhaseChange`` use
   ``vapourFloor``; each got a ``"vapour.structure"`` drag equal to that of
   the liquid.
+
+* Interfacial drag ``Bestion``. Earlier versions limited the profile-slip
+  factor from above, :math:`P_s \le 0.05`, so that the drag was at least 20
+  times lower than that of ``BestionTRACE``; as in the TRACE theory manual
+  (eq. 4-17) it is now limited from below, :math:`P_s \ge 0.05`, and from
+  above by the new entry ``maxProfileSlip`` (default 20). On test series 1 of
+  the PSBT benchmark the mean error of the void fraction goes from -0.015
+  (standard deviation 0.127) to +0.023 (0.072), with the saturated-steam
+  density. Tutorials: ``1D_CHF`` (both cases), ``1D_PSBT_SC/Phase_Ex1_12223``,
+  ``PhaseII_Ex2_04_6770``, ``PhaseII_Ex3_11-0312_power_increase``,
+  ``3D_heatedTubeCoupledWater``.

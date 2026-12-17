@@ -211,9 +211,9 @@ Models:
   5\ :math:`\times`\ 10\ :sup:`-4` and 1.5\ :math:`\times`\ 10\ :sup:`-3`,
   that is up to 20 % to the coefficient in the default wall-temperature
   form (6 % with ``useExplicitHeatFlux``).
-* ``Bestion`` limits the profile-slip factor from above at 0.05 where TRACE
-  limits it from below, so that its drag is at least 20 times lower than
-  that of ``BestionTRACE``.
+* ``Bestion`` limits the profile-slip factor from above by
+  ``maxProfileSlip`` (default 20), which TRACE does not limit (it grows
+  without bound as the relative velocity vanishes).
 * ``GroeneveldStewart`` uses the local saturation temperature above 9 MPa
   (16-21 K low between 12 and 18 MPa) and has no subcooling term.
 * ``Chen`` (suppression factor) uses a mixture Reynolds number instead of

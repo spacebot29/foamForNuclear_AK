@@ -80,8 +80,15 @@ Foam::FFDragCoefficientModels::Bestion::Bestion
     liquid_
     (
         (!pair.fluid1().isGas()) ? pair.fluid1() : pair.fluid2()
-    )
+    ),
+    maxPs_(dict.getOrDefault<scalar>("maxProfileSlip", 20))
 {
+    if (maxPs_ < 0.05)
+    {
+        FatalIOErrorInFunction(dict)
+            << "maxProfileSlip " << maxPs_ << " is below the lower limit "
+            << "0.05 of the profile-slip factor" << exit(FatalIOError);
+    }
     const fluid& fluid1(pair.fluid1());
     const fluid& fluid2(pair.fluid2());
     if
@@ -110,9 +117,25 @@ Foam::scalar Foam::FFDragCoefficientModels::Bestion::value
     scalar avap(vapour_.normalized()[celli]);
 	const scalar Cm (0.188);
     scalar Co(1.2-0.2*sqrt(vapour_.rho()[celli]/liquid_.rho()[celli])); // Global Formula used in previous TRACE
-    scalar Ps(
-        (Co==1.0) ? 1.0 : min(pow(((1.0-Co*avap)*vapour_.magU()[celli]/max(1.0-avap,SMALL)-Co*liquid_.magU()[celli])/max(pair_.magUr()[celli],SMALL),2),0.05)
+    //- Profile-slip factor (TRACE theory manual, eq. 4-17): the square of
+    //  the area-averaged relative velocity over the square of the relative
+    //  velocity, limited from below by 0.05 as in TRACE and from above by
+    //  maxProfileSlip, compared without dividing by a vanishing relative
+    //  velocity
+    scalar Ps(1.0);
+    if (Co != 1.0)
+    {
+        const scalar slip2
+        (
+            sqr
+            (
+                (1.0-Co*avap)*vapour_.magU()[celli]/max(1.0-avap,SMALL)
+              - Co*liquid_.magU()[celli]
+            )
         );
+        const scalar Ur2(sqr(pair_.magUr()[celli]));
+        Ps = (slip2 >= maxPs_*Ur2) ? maxPs_ : max(slip2/Ur2, 0.05);
+    }
     return 2.0*avap*pow(1.0-avap,3)*(pair_.DhDispersed()[celli]/pair_.DhContinuous()[celli])*(vapour_.rho()[celli]/liquid_.rho()[celli])*Ps/pow(Cm,2);
 }
 
