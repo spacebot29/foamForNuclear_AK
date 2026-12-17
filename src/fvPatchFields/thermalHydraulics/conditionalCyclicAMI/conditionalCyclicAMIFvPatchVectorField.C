@@ -268,18 +268,27 @@ Foam::conditionalCyclicAMIFvPatchVectorField::massConservationCoeffs() const
 
 namespace Foam
 {
-    //- Whether two patches hold the same faces (duplicates): same number of
-    //  faces and same sum of face centres over all processors
-    static bool sameFaces(const fvPatch& a, const fvPatch& b)
+    //- Whether two patches are duplicates: faces of the same cells, in the
+    //  same order, on every processor (and at least one face)
+    static bool sameCells(const fvPatch& a, const fvPatch& b)
     {
-        if (returnReduce(a.size(), sumOp<label>()) != returnReduce(b.size(), sumOp<label>()))
+        bool same = (a.size() == b.size());
+
+        if (same)
         {
-            return false;
+            forAll(a.faceCells(), i)
+            {
+                if (a.faceCells()[i] != b.faceCells()[i])
+                {
+                    same = false;
+                    break;
+                }
+            }
         }
 
-        const scalar scale = gSum(mag(a.Cf())) + gSum(a.magSf()) + VSMALL;
-
-        return mag(gSum(a.Cf()) - gSum(b.Cf())) <= 1e-8*scale;
+        return
+            returnReduceAnd(same)
+         && returnReduce(a.size(), sumOp<label>()) > 0;
     }
 }
 
@@ -322,8 +331,8 @@ Foam::conditionalCyclicAMIFvPatchVectorField::mappedFlux
 
     // Decided on global data only, so that all processors take the same
     // branch (the interpolations are collective)
-    const bool duplicateOfThis = sameFaces(dp, jp);
-    const bool duplicateOfNbr = sameFaces(dp, jp.neighbPatch());
+    const bool duplicateOfThis = sameCells(dp, jp);
+    const bool duplicateOfNbr = sameCells(dp, jp.neighbPatch());
 
     if (!duplicateOfThis && !duplicateOfNbr)
     {
