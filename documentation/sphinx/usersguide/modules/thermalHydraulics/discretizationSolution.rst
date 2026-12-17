@@ -79,6 +79,30 @@ drag, which the cell-centred interpolation of :math:`\alpha/A` produces in
 second-order time integration (``backward``) in clear fluid, since
 ``faceCentered`` is first order in time.
 
+Where the fluid fraction or the drag changes between two cells, the pressure
+drop over the face between them is first order in the cell size in all
+modes. Over the two half cells the momentum equation gives
+:math:`j\,\Delta x\,(K_P/\alpha_P^2 + K_N/\alpha_N^2)/2`, with :math:`j` the
+superficial velocity. ``faceCentered`` uses :math:`(K_P + K_N)/2/\alpha_f^2`;
+the cell-centred modes use the mean of :math:`\alpha/A`, which follows the
+cell of lower drag, so that most of the drag of the half cell on the
+higher-drag side is lost. For a porous zone of fluid fraction
+:math:`\alpha_p` between clear-fluid zones and resolved by :math:`N` cells
+along the flow, the drop is low by about
+:math:`(1 - \alpha_p^2/\alpha_f^2)/N` with ``faceCentered``, with
+:math:`\alpha_f = (1 + \alpha_p)/2`, and by :math:`1/N` with the cell-centred
+modes: 3.4 % and 5 % for :math:`\alpha_p = 0.4` and :math:`N = 20`. On a 1-D
+channel of ten porous zones (fluid fraction 0.4 to 1, drag 3.4e5 to 1.2e8),
+the drop is low by 20 % with ``faceCentered`` and by 97 % with the
+cell-centred modes at one cell per zone, and by 0.5 % and 2.8 % at 32 cells
+per zone. In the cell-centred modes, a fixed-velocity inlet with
+``fixedFluxPressure`` on a face of a porous cell also loses the drag of the
+inlet half cell and gives about half the velocity in the inlet cell;
+``fixedFluxExtrapolatedPressure`` on that inlet avoids both. For pressure
+drops across porous zones use ``faceCentered`` with several cells per zone,
+and ``porousInterfaceSharpness 1`` where the drag depends on the velocity
+and the flow is one-dimensional.
+
 -------------------------------------------------------------------------------
 
 Pressure equation

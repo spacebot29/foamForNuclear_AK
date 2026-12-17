@@ -49,25 +49,15 @@ Model limits
 Known defects of the present code
 ---------------------------------
 
-* ``pressureTank``: the patch value
-  :math:`p_0 + \bar{\rho}\,|\mathbf{g}|\,(L - \overline{gh_f})` adds a level
-  in m to ``ghf`` in m\ :sup:`2`/s\ :sup:`2`
-  (``pressureTankFvPatchScalarField.C:183``); it is correct only where
-  ``ghf`` is zero. The tank mass is initialised only when the time index is
-  1 (``:144``), so that a restart starts from a zero tank mass.
-* ``conditionalCyclicAMI``: ``autoMap`` calls itself
-  (``conditionalCyclicAMIFvPatchVectorField.C:320``), which would not
-  return on a topology change of the mesh; the flux factor of
-  ``correctFluxAndAreas`` is not applied in the mode ``faceCentered``
-  (``pEqnf_1p.H`` does not include ``correctFluxHbyAForDiscontinuity.H``).
+* ``conditionalCyclicAMI``: the flux factor of ``correctFluxAndAreas`` is
+  not applied in the mode ``faceCentered`` (``pEqnf_1p.H`` does not include
+  ``correctFluxHbyAForDiscontinuity.H``).
 * Boussinesq equation of state in onePhase: :math:`p = p_{rgh} + \rho_0\,
   gh` uses the constant ``rho0`` while the buoyancy flux uses the variable
   density, so that the written ``p`` differs from the hydrostatic pressure
   by :math:`gh\,(\rho - \rho_0)` (for instance 2 kPa for a density change
   of 2 % over a head of 10 m); the flow is not affected
   (``updatePP_rghRho_1p.H:2``).
-* When ``pMin`` limits :math:`p`, the density update uses the unlimited
-  :math:`p_{rgh}` (``updatePP_rghRho_1p.H:51``).
 * rhoPimpleFoam: ``dpdt`` keeps its value of the start time when ``dpdt`` is
   false in *thermophysicalProperties* (non-zero only if the start time holds
   ``p_0``); the energy variable is not checked to be ``h`` or ``e``

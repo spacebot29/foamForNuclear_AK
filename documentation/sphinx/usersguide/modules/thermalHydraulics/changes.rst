@@ -219,6 +219,21 @@ Corrections that move results
   the tank mass back (``totalMass``); earlier versions restarted from a zero
   mass. No tutorial uses this condition.
 
+* Power-off criteria with ``fixedPower`` (:ref:`fixedPower <fixedPower>`).
+  When the criterion was met, the log printed "Power off" but the power
+  stayed on: ``fixedPower`` heats with its own power density, and only the
+  power density of the neutronics was set to zero. The power now goes off.
+  The tutorial ``1D_boiling`` (``timeThreshold``) changes after the trip; in
+  a regression case the maximum temperature 2 s after the trip is 706 K
+  instead of 1057 K.
+
+* ``mappedDarcyVelocity`` with ``isPorousRegion true``
+  (:ref:`mappedDarcyVelocity <mappedDarcyVelocityFvPatchVectorField>`). The
+  sampled velocity was divided by the porosity of the sampled side instead of
+  the porosity of this side, so the Darcy flux was not kept across the
+  interface (with porosities 1 and 0.5 it was halved). No tutorial uses this
+  setting.
+
 * ``pMin`` in ``PIMPLE``, onePhase. Where the pressure limit acted, the
   density was updated with the unlimited pressure change; it now follows the
   limited pressure. Cases where ``pMin`` does not act are unchanged.
