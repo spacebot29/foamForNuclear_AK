@@ -27,6 +27,15 @@ License
 #include "addToRunTimeSelectionTable.H"
 #include "globalFieldLists.H"
 
+// FMI coupling, only when FMU4FOAM is on the include path (--fmi build)
+#if defined __has_include
+#  if __has_include(<commDataLayer.H>)
+#    include "commDataLayer.H"
+#    include "fmuControl.H"
+#    define isCommDataLayerIncluded
+#  endif
+#endif
+
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
@@ -143,7 +152,12 @@ Foam::solvers::extendedThermoMechanics::extendedThermoMechanics
 {}
 
 // * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * * //
-#ifdef isCommDataLayerIncluded
+void Foam::solvers::extendedThermoMechanics::correctPhysics()
+{
+    correctPhysicsImpl(true, nullptr);
+}
+
+
 void Foam::solvers::extendedThermoMechanics::correctPhysics(fmuControl* fmu)
 {
     correctPhysicsImpl(true, fmu);
@@ -161,26 +175,15 @@ void Foam::solvers::extendedThermoMechanics::correctPhysicsImpl
     const bool includeMechanics,
     fmuControl* fmu
 )
-#else
-void Foam::solvers::extendedThermoMechanics::correctPhysics()
-{
-    correctPhysicsImpl(true);
-}
-
-
-void Foam::solvers::extendedThermoMechanics::correctTightlyCoupledPhysics()
-{
-    correctPhysicsImpl(false);
-}
-
-
-void Foam::solvers::extendedThermoMechanics::correctPhysicsImpl
-(
-    const bool includeMechanics
-)
-#endif
 {    
     #ifdef isCommDataLayerIncluded
+    // Exchange with the FMU only in a standalone run (GeN-Foam handles the
+    // FMU of a multi-region run itself and passes none)
+    const bool isSolveFMI
+    (
+        fmu
+     && runTime_.controlDict().getOrDefault<bool>("solveFMI", false)
+    );
     if (runTime_.timeIndex() == 0 && isSolveFMI)
     {
         fmu->receive();
