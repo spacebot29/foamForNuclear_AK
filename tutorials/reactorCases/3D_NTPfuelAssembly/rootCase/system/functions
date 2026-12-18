@@ -482,7 +482,7 @@ functions
         writeFields     false;
         writeControl    adjustableRunTime;
         writeInterval   $writeInterval;
-        scaleFactor     ${{477.305494 * 0.672179/0.696911}}; // volumetricArea * fuelFraction / volumeFraction
+        scaleFactor     ${{477.305494}}; // volumetricArea
     }
     totalPowerAhdeltaTcentral // This value must be consistent with totalPowerFluid
     {
