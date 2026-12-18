@@ -1,0 +1,11 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Negative case: the point-kinetics coupling tutorial with the steady-state
+# mapping of the neutronic power written as in earlier versions (powerDensity
+# and secondaryPowerDensity to powerDensityStructure and powerDensityLiquid):
+# GeN-Foam must stop at start-up and name the fields to map
+# (meshHandler::checkRenamedPowerTargets).
+#------------------------------------------------------------------------------
+tutorial=featureCases/2D_onePhaseAndPointKineticsCoupling
+command="./Allrun"
+. "${0%/*}/../../common/runCase"

@@ -85,7 +85,7 @@ regionSolvers
 	// T.cladAvForNeutronics --> TClad
 
 // neutro--> fluid 
-	// powerDensity --> powerDensityStructure
+	// cellPowerDensity --> cellPowerDensityStructure
 
 // fluid --> channel
 	// T --> T
@@ -100,8 +100,8 @@ mappings
 	{
 		neutroRegion
 		{
-			targetFields (powerDensityStructure);
-			sourceFields (powerDensity);
+			targetFields (cellPowerDensityStructure);
+			sourceFields (cellPowerDensity);
 		};
 	};
 	fuelBehaviourRegion

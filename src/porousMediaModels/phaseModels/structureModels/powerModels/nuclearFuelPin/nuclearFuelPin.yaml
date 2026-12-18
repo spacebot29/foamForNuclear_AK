@@ -8,13 +8,18 @@ description: |-
   - The fuel average temperature ``T.fuelAvForNeutronics``
   - The cladding average temperature ``T.cladAvForNeutronics``
 
+  The power is ``cellPowerDensityStructure``, a power per unit cell volume,
+  times ``fractionOfPowerFromNeutronics``; the fuel is heated with it over the
+  fuel fraction of the pins in the cell, alpha (rfo^2 - rfi^2)/rco^2. The log
+  gives the total power of the pins (``Total power in nuclearFuelPin``).
+
 
 options:
-  - key: powerDensity
+  - key: cellPowerDensity
     type: scalar
     required: true
     default:
-    description: Initial power density value in W/m3 applied to the ``powerDensity`` field. Put to 0 if provided by the neutronics solver.
+    description: Initial power per unit cell volume in W/m3 applied to the ``cellPowerDensityStructure`` field (0 if given by the neutronics); the fuel is heated with it over the fuel fraction of the pins, alpha (rfo^2 - rfi^2)/rco^2. ``powerDensity`` of earlier versions (per unit volume of fuel) stops the run.
   - key: fuelInnerRadius
     type: scalar
     required: true
@@ -120,7 +125,7 @@ usage:
           type                nuclearFuelPin;
 
           // Initial power density if not computed by the neutronics sub-solver
-          powerDensity        0;
+          cellPowerDensity    0;
 
           // Fuel pin dimensions in m
           fuelInnerRadius     0.0012;

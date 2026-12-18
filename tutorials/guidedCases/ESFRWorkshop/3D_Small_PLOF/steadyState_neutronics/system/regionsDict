@@ -59,8 +59,8 @@ meshDeformation
 // Mappings structure will be
 
 //Neutronics --> Fluid : 
-    // powerDensity --> powerDensityStructure  
-    // secondaryPowerDensity --> powerDensityLiquid
+    // cellPowerDensity --> cellPowerDensityStructure
+    // secondaryCellPowerDensity --> cellPowerDensityLiquid
 
 //Fluid --> Neutronics : 
     // T --> TCool

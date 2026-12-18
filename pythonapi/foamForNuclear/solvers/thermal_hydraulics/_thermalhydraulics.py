@@ -641,7 +641,7 @@ class ThermalHydraulicsSolver(Solver):
         the solver selected. They are labeled "READ_IF_PRESENT"
         """
         common = [
-            "powerDensityNeutronics", "powerDensityNeutronicsToLiquid",
+            "cellPowerDensityStructure", "cellPowerDensityLiquid",
             "magU", "alpha", "alphaPhi", "alphaRhoPhi", "alphaRhoMagU",
             "heatFlux.structure", "alpha.passiveStructure", "dgdt", "contErr",
             "T.passiveStructure", "T.fuelAvForNeutronics", "T.cladAvForNeutronics",

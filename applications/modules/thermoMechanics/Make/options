@@ -49,3 +49,10 @@ LIB_LIBS = \
     -lgenericPatchFields \
     -lreconstruct \
     -ldynamicMesh \
+
+/* FMI coupling of a standalone OFFBEAT run (Allwmake --fmi) */
+ifneq (,$(findstring FMU4FOAM,$(LIB_FMU4FOAM)))
+    EXE_INC += -I$(LIB_FMU4FOAM)/ECI4FOAM/src/externalComm/lnInclude
+    EXE_INC += -I$(LIB_FMU4FOAM)/src/OF_FMU/fmuControl/lnInclude
+    LIB_LIBS += -L$(FOAM_USER_LIBBIN) -lexternalComm -lFMUControl
+endif

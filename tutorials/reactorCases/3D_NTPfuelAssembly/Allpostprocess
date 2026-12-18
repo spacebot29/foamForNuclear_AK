@@ -50,7 +50,7 @@ pathN="$folder/postProcessing/sampleNeutroDict/neutroRegion/$timeStep"
 
 python3 AllplotAxialDistribution.py \
     $pathN/NeutroAxial_TCool_TFuel_flux0_flux1_oneGroupFlux_powerDensity_rhoCool.xy \
-    $pathF/FluidAxial_T_Tmatrix.lumpedNuclearStructure_Tmax.lumpedNuclearStructure_Tsurface.lumpedNuclearStructure_magU_p_powerDensityNeutronics.xy
+    $pathF/FluidAxial_T_Tmatrix.lumpedNuclearStructure_Tmax.lumpedNuclearStructure_Tsurface.lumpedNuclearStructure_cellPowerDensityStructure_magU_p.xy
 
 python3 analysis.py $folder/log.GeN-Foam
 

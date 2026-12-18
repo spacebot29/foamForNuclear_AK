@@ -31,7 +31,7 @@ structureProperties
         {
             type                lumpedNuclearStructure;
             volumetricArea      477.305494; // m2/m3
-            powerDensity        0; // Computed by the neutronic solver
+            cellPowerDensity        0; // Computed by the neutronic solver
             nodesNumber         1;
             nodeFuel            0;
             nodeClad            1;

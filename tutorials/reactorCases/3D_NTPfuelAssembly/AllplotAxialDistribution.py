@@ -268,7 +268,7 @@ for filename, ls in zip(sys.argv[1:], linestyles):
                 data[d] = listModifier(data[d], scale=1e-4)
                 figFlux.plot(zRange, data[d], label=label+" "+d, ls=ls)
                 
-            elif ("power" in d):
+            elif ("power" in d.lower()):
                 # Convert from W to MW
                 data[d] = listModifier(data[d], scale=1e-6)
                 figPower.plot(zRange, data[d], label=label, ls=ls)
@@ -306,10 +306,10 @@ for filename, ls in zip(sys.argv[1:], linestyles):
         sTmatrix = plotRefTemperatureFuel(axTemperature)
 
         # Plot
-        pPower, = axPowerDensity.plot(zRange, data['powerDensityStructure'], color="tab:grey", label="Power Density", ls=(0, (3, 1, 1, 1, 1, 1)))
+        pPower, = axPowerDensity.plot(zRange, data['cellPowerDensityStructure'], color="tab:grey", label="Power Density", ls=(0, (3, 1, 1, 1, 1, 1)))
         # axPowerDensity.fill_between(
         #     x= zRange, 
-        #     y1= data['powerDensityStructure'],
+        #     y1= data['cellPowerDensityStructure'],
         #     color= "tab:gray",
         #     alpha= 0.1
         # )

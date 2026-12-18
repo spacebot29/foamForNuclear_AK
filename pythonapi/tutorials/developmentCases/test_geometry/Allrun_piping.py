@@ -152,7 +152,7 @@ corePowerModel.powerModel = ffn.NuclearFuelPin(
     fuelT=T.internalField,
     cladT=T.internalField,
     gapH=3000,
-    powerDensity=100e6
+    cellPowerDensity=3.61169e+07  # 100e6 W/m3 of fuel x 0.5 x (4.715^2 - 1.2^2)/5.365^2
 )
 
 corePowerModel.add_passive_structure(

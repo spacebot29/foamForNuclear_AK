@@ -57,6 +57,7 @@ Quick set: `quickCases`; long set: `longCases`.
 | pkCoolantZones | Negative: the run stops (exit status 1) with "No version reads coolantFeedbackZones: earlier versions ignored the list without a message and averaged ..." |
 | pkCouplingBlock | Point-kinetics coupling tutorials with every feedback term written as a reactivityFeedback block. |
 | pkCouplingTerms | Point-kinetics coupling tutorial with non-zero coefficients for the reactivity terms that the tutorials leave at 0. |
+| powerTargetOldName | Negative: point-kinetics coupling tutorial with the steady-state mapping of the neutronic power to the field names of earlier versions (powerDensityStructure, powerDensityLiquid); GeN-Foam stops at start-up and names the per-cell fields to map. |
 | pkDecayEqual | Negative: the run stops (exit status 1) with "point kinetics needs a positive fission power" |
 | pkDrivelineOut | Point kinetics with driveline expansion and a control-rod reactivity map. |
 | pkGEMOldKey | Negative: the run stops (exit status 1) with "GEMReferenceFlow of reactorState was written by a version before GEMReferencePhi, in another unit: the sum ..." |

@@ -510,7 +510,7 @@ The energy balance of fluid :math:`k` (``EEqns_2p.H``) is
    - \alpha_k \left[ \frac{\partial p}{\partial t} \right]_{\pm \mathrm{maxDpdt}}
    + W_{K,k}
    = \alpha_k \rho_k\, \mathbf{U}_k \cdot \mathbf{g} + Q_{s,k} + Q_{i,k}
-   + Q_{pc,k} + Q_{st,k} + \alpha_k\, q'''_\ell + S_{h,k}
+   + Q_{pc,k} + Q_{st,k} + \frac{\alpha_k}{\alpha_1 + \alpha_2}\, q'''_\ell + S_{h,k}
 
 with :math:`h_k` replaced by :math:`e_k` for the internal energy. The terms:
 
@@ -527,9 +527,10 @@ with :math:`h_k` replaced by :math:`e_k` for the internal energy. The terms:
 * kinetic energy :math:`W_{K,k}` as in onePhase, only with
   ``includeKineticEnergy true`` in *controlDict* (default false for
   twoPhase);
-* :math:`q'''_\ell`, the power density of the neutronics deposited in the
-  fluid (``powerDensityLiquid``), only for a fluid with
-  ``stateOfMatter liquid``;
+* :math:`q'''_\ell`, the power per unit cell volume deposited in the fluid
+  (``cellPowerDensityLiquid``), only for a fluid with ``stateOfMatter
+  liquid``, with the share of its phase fraction in the fluid (the share of a
+  gas phase is not given to any fluid);
 * :math:`Q_{s,k} = \sum a\, H_k (T_s - T_k)`, the heat from the structure,
   linearised in :math:`h_k` as in onePhase, with :math:`H_k` the wall
   heat-transfer coefficient of the pair ``<k>.structure`` multiplied by the

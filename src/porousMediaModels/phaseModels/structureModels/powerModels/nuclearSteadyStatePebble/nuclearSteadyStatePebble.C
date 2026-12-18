@@ -293,7 +293,8 @@ Foam::powerModels::nuclearSteadyStatePebble::nuclearSteadyStatePebble
     regionIndexToRegionName_(0),
     pi_(constant::mathematical::pi)
 {
-    structure_.setRegionField(*this, structureRef.powerDensityNeutronics(), "powerDensity");
+    checkCellPowerDensityKeyword();
+    structure_.setRegionField(*this, structureRef.powerDensityNeutronics(), "cellPowerDensity");
     const scalarField& V(mesh_.V());
     forAll(this->toc(), regioni)
     {
@@ -408,8 +409,11 @@ Foam::powerModels::nuclearSteadyStatePebble::nuclearSteadyStatePebble
         scalar rhographite(rhographiteCoeffs_[regioni].value(TpS_guess));
         scalar rhocoolant(rhocoolantCoeffs_[regioni].value(TpS_guess));
 
-        // Initial calculation of the temperatures
-        scalar q = structure_.powerDensityNeutronics()[celli];
+        // Initial calculation of the temperatures; power per unit cell
+        // volume times fractionOfPowerFromNeutronics
+        scalar q =
+            structure_.powerDensityNeutronics()[celli]
+           *fractionOfPowerFromNeutronics_[regioni];
         const scalar& dV(V[celli]);
         scalar Q_cell = q*dV;
         scalar Q_pebble_tot =
@@ -572,7 +576,9 @@ void Foam::powerModels::nuclearSteadyStatePebble::correct
         scalar kPyC(kPyCCoeffs_[regioni].value((TfS_[celli]+Tmav_[celli])/2));
         scalar kgraphite(kgraphiteCoeffs_[regioni].value(Tmav_[celli]));
 
-        scalar q = structure_.powerDensityNeutronics()[celli];
+        scalar q =
+            structure_.powerDensityNeutronics()[celli]
+           *fractionOfPowerFromNeutronics_[regioni];
         const scalar& dV(V[celli]);
         scalar Q_cell = q*dV;
         scalar Q_pebble_tot =

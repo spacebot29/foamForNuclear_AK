@@ -61,12 +61,6 @@
     * - 2D void motion without phase change
       - | |featureCases/2D_voidMotionNoPhaseChange-ThermalHydraulics-twoPhase-badge|
       - :doc:`Link <featureCases/2D_voidMotionNoPhaseChange>`
-    * - 2D wedge ALFRED model with an FMU balance of plant
-      - | |fmuCases/2D_LFRpowerPlant-ThermalHydraulics-onePhase-badge|
-        | |fmuCases/2D_LFRpowerPlant-Neutronics-pointKinetics-badge|
-        | |fmuCases/2D_LFRpowerPlant-Multiphysics-looseCoupling-badge|
-        | |fmuCases/2D_LFRpowerPlant-Multicode-FMI-badge|
-      - :doc:`Link <fmuCases/2D_LFRpowerPlant>`
     * - 2D point-kinetics coupling with an FMU
       - | |fmuCases/2D_PKCoupleFMI-ThermalHydraulics-onePhase-badge|
         | |fmuCases/2D_PKCoupleFMI-Neutronics-pointKinetics-badge|
@@ -202,14 +196,6 @@
 .. |featureCases/2D_onePhaseAndSubcriticalPointKineticsCoupling-Multiphysics-looseCoupling-badge| image:: https://img.shields.io/badge/Multiphysics-looseCoupling-orange
 
 .. |featureCases/2D_voidMotionNoPhaseChange-ThermalHydraulics-twoPhase-badge| image:: https://img.shields.io/badge/ThermalHydraulics-twoPhase-blue
-
-.. |fmuCases/2D_LFRpowerPlant-ThermalHydraulics-onePhase-badge| image:: https://img.shields.io/badge/ThermalHydraulics-onePhase-blue
-
-.. |fmuCases/2D_LFRpowerPlant-Neutronics-pointKinetics-badge| image:: https://img.shields.io/badge/Neutronics-pointKinetics-blue
-
-.. |fmuCases/2D_LFRpowerPlant-Multiphysics-looseCoupling-badge| image:: https://img.shields.io/badge/Multiphysics-looseCoupling-orange
-
-.. |fmuCases/2D_LFRpowerPlant-Multicode-FMI-badge| image:: https://img.shields.io/badge/Multicode-FMI-red
 
 .. |fmuCases/2D_PKCoupleFMI-ThermalHydraulics-onePhase-badge| image:: https://img.shields.io/badge/ThermalHydraulics-onePhase-blue
 

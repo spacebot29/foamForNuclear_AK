@@ -199,6 +199,15 @@ protected:
     // - List to fuel fractions (i.e., fuel only, without considering the cladding)
     scalarList fuelFraction_;
 
+
+    // Private Member Functions
+
+        //- Power density in the fuel of the pins in cell celli [W/m3]: the
+        //  power per unit cell volume cellPowerDensityStructure times
+        //  fractionOfPowerFromNeutronics, over the fuel fraction of the pins
+        //  in the cell, alpha (rfo^2 - rfi^2)/rco^2
+        scalar fuelPowerDensity(const label celli) const;
+
 public:
 
     //- Runtime type information

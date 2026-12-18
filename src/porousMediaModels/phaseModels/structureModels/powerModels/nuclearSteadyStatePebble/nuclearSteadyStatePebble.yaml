@@ -1,6 +1,10 @@
 description: |-
   Describes triso and pebble of a pebble-bed reactor. Steady-state only.
 
+  The power is ``cellPowerDensityStructure`` (or ``cellPowerDensity``, its
+  initial value), a power per unit cell volume, times
+  ``fractionOfPowerFromNeutronics``.
+
 
 options:
   - key: coolantDensityCoeffs
@@ -126,7 +130,7 @@ usage:
           // a volume of any shape, the interfacialArea and volumeFraction
           // of the resulting porous pebble structure are not independent, yet
           // are tied by volumetricArea = 3*volumeFraction/outerPinRadius
-          powerDensityNeutronics        19.96567386e6;
+          cellPowerDensity        19.96567386e6;
           pebbleSurfaceTemperatureGuess 939;
 
           pebbleCoreRadius        1.38e-2;

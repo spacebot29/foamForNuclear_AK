@@ -169,7 +169,8 @@ Foam::powerModels::lumpedNuclearStructure::lumpedNuclearStructure
     regionIndexToRegionName_(0)
 {
     this->setInterfacialArea();
-    structure_.setRegionField(*this, structureRef.powerDensityNeutronics(), "powerDensity");
+    checkCellPowerDensityKeyword();
+    structure_.setRegionField(*this, structureRef.powerDensityNeutronics(), "cellPowerDensity");
 
     typedef IOFieldField<Field, scalar> scalarFieldField;
     bool foundT
@@ -312,9 +313,12 @@ Foam::powerModels::lumpedNuclearStructure::updateLocalTemperatureProfile
 
     const scalar& iA = this->iA_[celli];
 
-    // Update power density
+    // Update power density, per unit volume of the structure: the power per
+    // unit cell volume times fractionOfPowerFromNeutronics over the
+    // structure fraction
     const scalar& qRef(structure_.powerDensityNeutronics()[celli]);
-    scalar q = qRef * fractionOfPowerFromNeutronics;
+    scalar q =
+        qRef*fractionOfPowerFromNeutronics/max(this->alpha_[celli], SMALL);
 
     // Recurrent quantities
     scalar dt(mesh_.time().deltaT().value());
@@ -459,6 +463,29 @@ void Foam::powerModels::lumpedNuclearStructure::correct
         label celli(this->cellList_[i]);
         updateLocalTemperatureProfile(celli, HTSum[celli], HSum[celli]);
     }
+
+    // Power given to the nodes [W]: the power per unit cell volume times
+    // fractionOfPowerFromNeutronics and the sum of the power fractions of
+    // the nodes
+    const scalarField& V(mesh_.V());
+    const scalarField& qRef(structure_.powerDensityNeutronics());
+    scalar totalPower(0);
+    forAll(this->cellList_, i)
+    {
+        const label celli(this->cellList_[i]);
+        const label regioni(cellToRegion_[celli]);
+        scalar sumQFraction(0);
+        for (const scalar qf : qFraction_[regioni])
+        {
+            sumQFraction += qf;
+        }
+        totalPower +=
+            qRef[celli]*fractionOfPowerFromNeutronics_[regioni]
+           *sumQFraction*V[celli];
+    }
+    reduce(totalPower, sumOp<scalar>());
+    Info<< "Total power in lumpedNuclearStructure = " << totalPower << " W"
+        << endl;
 }
 
 

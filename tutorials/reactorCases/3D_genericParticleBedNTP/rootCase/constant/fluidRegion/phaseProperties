@@ -110,7 +110,7 @@ structureProperties
         {
             type            lumpedNuclearStructure;
             volumetricArea  6000;
-            powerDensity    0;
+            cellPowerDensity    0;
             nodesNumber     2;
             nodeFuel        0;
             nodeClad        1;

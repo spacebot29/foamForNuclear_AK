@@ -17,8 +17,8 @@ You need to add the following transfers:
   NEUTRONICS → TH  (power deposition):
   ┌──────────────────────────────────────────────────────────────┐
   │ source field (neutronics)    target field (TH)               │
-  │ "powerDensity"            →  "powerDensityStructure"         │
-  │ "secondaryPowerDensity"   →  "powerDensityLiquid"            │
+  │ "cellPowerDensity"        →  "cellPowerDensityStructure"     │
+  │ "secondaryCellPowerDensity" → "cellPowerDensityLiquid"       │
   └──────────────────────────────────────────────────────────────┘
 
   TH → NEUTRONICS  (temperature / density feedback):

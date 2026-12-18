@@ -51,7 +51,7 @@ structureProperties
         {
             type                nuclearFuelPin;
 
-            powerDensity        0; 
+            cellPowerDensity        0; 
             fuelInnerRadius     0.0012;
             fuelOuterRadius     0.004715;
             cladInnerRadius     0.004865;
@@ -93,7 +93,7 @@ structureProperties
             // of the resulting porous pin structure are not independent, yet
             // are tied by volumetricArea = 2*volumeFraction/outerPinRadius
             // volumetricArea      267.855;
-            powerDensity        0;  //- fields on disk have priority, if they
+            cellPowerDensity        0;  //- fields on disk have priority, if they
                                     //  are not found, this value is used
             fuelInnerRadius     0.0012;
             fuelOuterRadius     0.004715;

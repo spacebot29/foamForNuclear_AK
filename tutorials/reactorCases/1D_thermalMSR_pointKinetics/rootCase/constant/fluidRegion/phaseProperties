@@ -21,9 +21,9 @@ FoamFile
 
 fluidProperties
 {
-    initialPowerDensity
+    initialCellPowerDensity // power per unit cell volume: 3e8 W/m3 of fluid x 0.2
     {
-        "core"              3e+08;
+        "core"              6e+07;
     }
 }
 
@@ -44,8 +44,8 @@ structureProperties
         {
             type                lumpedNuclearStructure;
             volumetricArea      40;
-            powerDensity        5e6; // Power density smeared over the entire
-                                     // structure
+            cellPowerDensity        4000000; // Power per unit cell volume: 5e6 W/m3
+                                         // of the structure x 0.8
             nodesNumber         1; // Number of nodes
             nodeFuel            0; // Define which node temperature is used
                                    // to paramtrize XS according to
@@ -82,7 +82,7 @@ structureProperties
         {
             type                lumpedNuclearStructure;
             volumetricArea      40;
-            powerDensity        5e6;
+            cellPowerDensity        4000000; // 5e6 W/m3 of the structure x 0.8
             nodesNumber         2;
             nodeFuel            0;
             nodeClad            1;
@@ -106,7 +106,7 @@ structureProperties
         {
             type                lumpedNuclearStructure;
             volumetricArea      40;
-            powerDensity        5e6;
+            cellPowerDensity        4000000; // 5e6 W/m3 of the structure x 0.8
             nodesNumber         3;
             nodeFuel            0;
             nodeClad            1;

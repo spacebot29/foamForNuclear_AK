@@ -248,10 +248,7 @@ then
         "fmuCases/powerTemperatureMomentumControl                   0.5"
         "fmuCases/2D_PKCoupleFMI/comparisonFMU                      0.3"
         "fmuCases/2D_PKCoupleFMI/PIDcontrol                         0.3"
-        # "fmuCases/2D_LFRpowerPlant/GeN-FoamAndModelica             10.0"
-        # Optional
-        # "fmuCases/2D_LFRpowerPlant/GeN-FoamAs2FMU                  10.0"
-        # "fmuCases/2D_LFRpowerPlant/GeN-FoamAs3FMU                  10.0"
+        # 2D_LFRpowerPlant does not run: see unmaintainedCases/README.md
     )
 fi
 

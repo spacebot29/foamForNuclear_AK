@@ -64,13 +64,24 @@ Fields exchanged
    * - ``powerDensity``
      - W/m\ :sup:`3`
      - out
-     - fluid ``powerDensityStructure`` (solid fuel) or ``powerDensityLiquid``
-       (liquid fuel); thermo-mechanics power density
+     - power per unit volume of fuel: thermo-mechanics or OFFBEAT power
+       density (regions that resolve the fuel)
+   * - ``cellPowerDensity``
+     - W/m\ :sup:`3`
+     - out
+     - fuel power per unit cell volume: fluid ``cellPowerDensityStructure``
+       (solid fuel) or ``cellPowerDensityLiquid`` (liquid fuel)
    * - ``secondaryPowerDensity``
      - W/m\ :sup:`3`
      - out
-     - fluid ``powerDensityLiquid`` (solid fuel) or ``powerDensityStructure``
-       (graphite of a liquid-fuel reactor)
+     - power per unit volume of the secondary material (regions that
+       resolve it)
+   * - ``secondaryCellPowerDensity``
+     - W/m\ :sup:`3`
+     - out
+     - secondary power per unit cell volume: fluid ``cellPowerDensityLiquid``
+       (solid fuel) or ``cellPowerDensityStructure`` (graphite of a
+       liquid-fuel reactor)
    * - ``TFuel``
      - K
      - in
@@ -105,9 +116,15 @@ Fields exchanged
      - in
      - any field of another region
 
-``powerDensity`` is the power density in the fuel (divided by
-``fuelFraction``); the fluid and thermo-mechanics power models multiply it by
-their own fuel fraction. ``nut`` is the turbulent kinematic viscosity
+``powerDensity`` is the power density in the fuel (the power per unit cell
+volume divided by ``fuelFraction``), for regions that resolve the fuel.
+``cellPowerDensity`` and ``secondaryCellPowerDensity`` are the power per unit
+cell volume, for the porous medium of the thermal-hydraulics, whose power
+models divide them by the volume fractions of their own geometry: the heat
+they give is the power of the neutronics. Point kinetics rescales the four
+fields; it does not compute them, so that a transient starts from the results
+of a spatial solver, which writes them (a mapping of a per-cell field that is
+not in the start time stops the run). ``nut`` is the turbulent kinematic viscosity
 :math:`\nu_t` of the precursor diffusion coefficient
 :math:`\nu_t/\mathrm{Sc}_t + \mu/(\rho_\mathrm{cool}\,\mathrm{Sc})`
 (:ref:`userguide_neutronics_formulation`); map it only from a turbulent fluid
@@ -128,8 +145,9 @@ Example (tutorial ``reactorCases/3D_SmallESFR``):
        {
            neutroRegion                // source
            {
-               sourceFields    ( powerDensity secondaryPowerDensity );
-               targetFields    ( powerDensityStructure powerDensityLiquid );
+               sourceFields    ( cellPowerDensity secondaryCellPowerDensity );
+               targetFields    ( cellPowerDensityStructure
+                                 cellPowerDensityLiquid );
            }
        }
        neutroRegion

@@ -243,6 +243,34 @@ Foam::solvers::neutronics::neutronics
         dimensionedScalar("", dimPower/dimVol, 0.0),
         zeroGradientFvPatchScalarField::typeName
     ),
+    cellPowerDensity_
+    (
+        IOobject
+        (
+            "cellPowerDensity",
+            mesh_.time().timeName(),
+            mesh_,
+            IOobject::READ_IF_PRESENT,
+            IOobject::AUTO_WRITE
+        ),
+        mesh_,
+        dimensionedScalar("", dimPower/dimVol, 0.0),
+        zeroGradientFvPatchScalarField::typeName
+    ),
+    secondaryCellPowerDensity_
+    (
+        IOobject
+        (
+            "secondaryCellPowerDensity",
+            mesh_.time().timeName(),
+            mesh_,
+            IOobject::READ_IF_PRESENT,
+            IOobject::AUTO_WRITE
+        ),
+        mesh_,
+        dimensionedScalar("", dimPower/dimVol, 0.0),
+        zeroGradientFvPatchScalarField::typeName
+    ),
     oneGroupFlux_
     (
         IOobject

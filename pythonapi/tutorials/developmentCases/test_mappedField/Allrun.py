@@ -214,7 +214,7 @@ thSolver1.turbulenceProperties.simulationType = 'laminar'
 core = ffn.StructureProperty(['core'], volumeFraction=0.5, Dh=0.01)
 
 core.powerModel = ffn.NuclearFuelPin(
-    powerDensity=100e6,
+    cellPowerDensity=3.61169e+07,  # 100e6 W/m3 of fuel x 0.5 x (4.715^2 - 1.2^2)/5.365^2
     fuelInnerRadius=0.0012,
     fuelOuterRadius=0.004715,
     cladInnerRadius=0.004865,

@@ -150,20 +150,25 @@ totalPowerNeutro=$(bc -l <<<"scale=3; $powerNeutro * $nbAssemblies / 1000000")
 massFlowrate=$(bc -l <<<"scale=2; $massFlowrateSingle * $nbAssemblies")
 
 # --- Check results are correct and print results
+# Expected values: keff, mass flow and outlet temperature computed by this
+# version, and the core power of 937 MW. README.md compares the results with
+# the measured values (31 kg/s, 1972 K).
+errorKeff=0.005 # %, 5 pcm
 error1=0.1 # %
-error2=5 # %
+error2=0.5 # %
 
 echo "Simulation & reference comparison" | tee -a $resFile
-echo "  -> $error1 % maximum relative error for (keff, power neutro & fluid)" | tee -a $resFile
+echo "  -> $errorKeff % maximum relative error for (keff)" | tee -a $resFile
+echo "  -> $error1 % maximum relative error for (power neutro & fluid)" | tee -a $resFile
 echo "  -> $error2 % maximum relative error for (mass flow, Tout)" | tee -a $resFile
 echo | tee -a $resFile
 echo   "|                         | Simulated | Expected  | Error [%] |" | tee -a $resFile
 echo   "|:------------------------|:---------:|:---------:|:---------:|" | tee -a $resFile
-testAndPrintLine "keff"                    $keff             1.3194156 $error1 5
+testAndPrintLine "keff"                    $keff             1.3184108 $errorKeff 5
 testAndPrintLine "Total power neutro [MW]" $totalPowerNeutro 937       $error1 5 # 937e6 * 6/1500 = total power / nb assemblies
 testAndPrintLine "Total power fluid  [MW]" $totalPowerFluid  937       $error1 5
-testAndPrintLine "Total mass flow  [kg/s]" $massFlowrate     31.0      $error2 2
-testAndPrintLine "Outlet temperature  [K]" $Tout             1972      $error2 2
+testAndPrintLine "Total mass flow  [kg/s]" $massFlowrate     31.04     $error2 2
+testAndPrintLine "Outlet temperature  [K]" $Tout             1852.35   $error2 2
 
 # --- Print summary of the table of test passed
 echo | tee -a $resFile

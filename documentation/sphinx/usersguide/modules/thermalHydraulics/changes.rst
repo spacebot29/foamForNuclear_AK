@@ -74,6 +74,35 @@ Inputs that stop the run or are read differently
   listed this solver, which was not compiled; selecting it stopped the run
   with an unknown solver type. It is removed. Use ``onePhase``.
 
+* Power given to the thermal-hydraulics: now a power per unit cell volume
+  everywhere (:ref:`userguide_thermalhydraulics_initialAndBC`). Earlier
+  inputs stop the run with a message that says what to change:
+
+  * the fields ``powerDensityStructure`` and ``powerDensityLiquid`` in the
+    start time (per unit volume of the structure or fuel, and of the fluid):
+    give ``cellPowerDensityStructure`` and ``cellPowerDensityLiquid``, the old
+    values times the volume fraction to which they referred;
+  * a mapping of *regionsDict* to ``powerDensityStructure`` or
+    ``powerDensityLiquid`` of a fluid region: map ``cellPowerDensity`` and
+    ``secondaryCellPowerDensity`` of the neutronics to
+    ``cellPowerDensityStructure`` and ``cellPowerDensityLiquid`` (the
+    neutronics writes them; ``powerDensity`` and ``secondaryPowerDensity``,
+    per unit volume of material, stay for the regions that resolve the fuel,
+    such as the thermo-mechanics);
+  * ``powerDensity`` in the dictionaries of ``nuclearFuelPin``,
+    ``lumpedNuclearStructure`` and ``nuclearSteadyStatePebble``: give
+    ``cellPowerDensity``, for the pin the old value times the structure
+    fraction and :math:`(r_{fo}^2 - r_{fi}^2)/r_{co}^2`, for the lumped model
+    times the structure fraction, for the pebble model the same value;
+  * ``initialPowerDensity`` of the fluid: give ``initialCellPowerDensity``,
+    the old values times the fluid fraction of each zone.
+
+  With point kinetics, the per-cell fields must be in the start time (a
+  transient that starts from the results of a spatial solver has them), and
+  a field listed in ``updatePowerFields`` of *nuclearData* that is also a
+  target of the mappings stops the run. The tutorials are converted so that
+  their inputs give the same heat as before.
+
 * The power model ``nuclearFuelPinTest``. It was a copy of
   ``nuclearFuelPin`` (:ref:`nuclearFuelPin <nuclearFuelPin>`), kept so that
   the tutorial ``3D_SmallESFR`` had two nuclear power models in one structure.
@@ -267,6 +296,36 @@ Corrections that move results
   ends (mean vapour fraction below 0.002 from 15 s), the mean structure
   temperature falls from 830 K at 12.5 s to 676 K at 18 s, and the run
   reaches its end time; with the heaters on it stopped at 16.3 s.
+
+* Heat from the power of the neutronics
+  (:ref:`userguide_thermalhydraulics_formulation`). The neutronics gave its
+  power per unit volume of fuel (divided by ``fuelFraction``), and each power
+  model multiplied it back by a fraction of its own (``nuclearFuelPin`` the
+  structure fraction times :math:`(r_{fo}^2 - r_{fi}^2)/r_{co}^2`,
+  ``lumpedNuclearStructure`` the structure fraction, the fluid its volume
+  fraction). Where the two fractions differed, the heat was not the power of
+  the neutronics, and no message said so. With the power per unit cell
+  volume, whose volume integral the mapping keeps, the heat is the power of
+  the neutronics. In the tutorials the heat was 0.36 times the neutronic power
+  in ``2D_onePhaseAndPointKineticsCoupling`` and in ``2D_fullCoupling`` (of
+  the power in the half of its neutronics mesh that the fluid mesh covers),
+  0.39 in ``2D_onePhaseAndSubcriticalPointKineticsCoupling``, 1.12 in
+  ``3D_SmallESFR`` and in the ``3D_Small_PLOF`` cases of the ESFR workshop,
+  and 1.04 in ``3D_NTPfuelAssembly`` and ``3D_KIWI-B-4E`` (from their
+  inputs). Their temperatures, feedbacks and powers change accordingly. The
+  pins now heat their fuel with the power per unit cell volume over their own
+  fuel fraction, so that a pin geometry that does not hold the fuel volume of
+  the neutronics changes the fuel power density, not the heat. In
+  ``3D_NTPfuelAssembly`` the function object of the heat to the fluid also
+  multiplied it by fuelFraction/volumeFraction, which hid the 3.7 % excess;
+  the factor is removed. ``lumpedNuclearStructure`` now prints the power it
+  gives (``Total power in lumpedNuclearStructure``), and the total printed by
+  ``nuclearFuelPin`` includes ``fractionOfPowerFromNeutronics``.
+
+* ``fractionOfPowerFromNeutronics`` in ``nuclearSteadyStatePebble``
+  (:ref:`nuclearSteadyStatePebble <nuclearSteadyStatePebble>`). It was read
+  and not used; it now multiplies the power, as in the other power models.
+  No tutorial sets it.
 
 * Heat capacity of the cladding in ``nuclearFuelPin``
   (:ref:`nuclearFuelPin <nuclearFuelPin>`). The areas of the cladding rings,

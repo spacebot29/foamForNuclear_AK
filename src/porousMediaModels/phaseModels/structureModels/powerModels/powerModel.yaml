@@ -69,7 +69,7 @@ usage:
           powerModel 
           {
             type                nuclearFuelPin;
-            powerDensity        0;
+            cellPowerDensity    0;
             fuelInnerRadius     0.0012;
             fuelOuterRadius     0.004715;
             cladInnerRadius     0.004865;
