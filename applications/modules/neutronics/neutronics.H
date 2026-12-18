@@ -84,6 +84,8 @@ Description
         Name                  | Unit    | Read (default)     | Written
         powerDensity          | W/m3    | if present (0)     | yes
         secondaryPowerDensity | W/m3    | if present (0)     | yes
+        cellPowerDensity      | W/m3    | if present (0)     | yes
+        secondaryCellPowerDensity | W/m3 | if present (0)    | yes
         oneGroupFlux          | 1/m2/s  | if present (1)     | yes
         TFuel, TClad, TCool   | K       | if present (0)     | yes
         rhoCool               | kg/m3   | if present (1e-15) | yes
@@ -187,6 +189,16 @@ protected:
         //  with liquid fuel, or of the liquid with solid fuel; read if
         //  present, written
         volScalarField secondaryPowerDensity_;
+
+        //- Fuel power per unit cell volume "cellPowerDensity" [W/m3]:
+        //  powerDensity times fuelFraction, for the porous-medium regions
+        //  (thermal-hydraulics); read if present, written
+        volScalarField cellPowerDensity_;
+
+        //- Secondary power per unit cell volume "secondaryCellPowerDensity"
+        //  [W/m3]: secondaryPowerDensity times secondaryPowerVolumeFraction;
+        //  read if present, written
+        volScalarField secondaryCellPowerDensity_;
 
         //- One-group flux "oneGroupFlux" [1/m2/s] (spatial solvers: sum of
         //  the group fluxes); read if present, written
@@ -415,6 +427,18 @@ public:
         const volScalarField& secondaryPowerDensity() const
         {
             return secondaryPowerDensity_;
+        }
+
+        //- Fuel power per unit cell volume [W/m3]
+        const volScalarField& cellPowerDensity() const
+        {
+            return cellPowerDensity_;
+        }
+
+        //- Secondary power per unit cell volume [W/m3]
+        const volScalarField& secondaryCellPowerDensity() const
+        {
+            return secondaryCellPowerDensity_;
         }
 
         //- Whether this is a keff calculation (eigenvalueNeutronics)

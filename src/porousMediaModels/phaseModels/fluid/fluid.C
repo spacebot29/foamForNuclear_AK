@@ -376,16 +376,27 @@ Foam::fluid::fluid
 
     mesh.setFluxRequired(this->name());
 
-    // Set initial cellZone powerDensity,
-    // if no field already available in time folder
+    // Set the initial liquid power per unit cell volume by cellZone, if no
+    // field is available in the time folder. initialPowerDensity of earlier
+    // versions was per unit volume of fluid: stop rather than read it with
+    // the new meaning
     if (dict_.found("initialPowerDensity"))
+    {
+        FatalIOErrorInFunction(dict_)
+            << "initialPowerDensity (power per unit volume of fluid) is "
+            << "replaced by initialCellPowerDensity, a power per unit cell "
+            << "volume: multiply the values by the fluid fraction of each "
+            << "zone and rename the dictionary."
+            << exit(FatalIOError);
+    }
+    if (dict_.found("initialCellPowerDensity"))
     {
         if (!powerDensityNeutronicsToLiquid.typeHeaderOk<volScalarField>(true))
         {
             volScalarField& powerDensity(powerDensityNeutronicsToLiquid);
             const dictionary& powerDensity0s
             (
-                dict_.subDict("initialPowerDensity")
+                dict_.subDict("initialCellPowerDensity")
             );
 
             forAllConstIter

@@ -71,9 +71,9 @@ For example, if a field needs to be mapped into the *fluidRegion* from the
 *neutroRegion*, the corresponding mapping configuration is defined under
 *regionsDict/mappings/fluidRegion/neutroRegion*. Within this *subDict*, the name
 of the field on the source mesh is specified in the *sourceFields* entry (e.g.,
-``powerDensity`` in the neutroRegion), while the name of the field on the target
-mesh is provided in the *targetFields* entry (e.g.,
-``powerDensityStructure`` in the fluidRegion).
+``cellPowerDensity`` in the neutroRegion), while the name of the field on the
+target mesh is provided in the *targetFields* entry (e.g.,
+``cellPowerDensityStructure`` in the fluidRegion).
 
 An example of the volumetric coupling setup:
 
@@ -96,8 +96,8 @@ An example of the volumetric coupling setup:
         {
             neutroRegion // to fluidRegion
             {
-                sourceFields    ( powerDensity );
-                targetFields    ( powerDensityStructure );
+                sourceFields    ( cellPowerDensity );
+                targetFields    ( cellPowerDensityStructure );
                 mapMethod       cellVolumeWeight;
             }
         }
@@ -232,12 +232,12 @@ their names:
       - TStruct
       - TStructFromTH/T\*
     * - Power density (structures)
-      - powerDensityStructure
-      - powerDensity
-      - powerDensityNeutronics
+      - cellPowerDensityStructure (per cell volume)
+      - cellPowerDensity (per cell volume); powerDensity (per fuel volume)
+      - powerDensityStructure (per fuel volume)
     * - Power density (liquid)
-      - powerDensityLiquid
-      - secondaryPowerDensity
+      - cellPowerDensityLiquid (per cell volume)
+      - secondaryCellPowerDensity (per cell volume)
       - N/A
     * - Displacement
       - N/A

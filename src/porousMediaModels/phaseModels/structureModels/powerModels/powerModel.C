@@ -176,6 +176,30 @@ Foam::powerModel::powerModel
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
+void Foam::powerModel::checkCellPowerDensityKeyword() const
+{
+    for (const word& region : this->toc())
+    {
+        if
+        (
+            this->isDict(region)
+         && this->subDict(region).found("powerDensity")
+        )
+        {
+            FatalIOErrorInFunction(this->subDict(region))
+                << "powerDensity of earlier versions (power per unit volume "
+                << "of the fuel or of the structure) is replaced by "
+                << "cellPowerDensity, a power per unit cell volume: multiply "
+                << "the value by the volume fraction to which it refers "
+                << "(for nuclearFuelPin the structure fraction times "
+                << "(rfo^2 - rfi^2)/rco^2, for lumpedNuclearStructure the "
+                << "structure fraction) and rename it."
+                << exit(FatalIOError);
+        }
+    }
+}
+
+
 void Foam::powerModel::setInterfacialArea()
 {
     const wordList& regions(this->toc());

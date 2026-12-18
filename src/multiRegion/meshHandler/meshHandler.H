@@ -217,6 +217,13 @@ public:
             const bool initializeMappedFields
         );
 
+        //- Stop if a mapping writes powerDensityStructure or
+        //  powerDensityLiquid into a region that has no such field: the
+        //  thermal-hydraulics receives the power per unit cell volume as
+        //  cellPowerDensityStructure and cellPowerDensityLiquid. Called by
+        //  initializeMappedFields
+        void checkRenamedPowerTargets() const;
+
         void createBaffleLessMeshes(const Time& runTime);
 
         void createCouplingFields(const Time& runTime);

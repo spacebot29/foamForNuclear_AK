@@ -85,8 +85,9 @@
     */
     EEqn -= structure_.linearizedSemiImplicitHeatSource(fluid_, Hs)();
 
-    //- Add additional sources deposited directly in the fluids, if any
-    EEqn -= alpha * fluid_.powerDensity();
+    //- Add additional sources deposited directly in the fluids, if any:
+    //  cellPowerDensityLiquid, a power per unit cell volume
+    EEqn -= fluid_.powerDensity();
 
     //- Cache before solution
     T.storePrevIter();

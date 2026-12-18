@@ -121,7 +121,9 @@ formulation: |-
   $$
 
   where $q_{fuel}$ is ``powerDensity`` and $q_s$ is
-  ``secondaryPowerDensity``.
+  ``secondaryPowerDensity``. The power per unit cell volume,
+  ``cellPowerDensity`` $= (1 - x_s)\,q$ and ``secondaryCellPowerDensity``
+  $= x_s\,q$, goes to the porous medium of the thermal-hydraulics.
 
   **Delayed neutron precursors** (forward solvers; the adjoint equations
   are on the :ref:`adjointDiffusionNeutronics <adjointDiffusionNeutronics>`

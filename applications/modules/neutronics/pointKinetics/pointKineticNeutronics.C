@@ -510,6 +510,8 @@ Foam::solvers::pointKineticNeutronics::pointKineticNeutronics
         oneGroupFlux_,
         powerDensity_,
         secondaryPowerDensity_,
+        cellPowerDensity_,
+        secondaryCellPowerDensity_,
         prec_,
         nuclearData_
     ),

@@ -104,6 +104,15 @@ protected:
     //- Power off criterion
     PtrList<powerOffCriterionModel> powerOffCriterionModelPtr_;
 
+
+    // Protected Member Functions
+
+        //- Stop if a region dictionary gives powerDensity, the power per
+        //  unit volume of the structure or of the fuel of earlier versions,
+        //  replaced by cellPowerDensity (per unit cell volume). Called by
+        //  the models that take the power of the neutronics
+        void checkCellPowerDensityKeyword() const;
+
 public:
 
     //- Runtime type information

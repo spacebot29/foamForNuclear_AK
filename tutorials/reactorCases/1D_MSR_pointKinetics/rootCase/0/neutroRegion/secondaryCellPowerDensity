@@ -1,7 +1,7 @@
 /*--------------------------------*- C++ -*----------------------------------*\
 | =========                 |                                                 |
 | \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
-|  \\    /   O peration     | Version:  2412                                  |
+|  \\    /   O peration     | Version:  2406                                  |
 |   \\  /    A nd           | Website:  www.openfoam.com                      |
 |    \\/     M anipulation  |                                                 |
 \*---------------------------------------------------------------------------*/
@@ -11,8 +11,8 @@ FoamFile
     format      ascii;
     arch        "LSB;label=32;scalar=64";
     class       volScalarField;
-    location    "0/fluidRegion";
-    object      powerDensityStructure;
+    location    "100/fluidRegion";
+    object      secondaryCellPowerDensity;
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -24,23 +24,19 @@ boundaryField
 {
     top
     {
-        type            zeroGradient;
+        type            cyclic;
     }
     bottom
     {
-        type            zeroGradient;
+        type            cyclic;
     }
     walls
     {
         type            zeroGradient;
     }
-    baffle0
+    defaultFaces
     {
-        type            zeroGradient;
-    }
-    baffle1
-    {
-        type            zeroGradient;
+        type            empty;
     }
 }
 

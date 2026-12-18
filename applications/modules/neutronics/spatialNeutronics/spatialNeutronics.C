@@ -229,6 +229,11 @@ Foam::scalar Foam::solvers::spatialNeutronics::updatePowerDensities()
     // the same per-cell sums as power()
     const scalar pTot = gSumProd(mesh_.V(), powerDensity_.primitiveField());
 
+    // Power per unit cell volume of the fuel and of the secondary material,
+    // for the porous-medium regions
+    cellPowerDensity_ = powerDensity_*(1.0 - fractionToSecondaryPower);
+    secondaryCellPowerDensity_ = powerDensity_*fractionToSecondaryPower;
+
     // Split of the power: the fraction fractionToSecondaryPower to the
     // secondary structure, the rest to the fuel, each per unit volume of
     // its own material. The volume integral of the two power densities
@@ -253,6 +258,8 @@ void Foam::solvers::spatialNeutronics::normalisePowerDensities
 {
     powerDensity_ *= pTarget_ / pTot;
     secondaryPowerDensity_ *= pTarget_ / pTot;
+    cellPowerDensity_ *= pTarget_ / pTot;
+    secondaryCellPowerDensity_ *= pTarget_ / pTot;
 }
 
 

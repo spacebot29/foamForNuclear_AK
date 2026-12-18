@@ -111,7 +111,7 @@ Three examples of *structureProperties* dictionaries are reported below. *diagri
             {
                 type                nuclearFuelPin;
 
-                powerDensity        0;  //- fields on disk have priority, if they
+                cellPowerDensity    0;  //- fields on disk have priority, if they
                                         //  are not found, this value is used
                 fuelInnerRadius     0.0012;
                 fuelOuterRadius     0.004715;

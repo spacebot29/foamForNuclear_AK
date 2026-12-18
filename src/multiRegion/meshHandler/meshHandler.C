@@ -1538,12 +1538,61 @@ void Foam::meshHandler::mapTheseFields(const Time& runTime, wordList meshToMap)
 
 
 
+void Foam::meshHandler::checkRenamedPowerTargets() const
+{
+    forAll(meshes_, i)
+    {
+        const word& iName(meshes_[i].name());
+        if (!mappingDict_.isDict(iName))
+        {
+            continue;
+        }
+        for (const entry& e : mappingDict_.subDict(iName))
+        {
+            if (!e.isDict())
+            {
+                continue;
+            }
+            for
+            (
+                const word& target
+              : e.dict().getOrDefault<wordList>("targetFields", wordList())
+            )
+            {
+                if
+                (
+                    (
+                        target == "powerDensityStructure"
+                     || target == "powerDensityLiquid"
+                    )
+                 && !meshes_[i].foundObject<volScalarField>(target)
+                )
+                {
+                    FatalErrorInFunction
+                        << "mappings/" << iName << "/" << e.keyword()
+                        << " of regionsDict maps to " << target << ", which "
+                        << "region " << iName << " does not have. The "
+                        << "thermal-hydraulics receives the power per unit "
+                        << "cell volume: map cellPowerDensity and "
+                        << "secondaryCellPowerDensity of the neutronics to "
+                        << "cellPowerDensityStructure and "
+                        << "cellPowerDensityLiquid."
+                        << exit(FatalError);
+                }
+            }
+        }
+    }
+}
+
+
 void Foam::meshHandler::initializeMappedFields
 (
     const Time& runTime,
     const bool initializeMappedFields
 )
 {
+    checkRenamedPowerTargets();
+
     forAll(meshes_, i)
     {
         forAll(meshes_, j)

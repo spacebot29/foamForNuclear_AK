@@ -119,6 +119,10 @@ class powerFieldScaler
         //- Secondary power density [W/m3]
         volScalarField& secondaryPowerDensity_;
 
+        //- Fuel and secondary power per unit cell volume [W/m3]
+        volScalarField& cellPowerDensity_;
+        volScalarField& secondaryCellPowerDensity_;
+
         //- Precursors prec<k> read at the start [1/m3]
         PtrList<volScalarField>& prec_;
 
@@ -136,6 +140,15 @@ class powerFieldScaler
         DynamicList<Pair<word>> otherRegionFields_;
 
 
+    // Private Member Functions
+
+        //- Stop if a field of updatePowerFields is also a target of the
+        //  mappings of regionsDict, or if a power per unit cell volume of
+        //  this region is mapped to another region without being in the
+        //  start time or mapped into this region
+        void checkMappings() const;
+
+
 public:
 
     // Constructors
@@ -147,6 +160,8 @@ public:
             volScalarField& oneGroupFlux,
             volScalarField& powerDensity,
             volScalarField& secondaryPowerDensity,
+            volScalarField& cellPowerDensity,
+            volScalarField& secondaryCellPowerDensity,
             PtrList<volScalarField>& prec,
             const dictionary& nuclearData
         );
@@ -164,7 +179,8 @@ public:
 
     // Member Functions
 
-        //- Multiply the power densities by powerFactor [-], and the factor
+        //- Multiply the power densities (per unit volume of material and
+        //  per unit cell volume) by powerFactor [-], and the factor
         //  of the group fluxes and oneGroupFlux by fluxFactor [-]
         void scale(const scalar fluxFactor, const scalar powerFactor);
 

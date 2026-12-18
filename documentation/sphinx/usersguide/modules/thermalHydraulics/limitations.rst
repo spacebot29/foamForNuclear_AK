@@ -83,27 +83,12 @@ Model limits of the single-phase solvers
 Known defects of the single-phase solvers
 -----------------------------------------
 
-* Power from the neutronics. The neutronics writes ``powerDensity`` per unit
-  volume of fuel: it divides the power per unit cell volume by its
-  ``fuelFraction`` (and ``secondaryPowerDensity`` by
-  ``secondaryPowerVolumeFraction``). The power models multiply it back by a
-  fraction of their own: ``nuclearFuelPin`` by the structure fraction times
-  the fuel area of the pin over its outer cross-section,
-  ``lumpedNuclearStructure`` by the structure fraction,
-  ``nuclearSteadyStatePebble`` by 1, and a fluid that receives the power by
-  its own volume fraction. When the two fractions differ, the heat given to
-  the structure or to the fluid is not the neutronic power, and no message
-  says so. Ratios of the heat to the neutronic power in the tutorials,
-  measured: ``2D_fullCoupling`` 0.36 (of the power in the half of its
-  neutronics mesh that the fluid mesh covers),
-  ``2D_onePhaseAndPointKineticsCoupling`` 0.36,
-  ``2D_onePhaseAndSubcriticalPointKineticsCoupling`` 0.39, ``3D_SmallESFR``
-  and the ``3D_Small_PLOF`` cases of the ESFR workshop 1.12; from their
-  inputs, ``3D_NTPfuelAssembly`` and ``3D_KIWI-B-4E`` 1.04. Until this is
-  corrected, give each zone of the neutronics the ``fuelFraction`` by which
-  its power model multiplies; ``nuclearFuelPin`` prints the power it
-  deposits (``Total power in nuclearFuelPin``), which can be compared with
-  the power of the neutronics.
+* twoPhase gives the liquid power (``cellPowerDensityLiquid``) only to the
+  liquid phases, each with the share of its phase fraction in the fluid: the
+  share of a gas phase is not given to any fluid.
+* ``nuclearFuelFMU`` (built with ``--fmi``) was not updated: it multiplies the
+  power by its own ``fuelFraction``, so that with the power per unit cell
+  volume it gives that fraction of the power.
 * Pipe junctions are handled by onePhase only: the two-phase solver, which
   does not give the two sides of a ``discontinuousCyclicAMI`` junction the
   same flux (see :ref:`Junction patches

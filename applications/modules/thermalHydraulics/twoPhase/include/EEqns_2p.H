@@ -215,14 +215,20 @@
     E2Eqn -= structure_.linearizedSemiImplicitHeatSource(fluid2_, H2s)();
 
     //- Add additional sources deposited directly in the fluids, only if
-    //  they are liquid
+    //  they are liquid: cellPowerDensityLiquid, a power per unit cell
+    //  volume, times the share of the phase in the fluid (the share of a gas
+    //  phase is not given to any fluid)
     if (fluid1_.isLiquid())
     {
-        E1Eqn -= alpha1 * fluid1_.powerDensity();
+        E1Eqn -=
+            alpha1/max(alpha1 + alpha2, dimensionedScalar(dimless, SMALL))
+           *fluid1_.powerDensity();
     }
     if (fluid2_.isLiquid())
     {
-        E2Eqn -= alpha2 * fluid2_.powerDensity();
+        E2Eqn -=
+            alpha2/max(alpha1 + alpha2, dimensionedScalar(dimless, SMALL))
+           *fluid2_.powerDensity();
     }
 
     //- Add stabilization sources so that the temperatures will tend to their

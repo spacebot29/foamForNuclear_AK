@@ -572,7 +572,8 @@ precursor source. It is set at start-up:
 
 The fields are rescaled with the computed powers:
 
-* ``powerDensity`` and ``secondaryPowerDensity`` by :math:`P/P^*`, after
+* ``powerDensity``, ``secondaryPowerDensity``, ``cellPowerDensity`` and
+  ``secondaryCellPowerDensity`` by :math:`P/P^*`, after
   each solve;
 * each field listed in ``updatePowerFields`` by :math:`P/P^*`, after each
   solve;
@@ -623,14 +624,15 @@ of the domain; it equals the volume integral of ``fuelFraction`` times
 solver that produced the fields. The ``power`` written by
 the eigenvalue run satisfies this relation (see
 :ref:`neutronics_the-reactorstate-dictionary`). ``updatePowerFields`` rescales
-a field of another region, for example the power density of the fluid region
-when no mapping is used:
+a field of another region that is not mapped, for example the power of a
+fuel-behaviour region (a field that is also a target of the mappings of
+*regionsDict* stops the run, since the mapping would overwrite it):
 
 .. code-block:: cpp
 
    updatePowerFields
    {
-       fluidRegion    powerDensityStructure;
+       fluidRegion    cellPowerDensityStructure;
        fuelRegion     (Q lhgr);
    }
 

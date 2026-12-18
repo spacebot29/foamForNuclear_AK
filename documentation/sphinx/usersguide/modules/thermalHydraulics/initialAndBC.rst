@@ -29,30 +29,31 @@ included in the thermal-hydraulics module of foamForNuclear:
    <br><br>
 
 
-Power densities can be provided to the :ref:`onePhase <onePhase>` and :ref:`twoPhase <twoPhase>` solvers directly as fields in the initial time folder. There are two types of power densities [W/m\ :sup:`3`]:
+Power can be provided to the :ref:`onePhase <onePhase>` and :ref:`twoPhase <twoPhase>` solvers directly as fields in the initial time folder, or mapped from the neutronics. There are two fields, both a power per unit cell volume [W/m\ :sup:`3`], as every source of the porous-medium equations:
 
-   - ``powerDensityLiquid`` is given to the liquid
-   - ``powerDensityStructure`` is given to the structure and used by the :doc:`../../../cppapi/generated/porousMediaModels/phaseModels/structureModels/powerModels/powerModel` (see :ref:`structureProperties  <modules_thermalHydraulics_porousMedium_structureProperties>`). 
+   - ``cellPowerDensityLiquid`` is given to the liquid
+   - ``cellPowerDensityStructure`` is given to the structure and used by the :doc:`../../../cppapi/generated/porousMediaModels/phaseModels/structureModels/powerModels/powerModel` (see :ref:`structureProperties  <modules_thermalHydraulics_porousMedium_structureProperties>`). 
 
-.. note::
-
-    In two-phase simulations with liquid fuel, ``powerDensityLiquid`` is given
-    to every fluid whose state of matter is liquid. Use one liquid and one gas:
-    with two liquids the power is counted twice.
-
-
-.. note::
-
-    The power densities in the thermal-hydraulic sub-solver are ALWAYS the
-    physical ones: for instance, when the *nuclearFuelPin* model is used for
-    pin-based reactors, *powerDensity* refers to the power density inside the
-    fuel matrix. For liquid fuel, the *powerDensity* is the power density in the
-    liquid. They are not the power densities smeared over the whole volume.
+Each power model turns it into the power density it needs with its own
+geometry: ``nuclearFuelPin`` heats its fuel with it over the fuel fraction of
+the pins, :math:`\alpha (r_{fo}^2 - r_{fi}^2)/r_{co}^2`, and
+``lumpedNuclearStructure`` its nodes with it over the structure fraction
+:math:`\alpha`. The power given is the volume integral of the field (times
+``fractionOfPowerFromNeutronics``). A power computed with another code, for
+instance Serpent, is given per unit cell volume as it is.
 
 .. note::
 
-    If calculating the powerDensity using e.g. Serpent, one has to divide it by
-    the fuel fraction before feeding it to GeN-Foam (see
-    :ref:`Neutronics <neutronics_the-reactorstate-dictionary>`)
+    In two-phase simulations with liquid fuel, ``cellPowerDensityLiquid`` is
+    given to every fluid whose state of matter is liquid, each with the share
+    of its phase fraction in the fluid. The share of a gas phase is not given
+    to any fluid.
+
+.. note::
+
+    Earlier versions used ``powerDensityStructure`` and
+    ``powerDensityLiquid``, per unit volume of the structure (or of the fuel)
+    and of the fluid. A start time with these fields stops the run; multiply
+    them by the volume fraction to which they refer and rename them.
 
 
