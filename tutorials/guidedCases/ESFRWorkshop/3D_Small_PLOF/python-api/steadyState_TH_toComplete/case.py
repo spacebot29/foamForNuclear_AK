@@ -31,7 +31,7 @@ from mesh               import thMesh
 from boundaryConditions import timeFolder0
 from caseSetup          import model, thSolver, solvers, coupling
 
-POWER_SOURCE = "../../steadyState_TH/0/fluidRegion/powerDensityStructure"
+POWER_SOURCE = "../../steadyState_TH/0/fluidRegion/cellPowerDensityStructure"
 
 if __name__ == "__main__":
 
@@ -42,7 +42,7 @@ if __name__ == "__main__":
     model.export_to_openfoam()
     print(model)
 
-    shutil.copy(POWER_SOURCE, f"0/{thMesh.region}/powerDensityStructure")
+    shutil.copy(POWER_SOURCE, f"0/{thMesh.region}/cellPowerDensityStructure")
 
     # (no coupling in stand-alone TH — coupling graph is skipped)
 

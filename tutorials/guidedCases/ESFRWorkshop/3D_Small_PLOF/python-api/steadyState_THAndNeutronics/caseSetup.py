@@ -12,10 +12,10 @@ transfers executed at the end of each global iteration:
 
   neutronics → TH  (power deposition)
   ┌─────────────────────────────────────────────────────────────┐
-  │ powerDensity         → powerDensityStructure               │
-  │   nuclear heat generation rate [W/m³] mapped onto the      │
-  │   fluid mesh and used to heat the coolant                   │
-  │ secondaryPowerDensity → powerDensityLiquid                  │
+  │ cellPowerDensity → cellPowerDensityStructure                │
+  │   nuclear heat generation rate per unit cell volume [W/m³] │
+  │   mapped onto the fluid mesh and given to the fuel pins    │
+  │ secondaryCellPowerDensity → cellPowerDensityLiquid          │
   │   gamma/neutron heating directly in the coolant            │
   └─────────────────────────────────────────────────────────────┘
 
@@ -150,8 +150,8 @@ for solver in solvers:
 coupling = ffn.Coupling(solvers=solvers)
 
 # Power from neutronics → deposited as heat in the TH coolant
-coupling.add_field_transfer(neutronicsSolver, thSolver, "powerDensity",          "powerDensityStructure")
-coupling.add_field_transfer(neutronicsSolver, thSolver, "secondaryPowerDensity", "powerDensityLiquid")
+coupling.add_field_transfer(neutronicsSolver, thSolver, "cellPowerDensity",      "cellPowerDensityStructure")
+coupling.add_field_transfer(neutronicsSolver, thSolver, "secondaryCellPowerDensity", "cellPowerDensityLiquid")
 
 # Temperature and density feedback from TH → neutronics cross sections
 coupling.add_field_transfer(thSolver, neutronicsSolver, "T",                     "TCool")

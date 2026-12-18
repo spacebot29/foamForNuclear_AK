@@ -57,7 +57,7 @@ structureProperties
         powerModel // power production model for the sub-scale structure
         {
             type                nuclearFuelPin;
-            powerDensity        0;  //- fields on disk have priority, if they
+            cellPowerDensity        0;  //- fields on disk have priority, if they
             fuelInnerRadius     0.001560;
             fuelOuterRadius     0.004680;
             cladInnerRadius     0.004835;
@@ -87,7 +87,7 @@ structureProperties
         {
             type                nuclearFuelPin;
             updateFromOFFBEAT true;
-            powerDensity        0;                       //  are not found, this value is used
+            cellPowerDensity        0;                       //  are not found, this value is used
             fuelInnerRadius     0.001560;
             fuelOuterRadius     0.004680;
             cladInnerRadius     0.004835;
@@ -116,7 +116,7 @@ structureProperties
         {
             type                nuclearFuelPin;
             updateFromOFFBEAT true;
-            powerDensity        0;                       //  are not found, this value is used
+            cellPowerDensity        0;                       //  are not found, this value is used
             fuelInnerRadius     0;
             fuelOuterRadius     0.004680;
             cladInnerRadius     0.004835;
@@ -145,7 +145,7 @@ structureProperties
         {
             type                nuclearFuelPin;
             updateFromOFFBEAT true;
-            powerDensity        0;                       //  are not found, this value is used
+            cellPowerDensity        0;                       //  are not found, this value is used
             fuelInnerRadius     0;
             fuelOuterRadius     0.004680;
             cladInnerRadius     0.004835;

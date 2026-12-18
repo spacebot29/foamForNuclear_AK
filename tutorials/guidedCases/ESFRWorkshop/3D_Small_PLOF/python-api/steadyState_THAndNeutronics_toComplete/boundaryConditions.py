@@ -124,17 +124,17 @@ p_rgh.set_boundary_condition(
 # ---------------------------------------------------------------------------
 # Power density, buoyancy, and turbulence fields (provided — no task here)
 # ---------------------------------------------------------------------------
-powerDensityStructure = ffn.Field("powerDensityStructure", region=thMesh.region)
-powerDensityStructure.dimensions   = ffn.Dimension(1, -1, -3, 0, 0, 0, 0)
-powerDensityStructure.internalField = 0
+cellPowerDensityStructure = ffn.Field("cellPowerDensityStructure", region=thMesh.region)
+cellPowerDensityStructure.dimensions   = ffn.Dimension(1, -1, -3, 0, 0, 0, 0)
+cellPowerDensityStructure.internalField = 0
 for patch in ['wall', 'baffle0', 'baffle1', 'top', 'bottom']:
-    powerDensityStructure.set_boundary_condition(patch, bc.ZeroGradient())
+    cellPowerDensityStructure.set_boundary_condition(patch, bc.ZeroGradient())
 
-powerDensityLiquid = ffn.Field("powerDensityLiquid", region=thMesh.region)
-powerDensityLiquid.dimensions   = ffn.Dimension(1, -1, -3, 0, 0, 0, 0)
-powerDensityLiquid.internalField = 0
+cellPowerDensityLiquid = ffn.Field("cellPowerDensityLiquid", region=thMesh.region)
+cellPowerDensityLiquid.dimensions   = ffn.Dimension(1, -1, -3, 0, 0, 0, 0)
+cellPowerDensityLiquid.internalField = 0
 for patch in ['wall', 'baffle0', 'baffle1', 'top', 'bottom']:
-    powerDensityLiquid.set_boundary_condition(patch, bc.ZeroGradient())
+    cellPowerDensityLiquid.set_boundary_condition(patch, bc.ZeroGradient())
 
 rhok = ffn.Field("rhok", region=thMesh.region)
 rhok.dimensions   = ffn.Dimension(0, 0, 0, 0, 0, 0, 0)
@@ -197,8 +197,8 @@ timeFolder0.append(T)
 timeFolder0.append(U)
 timeFolder0.append(p)
 timeFolder0.append(p_rgh)
-timeFolder0.append(powerDensityStructure)
-timeFolder0.append(powerDensityLiquid)
+timeFolder0.append(cellPowerDensityStructure)
+timeFolder0.append(cellPowerDensityLiquid)
 timeFolder0.append(rhok)
 timeFolder0.append(k)
 timeFolder0.append(epsilon)

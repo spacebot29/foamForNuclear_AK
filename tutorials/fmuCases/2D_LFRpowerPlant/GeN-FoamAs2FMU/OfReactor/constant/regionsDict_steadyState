@@ -30,8 +30,8 @@ mappings
     {
         neutroRegion
         {
-            sourceFields    ( powerDensity secondaryPowerDensity );
-            targetFields    ( powerDensityNeutronics powerDensityNeutronicsToLiquid );
+            sourceFields    ( cellPowerDensity secondaryCellPowerDensity );
+            targetFields    ( cellPowerDensityStructure cellPowerDensityLiquid );
         }
     }
     neutroRegion

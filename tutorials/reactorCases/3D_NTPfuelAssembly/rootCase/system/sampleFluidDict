@@ -35,7 +35,7 @@ fields
     Tmatrix.lumpedNuclearStructure
     Tmax.lumpedNuclearStructure
     p
-    powerDensityStructure
+    cellPowerDensityStructure
     magU
 );
 

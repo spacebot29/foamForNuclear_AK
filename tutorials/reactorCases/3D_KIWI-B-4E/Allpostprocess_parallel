@@ -44,7 +44,7 @@ mpirun -np 8 postProcess -parallel \
     -case $caseName -region fluidRegion -time "$timeStep:" -dict system/functionsFluidDict \
     -fields '(U magU p T htc alphaPhi alphaRhoPhi T.passiveStructure
         Tsurface.lumpedNuclearStructure Tmatrix.lumpedNuclearStructure
-        Tmax.lumpedNuclearStructure totalPowerAhdeltaTcentral powerDensityStructure)' \
+        Tmax.lumpedNuclearStructure totalPowerAhdeltaTcentral cellPowerDensityStructure)' \
     > $caseName/log.postProcess.functions
 
 mpirun -np 8 postProcess -parallel \
@@ -75,15 +75,15 @@ python3 AllcomputeMainParameters.py $caseName/log.postProcess.functions
 
 # Axial distribution
 python3 AllplotAxialDistribution.py \
-    $pathF/FluidAxialR5_T_Tmatrix.lumpedNuclearStructure_Tmax.lumpedNuclearStructure_Tsurface.lumpedNuclearStructure_magU_p_powerDensityStructure.xy \
+    $pathF/FluidAxialR5_T_Tmatrix.lumpedNuclearStructure_Tmax.lumpedNuclearStructure_Tsurface.lumpedNuclearStructure_magU_p_cellPowerDensityStructure.xy \
     $pathN/NeutroAxialR5_TCool_TFuel_flux0_flux1_oneGroupFlux_powerDensity_rhoCool.xy
 
 python3 AllplotAxialDistribution.py \
-    $pathF/FluidAxialR4_T_Tmatrix.lumpedNuclearStructure_Tmax.lumpedNuclearStructure_Tsurface.lumpedNuclearStructure_magU_p_powerDensityStructure.xy \
+    $pathF/FluidAxialR4_T_Tmatrix.lumpedNuclearStructure_Tmax.lumpedNuclearStructure_Tsurface.lumpedNuclearStructure_magU_p_cellPowerDensityStructure.xy \
     $pathN/NeutroAxialR4_TCool_TFuel_flux0_flux1_oneGroupFlux_powerDensity_rhoCool.xy
 
 python3 AllplotAxialDistribution.py \
-    $pathF/FluidAxialR1_T_Tmatrix.lumpedNuclearStructure_Tmax.lumpedNuclearStructure_Tsurface.lumpedNuclearStructure_magU_p_powerDensityStructure.xy \
+    $pathF/FluidAxialR1_T_Tmatrix.lumpedNuclearStructure_Tmax.lumpedNuclearStructure_Tsurface.lumpedNuclearStructure_magU_p_cellPowerDensityStructure.xy \
     $pathN/NeutroAxialR1_TCool_TFuel_flux0_flux1_oneGroupFlux_powerDensity_rhoCool.xy
 
 
@@ -109,14 +109,14 @@ then
         -case $caseName -region fluidRegion -time "20823:$timeStep" -dict system/functions \
         -fields '(U magU p T htc alphaPhi alphaRhoPhi T.passiveStructure
             Tsurface.lumpedNuclearStructure Tmatrix.lumpedNuclearStructure
-            Tmax.lumpedNuclearStructure totalPowerAhdeltaTcentral powerDensityStructure)' \
+            Tmax.lumpedNuclearStructure totalPowerAhdeltaTcentral cellPowerDensityStructure)' \
         > $caseName/log.functions_transient
 
     mpirun -np 8 postProcess -parallel \
         -case $caseName -region fluidRegion -func sampleFluidDict \
         -fields '(U magU p T htc alphaPhi alphaRhoPhi T.passiveStructure
             Tsurface.lumpedNuclearStructure Tmatrix.lumpedNuclearStructure
-            Tmax.lumpedNuclearStructure totalPowerAhdeltaTcentral powerDensityStructure)' \
+            Tmax.lumpedNuclearStructure totalPowerAhdeltaTcentral cellPowerDensityStructure)' \
         >> $caseName/log.postProcess.fluidRegion.sampleFluidDict
 
     # Plot transient

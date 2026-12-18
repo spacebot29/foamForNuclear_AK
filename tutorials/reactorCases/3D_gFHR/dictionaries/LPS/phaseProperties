@@ -30,7 +30,7 @@ structureProperties
         {
             type                lumpedNuclearStructure;
             volumetricArea      91.5;  //3*volumeFraction/outerPebbleRadius
-            powerDensity        33397156.21057798; // Power density smeared over the entire
+            cellPowerDensity        20372265.29; // 33397156.21057798 W/m3 of the structure x 0.61 // Power density smeared over the entire
                                      // structure
             nodesNumber         2; // Number of nodes
             nodeFuel            0; // Define which node temperature is used

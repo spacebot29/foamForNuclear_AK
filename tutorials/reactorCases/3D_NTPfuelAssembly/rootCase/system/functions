@@ -345,7 +345,7 @@ functions
     {
         type            volFieldValue;
         libs            (fieldFunctionObjects);
-        fields          (powerDensityStructure);
+        fields          (cellPowerDensityStructure);
         operation       volIntegrate;
         region          fluidRegion;
         regionType      all;
@@ -353,7 +353,7 @@ functions
         writeFields     false;
         writeControl    adjustableRunTime;
         writeInterval   $writeInterval;
-        scaleFactor     0.672179; // Fuel fraction
+        scaleFactor     1; // power per unit cell volume
     }
 
     // --- Power integral over neutroRegion

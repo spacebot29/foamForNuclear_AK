@@ -301,13 +301,13 @@ mpirun -np 8 postProcess -parallel \
     -case $caseName -region fluidRegion -time ":$endTimeSSTH" -dict system/functionsFluidDict \
     -fields '(U magU p T htc alphaPhi alphaRhoPhi T.passiveStructure
         Tsurface.lumpedNuclearStructure Tmatrix.lumpedNuclearStructure
-        Tmax.lumpedNuclearStructure totalPowerAhdeltaTcentral powerDensityStructure)' \
+        Tmax.lumpedNuclearStructure totalPowerAhdeltaTcentral cellPowerDensityStructure)' \
     > $caseName/log.postProcess.functions
 
 
 keff=$(extract "keff_ =" "steadyStateTH/log.GeN-Foam")
 totalPowerNeutro=$(extract "Target power =" "steadyStateTH/log.GeN-Foam")
-totalPowerFluid=$(extract "volIntegrate(fluidRegion) of powerDensityStructure" "steadyStateTH/log.postProcess.functions")
+totalPowerFluid=$(extract "volIntegrate(fluidRegion) of cellPowerDensityStructure" "steadyStateTH/log.postProcess.functions")
 Tout=$(extract "areaAverage(outlet) of T" "steadyStateTH/log.postProcess.functions")
 
 scaledPowerNeutro=$(python3 -c "print(float($totalPowerNeutro) * 1e-6)")

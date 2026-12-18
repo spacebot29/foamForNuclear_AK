@@ -27,7 +27,7 @@ structureProperties
         powerModel
         {
             type            nuclearFuelPin;
-            powerDensity    3e8;        // W/m3 of fuel
+            cellPowerDensity    1.3224489795918367e8; // 3e8 W/m3 of fuel x 0.6 x 4.5^2/5.25^2
             fuelInnerRadius 0;
             fuelOuterRadius 0.0045;
             cladInnerRadius 0.00465;
