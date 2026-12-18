@@ -107,9 +107,15 @@ Model limits of twoPhase
 
 * No lift, wall-lubrication or turbulent-dispersion forces; no momentum
   predictor; no local time stepping, MRF or mesh motion.
-* Closed domains with compressible fluids: the fluid mass that the
-  pressure correction keeps is that of the start time of each run, also on
-  a restart.
+* Closed domains with a compressible fluid: no correction keeps the fluid
+  mass, and the liquid loses volume as the vapour expands. In a closed
+  column of 1 m with an incompressible liquid and a vapour fraction of 0.3
+  in its lower half (vapour as a perfect gas, verification case
+  ``closedColumnTwoPhase``), the fluid mass is 1.2e-3 lower after 0.5 s and
+  1.3e-3 lower after 2 s. A uniform pressure correction of the mass, as in
+  onePhase, is not applied: with an incompressible liquid it turns the
+  volume errors of the liquid into pressure changes of the vapour (in that
+  column the pressure rose to 4.1e7 Pa within 0.5 s).
 * The time-step-consistent flux correction (ddtCorr) of the cell-centred
   modes is applied to each fluid only where its face phase fraction is at
   least 0.99 (clear fluid where that fluid is nearly alone): elsewhere,

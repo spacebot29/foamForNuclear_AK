@@ -7,8 +7,8 @@ fvScalarMatrix pEqnIncomp
 fvScalarMatrix pEqn(pEqnComp1() + pEqnComp2() + pEqnIncomp);
 
 //- In closed volumes with compressible fluids the matrix is not singular:
-//  the reference holds p_rgh at its current value in pRefCell, and the
-//  fluid mass is corrected in updatePP_rghRho_2p.H
+//  the reference holds p_rgh at its current value in pRefCell, so that it
+//  adds no mass
 pEqn.setReference
 (
     pRefCell_,

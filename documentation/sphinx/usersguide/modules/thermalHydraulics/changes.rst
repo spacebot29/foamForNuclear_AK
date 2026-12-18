@@ -393,10 +393,11 @@ measured yet.
   h(\mathrm{pRefCell})`; with compressible fluids the reference acted as a
   mass source and the fluid mass was not kept. As in onePhase, ``p`` is now
   shifted to ``pRefValue`` at ``pRefCell`` for incompressible fluids; for
-  compressible fluids the reference holds the current ``p_rgh`` and a
-  uniform pressure change, added to the density update, keeps the mass of
-  both fluids, :math:`\int (\alpha_1 \rho_1 + \alpha_2 \rho_2)\, dV`, at its
-  value at the start of the run. The fluids count as compressible when
+  compressible fluids the reference holds the current ``p_rgh``, so that it
+  adds no mass, and no uniform mass correction is applied (in a closed
+  column with an incompressible liquid and a perfect-gas vapour the fluid
+  mass now falls by 1.3e-3 in 2 s, against 2.6e-3 before; see the
+  limitations). The fluids count as compressible when
   :math:`\int (\alpha_1 \psi_1 + \alpha_2 \psi_2)\, dV / V` is at least
   10\ :sup:`-8` s\ :sup:`2`/m\ :sup:`2`. No tutorial has a closed domain.
 

@@ -470,9 +470,9 @@ incompressible (mean of :math:`\alpha_1\psi_1 + \alpha_2\psi_2` over the
 domain below :math:`10^{-8}` s\ :sup:`2`/m\ :sup:`2`), :math:`p` is shifted
 uniformly to ``pRefValue`` in the reference cell (the densities do not see
 the shift); if they are compressible, the reference holds :math:`p_{rgh}` at
-its current value and :math:`p` changes uniformly by the amount that brings
-the fluid mass :math:`\int(\alpha_1\rho_1 + \alpha_2\rho_2)\,dV` back to
-its value at the start of the run (not with a Boussinesq fluid). At the last
+its current value, so that it adds no mass, and no uniform correction is
+applied (as in the Foundation's multiphaseEuler; see
+:ref:`userguide_thermalhydraulics_limitations`). At the last
 non-orthogonal corrector:
 
 .. math::

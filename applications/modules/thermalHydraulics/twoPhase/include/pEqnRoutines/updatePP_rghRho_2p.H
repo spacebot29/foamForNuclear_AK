@@ -5,54 +5,35 @@ p_ = max(p_rgh_ + rho_*gh_, pMin_);
 //  out of the density update below
 dimensionedScalar deltaPRef("deltaPRef", p_.dimensions(), 0);
 
-//- Correct p_ in closed volumes, as in onePhase.
-//  Done at the last corrector (or when the PISO loop has converged): done
-//  at every corrector it makes the loop unstable
+//- Correct p_ in closed volumes with incompressible fluids: p_rgh is
+//  determined up to a constant, and p is set to pRefValue in pRefCell, as in
+//  buoyantPimpleFoam and the Foundation's multiphaseEuler. Done at the last
+//  corrector (or when the PISO loop has converged): done at every corrector
+//  it makes the loop unstable. With compressible fluids the pressure
+//  equation keeps the mass through its compressibility terms, and the
+//  reference holds the current p_rgh in pRefCell (solveP_rgh_2p.H); no
+//  uniform mass correction is applied, as in multiphaseEuler: with an
+//  incompressible liquid, the correction of onePhase would turn the volume
+//  errors of the liquid into pressure changes of the vapour
 if
 (
     p_rgh_.needReference() //- i.e. closed volume
+and !compressible
 and (pimple_.corrPISO() == pimple_.nCorrPISO() or convergedPISO)
 )
 {
-    if (!compressible)
-    {
-        //- p_rgh is determined up to a constant: set p to pRefValue in
-        //  pRefCell, as buoyantPimpleFoam
-        deltaPRef.value() = pRefValue_ - getRefCellValue(p_, pRefCell_);
-        p_ += deltaPRef;
-    }
-    else if (!fluid1_.Boussinesq() and !fluid2_.Boussinesq())
-    {
-        //- Uniform pressure change that brings the fluid mass of both
-        //  fluids, with the density update of this corrector, back to the
-        //  initial mass
-        const volScalarField& psi1(fluid1_.thermo().psi());
-        const volScalarField& psi2(fluid2_.thermo().psi());
-        dimensionedScalar deltaMass
-        (
-            initialFluidMass_
-          - fvc::domainIntegrate
-            (
-                alpha1*(rho1 + psi1*(p_rgh_ - p_rgh_0))
-              + alpha2*(rho2 + psi2*(p_rgh_ - p_rgh_0))
-            )
-        );
-
-        Info<< "Compressible relative mass defect = "
-            << (deltaMass/initialFluidMass_).value() << endl;
-
-        p_ += deltaMass/compressibility;
-    }
+    deltaPRef.value() = pRefValue_ - getRefCellValue(p_, pRefCell_);
+    p_ += deltaPRef;
 
     //- Re-limit after correction
     p_ = max(p_, pMin_);
 }
 
-//- Limit p_rgh. It includes the closed-volume mass correction
+//- Limit p_rgh
 p_rgh_ = p_ - rho_*gh_;
 
-//- Update densities from the change in p_rgh (solution, pressure limit and
-//  closed-volume mass correction; not the shift to pRefValue)
+//- Update densities from the change in p_rgh (solution and pressure limit;
+//  not the shift to pRefValue)
 rho1 += fluid1_.thermo().psi()*(p_rgh_ - p_rgh_0 - deltaPRef);
 rho2 += fluid2_.thermo().psi()*(p_rgh_ - p_rgh_0 - deltaPRef);
 
