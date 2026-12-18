@@ -117,11 +117,13 @@ and not checked (see :ref:`userguide_thermalhydraulics_limitations`).
      - ``fieldValueThreshold`` on the fluid temperature with a delay: the
        power of a ``fixedPower`` structure goes off when the delay has
        elapsed with the criterion met without interruption, stays off,
-       and keeps its state across restarts
+       and keeps its state across restarts; ``timeThreshold`` switches
+       off a ``heatedPin``
      - power off at 1.11 s as expected (not at the first crossing),
        structure temperature equal to the expected sequence at the 40
        written times, the same power-off after a restart within the delay
-       and none after a restart with the power off; 18 checks, 2 s
+       and none after a restart with the power off; ``heatedPin`` off at
+       0.51 s, 550 K from then on; 23 checks, 3 s
    * - ``rhoPimpleChannel``
      - laminar plane channel with the region solver ``rhoPimpleFoam``:
        gradient of the written pressure against the discrete Poiseuille
@@ -745,9 +747,21 @@ and stays off when the temperature falls below the threshold at 1.50 s.
   610 K at 2 s; a run continued from 1.6 s (power off, temperature below
   the threshold): no power-off message, 610 K at 2 s.
 
-All 18 checks pass (temperatures to :math:`10^{-10}` K, times to
-:math:`10^{-9}` s). Before the corrections listed in
-:ref:`userguide_thermalhydraulics_changes`, 15 fail: ``fixedPower`` kept
+A fourth run, ``run/heatedPin``, replaces the structure with a
+:ref:`heatedPin <heatedPin>` (solid pin of radius 2.5 mm, 6 radial nodes,
+the same power density and :math:`\rho c_p`), with the criterion
+``timeThreshold`` at 0.505 s, to 1 s. ``heatedPin`` heats with its own power
+density, which the criterion must set to zero: the power goes off at the
+update of 0.51 s, and the average pin temperature ``Tav.heatedPin`` is
+:math:`500 + 100 \min(t, 0.50)` K (the ring areas of the pin sum to its
+cross-section, so that it also rises by 1 K per time step).
+
+All 23 checks pass (temperatures to :math:`10^{-10}` K, :math:`10^{-9}` K
+for the pin, times to :math:`10^{-9}` s). Without the ``heatedPin``
+correction listed in :ref:`userguide_thermalhydraulics_changes`, three
+checks of the pin fail: its power density stays at :math:`q'''` and it
+reaches 600 K at 1 s. Before the corrections of ``fieldValueThreshold`` and
+``fixedPower``, 15 of the first 18 checks fail: ``fixedPower`` kept
 its power (700 K at 2 s), the message ``Power off at t = 0.605 s`` was
 printed at every time step from 1.00 s (the delay counted from the first
 crossing at 0.50 s), the run continued from 1.05 s reported the power-off

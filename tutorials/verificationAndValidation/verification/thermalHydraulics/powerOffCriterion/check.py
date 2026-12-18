@@ -1,8 +1,8 @@
 """
 Checks of the powerOffCriterion case (run by Allrun).
 
-Usage: python3 check.py (the runs run/uninterrupted, run/restartInDelay and
-run/restartAfterOff)
+Usage: python3 check.py (the runs run/uninterrupted, run/restartInDelay,
+run/restartAfterOff and run/heatedPin)
 
 Reference, fixed before the runs, from the documented behaviour of
 fieldValueThreshold (powerOffCriterionFieldValue.yaml) and of fixedPower:
@@ -34,6 +34,15 @@ latch would let the power come back at 1.50 s, and a restart that lost the
 state would switch it off at 1.17 s (from 1.05 s) or turn it on again (from
 1.6 s). Tolerances: temperatures 1e-10 K, times 1e-9 s, power density
 exact (0 or the input value).
+
+run/heatedPin: a heatedPin structure heats with its own power density
+(powerDensity.heatedPin), which the criterion must set to zero. With
+timeThreshold at 0.505 s the power goes off at the update of t = 0.51 s;
+without heat transfer the average pin temperature rises by 1 K per time
+step (the ring areas sum to the pin cross-section), so that
+Tav.heatedPin = 500 + 100 min(t, 0.50) K. Earlier versions zeroed only the
+power density of the neutronics, and the pin reached 600 K at 1 s.
+Tolerances: 1e-9 K, power density exact.
 """
 
 import os
@@ -238,5 +247,30 @@ checks.add('restartAfterOff: number of "Power off" messages',
 s = state(case, 2)
 checks.add('restartAfterOff: state at 2 s, powerOff',
            s[2] if s else float('nan'), 1, 0)
+
+# * * * * * * * * * * * * * * * * heatedPin  * * * * * * * * * * * * * * * * #
+
+case = 'run/heatedPin'
+tTrip = 0.505
+errTav = errPower = 0.0
+for t in times(case):
+    n = round(float(t)/dt)
+    on = n*dt < tTrip
+    Tav = v.read_field(f'{case}/{t}/fluidRegion/Tav.heatedPin')
+    pd = v.read_field(f'{case}/{t}/fluidRegion/powerDensity.heatedPin')
+    errTav = max(errTav, abs(Tav - (Ts0 + q3/rhoCp*min(n, 50)*dt)))
+    errPower = max(errPower, abs(pd - (q3 if on else 0.0)))
+checks.add('heatedPin: Tav at 1 s (power off from 0.51 s) [K]',
+           v.read_field(f'{case}/1/fluidRegion/Tav.heatedPin'),
+           Ts0 + q3/rhoCp*0.5, 1e-9)
+checks.add('heatedPin: Tav at all written times, max diff [K]', errTav, 0,
+           1e-9)
+checks.add('heatedPin: power density at all written times, max diff',
+           errPower, 0, 0)
+with open(f'{case}/log.GeN-Foam') as f:
+    offs = re.findall(r'Power off at t = (\S+) s', f.read())
+checks.add('heatedPin: number of "Power off" messages', len(offs), 1, 0)
+checks.add('heatedPin: time of the power-off [s]',
+           float(offs[0]) if offs else float('nan'), 0.51, TOL_TIME)
 
 sys.exit(checks.report())
