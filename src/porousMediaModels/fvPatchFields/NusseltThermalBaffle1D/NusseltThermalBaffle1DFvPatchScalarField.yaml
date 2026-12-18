@@ -20,8 +20,9 @@ description: |-
   the owner patch; on the neighbour patch they default to the values of the
   owner. The two patches are coupled through OpenFOAM's mapped-patch
   sampling (``samplePatch``, and ``sampleRegion`` for another region). The
-  condition is compiled in the library ``libPorousMediaModels``; the FMU
-  tutorial ``fmuCases/2D_LFRpowerPlant/GeN-FoamAs3FMU`` uses it.
+  condition is compiled in the library ``libPorousMediaModels``. The
+  regression case ``tests/regression/thermalHydraulics/baffleNusselt`` runs
+  it; the tutorials of ``tutorials/unmaintainedCases/2D_LFRpowerPlant`` use it.
 
 
 options:

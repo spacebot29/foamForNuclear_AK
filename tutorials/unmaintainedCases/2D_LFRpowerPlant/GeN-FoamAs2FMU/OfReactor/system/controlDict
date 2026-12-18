@@ -347,7 +347,7 @@ functions
     {
         type            volFieldValue;
         libs            (fieldFunctionObjects);
-        fields          (powerDensityNeutronics);
+        fields          (cellPowerDensityStructure);
         operation       volIntegrate;
         region          fluidRegion;
         regionType      all;
@@ -356,7 +356,7 @@ functions
         writeInterval   1;
         timeStart       $timeStartFunctions;
         log             true;
-        scaleFactor     ${{72.0 * 0.363516}}; // 0.300239}}; // 0.382179}}; // 360/5 (wedge) * fuelFractionInCore // power.py
+        scaleFactor     72.0; // 360/5 (wedge); the field is the power per unit cell volume
     }
 
 

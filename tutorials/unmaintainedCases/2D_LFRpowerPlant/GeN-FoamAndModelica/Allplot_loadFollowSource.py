@@ -46,7 +46,7 @@ if (len(sys.argv) <= 1):
     sys.exit(1)
 
 # timeTransient=1000
-t0List = [1000, 1000]
+t0 = 1000
 wedge = 360/5
 
 # Create figures
@@ -57,7 +57,6 @@ fig, axes = plt.subplots(nrows=3, ncols=2, figsize=(12, 12), dpi=400)
 linestyles = ["-", "--", "-.", ":"]
 
 for k, filename, ls in zip(range(len(sys.argv[1:])), sys.argv[1:], linestyles):
-    t0 = t0List[k]
     print(f"Analyze {filename}")
 
     # Test output file is in csv format
@@ -78,7 +77,7 @@ for k, filename, ls in zip(range(len(sys.argv[1:])), sys.argv[1:], linestyles):
     inletSGTemp  = extractFromLog(logFilename, "faceZone Edge_94_rotated TBulk = (.*) K")
     outletSGTemp = extractFromLog(logFilename, "faceZone Edge_98_rotated TBulk = (.*) K")
     corePowerPK = extractFromLog(logFilename, "totalPower = (.*) W", scale=wedge/1e6)
-    corePowerVolInt = extractFromLog(logFilename, "volIntegrate\(fluidRegion\) of powerDensityNeutronics = (.*)", scale=1e-6)
+    corePowerVolInt = extractFromLog(logFilename, "volIntegrate\(fluidRegion\) of cellPowerDensityStructure = (.*)", scale=1e-6)
 
     innerCoreSurface = extractFromLog(logFilename, "faceZone Edge_14_rotated massFlow = .* kg/s over (.*) m2")
     outerCoreSurface = extractFromLog(logFilename, "faceZone Edge_35_rotated massFlow = .* kg/s over (.*) m2")
@@ -97,16 +96,7 @@ for k, filename, ls in zip(range(len(sys.argv[1:])), sys.argv[1:], linestyles):
 
 
     # Create figure for plot
-    axTemperature, axPower, axMassFlowrate, axFrequency, axSteamQuality, axReactivity = axes.flatten()
-
-    # Extract power from point kinetics
-    timeLog, totalPowerPK = extractFromLogPK(logFilename, "totalPower", 2, tmin=t0)
-    axPower.plot(
-        listModifier(timeLog, offset=-t0),
-        [power*wedge/1e6 for power in totalPowerPK],
-        label="Core" if k == 0 else "",
-        ls=ls
-    )
+    axTemperature, axPower, axReactivity, axBeamIntensity, axTurbineValve, axFrequency = axes.flatten()
 
     # Extract reactivity
     timeLog, totalReactivity = extractFromLogPK(logFilename, "totalReactivity", tmin=t0)
@@ -180,7 +170,6 @@ for k, filename, ls in zip(range(len(sys.argv[1:])), sys.argv[1:], linestyles):
     idxStart = time.index(0)
     time = time[idxStart:]
 
-    
     # Extract powers
     powerInje = listModifier(data['injectedPower'], scale=1e-6)
     powerMech = listModifier(data['powerSensorMech.power'], scale=1e-6)
@@ -197,27 +186,21 @@ for k, filename, ls in zip(range(len(sys.argv[1:])), sys.argv[1:], linestyles):
     axTemperature.plot(time, list(data[f'steamGenTemperature1'])[idxStart:], label=f'SG water inlet' if k == 0 else "", ls=ls, marker='x', markevery=100, markersize=5)
     axTemperature.plot(time, list(data[f'steamGenTemperature8'])[idxStart:], label=f'SG steam outlet' if k == 0 else "", ls=ls, marker='s', markevery=100, markersize=5)
 
-    # Read parameters from the different sections of the steam generator
-    for i in range(1, 8+1):
-        # Extract values from SG sections
-        steamQuality = list(data[f'SG{i}.x[2]'])
-        # Plot
-        axSteamQuality.plot(time, steamQuality[idxStart:], ls=ls, label=f'SG{i}' if k==0 else "")
-
     axFrequency.plot(time, list(data['frequencySensor.f'])[idxStart:], ls=ls, label="Frequency sensor" if k == 0 else "")
-
-    axMassFlowrate.plot(time, list(data['sensW.w'])[idxStart:], ls=ls, label="Mass flow rate SG" if k == 0 else "")
+    axTurbineValve.plot(time, list(data['valveVapAdmissionTurb.theta'])[idxStart:], ls=ls, label="Turbine valve admission" if k == 0 else "")
+    axBeamIntensity.plot(time, list(data['externalSourceModulation'])[idxStart:], ls=ls, label="Source modulation" if k == 0 else "")
 
     # Plot vertical labels
     axTemperature.set_ylabel(r'Temperature [$K$]')
     axPower.set_ylabel(r'Power [$MW$]')
     axReactivity.set_ylabel(r'Reactivity [$pcm$]')
     axFrequency.set_ylabel(r'Frequency [$Hz$]')
-    axSteamQuality.set_ylabel(r'Steam quality [$-$]')
-    axMassFlowrate.set_ylabel(r'Mass flow rate [$kg/s$]')
+    axTurbineValve.set_ylabel(r'Valve orientation [$deg$]')
+    axBeamIntensity.set_ylabel(r'Source modulation')
 
     # Plotting options on all the subplots
     for ax in list(axes.flatten()):
+        ax.legend(loc='center right')
         ax.grid(True)
         ax.set_xlabel(r"Time [$s$]")
         ax.tick_params(axis='x', labelsize=14)
@@ -226,16 +209,9 @@ for k, filename, ls in zip(range(len(sys.argv[1:])), sys.argv[1:], linestyles):
         # Reset color wheel for the next plots
         ax.set_prop_cycle(None)
 
-    axTemperature.legend(bbox_to_anchor=(0, 1.08), loc="lower left", ncols=3)
-    axPower.legend(bbox_to_anchor=(0, 1.08), loc="lower left", ncols=4)
-    axMassFlowrate.legend(bbox_to_anchor=(0, 1.08), loc="lower left", ncols=4)
-    axFrequency.legend(bbox_to_anchor=(0, 1.08), loc="lower left", ncols=4)
-    axSteamQuality.legend(bbox_to_anchor=(0, 1.08), loc="lower left", ncols=5)
-    axReactivity.legend(bbox_to_anchor=(0, 1.08), loc="lower left", ncols=3)
-
 fig.tight_layout()
 
-fig.savefig("results_allplot_loadFollowReactivity.png")
+fig.savefig("results_allplot_loadFollowSource.png")
 
 # plt.show()
 

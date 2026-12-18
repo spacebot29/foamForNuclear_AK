@@ -4,6 +4,10 @@ Tags: [![badge](https://img.shields.io/badge/ThermalHydraulics-onePhase-blue.svg
 
 Author: Thomas Guilbaud, EPFL/Transmutex SA, 26/01/2023
 
+> **Warning: this tutorial does not run with the current version of foamForNuclear.**
+> It is kept in `tutorials/unmaintainedCases` until it is restored. See
+> [`../README.md`](../README.md) for what fails and what restoring it requires.
+
 ---
 
 The purpose of this case is to simulate coupled GeN-Foam/FMU of an entire power-plant from the core to the turbine. The reactor is the Lead Fast Reactor (LFR) ALFRED of 300 MWth.

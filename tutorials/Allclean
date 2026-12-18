@@ -60,9 +60,9 @@ tutorials="
     fmuCases/2D_PKCoupleFMI/comparisonFMU
     fmuCases/2D_PKCoupleFMI/PIDcontrol
     fmuCases/powerTemperatureMomentumControl
-    fmuCases/2D_LFRpowerPlant/GeN-FoamAndModelica
-    fmuCases/2D_LFRpowerPlant/GeN-FoamAs2FMU
-    fmuCases/2D_LFRpowerPlant/GeN-FoamAs3FMU
+    unmaintainedCases/2D_LFRpowerPlant/GeN-FoamAndModelica
+    unmaintainedCases/2D_LFRpowerPlant/GeN-FoamAs2FMU
+    unmaintainedCases/2D_LFRpowerPlant/GeN-FoamAs3FMU
 
     offbeat/Verification/mechanics/beamBending                   
     offbeat/Verification/mechanics/contact/forceConservation        

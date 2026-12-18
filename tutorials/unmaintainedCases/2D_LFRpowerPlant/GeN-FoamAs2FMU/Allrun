@@ -1,5 +1,6 @@
 #!/bin/bash
 cd "${0%/*}" || exit     # Run from this directory
+echo "WARNING: this tutorial does not run with the current version of foamForNuclear; see tutorials/unmaintainedCases/README.md" >&2
 
 # Remove previous simulation folder of the OpenFOAM case
 echo "Remove Reactor folder"

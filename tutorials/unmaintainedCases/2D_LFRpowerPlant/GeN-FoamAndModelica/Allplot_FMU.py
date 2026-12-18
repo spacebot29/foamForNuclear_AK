@@ -135,7 +135,7 @@ for k, filename, ls in zip(range(len(sys.argv[1:])), sys.argv[1:], linestyles):
     #     powerSG += extractFromLog(logFilename, f"volIntegrate\(SGenPrim{i+1}\) of multiply\(htc,subtract\(T,T.fixedTemperatureFMU\)\) = (.*)")[-1]
     print("From the log:")
     print("  Power core = {:.6f} MW".format(
-        extractFromLog(logFilename, "volIntegrate\(fluidRegion\) of powerDensityNeutronics = (.*)")[-1]/1e6
+        extractFromLog(logFilename, "volIntegrate\(fluidRegion\) of cellPowerDensityStructure = (.*)")[-1]/1e6
     ))
     print(f"  Power SG   = {powerSG/1e6:.6f} MW")
 
