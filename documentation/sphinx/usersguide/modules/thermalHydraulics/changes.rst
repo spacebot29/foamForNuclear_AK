@@ -249,6 +249,13 @@ Corrections that move results
   a regression case the maximum temperature 2 s after the trip is 706 K
   instead of 1057 K.
 
+* Power-off criteria with ``heatedPin`` (:ref:`heatedPin <heatedPin>`). As
+  with ``fixedPower`` above, the criterion set the power density of the
+  neutronics to zero, while ``heatedPin`` heats with its own power density,
+  so that the heaters stayed on. The power now goes off. The tutorial
+  ``2D_KNS37-L22`` has a trip at 12.475 s (``timeThreshold``): its heaters now
+  go off then, instead of staying on to the end time of 18 s.
+
 * Heat capacity of the cladding in ``nuclearFuelPin``
   (:ref:`nuclearFuelPin <nuclearFuelPin>`). The areas of the cladding rings,
   which weight the heat capacity of the cladding nodes, were computed with
