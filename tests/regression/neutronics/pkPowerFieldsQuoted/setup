@@ -8,8 +8,8 @@
 patch_pkPowerFieldsQuoted () 
 { 
     patch_pkPowerFieldsList;
-    sed -i "s|^python3 -I - \$c '(powerDensityStructure powerDensityLiquid)' <<'PYEOF'\$|python3 -I - \$c '\"powerDensityStructure\"' <<'PYEOF'|" Allrun_harness;
-    grep -q "^python3 -I - \$c '\"powerDensityStructure\"' <<'PYEOF'\$" Allrun_harness || echo "pkPowerFieldsQuoted: entry not patched" 1>&2
+    sed -i "s|^python3 -I - \$c '(cellPowerDensityStructure cellPowerDensityLiquid)' <<'PYEOF'\$|python3 -I - \$c '\"cellPowerDensityStructure\"' <<'PYEOF'|" Allrun_harness;
+    grep -q "^python3 -I - \$c '\"cellPowerDensityStructure\"' <<'PYEOF'\$" Allrun_harness || echo "pkPowerFieldsQuoted: entry not patched" 1>&2
 }
 
 patch_pkPowerFieldsQuoted
