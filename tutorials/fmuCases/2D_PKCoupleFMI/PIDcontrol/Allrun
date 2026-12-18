@@ -8,7 +8,7 @@ cd ${0%/*} || exit 1    # Run from this directory
 # Simulation parameters
 
 steadyStateDuration=100
-transientDuration=500
+transientDuration=1400
 
 #=============================================================================*
 # Build FMU
