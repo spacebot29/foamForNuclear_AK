@@ -254,7 +254,10 @@ Corrections that move results
   neutronics to zero, while ``heatedPin`` heats with its own power density,
   so that the heaters stayed on. The power now goes off. The tutorial
   ``2D_KNS37-L22`` has a trip at 12.475 s (``timeThreshold``): its heaters now
-  go off then, instead of staying on to the end time of 18 s.
+  go off then, instead of staying on to the end time of 18 s. The boiling
+  ends (mean vapour fraction below 0.002 from 15 s), the mean structure
+  temperature falls from 830 K at 12.5 s to 676 K at 18 s, and the run
+  reaches its end time; with the heaters on it stopped at 16.3 s.
 
 * Heat capacity of the cladding in ``nuclearFuelPin``
   (:ref:`nuclearFuelPin <nuclearFuelPin>`). The areas of the cladding rings,

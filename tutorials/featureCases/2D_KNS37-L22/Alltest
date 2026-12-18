@@ -25,7 +25,8 @@ fi
 # --- Recover the results
 export LC_NUMERIC="en_US.UTF-8"
 input="./postProcessing/fluidRegion/averageValues/-2/volFieldValue.dat"
-average=$(head -9424 "$input" | tail -1 | xargs)
+# First line written at or after the time of the expected values
+average=$(awk -v t=12.514 '!/^#/ && $1 >= t {print; exit}' "$input" | xargs)
 averageTimeAt=$(echo $average | cut -d' ' -f1)
 averageAlphaVapourAt=$(printf "%f" $(echo $average | cut -d' ' -f2))
 averageTemperatureAt=$(printf "%f" $(echo $average | cut -d' ' -f3))
