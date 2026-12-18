@@ -16,7 +16,7 @@ tutorials. Alone:
 cd tests/regression
 ./Allrun --list neutronics/quickCases    # before every merge (about 25 min)
 ./Allrun --list neutronics/longCases     # before a release (about 40 min)
-./Allrun --list thermalHydraulics/quickCases   # before every merge (about 40 s)
+./Allrun --list thermalHydraulics/quickCases   # before every merge (about 4 min)
 ./Allrun neutronics/slabSP3df            # one case
 ./Allclean
 ```
@@ -86,9 +86,9 @@ Without a file `quantities` a case has the built-in quantities only, as the
 neutronics cases.
 
 `neutronics/parallelPairs` compares the stored values (not new runs) of serial and parallel
-runs of the same case (`pairs`). `neutronics/negativeInputs` and
-`thermalHydraulics/negativeInputs` hold the negative tests of the inputs as a
-table (`run.py`). `<module>/cases.md` lists the purpose of each case.
+runs of the same case (`pairs`). `neutronics/negativeInputs`,
+`thermalHydraulics/negativeInputs` and `thermalHydraulics/twoPhaseNegativeInputs`
+hold the negative tests of the inputs as a table (`run.py`). `<module>/cases.md` lists the purpose of each case.
 
 ## Changing the references
 

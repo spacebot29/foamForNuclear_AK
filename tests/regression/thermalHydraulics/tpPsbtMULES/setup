@@ -1,0 +1,9 @@
+#!/bin/bash
+# Edits of the regression case tpPsbtMULES, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+_thAllrun
+_thEdit system/fluidRegion/fvSolution 't = re.sub(r"solver\s+implicitUpwind;\s*solvePhase\s+vapour;", "solver MULES; adjustSubCycles true; alphaMaxCo 0.25;", t, count=1)'

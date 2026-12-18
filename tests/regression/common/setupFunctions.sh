@@ -1488,3 +1488,46 @@ _pipeCompare ()
     common=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
     echo "python3 -I $common/pipeCompare.py $* > log.compare 2>&1 || { cat log.compare; exit 1; }" >> Allrun_th
 }
+
+#------------------------------------------------------------------------------
+# Two-phase thermal-hydraulics (tests/regression/thermalHydraulics/tp*). Most
+# cases edit featureCases/1D_PSBT_SC/Phase_Ex1_12223: a 1-D subchannel of 75
+# cells along x (1.655 m), water at 14.7 MPa with subcooled boiling, twoPhase,
+# 0.6 s
+#------------------------------------------------------------------------------
+
+# Sets the PIMPLE entry $1 of fluidRegion to $2
+_tpPimple ()
+{
+    _thSet system/fluidRegion/fvSolution "PIMPLE/$1" "$2"
+}
+
+# Allrun_th that runs the copy in the folder serial (serial) and in the case
+# folder on $1 processors (decomposePar of fluidRegion, method simple along
+# x, reconstructPar of the latest time), then compares the fields $2 (comma
+# separated) of fluidRegion at the latest time with the relative tolerance $3
+# (pipeCompare.py, output in log.compare)
+_tpParallel ()
+{
+    local common d
+    common=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+    mkdir serial
+    cp -r 0 constant system serial/
+    for d in system system/fluidRegion
+    do
+        printf 'FoamFile { version 2.0; format ascii; class dictionary; object decomposeParDict; }\nnumberOfSubdomains %s;\nmethod simple;\ncoeffs { n (%s 1 1); }\n' "$1" "$1" > "$d/decomposeParDict"
+    done
+    cat > Allrun_th <<SHEOF
+#!/bin/bash
+cd \${0%/*} || exit 1
+export UCX_VFS_ENABLE=n
+( cd serial && { GeN-Foam 2>&1; echo \$? > log.exitGeN-Foam; } > log.GeN-Foam ) || exit 1
+[ "\$(cat serial/log.exitGeN-Foam)" = 0 ] || exit 1
+decomposePar -region fluidRegion -force > log.decomposePar 2>&1 || exit 1
+{ mpirun -np $1 GeN-Foam -parallel 2>&1; echo \$? > log.exitGeN-Foam; } > log.GeN-Foam
+[ "\$(cat log.exitGeN-Foam)" = 0 ] || exit 1
+reconstructPar -region fluidRegion -latestTime > log.reconstructPar 2>&1 || exit 1
+python3 -I $common/pipeCompare.py --region fluidRegion --fields $2 $3 serial . > log.compare 2>&1 || { cat log.compare; exit 1; }
+SHEOF
+    chmod +x Allrun_th
+}

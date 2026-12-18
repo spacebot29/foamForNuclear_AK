@@ -1,4 +1,4 @@
-# Regression cases of the single-phase thermal-hydraulics
+# Regression cases of the thermal-hydraulics
 
 One line per case: what it runs that the other cases do not. The edits are in
 `<case>/setup` (functions `_th*`, `_hx*`, `_corrChannel` and `_pipe*` of
@@ -10,7 +10,11 @@ The cases named hx* edit the tutorial featureCases/1D_HX/onePhase, box* its
 primary channel closed by walls, baffleNusselt its two channels side by side;
 channel*, directionalByRegime and regimeMapEdges the channel of the
 verification case thermalHydraulics/correlations; junction* the tutorial
-featureCases/1D_pipingNetwork.
+featureCases/1D_pipingNetwork. The cases named tp* (twoPhase) edit the
+tutorial featureCases/1D_PSBT_SC/Phase_Ex1_12223 (a 1-D subchannel of 75 cells,
+water at 14.7 MPa with subcooled boiling, 0.6 s; functions `_tp*`), except
+tpVoidMotionSharpness (featureCases/2D_voidMotionNoPhaseChange);
+twoPhaseNegativeInputs runs its own table on the PSBT case.
 
 | case | purpose |
 |:-----|:--------|
@@ -41,6 +45,19 @@ featureCases/1D_pipingNetwork.
 | junctionTeeFaces | Negative test: correctFluxAndAreas on a junction patch of 9 faces (a T-junction patch of more than one face) must stop ("must have one face"). |
 | negativeInputs | Negative tests of the single-phase thermal-hydraulics inputs as a table (run.py): each entry must stop with its message, the base entries must run. |
 | regimeMapEdges | oneParameter map of Dh with regimes given out of order and reversed bounds, byRegime drag with friction factors 0.02, 0.04, 0.08: the zones at the lower edge of the gap, at its upper edge and at the bound shared by two regimes get 0.02, 0.04 and 0.08; the zone inside the gap 0.0253254 (linear) and 0.0228360 (quadratic, in run/quadratic), to 1e-13. |
+| tpPsbtBase | The PSBT case as it is: faceCentered, implicit partial elimination, implicitUpwind for the vapour, subcooled boiling (multiRegimeBoilingTRACE, SahaZuber), Bestion interfacial drag, LockhartMartinelli with filmBreakdown, the two-parameter regime map. |
+| tpPsbtCellCentered | tpPsbtBase with momentumMode cellCentered (the two-phase pressure equation of the cell-centred modes, untested by the tutorials). |
+| tpPsbtCellCenteredFR | tpPsbtBase with momentumMode cellCenteredFaceReconstruction. |
+| tpPsbtContErr | tpPsbtBase with the continuity-error compensation Su in the momentum and Sp in the energy equations. |
+| tpPsbtInternalEnergy | tpPsbtBase with the internal energy of both fluids (sensibleInternalEnergy): the pressure work of e (div(alphaPhi,p)). |
+| tpPsbtKineticEnergy | tpPsbtBase with includeKineticEnergy true. |
+| tpPsbtMULES | tpPsbtBase with MULES for both fluids (alphaMaxCo 0.25, sub-cycles adjusted). |
+| tpPsbtPEExplicit | tpPsbtBase with partialEliminationMode explicit. |
+| tpPsbtPENone | tpPsbtBase with partialEliminationMode none. |
+| tpPsbtParallel | tpPsbtBase on 2 processors (simple decomposition along the channel), reconstructed and compared with the serial run: the fields of both fluids within 3.3e-6 (tolerance 1e-4). |
+| tpPsbtSolveLiquid | tpPsbtBase with the implicit-upwind transport solved for the liquid, the first fluid (solvePhase liquid, alpha.liquid written with the fluid fraction 0.4345, since the phase fractions include the structure). |
+| tpVoidMotionSharpness | 2D_voidMotionNoPhaseChange to 0.3 s with porousInterfaceSharpness 0.5 (the blend of the velocity reconstruction at porous-zone interfaces; the vapour fraction differs by up to 0.17 from the run with 0). |
+| twoPhaseNegativeInputs | Negative tests of twoPhase (table in run.py, PSBT case to 0.02 s): partialEliminationMode implicitWithDmdt (removed), a discontinuousCyclicAMI pipe junction (handled by onePhase only), an unknown dryoutModel, criticalFilmThickness 0; the base case and dryoutModel vapourFloor must run. |
 
 The references of hxPowerOffRestart and hxMappedParabolic are those of the
 corrected code (power-off criteria that switch off fixedPower,

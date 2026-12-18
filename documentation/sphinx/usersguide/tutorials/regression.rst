@@ -27,8 +27,8 @@ the other suites run one case at a time. The script prints one line per suite an
 number of suites that failed. What it runs changes as the modules move.
 
 The tests are being moved out of the tutorials, one module at a time; the
-neutronics module is the first, the single-phase thermal-hydraulics the
-second. A moved module has three suites, which can
+neutronics module is the first, the thermal-hydraulics (onePhase,
+rhoPimpleFoam and twoPhase) the second. A moved module has three suites, which can
 also be run alone:
 
 .. code :: bash
@@ -40,7 +40,7 @@ also be run alone:
     cd tests/regression
     ./Allrun --list neutronics/quickCases   # before every merge, about 25 min
     ./Allrun --list neutronics/longCases    # before a release, about 40 min
-    ./Allrun --list thermalHydraulics/quickCases   # before every merge, about 30 s
+    ./Allrun --list thermalHydraulics/quickCases   # before every merge, about 4 min
     UPDATE=1 ./Allrun <case> ...            # rewrite the stored values of the
                                             # cases whose results move on purpose
 

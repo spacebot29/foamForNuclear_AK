@@ -1,0 +1,11 @@
+#!/bin/bash
+# Edits of the regression case tpVoidMotionSharpness, run in the copy of the
+# tutorial by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+_thAllrun
+_thSet system/controlDict endTime 0.3
+_thSet system/controlDict writeInterval 0.1
+_tpPimple porousInterfaceSharpness 0.5
