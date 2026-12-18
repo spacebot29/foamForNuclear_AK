@@ -249,6 +249,19 @@ Corrections that move results
   a regression case the maximum temperature 2 s after the trip is 706 K
   instead of 1057 K.
 
+* Heat capacity of the cladding in ``nuclearFuelPin``
+  (:ref:`nuclearFuelPin <nuclearFuelPin>`). The areas of the cladding rings,
+  which weight the heat capacity of the cladding nodes, were computed with
+  the radii of the fuel nodes for the inner nodes and with half the fuel
+  spacing for the first node. For the geometries of the tutorials the
+  cladding had 46 to 71 % of its heat capacity and the pin 86 to 93 %. The
+  rings now sum to the cross-sections of the fuel and of the cladding.
+  Steady states do not change; transients do. In a regression case built on
+  the driveline transient of ``2D_onePhaseAndPointKineticsCoupling``, the
+  reactivity at 114.3 s goes from 12.76 to 12.72 pcm and the power changes by
+  1.4e-4 of its value. The same correction is made in
+  ``nuclearFuelPinTest``.
+
 * ``mappedDarcyVelocity`` with ``isPorousRegion true``
   (:ref:`mappedDarcyVelocity <mappedDarcyVelocityFvPatchVectorField>`). The
   sampled velocity was divided by the porosity of the sampled side instead of

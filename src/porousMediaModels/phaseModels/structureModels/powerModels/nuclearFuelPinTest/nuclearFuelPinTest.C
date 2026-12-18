@@ -335,9 +335,9 @@ Foam::powerModels::nuclearFuelPinTest::nuclearFuelPinTest
         );
         dA.append
         (
-            pi_*(sqr(r[fuelMeshSize]+drf/2.0)-sqr(r[fuelMeshSize]))
+            pi_*(sqr(r[fuelMeshSize]+drc/2.0)-sqr(r[fuelMeshSize]))
         );
-        for(int i = 1; i < cladMeshSize-1; i++)
+        for(int i = fuelMeshSize+1; i < meshSize-1; i++)
         {
             dA.append(pi_*(sqr(r[i]+drc/2.0)-sqr(r[i]-drc/2.0)));
         }
