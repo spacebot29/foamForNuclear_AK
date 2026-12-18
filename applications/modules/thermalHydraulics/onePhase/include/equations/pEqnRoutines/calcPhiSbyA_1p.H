@@ -30,9 +30,9 @@ if (structure_.momentumSourcePtr().valid())
 
     S = alpha*Q
 
-    it is better to add the following to phiSource
+    it is better to add the following to phiSbyA
 
-    alpharAUf*fvc:flux(Q)
+    alpharAUf*fvc::flux(Q)
 
     rather than what was said before
 */

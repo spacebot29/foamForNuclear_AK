@@ -108,7 +108,7 @@ public:
 
     //- Member Functions
 
-        //- Drag coefficient
+        //- Heat transfer coefficient
         virtual scalar value(const label& celli) const;
 };
 

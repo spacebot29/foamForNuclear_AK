@@ -270,17 +270,17 @@ void Foam::myMULES::limiter
 
     const label nLimiterIter
     (
-        myMULEScontrols.lookupOrDefault<label>("nLimiterIter", 3)
+        myMULEScontrols.getOrDefault<label>("nLimiterIter", 3)
     );
 
     const scalar smoothLimiter
     (
-        myMULEScontrols.lookupOrDefault<scalar>("smoothLimiter", 0)
+        myMULEScontrols.getOrDefault<scalar>("smoothLimiter", 0)
     );
 
     const scalar extremaCoeff
     (
-        myMULEScontrols.lookupOrDefault<scalar>("extremaCoeff", 0)
+        myMULEScontrols.getOrDefault<scalar>("extremaCoeff", 0)
     );
 
     const scalarField& psi0 = psi.oldTime();

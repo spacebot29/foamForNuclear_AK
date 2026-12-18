@@ -1,0 +1,8 @@
+field . latest fluid T U p_rgh
+series inlet sum\(inlet\) of alphaRhoPhi = (\S+)
+series outletB sum\(outletB\) of alphaRhoPhi = (\S+)
+series outletC sum\(outletC\) of alphaRhoPhi = (\S+)
+series AtoB sum\(AtoB_outletAMI\) of alphaRhoPhi = (\S+)
+series B sum\(B_inletAMI\) of alphaRhoPhi = (\S+)
+series AtoC sum\(AtoC_outletAMI\) of alphaRhoPhi = (\S+)
+series C sum\(C_inletAMI\) of alphaRhoPhi = (\S+)

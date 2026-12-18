@@ -76,6 +76,11 @@ class IOFieldField
 
 //- Next few lines needed to overcome the problem described in line 54 of
 //  IOFieldField.C
+    // Private Member Functions
+
+        //- Read the field if the read option asks for it; true if read
+        bool readIfRequested();
+
 public:
 
     typedef Field<Type> typeField;

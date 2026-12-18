@@ -81,6 +81,7 @@ while (pimple_.correct(convergedPISO))
             U.correctBoundaryConditions();
             fvOptions_.correct(U);
             fluid_.magU() = mag(U);
+            fluid_.correctAlphaRhoMagU();
         }
     }
     

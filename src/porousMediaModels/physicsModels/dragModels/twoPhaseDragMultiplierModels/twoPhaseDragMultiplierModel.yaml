@@ -1,49 +1,118 @@
-
 description: |-
-  Base class for two-phase drag multiplier correlations in channel/pipe flows.
+  Two-phase wall friction by a friction multiplier (twoPhase only). The
+  model is selected with ``type`` in the dictionary
+  ``twoPhaseDragMultiplierModel`` of ``physicsModels`` in *phaseProperties*;
+  it is built only if that dictionary exists and is not empty. It acts in
+  every cell of the mesh (it has no zone sub-dictionaries) and replaces the
+  fluid-structure drag of both fluids (class ``twoPhaseDragFactor``).
 
-  The class computes a cell-wise drag multiplier φ₂ and a corresponding total
-  (two-phase) drag tensor divided by the multiplier-fluid velocity. 
-
-  The effective drag-factor tensor divided by the magnitude of the mixture velocity
-  is evaluated as:
+  At each outer iteration, after the two fluid-structure pairs have computed
+  their drag from ``dragModels``, the multiplier computes the wall friction
+  force per unit cell volume (field ``KdTotU``, N/m\ :sup:`3`)
 
   .. math::
 
-      \frac{\mathbf{K}_{d,2\phi}}{\lvert \mathbf{U}_m \rvert}
-      \;\approx\;
-      \min\!\left(\max\Phi_2,\ \phi_2\right)
-      \;\mathbf{K}_{d,\mathrm{sp}}\;
-      \alpha_m^{2}\;
-      \lvert \mathbf{U}_m \rvert
+     K_{tot}U = \min(\phi^2, \phi^2_\mathrm{max})\, K_{d,m}\,
+     \max(\tilde{\alpha}_m, 10^{-9})^2\, |\mathbf{U}_m|
 
-  where:
+  with :math:`m` the ``multiplierFluid``, :math:`\tilde{\alpha}_m` its phase
+  fraction normalised by the fluid fraction (field
+  ``normalized.alpha.<m>``), :math:`\mathbf{U}_m` its interstitial velocity
+  and :math:`K_{d,m}` the drag tensor (all components) of the pair
+  ``<m>.structure`` computed by its own drag model (see
+  :ref:`FSDragCoefficientModel <FSDragCoefficientModel>`). Since that drag
+  uses the Reynolds number :math:`\tilde{\alpha}_m |\mathbf{U}_m| D_h/\nu_m`,
 
-  - :math:`\mathbf{K}_{d,\mathrm{sp}}` is the single‑phase drag tensor of the multiplier fluid,
-  - :math:`\alpha_m` is the normalized volume (or flow) fraction of the multiplier fluid,
-  - :math:`\lvert \mathbf{U}_m \rvert` is the magnitude of the multiplier‑fluid velocity
+  .. math::
 
+     K_{tot}U = (1-\alpha_s)\,\phi^2\,\frac{f(Re_m)}{D_h}
+     \frac{\rho_m j_m^2}{2}, \qquad j_m = \tilde{\alpha}_m |\mathbf{U}_m|
 
-  This base class provides:
+  that is :math:`(1-\alpha_s)\,\phi^2` times the frictional pressure
+  gradient of the multiplier fluid flowing alone in the free volume:
+  :math:`\phi^2` is a "fluid-alone" multiplier (:math:`\phi_l^2` with
+  ``multiplierFluid`` the liquid). The drag of each fluid :math:`k` is then
+  set to
 
-  - run-time selection infrastructure (twoPhaseDragMultiplierModels table)
-  - storage and access to the underlying friction factor tensor of the multiplier fluid
-  - the default implementation φ₂ = 1.0 (no additional two-phase drag)
-  - a utility to fill a volTensorField with the resulting two-phase drag
-    tensor divided by velocity 
+  .. math::
 
-  Notes on two-phase drag multipliers (general background, not specific to
-  this implementation):
+     K_{d,k} = f_k\, \frac{K_{tot}U}{\max(|\mathbf{U}_k|, 10^{-9})}
 
-  In many one-dimensional and averaged two-phase flow models, the effect of
-  the second phase on wall friction is represented via a two-phase multiplier
-  φ₂ (also denoted as Φ² or C²), which relates the two-phase pressure drop
-  to a single-phase reference case at the same mass flow rate or superficial
-  velocity. Classic models include Lockhart–Martinelli, Chisholm, Friedel and
-  others, which express φ₂ as a function of void fraction, mass flux, flow
-  regime and fluid property ratios (density, viscosity, surface tension).
-  This class is intended as the common parent in which the geometric and
-  single-phase information is assembled.
+  with :math:`f_k` the contact partition of the pair ``<k>.structure``
+  (field ``f.<k>.structure``, see
+  :ref:`contactPartitionModel <contactPartitionModel>`). The friction force
+  on fluid :math:`k` is therefore :math:`f_k K_{tot}U`, along
+  :math:`\mathbf{U}_k`. With :math:`f_1 + f_2 = 1` the mixture pressure
+  gradient is :math:`\phi^2` times that of the multiplier fluid alone.
+
+  **Dryout.** Where the multiplier fluid vanishes :math:`K_{tot}U` goes to
+  zero with :math:`\tilde{\alpha}_m^2`. ``dryoutModel`` adds a friction
+  :math:`K_{o}U` (field ``KdOtherU``) given to the other fluid :math:`o`
+  alone, :math:`K_{d,o} \mathrel{+}= K_oU/|\mathbf{U}_o|`, computed with the
+  drag tensor :math:`K_{d,o}^{*}` of the pair ``<o>.structure`` from its own
+  drag model, which is therefore required in every cell of the mesh (the
+  run stops at start-up if a cell is in no zone of its ``dragModels``),
+  rescaled to the hydraulic
+  diameter of the structure (the drag model takes its prefactor from the
+  diameter of the fluid, that of the bubbles or drops where it is
+  dispersed):
+
+  * ``vapourFloor`` (default): the total friction is not less than that of
+    the other fluid flowing alone at its own mass flux,
+    :math:`F_o = K_{d,o}^{*}\,\tilde{\alpha}_o^2 |\mathbf{U}_o|` (the limit of
+    the Lockhart-Martinelli form as the multiplier fluid vanishes):
+    :math:`K_oU = \max(1 - |K_{tot}U|/|F_o|, 0)\, F_o`, with the norms of
+    the tensors (with a directional drag the floor is not applied direction
+    by direction);
+  * ``filmBreakdown``: the film of the multiplier fluid breaks into rivulets
+    of thickness :math:`\delta_c` = ``criticalFilmThickness`` (TRACE theory
+    manual, eq. 4-181 to 4-183), which wet the fraction
+    :math:`f_w = \min(1, \tilde{\alpha}_m D_h/(4\delta_c))` of the wall, with
+    :math:`D_h` the hydraulic diameter of the structure; the two-phase
+    friction is :math:`f_w K_{tot}U` and the dry wall gives
+    :math:`K_oU = (1 - f_w)\, K_{d,o}^{*} |\mathbf{U}_o|`; the multiplier
+    fluid must have ``stateOfMatter liquid``.
+
+  With 25 micron and :math:`D_h` = 5 mm, :math:`f_w < 1` above a void
+  fraction of 0.98. ``KdOtherU`` is relaxed with its field relaxation factor
+  (``"KdOtherU.*"``); where the floor switches on during a transient a factor
+  below 1 avoids a sudden change of the friction (``1D_boiling`` stops at
+  6.45 s without it and runs to its end with 0.3). Both give the friction of the other fluid alone where
+  the multiplier fluid is absent.
+  ``KdTotU`` is relaxed with the field relaxation factor of ``KdTotU``, if
+  one is given, except in the first time step of a run.
+
+  **Martinelli parameter.** The models use :math:`X`, the field
+  ``XLM.<m>`` of the multiplier fluid, computed in each cell by the
+  fluid-fluid pair from
+
+  .. math::
+
+     x_k = \frac{\alpha_k \rho_k |\mathbf{U}_k|}
+     {\alpha_1 \rho_1 |\mathbf{U}_1| + \alpha_2 \rho_2 |\mathbf{U}_2|},
+     \qquad
+     X_1 = \left(\frac{\mu_1}{\mu_2}\right)^{0.1}
+     \left(\frac{x_1}{x_2}\right)^{0.9}
+     \left(\frac{\rho_2}{\rho_1}\right)^{0.5}
+
+  (field ``flowQuality.<k>``; :math:`X_1` is the turbulent-turbulent
+  Martinelli parameter :math:`X_{tt}` of fluid 1, and :math:`X_2` follows
+  with the indices swapped). :math:`X_k` is limited to [``minXLM``,
+  ``maxXLM``] of the dictionary ``<k>Properties`` (defaults
+  :math:`10^{-4}` and 1/``minXLM``), set to ``minXLM`` where
+  :math:`x_k < 10^{-6}` and to ``maxXLM`` where the other quality is below
+  :math:`10^{-6}`; both are then multiplied by :math:`(X_1 X_2)^{-1/2}`, so
+  that :math:`X_1 X_2 = 1`, which can move them outside the limits. The
+  qualities use the magnitudes of the velocities: in counter-current flow
+  they are not flow qualities.
+
+  **Limits.** Where :math:`\tilde{\alpha}_m` exceeds 0.9999 (0.999 for
+  ``LottesFlinnNguyen``) every model returns :math:`\phi^2 = 1`. Where the
+  multiplier fluid vanishes, :math:`K_{tot}U` goes to zero as
+  :math:`\tilde{\alpha}_m^2` and so does the wall friction of both fluids:
+  the code has no switch to the friction of the other fluid alone, so that
+  near dryout and in cells filled with vapour the wall friction is much
+  lower than that of the vapour alone.
 
   Available runtime selectable models include:
 
@@ -53,25 +122,48 @@ description: |-
 
      ./**
 
-
 options:
+  - key: type
+    type: word
+    required: true
+    default:
+    description: |-
+      Name of the model: ``LockhartMartinelli``, ``KottowskiSavatteri``,
+      ``Kaiser74``, ``Kaiser88``, ``ChenKalish``, ``LottesFlinn``,
+      ``LottesFlinnNguyen``, ``constant`` or ``byRegime``.
   - key: multiplierFluid
     type: word
     required: true
     default:
     description: |-
-      Name of the multiplier fluid phase. The  corresponding <fluid> object is looked up as "alpha.<multiplierFluid>" in the objectRegistry. This fluid provides the reference single-phase friction tensor and velocity field used in the model. 
+      Name of the fluid whose fluid-structure drag is multiplied (one of
+      ``fluid1``, ``fluid2``). All the models are written for the liquid.
   - key: maxPhi2
     type: scalar
     required: false
-    default: 1000
+    default: "1000"
+    description: Upper limit of :math:`\phi^2`.
+  - key: dryoutModel
+    type: word
+    required: false
+    default: vapourFloor
     description: |-
-      Upper bound on the drag multiplier φ₂ used when evaluating the total       drag tensor. Larger values of φ₂ are clipped to this limit to avoid       excessive or numerically unstable drag amplification.
+      Wall friction where the multiplier fluid vanishes: ``vapourFloor`` or
+      ``filmBreakdown`` (see above). Both need a drag model for
+      ``"<other fluid>.structure"`` in ``dragModels``.
+  - key: criticalFilmThickness
+    type: scalar
+    required: false
+    default: "25e-6"
+    description: |-
+      Film thickness :math:`\delta_c` [m] below which the film breaks into
+      rivulets (``filmBreakdown``).
 
 usage:
   - comment: |-
-      The twoPhaseDragMultiplierModel is constructed at run-time via the
-      twoPhaseDragMultiplierModel subdictionary of the physicsModel subdictionary of the phaseProperties dictionary. 
+      Multiplier on the liquid in ``physicsModels`` of
+      *constant/<region>/phaseProperties*; the drag model of the zones in
+      ``"liquid.structure"`` gives :math:`K_{d,m}`:
     snippet: |-
       physicsModels
       {
@@ -81,10 +173,18 @@ usage:
               {
                   type    Bestion;
               }
-
               "liquid.structure"
               {
-                  "dummyIn:heated"
+                  "heated"
+                  {
+                      type    ReynoldsPower;
+                      coeff   0.316;
+                      exp     -0.25;
+                  }
+              }
+              "vapour.structure"
+              {
+                  "heated"
                   {
                       type    ReynoldsPower;
                       coeff   0.316;
@@ -95,10 +195,8 @@ usage:
           twoPhaseDragMultiplierModel
           {
               type                LockhartMartinelli;
-              multiplierFluid     "liquid";
+              multiplierFluid     liquid;
+              maxPhi2             1000;
+              dryoutModel         filmBreakdown;
           }
       }
-
-
-
-

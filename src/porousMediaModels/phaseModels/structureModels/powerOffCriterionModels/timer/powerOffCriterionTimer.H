@@ -86,6 +86,9 @@ private:
 
     const scalar t0_;
 
+    //- Power off already reported in the log
+    bool reported_;
+
 public:
 
     //- Runtime type information

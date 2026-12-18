@@ -65,7 +65,11 @@ if (pimple_.transonic())
         // Relax the pressure equation to ensure diagonal-dominance
         pEqn.relax();
 
-        pEqn.solve(p_.select(pimple_.finalInnerIter()));
+        residual_ = max
+        (
+            residual_,
+            pEqn.solve(p_.select(pimple_.finalInnerIter())).initialResidual()
+        );
 
         if (pimple_.finalNonOrthogonalIter())
         {
@@ -90,7 +94,11 @@ else
     {
         fvScalarMatrix pEqn(pDDtEqn - fvm::laplacian(rhorAtU, p_));
 
-        pEqn.solve(p_.select(pimple_.finalInnerIter()));
+        residual_ = max
+        (
+            residual_,
+            pEqn.solve(p_.select(pimple_.finalInnerIter())).initialResidual()
+        );
 
         if (pimple_.finalNonOrthogonalIter())
         {

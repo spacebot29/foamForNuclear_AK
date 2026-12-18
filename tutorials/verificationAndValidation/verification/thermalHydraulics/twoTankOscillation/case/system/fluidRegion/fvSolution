@@ -1,0 +1,60 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Flow only (constant density, energy not solved), linear solvers to
+// round-off. faceCentered momentum: with a uniform velocity the face momentum
+// equations reduce to the momentum balance of the whole pipe (see the header
+// of check.py). One outer iteration per time step, so that pressureTank
+// advances the levels with the mass flux of the previous time step; four
+// pressure correctors converge the velocity of the convection term (Courant
+// number below 3e-3).
+
+solvers
+{
+    "p_rgh.*"
+    {
+        solver          PCG;
+        preconditioner  DIC;
+        tolerance       1e-14;
+        relTol          0;
+        maxIter         1000;
+    }
+    "(U|h).*"
+    {
+        solver          PBiCGStab;
+        preconditioner  DILU;
+        tolerance       1e-14;
+        relTol          0;
+        maxIter         1000;
+    }
+}
+
+PIMPLE
+{
+    solveFluidMechanics true;
+    solveEnergy         false;
+    nOuterCorrectors    1;
+    nCorrectors         4;
+    nNonOrthogonalCorrectors 0;
+    momentumMode        faceCentered;
+    pMin                1e3;
+    pRefCell            0;
+    pRefValue           100000;
+}
+
+// No relaxation factors. A factor for U, even 1, makes fvMatrix::relax
+// impose diagonal dominance: in the cell at the inflow end, whose convection
+// diagonal is zero with the zeroGradient velocity of the tank patches, it
+// adds 2 F (U - U^o) (F the mass flux), a term of the order of the Courant
+// number that the lumped momentum balance does not have (see the header of
+// check.py).
+
+// ************************************************************************* //

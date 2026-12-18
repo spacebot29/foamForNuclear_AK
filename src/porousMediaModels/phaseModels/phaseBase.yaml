@@ -1,4 +1,15 @@
 description: |-
-  Base abstract class for the fluid and structure classes.
+  Base class of the fluid (:ref:`fluid <fluid>`) and of the structure
+  (:ref:`structure <structure>`): a phase-fraction field with a name and a
+  dictionary. It is not selected by the user.
 
+options:
+  - key: residualAlpha
+    type: scalar
+    required: false
+    default: "1e-6"
+    description: |-
+      Residual phase fraction of the phase, read from the dictionary of the
+      phase; used by the twoPhase models.
 
+usage: []

@@ -49,7 +49,7 @@ Foam::autoPtr<Foam::fluidDiameterModel> Foam::fluidDiameterModel::New
     const objectRegistry& objReg
 )
 {
-    word type(dict.lookup("type"));
+    word type(dict.get<word>("type"));
 
     Info<< "Selecting fluidDiameterModel for fluid " << fluid.name() << ": "
         << type << endl;
@@ -86,7 +86,7 @@ Foam::autoPtr<Foam::fluidDiameterModel> Foam::fluidDiameterModel::New
     const objectRegistry& objReg
 )
 {
-    word type(dict.lookup("type"));
+    word type(dict.get<word>("type"));
 
     Info<< "Selecting fluidDiameterModel for fluid " << pair.fluidRef().name()
         << ": " << type << endl;

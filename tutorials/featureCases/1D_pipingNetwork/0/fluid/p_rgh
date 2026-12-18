@@ -166,12 +166,21 @@ boundaryField
         bernoulli off;
     }
 
-    ".*_inletAMI$|.*_outletAMI$" 
+    // Loss on the owner side of the other junctions (the outlet patches);
+    // pressureJumpAMI reads the jump entries on the owner patch only
+    ".*_outletAMI$"
     {
         type                    pressureJumpAMI;
         patchType               discontinuousCyclicAMI;
         bernoulli               off;
         lossCoeff 0.9;
+    }
+
+    ".*_inletAMI$"
+    {
+        type                    pressureJumpAMI;
+        patchType               discontinuousCyclicAMI;
+        bernoulli               off;
     }
 
 

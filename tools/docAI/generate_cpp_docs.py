@@ -341,19 +341,26 @@ def extract_type_name_from_header(header_path: str) -> str | None:
 # NEW: YAML-based generation (replaces .H parsing in practice)
 # ============================================================
 
-CLASS_NAME_PAT = re.compile(r"\bclass\s+(?P<cls>[A-Za-z_]\w*)\b")
+# A class definition: "class Name" followed by its base list (":") or its body
+# ("{"). Forward declarations ("class Name;"), friend declarations and template
+# parameters ("template<class Type>") do not match.
+CLASS_NAME_PAT = re.compile(r"\bclass\s+(?P<cls>[A-Za-z_]\w*)\s*(?=[:{])")
+
+
+def _header_code(header_path: str) -> str:
+    """Text of a header without its block and line comments."""
+    txt = Path(header_path).read_text(encoding="utf-8", errors="ignore")
+    txt = re.sub(r"/\*.*?\*/", "", txt, flags=re.DOTALL)
+    return re.sub(r"//[^\n]*", "", txt)
 
 
 def extract_declared_class_name_from_header(header_path: str) -> str:
-    txt = Path(header_path).read_text(encoding="utf-8", errors="ignore")
-    txt = re.sub(r"/\*.*?\*/", "", txt, flags=re.DOTALL)
-    m = CLASS_NAME_PAT.search(txt)
+    m = CLASS_NAME_PAT.search(_header_code(header_path))
     return m.group("cls") if m else Path(header_path).stem
 
 
 def extract_first_base_from_h(header_path: str, cpp_class: str) -> str | None:
-    txt = Path(header_path).read_text(encoding="utf-8", errors="ignore")
-    txt = re.sub(r"/\*.*?\*/", "", txt, flags=re.DOTALL)
+    txt = _header_code(header_path)
 
     for m in CLASS_NAME_PAT.finditer(txt):
         if m.group("cls") != cpp_class:
@@ -407,8 +414,19 @@ def _opts_by_key(opts: list[dict]) -> dict[str, dict]:
 
 
 def build_yaml_cache_and_mothers(ffn_lib_dirs: list[str]):
+    """
+    Map every header with a sidecar YAML to its YAML and to the header of its
+    first base class that also has one.
+
+    Both maps are keyed by the resolved header path, since class names repeat
+    across namespaces (NoKazimi is a drag model and an interfacial-area model,
+    Nusselt a fluid-structure and a fluid-fluid heat-transfer model). When the
+    base name is declared in several documented headers, the one closest to
+    the derived header in the source tree is taken.
+    """
     yaml_cache = {}
-    header_for_class = {}
+    class_of = {}
+    headers_of_class = {}
 
     for ffn_lib_dir in ffn_lib_dirs:
         src_root = Path(ffn_lib_dir).resolve()
@@ -422,30 +440,47 @@ def build_yaml_cache_and_mothers(ffn_lib_dirs: list[str]):
                 continue
 
             cpp_class = extract_declared_class_name_from_header(str(h_path))
-            yaml_cache[cpp_class] = load_yaml_doc(yaml_path)
-            header_for_class[cpp_class] = h_path
+            yaml_cache[h_path] = load_yaml_doc(yaml_path)
+            class_of[h_path] = cpp_class
+            headers_of_class.setdefault(cpp_class, []).append(h_path)
+
+    def common_depth(a: Path, b: Path) -> int:
+        n = 0
+        for x, y in zip(a.parts, b.parts):
+            if x != y:
+                break
+            n += 1
+        return n
 
     mother_map = {}
-    for cls, h_path in header_for_class.items():
+    for h_path, cls in class_of.items():
         base = extract_first_base_from_h(str(h_path), cls)
-        mother_map[cls] = base if (base in yaml_cache) else None
+        candidates = [
+            c for c in headers_of_class.get(base, []) if c != h_path
+        ] if base else []
+        mother_map[h_path] = (
+            max(candidates, key=lambda c: common_depth(c, h_path))
+            if candidates else None
+        )
 
     return yaml_cache, mother_map
 
 
 def compute_inherited_only_options(
-    cls: str,
-    yaml_cache: dict[str, dict],
-    mother_map: dict[str, str | None],
+    h_path: Path,
+    yaml_cache: dict[Path, dict],
+    mother_map: dict[Path, Path | None],
 ) -> list[dict]:
-    local_opts = yaml_cache.get(cls, {}).get("options") or []
+    """Options of the ancestors of the class of header h_path that the class
+    does not redefine, the nearest ancestor taking precedence."""
+    local_opts = yaml_cache.get(h_path, {}).get("options") or []
     local_keys = set(_opts_by_key(local_opts).keys())
 
     merged = {}
     order = []
 
-    cur = mother_map.get(cls)
-    seen = {cls}
+    cur = mother_map.get(h_path)
+    seen = {h_path}
     chain = []
 
     while cur and cur not in seen:
@@ -944,9 +979,8 @@ def generate_class_rst_files(
             h_path = yaml_path.with_suffix(".H")
             type_name = extract_type_name_from_header(str(h_path)) if h_path.exists() else None
 
-            cpp_class = extract_declared_class_name_from_header(str(h_path)) if h_path.exists() else class_name
             spec["inheritedOptions"] = compute_inherited_only_options(
-                cpp_class,
+                h_path.resolve(),
                 yaml_cache,
                 mother_map
             )

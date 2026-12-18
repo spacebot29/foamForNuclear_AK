@@ -1,64 +1,55 @@
-
 description: |-
-  Heat transfer coefficient for forced convective flows computed from the
-  Nusselt number, which is in turn obtained from a correlation of the form
+  Interfacial heat-transfer coefficient of one side of the interface from
+  a Nusselt number:
 
   .. math::
 
-      Nu = A_ + B_ (Re^{C_})(Pr^{D_})
+     H_k = \frac{\kappa_k}{\max(d, 10^{-4})}\left( A + B\, Re^{C}\,
+     Pr_c^{D} \right)
 
-  where :math:`Re` and :math:`Pr` are the Reynolds number (superficial in
-  two-phase flows) and the Prandtl number of the fluid, respectively, and
-  :math:`A`, :math:`B`, :math:`C`, :math:`D` are selectable constants.
-
-
+  with :math:`\kappa_k` the thermal conductivity of the fluid of this side
+  (the sub-dictionary name), :math:`d` the dispersed diameter (field
+  ``DhDispersed``, m), :math:`Re` the Reynolds number of the pair (relative
+  velocity, dispersed diameter, viscosity of the continuous fluid; see
+  :ref:`FFPair <FFPair>`) and :math:`Pr_c` the Prandtl number of the
+  continuous fluid. On the side of the dispersed fluid with :math:`B \ne 0`
+  the formula therefore combines the conductivity of the dispersed fluid
+  with the Reynolds and Prandtl numbers of the continuous one. With
+  :math:`B = 0` it is a constant Nusselt number :math:`A` (all the
+  tutorials).
 
 options:
-  - key: coeff
-    type: scalar
-    required: true
-    default:
-    description: |
   - key: const
     type: scalar
     required: true
     default:
-    description: |
-  - key: expPr
+    description: Constant :math:`A`.
+  - key: coeff
     type: scalar
     required: true
     default:
-    description: |
+    description: Coefficient :math:`B`.
   - key: expRe
     type: scalar
     required: true
     default:
-    description: |
+    description: Exponent :math:`C` of the Reynolds number.
+  - key: expPr
+    type: scalar
+    required: true
+    default:
+    description: Exponent :math:`D` of the Prandtl number.
 
 usage:
   - comment: |-
-      The NusseltReynoldsPrandtlPower heat transfer model is constructed at run-time via the
-      heatTransferModels subdictionary of the physicsModel subdictionary of the phaseProperties dictionary. 
-    snippet: |
-      physicsModels
+      Ranz-Marshall form on the liquid side, in
+      ``heatTransferModels/"liquid.vapour"`` of ``physicsModels``:
+    snippet: |-
+      "liquid"
       {
-          heatTransferModels
-          {
-              "liquid.vapour"
-              {
-                  "liquid"
-                  {
-                      type            NoKazimi;
-
-                  }
-                  "vapour"
-                  {
-                      type            NusseltReynoldsPrandtlPower;
-                      const           10;
-                      coeff           0;
-                      expRe           0;
-                      expPr           0;
-                  }
-              }
-          }
+          type    NusseltReynoldsPrandtlPower;
+          const   2.0;
+          coeff   0.6;
+          expRe   0.5;
+          expPr   0.33;
       }

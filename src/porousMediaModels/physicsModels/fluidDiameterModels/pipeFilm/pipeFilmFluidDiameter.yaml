@@ -1,27 +1,34 @@
 description: |-
-  Correlation to be used in annular flow scenarios in which the phase of
-  interest to which this model is applied flows in a film along the walls
-  of a circular pipe, so that the film thickness is proportional to
-  1-sqrt(1-alphaN) with alphaN being the normalized phase fraction of the
-  phase of interest
+  Diameter of a fluid that flows as a film on the wall of a circular pipe
+  of diameter :math:`D_h` (the hydraulic diameter of the structure):
 
+  .. math::
 
-options: []
+     d = \left( 1 - \sqrt{1 - \max(\tilde{\alpha}, \alpha_r)} \right) D_h
+
+  with :math:`\tilde{\alpha}` the normalised phase fraction of the fluid and
+  :math:`\alpha_r` = ``residualAlpha``. :math:`d` is twice the film
+  thickness; ``WallisFilm`` gives the film thickness, so that the two
+  models differ by a factor of about 2 for thin films. See
+  :ref:`fluidDiameterModel <fluidDiameterModel>` for how :math:`d` is used.
+
+options:
+  - key: residualAlpha
+    type: scalar
+    required: false
+    default: "1e-2"
+    description: Lower limit of the normalised phase fraction in the formula.
 
 usage:
   - comment: |-
-      The pipeFilm fluid diameter model is selected at run-time as: 
+      In the dictionary of the fluid in *phaseProperties*:
     snippet: |-
-      fluid1 "liquid";
-      fluid2 "vapour";
-
       liquidProperties
       {
           stateOfMatter   liquid;
           dispersedDiameterModel
           {
-              type    pipeFilm;
+              type            pipeFilm;
+              residualAlpha   1e-2;
           }
-          thermoResidualAlpha 1e-6;
       }
-

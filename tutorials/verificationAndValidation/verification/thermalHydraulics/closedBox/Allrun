@@ -1,0 +1,74 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: closed porous box, fluid mass and pressure level (onePhase)
+#
+# A square box of 0.1 m (case/), 10 x 10 cells, two-dimensional, walls only,
+# one porous zone (structure volume fraction 0.6), gravity -9.81 m/s2 along
+# y, fluid at rest at 350 K and 1e5 Pa, walls at 450 K (x = 0) and 330 K
+# (x = 0.1 m), the others adiabatic; cellCentered momentum, 30 time steps of
+# 0.1 s with 20 outer iterations. Runs:
+# - run/compressible: air as a perfect gas (thermo/perfectGas);
+# - run/compressibleNoEnergy: the same, continued from its last time for 10
+#   time steps with the energy equation off and the fluid mass to keep
+#   (uniform/initialFluidMass) lowered by 1 %;
+# - run/rhoConst: a liquid of constant density (thermo/rhoConst, psi = 0);
+# - run/perfectFluid: a liquid with psi about 3e-9 s2/m2, below the threshold
+#   of 1e-8 under which onePhase treats a fluid as incompressible
+#   (thermo/perfectFluid).
+# check.py compares the fluid mass of the compressible runs, from the written
+# p and T, with the initial mass, and p in pRefCell of the incompressible runs
+# with pRefValue (see its header).
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+run_one()    # folder, thermophysical properties, [start from this run]
+{
+    mkdir -p $1
+    cp -r case/constant case/system $1/
+    cp thermo/$2 $1/constant/fluidRegion/thermophysicalProperties
+    (
+        set -e
+        if [ -n "$3" ]
+        then
+            # Continued from the last time of run $3, energy equation off,
+            # with the fluid mass to keep (initialFluidMass) lowered by 1 %
+            t=$(foamListTimes -case $3 -latestTime)
+            cp -r $3/$t $1/
+            cp -r $3/constant/fluidRegion/polyMesh $1/constant/fluidRegion/
+            cd $1
+            f=$t/fluidRegion/uniform/initialFluidMass
+            m=$(foamDictionary $f -entry value -value)
+            foamDictionary $f -entry value \
+                -set $(awk -v m=$m 'BEGIN { printf "%.17g", 0.99*m }')
+            foamDictionary system/fluidRegion/fvSolution \
+                -entry PIMPLE/solveEnergy -set false
+            foamDictionary system/controlDict -entry startFrom -set latestTime
+            foamDictionary system/controlDict -entry endTime -set 4
+            runApplication GeN-Foam
+        else
+            cp -r case/0.orig $1/
+            cd $1
+            restore0Dir
+            runApplication blockMesh -region fluidRegion
+            runApplication GeN-Foam
+        fi
+    ) > $1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+run_one run/compressible perfectGas
+run_one run/compressibleNoEnergy perfectGas run/compressible
+run_one run/rhoConst rhoConst
+run_one run/perfectFluid perfectFluid
+
+python3 check.py
+
+#------------------------------------------------------------------------------

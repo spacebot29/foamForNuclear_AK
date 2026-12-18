@@ -52,7 +52,7 @@ Description
     Please note that X in use in phi2 is X = sqrt(X2). The correlation for
     phi2 was derived in the data range 7e-2 < X < 30.
 
-    For futher info see H.M. Kottowsi, C. Savatteri, "Fundamentals of Liquid
+    For further info see H.M. Kottowski, C. Savatteri, "Fundamentals of Liquid
     Metal Boiling Thermohydraulics", Nucl. Eng. Des. vol. 82, pp. 281-304, 1984
 
 \mainauthor

@@ -1,0 +1,62 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Linear solvers to round-off; cellCentered momentum. In each outer
+// iteration onePhase solves the momentum, the pressure (with the correction
+// of the closed volume, which restores the fluid mass) and then the energy,
+// which changes rho at fixed p: the fluid mass at the end of a time step
+// differs from the initial one by the change of the last energy solve, which
+// falls with the number of outer iterations (20 here). pRefCell 95 is in the
+// top row of cells (centre at y = 0.095 m), where rho g.x is -932 Pa for the
+// liquids.
+
+solvers
+{
+    "p_rgh.*"
+    {
+        solver          PCG;
+        preconditioner  DIC;
+        tolerance       1e-30;
+        relTol          0;
+        maxIter         200;
+    }
+    "(U|h).*"
+    {
+        solver          PBiCGStab;
+        preconditioner  DILU;
+        tolerance       1e-30;
+        relTol          0;
+        maxIter         200;
+    }
+}
+
+PIMPLE
+{
+    solveFluidMechanics true;
+    solveEnergy         true;
+    nOuterCorrectors    20;
+    nCorrectors         2;
+    nNonOrthogonalCorrectors 0;
+    momentumMode        cellCentered;
+    pMin                1e4;
+    pRefCell            95;
+    pRefValue           100000;
+}
+
+relaxationFactors
+{
+    equations
+    {
+        ".*"            1;
+    }
+}
+
+// ************************************************************************* //

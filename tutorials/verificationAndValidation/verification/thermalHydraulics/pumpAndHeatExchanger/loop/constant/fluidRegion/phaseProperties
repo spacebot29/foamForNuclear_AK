@@ -1,0 +1,94 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      phaseProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Structure volume fraction 0.5 and Dh 5 mm in every zone (no porosity
+// jump). The pump zone has a momentum source of 640 N/m3 along x and no
+// drag; the other zones have the laminar drag f = 64/Re. The heater has a
+// fixedPower structure (1e7 W/m3 of structure, 200 m2/m3), the cooler a
+// fixedTemperature structure at 500 K (200 m2/m3); constant heat-transfer
+// coefficient 1000 W/(m2 K) in both.
+
+structureProperties
+{
+    "riser:downcomer"
+    {
+        Dh              0.005;
+        volumeFraction  0.5;
+    }
+
+    pump
+    {
+        Dh              0.005;
+        volumeFraction  0.5;
+
+        pump
+        {
+            momentumSource  (640 0 0);
+        }
+    }
+
+    heater
+    {
+        Dh              0.005;
+        volumeFraction  0.5;
+
+        powerModel
+        {
+            type            fixedPower;
+            volumetricArea  200;
+            powerDensity    1e7;
+            T               500;
+            rho             8000;
+            Cp              500;
+        }
+    }
+
+    cooler
+    {
+        Dh              0.005;
+        volumeFraction  0.5;
+
+        powerModel
+        {
+            type            fixedTemperature;
+            volumetricArea  200;
+            T               500;
+        }
+    }
+}
+
+regimeMapModels
+{
+}
+
+physicsModels
+{
+    dragModels
+    {
+        "heater:riser:cooler:downcomer"
+        {
+            type    ReynoldsPower;
+            coeff   64;
+            exp     -1;
+        }
+    }
+
+    heatTransferModels
+    {
+        "heater:cooler"
+        {
+            type    constant;
+            value   1000;
+        }
+    }
+}
+
+// ************************************************************************* //

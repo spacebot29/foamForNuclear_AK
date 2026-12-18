@@ -244,6 +244,18 @@ public:
                 return Kd_;
             }
 
+            //- True if a drag model is given for this pair (dragModels
+            //  "<fluid>.structure")
+            bool hasDragModels() const
+            {
+                return !KdPtrs_.empty();
+            }
+
+            //- Number of cells of the mesh without a drag model of this
+            //  pair (cells of no zone of dragModels "<fluid>.structure"),
+            //  summed over the processors
+            label nCellsWithoutDragModel() const;
+
             volTensorField& Kd()
             {
                 return Kd_;

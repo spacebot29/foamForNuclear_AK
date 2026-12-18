@@ -52,9 +52,8 @@ Description
     region exists, and 0 elsewhere. What the region names are, that
     is set by the actual run-time-selected instance of the structure
     class.
-    Currently, the only available structure is byZone, in which
-    the regions are effectively cellZones, and the cellFields_ is
-    thus a dicts of scalarFields representing where each cellZone exists.
+    The regions are cellZones, and cellFields_ is thus a dictionary of
+    scalarFields representing where each cellZone exists.
 
 \mainauthor
     Stefan Radman (stefan.radman@epfl.ch / stefanradman92@gmail.com)
@@ -266,8 +265,7 @@ public:
         //- Adjust pumps and return momentum source
         const volVectorField& momentumSource();
 
-        //- By default heatExchangers operate on cellZones, so the way they are
-        //  constructed is handled by a function here rather than in byZone
+        //- Construct the heat exchangers, which operate on cellZones
         void constructHeatExchangers();
 
         //- In two-phase solvers :

@@ -51,7 +51,7 @@ admonitions:
       With ``implicitWallHeatFlux``, the heat transfer models of the pairs
       are evaluated twice per iteration: the derivative is a one-sided
       difference over 1e-3 K of the wall temperature. Supported by the
-      ``twoPhase``, ``onePhase`` and ``onePhaseLegacy`` solvers.
+      ``twoPhase`` and ``onePhase`` solvers.
 
 options:
   - key: volumetricArea

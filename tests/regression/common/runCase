@@ -3,7 +3,9 @@
 # Runs one regression case. Sourced by the Allrun of a case folder, which sets
 #     tutorial   path of the tutorial under tutorials/
 #     command    command run in the copy (default ./Allrun)
-# Steps, in <case>/run: copy of the tutorial; writePrecision 17 in every
+# Steps, in <case>/run: copy of the tutorial, cleaned with its Allclean
+# (results of a run of the tutorial in place would otherwise be copied with
+# it, and the case could start from them); writePrecision 17 in every
 # controlDict; the edits of <case>/setup (a bash script run in the copy; a
 # line "not patched" on its output, an edit that found nothing to change, or
 # an error message is a failure); the command; then regression.py compares the quantities of the
@@ -20,6 +22,10 @@ cd "$caseDir" || exit 1
 rm -rf run
 cp -r "$tutorials/$tutorial" run || exit 1
 cd run || exit 1
+if [ -x Allclean ]
+then
+    ./Allclean > /dev/null 2>&1
+fi
 
 find . -name controlDict -type f | while read -r f
 do

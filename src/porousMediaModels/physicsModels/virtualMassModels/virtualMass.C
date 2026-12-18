@@ -121,7 +121,7 @@ void Foam::virtualMass::correct()
     //  Actually update alphaRhoVm
     bool virtualMassUsesMixtureDensity
     (
-        pair_.pimple().dict().lookupOrDefault<bool>
+        pair_.pimple().dict().getOrDefault<bool>
         (
             "virtualMassUsesMixtureDensity",
             false

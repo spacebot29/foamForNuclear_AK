@@ -200,12 +200,12 @@ Foam::powerModels::lumpedNuclearStructure::lumpedNuclearStructure
         regionIndexToRegionName_.append(region);
 
         // Read region dict entries
-        scalar fractionOfPowerFromNeutronics(dict.lookupOrDefault<scalar>("fractionOfPowerFromNeutronics",1.0));
+        scalar fractionOfPowerFromNeutronics(dict.getOrDefault<scalar>("fractionOfPowerFromNeutronics",1.0));
         label nodesNumber(dict.get<label>("nodesNumber"));
         label nodeFuel(dict.get<label>("nodeFuel"));
         label nodeClad(dict.get<label>("nodeClad"));
-        label nodeMatrix(dict.lookupOrDefault<label>("nodeMatrix", 0));
-        scalar kappaMatrix(dict.lookupOrDefault<scalar>("kappaMatrix", 0.0));
+        label nodeMatrix(dict.getOrDefault<label>("nodeMatrix", 0));
+        scalar kappaMatrix(dict.getOrDefault<scalar>("kappaMatrix", 0.0));
         scalarList Hs(dict.get<scalarList>("heatConductances"));
         scalarList rhoCp(dict.get<scalarList>("rhoCp"));
         scalarList volFraction(dict.get<scalarList>("volumeFractions"));

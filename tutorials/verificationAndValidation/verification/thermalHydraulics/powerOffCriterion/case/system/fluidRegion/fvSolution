@@ -1,0 +1,58 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Flow not solved (fixed velocity); energy equation with linear solvers to
+// round-off; one outer iteration: the power-off criterion and the
+// structure temperature are evaluated once per time step, after the energy
+// solve.
+
+solvers
+{
+    "p_rgh.*"
+    {
+        solver          PCG;
+        preconditioner  DIC;
+        tolerance       1e-30;
+        relTol          0;
+        maxIter         50;
+    }
+    "(U|h).*"
+    {
+        solver          PBiCGStab;
+        preconditioner  DILU;
+        tolerance       1e-30;
+        relTol          0;
+        maxIter         50;
+    }
+}
+
+PIMPLE
+{
+    solveFluidMechanics false;
+    solveEnergy         true;
+    nOuterCorrectors    1;
+    nCorrectors         1;
+    nNonOrthogonalCorrectors 0;
+    momentumMode        faceCentered;
+    pMin                1e4;
+    pRefCell            0;
+    pRefValue           100000;
+}
+
+relaxationFactors
+{
+    equations
+    {
+        ".*"            1;
+    }
+}
+
+// ************************************************************************* //

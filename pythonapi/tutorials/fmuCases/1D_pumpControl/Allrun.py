@@ -195,9 +195,9 @@ solvers = ffn.solvers.Solvers([thSolver])
 # of the results especially if PID controllers are present
 
 # Coupling interface
-externalCouplingDict = ffn.ExternalCouplingDict()
+externalCouplingDict = ffn.preprocessing.ExternalCouplingDict()
 
-massFlowRateSens = ffn.MassFlowToFMU(
+massFlowRateSens = ffn.preprocessing.MassFlowToFMU(
     name="massFlowRateSens",
     nameFMU='gfMassFlow',
     regionName='pipe2_outlet',
@@ -207,7 +207,7 @@ massFlowRateSens = ffn.MassFlowToFMU(
 )
 externalCouplingDict.append(massFlowRateSens)
 
-# inletPsensor = ffn.ExtSensor(
+# inletPsensor = ffn.preprocessing.ExtSensor(
 #     name='inletP',
 #     fieldName='p_rgh',
 #     sensorName="gfInletP",
@@ -215,7 +215,7 @@ externalCouplingDict.append(massFlowRateSens)
 #     region=thMesh.region,
 #     initValue=155e5
 # )
-# outletPsensor = ffn.ExtSensor(
+# outletPsensor = ffn.preprocessing.ExtSensor(
 #     name='outletP',
 #     fieldName='p_rgh',
 #     sensorName="gfOutletP",
@@ -227,7 +227,7 @@ externalCouplingDict.append(massFlowRateSens)
 # externalCouplingDict.append(outletPsensor)
 
 # FMU simulator
-FMUSimulator = ffn.FMUSimulator(
+FMUSimulator = ffn.functions.FMUSimulator(
     name="FMUSimulator",
     pyClassName="Controller",
     pyFileName="Controller",

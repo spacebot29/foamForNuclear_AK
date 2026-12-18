@@ -23,15 +23,15 @@ class SodiumConst(BaseThermophysicalProperty):
     region: str = ""
     ext: str = ""
 
-    pRef: float = 1e5
-    molWeight: float = 22.989769
-    rho: float = 1000
-    Cp: float = 850
-    Hf: float = 0
-    Sf: float = 0
-    mu: float = 1.8e-4
-    kappa: float = 65
-    Pr: float = 5.6664993e-3
+    pRef: int | float = 1e5
+    molWeight: int | float = 22.989769
+    rho: int | float = 1000
+    Cp: int | float = 850
+    Hf: int | float = 0
+    Sf: int | float = 0
+    mu: int | float = 1.8e-4
+    kappa: int | float = 65
+    Pr: int | float = 5.6664993e-3
 
     thermoType: ThermoType = field(init=False)
 

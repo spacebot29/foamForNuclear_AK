@@ -1,0 +1,44 @@
+#!/bin/bash
+# Edits of the regression case directionalByRegime, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+# The directional run of the verification case (local frame rotated by 30
+# degrees, relaxation 0.7 on Kd, 20 time steps of 1e4 s), with localX given
+# by byRegime: ReynoldsPower 64/Re below Re 2000 (zones r0 to r3), Engel
+# above 4000 (r6 to r9), interpolated between (r4 at 2000, r5 at 3000)
+_corrChannel directional
+cp models/directionalFrame constant/fluidRegion/frame
+_thSet system/fluidRegion/fvSolution relaxationFactors/fields '{ "Kd.*" 0.7; }'
+_thSet system/controlDict endTime 2e5
+_thSet system/controlDict writeInterval 10
+_thEdit constant/fluidRegion/models 't = re.sub(r"localX\s*\{\s*type\s+Engel;\s*\}", """localX
+        {
+            type        byRegime;
+            regimeMap   lamTurb;
+            laminar
+            {
+                type    ReynoldsPower;
+                coeff   64;
+                exp     -1;
+            }
+            turbulent
+            {
+                type    Engel;
+            }
+        }""", t, count=1)'
+_thEdit constant/fluidRegion/phaseProperties 't = re.sub(r"regimeMapModels\s*\{\s*\}", """regimeMapModels
+{
+    lamTurb
+    {
+        type            oneParameter;
+        parameter       Re;
+        regimeBounds
+        {
+            laminar     (0 2000);
+            turbulent   (4000 1e9);
+        }
+    }
+}""", t, count=1)'

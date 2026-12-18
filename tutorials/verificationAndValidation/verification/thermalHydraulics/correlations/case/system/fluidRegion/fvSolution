@@ -1,0 +1,61 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Tolerances at round-off and time steps of 1e4 s (the time derivative is
+// negligible against the drag), so that the velocity at the start of the
+// last outer iteration, from which the drag and the heat-transfer
+// coefficient are computed, is the written one to round-off. faceCentered:
+// the cell velocity is the mean of the face velocities, which is uniform
+// where the fluid fraction is. The energy equation is not solved: the fluid
+// temperature stays at its initial value.
+
+solvers
+{
+    "p_rgh.*"
+    {
+        solver          PCG;
+        preconditioner  DIC;
+        tolerance       1e-30;
+        relTol          0;
+        maxIter         50;
+    }
+    "(U|h).*"
+    {
+        solver          PBiCGStab;
+        preconditioner  DILU;
+        tolerance       1e-30;
+        relTol          0;
+        maxIter         50;
+    }
+}
+
+PIMPLE
+{
+    solveFluidMechanics true;
+    solveEnergy         false;
+    nOuterCorrectors    3;
+    nCorrectors         2;
+    nNonOrthogonalCorrectors 0;
+    momentumMode        faceCentered;
+    pMin                1e4;
+    pRefCell            0;
+    pRefValue           100000;
+}
+
+relaxationFactors
+{
+    equations
+    {
+        ".*"            1;
+    }
+}
+
+// ************************************************************************* //

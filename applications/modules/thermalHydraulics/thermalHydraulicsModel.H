@@ -59,8 +59,8 @@ SourceFiles
 #include "customPimpleControl.H"
 #include "runTimeSelectionTables.H"
 
-// It is pointless to include these in the .C files as any derived solver
-// class will need all of these anyway, so I include them in the header too
+// Included in the header rather than in the .C files, since every derived
+// solver needs all of them
 #include "volFields.H"
 #include "UniformField.H"
 #include "surfaceFields.H"
@@ -191,17 +191,17 @@ protected:
 
     //- Feature that removes velocity oscillations and/or smearing in the
     //  main flow direction. However, if dealing with structures that have
-    //  large porosity gradiens (i.e. > 0.5 between consecutive cells) or
+    //  large porosity gradients (i.e. > 0.5 between consecutive cells) or
     //  large gradients in the structure drag tensor, this feature may
     //  actually induce velocity oscillations in the directions
     //  perpendicular to the main flow direction.
     //  This factor weights the "traditional" faceMomentum velocity
     //  reconstruction (the one which always causes smearing/oscillations)
     //  in the main flow direction) with a moving phase fraction-adjusted
-    //  velocity reconstruction (which may induced the aforementioned
-    //  transversal oscillations). This feature only has an affect on the
-    //  cellCentered and the cellCenteredFaceReconstruction momentum modes.
-    //  Deafults to 0, which amounts to a "traditional" velocity reconstruction
+    //  velocity reconstruction (which may induce the aforementioned
+    //  transversal oscillations). This feature only has an effect in the
+    //  cellCenteredFaceReconstruction and faceCentered momentum modes.
+    //  Defaults to 0, which amounts to a "traditional" velocity reconstruction
     //  procedure from phi
     const scalar porousInterfaceSharpness_;
 

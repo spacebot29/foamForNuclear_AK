@@ -70,7 +70,8 @@ Foam::powerOffCriterionModels::timer::timer
         mesh,
         dict
     ),
-    t0_(this->get<scalar>("time"))
+    t0_(this->get<scalar>("time")),
+    reported_(false)
 {}
 
 
@@ -87,7 +88,12 @@ bool Foam::powerOffCriterionModels::timer::powerOffCriterion()
     scalar t(mesh_.time().timeOutputValue());
     if (t >= t0_)
     {
-        Info << "Power off" << endl;
+        if (!reported_)
+        {
+            Info<< "Power off at t = " << t << " s (time threshold "
+                << t0_ << " s)" << endl;
+            reported_ = true;
+        }
         return true;
     }
     return false;

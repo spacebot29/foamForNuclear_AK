@@ -18,7 +18,7 @@
     volScalarField he1i(fluid1_.thermo().he(p_, iT12));
     volScalarField he2i(fluid2_.thermo().he(p_, iT12));
 
-    //-
+    //- Effective (laminar plus turbulent) thermal diffusivities for he
     volScalarField alphaEff1
     (
         fluid1_.thermo().alphaEff(fluid1_.turbulence().alphat())()
@@ -28,15 +28,24 @@
         fluid2_.thermo().alphaEff(fluid2_.turbulence().alphat())()
     );
 
+    //- Energy variable of each fluid: internal energy e or enthalpy h
+    const bool e1(he1.member() == "e");
+    const bool e2(he2.member() == "e");
+
     autoPtr<volScalarField> dpdtPtr;
-    if (fluid1_.thermo().dpdt() or fluid2_.thermo().dpdt())
+    if
+    (
+        (!e1 and fluid1_.thermo().dpdt())
+     or (!e2 and fluid2_.thermo().dpdt())
+    )
     {
-        //- Pressure power term limited to 10 bar/s
+        //- dp/dt of the pressure-work term, clipped to +-maxDpdt (PIMPLE,
+        //  default 1e6 Pa/s)
         dimensionedScalar maxDpdt
         (
             "", 
             dimPressure/dimTime, 
-            pimple_.dict().lookupOrDefault<scalar>("maxDpdt", 1e6)
+            pimple_.dict().getOrDefault<scalar>("maxDpdt", 1e6)
         );
         dpdtPtr.reset
         (
@@ -54,13 +63,13 @@
         );
     }
     
-    //- Construct enthalpy equations
+    //- Construct energy equations (enthalpy or internal energy)
     fvScalarMatrix E1Eqn
     (
             fvm::ddt(alpha1, rho1, he1) 
         +   fvm::div(fluid1_.alphaRhoPhi(), he1, "div(alphaRhoPhi,he)")
         -   (
-                (structure_.tortuosityPtr().valid()) ?
+                (structure_.tortuosityPtr().good()) ?
                 fvm::laplacian
                 (
                     fvc::interpolate(alpha1)*
@@ -83,7 +92,7 @@
             fvm::ddt(alpha2, rho2, he2)
         +   fvm::div(fluid2_.alphaRhoPhi(), he2, "div(alphaRhoPhi,he)")
         -   (
-                (structure_.tortuosityPtr().valid()) ?
+                (structure_.tortuosityPtr().good()) ?
                 fvm::laplacian
                 (
                     fvc::interpolate(alpha2)*
@@ -102,14 +111,33 @@
         +   fvOptions_(alpha2, rho2, he2)
     );
 
-    if (fluid1_.thermo().dpdt())
+    //- Pressure work. Internal energy: the phase form of p*div(U), as
+    //  OpenFOAM's AnisothermalPhaseModel and onePhase; enthalpy:
+    //  -alpha*dp/dt, with dp/dt clipped to +-maxDpdt
+    if (e1)
+    {
+        E1Eqn +=
+            fvc::div(fluid1_.alphaPhi(), p_, "div(alphaPhi,p)")
+          + (fvc::ddt(alpha1) - contErr1/rho1)*p_;
+    }
+    else if (fluid1_.thermo().dpdt())
+    {
         E1Eqn -= alpha1*dpdtPtr();
-    if (fluid2_.thermo().dpdt())
+    }
+    if (e2)
+    {
+        E2Eqn +=
+            fvc::div(fluid2_.alphaPhi(), p_, "div(alphaPhi,p)")
+          + (fvc::ddt(alpha2) - contErr2/rho2)*p_;
+    }
+    else if (fluid2_.thermo().dpdt())
+    {
         E2Eqn -= alpha2*dpdtPtr();
+    }
 
     scalar c
     (
-        pimple_.dict().lookupOrDefault<scalar>
+        pimple_.dict().getOrDefault<scalar>
         (
             "continuityErrorScaleFactor", 
             1.0
@@ -143,7 +171,7 @@
     }
 
     //- Add kinetic energy contributions
-    if (runTime_.controlDict().lookupOrDefault("includeKineticEnergy", false))
+    if (runTime_.controlDict().getOrDefault("includeKineticEnergy", false))
     {
         volScalarField K1(0.5*U1&U1);
         E1Eqn +=
@@ -177,15 +205,11 @@
     E1Eqn += FFPair_.heSource(E1Eqn.psi().name());
     E2Eqn += FFPair_.heSource(E2Eqn.psi().name());
     
-    //- Structure heat sources
-    //- Correct surface temperature of the power-generating subStructures 
-    //  of the structures and add source/sink terms to the fluids energy 
-    //  eqns. Also, limit fluid-structure HTCs only to regions where the fluid
-    //  phase fraction is above thermoResidualAlpha
+    //- Fluid-structure heat transfer: add the source/sink terms of the
+    //  structure to the energy equations of the fluids, linearized in he
+    //  (semi-implicit)
     volScalarField& H1s(F1SPair_.htc());
-    //H1s *= pos1;
     volScalarField& H2s(F2SPair_.htc());
-    //H2s *= pos2;
     
     E1Eqn -= structure_.linearizedSemiImplicitHeatSource(fluid1_, H1s)();
     E2Eqn -= structure_.linearizedSemiImplicitHeatSource(fluid2_, H2s)();
@@ -205,45 +229,6 @@
     //  interfacial values if the phase fraction is below thermoResidualAlpha
     if (heStabilizationMode_ == heStabilizationMode::source)
     {
-        /* This is the old source stabilizer
-        scalar HStab(1e10);
-        if (fluid1_.thermoResidualAlpha().value() != 0.0)
-        {
-            volScalarField C
-            (
-                IOobject("", mesh_.time().timeName(), mesh_), mesh_, 
-                dimensionedScalar("", dimPower/dimVolume/dimTemperature, 0.0),
-                zeroGradientFvPatchScalarField::typeName
-            );
-            const scalar& t(fluid1_.thermoResidualAlpha().value());
-            forAll(C, i)
-            {
-                scalar deltaAlpha(fluid1_.normalized()[i] - t);
-                if (deltaAlpha < 0.0)
-                    C[i] = (-neg1[i]*deltaAlpha/t)*HStab;
-            }
-            C.correctBoundaryConditions();
-            E1Eqn -= (C*(he1/Cp1 + iT12-T1) - fvm::Sp(C/Cp1, he1));
-        }
-        if (fluid2_.thermoResidualAlpha().value() != 0.0)
-        {
-            volScalarField C
-            (
-                IOobject("", mesh_.time().timeName(), mesh_), mesh_, 
-                dimensionedScalar("", dimPower/dimVolume/dimTemperature, 0.0),
-                zeroGradientFvPatchScalarField::typeName
-            );
-            const scalar& t(fluid2_.thermoResidualAlpha().value());
-            forAll(C, i)
-            {
-                scalar deltaAlpha(fluid2_.normalized()[i] - t);
-                if (deltaAlpha < 0.0)
-                    C[i] = (-neg2[i]*deltaAlpha/t)*HStab;
-            }
-            C.correctBoundaryConditions();
-            E2Eqn -= (C*(he2/Cp2 + iT12-T2) - fvm::Sp(C/Cp2, he2));
-        }*/
-        
         //- Relaxation time
         scalar tau(1e-12);
         if (fluid1_.thermoResidualAlpha().value() != 0.0)
@@ -259,11 +244,10 @@
             {
                 scalar deltaAlpha(fluid1_.normalized()[i] - t);
                 if (deltaAlpha < 0.0)
-                    C[i] = t*rho1[i]/tau; //(-neg1[i]*deltaAlpha/t)*HStab;
+                    C[i] = t*rho1[i]/tau;
             }
             C.correctBoundaryConditions();
             E1Eqn -= C*he1i-fvm::Sp(C, he1); 
-                //(C*(he1/Cp1 + iT12-T1) - fvm::Sp(C/Cp1, he1));
         }
         if (fluid2_.thermoResidualAlpha().value() != 0.0)
         {
@@ -278,11 +262,10 @@
             {
                 scalar deltaAlpha(fluid2_.normalized()[i] - t);
                 if (deltaAlpha < 0.0)
-                    C[i] = t*rho2[i]/tau; //(-neg2[i]*deltaAlpha/t)*HStab;
+                    C[i] = t*rho2[i]/tau;
             }
             C.correctBoundaryConditions();
             E2Eqn -= C*he2i-fvm::Sp(C, he2); 
-                //(C*(he2/Cp2 + iT12-T2) - fvm::Sp(C/Cp2, he2));
         }
     }
     
@@ -313,18 +296,18 @@
             max
             (
                 pos1*he1 + neg1*he1i, 
-                dimensionedScalar("", dimEnergy/dimMass, 100)
+                dimensionedScalar("", dimEnergy/dimMass, heCutoff_)
             );
         he2 = 
             max
             (
                 pos2*he2 + neg2*he2i, 
-                dimensionedScalar("", dimEnergy/dimMass, 100)
+                dimensionedScalar("", dimEnergy/dimMass, heCutoff_)
             );
     }
     
     //- Correct temperatures based on new enthalpy and update other
-    //  temperature-dpendent quantities
+    //  temperature-dependent quantities
     fluid1_.thermo().correct();
     fluid2_.thermo().correct();
 

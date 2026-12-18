@@ -1,80 +1,65 @@
+type_name: NusseltReynoldsPrandtlPower
+
 description: |-
-  Heat transfer coefficient for forced convective flows that is computed from
-  the Nusselt number, which is in turn obtained from the correlation:
+  Heat-transfer coefficient from a Nusselt number of power-law form,
+  selected as ``NusseltReynoldsPrandtlPower``:
 
   .. math::
 
-      Nu = \text{const} +
-           \text{coeff} \; Re^{\text{expRe}} \, Pr^{\text{expPr}}
-           \left( \frac{T_w}{T_b} \right)^{\text{expTc}}
+     h = \frac{\kappa}{D_h}\, Nu, \qquad
+     Nu = \mathrm{const} + \mathrm{coeff}\; Re^{\mathrm{expRe}}\,
+          Pr^{\mathrm{expPr}} \left( \frac{T_w}{T} \right)^{\mathrm{expTc}}
 
-  **Variable definitions**
-
-  .. list-table::
-     :header-rows: 1
-     :widths: 20 80
-
-     * - Symbol
-       - Meaning
-     * - ``Re``
-       - Reynolds number (superficial in two-phase) of the fluid
-     * - ``Pr``
-       - Prandtl number of the fluid
-     * - ``T_w``
-       - Wall temperature
-     * - ``T_b``
-       - Fluid bulk temperature
-     * - ``const, coeff, expRe, expPr, expTc``
-       - User-selectable constants
-
+  with :math:`T_w` the wall temperature of the power model of the zone and
+  :math:`T` the fluid temperature. The temperature ratio is applied only if
+  ``expTc`` is not 0 and :math:`T_w > 0` (it is 0 in zones without a power
+  model); with ``coeff 0``, :math:`Nu` = ``const``. :math:`\kappa`,
+  :math:`D_h`, :math:`Re` and :math:`Pr` are defined on
+  :ref:`FSHeatTransferCoefficientModel <FSHeatTransferCoefficientModel>`.
+  Examples: const 0, coeff 0.023, expRe 0.8, expPr 0.4 is Dittus-Boelter
+  (published for :math:`Re > 10^4`, :math:`0.6 < Pr < 160`); const 4.82,
+  coeff 0.0185, expRe = expPr = 0.827 a liquid-metal correlation in the
+  Peclet number :math:`Pe = Re\,Pr`. The code does not check a range.
 
 options:
-  - key: coeff
-    type: scalar
-    required: true
-    default:
-    description: |
   - key: const
     type: scalar
     required: true
     default:
-    description: |
-  - key: expPr
+    description: Constant term of :math:`Nu`.
+  - key: coeff
     type: scalar
     required: true
     default:
-    description: |
+    description: Factor of the power-law term of :math:`Nu`.
   - key: expRe
     type: scalar
     required: true
     default:
-    description: |
+    description: Exponent of :math:`Re`.
+  - key: expPr
+    type: scalar
+    required: true
+    default:
+    description: Exponent of :math:`Pr`.
   - key: expTc
     type: scalar
     required: false
-    default: '0.0'
-    description: |
-
+    default: "0"
+    description: Exponent of the wall-to-fluid temperature ratio.
 
 usage:
   - comment: |-
-      The NusseltReynoldsPrandtlPower heat transfer model is constructed at run-time via the
-      heatTransferModels subdictionary of the physicsModel subdictionary of the phaseProperties dictionary. 
+      Zone dictionary in ``heatTransferModels`` of ``physicsModels`` in
+      *constant/<region>/phaseProperties* (Dittus-Boelter with a
+      temperature-ratio correction):
     snippet: |-
-      physicsModels
+      "fuelElement:centralUnloadedFuelElement"
       {
-        heatTransferModels
-        {
-          "fuelElement:centralUnloadedFuelElement"
-          {
-              type    NusseltReynoldsPrandtlPower;
-              const   0;
-              coeff   0.023;
-              expRe   0.8;
-              expPr   0.4;
-              expTc   -0.3;
-          }
-        }
+          type    NusseltReynoldsPrandtlPower;
+          const   0;
+          coeff   0.023;
+          expRe   0.8;
+          expPr   0.4;
+          expTc   -0.3;
       }
-
-

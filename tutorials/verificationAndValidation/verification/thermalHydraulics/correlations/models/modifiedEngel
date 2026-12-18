@@ -1,0 +1,25 @@
+// Models of the run modifiedEngel (included in physicsModels of
+// phaseProperties).
+// Drag: modified Engel of Bubelis and Schikorr (2008). Heat: Dittus-Boelter in
+// series with a wall conductance of 5000 W/m2/K.
+
+dragModels
+{
+    "r0:r1:r2:r3:r4:r5:r6:r7:r8:r9"
+    {
+        type    modifiedEngel;
+    }
+}
+
+heatTransferModels
+{
+    "r0:r1:r2:r3:r4:r5:r6:r7:r8:r9"
+    {
+        type    NusseltAndWall;
+        const   0;
+        coeff   0.023;
+        expRe   0.8;
+        expPr   0.4;
+        addH    5000;
+    }
+}

@@ -1,0 +1,8 @@
+#!/bin/bash
+# Purpose: channelFaceCentered with the momentum mode cellCenteredFaceReconstruction
+# (face fluxes reconstructed from the cell velocities).
+# Regression case channelCellCenteredFR: tutorial verificationAndValidation/verification/thermalHydraulics/correlations, edited by setup, run with "./Allrun_th";
+# quantities of the logs and fields (quantities) compared with reference (../../common/runCase)
+tutorial=verificationAndValidation/verification/thermalHydraulics/correlations
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

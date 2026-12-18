@@ -1,0 +1,47 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSchemes;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+ddtSchemes
+{
+    default         Euler;
+}
+
+gradSchemes
+{
+    default         Gauss linear;
+}
+
+divSchemes
+{
+    default                                 none;
+    "div\(phi.*,U.*\)"                      Gauss upwind;
+    "div(alphaRhoPhi,U)"                    Gauss upwind;
+    "div(alphaRhoPhiNu,U)"                  Gauss linear;
+    "div(alphaRhoPhi,K)"                    Gauss upwind;
+    "div\(alphaRhoPhi.*,(h|e).*\)"          Gauss upwind;
+}
+
+laplacianSchemes
+{
+    default         Gauss linear uncorrected;
+}
+
+interpolationSchemes
+{
+    default         linear;
+}
+
+snGradSchemes
+{
+    default         uncorrected;
+}
+
+// ************************************************************************* //

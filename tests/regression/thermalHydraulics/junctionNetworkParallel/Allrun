@@ -1,0 +1,9 @@
+#!/bin/bash
+# Purpose: junctionNetwork on 2 processors, with alternate pipes on alternate
+# processors so that the two sides of every junction are on different
+# processors: the same mass flows and outlet temperature as junctionNetwork.
+# Regression case junctionNetworkParallel: tutorial featureCases/1D_pipingNetwork, edited by setup, run with "./Allrun_th";
+# quantities of the logs and fields (quantities) compared with reference (../../common/runCase)
+tutorial=featureCases/1D_pipingNetwork
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

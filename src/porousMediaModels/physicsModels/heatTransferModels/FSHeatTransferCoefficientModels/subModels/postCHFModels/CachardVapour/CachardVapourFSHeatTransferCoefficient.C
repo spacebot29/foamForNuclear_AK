@@ -39,6 +39,7 @@ License
 
 #include "FSPair.H"
 #include "CachardVapourFSHeatTransferCoefficient.H"
+#include "CachardFilm.H"
 #include "addToRunTimeSelectionTable.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
@@ -73,10 +74,11 @@ Foam::FSHeatTransferCoefficientModels::CachardVapour::CachardVapour
         dict,
         objReg
     ),
-    p_(pair.mesh().lookupObject<volScalarField>("p")),
     alpha_(pair.fluidRef().normalized()),
     kg_(pair.mesh().lookupObject<volScalarField>("kappa.vapour")),
-    Dh_(pair.fluidRef().Dh()),
+    Dh_(pair.structureRef().Dh()),
+    rodDiameter_(0),
+    tube_(CachardFilm::readTube(dict, rodDiameter_)),
     gravity_(9.81)
 {}
 
@@ -96,13 +98,14 @@ Foam::scalar Foam::FSHeatTransferCoefficientModels::CachardVapour::value
 {
     const scalar& kgi(kg_[celli]);
     const scalar& Dhi(Dh_[celli]);
-    const scalar DRi = 0.01;
     const scalar& alphai(alpha_[celli]);
-    const scalar& pi(p_[celli]);
 
 
     // Film Thickness delta
-    scalar deltai(Dhi/2*(pow(1+alphai*((4/Foam::constant::mathematical::pi)*pow(pi/max(DRi,1e-6),2)-1),0.5)-1));
+    scalar deltai
+    (
+        CachardFilm::thickness(alphai, Dhi, tube_, rodDiameter_)
+    );
     scalar hCachard = 2*kgi/max(deltai,1e-6);
 
     return hCachard;

@@ -1,0 +1,47 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      p_rgh;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Two tanks with a free surface and gas at p0 = 1e5 Pa above the liquid:
+// tank1 (x = 0) of 0.02 m2 filled to 0.502 m above the pipe axis, tank2
+// (x = 1 m) of 0.04 m2 filled to 0.500 m. With the pipe axis at y = 1 m
+// (ghf = -9.81 m2/s2 on both patches) the initial values are
+// p0 + rho*(|g| level - ghf); the condition replaces them at the first
+// evaluation.
+
+dimensions      [1 -1 -2 0 0 0 0];
+
+internalField   uniform 114715;
+
+boundaryField
+{
+    tank1
+    {
+        type            pressureTank;
+        p0              1e5;
+        level           0.502;
+        area            0.02;
+        value           uniform 114734.62;
+    }
+    tank2
+    {
+        type            pressureTank;
+        p0              1e5;
+        level           0.5;
+        area            0.04;
+        value           uniform 114715;
+    }
+    sides
+    {
+        type            empty;
+    }
+}
+
+// ************************************************************************* //

@@ -1,0 +1,10 @@
+#!/bin/bash
+# Purpose: negative test: junctionNetwork on 2 processors with the cell next to the
+# T-junction patch pipe10frompipe8_inletAMI (correctFluxAndAreas) alone on
+# one processor must stop, since the geometry of that cell is corrected
+# after the mesh is built.
+# Regression case junctionNetworkCutT: tutorial featureCases/1D_pipingNetwork, edited by setup, run with "./Allrun_th";
+# exit status and message of the run (expect) checked by ../../common/runCase
+tutorial=featureCases/1D_pipingNetwork
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

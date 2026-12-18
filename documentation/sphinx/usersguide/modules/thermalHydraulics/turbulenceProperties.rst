@@ -7,10 +7,14 @@ The *turbulenceProperties* dictionary
 the turbulence model(s) to be used. For imported solvers like 
 :ref:`rhoPimpleFoam <rhoPimpleFoam>`, one can use the usually available 
 turbulence models. For solvers that feature one- or two-phase porous-medium 
-capabilities ( :ref:`onePhase <onePhase>`, :ref:`onePhaseLegacy <onePhaseLegacy>`, 
+capabilities (:ref:`onePhase <onePhase>`,
 :ref:`twoPhase <twoPhase>`), foamForNuclear provides the models reported below. 
 When porous zones are present in a one-phase simulation, it is recommended to use
-*porousKEpsilon* (see :ref:`porousKEpsilon <porousKEpsilon>`). The Lahey model (see
+*porousKEpsilon* (see :ref:`porousKEpsilon <porousKEpsilon>`). Its entries are
+given in ``porousKEpsilonProperties``, an entry at the top level of
+*turbulenceProperties* (beside ``RAS``), with one dictionary per cell zone; every
+zone of *structureProperties* with a non-zero volume fraction needs one,
+otherwise the run stops. The Lahey model (see
 :ref:`LaheyKEpsilon <LaheyKEpsilon>`) and a mixture model (see
 :ref:`mixtureKEpsilon <mixtureKEpsilon>`) can be used for
 clear-fluids, or mixed clear-fluid and porous-medium simulations in case of

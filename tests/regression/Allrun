@@ -8,11 +8,13 @@
 # Usage: ./Allrun [folder ...]   (default: every module; a module folder runs
 #                                 its cases, a case folder that case)
 #        ./Allrun --list <file>  the case folders listed in the file, one per
-#                                 line (neutronics/quickCases: before every
-#                                 merge; neutronics/longCases: before a release)
+#                                 line (<module>/quickCases: before every
+#                                 merge; <module>/longCases: before a release)
 #        UPDATE=1 ./Allrun ...   writes the references instead of comparing
 # With --list the results go also to regressionResults.md (quickCases) or
-# regressionResults-long.md (longCases), to be committed.
+# regressionResults-long.md (longCases) of neutronics, and to
+# regressionResults-<module>.md (or -<module>-long.md) of another module, to
+# be committed.
 #------------------------------------------------------------------------------
 callerDir=$PWD
 cd "${0%/*}" || exit 1
@@ -85,14 +87,21 @@ done
 echo "$failed failed" | tee -a $summary
 
 # A list writes its results file: regressionResults.md (quickCases),
-# regressionResults-long.md (longCases), regressionResults-<list>.md otherwise
+# regressionResults-long.md (longCases), regressionResults-<list>.md otherwise;
+# the lists of a module other than neutronics add the module name
+# (regressionResults-thermalHydraulics.md, ...-thermalHydraulics-long.md)
 if [ -n "$list" ]
 then
     name=$(basename $list)
+    module=$(basename "$(dirname "$list")")
+    case $module in
+        neutronics|.) suffix= ;;
+        *) suffix=-$module ;;
+    esac
     case $name in
-        quickCases) results=regressionResults.md ;;
-        longCases) results=regressionResults-long.md ;;
-        *) results=regressionResults-$name.md ;;
+        quickCases) results=regressionResults$suffix.md ;;
+        longCases) results=regressionResults$suffix-long.md ;;
+        *) results=regressionResults$suffix-$name.md ;;
     esac
     common/writeResults $summary $results "Regression results" \
         "./Allrun --list $list"

@@ -1,0 +1,9 @@
+#!/bin/bash
+# Purpose: byRegime drag inside localX of a directional drag (the directional
+# run of the verification case correlations): laminar and turbulent models on a
+# oneParameter map of Re, with linear interpolation between Re 2000 and 4000.
+# Regression case directionalByRegime: tutorial verificationAndValidation/verification/thermalHydraulics/correlations, edited by setup, run with "./Allrun_th";
+# quantities of the logs and fields (quantities) compared with reference (../../common/runCase)
+tutorial=verificationAndValidation/verification/thermalHydraulics/correlations
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

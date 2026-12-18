@@ -1,0 +1,39 @@
+#!/bin/bash
+# Edits of the regression case junctionNetworkParallel, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+# The tutorial to 1000 s (adjustable time step, maxCo 20) with its
+# blockMeshDict (mesh.py, which writes it, needs the Python package of the
+# repository) and a quarter of the cells along each pipe (552 cells). Pipe 1
+# (inlet 1 m/s) feeds pipes 2 and 12, pipe 3 feeds pipes 4 and 6, pipes 8
+# and 9 join into pipe 10, pipes 11 and 14 into pipe 15; pipe5 has a fluid
+# fraction of 0.5 and the heater. The values on the patches of the junctions
+# of pipe 1 and of pipe 5 and on the inlet and the outlet are written to the
+# log at each time step.
+rm -rf constant/fluid/polyMesh 0/fluid/V
+foamDictionary system/controlDict -entry functions -remove > /dev/null 2>&1
+_thEdit system/fluid/blockMeshDict 't = re.sub(r"(pipe\d+) \(1 1 (\d+)\)", lambda m: "%s (1 1 %d)" % (m.group(1), int(m.group(2))//4), t)'
+_pipeAllrun
+_pipePatchValues inlet outlet pipe1topipe2_outletAMI pipe2_inletAMI \
+    pipe1topipe12_outletAMI pipe12_inletAMI pipe4_outletAMI pipe5_inletAMI \
+    pipe5_outletAMI pipe8_inletAMI
+# Runs: on 2 processors with pipe k on processor k % 2 (manual
+# decomposition, run/), so that the two sides of every junction are on
+# different processors; serial (run/serial); on 2 processors with scotch
+# (run/scotch2); on 4 processors with pipe k on processor k % 4 (run/manual4).
+# The parallel runs, reconstructed, are compared with the serial one.
+for d in serial scotch2 manual4
+do
+    mkdir $d
+    cp -r 0 constant system $d/
+done
+_pipeManual . zones 2
+_pipeDecompose . 2 'method manual; coeffs { dataFile "cellDecomposition"; }'
+_pipeDecompose scotch2 2 'method scotch;'
+_pipeManual manual4 zones 4
+_pipeDecompose manual4 4 'method manual; coeffs { dataFile "cellDecomposition"; }'
+_pipeRunVariants serial:1 .:2 scotch2:2 manual4:4
+_pipeCompare 1e-6 serial . scotch2 manual4

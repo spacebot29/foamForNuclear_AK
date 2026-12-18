@@ -83,7 +83,7 @@ Foam::FSHeatTransferCoefficientModels::Nusselt::Nusselt
     B_(dict.get<scalar>("coeff")),
     C_(dict.get<scalar>("expRe")),
     D_(dict.get<scalar>("expPr")),
-    E_(dict.lookupOrDefault<scalar>("expTc", 0.0)),
+    E_(dict.getOrDefault<scalar>("expTc", 0.0)),
     usePeclet_(C_ == D_)
 {}
 
@@ -95,34 +95,15 @@ Foam::scalar Foam::FSHeatTransferCoefficientModels::Nusselt::value
     const label& celli
 ) const
 {
-    //  I am creating a scalar on return to (hopefully) force Return Value
-    //  Optimizations (RVOs, C++ performance stuff)
-    if (B_ != 0)
+    //  Wall/fluid temperature ratio, if asked and if the structure exists
+    scalar Tratio(1.0);
+    if (B_ != 0 && E_ != 0.0 && Twall_[celli] > 0.0)
     {
-        //  Compute wall/fluid temperature ratio if asked and if structure
-        //  exists
-        scalar Tratio(1.0);
-        if (E_ != 0.0 && Twall_[celli] > 0.0)
-        {
-            Tratio = pow(Twall_[celli]/Tfluid_[celli], E_);
-        }
-        if (usePeclet_)
-            return
-                scalar
-                (
-                    (kappa_[celli]/Dh_[celli])*
-                    (A_ + B_*pow(Re_[celli]*Pr_[celli], C_)*Tratio)
-                );
-        else
-            return
-                scalar
-                (
-                    (kappa_[celli]/Dh_[celli])*
-                    (A_ + B_*pow(Re_[celli], C_)*pow(Pr_[celli], D_)*Tratio)
-                );
+        Tratio = pow(Twall_[celli]/Tfluid_[celli], E_);
     }
-    else
-        return scalar((kappa_[celli]/Dh_[celli])*A_);
+    return
+        (kappa_[celli]/Dh_[celli])
+       *NusseltNumber(Re_[celli], Pr_[celli], A_, B_, C_, D_, usePeclet_, Tratio);
 }
 
 // ************************************************************************* //

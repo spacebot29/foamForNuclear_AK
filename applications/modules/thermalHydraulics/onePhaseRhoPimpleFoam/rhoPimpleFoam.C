@@ -69,18 +69,7 @@ Foam::solvers::rhoPimpleFoam::rhoPimpleFoam
     pimple_(mesh),
     pThermo_(fluidThermo::New(mesh)),
     thermo_(pThermo_()),
-    p_
-    (
-        IOobject
-        (
-            "p",
-            mesh.time().timeName(),
-            mesh,
-            IOobject::MUST_READ,
-            IOobject::AUTO_WRITE
-        ),
-        mesh
-    ),
+    p_(thermo_.p()),
     rho_
     (
         IOobject
@@ -150,7 +139,7 @@ Foam::solvers::rhoPimpleFoam::rhoPimpleFoam
     rhoMin_("rhoMin", dimDensity, Zero, pimple_.dict()),
     fvOptions_(fv::options::New(mesh)),
     correctPhi_(pimple_.dict().getOrDefault<bool>("correctPhi", false)),
-    moveMeshOuterCorrectors_(pimple_.dict().getOrDefault<bool>("moveMeshOuterCorrectors_", false)),
+    moveMeshOuterCorrectors_(pimple_.dict().getOrDefault<bool>("moveMeshOuterCorrectors", false)),
     checkMeshCourantNo_(pimple_.dict().getOrDefault<bool>("checkMeshCourantNo", false)),
     rhoUf_(nullptr),
     residual_(0),
@@ -281,8 +270,10 @@ void Foam::solvers::rhoPimpleFoam::correctPhysics()
 
         #include "UEqn.H"
 
-        if(solveEnergy_)
+        if (solveEnergy_)
+        {
             #include "EEqn.H"
+        }
 
         // --- Pressure corrector loop
         while (pimple_.correct())
@@ -310,7 +301,10 @@ void Foam::solvers::rhoPimpleFoam::correctPhysics()
 
 void Foam::solvers::rhoPimpleFoam::correctTightlyCoupledPhysics()
 {
-    #include "EEqn.H"
+    if (solveEnergy_)
+    {
+        #include "EEqn.H"
+    }
 }
 
 void Foam::solvers::rhoPimpleFoam::compressibleContinuityErrs()
@@ -356,8 +350,8 @@ scalar Foam::solvers::rhoPimpleFoam::maxDeltaT()
         << " max: " << CoNum << endl;
 
 
-    scalar newDeltaT = mesh_.time().controlDict().lookupOrDefault<scalar>("maxDeltaT", GREAT);
-    scalar maxCo =mesh_.time().controlDict().lookupOrDefault<scalar>("maxCo", 1.0);
+    scalar newDeltaT = mesh_.time().controlDict().getOrDefault<scalar>("maxDeltaT", GREAT);
+    scalar maxCo =mesh_.time().controlDict().getOrDefault<scalar>("maxCo", 1.0);
     scalar maxDeltaTFact = maxCo/(CoNum + SMALL);
     scalar deltaTFact =  min(min(maxDeltaTFact, 1.0 + 0.1*maxDeltaTFact), 1.2);
 
@@ -401,7 +395,7 @@ void Foam::solvers::rhoPimpleFoam::correctBaffleLessFields()
                         if (regionsFrom[regionFromi] == mesh_.name())
                         {
                             const wordList fieldsList(regionFromDict.subDict(regionsFrom[regionFromi]).get<wordList>("sourceFields")); // list of fields to create
-                            dynamicFvMesh& baffleLessMesh = const_cast<dynamicFvMesh&>(mesh_.time().lookupObject<dynamicFvMesh>(mesh_.name()+".baffleLess"));
+                            fvMesh& baffleLessMesh = const_cast<fvMesh&>(mesh_.time().lookupObject<fvMesh>(mesh_.name()+".baffleLess"));
                             forAll(fieldsList, fieldi)
                             {
                                 correctBaffleLessField<scalar>(fieldsList[fieldi], baffleLessMesh);

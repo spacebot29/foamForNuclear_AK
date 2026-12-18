@@ -6,7 +6,7 @@ from foamForNuclear.common import Vector
 
 
 class MappedVelocityFluxFixedValue(MappedPatch):
-    """
+    r"""
     The mappedVelocityFluxFixedValue is a velocity boundary condition that maps
     the velocity and flux from a neighbour patch to this patch.
 

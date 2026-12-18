@@ -36,13 +36,13 @@ License
     along with OpenFOAM.  If not, see <http://www.gnu.org/licenses/>.
 
 Class
-    Foam::thermalHydraulicsModels::onePhase
+    Foam::solvers::onePhase
 
 Description
     This class encapsulates a single fluid + 1 stationary structure
-    Eulerian solver with a user-defineable regime-map based phyiscs modelling.
+    Eulerian solver with a user-definable regime-map based physics modelling.
 
-    Detailed documentation will come soon. For now refer to [Overview](../../../../user_guide/thermalHydraulics/porousMedium.md)
+    See the user guide, thermal-hydraulics module.
 
 SourceFiles
     onePhase.C
@@ -90,7 +90,7 @@ private:
 
     // Phase pairs
 
-        //- Fluid2 - structure
+        //- Fluid - structure
         FSPair FSPair_;
 
         //- Residual values
@@ -183,7 +183,7 @@ public:
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-} // End namespace thermalHydraulicsModels
+} // End namespace solvers
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

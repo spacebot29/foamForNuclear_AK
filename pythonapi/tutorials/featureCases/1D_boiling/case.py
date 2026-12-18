@@ -114,6 +114,10 @@ def build_case(region: str = "fluidRegion"):
     solver.fluid1_structure.dragModels.append(
         ffn.porous_medium.drag.ReynoldsPower(coeff=2, exp=-0.125, zones=["low", "mid", "top"])
     )
+    # Vapour alone: the two-phase multiplier uses it where the wall is dry
+    solver.fluid2_structure.dragModels.append(
+        ffn.porous_medium.drag.ReynoldsPower(coeff=2, exp=-0.125, zones=["low", "mid", "top"])
+    )
 
     solver.fluid1_structure.heatTransferModels.append(
         ffn.porous_medium.heat_transfer.SuperpositionNucleateBoiling(

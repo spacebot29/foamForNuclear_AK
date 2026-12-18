@@ -1,0 +1,49 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: laminar channel with the rhoPimpleFoam wrapper
+#
+# A plane channel of 0.1 m x 0.01 m (case/), 50 cells along x and 10 or 20
+# across, two-dimensional, constant properties (rho 1000 kg/m3, mu 1 Pa s),
+# fluid at rest at t = 0, uniform inlet velocity 0.1 m/s (Re = 1 on the
+# height), fixed outlet pressure, no-slip walls; region solver rhoPimpleFoam,
+# flow only, 200 time steps of 0.005 s to the steady state. Runs run/ny10
+# and run/ny20.
+# check.py compares, in the developed part of the channel, the gradient of
+# the written pressure with the discrete Poiseuille solution, the momentum
+# balance of the section with the wall shear stress of the written
+# velocity, and the velocity profile (see its header).
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+run_one()    # folder, cells across the channel
+{
+    mkdir -p $1
+    cp -r case/0.orig case/constant case/system $1/
+    (
+        set -e
+        cd $1
+        sed -i "s/(50 10 1)/(50 $2 1)/" system/fluidRegion/blockMeshDict
+        grep -q "(50 $2 1)" system/fluidRegion/blockMeshDict
+        restore0Dir
+        runApplication blockMesh -region fluidRegion
+        runApplication GeN-Foam
+    ) > $1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+for ny in 10 20
+do
+    run_one run/ny$ny $ny
+done
+
+python3 check.py 10 20
+
+#------------------------------------------------------------------------------

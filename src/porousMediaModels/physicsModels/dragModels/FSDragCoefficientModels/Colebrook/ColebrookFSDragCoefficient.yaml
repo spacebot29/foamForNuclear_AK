@@ -1,59 +1,46 @@
-
 description: |-
-  Colebrook drag coefficient in the form $f_d = ( A \log_{10}(Re) + B )^C$
+  Darcy friction factor of the explicit logarithmic form
 
   .. math::
-     f_d = ( coeff \times \log_{10}(Re) + const )^{exp} 
 
-  .. math::
-     K_d = 0.5 f_d \frac{\alpha \rho |U|}{D_h}
+     f = \left( \mathrm{coeff}\,\log_{10} Re + \mathrm{const} \right)^{\mathrm{exp}}
 
-
+  This is not the implicit Colebrook-White equation. With coeff 1.82,
+  const -1.64 and exp -2 it is Filonenko's friction factor for turbulent
+  flow in smooth tubes, :math:`f = (1.82 \log_{10} Re - 1.64)^{-2}`
+  (0.0180 at :math:`Re = 10^5`). The form has no laminar branch (Filonenko
+  gives 0.25 at Re = 100, against 64/Re = 0.64) and the base
+  :math:`1.82 \log_{10} Re - 1.64` is zero at Re = 7.96: keep
+  ``residualFluidStructureRe`` above 8 with these constants. The Reynolds
+  number, the drag and the Darcy convention are described on
+  :ref:`FSDragCoefficientModel <FSDragCoefficientModel>`.
 
 options:
   - key: coeff
     type: scalar
     required: true
     default:
-    description: |
+    description: Factor of :math:`\log_{10} Re`.
   - key: const
     type: scalar
     required: true
     default:
-    description: |
+    description: Constant added to the logarithmic term.
   - key: exp
     type: scalar
     required: true
     default:
-    description: |
+    description: Exponent of the sum (-2 for Filonenko).
 
 usage:
-  - comment: |
-      The drag model is specified via the ``type`` entry in the ``physicsModels/dragModels/<zoneName>`` subdictionary of the ``phaseProperties`` file.
-      (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g.
-      ``constant/fluidRegion``).
-
-      Here is a snippet of a ``phaseProperties`` file enabling the Colebrook fluid–structure drag model:
-    snippet: |
-      // ... other phaseProperties subdictionaries
-
-      physicsModels
+  - comment: |-
+      Zone dictionary in ``dragModels`` of ``physicsModels`` in
+      *constant/<region>/phaseProperties* (Filonenko):
+    snippet: |-
+      "<zoneName>"
       {
-        dragModels
-        {
-          "<zoneName>"
-          {
-            type    Colebrook;
-            coeff   1.2776;
-            const   -0.406;
-            exp     -2.246;
-          }
-
-          // ... other zone subdictionaries
-
-        }
-
-        // ... other physicsModels subdictionaries
+          type    Colebrook;
+          coeff   1.82;
+          const   -1.64;
+          exp     -2;
       }
-
-      // ... other subdictionaries

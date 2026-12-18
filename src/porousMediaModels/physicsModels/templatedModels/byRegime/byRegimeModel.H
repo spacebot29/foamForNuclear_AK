@@ -71,7 +71,7 @@ protected:
     //- Ref to regime map
     const regimeMapModel& regimeMap_;
 
-    //- List of twoPhaseDragMultiplier models indexed by regime label
+    //- List of sub-models indexed by regime label
     List<autoPtr<baseModel>> modelPtrs_;
 
     //- Local object registry in which sub-models (i.e. models in modelPtrs_
@@ -81,8 +81,6 @@ protected:
 
 public:
 
-    //- Runtime type information
-    //TypeName("byRegime");
 
     // Constructors
 

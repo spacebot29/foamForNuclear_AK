@@ -84,8 +84,30 @@ Foam::scalar Foam::FFDragCoefficientModels::SchillerNaumann::value
 ) const
 {
     const scalar& Rei(Re_[celli]);
+
+    //- Normalised fraction of the dispersed phase, limited from below by the
+    //  larger residualAlpha of the two fluids (as OpenFOAM's dragModel::K
+    //  limits the dispersed fraction by its residualAlpha), so that a nearly
+    //  absent dispersed phase stays coupled to the continuous one
+    const scalar alphaFluid
+    (
+        pair_.fluid1()[celli] + pair_.fluid2()[celli]
+    );
+    const scalar alphaDn
+    (
+        max
+        (
+            pair_.alphaDispersed()[celli]/max(alphaFluid, SMALL),
+            max
+            (
+                pair_.fluid1().residualAlpha().value(),
+                pair_.fluid2().residualAlpha().value()
+            )
+        )
+    );
+
     return
-        1.5*
+        1.5*alphaDn*
         (
             (Rei < 1000) ? 24*(1.0+0.15*pow(Rei, 0.687))/Rei : 0.44
         );

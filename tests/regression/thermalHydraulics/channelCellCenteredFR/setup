@@ -1,0 +1,9 @@
+#!/bin/bash
+# Edits of the regression case channelCellCenteredFR, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+_corrChannel ReynoldsPower
+_thSet system/fluidRegion/fvSolution PIMPLE/momentumMode cellCenteredFaceReconstruction

@@ -1,0 +1,79 @@
+description: |-
+  Fixed-value pressure condition for an outlet into a tank with a free
+  surface, for the onePhase solver. The patch value follows the level of
+  the liquid in the tank, which changes with the mass that leaves the domain
+  through the patch. The condition needs the fields ``thermo:rho``,
+  ``alphaRhoPhi``, ``g`` and ``ghf`` of a onePhase region.
+
+  At a fresh start the tank mass is
+  :math:`M = \bar{\rho}\,L\,A`, with :math:`\bar{\rho}` the mean of
+  ``thermo:rho`` over the patch faces, :math:`L` = ``level`` and
+  :math:`A` = ``area``. At each evaluation the level is
+
+  .. math::
+
+     L = \frac{M + \Delta t \sum_f \dot{m}_f}{\bar{\rho}\,A}
+
+  with :math:`\dot{m}_f` the mass flux ``alphaRhoPhi`` of the patch faces
+  (positive out of the domain), and :math:`M` is advanced by the mass of the
+  previous time step once per time step. The condition is for ``p_rgh``.
+  With the free surface at the height :math:`L` above the patch, the static
+  pressure at the patch is :math:`p_0 + \bar{\rho}\,|\mathbf{g}|\,L`, and the
+  patch value is
+
+  .. math::
+
+     p_{rgh} = p_0 + \bar{\rho}\,(|\mathbf{g}|\,L - \overline{gh_f})
+     \quad (L > 0), \qquad p_{rgh} = p_0 \quad (L \le 0)
+
+  with :math:`\overline{gh_f}` the mean over the patch of ``ghf``
+  (:math:`\mathbf{g} \cdot \mathbf{x}_f + |\mathbf{g}|\,h_\mathrm{ref}`,
+  in m\ :sup:`2`/s\ :sup:`2`).
+
+admonitions:
+  - kind: note
+    body: |-
+      ``level`` and ``totalMass`` are written at each write time; a restart
+      reads ``totalMass`` back, so the tank keeps its mass. No tutorial uses
+      this condition.
+
+options:
+  - key: type
+    type: word
+    required: true
+    default:
+    description: "``pressureTank``"
+  - key: p0
+    type: scalar
+    required: true
+    default:
+    description: Pressure of the gas above the liquid [Pa].
+  - key: level
+    type: scalar
+    required: true
+    default:
+    description: Initial level of the liquid in the tank [m].
+  - key: area
+    type: scalar
+    required: true
+    default:
+    description: Cross-section of the tank [m\ :sup:`2`].
+  - key: value
+    type: scalarField
+    required: false
+    default:
+    description: Initial patch value [Pa]; replaced at the first evaluation.
+
+usage:
+  - comment: |-
+      Outlet of ``p_rgh`` into a tank of 2 m\ :sup:`2` filled to 1.5 m under
+      1 bar:
+    snippet: |-
+      outlet
+      {
+          type            pressureTank;
+          p0              1e5;
+          level           1.5;
+          area            2;
+          value           uniform 1e5;
+      }

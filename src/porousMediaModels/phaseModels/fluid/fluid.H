@@ -220,7 +220,7 @@ private :
     bool Boussinesq_;
 
     //- Reference density field when using Boussinesq (never used otherwise)
-    volScalarField* rho0Ptr_;
+    autoPtr<volScalarField> rho0Ptr_;
 
 public:
 

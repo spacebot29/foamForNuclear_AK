@@ -1,0 +1,56 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: void front advected through a porous channel (twoPhase)
+#
+# A 1-D channel along x (case/), cells of 5 mm: clear fluid for 0 < x < 0.2 m
+# (zone low, 40 cells), porous with a structure volume fraction of 0.5 for
+# 0.2 < x < 1 m (zone mid, 160 cells). Both fluids enter at the superficial
+# velocity 1 m/s, with equal constant densities (1000 kg/m3), the interfacial
+# drag locked by minKdFF (no slip), no structure drag, no gravity, energy
+# off. Vapour enters a channel full of liquid and is advected to 0.5 s
+# (written every 0.1 s). Runs:
+# - run/porousMULES: MULES for both fluids, vanLeer;
+# - run/clearMULES: the same with no structure in zone mid (control);
+# - run/porousImplicitUpwind: implicit upwind transport of the vapour.
+# check.py compares the position of the front (normalised vapour fraction
+# 0.5) with the exact one and the vapour volume in the channel with the
+# volume that entered (see its header).
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+run_one()    # folder, structure volume fraction of zone mid, alpha solver
+{
+    mkdir -p $1
+    cp -r case/0.orig case/constant case/system $1/
+    (
+        set -e
+        cd $1
+        restore0Dir
+        foamDictionary constant/fluidRegion/phaseProperties \
+            -entry 'structureProperties/mid/volumeFraction' -set $2
+        if [ "$3" = implicitUpwind ]
+        then
+            foamDictionary system/fluidRegion/fvSolution \
+                -entry solvers/alpha -set '{ solver implicitUpwind; solvePhase vapour; }'
+        fi
+        runApplication blockMesh -region fluidRegion
+        runApplication GeN-Foam
+    ) > $1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+run_one run/porousMULES 0.5 MULES
+run_one run/clearMULES 0 MULES
+run_one run/porousImplicitUpwind 0.5 implicitUpwind
+
+python3 check.py
+
+#------------------------------------------------------------------------------

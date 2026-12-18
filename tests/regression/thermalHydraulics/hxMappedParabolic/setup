@@ -1,0 +1,53 @@
+#!/bin/bash
+# Edits of the regression case hxMappedParabolic, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+# Primary inlet: parabolicVelocity, maximum 2 m/s reached after 0.2 s (the
+# inlet has one face, at the centre of the bounding box, where the profile is
+# at its maximum). Secondary inlet: a mappedPatch that samples the primary
+# outlet (nearestPatchFace, offset from the inlet face to the outlet face),
+# with mappedDarcyVelocity; the pPipe zones are
+# made non-porous (structure volume fraction 0, alpha 1), the secondary stays
+# porous (alpha 0.5), so that isPorousRegion is true on the secondary inlet.
+# mappedDarcyVelocity divides the sampled Darcy velocity by the porosity of
+# its own patch (0.5): the secondary inlet velocity at 1 s is 4.127 m/s, twice
+# that of the last primary cell (2.064 m/s), the same Darcy flux
+_hxShort 1 0.5
+rm -rf constant/fluidRegion/polyMesh
+_thEdit system/fluidRegion/blockMeshDict 't = re.sub(r"(inletS\s*\{\s*)type patch;", r"""\1type            mappedPatch;
+        sampleMode      nearestPatchFace;
+        sampleRegion    fluidRegion;
+        samplePatch     outletP;
+        offsetMode      uniform;
+        offset          (-0.2 0 3);""", t, count=1)'
+_thEdit constant/fluidRegion/phaseProperties 't = t.replace("""    "pPipe:sPipe:pHX:sHX"
+    {
+        volumeFraction  0.5;""", """    "pPipe"
+    {
+        volumeFraction  0;
+        Dh              0.005;
+    }
+
+    "sPipe:pHX:sHX"
+    {
+        volumeFraction  0.5;""", 1)'
+_thEdit 0/fluidRegion/U 't = re.sub(r"inletP\s*\{[^}]*\}", """inletP
+    {
+        type            parabolicVelocity;
+        maxValue        2;
+        n               (0 0 1);
+        y               (1 0 0);
+        transitionPeriod 0.2;
+        boundBoxMin     (0 0 0);
+        boundBoxMax     (0.1 0.1 0);
+        value           uniform (0 0 0);
+    }""", t, count=1)
+t = re.sub(r"inletS\s*\{[^}]*\}", """inletS
+    {
+        type            mappedDarcyVelocity;
+        isPorousRegion  true;
+        value           uniform (0 0 2);
+    }""", t, count=1)'

@@ -3,7 +3,7 @@ from foamForNuclear.checkvalue import check_type
 
 
 class LumpedMassWallTemperature(TemperatureCoupledBase):
-    """
+    r"""
     Employs a lumped mass model for temperature.
 
     It considers a single temperature value for the whole patch and evaluates

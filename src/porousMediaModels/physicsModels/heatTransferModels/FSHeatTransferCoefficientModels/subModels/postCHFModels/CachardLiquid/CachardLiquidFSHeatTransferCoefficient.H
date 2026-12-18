@@ -41,8 +41,9 @@ Class
 Description
     Heat transfer coefficient for Inverted Annular Flow - for the liquid phase.
     This code cooperate with the CachardVapourFSHeatTransferCoefficient.
-    Warning, this model has been coded for rod bundle, especially for delta model,
-    the thickness of the film of vapor.
+    The vapour-film thickness follows the TRACE V5.0 theory manual for a rod
+    bundle (geometry rodBundle, default, with pinDiameter) or a
+    tube (geometry tube); see CachardFilm.H.
 
 \mainauthor
     Gauthier LAZARE - gauthier.lazare@gmail.com
@@ -87,9 +88,6 @@ private:
     //- Ref to normalized void fraction
     const volScalarField& alpha_;
 
-    //- Ref to pressure
-    const volScalarField& p_;
-
     //- Ref to normalized void fraction
     const volScalarField& rhoLiquid_;
 
@@ -102,7 +100,7 @@ private:
     //-Ref to mug mu vapour
     const volScalarField&  mug_;
 
-    //-Ref to Dh vapour
+    //- Hydraulic diameter of the structure (channel)
     const volScalarField&  Dh_;
 
     //- Ref to the mass transfer rate - breaking encapsulation to reach MultiRegimeBoiling
@@ -119,6 +117,12 @@ private:
     scalar epsilonWall_;
     //- Liquid emissivity
     scalar epsilonLiq_;
+
+    //- Rod diameter of the rod bundle (pinDiameter)
+    scalar rodDiameter_;
+
+    //- Tube geometry (geometry tube) instead of a rod bundle
+    const bool tube_;
 
 
 

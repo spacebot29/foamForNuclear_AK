@@ -82,6 +82,12 @@ valueType Foam::regimeMapModel::interpolateValue
         regimeLabelCoeffs_[celli]
     );
     int n(rlci.size());
+    if (n == 0)
+    {
+        FatalErrorInFunction
+            << "No regime of regime map " << this->name() << " for cell " << celli
+            << exit(FatalError);
+    }
     if (n == 1)
         return valueType(models[rlci[0].first()]->value(celli));
     //  else

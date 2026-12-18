@@ -19,5 +19,3 @@ else
 {
     U = fvc::reconstruct(fluid_.phi());
 }
-
-fluid_.correctAlphaRhoMagU();

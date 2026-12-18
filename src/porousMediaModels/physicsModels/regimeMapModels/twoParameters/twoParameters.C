@@ -102,15 +102,15 @@ Foam::regimeMapModels::twoParameters::twoParameters
         mesh,
         dict
     ),
-    parameter1Name_(word(this->lookup("parameter1"))),
-    parameter2Name_(word(this->lookup("parameter2"))),
+    parameter1Name_(this->get<word>("parameter1")),
+    parameter2Name_(this->get<word>("parameter2")),
     parameter1Ptr_(nullptr),
     parameter2Ptr_(nullptr),
     interpolationMode_
     (
         interpolationModeNames_.get
         (
-            this->lookupOrDefault<word>
+            this->getOrDefault<word>
             (
                 "interpolationMode",
                 "linear"
@@ -377,11 +377,11 @@ void Foam::regimeMapModels::twoParameters::correct()
                 );
                 if (internalBoundaryPtrs.size() != 0)
                 {
-                    //  In theory, a starting max distance of sqrt(2) should
-                    //  be sufficient as these distances are in the normalized
-                    //  domain, whose range for both parameters is [0, 1] (so
-                    //  the max possible distance is between (0,0) and (1,1)).
-                    //  Nonetheless, I want to play it safe so 2 it is
+                    //  These distances are in the normalized domain: the
+                    //  points are divided by the map widths DX_, DY_ (not
+                    //  shifted), so each parameter spans an interval of
+                    //  width 1 and the largest possible distance is sqrt(2).
+                    //  The starting distance is set to 2 to be safe
                     scalar distance(2);
                     scalar nbrId(-1);
                     forAll(internalBoundaryPtrs, j)
@@ -426,10 +426,6 @@ void Foam::regimeMapModels::twoParameters::correct()
                     }
                 }
             }
-            //  Debug & development infos
-
-            //Info<< i << ", (" << x[i] << " " << y[i] << ") => " << p << ", "
-            //    << regimePtr->id() << ", " << regimeLabelCoeffsi << endl;
         }
         else //  Point is outside regime map bounds, throw an error
         {

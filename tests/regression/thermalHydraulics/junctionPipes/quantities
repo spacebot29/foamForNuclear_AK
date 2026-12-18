@@ -1,0 +1,13 @@
+field . latest fluid T U p_rgh
+series Tmax ^T \(avg min max\) = \S+ \S+ (\S+) K
+series power Total power in fixedPower model for region pipe1 = (\S+) W
+series massFlow1 areaAverage\(pipe1_outletAMI\) of alphaRhoPhi = (\S+)
+series massFlow2 areaAverage\(pipe2_inletAMI\) of alphaRhoPhi = (\S+)
+series p1 areaAverage\(pipe1_outletAMI\) of p_rgh = (\S+)
+series p2 areaAverage\(pipe2_inletAMI\) of p_rgh = (\S+)
+series U1 areaAverage\(pipe1_outletAMI\) of U = \((\S+)
+series U2 areaAverage\(pipe2_inletAMI\) of U = \((\S+)
+series T1 areaAverage\(pipe1_outletAMI\) of T = (\S+)
+series T2 areaAverage\(pipe2_inletAMI\) of T = (\S+)
+series alpha1 areaAverage\(pipe1_outletAMI\) of alpha = (\S+)
+series alpha2 areaAverage\(pipe2_inletAMI\) of alpha = (\S+)

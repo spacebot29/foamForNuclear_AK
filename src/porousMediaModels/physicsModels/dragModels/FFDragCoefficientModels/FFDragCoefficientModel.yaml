@@ -1,5 +1,50 @@
 description: |-
-  Class to manage the fluid-fluid (i.e. liquid-vapor) drag coefficient models. Available runtime selectable models include:
+  Fluid-fluid (interfacial) drag coefficient models of twoPhase. The model is
+  selected with ``type`` in the dictionary of the fluid pair, named
+  ``"<fluid1>.<fluid2>"`` (either order), in ``dragModels`` of
+  ``physicsModels`` in *phaseProperties*. It applies to every cell of the
+  mesh (no zone sub-dictionaries); ``constant`` (``value`` =
+  :math:`f_d`) and ``byRegime`` are also available.
+
+  **Convention.** The model returns the dimensionless factor :math:`f_d`;
+  the drag coefficient (field ``Kd.<fluid1>.<fluid2>``,
+  kg/(m\ :sup:`3` s)) is (``FFDragFactor::correctField``)
+
+  .. math::
+
+     K_d = (\alpha_1 + \alpha_2)\, \frac{\rho_c\, |\mathbf{U}_r|}{2\, d}\, f_d
+
+  with :math:`\alpha_1 + \alpha_2 = 1 - \alpha_s` the fluid fraction,
+  :math:`\rho_c` the density of the continuous fluid (field
+  ``rhoContinuous``), :math:`|\mathbf{U}_r| = |\mathbf{U}_1 - \mathbf{U}_2|`
+  (field ``magUr``) and :math:`d` the diameter of the dispersed fluid (field
+  ``DhDispersed``, from the ``dispersedDiameterModel`` of that fluid). Which
+  fluid is dispersed is set by the ``dispersionModel`` of
+  ``pairGeometryModels``; the continuous fluid's diameter (field
+  ``DhContinuous``) is the hydraulic diameter of the structure where its
+  dispersion is 0. The interfacial force on fluid 1 per unit cell volume is
+  :math:`K_d\,(\mathbf{U}_2 - \mathbf{U}_1)`, and the opposite on fluid 2.
+  The Reynolds number of the pair (field ``Re.<fluid1>.<fluid2>``) is
+
+  .. math::
+
+     Re = \max\left( \frac{|\mathbf{U}_r|\, d}{\nu_c},\ Re_\mathrm{min} \right)
+
+  with :math:`\nu_c` the kinematic viscosity of the continuous fluid and
+  :math:`Re_\mathrm{min}` = ``residualFluidFluidRe`` (default 10). In the
+  correlations, :math:`a` is the vapour fraction normalised by the fluid
+  fraction (the vapour is the fluid with ``stateOfMatter gas``); all
+  models except ``SchillerNaumann`` stop the run unless one fluid is
+  ``liquid`` and the other ``gas``.
+
+  After the model, :math:`K_d` is limited from below by ``minKdFF``
+  (default 1 kg/(m\ :sup:`3` s)), also when no fluid-fluid drag model is
+  given, and relaxed with the field relaxation factor of
+  ``Kd.<fluid1>.<fluid2>`` (see :ref:`FFPair <FFPair>`). The coupling of the
+  two momentum equations through :math:`K_d` is set by
+  ``partialEliminationMode`` (see :ref:`twoPhase <twoPhase>`).
+
+  Available runtime selectable models include:
 
   .. toctree::
      :maxdepth: 1
@@ -7,19 +52,24 @@ description: |-
 
      ./**
 
+options:
+  - key: type
+    type: word
+    required: true
+    default:
+    description: |-
+      ``SchillerNaumann``, ``Bestion``, ``BestionTRACE``, ``Autruffe``,
+      ``Wallis``, ``NoKazimi``, ``constant`` or ``byRegime``.
+
 usage:
   - comment: |-
-      The fluid-structure drag coefficient model is constructed at run-time via the
-      dragModels subdictionary of the physicsModel subdictionary of the phaseProperties dictionary. 
+      Fluid-fluid drag in ``physicsModels`` of
+      *constant/<region>/phaseProperties*:
     snippet: |-
-      physicsModels
+      dragModels
       {
-          dragModels
+          "liquid.vapour"
           {
-              "liquid.vapour"
-              {
-                  type    Bestion;
-              }
+              type    Bestion;
           }
-        }
       }

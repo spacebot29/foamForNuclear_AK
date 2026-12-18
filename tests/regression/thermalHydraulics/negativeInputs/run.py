@@ -1,0 +1,162 @@
+"""
+Negative tests of the single-phase thermal-hydraulics inputs (run by
+Allrun, with OpenFOAM and GeN-Foam in the environment).
+
+Each entry copies a base case, makes one edit and runs GeN-Foam; it passes
+when the run stops (non-zero exit) with the expected message in its log, or,
+for the entries without a message, when the run ends normally. Bases,
+prepared once:
+    hx    the tutorial featureCases/1D_HX/onePhase (two channels of 60 cells
+          joined by a heat exchanger, onePhase), run to 0.02 s
+    fsi   the solid region of featureCases/2D_HronTurekFSI3
+          (extendedThermoMechanics) with the fluid region of 1D_HX renamed
+          fluid, both under FSILoop with rhoPimpleFoam as the fluid solver
+          (the mesh of 1D_HX in region fluid, which rhoPimpleFoam does not
+          read before the check of the solver types); used only for the entry
+          that selects onePhase as the fluid solver
+Exit status: the number of failed entries.
+"""
+
+import os
+import re
+import shutil
+import subprocess
+import sys
+
+here = os.path.dirname(os.path.abspath(__file__))
+tutorials = os.path.normpath(os.path.join(here, '../../../../tutorials'))
+hx = os.path.join(tutorials, 'featureCases/1D_HX/onePhase')
+fsi = os.path.join(tutorials, 'featureCases/2D_HronTurekFSI3')
+run = os.path.join(here, 'run')
+
+
+def sh(cmd, cwd, log=None):
+    with open(log or os.devnull, 'w') as out:
+        return subprocess.run(cmd, cwd=cwd, shell=True, stdout=out,
+                              stderr=subprocess.STDOUT, timeout=600).returncode
+
+
+def dictionary(case, entries):
+    for f, key, value in entries:
+        if sh(f"foamDictionary -entry '{key}' -set '{value}' {f}", case):
+            sys.exit(f'{case}: foamDictionary {f} {key} failed')
+
+
+def edit(path, change):
+    with open(path) as f:
+        text = f.read()
+    new = change(text)
+    if new == text:
+        raise RuntimeError(f'edit of {path} changed nothing')
+    with open(path, 'w') as f:
+        f.write(new)
+
+
+def prepare_hx(case):
+    for d in ('0', 'constant', 'system'):
+        shutil.copytree(os.path.join(hx, d), os.path.join(case, d))
+    dictionary(case, [('system/controlDict', 'endTime', '0.02'),
+                      ('system/controlDict', 'writeInterval', '0.02')])
+    sh('foamDictionary -entry functions -remove system/controlDict', case)
+
+
+def prepare_fsi(case):
+    for d in ('0', 'constant', 'system'):
+        os.makedirs(os.path.join(case, d))
+        shutil.copytree(os.path.join(fsi, d, 'solid'),
+                        os.path.join(case, d, 'solid'))
+        shutil.copytree(os.path.join(hx, d, 'fluidRegion'),
+                        os.path.join(case, d, 'fluid'))
+    for f in ('constant/regionProperties', 'system/regionsDict'):
+        shutil.copy(os.path.join(fsi, f), os.path.join(case, f))
+    shutil.copy(os.path.join(hx, 'system/controlDict'),
+                os.path.join(case, 'system/controlDict'))
+    dictionary(case, [('system/controlDict', 'endTime', '0.002'),
+                      ('system/controlDict', 'adjustTimeStep', 'false'),
+                      ('system/controlDict', 'removeBaffles', '{}')])
+    sh('foamDictionary -entry functions -remove system/controlDict', case)
+
+
+# * * * * * * * * * * * * * * * * Edits  * * * * * * * * * * * * * * * * * * #
+
+PP = 'constant/fluidRegion/phaseProperties'
+FV = 'system/fluidRegion/fvSolution'
+
+
+def phase(change):
+    return lambda case: edit(os.path.join(case, PP), change)
+
+
+def regime_map(bounds):
+    """A oneParameter regime map on the Reynolds number in regimeMapModels
+    (empty in the tutorial)."""
+    return phase(lambda t: re.sub(
+        r'regimeMapModels\s*\{\s*\}',
+        'regimeMapModels\n{\n    "lamTurb"\n    {\n        type oneParameter;\n'
+        '        parameter "Re";\n        regimeBounds\n        {\n'
+        + ''.join(f'            "{n}" ({a} {b});\n' for n, a, b in bounds)
+        + '        }\n    }\n}', t, count=1))
+
+
+entries = [
+    # name, base, edit, expected message (None: the run must end normally)
+    ('base 1D_HX runs', 'hx', None, None),
+    ('non-integral pRefValue 101325.5 runs', 'hx',
+     lambda c: edit(os.path.join(c, FV), lambda t: re.sub(
+         r'(\n\s*pRefValue\s+)[^;]*;', r'\g<1>101325.5;', t, count=1)), None),
+    ('regime map with a gap (interpolation) runs', 'hx',
+     regime_map([('laminar', 0, 2000), ('turbulent', 4000, 1e9)]), None),
+    ('drag with neither type nor localX/Y/Z', 'hx',
+     phase(lambda t: re.sub(r'type\s+ReynoldsPower;',
+                            'localz { type ReynoldsPower;', t, count=1)
+           .replace('exp     -0.25;', 'exp -0.25; }', 1)),
+     'has neither a type (isotropic drag) nor any of localX, localY, localZ'),
+    ('overlapping oneParameter regimes', 'hx',
+     regime_map([('laminar', 0, 3000), ('turbulent', 2000, 1e9)]),
+     'Regimes laminar and turbulent of regime map regimeMapModel.lamTurb '
+     'overlap'),
+    ('overlapping regimes out of order, reversed', 'hx',
+     regime_map([('turbulent', 1e9, 2000), ('laminar', 0, 3000)]),
+     'Regimes laminar and turbulent of regime map regimeMapModel.lamTurb '
+     'overlap'),
+    ('onePhaseLegacy selected', 'hx',
+     lambda c: edit(os.path.join(c, 'system/regionsDict'), lambda t: re.sub(
+         r'(fluidRegion\s+)onePhase;', r'\1onePhaseLegacy;', t, count=1)),
+     'Solver onePhaseLegacy does not exist'),
+    ('FSILoop with onePhase as the fluid solver', 'fsi',
+     lambda c: edit(os.path.join(c, 'system/regionsDict'), lambda t: re.sub(
+         r'(fluid\s+)rhoPimpleFoam;', r'\1onePhase;', t, count=1)),
+     'Fluid: 1(rhoPimpleFoam)'),
+]
+
+
+def main():
+    shutil.rmtree(run, ignore_errors=True)
+    os.makedirs(run)
+    prepare_hx(os.path.join(run, 'base_hx'))
+    prepare_fsi(os.path.join(run, 'base_fsi'))
+    failed = 0
+    print(f'{"entry":<44} {"exit":>5}  expected message found  result')
+    for i, (name, base, change, expect) in enumerate(entries):
+        case = os.path.join(run, f'{i:02d}')
+        shutil.copytree(os.path.join(run, 'base_' + base), case)
+        if change:
+            change(case)
+        log = os.path.join(case, 'log.GeN-Foam')
+        rc = sh('GeN-Foam', case, log)
+        with open(log) as f:
+            text = ' '.join(f.read().split())
+        if expect is None:
+            ok, found = rc == 0, '-'
+        else:
+            found = ' '.join(expect.split()) in text
+            ok = rc != 0 and found
+        failed += not ok
+        print(f'{name:<44} {rc:>5}  {str(found):<22}  '
+              + ('passed' if ok else 'FAILED'))
+    print(f'\n{len(entries) - failed} passed, {failed} failed')
+    return failed
+
+
+if __name__ == '__main__':
+    sys.exit(main())

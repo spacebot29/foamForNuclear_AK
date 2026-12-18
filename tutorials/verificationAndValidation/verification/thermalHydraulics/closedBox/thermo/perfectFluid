@@ -1,0 +1,50 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      thermophysicalProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Liquid with a small compressibility, rho = rho0 + p/(R T), psi = 1/(R T)
+// from 2.2e-9 to 3.0e-9 s2/m2 between 450 and 330 K: below the threshold
+// of 1e-8 s2/m2 under which onePhase treats the fluid as incompressible
+
+thermoType
+{
+    type            heRhoThermo;
+    mixture         pureMixture;
+    transport       const;
+    thermo          hConst;
+    equationOfState perfectFluid;
+    specie          specie;
+    energy          sensibleEnthalpy;
+}
+
+mixture
+{
+    specie
+    {
+        molWeight       18;
+    }
+    equationOfState
+    {
+        R               1e6;
+        rho0            1000;
+    }
+    thermodynamics
+    {
+        Cp              4000;
+        Hf              0;
+    }
+    transport
+    {
+        mu              1e-3;
+        Pr              7;
+    }
+}
+
+// ************************************************************************* //

@@ -97,7 +97,7 @@ Foam::regimeMapModels::oneParameter::oneParameter
     (
         interpolationModeNames_.get
         (
-            this->lookupOrDefault<word>
+            this->getOrDefault<word>
             (
                 "interpolationMode",
                 "linear"
@@ -219,6 +219,14 @@ Foam::regimeMapModels::oneParameter::oneParameter
     interpolationFlags_.append(false);
     for (int i = 1; i < bounds.size(); i++)
     {
+        if (bounds[i-1][1] > bounds[i][0])
+        {
+            FatalErrorInFunction
+                << "Regimes " << tmpNames[i-1] << " and " << tmpNames[i]
+                << " of regime map " << this->name() << " overlap: the upper bound "
+                << bounds[i-1][1] << " of the first is above the lower bound "
+                << bounds[i][0] << " of the second" << exit(FatalError);
+        }
         if (bounds[i-1][1] != bounds[i][0])
         {
             names_.append("");
@@ -294,7 +302,10 @@ void Foam::regimeMapModels::oneParameter::correct()
                     {
                         const scalar& c0(t1_pByDt[j]);
                         const scalar& c1(p_t0ByDt[j]);
-                        if (c0 >= 0 and c1 > 0)
+                        //  p in [t0, t1), as the plain regimes and the
+                        //  quadratic interpolation: each value of p is in
+                        //  exactly one interval
+                        if (c0 > 0 and c1 >= 0)
                         {
                             DynamicList<Tuple2<label,scalar>>& regimeLabelCoeffsj
                             (
@@ -347,145 +358,6 @@ void Foam::regimeMapModels::oneParameter::correct()
             }
         }
     }
-    /*
-    forAll(orderedRegimeNames_, i)
-    {
-        regime& regime = regimes_[orderedRegimeNames_[i]]();
-        labelList& cellList(regime.cellList());
-        cellList = labelList(0);
-        const scalar& t0(thresholds_[i]);
-        const scalar& t1(thresholds_[i+1]);
-        scalar dt(t1-t0);
-        scalarField t1_pByDt((t1-p)/dt);
-        scalarField p_t0ByDt((p-t0)/dt);
-        bool isCurrentlyPresent = false;//  I can't use the omonymous method
-                                        //  of the regime class as the len of
-                                        //  its cellList is still 0 at this
-                                        //  point
-        //  This is equivalent to
-        //  isPresent = ((max(t1_pByDt) > 0) and max(p_t0ByDt[j]) >= 0));
-        //  but faster
-        forAll(mesh_.cells(), j)
-        {
-            if (t1_pByDt[j] > 0  and p_t0ByDt[j] >= 0)
-            {
-                isCurrentlyPresent = true;
-                break;
-            }
-        }
-
-        scalar f(myOps::relaxationFactor(mesh_, "regime"));
-        scalarField& cellField(regime.cellField());
-        if (isCurrentlyPresent)
-        {
-            cellField = pos0(p_t0ByDt)*pos(t1_pByDt);
-            if (regime.isInterpolated())
-            {
-                switch (interpolationMode_)
-                {
-                    case interpolationMode::linear :
-                    {
-                        if (f == 1.0)
-                        {
-                            forAll(mesh_.cells(), j)
-                            {
-                                if (cellField[j] == 1)
-                                {
-                                    cellList.append(j);
-                                    regime.coeffs1()[j] = t1_pByDt[j];
-                                    regime.coeffs2()[j] = p_t0ByDt[j];
-                                }
-                            }
-                        }
-                        else
-                        {
-                            scalarField& C1(regime.coeffs1());
-                            scalarField& C2(regime.coeffs2());
-                            forAll(mesh_.cells(), j)
-                            {
-                                if (cellField[j] == 1)
-                                {
-                                    cellList.append(j);
-                                    scalar& c1(C1[j]);
-                                    scalar& c2(C2[j]);
-                                    c1 = f*t1_pByDt[j] + (1.0-f)*c1;
-                                    c2 = 1.0-c1;
-                                }
-                            }
-                        }
-                        break;
-                    }
-                    case interpolationMode::quadratic :
-                    {
-                        scalar mid(t0+dt/2.0);
-                        if (f == 1.0)
-                        {
-                            forAll(mesh_.cells(), j)
-                            {
-                                if (cellField[j] == 1)
-                                {
-                                    cellList.append(j);
-                                    scalar& c1(regime.coeffs1()[j]);
-                                    scalar& c2(regime.coeffs2()[j]);
-                                    c1 =
-                                    (
-                                        (p[j] <= mid) ?
-                                        1.0-2.0*sqr(p_t0ByDt[j]) :
-                                        2.0*sqr(t1_pByDt[j])
-                                    );
-                                    c2 = 1.0-c1;
-                                }
-                            }
-                        }
-                        else
-                        {
-                            forAll(mesh_.cells(), j)
-                            {
-                                if (cellField[j] == 1)
-                                {
-                                    cellList.append(j);
-                                    scalar& c1(regime.coeffs1()[j]);
-                                    scalar& c2(regime.coeffs2()[j]);
-                                    c1 =
-                                    (
-                                        f*
-                                        (
-                                            (p[j] <= mid) ?
-                                            1.0-2.0*sqr(p_t0ByDt[j]) :
-                                            2.0*sqr(t1_pByDt[j])
-                                        )
-                                    +   (1.0-f)*c1
-                                    );
-                                    c2 = 1.0-c1;
-                                }
-                            }
-                        }
-                        break;
-                    }
-                }
-            }
-            else
-            {
-                forAll(mesh_.cells(), j)
-                {
-                    if (cellField[j] == 1)
-                    {
-                        cellList.append(j);
-                    }
-                }
-            }
-        }
-        else
-        {
-            cellField *= 0;
-        }
-    }
-
-    //  Update the requiresModelCorrection flag. The way this is done is
-    //  not related to the specific run-time-selectable regimeMapModel,
-    //  so its wrapped in a function in the base class
-    this->setRequiresModelCorrection();
-    */
 }
 
 

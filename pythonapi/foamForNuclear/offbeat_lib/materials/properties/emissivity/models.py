@@ -63,7 +63,7 @@ class Constant(Emissivity):
 
 @ffn_define
 class Polynomial(Emissivity):
-    """
+    r"""
     The `polynomial` emissivity model gives the emissivity as a polynomial of
     the temperature, in every cell of the material. It is meant for materials
     without a dedicated correlation in the library, such as a structural steel

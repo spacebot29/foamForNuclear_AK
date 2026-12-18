@@ -1,0 +1,572 @@
+.. _userguide_thermalhydraulics_changes:
+
+Changes from earlier versions
+=============================
+
+This page lists what changes for a case prepared for an earlier version of the
+single-phase thermal-hydraulics (the solvers ``onePhase`` and ``rhoPimpleFoam``
+and the porous-medium models they use): the inputs that now stop the run or are
+read differently, with what to write instead, and the corrections that move
+results, with their size where it was measured on a tutorial. The other pages
+of this guide describe the code of this version only. Where a correction is not
+used by any tutorial, its size is given for the example of its description. The
+last section does the same for the two-phase solver ``twoPhase`` and its models.
+
+-------------------------------------------------------------------------------
+
+Inputs that stop the run or are read differently
+------------------------------------------------
+
+* ``pRefValue`` in ``PIMPLE`` of *fvSolution*, onePhase
+  (:ref:`onePhase <onePhase>`). Earlier versions read it as an integer, so
+  that a non-integral value such as ``1e5`` or ``101325.0`` stopped the run
+  with a read error. It is now read as a scalar, and ``pRefCell`` as a label.
+
+* A drag dictionary without ``type`` and without any of ``localX``,
+  ``localY``, ``localZ`` in ``dragModels`` (:ref:`FSDragFactor
+  <FSDragFactor>`), for instance with a misspelt ``localz``. Earlier versions
+  built no model and gave zero drag in the zones of the dictionary without a
+  message. It now stops the run with an error that names the dictionary. Give
+  ``type``, or the directional dictionaries with their correct names.
+
+* Overlapping regimes in a ``oneParameter`` regime map (:ref:`oneParameter
+  <oneParameter>`): the upper bound of a regime above the lower bound of the
+  next. Earlier versions accepted them and gave decreasing thresholds and
+  negative weights. They now stop the run, and so does a cell whose parameter
+  falls in no regime. Give bounds that do not overlap; a gap between two
+  regimes is an interpolation interval.
+
+* Pipe junctions (``discontinuousCyclicAMI``) whose faces do not match one
+  to one, T-junction patches (``connectedPatches`` or
+  ``correctFluxAndAreas``) and pump patches (``pumpCoeffs``) with more than
+  one face, ``correctFluxAndAreas`` in the mode ``faceCentered``, the jump
+  entries of ``pressureJumpAMI`` (``pumpCoeffs``, ``pSource``,
+  ``sourceTable``, ``lossCoeff``, ``pumpVelocityTable``) on the neighbour
+  patch of a junction, and, in parallel, a processor boundary at a cell next
+  to a ``correctFluxAndAreas`` patch. Earlier versions stopped with a
+  floating point exception on non-matching faces, used the flux of each face
+  as the flow rate of a pump and of the branches of a T-junction, lost
+  0.09 % of the flow at a T-junction in ``faceCentered``, ignored the jump
+  entries of the neighbour patch, and did not run junctions in parallel.
+  These cases now stop at start-up with a message. Give the jump entries on
+  the owner patch; ``1D_pipingNetwork`` now gives its loss coefficient of
+  0.9 to the outlet patches only, which are the owners (same results).
+
+* Pipe junctions (``discontinuousCyclicAMI``) in twoPhase. Earlier versions
+  ran them with a flux through the junction that differed between its two
+  sides and without the flux factor of ``conditionalCyclicAMI``; no tutorial
+  uses them. A twoPhase region with such patches now stops at start-up.
+
+* ``NusseltWallAndHfromFMU`` without ``HNameFromFMU``
+  (:ref:`NusseltWallAndHfromFMU <NusseltWallAndHfromFMUFSHeatTransferCoefficient>`).
+  Earlier versions stopped at the first evaluation with a lookup error on the
+  default name ``HCoupled``. The missing key is now reported as such at
+  start-up. Write ``HNameFromFMU``.
+
+* ``oscillationLimiterFraction`` in ``PIMPLE`` of *fvSolution*. The entry is
+  read by twoPhase only; onePhase has never read it, although earlier versions
+  of its descriptor and six input files of onePhase tutorials set it. It is removed from
+  those tutorials. For the weight of the velocity reconstruction of onePhase,
+  write ``porousInterfaceSharpness`` (modes ``cellCenteredFaceReconstruction``
+  and ``faceCentered``).
+
+* ``onePhaseLegacy`` in ``regionSolvers``. The guide and some descriptors
+  listed this solver, which was not compiled; selecting it stopped the run
+  with an unknown solver type. It is removed. Use ``onePhase``.
+
+* The power model ``nuclearFuelPinTest``. It was a copy of
+  ``nuclearFuelPin`` (:ref:`nuclearFuelPin <nuclearFuelPin>`), kept so that
+  the tutorial ``3D_SmallESFR`` had two nuclear power models in one structure.
+  It is removed, and selecting it stops the run with an unknown type. Use
+  ``nuclearFuelPin``: in ``3D_SmallESFR`` the temperatures, fluxes and keff
+  after 200 s agree with those of ``nuclearFuelPinTest`` to within 1e-6
+  relative. The fields of the zone are then named ``*.nuclearFuelPin``
+  instead of ``*.nuclearFuelPinTest``.
+
+* ``moveMeshOuterCorrectors`` in ``PIMPLE``, rhoPimpleFoam
+  (:ref:`rhoPimpleFoam <rhoPimpleFoam>`). Earlier versions read the key
+  ``moveMeshOuterCorrectors_`` (with a trailing underscore) instead. The key of
+  OpenFOAM's rhoPimpleFoam is now read.
+
+* ``FSILoop`` with ``onePhase`` as the fluid solver. Earlier versions accepted
+  it, but onePhase computes no stress tensor, so the solid received a zero
+  traction. ``FSILoop`` now accepts only ``rhoPimpleFoam`` as the fluid solver.
+  It also accepts the solid solver ``legacyThermoMechanics``, which it
+  rejected because of a misspelt name.
+
+* ``removeBaffles`` with rhoPimpleFoam. Earlier versions looked up the mesh
+  without baffles as a dynamic mesh and stopped the run. It now works as in
+  onePhase.
+
+* ``solveEnergy false`` with rhoPimpleFoam. The energy equation was still
+  solved in the tightly coupled correction of the multi-region loops; it now
+  follows the switch.
+
+-------------------------------------------------------------------------------
+
+Corrections that move results
+-----------------------------
+
+* Pressure level of closed incompressible domains, onePhase
+  (:ref:`onePhase <onePhase>`). ``p_rgh`` is fixed to ``pRefValue`` at
+  ``pRefCell`` and ``p`` = ``p_rgh`` + :math:`\rho g h`. Earlier versions did
+  not shift ``p`` afterwards, so ``p`` at the reference cell was ``pRefValue``
+  + :math:`\rho\, g\, h(\mathrm{pRefCell})`, for instance 9.8 kPa above
+  ``pRefValue`` for water 1 m from the ``hRef`` level. ``p`` now equals
+  ``pRefValue`` at ``pRefCell``, as in buoyantPimpleFoam. In the closed loops
+  ``2D_MSFR`` and ``2D_cavityBoussinesq`` ``p`` and ``p_rgh`` move to the
+  ``pRefValue`` level (by 0.16 of the largest :math:`|p|` in ``2D_MSFR`` and
+  0.45 % in ``2D_cavityBoussinesq``), and velocity and temperature change by
+  at most :math:`5 \times 10^{-6}` (relative). Properties that depend on the
+  pressure change with it. With the corrections of this section other than
+  ddtCorr together (the comparison of the tutorial runs does not separate
+  them), ``1D_MSR_pointKinetics`` changes by about :math:`10^{-5}` in
+  temperature and pressure and :math:`5 \times 10^{-5}` in the precursors,
+  and ``1D_thermalMSR_pointKinetics`` by at most :math:`10^{-5}`.
+
+* Closed compressible domains, onePhase. The uniform pressure shift that keeps
+  the fluid mass :math:`\int \alpha \rho \, dV` at its initial value divided
+  the mass defect by :math:`\int \psi \, dV`, without the fluid fraction, so it
+  was too small by the mean fluid fraction (0.4 in a pin bundle), and the
+  density saw the shift only at the next update of the thermophysical model
+  (never with ``solveEnergy false``). It now divides by
+  :math:`\int \alpha \psi \, dV` and adds the shift to the density update. No
+  tutorial has a closed compressible domain.
+
+* Face flux in the modes ``cellCentered`` and ``cellCenteredFaceReconstruction``,
+  onePhase. Earlier versions built the face flux without the
+  time-step-consistent correction (ddtCorr) of OpenFOAM's pressure-based
+  solvers, so transient results in clear fluid depended on the time step. The
+  correction is now applied where the face fluid fraction is above 0.99 (clear
+  fluid), on interior, processor and cyclic faces, and not with the
+  ``steadyState`` ddt scheme. It changes the transient results of clear-fluid
+  cases with the cell-centred modes. Among the tutorials compared at the last
+  time written by their tests, ``2D_MSFR`` changes: the velocity by 0.4 % on
+  average (at most 0.22 m/s, in 241 of its 8595 cells), the temperature by
+  0.2 K on average (at most 5.3 K), and :math:`k_\mathrm{eff}` by +1.8 pcm.
+  Transient cases also change during the transient: in ``1D_pipingNetwork``
+  the velocity at :math:`t` = 0.1 s changed by up to 0.025 m/s
+  (:math:`|\mathbf{U}|` 0.55 m/s) before the junctions were excluded.
+
+* Pressure work with the internal energy ``e``, onePhase. Earlier versions
+  subtracted :math:`\alpha\,\partial p/\partial t`, the pressure work of the
+  enthalpy form, whatever the energy variable. With ``e`` the term is now
+  :math:`\nabla \cdot (\alpha \phi p) + (\partial \alpha/\partial t -
+  \dot{m}_\mathrm{err}/\rho)\, p`, as in OpenFOAM's AnisothermalPhaseModel,
+  and needs the scheme ``div(alphaPhi,p)``. Cases with ``h`` are unchanged; no
+  tutorial uses ``e`` in a fluid region.
+
+* ``alphaRhoMagU`` (:math:`\alpha \rho |\mathbf{U}|`, a possible regime-map
+  parameter), onePhase. Earlier versions updated it only in the modes
+  ``cellCenteredFaceReconstruction`` and ``faceCentered``, and with the
+  :math:`|\mathbf{U}|` of the previous corrector; in the default mode
+  ``cellCentered`` it kept its initial value. It is now updated in every mode.
+  Only cases with a regime map on ``alphaRhoMagU`` change; no tutorial has
+  one.
+
+* Pressure of rhoPimpleFoam (:ref:`rhoPimpleFoam <rhoPimpleFoam>`). Earlier
+  versions solved a second pressure field, so that the field written as ``p``
+  was that of the thermophysical model, never updated, and the density was
+  computed from the initial pressure. The solved pressure is now that of the
+  thermophysical model. In ``2D_HronTurekFSI3`` (incompressible) the written
+  ``p`` at 0.2 s was uniform 0 and is now the solved field (-4286 to 6970 Pa);
+  velocity and stress tensor are unchanged. Compressible fluids now get the
+  density of the current pressure.
+
+* Residual of rhoPimpleFoam reported to the multi-region loops. Earlier
+  versions reported 0, so a ``picardLoop`` saw the fluid as converged. It is
+  now the largest initial residual of the pressure and energy solves of the
+  call.
+
+* NoKazimi friction factor (:ref:`NoKazimi <NoKazimiFSDragCoefficient>`).
+  The laminar constant took the wire lead in cm in a formula written for m,
+  so the laminar friction factor was 10 times too low (:math:`f\,Re` 9.64
+  instead of 96.4 for D 7.6 mm, wire 1.6 mm, H 0.2 m). The turbulent
+  multiplier lacked the exponent 0.885 and used 6.9 for 6.94 and
+  :math:`H/(D + D_w)` for :math:`H/D`: the turbulent friction factor was
+  9.7 % too high at :math:`Re = 10^4` for that geometry (0.04016 instead of
+  0.03661). The pitch is now read from ``pinPitch``. No tutorial uses this
+  model.
+
+* BaxiDalleDonne friction factor
+  (:ref:`BaxiDalleDonne <BaxiDalleDonneFSDragCoefficient>`). The laminar
+  constant 80 of the 2008 review of Bubelis and Schikorr is the Fanning value;
+  their 2016 revision, now followed, uses 320. The laminar friction factor was
+  4 times too low (:math:`f\,Re` 24.1 instead of 96.4 for the geometry above)
+  and the turbulent friction factor 9.7 % too high at :math:`Re = 10^4`. The
+  pitch is now read from ``pinPitch``. No tutorial uses this model.
+
+* ``minKdFS`` (:ref:`FSPair <FSPair>`). Earlier versions set the yy and zz
+  components of the drag tensor to the limited xx component, so any
+  anisotropic drag became isotropic with the xx value in every cell when
+  ``minKdFS`` was above 0. Each diagonal component is now limited by itself.
+  No tutorial sets ``minKdFS``.
+
+* Directional drag with flow in the negative direction of a local axis
+  (:ref:`FSPair <FSPair>`). The directional Reynolds number was computed from
+  the signed velocity component and limited to 10, so reverse flow used
+  :math:`Re = 10`: with the Rehme correlation in the FFTF geometry and
+  :math:`|Re_z|` = 1000, :math:`f` = 6.55 instead of 0.100. The magnitude of
+  the component is now used.
+
+* Directional drag in a rotated local frame (:ref:`FSPair <FSPair>`). The
+  off-diagonal terms of the drag tensor were kept and rotated again at every
+  call: with the local X axis at 30 degrees in the x-y plane and a local drag
+  diag(1, 10, 1), :math:`K_{d,xx}` was 3.25, 6.63, 8.31 and 9.16 after calls
+  1 to 4 instead of 3.25 at every call. The drag is now rotated back to the
+  local frame and reduced to its diagonal before the models and the
+  relaxation. Cases without a local frame, or with local axes along the
+  global ones, are unchanged.
+
+* ``byRegime`` inside ``localX``, ``localY`` or ``localZ``
+  (:ref:`byRegimeModel <byRegimeModel>`). The regime models used the
+  isotropic Reynolds number instead of the directional one. They now use the
+  Reynolds number of their axis. The weights of the regimes still come from
+  the parameter of the regime map (for instance the isotropic ``Re``).
+
+* Edges of the gaps of a ``oneParameter`` regime map
+  (:ref:`oneParameter <oneParameter>`). A parameter equal to the lower edge of
+  a gap fell in no interval, and one equal to the upper edge got twice the
+  value of the upper regime. With the bounds laminar (0 1000) and turbulent
+  (2300 2301) of the tutorials, Re = 1000 and Re = 2300 were affected. Every
+  value now falls in one interval :math:`[t_0, t_1)`.
+
+* ``fieldValueThreshold`` power-off criterion
+  (:ref:`fieldValueThreshold <powerOffCriterionFieldValue>`). Earlier versions
+  counted the delay from the first time the criterion was met without
+  resetting it, gave the power back as soon as the criterion was no longer met,
+  and restarted the delay on a restart. The power now stays off once off, the
+  delay counts the time the criterion has been met without interruption, and
+  the state is written in *<time>/uniform/powerOffCriterion.<dictionary name>*
+  and read back on a restart. No tutorial uses this criterion.
+
+* ``pressureTank`` boundary condition (:ref:`pressureTank
+  <pressureTankFvPatchScalarField>`). The patch value was
+  :math:`p_0 + \bar\rho\,|\mathbf{g}|\,(L - \overline{gh_f})`, with terms of
+  different units (m and m\ :sup:`2`/s\ :sup:`2`); it is now
+  :math:`p_0 + \bar\rho\,(|\mathbf{g}|\,L - \overline{gh_f})`, the value of
+  ``p_rgh`` below a free surface at the height ``level`` above the patch. The
+  values agree only where ``ghf`` is zero on the patch. A restart now reads
+  the tank mass back (``totalMass``); earlier versions restarted from a zero
+  mass. No tutorial uses this condition.
+
+* Power-off criteria with ``fixedPower`` (:ref:`fixedPower <fixedPower>`).
+  When the criterion was met, the log printed "Power off" but the power
+  stayed on: ``fixedPower`` heats with its own power density, and only the
+  power density of the neutronics was set to zero. The power now goes off.
+  The tutorial ``1D_boiling`` (``timeThreshold``) changes after the trip; in
+  a regression case the maximum temperature 2 s after the trip is 706 K
+  instead of 1057 K.
+
+* Power-off criteria with ``heatedPin`` (:ref:`heatedPin <heatedPin>`). As
+  with ``fixedPower`` above, the criterion set the power density of the
+  neutronics to zero, while ``heatedPin`` heats with its own power density,
+  so that the heaters stayed on. The power now goes off. The tutorial
+  ``2D_KNS37-L22`` has a trip at 12.475 s (``timeThreshold``): its heaters now
+  go off then, instead of staying on to the end time of 18 s. The boiling
+  ends (mean vapour fraction below 0.002 from 15 s), the mean structure
+  temperature falls from 830 K at 12.5 s to 676 K at 18 s, and the run
+  reaches its end time; with the heaters on it stopped at 16.3 s.
+
+* Heat capacity of the cladding in ``nuclearFuelPin``
+  (:ref:`nuclearFuelPin <nuclearFuelPin>`). The areas of the cladding rings,
+  which weight the heat capacity of the cladding nodes, were computed with
+  the radii of the fuel nodes for the inner nodes and with half the fuel
+  spacing for the first node. For the geometries of the tutorials the
+  cladding had 46 to 71 % of its heat capacity and the pin 86 to 93 %. The
+  rings now sum to the cross-sections of the fuel and of the cladding.
+  Steady states do not change; transients do. In a regression case built on
+  the driveline transient of ``2D_onePhaseAndPointKineticsCoupling``, the
+  reactivity at 114.3 s goes from 12.76 to 12.72 pcm and the power changes by
+  1.4e-4 of its value.
+
+* ``mappedDarcyVelocity`` with ``isPorousRegion true``
+  (:ref:`mappedDarcyVelocity <mappedDarcyVelocityFvPatchVectorField>`). The
+  sampled velocity was divided by the porosity of the sampled side instead of
+  the porosity of this side, so the Darcy flux was not kept across the
+  interface (with porosities 1 and 0.5 it was halved). No tutorial uses this
+  setting.
+
+* ``pMin`` in ``PIMPLE``, onePhase. Where the pressure limit acted, the
+  density was updated with the unlimited pressure change; it now follows the
+  limited pressure. Cases where ``pMin`` does not act are unchanged.
+
+* Pipe junctions (``discontinuousCyclicAMI`` patches), onePhase
+  (:ref:`numerics <userguide_thermalhydraulics_discretizationSolution>`).
+  Each side built the flux through the shared faces from its own cells, so
+  that where the drag or the fluid fraction changes across a junction the
+  flow leaving one pipe differed from the flow entering the next one. Between
+  two pipes of hydraulic diameters 0.1 and 0.01 m and fluid fractions 0.8 and
+  0.4, 10 % of the flow was lost at the junction (7.98 to 7.18 kg/s). The two
+  sides now share one coefficient and one predicted flux, and the flow is
+  kept across the junction. In the tutorial ``1D_pipingNetwork`` the outflow
+  exceeded the inflow (783.8 kg/s) by 0.46 kg/s, and the outlet temperature
+  changes from 309.1201 to 309.1189 K. The pressure matrix is now symmetric
+  (the faces of the two patches match one to one), and the tutorial solves
+  ``p_rgh`` with ``PCG``: with ``PBiCGStab`` the first pressure solve of the
+  tutorial does not converge, before and after this change, and after it
+  the run then stops with a floating point exception. At the duplicated
+  faces of a T-junction the interpolation weights are now computed from the
+  cell geometry corrected by ``correctFluxAndAreas`` (0.500 at the pipe8 to
+  pipe10 junction); serial runs and restarts used the geometry before the
+  correction (0.526), so that a parallel run changed after a restart. The
+  outlet temperature of the tutorial goes from 309.1201 to 309.1189 K with
+  both changes, the same in serial and on 2 processors.
+
+* ``pressureJumpAMI`` and restarts
+  (:ref:`pressureJumpAMI <pressureJumpAMIFvPatchScalarField>`). The entries
+  ``pumpVelocityTable``, ``nominalVelocity``, ``sourceTable`` and
+  ``underRelaxation`` were not written to the time folders, so that a
+  restart ran the pump at its nominal speed, without the source table and
+  without relaxation. They are now written. For a pump between two pipes
+  running at half speed, the flow went back after a restart from 4.22 kg/s to
+  the full-speed 8.88 kg/s.
+
+* Pipe junctions in parallel. A case with ``discontinuousCyclicAMI``
+  junctions stopped at its first time step on several processors
+  ("Outstanding recv request(s)"); once past that, ``conditionalCyclicAMI``
+  read the values of the other side of a junction on its own processor, and
+  ``pressureJumpAMI`` the flux of a face that a processor may not hold. The
+  junction conditions now take the values of the other side through the AMI
+  interpolation. ``1D_pipingNetwork`` on 2 processors (scotch) and on 2 and
+  4 processors with the two sides of every junction on different processors
+  (manual decompositions) gives the flows of the serial run to 3e-6 and the
+  outlet temperature to 1e-8. The
+  utilities (``decomposePar``, ``reconstructPar``) need the libraries of the
+  junction patches, ``libs (Patches FvPatchFields);`` in *controlDict*, as
+  the tutorial now has; without them they read the junction patches as
+  generic patches and stop for a missing ``value``.
+
+-------------------------------------------------------------------------------
+
+Other changes
+-------------
+
+* ``conditionalCyclicAMI`` boundary condition: its ``autoMap`` and ``rmap``
+  called themselves, so any mapping of the patch field through them (mesh
+  changes, ``mapFields``) recursed without end. They now map as
+  ``discontinuousCyclicAMI`` and also map the per-face fields
+  ``scalingFactors``, ``sigma`` and ``fluxCorrectionFactors``, which were
+  copied unmapped.
+
+* ``conditionalCyclicAMI``: its copy constructors did not copy
+  ``correctFluxAndAreas``, so that copies of the patch field had an undefined
+  value of it.
+
+* ``NusseltThermalBaffle1D`` (:ref:`NusseltThermalBaffle1D
+  <NusseltThermalBaffle1DFvPatchScalarField>`) is compiled, in the library
+  ``libPorousMediaModels``. Earlier versions did not compile it, although an
+  FMU tutorial selects it.
+
+* The structure type ``byZone`` is removed; it was not compiled. A ``type``
+  entry in ``structureProperties`` is not read.
+
+* The power-off criteria report the power-off once in the log instead of at
+  every call.
+
+* Engel friction factor (:ref:`Engel <EngelFSDragCoefficient>`). The code is
+  unchanged: its constants 99/Re and 0.48/Re\ :sup:`0.25` are the authors'
+  corrected values (corrigenda of 1980 and 1982). The descriptor and the class
+  header cited the uncorrected 110/Re and 0.55/Re\ :sup:`0.25` and are
+  corrected.
+
+-------------------------------------------------------------------------------
+
+twoPhase and the two-phase models
+---------------------------------
+
+Changes for cases of the two-phase solver :ref:`twoPhase <twoPhase>` and of
+the models of its *phaseProperties*. Each entry names the two-phase tutorials
+that use the corrected code; the size of the change in them has not been
+measured yet.
+
+* Momentum transfer by phase change, twoPhase. Earlier versions left the
+  momentum of the mass that changes phase with the fluid that loses it. With
+  :math:`\dot{m} > 0` from fluid 1 to fluid 2 the momentum equations were
+  :math:`\alpha_1 \rho_1\, D\mathbf{U}_1/Dt - \dot{m}\,\mathbf{U}_1 =
+  \mathbf{F}_1` and :math:`\alpha_2 \rho_2\, D\mathbf{U}_2/Dt +
+  \dot{m}\,\mathbf{U}_2 = \mathbf{F}_2`: the momentum of the mixture was
+  conserved, but fluid 1 kept the momentum :math:`\dot{m}\,\mathbf{U}_1` that
+  fluid 2 should receive. They are now :math:`\alpha_1 \rho_1\,
+  D\mathbf{U}_1/Dt = \mathbf{F}_1` and :math:`\alpha_2 \rho_2\,
+  D\mathbf{U}_2/Dt = \mathbf{F}_2 + \dot{m}\,(\mathbf{U}_1 - \mathbf{U}_2)`,
+  and the symmetric form for :math:`\dot{m} < 0`, as in OpenFOAM's
+  reactingTwoPhaseEulerFoam. The change grows with the slip between the
+  fluids. Tutorials: all those with a phase-change model, that is every
+  two-phase tutorial but ``2D_voidMotionNoPhaseChange``.
+
+* Residual phase fraction in the modes ``cellCentered`` and
+  ``cellCenteredFaceReconstruction``, twoPhase. The momentum diagonal of
+  each fluid includes :math:`\max(\alpha_r - \alpha_k, 0)\,\rho_k/\Delta t`
+  (:math:`\alpha_r` = ``residualAlpha``), but ``HbyA`` lacked the matching
+  source with the old velocity, so that the velocity of a fluid with
+  :math:`\alpha_k < \alpha_r` was pulled towards zero; with
+  ``partialEliminationMode`` ``none`` or ``explicit`` its pressure-gradient
+  coefficient was also :math:`\alpha_k/A_k`, which vanishes with the fluid.
+  The source is now added in all three ``partialEliminationMode`` and, with
+  ``none`` and ``explicit``, the coefficient is :math:`\max(\alpha_k,
+  \alpha_r)/A_k`, as in OpenFOAM's reactingTwoPhaseEulerFoam. Only cells
+  where a fluid is below ``residualAlpha`` change. No tutorial uses these
+  modes.
+
+* Relaxation of the momentum matrices, twoPhase. Earlier versions did not
+  relax them, so that the equation relaxation factor of ``U.<fluid>`` had no
+  effect. It is now applied when it is below 1. A factor of 1 leaves the
+  matrices as before: OpenFOAM's matrix relaxation with factor 1 is not
+  neutral (it makes the matrix diagonally dominant and moves boundary
+  coefficients), and the two-phase tutorials, which set ``".*" 1``, did not
+  converge with it together with the momentum transfer of phase change.
+
+* Closed domains (no fixed-value boundary of ``p_rgh``), twoPhase. Earlier
+  versions fixed ``p_rgh`` at ``pRefCell`` to ``pRefValue`` at every
+  corrector and corrected nothing after the solution: with incompressible
+  fluids ``p`` at the reference cell was ``pRefValue`` + :math:`\rho_m\, g\,
+  h(\mathrm{pRefCell})`; with compressible fluids the reference acted as a
+  mass source and the fluid mass was not kept. As in onePhase, ``p`` is now
+  shifted to ``pRefValue`` at ``pRefCell`` for incompressible fluids; for
+  compressible fluids the reference holds the current ``p_rgh``, so that it
+  adds no mass, and no uniform mass correction is applied (in a closed
+  column with an incompressible liquid and a perfect-gas vapour the fluid
+  mass now falls by 1.3e-3 in 2 s, against 2.6e-3 before; see the
+  limitations). The fluids count as compressible when
+  :math:`\int (\alpha_1 \psi_1 + \alpha_2 \psi_2)\, dV / V` is at least
+  10\ :sup:`-8` s\ :sup:`2`/m\ :sup:`2`. No tutorial has a closed domain.
+
+* Pressure work with the internal energy ``e``, twoPhase. Earlier versions
+  subtracted :math:`\alpha_k\,\partial p/\partial t`, the pressure work of
+  the enthalpy form, whatever the energy variable. With ``e`` the term is now
+  :math:`\nabla \cdot (\alpha_k \phi_k p) + (\partial \alpha_k/\partial t -
+  \dot{m}_{\mathrm{err},k}/\rho_k)\, p`, as in onePhase and OpenFOAM's
+  AnisothermalPhaseModel, and needs the scheme ``div(alphaPhi,p)``;
+  ``maxDpdt`` limits only the enthalpy form. Cases with ``h`` are unchanged;
+  no tutorial uses ``e``.
+
+* ``partialEliminationMode implicitWithDmdt`` in ``PIMPLE``, twoPhase.
+  Earlier versions accepted it, but its implementation was never finished:
+  the momentum equations then had the implicit fluid-fluid drag of each
+  fluid without the explicit term of the other, so that each fluid was
+  dragged towards rest by :math:`K_d`. It now stops the run with an error
+  that lists the valid modes. Use ``implicit``. No tutorial uses it.
+
+* ``marginToPhaseChange`` in parallel runs, twoPhase. With ``maxCoTwoPhase``
+  and only one fluid present, earlier versions made the temperature test of
+  ``marginToPhaseChange`` on each processor, so that the processors could
+  propose different time steps when the temperature was near the
+  interfacial one on some of them only. The test is now made over the whole
+  domain. Serial runs are unchanged; no two-phase tutorial runs in parallel.
+
+* Courant number of the relative velocity, twoPhase. Earlier versions
+  divided :math:`|\phi_1 - \phi_2|`, already a flux of the interstitial
+  velocities, by the fluid fraction, so that in porous zones this Courant
+  number was too large by the inverse of the fluid fraction (2 at a fluid
+  fraction of 0.5). It is no longer divided, as in OpenFOAM's
+  reactingTwoPhaseEulerFoam. Where it is the largest Courant number, the
+  time step proposed with ``adjustTimeStep`` and the number of MULES
+  sub-cycles with ``adjustSubCycles`` change in porous zones. Tutorials: all
+  the two-phase tutorials adjust the time step and all but
+  ``3D_heatedTubeCoupledWater`` (no structure) have porous zones.
+
+* Interfacial heat transfer of fluid 2 (``heatTransferModels/"<pair>"``,
+  :ref:`FFPair <FFPair>`). Earlier versions built the coefficient of fluid 2
+  only when the sub-dictionary of fluid 1 existed: a fluid-2 entry alone was
+  ignored, and a fluid-1 entry alone stopped the run looking for the
+  fluid-2 entry. Each coefficient is now built from its own entry; a fluid
+  without one has a zero coefficient. Every tutorial that gives the entries
+  gives both, so that none changes.
+
+* Relaxation of the fluid-fluid drag without a drag model
+  (:ref:`FFPair <FFPair>`). The drag coefficient ``Kd.<fluid1>.<fluid2>`` is
+  limited from below by ``minKdFF`` also without a drag model and is then
+  relaxed, but earlier versions stored its previous iteration only with a
+  drag model, so that a field relaxation factor for it without a drag model
+  stopped the run. The previous iteration is now always stored. All the
+  two-phase tutorials have a drag model, so that none changes.
+
+* Nucleate boiling with the liquid hotter than the wall
+  (:ref:`multiRegimeBoilingTRACECHF <multiRegimeBoilingTRACECHFFSHeatTransferCoefficient>`,
+  :ref:`multiRegimeBoilingTRACE <multiRegimeBoilingTRACEFSHeatTransferCoefficient>`,
+  :ref:`multiRegimeBoiling <multiRegimeBoilingFSHeatTransferCoefficient>`).
+  Above the onset of boiling the nucleate-boiling flux superposes the
+  forced-convection flux :math:`q_{FC}`, negative where the liquid is hotter
+  than the wall, and the pool-boiling flux. Earlier versions took the cube
+  root (``multiRegimeBoiling``: the power :math:`1/e`, and the power
+  :math:`e` of each flux) with ``pow``, which gives NaN for a negative sum
+  (and for a negative flux with a non-integer :math:`e`). The powers now
+  keep the sign of their base, so that a negative :math:`q_{FC}` lowers the
+  nucleate-boiling flux. Where the bases are not negative the values are
+  unchanged to the last digit; the tutorials that use these models
+  (``1D_CHF``, the four ``1D_PSBT_SC`` cases, ``3D_heatedTubeCoupledWater``)
+  run to their end, so that they do not reach the NaN and do not change.
+
+* Face fluxes in the modes ``cellCentered`` and
+  ``cellCenteredFaceReconstruction``, twoPhase. Earlier versions built the
+  flux of each fluid without the time-step-consistent correction (ddtCorr),
+  so that transient results in clear fluid depended on the time step. As in
+  onePhase and OpenFOAM's Euler multiphase solvers, the correction
+  :math:`\alpha_k^o \rho_k^o (\phi_k^o - \mathbf{U}_k^o \cdot
+  \mathbf{S}_f)/\Delta t`, divided by the momentum diagonal, is now added to
+  the flux of each fluid where its face phase fraction is at least 0.99
+  (clear fluid where that fluid is nearly alone), on interior, processor and
+  cyclic faces, and not with the ``steadyState`` ddt scheme. With
+  ``partialEliminationMode implicit`` it is divided through the inverse of
+  the partial elimination, as the other terms of the flux. No tutorial uses
+  these modes.
+
+* Interfacial drag ``SchillerNaumann``. Earlier versions had no factor of the
+  dispersed-phase fraction, so that the drag was larger than the usual form
+  for dispersed spheres by the inverse of the normalised dispersed fraction
+  (10 times at 10 % void). It is now
+  :math:`\frac{3}{4} C_D \max(a_d, \alpha_r)\, \rho_c |\mathbf{U}_r|/d`
+  times the fluid fraction, with :math:`a_d` the normalised dispersed
+  fraction and :math:`\alpha_r` the larger ``residualAlpha`` of the two
+  fluids. Tutorials: ``1D_boiling``, ``1D_HX/twoPhase``,
+  ``2D_voidMotionNoPhaseChange``.
+
+* ``enthalpyStabilizationMode cutoff``: the lower limit of the energy of
+  both fluids, 100 J/kg in every cell, is now the entry ``enthalpyCutoff`` of
+  ``PIMPLE`` (default 100 J/kg, so that results do not change), so that
+  fluids colder than the reference temperature of a sensible energy can be
+  computed.
+
+* Inverted annular film boiling ``CachardLiquid`` and ``CachardVapour``: new
+  required entry ``pinDiameter`` (rod bundle), or ``geometry tube``. Earlier versions computed the vapour-film thickness
+  with the local pressure in Pa in place of the rod pitch, a rod diameter
+  fixed at 0.01 m and the vapour diameter in place of the hydraulic
+  diameter, so that the film was of the order of 10\ :sup:`5` m thick:
+  after the critical heat flux the vapour coefficient was below
+  10\ :sup:`-6` W/(m\ :sup:`2` K) and that of the liquid was the radiation
+  term alone (69 W/(m\ :sup:`2` K) instead of several hundred at 7 MPa,
+  void 0.3).
+  The film thickness, the Nusselt factor (1.3 for rod bundles, 1 for tubes)
+  and the hydraulic diameter of the structure now follow the TRACE theory
+  manual (eq. 6-149, 6-155 to 6-157), with :math:`D_h/D_R` in place of the
+  square-lattice term :math:`4/\pi\,(P/D_R)^2 - 1`. Tutorials: ``1D_CHF`` (both cases),
+  ``1D_PSBT_SC/PhaseII_Ex2_04_6770`` and
+  ``PhaseII_Ex3_11-0312_power_increase`` (PSBT bundle, rod diameter
+  9.5 mm), ``3D_heatedTubeCoupledWater`` (tube).
+
+* Two-phase friction multipliers (``twoPhaseDragMultiplierModel``): new entry
+  ``dryoutModel`` (``vapourFloor``, default, or ``filmBreakdown``, as the
+  TRACE theory manual, with ``criticalFilmThickness``, default 25 micron),
+  which needs a drag model for the other fluid (``"vapour.structure"`` in
+  ``dragModels``) in every cell: a case without it stops at start-up. Earlier versions let
+  the wall friction of both fluids go to zero with the square of the liquid
+  fraction, so that near dryout it was far below that of the vapour alone
+  (1/170 of it at a quality of 0.9 in sodium near 1 bar with
+  ``KottowskiSavatteri``) and zero where the liquid was absent. Tutorials:
+  the water cases (``1D_CHF``, the four ``1D_PSBT_SC`` cases,
+  ``3D_heatedTubeCoupledWater``) use ``filmBreakdown``; ``2D_KNS37-L22``,
+  ``1D_boiling``, ``1D_HX/twoPhase`` and ``2D_voidMotionNoPhaseChange`` use
+  ``vapourFloor``; each got a ``"vapour.structure"`` drag equal to that of
+  the liquid.
+
+* Interfacial drag ``Bestion``. Earlier versions limited the profile-slip
+  factor from above, :math:`P_s \le 0.05`, so that the drag was at least 20
+  times lower than that of ``BestionTRACE``; as in the TRACE theory manual
+  (eq. 4-17) it is now limited from below, :math:`P_s \ge 0.05`, and from
+  above by the new entry ``maxProfileSlip`` (default 20). On test series 1 of
+  the PSBT benchmark the mean error of the void fraction goes from -0.015
+  (standard deviation 0.127) to +0.023 (0.072), with the saturated-steam
+  density. Tutorials: ``1D_CHF`` (both cases), ``1D_PSBT_SC/Phase_Ex1_12223``,
+  ``PhaseII_Ex2_04_6770``, ``PhaseII_Ex3_11-0312_power_increase``,
+  ``3D_heatedTubeCoupledWater``.

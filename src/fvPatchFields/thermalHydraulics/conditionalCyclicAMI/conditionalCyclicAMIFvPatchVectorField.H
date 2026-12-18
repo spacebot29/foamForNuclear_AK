@@ -176,9 +176,19 @@ public:
 
         virtual tmp<Field<vector>> getNeighbourField(const UList<vector>&) const;
 
+        //- Neighbour values, always from getNeighbourField (interpolation
+        //  with the scaling factors and sigma). With a distributed AMI the
+        //  base class would return the plain interpolation it caches.
+        virtual tmp<Field<vector>> patchNeighbourField() const
+        {
+            return getNeighbourField(this->primitiveField());
+        }
 
-        //         //- Return neighbour coupled given internal cell data
-        // virtual tmp<Field<vector>> patchNeighbourField() const;
+        //- Neighbour values into a given list
+        virtual void patchNeighbourField(UList<vector>& pnf) const
+        {
+            pnf.deepCopy(getNeighbourField(this->primitiveField())());
+        }
 
         //- Update result field based on interface functionality
         // virtual void updateInterfaceMatrix
@@ -212,6 +222,12 @@ public:
             }
 
             scalarField massConservationCoeffs() const;
+
+            //- Values of alphaRhoPhi on the patch with index patchi, mapped
+            //  to the faces of this patch: the neighbour patch through the
+            //  AMI of this patch, a connected patch through the AMI of its
+            //  own neighbour, a duplicate of this patch
+            tmp<scalarField> mappedFlux(const label patchi) const;
 
             //- Map (and resize as needed) from self given a mapping object
             virtual void autoMap(const fvPatchFieldMapper&);

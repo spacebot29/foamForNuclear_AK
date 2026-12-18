@@ -1,0 +1,51 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      phaseProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Linear drag in the whole pipe: a structure of volume fraction 0 (fluid
+// fraction 1, as in the clear fluid) with Dh = 0.01 m and the laminar
+// friction factor f = 64/Re, so that
+// Kd = rho |U| f/(2 Dh) = 32 mu/Dh^2 = 320 kg/(m3 s), independent of U as
+// long as Re = |U| Dh/nu stays above residualFluidStructureRe, set here far
+// below any Re of the run (U = 0 at t = 0 only, where Kd = 0).
+
+residualFluidStructureRe    1e-30;
+
+structureProperties
+{
+    pipe
+    {
+        Dh              0.01;
+        volumeFraction  0;
+    }
+}
+
+regimeMapModels
+{
+}
+
+physicsModels
+{
+    dragModels
+    {
+        pipe
+        {
+            type    ReynoldsPower;
+            coeff   64;
+            exp     -1;
+        }
+    }
+
+    heatTransferModels
+    {
+    }
+}
+
+// ************************************************************************* //

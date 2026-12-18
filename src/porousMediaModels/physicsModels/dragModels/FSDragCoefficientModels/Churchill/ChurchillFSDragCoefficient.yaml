@@ -1,39 +1,41 @@
 description: |-
-  Churcill correlation for pressure drop.
+  Churchill correlation of the Darcy friction factor, continuous over the
+  laminar, transition and turbulent regimes:
+
+  .. math::
+
+     f = 8 \left[ \left(\frac{8}{Re}\right)^{12}
+         + (A + B)^{-1.5} \right]^{1/12}
+
+  .. math::
+
+     A = \left[ -2.457 \ln\left( \left(\frac{7}{Re}\right)^{0.9}
+         + 0.27\,\varepsilon \right) \right]^{16}, \qquad
+     B = \left( \frac{37530}{Re} \right)^{16}
+
+  with :math:`\varepsilon` = ``surfaceRoughness``, the relative roughness
+  (roughness height divided by the diameter). It gives 64/Re in laminar
+  flow. The Reynolds number, the drag and the Darcy convention are described
+  on :ref:`FSDragCoefficientModel <FSDragCoefficientModel>`.
+
+  Reference: S.W. Churchill, Friction-factor equation spans all
+  fluid-flow regimes, Chem. Eng. 84(24) (1977) 91-92.
 
 options:
   - key: surfaceRoughness
     type: scalar
     required: true
     default:
-    description: |
+    description: |-
+      Relative roughness :math:`\varepsilon/D` (dimensionless), not a length.
 
 usage:
-  - comment: |
-      The drag model is specified via the ``type`` entry in the ``physicsModels/dragModels/<zoneName>`` subdictionary of the ``phaseProperties`` file.
-      (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g.
-      ``constant/fluidRegion``).
-
-      Here is a snippet of a ``phaseProperties`` file enabling the Churcill fluid–structure drag model:
-    snippet: |
-      // ... other phaseProperties subdictionaries
-
-      physicsModels
+  - comment: |-
+      Zone dictionary in ``dragModels`` of ``physicsModels`` in
+      *constant/<region>/phaseProperties*:
+    snippet: |-
+      "<zoneName>"
       {
-        dragModels
-        {
-          "<zoneName>"
-          {
-            type Churcill;
-            surfaceRoughness    0.00012;  // example value [m]
-          }
-
-          // ... other zone subdictionaries
-
-        }
-
-        // ... other physicsModels subdictionaries
+          type                Churchill;
+          surfaceRoughness    1e-4;
       }
-
-      // ... other subdictionaries
-

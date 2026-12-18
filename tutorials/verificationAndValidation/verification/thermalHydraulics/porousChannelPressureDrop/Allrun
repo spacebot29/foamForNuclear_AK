@@ -1,0 +1,88 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: pressure drop of a uniform porous channel (onePhase)
+#
+# A channel of 1 m along x (case/), empty sides, one cell zone with a
+# structure volume fraction of 0.6 and Dh = 5 mm, ReynoldsPower drag,
+# constant fluid properties (rhoConst, nu = 1e-6 m2/s), fixed inlet velocity
+# with fixedFluxExtrapolatedPressure on p_rgh, fixed outlet pressure, flow
+# and pressure only, 20 time steps of 1e4 s to the steady state. Runs
+# run/<mode>/Us<Us>/n<cells>:
+# - the three momentum modes cellCentered, cellCenteredFaceReconstruction,
+#   faceCentered;
+# - two superficial velocities Us: 0.008 m/s with f = 64/Re (Re = 100) and
+#   1.6 m/s with f = 0.316 Re^-0.25 (Re = 2e4); the inlet velocity is the
+#   interstitial one, Us/(1 - alpha_s);
+# - 10 and 40 cells.
+# The runs run/fixedFluxPressure/<mode>/Us<Us>/n<cells> repeat those of the
+# two cell-centred modes with fixedFluxPressure on the inlet.
+# check.py compares the pressure drop between the inlet and outlet patches,
+# the pressure gradient between the cell centres and the cell velocities with
+# the analytical solution of the drag law as coded (see its header).
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+modes="cellCentered cellCenteredFaceReconstruction faceCentered"
+meshes="10 40"
+# Superficial velocity [m/s], coeff and exp of ReynoldsPower
+flows="0.008:64:-1 1.6:0.316:-0.25"
+
+run_one()    # folder, momentum mode, cells, Us, coeff, exp, [inlet p_rgh]
+{
+    mkdir -p $1
+    cp -r case/0.orig case/constant case/system $1/
+    (
+        set -e
+        cd $1
+        alphas=$(foamDictionary constant/fluidRegion/phaseProperties \
+            -entry structureProperties/channel/volumeFraction -value)
+        U=$(awk -v us=$4 -v as=$alphas 'BEGIN { printf "%.17g", us/(1 - as) }')
+        sed -i "s/(2 0 0)/($U 0 0)/" 0.orig/fluidRegion/U
+        if [ -n "$7" ]
+        then
+            sed -i "/left/,/}/ s/fixedFluxExtrapolatedPressure/$7/" \
+                0.orig/fluidRegion/p_rgh
+            grep -q "type *$7;" 0.orig/fluidRegion/p_rgh
+        fi
+        sed -i "s/^nx .*/nx  $3;/" system/fluidRegion/blockMeshDict
+        foamDictionary system/fluidRegion/fvSolution \
+            -entry PIMPLE/momentumMode -set $2
+        foamDictionary constant/fluidRegion/phaseProperties \
+            -entry physicsModels/dragModels/channel/coeff -set $5
+        foamDictionary constant/fluidRegion/phaseProperties \
+            -entry physicsModels/dragModels/channel/exp -set $6
+        restore0Dir
+        runApplication blockMesh -region fluidRegion
+        runApplication GeN-Foam
+    ) > $1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+for mode in $modes
+do
+    for flow in $flows
+    do
+        IFS=: read -r us coeff exp <<< "$flow"
+        for n in $meshes
+        do
+            run_one run/$mode/Us$us/n$n $mode $n $us $coeff $exp
+            if [ $mode != faceCentered ]
+            then
+                run_one run/fixedFluxPressure/$mode/Us$us/n$n $mode $n $us \
+                    $coeff $exp fixedFluxPressure
+            fi
+        done
+    done
+done
+
+python3 check.py
+
+#------------------------------------------------------------------------------

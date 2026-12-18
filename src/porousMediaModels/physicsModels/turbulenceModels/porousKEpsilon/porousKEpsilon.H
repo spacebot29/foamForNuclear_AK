@@ -44,9 +44,9 @@ Group
 Description
     Same as standard OpenFOAM. porousKEpsilon is provided as additional model.
     The only difference is that it forces k and epsilon to equilibrium values
-    inside the porous zones. These equilibium values can be set in the
-    porousKepsionProperties sub-dictionary here below. k and epsilon are
-    determined based on correlations for tubulent intensity (I) and lengh
+    inside the porous zones. These equilibrium values can be set in the
+    porousKEpsilonProperties sub-dictionary here below. k and epsilon are
+    determined based on correlations for turbulent intensity (I) and length
     scale (L). Turbulent intensity correlation in the form
     turbulenceIntensityCoeff*Reynolds^turbulenceIntensityExp,
     with Reynolds number calculated by the thermal-hydraulic class, according
@@ -57,8 +57,8 @@ Description
     that the turbulent viscosity will be that of the sub-scale structure, and
     thus not enough to stabilize a solution on the length scale of the coarse
     mesh. To address this problem, one can define the keyword DhStruct in
-    constant/fluidRegion/phaseProperties/dragModels.(nameOfPhase).structure.
-    (nameOfCellZones). This keyword defines the hydraulic diameter of the whole
+    the porousKEpsilonProperties sub-dictionary of each cellZone (in
+    turbulenceProperties, here below). This keyword defines the hydraulic diameter of the whole
     porous structure. The code uses it to make sure the turbulent viscosity
     results in a  laminar Reynolds number (defaulted to 500).
 

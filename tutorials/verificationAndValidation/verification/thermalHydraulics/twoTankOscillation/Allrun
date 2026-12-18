@@ -1,0 +1,76 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: two tanks joined by a pipe, pressureTank (onePhase)
+#
+# Case suggested by Giovanni Nervi.
+#
+# A horizontal pipe of 1 m (case/), flow area 0.01 m2, 20 cells,
+# one-dimensional, clear fluid, axis at y = 1 m with gravity -9.81 m/s2 along
+# y. Each end is a pressureTank on p_rgh: tank1 of 0.02 m2 filled to
+# 0.502 m, tank2 of 0.04 m2 filled to 0.500 m, gas at 1e5 Pa above both.
+# Liquid of constant density (rho 1000 kg/m3, mu 1e-3 Pa s), at rest at
+# t = 0: the level difference oscillates with the period
+# T_0 = 2 pi/omega, omega^2 = |g| A_p (1/A_1 + 1/A_2)/L (2.3164 s). The
+# amplitude of 2 mm keeps the dynamic pressure rho U^2/2 at the openings,
+# which the condition leaves out, at 0.026 Pa against 19.6 Pa of level
+# difference. faceCentered momentum, one outer iteration per time step, no
+# relaxation factors (see fvSolution), flow only. Runs, to 10 s (4.3
+# periods):
+# - run/dt0.02 and run/dt0.01: time steps of 0.02 and 0.01 s;
+# - run/restart: run/dt0.01 continued from 5.5 s;
+# - run/drag: dt 0.01 s with a linear drag in the whole pipe, f = 64/Re on
+#   a structure of volume fraction 0 (drag/phaseProperties), K_d =
+#   32 mu/D_h^2: damped oscillation, decay rate K_d/(2 rho) = 0.16 1/s.
+# check.py compares the level difference with the discrete scheme at every
+# time step, the period with T_0 (and its order in dt), the decay rate and
+# the period with the drag with the damped oscillator, the total liquid
+# mass with the initial one, the written tank mass and the static pressure
+# at the openings with the level, and the restarted run with the
+# uninterrupted one (see its header).
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+run_one()    # folder, time step, case or drag, [run to continue, time]
+{
+    mkdir -p $1
+    cp -r case/constant case/system $1/
+    if [ "$3" = drag ]
+    then
+        cp drag/phaseProperties $1/constant/fluidRegion/
+    fi
+    (
+        set -e
+        if [ -n "$4" ]
+        then
+            cp -r $4/$5 $1/
+            cp -r $4/constant/fluidRegion/polyMesh $1/constant/fluidRegion/
+            cd $1
+            foamDictionary system/controlDict -entry startFrom -set latestTime
+        else
+            cp -r case/0.orig $1/
+            cd $1
+            restore0Dir
+            runApplication blockMesh -region fluidRegion
+        fi
+        foamDictionary system/controlDict -entry deltaT -set $2
+        runApplication GeN-Foam
+    ) > $1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+run_one run/dt0.02 0.02 case
+run_one run/dt0.01 0.01 case
+run_one run/restart 0.01 case run/dt0.01 5.5
+run_one run/drag 0.01 drag
+
+python3 check.py
+
+#------------------------------------------------------------------------------

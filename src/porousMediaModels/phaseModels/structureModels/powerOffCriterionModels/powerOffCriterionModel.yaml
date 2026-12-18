@@ -1,6 +1,10 @@
 description: |-
-  Used to turn off structure power sources  if a certain criterion is met. Beside ``type``, the other keywords depend on the model selected. Available models listed below.
-  Available power models include:
+  Criterion that sets to zero the power density of the power model of a
+  zone (``powerDensityStructure`` in the cells of the zone) once it is met,
+  for instance to model a scram. It is given by an optional
+  ``powerOffCriterionModel`` sub-dictionary in the zone dictionary of the
+  ``powerModel``. Besides ``type``, the entries depend on the criterion.
+  Available criteria:
 
   .. toctree::
      :maxdepth: 1
@@ -18,11 +22,15 @@ options:
     type: word
     required: true
     default:
-    description: Run-type selectable model 
+    description: |-
+      ``timeThreshold`` or ``fieldValueThreshold``.
 
 usage:
   - comment: |-
-      The model is specified via the ``type`` entry in the ``powerOffCriterionModel`` subdictionary, within the ``powerModel`` subdictionary, within the ``structureProperties`` subdictionary  of the ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``). Here below is a snippet enabling the model. All keywords except for ``type`` depends on the specific power model selected. 
+      ``powerOffCriterionModel`` in the ``powerModel`` of a zone of
+      ``structureProperties`` (*constant/<region>/phaseProperties*): the
+      power of the zones ``lowOut`` and ``topOut`` is set to zero from
+      t = 12.475 s.
     snippet: |
       structureProperties
       {

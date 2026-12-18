@@ -87,7 +87,7 @@ mixtureKEpsilon<BasicTurbulenceModel>::mixtureKEpsilon
     pairPtr_(nullptr),
     Cmu_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "Cmu",
             this->coeffDict_,
@@ -96,7 +96,7 @@ mixtureKEpsilon<BasicTurbulenceModel>::mixtureKEpsilon
     ),
     C1_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "C1",
             this->coeffDict_,
@@ -105,7 +105,7 @@ mixtureKEpsilon<BasicTurbulenceModel>::mixtureKEpsilon
     ),
     C2_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "C2",
             this->coeffDict_,
@@ -114,7 +114,7 @@ mixtureKEpsilon<BasicTurbulenceModel>::mixtureKEpsilon
     ),
     C3_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "C3",
             this->coeffDict_,
@@ -123,7 +123,7 @@ mixtureKEpsilon<BasicTurbulenceModel>::mixtureKEpsilon
     ),
     Cp_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "Cp",
             this->coeffDict_,
@@ -132,7 +132,7 @@ mixtureKEpsilon<BasicTurbulenceModel>::mixtureKEpsilon
     ),
     sigmak_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "sigmak",
             this->coeffDict_,
@@ -141,7 +141,7 @@ mixtureKEpsilon<BasicTurbulenceModel>::mixtureKEpsilon
     ),
     sigmaEps_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "sigmaEps",
             this->coeffDict_,
@@ -241,7 +241,7 @@ void mixtureKEpsilon<BasicTurbulenceModel>::correctInletOutlet
 template<class BasicTurbulenceModel>
 void mixtureKEpsilon<BasicTurbulenceModel>::initMixtureFields()
 {
-    if (rhom_.valid()) return;
+    if (rhom_.good()) return;
 
     // Local references to gas-phase properties
     const mixtureKEpsilon<BasicTurbulenceModel>& turbd =
@@ -353,9 +353,9 @@ void mixtureKEpsilon<BasicTurbulenceModel>::setFluidNames() const
     {
         FatalErrorInFunction
             << "The mixtureKEpsilon turbulence model only works for "
-            << "liquid-gas systems. Set the  the stateOfMatter entry in "
+            << "liquid-gas systems. Set the stateOfMatter entry in "
             << "phaseProperties." << fluid1.name() << "Properties and/or "
-            << "phaseProperties." << fluid2.name() << "Properties) to "
+            << "phaseProperties." << fluid2.name() << "Properties to "
             << "distinguish between gas and liquid"
             << exit(FatalError);
     }

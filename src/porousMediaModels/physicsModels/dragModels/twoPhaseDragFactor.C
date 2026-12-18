@@ -95,6 +95,20 @@ Foam::twoPhaseDragFactor::twoPhaseDragFactor
         ),
         zeroGradientFvPatchTensorField::typeName
     ),
+    KdOtherU_
+    (
+        IOobject
+        (
+            "KdOtherU",
+            mesh_.time().timeName(),
+            mesh_,
+            IOobject::NO_READ,
+            IOobject::AUTO_WRITE
+        ),
+        mesh_,
+        dimensionedTensor("", dimDensity*dimVelocity/dimTime, Zero),
+        zeroGradientFvPatchTensorField::typeName
+    ),
     twoPhaseDragMultiplierPtr_
     (
         twoPhaseDragMultiplierModel::New
@@ -124,21 +138,32 @@ void Foam::twoPhaseDragFactor::correct()
     if (notFirstTimeStep)
     {
         myOps::storePrevIterIfRelax(KdTotU_);
+        myOps::storePrevIterIfRelax(KdOtherU_);
     }
 
-    twoPhaseDragMultiplierPtr_->correctField(KdTotU_);
+    twoPhaseDragMultiplierPtr_->correctField(KdTotU_, KdOtherU_);
 
     if (notFirstTimeStep)
     {
         KdTotU_.relax();
+        KdOtherU_.relax();
     }
 
     dimensionedScalar minMagU("", dimVelocity, 1e-9);
 
+    //- The two-phase friction is shared by the contact partitions; the
+    //  friction where the wall is dry goes to the other fluid alone
+    const bool otherIs1
+    (
+        F1SPair_.fluidRef().name()
+     == twoPhaseDragMultiplierPtr_->otherFluid().name()
+    );
     F1SPair_.Kd() =
-        F1SPair_.f()*KdTotU_/max(F1SPair_.fluidRef().magU(), minMagU);
+        (F1SPair_.f()*KdTotU_ + scalar(otherIs1)*KdOtherU_)
+       /max(F1SPair_.fluidRef().magU(), minMagU);
     F2SPair_.Kd() =
-        F2SPair_.f()*KdTotU_/max(F2SPair_.fluidRef().magU(), minMagU);
+        (F2SPair_.f()*KdTotU_ + scalar(!otherIs1)*KdOtherU_)
+       /max(F2SPair_.fluidRef().magU(), minMagU);
 }
 
 

@@ -6,7 +6,15 @@ fvScalarMatrix pEqnIncomp
 
 fvScalarMatrix pEqn(pEqnComp1() + pEqnComp2() + pEqnIncomp);
 
-pEqn.setReference(pRefCell_, pRefValue_, forcePRef_);
+//- In closed volumes with compressible fluids the matrix is not singular:
+//  the reference holds p_rgh at its current value in pRefCell, so that it
+//  adds no mass
+pEqn.setReference
+(
+    pRefCell_,
+    compressible ? getRefCellValue(p_rgh_, pRefCell_) : pRefValue_,
+    forcePRef_
+);
 
 pEqn.relax();
 
@@ -20,7 +28,7 @@ solverPerformance pPerf =
 
 bool converged =
 ( 
-    pPerf.max().nIterations() ==  0.0 
+    pPerf.max().nIterations() == 0
 );
 
 residual_ = max(residual_, pPerf.max().initialResidual());

@@ -1,33 +1,39 @@
 description: |-
-  modifiedEngel correlation for pressure drop
+  Fit of Bubelis and Schikorr to wire-wrapped bundle data, on the form of
+  the Engel correlation (:ref:`Engel <EngelFSDragCoefficient>`) with a lower
+  turbulent constant:
+
+  .. math::
+
+     f_L = \frac{110}{Re}, \qquad f_T = \frac{0.37}{Re^{0.25}}
+
+  .. math::
+
+     f = \begin{cases}
+       f_L & Re \le 400 \\
+       \sqrt{1-\psi}\, f_L + \sqrt{\psi}\, f_T & 400 < Re < 5000 \\
+       f_T & Re \ge 5000
+     \end{cases}
+     \qquad \psi = \frac{Re - 400}{4600}
+
+  The laminar constant 110 is that of the uncorrected 1979 Engel paper (the
+  ``Engel`` class uses the corrected 99). The correlation has no geometric
+  input. The Reynolds number, the drag and the Darcy convention are
+  described on :ref:`FSDragCoefficientModel <FSDragCoefficientModel>`.
+
+  Reference: E. Bubelis, M. Schikorr, Review and proposal for best fit of
+  wire-wrapped fuel bundle friction factor and pressure drop predictions
+  using various existing correlations, FZKA 7446, Forschungszentrum
+  Karlsruhe (2008), eq. 19-20; also Nucl. Eng. Des. 238 (2008) 3299-3320.
 
 options: []
 
 usage:
-  - comment: |
-      The drag model is specified via the ``type`` entry in the ``physicsModels/dragModels/<zoneName>`` subdictionary of the ``phaseProperties`` file.
-      (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g.
-      ``constant/fluidRegion``).
-
-      Here is a snippet of a ``phaseProperties`` file enabling the modifiedEngel fluid–structure drag model:
-    snippet: |
-      // ... other phaseProperties subdictionaries
-
-      physicsModels
+  - comment: |-
+      Zone dictionary in ``dragModels`` of ``physicsModels`` in
+      *constant/<region>/phaseProperties*:
+    snippet: |-
+      "<zoneName>"
       {
-        dragModels
-        {
-          "<zoneName>"
-          {
-            type    modifiedEngel;
-          }
-
-          // ... other zone subdictionaries
-
-        }
-
-        // ... other physicsModels subdictionaries
+          type    modifiedEngel;
       }
-
-      // ... other subdictionaries
-

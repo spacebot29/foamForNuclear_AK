@@ -34,3 +34,21 @@ bool implicitPartialElimination
 (
     partialEliminationMode_ == partialEliminationMode::implicit
 );
+
+//- Closed volumes (solveP_rgh_2p.H, updatePP_rghRho_2p.H): compressibility
+//  is the change of the fluid mass, the integral of alpha1*rho1 +
+//  alpha2*rho2, per unit uniform pressure change. The fluids are
+//  compressible if its mean over the domain is at least 1e-8 s2/m2, as in
+//  onePhase; it is weighted by the phase fractions, since a fluid that is
+//  absent does not change the mass
+dimensionedScalar compressibility
+(
+    fvc::domainIntegrate
+    (
+        alpha1*fluid1_.thermo().psi() + alpha2*fluid2_.thermo().psi()
+    )
+);
+bool compressible
+(
+    compressibility.value()/gSum(mesh_.V()) >= 1e-8
+);

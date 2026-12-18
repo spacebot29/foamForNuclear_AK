@@ -57,7 +57,7 @@ Foam::pressureTankFvPatchScalarField::pressureTankFvPatchScalarField
     level_(0),
     area_(1),
     currTimeIndex_(0),
-    totalMass_(0),
+    totalMass_(-1),
     deltaM_(0)
 {}
  
@@ -74,7 +74,7 @@ Foam::pressureTankFvPatchScalarField::pressureTankFvPatchScalarField
     level_(dict.get<scalar>("level")),
     area_(dict.get<scalar>("area")),
     currTimeIndex_(0),
-    totalMass_(0),
+    totalMass_(dict.getOrDefault<scalar>("totalMass", -1)),
     deltaM_(0)
 {}
 
@@ -141,8 +141,12 @@ void Foam::pressureTankFvPatchScalarField::updateCoeffs()
     const scalarField& density =
         patch().lookupPatchField<volScalarField, scalar>("thermo:rho"); 
 
-    if (db().time().timeIndex() == 1)
-        totalMass_ = average(density)* level_ * area_;
+    //  Mass in the tank: from the level at a fresh start, read back
+    //  ("totalMass", written at each write time) at a restart
+    if (totalMass_ < 0)
+    {
+        totalMass_ = average(density)*level_*area_;
+    }
 
 
     if (currTimeIndex_ != db().time().timeIndex())
@@ -179,8 +183,11 @@ void Foam::pressureTankFvPatchScalarField::updateCoeffs()
 
     scalar newPressure(0);
     
+    //  p_rgh = p - rho*gh at the patch, with the hydrostatic pressure
+    //  p = p0 + rho*|g|*level of a free surface at the height level above the
+    //  patch
     if(level_>0)
-        newPressure= p0_+average(density)*(mag(g.value()))*(level_-average(ghfp));
+        newPressure = p0_ + average(density)*(mag(g.value())*level_ - average(ghfp));
     else    
         newPressure = p0_;
 
@@ -197,7 +204,8 @@ void Foam::pressureTankFvPatchScalarField::write(Ostream& os) const
     os.writeEntry("level", level_);
     os.writeEntry("area", area_);    
     os.writeEntry("p0", p0_);
-    os.writeEntry("totalMass", totalMass_);
+    //  With the outflow of the last step, which the next step would add
+    os.writeEntry("totalMass", totalMass_ + deltaM_);
 
     fvPatchField<scalar>::writeValueEntry(os);
 }

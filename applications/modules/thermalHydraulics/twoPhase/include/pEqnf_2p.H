@@ -179,8 +179,6 @@ else //- i.e. if doing implicitPartialElimination
     autoPtr<surfaceScalarField> KdbyAf2Ptr;
     autoPtr<surfaceScalarField> rAUf1Ptr;
     autoPtr<surfaceScalarField> rAUf2Ptr;
-    autoPtr<surfaceScalarField> phiSu1Ptr;
-    autoPtr<surfaceScalarField> phiSu2Ptr;
     
     KdbyAf1Ptr.reset(new surfaceScalarField(Kdf12/Af1));
     KdbyAf2Ptr.reset(new surfaceScalarField(Kdf12/Af2));
@@ -256,14 +254,6 @@ else //- i.e. if doing implicitPartialElimination
             +   KdbyAf1*phiH1
             )
         );
-        if (phiSu1Ptr.valid())
-        {
-            phiHbyA1 -= rAUf1*phiSu1Ptr();
-        }
-        if (phiSu2Ptr.valid())
-        {
-            phiHbyA2 -= rAUf2*phiSu2Ptr();
-        }
 
         //- Construct mixture flux
         surfaceScalarField phiHbyA

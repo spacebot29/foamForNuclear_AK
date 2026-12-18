@@ -82,7 +82,7 @@ LaheyKEpsilon<BasicTurbulenceModel>::LaheyKEpsilon
     pairPtr_(nullptr),
     alphaInversion_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "alphaInversion",
             this->coeffDict_,
@@ -91,7 +91,7 @@ LaheyKEpsilon<BasicTurbulenceModel>::LaheyKEpsilon
     ),
     Cp_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "Cp",
             this->coeffDict_,
@@ -100,7 +100,7 @@ LaheyKEpsilon<BasicTurbulenceModel>::LaheyKEpsilon
     ),
     C3_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "C3",
             this->coeffDict_,
@@ -109,7 +109,7 @@ LaheyKEpsilon<BasicTurbulenceModel>::LaheyKEpsilon
     ),
     Cmub_
     (
-        dimensioned<scalar>::lookupOrAddToDict
+        dimensioned<scalar>::getOrAddToDict
         (
             "Cmub",
             this->coeffDict_,
@@ -143,9 +143,9 @@ void LaheyKEpsilon<BasicTurbulenceModel>::setFluidNames() const
     {
         FatalErrorInFunction
             << "The LaheyKEpsilon turbulence model only works for "
-            << "liquid-gas systems. Set the  the stateOfMatter entry in "
+            << "liquid-gas systems. Set the stateOfMatter entry in "
             << "phaseProperties." << fluid1.name() << "Properties and/or "
-            << "phaseProperties." << fluid2.name() << "Properties) to "
+            << "phaseProperties." << fluid2.name() << "Properties to "
             << "distinguish between gas and liquid"
             << exit(FatalError);
     }

@@ -1,0 +1,9 @@
+#!/bin/bash
+# Purpose: negative test: the two pipes of junctionPipes with 3 x 3 faces on one side
+# of the junction and 2 x 2 on the other must stop, since the junction flux
+# pairs the faces one to one.
+# Regression case junctionNonMatching: tutorial featureCases/1D_pipingNetwork, edited by setup, run with "./Allrun_th";
+# exit status and message of the run (expect) checked by ../../common/runCase
+tutorial=featureCases/1D_pipingNetwork
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

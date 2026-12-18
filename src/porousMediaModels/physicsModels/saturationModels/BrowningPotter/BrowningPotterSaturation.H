@@ -42,7 +42,9 @@ Description
     Saturation model based on results by Browning and Potter, refer to
     https://www.ne.anl.gov/eda/ANL-RE-95-2.pdf. The saturation pressure form is
     lnPSat = A + B/TSat + C*ln(TSat), which is not invertible in TSat. TSat is
-    inverted by approximateding ln(TSat) by a second order polyinomial.
+    computed from a separate fit that approximates ln(TSat) by a second order
+    polynomial in 1/TSat, ln(p/1 MPa) = 7.827 - 11275/TSat - 461920/TSat^2,
+    which is invertible.
 
 SourceFiles
     BrowningPotterSaturation.C

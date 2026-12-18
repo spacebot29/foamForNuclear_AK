@@ -1,0 +1,9 @@
+#!/bin/bash
+# Purpose: Inlet conditions of 1D_HX: fixedMassFlowRate (mass flow rate from a
+# table) on the primary inlet, velocityRundown on the secondary inlet, and the
+# secondary inlet temperature from timeFieldTable.
+# Regression case hxInletBCs: tutorial featureCases/1D_HX/onePhase, edited by setup, run with "./Allrun_th";
+# quantities of the logs and fields (quantities) compared with reference (../../common/runCase)
+tutorial=featureCases/1D_HX/onePhase
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

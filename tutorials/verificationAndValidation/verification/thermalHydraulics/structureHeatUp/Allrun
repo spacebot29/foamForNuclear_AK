@@ -1,0 +1,60 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: heat-up of a fixedPower structure (onePhase)
+#
+# A channel of 1 m along x (case/), 4 cells, walls at both ends, empty sides,
+# one zone with structure volume fraction 0.6 and a fixedPower structure:
+# 4e8 W/m3 of structure, 400 m2/m3, rho c_p = 4e6 J/(m3 K), initial
+# temperature 500 K, constant heat-transfer coefficient 6000 W/(m2 K). The
+# flow is not solved (fluid at rest); the energy equation is solved, with the
+# fluid enthalpy held at the value of 500 K by an fvOptions constraint. Each
+# cell is then the lumped model
+#     alpha_s rho c_p dT_s/dt = alpha_s q''' - a H (T_s - T_f),
+# time constant 1 s, steady temperature 600 K. Runs, to 2 s:
+# - run/dt0.1, run/dt0.05, run/dt0.025: time steps of 0.1, 0.05, 0.025 s;
+# - run/noTransfer: heat-transfer coefficient 0, no constraint on the fluid,
+#   time step 0.1 s: T_s rises by 100 K/s and the fluid keeps its 500 K.
+# check.py compares the structure temperature with the implicit-Euler
+# solution of the lumped model (to round-off) and with the exact solution
+# (first order in the time step), see its header.
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+run_one()    # folder, time step, writeInterval (steps), [noTransfer]
+{
+    mkdir -p $1
+    cp -r case/0.orig case/constant case/system $1/
+    (
+        set -e
+        cd $1
+        foamDictionary system/controlDict -entry deltaT -set $2
+        foamDictionary system/controlDict -entry writeInterval -set $3
+        if [ "$4" = noTransfer ]
+        then
+            foamDictionary constant/fluidRegion/phaseProperties \
+                -entry physicsModels/heatTransferModels/heater/value -set 0
+            rm system/fluidRegion/fvOptions
+        fi
+        restore0Dir
+        runApplication blockMesh -region fluidRegion
+        runApplication GeN-Foam
+    ) > $1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+run_one run/dt0.1 0.1 5
+run_one run/dt0.05 0.05 10
+run_one run/dt0.025 0.025 20
+run_one run/noTransfer 0.1 5 noTransfer
+
+python3 check.py
+
+#------------------------------------------------------------------------------

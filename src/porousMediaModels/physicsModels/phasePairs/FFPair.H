@@ -352,7 +352,7 @@ public:
 
             bool phaseChange() const
             {
-                return phaseChangePtr_.valid();
+                return phaseChangePtr_.good();
             }
 
             //- Latent heat

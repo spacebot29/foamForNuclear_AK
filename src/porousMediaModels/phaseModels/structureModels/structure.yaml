@@ -1,111 +1,169 @@
 description: |-
-  Class to handle the description of a mesh-unresolved structure. It is
-  derived from phaseBase, to represent the volume fraction of the structure.
-  The key member for the understanding of this class is cellFields_.
-  The structure can be in fact though of as being composed by different
-  regions, with properties defined only on certain cells of the mesh.
-  However, as these region are meant NOT to spatially overlap, the
-  overall structure can be described by a single set of fields (Dh_, iApow_,
-  etc.) that are initialized/set/modified on a cell-by-cell basis.
-  The cellFields_ member is thus a HashTable of scalarFields indexed by
-  region name. These scalarFields are = 1.0 where the given
-  region exists, and 0 elsewhere. What the region names are, that
-  is set by the actual run-time-selected instance of the structure
+  Structure of the porous zones, read from the ``structureProperties``
+  dictionary of *phaseProperties* (see
+  :ref:`modules_thermalHydraulics_porousMedium_structureProperties`). Each
+  entry of ``structureProperties`` other than ``heatExchangers`` is a
+  dictionary named after a cell zone, or after several zones separated by
+  ``:``, whose entries are applied to all their cells. Cells of no listed
+  zone have no structure: volume fraction 0 and hydraulic diameter
+  :math:`10^{-15}` m.
 
+  The structure volume fraction is the field ``alpha.structure``; when it is
+  present in the start time it is read and ``volumeFraction`` is not. The
+  structure holds at most one power model per zone (``powerModel``), a
+  passive structure (``passiveProperties``, a heat capacity exchanging heat
+  with the fluid), a momentum source (``pump``) and heat exchangers between
+  zones (``heatExchangers``).
+
+  Local frame: ``localX`` and ``localZ`` give the local X and Z axes in
+  global coordinates; local Y is :math:`Z \times X`. If only one of them is
+  given, the other is made orthogonal to it; if both are given and are not
+  orthogonal, they are rotated by the same angle in their plane until they
+  are. The directional drag (``localX``, ``localY``, ``localZ`` of the drag
+  models), ``localDhAnisotropy`` and ``localTortuosity`` refer to this frame.
 
 options:
-  - key: Dh
-    type: scalar
-    required: true
-    default:
-    description: Hydraulic diameter in m
   - key: volumeFraction
+    location: <zones>
     type: scalar
     required: true
     default:
-    description: Volume fraction of structure
-  - key: powerModel
-    type: dict
-    required: false
-    default:
-    description: Dictionary containing the power model
-  - key: passiveProperties
-    type: dict
-    required: false
-    default:
-    description: Dictionary containing the passive structure properties
-  - key: volumetricArea
+    description: |-
+      Volume fraction of the structure. Not read when ``alpha.structure`` is
+      in the start time.
+  - key: Dh
+    location: <zones>
     type: scalar
     required: true
     default:
-    description: Volumetric area of the passive structure in m2/m3
-  - key: Cp
-    type: scalar
-    required: true
-    default:
-    description: Specific heat capacity in J/kg/K of the passive structure
-  - key: rho
-    type: scalar
-    required: true
-    default:
-    description: Density in kg/m3 of the passive structure
-  - key: rhoCp
-    type: scalar
-    required: false
-    default:
-    description: Product of the density and specific heat capacity in J/m3/K of the passive structure
-  - key: T
-    type: scalar
-    required: true
-    default:
-    description: Initial temperature value in K applied to the ``T.passiveStructure`` field of the passive structure
-  - key: localTortuosity
-    type: vector
-    required: true
-    default:
-    description: |
+    description: |-
+      Hydraulic diameter of the structure [m], used in the Reynolds number
+      and in the drag and heat-transfer coefficients.
   - key: localX
+    location: <zones>
     type: vector
-    required: true
-    default:
-    description: |
+    required: false
+    default: (1 0 0)
+    description: Local X axis in global coordinates (normalised).
   - key: localZ
+    location: <zones>
     type: vector
+    required: false
+    default: (0 0 1)
+    description: Local Z axis in global coordinates (normalised).
+  - key: localDhAnisotropy
+    location: <zones>
+    type: vector
+    required: false
+    default: (1 1 1)
+    description: |-
+      Factors of ``Dh`` in the three directional Reynolds numbers (local
+      frame) used by the drag models of ``localX``, ``localY``, ``localZ``.
+      They do not change the scalar ``Dh`` of the drag, of the isotropic
+      Reynolds number or of the heat transfer, and have no effect on an
+      isotropic drag (``type`` in the drag dictionary). A component 0 sets
+      that Reynolds number to its floor ``residualFluidStructureRe``.
+  - key: localTortuosity
+    location: <zones>
+    type: vector
+    required: false
+    default: (1 1 1)
+    description: |-
+      Tortuosity along the three local axes: factors of the diffusion of
+      momentum and heat (not of their advection), for instance 1 along the
+      axis of a pin bundle and less than 1 across it.
+  - key: powerModel
+    location: <zones>
+    type: dictionary
+    required: false
+    default:
+    description: |-
+      Power model of the zone (``type`` and its entries, see
+      :ref:`powerModel <powerModel>`).
+  - key: pump
+    location: <zones>
+    type: dictionary
+    required: false
+    default:
+    description: Momentum source of the zone (see :ref:`pump <pump>`).
+  - key: passiveProperties
+    location: <zones>
+    type: dictionary
+    required: false
+    default:
+    description: Passive structure of the zone (entries below).
+  - key: volumetricArea
+    location: <zones>/passiveProperties
+    type: scalar
     required: true
     default:
-    description: |
-  - key: type
-    type: word
+    description: Heat-transfer area of the passive structure per unit volume [m\ :sup:`2`/m\ :sup:`3`].
+  - key: rho
+    location: <zones>/passiveProperties
+    type: scalar
+    required: false
+    default:
+    description: |-
+      Density of the passive structure [kg/m\ :sup:`3`], with ``Cp``. Give
+      either ``rho`` and ``Cp`` or ``rhoCp``; both forms together stop the
+      run.
+  - key: Cp
+    location: <zones>/passiveProperties
+    type: scalar
+    required: false
+    default:
+    description: Specific heat of the passive structure [J/(kg K)], with ``rho``.
+  - key: rhoCp
+    location: <zones>/passiveProperties
+    type: scalar
+    required: false
+    default:
+    description: Volumetric heat capacity of the passive structure [J/(m\ :sup:`3` K)].
+  - key: volumeFraction
+    location: <zones>/passiveProperties
+    type: scalar
+    required: false
+    default: volumeFraction of the zone
+    description: Volume fraction of the passive structure, if different.
+  - key: T
+    location: <zones>/passiveProperties
+    type: scalar
     required: true
     default:
-    description: |
+    description: |-
+      Initial temperature of the passive structure [K]. Not read when
+      ``T.passiveStructure`` is in the start time.
+  - key: heatExchangers
+    type: dictionary
+    required: false
+    default:
+    description: Heat exchangers between zones (see :ref:`heatExchanger <heatExchanger>`).
 
 usage:
   - comment: |-
-      The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``). Here is a snippet enabling the model:
-    snippet: |
-      phaseProperties
+      ``structureProperties`` in *constant/<region>/phaseProperties*:
+    snippet: |-
+      structureProperties
       {
-          structureProperties
+          "lowIn:topIn"
           {
-              "<zoneName>"
+              volumeFraction      0.523128;
+              Dh                  0.005469;
+              localX              (1 0 0);
+              localZ              (0 0 1);
+              localTortuosity     (0.6366 0.6366 1);
+
+              powerModel
               {
-                  volumeFraction  0.5;
-                  Dh              0.01;
+                  type    heatedPin;
+                  // ...
+              }
 
-                  powerModel
-                  {
-                      type    ...;
-                      ...
-                  }
-
-                  passiveProperties
-                  {
-                      volumetricArea      2;
-                      rho                 7700;
-                      Cp                  500;
-                      T                   600;
-                  }
+              passiveProperties
+              {
+                  volumetricArea  5;
+                  rhoCp           4.8e6;
+                  T               668;
               }
           }
       }

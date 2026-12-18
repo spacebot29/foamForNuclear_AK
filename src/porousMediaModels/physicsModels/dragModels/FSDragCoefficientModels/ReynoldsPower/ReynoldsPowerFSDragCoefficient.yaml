@@ -1,57 +1,42 @@
 description: |-
-  Drag coefficient in the form $f_d = A + B \times Re^C$
+  Darcy friction factor as a power of the Reynolds number:
 
   .. math::
-     f_d = const + coeff \times Re^{exp} 
 
-  .. math::
-     K_d = 0.5 f_d \frac{\alpha \rho |U|}{D_h}
-  
+     f = \mathrm{coeff}\; Re^{\mathrm{exp}} + \mathrm{const}
+
+  The Reynolds number, the drag and the Darcy convention are described on
+  :ref:`FSDragCoefficientModel <FSDragCoefficientModel>`. With coeff 0.316
+  and exp -0.25 this is the Blasius correlation for turbulent flow in smooth
+  tubes (published for about :math:`4 \times 10^3 < Re < 10^5`); with
+  coeff 64 and exp -1 the laminar tube value. The code does not switch
+  between forms or check a range.
 
 options:
   - key: coeff
     type: scalar
     required: true
     default:
-    description: Coefficient multiplying Reynolds power value (B)
+    description: Factor of the power of Re.
   - key: exp
     type: scalar
     required: true
     default:
-    description: Exponential coefficient on the Reynolds number (C)
+    description: Exponent of Re.
   - key: const
     type: scalar
     required: false
-    default: '0.0'
-    description: Constant added to the power law (A)
-
+    default: "0"
+    description: Constant added to the power law.
 
 usage:
-  - comment: |
-      The drag model is specified via the ``type`` entry in the ``physicsModels/dragModels/<zoneName>`` subdictionary of the ``phaseProperties`` file.
-      (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g.
-      ``constant/fluidRegion``).
-
-      Here is a snippet of a ``phaseProperties`` file enabling the ReynoldsPower fluid–structure drag model:
-    snippet: |
-      // ... other phaseProperties subdictionaries
-
-      physicsModels
+  - comment: |-
+      Zone dictionary in ``dragModels`` of ``physicsModels`` in
+      *constant/<region>/phaseProperties* (Blasius):
+    snippet: |-
+      "<zoneName>"
       {
-        dragModels
-        {
-          "<zoneName>"
-          {
-                  type    ReynoldsPower;
-                  coeff   0.316;
-                  exp     -0.25;
-          }
-
-          // ... other zone subdictionaries
-
-        }
-
-        // ... other physicsModels subdictionaries
+          type    ReynoldsPower;
+          coeff   0.316;
+          exp     -0.25;
       }
-
-      // ... other subdictionaries

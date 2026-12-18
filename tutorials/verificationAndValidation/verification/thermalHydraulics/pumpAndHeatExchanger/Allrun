@@ -1,0 +1,61 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: pump, heater, cooler and heat exchanger (onePhase)
+#
+# loop/: a one-dimensional loop of 1 m (20 cells, cyclic), structure volume
+# fraction 0.5 and Dh 5 mm everywhere, constant fluid properties; zones pump
+# (momentum source 640 N/m3, no drag), heater (fixedPower, 1e7 W/m3 of
+# structure), riser, cooler (fixedTemperature 500 K) and downcomer, laminar
+# drag f = 64/Re outside the pump, constant heat-transfer coefficient 1000
+# W/(m2 K); fluid at rest at t = 0, 100 time steps of 100 s to the steady
+# state. Runs run/loop_faceCentered and run/loop_cellCenteredFaceReconstruction.
+# heatExchanger/: two parallel channels of 1 m (20 cells each) in one region,
+# not connected, fixed interstitial velocity 0.5 m/s, inlets at 600 K
+# (primary) and 500 K (secondary), coupled by a heat exchanger between the
+# zones pHX and sHX (0.25 to 0.75 m; 1000 m2/m3, wall conductance 5000
+# W/(m2 K), constant heat-transfer coefficients 2000 and 1000 W/(m2 K)),
+# energy only, 50 time steps of 1e4 s. Run run/heatExchanger.
+# check.py compares the loop velocity with the balance of the pump and the
+# drag, the pressure rise of the pump zone with the momentum source, the
+# heat removed by the cooler with the heater power, and the heat taken from
+# the primary with that given to the secondary and the outlet temperatures
+# with the discrete energy balances (see its header).
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+run_one()    # folder, case template, [momentum mode]
+{
+    mkdir -p $1
+    cp -r $2/0.orig $2/constant $2/system $1/
+    (
+        set -e
+        cd $1
+        if [ -n "$3" ]
+        then
+            foamDictionary system/fluidRegion/fvSolution \
+                -entry PIMPLE/momentumMode -set $3
+        fi
+        restore0Dir
+        runApplication blockMesh -region fluidRegion
+        runApplication GeN-Foam
+    ) > $1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+for mode in faceCentered cellCenteredFaceReconstruction
+do
+    run_one run/loop_$mode loop $mode
+done
+run_one run/heatExchanger heatExchanger
+
+python3 check.py
+
+#------------------------------------------------------------------------------

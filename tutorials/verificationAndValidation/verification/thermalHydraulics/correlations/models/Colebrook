@@ -1,0 +1,26 @@
+// Models of the run Colebrook (included in physicsModels of phaseProperties).
+// Drag: Filonenko (1954), f = (1.82 log10 Re - 1.64)^-2. Heat: Skupinski et
+// al. (1965), Nu = 4.82 + 0.0185 Pe^0.827.
+
+dragModels
+{
+    "r0:r1:r2:r3:r4:r5:r6:r7:r8:r9"
+    {
+        type    Colebrook;
+        coeff   1.82;
+        const   -1.64;
+        exp     -2;
+    }
+}
+
+heatTransferModels
+{
+    "r0:r1:r2:r3:r4:r5:r6:r7:r8:r9"
+    {
+        type    NusseltReynoldsPrandtlPower;
+        const   4.82;
+        coeff   0.0185;
+        expRe   0.827;
+        expPr   0.827;
+    }
+}

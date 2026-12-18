@@ -1,0 +1,40 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+  Vapour as a perfect gas of molar mass 18 kg/kmol: rho = p/(R T),
+  psi = 1/(R T), R = 8314.462618/18 J/(kg K)
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      thermophysicalProperties;
+}
+
+thermoType
+{
+    type            heRhoThermo;
+    mixture         pureMixture;
+    transport       const;
+    thermo          hConst;
+    equationOfState perfectGas;
+    specie          specie;
+    energy          sensibleEnthalpy;
+}
+
+mixture
+{
+    specie
+    {
+        molWeight           18;
+    }
+    thermodynamics
+    {
+        Cp                  2000;
+        Hf                  0;
+    }
+    transport
+    {
+        mu                  1.8e-5;
+        Pr                  1;
+    }
+}

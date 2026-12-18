@@ -1,87 +1,58 @@
 description: |-
-  Heat transfer coefficient for forced convective flows, computed starting
-  from the Nusselt number. The Nusselt correlation is of the form:
+  Heat-transfer coefficient of a Nusselt correlation in series with a
+  wall conductance:
 
   .. math::
 
-      Nu = A + B \, Re^{C} \, Pr^{D}
+     h_f = \frac{\kappa}{D_h}\left( \mathrm{const} + \mathrm{coeff}\;
+           Re^{\mathrm{expRe}}\, Pr^{\mathrm{expPr}} \right), \qquad
+     h = \frac{h_f\, h_\mathrm{add}}{h_f + h_\mathrm{add}}
 
-  **Variable definitions**
-
-  .. list-table::
-     :header-rows: 1
-     :widths: 20 80
-
-     * - Symbol
-       - Meaning
-     * - ``Re``
-       - Reynolds number (superficial in two-phase) of the fluid
-     * - ``Pr``
-       - Prandtl number of the fluid
-     * - ``A, B, C, D``
-       - User-selectable constants for the correlation
-
-  An additional heat transfer coefficient is introduced to account for the
-  wall thermal resistance, leading to:
-
-  .. math::
-
-      \frac{1}{H}
-      =
-      \frac{1}{
-        \dfrac{Nu \, \kappa}{D_h}
-      }
-      +
-      \frac{1}{H_{\mathrm{wall}}}
-
+  with :math:`h_\mathrm{add}` = ``addH``, for instance the conductance of a
+  tube wall, :math:`k_w/t_w`, or of the fluid on the other side of a heat
+  exchanger. With ``coeff 0``, the Nusselt number is ``const``.
+  :math:`\kappa`, :math:`D_h`, :math:`Re` and :math:`Pr` are defined on
+  :ref:`FSHeatTransferCoefficientModel <FSHeatTransferCoefficientModel>`.
+  The code does not check ``addH``: it must be positive.
 
 options:
-  - key: addH
-    type: scalar
-    required: true
-    default:
-    description: |
-  - key: coeff
-    type: scalar
-    required: true
-    default:
-    description: |
   - key: const
     type: scalar
     required: true
     default:
-    description: |
-  - key: expPr
+    description: Constant term of :math:`Nu`.
+  - key: coeff
     type: scalar
     required: true
     default:
-    description: |
+    description: Factor of the power-law term of :math:`Nu`.
   - key: expRe
     type: scalar
     required: true
     default:
-    description: |
+    description: Exponent of :math:`Re`.
+  - key: expPr
+    type: scalar
+    required: true
+    default:
+    description: Exponent of :math:`Pr`.
+  - key: addH
+    type: scalar
+    required: true
+    default:
+    description: Conductance in series :math:`h_\mathrm{add}` [W/(m\ :sup:`2` K)], positive.
 
 usage:
   - comment: |-
-      The NusseltAndWall heat transfer model is constructed at run-time via the
-      heatTransferModels subdictionary of the physicsModel subdictionary of the phaseProperties dictionary. 
+      Zone dictionary in ``heatTransferModels`` of ``physicsModels`` in
+      *constant/<region>/phaseProperties*:
     snippet: |-
-      physicsModels
+      "SGenPrim1:SGenPrim2"
       {
-        heatTransferModels
-        {
-          "SGenPrim1:SGenPrim2:SGenPrim3:SGenPrim4:SGenPrim5:SGenPrim6:SGenPrim7:SGenPrim8"
-          {
-              type            NusseltAndWall;
-              const   9.368208;
-              coeff   0.037473;
-              expRe   0.770000;
-              expPr   0.770000;
-              // -> H from Nu = 1.101372e+04 W/m2/K
-              addH    2.7e3;
-          }
-        }
+          type    NusseltAndWall;
+          const   9.368208;
+          coeff   0.037473;
+          expRe   0.77;
+          expPr   0.77;
+          addH    2.7e3;
       }
-
-

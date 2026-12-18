@@ -101,6 +101,7 @@ relaxationFactors
     fields
     {
         "alpha.*"       0.5;
+        "KdOtherU.*"    0.3;    // friction of the vapour alone at dryout (dryoutModel)
         "dmdt.*"        0.125;
         "T.interface"   0.125;
         "T.interfaceFinal" 0.125;

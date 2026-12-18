@@ -73,7 +73,7 @@ Foam::twoPhaseDragMultiplierModels::LockhartMartinelli::LockhartMartinelli
     ),
     C_
     (
-        dict.lookupOrDefault<scalar>("C", 20)
+        dict.getOrDefault<scalar>("C", 20)
     )
 {}
 

@@ -1,13 +1,83 @@
+type_name: onePhase
 
 description: |-
-  This class encapsulates a single fluid + 1 stationary structure (Eulerian solver). 
-  The pressure field being solves for is *p_rgh* (pressure minus the gravitational head). 
-  U (or U.(name of fluid))
-  are the real velocities, not the Darcy velocities. In a porous structure, they
-  represent the actual velocity of the fluid, and not the velocity multiplied by
-  the fluid fraction. For instance, U will increase when transiting from a high-
-  to a low-porosity region.
-  Note that the solver makes use of the :doc:`customPimpleControl <../../../solutionControl/customPimpleControl/customPimpleControl>`, and is further with the options below.
+  Porous-medium solver for one fluid and one stationary structure. Region
+  solver selected as ``onePhase`` in ``regionSolvers`` of
+  *system/regionsDict*. In cell zones without structure it solves the
+  equations of a clear fluid; in the zones of *structureProperties* it adds
+  the fluid-structure drag and heat transfer of *phaseProperties* (see
+  :ref:`userguide_thermalhydraulics_porousMedium`).
+
+  **Variables**
+
+  The pressure solved for is ``p_rgh`` = ``p`` - :math:`\rho g h`.
+  ``U`` is the interstitial (real) velocity of the fluid, not the
+  superficial (Darcy) velocity: it increases where the porosity decreases.
+  The fluid fraction is 1 - ``alpha.structure``. The energy variable is
+  ``h`` or ``e`` (``energy`` in *thermophysicalProperties*).
+
+  **Algorithm**
+
+  PIMPLE with :doc:`customPimpleControl
+  <../../../solutionControl/customPimpleControl/customPimpleControl>`. There
+  is no momentum predictor: ``momentumPredictor`` is not read. The face
+  fluxes follow ``momentumMode`` (inherited options below, and
+  :ref:`userguide_thermalhydraulics_solvers`). In the modes
+  ``cellCentered`` and ``cellCenteredFaceReconstruction`` the flux of HbyA
+  has the time-step-consistent correction (ddtCorr) of OpenFOAM's
+  pressure-based solvers,
+  :math:`(\phi^0 - \mathbf{S}_f \cdot \mathbf{U}^0_f)\,
+  (\alpha^0 \rho^0 / A)_f / \Delta t`, as in OpenFOAM's Euler
+  multiphase solvers, where the face fluid fraction is above 0.99 (clear
+  fluid). It is zero in porous zones, on non-coupled boundaries and on
+  cyclicAMI patches, and not applied when the ddt scheme of the momentum
+  equation is ``steadyState``. ``faceCentered`` does not use it.
+
+  **Closed domains**
+
+  When ``p_rgh`` has no fixed-value boundary, the pressure level is set as
+  follows:
+
+  * for a fluid whose compressibility :math:`\psi` averages below
+    :math:`10^{-8}` s\ :sup:`2`/m\ :sup:`2` over the domain (constant
+    density, Boussinesq), the pressure equation fixes ``p_rgh`` at
+    ``pRefCell`` to ``pRefValue``, and ``p`` is then shifted uniformly so
+    that ``p`` at ``pRefCell`` equals ``pRefValue``, as in
+    buoyantPimpleFoam;
+  * for a compressible fluid, ``p_rgh`` keeps its value at ``pRefCell``
+    in the pressure equation, and ``p`` is shifted uniformly so that the
+    fluid mass :math:`\int \alpha \rho \, dV` returns to its initial
+    value, which is written in *uniform/initialFluidMass*. The shift is the
+    mass defect divided by :math:`\int \alpha \psi \, dV` and is added to
+    the density update. ``pRefValue`` is not used.
+
+  Both shifts are applied at the last pressure corrector of each outer
+  iteration (or when the corrector loop has converged).
+
+  **Energy**
+
+  With ``h`` the pressure work is :math:`-\alpha\,\partial p/\partial t`,
+  included when ``dpdt`` is true in *thermophysicalProperties* (default
+  true). With ``e`` it is :math:`\nabla \cdot (\alpha \phi p) +
+  (\partial \alpha/\partial t - \dot{m}_\mathrm{err}/\rho)\,p`, as in
+  OpenFOAM's AnisothermalPhaseModel; it needs the scheme
+  ``div(alphaPhi,p)``. The kinetic energy is included unless
+  ``includeKineticEnergy false``.
+
+  **Schemes**
+
+  With ``default none`` in ``divSchemes``, *fvSchemes* needs
+  ``div(alphaRhoPhi,U)``, ``div(alphaRhoPhiNu,U)``, ``div(alphaRhoPhi,he)``
+  (the literal name ``he``, for ``h`` and ``e``), ``div(alphaRhoPhi,K)``
+  (unless ``includeKineticEnergy false``) and, with ``e``,
+  ``div(alphaPhi,p)``, besides the entries of the turbulence model.
+
+  **Boundary conditions**
+
+  Do not combine ``fixedFluxPressure`` on ``p_rgh`` with ``zeroGradient``
+  on ``U``: the flux of the boundary is not yet updated when
+  ``fixedFluxPressure`` is set. Use ``zeroGradient`` for ``p_rgh`` where
+  ``U`` is ``zeroGradient``.
 
   **Restart**
 
@@ -43,70 +113,120 @@ description: |-
   ``alphaPhi``, ``alphaRhoPhi``) from the start time.
 
 options:
-  - key: momentumMode
-    type: word
+  - key: solveFluidMechanics
+    dictionary: fvSolution
+    location: PIMPLE
+    type: bool
+    required: true
+    default:
+    description: |-
+      Solve the momentum and pressure equations. Read at every time step.
+  - key: solveEnergy
+    dictionary: fvSolution
+    location: PIMPLE
+    type: bool
+    required: true
+    default:
+    description: |-
+      Solve the energy equation. Read at every time step.
+  - key: minMagU
+    dictionary: fvSolution
+    location: PIMPLE
+    type: scalar
+    required: false
+    default: "0"
+    description: |-
+      Lower limit of :math:`|\mathbf{U}|` [m/s] in the fluid-structure drag
+      (see :ref:`FSDragFactor <FSDragFactor>`).
+  - key: minKdFS
+    dictionary: fvSolution
+    location: PIMPLE
+    type: scalar
+    required: false
+    default: "0"
+    description: |-
+      Lower limit [kg/(m\ :sup:`3` s)] of each diagonal component of the
+      fluid-structure drag tensor, in every cell; 0 for no limit (see
+      :ref:`FSPair <FSPair>`).
+  - key: structureProperties
+    dictionary: phaseProperties
+    type: dictionary
+    required: true
+    default:
+    description: |-
+      Structure of each cell zone (see
+      :ref:`modules_thermalHydraulics_porousMedium_structureProperties`).
+  - key: physicsModels
+    dictionary: phaseProperties
+    type: dictionary
+    required: true
+    default:
+    description: |-
+      Sub-dictionaries ``dragModels`` and ``heatTransferModels``, both
+      required (see
+      :ref:`modules_thermalHydraulics_porousMedium_physicsModels`).
+  - key: fluidProperties
+    dictionary: phaseProperties
+    type: dictionary
     required: false
     default:
     description: |-
-      Influences computation of pressure-equation momentum fluxes; affects all partialEliminationModes. Modes: cellCentered (traditional, may cause oscillations with sharp porosity gradients); faceCentered       (recommended; face-based evaluation with Euler-forward derivative, slightly more diffusive but reduces       oscillations depending on oscillationLimiterFraction); cellCenteredFaceReconstruction (hybrid,       experimental, not recommended).
-
-
-  - key: solveEnergy
-    type: word
-    required: true
-    default:
-    description: Solve energy equation.
-
-  - key: solveFluidMechanics
-    type: word
-    required: true
-    default:
-    description: Solve for fluid mechanics (pressure and velocity).
-
-  - key: oscillationLimiterFraction
-    type: word
-    required: false
-    default:
-    description: Weight controlling removal of velocity oscillations or smearing in main flow direction for face-momentum-based algorithms; may induce perpendicular oscillations for large porosity or drag-tensor gradients; 0 gives traditional faceMomentum reconstruction.
-
-  - key: pMin
+      Entries of the fluid (see :ref:`fluid <fluid>`). Without it, they are
+      read from the top level of *phaseProperties*.
+  - key: residualFluidStructureRe
+    dictionary: phaseProperties
     type: scalar
     required: false
-    default:
-    description: Lower limit for pressure
-
-  - key: pRefCell
+    default: "10"
+    description: |-
+      Lower limit of the Reynolds numbers of the drag and heat-transfer
+      correlations (see :ref:`FSPair <FSPair>`).
+  - key: writeRestartFields
+    dictionary: controlDict
+    type: bool
+    required: false
+    default: "true"
+    description: Write the restart fields (see Restart above).
+  - key: includeKineticEnergy
+    dictionary: controlDict
+    type: bool
+    required: false
+    default: "true"
+    description: Include the kinetic energy in the energy equation.
+  - key: maxCo
+    dictionary: controlDict
     type: scalar
-    required: true
-    default:
-    description: Index of the cell where pressure is fixed in closes domains. Required only for closed domains.
-
-  - key: pRefValue
+    required: false
+    default: "1"
+    description: |-
+      Courant number for the time step, with ``adjustTimeStep true``. The
+      time step grows by at most a factor 1.2 per step.
+  - key: maxDeltaT
+    dictionary: controlDict
     type: scalar
-    required: true
-    default:
-    description: Pressure value at the pRefCell.  Required only for closed domains.
+    required: false
+    default: GREAT
+    description: Upper limit of the time step [s], with ``adjustTimeStep true``.
 
 usage:
   - comment: |-
-      ``customPimpleControl`` is used internally by a PIMPLE-based solver in
-      the same way as ``pimpleControl``, with configuration provided via the
-      ``PIMPLE`` sub-dictionary in ``fvSolution``.      Here is a minimal example showing the additional options
+      ``PIMPLE`` dictionary of *system/fluidRegion/fvSolution* for a closed
+      loop. ``nOuterCorrectors``, ``nCorrectors``,
+      ``nNonOrthogonalCorrectors`` and ``correctUntilConvergence`` are
+      entries of customPimpleControl; ``pRefCell`` must be a cell of the
+      mesh.
     snippet: |-
       PIMPLE
       {
-          nOuterCorrectors    6;
-          nCorrectors         12;
-          correctUntilConvergence true;
-          nNonOrthogonalCorrectors 0;
-          momentumMode        faceCentered;
-          oscillationLimiterFraction 0;
-          solveEnergy         true;
-          solveFluidMechanics true;
-          pMin                    10000;
-          pRefCell                780;
-          pRefValue               100000;
+          nOuterCorrectors            6;
+          nCorrectors                 12;
+          nNonOrthogonalCorrectors    0;
+          correctUntilConvergence     true;
+          momentumMode                faceCentered;
+          porousInterfaceSharpness    0;
+          solveEnergy                 true;
+          solveFluidMechanics         true;
+          pMin                        1e4;
+          pRefCell                    0;
+          pRefValue                   1e5;
       }
-
-
-

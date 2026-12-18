@@ -110,11 +110,19 @@ private:
 
     const scalar timeDelay_;
 
+    //- Whether the criterion is met, and the time since which it has been
+    //  met without interruption
+    bool criterionMet_;
     scalar time0_;
+
+    //- Power off (latched: once off, power stays off)
+    bool powerOff_;
 
     const volScalarField* fieldPtr_;
 
-    bool InfoFlag_;
+    //- State written at each write time in <time>/uniform and read back on
+    //  restart: criterionMet, criterionMetSince (time0_) and powerOff
+    IOdictionary state_;
 
 public:
 

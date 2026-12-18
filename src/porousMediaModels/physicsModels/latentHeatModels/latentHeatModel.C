@@ -75,7 +75,7 @@ Foam::latentHeatModel::latentHeatModel
     p_(mesh_.lookupObject<volScalarField>("p")),
     dmdt_(pcm.dmdt()),
     iT_(pcm.pair().iT()),
-    adjust_(this->lookupOrDefault<bool>("adjust", false)),
+    adjust_(this->getOrDefault<bool>("adjust", false)),
     LSign_((pcm.pair().fluid1().isLiquid()) ? 1.0 : -1.0)
 {}
 

@@ -916,3 +916,618 @@ patch_smallEsfrSP3 ()
     _smallEsfrSolver SP3Neutronics
 }
 
+
+#------------------------------------------------------------------------------
+# Thermal-hydraulics (tests/regression/thermalHydraulics). Most cases edit
+# featureCases/1D_HX/onePhase: two channels of 60 cells (primary pPipe,
+# heater, pHX; secondary sPipe, sHX) joined by a heat exchanger, onePhase
+#------------------------------------------------------------------------------
+
+# Sets an entry with foamDictionary: file, entry, value (a number is
+# written with 6 significant digits)
+_thSet ()
+{
+    foamDictionary "$1" -entry "$2" -set "$3" > /dev/null 2>&1 \
+        || echo "_thSet: $1 $2 not patched" 1>&2
+}
+
+# Allrun_th: blockMesh of fluidRegion when the copy has no mesh, then
+# GeN-Foam (log.GeN-Foam, exit status in log.exitGeN-Foam)
+_thAllrun ()
+{
+    cat > Allrun_th <<'SHEOF'
+#!/bin/bash
+cd ${0%/*} || exit 1
+if [ ! -d constant/fluidRegion/polyMesh ]
+then
+    blockMesh -region fluidRegion > log.blockMesh 2>&1 || exit 1
+fi
+{ GeN-Foam 2>&1; echo $? > log.exitGeN-Foam; } > log.GeN-Foam
+[ "$(cat log.exitGeN-Foam)" = 0 ] || exit 1
+SHEOF
+    chmod +x Allrun_th
+}
+
+# Adds to Allrun_th a restart from the latest time to the end time $1
+# (log.GeN-Foam.restart)
+_thAllrunRestart ()
+{
+    cat >> Allrun_th <<SHEOF
+foamDictionary system/controlDict -entry startFrom -set latestTime > /dev/null || exit 1
+foamDictionary system/controlDict -entry endTime -set $1 > /dev/null || exit 1
+{ GeN-Foam 2>&1; echo \$? > log.exitGeN-Foam; } > log.GeN-Foam.restart
+[ "\$(cat log.exitGeN-Foam)" = 0 ] || exit 1
+SHEOF
+}
+
+# 1D_HX to the end time $1, written every $2 s, run by Allrun_th; the
+# surfaceFieldValue functions of the tutorial removed
+_hxShort ()
+{
+    _thSet system/controlDict endTime $1
+    _thSet system/controlDict writeInterval $2
+    foamDictionary system/controlDict -entry functions -remove > /dev/null 2>&1
+    _thAllrun
+}
+
+# Edits a file with Python: file, then statements that change the text t of
+# the file (module re available); "not patched" if the text does not change
+_thEdit ()
+{
+    python3 -I - "$1" "$2" <<'PYEOF'
+import re, sys
+path, body = sys.argv[1], sys.argv[2]
+s = open(path).read()
+scope = {'re': re, 't': s}
+exec(body, scope)
+new = scope['t']
+if new == s:
+    print(f'_thEdit: {path} not patched')
+else:
+    open(path, 'w').write(new)
+PYEOF
+}
+
+# Closed column: the primary channel of 1D_HX alone (pPipe, heater, pHX,
+# pPipe, 3 m along z, gravity -z), every face a wall, fluid at rest, heater
+# power density 1e8 W/m3, no heat exchanger; pRefCell 0 (the bottom cell,
+# where p is largest)
+_hxBox ()
+{
+    cat > system/fluidRegion/blockMeshDict <<'EOB'
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+
+scale   0.1;
+
+vertices
+(
+    (0 0 0) (1 0 0) (1 1 0) (0 1 0)
+    (0 0 5) (1 0 5) (1 1 5) (0 1 5)
+    (0 0 15) (1 0 15) (1 1 15) (0 1 15)
+    (0 0 25) (1 0 25) (1 1 25) (0 1 25)
+    (0 0 30) (1 0 30) (1 1 30) (0 1 30)
+);
+
+blocks
+(
+    hex ( 0 1 2 3 4 5 6 7 ) pPipe (1 1 10) simpleGrading (1 1 1)
+    hex ( 4 5 6 7 8 9 10 11 ) heater (1 1 20) simpleGrading (1 1 1)
+    hex ( 8 9 10 11 12 13 14 15 ) pHX (1 1 20) simpleGrading (1 1 1)
+    hex ( 12 13 14 15 16 17 18 19 ) pPipe (1 1 10) simpleGrading (1 1 1)
+);
+
+boundary
+(
+);
+
+defaultPatch
+{
+    name walls;
+    type wall;
+}
+EOB
+    rm -rf constant/fluidRegion/polyMesh
+    python3 -I - <<'PYEOF'
+for f, wall in (('U', 'type slip;'), ('T', 'type zeroGradient;'),
+                ('p_rgh', 'type fixedFluxPressure; value $internalField;')):
+    p = '0/fluidRegion/' + f
+    s = open(p).read()
+    i = s.index('boundaryField'); j = s.rindex('}')
+    s = s[:i] + 'boundaryField\n{\n    walls\n    {\n        %s\n    }\n' % wall + s[j:]
+    if f == 'U':
+        s = s.replace('uniform (0 0 2);', 'uniform (0 0 0);')
+    open(p, 'w').write(s)
+p = 'constant/fluidRegion/phaseProperties'
+s = open(p).read()
+i = s.index('    heatExchangers'); j = s.index('regimeMapModels')
+s = s[:i] + '}\n\n' + s[j:]
+for a, b in (('"pPipe:sPipe:pHX:sHX"', '"pPipe:pHX"'),
+             ('"pPipe:sPipe:pHX:sHX:heater"', '"pPipe:pHX:heater"'),
+             ('"heater:pHX:sHX"', '"heater"'),
+             ('powerDensity    1.1e9;', 'powerDensity    1e8;')):
+    if a not in s:
+        print('_hxBox: phaseProperties not patched: ' + a)
+    s = s.replace(a, b)
+open(p, 'w').write(s)
+PYEOF
+    _thSet system/fluidRegion/fvSolution PIMPLE/pRefCell 0
+}
+
+# Compressible fluid: perfectFluid equation of state (rho = rho0 + p/(R T),
+# psi = 1/(R T) about 1e-7 s2/m2), constant properties; energy $1 (h:
+# sensibleEnthalpy with hConst, e: sensibleInternalEnergy with eConst)
+_thCompressible ()
+{
+    local thermo=hConst energy=sensibleEnthalpy cp=Cp
+    if [ "$1" = e ]
+    then
+        thermo=eConst; energy=sensibleInternalEnergy; cp=Cv
+    fi
+    local p=constant/fluidRegion/thermophysicalProperties
+    sed -i '/^thermoType/,$d' $p
+    cat >> $p <<EOT
+thermoType
+{
+    type            heRhoThermo;
+    mixture         pureMixture;
+    transport       const;
+    thermo          $thermo;
+    equationOfState perfectFluid;
+    specie          specie;
+    energy          $energy;
+}
+
+pRef            1e5;
+
+mixture
+{
+    specie
+    {
+        molWeight       22.989769;
+    }
+    equationOfState
+    {
+        R               15300;
+        rho0            850;
+    }
+    thermodynamics
+    {
+        $cp              1250;
+        Hf              0;
+    }
+    transport
+    {
+        mu              2.5e-4;
+        Pr              0.005;
+    }
+}
+EOT
+}
+
+# Function object that writes to the log the fluid mass of fluidRegion (the
+# integral of the density weighted with the fluid fraction alpha)
+_thFluidMass ()
+{
+    cat >> system/controlDict <<'EOT'
+
+functions
+{
+    fluidMass
+    {
+        type            volFieldValue;
+        libs            (fieldFunctionObjects);
+        region          fluidRegion;
+        log             true;
+        writeFields     false;
+        operation       weightedVolIntegrate;
+        weightField     alpha;
+        fields          (thermo:rho);
+    }
+}
+EOT
+}
+
+# The channel of the verification case thermalHydraulics/correlations: ten
+# cells along x, each a zone with its own Dh and structure volume fraction
+# (0 to 0.6), Reynolds number from 4 to 2e5, flow and pressure only, ten time
+# steps of 1e4 s to a steady flow; drag and heat-transfer models from
+# models/$1, run by Allrun_th
+_corrChannel ()
+{
+    rm -rf run log.Allrun
+    cp -r case/constant case/system . || echo "_corrChannel: case not copied"
+    rm -rf 0 && cp -r case/0.orig 0
+    cp models/$1 constant/fluidRegion/models || echo "_corrChannel: models/$1 not patched"
+    _thAllrun
+}
+
+#------------------------------------------------------------------------------
+# Pipe junctions (tests/regression/thermalHydraulics/junction*): copies of
+# featureCases/1D_pipingNetwork (onePhase in region fluid, pipes joined by
+# discontinuousCyclicAMI patch pairs)
+#------------------------------------------------------------------------------
+
+# Allrun_th for region fluid: blockMesh when the copy has no mesh, then
+# GeN-Foam (log.GeN-Foam, exit status in log.exitGeN-Foam)
+_pipeAllrun ()
+{
+    cat > Allrun_th <<'SHEOF'
+#!/bin/bash
+cd ${0%/*} || exit 1
+if [ ! -d constant/fluid/polyMesh ]
+then
+    blockMesh -region fluid > log.blockMesh 2>&1 || exit 1
+fi
+{ GeN-Foam 2>&1; echo $? > log.exitGeN-Foam; } > log.GeN-Foam
+[ "$(cat log.exitGeN-Foam)" = 0 ] || exit 1
+SHEOF
+    chmod +x Allrun_th
+}
+
+# Two straight pipes along x of 1 m and 10 cells each, square section of
+# 0.1 m (area 0.01 m2): pipe1 from x = 0 (patch inlet) to 1, pipe2 from 1 to
+# 2 (patch outlet), side faces in the wall patch pipeWall, joined at x = 1
+# by the discontinuousCyclicAMI pair pipe1_outletAMI (owner) and
+# pipe2_inletAMI (coincident faces, transform noOrdering); no mesh, 0/fluid/V
+# and functions of the tutorial. Optional arguments: the cells across the
+# section of pipe1 and of pipe2 in y and z (default 1), so that the
+# junction patches have n1 x n1 and n2 x n2 faces
+_pipes2 ()
+{
+    local n1=${1:-1} n2=${2:-${1:-1}}
+    rm -rf constant/fluid/polyMesh 0/fluid/V
+    foamDictionary system/controlDict -entry functions -remove > /dev/null 2>&1
+    cat > system/fluid/blockMeshDict <<EOB
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+
+scale   1;
+
+vertices
+(
+    (0 -0.05 -0.05) (1 -0.05 -0.05) (1 0.05 -0.05) (0 0.05 -0.05)
+    (0 -0.05  0.05) (1 -0.05  0.05) (1 0.05  0.05) (0 0.05  0.05)
+
+    (1 -0.05 -0.05) (2 -0.05 -0.05) (2 0.05 -0.05) (1 0.05 -0.05)
+    (1 -0.05  0.05) (2 -0.05  0.05) (2 0.05  0.05) (1 0.05  0.05)
+);
+
+blocks
+(
+    hex (0 1 2 3 4 5 6 7) pipe1 (10 $n1 $n1) simpleGrading (1 1 1)
+    hex (8 9 10 11 12 13 14 15) pipe2 (10 $n2 $n2) simpleGrading (1 1 1)
+);
+
+boundary
+(
+    inlet
+    {
+        type patch;
+        faces ((0 4 7 3));
+    }
+    outlet
+    {
+        type patch;
+        faces ((9 10 14 13));
+    }
+    pipe1_outletAMI
+    {
+        type            discontinuousCyclicAMI;
+        neighbourPatch  pipe2_inletAMI;
+        transform       noOrdering;
+        faces           ((1 2 6 5));
+    }
+    pipe2_inletAMI
+    {
+        type            discontinuousCyclicAMI;
+        neighbourPatch  pipe1_outletAMI;
+        transform       noOrdering;
+        faces           ((8 12 15 11));
+    }
+);
+
+defaultPatch
+{
+    name pipeWall;
+    type wall;
+}
+EOB
+    _pipeAllrun
+}
+
+# Replaces the boundaryField of 0/fluid/$1 with the entries $2
+_pipeBC ()
+{
+    python3 -I - "0/fluid/$1" "$2" <<'PYEOF'
+import sys
+path, body = sys.argv[1], sys.argv[2]
+s = open(path).read()
+i = s.index('boundaryField'); j = s.rindex('}')
+open(path, 'w').write(s[:i] + 'boundaryField\n{\n' + body + '\n' + s[j:])
+PYEOF
+}
+
+# Functions that write to the log, at each time step, the values on the
+# patches $@ (one face each, so that the area average is the face value) of
+# alphaRhoPhi, p_rgh, U, T and alpha:
+#     areaAverage(<patch>) of <field> = <value>
+_pipePatchValues ()
+{
+    local patch
+    {
+        echo 'functions'
+        echo '{'
+        for patch in "$@"
+        do
+            cat <<EOT
+    $patch
+    {
+        type            surfaceFieldValue;
+        libs            (fieldFunctionObjects);
+        region          fluid;
+        regionType      patch;
+        name            $patch;
+        operation       areaAverage;
+        fields          (alphaRhoPhi p_rgh U T alpha);
+        writeFields     false;
+        writeToFile     false;
+        log             true;
+    }
+EOT
+        done
+        echo '}'
+    } >> system/controlDict
+}
+
+# The two pipes of _pipes2 (arguments passed on) set up as in junctionPipes:
+# water (rho 998) enters pipe1 at 1 m/s and 300 K; pipe1: fluid fraction
+# 0.8, Dh 0.1 m, heated (fixedPower); pipe2: fluid fraction 0.4, Dh 0.01 m;
+# outlet at p_rgh 0; conditionalCyclicAMI on U, pressureJumpAMI on p_rgh
+# (owner pipe1_outletAMI: source 500 Pa times a table reaching 1 at 2 s,
+# loss coefficient 1.5, Bernoulli term, relaxation 0.5),
+# discontinuousCyclicAMI on T; 10 s in steps of 0.05 s
+_pipeJunctionCase ()
+{
+    _pipes2 "$@"
+    _pipeBC U '    inlet { type fixedValue; value uniform (1 0 0); }
+    outlet { type zeroGradient; }
+    pipeWall { type slip; }
+    ".*AMI" { type conditionalCyclicAMI; patchType discontinuousCyclicAMI; }'
+    _pipeBC p_rgh '    inlet { type zeroGradient; }
+    outlet { type fixedValue; value uniform 0; }
+    pipeWall { type zeroGradient; }
+    pipe1_outletAMI
+    {
+        type            pressureJumpAMI;
+        patchType       discontinuousCyclicAMI;
+        lossCoeff       1.5;
+        pSource         uniform 500;
+        sourceTable     table ((0 0) (2 1) (100 1));
+        underRelaxation 0.5;
+    }
+    pipe2_inletAMI { type pressureJumpAMI; patchType discontinuousCyclicAMI; }'
+    _pipeBC T '    inlet { type fixedValue; value uniform 300; }
+    outlet { type zeroGradient; }
+    pipeWall { type zeroGradient; }
+    ".*AMI" { type discontinuousCyclicAMI; }'
+    _thEdit constant/fluid/phaseProperties 'i = t.index("structureProperties"); t = t[:i] + """structureProperties
+{
+    pipe1
+    {
+        volumeFraction  0.2;
+        Dh              0.1;
+        powerModel
+        {
+            type            fixedPower;
+            T               300;
+            powerDensity    1e8;
+            volumetricArea  40;
+            rhoCp           1e6;
+        }
+    }
+    pipe2
+    {
+        volumeFraction  0.6;
+        Dh              0.01;
+    }
+}
+
+regimeMapModels
+{
+}
+
+physicsModels
+{
+    dragModels
+    {
+        "pipe1:pipe2"
+        {
+            type    ReynoldsPower;
+            coeff   0.316;
+            exp     -0.25;
+        }
+    }
+    heatTransferModels
+    {
+        pipe1
+        {
+            type    NusseltReynoldsPrandtlPower;
+            coeff   0.023;
+            expRe   0.8;
+            expPr   0.4;
+            const   0;
+        }
+    }
+    pairGeometryModels
+    {
+    }
+}
+"""'
+    _thSet system/controlDict endTime 10
+    _thSet system/controlDict deltaT 0.05
+    _thSet system/controlDict adjustTimeStep false
+    _thSet system/controlDict writeInterval 5
+    _thSet system/fluid/fvSolution PIMPLE/pRefCell 0
+}
+
+# Writes to the log, at each time step, the sum over the patches $@ of
+# alphaRhoPhi: sum(<patch>) of alphaRhoPhi = <value>
+_pipePatchSums ()
+{
+    local patch
+    {
+        echo 'functions'
+        echo '{'
+        for patch in "$@"
+        do
+            cat <<EOT
+    ${patch}_sum
+    {
+        type            surfaceFieldValue;
+        libs            (fieldFunctionObjects);
+        region          fluid;
+        regionType      patch;
+        name            $patch;
+        operation       sum;
+        fields          (alphaRhoPhi);
+        writeFields     false;
+        writeToFile     false;
+        log             true;
+    }
+EOT
+        done
+        echo '}'
+    } >> system/controlDict
+}
+
+# decomposeParDict of the folder $1 (system and system/fluid) for $2
+# processors with the method entries $3
+_pipeDecompose ()
+{
+    local d
+    for d in "$1/system" "$1/system/fluid"
+    do
+        printf 'FoamFile { version 2.0; format ascii; class dictionary; object decomposeParDict; }\nnumberOfSubdomains %s;\n%s\n' "$2" "$3" > "$d/decomposeParDict"
+    done
+}
+
+# Allrun_th that runs, in each folder given as <folder>:<processors>,
+# blockMesh (when there is no mesh), the script prepare.sh of the folder if
+# any, then GeN-Foam (with more than one processor after decomposePar, with
+# mpirun, then reconstructPar of the latest time); log.GeN-Foam and
+# log.exitGeN-Foam in each folder. Stops at the first run that fails.
+_pipeRunVariants ()
+{
+    {
+        echo '#!/bin/bash'
+        echo 'cd ${0%/*} || exit 1'
+        echo 'export UCX_VFS_ENABLE=n'
+        echo 'for v in '"$*"
+        cat <<'SHEOF'
+do
+    d=${v%:*}; n=${v#*:}
+    (
+        cd $d || exit 1
+        if [ ! -d constant/fluid/polyMesh ]
+        then
+            blockMesh -region fluid > log.blockMesh 2>&1 || exit 1
+        fi
+        if [ -f prepare.sh ]
+        then
+            bash prepare.sh > log.prepare 2>&1 || exit 1
+        fi
+        if [ "$n" -gt 1 ]
+        then
+            decomposePar -allRegions -force > log.decomposePar 2>&1 || exit 1
+            { mpirun -np $n GeN-Foam -parallel 2>&1; echo $? > log.exitGeN-Foam; } > log.GeN-Foam
+            if [ "$(cat log.exitGeN-Foam)" = 0 ]
+            then
+                reconstructPar -allRegions -latestTime > log.reconstructPar 2>&1 \
+                    || { echo "reconstructPar failed in $d"; exit 1; }
+            fi
+        else
+            { GeN-Foam 2>&1; echo $? > log.exitGeN-Foam; } > log.GeN-Foam
+        fi
+        [ "$(cat log.exitGeN-Foam)" = 0 ]
+    ) || exit 1
+done
+SHEOF
+    } > Allrun_th
+    chmod +x Allrun_th
+}
+
+# prepare.sh of the folder $1 that writes a manual decomposition
+# (constant/fluid/cellDecomposition, used by method manual) with
+# pipeDecomposition.py and the arguments $2... (see that script)
+_pipeManual ()
+{
+    local d=$1; shift
+    local common
+    common=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+    echo "python3 -I $common/pipeDecomposition.py . $*" > "$d/prepare.sh"
+}
+
+# Appends to Allrun_th the comparison of the fields U, p_rgh and T at the
+# latest time of the folders $3... with those of the folder $2, with the
+# relative tolerance $1 (pipeCompare.py; output in log.compare, which stops
+# the run when a field differs)
+_pipeCompare ()
+{
+    local common
+    common=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+    echo "python3 -I $common/pipeCompare.py $* > log.compare 2>&1 || { cat log.compare; exit 1; }" >> Allrun_th
+}
+
+#------------------------------------------------------------------------------
+# Two-phase thermal-hydraulics (tests/regression/thermalHydraulics/tp*). Most
+# cases edit featureCases/1D_PSBT_SC/Phase_Ex1_12223: a 1-D subchannel of 75
+# cells along x (1.655 m), water at 14.7 MPa with subcooled boiling, twoPhase,
+# 0.6 s
+#------------------------------------------------------------------------------
+
+# Sets the PIMPLE entry $1 of fluidRegion to $2
+_tpPimple ()
+{
+    _thSet system/fluidRegion/fvSolution "PIMPLE/$1" "$2"
+}
+
+# Allrun_th that runs the copy in the folder serial (serial) and in the case
+# folder on $1 processors (decomposePar of fluidRegion, method simple along
+# x, reconstructPar of the latest time), then compares the fields $2 (comma
+# separated) of fluidRegion at the latest time with the relative tolerance $3
+# (pipeCompare.py, output in log.compare)
+_tpParallel ()
+{
+    local common d
+    common=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+    mkdir serial
+    cp -r 0 constant system serial/
+    for d in system system/fluidRegion
+    do
+        printf 'FoamFile { version 2.0; format ascii; class dictionary; object decomposeParDict; }\nnumberOfSubdomains %s;\nmethod simple;\ncoeffs { n (%s 1 1); }\n' "$1" "$1" > "$d/decomposeParDict"
+    done
+    cat > Allrun_th <<SHEOF
+#!/bin/bash
+cd \${0%/*} || exit 1
+export UCX_VFS_ENABLE=n
+( cd serial && { GeN-Foam 2>&1; echo \$? > log.exitGeN-Foam; } > log.GeN-Foam ) || exit 1
+[ "\$(cat serial/log.exitGeN-Foam)" = 0 ] || exit 1
+decomposePar -region fluidRegion -force > log.decomposePar 2>&1 || exit 1
+{ mpirun -np $1 GeN-Foam -parallel 2>&1; echo \$? > log.exitGeN-Foam; } > log.GeN-Foam
+[ "\$(cat log.exitGeN-Foam)" = 0 ] || exit 1
+reconstructPar -region fluidRegion -latestTime > log.reconstructPar 2>&1 || exit 1
+python3 -I $common/pipeCompare.py --region fluidRegion --fields $2 $3 serial . > log.compare 2>&1 || { cat log.compare; exit 1; }
+SHEOF
+    chmod +x Allrun_th
+}

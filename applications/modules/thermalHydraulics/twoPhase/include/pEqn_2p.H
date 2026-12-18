@@ -31,14 +31,28 @@ if (!implicitPartialElimination)
     surfaceScalarField rAUKdf1(fvc::interpolate(rAUKd1));
     surfaceScalarField rAUKdf2(fvc::interpolate(rAUKd2));
 
-    //- Interpolate 1/A to faces and limit
+    //- Interpolate alpha/A to faces, with the phase fraction limited from
+    //  below by residualAlpha, as in OpenFOAM's reactingTwoPhaseEulerFoam
     surfaceScalarField alpharAUf1
     (
-        fvc::interpolate(alpha1*rAU1)
+        fvc::interpolate(max(alpha1, residualAlpha1)*rAU1)
     );
     surfaceScalarField alpharAUf2
     (
-        fvc::interpolate(alpha2*rAU2)
+        fvc::interpolate(max(alpha2, residualAlpha2)*rAU2)
+    );
+
+    //- Time-step-consistent flux corrections, divided by the diagonal
+    #include "ddtCorr_2p.H"
+    const surfaceScalarField ddtCorrByA1
+    (
+        fvc::interpolate(alpha1.oldTime()*rho1.oldTime()*rAU1)
+       /mesh_.time().deltaT()*ddtPhiCorr1
+    );
+    const surfaceScalarField ddtCorrByA2
+    (
+        fvc::interpolate(alpha2.oldTime()*rho2.oldTime()*rAU2)
+       /mesh_.time().deltaT()*ddtPhiCorr2
     );
 
     bool convergedPISO(false);
@@ -55,16 +69,27 @@ if (!implicitPartialElimination)
         //- Correct boundary fluxes
         #include "correctBoundaryFlux_2p.H"
 
-        //- Construct H/A fields
+        //- Construct H/A fields, with the source that matches the
+        //  residual-fraction term of the diagonal (rAU1, rAU2)
         volVectorField HbyA1
         (
             "HbyA."+fluid1_.name(),
-            rAU1*UEqn1.H()
+            rAU1*
+            (
+                UEqn1.H()
+            +   max(residualAlpha1 - alpha1, 0.0)*rho1/mesh_.time().deltaT()
+               *U1.oldTime()
+            )
         );
         volVectorField HbyA2
         (
             "HbyA."+fluid2_.name(),
-            rAU2*UEqn2.H()
+            rAU2*
+            (
+                UEqn2.H()
+            +   max(residualAlpha2 - alpha2, 0.0)*rho2/mesh_.time().deltaT()
+               *U2.oldTime()
+            )
         );
 
         //- Face-interpolated momentum source terms.
@@ -83,12 +108,14 @@ if (!implicitPartialElimination)
             "phiHbyA."+fluid1_.name(),
             fvc::flux(HbyA1)
         +   phiSbyA1
+        +   ddtCorrByA1
         );
         surfaceScalarField phiHbyA2
         (
             "phiHbyA."+fluid2_.name(),
             fvc::flux(HbyA2)
         +   phiSbyA2
+        +   ddtCorrByA2
         );
         //- Add back explicit interphase drag contributions if not doing
         //  Partial Elimination
@@ -265,6 +292,36 @@ else    //- i.e. if doing implicitPartialElimination
         fvc::interpolate((alpha2+KdbyA1*(alpha1+alpha2))*rAU2)
     );
 
+    //- Time-step-consistent flux corrections, through the inverse of the
+    //  partial elimination as H and the explicit sources (phiSbyA)
+    #include "ddtCorr_2p.H"
+    const surfaceScalarField ddtCorrByA1
+    (
+        (
+            fvc::interpolate
+            (
+                rAU1*(1.0+KdbyA2)*alpha1.oldTime()*rho1.oldTime()
+            )*ddtPhiCorr1
+        +   fvc::interpolate
+            (
+                rAU1*KdbyA2*alpha2.oldTime()*rho2.oldTime()
+            )*ddtPhiCorr2
+        )/mesh_.time().deltaT()
+    );
+    const surfaceScalarField ddtCorrByA2
+    (
+        (
+            fvc::interpolate
+            (
+                rAU2*(1.0+KdbyA1)*alpha2.oldTime()*rho2.oldTime()
+            )*ddtPhiCorr2
+        +   fvc::interpolate
+            (
+                rAU2*KdbyA1*alpha1.oldTime()*rho1.oldTime()
+            )*ddtPhiCorr1
+        )/mesh_.time().deltaT()
+    );
+
     bool convergedPISO(false);
 
     while (pimple_.correct(convergedPISO))
@@ -279,9 +336,20 @@ else    //- i.e. if doing implicitPartialElimination
         //- Correct boundary fluxes
         #include "correctBoundaryFlux_2p.H"
 
-        //- Construct H/A fields and limit to avoid problems for alpha = 0
-        volVectorField H1(UEqn1.H());
-        volVectorField H2(UEqn2.H());
+        //- Construct H/A fields. H1, H2 include the source that matches the
+        //  residual-fraction term of the diagonal (A1, A2)
+        volVectorField H1
+        (
+            UEqn1.H()
+        +   max(residualAlpha1 - alpha1, 0.0)*rho1/mesh_.time().deltaT()
+           *U1.oldTime()
+        );
+        volVectorField H2
+        (
+            UEqn2.H()
+        +   max(residualAlpha2 - alpha2, 0.0)*rho2/mesh_.time().deltaT()
+           *U2.oldTime()
+        );
         volVectorField HbyA1
         (
             "HbyA."+fluid1_.name(),
@@ -317,12 +385,14 @@ else    //- i.e. if doing implicitPartialElimination
             "phiHbyA."+fluid1_.name(),
             fvc::flux(HbyA1)
         +   phiSbyA1
+        +   ddtCorrByA1
         );
         surfaceScalarField phiHbyA2
         (
             "phiHbyA."+fluid2_.name(),
             fvc::flux(HbyA2)
         +   phiSbyA2
+        +   ddtCorrByA2
         );
         
         //- Construct mixture flux

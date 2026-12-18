@@ -1,0 +1,66 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2606                                  |
+|   \\  /    A nd           | Website:  www.openfoam.com                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+FoamFile
+{
+    version         2;
+    format          ascii;
+    class           dictionary;
+    object          controlDict;
+}
+
+application     GeN-Foam;
+
+startFrom       latestTime;
+
+stopAt          endTime;
+
+startTime       0;
+
+endTime         10;
+
+deltaT          0.05;
+
+writeControl    adjustableRunTime;
+
+writeInterval   5;
+
+purgeWrite      0;
+
+writeFormat     ascii;
+
+writePrecision  17;
+
+writeCompression false;
+
+timeFormat      general;
+
+timePrecision   6;
+
+runTimeModifiable true;
+
+adjustTimeStep  false;
+
+writeContinuityErrors true;
+
+maxDeltaT       150;
+
+maxCo           20;
+
+maxCoTwoPhase   0.25;
+
+maxPowerVariation 0.01;
+
+removeBaffles
+{
+    fluid           false;
+}
+
+
+// ************************************************************************* //
+

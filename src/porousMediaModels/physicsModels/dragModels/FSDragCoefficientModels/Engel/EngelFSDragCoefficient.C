@@ -84,28 +84,7 @@ Foam::scalar Foam::FSDragCoefficientModels::Engel::value
     const scalar& Rei(Re(celli));
     scalar fl(99.0/Rei);
     scalar ft(0.48/pow(Rei, 0.25));
-    if (Rei > 400)
-    {
-        if (Rei < 5000)
-        {
-            scalar psi
-            (
-                min
-                (
-                    max
-                    (
-                        ((Rei-400.0)/4600.0),
-                        0.0
-                    ),
-                    1.0
-                )
-            );
-            return sqrt(psi)*ft+sqrt(1.0-psi)*fl;
-        }
-        else
-            return ft;
-    }
-    return fl;
+    return blendLaminarTurbulent(Rei, fl, ft, 400, 5000);
 }
 
 // ************************************************************************* //

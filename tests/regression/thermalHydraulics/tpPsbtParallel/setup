@@ -1,0 +1,8 @@
+#!/bin/bash
+# Edits of the regression case tpPsbtParallel, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+_tpParallel 2 alpha.vapour,U.liquid,U.vapour,p_rgh,T.liquid,T.vapour 1e-4

@@ -79,7 +79,7 @@ protected:
     const FSPair& pair_;
 
     //- Ptr to list of cells in which this model applies
-    DynamicList<label>* cellsPtr_;
+    autoPtr<DynamicList<label>> cellsPtr_;
 
     //- Wall temperature increment of the derivative of the htc [K]
     static const scalar deltaTwall_;
@@ -130,6 +130,30 @@ public:
     //- Member Functions
 
         virtual scalar value(const label& celli) const = 0;
+
+        //- Nusselt number of the correlation Nu = A + B*Re^C*Pr^D*factor, or
+        //  A + B*Pe^C*factor with usePeclet (Pe = Re*Pr); A if B is 0
+        static scalar NusseltNumber
+        (
+            const scalar Re,
+            const scalar Pr,
+            const scalar A,
+            const scalar B,
+            const scalar C,
+            const scalar D,
+            const bool usePeclet,
+            const scalar factor = 1.0
+        )
+        {
+            if (B == 0)
+            {
+                return A;
+            }
+            return
+                usePeclet
+              ? A + B*pow(Re*Pr, C)*factor
+              : A + B*pow(Re, C)*pow(Pr, D)*factor;
+        }
 
         virtual void correctField(volScalarField& htc);
 

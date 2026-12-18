@@ -114,7 +114,7 @@ Foam::interfacialAreaModels::Schor::Schor
     )
     {
         FatalErrorInFunction
-            << "Shor model only work for gas-liquid systems! Set the "
+            << "Schor model only works for gas-liquid systems! Set the "
             << "stateOfMatter keyword in the fluid properties dictionaries to"
             << "specify the stateOfMatter of each fluid"
             << exit(FatalError);

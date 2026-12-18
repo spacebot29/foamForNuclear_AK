@@ -1,0 +1,7 @@
+// Local frame of the directional runs, included in every zone of
+// structureProperties: localX at 30 degrees from x in the x-y plane, localZ
+// along z (localY = localZ ^ localX = (-sin 30, cos 30, 0)); the Reynolds
+// numbers along localX, localY, localZ use 0.5 Dh, 3 Dh and 2 Dh.
+localX              (0.86602540378443865 0.5 0);
+localZ              (0 0 1);
+localDhAnisotropy   (0.5 3 2);

@@ -1,0 +1,173 @@
+#!/bin/bash
+# Edits of the regression case baffleNusselt, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+# Two channels of 1 m along z and section 0.1 x 0.1 m, 20 cells each:
+# primary (x from 0 to 0.1 m, inlet 700 K) and secondary (x from 0.1 to
+# 0.2 m, inlet 600 K), both at 0.2 m/s upwards, clear (structure volume
+# fraction 0, Dh 0.1 m), constant properties (rho 850, Cp 1250, mu 2.5e-4,
+# Pr 0.005, so kappa 62.5 W/m/K and Pe 340). The faces at x = 0.1 m are two
+# collocated mappedWall patches, baffleP (owner) and baffleS, with
+# NusseltThermalBaffle1D on T: Nu = 5 + 0.025 Re^0.8 Pr^0.8 = 7.649 on each
+# side (Re 68000), h = Nu kappa/Dh = 4781 W/m2/K, wall conductance
+# kappa/thickness = 20/0.002 = 1e4 W/m2/K, so that the overall coefficient
+# is U = 1/(2/h + 1e-4) = 1929 W/m2/K and the heat flux q = U (T_p - T_s)
+# in each pair of cells (kappa times the refGradient of baffleP). With the
+# capacity rate C = 2125 W/K of each channel and a baffle 0.1 m wide, the
+# implicit upwind balance of the 20 cells (dz 0.05 m) gives the outlet
+# difference T_p - T_s = 100/(1 + 2 U 0.1 dz/C)^20 = 83.46 K (83.40 K for
+# the exact exponential). No heat exchanger; 20 s in steps of 0.1 s.
+rm -rf constant/fluidRegion/polyMesh
+cat > system/fluidRegion/blockMeshDict <<'EOB'
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+
+scale   0.1;
+
+vertices
+(
+    (0 0 0) (1 0 0) (1 1 0) (0 1 0)
+    (0 0 10) (1 0 10) (1 1 10) (0 1 10)
+
+    (1 0 0) (2 0 0) (2 1 0) (1 1 0)
+    (1 0 10) (2 0 10) (2 1 10) (1 1 10)
+);
+
+blocks
+(
+    hex (0 1 2 3 4 5 6 7) primary (1 1 20) simpleGrading (1 1 1)
+    hex (8 9 10 11 12 13 14 15) secondary (1 1 20) simpleGrading (1 1 1)
+);
+
+boundary
+(
+    inletP  { type patch; faces ((0 3 2 1)); }
+    inletS  { type patch; faces ((8 11 10 9)); }
+    outletP { type patch; faces ((4 5 6 7)); }
+    outletS { type patch; faces ((12 13 14 15)); }
+    baffleP
+    {
+        type            mappedWall;
+        sampleMode      nearestPatchFace;
+        sampleRegion    fluidRegion;
+        samplePatch     baffleS;
+        faces           ((1 2 6 5));
+    }
+    baffleS
+    {
+        type            mappedWall;
+        sampleMode      nearestPatchFace;
+        sampleRegion    fluidRegion;
+        samplePatch     baffleP;
+        faces           ((8 12 15 11));
+    }
+);
+
+defaultPatch
+{
+    name walls;
+    type wall;
+}
+EOB
+python3 -I - <<'PYEOF'
+bcs = {
+    'U': ('uniform (0 0 0.2)', '''    "inlet.*" { type fixedValue; value uniform (0 0 0.2); }
+    "outlet.*" { type zeroGradient; }
+    "walls|baffle.*" { type slip; }'''),
+    'p_rgh': ('uniform 1e5', '''    "inlet.*|walls|baffle.*" { type fixedFluxPressure; value $internalField; }
+    "outlet.*" { type fixedValue; value $internalField; }'''),
+    'T': ('uniform 650', '''    inletP { type fixedValue; value uniform 700; }
+    inletS { type fixedValue; value uniform 600; }
+    "outlet.*" { type zeroGradient; }
+    walls { type zeroGradient; }
+    baffleP
+    {
+        type            NusseltThermalBaffle1D;
+        value           $internalField;
+        samplePatch     baffleS;
+        thickness       0.002;
+        kappa           20;
+        const           5;
+        coeff           0.025;
+        expRe           0.8;
+        expPr           0.8;
+    }
+    baffleS
+    {
+        type            NusseltThermalBaffle1D;
+        value           $internalField;
+        samplePatch     baffleP;
+    }'''),
+}
+import re
+for f, (internal, body) in bcs.items():
+    p = '0/fluidRegion/' + f
+    s = open(p).read()
+    s = re.sub(r'internalField\s+[^;]*;', 'internalField   ' + internal + ';', s, count=1)
+    i = s.index('boundaryField'); j = s.rindex('}')
+    open(p, 'w').write(s[:i] + 'boundaryField\n{\n' + body + '\n' + s[j:])
+PYEOF
+_thEdit constant/fluidRegion/phaseProperties 'i = t.index("structureProperties"); t = t[:i] + """structureProperties
+{
+    "primary:secondary"
+    {
+        volumeFraction  0;
+        Dh              0.1;
+    }
+}
+
+regimeMapModels
+{
+}
+
+physicsModels
+{
+    dragModels
+    {
+        "primary:secondary"
+        {
+            type    ReynoldsPower;
+            coeff   0.316;
+            exp     -0.25;
+        }
+    }
+    heatTransferModels
+    {
+    }
+}
+"""'
+p=constant/fluidRegion/thermophysicalProperties
+sed -i '/^thermoType/,$d' $p
+cat >> $p <<'EOT'
+thermoType
+{
+    type            heRhoThermo;
+    mixture         pureMixture;
+    transport       const;
+    thermo          hConst;
+    equationOfState rhoConst;
+    specie          specie;
+    energy          sensibleEnthalpy;
+}
+
+pRef            1e5;
+
+mixture
+{
+    specie          { molWeight 22.989769; }
+    equationOfState { rho 850; }
+    thermodynamics  { Cp 1250; Hf 0; }
+    transport       { mu 2.5e-4; Pr 0.005; }
+}
+EOT
+_hxShort 20 10
+_thSet system/controlDict deltaT 0.1
+_thSet system/controlDict adjustTimeStep false

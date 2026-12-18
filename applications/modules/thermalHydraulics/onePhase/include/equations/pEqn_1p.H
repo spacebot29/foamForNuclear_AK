@@ -31,6 +31,8 @@ while (pimple_.correct(convergedPISO))
 
     #include "correctFluxHbyAForDiscontinuity.H"
 
+    #include "ddtCorr_1p.H"
+
     //- Construct phase flux
     surfaceScalarField phiHbyA
     (
@@ -68,17 +70,29 @@ while (pimple_.correct(convergedPISO))
             }
             else
             {
-                U =
-                    HbyA 
-                +   fvc::reconstruct
-                    (
-                        alpharAUf*pEqnIncomp.flux()/rAUf + phiSbyA
-                    );
+                surfaceScalarField pFluxByAlphaf
+                (
+                    alpharAUf*pEqnIncomp.flux()/rAUf
+                );
+                //- Junction faces: flux minus the predicted flux of the side
+                forAll(junctionPhiHbyA0, patchi)
+                {
+                    if (junctionPhiHbyA0.set(patchi))
+                    {
+                        pFluxByAlphaf.boundaryFieldRef()[patchi] =
+                            (
+                                phi_.boundaryField()[patchi]
+                              - junctionPhiHbyA0[patchi]
+                            )/alphaf.boundaryField()[patchi];
+                    }
+                }
+                U = HbyA + fvc::reconstruct(pFluxByAlphaf + phiSbyA);
             }
 
             U.correctBoundaryConditions();
             fvOptions_.correct(U);
             fluid_.magU() = mag(U);
+            fluid_.correctAlphaRhoMagU();
         }
     }
     

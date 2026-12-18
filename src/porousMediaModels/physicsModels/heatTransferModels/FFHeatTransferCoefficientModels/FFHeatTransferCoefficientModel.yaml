@@ -1,5 +1,23 @@
 description: |-
-  Class to manage the fluid-fluid (i.e. liquid-vapor) heat transfer coefficient models. Available runtime selectable models include:
+  Interfacial heat-transfer coefficients of twoPhase, one for each side of
+  the interface: :math:`H_k` [W/(m\ :sup:`2` K)] of fluid :math:`k` (field
+  ``htc.<k>.interface``). In ``heatTransferModels`` of ``physicsModels`` in
+  *phaseProperties*, the dictionary of the pair ``"<fluid1>.<fluid2>"``
+  (either order) holds one sub-dictionary per fluid, named as the fluid,
+  each with its ``type`` (not per zone). The coefficient of fluid 2 is built
+  only when the sub-dictionary of fluid 1 exists: give both. Without a
+  model the coefficient of that side is zero.
+
+  The heat flow from fluid :math:`k` to the interface per unit cell volume
+  is :math:`a_i H_k (T_k - T_i)`, with :math:`a_i` the interfacial area
+  density and :math:`T_i` the interfacial temperature; it enters the energy
+  equation of fluid :math:`k` and, with a phase-change model, the mass
+  transfer (see :ref:`FFPair <FFPair>` and
+  :ref:`phaseChangeModel <phaseChangeModel>`). Each coefficient is relaxed
+  with the field relaxation factor of its field, if given.
+
+  Available models: ``NusseltReynoldsPrandtlPower``, ``NoKazimi``, and the
+  templated ``constant`` (``value`` in W/(m\ :sup:`2` K)) and ``byRegime``:
 
   .. toctree::
      :maxdepth: 1
@@ -7,31 +25,29 @@ description: |-
 
      ./**
 
+options: []
 
 usage:
   - comment: |-
-      The fluid-fluid drag coefficient model is constructed at run-time via the
-      heatTransferModels subdictionary of the physicsModel subdictionary of the phaseProperties dictionary. 
+      Constant Nusselt number 10 on both sides, in ``physicsModels`` of
+      *constant/<region>/phaseProperties*:
     snippet: |-
-      physicsModels
+      heatTransferModels
       {
-        heatTransferModels
-        {
-            "liquid.vapour"
-            {
-                "liquid"
-                {
-                    type    NusseltReynoldsPrandtlPower;
-                    const   2.0;
-                    coeff   0.6;
-                    expRe   0.5;
-                    expPr   0.33;
-                }
-                "vapour"
-                {
-                    type    constant;
-                    value   1e3;
-                }
-            }
-        }
+          "liquid.vapour"
+          {
+              "liquid"
+              {
+                  type    NusseltReynoldsPrandtlPower;
+                  const   10;
+                  coeff   0;
+                  expRe   0;
+                  expPr   0;
+              }
+              "vapour"
+              {
+                  type    constant;
+                  value   1e3;
+              }
+          }
       }

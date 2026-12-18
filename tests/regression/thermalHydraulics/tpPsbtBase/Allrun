@@ -1,0 +1,9 @@
+#!/bin/bash
+# Purpose: the tutorial 1D_PSBT_SC/Phase_Ex1_12223 as it is (faceCentered,
+# implicit partial elimination, implicitUpwind for the vapour fraction,
+# subcooled boiling, LockhartMartinelli with filmBreakdown, Bestion drag).
+# Regression case tpPsbtBase: tutorial featureCases/1D_PSBT_SC/Phase_Ex1_12223, edited by setup, run with "./Allrun_th";
+# quantities of the logs and fields (quantities) compared with reference (../../common/runCase)
+tutorial=featureCases/1D_PSBT_SC/Phase_Ex1_12223
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

@@ -1,46 +1,39 @@
-description: |
-  Autruffe correlation for the fluid–fluid friction factor, originally developed
-  for sodium liquid–vapor pairs.
+description: |-
+  Autruffe interfacial drag for sodium liquid-vapour flow:
 
-  Reference: Autruffe, M.I., Wilson, G.J., Stewart, B., Kazimi, M.S. (1979).
-  “A proposed momentum exchange coefficient for two-phase modeling of sodium boiling.”
-  Proc. Int. Meeting on Fast Reactor Safety Technology, Vol. 4, Seattle, WA, pp. 2515–2521.
+  .. math::
 
-admonitions:
-  - kind: warning
-    body: |
-      Applicable **only** to liquid–gas systems. Ensure ``stateOfMatter`` is set
-      correctly in ``phaseProperties.<phaseName>Properties`` to distinguish gas and liquid.
-  - kind: note
-    body: |
-      This model is selected solely by its runtime ``typeName`` and defines no additional options.
+     f_d = 4.31\, \max\left( \left[(1-a)\,(1 + 75\,(1-a))\right]^{0.95},\
+     0.005 \right) \frac{\rho_v}{\rho_c}\, \frac{d}{D_{h,c}}
+
+  so that, with the convention of
+  :ref:`FFDragCoefficientModel <FFDragCoefficientModel>`,
+
+  .. math::
+
+     K_d = (1-\alpha_s)\, \frac{4.31}{2\, D_{h,c}}\, \rho_v\, |\mathbf{U}_r|\,
+     \max\left( \left[(1-a)\,(1 + 75\,(1-a))\right]^{0.95},\ 0.005 \right)
+
+  with :math:`a` the normalised vapour fraction and :math:`D_{h,c}` the
+  diameter of the continuous fluid (field ``DhContinuous``). This is eq.
+  5-33 of Wilson and Kazimi (THERMIT-6S); the lower limit 0.005 of the
+  bracket is the code's. The correlation was fitted to annular-dispersed
+  sodium flow in tubes.
+
+  References: M.I. Autruffe, G.J. Wilson, B. Stewart, M.S. Kazimi, A
+  proposed momentum exchange coefficient for two-phase modeling of sodium
+  boiling, Proc. Int. Meeting on Fast Reactor Safety Technology, Vol. 4,
+  Seattle (1979) 2515-2521; G.J. Wilson, M.S. Kazimi, MIT-EL 80-010 (1980).
 
 options: []
 
 usage:
-  - comment: |
-      The drag model is specified via the ``type`` entry in the ``physicsModels/dragModels/<zoneName>`` subdictionary of the ``phaseProperties`` file.
-      (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g.
-      ``constant/fluidRegion``).
-
-      Here is a snippet of a ``phaseProperties`` file enabling the Autruffe fluid–fluid drag model:
-    snippet: |
-      // ... other phaseProperties subdictionaries
-
-      physicsModels
+  - comment: |-
+      In ``dragModels`` of ``physicsModels`` in
+      *constant/<region>/phaseProperties*; ``stateOfMatter`` must be
+      ``liquid`` for one fluid and ``gas`` for the other:
+    snippet: |-
+      "liquid.vapour"
       {
-          dragModels
-          {
-              "<zoneName>"
-              {
-                  type Autruffe;
-              }
-
-              // ... other zone subdictionaries
-
-          }
-
-          // ... other physicsModels subdictionaries
+          type    Autruffe;
       }
-
-      // ... other subdictionaries

@@ -1,0 +1,46 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      phaseProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// The whole box is one porous zone, structure volume fraction 0.6 (fluid
+// fraction 0.4), so that the fluid mass is the integral of 0.4 rho; laminar
+// drag f = 64/Re, no heat transfer to the structure (no power model).
+
+structureProperties
+{
+    box
+    {
+        Dh              0.01;
+        volumeFraction  0.6;
+    }
+}
+
+regimeMapModels
+{
+}
+
+physicsModels
+{
+    dragModels
+    {
+        box
+        {
+            type    ReynoldsPower;
+            coeff   64;
+            exp     -1;
+        }
+    }
+
+    heatTransferModels
+    {
+    }
+}
+
+// ************************************************************************* //

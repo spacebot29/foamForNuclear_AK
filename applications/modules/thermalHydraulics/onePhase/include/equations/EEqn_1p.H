@@ -40,11 +40,21 @@
 
 
 
-    if (fluid_.thermo().dpdt())
+    //- Pressure work. Internal energy: the phase form of p*div(U), as
+    //  OpenFOAM's AnisothermalPhaseModel; enthalpy: -alpha*dp/dt
+    if (he.member() == "e")
+    {
+        EEqn +=
+            fvc::div(fluid_.alphaPhi(), p_, "div(alphaPhi,p)")
+          + (fvc::ddt(alpha) - contErr/rho)*p_;
+    }
+    else if (fluid_.thermo().dpdt())
+    {
         EEqn -= alpha*fvc::ddt(p_);
+    }
 
     //- Add kinetic energy contributions
-    if (runTime_.controlDict().lookupOrDefault("includeKineticEnergy", true))
+    if (runTime_.controlDict().getOrDefault("includeKineticEnergy", true))
     {
         //- Kinetic energy per unit volume
         volScalarField K(0.5*U&U);

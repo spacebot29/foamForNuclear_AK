@@ -49,7 +49,7 @@ Foam::interfacialAreaModel::New
     const objectRegistry& objReg
 )
 {
-    word type(dict.lookup("type"));
+    word type(dict.get<word>("type"));
 
     Info<< "Selecting interfacialAreaModel for pair " << pair.name() << ": "
         << type << endl;

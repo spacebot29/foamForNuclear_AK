@@ -1,0 +1,29 @@
+// Models of the run Rehme (included in physicsModels of phaseProperties).
+// Drag: Rehme (1973), bundle of 2D_FFTF. Heat: Lyon (1951), Nu = 7 + 0.025
+// Pe^0.8, in series with 2e4 W/m2/K.
+
+dragModels
+{
+    "r0:r1:r2:r3:r4:r5:r6:r7:r8:r9"
+    {
+        type                Rehme;
+        numberOfPins        217;
+        pinDiameter         0.005842;
+        wireDiameter        0.001445;
+        wireLeadLen         0.302;
+        wetWrapPerimeter    0.38143;
+    }
+}
+
+heatTransferModels
+{
+    "r0:r1:r2:r3:r4:r5:r6:r7:r8:r9"
+    {
+        type    NusseltAndWall;
+        const   7;
+        coeff   0.025;
+        expRe   0.8;
+        expPr   0.8;
+        addH    2e4;
+    }
+}

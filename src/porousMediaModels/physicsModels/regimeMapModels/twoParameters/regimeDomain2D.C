@@ -70,7 +70,6 @@ Foam::regimeMapModels::regimeDomain2D::regimeDomain2D
     boundaries_(0),
     internalBoundaryPtrs_(0)
 {
-    //Info << "    constructing regimeDomain2D ID " << id_ << endl;
     int N(pointPtrs_.size());
     forAll(pointPtrs_, i)
     {
@@ -94,8 +93,6 @@ Foam::regimeMapModels::regimeDomain2D::regimeDomain2D
                 p1Ptr
             )
         );
-        //Info<< "        added boundary " << boundaries_[i].p0() << " "
-        //    << boundaries_[i].p1() << endl;
     }
 
     //  Determine polygon sign (1 = convex counter-clockwise, -1 = convex
@@ -214,10 +211,10 @@ bool Foam::regimeMapModels::regimeDomain2D::convexContainsPoint
     const Vector2D<scalar>& p
 ) const
 {
-    //  The logic here is to perform a cross-product (wherein the thrid cmpt of
+    //  The logic here is to perform a cross-product (wherein the third cmpt of
     //  the involved vectors is always 0, as these objects are 2-D) between
     //  each of the vectors that can be constructed between each boundary
-    //  starting poing p0 and the point under exam p with the corresponding
+    //  starting point p0 and the point under exam p with the corresponding
     //  p0-p1 vector for each boundary, for all boundaries. If the sign of
     //  these products is the same for all boundaries, then the point lies in
     //  the domain. This only works if the domain is convex (i.e. sign_ != 0)
@@ -242,8 +239,8 @@ bool Foam::regimeMapModels::regimeDomain2D::concaveContainsPoint
     //  The idea is to count the number of times a test ray that starts at
     //  p and extends towards infinity intersects domain boundaries. If said
     //  number is odd, the point is inside the domain, otherwise it is outside.
-    //  The test ray is rayNorm_. This approax works for both concave and
-    //  convex polygons, but it is farily more expensive, so it is used only
+    //  The test ray is rayNorm_. This approach works for both concave and
+    //  convex polygons, but it is fairly more expensive, so it is used only
     //  for concave shapes in containsPoint(p)
     int numberOfIntersections= 0;
     forAll(boundaries_, i)
@@ -259,8 +256,8 @@ bool Foam::regimeMapModels::regimeDomain2D::concaveContainsPoint
         //  The condition on vxvp1 is strictly greater or strictly lesser so to
         //  not consider the intersections with end-points in the count. Only
         //  intersections with start points are considered. The condition on
-        //  vp0xv010 is striclty greater than 0 so that points on the edge are
-        //  considered outtside of the domain. In my experience with typical
+        //  vp0xv010 is strictly greater than 0 so that points on the edge are
+        //  considered outside of the domain. In my experience with typical
         //  regime maps, this is the best option
         if ((vp0xv01 > 0.0 and vxvp0 <= 0.0 and vxvp1 > 0.0) or
             (vp0xv01 < 0.0 and vxvp0 >= 0.0 and vxvp1 < 0.0))

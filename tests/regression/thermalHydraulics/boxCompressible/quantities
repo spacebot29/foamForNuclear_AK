@@ -1,0 +1,4 @@
+field . latest fluidRegion p p_rgh T U
+series fluidMass weightedVolIntegrate\(fluidRegion\) of thermo:rho = (\S+)
+series massDefect Compressible relative mass defect = (\S+)
+series Tmax ^T \(avg min max\) = \S+ \S+ (\S+) K

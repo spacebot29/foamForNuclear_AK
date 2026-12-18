@@ -1,0 +1,30 @@
+FoamFile { version 2.0; format ascii; class dictionary; object phaseProperties; }
+fluid1 "liquid";
+fluid2 "vapour";
+liquidProperties { residualAlpha 1e-69; dispersedDiameterModel { type constant; value 0.01; } }
+vapourProperties { residualAlpha 1e-69; dispersedDiameterModel { type constant; value 0.01; } }
+structureProperties
+{
+    "low" { volumeFraction 0;   Dh 0.01; }
+    // Set by Allrun: 0.5 (porous) or 0 (clear fluid everywhere)
+    "mid" { volumeFraction 0.5; Dh 0.01; }
+}
+physicsModels
+{
+    dragModels
+    {
+        "liquid.vapour" { type SchillerNaumann; }
+        "liquid.structure" { "low:mid" { type constant; value 0; } }
+        "vapour.structure" { "low:mid" { type constant; value 0; } }
+    }
+    heatTransferModels {}
+    pairGeometryModels
+    {
+        "liquid.vapour"
+        {
+            dispersionModel { type constant; dispersedPhase "vapour"; }
+            interfacialAreaDensityModel { type constant; value 0; }
+        }
+        "liquid.structure" { contactPartitionModel { type constant; value 1.0; } }
+    }
+}

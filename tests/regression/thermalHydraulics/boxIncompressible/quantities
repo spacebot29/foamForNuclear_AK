@@ -1,0 +1,2 @@
+field . latest fluidRegion p p_rgh T U
+series Tmax ^T \(avg min max\) = \S+ \S+ (\S+) K

@@ -39,10 +39,10 @@ Class
     Foam::FSDragCoefficientModels::Churchill
 
 Description
-    Churcill correlation for pressure drop
+    Churchill correlation for pressure drop
 
 SourceFiles
-    Churchill.C
+    ChurchillFSDragCoefficient.C
 
 \*---------------------------------------------------------------------------*/
 

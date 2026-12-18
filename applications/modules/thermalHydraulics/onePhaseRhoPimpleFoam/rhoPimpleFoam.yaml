@@ -1,4 +1,117 @@
-description: |-
-  This class encapsulates a the OpenFOAM solver rhoPimpleFoam.
-  It mirrors the v2506 version of OpenFOAM
+type_name: rhoPimpleFoam
 
+description: |-
+  Clear-fluid solver that wraps OpenFOAM's rhoPimpleFoam as a region solver.
+  Selected as ``rhoPimpleFoam`` in ``regionSolvers`` of
+  *system/regionsDict*. Its equations are those of rhoPimpleFoam in
+  OpenFOAM v2606 (unchanged in v2612): compressible momentum, pressure and
+  energy equations with the thermophysical model of
+  *thermophysicalProperties*, OpenFOAM's turbulence models, ``MRFProperties``
+  and ``fvOptions``. The solved pressure is the pressure of the
+  thermophysical model (``p``), so the density follows the current pressure.
+
+  As in the OpenFOAM application, the momentum equation has no gravity
+  term and ``g`` is not read. Differences from the OpenFOAM application:
+
+  * the energy equation is solved only with ``solveEnergy true``
+    (required entry of ``PIMPLE``);
+  * ``correctPhi`` defaults to false;
+  * the mesh moves only under the multi-region loop ``FSILoop``, which moves
+    it before the call; ``FSILoop`` accepts only this solver as the fluid
+    solver, since this solver computes the ``stressTensor`` that
+    ``FSILoop`` applies as the traction on the solid;
+  * local time stepping (LTS) is not available;
+  * the time step follows ``maxCo`` and ``maxDeltaT`` of *controlDict*
+    (with ``adjustTimeStep true``), with a growth of at most a factor 1.2
+    per step;
+  * the residual reported to the multi-region loops (for instance
+    ``picardLoop``) is the largest initial residual of the pressure and
+    energy solves of the call.
+
+  It does not use *phaseProperties* or porous zones and does not read
+  ``solveFluidMechanics``.
+
+options:
+  - key: solveEnergy
+    dictionary: fvSolution
+    location: PIMPLE
+    type: bool
+    required: true
+    default:
+    description: Solve the energy equation.
+  - key: rhoMin
+    dictionary: fvSolution
+    location: PIMPLE
+    type: scalar
+    required: false
+    default: "0"
+    description: Lower limit of the density [kg/m\ :sup:`3`].
+  - key: rhoMax
+    dictionary: fvSolution
+    location: PIMPLE
+    type: scalar
+    required: false
+    default: GREAT
+    description: Upper limit of the density [kg/m\ :sup:`3`].
+  - key: correctPhi
+    dictionary: fvSolution
+    location: PIMPLE
+    type: bool
+    required: false
+    default: "false"
+    description: Correct the flux after a mesh change (moving mesh).
+  - key: moveMeshOuterCorrectors
+    dictionary: fvSolution
+    location: PIMPLE
+    type: bool
+    required: false
+    default: "false"
+    description: |-
+      Apply the updates that follow a mesh change (MRF, ``correctPhi``) at
+      every outer corrector instead of the first one only. The mesh itself
+      is moved by ``FSILoop``.
+  - key: checkMeshCourantNo
+    dictionary: fvSolution
+    location: PIMPLE
+    type: bool
+    required: false
+    default: "false"
+    description: Read but without effect in this version (the report is disabled).
+  - key: pMin, pMax, pMinFactor, pMaxFactor
+    dictionary: fvSolution
+    location: PIMPLE
+    type: scalar
+    required: false
+    default:
+    description: |-
+      Pressure limits of OpenFOAM's ``pressureControl``, as in rhoPimpleFoam.
+  - key: maxCo
+    dictionary: controlDict
+    type: scalar
+    required: false
+    default: "1"
+    description: Courant number for the time step, with ``adjustTimeStep true``.
+  - key: maxDeltaT
+    dictionary: controlDict
+    type: scalar
+    required: false
+    default: GREAT
+    description: Upper limit of the time step [s], with ``adjustTimeStep true``.
+
+usage:
+  - comment: |-
+      ``PIMPLE`` dictionary of *system/fluidRegion/fvSolution* (the other
+      entries are those of OpenFOAM's pimpleControl, for instance
+      ``momentumPredictor``, ``nOuterCorrectors``, ``nCorrectors``,
+      ``nNonOrthogonalCorrectors``, ``transonic``, ``consistent``). The
+      tutorial ``featureCases/2D_HronTurekFSI3`` uses this solver with
+      ``FSILoop``.
+    snippet: |-
+      PIMPLE
+      {
+          momentumPredictor           on;
+          nOuterCorrectors            1;
+          nCorrectors                 20;
+          nNonOrthogonalCorrectors    0;
+          solveEnergy                 false;
+      }

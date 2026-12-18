@@ -153,9 +153,7 @@ void Foam::heatExchanger::correct
         sH += sH2;
     }
 
-    scalarField HTpOs=mappingPtr_->mapTgtToSrc(HT.internalField());
     scalarField HTsOp = mappingPtr_->mapSrcToTgt(sHT.internalField());
-    scalarField HpOs = mappingPtr_->mapTgtToSrc(H.internalField());
     scalarField HsOp = mappingPtr_->mapSrcToTgt(sH.internalField());
 
     // The max against 1e-69 is just to avoid the case in which the
@@ -288,7 +286,7 @@ void Foam::heatExchanger::constructSecondaryHX(bool& constructed)
             mesh_,
             Foam::meshToMesh::interpolationMethod
             (
-                this->lookupOrDefault("interpolationMethod", 2)
+                this->getOrDefault("interpolationMethod", 2)
             ),
             Foam::meshToMesh::procMapMethod::pmAABB,
             false

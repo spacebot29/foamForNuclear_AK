@@ -547,8 +547,9 @@ void Foam::powerModels::heatedPin::correct
 )
 {
 
-    //Check if power should be turned off
-
+    //  Power off: heatedPin heats with its own powerDensity_, which is set to
+    //  zero here (the power density of the neutronics is zeroed as in the
+    //  other power models)
     forAll(this->toc(), regioni)
     {
         if(powerOffCriterionModelPtr_.set(regioni))
@@ -563,6 +564,7 @@ void Foam::powerModels::heatedPin::correct
                 forAll(regionCells, j)
                 {
                     label cellj(regionCells[j]);
+                    powerDensity_[cellj] = 0.0;
                     structure_.powerDensityNeutronics()[cellj] = 0.0;
                 }
             }

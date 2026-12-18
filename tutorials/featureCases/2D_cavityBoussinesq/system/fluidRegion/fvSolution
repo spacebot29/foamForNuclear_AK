@@ -59,7 +59,6 @@ PIMPLE
     correctUntilConvergence true;
     nNonOrthogonalCorrectors 0;
     momentumMode        faceCentered;
-    oscillationLimiterFraction 0;
     solveEnergy         true;
     solveFluidMechanics true;
 

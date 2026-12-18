@@ -91,7 +91,7 @@ protected :
     //- Slip velocity
     const volScalarField& magUr_;
 
-    //- Drag coefficient for an isotropiuc drag factor
+    //- Drag coefficient for an isotropic drag factor
     autoPtr<FFDragCoefficientModel> fdPtr_;
 
 public:

@@ -7,9 +7,11 @@ description: |-
   depending on whether the current region is porous, and applies it as a
   fixedValue velocity condition.
 
-  If ``isPorousRegion`` is true, the incoming velocity is divided by
-  ``alpha``. If false, it is multiplied by ``alpha``. In both cases the
-  product ``alpha*U`` (Darcy flux) is preserved across the interface.
+  If ``isPorousRegion`` is true (this side porous, the sampled side clear
+  fluid), the sampled velocity is divided by the porosity ``alpha`` of this
+  side. If false (this side clear fluid, the sampled side porous), it is
+  multiplied by the porosity of the sampled side. In both cases the product
+  ``alpha*U`` (Darcy flux) is preserved across the interface.
 
   The mapped values are transferred using the mapping defined in the
   underlying ``mappedPatch`` configuration in the mesh.
@@ -21,10 +23,9 @@ options:
     required: true
     default:
     description: |-
-      Indicates whether the *current* region is porous. Controls how the mapped
-      velocity is rescaled to ensure Darcy flux conservation:
-        * true  → divide mapped velocity by ``alpha``.
-        * false → multiply mapped velocity by ``alpha``.
+      Whether this side is porous: true divides the mapped velocity by the
+      porosity ``alpha`` of this side, false multiplies it by the porosity of
+      the sampled side, so that the Darcy flux ``alpha*U`` is kept.
 
 fields-read:
   - name: U
@@ -33,8 +34,8 @@ fields-read:
     description: Velocity field sampled via mappedPatchBase.
   - name: alpha
     type: volScalarField
-    location: mapped neighbour patch
-    description: Porosity of the mapped region.
+    location: this patch (isPorousRegion true) or the mapped neighbour patch (false)
+    description: Porosity of the porous side.
 
 
 usage:

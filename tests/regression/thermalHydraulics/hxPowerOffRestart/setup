@@ -1,0 +1,26 @@
+#!/bin/bash
+# Edits of the regression case hxPowerOffRestart, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+# Power off 0.1 s after the maximum fluid temperature reaches 700 K (at about
+# 0.3 s). The restart from 2 s must keep the latched state (written in
+# 2/fluidRegion/uniform/powerOffCriterion.powerOffCriterionModel): a restart
+# that lost it would meet the criterion again and print a second "Power off"
+# (a quantity of log.GeN-Foam.restart missing in the reference). After the
+# power-off fixedPower zeroes its own power density: the heater power in the
+# reference is 0 from 0.33 s to 3 s
+_hxShort 2 1
+_thEdit constant/fluidRegion/phaseProperties 't = t.replace("powerDensity    1.1e9;", """powerDensity    1.1e9;
+            powerOffCriterionModel
+            {
+                type            fieldValueThreshold;
+                fieldName       T;
+                fieldOperation  max;
+                criterion       valueAboveThreshold;
+                threshold       700;
+                timeDelay       0.1;
+            }""", 1)'
+_thAllrunRestart 3

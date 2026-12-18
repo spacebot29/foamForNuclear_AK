@@ -57,7 +57,7 @@ Foam::latticeMap::latticeMap
     originX_(dict.get<scalarList>("origin")[0]),
     originY_(dict.get<scalarList>("origin")[1]),
     pitch_(dict.get<scalar>("pitch")),
-    rotationAngle_(dict.lookupOrDefault<scalar>("rotationAngle", 0)),
+    rotationAngle_(dict.getOrDefault<scalar>("rotationAngle", 0)),
     nx_(dict.get<labelList>("nElements")[0]),
     ny_(dict.get<labelList>("nElements")[1]),
     lattice_(dict.get<wordList>("lattice")),

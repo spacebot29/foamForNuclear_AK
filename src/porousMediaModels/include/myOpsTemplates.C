@@ -51,17 +51,20 @@ namespace myOps
     template<class Type>
     List<Type> split(const Type& compoundItem, char d)
     {
-        List<Type> items(1, "");
-        int i = 0;
+        //  Empty items (from "a::b" or a leading or trailing delimiter) are
+        //  skipped
+        List<Type> items;
+        Type item;
         for (char const &c : compoundItem)
         {
             if (c == d)
             {
-                i += 1;
-                items.append("");
+                if (!item.empty()) items.append(item);
+                item.clear();
             }
-            else items[i] += c;
+            else item += c;
         }
+        if (!item.empty()) items.append(item);
         return items;
     }
 

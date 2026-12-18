@@ -39,6 +39,7 @@ License
 
 #include "FSPair.H"
 #include "CachardLiquidFSHeatTransferCoefficient.H"
+#include "CachardFilm.H"
 #include "addToRunTimeSelectionTable.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
@@ -77,12 +78,11 @@ Foam::FSHeatTransferCoefficientModels::CachardLiquid::CachardLiquid
     Tsat_(pair.mesh().lookupObject<volScalarField>("T.interface")),
     Tfluid_(pair.fluidRef().thermo().T()),
     alpha_(pair.mesh().lookupObject<volScalarField>("normalized.alpha.vapour")),
-    p_(pair.mesh().lookupObject<volScalarField>("p")),
     rhoLiquid_(pair.fluidRef().rho()),
     rhoVapour_(pair.mesh().lookupObject<volScalarField>("thermo:rho.vapour")),
     kg_(pair.mesh().lookupObject<volScalarField>("kappa.vapour")),
     mug_(pair.mesh().lookupObject<volScalarField>("mu.vapour")),
-    Dh_(pair.mesh().lookupObject<volScalarField>("Dh.vapour")),
+    Dh_(pair.structureRef().Dh()),
     hGamma_
     (
         IOobject
@@ -100,7 +100,9 @@ Foam::FSHeatTransferCoefficientModels::CachardLiquid::CachardLiquid
     sigmaSB_(5.670*1e-8),
     gravity_(9.81),
     epsilonWall_(dict.get<scalar>("wallEmissivity")),
-    epsilonLiq_(dict.get<scalar>("liquidEmissivity"))
+    epsilonLiq_(dict.get<scalar>("liquidEmissivity")),
+    rodDiameter_(0),
+    tube_(CachardFilm::readTube(dict, rodDiameter_))
 {}
 
 
@@ -121,24 +123,28 @@ Foam::scalar Foam::FSHeatTransferCoefficientModels::CachardLiquid::value
     const scalar& Tsati(Tsat_[celli]);
     const scalar& Tli(Tfluid_[celli]);
     const scalar& alphai(alpha_[celli]);
-    const scalar& pi(p_[celli]);
     const scalar& rhoLiqi(rhoLiquid_[celli]);
     const scalar& rhoVapi(rhoVapour_[celli]);
     const scalar& kgi(kg_[celli]);
     const scalar& mugi(mug_[celli]);
-    const scalar DRi = 0.01; // Bundle Rod Diameter
     const scalar& Dhi(Dh_[celli]);
 
     // Radiation due to Phase
     scalar dT(Twi-Tli);
     dT = (dT >= 0.0) ? max(dT, 1e-6) : min(dT, -1e-6);
-    // Film Thickness for Rod Bundle (see TRACE)
-    scalar deltai(Dhi/2*(pow(1+alphai*((4/Foam::constant::mathematical::pi)*pow(pi/max(DRi,1e-6),2)-1),0.5)-1));
+    // Vapour-film thickness from the void fraction (TRACE eq. 6-155, rod
+    // bundle; eq. 6-149, tube)
+    scalar deltai
+    (
+        CachardFilm::thickness(alphai, Dhi, tube_, rodDiameter_)
+    );
     // Non dimensionnal Film Thickness (see TRACE)
     scalar deltastari(deltai*pow(rhoVapi*gravity_*(rhoLiqi-rhoVapi)/pow(max(mugi,1e-6),2),1.0/3));
     scalar hIniti(kgi/max(deltai,1e-6));
-    // Liquid Nusselt Number
-    scalar Nuwli(max(0,1.3*(0.268*pow(deltastari,0.77)-0.34)));
+    // Liquid Nusselt number: the enhancement of Fung's tube data, increased
+    // by 30 % for rod bundles (TRACE eq. 6-154, 6-157)
+    const scalar c(tube_ ? 1.0 : 1.3);
+    scalar Nuwli(max(0, c*(0.268*pow(deltastari,0.77)-0.34)));
     scalar hwlPhase(hIniti*Nuwli*(Twi-Tsati)/dT);
 
     // HTC due to Radiation
