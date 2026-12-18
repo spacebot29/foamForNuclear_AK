@@ -1,0 +1,25 @@
+// Models of the run Engel (included in physicsModels of phaseProperties).
+// Drag: Engel, Markley and Bishop (1979) with the corrigenda of 1980 and 1982.
+// Heat: Dittus-Boelter times (Tw/T)^-0.5 (gas heating, Kays and Crawford);
+// Tw = 0 (no power model) in r0 ... r4.
+
+dragModels
+{
+    "r0:r1:r2:r3:r4:r5:r6:r7:r8:r9"
+    {
+        type    Engel;
+    }
+}
+
+heatTransferModels
+{
+    "r0:r1:r2:r3:r4:r5:r6:r7:r8:r9"
+    {
+        type    NusseltReynoldsPrandtlPower;
+        const   0;
+        coeff   0.023;
+        expRe   0.8;
+        expPr   0.4;
+        expTc   -0.5;
+    }
+}

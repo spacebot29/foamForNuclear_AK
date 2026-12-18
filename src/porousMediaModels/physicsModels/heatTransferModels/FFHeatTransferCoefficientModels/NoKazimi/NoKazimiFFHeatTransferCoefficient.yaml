@@ -1,36 +1,40 @@
 description: |-
-  NoKazimi model for the liquid side of a liquid-vapour heat transfer
-  coefficient. Can be only used if a phaseChangeModel is specified as this
-  models relies on latent heat.
+  Interfacial heat-transfer coefficient of one side of the interface after
+  No and Kazimi, as coded:
 
+  .. math::
+
+     H_k = \min\left( \frac{a_i \kappa_k}{a_k (1-a_k)}
+     + 27.73\, \alpha_k \rho_k |\mathbf{U}_k|\, c_{p,k}\, c_{p,k},\
+     \sqrt{\frac{M_k}{2 \pi R}}\, \frac{(\rho_k L)^2}{p \sqrt{T_i}} \right)
+
+  with :math:`a_k = \max(\tilde{\alpha}_k, 10^{-9})` the normalised
+  fraction and :math:`\alpha_k` the phase fraction of the fluid of this side,
+  :math:`a_i` the interfacial area density, :math:`M_k` the molar mass
+  [kg/mol], :math:`R` the gas constant, :math:`L` the latent heat and
+  :math:`T_i` the interfacial temperature. The second term uses
+  :math:`c_p` where the source has the Prandtl number (the member that
+  should hold :math:`Pr` is initialised with :math:`c_p`), and the mass flux
+  :math:`\alpha \rho |\mathbf{U}|` where the source has
+  :math:`\sqrt{\rho_l \tau_i}`; the kinetic limit uses the density of the
+  fluid of this side where the source has the vapour density. The first
+  term divides by :math:`\tilde{\alpha}(1-\tilde{\alpha})` with
+  :math:`\tilde{\alpha}` limited only from below (10\ :sup:`-9`), so that the
+  run stops with a floating point exception in any cell where the fluid of
+  this side fills the free volume, which includes the single-phase cells of
+  every case at the start. No tutorial uses the model and it is not tested;
+  check it against the source before use.
+
+  Reference: H.C. No, M.S. Kazimi, MIT-EL 83-003, Massachusetts Institute of
+  Technology (1983), Table 5.4.
 
 options: []
 
 usage:
   - comment: |-
-      The NoKazimi heat transfer model is constructed at run-time via the
-      heatTransferModels subdictionary of the physicsModel subdictionary of the phaseProperties dictionary. 
-    snippet: |
-      physicsModels
+      In ``heatTransferModels/"liquid.vapour"`` of ``physicsModels``:
+    snippet: |-
+      "liquid"
       {
-          heatTransferModels
-          {
-              "liquid.vapour"
-              {
-                  "liquid"
-                  {
-                      type            NoKazimi;
-
-                  }
-                  "vapour"
-                  {
-                      type            NusseltReynoldsPrandtlPower;
-                      const           10;
-                      coeff           0;
-                      expRe           0;
-                      expPr           0;
-                  }
-              }
-          }
+          type    NoKazimi;
       }
-

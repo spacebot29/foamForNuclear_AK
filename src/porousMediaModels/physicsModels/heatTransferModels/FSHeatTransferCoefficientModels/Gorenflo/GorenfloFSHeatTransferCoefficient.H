@@ -66,7 +66,7 @@ Description
     with htc being the total heat transfer coefficient between wall and fluid,
     Twall being the wall temperature and Tsat the saturation temperature. By
     assuming that htc ~ htcPB (i.e. that most of the heat flux is due to the pool
-    boiling mechanism), one can tha equate:
+    boiling mechanism), one can then equate:
 
     $$
     htcPB = h0_*F*((htcPB*(Twall-Tsat)/q0_)^n)*(R_/R0_)^0.133
@@ -80,7 +80,7 @@ Description
 
     Which is how the correlation is implemented here.
     The assumption of htc ~ htcPB can be rather crude but it is widely employed
-    to yield a feasable numerical implementation in other computer codes too (e.g.
+    to yield a feasible numerical implementation in other computer codes too (e.g.
     TRACE)
 
 SourceFiles
@@ -168,7 +168,7 @@ public:
 
     //- Member Functions
 
-        //- Drag coefficient
+        //- Heat transfer coefficient
         virtual scalar value(const label& celli) const;
 };
 

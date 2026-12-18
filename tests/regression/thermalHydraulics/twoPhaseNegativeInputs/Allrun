@@ -1,0 +1,21 @@
+#!/bin/bash
+# Purpose: Negative tests of the two-phase thermal-hydraulics inputs as a
+# table (run.py): each entry must stop with its message, the base entries
+# must run.
+#------------------------------------------------------------------------------
+# Regression: negative tests of the two-phase thermal-hydraulics inputs
+# (run.py)
+#
+# Input checks of twoPhase and its models: the removed partialEliminationMode
+# implicitWithDmdt, a discontinuousCyclicAMI pipe junction (handled by
+# onePhase only), an unknown dryoutModel and criticalFilmThickness 0 of the
+# two-phase friction multiplier; and entries that must run: the base case
+# (1D_PSBT_SC/Phase_Ex1_12223, dryoutModel filmBreakdown) and dryoutModel
+# vapourFloor.
+# Exit status: the number of failed entries.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+python3 run.py
+
+#------------------------------------------------------------------------------

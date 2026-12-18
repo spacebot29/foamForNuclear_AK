@@ -39,8 +39,10 @@ Class
     Foam::FFDragCoefficientModels::BestionTRACE
 
 Description
-    Bestion model for interfacial friction.
-    Distribution parameter set to zero as in TRACE
+    Bestion model for interfacial friction, without a profile-slip factor
+    (distribution parameter C0 = 1), as in TRACE:
+    fd = 2 a (1-a)^3 (Dh_d/Dh_c) (rho_v/rho_c)/Cm^2, Cm = 0.188, with a the
+    normalized vapour fraction.
 
 \mainauthor
     Gauthier Lazare (gauthier.lazare@epfl.ch)
@@ -88,7 +90,7 @@ public:
 
     //- Constructors
 
-        //- Construct for a fluid-structure pair
+        //- Construct for a fluid-fluid pair
         BestionTRACE
         (
             const FFPair& pair,

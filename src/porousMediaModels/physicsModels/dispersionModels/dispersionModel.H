@@ -39,7 +39,8 @@ Class
     Foam::dispersionModel
 
 Description
-    Class to handle fluid-structure interfacial contact contact fractions
+    Base class of the models of the dispersion coefficient of the fluid
+    (fluid::dispersion())
 
 \mainauthor
     Stefan Radman (stefan.radman@epfl.ch / stefanradman92@gmail.com)

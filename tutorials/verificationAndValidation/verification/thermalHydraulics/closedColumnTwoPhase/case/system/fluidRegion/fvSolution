@@ -1,0 +1,25 @@
+FoamFile { version 2.0; format ascii; class dictionary; object fvSolution; }
+solvers
+{
+    "p_rgh.*" { solver PCG; preconditioner DIC; tolerance 1e-10; relTol 0; }
+    "(h|e).*" { solver smoothSolver; smoother symGaussSeidel; tolerance 1e-8; relTol 0; }
+    ".*"      { solver PBiCGStab; preconditioner diagonal; tolerance 1e-10; relTol 0; }
+    alpha     { solver MULES; solvePhase both; adjustSubCycles true; alphaMaxCo 0.25; }
+}
+PIMPLE
+{
+    solveEnergy         false;
+    solveFluidMechanics true;
+    nCorrectors         3;
+    nOuterCorrectors    3;
+    nNonOrthogonalCorrectors 0;
+    partialEliminationMode implicit;
+    momentumMode        faceCentered;
+    // Interfacial drag coefficient at least 1e5 kg/(m3 s): slow rise of the
+    // vapour (relative velocity of the order of 2 cm/s)
+    minKdFF             1e5;
+    pMin                10000;
+    pRefCell            0;
+    pRefValue           100000;
+}
+relaxationFactors { equations { ".*" 1; } fields { } }

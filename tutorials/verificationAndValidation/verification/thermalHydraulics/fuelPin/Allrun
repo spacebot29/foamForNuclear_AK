@@ -1,0 +1,61 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: radial conduction and heat capacity of a nuclearFuelPin
+# structure (onePhase)
+#
+# The channel of structureHeatUp (1 m along x, 4 cells, fluid at rest, its
+# enthalpy held at the value of 500 K by an fvOptions constraint, constant
+# heat-transfer coefficient 6000 W/(m2 K)) with a nuclearFuelPin structure:
+# solid fuel of radius 4.5 mm, gap to 4.65 mm, cladding to 5.25 mm,
+# 3e8 W/m3 of fuel, constant conductivities (2 and 20.2 W/(m K)) and gap
+# conductance (5000 W/(m2 K)), initial temperature 500 K (case/). Runs:
+# - run/transient: 16 fuel and 4 cladding nodes, time step 0.1 s, to 2 s,
+#   written at every step;
+# - run/steady: 16 and 4 nodes, time step 2 s, to 600 s (steady state),
+#   written every 150 s;
+# - run/steadyFine: 31 and 7 nodes (half the spacings), the same times.
+# check.py compares the energy stored in the pin at each step of the
+# transient with the heat produced minus the heat given to the fluid, the
+# stored energy computed with the exact areas of the rings of the radial
+# nodes, and the steady temperatures with the analytic solution, see its
+# header.
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+run_one()    # folder, time step, end time, writeInterval (steps), fuel nodes,
+{            # cladding nodes
+    mkdir -p $1
+    cp -r case/0.orig case/constant case/system $1/
+    (
+        set -e
+        cd $1
+        e=structureProperties/heater/powerModel
+        foamDictionary system/controlDict -entry deltaT -set $2
+        foamDictionary system/controlDict -entry endTime -set $3
+        foamDictionary system/controlDict -entry writeInterval -set $4
+        foamDictionary constant/fluidRegion/phaseProperties \
+            -entry $e/fuelMeshSize -set $5
+        foamDictionary constant/fluidRegion/phaseProperties \
+            -entry $e/cladMeshSize -set $6
+        restore0Dir
+        runApplication blockMesh -region fluidRegion
+        runApplication GeN-Foam
+    ) > $1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+run_one run/transient 0.1 2 1 16 4
+run_one run/steady 2 600 75 16 4
+run_one run/steadyFine 2 600 75 31 7
+
+python3 check.py
+
+#------------------------------------------------------------------------------

@@ -1,0 +1,13 @@
+#!/bin/bash
+# Purpose: two pipes of different fluid fraction (0.8, 0.4) and hydraulic
+# diameter (0.1, 0.01 m) joined by a discontinuousCyclicAMI pair:
+# conditionalCyclicAMI on U, pressureJumpAMI on p_rgh (loss coefficient,
+# Bernoulli term, source with a time table, relaxation), discontinuousCyclicAMI
+# on T (heated pipe1); mass flows, pressures and velocities on both sides of
+# the junction; variants with only the drag (run/dragOnly) or only the fluid
+# fraction (run/porosityOnly) changing across the junction.
+# Regression case junctionPipes: tutorial featureCases/1D_pipingNetwork, edited by setup, run with "./Allrun_th";
+# quantities of the logs and fields (quantities) compared with reference (../../common/runCase)
+tutorial=featureCases/1D_pipingNetwork
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

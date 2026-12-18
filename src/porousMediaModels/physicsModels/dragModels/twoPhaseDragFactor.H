@@ -82,7 +82,11 @@ protected :
     //-
     volTensorField KdTotU_;
 
-    //- Drag coefficient for an isotropiuc drag factor
+    //- Wall friction force of the other fluid alone where the wall is dry
+    //  (dryoutModel of the multiplier)
+    volTensorField KdOtherU_;
+
+    //- Drag coefficient for an isotropic drag factor
     autoPtr<twoPhaseDragMultiplierModel> twoPhaseDragMultiplierPtr_;
 
 public:

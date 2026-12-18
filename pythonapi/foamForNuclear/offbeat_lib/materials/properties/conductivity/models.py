@@ -232,7 +232,7 @@ class SiCParfume(Conductivity):
 
 @ffn_define
 class Polynomial(Conductivity):
-    """
+    r"""
     The `polynomial` conductivity model gives the thermal conductivity as a
     polynomial of the temperature, in every cell of the material. It is meant
     for materials without a dedicated correlation in the library, such as a
@@ -296,7 +296,7 @@ class ZircaloyRelap(Conductivity):
 
 @ffn_define
 class HastelloyNSwindeman(Conductivity):
-    """
+    r"""
     Thermal conductivity correlation for Hastelloy-N derived from the work of
     Swindeman.
 

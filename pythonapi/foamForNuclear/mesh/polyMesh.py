@@ -231,7 +231,7 @@ class PolyMesh(Mesh):
             isAddInletOuletBC: bool=False,
             isAddBaffles: bool=False
         ):
-        """
+        r"""
         Generate the PolyMesh objects using a Voronoi graph. One can add points
         by using the methods `add_voronoi_points_from_coordinates` and/or
         `add_voronoi_points_from_lattice`.
@@ -497,7 +497,7 @@ class PolyMesh(Mesh):
             isAddInletOuletBC: bool=False,
             isAddBaffles: bool=False
         ):
-        """
+        r"""
         Deprected since v2512.
 
         Generate the PolyMesh objects. Don't dump the `polyMesh` folder.

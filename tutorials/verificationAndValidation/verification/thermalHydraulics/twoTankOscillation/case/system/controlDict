@@ -1,0 +1,34 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+application     GeN-Foam;
+startFrom       startTime;      // latestTime for the restart (Allrun)
+startTime       0;
+stopAt          endTime;
+endTime         10;
+deltaT          0.01;           // 0.02 in run/dt0.02 (Allrun)
+adjustTimeStep  false;
+writeControl    runTime;
+writeInterval   0.5;
+purgeWrite      0;
+writeFormat     ascii;
+writePrecision  17;             // also the precision of the log
+writeCompression off;
+timeFormat      general;
+timePrecision   8;
+runTimeModifiable false;
+
+removeBaffles
+{
+    fluidRegion     false;
+}
+
+// ************************************************************************* //

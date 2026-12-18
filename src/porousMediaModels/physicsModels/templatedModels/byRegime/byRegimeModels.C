@@ -112,8 +112,37 @@ namespace Foam
         byRegime
     );
 
-    typedef byRegimeModel<scalar, FSDragCoefficientModel>
-        byRegimeFSDragCoefficient;
+    //- byRegime for fluid-structure drag coefficients: also passes the
+    //  direction of a localX/localY/localZ model on to its sub-models, which
+    //  otherwise evaluate the isotropic Reynolds number
+    class byRegimeFSDragCoefficient
+    :
+        public byRegimeModel<scalar, FSDragCoefficientModel>
+    {
+    public:
+
+        byRegimeFSDragCoefficient
+        (
+            const FSPair& pair,
+            const dictionary& dict,
+            const objectRegistry& objReg
+        )
+        :
+            byRegimeModel<scalar, FSDragCoefficientModel>(pair, dict, objReg)
+        {}
+
+        virtual void setCmpt(const label cmpt)
+        {
+            FSDragCoefficientModel::setCmpt(cmpt);
+            forAll(modelPtrs_, i)
+            {
+                if (modelPtrs_[i].valid())
+                {
+                    modelPtrs_[i]->setCmpt(cmpt);
+                }
+            }
+        }
+    };
 
     addNamedToRunTimeSelectionTable
     (

@@ -1,0 +1,24 @@
+// Models of the run Churchill (included in physicsModels of phaseProperties).
+// Drag: Churchill (1977), relative roughness 1e-3. Heat: Dittus-Boelter, Nu =
+// 0.023 Re^0.8 Pr^0.4.
+
+dragModels
+{
+    "r0:r1:r2:r3:r4:r5:r6:r7:r8:r9"
+    {
+        type                Churchill;
+        surfaceRoughness    1e-3;
+    }
+}
+
+heatTransferModels
+{
+    "r0:r1:r2:r3:r4:r5:r6:r7:r8:r9"
+    {
+        type    NusseltReynoldsPrandtlPower;
+        const   0;
+        coeff   0.023;
+        expRe   0.8;
+        expPr   0.4;
+    }
+}

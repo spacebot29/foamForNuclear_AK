@@ -90,7 +90,7 @@ Foam::FFDragCoefficientModels::Autruffe::Autruffe
             << "The Autruffe model only works for liquid-gas systems. Set "
             << "the stateOfMatter entry in "
             << "phaseProperties." << fluid1.name() << "Properties and/or "
-            << "phaseProperties." << fluid2.name() << "Properties) to "
+            << "phaseProperties." << fluid2.name() << "Properties to "
             << "distinguish between gas and liquid"
             << exit(FatalError);
     }

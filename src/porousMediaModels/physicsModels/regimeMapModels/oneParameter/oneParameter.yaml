@@ -1,52 +1,57 @@
 description: |-
 
-  One-parameter regime map model.
+  One-parameter regime map, selected as ``oneParameter``. It divides the
+  range of a scalar field (``parameter``, for instance the Reynolds number
+  ``Re`` or a phase fraction) into named regimes given by their bounds in
+  ``regimeBounds``. In each cell a model of type ``byRegime`` takes the
+  value of the regime model, or a weighted sum of two regime models in a
+  gap.
 
-  The model partitions the range of a single scalar control parameter into
-  named regimes defined via the ``regimeBounds`` sub-dictionary. Each entry
-  in ``regimeBounds`` provides a regime name and a pair of scalar thresholds
-  (lower, upper) for that regime.
+  Rules for the bounds:
 
-  Bounds may be specified in arbitrary order; the constructor sorts them into
-  ascending order of their lower threshold. If a regime is specified with
-  an inverted range (upper < lower), the endpoints are automatically swapped.
-  When the upper bound of regime *i* does not coincide with the lower bound
-  of regime *i+1*, the model inserts an implicit interpolation interval between
-  the two regimes.
-
-  At run-time, the model looks up a ``volScalarField`` specified by the
-  ``parameter`` keyword and, for each cell, determines which regime(s) are
-  active based on the parameter value. The resulting per-cell regime weights
-  are stored in ``regimeLabelCoeffs_`` as pairs of (regime label, coefficient).
-
-  Two interpolation modes are available for the implicit intervals:
-    * ``linear`` (default): linear blending between adjoining regimes.
-    * ``quadratic``: a quadratic blend, with a mid-point biased transition.
-
+  * the bounds of a regime can be given in either order, and the regimes
+    in any order: they are sorted by their lower bound;
+  * the lower bound of the lowest regime and the upper bound of the highest
+    regime are not used: these regimes extend to :math:`\pm 10^{69}`;
+  * a regime takes the parameter values :math:`p` in
+    :math:`[t_0, t_1)`;
+  * a gap between the upper bound of a regime A and the lower bound of the
+    next regime B, :math:`[t_0, t_1)`, is an interpolation interval. With
+    ``linear`` the weights are :math:`(t_1 - p)/(t_1 - t_0)` for A and
+    :math:`(p - t_0)/(t_1 - t_0)` for B; with ``quadratic`` the weight of A
+    is :math:`1 - 2 x^2` up to the middle of the gap and :math:`2 (1-x)^2`
+    above it, with :math:`x = (p - t_0)/(t_1 - t_0)`, and that of B is one
+    minus the weight of A;
+  * overlapping regimes (the upper bound of a regime above the lower bound
+    of the next) stop the run with an error, and so does a cell whose
+    parameter falls in no regime.
 
 options:
   - key: parameter
     type: word
     required: true
     default:
-    description: name of the volScalarField used as the regime‑mapping parameter
+    description: Name of the volScalarField used as parameter of the map.
 
   - key: interpolationMode
     type: word
     required: false
     default: linear
-    description: interpolation mode used in gap intervals between regimes (linear or quadratic)
+    description: Interpolation in the gaps between regimes, ``linear`` or ``quadratic``.
 
   - key: regimeBounds
     type: dictionary
     required: true
     default:
-    description: dictionary mapping regime names to (lower upper) parameter bounds
+    description: "Regimes as ``<name> (<lower> <upper>);`` entries."
 
 
 usage:
   - comment: |-
-      The model is selected via the ``type`` entry in the appropriate      ``regimeMapModel``-related sub-dictionary. Here is a snippet enabling the model:
+      Map ``annularMist`` on the normalised vapour fraction, in
+      ``regimeMapModels`` of *constant/<region>/phaseProperties* (twoPhase);
+      vapour fractions between 0.94 and 0.99 interpolate between the two
+      regimes:
     snippet: |
       regimeMapModels
       {

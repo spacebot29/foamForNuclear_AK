@@ -1,0 +1,29 @@
+// Models of the run NoKazimi (included in physicsModels of phaseProperties).
+// Drag: No and Kazimi (1983) after Wilson and Kazimi (1980), pitch given.
+// Heat: laminar, uniform wall temperature, Nu = 3.657, in series with
+// 1000 W/m2/K.
+
+dragModels
+{
+    "r0:r1:r2:r3:r4:r5:r6:r7:r8:r9"
+    {
+        type            NoKazimi;
+        pinDiameter     0.0076;
+        wireDiameter    0.0016;
+        wireLeadLen     0.2;
+        pinPitch        0.0095;
+    }
+}
+
+heatTransferModels
+{
+    "r0:r1:r2:r3:r4:r5:r6:r7:r8:r9"
+    {
+        type    NusseltAndWall;
+        const   3.657;
+        coeff   0;
+        expRe   0;
+        expPr   0;
+        addH    1000;
+    }
+}

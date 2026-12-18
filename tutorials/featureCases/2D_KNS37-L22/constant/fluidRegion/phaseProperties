@@ -210,6 +210,40 @@ physicsModels
                 exp                 -0.25;
             }
         }
+        "vapour.structure"
+        {
+            "lowIn:midIn:topIn:lowOut:midOut:topOut"
+            {
+                "localZ"
+                {
+                    type                Rehme;
+                    numberOfPins        37;
+                    pinPitch            0.0076;
+                    pinDiameter         0.006;
+                    wireDiameter        0.0016;
+                    wireLeadLen         0.03425;
+                    wetWrapPerimeter    0.17524;
+                }
+                "localX"
+                {
+                    type                ReynoldsPower;
+                    coeff               0.96;
+                    exp                 -0.145;
+                }
+                "localY"
+                {
+                    type                ReynoldsPower;
+                    coeff               0.96;
+                    exp                 -0.145;
+                }
+            }
+            "pipe"
+            {
+                type                ReynoldsPower;
+                coeff               0.316;
+                exp                 -0.25;
+            }
+        }
     }
     twoPhaseDragMultiplierModel
     {

@@ -207,7 +207,7 @@ Foam::phaseChangeModel::phaseChangeModel
     //  Read residualIACells from cellZones
     wordList residualIARegions
     (
-        this->lookupOrDefault<wordList>
+        this->getOrDefault<wordList>
         (
             "residualInterfacialAreaRegions",
             wordList()
@@ -515,7 +515,7 @@ void Foam::phaseChangeModel::correct()
     //  Nonetheless, for visual purposes, I still want the htcs to have their
     //  model-computed values in the boiling/condensing region just so that I
     //  can have an idea of what is going on in paraView. This storePrevIter is
-    //  thus used for chaching purposes (the htcs are restored only in FFPair.C
+    //  thus used for caching purposes (the htcs are restored only in FFPair.C
     //  correct() after the interfacial non-mass-transfer
     //  enthalpy contributions are added).
     htc1.storePrevIter();
@@ -580,7 +580,7 @@ void Foam::phaseChangeModel::correct()
             else if (dmdtWi < 0.0)
                 c2i += (dmdtWi*Li)/he2i;
 
-            //  Set htcs to 0 so that the interfacial contribtuion is not
+            //  Set htcs to 0 so that the interfacial contribution is not
             //  counted twice (added in FFPair.C) in cells that are boiling
             htc1i = 0;
             htc2i = 0;
@@ -633,8 +633,8 @@ void Foam::phaseChangeModel::correct()
     //  (e.g. if phase 1 is liquid, 2 is vapour and the liquid is boiling) then
     //  the enthalpy is removed from phase 1 at its current enthalpy (he1).
     //  This strategy is to prevent possible thermal run-aways. Note that
-    //  beacuse of this formulation, the enthalpy gain term can be treated
-    //  implicitly but the loss term must be treated explcitly. The same logic
+    //  because of this formulation, the enthalpy gain term can be treated
+    //  implicitly but the loss term must be treated explicitly. The same logic
     //  is applied to the he source of phase 2. It works regardless of which
     //  phase is liquid and which phase is vapour
     *(heSources_[he1.name()]) =
@@ -658,31 +658,6 @@ void Foam::phaseChangeModel::correct()
         dmdtW_[i] = 0;
     }
     dmdtW_.correctBoundaryConditions();
-
-    /*
-    forAll(mesh_.cells(), i)
-    {
-        scalar deltai
-        (
-            he1I[i]+L_[i]-he2I[i]
-        );
-
-        scalar Xi
-        (
-            (
-                (
-                    fluid1_.normalized()[i]*fluid1_.rho()[i]*he1[i]
-                +   fluid2_.normalized()[i]*fluid2_.rho()[i]*(he2[i]+deltai)
-                )/
-                (
-                    fluid1_.normalized()[i]*fluid1_.rho()[i]
-                +   fluid2_.normalized()[i]*fluid2_.rho()[i]
-                ) - he1I[i]
-            )/(he2I[i]+deltai-he1I[i])
-        );
-        Info<< he1[i] << " " << he1I[i] << " " << (he2[i]+deltai) << " "
-            << (he2I[i]+deltai) << " " << L_[i] << " | X = " << Xi << endl;
-    }*/
 }
 
 // ************************************************************************* //

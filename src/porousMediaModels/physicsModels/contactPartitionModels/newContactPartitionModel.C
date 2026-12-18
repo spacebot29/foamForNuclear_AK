@@ -50,7 +50,7 @@ Foam::contactPartitionModel::New
     const objectRegistry& objReg
 )
 {
-    word type(dict.lookup("type"));
+    word type(dict.get<word>("type"));
 
     Info<< "Selecting contactPartitionModel for pair " << pair.name() << ": "
         << type << endl;

@@ -1,0 +1,76 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      phaseProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Structure volume fraction 0.5 and Dh 5 mm in every zone. The zones pHX
+// and sHX are the two sides of a heat exchanger, declared once per side,
+// with 1000 m2 of wall per m3 and a wall conductance of 5000 W/(m2 K);
+// constant fluid-wall heat-transfer coefficients of 2000 W/(m2 K) (primary)
+// and 1000 W/(m2 K) (secondary). The flow is not solved (fixed velocity).
+
+structureProperties
+{
+    "pEntry:pHX:pExit:sEntry:sHX:sExit"
+    {
+        Dh              0.005;
+        volumeFraction  0.5;
+    }
+
+    heatExchangers
+    {
+        pIHX
+        {
+            primary         pHX;
+            secondary       sHX;
+            volumetricArea  1000;
+            wallConductance 5000;
+        }
+        sIHX
+        {
+            primary         sHX;
+            secondary       pHX;
+            volumetricArea  1000;
+            wallConductance 5000;
+        }
+    }
+}
+
+regimeMapModels
+{
+}
+
+physicsModels
+{
+    dragModels
+    {
+        "pEntry:pHX:pExit:sEntry:sHX:sExit"
+        {
+            type    ReynoldsPower;
+            coeff   64;
+            exp     -1;
+        }
+    }
+
+    heatTransferModels
+    {
+        pHX
+        {
+            type    constant;
+            value   2000;
+        }
+        sHX
+        {
+            type    constant;
+            value   1000;
+        }
+    }
+}
+
+// ************************************************************************* //

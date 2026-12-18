@@ -1,0 +1,136 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      phaseProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Ten zones r0 ... r9, one cell each. With the inlet velocity of 2 m/s,
+// nu = 1e-5 m2/s and the cell velocities of the faceCentered momentum mode
+// (mean of the two face velocities, each the flux divided by the face fluid
+// fraction), Dh and volumeFraction put the Reynolds number of the
+// definition at 4 (below the floor residualFluidStructureRe 10), 100, 300,
+// 1000, 2000, 3000, 4500, 1.2e4, 6e4 and 2e5. Zones r5 ... r9 have a
+// structure at a fixed wall temperature (700 K; the fluid is at 600 K), for
+// the temperature-ratio factor of NusseltReynoldsPrandtlPower. The file
+// frame, written by Allrun for the directional runs only, adds the local
+// frame to every zone. The drag and heat-transfer models of each run are in
+// the file models (copied by Allrun from ../../models/<run>).
+
+structureProperties
+{
+    r0
+    {
+        Dh              2.26e-5;
+        volumeFraction  0.5;
+        #includeIfPresent "frame"
+    }
+
+    r1
+    {
+        Dh              6.74e-4;
+        volumeFraction  0.2;
+        #includeIfPresent "frame"
+    }
+
+    r2
+    {
+        Dh              2.24e-3;
+        volumeFraction  0.4;
+        #includeIfPresent "frame"
+    }
+
+    r3
+    {
+        Dh              8.24e-3;
+        volumeFraction  0;
+        #includeIfPresent "frame"
+    }
+
+    r4
+    {
+        Dh              0.0134;
+        volumeFraction  0.3;
+        #includeIfPresent "frame"
+    }
+
+    r5
+    {
+        Dh              0.0179;
+        volumeFraction  0.6;
+        #includeIfPresent "frame"
+        powerModel
+        {
+            type            fixedTemperature;
+            volumetricArea  100;
+            T               700;
+        }
+    }
+
+    r6
+    {
+        Dh              0.0303;
+        volumeFraction  0.1;
+        #includeIfPresent "frame"
+        powerModel
+        {
+            type            fixedTemperature;
+            volumetricArea  100;
+            T               700;
+        }
+    }
+
+    r7
+    {
+        Dh              0.0792;
+        volumeFraction  0.5;
+        #includeIfPresent "frame"
+        powerModel
+        {
+            type            fixedTemperature;
+            volumetricArea  100;
+            T               700;
+        }
+    }
+
+    r8
+    {
+        Dh              0.382;
+        volumeFraction  0.25;
+        #includeIfPresent "frame"
+        powerModel
+        {
+            type            fixedTemperature;
+            volumetricArea  100;
+            T               700;
+        }
+    }
+
+    r9
+    {
+        Dh              1.19;
+        volumeFraction  0.45;
+        #includeIfPresent "frame"
+        powerModel
+        {
+            type            fixedTemperature;
+            volumetricArea  100;
+            T               700;
+        }
+    }
+}
+
+regimeMapModels
+{
+}
+
+physicsModels
+{
+    #include "models"
+}
+
+// ************************************************************************* //

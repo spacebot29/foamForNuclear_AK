@@ -1,4 +1,0 @@
-description: |-
-  Same as nuclearFuelPin. This is a dummy class used in the ESFR
-      regression test to verify capability to handle multiple
-      "nuclear" power models

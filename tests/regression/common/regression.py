@@ -18,6 +18,27 @@ is stored at its last value and at a quarter, a half and three quarters of
 its length, with the number of values (compared exactly). Names are
 "<log path>: <quantity>[<index>]".
 
+A case can add quantities in an optional file <case>/quantities, one per
+line (lines starting with # are comments):
+    field <folder> <time> <region> <field> [<field> ...]
+        statistics of the cell values of each field (ASCII, as written by
+        the solver) in <folder>/<time>/<region> of the run: average and
+        integral weighted with the cell volumes, min and max; a vector or
+        tensor field gives them for each component (<field>.x, .y, .z;
+        <field>.xx, .xy, ...). <folder> is
+        relative to the run folder (. for the run folder itself), <time> is
+        a time folder or "latest" (the largest time written in <folder>),
+        <region> the mesh region (. for none). The cell volumes are those of
+        the field V of the same folder, written with postProcess -func
+        writeCellVolumes when it is missing. Names are
+        "<folder>/<time>/<region>/<field>: <statistic>", with the time
+        folder found.
+    series <name> <regular expression>
+        a series of values of the logs, as the built-in ones above: the
+        first group of each match of the expression in each log.GeN-Foam*.
+The built-in series of the logs are taken in every case; field and series
+lines are read only where the file exists.
+
 The reference file has one quantity per line, "<name> = <value>", and
 optional lines "tolerance <relative> <absolute>" (default 1e-6 and 1e-10,
 and 0.1 and 0 for the inner iterations:
@@ -32,6 +53,7 @@ file, keeping its tolerance lines.
 
 import os
 import re
+import subprocess
 import sys
 
 PATTERNS = [
@@ -53,12 +75,13 @@ def logs(run):
                 yield os.path.join(root, f)
 
 
-def quantities(run):
+def quantities(run, extra=()):
     values = {}
     for path in logs(run):
         text = open(path, errors='replace').read()
         name = os.path.relpath(path, run)
-        series = [(q, [float(x) for x in p.findall(text)]) for q, p in PATTERNS]
+        series = [(q, [float(x) for x in p.findall(text)])
+                  for q, p in PATTERNS + list(extra)]
         terms = {}
         for term, x in TERM.findall(text):
             terms.setdefault(term, []).append(float(x))
@@ -70,6 +93,119 @@ def quantities(run):
             n = len(s)
             for i in sorted({n//4, n//2, (3*n)//4, n - 1}):
                 values[f'{name}: {q}[{i}]'] = s[i]
+    return values
+
+
+# * * * * * * * * * * * Quantities of <case>/quantities * * * * * * * * * * #
+
+def read_quantities(path):
+    """Field lines (folder, time, region, fields) and series (name, pattern)
+    of the file <case>/quantities, if it exists."""
+    fields, series = [], []
+    if not os.path.exists(path):
+        return fields, series
+    for line in open(path):
+        line = line.strip()
+        if not line or line.startswith('#'):
+            continue
+        kind, _, rest = line.partition(' ')
+        if kind == 'field' and len(rest.split()) >= 4:
+            folder, time, region, *names = rest.split()
+            fields.append((folder, time, region, names))
+        elif kind == 'series' and len(rest.split(None, 1)) == 2:
+            name, pattern = rest.split(None, 1)
+            series.append((name, re.compile(pattern, re.M)))
+        else:
+            raise SystemExit(f'{path}: cannot read the line: {line}')
+    return fields, series
+
+
+def latest_time(folder):
+    if not os.path.isdir(folder):
+        raise SystemExit(f'{folder}: no such folder')
+    times = []
+    for d in os.listdir(folder):
+        try:
+            times.append((float(d), d))
+        except ValueError:
+            pass
+    if not times:
+        raise SystemExit(f'{folder}: no time folder')
+    return max(times)[1]
+
+
+COMPONENTS = {'scalar': [''], 'vector': ['.x', '.y', '.z'],
+              'symmTensor': ['.xx', '.xy', '.xz', '.yy', '.yz', '.zz'],
+              'tensor': ['.xx', '.xy', '.xz', '.yx', '.yy', '.yz',
+                         '.zx', '.zy', '.zz']}
+
+
+def read_cell_values(path):
+    """Cell values of a field written in ASCII: the names of the components
+    ([''] for a scalar) and, for each component, the list of its cell
+    values (one value for a uniform field)."""
+    text = open(path, errors='replace').read()
+    if re.search(r'^\s*format\s+binary\s*;', text, re.M):
+        raise SystemExit(f'{path}: written in binary (writeFormat ascii needed)')
+    m = re.search(r'^internalField\s+(uniform|nonuniform)\s+', text, re.M)
+    if not m:
+        raise SystemExit(f'{path}: no internalField')
+    end = text.index(';', m.end())
+    if m.group(1) == 'uniform':
+        x = [float(t) for t in
+             text[m.end():end].replace('(', ' ').replace(')', ' ').split()]
+        names = [c for c in COMPONENTS.values() if len(c) == len(x)]
+        if not names:
+            raise SystemExit(f'{path}: uniform value of {len(x)} components')
+        return names[0], [[v] for v in x]
+    h = re.compile(r'List<(\w+)>\s*(\d+)\s*\(').match(text, m.end())
+    if not h or h.group(1) not in COMPONENTS:
+        raise SystemExit(f'{path}: not a scalar, vector or tensor field')
+    names, n = COMPONENTS[h.group(1)], int(h.group(2))
+    k = len(names)
+    x = [float(t) for t in text[h.end():end].replace('(', ' ')
+         .replace(')', ' ').split()[:k*n]]
+    if len(x) != k*n:
+        raise SystemExit(f'{path}: {len(x)} numbers for {n} values')
+    return names, [x[i::k] for i in range(k)]
+
+
+def field_statistics(run, fields):
+    values = {}
+    for folder, time, region, names in fields:
+        case = os.path.normpath(os.path.join(run, folder))
+        if time == 'latest':
+            time = latest_time(case)
+        where = os.path.join(case, time) if region == '.' \
+            else os.path.join(case, time, region)
+        vPath = os.path.join(where, 'V')
+        if not os.path.exists(vPath):
+            cmd = ['postProcess', '-func', 'writeCellVolumes', '-time', time]
+            if region != '.':
+                cmd += ['-region', region]
+            with open(os.path.join(case, 'log.writeCellVolumes'), 'w') as log:
+                subprocess.run(cmd, cwd=case, stdout=log,
+                               stderr=subprocess.STDOUT)
+            if not os.path.exists(vPath):
+                raise SystemExit(f'{vPath}: not written, see '
+                                 f'{os.path.join(case, "log.writeCellVolumes")}')
+        _, (V,) = read_cell_values(vPath)
+        prefix = os.path.normpath(os.path.join(folder, time, region))
+        for name in names:
+            path = os.path.join(where, name)
+            components, cells = read_cell_values(path)
+            for c, f in zip(components, cells):
+                if len(f) == 1:
+                    f = f*len(V)
+                if len(f) != len(V):
+                    raise SystemExit(f'{path}: {len(f)} values for '
+                                     f'{len(V)} cells')
+                integral = sum(a*b for a, b in zip(f, V))
+                key = f'{prefix}/{name}{c}'
+                values[f'{key}: average'] = integral/sum(V)
+                values[f'{key}: integral'] = integral
+                values[f'{key}: min'] = min(f)
+                values[f'{key}: max'] = max(f)
     return values
 
 
@@ -105,9 +241,12 @@ def tolerance(name, tols):
 
 def main():
     mode, run, refFile = sys.argv[1:4]
-    values = quantities(run)
+    fields, series = read_quantities(
+        os.path.join(os.path.dirname(os.path.abspath(refFile)), 'quantities'))
+    values = quantities(run, series)
+    values.update(field_statistics(run, fields))
     if not values:
-        print(f'no quantity found in the logs of {run}')
+        print(f'no quantity found in the logs or the fields of {run}')
         return 1
     if mode == 'update':
         keep = []

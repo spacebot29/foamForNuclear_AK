@@ -1,0 +1,10 @@
+#!/bin/bash
+# Purpose: junctionNetwork on 2 processors (scotch) with a fixed time step, run from
+# 0 to 50 s at once and in two parts, 0 to 25 s and a restart from 25 to 50
+# s: the fields at 50 s must be the same, so that the state of the junction
+# conditions is written and read back in parallel.
+# Regression case junctionRestartParallel: tutorial featureCases/1D_pipingNetwork, edited by setup, run with "./Allrun_th";
+# quantities of the logs and fields (quantities) compared with reference (../../common/runCase)
+tutorial=featureCases/1D_pipingNetwork
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

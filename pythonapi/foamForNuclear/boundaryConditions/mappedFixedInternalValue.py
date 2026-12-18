@@ -6,7 +6,7 @@ from foamForNuclear.common import Vector
 
 
 class MappedFixedInternalValue(MappedPatch):
-    """
+    r"""
     This boundary condition maps the boundary and internal values of a
     neighbour patch field to the boundary and internal values of this.
 

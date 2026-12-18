@@ -317,11 +317,11 @@ Foam::powerModels::nuclearSteadyStatePebble::nuclearSteadyStatePebble
         // Read region dict entries
         scalar fractionOfPowerFromNeutronics
         (
-            dict.lookupOrDefault<scalar>("fractionOfPowerFromNeutronics",1.0)
+            dict.getOrDefault<scalar>("fractionOfPowerFromNeutronics",1.0)
         );
         scalar TpS_guess
         (
-            dict.lookupOrDefault<scalar>("pebbleSurfaceTemperatureGuess", 900)
+            dict.getOrDefault<scalar>("pebbleSurfaceTemperatureGuess", 900)
         );
         scalar rcore(dict.get<scalar>("pebbleCoreRadius"));
         scalar rmatrix(dict.get<scalar>("pebbleMatrixRadius"));

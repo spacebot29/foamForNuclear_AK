@@ -564,6 +564,15 @@ physicsModels
                 exp     -0.125; // coeff b in A*Re^b
             }
         }
+        "vapour.structure"
+        {
+            "low:mid:top"
+            {
+                type    ReynoldsPower;
+                coeff   2; // coeff A in A*Re^b
+                exp     -0.125; // coeff b in A*Re^b
+            }
+        }
     }
 
     twoPhaseDragMultiplierModel

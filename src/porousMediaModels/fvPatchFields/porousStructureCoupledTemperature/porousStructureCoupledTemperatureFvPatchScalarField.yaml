@@ -121,7 +121,13 @@ options:
   - key: kappaLayers
     type: scalarList
     required: false
-    description: Conductivities of the layers [W/m/K], with ``thicknessLayers``.
+    description: |-
+      Conductivities of the layers [W/m/K]; required with
+      ``thicknessLayers``, with the same number of entries (positive).
+  - key: value
+    type: scalarField
+    required: true
+    description: Initial value of the patch temperature [K].
 
 usage:
   - comment: |-

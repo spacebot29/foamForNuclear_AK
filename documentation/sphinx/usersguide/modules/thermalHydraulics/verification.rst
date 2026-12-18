@@ -1,0 +1,1177 @@
+.. _userguide_thermalhydraulics_verification:
+
+Verification
+============
+
+This page lists the tests of the thermal-hydraulics (onePhase,
+rhoPimpleFoam and twoPhase) that come with the code: the verification cases, which compare the solver with
+references computed from the inputs of the runs, and the unit tests. What
+has no test is listed at the end.
+
+-------------------------------------------------------------------------------
+
+Verification cases
+------------------
+
+The cases are in
+``tutorials/verificationAndValidation/verification/thermalHydraulics``. Each
+case builds a small case, runs GeN-Foam, and compares the results with
+references computed by its ``check.py`` from the inputs of the runs. The
+scripts use the Python standard library only. Run them with
+
+.. code-block:: bash
+
+   cd tutorials/verificationAndValidation
+   ./Allrun verification/thermalHydraulics                # every case
+   ./Allrun verification/thermalHydraulics/correlations   # one case
+   ./Allclean
+
+Each case writes ``log.Allrun`` with its table of checks; ``summary.txt``
+lists the cases, and the exit status of ``Allrun`` is the number of failed
+cases. ``tutorials/Alltest`` does not run them. The tolerances were set
+before the runs, except those of ``cellCentered`` in
+``porousChannelPressureDrop`` and those of the cell-centred modes in
+``channelStartUp`` (see their sections). In ``channelStartUp`` the values of
+``cellCentered``, whose steady state depends on the time step, are printed
+and not checked (see :ref:`userguide_thermalhydraulics_limitations`).
+
+.. list-table::
+   :widths: 18 37 45
+   :header-rows: 1
+
+   * - Case
+     - Reference
+     - Result
+   * - ``correlations``
+     - the eight drag correlations and the two single-phase heat-transfer
+       correlations evaluated from their published formulas; the
+       definitions of :math:`Re`, :math:`\mathbf{K}_d` and :math:`H` of
+       :ref:`userguide_thermalhydraulics_formulation`, isotropic and
+       directional
+     - :math:`Re`, :math:`\mathbf{K}_d` and :math:`H` equal to the
+       references in every cell within :math:`3.2 \times 10^{-14}`
+       (isotropic runs) and :math:`7.1 \times 10^{-12}` (directional runs),
+       tolerance :math:`10^{-10}`; 60 checks, 7 s on one core
+   * - ``porousChannelPressureDrop``
+     - pressure drop of a uniform porous channel from the drag law,
+       :math:`\Delta p = f(Re)\,(L/D_h)\,\rho U^2/2` with the interstitial
+       velocity; :math:`f = 64/Re` at :math:`Re` = 100 and Blasius at
+       :math:`Re = 2 \times 10^4`, 10 and 40 cells, the three momentum
+       modes
+     - ``faceCentered`` and ``cellCenteredFaceReconstruction``: pressure
+       drop, pressure gradient and cell velocities within
+       :math:`1.3 \times 10^{-10}`, tolerance :math:`10^{-9}`;
+       ``cellCentered``: within :math:`1.7 \times 10^{-6}` (pressure drop)
+       and :math:`1.1 \times 10^{-4}` (velocity of the end cells), an effect
+       of the viscous term; 60 checks, 21 s
+   * - ``heatedChannelEnergyBalance``
+     - outlet temperature from the global energy balance,
+       :math:`T_\mathrm{out} = T_\mathrm{in} + P/(\dot{m}\,c_p)`, and
+       structure temperature from its balance,
+       :math:`T_s - T = \alpha_s q'''/(a H)`, with a ``fixedPower``
+       structure; the three momentum modes
+     - temperature rise within :math:`3.0 \times 10^{-14}`
+       (:math:`7.0 \times 10^{-12}` in ``cellCentered``),
+       :math:`T_s - T`, heat flux and :math:`H` within
+       :math:`4.3 \times 10^{-14}` in every cell, tolerance
+       :math:`10^{-10}`; 21 checks, 2 s
+   * - ``closedBox``
+     - closed porous box heated by two walls: fluid mass equal to the
+       initial one (compressible fluid), :math:`p` = ``pRefValue`` in
+       ``pRefCell`` (incompressible fluids)
+     - mass within :math:`2.8 \times 10^{-10}` (tolerance
+       :math:`10^{-6}`), and within :math:`1.1 \times 10^{-15}` of a
+       stored mass lowered by 1 % (tolerance :math:`10^{-10}`); :math:`p`
+       in ``pRefCell`` equal to ``pRefValue`` to round-off; 12 checks, 4 s
+   * - ``structureHeatUp``
+     - temperature of a ``fixedPower`` structure heated with a fluid at a
+       fixed temperature: the implicit-Euler solution of the lumped
+       model, :math:`T_s^n = T_{ss} + (T_s^0 - T_{ss})(1 + \Delta t/\tau)^{-n}`,
+       and the exact solution; heat-up without heat transfer
+     - within :math:`2.3 \times 10^{-15}` of the implicit-Euler solution
+       (relative to the rise, tolerance :math:`10^{-12}`); observed order
+       0.971 and 0.985 against the exact solution; 28 checks, 4 s
+   * - ``fuelPin``
+     - ``nuclearFuelPin`` heated with a fluid at a fixed temperature: the
+       energy balance of each time step with the stored energy computed
+       from the exact ring areas of the radial nodes; the steady
+       temperatures against the analytic solution, on two radial meshes
+     - balance within :math:`2.7 \times 10^{-14}` of the energy produced
+       in a step (tolerance :math:`10^{-10}`); outer cladding temperature,
+       gap and fuel drops exact to round-off; cladding drop within
+       :math:`1.4 \times 10^{-4}` of the analytic drop, observed order
+       2.00; 9 checks, 5 s
+   * - ``channelStartUp``
+     - start-up of a clear-fluid channel: the steady state must not depend
+       on the time step (runs with 0.1 and 1 s), and the transient
+       pressure drop must converge as the time step falls; the three
+       momentum modes
+     - ``faceCentered``: steady states equal within
+       :math:`7.5 \times 10^{-9}`; ``cellCenteredFaceReconstruction``:
+       within :math:`1.7 \times 10^{-4}` (pressure drop) and
+       :math:`6.5 \times 10^{-4}` (velocity); ``cellCentered``: differ
+       by :math:`3.1 \times 10^{-3}` and :math:`2.0 \times 10^{-2}`
+       (printed, not checked); 12 checks, 27 s
+   * - ``pumpAndHeatExchanger``
+     - one-dimensional loop: velocity from the balance of the pump
+       momentum source and the drag, pressure rise of the pump zone
+       :math:`S L_p`, heat removed by a ``fixedTemperature`` cooler equal to
+       the power of a ``fixedPower`` heater; two channels coupled by a
+       heat exchanger: heat taken from the primary equal to that given to
+       the secondary, temperatures from the discrete energy equations
+     - velocity within :math:`1.9 \times 10^{-12}`, pressure rise, cooler
+       heat and heat-exchanger balances within :math:`10^{-12}`, cell
+       temperatures within :math:`6.8 \times 10^{-15}` of the inlet
+       difference (tolerance :math:`10^{-10}`); 22 checks, 3 s
+   * - ``powerOffCriterion``
+     - ``fieldValueThreshold`` on the fluid temperature with a delay: the
+       power of a ``fixedPower`` structure goes off when the delay has
+       elapsed with the criterion met without interruption, stays off,
+       and keeps its state across restarts; ``timeThreshold`` switches
+       off a ``heatedPin``
+     - power off at 1.11 s as expected (not at the first crossing),
+       structure temperature equal to the expected sequence at the 40
+       written times, the same power-off after a restart within the delay
+       and none after a restart with the power off; ``heatedPin`` off at
+       0.51 s, 550 K from then on; 23 checks, 3 s
+   * - ``rhoPimpleChannel``
+     - laminar plane channel with the region solver ``rhoPimpleFoam``:
+       gradient of the written pressure against the discrete Poiseuille
+       solution :math:`G_N = 12\mu U/(h^2 + 2\Delta y^2)`, momentum
+       balance :math:`G h = 2\tau_w` with :math:`\tau_w` from the written
+       velocity, velocity profile; 10 and 20 cells across
+     - within :math:`2.0 \times 10^{-11}` (tolerance :math:`10^{-8}`);
+       observed order 1.979 against the Poiseuille gradient, as the
+       closed form gives; 7 checks, 2 s
+   * - ``twoTankOscillation``
+     - two ``pressureTank`` patches joined by a horizontal pipe (U-tube
+       oscillation): the discrete scheme of onePhase with one outer
+       iteration, the period
+       :math:`T_0 = 2\pi\big/\sqrt{|\mathbf{g}| A_p (1/A_1 + 1/A_2)/L}`,
+       the decay rate and period of the damped oscillator with a linear
+       drag, the total liquid mass, the static pressure at the openings and
+       a restart
+     - level difference within :math:`1.0 \times 10^{-10}` of the scheme
+       (tolerance :math:`10^{-7}`); period :math:`1.228 \times 10^{-4}`
+       and :math:`3.067 \times 10^{-5}` below :math:`T_0` with
+       :math:`\Delta t` = 0.02 and 0.01 s, as the scheme gives, observed
+       order 2.001; with the drag, decay rate :math:`1.6 \times 10^{-3}`
+       below :math:`\gamma` and period :math:`7.7 \times 10^{-4}` above
+       :math:`T_d`, as the scheme gives; mass to
+       :math:`3.5 \times 10^{-15}`; restart identical to the uninterrupted
+       run; 17 checks, 4 s
+   * - ``pipeJunction``
+     - two porous pipes (fluid fractions 0.8 and 0.4, hydraulic diameters
+       0.1 and 0.01 m) joined by a ``discontinuousCyclicAMI`` pair, with
+       ``conditionalCyclicAMI`` and ``pressureJumpAMI``: the same mass flow
+       on both sides, the interstitial velocity :math:`j/\alpha` of each
+       pipe, the pressure gradient of each pipe from the drag law, the
+       pressure difference across the junction from the two half-cells and
+       the jump; the three momentum modes
+     - mass flows of the two sides equal to :math:`10^{-12}` (tolerance
+       :math:`10^{-12}`); the other quantities within
+       :math:`6.6 \times 10^{-11}` (``cellCenteredFaceReconstruction``,
+       ``faceCentered``) and :math:`1.9 \times 10^{-7}` (``cellCentered``)
+       of the references (tolerance :math:`10^{-6}`); 21 checks, 3 s
+   * - ``voidFrontAdvection`` (twoPhase)
+     - vapour entering a 1-D channel full of liquid, without slip, clear in
+       its first 0.2 m and porous (structure fraction 0.5) after: the front
+       at :math:`x = t` in the clear part and
+       :math:`x = 0.2 + 2\,(t - 0.2)` m in the porous part; the vapour
+       volume equal to the volume that entered; MULES in the porous channel
+       and in a clear control, implicit upwind in the porous channel
+     - front within 0.64 of a cell (MULES, porous), 0.21 (MULES, clear)
+       and 0.23 (implicit upwind) at every written time, tolerance one
+       cell, set after the runs for the limitations page; vapour volume
+       within :math:`7.4 \times 10^{-8}` (tolerance :math:`10^{-6}`) while
+       no vapour has left; 28 checks, 6 s
+   * - ``closedColumnTwoPhase`` (twoPhase)
+     - closed vertical column, vapour fraction 0.3 in the lower half
+       rising through a liquid of constant density: :math:`p` =
+       ``pRefValue`` in ``pRefCell`` and the vapour volume kept
+       (incompressible vapour); with a perfect-gas vapour, a physical
+       pressure and the vapour rising, and the fluid mass
+     - :math:`p` in ``pRefCell`` equal to ``pRefValue`` to round-off; vapour
+       volume within :math:`6.3 \times 10^{-7}` (tolerance
+       :math:`10^{-6}`, :math:`10^{-8}` before the first run); compressible
+       run: mean :math:`p` within 2.8 % of its initial value, vapour
+       centroid up by 2.8 cm, fluid mass 1.3e-3 lower after 2 s (a known
+       loss, see the section); 17 checks, 3 s
+
+-------------------------------------------------------------------------------
+
+Fluid-structure correlations
+----------------------------
+
+``verification/thermalHydraulics/correlations`` runs onePhase on a channel
+of 1 m along :math:`x` with ten cells, empty sides (one-dimensional). Each
+cell is a cell zone (``r0`` to ``r9``) with its own ``Dh`` and
+``volumeFraction`` (0 to 0.6), so that with the inlet velocity of 2 m/s
+the Reynolds number of the definition goes through 4, 100, 300, 1000, 2000,
+3000, 4500, :math:`1.2 \times 10^4`, :math:`6 \times 10^4` and
+:math:`2 \times 10^5`. The fluid has constant properties
+(:math:`\rho` = 850 kg/m\ :sup:`3`, :math:`\mu` = 8.5 mPa s,
+:math:`c_p` = 1500 J/(kg K), :math:`Pr` = 6). The flow is solved to a
+steady state with ``faceCentered`` momentum, 10 time steps of
+:math:`10^4` s and linear solvers to round-off; the energy equation is not
+solved, so that the fluid stays at 600 K. Zones ``r5`` to ``r9`` have a
+``fixedTemperature`` power model at 700 K, for the temperature-ratio factor
+of ``NusseltReynoldsPrandtlPower``.
+
+``check.py`` reads the written fields ``U``, ``Re``, ``Kd``, ``htc``, ``T``
+and ``alpha.structure``, the fluid properties, the ``Dh`` of each zone and
+the model inputs, and computes in each cell
+
+.. math::
+
+   Re = \max\left(\frac{|\mathbf{U}|\,D_h}{\nu}, Re_\mathrm{min}\right),
+   \qquad
+   \mathbf{K}_d = \frac{(1-\alpha_s)\,\rho\,|\mathbf{U}|}{2 D_h}\,f(Re)\,
+   \mathbf{I},
+   \qquad
+   H = \frac{\kappa}{D_h}\,Nu(Re, Pr)
+
+with :math:`Re_\mathrm{min}` = ``residualFluidStructureRe`` = 10 (zone
+``r0`` is below it), :math:`\kappa = c_p \mu / Pr`, :math:`f` the Darcy
+friction factor and :math:`Nu` the Nusselt number of the published
+correlation, written in ``check.py`` from the references below (not from
+the C++ classes). For ``NusseltAndWall``,
+:math:`H = h\,h_\mathrm{add}/(h + h_\mathrm{add})`. Each of the eight runs
+uses one drag correlation and one heat-transfer model:
+
+.. list-table::
+   :widths: 30 34 36
+   :header-rows: 1
+
+   * - Drag model: published form
+     - Heat-transfer model
+     - Largest relative difference over the cells: Re, Kd, H
+   * - ``Churchill``: Churchill, Chem. Eng. 84(24) (1977) 91, relative
+       roughness :math:`10^{-3}`
+     - Dittus-Boelter, :math:`0.023\,Re^{0.8} Pr^{0.4}`
+     - :math:`2.9, 2.3, 2.3 \times 10^{-14}`
+   * - ``Colebrook``: run with Filonenko's smooth-tube factor
+       :math:`(1.82 \log_{10} Re - 1.64)^{-2}`
+     - Skupinski et al. (1965), :math:`4.82 + 0.0185\,Pe^{0.827}`
+       (``expRe`` = ``expPr``: Peclet form)
+     - :math:`2.6, 2.1, 2.1 \times 10^{-14}`
+   * - ``ReynoldsPower``: run with Drew, Koo and McAdams (1932), Darcy
+       :math:`0.0056 + 0.5\,Re^{-0.32}`
+     - laminar tube flow, uniform heat flux, :math:`Nu = 48/11`
+       (``coeff 0``)
+     - :math:`3.2, 2.5 \times 10^{-14}`, :math:`2.8 \times 10^{-16}`
+   * - ``Engel``: Engel, Markley and Bishop, Nucl. Sci. Eng. 69 (1979)
+       290, with the corrigenda of 74 (1980) 226 and 82 (1982) 367:
+       :math:`99/Re`, :math:`0.48\,Re^{-0.25}`, transition 400 to 5000
+     - Dittus-Boelter times :math:`(T_w/T)^{-0.5}` (``expTc``), applied
+       only in the zones with a power model
+     - :math:`2.5, 1.9, 2.0 \times 10^{-14}`
+   * - ``modifiedEngel``: Bubelis and Schikorr, FZKA 7446 (2008):
+       :math:`110/Re`, :math:`0.37\,Re^{-0.25}`
+     - ``NusseltAndWall``: Dittus-Boelter, :math:`h_\mathrm{add}` = 5000
+       W/(m\ :sup:`2` K)
+     - :math:`3.1, 1.8, 1.5 \times 10^{-14}`
+   * - ``Rehme``: Rehme, Nucl. Technol. 17 (1973) 15, as given by
+       Bubelis and Schikorr (2008, 2016); bundle of ``2D_FFTF``
+     - ``NusseltAndWall``: Lyon (1951), :math:`7 + 0.025\,Pe^{0.8}`,
+       :math:`h_\mathrm{add} = 2 \times 10^4` W/(m\ :sup:`2` K)
+     - :math:`2.3, 1.9, 1.5 \times 10^{-14}`
+   * - ``NoKazimi``: Wilson and Kazimi, MIT-EL 80-010 (1980); No and
+       Kazimi, MIT-EL 83-003 (1983); transition 400 to 2600, ``pinPitch``
+       given
+     - ``NusseltAndWall``: laminar, uniform wall temperature,
+       :math:`Nu` = 3.657, :math:`h_\mathrm{add}` = 1000 W/(m\ :sup:`2` K)
+     - :math:`1.4, 1.1 \times 10^{-14}`, :math:`2.7 \times 10^{-16}`
+   * - ``BaxiDalleDonne``: Bubelis and Schikorr, KIT Scientific Working
+       Papers 46 (2016) eq. 15-17, without the factor
+       :math:`T_w/T_b`; ``pinPitch`` by default
+       :math:`D + 1.0444 D_w`
+     - Seban and Shimazaki (1951), :math:`5 + 0.025\,Pe^{0.8}`
+     - :math:`3.1, 2.3, 2.4 \times 10^{-14}`
+
+For ``Engel``, ``modifiedEngel``, ``NoKazimi`` and ``BaxiDalleDonne``,
+``check.py`` also checks that at least one cell lies in each of the
+laminar, transition and turbulent ranges (3, 2 to 4 and 3 to 5 cells). The
+velocity changes by less than :math:`6.7 \times 10^{-14}` (relative) over
+the last five time steps.
+
+Two more runs test the directional drag on the same channel: the local
+frame of every zone is rotated by 30 degrees about :math:`z`
+(``localX`` = (cos 30, sin 30, 0), ``localZ`` = (0 0 1)),
+``localDhAnisotropy`` is (0.5 3 2), and the zone dictionary gives
+``Engel`` on ``localX``, ``ReynoldsPower`` (:math:`0.96\,Re^{-0.145}`) on
+``localY`` and ``Churchill`` on ``localZ``. ``Kd`` is relaxed with the
+factor 0.7 in every outer iteration (``"Kd.*"``; a factor for ``Kd`` alone
+does not act on the final outer iteration, which uses ``KdFinal``), over
+20 time steps of 3 outer iterations. The flow is along :math:`+x` in one
+run, so that the velocity along ``localY`` is negative, and along
+:math:`-x` in the other, so that the velocity along ``localX`` is negative.
+``check.py`` computes in each cell, with :math:`\mathbf{R}` the matrix of
+the local axes as columns and :math:`a_k` the components of
+``localDhAnisotropy``,
+
+.. math::
+
+   \mathbf{U}_l = \mathbf{R}^T \mathbf{U}, \quad
+   Re_k = \max\left(\frac{|U_{l,k}|\,a_k D_h}{\nu}, Re_\mathrm{min}\right),
+   \quad
+   \mathbf{K}_d = \frac{(1-\alpha_s)\,\rho\,|\mathbf{U}|}{2 D_h}\,
+   \mathbf{R}\,\mathrm{diag}\big(f_x(Re_x), f_y(Re_y), f_z(Re_z)\big)\,
+   \mathbf{R}^T
+
+and compares the nine components of the written ``Kd`` after 10 and 20
+time steps: the largest difference is :math:`7.8 \times 10^{-15}` of the
+largest component with the flow along :math:`+x` and
+:math:`5.5 \times 10^{-12}` along :math:`-x`. In the second run the cells
+of low drag are at :math:`4.9 \times 10^{7}` Pa instead of
+:math:`10^5` Pa, and the velocity changes by about :math:`10^{-11}` from one
+time step to the next, against :math:`10^{-14}` in the other runs (round-off
+of the pressure solution). The written ``Re`` keeps the isotropic
+definition. After the first time step
+``Kd`` still differs from its definition by 1.9 % and 2.5 % (the
+relaxation acts). Three other definitions differ from the written ``Kd`` by
+more than :math:`10^{-3}`, so that the check tells them apart: the signed
+velocity component in :math:`Re_k` (6.2 % and 99 %), :math:`a_k D_h` also
+in the factor before :math:`f` (100 %), and no ``localDhAnisotropy``
+(13 % and 12 %). The directional Reynolds numbers are not written (field
+``lRe``), so they are tested through ``Kd``.
+
+-------------------------------------------------------------------------------
+
+Pressure drop of a porous channel
+---------------------------------
+
+``verification/thermalHydraulics/porousChannelPressureDrop`` runs onePhase
+on a channel of 1 m along :math:`x` with empty sides, one cell zone with a
+structure volume fraction :math:`\alpha_s` = 0.6 and :math:`D_h` = 5 mm,
+``ReynoldsPower`` drag and constant fluid properties (:math:`\rho` = 1000
+kg/m\ :sup:`3`, :math:`\mu` = 1 mPa s, ``rhoConst``). The velocity is fixed
+on the inlet, with ``fixedFluxExtrapolatedPressure`` on ``p_rgh`` (see
+:ref:`userguide_thermalhydraulics_discretizationSolution`), and the pressure
+on the outlet; flow and pressure only, 20 time steps of :math:`10^4` s to
+the steady state. In a steady flow with uniform :math:`\alpha = 1 -
+\alpha_s` and constant properties, continuity gives a uniform interstitial
+velocity :math:`U = U_s/\alpha`, with :math:`U_s` the superficial velocity;
+convection and viscous stress vanish, and the momentum equation of
+:ref:`userguide_thermalhydraulics_formulation` reduces to
+:math:`K_d U = -\alpha\, dp/dx`, with
+:math:`K_d = \alpha \rho U f(Re)/(2 D_h)`:
+
+.. math::
+
+   \frac{\Delta p}{L} = G = \frac{f(Re)}{D_h}\,\frac{\rho U^2}{2},
+   \qquad Re = \frac{\rho U D_h}{\mu}
+
+The runs use :math:`f = 64/Re` at :math:`U_s` = 0.008 m/s (:math:`Re` =
+100, :math:`G` = 25.6 Pa/m) and :math:`f = 0.316\,Re^{-0.25}` at
+:math:`U_s` = 1.6 m/s (:math:`Re = 2 \times 10^4`, :math:`G` = 42.5 kPa/m),
+each with 10 and 40 cells and the three momentum modes. ``check.py``
+compares the pressure drop between the inlet and outlet patches, the
+gradient between the first and the last cell centres, and the velocity of
+every cell with the analytical solution.
+
+With :math:`U` and :math:`K_d` uniform, the face flux of the pressure
+equation reduces to :math:`K_d U = -\alpha\,(p_N - p_P)/\Delta x` on every
+face, the inlet and outlet faces included. ``faceCentered`` and
+``cellCenteredFaceReconstruction`` reproduce the analytical solution to
+round-off: largest difference :math:`1.3 \times 10^{-10}` in the laminar
+runs (25.6 Pa on :math:`10^5` Pa) and :math:`9.4 \times 10^{-14}` in the
+turbulent runs, tolerance :math:`10^{-9}`. In ``cellCentered`` the cell
+velocity is :math:`\mathbf{H}/A` plus the reconstruction of the face
+pressure fluxes, and the viscous term gives the end cells a diagonal
+coefficient :math:`A` different from that of the other cells by
+:math:`\delta A = \alpha\rho\nu/\Delta x^2` (fixed velocity on the inlet,
+``zeroGradient`` on the outlet). The velocity of the end cells then differs
+from :math:`U` by about :math:`(K_d/A)(\delta A/A)/2`: measured
+:math:`1.4 \times 10^{-5}` and :math:`1.1 \times 10^{-4}` in the laminar
+runs (10 and 40 cells), :math:`8.3 \times 10^{-8}` and
+:math:`1.2 \times 10^{-7}` in the turbulent runs; the pressure drop changes
+by :math:`2.2 \times 10^{-7}`, :math:`1.7 \times 10^{-6}`,
+:math:`3.1 \times 10^{-8}` and :math:`4.4 \times 10^{-8}`. The tolerances
+of ``cellCentered`` are :math:`10^{-9} + (K_d/A)(\delta A/A)` for the
+velocity and :math:`10^{-9} + (\delta A/A)(\Delta x/L)` for the pressure
+drop and gradient, from 4 to 55 times the differences; they were set after
+the first runs had shown the effect.
+
+The runs of the two cell-centred modes are repeated with
+``fixedFluxPressure`` on the inlet. There ``constrainHbyA`` sets
+:math:`\mathbf{H}/A` on the patch to the inlet velocity, the pressure
+gradient on the inlet is zero and :math:`p` on the inlet patch is that of
+the first cell, so that the pressure drop of the inlet half cell is lost. In
+``cellCenteredFaceReconstruction`` the pressure drop is
+:math:`G\,(L - \Delta x/2)` within :math:`6.3 \times 10^{-11}` (5 % and
+1.25 % below :math:`G L` at 10 and 40 cells), with the gradient and the
+velocities equal to the analytical ones. In ``cellCentered`` the inlet face
+also brings no pressure flux to the reconstruction: the velocity of the
+first cell is low by 42 % and 28 % in the laminar runs and by 8.2 % and
+2.5 % in the turbulent runs, close to :math:`K_d/(2A)` (43 %, 31 %, 10 %
+and 3.1 %), and the pressure drop is low by 4.3 %, 0.77 %, 1.7 % and
+0.13 %.
+
+-------------------------------------------------------------------------------
+
+Energy balance of a heated channel
+----------------------------------
+
+``verification/thermalHydraulics/heatedChannelEnergyBalance`` runs onePhase
+with the energy equation on a channel of 1 m along :math:`x`, 20 cells,
+empty sides, with three zones: entry (0 to 0.25 m), heater (0.25 to 0.75 m)
+and exit, all with :math:`\alpha_s` = 0.6 and :math:`D_h` = 5 mm. The heater
+has a ``fixedPower`` structure with :math:`q'''` = :math:`10^8`
+W/m\ :sup:`3` of structure and :math:`a` = 400 m\ :sup:`2`/m\ :sup:`3`. The
+fluid has constant properties (:math:`\rho` = 1000 kg/m\ :sup:`3`,
+:math:`c_p` = 4000 J/(kg K), :math:`\mu` = 1 mPa s, :math:`Pr` = 7,
+``rhoConst``, ``hConst``) and enters at 1 m/s (interstitial) and 500 K;
+the heat transfer follows Dittus-Boelter; 20 time steps of :math:`10^4` s,
+the three momentum modes. At the steady state the balance of the
+``fixedPower`` structure gives, in each heater cell,
+
+.. math::
+
+   T_s - T = \frac{\alpha_s\,q'''}{a H}, \qquad a\,q_w = \alpha_s\,q'''
+
+with :math:`q_w` the field ``heatFlux.structure`` and :math:`T_s` the field
+``T.fixedPower``. Integrating the energy equation over the channel, with no
+heat through the sides, none by conduction through the outlet
+(``zeroGradient``) and none through the inlet (the heat conducted back from
+the heater falls by the cell Peclet number, :math:`3.5 \times 10^5`, in each
+cell of the entry), gives
+
+.. math::
+
+   \dot{m}\,c_p\,(T_\mathrm{out} - T_\mathrm{in}) = P
+   = \sum_\mathrm{heater} \alpha_s\,q'''\,V
+
+with :math:`\dot{m} = \rho \alpha U_\mathrm{in} A` = 4 kg/s,
+:math:`P = 3 \times 10^5` W, :math:`T_\mathrm{out} - T_\mathrm{in}` =
+18.75 K and :math:`T_s - T` = 28.78 K. ``check.py`` also compares
+:math:`H` with Dittus-Boelter evaluated from the written velocity, the
+mass flow through the outlet with :math:`\dot{m}`, the power printed by
+``fixedPower`` with :math:`P`, and the conductive heat flux through the
+inlet face with :math:`P`. The temperature rise is within
+:math:`3.0 \times 10^{-14}` of the balance in ``faceCentered`` and
+``cellCenteredFaceReconstruction`` and within :math:`7.0 \times 10^{-12}`
+in ``cellCentered``, where the velocity of the end cells differs from the
+inlet velocity by :math:`5 \times 10^{-7}` (see above) and the kinetic
+energy carried out by about :math:`10^{-11}` of :math:`P`. :math:`T_s - T`,
+:math:`a\,q_w` and :math:`H` are within :math:`4.3 \times 10^{-14}` in
+every heater cell; tolerance :math:`10^{-10}`.
+
+-------------------------------------------------------------------------------
+
+Closed box: fluid mass and pressure level
+-----------------------------------------
+
+``verification/thermalHydraulics/closedBox`` runs onePhase in a square box
+of 0.1 m, 10 x 10 cells, two-dimensional, walls only, one porous zone
+(:math:`\alpha_s` = 0.6, :math:`f = 64/Re`), gravity -9.81 m/s\ :sup:`2`
+along :math:`y`, fluid at rest at 350 K and :math:`10^5` Pa, walls at 450 K
+and 330 K, the others adiabatic, ``cellCentered``, 30 time steps of 0.1 s
+with 20 outer iterations. In a closed domain onePhase corrects the pressure
+at the last pressure corrector of each outer iteration
+(``updatePP_rghRho_1p.H``): with a compressible fluid, :math:`p` and
+:math:`\rho` change uniformly by :math:`(M_0 - M)/\int \alpha\psi\,dV`, with
+:math:`M_0` the initial fluid mass :math:`\int \alpha\rho\,dV`; with an
+incompressible fluid, :math:`p` changes uniformly so that it equals
+``pRefValue`` in ``pRefCell``.
+
+* Air as a perfect gas: the fluid mass from the written fields,
+  :math:`\sum \alpha\,p/(RT)\,V`, equals :math:`M_0` within
+  :math:`2.8 \times 10^{-10}` at 1, 2 and 3 s (tolerance :math:`10^{-6}`),
+  while the mean pressure rises by 3.5 %. The energy solve follows the
+  pressure correction in each outer iteration and changes :math:`\rho` at
+  fixed :math:`p`, so that the mass at the end of a time step differs from
+  :math:`M_0` by the change of the last energy solve, which falls with the
+  number of outer iterations: with 3 outer iterations instead of 20 it is
+  :math:`10^{-4}` to :math:`2.5 \times 10^{-5}` in this box.
+* The same run continued from 3 s with the energy equation off and the
+  stored fluid mass (``uniform/initialFluidMass``, read by a continued run)
+  lowered by 1 %: the mass equals the new value within
+  :math:`1.1 \times 10^{-15}` at 4 s (tolerance :math:`10^{-10}`), with the
+  mean pressure 1.0 % lower. Before the correction listed in
+  :ref:`userguide_thermalhydraulics_changes`, the shift was 0.4 of the one
+  needed (:math:`\int \psi\,dV` in the denominator) and was not added to
+  :math:`\rho`: without the energy equation, :math:`p` fell by 0.4 % at
+  every outer iteration while :math:`\rho` kept the mass of the start.
+* A liquid of constant density and one with :math:`\psi` below
+  :math:`2.9 \times 10^{-9}` s\ :sup:`2`/m\ :sup:`2` (``perfectFluid``,
+  under the threshold of :math:`10^{-8}`, so that the incompressible branch
+  is taken): :math:`p` in ``pRefCell`` (centre at :math:`y` = 0.095 m)
+  equals ``pRefValue`` to round-off (tolerance :math:`10^{-6}` Pa), while
+  ``p_rgh`` there is 931.95 Pa above it; before the correction listed in
+  :ref:`userguide_thermalhydraulics_changes`, :math:`p` in ``pRefCell`` was
+  932 Pa below ``pRefValue``. With the constant density the
+  fluid stays at rest and :math:`p` is hydrostatic within
+  :math:`4 \times 10^{-10}` Pa.
+
+-------------------------------------------------------------------------------
+
+Heat-up of a structure
+----------------------
+
+``verification/thermalHydraulics/structureHeatUp`` runs onePhase on a
+channel of 1 m along :math:`x`, four cells, walls at both ends, empty sides,
+with one zone of structure volume fraction :math:`\alpha_s` = 0.6 and a
+``fixedPower`` structure: :math:`q'''` = :math:`4 \times 10^8`
+W/m\ :sup:`3` of structure, :math:`a` = 400 m\ :sup:`2`/m\ :sup:`3`,
+:math:`\rho c_p` = :math:`4 \times 10^6` J/(m\ :sup:`3` K), initial
+temperature 500 K, and the heat-transfer model ``constant`` with
+:math:`H` = 6000 W/(m\ :sup:`2` K). The flow is not solved
+(``solveFluidMechanics false``, fluid at rest); the energy equation is
+solved, and an fvOptions constraint (``scalarFixedValueConstraint`` on
+``h``) holds the fluid at :math:`T_f` = 500 K. ``fixedPower`` updates the
+structure temperature after each energy solve by one implicit-Euler step of
+
+.. math::
+
+   \alpha_s \rho c_p \frac{dT_s}{dt} = \alpha_s q''' - a H (T_s - T^*)
+
+with :math:`T^*` the fluid temperature before the energy solve, here
+:math:`T_f` in every outer iteration, so that every cell is the same lumped
+model, with :math:`\tau = \alpha_s \rho c_p/(a H)` = 1 s and
+:math:`T_{ss} = T_f + \alpha_s q'''/(a H)` = 600 K. After :math:`n` time
+steps :math:`\Delta t`,
+
+.. math::
+
+   T_s^n = T_{ss} + (T_s^0 - T_{ss})\left(1 + \frac{\Delta t}{\tau}\right)^{-n}
+
+Three runs to 2 s with :math:`\Delta t` = 0.1, 0.05 and 0.025 s give
+:math:`T_s` within :math:`2.3 \times 10^{-15}` of this solution at 0.5,
+1, 1.5 and 2 s (relative to :math:`T_{ss} - T_s^0`, tolerance
+:math:`10^{-12}`). Against the exact solution
+:math:`T_{ss} + (T_s^0 - T_{ss})\,e^{-t/\tau}` the error at :math:`t = \tau`
+is :math:`-1.766`, :math:`-0.901` and :math:`-0.455` K, observed orders
+0.971 and 0.985 (tolerance 0.05 on the order 1). ``check.py`` also compares
+the written heat flux ``heatFlux.structure`` with :math:`H (T_s - T_f)`
+(within :math:`2.5 \times 10^{-15}`), the fluid temperature with
+:math:`T_f` and the power printed by ``fixedPower`` with
+:math:`\alpha_s q''' V`. A fourth run without heat transfer
+(:math:`H` = 0, fluid not constrained) gives
+:math:`T_s = T_s^0 + q''' t/(\rho c_p)`, 100 K/s, exactly, while the
+fluid temperature changes by less than :math:`10^{-12}` K.
+
+-------------------------------------------------------------------------------
+
+Fuel pin
+--------
+
+``verification/thermalHydraulics/fuelPin`` runs the channel of
+``structureHeatUp`` (fluid at rest, held at :math:`T_f` = 500 K, :math:`H`
+= 6000 W/(m\ :sup:`2` K)) with a :ref:`nuclearFuelPin <nuclearFuelPin>`
+structure: solid fuel of radius :math:`r_{fo}` = 4.5 mm, gap to
+:math:`r_{ci}` = 4.65 mm, cladding to :math:`r_{co}` = 5.25 mm,
+:math:`q'''` = :math:`3 \times 10^8` W/m\ :sup:`3` of fuel, constant
+conductivities :math:`k_f` = 2 and :math:`k_c` = 20.2 W/(m K), gap
+conductance :math:`h_g` = 5000 W/(m\ :sup:`2` K), initial temperature
+500 K. ``nuclearFuelPin`` advances the temperature of its radial nodes (on
+the surfaces of the fuel and of the cladding and equally spaced between
+them) by one implicit-Euler step of the radial heat equation in finite
+volumes after each energy solve: each node holds the ring between the
+midpoints to its neighbours, with the heat capacity
+:math:`(\rho c_p) A_i` and, in the fuel, the power :math:`q''' A_i` per
+unit length. With 16 fuel and 4 cladding nodes the spacings are 0.3 and
+0.2 mm, so that the rings of the fuel and of the cladding differ.
+
+* ``run/transient`` (time step 0.1 s, to 2 s, written at every step): at
+  each step, the energy stored in the pin, :math:`\sum_i (\rho c_p)_i A_i
+  (T_i^n - T_i^{n-1})` with the node temperatures written in
+  ``Trad.nuclearFuelPin`` and the ring areas :math:`A_i` computed by
+  ``check.py`` from the radii, equals :math:`\Delta t\,(q''' \pi r_{fo}^2
+  - 2\pi r_{co} H (T_{co}^n - T_f))` within :math:`2.7 \times 10^{-14}` of
+  the energy produced in a step (tolerance :math:`10^{-10}`). The balance
+  holds only if the code uses these areas.
+* ``run/steady`` (time step 2 s, to 600 s, about 55 time constants of the
+  slowest radial mode) and ``run/steadyFine`` (31 and 7 nodes, half the
+  spacings): :math:`T_{co} = T_f + q'/(2\pi r_{co} H)` to
+  :math:`4 \times 10^{-12}` K, the gap drop :math:`q'/(2\pi r_{fo} h_g)`
+  and the fuel drop :math:`q''' r_{fo}^2/(4 k_f)` to round-off, which the
+  finite volumes give exactly for solid fuel. The cladding drop
+  :math:`q' \ln(r_{co}/r_{ci})/(2\pi k_c)` is approximated to second
+  order: within :math:`-1.368 \times 10^{-4}` and
+  :math:`-3.421 \times 10^{-5}` of the analytic drop, observed order
+  2.00, and equal to the discrete drop
+  :math:`q' \sum_j \Delta r_c/(2\pi k_c (r_j + \Delta r_c/2))` to
+  round-off.
+
+All 9 checks pass. Before the correction of the cladding ring areas listed
+in :ref:`userguide_thermalhydraulics_changes`, the energy balance of a step
+is off by 3.3 % of the energy produced in it; the steady temperatures do
+not change.
+
+-------------------------------------------------------------------------------
+
+Start-up of a clear-fluid channel and the time step
+---------------------------------------------------
+
+``verification/thermalHydraulics/channelStartUp`` runs onePhase on a plane
+channel of 0.1 m :math:`\times` 0.01 m, 50 :math:`\times` 10 cells,
+two-dimensional, clear fluid (no structure), with constant properties
+(:math:`\rho` = 1000 kg/m\ :sup:`3`, :math:`\nu = 10^{-6}`
+m\ :sup:`2`/s). The fluid is at rest at :math:`t` = 0 and the inlet
+velocity rises linearly to :math:`U_0` = 0.01 m/s in 2 s (:math:`Re` =
+100 on the channel height); the outlet pressure is fixed. Each momentum
+mode is run to the steady state (300 s) with time steps of 0.1 and 1 s, and
+to 4 s with 0.1, 0.05 and 0.025 s. All the steady runs change by less than
+:math:`4.5 \times 10^{-9}\,U_0` between 200 and 300 s.
+
+At a steady state :math:`\mathbf{U} = \mathbf{U}^o` and
+:math:`\phi = \phi^o`. In ``faceCentered`` the cell momentum matrix has no
+time term, so that the steady state does not depend on :math:`\Delta t`.
+In the cell-centred modes the diagonal of the momentum matrix is
+:math:`A = a + c`, with :math:`c = \alpha\rho/\Delta t`, and
+:math:`\mathbf{H}/A` holds :math:`c\,\mathbf{U}^o/A`; the correction
+``ddtCorr`` (see :ref:`userguide_thermalhydraulics_changes`) adds
+:math:`(\phi^o - \mathbf{U}^o_f\cdot\mathbf{S}_f)\,(c/A)_f` to the face
+flux, so that where :math:`1/A` is uniform the steady face flux no longer
+depends on :math:`\Delta t`. ``cellCenteredFaceReconstruction`` takes the
+cell velocity from the face fluxes. ``cellCentered`` takes
+:math:`\mathbf{U} = \mathbf{H}/A - \mathcal{R}\big((\alpha/A)_f\,G_f\big)`,
+with :math:`G_f` the face pressure gradient times the face area and
+:math:`\mathcal{R}` the reconstruction from face values: at the steady
+state
+
+.. math::
+
+   \mathbf{U} = \frac{\mathbf{H}' - \mathcal{R}(G_f)}{a}
+   - \frac{a + c}{a}\,\mathcal{R}\left(\left(\frac{1}{A_f}
+   - \frac{1}{A}\right) G_f\right)
+
+with :math:`\mathbf{H}'` the part of :math:`\mathbf{H}` without the time
+term. The last term depends on :math:`\Delta t` where :math:`A` varies
+between neighbouring cells, as in the wall cells, whatever the face flux.
+
+* ``faceCentered``: the steady pressure drop (0.157579 Pa) and the
+  velocities with the two time steps agree within
+  :math:`7.5 \times 10^{-9}` and :math:`3.9 \times 10^{-9}\,U_0`
+  (tolerance :math:`10^{-6}`, set before the runs).
+* ``cellCenteredFaceReconstruction``: they agree within
+  :math:`1.7 \times 10^{-4}` and :math:`6.5 \times 10^{-4}\,U_0`.
+  Before the correction ``ddtCorr`` they differed by
+  :math:`1.1 \times 10^{-2}` and :math:`2.1 \times 10^{-2}\,U_0`.
+* ``cellCentered``: they differ by :math:`3.1 \times 10^{-3}` and
+  :math:`2.0 \times 10^{-2}\,U_0`, as before the correction
+  (:math:`3.3 \times 10^{-3}` and :math:`1.9 \times 10^{-2}\,U_0`), the
+  largest velocity differences in the wall cells near the inlet. The steady
+  pressure drop is 0.157228, 0.157305, 0.157791 and 0.158556 Pa with
+  :math:`\Delta t` = 10, 1, 0.1 and 0.01 s, and three outer iterations
+  instead of one change it by :math:`3.6 \times 10^{-8}`: the dependence
+  is a property of the discrete steady state of this mode, which takes the
+  form of OpenFOAM's Euler multiphase solvers for the cell velocity. The
+  values are printed and not checked.
+
+The tolerances of the cell-centred modes, :math:`10^{-3}` of the pressure
+drop and :math:`2 \times 10^{-3}\,U_0`, are below the spatial
+discretization error of the mesh, estimated by the difference between the
+steady states of ``faceCentered`` and ``cellCenteredFaceReconstruction``
+(:math:`1.6 \times 10^{-3}` to :math:`1.8 \times 10^{-3}` of the pressure
+drop, :math:`3.2 \times 10^{-3}` to :math:`3.6 \times 10^{-3}\,U_0`);
+they were set after exploratory runs.
+
+The pressure drop at 4 s converges as the time step falls in
+``faceCentered`` and ``cellCenteredFaceReconstruction``, with observed
+orders 1.85 and 1.89 from 0.1, 0.05 and 0.025 s. Implicit Euler is first
+order; at these time steps the order is not asymptotic (exploratory runs
+gave orders from 0.15 to 3 at 1, 2, 3 and 4 s), so that the check asks only
+for convergence (order above 0). In ``cellCentered`` the differences
+change sign (0.161971, 0.161462, 0.161499 Pa); the order is printed and not
+checked.
+Before the correction ``ddtCorr`` the pressure drop of
+``cellCenteredFaceReconstruction`` moved away as the time step fell
+(0.16378, 0.16463, 0.16722 Pa).
+
+-------------------------------------------------------------------------------
+
+Pump, heater, cooler and heat exchanger
+---------------------------------------
+
+``verification/thermalHydraulics/pumpAndHeatExchanger`` has two cases with
+constant fluid properties (:math:`\rho` = 1000 kg/m\ :sup:`3`,
+:math:`c_p` = 4000 J/(kg K), :math:`\mu` = 1 mPa s, :math:`Pr` = 7) and
+:math:`\alpha_s` = 0.5, :math:`D_h` = 5 mm in every zone, so that there is
+no porosity jump.
+
+**Loop.** A loop of 1 m along :math:`x`, 20 cells, closed by a cyclic pair,
+with the zones ``pump`` (0 to 0.2 m: ``pump`` with
+:math:`S` = 640 N/m\ :sup:`3`, no drag), ``heater`` (``fixedPower``,
+:math:`10^7` W/m\ :sup:`3` of structure, 200 m\ :sup:`2`/m\ :sup:`3`),
+``riser``, ``cooler`` (``fixedTemperature`` at 500 K,
+200 m\ :sup:`2`/m\ :sup:`3`) and ``downcomer``, the drag
+:math:`f = 64/Re` outside the pump and :math:`H` = 1000 W/(m\ :sup:`2` K)
+(``constant``) in the heater and the cooler. The fluid starts at rest; 100
+time steps of 100 s lead to the steady state (temperatures change by less
+than :math:`4 \times 10^{-11}` K over the last 10). The momentum balance of
+a cell is :math:`\alpha\,dp/dx = \alpha S - K_d U`, with
+:math:`K_d/\alpha = 32\mu/D_h^2` for the laminar drag, so that around the
+loop
+
+.. math::
+
+   S L_p = \frac{32 \mu}{D_h^2}\, U L_d
+
+with :math:`L_p` = 0.2 m and :math:`L_d` = 0.8 m: :math:`U` = 0.125 m/s.
+``faceCentered`` gives this velocity within :math:`1.9 \times 10^{-12}`.
+The pressure rise of the pump zone, extrapolated from the pressures of its
+cells, equals :math:`S L_p` = 128 Pa and the pressure drop of the other
+zones equals :math:`(32\mu/D_h^2)\,U L_d`, both within
+:math:`10^{-12}`; :math:`p` in ``pRefCell`` equals ``pRefValue``. The
+cooler removes :math:`\sum a H (T - T_c) V` = :math:`10^4` W, the power
+:math:`\alpha_s q''' V` of the heater, within :math:`10^{-12}`; the riser
+is :math:`P/(\dot{m} c_p)` = 4 K warmer than the downcomer, and in the
+heater :math:`T_s - T = \alpha_s q'''/(a H)`.
+
+In ``cellCenteredFaceReconstruction`` the velocity is 0.126591 m/s, 1.27 %
+above the balance, with the same pressure rise in the pump zone. On a face
+between the pump zone, without drag, and a zone with drag, the face flux of
+:math:`\mathbf{H}/A` plus :math:`(\alpha/A)_f (S_f - \nabla p_f)` takes
+the drag with the weight
+
+.. math::
+
+   w = \frac{A' + c}{2(A' + c) + K_d}
+
+instead of 1/2, with :math:`A' = \rho\alpha U/\Delta x +
+2\alpha\mu/\Delta x^2` the convection and viscous part of the diagonal
+and :math:`c = \alpha\rho/\Delta t`: here :math:`w` = 0.399, and
+:math:`n_p S = (32\mu/D_h^2)\,U (n_d - 1 + 2w)`, with :math:`n_p` = 4 and
+:math:`n_d` = 16 the numbers of cells, gives the computed velocity within
+:math:`1.9 \times 10^{-12}`. The error is that of one face per drag
+discontinuity, so that it falls as the mesh is refined, and it depends on
+the time step through :math:`c`. This reference was derived after a first
+run had shown the difference. With ``cellCentered`` the cell velocities of
+this loop vary between 0.118 and 0.135 m/s near the drag discontinuities;
+this mode is not checked here.
+
+**Heat exchanger.** Two parallel channels of 1 m, 20 cells each, in one
+region and not connected, as in the tutorial ``1D_HX``, with a fixed
+interstitial velocity of 0.5 m/s (flow not solved) and inlets at 600 K
+(primary) and 500 K (secondary). The zones ``pHX`` and ``sHX`` (0.25 to
+0.75 m) are the two sides of a heat exchanger declared once per side, with
+:math:`a` = 1000 m\ :sup:`2`/m\ :sup:`3`, :math:`H_w` = 5000
+W/(m\ :sup:`2` K), and :math:`H_p` = 2000 and :math:`H_s` = 1000
+W/(m\ :sup:`2` K) (``constant``); 50 time steps of :math:`10^4` s. At
+convergence the wall temperatures written in ``T.HX`` satisfy, in each pair
+of cells,
+:math:`H_p (T_{wp} - T_p) = H_w (T_{ws} - T_{wp}) = -H_s (T_{ws} - T_s)`,
+within :math:`4.9 \times 10^{-14}`. The heat given to the primary,
+:math:`Q_p = \sum a H_p (T_{wp} - T_p) V` = :math:`-2.177 \times 10^5` W,
+is minus that given to the secondary within :math:`5.6 \times 10^{-15}`,
+and equals :math:`\dot{m} c_p (T_\mathrm{out} - T_\mathrm{in})` of each
+channel within :math:`10^{-12}`. ``check.py`` also solves the discrete
+energy equations of the two channels as one linear system (upwind
+convection, conduction between neighbours, :math:`U_o a V (T_\mathrm{other}
+- T)` in the exchanger cells, :math:`1/U_o = 1/H_p + 1/H_w + 1/H_s`): the
+temperature of every cell agrees within :math:`6.8 \times 10^{-15}` of the
+inlet difference. The effectiveness, 0.2177, is 2.1 % below that of the
+continuous parallel-flow exchanger, :math:`(1 - e^{-2\,NTU})/2` = 0.2223
+(:math:`NTU` = 0.294), an effect of the first-order upwind scheme on 10
+cells.
+
+-------------------------------------------------------------------------------
+
+Power-off criterion
+-------------------
+
+``verification/thermalHydraulics/powerOffCriterion`` runs onePhase on one
+cell of 0.01 m with a ``fixedPower`` structure (:math:`q'''` =
+:math:`4 \times 10^8` W/m\ :sup:`3`, :math:`\rho c_p` =
+:math:`4 \times 10^6` J/(m\ :sup:`3` K)) and no heat transfer to the
+fluid, so that the structure temperature rises by 1 K in each time step of
+0.01 s with the power on and counts those steps. The flow is not solved;
+the interstitial velocity of 100 m/s gives a Courant number of 100, so that
+the fluid temperature follows the inlet temperature within 1 % of a step
+in one time step. The inlet temperature is 700 K from 0.50 to 0.54 s and
+from 1.00 to 1.49 s, 500 K otherwise. The ``powerOffCriterionModel`` of the
+structure is ``fieldValueThreshold`` on the maximum of ``T`` (the inlet face
+included), threshold 600 K, ``timeDelay`` 0.105 s. ``fixedPower`` evaluates
+the criterion at each update of its temperature, after the energy solve.
+
+From the behaviour described in
+:ref:`fieldValueThreshold <powerOffCriterionFieldValue>`, the first crossing
+(0.04 s) is shorter than the delay, the delay restarts at 1.00 s and the
+power goes off at 1.11 s, the first time step with :math:`t \geq` 1.105 s,
+and stays off when the temperature falls below the threshold at 1.50 s.
+``check.py`` replays this sequence and compares:
+
+* the structure temperature at the 40 written times with
+  :math:`500 + 100 \min(t, 1.10)` K (600 K at 1 s, 610 K at 1.1 and 2 s),
+  and the written power density (:math:`q'''` up to 1.10 s, then 0);
+* the message ``Power off at t = 1.11 s (criterion on T met since t = 1
+  s)``, printed once;
+* the state written in ``uniform/powerOffCriterion.powerOffCriterionModel``:
+  criterion lost at 0.55 s, met since 1 s and power on at 1.05 s, power
+  off at 2 s;
+* a run continued from 1.05 s (within the delay): power off at 1.11 s,
+  610 K at 2 s; a run continued from 1.6 s (power off, temperature below
+  the threshold): no power-off message, 610 K at 2 s.
+
+A fourth run, ``run/heatedPin``, replaces the structure with a
+:ref:`heatedPin <heatedPin>` (solid pin of radius 2.5 mm, 6 radial nodes,
+the same power density and :math:`\rho c_p`), with the criterion
+``timeThreshold`` at 0.505 s, to 1 s. ``heatedPin`` heats with its own power
+density, which the criterion must set to zero: the power goes off at the
+update of 0.51 s, and the average pin temperature ``Tav.heatedPin`` is
+:math:`500 + 100 \min(t, 0.50)` K (the ring areas of the pin sum to its
+cross-section, so that it also rises by 1 K per time step).
+
+All 23 checks pass (temperatures to :math:`10^{-10}` K, :math:`10^{-9}` K
+for the pin, times to :math:`10^{-9}` s). Without the ``heatedPin``
+correction listed in :ref:`userguide_thermalhydraulics_changes`, three
+checks of the pin fail: its power density stays at :math:`q'''` and it
+reaches 600 K at 1 s. Before the corrections of ``fieldValueThreshold`` and
+``fixedPower``, 15 of the first 18 checks fail: ``fixedPower`` kept
+its power (700 K at 2 s), the message ``Power off at t = 0.605 s`` was
+printed at every time step from 1.00 s (the delay counted from the first
+crossing at 0.50 s), the run continued from 1.05 s reported the power-off
+at 1.165 s (the delay restarted), and the run continued from 1.6 s did not
+report it (the state was not written).
+
+-------------------------------------------------------------------------------
+
+Laminar channel with rhoPimpleFoam
+----------------------------------
+
+``verification/thermalHydraulics/rhoPimpleChannel`` runs the region solver
+:ref:`rhoPimpleFoam <rhoPimpleFoam>` on a plane channel of 0.1 m
+:math:`\times` 0.01 m, 50 cells along :math:`x` and :math:`N` = 10 or 20
+across, two-dimensional, with constant properties (:math:`\rho` = 1000
+kg/m\ :sup:`3`, :math:`\mu` = 1 Pa s, ``rhoConst``), a uniform inlet
+velocity :math:`U` = 0.1 m/s (:math:`Re` = 1 on the height :math:`h`),
+no-slip walls and a fixed outlet pressure; flow only, 200 time steps of
+0.005 s to the steady state. In the developed part of the channel the cell
+momentum equations of the finite-volume scheme (wall faces at
+:math:`\Delta y/2` from the first cell centres) are solved exactly by the
+parabola plus a uniform shift,
+
+.. math::
+
+   u_j = \frac{G}{2\mu}\,y_j (h - y_j) + \frac{G\,\Delta y^2}{8\mu},
+   \qquad
+   G_N = \frac{12 \mu U}{h^2 + 2\Delta y^2}
+       = \frac{G_P}{1 + 2/N^2}
+
+with :math:`G_P = 12\mu U/h^2` the Poiseuille gradient, and the sum of
+the equations of a column gives the momentum balance :math:`G h = 2\tau_w`,
+:math:`\tau_w = \mu u_1/(\Delta y/2)`. Over the columns between
+:math:`x` = 0.05 and 0.09 m, ``check.py`` compares the gradient of the
+written ``p`` with :math:`G_N`, :math:`2\tau_w/h` from the written ``U``
+with that gradient (the pressure that the written velocity balances is the
+written pressure), and the velocity of every cell with :math:`u_j`: the
+largest differences are :math:`1.1 \times 10^{-12}`,
+:math:`1.8 \times 10^{-12}` and :math:`8.2 \times 10^{-13}` with 10 cells
+across, :math:`1.8 \times 10^{-11}`, :math:`2.0 \times 10^{-11}` and
+:math:`1.3 \times 10^{-11}` with 20 (tolerance :math:`10^{-8}`). The
+gradient is 1.96 % and 0.50 % below :math:`G_P`, observed order 1.979, as
+the closed form gives. The first runs, to 0.5 s and from :math:`x` = 0.04
+m, passed with differences up to :math:`1.05 \times 10^{-9}` with 20 cells
+across (development left in the first column, transient not fully
+decayed); the end time and the first column were then moved, with the
+tolerance unchanged.
+
+Before the corrections listed in :ref:`userguide_thermalhydraulics_changes`
+the written ``p`` stayed at its initial value of :math:`10^5` Pa, while the
+written velocity was identical to the present one: the gradient, the
+momentum balance and the order fail (5 of 7 checks).
+
+-------------------------------------------------------------------------------
+
+Two tanks joined by a pipe
+--------------------------
+
+``verification/thermalHydraulics/twoTankOscillation`` runs onePhase on a
+horizontal pipe of :math:`L` = 1 m, flow area :math:`A_p` = 0.01
+m\ :sup:`2`, 20 cells, one-dimensional, clear fluid, with its axis at
+:math:`y` = 1 m and gravity :math:`-9.81` m/s\ :sup:`2` along :math:`y`.
+Each end is a :ref:`pressureTank <pressureTankFvPatchScalarField>` on
+``p_rgh``: :math:`A_1` = 0.02 m\ :sup:`2` filled to 0.502 m and
+:math:`A_2` = 0.04 m\ :sup:`2` filled to 0.500 m above the axis, gas at
+:math:`10^5` Pa above both. The liquid has a constant density (1000
+kg/m\ :sup:`3`) and is at rest at :math:`t = 0`; ``faceCentered``
+momentum, one outer iteration per time step, no relaxation factors, flow
+only, to 10 s. Without friction the level difference
+:math:`\eta = h_1 - h_2` oscillates with
+
+.. math::
+
+   \omega^2 = \frac{|\mathbf{g}|\,A_p}{L}\left(\frac{1}{A_1}
+   + \frac{1}{A_2}\right),
+
+:math:`T_0 = 2\pi/\omega` = 2.3164 s. The amplitude of 2 mm gives a
+velocity amplitude of 7.2 mm/s, so that the dynamic pressure
+:math:`\rho U^2/2`, which the condition leaves out, is at most 0.026 Pa,
+0.13 % of the initial level difference :math:`\rho |\mathbf{g}| \eta_0`.
+
+For a uniform velocity the face momentum equations of ``faceCentered``
+reduce to the momentum balance of the whole pipe. ``pressureTank``
+advances the tank masses with ``alphaRhoPhi``, which onePhase updates once
+per outer iteration, so that with one outer iteration the levels of
+:math:`t^{n+1}` use the flux of :math:`t^n` and the velocity is implicit:
+
+.. math::
+
+   M_i^{n+1} = M_i^n \mp \Delta t\,\rho A_p U^n, \qquad
+   U^{n+1} = \frac{U^n + \Delta t\,|\mathbf{g}|\,(h_1 - h_2)^{n+1}/L}
+                  {1 + K_d^n \Delta t/\rho},
+
+with :math:`h_i = M_i/(\rho A_i)`. Without drag this semi-implicit Euler
+scheme keeps the amplitude and has the period
+:math:`\pi\Delta t/\arcsin(\omega\Delta t/2)`, shorter than :math:`T_0` by
+:math:`(\omega \Delta t)^2/24`. ``check.py`` iterates the recurrence and
+compares, with references and tolerances fixed before the runs:
+
+* :math:`\eta` at every time step (from the tank masses that the condition
+  prints) with the recurrence, :math:`\Delta t` = 0.02 and 0.01 s and the
+  run with drag: within :math:`1.0 \times 10^{-10}`,
+  :math:`9.0 \times 10^{-12}` and :math:`1.0 \times 10^{-12}` of
+  :math:`\eta_0` (tolerance :math:`10^{-7}`);
+* the period, from the first and last of 9 zero crossings, with
+  :math:`T_0` (tolerance twice the error of the scheme): errors
+  :math:`-1.2276 \times 10^{-4}` and :math:`-3.0670 \times 10^{-5}` with
+  :math:`\Delta t` = 0.02 and 0.01 s, against
+  :math:`-1.2265 \times 10^{-4}` and :math:`-3.0658 \times 10^{-5}` for
+  the scheme, observed order 2.0009;
+* a run with a linear drag, a structure of volume fraction 0 with
+  :math:`f = 64/Re`, :math:`K_d = 32\mu/D_h^2` = 320 kg/(m\ :sup:`3` s)
+  (``residualFluidStructureRe`` lowered to :math:`10^{-30}`),
+  :math:`\Delta t` = 0.01 s: decay rate 0.15974 1/s,
+  :math:`1.597 \times 10^{-3}` below :math:`\gamma = K_d/(2\rho)` =
+  0.16 1/s, and period
+  :math:`7.658 \times 10^{-4}` above
+  :math:`T_d = 2\pi/\sqrt{\omega^2 - \gamma^2}`, as the scheme gives
+  (:math:`1.597 \times 10^{-3}` and :math:`7.657 \times 10^{-4}`, first
+  order from the implicit drag; tolerances twice these);
+* the total mass, the two tanks plus the pipe content, at every time step:
+  within :math:`3.5 \times 10^{-15}` (tolerance :math:`10^{-12}`); the
+  ``totalMass`` written for each tank equal to the mass of that time;
+* the static pressure ``p`` written on each tank patch against
+  :math:`p_0 + \rho |\mathbf{g}| h`, with the written ``level``
+  :math:`h`: within :math:`1.5 \times 10^{-11}` Pa (tolerance
+  :math:`10^{-6}` Pa; with the axis at :math:`y` = 1 m, ``ghf`` = -9.81
+  m\ :sup:`2`/s\ :sup:`2` enters ``p_rgh``);
+* a run continued from 5.5 s: the tank masses at every time step to 10 s
+  and the velocity at 10 s are identical to those of the uninterrupted run
+  (tolerance :math:`10^{-10}`).
+
+The first runs gave the relaxation factor 1 to all equations, as the other
+cases. ``fvMatrix::relax`` then makes the matrix diagonally dominant even
+with the factor 1: in the cell at the inflow end, whose upwind convection
+diagonal is zero with the ``zeroGradient`` velocity of the tank patches,
+it adds :math:`2F(U - U^o)`, :math:`F` the mass flux. :math:`\eta`
+departed from the recurrence by up to :math:`1.6 \times 10^{-3}\,\eta_0`
+(:math:`\Delta t` = 0.02 s), the period errors were
+:math:`-6.09 \times 10^{-5}` and :math:`+8.6 \times 10^{-8}` with
+:math:`\Delta t` = 0.02 and 0.01 s, and the amplitude grew by
+:math:`1.1 \times 10^{-4}` over 4 periods with :math:`\Delta t` = 0.02 s.
+The term
+vanishes at a steady state and is of first order in :math:`\Delta t` in a
+transient; the case now gives no relaxation factor, with references and
+tolerances unchanged.
+
+Before the corrections listed in :ref:`userguide_thermalhydraulics_changes`
+5 of the 17 checks fail. The oscillation is the same, since both patches
+are at the same height and the error of the patch value is the same at both
+ends. ``p`` on the patches is 86426 Pa above
+:math:`p_0 + \rho |\mathbf{g}| h`: the patch value of ``p_rgh`` was
+:math:`p_0 + \rho|\mathbf{g}|(h - gh_f)`, which adds a level in m to
+:math:`gh_f` in m\ :sup:`2`/s\ :sup:`2`. The written ``totalMass`` is
+that of the previous time step (up to :math:`7.2 \times 10^{-5}` off,
+relative). The run continued from 5.5 s starts with empty tanks, so that
+:math:`\eta` departs by 70 :math:`\eta_0` and 75 % of the liquid mass is
+lost.
+
+-------------------------------------------------------------------------------
+
+Pipe junction
+-------------
+
+``verification/thermalHydraulics/pipeJunction`` runs onePhase on two pipes
+of 1 m along :math:`x`, ten cells each, cross section 0.01 m\ :sup:`2`,
+joined at :math:`x` = 1 m by a ``discontinuousCyclicAMI`` pair: the first
+with fluid fraction :math:`\alpha_1` = 0.8 and :math:`D_h` = 0.1 m, the
+second with :math:`\alpha_2` = 0.4 and :math:`D_h` = 0.01 m, drag
+``ReynoldsPower`` with :math:`f = 0.316\,Re^{-0.25}`. The properties are
+constant (1000 kg/m\ :sup:`3`, :math:`10^{-3}` Pa s), the interstitial
+inlet velocity is 1 m/s (``fixedFluxExtrapolatedPressure`` on ``p_rgh``),
+``p_rgh`` is 0 at the outlet and there is no heating. ``conditionalCyclicAMI``
+is on ``U`` and ``pressureJumpAMI`` on ``p_rgh``, with a source :math:`S`
+of 500 Pa (reached through a table at 2 s), a loss coefficient :math:`K` =
+1.5 and the Bernoulli term; 200 steps of 0.05 s lead to the steady state,
+one run per momentum mode.
+
+At the steady state the superficial velocity :math:`j` is the same in both
+pipes and the interstitial velocity of pipe :math:`k` is
+:math:`U_k = j/\alpha_k`. With :math:`U` uniform in a pipe the momentum
+equation gives the gradient :math:`G_k = f_k\,\rho U_k^2/(2 D_{h,k})`, and
+between the centres of the two cells next to the junction
+
+.. math::
+
+   p_9 - p_{10} = G_1\,\frac{\Delta x}{2} - J + G_2\,\frac{\Delta x}{2},
+   \qquad
+   J = S - K\,\frac{\rho U_1^2}{2} + \frac{\rho\,(U_1^2 - U_2^2)}{2},
+
+with :math:`J` the jump of ``pressureJumpAMI`` (neighbour minus owner):
+:math:`J` = -1750 Pa and :math:`p_9 - p_{10}` = 2020.17 Pa with these
+inputs. ``check.py`` compares, with tolerances fixed before the runs:
+
+* the mass flows written on the two junction patches with each other
+  (tolerance :math:`10^{-12}`, equal by construction) and with the inflow;
+* the cell velocities with :math:`U_k`, the gradient between neighbouring
+  cells of each pipe with :math:`G_k`, :math:`p_9 - p_{10}` with the
+  relation above and the pressure of the outlet cell with
+  :math:`G_2 \Delta x/2` (tolerance :math:`10^{-6}`); the two cells next
+  to the inlet are left out of the velocity and gradient checks.
+
+All 21 checks pass. In ``cellCenteredFaceReconstruction`` and
+``faceCentered`` the differences are below :math:`6.6 \times 10^{-11}`;
+in ``cellCentered`` they reach :math:`1.9 \times 10^{-7}` (gradient of
+the second pipe), from the cell-centred pressure-velocity coupling.
+
+The first runs had ``zeroGradient`` for ``p_rgh`` at the inlet and the
+pressure tolerance :math:`10^{-7}`, as the regression case the input comes
+from. In ``faceCentered`` the inflow was then not imposed (0.28 % low at
+10 s), in ``cellCentered`` an inlet disturbance decayed over five cells,
+and in ``cellCenteredFaceReconstruction`` the gradient of the first pipe
+(8.9 Pa per cell under a pressure of 2000 Pa) was off by
+:math:`7.6 \times 10^{-6}`, at the tolerance of the pressure solver: 9
+checks failed, none of them at the junction. The case now has the inlet
+condition of the other cases and the pressure tolerance
+:math:`10^{-12}`, with the references and tolerances unchanged.
+
+Before the correction of the junction fluxes
+(:ref:`userguide_thermalhydraulics_changes`) the case stops at the first
+time step with ``PCG``, whose preconditioner needs a symmetric pressure
+matrix. With ``PBiCGStab`` 18 of the 21 checks fail: 7.197 kg/s enters the
+second pipe against 8 kg/s leaving the first, and :math:`p_9 - p_{10}` is
+1560.4 Pa instead of 2020.2 Pa.
+
+-------------------------------------------------------------------------------
+
+Void front through a porous channel (twoPhase)
+----------------------------------------------
+
+A 1-D channel along :math:`x` of 1 m with cells of 5 mm is clear for
+:math:`x < 0.2` m and porous after (structure volume fraction 0.5). Both
+fluids enter at the superficial velocity :math:`U` = 1 m/s with equal
+constant densities (1000 kg/m\ :sup:`3`); ``minKdFF`` 10\ :sup:`8` locks
+the interfacial drag, so that the fluids move without slip; there is no
+structure drag, no gravity, and the energy equation is off. Vapour enters a
+channel full of liquid. The mixture moves as a plug at the interstitial
+velocity :math:`U/(1 - \alpha_s)`, so that the front (normalised vapour
+fraction 0.5) is exactly at :math:`x_f = t` for :math:`t \le 0.2` s and at
+:math:`x_f = 0.2 + 2\,(t - 0.2)` m after it, 0.8 m at 0.5 s. A control run
+has no structure (:math:`x_f = t`). ``check.py`` locates the front by
+linear interpolation between the cell centres at 0.1 to 0.5 s and compares
+the vapour volume :math:`\sum \alpha_v V` with :math:`U A t`.
+
+.. list-table::
+   :widths: 40 30 30
+   :header-rows: 1
+
+   * - Run
+     - Front error at 0.5 s (largest, cells)
+     - Largest vapour-volume error
+   * - MULES (``vanLeer``), porous
+     - +0.49 (+0.64 at 0.3 s)
+     - :math:`3.8 \times 10^{-8}`
+   * - MULES (``vanLeer``), clear control
+     - +0.20 (+0.21)
+     - :math:`7.4 \times 10^{-8}`
+   * - implicit upwind, porous
+     - -0.12 (-0.23 at 0.1 s)
+     - :math:`2.8 \times 10^{-8}` (to 0.3 s)
+
+The tolerance of the front, one cell, was chosen after the runs made for the
+limitations page (:ref:`userguide_thermalhydraulics_limitations`, MULES),
+which gave the same errors at 0.5 s. The vapour volume is checked only while the
+last cell holds no vapour: the first-order implicit upwind transport
+spreads the front so that vapour reaches the outlet before 0.4 s (vapour
+fraction 0.0099 in the last cell at 0.5 s, where the volume is
+:math:`6.6 \times 10^{-4}` short, the outflow estimated from it). This
+rule was added after the first run.
+
+-------------------------------------------------------------------------------
+
+Closed column (twoPhase)
+------------------------
+
+A vertical column of 1 m, 100 cells, walls only, gravity
+:math:`-9.81` m/s\ :sup:`2`, holds a liquid of constant density
+1000 kg/m\ :sup:`3` with a vapour fraction of 0.3 in its lower half, at
+rest at 400 K and 10\ :sup:`5` Pa; the energy equation is off and the
+interfacial drag coefficient is at least 10\ :sup:`5` kg/(m\ :sup:`3` s),
+so that the vapour rises slowly; 200 time steps of 0.01 s. Two runs:
+
+* incompressible vapour (0.45 kg/m\ :sup:`3`): :math:`p` in ``pRefCell``
+  is ``pRefValue`` to round-off at every written time (before the
+  correction of the closed domains of twoPhase it was 41 to 47 Pa lower,
+  :math:`\rho g x` of the reference cell); the vapour volume is kept within
+  :math:`6.3 \times 10^{-7}`, the same with the builds before and after
+  the two-phase corrections; the tolerance, :math:`10^{-8}` before the
+  first run, is :math:`10^{-6}`;
+* vapour as a perfect gas (molar mass 18 kg/kmol): the fluid mass,
+  :math:`\sum (\alpha_l \rho_l + \alpha_v p/(R T_v))\,V` from the written
+  fields, is 1.2e-3 lower after 0.5 s and 1.3e-3 lower after 2 s, because
+  the liquid loses volume as the vapour expands (mean liquid fraction 0.85
+  at the start, 0.84883 after three time steps); it is checked against a
+  bound of 5e-3. The mean pressure stays within 2.8 % of its initial value
+  and the vapour centroid rises by 2.8 cm. A uniform pressure correction
+  of the fluid mass, as in onePhase, kept the mass to 1e-8 but raised the
+  pressure to 4.1e7 Pa within 0.5 s and moved the vapour down: it was
+  removed (:ref:`userguide_thermalhydraulics_changes`). The checks of the
+  pressure and of the vapour rise fail with it.
+
+-------------------------------------------------------------------------------
+
+Unit tests
+----------
+
+``tests/unit/porousMediaModels/correlationHelpers`` (run by
+``tests/Alltest``) tests the functions shared by the correlations: the blend
+of the laminar and turbulent friction factors over the transition range
+(``FSDragCoefficientModel::blendLaminarTurbulent``, with the Engel
+constants, including the continuity at both ends of the range), the Nusselt
+number of the power-law correlations
+(``FSHeatTransferCoefficientModel::NusseltNumber``: Reynolds-Prandtl and
+Peclet forms, a factor, ``coeff 0``) and the splitting of compound zone
+names (``myOps::split``); 16 checks against values computed in Python.
+
+``tests/unit/porousMediaModels/CachardFilm`` tests the vapour-film
+thickness of the Cachard models (``CachardFilm.H``): for a tube, TRACE
+eq. 6-149 and the inverse relation of the liquid core; for a rod bundle,
+eq. 6-155 as printed in TRACE, with the square-lattice term
+:math:`4/\pi\,(P/D)^2 - 1` of the PSBT lattice, which the code writes as
+:math:`D_h/D`; void fractions outside [0, 1]; and the ``geometry`` entry
+with its errors (unknown geometry, missing or zero ``pinDiameter``); 16
+checks against values computed in Python.
+
+-------------------------------------------------------------------------------
+
+Not covered by a test
+---------------------
+
+* The energy equation beyond the steady balance of the heated channel and
+  the heat-up of a ``fixedPower`` structure: the time derivative of the
+  fluid energy, the internal energy as energy variable, the pressure work,
+  variable properties and the passive structure.
+* The power models other than ``fixedPower``, ``nuclearFuelPin`` (above)
+  and the power-off of ``heatedPin``: ``lumpedNuclearStructure``,
+  ``nuclearSteadyStatePebble``, ``fixedTemperature``, the FMU models; for
+  ``nuclearFuelPin``, hollow fuel, the gap-conductance table, the
+  coupling to the neutronics and restarts.
+* The closed-volume correction with the Boussinesq equation of state.
+* The drag models ``constant`` and ``byRegime``, the heat-transfer models
+  ``byRegime`` and ``NusseltWallAndHfromFMU``, and the two-phase
+  correlations except the film thickness of the Cachard models.
+* twoPhase: the phase change, the energy balance and the interfacial heat
+  transfer, the drag between the fluids and the friction multipliers. The
+  regression cases ``tp*`` run the two-phase options against stored values
+  only.
+* ``minKdFS`` and ``minMagU`` of ``PIMPLE``, ``localX`` and ``localZ``
+  given not orthogonal, and the derivative of :math:`H` with respect to the
+  wall temperature (power models with an implicit wall heat flux).
+* The ranges of validity of the correlations: the code does not check them,
+  and the case evaluates each formula over the whole range of
+  :math:`Re` (e.g. Dittus-Boelter at :math:`Re` = 10).
+
+See :ref:`userguide_thermalhydraulics_limitations`.

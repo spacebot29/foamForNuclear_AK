@@ -1,0 +1,8 @@
+#!/bin/bash
+# Purpose: onePhase in 1D_HX (two porous channels, a heater with fixedPower, a heat
+# exchanger), momentum mode faceCentered, 1 s of transient: the base of the hx cases.
+# Regression case hxBase: tutorial featureCases/1D_HX/onePhase, edited by setup, run with "./Allrun_th";
+# quantities of the logs and fields (quantities) compared with reference (../../common/runCase)
+tutorial=featureCases/1D_HX/onePhase
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

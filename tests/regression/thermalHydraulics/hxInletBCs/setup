@@ -1,0 +1,34 @@
+#!/bin/bash
+# Edits of the regression case hxInletBCs, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+# Primary inlet: mass flow rate from 8.66 kg/s (2 m/s of the tutorial at
+# alpha 0.5, rho about 866 kg/m3, 0.01 m2) to half of it at 1 s. Secondary
+# inlet: U = U0 (1 - 0.5 (t - 0.2)) from 0.2 s; temperature 653.15 K to 700 K
+# at 1 s
+_hxShort 1 0.5
+_thEdit 0/fluidRegion/U 't = re.sub(r"inletP\s*\{[^}]*\}", """inletP
+    {
+        type            fixedMassFlowRate;
+        massFlowRate    table ((0 8.66) (1 4.33));
+        rhoInlet        866;
+        value           uniform (0 0 2);
+    }""", t, count=1)
+t = re.sub(r"inletS\s*\{[^}]*\}", """inletS
+    {
+        type            velocityRundown;
+        const           1;
+        coeff           -0.5;
+        exp             1;
+        startTime       0.2;
+        value           uniform (0 0 2);
+    }""", t, count=1)'
+_thEdit 0/fluidRegion/T 't = re.sub(r"inletS\s*\{[^}]*\}", """inletS
+    {
+        type            timeFieldTable;
+        table           ((0 (653.15)) (1 (700)));
+        value           uniform 653.15;
+    }""", t, count=1)'

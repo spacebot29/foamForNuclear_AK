@@ -1,0 +1,9 @@
+#!/bin/bash
+# Purpose: PSBT Phase_Ex1 on 2 processors (simple decomposition along
+# the channel), reconstructed and compared with the serial run (fields of
+# both fluids, relative tolerance 1e-4).
+# Regression case tpPsbtParallel: tutorial featureCases/1D_PSBT_SC/Phase_Ex1_12223, edited by setup, run with "./Allrun_th";
+# quantities of the logs and fields (quantities) compared with reference (../../common/runCase)
+tutorial=featureCases/1D_PSBT_SC/Phase_Ex1_12223
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

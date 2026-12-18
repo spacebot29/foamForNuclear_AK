@@ -40,6 +40,7 @@ License
 #include "conditionalCyclicAMIFvPatchVectorField.H"
 #include "addToRunTimeSelectionTable.H"
 #include "primitiveMeshTools.H"
+#include "processorPolyPatch.H"
 
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
@@ -68,9 +69,9 @@ Foam::conditionalCyclicAMIFvPatchVectorField::conditionalCyclicAMIFvPatchVectorF
 )
 :
     discontinuousCyclicAMIFvPatchField<vector>(ptf, p, iF, mapper),
-    scalingFactors_(ptf.scalingFactors_),
-    sigma_(ptf.sigma_),
-    fluxCorrectionFactors_(ptf.fluxCorrectionFactors_),
+    scalingFactors_(ptf.scalingFactors_, mapper),
+    sigma_(ptf.sigma_, mapper),
+    fluxCorrectionFactors_(ptf.fluxCorrectionFactors_, mapper),
     connectedPatches_(ptf.connectedPatches_),
     correctFluxAndAreas_(ptf.correctFluxAndAreas_),
     underRelaxation_(ptf.underRelaxation_)
@@ -97,10 +98,71 @@ Foam::conditionalCyclicAMIFvPatchVectorField::conditionalCyclicAMIFvPatchVectorF
     sigma_.assign("sigma", dict, p.size(), IOobjectOption::LAZY_READ);
     fluxCorrectionFactors_.assign("fluxCorrectionFactors", dict, p.size(), IOobjectOption::LAZY_READ);
 
+    // The branch fluxes and the flux factor of a T-junction are face values
+    // of patches that the code pairs face by face: one face only. Not
+    // checked in a processor case read by a serial utility (reconstructPar),
+    // where the patch is not coupled and its size is that of one processor.
+    if
+    (
+        this->discontinuousCyclicAMIPatch().coupled()
+     && (connectedPatches_.size() || correctFluxAndAreas_)
+     && returnReduce(p.size(), sumOp<label>()) != 1
+    )
+    {
+        FatalIOErrorInFunction(dict)
+            << "Patch " << p.name() << " of field "
+            << this->internalField().name() << ": a T-junction patch"
+            << " (connectedPatches or correctFluxAndAreas) must have one"
+            << " face; it has " << returnReduce(p.size(), sumOp<label>())
+            << exit(FatalIOError);
+    }
+
 
     if(correctFluxAndAreas_)
     {
         scalar nBranch = connectedPatches_.size()+1;
+
+        // The centre and volume of the cells next to the patch are corrected
+        // below, after the mesh is built: a processor on the other side of a
+        // face of these cells would keep the uncorrected geometry
+        if (Pstream::parRun())
+        {
+            const polyMesh& mesh = this->patch().boundaryMesh().mesh();
+            const polyBoundaryMesh& pbm = mesh.boundaryMesh();
+
+            label nProcessorFaces = 0;
+
+            for (const label celli : this->patch().faceCells())
+            {
+                for (const label facei : mesh.cells()[celli])
+                {
+                    if
+                    (
+                        !mesh.isInternalFace(facei)
+                     && isA<processorPolyPatch>(pbm[pbm.whichPatch(facei)])
+                    )
+                    {
+                        ++nProcessorFaces;
+                    }
+                }
+            }
+
+            reduce(nProcessorFaces, sumOp<label>());
+
+            if (nProcessorFaces)
+            {
+                FatalIOErrorInFunction(dict)
+                    << "Patch " << p.name() << " (correctFluxAndAreas): "
+                    << nProcessorFaces << " faces of the cells next to it are"
+                    << " on processor boundaries. The geometry of these cells"
+                    << " is corrected after the mesh is built and the other"
+                    << " processor would not see it: decompose so that each"
+                    << " cell next to a correctFluxAndAreas patch is on the"
+                    << " same processor as all its neighbours (for instance"
+                    << " with a manual decomposition), or run in serial"
+                    << exit(FatalIOError);
+            }
+        }
 
         // Rescale polypatch areas
 
@@ -145,6 +207,12 @@ Foam::conditionalCyclicAMIFvPatchVectorField::conditionalCyclicAMIFvPatchVectorF
 
 
         this->patch().boundaryMesh().mesh().V().write();
+
+        // The interpolation weights and delta coefficients may have been
+        // computed with the geometry before the correction (by the fields
+        // read before this one); compute them again from the corrected one
+        const_cast<fvMesh&>(this->patch().boundaryMesh().mesh())
+            .surfaceInterpolation::movePoints();
     }
 }
 
@@ -159,6 +227,7 @@ Foam::conditionalCyclicAMIFvPatchVectorField::conditionalCyclicAMIFvPatchVectorF
     sigma_(ptf.sigma_),
     fluxCorrectionFactors_(ptf.fluxCorrectionFactors_),
     connectedPatches_(ptf.connectedPatches_),
+    correctFluxAndAreas_(ptf.correctFluxAndAreas_),
     underRelaxation_(ptf.underRelaxation_)
 {}
 
@@ -174,6 +243,7 @@ Foam::conditionalCyclicAMIFvPatchVectorField::conditionalCyclicAMIFvPatchVectorF
     sigma_(ptf.sigma_),
     fluxCorrectionFactors_(ptf.fluxCorrectionFactors_),
     connectedPatches_(ptf.connectedPatches_),
+    correctFluxAndAreas_(ptf.correctFluxAndAreas_),
     underRelaxation_(ptf.underRelaxation_)
 {}
 
@@ -193,7 +263,12 @@ void Foam::conditionalCyclicAMIFvPatchVectorField::updateCoeffs()
                 this->neighbourPatchField()
             );
 
-    scalingFactors_ = nbrPatch.massConservationCoeffs()/massConservationCoeffs();
+    // Through the AMI, so that the two sides may be on different processors
+    scalingFactors_ =
+        this->discontinuousCyclicAMIPatch().interpolate
+        (
+            nbrPatch.massConservationCoeffs()
+        )/massConservationCoeffs();
 
     
     // Now also compute Sigma
@@ -215,16 +290,17 @@ void Foam::conditionalCyclicAMIFvPatchVectorField::updateCoeffs()
             } 
         }
 
-        const surfaceScalarField flux  = this->db().lookupObject<surfaceScalarField>("alphaRhoPhi");
-        
         scalarField restOfFlux(this->size(),0);
 
         forAll(connectedPatchIndeces, i) // sum of fluxes in all directions except the neighb patch
         {
-            restOfFlux += flux.boundaryField()[connectedPatchIndeces[i]];
+            restOfFlux += mappedFlux(connectedPatchIndeces[i]);
         }
 
-        scalarField nbrFlux = flux.boundaryField()[this->discontinuousCyclicAMIPatch().neighbPatch().index()];
+        const scalarField nbrFlux
+        (
+            mappedFlux(this->discontinuousCyclicAMIPatch().neighbPatchID())
+        );
 
 
         if(correctFluxAndAreas_)
@@ -258,6 +334,104 @@ Foam::conditionalCyclicAMIFvPatchVectorField::massConservationCoeffs() const
     return (alpha*rho*area);
 }
 
+namespace Foam
+{
+    //- Whether two patches are duplicates: faces of the same cells, in the
+    //  same order, on every processor (and at least one face)
+    static bool sameCells(const fvPatch& a, const fvPatch& b)
+    {
+        bool same = (a.size() == b.size());
+
+        if (same)
+        {
+            forAll(a.faceCells(), i)
+            {
+                if (a.faceCells()[i] != b.faceCells()[i])
+                {
+                    same = false;
+                    break;
+                }
+            }
+        }
+
+        return
+            returnReduceAnd(same)
+         && returnReduce(a.size(), sumOp<label>()) > 0;
+    }
+}
+
+
+Foam::tmp<Foam::scalarField>
+Foam::conditionalCyclicAMIFvPatchVectorField::mappedFlux
+(
+    const label patchi
+) const
+{
+    const surfaceScalarField& flux =
+        this->db().lookupObject<surfaceScalarField>("alphaRhoPhi");
+
+    const discontinuousCyclicAMIFvPatch& jp =
+        this->discontinuousCyclicAMIPatch();
+
+    if (patchi == jp.neighbPatchID())
+    {
+        return jp.interpolate(flux.boundaryField()[patchi]);
+    }
+
+    const fvPatch& cp = this->patch().boundaryMesh()[patchi];
+
+    if (!isA<discontinuousCyclicAMIFvPatch>(cp))
+    {
+        FatalErrorInFunction
+            << "Connected patch " << cp.name() << " of patch "
+            << jp.name() << " is not a discontinuousCyclicAMI patch"
+            << exit(FatalError);
+    }
+
+    // The flux of the connected patch on the faces of its neighbour, which
+    // is a duplicate either of this patch (the side of the junction with
+    // the duplicated faces) or of the neighbour of this patch (the other
+    // branches)
+    const discontinuousCyclicAMIFvPatch& dp =
+        refCast<const discontinuousCyclicAMIFvPatch>(cp).neighbPatch();
+
+    tmp<scalarField> tonD(dp.interpolate(flux.boundaryField()[patchi]));
+
+    // Decided on global data only, so that all processors take the same
+    // branch (the interpolations are collective)
+    const bool duplicateOfThis = sameCells(dp, jp);
+    const bool duplicateOfNbr = sameCells(dp, jp.neighbPatch());
+
+    if (!duplicateOfThis && !duplicateOfNbr)
+    {
+        FatalErrorInFunction
+            << "Connected patch " << cp.name() << " of patch " << jp.name()
+            << ": its neighbour " << dp.name() << " holds the faces neither"
+            << " of " << jp.name() << " nor of " << jp.neighbPatch().name()
+            << exit(FatalError);
+    }
+
+    const label expectedSize =
+        duplicateOfThis ? this->size() : jp.neighbPatch().size();
+
+    if (tonD().size() != expectedSize)
+    {
+        FatalErrorInFunction
+            << "Connected patch " << cp.name() << " of patch " << jp.name()
+            << ": its neighbour " << dp.name() << " has " << tonD().size()
+            << " faces on this processor instead of " << expectedSize
+            << exit(FatalError);
+    }
+
+    if (duplicateOfThis)
+    {
+        return tonD;
+    }
+
+    return jp.interpolate(tonD());
+}
+
+
 Foam::scalarField
 Foam::conditionalCyclicAMIFvPatchVectorField::fluxCorrectionFactors() const
 {
@@ -265,11 +439,12 @@ Foam::conditionalCyclicAMIFvPatchVectorField::fluxCorrectionFactors() const
     {
         scalar nBranch = connectedPatches_.size()+1;
 
-        const surfaceScalarField flux  = this->db().lookupObject<surfaceScalarField>("alphaRhoPhi");
-        
         scalarField restOfFlux = sigma_*massConservationCoeffs();
-    
-        scalarField nbrFlux = flux.boundaryField()[this->discontinuousCyclicAMIPatch().neighbPatch().index()];
+
+        const scalarField nbrFlux
+        (
+            mappedFlux(this->discontinuousCyclicAMIPatch().neighbPatchID())
+        );
         return  (nBranch*nbrFlux/(nbrFlux+restOfFlux+VSMALL));
     }
     else
@@ -317,7 +492,10 @@ void Foam::conditionalCyclicAMIFvPatchVectorField::autoMap
     const fvPatchFieldMapper& m
 )
 {
-    conditionalCyclicAMIFvPatchVectorField::autoMap(m);
+    discontinuousCyclicAMIFvPatchField<vector>::autoMap(m);
+    scalingFactors_.autoMap(m);
+    sigma_.autoMap(m);
+    fluxCorrectionFactors_.autoMap(m);
 }
 
 
@@ -327,10 +505,13 @@ void Foam::conditionalCyclicAMIFvPatchVectorField::rmap
     const labelList& addr
 )
 {
-    conditionalCyclicAMIFvPatchVectorField::rmap(ptf, addr);
+    discontinuousCyclicAMIFvPatchField<vector>::rmap(ptf, addr);
 
     const conditionalCyclicAMIFvPatchVectorField& tiptf =
         refCast<const conditionalCyclicAMIFvPatchVectorField>(ptf);
+    scalingFactors_.rmap(tiptf.scalingFactors_, addr);
+    sigma_.rmap(tiptf.sigma_, addr);
+    fluxCorrectionFactors_.rmap(tiptf.fluxCorrectionFactors_, addr);
 }
 
 

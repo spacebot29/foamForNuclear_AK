@@ -1,8 +1,12 @@
 description: |-
-  Similar to OpenFOAM's flowRateInletVelocity, but renormalizes the
-  velocity to account for the porosity at the patch.
+  Similar to OpenFOAM's flowRateInletVelocity, but divides the velocity by
+  the fluid fraction at the patch, so that the patch velocity is the
+  interstitial velocity of the porous-medium solvers. The fluid fraction is
+  the patch value of the field ``alpha``, which exists in onePhase regions
+  only: the condition cannot be used with twoPhase or rhoPimpleFoam.
 
-  The ``flowRate`` entry is a ``Function1`` of time, see Foam::Function1Types.
+  ``volumetricFlowRate`` [m\ :sup:`3`/s] or ``massFlowRate`` [kg/s] is a
+  ``Function1`` of time (see Foam::Function1Types).
 
 admonitions:
   - kind: note
@@ -18,7 +22,7 @@ options:
     required: yes
     default:
     description: |-
-      Type name: ``flowRateInletVelocity``
+      Type name: ``fixedMassFlowRate``
 
   - key: volumetricFlowRate
     type: Function1<scalar>
@@ -67,7 +71,7 @@ usage:
           value               uniform (0 0 0);
       }
   - comment: |-
-      Example of the boundary condition specification for a volumetmassric flow rate:
+      Example of the boundary condition specification for a mass flow rate:
     snippet: |-
       <patchName>
       {

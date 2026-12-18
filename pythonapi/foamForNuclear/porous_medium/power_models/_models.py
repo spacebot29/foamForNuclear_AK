@@ -318,7 +318,7 @@ class NuclearSteadyStatePebble(PowerModel):
 #         Origin center of the lattice in absolute coordinates (default `[0, 0]`).
 #     rotationAngle: float
 #         Rotation angle of the lattice (default `0`).
-#     """
+#     r"""
 #     type: str
 #     nElements: List | list = field(factory=list)
 #     pitch: float

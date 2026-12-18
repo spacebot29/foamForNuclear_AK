@@ -67,7 +67,6 @@ PIMPLE
     nNonOrthogonalCorrectors 0;
     partialEliminationMode implicit;
     momentumMode        faceCentered;
-    oscillationLimiterFraction 0;
     solveEnergy         true;
     solveFluidMechanics true;
     nOuterCorrectors    1;

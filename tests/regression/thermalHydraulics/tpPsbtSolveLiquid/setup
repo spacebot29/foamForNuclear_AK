@@ -1,0 +1,16 @@
+#!/bin/bash
+# Edits of the regression case tpPsbtSolveLiquid, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+_thAllrun
+_thEdit system/fluidRegion/fvSolution 't = re.sub(r"solvePhase\s+vapour;", "solvePhase liquid;", t, count=1)'
+# The solved fraction needs its boundary conditions: alpha.liquid from
+# alpha.vapour, with the fluid fraction 1 - 0.5655077285 (the volume fraction
+# of the structure of every zone) in the cells and at the inlet, since the
+# phase fractions include the structure
+sed -e 's/object\( *\)alpha.vapour;/object\1alpha.liquid;/' -e 's/phi\.vapour/phi.liquid/g' \
+    -e 's/uniform 0;/uniform 0.4344922715;/g' 0/fluidRegion/alpha.vapour > 0/fluidRegion/alpha.liquid
+grep -q "phi.liquid" 0/fluidRegion/alpha.liquid || echo "alpha.liquid not patched"

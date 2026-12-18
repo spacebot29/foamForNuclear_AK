@@ -148,8 +148,8 @@ void Foam::solvers::FSILoop::createSolvers(word name)
             << "Please select one fluid and one solid solver"
             << nl
             << "Valid types are: " << nl
-            << "Fluid: 2(rhoPimpleFoam, onePhase) " << nl
-            << "Solid: 2(extendedThermoMechanics, legacyThermoMechanics)" << nl
+            << "Fluid: 1(rhoPimpleFoam) " << nl
+            << "Solid: 3(extendedThermoMechanics, legacyThermoMechanics, fuelBehaviour)" << nl
             << exit(FatalError);
     }
     else
@@ -174,9 +174,11 @@ void Foam::solvers::FSILoop::createSolvers(word name)
 
         if
         (
-            (fluidSolverType != "onePhase" && fluidSolverType != "rhoPimpleFoam")
+            //  Only rhoPimpleFoam computes the stressTensor that gives the
+            //  traction on the solid
+            fluidSolverType != "rhoPimpleFoam"
             ||
-            (solidSolverType != "legacyThermomechanics" && solidSolverType != "extendedThermoMechanics" && solidSolverType != "fuelBehaviour")
+            (solidSolverType != "legacyThermoMechanics" && solidSolverType != "extendedThermoMechanics" && solidSolverType != "fuelBehaviour")
 
         )
         {
@@ -184,7 +186,7 @@ void Foam::solvers::FSILoop::createSolvers(word name)
                 << "Please select one fluid and one solid solver"
                 << nl
                 << "Valid types are: " << nl
-                << "Fluid: 2(rhoPimpleFoam, onePhase) " << nl
+                << "Fluid: 1(rhoPimpleFoam) " << nl
                 << "Solid: 3(extendedThermoMechanics, legacyThermoMechanics, fuelBehaviour)" << nl
                 << exit(FatalError);
         }

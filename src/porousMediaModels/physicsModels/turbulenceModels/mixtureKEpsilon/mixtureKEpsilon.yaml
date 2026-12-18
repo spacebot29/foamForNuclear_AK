@@ -31,6 +31,13 @@ description: |-
           sigmaEps  1.3;
       }
 
+  The source terms use the drag coefficient :math:`C_D` of OpenFOAM's
+  formulation, which the code recovers from the fluid-fluid drag
+  coefficient of twoPhase in the same way as
+  :ref:`LaheyKEpsilon <LaheyKEpsilon>`, so that it is not the drag
+  coefficient of the sphere. The liquid and the gas are identified by
+  ``stateOfMatter``. No tutorial uses the model and it is not tested.
+
   The coefficient ``Cp`` scales the bubble-induced turbulence source terms,
   while ``Cmu``, ``C1``, ``C2``, ``C3``, ``sigmak`` and ``sigmaEps`` retain
   their standard k–ε roles in production, dissipation and diffusion.

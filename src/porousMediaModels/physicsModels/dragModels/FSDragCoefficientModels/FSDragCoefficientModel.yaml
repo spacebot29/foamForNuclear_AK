@@ -1,5 +1,44 @@
 description: |-
-  Class to manage the fluid-structure (i.e. fluid-wall) drag coefficient models. Available runtime selectable models include:
+  Base class of the correlations of the fluid-structure friction factor,
+  selected with ``type`` in the zone dictionaries of ``dragModels`` in
+  ``physicsModels`` of *phaseProperties* (see
+  :ref:`modules_thermalHydraulics_porousMedium_physicsModels`).
+
+  **Convention.** Every correlation returns the Darcy friction factor
+  :math:`f`. The drag of the zone (see :ref:`FSDragFactor <FSDragFactor>`)
+  is
+
+  .. math::
+
+     K_d = \frac{(1-\alpha_s)\,\rho\,\max(|\mathbf{U}|, U_\mathrm{min})\,f}{2 D_h}
+
+  per unit total volume, with :math:`\alpha_s` the structure volume
+  fraction, :math:`\mathbf{U}` the interstitial velocity,
+  :math:`U_\mathrm{min}` = ``minMagU`` and :math:`D_h` the ``Dh`` of
+  *structureProperties*. The pressure gradient per unit fluid volume is then
+  :math:`f \rho |\mathbf{U}| \mathbf{U} / (2 D_h)`, the Darcy-Weisbach form
+  with the interstitial velocity.
+
+  **Reynolds number.** :math:`Re = |\mathbf{U}| D_h / \nu`, with
+  :math:`\nu` the kinematic viscosity of the fluid, limited from below by
+  ``residualFluidStructureRe`` (top level of *phaseProperties*, default 10).
+  In a ``localX``, ``localY`` or ``localZ`` dictionary the correlation uses
+  the directional Reynolds number of that local axis instead:
+  :math:`Re_i = \max(|U_i| D_h a_i / \nu, Re_\mathrm{min})`, with
+  :math:`U_i` the velocity component along the local axis and :math:`a_i`
+  the component of ``localDhAnisotropy`` (see
+  :ref:`modules_thermalHydraulics_porousMedium_structureProperties`).
+
+  **Validity.** No correlation checks its validity range: each is applied at
+  every Reynolds number above the floor. Below the floor the drag stays
+  proportional to :math:`|\mathbf{U}|` with :math:`f(Re_\mathrm{min})`, so
+  that a laminar form :math:`f = C/Re` gives :math:`Re/Re_\mathrm{min}`
+  times the laminar drag (0.1 at Re = 1 with the default floor).
+
+  Besides the correlations below, ``type constant`` (``value``: the Darcy
+  friction factor) and ``type byRegime`` (a correlation per regime of a
+  regime map, see :ref:`byRegimeModel <byRegimeModel>`) can be used.
+  Available correlations:
 
   .. toctree::
      :maxdepth: 1
@@ -9,22 +48,29 @@ description: |-
 
 usage:
   - comment: |-
-      The fluid-structure drag coefficient model is constructed at run-time via the
-      dragModels subdictionary of the physicsModel subdictionary of the phaseProperties dictionary. 
+      ``dragModels`` of a onePhase case: one dictionary per cell zone (or
+      list of zones separated by ``:``) directly under ``dragModels``. In
+      twoPhase cases the zone dictionaries are inside a pair dictionary such
+      as ``"liquid.structure"``.
     snippet: |-
       physicsModels
       {
           dragModels
           {
-              "liquid.structure"
+              "core:plenum"
               {
-                  "dummyIn:heated"
-                  {
-                      type    ReynoldsPower;
-                      coeff   0.316;
-                      exp     -0.25;
-                  }
+                  type    ReynoldsPower;
+                  coeff   0.316;
+                  exp     -0.25;
+              }
+              "heatExchanger"
+              {
+                  type    constant;
+                  value   0.05;
               }
           }
-        }
+          heatTransferModels
+          {
+              // ...
+          }
       }

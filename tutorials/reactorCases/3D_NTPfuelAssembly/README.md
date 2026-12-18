@@ -80,6 +80,8 @@ The friction factor and heat transfer coefficient for the fuel element are compu
 - From Ref. ([Walton, 1992](#4-james-t-walton-program-elm-a-tool-for-rapid-thermal-hydraulic-analysis-of-solid-core-nuclear-rocket-fuel-elements-lewis-research-center-nasa-tm-105867-november-1992)), N°10 Wolf-McCarthy II, $T_w/T_b \in [1.5; 2.8]$, $Re \in [7800; 1.55e6]$:
     $Nu = 0.023 Re^{0.8} Pr^{0.4} (T_w/T_b)^{-0.3}$
 
+The friction factor of the central unloaded element is $f = 0.0625\, Re^{-0.32}$. The drag is directional: each correlation is applied along the three axes of its element (`localX`, `localY`, `localZ` in `dragModels`), with the directional Reynolds numbers of `localDhAnisotropy (0 0 1)`. The transverse Reynolds numbers are then at their floor of 10, so that the transverse friction factors are those of the correlations at $Re = 10$ (1.36 in the fuel element, 0.030 in the central element, against about 0.02 and 0.002 along the channels). They limit the cross-flow between the channels.
+
 
 ## How to run
 

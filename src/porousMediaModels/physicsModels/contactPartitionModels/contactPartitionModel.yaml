@@ -1,12 +1,63 @@
 description: |-
-  Class to handle fluid-structure interfacial contact contact fractions.
+  Contact partition of the wall of the structure between the two fluids of
+  twoPhase: :math:`f_k`, the fraction of the wall in contact with fluid
+  :math:`k` (field ``f.<k>.structure``). It is selected with ``type`` in
+  ``contactPartitionModel`` of the dictionary ``"<fluid>.structure"`` of
+  ``pairGeometryModels`` in ``physicsModels`` of *phaseProperties* (not per
+  zone). A fluid-structure pair without this dictionary uses
+  ``complementary``, so that at least one of the two pairs must give a model
+  of another type.
 
-  Run-time selectable models include
+  :math:`f_k` multiplies the fluid-structure heat-transfer coefficient of
+  fluid :math:`k` (and its derivative with respect to the wall temperature)
+  after the heat-transfer model, and, with a two-phase friction multiplier,
+  the wall friction of fluid :math:`k` (see
+  :ref:`twoPhaseDragMultiplierModel <twoPhaseDragMultiplierModel>`). Without
+  a multiplier the fluid-structure drag is not multiplied by :math:`f_k`.
+  Nothing enforces :math:`f_1 + f_2 = 1` when both pairs give a model. With
+  ``constant 1`` for the liquid and the default ``complementary`` for the
+  vapour, the vapour receives no wall heat and no wall friction whatever its
+  heat-transfer model.
+
+  Available models: ``linear``, ``complementary``, and the templated
+  ``constant`` (``value`` = :math:`f_k`) and ``byRegime``:
 
   .. toctree::
      :maxdepth: 1
      :glob:
 
      ./**
-    
 
+options:
+  - key: type
+    type: word
+    required: true
+    default:
+    description: |-
+      ``linear``, ``complementary``, ``constant`` or ``byRegime``.
+
+usage:
+  - comment: |-
+      Wall contact of the liquid set by regime; the vapour pair has no
+      ``contactPartitionModel`` and gets the complement:
+    snippet: |-
+      pairGeometryModels
+      {
+          "liquid.structure"
+          {
+              contactPartitionModel
+              {
+                  type        byRegime;
+                  regimeMap   "slugMist";
+                  "slug"
+                  {
+                      type    constant;
+                      value   1.0;
+                  }
+                  "mist"
+                  {
+                      type    linear;
+                  }
+              }
+          }
+      }

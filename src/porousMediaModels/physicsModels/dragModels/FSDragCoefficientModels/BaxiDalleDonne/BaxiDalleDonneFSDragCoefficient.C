@@ -79,11 +79,14 @@ Foam::FSDragCoefficientModels::BaxiDalleDonne::BaxiDalleDonne
     scalar Dp(dict.get<scalar>("pinDiameter"));
     scalar Dw(dict.get<scalar>("wireDiameter"));
     scalar H(dict.get<scalar>("wireLeadLen"));
-    scalar Pt(Dp+1.0444*Dw);
-    A_ = (80.0/sqrt(100*H))*pow(Pt/Dp, 1.5); //  H provided in m but needs to
-                                             //  be in cm
+    scalar Pt(dict.getOrDefault<scalar>("pinPitch", Dp + 1.0444*Dw));
+    //  Bubelis and Schikorr, KIT Scientific Working Papers 46 (2016), eq.
+    //  15-17, which corrects the laminar constant 80 of their 2008 review
+    //  (FZKA 7446) to 320, the Darcy value. The laminar constant is for H in
+    //  cm
+    A_ = 320.0/sqrt(100.0*H)*pow(Pt/Dp, 1.5);
     B_ = 1.034/pow(Pt/Dp, 0.124);
-    C_ = 29.7*pow(Pt/Dp, 6.9)/pow(H/(Dp+Dw), 2.239);
+    C_ = 29.6*pow(Pt/Dp, 6.94)/pow(H/Dp, 2.239);
 }
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
@@ -94,33 +97,11 @@ Foam::scalar Foam::FSDragCoefficientModels::BaxiDalleDonne::value
 ) const
 {
     const scalar& Rei(Re(celli));
-    scalar fl(A_/Rei);  //  There should be a *pow(Twall/Tbulk, 1.5), but I am
-                        //  lazy now (plus, what about cases where I do not
-                        //  solve for energy? I could handle this with some
-                        //  flags and ifs)
-    scalar ft(0.316*(B_+C_*pow(Rei,0.086))/pow(Rei, 0.25));
-    if (Rei > 400)
-    {
-        if (Rei < 5000)
-        {
-            scalar psi
-            (
-                min
-                (
-                    max
-                    (
-                        ((Rei-400.0)/4600.0),
-                        0.0
-                    ),
-                    1.0
-                )
-            );
-            return sqrt(psi)*ft+sqrt(1.0-psi)*fl;
-        }
-        else
-            return ft;
-    }
-    return fl;
+    //  The published laminar term has a factor (Twall/Tbulk), not included
+    scalar fl(A_/Rei);
+    //  Novendstern's multiplier with the exponent 0.885
+    scalar ft(0.316*pow(B_ + C_*pow(Rei, 0.086), 0.885)/pow(Rei, 0.25));
+    return blendLaminarTurbulent(Rei, fl, ft, 400, 5000);
 }
 
 // ************************************************************************* //

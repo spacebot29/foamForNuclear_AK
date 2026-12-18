@@ -93,11 +93,21 @@ physicsModels
                 exp     -0.25;
             }
         }
+        "vapour.structure"
+        {
+            "channel"
+            {
+                type    ReynoldsPower;
+                coeff   0.316;
+                exp     -0.25;
+            }
+        }
     }
 
     twoPhaseDragMultiplierModel
     {
         type                LockhartMartinelli;
+        dryoutModel         filmBreakdown;
         multiplierFluid     "liquid";
     }
 
@@ -153,6 +163,7 @@ physicsModels
                 annularFlowModel
                 {
                     type                CachardLiquid;
+                    geometry            tube;
                     wallEmissivity      0.84; //Inconel 600
                     liquidEmissivity    0.95; //Water ?
                 }
@@ -182,6 +193,7 @@ physicsModels
                 annularFlowModel
                 {
                     type                CachardVapour;
+                    geometry            tube;
                 }
             }
         }

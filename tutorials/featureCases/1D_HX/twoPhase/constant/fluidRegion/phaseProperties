@@ -137,6 +137,15 @@ physicsModels
                 exp                 -0.25;
             }
         }
+        "vapour.structure"
+        {
+            "pPipe:sPipe:pHX:sHX:heater"
+            {
+                type                ReynoldsPower;
+                coeff               0.316;
+                exp                 -0.25;
+            }
+        }
     }
 
     twoPhaseDragMultiplierModel

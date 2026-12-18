@@ -1,59 +1,64 @@
 description: |-
-  Regime map model depending on two parameters.
+  Regime map in the plane of two fields, ``parameter1`` (abscissa) and
+  ``parameter2`` (ordinate), any two scalar fields registered on the mesh
+  (for instance ``normalized.alpha.vapour`` and ``alphaRhoMagU.liquid``).
+  Each regime is a polygon, given in ``regimes`` as an ordered list of the
+  named points of ``regimePoints``.
 
-  This model defines 2‑D regime domains in a plane whose axes correspond to two
-  scalar fields (``parameter1`` and ``parameter2``). The user declares a set of
-  named points in ``regimePoints`` and uses these to construct polygonal regime
-  domains via the ``regimes`` dictionary.
+  At construction the coordinates of all the points are divided by the
+  widths :math:`\Delta_x`, :math:`\Delta_y` of the bounding box of all the
+  polygons (they are not shifted: the normalised map spans [0, 1] only when
+  it starts at 0). In each cell the point
+  :math:`(x/\Delta_x,\ y/\Delta_y)` of the two fields is located in the
+  first polygon that contains it, in the order of the internal table (not
+  the order of the input); overlapping polygons are not detected. A point
+  outside every polygon stops the run with an error, for instance a mass
+  flux above the top of the map or a slightly negative phase fraction; so
+  does a point on an edge shared by two non-convex polygons. Extend the map
+  beyond the range the fields can reach.
 
-  At run‑time, the model:
-    - retrieves the two parameter fields from the mesh,
-    - normalizes their values using the global domain bounding box,
-    - determines which polygon (regime) the (x/DX, y/DY) point belongs to,
-    - and optionally interpolates across internal boundaries if an
-      ``interpolationWidth`` > 0 is defined.
-
-  Interpolation occurs only across *internal boundaries*, i.e., boundaries
-  shared by two neighbouring regime polygons. Both linear and quadratic blending
-  modes are available.
+  With ``interpolationWidth`` :math:`w > 0`, within the normalised distance
+  :math:`w` of the nearest boundary shared with another regime, the cell is
+  split between the two regimes: with :math:`d` the distance divided by
+  :math:`w`, the coefficient of its own regime is :math:`(1+d)/2`
+  (``linear``) or :math:`1 - (1-d)^2/2` (``quadratic``) and the neighbour
+  across that boundary takes the rest, so that both are 0.5 on the
+  boundary. Where two shared boundaries are at the same distance (corners)
+  the neighbour changes abruptly. The models of the regimes are combined
+  with these coefficients (see :ref:`byRegimeModel <byRegimeModel>`).
 
 options:
   - key: parameter1
     type: word
     required: true
     default:
-    description: name of the first volScalarField used in the 2‑D regime map
-
+    description: Name of the field of the abscissa.
   - key: parameter2
     type: word
     required: true
     default:
-    description: name of the second volScalarField used in the 2‑D regime map
-
+    description: Name of the field of the ordinate.
   - key: interpolationWidth
     type: scalar
     required: true
     default:
-    description: relative width of interpolation region in normalized 2‑D space (0 disables interpolation)
-
+    description: Width of the blending band in the normalised map; 0 for no blending.
   - key: interpolationMode
     type: word
     required: false
     default: linear
-    description: interpolation type for regime blending (linear or quadratic)
-
+    description: |-
+      ``linear`` or ``quadratic``.
   - key: regimePoints
     type: dictionary
     required: true
     default:
-    description: dictionary mapping point names to (x y) coordinates used to build polygon vertices
-
+    description: Named points, as ``<name> (x y);`` in the units of the two fields.
   - key: regimes
     type: dictionary
     required: true
     default:
-    description: dictionary mapping regime names to ordered lists of point names defining polygonal domains
-
+    description: One entry per regime, ``"<regime>" (<point names>);``, the vertices of its polygon in order.
 
 usage:
   - comment: |-

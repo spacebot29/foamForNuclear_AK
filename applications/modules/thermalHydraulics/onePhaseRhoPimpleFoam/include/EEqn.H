@@ -29,7 +29,7 @@
 
     fvOptions_.constrain(EEqn);
 
-    EEqn.solve();
+    residual_ = max(residual_, EEqn.solve().initialResidual());
 
     fvOptions_.correct(he);
 

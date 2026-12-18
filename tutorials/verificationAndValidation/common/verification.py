@@ -72,15 +72,16 @@ def read_list(path, keyword):
 
 
 def read_field(path):
-    """Internal field of an ASCII volScalarField or volVectorField: a list of
-    floats or of 3-tuples. A uniform field is returned as one value."""
+    """Internal field of an ASCII volScalarField, volVectorField or
+    volTensorField: a list of floats or of tuples (3 or 9 components, xx xy
+    xz yx ... for a tensor). A uniform field is returned as one value."""
     text = _text(path)
     m = re.search(r'internalField\s+uniform\s+([^;]+);', text)
     if m:
         v = m.group(1).strip()
         return (tuple(float(x) for x in v.strip('()').split())
                 if v.startswith('(') else float(v))
-    m = re.search(r'internalField\s+nonuniform\s+List<(scalar|vector)>\s+'
+    m = re.search(r'internalField\s+nonuniform\s+List<(scalar|vector|tensor)>\s+'
                   r'(\d+)\s*\(', text)
     if not m:
         raise ValueError(f'{path}: no internalField')
@@ -93,6 +94,41 @@ def read_field(path):
                   for t in re.findall(r'\(([^()]*)\)', body)[:n]]
     if len(values) != n:
         raise ValueError(f'{path}: {len(values)} values, header says {n}')
+    return values
+
+
+def read_patch(path, patch):
+    """Face values (entry value) of a patch of an ASCII volScalarField or
+    volVectorField: a list of floats or of 3-tuples, one per face (one
+    element if the value is uniform)."""
+    text = _text(path)
+    m = re.search(r'boundaryField\s*\{', text)
+    if not m:
+        raise ValueError(f'{path}: no boundaryField')
+    m = re.search(r'(?:^|\s)"?' + re.escape(patch) + r'"?\s*\{([^{}]*)\}',
+                  text[m.end():])
+    if not m:
+        raise ValueError(f'{path}: no patch {patch}')
+    body = m.group(1)
+    u = re.search(r'(?:^|[\s;])value\s+uniform\s+(\([^)]*\)|[^\s;]+)\s*;',
+                  body)
+    if u:
+        x = u.group(1)
+        return [tuple(float(c) for c in x.strip('()').split())
+                if x.startswith('(') else float(x)]
+    u = re.search(r'(?:^|[\s;])value\s+nonuniform\s+List<(scalar|vector)>'
+                  r'\s+(\d+)\s*\(', body)
+    if not u:
+        raise ValueError(f'{path}: patch {patch} has no value')
+    rest = body[u.end():]
+    if u.group(1) == 'scalar':
+        values = [float(x) for x in rest.split(')', 1)[0].split()]
+    else:
+        values = [tuple(float(c) for c in t.split())
+                  for t in re.findall(r'\(([^()]*)\)', rest)]
+    if len(values) != int(u.group(2)):
+        raise ValueError(f'{path}: patch {patch} has {len(values)} values, '
+                         f'header says {u.group(2)}')
     return values
 
 
@@ -206,13 +242,14 @@ class Checks:
         return ok
 
     def report(self):
+        w = max([48] + [len(r[0]) for r in self.rows])
         print(f'\n{self.title}\n')
-        print(f'{"check":<48} {"value":>17} {"reference":>17} '
+        print(f'{"check":<{w}} {"value":>17} {"reference":>17} '
               f'{"tolerance":>11}  result')
         for name, value, reference, tolerance, relative, ok in self.rows:
             tol = ('minimum' if tolerance is None
                    else f'{tolerance:.1e}' + (' rel' if relative else ''))
-            print(f'{name:<48} {value:>17.12g} {reference:>17.12g} {tol:>11}  '
+            print(f'{name:<{w}} {value:>17.12g} {reference:>17.12g} {tol:>11}  '
                   + ('passed' if ok else 'FAILED'))
         failed = sum(1 for r in self.rows if not r[-1])
         print(f'\n{len(self.rows) - failed} passed, {failed} failed\n')

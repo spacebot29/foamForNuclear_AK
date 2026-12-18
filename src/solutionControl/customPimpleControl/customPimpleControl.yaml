@@ -1,75 +1,122 @@
 description: |-
-  Customised PIMPLE loop controller extending ``Foam::pimpleControl``.
+  PIMPLE controller of the porous-medium solvers onePhase and twoPhase,
+  derived from OpenFOAM's ``pimpleControl``. It reads the ``PIMPLE``
+  dictionary of *system/<region>/fvSolution* at every outer iteration and
+  adds three controls to those of ``pimpleControl``:
 
-  ``customPimpleControl`` modifies the standard PIMPLE convergence logic to:
-    - Enforce a minimum number of outer PIMPLE correctors via ``minNOuterCorrectors``.
-    - Optionally continue outer PIMPLE iterations until convergence criteria are met
-      (``correctUntilConvergence``).
-    - Allow convergence checks based either on the current iteration’s residuals
-      or on the first PISO-loop residual from the previous PIMPLE cycle.
-    - Optionally interrupt the PIMPLE loop early if the first PISO initial residual
-      degrades relative to a user-specified tolerance.
+  * ``minNOuterCorrectors``: with ``residualControl``, the loop runs at
+    least ``minNOuterCorrectors`` outer iterations, and at least 2;
+  * ``correctUntilConvergence``: the loop of pressure correctors stops after
+    a corrector whose first ``p_rgh`` solve needed no iteration of the linear
+    solver (initial residual already below the solver tolerance), instead of
+    always running ``nCorrectors`` correctors;
+  * per-field entries of ``residualControl``: ``useFirstPISOInitialResidual``
+    checks the initial residual of ``p_rgh`` at the first corrector of the
+    last outer iteration, instead of the largest initial residual of the time
+    step, and ``stopIfFirstResRelChangeAboveRelTol`` ends the outer loop when
+    that residual stops decreasing.
 
-  The class reads all standard settings from the parent ``pimpleControl`` plus
-  additional entries in the PIMPLE dictionary and in per-field
-  ``residualControl`` sub-dictionaries.
+  As in ``pimpleControl``, ``tolerance`` and ``relTol`` are both required in
+  each ``residualControl`` entry. The check is made before each outer
+  iteration :math:`k \ge 2` with the residuals of the iterations already
+  done; when it is met, iteration :math:`k` is the final one (with the
+  ``Final`` solver settings) and the loop ends after it. Otherwise the loop
+  ends after ``nOuterCorrectors`` iterations with the message "not converged
+  within".
+
+  With ``useFirstPISOInitialResidual true``, let :math:`r_j` be the initial
+  residual of the first ``p_rgh`` solve of outer iteration :math:`j`. The
+  check before iteration :math:`k` compares :math:`r_{k-1}` with
+  ``tolerance`` and :math:`r_{k-1}/r_1` with ``relTol``; with
+  ``stopIfFirstResRelChangeAboveRelTol true`` it compares instead
+  :math:`r_{k-1}/r_{k-2}` with ``relTol`` and, when the ratio is at or above
+  ``relTol``, ends the loop with the message "loop interrupted due to poor
+  first PISO initialResidual convergence".
+
+admonitions:
+  - kind: note
+    body: |-
+      ``correctUntilConvergence`` acts on the pressure correctors, not on
+      the outer iterations. A ``minIter`` above 0 in the ``p_rgh`` solver
+      disables it, since every solve then reports at least one iteration.
+      The ``p_rghFinal`` settings are used at the last of the
+      ``nCorrectors`` correctors (of every outer iteration, or of the final
+      one with ``finalOnLastPimpleIterOnly true``): when the correctors stop
+      early, they are not used.
 
 options:
   - key: nOuterCorrectors
+    location: PIMPLE
     type: label
-    required: true
-    default: 1
-    description: usual OpenFOAM. Maximum number of PIMPLE outer correctors
+    required: false
+    default: "1"
+    description: Largest number of outer (PIMPLE) iterations per time step.
 
   - key: nCorrectors
+    location: PIMPLE
     type: label
     required: false
-    default: 1
-    description: usual OpenFOAM. Maximum number of PIMPLE pressure correctors
+    default: "1"
+    description: Largest number of pressure correctors per outer iteration.
 
   - key: nNonOrthogonalCorrectors
+    location: PIMPLE
     type: label
     required: false
-    default: 1
-    description: usual OpenFOAM. Number of non-orthogonal correttors
+    default: "0"
+    description: Number of non-orthogonal correctors of each pressure corrector.
 
   - key: minNOuterCorrectors
+    location: PIMPLE
     type: label
     required: false
-    default: 1
-    description: minimum number of PIMPLE outer correctors before allowing convergence checks
+    default: "1"
+    description: |-
+      Smallest number of outer iterations when ``residualControl`` ends the
+      loop (at least 2 in any case).
 
   - key: correctUntilConvergence
+    location: PIMPLE
     type: bool
     required: false
-    default: false
-    description: continue PIMPLE iterations until criteriaSatisfied() reports convergence
+    default: "false"
+    description: |-
+      Stop the pressure correctors after a corrector whose first ``p_rgh``
+      solve needed no iteration of the linear solver.
 
-  - key: residualControl.<field>.useFirstPISOInitialResidual
+  - key: useFirstPISOInitialResidual
+    location: PIMPLE/residualControl/<field>
     type: bool
     required: false
-    default: false
-    description: use the first PISO-loop initial residual from the previous PIMPLE cycle as the reference residual for this field
+    default: "false"
+    description: |-
+      For ``p_rgh``: check the initial residual of the first pressure
+      corrector of the last outer iteration.
 
-  - key: residualControl.<field>.stopIfFirstResRelChangeAboveRelTol
+  - key: stopIfFirstResRelChangeAboveRelTol
+    location: PIMPLE/residualControl/<field>
     type: bool
     required: false
-    default: false
-    description: interrupt the PIMPLE loop if the first PISO residual increases relative to relTol when using previous-cycle initial residuals
-
+    default: "false"
+    description: |-
+      With ``useFirstPISOInitialResidual true``: end the outer loop when the
+      ratio of the first-corrector residuals of the last two outer
+      iterations is at or above ``relTol``.
 
 usage:
   - comment: |-
-      ``customPimpleControl`` is used internally by a PIMPLE-based solver in
-      the same way as ``pimpleControl``, with configuration provided via the
-      ``PIMPLE`` sub-dictionary in ``fvSolution``.      Here is a minimal example showing the additional options
+      ``PIMPLE`` dictionary of *system/fluidRegion/fvSolution* with the
+      entries of this controller; the solver entries of onePhase
+      (``solveEnergy``, ``solveFluidMechanics``, ``pMin``, ...) are listed on
+      its page.
     snippet: |-
       PIMPLE
       {
           nOuterCorrectors            12;
+          minNOuterCorrectors         2;
           nCorrectors                 8;
           nNonOrthogonalCorrectors    0;
-          corrPISOUntilConvergence    true;   //- (new entry, default: false)
+          correctUntilConvergence     true;
 
           residualControl
           {
@@ -77,7 +124,7 @@ usage:
               {
                   tolerance                   5e-4;
                   relTol                      0;
-                  useFirstPISOInitialResidual true;   //- (new entry, default: false)
+                  useFirstPISOInitialResidual true;
               }
           }
       }

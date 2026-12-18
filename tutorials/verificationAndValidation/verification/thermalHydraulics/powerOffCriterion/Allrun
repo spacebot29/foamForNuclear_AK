@@ -1,0 +1,93 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: power-off criterion fieldValueThreshold (onePhase)
+#
+# One cell of 0.01 m (case/) with a fixedPower structure (4e8 W/m3 of
+# structure, rho c_p = 4e6 J/(m3 K): 100 K/s while the power is on) and no
+# heat transfer to the fluid; fixed interstitial velocity 100 m/s (Courant
+# number 100 with time steps of 0.01 s), so that the fluid temperature
+# follows the inlet temperature, a table: 700 K from 0.498 to 0.542 s and
+# from 0.998 to 1.492 s, 500 K otherwise. The power goes off when the
+# maximum of T has been at or above 600 K for 0.105 s without interruption.
+# Runs:
+# - run/uninterrupted: 0 to 2 s;
+# - run/restartInDelay: continued from 1.05 s of run/uninterrupted (criterion
+#   met since 1 s, delay not elapsed);
+# - run/restartAfterOff: continued from 1.6 s of run/uninterrupted (power
+#   off, T below the threshold);
+# - run/heatedPin: the structure is a heatedPin (solid pin of radius
+#   2.5 mm, 6 radial nodes, the same power density and rho c_p) with the
+#   criterion timeThreshold at 0.505 s, 0 to 1 s.
+# check.py compares the structure temperature, the power density, the
+# power-off message and the written state of the criterion with the
+# sequence that the documented behaviour gives (see its header).
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+run_heatedPin()    # folder
+{
+    mkdir -p $1
+    cp -r case/0.orig case/constant case/system $1/
+    (
+        set -e
+        cd $1
+        d=constant/fluidRegion/phaseProperties
+        e=structureProperties/heater/powerModel
+        foamDictionary $d -entry $e/type -set heatedPin
+        foamDictionary $d -entry $e/innerRadius -add 0
+        foamDictionary $d -entry $e/outerRadius -add 0.0025
+        foamDictionary $d -entry $e/k -add 20
+        foamDictionary $d -entry $e/meshSize -add 6
+        foamDictionary $d -entry $e/powerOffCriterionModel \
+            -set "{ type timeThreshold; time 0.505; }"
+        foamDictionary system/controlDict -entry endTime -set 1
+        restore0Dir
+        runApplication blockMesh -region fluidRegion
+        runApplication GeN-Foam
+    ) > $1/log.Allrun 2>&1
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+run_one()    # folder, [run to continue, time to continue from]
+{
+    mkdir -p $1
+    cp -r case/constant case/system $1/
+    (
+        set -e
+        if [ -n "$2" ]
+        then
+            cp -r $2/$3 $1/
+            cp -r $2/constant/fluidRegion/polyMesh $1/constant/fluidRegion/
+            cd $1
+            foamDictionary system/controlDict -entry startFrom -set latestTime
+            runApplication GeN-Foam
+        else
+            cp -r case/0.orig $1/
+            cd $1
+            restore0Dir
+            runApplication blockMesh -region fluidRegion
+            runApplication GeN-Foam
+        fi
+    ) > $1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+run_one run/uninterrupted
+run_one run/restartInDelay run/uninterrupted 1.05
+run_one run/restartAfterOff run/uninterrupted 1.6
+run_heatedPin run/heatedPin
+
+python3 check.py
+
+#------------------------------------------------------------------------------

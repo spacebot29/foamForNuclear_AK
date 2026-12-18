@@ -1,21 +1,19 @@
 description: |-
-
-  Base class for virtual-mass coefficient models operating on an FFPair.Calculate virtual mass based on a coefficient. Available runtime selectable models include:
-
-  If no models are available, it means that only templated models, such as ``constant`` exist.
-
+  Virtual-mass coefficient :math:`C_{vm}` of twoPhase (see
+  :ref:`virtualMass <virtualMass>`), selected with ``type`` in the
+  dictionary ``virtualMassCoefficientModel`` of ``physicsModels`` in
+  *phaseProperties*. Only the templated models exist: ``constant``
+  (``value`` = :math:`C_{vm}`, for instance 0.5 for spheres) and
+  ``byRegime``.
 
 options: []
 
 usage:
   - comment: |-
-      The virtual-mass coefficient model is constructed at run-time via the       virtualMassCoefficientModel subdictionary of the physicsModel subdictionary of the phaseProperties dictionary. 
+      In ``physicsModels`` of *constant/<region>/phaseProperties*:
     snippet: |-
-      physicsModels
+      virtualMassCoefficientModel
       {
-        virtualMassCoefficientModel
-        {
-            type            constant;
-            value           0.1;
-        }
+          type    constant;
+          value   0.5;
       }

@@ -1,12 +1,10 @@
 //- Construct flux due to explicit sources, namely buoyancy/gravity effects
-//  and the structure momentum source, if present. Passing "true" to 
-//  fluid_.rho() returns the rho calculated according to the Boussinesq 
-//  thermophysical model IF the Boussinesq equationOfState is being used.
-//  In fact, not passing anything to fluid_.rho() return the constant rho0
-//  as a field (which is the rho ref called in UEqns.H). Again, this all
-//  happens under the hood in the fluid class, and when NOT using 
-//  Boussinesq, fluid_.rho(), fluid_.rho(false), fluid_.rho(true) all
-//  return the same rho field, according to the chosen equationOfState
+//  and the structure momentum source, if present. Passing "true" to
+//  rho() of a fluid returns the rho calculated according to the Boussinesq
+//  thermophysical model IF the Boussinesq equationOfState is being used,
+//  while rho() and rho(false) return the constant rho0 as a field. When NOT
+//  using Boussinesq, rho(), rho(false) and rho(true) all return the same rho
+//  field, according to the chosen equationOfState
 volScalarField& rho1b(fluid1_.rho(true));
 volScalarField& rho2b(fluid2_.rho(true));
 surfaceScalarField ghSnGradRho
@@ -32,15 +30,15 @@ surfaceScalarField phiS1
 );
 surfaceScalarField phiS2
 (
-    //- Gravity/buoyancy
+    //- Gravity/buoyancy (deltaRhof12 = rho1 - rho2, hence the minus sign
+    //  of the density difference for fluid 2)
     -   alphaf2*
         (
             ghSnGradRho
-        -   alphaf1/movingAlphaf*
-        -   deltaRhof12*(g_ & mesh_.Sf())
+        -   alphaf1/movingAlphaf*(-deltaRhof12)*(g_ & mesh_.Sf())
         )
 );
-if (structure_.momentumSourcePtr().valid())
+if (structure_.momentumSourcePtr())
 {
     surfaceScalarField fluxMS(fvc::flux(structure_.momentumSource()));
     phiS1 += alphaf1*fluxMS;
@@ -61,9 +59,9 @@ if (structure_.momentumSourcePtr().valid())
 
     S_i = alpha_i*Q_i
 
-    it is better to add the following to phiSource
+    it is better to add the following to phiS_i
 
-    alphaf_i*fvc:flux(Q_i)
+    alphaf_i*fvc::flux(Q_i)
 
     rather than what was said before
 */

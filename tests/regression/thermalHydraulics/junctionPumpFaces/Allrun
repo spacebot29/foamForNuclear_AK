@@ -1,0 +1,9 @@
+#!/bin/bash
+# Purpose: negative test: a pump (pumpCoeffs of pressureJumpAMI) on a junction patch
+# of 9 faces must stop, since the pump head takes the flux of each face as
+# the flow rate.
+# Regression case junctionPumpFaces: tutorial featureCases/1D_pipingNetwork, edited by setup, run with "./Allrun_th";
+# exit status and message of the run (expect) checked by ../../common/runCase
+tutorial=featureCases/1D_pipingNetwork
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

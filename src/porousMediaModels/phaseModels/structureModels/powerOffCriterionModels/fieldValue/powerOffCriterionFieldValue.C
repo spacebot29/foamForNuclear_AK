@@ -127,11 +127,31 @@ Foam::powerOffCriterionModels::fieldValue::fieldValue
         )
     ),
     threshold_(this->get<scalar>("threshold")),
-    timeDelay_(this->lookupOrDefault<scalar>("timeDelay", 0.0)),
-    time0_(0.0),
+    timeDelay_(this->getOrDefault<scalar>("timeDelay", 0.0)),
+    criterionMet_(false),
+    time0_(0),
+    powerOff_(false),
     fieldPtr_(nullptr),
-    InfoFlag_(false)
-{}
+    state_
+    (
+        IOobject
+        (
+            //  Named after the scope of the dictionary in its file (the
+            //  last component of dict.name()), not after the case path, so
+            //  that a copied or moved case keeps its state
+            word::validate("powerOffCriterion." + fileName(dict.name()).name()),
+            mesh.time().timeName(),
+            "uniform",
+            mesh,
+            IOobject::READ_IF_PRESENT,
+            IOobject::AUTO_WRITE
+        )
+    )
+{
+    criterionMet_ = state_.getOrDefault<bool>("criterionMet", false);
+    time0_ = state_.getOrDefault<scalar>("criterionMetSince", 0);
+    powerOff_ = state_.getOrDefault<bool>("powerOff", false);
+}
 
 
 // * * * * * * * * * * * * * * * * Destructor  * * * * * * * * * * * * * * * //
@@ -144,6 +164,12 @@ Foam::powerOffCriterionModels::fieldValue::~fieldValue()
 
 bool Foam::powerOffCriterionModels::fieldValue::powerOffCriterion()
 {
+    //  Latched: once off, power stays off
+    if (powerOff_)
+    {
+        return true;
+    }
+
     if (fieldPtr_ == nullptr)
     {
         fieldPtr_ = &mesh_.lookupObject<volScalarField>(fieldName_);
@@ -180,20 +206,34 @@ bool Foam::powerOffCriterionModels::fieldValue::powerOffCriterion()
         }
     }
 
-    if (flag)
+    const scalar time(mesh_.time().timeOutputValue());
+    if (!flag)
     {
-        if (timeDelay_ != 0.0)
-        {
-            scalar time(mesh_.time().timeOutputValue());
-            if (time0_ == 0.0) time0_ = time;
-            flag = (time >= (time0_ + timeDelay_));
-        }
-        else if (!InfoFlag_) time0_ = mesh_.time().timeOutputValue();
+        //  Criterion lost before the delay elapsed: the delay restarts the
+        //  next time the criterion is met
+        criterionMet_ = false;
     }
-    if (flag and !InfoFlag_) InfoFlag_ = true;
-    if (InfoFlag_)
-            Info << "Power off at t = " << time0_+timeDelay_ << " s" << endl;
-    return flag;
+    else
+    {
+        if (!criterionMet_)
+        {
+            criterionMet_ = true;
+            time0_ = time;
+        }
+        if (time >= time0_ + timeDelay_)
+        {
+            powerOff_ = true;
+            Info<< "Power off at t = " << time << " s (criterion on "
+                << fieldName_ << " met since t = " << time0_ << " s)"
+                << endl;
+        }
+    }
+
+    state_.set("criterionMet", criterionMet_);
+    state_.set("criterionMetSince", time0_);
+    state_.set("powerOff", powerOff_);
+
+    return powerOff_;
 }
 
 

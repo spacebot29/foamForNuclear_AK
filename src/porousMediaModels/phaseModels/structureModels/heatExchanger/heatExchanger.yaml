@@ -109,69 +109,86 @@ description: |-
   Mesh-to-mesh interpolation is required because the two cellZones may be
   non-conformal, so a direct index-level correspondence cannot be assumed.
 
-  The ``THX`` field is finally updated using a double-loop procedure:
+  The ``THX`` field is then set to ``Tp`` in the cells of the primary
+  zone and to ``Ts`` in the cells of the secondary zone.
 
-    * primary-region cells are assigned ``Tp``
-    * secondary-region cells are assigned ``Ts``
-
-  The structure of the update directly reflects the solved system for
-  ``(Tp, Ts)`` and ensures consistent temperature coupling across the HX wall.
+  Each heat exchanger is declared once per side, in the
+  ``heatExchangers`` dictionary of the ``structureProperties`` of the region
+  that contains its ``primary`` zone: the two sides can be in the same
+  region or, with ``secondaryRegion``, in two regions (for instance a
+  sodium region and a water region).
 
 
 options:
   - key: primary
+    location: heatExchangers/<name>
     type: word
     required: true
     default:
-    description: Name of the source cellZone
+    description: Cell zone of this side (in this region).
   - key: secondary
+    location: heatExchangers/<name>
     type: word
     required: true
     default:
-    description: Name of the target cellZone
+    description: Cell zone of the other side (in ``secondaryRegion``).
+  - key: secondaryRegion
+    location: heatExchangers/<name>
+    type: word
+    required: false
+    default: this region
+    description: Region that contains the ``secondary`` zone.
   - key: volumetricArea
+    location: heatExchangers/<name>
     type: scalar
     required: true
     default:
-    description: Voluemtric area of structure
+    description: Heat-transfer area of the heat exchanger per unit volume [m\ :sup:`2`/m\ :sup:`3`].
   - key: wallConductance
+    location: heatExchangers/<name>
     type: scalar
     required: true
     default:
-    description: Wall conductance between the primary and the secondary
+    description: Wall conductance ``Hw`` [W/(m\ :sup:`2` K)] (limited from below by 1e-69).
+  - key: interpolationMethod
+    location: heatExchangers/<name>
+    type: label
+    required: false
+    default: "2"
+    description: |-
+      Interpolation of OpenFOAM's meshToMesh between the two zones:
+      0 direct, 1 mapNearest, 2 cellVolumeWeight, 3
+      correctedCellVolumeWeight.
 
 usage:
   - comment: |-
-      Here below is an example of input where the celZones representing the primary and
-      secondary side of the heat exchanger are called pIHX and sIHX, respectively.
-    snippet: |
-      phaseProperties
+      Heat exchanger between the cell zones ``IHXPrimary`` and
+      ``IHXSecondary`` of the same region, declared once per side (``pIHX``
+      and ``sIHX``) in ``structureProperties`` of
+      *constant/<region>/phaseProperties*:
+    snippet: |-
+      structureProperties
       {
-          structureProperties
+          "IHXPrimary:IHXSecondary"
           {
-              "IHXPrimary:IHXSecondary"
+              volumeFraction          0;
+              Dh                      0.00113;
+          }
+          heatExchangers
+          {
+              "pIHX"
               {
-                  volumeFraction          0;
-                  Dh                      0.00113;
+                  primary             "IHXPrimary";
+                  secondary           "IHXSecondary";
+                  volumetricArea      106.6673;
+                  wallConductance     16736.4017;
               }
-              heatExchangers
+              "sIHX"
               {
-                  // Declare twice the Heat Exchanger, one per cellZone. This allows to
-                  // link 2 heat exchanegr side from 2 different mesh (e.g. 1 with sodium
-                  // fluid and 1 with water fluid)
-                  "pIHX"
-                  {
-                      primary             "IHXPrimary";
-                      secondary           "IHXSecondary";
-                      volumetricArea      106.6673;
-                      wallConductance     16736.4017;
-                  }
-                  "sIHX"
-                  {
-                      primary             "IHXSecondary";
-                      secondary           "IHXPrimary";
-                      volumetricArea      106.6673;
-                      wallConductance     16736.4017;
-                  }
+                  primary             "IHXSecondary";
+                  secondary           "IHXPrimary";
+                  volumetricArea      106.6673;
+                  wallConductance     16736.4017;
               }
+          }
       }

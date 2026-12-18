@@ -1,0 +1,38 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      T;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 0 0 1 0 0 0];
+
+internalField   uniform 550;
+
+boundaryField
+{
+    inletP
+    {
+        type            fixedValue;
+        value           uniform 600;
+    }
+    inletS
+    {
+        type            fixedValue;
+        value           uniform 500;
+    }
+    "outlet.*"
+    {
+        type            zeroGradient;
+    }
+    sides
+    {
+        type            empty;
+    }
+}
+
+// ************************************************************************* //

@@ -1,47 +1,39 @@
 description: |-
-  Contact partition model that represents the *complement* of another
-  contactPartitionModel on the same mesh.
+  Contact partition equal to 1 minus that of another contact-partition
+  model: :math:`f_k = 1 - f_\mathrm{other}`, cell by cell. The other model is
+  taken once, at the first evaluation, from the table of contact-partition
+  models registered on the mesh: the first entry of the table if its type is
+  not ``complementary``, the second otherwise. With exactly
+  one other model (for instance ``constant`` or ``linear`` on the other
+  fluid-structure pair) this is the complement of the other pair. The
+  sub-models of a ``byRegime`` model are registered too, so that with a
+  ``byRegime`` model on the other pair the model taken is not determined by
+  the input; two ``complementary`` models (both pairs without
+  ``contactPartitionModel``) do not work. It is the default of a pair
+  without ``contactPartitionModel``. It has no entries.
 
-  For each cell, the model queries the other contactPartitionModel instance
-  registered on the mesh and returns:
-      value(celli) = 1 - value_other(celli)
-
-  Similarly, the field correction computes:
-      f[i] = 1 - value_other(i)
-
-  This allows defining two complementary contact partitions without
-  manually enforcing the algebraic consistency between them.
-
+options: []
 
 usage:
-  - comment: |
-      The contact partition model is specified via the ``type`` entry in the ``physicsModels/pairGeometryModels/[pair]/contactPartitionModel`` subdictionary of the ``phaseProperties`` file.
-      (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g.
-      ``constant/fluidRegion``).
-
-      Here is a snippet :
-    snippet: |
+  - comment: |-
+      Explicit selection for the vapour, with the liquid set by a constant
+      partition:
+    snippet: |-
       pairGeometryModels
       {
           "liquid.structure"
           {
               contactPartitionModel
               {
-                  type        byRegime;
-                  regimeMap   "slugMist";
-                  "slug"
-                  {
-                      type        linear;
-                      value       1.0;
-                  }
-                  "mist"
-                  {
-                      type        complementary;
-                      value       0.1;
-                  }
+                  type    constant;
+                  value   1.0;
+              }
+          }
+          "vapour.structure"
+          {
+              contactPartitionModel
+              {
+                  type    complementary;
               }
           }
       }
-
-
-

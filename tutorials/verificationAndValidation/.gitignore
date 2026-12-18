@@ -1,5 +1,7 @@
 # Runs of the verification cases and logs of the runner (Allclean removes them)
+verification/*/*/run/
 verification/*/*/*/run/
+verification/*/*/log.Allrun
 verification/*/*/*/log.Allrun
 summary.txt
 __pycache__/

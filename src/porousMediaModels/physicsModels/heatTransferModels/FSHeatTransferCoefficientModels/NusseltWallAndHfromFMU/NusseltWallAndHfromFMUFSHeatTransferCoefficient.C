@@ -94,27 +94,20 @@ Foam::FSHeatTransferCoefficientModels::NusseltWallAndHfromFMU::NusseltWallAndHfr
     D_(dict.get<scalar>("expPr")),
     H_wall(dict.get<scalar>("addH")),
     usePeclet_(C_ == D_),
-    HNameFromFMU_("HCoupled")
+    HNameFromFMU_(dict.get<word>("HNameFromFMU"))
 {
-    // Storing object in dataLayer
-    word HKeyFromFMU("HNameFromFMU");
-    if (dict.found(HKeyFromFMU))
-    {
-        HNameFromFMU_ = dict.get<word>(HKeyFromFMU);
-        // Communicating with the FMU
-        const Time& runTime = this->db().time();
-        commDataLayer& data = commDataLayer::New(runTime);
-        // Store in data layer and set its initial value to 0
-        // in the dictionary
-        data.storeObj
-        (
-            scalar(0.0),
-            HNameFromFMU_,
-            commDataLayer::causality::in
-        );
-        Info<< "Using FMUs for the Nusselt in " << dict.dictName() << endl;
-    }
-
+    //  Store the heat transfer coefficient received from the FMU in the data
+    //  layer, with initial value 0. value() reads it at every call, so the
+    //  key is required
+    const Time& runTime = this->db().time();
+    commDataLayer& data = commDataLayer::New(runTime);
+    data.storeObj
+    (
+        scalar(0.0),
+        HNameFromFMU_,
+        commDataLayer::causality::in
+    );
+    Info<< "Using FMUs for the Nusselt in " << dict.dictName() << endl;
 }
 
 
@@ -132,26 +125,11 @@ Foam::scalar Foam::FSHeatTransferCoefficientModels::NusseltWallAndHfromFMU::valu
     const scalar H_fromFMU =
         data.getObj<scalar>(HNameFromFMU_,commDataLayer::causality::in);
 
-    //  I am creating a scalar on return to (hopefully) force Return Value
-    //  Optimizations (RVOs, C++ performance stuff)
-    scalar H_fluid;
-    if (B_ != 0)
-    {
-        if (usePeclet_)
-            H_fluid = scalar
-            (
-                (kappa_[celli]/Dh_[celli])*
-                (A_ + B_*pow(Re_[celli]*Pr_[celli], C_))
-            );
-        else
-            H_fluid = scalar
-            (
-                (kappa_[celli]/Dh_[celli])*
-                (A_ + B_*pow(Re_[celli], C_)*pow(Pr_[celli], D_))
-            );
-    }
-    else
-        H_fluid = scalar((kappa_[celli]/Dh_[celli])*A_);
+    const scalar H_fluid
+    (
+        (kappa_[celli]/Dh_[celli])
+       *NusseltNumber(Re_[celli], Pr_[celli], A_, B_, C_, D_, usePeclet_)
+    );
 
     //return(H_fluid*H_wall / (H_fluid + H_wall));
     return

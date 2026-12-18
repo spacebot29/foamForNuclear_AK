@@ -1,0 +1,47 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      thermophysicalProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Constant properties: nu = mu/rho = 1e-5 m2/s, kappa = Cp mu/Pr
+
+thermoType
+{
+    type            heRhoThermo;
+    mixture         pureMixture;
+    transport       const;
+    thermo          hConst;
+    equationOfState rhoConst;
+    specie          specie;
+    energy          sensibleEnthalpy;
+}
+
+mixture
+{
+    specie
+    {
+        molWeight       100;
+    }
+    equationOfState
+    {
+        rho             850;
+    }
+    thermodynamics
+    {
+        Cp              1500;
+        Hf              0;
+    }
+    transport
+    {
+        mu              8.5e-3;
+        Pr              6;
+    }
+}
+
+// ************************************************************************* //

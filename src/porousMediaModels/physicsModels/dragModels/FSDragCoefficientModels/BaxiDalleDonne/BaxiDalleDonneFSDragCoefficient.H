@@ -39,10 +39,12 @@ Class
     Foam::FSDragCoefficientModels::BaxiDalleDonne
 
 Description
-    Baxi-Dalle Donne correlation for pressure drop
+    Baxi-Dalle Donne correlation for pressure drop, in the form revised by
+    E. Bubelis, M. Schikorr, KIT Scientific Working Papers 46 (2016),
+    eq. 15-17 (laminar constant 320 for the wire lead in cm)
 
 SourceFiles
-    BaxiDalleDonne.C
+    BaxiDalleDonneFSDragCoefficient.C
 
 \*---------------------------------------------------------------------------*/
 

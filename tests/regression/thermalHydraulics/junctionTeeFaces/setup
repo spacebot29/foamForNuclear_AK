@@ -1,0 +1,18 @@
+#!/bin/bash
+# Edits of the regression case junctionTeeFaces, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+# The two pipes of junctionPipes with 3 x 3 cells across each section and
+# correctFluxAndAreas on the velocity of pipe1_outletAMI: a T-junction patch
+# of more than one face, which must stop with the message of
+# conditionalCyclicAMI (expect).
+_pipeJunctionCase 3 3
+_pipeBC U '    inlet { type fixedValue; value uniform (1 0 0); }
+    outlet { type zeroGradient; }
+    pipeWall { type slip; }
+    pipe1_outletAMI { type conditionalCyclicAMI; patchType discontinuousCyclicAMI; correctFluxAndAreas true; }
+    pipe2_inletAMI { type conditionalCyclicAMI; patchType discontinuousCyclicAMI; }'
+_pipeRunVariants .:1

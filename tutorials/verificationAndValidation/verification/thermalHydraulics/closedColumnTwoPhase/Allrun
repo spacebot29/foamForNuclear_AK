@@ -1,0 +1,50 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: closed column, fluid mass and pressure level (twoPhase)
+#
+# A vertical column of 1 m (case/), 100 cells along x, gravity -9.81 m/s2
+# along x, walls only, no structure; liquid of constant density 1000 kg/m3,
+# vapour fraction 0.3 in the lower half and 0 above, fluids at rest at 400 K;
+# energy off, interfacial drag coefficient at least 1e5 kg/(m3 s), so that
+# the vapour rises slowly; faceCentered momentum, 200 time steps of 0.01 s
+# with 3 outer iterations. Runs:
+# - run/compressible: vapour as a perfect gas (thermo/perfectGas, molar
+#   mass 18 kg/kmol);
+# - run/incompressible: vapour of constant density 0.45 kg/m3
+#   (thermo/icoPolynomial).
+# check.py compares the fluid mass of the compressible run, from the written
+# alpha, p and T, with the initial mass, and p in pRefCell of the
+# incompressible run with pRefValue (see its header).
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+run_one()    # folder, thermophysical properties of the vapour
+{
+    mkdir -p $1
+    cp -r case/0.orig case/constant case/system $1/
+    cp thermo/$2 $1/constant/fluidRegion/thermophysicalProperties.vapour
+    (
+        set -e
+        cd $1
+        restore0Dir
+        runApplication blockMesh -region fluidRegion
+        runApplication setFields -region fluidRegion
+        runApplication GeN-Foam
+    ) > $1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+run_one run/compressible perfectGas
+run_one run/incompressible icoPolynomial
+
+python3 check.py
+
+#------------------------------------------------------------------------------

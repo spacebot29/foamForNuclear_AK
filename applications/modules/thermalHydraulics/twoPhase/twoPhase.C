@@ -38,8 +38,9 @@ License
 \*---------------------------------------------------------------------------*/
 
 #include "twoPhase.H"
-#include <chrono>
 #include "addToRunTimeSelectionTable.H"
+#include "processorFvPatch.H"
+#include "cyclicFvPatch.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
@@ -93,10 +94,6 @@ Foam::solvers::twoPhase::partialEliminationModeNames_
         {
             partialEliminationMode::implicit,
             "implicit"
-        },
-        {
-            partialEliminationMode::implicitWithDmdt,
-            "implicitWithDmdt"
         }
     }
 );
@@ -171,24 +168,16 @@ Foam::solvers::twoPhase::twoPhase
     ),
     fluid1_
     (
-        this->subDict
-        (
-                word(this->lookup("fluid1"))
-            +   "Properties"
-        ),
+        this->subDict(this->get<word>("fluid1") + "Properties"),
         mesh,
-        word(this->lookup("fluid1")),
+        this->get<word>("fluid1"),
         this->powerDensityNeutronicsToLiquid_
     ),
     fluid2_
     (
-        this->subDict
-        (
-                word(this->lookup("fluid2"))
-            +   "Properties"
-        ),
+        this->subDict(this->get<word>("fluid2") + "Properties"),
         mesh,
-        word(this->lookup("fluid2")),
+        this->get<word>("fluid2"),
         this->powerDensityNeutronicsToLiquid_
     ),
     movingAlpha_
@@ -216,9 +205,9 @@ Foam::solvers::twoPhase::twoPhase
     (
         IOobject
         (
-            "rho",  // <- Cannot be named anything other than "rho" as it is
-                    // looked-up by methods internal to some standard OpenFOAM
-                    // ones I use. I recall this is the mixture density
+            "rho",  // <- Mixture density. It must be named "rho": some
+                    // OpenFOAM classes used by the solver look up a field
+                    // of this name
             mesh.time().timeName(),
             mesh,
             IOobject::NO_READ,
@@ -240,13 +229,11 @@ Foam::solvers::twoPhase::twoPhase
     ),
     partialEliminationMode_
     (
-        partialEliminationModeNames_.get
+        partialEliminationModeNames_.getOrDefault
         (
-            pimple_.dict().lookupOrDefault<word>
-            (
-                "partialEliminationMode",
-                "none"
-            )
+            "partialEliminationMode",
+            pimple_.dict(),
+            partialEliminationMode::none
         )
     ),
     UContErrCompensationMode_
@@ -258,7 +245,7 @@ Foam::solvers::twoPhase::twoPhase
                 (
                     "UContinuityErrorCompensationMode"
                 ) :
-                pimple_.dict().lookupOrDefault<word>
+                pimple_.dict().getOrDefault<word>
                 (
                     "continuityErrorCompensationMode",
                     "SuSp"
@@ -274,7 +261,7 @@ Foam::solvers::twoPhase::twoPhase
                 (
                     "heContinuityErrorCompensationMode"
                 ) :
-                pimple_.dict().lookupOrDefault<word>
+                pimple_.dict().getOrDefault<word>
                 (
                     "continuityErrorCompensationMode",
                     "SuSp"
@@ -285,22 +272,42 @@ Foam::solvers::twoPhase::twoPhase
     (
         heStabilizationModeNames_.get
         (
-            pimple_.dict().lookupOrDefault<word>
+            pimple_.dict().getOrDefault<word>
             (
                 "enthalpyStabilizationMode",
                 "cutoff"
             )
         )
     ),
+    heCutoff_
+    (
+        pimple_.dict().getOrDefault<scalar>("enthalpyCutoff", 100)
+    ),
     oscillationLimiterFraction_
     (
-        pimple_.dict().lookupOrDefault<scalar>
+        pimple_.dict().getOrDefault<scalar>
         (
             "oscillationLimiterFraction",
             0.0
         )
     )
 {
+    // Pipe junctions: the two-phase pressure equation does not give the two
+    // sides of a discontinuousCyclicAMI junction the same flux, nor apply the
+    // flux factor of conditionalCyclicAMI (see onePhase)
+    forAll(mesh.boundary(), patchi)
+    {
+        if (mesh.boundary()[patchi].type() == "discontinuousCyclicAMI")
+        {
+            FatalErrorInFunction
+                << "Patch " << mesh.boundary()[patchi].name() << " is a"
+                << " discontinuousCyclicAMI pipe junction, which twoPhase does"
+                << " not handle (the fluxes of the two sides would differ);"
+                << " pipe junctions are handled by onePhase"
+                << exit(FatalError);
+        }
+    }
+
     setRefCell
     (
         p_,
@@ -343,13 +350,11 @@ Foam::solvers::twoPhase::twoPhase
             );
         }
     }
-    //  This is specifically to avoid problem when solveAlpha is set to solve
-    //  for only one phase, the one for which BCs and initial conditions are
-    //  provided, yet this phase starts at 0 while the other phase BC and
-    //  initial conditions were not provided. This is problematic as by
-    //  default a phase defaults to 0, so if the provided phase is 0 everywhere
-    //  too, you have issues with the normalization later. This is veeeery
-    //  specific but hey, why not!
+    //  If only one of the two phase-fraction fields is found on disk (e.g.
+    //  solvePhase set to the phase whose fields are provided), set the other
+    //  to 1 minus it. A missing phase fraction defaults to 0, so a provided
+    //  phase fraction that is also 0 everywhere would give 0/0 in the
+    //  normalization below
     IOobject fluid1Header
     (
         "alpha."+fluid1_.name(),
@@ -392,24 +397,24 @@ Foam::solvers::twoPhase::twoPhase
     fluid1_.normalized() = fluid1_/movingAlpha_;
     fluid2_.normalized() = fluid2_/movingAlpha_;
 
-    //  Set the bothPhasesArePresentFlag. This is only used within the
-    //  adjustTimeStep function and for avoiding doing subcycles if
-    //  only one phase is present
+    //  Set the bothPhasesArePresent_ flag for the first time step. It is
+    //  updated in maxDeltaT (choice of maxCoTwoPhase) and used to avoid
+    //  alpha sub-cycles if only one phase is present
     bothPhasesArePresent_ =
     (
         max((fluid1_*fluid2_)()).value() >= 1e-4
     );
 
-    //  Initialize fluid-intensive fluxes (i.e. that depend on the phase
-    //  fraction, namely alphaPhi and alphaRhoPhi, which are the REAL
-    //  volumetric flux in m3/s and the REAL mass flux in kg/s. By REAL I mean
-    //  not superficial). This is done after the phaseFraction normalization
-    //  step to ensure consistency. This step has an effect ONLY IF the
-    //  alphaPhi, alphaRhoPhi fields were NOT found on disk
+    //  Initialize the fluxes that depend on the phase fraction, alphaPhi
+    //  and alphaRhoPhi, i.e. the volumetric (m3/s) and mass (kg/s) flow
+    //  rates of each phase through the faces. This is done after the
+    //  phase-fraction normalization step to ensure consistency. This step
+    //  has an effect ONLY IF the alphaPhi, alphaRhoPhi fields were NOT found
+    //  on disk
     fluid1_.initAlphaPhis();
     fluid2_.initAlphaPhis();
 
-    //  Set total volumetric flux (real one, not superficial)
+    //  Set the mixture volumetric flux (sum of the phase flow rates, m3/s)
     phi_ = fluid1_.alphaPhi() + fluid2_.alphaPhi();
 
     //  Create turbulence models. This is done outside of fluid constructors as
@@ -424,9 +429,6 @@ Foam::solvers::twoPhase::twoPhase
     fluid1_.constructDiameterModel();
     fluid2_.constructDiameterModel();
 
-    //  Compute initialFluidMass
-    //initialFluidMass_ = fvc::domainIntegrate(fluid_.rho()*fluid_);
-
     Info << endl;
 }
 
@@ -440,8 +442,8 @@ void Foam::solvers::twoPhase::correctPhysics()
     residual_=0;
     energyResidual_=0;
 
-    bool solveEnergy(mesh_.solutionDict().subDict("PIMPLE").get<bool>("solveEnergy"));
-    bool solveFluidMechanics(mesh_.solutionDict().subDict("PIMPLE").get<bool>("solveFluidMechanics"));
+    bool solveEnergy(pimple_.dict().get<bool>("solveEnergy"));
+    bool solveFluidMechanics(pimple_.dict().get<bool>("solveFluidMechanics"));
 
     while(pimple_.loop())
     {
@@ -460,7 +462,7 @@ void Foam::solvers::twoPhase::correctPhysics()
 void Foam::solvers::twoPhase::correctTightlyCoupledPhysics()
 {
     energyResidual_=0;
-    bool solveEnergy(mesh_.solutionDict().subDict("PIMPLE").get<bool>("solveEnergy"));
+    bool solveEnergy(pimple_.dict().get<bool>("solveEnergy"));
     correctModels(true,true);
 
     if(solveEnergy)
@@ -500,45 +502,12 @@ void Foam::solvers::twoPhase::correctModels
     bool solveEnergy
 )
 {
-    //  Two-phase Reynolds. Logically it does not belong anywere else as it
-    //  involves both fluids and the structure (via the hydraulic diameter)
-    /*
-    ReTwoPhase_ =
-        max
-        (
-            mag
-            (
-                fluid1_.normalized()*fluid1_.rho()*fluid1_.U()
-            +   fluid2_.normalized()*fluid2_.rho()*fluid2_.U()
-            )*structure_.Dh()/
-            (
-                fluid1_.normalized()*fluid1_.thermo().mu()
-            +   fluid2_.normalized()*fluid2_.thermo().mu()
-            ),
-            dimensionedScalar("", dimless, 10)
-        );*/
-    //auto start0 = std::chrono::steady_clock::now();
     this->correctRegimeMaps();
-    //auto end0 = std::chrono::steady_clock::now();
-    //std::chrono::duration<double> elapsed_seconds0 = end0-start0;
-    //Info << "correctRegimes: " << elapsed_seconds0.count() << "s\n";
-    //auto start = std::chrono::steady_clock::now();
     FFPair_.correct(solveFluidDynamics, solveEnergy);
     F1SPair_.correct(solveFluidDynamics, solveEnergy);
     F2SPair_.correct(solveFluidDynamics, solveEnergy);
-    if (twoPhaseDragFactorPtr_.valid())
+    if (twoPhaseDragFactorPtr_)
         twoPhaseDragFactorPtr_->correct();
-    //auto end = std::chrono::steady_clock::now();
-    //std::chrono::duration<double> elapsed_seconds = end-start;
-    //Info << "correctModels: " << elapsed_seconds.count() << "s\n";
-    /*
-    forAll(mesh_.cells(), i)
-    {
-        Info<< i << " " << F1SPair_.Re()[i] << " " << fluid1_.dispersion()[i]
-            << " " << fluid2_.dispersion()[i] << " " << F2SPair_.f()[i]
-            << endl;
-    }
-    */
 }
 
 void Foam::solvers::twoPhase::correctCourant()
@@ -560,6 +529,10 @@ void Foam::solvers::twoPhase::correctCourant()
     Info<< "Courant Number (avg max) = " << meanCoNum_
         << " " << CoNum_ << endl;
 
+    //- Courant number of the relative velocity. The phase fluxes phi1, phi2
+    //  are fluxes of the interstitial velocities, so that, unlike the
+    //  mixture flux above, they are not divided by the fluid fraction (as
+    //  OpenFOAM's reactingTwoPhaseEulerFoam, CourantNos.H)
     scalar UrCoNum =
         0.5*gMax
         (
@@ -567,7 +540,6 @@ void Foam::solvers::twoPhase::correctCourant()
             (
                 mag(fluid1_.phi()-fluid2_.phi())
             )().primitiveField()/
-            movingAlpha_/
             mesh_.V().field()
         )*runTime_.deltaTValue();
 
@@ -585,13 +557,13 @@ scalar Foam::solvers::twoPhase::maxDeltaT()
     bothPhasesArePresent_ = (phase1 and phase2);
 
     scalar maxDeltaT =
-        runTime_.controlDict().lookupOrDefault<scalar>("maxDeltaT", GREAT);
+        runTime_.controlDict().getOrDefault<scalar>("maxDeltaT", GREAT);
 
     scalar minDeltaT =
-        runTime_.controlDict().lookupOrDefault<scalar>("minDeltaT", 1e-69);
+        runTime_.controlDict().getOrDefault<scalar>("minDeltaT", 1e-69);
 
     scalar maxCo =
-        runTime_.controlDict().lookupOrDefault<scalar>("maxCo", 1.0);
+        runTime_.controlDict().getOrDefault<scalar>("maxCo", 1.0);
 
 
     if (runTime_.controlDict().found("maxCoTwoPhase"))
@@ -604,11 +576,7 @@ scalar Foam::solvers::twoPhase::maxDeltaT()
         if (bothPhasesArePresent_) maxCo = maxCoTwoPhase;
         else
         {
-            if
-            (
-                runTime_.controlDict().found("marginToPhaseChange")
-            //  and phaseChange_.valid()
-            )
+            if (runTime_.controlDict().found("marginToPhaseChange"))
             {
                 scalar marginToPhaseChange
                 (
@@ -618,13 +586,15 @@ scalar Foam::solvers::twoPhase::maxDeltaT()
                     )
                 );
 
+                //- Smallest distance to the interfacial temperature over
+                //  the whole domain (all processors)
                 scalar DT1
                 (
-                    min(mag(fluid1_.T()-FFPair_.iT())().primitiveField())
+                    gMin(mag(fluid1_.T()-FFPair_.iT())().primitiveField())
                 );
                 scalar DT2
                 (
-                    min(mag(fluid2_.T()-FFPair_.iT())().primitiveField())
+                    gMin(mag(fluid2_.T()-FFPair_.iT())().primitiveField())
                 );
                 if
                 (
@@ -645,7 +615,7 @@ scalar Foam::solvers::twoPhase::maxDeltaT()
     scalar f =
         std::abs
         (
-            runTime_.controlDict().lookupOrDefault<scalar>
+            runTime_.controlDict().getOrDefault<scalar>
             (
                 "maxDeltaTMaxRelInc",
                 0.1

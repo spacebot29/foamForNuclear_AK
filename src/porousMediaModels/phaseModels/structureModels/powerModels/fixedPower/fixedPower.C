@@ -346,7 +346,12 @@ void Foam::powerModels::fixedPower::update
     const volScalarField* dqdTwPtr
 )
 {
+    this->powerUpdate();
 
+    //  Power off: fixedPower heats with its own powerDensity_, which is set to
+    //  zero here, after the update of the time profile so that the profile
+    //  does not restore it (the power density of the neutronics is zeroed as
+    //  in the other power models)
     forAll(this->toc(), regioni)
     {
         if(powerOffCriterionModelPtr_.set(regioni))
@@ -361,13 +366,12 @@ void Foam::powerModels::fixedPower::update
                 forAll(regionCells, j)
                 {
                     label cellj(regionCells[j]);
+                    powerDensity_[cellj] = 0.0;
                     structure_.powerDensityNeutronics()[cellj] = 0.0;
                 }
             }
         }
     }
-
-    this->powerUpdate();
     scalar dt(mesh_.time().deltaT().value());
     volScalarField& T0(T_.oldTime());
 

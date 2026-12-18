@@ -23,28 +23,39 @@ description: |-
 
 options:
   - key: type
+    location: structureProperties/<zones>/powerModel
     type: word
     required: true
     default:
-    description: Run-type selectable model 
+    description: Name of the power model (one of the pages listed above).
   - key: volumetricArea
+    location: structureProperties/<zones>/powerModel
     type: scalar
-    required: true
+    required: false
     default:
-    description: Structure surface area per unit volume. Normally needed. Not needed e.g., for nuclearFuelPin and heatedPin power models  since it can be derived by the volumeFraction
+    description: |-
+      Heated area of the structure per unit cell volume [m\ :sup:`2`/m\ :sup:`3`].
+      Required by the models that read it (for instance ``fixedPower``,
+      ``fixedTemperature``, ``lumpedNuclearStructure``); the pin and pebble
+      models (``nuclearFuelPin``, ``heatedPin``, ``nuclearSteadyStatePebble``)
+      compute it from their geometry and the volume fraction.
   - key: volumeFraction
+    location: structureProperties/<zones>/powerModel
     type: scalar
     required: false
-    default:
-    description: Used to compute the volumetric heat capacity of the structure as volumeFraction*rho*Cp.  Defaults to the overall structure volumeFraction the start of the cellZone subDict.
+    default: volumeFraction of the zone
+    description: |-
+      Volume fraction of the power-producing structure, used for its heat
+      capacity (and, in the pin and pebble models, for its heated area). By
+      default the volume fraction of the structure of the zone.
   - key: powerOffCriterionModel
-    type: word
+    location: structureProperties/<zones>/powerModel
+    type: dictionary
     required: false
     default:
-    description: See :doc:`../powerOffCriterionModels/powerOffCriterionModel`
-
-
-
+    description: |-
+      Criterion that turns the power of the zone off (see
+      :ref:`powerOffCriterionModel <powerOffCriterionModel>`).
 
 usage:
   - comment: |-

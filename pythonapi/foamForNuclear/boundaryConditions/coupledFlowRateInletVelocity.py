@@ -4,7 +4,7 @@ from foamForNuclear.common import Vector
 
 
 class CoupledFlowRateInletVelocity(Patch):
-    """
+    r"""
     Velocity inlet boundary condition either correcting the extrapolated
     velocity or creating a uniform velocity field normal to the patch adjusted
     to match the specified flow rate.

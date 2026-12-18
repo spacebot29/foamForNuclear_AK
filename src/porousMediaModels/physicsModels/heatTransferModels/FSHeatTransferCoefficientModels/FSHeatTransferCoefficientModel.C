@@ -86,9 +86,9 @@ Foam::FSHeatTransferCoefficientModel::FSHeatTransferCoefficientModel
 const Foam::DynamicList<Foam::label>&
 Foam::FSHeatTransferCoefficientModel::cells()
 {
-    if (cellsPtr_ == nullptr)
+    if (!cellsPtr_)
     {
-        cellsPtr_ = new DynamicList<label>;
+        cellsPtr_.reset(new DynamicList<label>);
         DynamicList<label>& cells(*cellsPtr_);
         wordList regions(myOps::split(this->dictName(), ':'));
         forAll(regions, i)

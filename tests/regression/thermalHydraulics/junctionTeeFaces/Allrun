@@ -1,0 +1,8 @@
+#!/bin/bash
+# Purpose: negative test: a T-junction patch (correctFluxAndAreas) with 9 faces must
+# stop, since the branch fluxes and the flux factor are paired face by face.
+# Regression case junctionTeeFaces: tutorial featureCases/1D_pipingNetwork, edited by setup, run with "./Allrun_th";
+# exit status and message of the run (expect) checked by ../../common/runCase
+tutorial=featureCases/1D_pipingNetwork
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

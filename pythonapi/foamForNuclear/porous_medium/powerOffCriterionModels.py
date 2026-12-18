@@ -3,15 +3,15 @@ from foamForNuclear.common import OpenFOAMDict
 
 
 _FIELD_OPERATION_TYPES = {"min", "max"}
-_CRITERION_TYPES = {"valueAboveThreshold", "valueBelowThresholdAreAvailable"}
+_CRITERION_TYPES = {"valueAboveThreshold", "valueBelowThreshold"}
 
 
 class PowerOffCriterionModel(OpenFOAMDict):
     """
-    Used to turn off structure power sources (of all powerModels in all
-    cellZones) if a certain criterion is met. Power sources can't currently be
-    turned on again after they are turned off. This feature was added
-    specifically to model pin bundle boiling experiments
+    Criterion that turns off the power of a power model (entry
+    ``powerOffCriterionModel`` of the power model of a zone). Once off, the
+    power stays off; the state is kept across restarts. This feature was
+    added to model pin bundle boiling experiments.
     """
     def __init__(
             self,
@@ -33,16 +33,13 @@ class PowerOffCriterionModel(OpenFOAMDict):
 
 class TimerPowerOffCriterionModel(PowerOffCriterionModel):
     """
-    Used to turn off structure power sources (of all powerModels in all
-    cellZones) if a certain criterion is met. Power sources can't currently be
-    turned on again after they are turned off. This feature was added
-    specifically to model pin bundle boiling experiments
+    Turns the power off at the time ``time`` [s] (type ``timeThreshold``).
     """
     def __init__(
             self,
             time: float
         ):
-        super().__init__("timer")
+        super().__init__("timeThreshold")
         self.time = time
 
     @property
@@ -58,10 +55,9 @@ class TimerPowerOffCriterionModel(PowerOffCriterionModel):
 
 class FieldValuePowerOffCriterionModel(PowerOffCriterionModel):
     """
-    Used to turn off structure power sources (of all powerModels in all
-    cellZones) if a certain criterion is met. Power sources can't currently be
-    turned on again after they are turned off. This feature was added
-    specifically to model pin bundle boiling experiments
+    Turns the power off when the minimum or maximum of a field has been above
+    or below a threshold for ``timeDelay`` without interruption (type
+    ``fieldValueThreshold``).
 
     Parameters
     ----------
@@ -71,12 +67,12 @@ class FieldValuePowerOffCriterionModel(PowerOffCriterionModel):
         Field operation performed to obtain value for comparison against
         a threshold. Currently, only `min` and `max` are available
     criterion : str
-        Criterion to be applied. Currently, only `valueAboveThreshold` and
-        `valueBelowThresholdAreAvailable`
+        Criterion to be applied: `valueAboveThreshold` or
+        `valueBelowThreshold`.
     threshold : float
     timeDelay : float
-        Time delay between the satifaction of the criterion and the moment
-        power is actually turned off (default `0`).
+        Time [s] during which the criterion must be met without interruption
+        before the power is turned off (default `0`).
     """
     def __init__(
             self,
@@ -86,7 +82,7 @@ class FieldValuePowerOffCriterionModel(PowerOffCriterionModel):
             threshold: float,
             timeDelay: float=0
         ):
-        super().__init__("fieldValue")
+        super().__init__("fieldValueThreshold")
         self.fieldName = fieldName
         self.fieldOperation = fieldOperation
         self.criterion = criterion

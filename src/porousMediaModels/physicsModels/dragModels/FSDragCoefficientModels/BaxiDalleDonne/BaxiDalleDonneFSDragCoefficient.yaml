@@ -1,51 +1,78 @@
 description: |-
-  Baxi-Dalle Donne correlation for pressure drop.
+  Baxi and Dalle Donne correlation of the Darcy friction factor of
+  wire-wrapped rod bundles, in the form revised by Bubelis and Schikorr
+  (2016):
+
+  .. math::
+
+     f_L = \frac{320}{\sqrt{H}} \left(\frac{P}{D}\right)^{1.5} \frac{1}{Re}
+     \quad (H \text{ in cm})
+
+  .. math::
+
+     f_T = \frac{0.316\, M^{0.885}}{Re^{0.25}}, \qquad
+     M = \frac{1.034}{(P/D)^{0.124}}
+       + \frac{29.6\,(P/D)^{6.94}\, Re^{0.086}}{(H/D)^{2.239}}
+
+  .. math::
+
+     f = \begin{cases}
+       f_L & Re \le 400 \\
+       \sqrt{1-\psi}\, f_L + \sqrt{\psi}\, f_T & 400 < Re < 5000 \\
+       f_T & Re \ge 5000
+     \end{cases}
+     \qquad \psi = \frac{Re - 400}{4600}
+
+  with :math:`D` = ``pinDiameter``, :math:`H` = ``wireLeadLen`` (entered
+  in m) and :math:`P` = ``pinPitch``. The 2008 review of the same authors
+  gives the laminar constant 80 (the Fanning value of 320), with
+  :math:`P = D + 1.0444 D_w` and :math:`H/(D + D_w)` in :math:`M`; the 2016
+  revision uses 320, the rod pitch and :math:`H/D`. The published laminar
+  term has a factor :math:`T_W/T_B` (wall to bulk temperature) that the
+  code does not include. The 1981 original was not checked. The Reynolds
+  number (with the ``Dh`` of the bundle), the drag and the Darcy convention
+  are described on :ref:`FSDragCoefficientModel <FSDragCoefficientModel>`;
+  the code applies the correlation at every Reynolds number above the floor.
+  For D 7.6 mm, wire 1.6 mm, H 0.2 m: :math:`f\,Re` = 96.4 in laminar flow.
+
+  References: E. Bubelis, M. Schikorr, Revised review and revised proposal
+  for best fit of wire-wrapped fuel bundle friction factor and pressure drop
+  predictions using various existing correlations, KIT Scientific Working
+  Papers 46 (2016), eq. 15-17; M.R. Baxi, M. Dalle Donne, in Heat Transfer
+  and Fluid Flow in Nuclear Systems, H. Fenech (ed.), Pergamon (1981).
 
 options:
   - key: pinDiameter
     type: scalar
     required: true
     default:
-    description: |
+    description: Rod diameter :math:`D` [m].
   - key: wireDiameter
     type: scalar
     required: true
     default:
-    description: |
+    description: Wire diameter :math:`D_w` [m].
   - key: wireLeadLen
     type: scalar
     required: true
     default:
-    description: |
+    description: Axial lead (pitch) of the wire wrap :math:`H` [m].
+  - key: pinPitch
+    type: scalar
+    required: false
+    default: pinDiameter + 1.0444 wireDiameter
+    description: Rod pitch :math:`P` [m].
 
 usage:
-  - comment: |
-      The drag model is specified via the ``type`` entry in the ``physicsModels/dragModels/<zoneName>`` subdictionary of the ``phaseProperties`` file.
-      (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g.
-      ``constant/fluidRegion``).
-
-      Here is a snippet of a ``phaseProperties`` file enabling the BaxiDalleDonne fluid–structure drag model:
-    snippet: |
-      // ... other phaseProperties subdictionaries
-
-      physicsModels
+  - comment: |-
+      Zone dictionary in ``dragModels`` of ``physicsModels`` in
+      *constant/<region>/phaseProperties*:
+    snippet: |-
+      "<zoneName>"
       {
-        dragModels
-        {
-          "<zoneName>"
-          {
-            type BaxiDalleDonne;
-            wireDiameter    0.012;  // example value [m]
-            pinDiameter 0.009;  // example value [m]
-            wireLeadLen  0.1;  // example value [m]
-          }
-
-          // ... other zone subdictionaries
-
-        }
-
-        // ... other physicsModels subdictionaries
+          type            BaxiDalleDonne;
+          pinDiameter     0.0076;
+          wireDiameter    0.0016;
+          wireLeadLen     0.2;
+          pinPitch        0.00927;
       }
-
-      // ... other subdictionaries
-

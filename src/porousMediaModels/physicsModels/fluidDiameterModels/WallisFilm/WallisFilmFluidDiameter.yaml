@@ -1,31 +1,28 @@
 description: |-
-  Correlation to be used in annular flow scenarios in which the phase of
-  interest to which this model is applied flows in a film along the
-  structures (e.g. pins) of interest. It assumes that the dimensionless
-  film thickness d+ (=d/Dh with Dh being the structure hydraulic diameter)
-  is proportional to the Wallis interfacial drag coefficient so that:
+  Film thickness of a fluid that flows as a film on the structure, from the
+  Wallis interfacial friction (TRACE theory manual, eq. 4-37, 4-38,
+  :math:`0.005 \cdot 75\, \tilde{\alpha} = 0.005 \cdot 300\, d/D_h`):
 
-  0.005*75*alphaN = 0.005*300*d/Dh
+  .. math::
 
-  with alphaN being the normalized phase fraction of the phase of interest
-  and the film thickness is thus computed as:
+     d = 0.25\, \max(\tilde{\alpha}, \alpha_r)\, D_h
 
-  d = 0.25*alphaN*Dh
+  with :math:`\tilde{\alpha}` the normalised phase fraction of the fluid,
+  :math:`\alpha_r` = ``residualAlpha`` and :math:`D_h` the hydraulic
+  diameter of the structure. See
+  :ref:`fluidDiameterModel <fluidDiameterModel>` for how :math:`d` is used.
 
-  See TRACE theory manual (https://www.nrc.gov/docs/ML1200/ML120060218.pdf,
-  pp. 135-136, eqns. 4-37, 4-38) for further info
-
-
-options: []
-
+options:
+  - key: residualAlpha
+    type: scalar
+    required: false
+    default: "1e-2"
+    description: Lower limit of the normalised phase fraction in the formula.
 
 usage:
   - comment: |-
-      The WallisFilm fluid diameter model is selected at run-time as: 
+      In the dictionary of the fluid in *phaseProperties*:
     snippet: |-
-      fluid1 "liquid";
-      fluid2 "vapour";
-
       liquidProperties
       {
           stateOfMatter   liquid;
@@ -33,8 +30,4 @@ usage:
           {
               type    WallisFilm;
           }
-          thermoResidualAlpha 1e-6;
       }
-
-
-

@@ -1,0 +1,145 @@
+description: |-
+  Pressure jump across a pair of ``discontinuousCyclicAMI`` patches, for
+  the onePhase solver, for instance at the junctions of a 1-D piping network
+  (tutorial ``featureCases/1D_pipingNetwork``). It is a
+  :ref:`jumpDiscontinuousCyclicAMI <jumpDiscontinuousCyclicAMIFvPatchField>`
+  condition: the jump :math:`\Delta p` is the pressure on the neighbour side
+  minus the pressure on the owner side. The condition needs the fields
+  ``U``, ``thermo:rho``, ``alphaRhoPhi`` and ``alphaPhi`` of a onePhase
+  region, and ``g`` when a pump curve is given.
+
+  The jump is computed on the owner patch at each update:
+
+  .. math::
+
+     \Delta p = S\,f(t) \mp K\,\tfrac{1}{2}\rho_u |\mathbf{U}_u|^2
+     + \Delta p_\mathrm{pump}
+     + b\,\tfrac{1}{2}\left(\rho_o |\mathbf{U}_o|^2
+     - \rho_n |\mathbf{U}_n|^2\right)
+
+  * :math:`S` = ``pSource`` [Pa] and :math:`f(t)` = ``sourceTable`` (1
+    without it);
+  * the loss :math:`K` = ``lossCoeff`` uses the density and velocity of the
+    upstream side :math:`u`, face by face: the owner side (sign -) where the
+    mass flux of the owner face is positive or zero, the neighbour side
+    (sign +) otherwise;
+  * :math:`b` = 1 with ``bernoulli true`` (the default), 0 otherwise;
+    subscripts :math:`o` and :math:`n` denote the owner and the neighbour
+    side, the neighbour values being interpolated to the owner faces;
+  * the pump term is
+    :math:`\Delta p_\mathrm{pump} = \rho_o |\mathbf{g}| \sum_i c_i\,
+    r^{2-i}\,Q^i`, with :math:`c_i` = ``pumpCoeffs`` (pump head in m as a
+    polynomial of the flow), :math:`Q` the volumetric flux ``alphaPhi`` of
+    the owner face [m\ :sup:`3`/s], the flow rate, since a patch with a pump
+    must have one face (the run stops otherwise), and :math:`r` the ratio of ``pumpVelocityTable`` to
+    ``nominalVelocity`` (1 without a table; all coefficients 0 when
+    :math:`r` is below :math:`10^{-15}`).
+
+  The new jump is relaxed with ``underRelaxation``:
+  :math:`\Delta p \leftarrow w\,\Delta p_\mathrm{new} + (1-w)\,\Delta p`.
+
+options:
+  - key: type
+    type: word
+    required: true
+    default:
+    description: "``pressureJumpAMI``"
+  - key: patchType
+    type: word
+    required: true
+    default:
+    description: "``discontinuousCyclicAMI`` (the type of the mesh patch)."
+  - key: pSource
+    type: scalarField
+    required: false
+    default: "0"
+    description: Pressure source :math:`S` [Pa]; the value of the owner patch is used.
+  - key: sourceTable
+    type: Function1<scalar>
+    required: false
+    default:
+    description: Factor :math:`f(t)` of ``pSource``, a function of time.
+  - key: lossCoeff
+    type: scalar
+    required: false
+    default: "0"
+    description: Loss coefficient :math:`K` (a single value, not a field).
+  - key: bernoulli
+    type: bool
+    required: false
+    default: "true"
+    description: Add the difference of the dynamic pressures of the two sides.
+  - key: pumpCoeffs
+    type: scalarList
+    required: false
+    default: (0)
+    description: |-
+      Coefficients :math:`c_0, c_1, \dots` of the pump head [m] as a
+      polynomial of the volumetric flux.
+  - key: pumpVelocityTable
+    type: Function1<scalar>
+    required: false
+    default:
+    description: |-
+      Pump speed as a function of time; the coefficient :math:`c_i` is
+      multiplied by :math:`r^{2-i}` (affinity laws).
+  - key: nominalVelocity
+    type: scalar
+    required: false
+    default:
+    description: Speed at which ``pumpCoeffs`` hold; required with ``pumpVelocityTable``.
+  - key: underRelaxation
+    type: scalar
+    required: false
+    default: "1"
+    description: Relaxation factor :math:`w` of the jump.
+  - key: jump
+    type: scalarField
+    required: false
+    default: "0"
+    description: |-
+      Initial jump [Pa], owner patch only. Written at each write time and
+      read back on a restart.
+
+admonitions:
+  - kind: note
+    body: |-
+      A patch with a pump (non-zero ``pumpCoeffs``) must have one face; the
+      run stops at start-up otherwise. The flow direction of the loss term
+      is taken face by face. The jump entries (``pumpCoeffs``, ``pSource``,
+      ``sourceTable``, ``lossCoeff``, ``pumpVelocityTable``) are read on the
+      owner patch only; given on the neighbour patch, they stop the run.
+
+usage:
+  - comment: |-
+      ``p_rgh`` on the two sides of a junction of
+      ``featureCases/1D_pipingNetwork``, with a loss on the owner (outlet)
+      side:
+    snippet: |-
+      pipe1topipe2_outletAMI
+      {
+          type        pressureJumpAMI;
+          patchType   discontinuousCyclicAMI;
+          lossCoeff   1.2;
+          bernoulli   off;
+      }
+
+      pipe2_inletAMI
+      {
+          type        pressureJumpAMI;
+          patchType   discontinuousCyclicAMI;
+          bernoulli   off;
+      }
+  - comment: |-
+      A pump with a head of 30 m at zero flow, run down with a table of its
+      speed:
+    snippet: |-
+      pumpOutlet
+      {
+          type                pressureJumpAMI;
+          patchType           discontinuousCyclicAMI;
+          pumpCoeffs          (30 0 -2000);
+          pumpVelocityTable   table ((0 1500) (10 1500) (20 0));
+          nominalVelocity     1500;
+          bernoulli           off;
+      }

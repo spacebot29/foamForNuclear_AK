@@ -96,7 +96,7 @@ protected:
     //  equations. In particular:
     //  * when evaporating, mass is removed from the liquid at its current
     //    enthalpy and is added to the vapour at vapour saturation
-    //    entalphy;
+    //    enthalpy;
     //  * when condensing, mass is removed from the vapour at its current
     //    enthalpy and is added to the liquid at liquid saturation
     //    enthalpy.

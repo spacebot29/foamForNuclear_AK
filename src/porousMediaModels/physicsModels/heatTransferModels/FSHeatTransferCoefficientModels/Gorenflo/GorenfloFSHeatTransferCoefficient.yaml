@@ -1,95 +1,61 @@
 description: |-
-  Heat transfer coefficient for pool boiling scenarios calculated via the
-  correlation devised by D. Gorenflo, *Pool Boiling*, VDI-Heat Atlas,
-  Sect. Ha, VDI-Verlag, Düsseldorf, 1993. Obtained from secondary reference:
-  J. G. Collier and J. R. Thome, *Convective Boiling and Condensation*,
-  3rd Edition, pp. 155–158, Oxford University Press, Oxford, 1994.
-
-  **IMPLEMENTATION NOTES**
-
-  The original pool boiling heat transfer coefficient by Gorenflo is provided
-  in the form:
+  Pool-boiling heat-transfer coefficient of Gorenflo for water (twoPhase).
+  With the heat flux :math:`q = h\,(T_w - T_\mathrm{sat})`, the
+  correlation :math:`h = h_0 F (q/q_0)^n (R/R_0)^{0.133}` is solved for
+  :math:`h`:
 
   .. math::
 
-      htc_{PB}
-      = h_0\, F \left(\frac{q}{q_0}\right)^{n}
-        \left(\frac{R}{R_0}\right)^{0.133}
-
-  where :math:`F` is a function of the reduced pressure :math:`p/p_{c,\mathrm{tri}}`.
-  This form is not directly suitable for numerical implementation, because
-  :math:`htc_{PB}` depends on :math:`q`, while :math:`q` is defined in terms of
-  the total heat transfer coefficient. In general, the pool boiling heat flux is:
+     h = \left[ h_0\, F\, A \left( \frac{T_w - T_\mathrm{sat}}{q_0}
+     \right)^{n} \right]^{1/(1-n)}
+     \ \text{for}\ T_w > T_\mathrm{sat},\ 0\ \text{otherwise}
 
   .. math::
 
-      q = htc\, (T_{\mathrm{wall}} - T_{\mathrm{sat}})
+     F = 1.73\, p_r^{0.27} + \left( 6.1 + \frac{0.68}{1-p_r} \right) p_r^2,
+     \qquad n = 0.9 - 0.3\, p_r^{0.15}, \qquad
+     A = (R/R_0)^{0.133}, \qquad p_r = p/p_c
 
-  where :math:`htc` is the total wall–fluid heat transfer coefficient,
-  :math:`T_{\mathrm{wall}}` the wall temperature, and :math:`T_{\mathrm{sat}}`
-  the saturation temperature.
+  with :math:`h_0` = 5600 W/(m\ :sup:`2` K), :math:`q_0` = 2\ :math:`\times`
+  10\ :sup:`4` W/m\ :sup:`2`, :math:`R_0` = 0.4 µm, :math:`R` =
+  ``absoluteSurfaceRoughness``, :math:`T_w` the wall temperature
+  ``T.wall`` and :math:`T_\mathrm{sat}` the interfacial temperature
+  ``T.interface`` (so a phase-change model is needed). With
+  ``useExplicitHeatFlux true`` the heat-flux form
+  :math:`h = h_0 F (q/q_0)^n A` is used instead, with :math:`q` the field
+  ``heatFlux.structure`` of the previous iteration (0 for :math:`q \le 0`).
+  The critical pressure :math:`p_c` = 22.09 MPa and :math:`h_0` are those
+  of water and are fixed in the code; :math:`p \ge p_c` is not trapped
+  (:math:`p_r \to 1` is singular).
 
-  By assuming :math:`htc \approx htc_{PB}` — a common simplification in many
-  numerical codes (e.g. TRACE) — one can write:
+  Used alone as the fluid-structure model, the coefficient is applied to
+  :math:`T_w - T` with :math:`T` the fluid temperature, like every
+  fluid-structure coefficient, and multiplied by the contact partition. It
+  is normally used as ``poolBoilingModel`` (``poolBoiling`` in
+  ``superpositionNucleateBoiling``) of a boiling model.
 
-  .. math::
-
-      htc_{PB}
-      = h_0\, F
-        \left(
-          \frac{
-            htc_{PB}\,(T_{\mathrm{wall}} - T_{\mathrm{sat}})
-          }{
-            q_0
-          }
-        \right)^{n}
-        \left(\frac{R}{R_0}\right)^{0.133}
-
-  which can be rearranged to isolate :math:`htc_{PB}`:
-
-  .. math::
-
-      htc_{PB}
-      =
-      \left[
-        \frac{
-          h_0\, F\,
-          (T_{\mathrm{wall}} - T_{\mathrm{sat}})^{n}\,
-          (R/R_0)^{0.133}
-        }{
-          q_0^{\,n}
-        }
-      \right]^{\frac{1}{1-n}}
-
-  This rearranged form is the one implemented here. While the assumption
-  :math:`htc \approx htc_{PB}` is admittedly crude, it is widely employed to
-  obtain a feasible numerical implementation in several established thermal–
-  hydraulics codes.
-
+  References: D. Gorenflo, Pool boiling, VDI Heat Atlas, Sect. Ha,
+  VDI-Verlag (1993); USNRC, TRACE V5.0 Theory Manual, Vol. 1 (ADAMS
+  ML120060218), eq. 6-68 to 6-74.
 
 options:
+  - key: absoluteSurfaceRoughness
+    type: scalar
+    required: false
+    default: "4e-7"
+    description: Surface roughness :math:`R` [m].
   - key: useExplicitHeatFlux
     type: bool
     required: false
-    default: 'false'
-    description: |
+    default: "false"
+    description: Use the heat-flux form with ``heatFlux.structure``.
 
 usage:
   - comment: |-
-      The Gorenflo heat transfer model is constructed at run-time via the
-      heatTransferModels subdictionary of the physicsModel subdictionary of the phaseProperties dictionary. 
+      As the pool-boiling sub-model of a boiling model:
     snippet: |-
-      physicsModels
+      poolBoilingModel
       {
-        heatTransferModels
-        {
-          "liquid.structure"
-          {
-              "heated"
-              {
-                  type    Gorenflo;
-              }
-          }
-        }
+          type                        Gorenflo;
+          absoluteSurfaceRoughness    4e-7;
       }
-

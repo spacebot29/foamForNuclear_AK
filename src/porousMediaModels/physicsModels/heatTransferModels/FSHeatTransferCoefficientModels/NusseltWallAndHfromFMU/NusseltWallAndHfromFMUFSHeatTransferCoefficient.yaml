@@ -1,78 +1,67 @@
 description: |-
-  Heat transfer coefficient for forced convective flows, computed from the
-  Nusselt number obtained via the correlation:
+  Heat-transfer coefficient of a Nusselt correlation in series with a wall
+  conductance and with a heat-transfer coefficient received from an FMU:
 
   .. math::
 
-      Nu = A + B \, Re^{C} \, Pr^{D}
+     h_f = \frac{\kappa}{D_h}\left( \mathrm{const} + \mathrm{coeff}\;
+           Re^{\mathrm{expRe}}\, Pr^{\mathrm{expPr}} \right), \qquad
+     \frac{1}{h} = \frac{1}{h_f} + \frac{1}{h_\mathrm{add}}
+                 + \frac{1}{h_\mathrm{FMU}}
 
-  where :math:`Re` and :math:`Pr` are the Reynolds number (superficial in
-  two-phase) and Prandtl number of the fluid, respectively, and :math:`A`,
-  :math:`B`, :math:`C`, :math:`D` are selectable constants.
-
-  An additional heat transfer contribution accounts for wall resistance and
-  for an auxiliary external contribution (e.g. from an FMU), giving:
-
-  .. math::
-
-      \frac{1}{H}
-      =
-      \frac{1}{
-        \dfrac{Nu \, \kappa}{D_h}
-      }
-      +
-      \frac{1}{H_{\mathrm{wall}}}
-      +
-      \frac{1}{H_{\mathrm{fromFMU}}}
-
-
+  each of the three limited from below by :math:`10^{-15}`. :math:`h_\mathrm{FMU}`
+  [W/(m\ :sup:`2` K)] is read at every evaluation from the FMU input named
+  by ``HNameFromFMU``; it is 0 until the FMU sends a value, which gives
+  :math:`h = 10^{-15}`. The model exists only in builds with the FMU
+  library; the tutorial ``fmuCases/powerTemperatureMomentumControl`` uses
+  it. :math:`\kappa`, :math:`D_h`, :math:`Re`
+  and :math:`Pr` are defined on
+  :ref:`FSHeatTransferCoefficientModel <FSHeatTransferCoefficientModel>`.
 
 options:
-  - key: addH
-    type: scalar
+  - key: HNameFromFMU
+    type: word
     required: true
     default:
-    description: |
-  - key: coeff
-    type: scalar
-    required: true
-    default:
-    description: |
+    description: Name of the FMU input that gives :math:`h_\mathrm{FMU}`.
   - key: const
     type: scalar
     required: true
     default:
-    description: |
-  - key: expPr
+    description: Constant term of :math:`Nu`.
+  - key: coeff
     type: scalar
     required: true
     default:
-    description: |
+    description: Factor of the power-law term of :math:`Nu`.
   - key: expRe
     type: scalar
     required: true
     default:
-    description: |
+    description: Exponent of :math:`Re`.
+  - key: expPr
+    type: scalar
+    required: true
+    default:
+    description: Exponent of :math:`Pr`.
+  - key: addH
+    type: scalar
+    required: true
+    default:
+    description: Conductance in series :math:`h_\mathrm{add}` [W/(m\ :sup:`2` K)].
 
 usage:
   - comment: |-
-      The NusseltAndWall heat transfer model is constructed at run-time via the
-      heatTransferModels subdictionary of the physicsModel subdictionary of the phaseProperties dictionary. 
+      Zone dictionary in ``heatTransferModels`` of ``physicsModels`` in
+      *constant/<region>/phaseProperties*:
     snippet: |-
-      physicsModels
+      "hx1"
       {
-        heatTransferModels
-        {
-          "hx1"
-          {
-              type            NusseltWallAndHfromFMU;
-              HNameFromFMU    gfHin1;
-              const   0.0;
-              coeff   0.023;
-              expRe   0.8;
-              expPr   0.4;
-              addH    30000;
-          }
-        }
+          type            NusseltWallAndHfromFMU;
+          HNameFromFMU    gfHin1;
+          const           0;
+          coeff           0.023;
+          expRe           0.8;
+          expPr           0.4;
+          addH            30000;
       }
-

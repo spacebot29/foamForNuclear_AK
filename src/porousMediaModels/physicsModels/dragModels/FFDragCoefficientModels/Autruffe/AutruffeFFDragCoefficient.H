@@ -89,7 +89,7 @@ public:
 
     //- Constructors
 
-        //- Construct for a fluid-structure pair
+        //- Construct for a fluid-fluid pair
         Autruffe
         (
             const FFPair& pair,

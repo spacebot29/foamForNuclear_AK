@@ -1,0 +1,78 @@
+#!/bin/bash
+# Edits of the regression case junctionPump, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+# Two clear pipes (fluid fraction 1, Dh 0.01 m, 2 m in all), water (rho 998,
+# mu 1e-3) at 300 K, p_rgh 0 at the inlet and the outlet, U zeroGradient at
+# the inlet. Pump on the owner patch pipe1_outletAMI, jump (neighbour minus
+# owner) rho |g| (c0 r^2 + c1 r Q + c2 Q^2), c = (0.5 0 -3000) m with Q in
+# m3/s, r = speed/1500 from the table (1 up to 4 s, 0.5 from 5 s), no
+# Bernoulli term. Steady balance with the friction of ReynoldsPower
+# f = 0.316 Re^-0.25 over 2 m (Q = 0.01 U):
+#     rho |g| (0.5 r^2 - 0.3 U^2) = 99800 f U^2
+# so U = 0.8896 m/s at r = 1 and 0.4227 m/s at r = 0.5. Run to 8 s (steps of
+# 0.05 s), then restarted from 8 s to 12 s.
+_pipes2
+_pipeBC U '    inlet { type zeroGradient; }
+    outlet { type zeroGradient; }
+    pipeWall { type slip; }
+    ".*AMI" { type conditionalCyclicAMI; patchType discontinuousCyclicAMI; }'
+_pipeBC p_rgh '    inlet { type fixedValue; value uniform 0; }
+    outlet { type fixedValue; value uniform 0; }
+    pipeWall { type zeroGradient; }
+    pipe1_outletAMI
+    {
+        type                pressureJumpAMI;
+        patchType           discontinuousCyclicAMI;
+        bernoulli           off;
+        pumpCoeffs          (0.5 0 -3000);
+        pumpVelocityTable   table ((0 1500) (4 1500) (5 750) (100 750));
+        nominalVelocity     1500;
+    }
+    pipe2_inletAMI { type pressureJumpAMI; patchType discontinuousCyclicAMI; bernoulli off; }'
+_pipeBC T '    inlet { type fixedValue; value uniform 300; }
+    outlet { type zeroGradient; }
+    pipeWall { type zeroGradient; }
+    ".*AMI" { type discontinuousCyclicAMI; }'
+_thEdit constant/fluid/phaseProperties 'i = t.index("structureProperties"); t = t[:i] + """structureProperties
+{
+    "pipe1:pipe2"
+    {
+        volumeFraction  0;
+        Dh              0.01;
+    }
+}
+
+regimeMapModels
+{
+}
+
+physicsModels
+{
+    dragModels
+    {
+        "pipe1:pipe2"
+        {
+            type    ReynoldsPower;
+            coeff   0.316;
+            exp     -0.25;
+        }
+    }
+    heatTransferModels
+    {
+    }
+    pairGeometryModels
+    {
+    }
+}
+"""'
+_thSet system/controlDict endTime 8
+_thSet system/controlDict deltaT 0.05
+_thSet system/controlDict adjustTimeStep false
+_thSet system/controlDict writeInterval 4
+_thSet system/fluid/fvSolution PIMPLE/pRefCell 0
+_pipePatchValues pipe1_outletAMI pipe2_inletAMI
+_thAllrunRestart 12

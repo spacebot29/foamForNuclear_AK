@@ -1,0 +1,57 @@
+description: |-
+  Field condition of the mesh patch type ``discontinuousCyclicAMI``, a
+  cyclicAMI patch pair (non-conformal coupling through an arbitrary mesh
+  interface) that allows some fields to be discontinuous across the
+  interface. It is used in 1-D piping networks of onePhase (tutorial
+  ``featureCases/1D_pipingNetwork``), where the fluid fraction, the
+  hydraulic diameter and the flow area change from one pipe to the next.
+
+  A patch field read from a file (the ``0`` directory) is coupled as in
+  OpenFOAM's cyclicAMI when both patches of the pair are present (or in a
+  parallel run). A patch field created by the solver (for instance
+  ``alpha``, ``Dh``, ``Kd`` or ``Re``) is not coupled: its patch value is
+  the value of the adjacent cell (zero gradient). The coupled fields can be
+  given a jump with :ref:`pressureJumpAMI <pressureJumpAMIFvPatchScalarField>`
+  (pressure) or a scaling with
+  :ref:`conditionalCyclicAMI <conditionalCyclicAMIFvPatchVectorField>`
+  (velocity).
+
+  The patches are declared in the mesh (*blockMeshDict* or
+  *constant/<region>/polyMesh/boundary*) with ``type discontinuousCyclicAMI``
+  and the entries of a cyclicAMI patch (``neighbourPatch``, ``transform``,
+  ...).
+
+options:
+  - key: type
+    type: word
+    required: true
+    default:
+    description: "``discontinuousCyclicAMI``"
+  - key: value
+    type: Field
+    required: false
+    default:
+    description: |-
+      Initial patch value; without it, the value is evaluated from the
+      neighbour (coupled) or set to the adjacent cell value.
+  - key: neighbourValue
+    type: Field
+    required: false
+    default:
+    description: |-
+      Neighbour value written by a parallel run, read back on a restart.
+  - key: applyDuplicate
+    type: bool
+    required: false
+    default: "false"
+    description: Read, without effect in this version.
+
+usage:
+  - comment: |-
+      Temperature on all the interfaces of a piping network, selected by a
+      regular expression:
+    snippet: |-
+      ".*_inletAMI$|.*_outletAMI$"
+      {
+          type            discontinuousCyclicAMI;
+      }

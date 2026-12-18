@@ -1,0 +1,14 @@
+description: |-
+  Base class of the conditions that add a jump to a coupled field across a
+  pair of ``discontinuousCyclicAMI`` patches (see
+  :ref:`discontinuousCyclicAMI <discontinuousCyclicAMIFvPatchField>`), as
+  OpenFOAM's jumpCyclicAMI does for cyclicAMI patches. It cannot be
+  selected by itself; :ref:`pressureJumpAMI <pressureJumpAMIFvPatchScalarField>`
+  derives from it.
+
+  The value seen across the interface by the owner patch is the
+  interpolated neighbour value minus the jump, and by the neighbour patch
+  the interpolated owner value plus the jump, so that the jump is the value
+  on the neighbour side minus the value on the owner side. The jump enters
+  the matrix coefficients of the interface, so that it is implicit in the
+  solution of the field.

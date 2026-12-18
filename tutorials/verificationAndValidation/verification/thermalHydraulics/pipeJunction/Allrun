@@ -1,0 +1,51 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: pipe junction between two porous pipes (onePhase)
+#
+# Two pipes of 1 m along x (case/), 10 cells each, cross section 0.01 m2,
+# joined by a discontinuousCyclicAMI pair: fluid fraction 0.8 and Dh 0.1 m,
+# then fluid fraction 0.4 and Dh 0.01 m (ReynoldsPower drag). Constant
+# properties, interstitial inlet velocity 1 m/s, p_rgh = 0 at the outlet,
+# conditionalCyclicAMI on U and pressureJumpAMI on p_rgh (source, loss
+# coefficient and Bernoulli term), 200 steps of 0.05 s to the steady state.
+# One run per momentum mode, run/<mode>.
+# check.py compares the mass flows on the two sides of the junction, the cell
+# velocities, the pressure gradient of each pipe and the pressure difference
+# across the junction with their analytic values (see its header).
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+modes="cellCentered cellCenteredFaceReconstruction faceCentered"
+
+run_one()    # folder, momentum mode
+{
+    mkdir -p $1
+    cp -r case/0.orig case/constant case/system $1/
+    (
+        set -e
+        cd $1
+        foamDictionary system/fluid/fvSolution \
+            -entry PIMPLE/momentumMode -set $2
+        restore0Dir
+        runApplication blockMesh -region fluid
+        runApplication GeN-Foam
+    ) > $1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+for mode in $modes
+do
+    run_one run/$mode $mode
+done
+
+python3 check.py $modes
+
+#------------------------------------------------------------------------------

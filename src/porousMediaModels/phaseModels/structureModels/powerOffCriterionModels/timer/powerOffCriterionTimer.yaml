@@ -1,22 +1,20 @@
 description: |-
-  Turns power off if the time exceeds a provided value.
+  Selected as ``timeThreshold``. Sets the power of the zone to zero from
+  the time ``time`` on. The power-off is reported once in the log.
 
 options:
   - key: time
     type: scalar
     required: true
     default:
-    description: |
+    description: Time [s] from which the power is off.
 
 usage:
   - comment: |-
-      Example of usage:
+      ``powerOffCriterionModel`` in the ``powerModel`` of a zone:
     snippet: |-
       powerOffCriterionModel
       {
-          type            timeThreshold;
-          time            12.475;
+          type    timeThreshold;
+          time    12.475;
       }
-
-
-

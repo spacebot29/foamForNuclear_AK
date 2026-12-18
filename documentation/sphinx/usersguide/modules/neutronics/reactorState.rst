@@ -156,7 +156,7 @@ Entries
      - PK with GEM: reference flow through the face zone of the GEM term
        (``flowFaceZone``; ``GEMFlowFaceZone`` with the flat keywords): the
        sum of the face flux ``phi`` over the zone, in the unit of ``phi``
-       (kg/s with rhoPimpleFoam, m3/s with onePhase, onePhaseLegacy,
+       (kg/s with rhoPimpleFoam, m3/s with onePhase,
        twoPhase and compressibleInterFoam). Written; read on restart.
 
 .. note::

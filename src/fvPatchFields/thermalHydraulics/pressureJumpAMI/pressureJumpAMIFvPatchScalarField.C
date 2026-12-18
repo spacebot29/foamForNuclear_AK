@@ -119,6 +119,60 @@ Foam::pressureJumpAMIFvPatchScalarField::pressureJumpAMIFvPatchScalarField
         sourceTable_ = Function1<scalar>::New("sourceTable", dict, &this->db());
     }
 
+    // The pump head is a function of the flux of each face, taken as the
+    // flow rate: one face only
+    bool pump = false;
+    for (const scalar c : pumpCoeffs_)
+    {
+        if (c != 0)
+        {
+            pump = true;
+        }
+    }
+
+    if
+    (
+        pump
+     && this->discontinuousCyclicAMIPatch().coupled()
+     && returnReduce(p.size(), sumOp<label>()) != 1
+    )
+    {
+        FatalIOErrorInFunction(dict)
+            << "Patch " << p.name() << ": a pump (pumpCoeffs) needs a patch"
+            << " of one face; it has "
+            << returnReduce(p.size(), sumOp<label>())
+            << exit(FatalIOError);
+    }
+
+    // The jump is computed on the owner patch only: entries of the jump
+    // given on the neighbour patch would be ignored
+    if (!this->discontinuousCyclicAMIPatch().owner())
+    {
+        bool source = false;
+        for (const scalar s : source_)
+        {
+            if (s != 0)
+            {
+                source = true;
+            }
+        }
+
+        if
+        (
+            pump || source || pressureLossCoeff_ != 0
+         || sourceTable_ || pumpVelocityTable_
+        )
+        {
+            FatalIOErrorInFunction(dict)
+                << "Patch " << p.name() << " is the neighbour patch of the"
+                << " junction: the jump (pumpCoeffs, pSource, sourceTable,"
+                << " lossCoeff, pumpVelocityTable) is read on the owner patch "
+                << this->discontinuousCyclicAMIPatch().neighbPatch().name()
+                << " only; give these entries there"
+                << exit(FatalIOError);
+        }
+    }
+
 
 }
 
@@ -213,8 +267,6 @@ void Foam::pressureJumpAMIFvPatchScalarField::updateCoeffs()
         const scalarField& fluxOwner = 
             this->patch().lookupPatchField<surfaceScalarField, scalar>("alphaRhoPhi");
 
-        bool ownerToSlave = (fluxOwner[0]>=0);
-
         const vectorField& vOwner  = 
             this->patch().lookupPatchField<volVectorField, vector>("U");
 
@@ -285,12 +337,24 @@ void Foam::pressureJumpAMIFvPatchScalarField::updateCoeffs()
             
         }
 
-        scalarField newJump = 
-        (
-            ownerToSlave? 
-                correctedSource - pressureLossCoeff_*0.5*rhoOwner*pow(magUOwner, 2) + pumpSource :
-                correctedSource + pressureLossCoeff_*0.5*rhoSlaveOnMaster*pow(magUSlave,2) + pumpSource
-        );
+        // Loss with the velocity of the upstream side, face by face (a
+        // processor may hold none of the faces of the patch)
+        scalarField newJump(correctedSource.size());
+
+        forAll(newJump, facei)
+        {
+            newJump[facei] =
+            (
+                (fluxOwner[facei] >= 0)
+              ? correctedSource[facei]
+              - pressureLossCoeff_*0.5*rhoOwner[facei]*pow(magUOwner[facei], 2.0)
+              + pumpSource[facei]
+              : correctedSource[facei]
+              + pressureLossCoeff_*0.5*rhoSlaveOnMaster[facei]
+               *pow(magUSlave[facei], 2.0)
+              + pumpSource[facei]
+            );
+        }
 
         if(bernoulliCorrection_)
         {  
@@ -343,6 +407,18 @@ void Foam::pressureJumpAMIFvPatchScalarField::write(Ostream& os) const
         pumpCoeffs_.writeEntry("pumpCoeffs", os);
         os.writeEntry("bernoulli", bernoulliCorrection_);
         os.writeEntry("lossCoeff", pressureLossCoeff_);
+        os.writeEntry("underRelaxation", underRelaxation_);
+
+        if (sourceTable_)
+        {
+            sourceTable_->writeData(os);
+        }
+
+        if (pumpVelocityTable_)
+        {
+            pumpVelocityTable_->writeData(os);
+            os.writeEntry("nominalVelocity", nominalVelocity_);
+        }
     }
 
     fvPatchField<scalar>::writeValueEntry(os);

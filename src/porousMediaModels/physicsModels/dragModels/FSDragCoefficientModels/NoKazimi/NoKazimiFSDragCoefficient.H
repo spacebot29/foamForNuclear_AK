@@ -39,7 +39,9 @@ Class
     Foam::FSDragCoefficientModels::NoKazimi
 
 Description
-    NoKazimi correlation for fluid-structure pressure drop
+    NoKazimi correlation for fluid-structure pressure drop: G.J. Wilson,
+    M.S. Kazimi, MIT-EL 80-010 (1980), eq. 6-11 and 6-15 to 6-17; H.C. No,
+    M.S. Kazimi, MIT-EL 83-003 (1983), eq. 5.1.1-3 to 5.1.1-6
 
     https://dspace.mit.edu/handle/1721.1/60581
 
@@ -47,16 +49,17 @@ Description
     Stefan Radman (sradman@protonmail.com / stefan.radman@epfl.ch)
 
 Usage
-    Example of mandatory dictionary entries:
+    Example of dictionary entries (pinPitch optional, default
+    pinDiameter + 1.0444*wireDiameter):
     \verbatim
-    pinPitch        0.006;
+    pinPitch        0.00927;
     pinDiameter     0.0076;
     wireDiameter    0.0016;
     wireLeadLen     0.2;
     \endverbatim
 
 SourceFiles
-    NoKazimi.C
+    NoKazimiFSDragCoefficient.C
 
 \*---------------------------------------------------------------------------*/
 

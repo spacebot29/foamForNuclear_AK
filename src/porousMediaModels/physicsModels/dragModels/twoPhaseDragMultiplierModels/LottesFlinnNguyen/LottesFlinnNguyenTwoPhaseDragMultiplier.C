@@ -71,7 +71,7 @@ Foam::twoPhaseDragMultiplierModels::LottesFlinnNguyen::LottesFlinnNguyen
         dict,
         objReg
     ),
-    exp_(dict.lookupOrDefault<scalar>("exp", 2.0))
+    exp_(dict.getOrDefault<scalar>("exp", 2.0))
 {}
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //

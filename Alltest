@@ -6,7 +6,7 @@
 # Usage: ./Alltest --merge   [-j <jobs>]   before every merge
 #        ./Alltest --release [-j <jobs>]   before a release
 #
-# Needs python3 with numpy, matplotlib, pandas and scipy (checked at start:
+# Needs python3 with numpy, matplotlib, pandas, scipy and openpyxl (checked at start:
 # the tests of the tutorials import them).
 #
 # --merge   unit tests (tests/Alltest), verification cases
@@ -31,7 +31,7 @@
 #------------------------------------------------------------------------------
 cd "${0%/*}" || exit 1
 
-regressionQuick="neutronics/quickCases"
+regressionQuick="neutronics/quickCases thermalHydraulics/quickCases"
 regressionLong="neutronics/longCases"
 
 mode=
@@ -60,13 +60,13 @@ fi
 # need the standard library only
 missing=$(python3 -c '
 import importlib.util
-print(" ".join(m for m in ("numpy", "matplotlib", "pandas", "scipy")
+print(" ".join(m for m in ("numpy", "matplotlib", "pandas", "scipy", "openpyxl")
                if importlib.util.find_spec(m) is None))' 2>/dev/null) \
     || missing="python3"
 if [ -n "$missing" ]
 then
     echo "The tests of the tutorials need python3 with numpy, matplotlib,"
-    echo "pandas and scipy; missing: $missing"
+    echo "pandas, scipy and openpyxl; missing: $missing"
     exit 1
 fi
 

@@ -9,7 +9,7 @@ _KAPPA_METHOD_TYPES = {
 
 
 class TemperatureCoupledBase(Patch):
-    """
+    r"""
     Common functions used in temperature coupled boundaries.
 
     Parameters

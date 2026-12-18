@@ -121,60 +121,39 @@ Foam::FSDragFactor::FSDragFactor
     }
     else
     {
-        word X("localX");
-        word Y("localY");
-        word Z("localZ");
-        if (this->found(X))
+        //  Directional models: localX, localY, localZ, for the components
+        //  0, 1, 2 of the directional Reynolds number
+        const wordList dirs({"localX", "localY", "localZ"});
+        bool* valid[3] = {&validX_, &validY_, &validZ_};
+        forAll(dirs, cmpti)
         {
-            const dictionary& XDict(this->subDict(X));
-            fdPtrs_.set
-            (
-                X,
-                FSDragCoefficientModel::New
+            if (this->found(dirs[cmpti]))
+            {
+                fdPtrs_.set
                 (
-                    pair_,
-                    XDict,
-                    pair_.mesh()
-                )
-            );
-            fdPtrs_[X]->cmpt() = 0;
-            validX_ = true;
-        }
-        if (this->found(Y))
-        {
-            const dictionary& YDict(this->subDict(Y));
-            fdPtrs_.set
-            (
-                Y,
-                FSDragCoefficientModel::New
-                (
-                    pair_,
-                    YDict,
-                    pair_.mesh()
-                )
-            );
-            fdPtrs_[Y]->cmpt() = 1;
-            validY_ = true;
-        }
-        if (this->found(Z))
-        {
-            const dictionary& ZDict(this->subDict(Z));
-            fdPtrs_.set
-            (
-                Z,
-                FSDragCoefficientModel::New
-                (
-                    pair_,
-                    ZDict,
-                    pair_.mesh()
-                )
-            );
-            fdPtrs_[Z]->cmpt() = 2;
-            validZ_ = true;
+                    dirs[cmpti],
+                    FSDragCoefficientModel::New
+                    (
+                        pair_,
+                        this->subDict(dirs[cmpti]),
+                        pair_.mesh()
+                    )
+                );
+                fdPtrs_[dirs[cmpti]]->setCmpt(cmpti);
+                *valid[cmpti] = true;
+            }
         }
         if (validX_ or validY_ or validZ_)
         {
             halfAlphaRhoMagUByDh_ = scalarField(cells_.size(), 0);
+        }
+        else
+        {
+            FatalIOErrorInFunction(*this)
+                << "The drag model " << this->dictName() << " has neither a "
+                << "type (isotropic drag) nor any of localX, localY, localZ "
+                << "(directional drag): it would give no drag"
+                << exit(FatalIOError);
         }
     }
 }
@@ -185,7 +164,7 @@ void Foam::FSDragFactor::correctField(volTensorField& Kd) const
 {
     scalar minMagU
     (
-        pair_.mesh().solutionDict().subDict("PIMPLE").lookupOrDefault<scalar>
+        pair_.mesh().solutionDict().subDict("PIMPLE").getOrDefault<scalar>
         (
             "minMagU",
             0
@@ -221,43 +200,23 @@ void Foam::FSDragFactor::correctField(volTensorField& Kd) const
                 rho_[celli]*
                 max(magU_[celli], minMagU);
         }
-        if (validX_)
+        //  Diagonal components xx, yy, zz of the local-frame drag tensor
+        const wordList dirs({"localX", "localY", "localZ"});
+        const bool valid[3] = {validX_, validY_, validZ_};
+        forAll(dirs, cmpti)
         {
-            const autoPtr<FSDragCoefficientModel>& fdXPtr
-            (
-                fdPtrs_["localX"]
-            );
-            forAll(cells_, i)
+            if (valid[cmpti])
             {
-                const label& celli(cells_[i]);
-                tensor& Kdi(Kd[celli]);
-                Kdi[0] = halfAlphaRhoMagUByDh_[i]*fdXPtr->value(celli);
-            }
-        }
-        if (validY_)
-        {
-            const autoPtr<FSDragCoefficientModel>& fdYPtr
-            (
-                fdPtrs_["localY"]
-            );
-            forAll(cells_, i)
-            {
-                const label& celli(cells_[i]);
-                tensor& Kdi(Kd[celli]);
-                Kdi[4] = halfAlphaRhoMagUByDh_[i]*fdYPtr->value(celli);
-            }
-        }
-        if (validZ_)
-        {
-            const autoPtr<FSDragCoefficientModel>& fdZPtr
-            (
-                fdPtrs_["localZ"]
-            );
-            forAll(cells_, i)
-            {
-                const label& celli(cells_[i]);
-                tensor& Kdi(Kd[celli]);
-                Kdi[8] = halfAlphaRhoMagUByDh_[i]*fdZPtr->value(celli);
+                const autoPtr<FSDragCoefficientModel>& fdPtr
+                (
+                    fdPtrs_[dirs[cmpti]]
+                );
+                forAll(cells_, i)
+                {
+                    const label& celli(cells_[i]);
+                    Kd[celli][4*cmpti] =
+                        halfAlphaRhoMagUByDh_[i]*fdPtr->value(celli);
+                }
             }
         }
     }

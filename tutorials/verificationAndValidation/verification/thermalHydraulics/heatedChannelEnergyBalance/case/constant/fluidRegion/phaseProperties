@@ -1,0 +1,75 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      phaseProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Structure volume fraction 0.6 (fluid fraction 0.4) and Dh 5 mm in the
+// three zones; the heater has a fixedPower structure with a power density of
+// 1e8 W/m3 of structure and 400 m2 of heated surface per m3 of cell (pins of
+// 6 mm, 4*0.6/0.006). Entry and exit have no power model: no heat goes from
+// the heater back to the inlet by conduction in the fluid (cell Peclet
+// number 3.5e5), and none leaves through the outlet (zeroGradient T).
+
+structureProperties
+{
+    "entry:exit"
+    {
+        Dh              0.005;
+        volumeFraction  0.6;
+    }
+
+    heater
+    {
+        Dh              0.005;
+        volumeFraction  0.6;
+
+        powerModel
+        {
+            type            fixedPower;
+            volumetricArea  400;
+            powerDensity    1e8;
+            T               600;
+            rho             7700;
+            Cp              500;
+        }
+    }
+}
+
+regimeMapModels
+{
+}
+
+physicsModels
+{
+    dragModels
+    {
+        "entry:heater:exit"
+        {
+            type    ReynoldsPower;
+            coeff   0.316;
+            exp     -0.25;
+        }
+    }
+
+    // Dittus-Boelter, Nu = 0.023 Re^0.8 Pr^0.4 (in the heater only: the
+    // entry and exit have no structure to exchange heat with)
+    heatTransferModels
+    {
+        heater
+        {
+            type    NusseltReynoldsPrandtlPower;
+            const   0;
+            coeff   0.023;
+            expRe   0.8;
+            expPr   0.4;
+        }
+    }
+}
+
+// ************************************************************************* //

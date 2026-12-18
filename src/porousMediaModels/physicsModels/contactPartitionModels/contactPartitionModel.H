@@ -39,7 +39,7 @@ Class
     Foam::contactPartitionModel
 
 Description
-    Class to handle fluid-structure interfacial contact contact fractions
+    Class to handle fluid-structure interfacial contact fractions
 
 \mainauthor
     Stefan Radman (stefan.radman@epfl.ch / stefanradman92@gmail.com)

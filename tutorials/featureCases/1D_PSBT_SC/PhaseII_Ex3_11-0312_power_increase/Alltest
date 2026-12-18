@@ -46,7 +46,7 @@ fi
 
 # --- Recover the results
 maxAlphaVap=$(head -307 "./140/fluidRegion/alpha.vapour" | tail -1)
-refAlphaVap=0.308208
+refAlphaVap=0.395728
 TatMaxAlphaVap=$(head -307 "./140/fluidRegion/T.fixedPower" | tail -1)
 refT=619.573
 
@@ -76,14 +76,14 @@ then
     echo "Perfect match:" | tee -a $resFile
     echo "|                       | Simulated | Expected |" | tee -a $resFile
     echo "|:----------------------|:---------:|:--------:|" | tee -a $resFile
-    echo "| Max alpha vapour      | $maxAlphaVap | $refAlphaVap |" | tee -a $resFile
-    echo "| T at max alpha vapour | $TatMaxAlphaVap | $refT |" | tee -a $resFile
+    echo "| alpha vapour, cell 283 | $maxAlphaVap | $refAlphaVap |" | tee -a $resFile
+    echo "| T at cell 283          | $TatMaxAlphaVap | $refT |" | tee -a $resFile
 else
     echo "Divergent results:" | tee -a $resFile
     echo "|                       | Simulated | Expected |" | tee -a $resFile
     echo "|:----------------------|:---------:|:--------:|" | tee -a $resFile
-    echo "| Max      alpha vapour | $maxAlphaVap | $refAlphaVap |" | tee -a $resFile
-    echo "| T at max alpha vapour | $TatMaxAlphaVap | $refT |" | tee -a $resFile
+    echo "| alpha vapour, cell 283 | $maxAlphaVap | $refAlphaVap |" | tee -a $resFile
+    echo "| T at cell 283          | $TatMaxAlphaVap | $refT |" | tee -a $resFile
     exit 1
 fi
 

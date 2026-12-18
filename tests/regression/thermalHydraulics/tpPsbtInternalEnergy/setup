@@ -1,0 +1,14 @@
+#!/bin/bash
+# Edits of the regression case tpPsbtInternalEnergy, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+_thAllrun
+for f in liquid vapour
+do
+    _thEdit constant/fluidRegion/thermophysicalProperties.$f 't = re.sub(r"energy\s+sensibleEnthalpy;", "energy sensibleInternalEnergy;", t, count=1)'
+done
+# The pressure work of e needs a scheme for div(alphaPhi,p)
+_thSet system/fluidRegion/fvSchemes 'divSchemes/div(alphaPhi,p)' 'Gauss linear'

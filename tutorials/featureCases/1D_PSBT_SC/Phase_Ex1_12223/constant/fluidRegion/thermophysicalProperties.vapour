@@ -34,7 +34,10 @@ mixture
 {
     specie
     {
-        molWeight           18.01528;
+        //- Effective molar mass: the perfect gas has the density of saturated
+        //  steam (IAPWS-IF97, 94.0 kg/m3 at 14.720 MPa) at the saturation
+        //  temperature of the case pressure (18.01528 gives about 55 % of it)
+        molWeight           32.593;
     }
     thermodynamics
     {

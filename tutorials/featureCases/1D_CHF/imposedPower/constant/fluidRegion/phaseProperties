@@ -158,11 +158,21 @@ physicsModels
                 exp     -0.25;
             }
         }
+        "vapour.structure"
+        {
+            "dummyIn:heated"
+            {
+                type    ReynoldsPower;
+                coeff   0.316;
+                exp     -0.25;
+            }
+        }
     }
 
     twoPhaseDragMultiplierModel
     {
         type                LockhartMartinelli;
+        dryoutModel         filmBreakdown;
         multiplierFluid     "liquid";
     }
 
@@ -218,6 +228,7 @@ physicsModels
                 annularFlowModel
                 {
                     type                CachardLiquid;
+                    pinDiameter         0.0095; // rod diameter [m], PSBT 5x5 bundle
                     wallEmissivity      0.84; //Inconel 600
                     liquidEmissivity    0.95; //Water
                 }
@@ -247,6 +258,7 @@ physicsModels
                 annularFlowModel
                 {
                     type                CachardVapour;
+                    pinDiameter         0.0095; // rod diameter [m], PSBT 5x5 bundle
                 }
             }
         }

@@ -75,7 +75,7 @@ Foam::FSHeatTransferCoefficientModels::Gorenflo::Gorenflo
     ),
     useExplicitHeatFlux_
     (
-        this->lookupOrDefault<bool>("useExplicitHeatFlux", false)
+        this->getOrDefault<bool>("useExplicitHeatFlux", false)
     ),
     Twall_
     (

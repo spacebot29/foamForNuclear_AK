@@ -1,0 +1,10 @@
+#!/bin/bash
+# Purpose: 2D_voidMotionNoPhaseChange (vapour rising through a porous zone of
+# structure fraction 0.1 between clear zones, faceCentered) to 0.3 s with
+# porousInterfaceSharpness 0.5 (the blend of the velocity reconstruction at
+# porous-zone interfaces, reconstructU_2p.H).
+# Regression case tpVoidMotionSharpness: tutorial featureCases/2D_voidMotionNoPhaseChange, edited by setup, run with "./Allrun_th";
+# quantities of the logs and fields (quantities) compared with reference (../../common/runCase)
+tutorial=featureCases/2D_voidMotionNoPhaseChange
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

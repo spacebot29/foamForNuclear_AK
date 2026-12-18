@@ -81,7 +81,7 @@ Foam::phaseBase::phaseBase
     name_(name),
     residualAlpha_
     (
-        dimensionedScalar::lookupOrDefault
+        dimensionedScalar::getOrDefault
         (
             "residualAlpha",
             dict,

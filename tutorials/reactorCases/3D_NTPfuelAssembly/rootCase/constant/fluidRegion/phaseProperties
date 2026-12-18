@@ -86,21 +86,50 @@ physicsModels
 {
     dragModels
     {
+        // Directional drag: the same correlation along the three axes. With
+        // localDhAnisotropy (0 0 1) in structureProperties, the transverse
+        // Reynolds numbers (x, y) are at their floor (10), so the transverse
+        // friction factors are those of the correlation at Re = 10 (1.36 for
+        // fuelElement, 0.030 for centralUnloadedFuelElement), against about
+        // 0.02 and 0.002 along the channels (z): they reduce the cross-flow
+        // between the channels of the element.
         fuelElement
         {
             // Determining velocity and friction factor for turbulent flow in smooth
             // tubes, Dawid Taler, International journal of sciences, 105, (2016), 109-122;
             // Re in [3e3; 1e7]
-            type    Colebrook;
-            coeff   1.2776;
-            const   -0.406;
-            exp     -2.246;
+            localZ
+            {
+                type    Colebrook;
+                coeff   1.2776;
+                const   -0.406;
+                exp     -2.246;
+            }
+            localX
+            {
+                $localZ;
+            }
+            localY
+            {
+                $localZ;
+            }
         }
         centralUnloadedFuelElement
         {
-            type    ReynoldsPower;
-            coeff   0.0625;
-            exp     -0.32;
+            localZ
+            {
+                type    ReynoldsPower;
+                coeff   0.0625;
+                exp     -0.32;
+            }
+            localX
+            {
+                $localZ;
+            }
+            localY
+            {
+                $localZ;
+            }
         }
     }
 

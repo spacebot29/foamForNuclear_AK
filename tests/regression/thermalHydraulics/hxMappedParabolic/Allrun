@@ -1,0 +1,9 @@
+#!/bin/bash
+# Purpose: parabolicVelocity (0.2 s ramp) on the primary inlet of 1D_HX, and
+# mappedDarcyVelocity (isPorousRegion true) on the secondary inlet, mapped from
+# the primary outlet (non-porous pPipe zones, porous secondary).
+# Regression case hxMappedParabolic: tutorial featureCases/1D_HX/onePhase, edited by setup, run with "./Allrun_th";
+# quantities of the logs and fields (quantities) compared with reference (../../common/runCase)
+tutorial=featureCases/1D_HX/onePhase
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"

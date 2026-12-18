@@ -72,8 +72,6 @@ class complementary
 {
 protected:
 
-    //const FSPair* complementaryPair_;
-
     mutable const contactPartitionModel* complementaryModel_;
 
 public:

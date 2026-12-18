@@ -1,66 +1,64 @@
-from foamForNuclear.checkvalue import check_type
-from foamForNuclear.common import Vector
-from ._phases import Structure
+from attrs import field
+
+from foamForNuclear.common import FoamForNuclearDict, Vector
+from foamForNuclear._attrs_tools import ffn_define
 from foamForNuclear.timeProfile import TimeProfile
+from ._phases import Structure
 
 
+@ffn_define
+class PumpProperties(FoamForNuclearDict):
+    """
+    Entries of the ``pump`` sub-dictionary of a zone of ``structureProperties``.
+
+    Parameters
+    ----------
+    momentumSource : Vector
+        Momentum source [N/m3] in global coordinates. It enters the momentum
+        equation multiplied by the fluid fraction, so that it acts as a
+        pressure gradient [Pa/m] in the fluid.
+    momentumSourceTimeProfile : TimeProfile, optional
+        Factor of ``momentumSource`` as a function of time (``table``) or from
+        an FMU (``fmi``). Without it the factor is 1.
+    """
+    momentumSource: Vector
+    momentumSourceTimeProfile: TimeProfile | None = None
+
+
+@ffn_define
 class Pump(Structure):
     """
-    Allow defining a momentum source, including options for a time
-    dependent source, and a source coming from an FMU.
+    Zone of ``structureProperties`` with a momentum source (a pump), written
+    as the sub-dictionary ``pump`` of the zone, where the code reads it.
 
     Parameters
     ----------
     zones : list[str]
-        List of zone names to apply the momentum source
+        Zones of the momentum source.
     volumeFraction : float
-        Volume fraction of structure
+        Volume fraction of structure.
     Dh : float
-        Hydraulic diameter
-    momentumSource: Vector
-        Momentum source strength in kg.m/s / m3
+        Hydraulic diameter [m] (required by the code in every zone).
+    momentumSource : Vector
+        Momentum source [N/m3] in global coordinates (see
+        :class:`PumpProperties`).
     momentumSourceTimeProfile : TimeProfile, optional
-        Momentum source scaling factor. Can be used with table or via external
-        FMI input.
+        Factor of the source as a function of time or from an FMU.
+
+    Notes
+    -----
+    The ``pump`` sub-dictionary is built at construction from
+    ``momentumSource`` and ``momentumSourceTimeProfile``; to change it later,
+    set ``pump`` to a new :class:`PumpProperties`.
     """
+    momentumSource: Vector | None = field(default=None, metadata={"ffn_internal": True})
+    momentumSourceTimeProfile: TimeProfile | None = field(default=None, metadata={"ffn_internal": True})
+    pump: PumpProperties | None = None
 
-    def __init__(
-            self,
-            zones: list[str]=[],
-            volumeFraction: float=None,
-            Dh: float=None,
-            momentumSource: Vector=None,
-            momentumSourceTimeProfile: TimeProfile=None
-        ):
-        super().__init__(zones, volumeFraction, Dh)
-
-        self.momentumSource = momentumSource
-        self.momentumSourceTimeProfile: TimeProfile = momentumSourceTimeProfile
-
-
-    def __repr__(self, depth=0):
-        if (self.momentumSourceTimeProfile is not None):
-            self.__setitem__("momentumSourceTimeProfile", self.momentumSourceTimeProfile)
-
-        return super().__repr__(depth)
-
-
-    @property
-    def momentumSource(self):
-        return self._momentumSource
-
-    @momentumSource.setter
-    def momentumSource(self, momentumSource) -> None:
-        check_type("momentumSource", momentumSource, Vector, none_ok=True)
-        self._momentumSource = momentumSource
-        self.__setitem__("momentumSource", momentumSource)
-
-
-    @property
-    def momentumSourceTimeProfile(self):
-        return self._momentumSourceTimeProfile
-
-    @momentumSourceTimeProfile.setter
-    def momentumSourceTimeProfile(self, momentumSourceTimeProfile) -> None:
-        check_type("momentumSourceTimeProfile", momentumSourceTimeProfile, TimeProfile, none_ok=True)
-        self._momentumSourceTimeProfile = momentumSourceTimeProfile
+    def __attrs_post_init__(self):
+        if (self.momentumSource is not None and self.pump is None):
+            self.pump = PumpProperties(
+                momentumSource=self.momentumSource,
+                momentumSourceTimeProfile=self.momentumSourceTimeProfile
+            )
+        super().__attrs_post_init__()

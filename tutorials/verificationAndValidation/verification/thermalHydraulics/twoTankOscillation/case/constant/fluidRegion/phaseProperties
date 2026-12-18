@@ -1,0 +1,34 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      phaseProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Clear fluid: no structure (fluid fraction 1), no drag. The run with a
+// drag uses ../../drag/phaseProperties instead (Allrun).
+
+structureProperties
+{
+}
+
+regimeMapModels
+{
+}
+
+physicsModels
+{
+    dragModels
+    {
+    }
+
+    heatTransferModels
+    {
+    }
+}
+
+// ************************************************************************* //

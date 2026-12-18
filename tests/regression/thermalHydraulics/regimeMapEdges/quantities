@@ -1,0 +1,12 @@
+field . latest fluidRegion p U Kd
+field quadratic latest fluidRegion p U Kd
+series Kd_r3 average\(r3\) of Kd = \((\S+)
+series Kd_r4 average\(r4\) of Kd = \((\S+)
+series Kd_r5 average\(r5\) of Kd = \((\S+)
+series Kd_r6 average\(r6\) of Kd = \((\S+)
+series Kd_r7 average\(r7\) of Kd = \((\S+)
+series U_r3 average\(r3\) of U = \((\S+)
+series U_r4 average\(r4\) of U = \((\S+)
+series U_r5 average\(r5\) of U = \((\S+)
+series U_r6 average\(r6\) of U = \((\S+)
+series U_r7 average\(r7\) of U = \((\S+)

@@ -1,37 +1,39 @@
 description: |-
-  Model in the spirit of Lottes-Flinn, i.e.:
+  Two-phase friction multiplier of the Lottes-Flinn form:
 
-  phi2 = 1/(alpha^exp)
+  .. math::
 
-  with alpha being the normalized phase fraction (by the void fraction) of
-  the multiplierFluid and exp defaulting to 2 (which is the actual
-  Lottes-Flinn model). The exp can be user-provided (it is know from e.g.
-  TRACE development that this exponent can be slightly smaller for bubbly
-  flows, e.g. in the 1.7-1.8 range).
+     \phi^2 = \max(\tilde{\alpha}_m, 10^{-9})^{-n}
 
+  with :math:`\tilde{\alpha}_m` the phase fraction of the multiplier fluid
+  normalised by the fluid fraction and :math:`n` = ``exp``.
+  :math:`\phi^2 = 1` where :math:`\tilde{\alpha}_m` exceeds 0.9999; the
+  result is limited to ``maxPhi2`` (1000 is reached at
+  :math:`\tilde{\alpha}_m = 0.032` with :math:`n = 2`). With the liquid as
+  multiplier fluid and :math:`n = 2` this is the annular-flow multiplier
+  :math:`\phi_l^2 = (1-\alpha)^{-2}` of the TRACE theory manual (eq. 4-174);
+  TRACE uses exponents 1.72 to 1.8 for bubbly and slug flow (eq. 4-184,
+  4-185). How :math:`\phi^2` enters the drag is described on
+  :ref:`twoPhaseDragMultiplierModel <twoPhaseDragMultiplierModel>`.
+
+  References: P.A. Lottes, W.S. Flinn, A method of analysis of natural
+  circulation boiling systems, Nucl. Sci. Eng. 1 (1956); USNRC,
+  TRACE V5.0 Theory Manual, Vol. 1 (ADAMS ML120060218), section 4.
 
 options:
   - key: exp
     type: scalar
     required: false
-    default: '2.0'
-    description: |
+    default: "2"
+    description: Exponent :math:`n`.
 
 usage:
-  - comment: |
-      The two-phase drag multiplier model is specified via the ``type`` entry in the ``physicsModels/twoPhaseDragMultiplierModel/<zoneName>`` subdictionary of the ``phaseProperties`` file.
-      (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g.
-      ``constant/fluidRegion``).
-
-      Here is a snippet of a ``phaseProperties`` file enabling the LottesFlinn drag multiplier model drag model:
-    snippet: |
-      physicsModels
+  - comment: |-
+      In ``physicsModels`` of *constant/<region>/phaseProperties*:
+    snippet: |-
+      twoPhaseDragMultiplierModel
       {
-          twoPhaseDragMultiplierModel
-          {
-              type                LottesFlinn;
-              multiplierFluid     "liquid";
-          }
+          type                LottesFlinn;
+          multiplierFluid     liquid;
+          exp                 2;
       }
-
-

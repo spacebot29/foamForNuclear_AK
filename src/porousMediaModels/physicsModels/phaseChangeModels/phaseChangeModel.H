@@ -275,17 +275,6 @@ public:
             {
                 return *heSources_[heName];
             }
-
-            /*
-            const volScalarField& L() const
-            {
-                return latentHeat_->L();
-            }
-
-            const saturationModel& saturation() const
-            {
-                return saturation_();
-            }*/
 };
 
 

@@ -39,7 +39,12 @@ Class
     Foam::FFDragCoefficientModels::Bestion
 
 Description
-    Bestion Model for interfacial friction implementation test
+    Bestion model for interfacial friction with a profile-slip factor:
+    fd = 2 a (1-a)^3 (Dh_d/Dh_c) (rho_v/rho_l) Ps/Cm^2, Cm = 0.188, with a the
+    normalized vapour fraction,
+    Ps = ((1 - C0 a)|U_v|/(1-a) - C0 |U_l|)^2/|U_r|^2 limited to
+    [0.05, maxProfileSlip] (TRACE theory manual, eq. 4-17, with an upper limit) and
+    C0 = 1.2 - 0.2 sqrt(rho_v/rho_l).
 
 \mainauthor
     Gauthier Lazare (gauthier.lazare@epfl.ch)
@@ -81,13 +86,17 @@ protected:
     //- Reference to liquid phase
     const fluid& liquid_;
 
+    //- Upper limit of the profile-slip factor (maxProfileSlip, default 20):
+    //  Ps grows without bound as the relative velocity vanishes
+    const scalar maxPs_;
+
 public:
 
     TypeName("Bestion");
 
     //- Constructors
 
-        //- Construct for a fluid-structure pair
+        //- Construct for a fluid-fluid pair
         Bestion
         (
             const FFPair& pair,

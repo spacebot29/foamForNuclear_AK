@@ -76,7 +76,7 @@ contactPartitionModel
                     //  some reason, the code fails to check-in the second
                     //  contact partition model that is constructed (and this
                     //  is required in order to have a properly working
-                    //  complemetaryContactPartition model, if it exists)
+                    //  complementaryContactPartition model, if it exists)
         ),
         dict
     ),

@@ -164,7 +164,7 @@ class ZircaloyMatpro(PoissonRatio):
 
 @ffn_define
 class Polynomial(PoissonRatio):
-    """
+    r"""
     The `polynomial` PoissonRatio model gives the Poisson's ratio as a
     polynomial of the temperature, in every cell of the material. It is meant
     for materials without a dedicated correlation in the library, such as a

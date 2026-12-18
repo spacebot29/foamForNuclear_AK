@@ -39,54 +39,26 @@ Class
     Foam::FSDragCoefficientModels::Engel
 
 Description
-    Engel correlation for pressure drop
+    Engel correlation for the Darcy friction factor of wire-wrapped rod
+    bundles, with the constants corrected by the authors:
+        f = 99/Re                               Re <= 400
+        f = 0.48/Re^0.25                        Re >= 5000
+        f = sqrt(1-psi)*99/Re + sqrt(psi)*0.48/Re^0.25 in between,
+        psi = (Re - 400)/4600
 
-    @article{doi:10.13182/NSE79-A20618,
-    author = {F. C. Engel and R. A. Markley and A. A. Bishop},
-    title = {   Laminar, Transition, and Turbulent Parallel Flow Pressure Drop
-                Across Wire-Wrap-Spaced Rod Bundles},
-    journal = {Nuclear Science and Engineering},
-    volume = {69},
-    number = {2},
-    pages = {290-296},
-    year  = {1979},
-    publisher = {Taylor & Francis},
-    doi = {10.13182/NSE79-A20618},
-
-    URL = {
-            https://doi.org/10.13182/NSE79-A20618
-
-    },
-    eprint = {
-            https://doi.org/10.13182/NSE79-A20618
-
-    }
-    ,
-        abstract = {
-            AbstractLaminar, transition, and turbulent parallel flow pressure
-            drop across wire-wrapped hexagonal rod bundles positioned inside a
-            duct were determined in tests using water, sodium, and air. A
-            smooth transition region from turbulent to laminar flow that
-            occurred over the Reynolds number range from 5000 to 400
-            characterized the resulting friction factor behavior. The
-            continuous transition region could be explained in terms of the
-            fraction of the flow area in turbulent flow.Laminar friction
-            factors calculated from individual subchannel measurements could be
-            correlated by the same expression found for rod-bundle-averaged
-            conditions. In the laminar range, the friction factor was
-            correlated by the expression f = 110/Re, in the turbulent range by
-            f = 0.55/Re0.25, and in the transition range bywhere is the
-            intermittency factor. A general laminar flow friction factor
-            correlation was developed:This correlation agrees satisfactorily
-            with limited laminar flow data from rod bundles having different
-            wire-wrap lead pitch-to-diameter ratios. }
-    }
+    F.C. Engel, R.A. Markley, A.A. Bishop, Laminar, transition, and
+    turbulent parallel flow pressure drop across wire-wrap-spaced rod
+    bundles, Nucl. Sci. Eng. 69 (1979) 290-296, doi 10.13182/NSE79-A20618,
+    which gives 110/Re and 0.55/Re^0.25; corrected to 0.48/Re^0.25 in the
+    Corrigendum, Nucl. Sci. Eng. 74 (1980) 226, doi 10.13182/NSE80-A20127,
+    and to 99/Re in the Corrigenda, Nucl. Sci. Eng. 82 (1982) 367,
+    doi 10.13182/NSE82-A19399.
 
 \mainauthor
     Stefan Radman (sradman@protonmail.com / stefan.radman@epfl.ch)
 
 SourceFiles
-    Engel.C
+    EngelFSDragCoefficient.C
 
 \*---------------------------------------------------------------------------*/
 

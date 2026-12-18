@@ -1,0 +1,34 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      p;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [1 -1 -2 0 0 0 0];
+
+internalField   uniform 104905;
+
+boundaryField
+{
+    tank1
+    {
+        type            calculated;
+        value           $internalField;
+    }
+    tank2
+    {
+        type            calculated;
+        value           $internalField;
+    }
+    sides
+    {
+        type            empty;
+    }
+}
+
+// ************************************************************************* //

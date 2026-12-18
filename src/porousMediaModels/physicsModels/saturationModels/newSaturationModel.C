@@ -50,7 +50,7 @@ Foam::autoPtr<Foam::saturationModel> Foam::saturationModel::New
     const objectRegistry& objReg
 )
 {
-    word type(dict.lookup("type"));
+    word type(dict.get<word>("type"));
 
     Info<< "Selecting saturationModel: "
         << type << endl;

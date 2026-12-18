@@ -1,0 +1,65 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: start-up of a clear-fluid channel and the time step (onePhase)
+#
+# A plane channel of 0.1 m x 0.01 m (case/), 50 x 10 cells, two-dimensional,
+# clear fluid (no structure), constant properties (rho 1000 kg/m3, nu 1e-6
+# m2/s), fluid at rest at t = 0, inlet velocity ramped from 0 to 0.01 m/s
+# over 2 s (Re = 100 on the channel height), fixed outlet pressure; flow
+# only, linear solvers to round-off. For each momentum mode (faceCentered,
+# cellCenteredFaceReconstruction, cellCentered):
+# - run/<mode>/steady_dt0.1 and steady_dt1: to the steady state (300 s) with
+#   time steps of 0.1 and 1 s;
+# - run/<mode>/startUp_dt0.1, _dt0.05, _dt0.025: to 4 s.
+# check.py compares the steady states of the two time steps (velocity and
+# pressure drop), and gives the observed order in time of the pressure drop
+# at 4 s (see its header). The steady state of cellCentered depends on the
+# time step (see the header of check.py): its values are printed, not checked.
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+modes="faceCentered cellCenteredFaceReconstruction cellCentered"
+
+run_one()    # folder, momentum mode, time step, end time, write interval (s)
+{
+    mkdir -p $1
+    cp -r case/0.orig case/constant case/system $1/
+    (
+        set -e
+        cd $1
+        foamDictionary system/fluidRegion/fvSolution \
+            -entry PIMPLE/momentumMode -set $2
+        foamDictionary system/controlDict -entry deltaT -set $3
+        foamDictionary system/controlDict -entry endTime -set $4
+        foamDictionary system/controlDict -entry writeInterval \
+            -set $(awk -v w=$5 -v dt=$3 'BEGIN { printf "%d", w/dt + 0.5 }')
+        restore0Dir
+        runApplication blockMesh -region fluidRegion
+        runApplication GeN-Foam
+    ) > $1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+for mode in $modes
+do
+    for dt in 0.1 1
+    do
+        run_one run/$mode/steady_dt$dt $mode $dt 300 100
+    done
+    for dt in 0.1 0.05 0.025
+    do
+        run_one run/$mode/startUp_dt$dt $mode $dt 4 4
+    done
+done
+
+python3 check.py $modes
+
+#------------------------------------------------------------------------------

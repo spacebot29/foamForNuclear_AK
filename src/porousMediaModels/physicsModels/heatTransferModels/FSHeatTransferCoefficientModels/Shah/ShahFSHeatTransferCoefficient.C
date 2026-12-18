@@ -75,7 +75,7 @@ Foam::FSHeatTransferCoefficientModels::Shah::Shah
     ),
     useExplicitHeatFlux_
     (
-        this->lookupOrDefault<bool>("useExplicitHeatFlux", false)
+        this->getOrDefault<bool>("useExplicitHeatFlux", false)
     ),
     Twall_
     (

@@ -1,0 +1,6 @@
+field . 8 fluid U p_rgh
+field . latest fluid U p_rgh
+series massFlow1 areaAverage\(pipe1_outletAMI\) of alphaRhoPhi = (\S+)
+series massFlow2 areaAverage\(pipe2_inletAMI\) of alphaRhoPhi = (\S+)
+series p1 areaAverage\(pipe1_outletAMI\) of p_rgh = (\S+)
+series p2 areaAverage\(pipe2_inletAMI\) of p_rgh = (\S+)

@@ -1,0 +1,10 @@
+#!/bin/bash
+# Edits of the regression case tpPsbtContErr, run in the copy of the tutorial
+# by ../../common/runCase; a line "not patched" marks an edit that
+# found nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+_thAllrun
+_tpPimple UContinuityErrorCompensationMode Su
+_tpPimple heContinuityErrorCompensationMode Sp

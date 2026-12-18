@@ -1,0 +1,21 @@
+#!/bin/bash
+# Purpose: Negative tests of the single-phase thermal-hydraulics inputs as a
+# table (run.py): each entry must stop with its message, the base entries
+# must run.
+#------------------------------------------------------------------------------
+# Regression: negative tests of the thermal-hydraulics inputs (run.py)
+#
+# Input checks of onePhase and its models: a drag dictionary with neither type
+# nor localX/localY/localZ, overlapping regimes of a oneParameter regime map
+# (in order, and out of order with reversed bounds),
+# FSILoop with onePhase as the fluid solver, the removed solver
+# onePhaseLegacy; and entries that must run: the base case (1D_HX), the
+# non-integral pRefValue 101325.5 (read as a scalar), a regime map with a gap
+# between its regimes.
+# Exit status: the number of failed entries.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+python3 run.py
+
+#------------------------------------------------------------------------------

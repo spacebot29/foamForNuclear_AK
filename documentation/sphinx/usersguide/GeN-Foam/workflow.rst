@@ -56,7 +56,7 @@ After meshing, configure:
 - **Region-specific dictionaries**:
   - ``constant/<regionName>/dictionaryName``: set properties, behavioral models, etc., for each region.
 - **Initial and boundary conditions**: Defined in ``0/<regionName>/`` for fields like:
-  - Fluid: ``T``, ``U``, ``p``.
+  - Fluid: ``T``, ``U`` and ``p_rgh`` (onePhase, twoPhase; ``p`` optional) or ``p`` (rhoPimpleFoam).
   - Solid: ``T``, ``D``.
   - Neutronics: ``flux``.
 - **System settings**:

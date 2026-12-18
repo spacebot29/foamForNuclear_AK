@@ -55,6 +55,16 @@ namespace Foam
 }
 
 
+namespace
+{
+    //- Whether the mesh holds more than one fluid (two-phase): the pair
+    //  fields are then named after the fluid
+    bool severalFluids(const Foam::fvMesh& mesh)
+    {
+        return mesh.thisDb().lookupClass<Foam::fluid>().size() > 1;
+    }
+}
+
 // * * * * * * * * * * * * * * * * Constructors  * * * * * * * * * * * * * * //
 
 Foam::FSPair::FSPair
@@ -69,7 +79,7 @@ Foam::FSPair::FSPair
         IOobject
         (
             (
-                (fluidRef.mesh().thisDb().lookupClass<fluid>().size() > 1) ?
+                severalFluids(fluidRef.mesh()) ?
                 IOobject::groupName(fluidRef.name(), "structure") :
                 "fluid.structure"
             ),
@@ -87,7 +97,7 @@ Foam::FSPair::FSPair
     structure_(structureRef),
     minRe_
     (
-        dimensionedScalar::lookupOrDefault
+        dimensionedScalar::getOrDefault
         (
             "residualFluidStructureRe",
             dict,
@@ -100,7 +110,7 @@ Foam::FSPair::FSPair
         IOobject
         (
             (
-                (mesh_.thisDb().lookupClass<fluid>().size() > 1) ?
+                severalFluids(mesh_) ?
                 IOobject::groupName("Re", this->name()) :
                 "Re"
             ),
@@ -118,7 +128,7 @@ Foam::FSPair::FSPair
         IOobject
         (
             (
-                (mesh_.thisDb().lookupClass<fluid>().size() > 1) ?
+                severalFluids(mesh_) ?
                 IOobject::groupName("lRe", this->name()) :
                 "lRe"
             ),
@@ -136,7 +146,7 @@ Foam::FSPair::FSPair
         IOobject
         (
             (
-                (mesh_.thisDb().lookupClass<fluid>().size() > 1) ?
+                severalFluids(mesh_) ?
                 IOobject::groupName("Kd", this->name()) :
                 "Kd"
             ),
@@ -154,7 +164,7 @@ Foam::FSPair::FSPair
         IOobject
         (
             (
-                (mesh_.thisDb().lookupClass<fluid>().size() > 1) ?
+                severalFluids(mesh_) ?
                 IOobject::groupName("htc", this->name()) :
                 "htc"
             ),
@@ -348,6 +358,28 @@ Foam::FSPair::FSPair
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
+Foam::label Foam::FSPair::nCellsWithoutDragModel() const
+{
+    boolList covered(mesh_.nCells(), false);
+    forAllConstIters(KdPtrs_, iter)
+    {
+        for (const label celli : iter.val()->cells())
+        {
+            covered[celli] = true;
+        }
+    }
+    label n(0);
+    forAll(covered, celli)
+    {
+        if (!covered[celli])
+        {
+            ++n;
+        }
+    }
+    return returnReduce(n, sumOp<label>());
+}
+
+
 void Foam::FSPair::correct
 (
     const bool& correctFluidDynamics,
@@ -371,18 +403,6 @@ void Foam::FSPair::correct
     Re_ = max(Re_, minRe_);
 
     //  Calculate anisotropic reynolds
-    /*  This was the original formulation. Below is the much more efficient one
-        which is cell-by-cell, as I do not really care about BC values
-    //  Rotate U in the local frame, make an outer product with lDh so that
-    //  we get a matrix whose diagonal elements are the components of lRe.
-    //  Then directly set these diagonal elemets (I guess this is the most
-    //  efficient approch)
-    volTensorField tlRet =
-        fluid_.normalized()*(structure_.Rg2l()&U)*lDh/fluid_.thermo().nu()();
-    lRe_.replace(0, max(tlRet.component(0), minRe_));
-    lRe_.replace(1, max(tlRet.component(4), minRe_));
-    lRe_.replace(2, max(tlRet.component(8), minRe_));
-    */
     scalar minRe(minRe_.value());
     if (structure_.hasLocalReferenceFrame())
     {
@@ -394,9 +414,9 @@ void Foam::FSPair::correct
             scalar alphaByNu(fluid_.normalized()[i]/nu[i]);
             vector Ui(R[i]&U[i]);
             const vector& lDhi(lDh[i]);
-            lRe_[i][0] = max(alphaByNu*Ui[0]*lDhi[0], minRe);
-            lRe_[i][1] = max(alphaByNu*Ui[1]*lDhi[1], minRe);
-            lRe_[i][2] = max(alphaByNu*Ui[2]*lDhi[2], minRe);
+            lRe_[i][0] = max(alphaByNu*mag(Ui[0])*lDhi[0], minRe);
+            lRe_[i][1] = max(alphaByNu*mag(Ui[1])*lDhi[1], minRe);
+            lRe_[i][2] = max(alphaByNu*mag(Ui[2])*lDhi[2], minRe);
         }
     }
     else
@@ -406,9 +426,9 @@ void Foam::FSPair::correct
             scalar alphaByNu(fluid_.normalized()[i]/nu[i]);
             const vector& Ui(U[i]);
             const vector& lDhi(lDh[i]);
-            lRe_[i][0] = max(alphaByNu*Ui[0]*lDhi[0], minRe);
-            lRe_[i][1] = max(alphaByNu*Ui[1]*lDhi[1], minRe);
-            lRe_[i][2] = max(alphaByNu*Ui[2]*lDhi[2], minRe);
+            lRe_[i][0] = max(alphaByNu*mag(Ui[0])*lDhi[0], minRe);
+            lRe_[i][1] = max(alphaByNu*mag(Ui[1])*lDhi[1], minRe);
+            lRe_[i][2] = max(alphaByNu*mag(Ui[2])*lDhi[2], minRe);
         }
     }
     Re_.correctBoundaryConditions();
@@ -416,6 +436,21 @@ void Foam::FSPair::correct
 
     if (correctFluidDynamics)
     {
+        //  Kd_ holds the drag of the previous call in the global frame. The
+        //  drag models write the diagonal of the drag in the local frame:
+        //  rotate back and keep the diagonal, so that the models and the
+        //  relaxation act in the local frame and the off-diagonal terms do
+        //  not accumulate from call to call
+        if (structure_.hasLocalReferenceFrame())
+        {
+            structure_.globalToLocalRotateField(Kd_);
+            forAll(Kd_, i)
+            {
+                const tensor& Kdi(Kd_[i]);
+                Kd_[i] = tensor(Kdi.xx(), 0, 0, 0, Kdi.yy(), 0, 0, 0, Kdi.zz());
+            }
+            Kd_.correctBoundaryConditions();
+        }
         myOps::storePrevIterIfRelax(Kd_);
         //  Correct drag factor
         forAllIter
@@ -432,7 +467,7 @@ void Foam::FSPair::correct
         //  Limit drag factor
         scalar KdFS
         (
-            pimple_.lookupOrDefault<scalar>("minKdFS", 0)
+            pimple_.getOrDefault<scalar>("minKdFS", 0)
         );
         if (KdFS != 0)
         {
@@ -440,8 +475,8 @@ void Foam::FSPair::correct
             {
                 tensor& Kdi(Kd_[i]);
                 Kdi[0] = max(Kdi[0], KdFS);
-                Kdi[4] = max(Kdi[0], KdFS);
-                Kdi[8] = max(Kdi[0], KdFS);
+                Kdi[4] = max(Kdi[4], KdFS);
+                Kdi[8] = max(Kdi[8], KdFS);
             }
         }
         Kd_.correctBoundaryConditions();

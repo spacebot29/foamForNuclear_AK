@@ -8,6 +8,15 @@ fluid_.alphaRhoPhi() =
 this->correctContErr();
 
 //- Check if compressible
-dimensionedScalar compressibility(fvc::domainIntegrate(fluid_.thermo().psi()));
 dimensionedScalar VTot("", dimVol, gSum(mesh_.V()));
-bool compressible(compressibility.value()/VTot.value() >= 1e-8);
+bool compressible
+(
+    fvc::domainIntegrate(fluid_.thermo().psi()).value()/VTot.value() >= 1e-8
+);
+
+//- Change of the fluid mass per unit uniform pressure change, used by the
+//  closed-volume correction (the fluid mass is the integral of alpha*rho)
+dimensionedScalar compressibility
+(
+    fvc::domainIntegrate(fluid_*fluid_.thermo().psi())
+);

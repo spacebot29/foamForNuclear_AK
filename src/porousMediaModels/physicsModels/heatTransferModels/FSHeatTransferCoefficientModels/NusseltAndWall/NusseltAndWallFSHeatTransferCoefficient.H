@@ -78,7 +78,6 @@ Usage
 SourceFiles
     NusseltAndWallFSHeatTransferCoefficient.C
 
-https://foam-for-nuclear.gitlab.io/builds/foam-for-nuclear/GeN-Foam/GeN-Foam/classes/neutronics/albedoSP3/albedoSP3FvPatchField.H
 \*---------------------------------------------------------------------------*/
 
 #ifndef NusseltAndWallFSHeatTransferCoefficient_H
@@ -95,7 +94,7 @@ namespace FSHeatTransferCoefficientModels
 {
 
 /*---------------------------------------------------------------------------*\
-                           Class Nusselt Declaration
+                        Class NusseltAndWall Declaration
 \*---------------------------------------------------------------------------*/
 
 class NusseltAndWall
@@ -155,7 +154,7 @@ public:
 
     //- Member Functions
 
-        //- Drag coefficient
+        //- Heat transfer coefficient
         virtual scalar value(const label& celli) const;
 };
 

@@ -116,6 +116,24 @@ physicsModels
                 }
             }
         }
+        "vapour.structure"
+        {
+            "low:mid:top"
+            {
+                type        byRegime;
+                regimeMap   "totallyNonPhysicalRegimeMapJustToShowYouHowToUseOne";
+                "regime0"
+                {
+                    type    constant;
+                    value   10000;
+                }
+                "regime1"
+                {
+                    type    constant;
+                    value   30000;
+                }
+            }
+        }
     }
 
     twoPhaseDragMultiplierModel
