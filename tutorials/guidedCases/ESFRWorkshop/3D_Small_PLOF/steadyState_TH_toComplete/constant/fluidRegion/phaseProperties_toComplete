@@ -75,7 +75,7 @@ structureProperties
             // Try banana method to see available models!!!
             type                ...; 
 
-            powerDensity        0; // initialzation value if field not found in 0
+            cellPowerDensity    0; // power per unit cell volume, used if the field is not found in 0
 
             // Geometrical paramters. Used to both calculate temperature distribution 
             // and volumetric area
