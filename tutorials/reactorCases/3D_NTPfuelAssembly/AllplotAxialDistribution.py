@@ -268,7 +268,7 @@ for filename, ls in zip(sys.argv[1:], linestyles):
                 data[d] = listModifier(data[d], scale=1e-4)
                 figFlux.plot(zRange, data[d], label=label+" "+d, ls=ls)
                 
-            elif ("power" in d):
+            elif ("power" in d.lower()):
                 # Convert from W to MW
                 data[d] = listModifier(data[d], scale=1e-6)
                 figPower.plot(zRange, data[d], label=label, ls=ls)
