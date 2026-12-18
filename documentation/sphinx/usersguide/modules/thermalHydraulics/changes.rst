@@ -74,6 +74,15 @@ Inputs that stop the run or are read differently
   listed this solver, which was not compiled; selecting it stopped the run
   with an unknown solver type. It is removed. Use ``onePhase``.
 
+* The power model ``nuclearFuelPinTest``. It was a copy of
+  ``nuclearFuelPin`` (:ref:`nuclearFuelPin <nuclearFuelPin>`), kept so that
+  the tutorial ``3D_SmallESFR`` had two nuclear power models in one structure.
+  It is removed, and selecting it stops the run with an unknown type. Use
+  ``nuclearFuelPin``: in ``3D_SmallESFR`` the temperatures, fluxes and keff
+  after 200 s agree with those of ``nuclearFuelPinTest`` to within 1e-6
+  relative. The fields of the zone are then named ``*.nuclearFuelPin``
+  instead of ``*.nuclearFuelPinTest``.
+
 * ``moveMeshOuterCorrectors`` in ``PIMPLE``, rhoPimpleFoam
   (:ref:`rhoPimpleFoam <rhoPimpleFoam>`). Earlier versions read the key
   ``moveMeshOuterCorrectors_`` (with a trailing underscore) instead. The key of
@@ -269,8 +278,7 @@ Corrections that move results
   Steady states do not change; transients do. In a regression case built on
   the driveline transient of ``2D_onePhaseAndPointKineticsCoupling``, the
   reactivity at 114.3 s goes from 12.76 to 12.72 pcm and the power changes by
-  1.4e-4 of its value. The same correction is made in
-  ``nuclearFuelPinTest``.
+  1.4e-4 of its value.
 
 * ``mappedDarcyVelocity`` with ``isPorousRegion true``
   (:ref:`mappedDarcyVelocity <mappedDarcyVelocityFvPatchVectorField>`). The

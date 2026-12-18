@@ -20,7 +20,6 @@ phaseModels/structureModels/powerModels/nuclearFuelFMU/latticeMap/latticeMap.C
 phaseModels/structureModels/powerModels/nuclearFuelFMU/listOperation/listConversion.C
 phaseModels/structureModels/powerModels/nuclearFuelPin/nuclearFuelPin.C
 phaseModels/structureModels/powerModels/interpolatedNuclearFuelPin/interpolatedNuclearFuelPin.C
-phaseModels/structureModels/powerModels/nuclearFuelPinTest/nuclearFuelPinTest.C
 phaseModels/structureModels/powerModels/nuclearSteadyStatePebble/nuclearSteadyStatePebble.C
 phaseModels/structureModels/powerModels/lumpedNuclearStructure/lumpedNuclearStructure.C
 phaseModels/structureModels/powerModels/heatedPin/heatedPin.C
