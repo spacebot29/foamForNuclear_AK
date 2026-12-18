@@ -1,0 +1,27 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvOptions;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// The fluid enthalpy is held at the value of 500 K in every cell
+// (h = c_p (T - 298.15 K) with hConst, c_p = 4000 J/(kg K)): the energy
+// equation is solved and its solution replaced by this value, so that the
+// structure exchanges heat with a fluid at a fixed temperature
+
+fluidTemperature
+{
+    type            scalarFixedValueConstraint;
+    selectionMode   all;
+    fieldValues
+    {
+        h           807400;
+    }
+}
+
+// ************************************************************************* //

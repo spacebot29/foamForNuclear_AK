@@ -91,6 +91,16 @@ and not checked (see :ref:`userguide_thermalhydraulics_limitations`).
      - within :math:`2.3 \times 10^{-15}` of the implicit-Euler solution
        (relative to the rise, tolerance :math:`10^{-12}`); observed order
        0.971 and 0.985 against the exact solution; 28 checks, 4 s
+   * - ``fuelPin``
+     - ``nuclearFuelPin`` heated with a fluid at a fixed temperature: the
+       energy balance of each time step with the stored energy computed
+       from the exact ring areas of the radial nodes; the steady
+       temperatures against the analytic solution, on two radial meshes
+     - balance within :math:`2.7 \times 10^{-14}` of the energy produced
+       in a step (tolerance :math:`10^{-10}`); outer cladding temperature,
+       gap and fuel drops exact to round-off; cladding drop within
+       :math:`1.4 \times 10^{-4}` of the analytic drop, observed order
+       2.00; 9 checks, 5 s
    * - ``channelStartUp``
      - start-up of a clear-fluid channel: the steady state must not depend
        on the time step (runs with 0.1 and 1 s), and the transient
@@ -540,6 +550,54 @@ the written heat flux ``heatFlux.structure`` with :math:`H (T_s - T_f)`
 (:math:`H` = 0, fluid not constrained) gives
 :math:`T_s = T_s^0 + q''' t/(\rho c_p)`, 100 K/s, exactly, while the
 fluid temperature changes by less than :math:`10^{-12}` K.
+
+-------------------------------------------------------------------------------
+
+Fuel pin
+--------
+
+``verification/thermalHydraulics/fuelPin`` runs the channel of
+``structureHeatUp`` (fluid at rest, held at :math:`T_f` = 500 K, :math:`H`
+= 6000 W/(m\ :sup:`2` K)) with a :ref:`nuclearFuelPin <nuclearFuelPin>`
+structure: solid fuel of radius :math:`r_{fo}` = 4.5 mm, gap to
+:math:`r_{ci}` = 4.65 mm, cladding to :math:`r_{co}` = 5.25 mm,
+:math:`q'''` = :math:`3 \times 10^8` W/m\ :sup:`3` of fuel, constant
+conductivities :math:`k_f` = 2 and :math:`k_c` = 20.2 W/(m K), gap
+conductance :math:`h_g` = 5000 W/(m\ :sup:`2` K), initial temperature
+500 K. ``nuclearFuelPin`` advances the temperature of its radial nodes (on
+the surfaces of the fuel and of the cladding and equally spaced between
+them) by one implicit-Euler step of the radial heat equation in finite
+volumes after each energy solve: each node holds the ring between the
+midpoints to its neighbours, with the heat capacity
+:math:`(\rho c_p) A_i` and, in the fuel, the power :math:`q''' A_i` per
+unit length. With 16 fuel and 4 cladding nodes the spacings are 0.3 and
+0.2 mm, so that the rings of the fuel and of the cladding differ.
+
+* ``run/transient`` (time step 0.1 s, to 2 s, written at every step): at
+  each step, the energy stored in the pin, :math:`\sum_i (\rho c_p)_i A_i
+  (T_i^n - T_i^{n-1})` with the node temperatures written in
+  ``Trad.nuclearFuelPin`` and the ring areas :math:`A_i` computed by
+  ``check.py`` from the radii, equals :math:`\Delta t\,(q''' \pi r_{fo}^2
+  - 2\pi r_{co} H (T_{co}^n - T_f))` within :math:`2.7 \times 10^{-14}` of
+  the energy produced in a step (tolerance :math:`10^{-10}`). The balance
+  holds only if the code uses these areas.
+* ``run/steady`` (time step 2 s, to 600 s, about 55 time constants of the
+  slowest radial mode) and ``run/steadyFine`` (31 and 7 nodes, half the
+  spacings): :math:`T_{co} = T_f + q'/(2\pi r_{co} H)` to
+  :math:`4 \times 10^{-12}` K, the gap drop :math:`q'/(2\pi r_{fo} h_g)`
+  and the fuel drop :math:`q''' r_{fo}^2/(4 k_f)` to round-off, which the
+  finite volumes give exactly for solid fuel. The cladding drop
+  :math:`q' \ln(r_{co}/r_{ci})/(2\pi k_c)` is approximated to second
+  order: within :math:`-1.368 \times 10^{-4}` and
+  :math:`-3.421 \times 10^{-5}` of the analytic drop, observed order
+  2.00, and equal to the discrete drop
+  :math:`q' \sum_j \Delta r_c/(2\pi k_c (r_j + \Delta r_c/2))` to
+  round-off.
+
+All 9 checks pass. Before the correction of the cladding ring areas listed
+in :ref:`userguide_thermalhydraulics_changes`, the energy balance of a step
+is off by 3.3 % of the energy produced in it; the steady temperatures do
+not change.
 
 -------------------------------------------------------------------------------
 
@@ -1096,6 +1154,11 @@ Not covered by a test
   the heat-up of a ``fixedPower`` structure: the time derivative of the
   fluid energy, the internal energy as energy variable, the pressure work,
   variable properties and the passive structure.
+* The power models other than ``fixedPower``, ``nuclearFuelPin`` (above)
+  and the power-off of ``heatedPin``: ``lumpedNuclearStructure``,
+  ``nuclearSteadyStatePebble``, ``fixedTemperature``, the FMU models; for
+  ``nuclearFuelPin``, hollow fuel, the gap-conductance table, the
+  coupling to the neutronics and restarts.
 * The closed-volume correction with the Boussinesq equation of state.
 * The drag models ``constant`` and ``byRegime``, the heat-transfer models
   ``byRegime`` and ``NusseltWallAndHfromFMU``, and the two-phase
