@@ -43,8 +43,10 @@ neutronics lists, `regressionResults-<module>.md` and
   solver run in that folder must end with that exit status and print the
   message.
 
-`common/runCase` copies the tutorial into `<case>/run`, sets
-`writePrecision 17`, runs `setup` and the command, and calls
+`common/runCase` copies the tutorial into `<case>/run`, runs its `Allclean`
+there (so that the results of a run of the tutorial in place are not
+copied with it), sets `writePrecision 17`, runs `setup` and the command, and
+calls
 `common/regression.py`, which takes from every `log.GeN-Foam*` of the run
 the series of `keff`, `power`, the power and inner iterations of each call,
 `totalPower`, `totalReactivity` and the reactivity terms, at their last
