@@ -85,6 +85,9 @@ tutorials/**/postProcessing*
 tutorials/**/processor*
 tutorials/**/steadyState*
 tutorials/**/transient*
+# ... but not the input dictionaries of the stages (dictionaries/steadyState*/, dictionaries/transient*/)
+!tutorials/**/dictionaries/steadyState*
+!tutorials/**/dictionaries/transient*
 tutorials/**/GeN-Foam.dat
 tutorials/**/*.baffleLess/polyMesh
 **/log.*
