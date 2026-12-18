@@ -3,8 +3,8 @@
 Verification
 ============
 
-This page lists the tests of the single-phase thermal-hydraulics that come
-with the code: the verification cases, which compare the solver with
+This page lists the tests of the thermal-hydraulics (onePhase,
+rhoPimpleFoam and twoPhase) that come with the code: the verification cases, which compare the solver with
 references computed from the inputs of the runs, and the unit tests. What
 has no test is listed at the end.
 
@@ -161,6 +161,30 @@ and not checked (see :ref:`userguide_thermalhydraulics_limitations`).
        :math:`6.6 \times 10^{-11}` (``cellCenteredFaceReconstruction``,
        ``faceCentered``) and :math:`1.9 \times 10^{-7}` (``cellCentered``)
        of the references (tolerance :math:`10^{-6}`); 21 checks, 3 s
+   * - ``voidFrontAdvection`` (twoPhase)
+     - vapour entering a 1-D channel full of liquid, without slip, clear in
+       its first 0.2 m and porous (structure fraction 0.5) after: the front
+       at :math:`x = t` in the clear part and
+       :math:`x = 0.2 + 2\,(t - 0.2)` m in the porous part; the vapour
+       volume equal to the volume that entered; MULES in the porous channel
+       and in a clear control, implicit upwind in the porous channel
+     - front within 0.64 of a cell (MULES, porous), 0.21 (MULES, clear)
+       and 0.23 (implicit upwind) at every written time, tolerance one
+       cell, set after the runs for the limitations page; vapour volume
+       within :math:`7.4 \times 10^{-8}` (tolerance :math:`10^{-6}`) while
+       no vapour has left; 28 checks, 6 s
+   * - ``closedColumnTwoPhase`` (twoPhase)
+     - closed vertical column, vapour fraction 0.3 in the lower half
+       rising through a liquid of constant density: :math:`p` =
+       ``pRefValue`` in ``pRefCell`` and the vapour volume kept
+       (incompressible vapour); with a perfect-gas vapour, a physical
+       pressure and the vapour rising, and the fluid mass
+     - :math:`p` in ``pRefCell`` equal to ``pRefValue`` to round-off; vapour
+       volume within :math:`6.3 \times 10^{-7}` (tolerance
+       :math:`10^{-6}`, :math:`10^{-8}` before the first run); compressible
+       run: mean :math:`p` within 2.8 % of its initial value, vapour
+       centroid up by 2.8 cm, fluid mass 1.3e-3 lower after 2 s (a known
+       loss, see the section); 17 checks, 3 s
 
 -------------------------------------------------------------------------------
 
@@ -951,6 +975,82 @@ second pipe against 8 kg/s leaving the first, and :math:`p_9 - p_{10}` is
 
 -------------------------------------------------------------------------------
 
+Void front through a porous channel (twoPhase)
+----------------------------------------------
+
+A 1-D channel along :math:`x` of 1 m with cells of 5 mm is clear for
+:math:`x < 0.2` m and porous after (structure volume fraction 0.5). Both
+fluids enter at the superficial velocity :math:`U` = 1 m/s with equal
+constant densities (1000 kg/m\ :sup:`3`); ``minKdFF`` 10\ :sup:`8` locks
+the interfacial drag, so that the fluids move without slip; there is no
+structure drag, no gravity, and the energy equation is off. Vapour enters a
+channel full of liquid. The mixture moves as a plug at the interstitial
+velocity :math:`U/(1 - \alpha_s)`, so that the front (normalised vapour
+fraction 0.5) is exactly at :math:`x_f = t` for :math:`t \le 0.2` s and at
+:math:`x_f = 0.2 + 2\,(t - 0.2)` m after it, 0.8 m at 0.5 s. A control run
+has no structure (:math:`x_f = t`). ``check.py`` locates the front by
+linear interpolation between the cell centres at 0.1 to 0.5 s and compares
+the vapour volume :math:`\sum \alpha_v V` with :math:`U A t`.
+
+.. list-table::
+   :widths: 40 30 30
+   :header-rows: 1
+
+   * - Run
+     - Front error at 0.5 s (largest, cells)
+     - Largest vapour-volume error
+   * - MULES (``vanLeer``), porous
+     - +0.49 (+0.64 at 0.3 s)
+     - :math:`3.8 \times 10^{-8}`
+   * - MULES (``vanLeer``), clear control
+     - +0.20 (+0.21)
+     - :math:`7.4 \times 10^{-8}`
+   * - implicit upwind, porous
+     - -0.12 (-0.23 at 0.1 s)
+     - :math:`2.8 \times 10^{-8}` (to 0.3 s)
+
+The tolerance of the front, one cell, was chosen after the runs made for the
+limitations page (:ref:`userguide_thermalhydraulics_limitations`, MULES),
+which gave the same errors at 0.5 s. The vapour volume is checked only while the
+last cell holds no vapour: the first-order implicit upwind transport
+spreads the front so that vapour reaches the outlet before 0.4 s (vapour
+fraction 0.0099 in the last cell at 0.5 s, where the volume is
+:math:`6.6 \times 10^{-4}` short, the outflow estimated from it). This
+rule was added after the first run.
+
+-------------------------------------------------------------------------------
+
+Closed column (twoPhase)
+------------------------
+
+A vertical column of 1 m, 100 cells, walls only, gravity
+:math:`-9.81` m/s\ :sup:`2`, holds a liquid of constant density
+1000 kg/m\ :sup:`3` with a vapour fraction of 0.3 in its lower half, at
+rest at 400 K and 10\ :sup:`5` Pa; the energy equation is off and the
+interfacial drag coefficient is at least 10\ :sup:`5` kg/(m\ :sup:`3` s),
+so that the vapour rises slowly; 200 time steps of 0.01 s. Two runs:
+
+* incompressible vapour (0.45 kg/m\ :sup:`3`): :math:`p` in ``pRefCell``
+  is ``pRefValue`` to round-off at every written time (before the
+  correction of the closed domains of twoPhase it was 41 to 47 Pa lower,
+  :math:`\rho g x` of the reference cell); the vapour volume is kept within
+  :math:`6.3 \times 10^{-7}`, the same with the builds before and after
+  the two-phase corrections; the tolerance, :math:`10^{-8}` before the
+  first run, is :math:`10^{-6}`;
+* vapour as a perfect gas (molar mass 18 kg/kmol): the fluid mass,
+  :math:`\sum (\alpha_l \rho_l + \alpha_v p/(R T_v))\,V` from the written
+  fields, is 1.2e-3 lower after 0.5 s and 1.3e-3 lower after 2 s, because
+  the liquid loses volume as the vapour expands (mean liquid fraction 0.85
+  at the start, 0.84883 after three time steps); it is checked against a
+  bound of 5e-3. The mean pressure stays within 2.8 % of its initial value
+  and the vapour centroid rises by 2.8 cm. A uniform pressure correction
+  of the fluid mass, as in onePhase, kept the mass to 1e-8 but raised the
+  pressure to 4.1e7 Pa within 0.5 s and moved the vapour down: it was
+  removed (:ref:`userguide_thermalhydraulics_changes`). The checks of the
+  pressure and of the vapour rise fail with it.
+
+-------------------------------------------------------------------------------
+
 Unit tests
 ----------
 
@@ -964,6 +1064,15 @@ number of the power-law correlations
 Peclet forms, a factor, ``coeff 0``) and the splitting of compound zone
 names (``myOps::split``); 16 checks against values computed in Python.
 
+``tests/unit/porousMediaModels/CachardFilm`` tests the vapour-film
+thickness of the Cachard models (``CachardFilm.H``): for a tube, TRACE
+eq. 6-149 and the inverse relation of the liquid core; for a rod bundle,
+eq. 6-155 as printed in TRACE, with the square-lattice term
+:math:`4/\pi\,(P/D)^2 - 1` of the PSBT lattice, which the code writes as
+:math:`D_h/D`; void fractions outside [0, 1]; and the ``geometry`` entry
+with its errors (unknown geometry, missing or zero ``pinDiameter``); 16
+checks against values computed in Python.
+
 -------------------------------------------------------------------------------
 
 Not covered by a test
@@ -976,7 +1085,11 @@ Not covered by a test
 * The closed-volume correction with the Boussinesq equation of state.
 * The drag models ``constant`` and ``byRegime``, the heat-transfer models
   ``byRegime`` and ``NusseltWallAndHfromFMU``, and the two-phase
-  correlations.
+  correlations except the film thickness of the Cachard models.
+* twoPhase: the phase change, the energy balance and the interfacial heat
+  transfer, the drag between the fluids and the friction multipliers. The
+  regression cases ``tp*`` run the two-phase options against stored values
+  only.
 * ``minKdFS`` and ``minMagU`` of ``PIMPLE``, ``localX`` and ``localZ``
   given not orthogonal, and the derivative of :math:`H` with respect to the
   wall temperature (power models with an implicit wall heat flux).

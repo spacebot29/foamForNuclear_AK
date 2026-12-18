@@ -141,13 +141,14 @@ Model limits of twoPhase
   ``alpha.<fluid>Final 1`` and ``phi.<fluid>Final 1`` explicitly.
 * The face-flux correction of ``discontinuousCyclicAMI`` junctions
   (onePhase) is not applied.
-* Not exercised by any tutorial: the cell-centred modes,
-  ``partialEliminationMode none`` and ``explicit``,
+* Not exercised by any tutorial (the tests of
+  :ref:`userguide_thermalhydraulics_verification` run the cell-centred
+  modes, ``partialEliminationMode none`` and ``explicit``,
   ``porousInterfaceSharpness``, closed domains, the internal energy ``e``,
-  parallel runs, ``implicitWallHeatFlux``, the continuity-error mode
-  ``Sp``, the phase-change modes other than ``conductionLimited``,
-  ``forcedConstant``, and the turbulence models ``LaheyKEpsilon`` and
-  ``mixtureKEpsilon``.
+  parallel runs and the continuity-error mode ``Sp``):
+  ``implicitWallHeatFlux``, the phase-change modes other than
+  ``conductionLimited``, ``forcedConstant``, and the turbulence models
+  ``LaheyKEpsilon`` and ``mixtureKEpsilon``.
 
 -------------------------------------------------------------------------------
 

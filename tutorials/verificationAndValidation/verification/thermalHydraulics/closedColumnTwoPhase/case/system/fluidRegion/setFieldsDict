@@ -1,0 +1,19 @@
+FoamFile { version 2.0; format ascii; class dictionary; object setFieldsDict; }
+defaultFieldValues
+(
+    volScalarFieldValue alpha.vapour 0
+    volScalarFieldValue alpha.liquid 1
+);
+// Vapour fraction 0.3 in the lower half
+regions
+(
+    boxToCell
+    {
+        box (-1 -1 -1) (0.5 1 1);
+        fieldValues
+        (
+            volScalarFieldValue alpha.vapour 0.3
+            volScalarFieldValue alpha.liquid 0.7
+        );
+    }
+);
