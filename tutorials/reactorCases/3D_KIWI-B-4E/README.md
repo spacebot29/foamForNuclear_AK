@@ -92,7 +92,7 @@ These commands are grouped in the [`Allpostprocess_parallel`](./Allpostprocess_p
 
 <img src="./images/3D_KIWI-B-4E_fig_results_axialDistributionSummary_R4.png" height="300px">
 
-*Fig 6. Axial distribution of temperature, velocity, pressure, power density, and hydrogen density in the GeN-Foam KIWI-B-4E core model compared with experimental values from Ref. [3] at radius 19.6 cm.*
+*Fig 6. Axial distribution of temperature, velocity, pressure, power density (per unit cell volume), and hydrogen density in the GeN-Foam KIWI-B-4E core model compared with experimental values from Ref. [3] at radius 19.6 cm.*
 
 
 <img src="./images/3D_KIWI-B-4E_fig_results_2dMapFuelTemperatureRZ.png" height="300px">
@@ -102,7 +102,7 @@ These commands are grouped in the [`Allpostprocess_parallel`](./Allpostprocess_p
 
 <img src="./images/3D_KIWI-B-4E_fig_results_transientSummary.png" width="350px">
 
-*Fig 8. Power, reactivity, temperature, and mass flow rate evolution during the shutdown of the KIWI-B-4E GeN-Foam core model.*
+*Fig 8. Power, reactivity, temperature, and mass flow rate evolution during the shutdown of the KIWI-B-4E GeN-Foam core model. Made with an earlier version of the code, which deposited in the hydrogen 3.7 % more heat than the core power (outlet temperature about 50 K higher).*
 
 
 ![](./images/3D_KIWI-B-4E_fig_results_transientShutdown.gif)
