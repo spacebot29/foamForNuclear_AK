@@ -44,6 +44,7 @@ neutronics/parallelPairs
 neutronics/pkCoolantZones
 neutronics/pkCouplingBlock
 neutronics/pkCouplingTerms
+neutronics/powerTargetOldName
 neutronics/pkDecayEqual
 neutronics/pkDrivelineOut
 neutronics/pkGEMOldKey

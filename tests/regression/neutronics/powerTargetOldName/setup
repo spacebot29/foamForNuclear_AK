@@ -1,0 +1,10 @@
+#!/bin/bash
+# Steady state only, with the mapping of the neutronic power of earlier
+# versions; the exit status of GeN-Foam is recorded.
+sed -i -E 's/^cases=.*/cases="steadyState"/' Allrun
+grep -q '^cases="steadyState"$' Allrun || echo "powerTargetOldName: cases not patched" 1>&2
+d=dictionaries/steadyState/regionsDict
+sed -i -E 's/\( cellPowerDensity secondaryCellPowerDensity \)/( powerDensity secondaryPowerDensity )/; s/\( cellPowerDensityStructure cellPowerDensityLiquid \)/( powerDensityStructure powerDensityLiquid )/' $d
+grep -q '( powerDensityStructure powerDensityLiquid )' $d || echo "powerTargetOldName: regionsDict not patched" 1>&2
+sed -i -E 's#^(\s*)GeN-Foam -case \$caseName 2>&1 \| tee "\$caseName/log.GeN-Foam"$#\1{ GeN-Foam -case $caseName 2>\&1; echo $? > "$caseName/log.exitGeN-Foam"; } | tee "$caseName/log.GeN-Foam"#' Allrun
+grep -q 'log.exitGeN-Foam' Allrun || echo "powerTargetOldName: exit status not recorded" 1>&2
