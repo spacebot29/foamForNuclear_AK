@@ -143,7 +143,7 @@ for timeFolder in timeFolders:
         tempTstation26 = []
         try:
             for radius in range(1, 9):
-                axialFileName: str = f"FluidAxialR{radius}_T_Tmatrix.lumpedNuclearStructure_Tmax.lumpedNuclearStructure_Tsurface.lumpedNuclearStructure_magU_p_powerDensityStructure.xy"
+                axialFileName: str = f"FluidAxialR{radius}_T_Tmatrix.lumpedNuclearStructure_Tmax.lumpedNuclearStructure_Tsurface.lumpedNuclearStructure_cellPowerDensityStructure_magU_p.xy"
                 fieldNames = axialFileName.split('.xy')[0].split('_')[1:]
                 dataAxialSample = pd.read_csv(
                     f"{folderName}/postProcessing/sampleFluidDict/fluidRegion/{timeFolder}/{axialFileName}",

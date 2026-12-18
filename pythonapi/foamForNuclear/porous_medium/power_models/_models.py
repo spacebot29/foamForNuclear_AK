@@ -115,9 +115,10 @@ class NuclearFuelPin(PowerModel):
 
     Parameters
     ----------
-    powerDensity : float
-        Initial uniform power density if not computed by the neutronics
-        sub-solver.
+    cellPowerDensity : float
+        Initial uniform power per unit cell volume (W/m3), if not given by
+        the neutronics; the fuel is heated with this value over the fuel
+        fraction of the pins, volumeFraction (rfo^2 - rfi^2)/rco^2.
     fuelInnerRadius : float
         Fuel pellet inner radius.
     fuelOuterRadius : float
@@ -167,7 +168,7 @@ class NuclearFuelPin(PowerModel):
     cladCp: int | float
     fuelT: int | float
     cladT: int | float            
-    powerDensity: int | float = 0
+    cellPowerDensity: int | float = 0
     gapH: int | float | None = None
     gapHPowerDensity: int | float | None = None
 
@@ -176,9 +177,11 @@ class NuclearFuelPin(PowerModel):
 class NuclearSteadyStatePebble(PowerModel):
     """
     Describes triso and pebble of a pebble-bed reactor. Only steady-state.
+    cellPowerDensity is the initial power per unit cell volume (W/m3), if
+    not given by the neutronics.
     """
     TYPE: ClassVar[str] = "nuclearSteadyStatePebble"
-    powerDensityNeutronics:  int | float
+    cellPowerDensity:  int | float
     pebbleSurfaceTemperatureGuess:  int | float
     pebbleCoreRadius:  int | float
     pebbleMatrixRadius:  int | float

@@ -301,13 +301,13 @@ mpirun -np 8 postProcess -parallel \
     -case $caseName -region fluidRegion -time ":$endTimeSSTH" -dict system/functionsFluidDict \
     -fields '(U magU p T htc alphaPhi alphaRhoPhi T.passiveStructure
         Tsurface.lumpedNuclearStructure Tmatrix.lumpedNuclearStructure
-        Tmax.lumpedNuclearStructure totalPowerAhdeltaTcentral powerDensityStructure)' \
+        Tmax.lumpedNuclearStructure totalPowerAhdeltaTcentral cellPowerDensityStructure)' \
     > $caseName/log.postProcess.functions
 
 
 keff=$(extract "keff_ =" "steadyStateTH/log.GeN-Foam")
 totalPowerNeutro=$(extract "Target power =" "steadyStateTH/log.GeN-Foam")
-totalPowerFluid=$(extract "volIntegrate(fluidRegion) of powerDensityStructure" "steadyStateTH/log.postProcess.functions")
+totalPowerFluid=$(extract "volIntegrate(fluidRegion) of cellPowerDensityStructure" "steadyStateTH/log.postProcess.functions")
 Tout=$(extract "areaAverage(outlet) of T" "steadyStateTH/log.postProcess.functions")
 
 scaledPowerNeutro=$(python3 -c "print(float($totalPowerNeutro) * 1e-6)")
@@ -328,14 +328,14 @@ echo "  -> $error2 % maximum relative error for (Tout)" | tee -a $resFile
 echo | tee -a $resFile
 echo   "|                         | Simulated | Expected  | Error [%] |" | tee -a $resFile
 echo   "|:------------------------|:---------:|:---------:|:---------:|" | tee -a $resFile
-# keff and outlet temperature updated for the albedoSP3 fixes (face values,
-# second-moment Dalbedo, face-consistent Robin condition); before: 1.0940776
-# and 1762.667 K
-testAndPrintLine "keff"                    $keff              1.0958907 $errorKeff 5
+# keff and outlet temperature with the heat to the hydrogen equal to the core
+# power (power per unit cell volume; earlier versions deposited 3.7 % more);
+# before: 1.0958907 and 1765.772 K (albedoSP3 fixes), 1.0940776 and 1762.667 K
+testAndPrintLine "keff"                    $keff              1.0963331 $errorKeff 5
 testAndPrintLine "Total power neutro [MW]" $scaledPowerNeutro 905       $error1 5
 testAndPrintLine "Total power fluid  [MW]" $scaledPowerFluid  905       $error1 5
 # testAndPrintLine "Total mass flow  [kg/s]" $massFlowrate      31.0      $error2 2
-testAndPrintLine "Outlet temperature  [K]" $Tout              1765.772  $error2 2
+testAndPrintLine "Outlet temperature  [K]" $Tout              1716.332  $error2 2
 
 # --- Print summary of the table of test passed
 echo | tee -a $resFile

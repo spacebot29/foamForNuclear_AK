@@ -12,7 +12,7 @@ p                    — thermodynamic pressure [Pa]
 p_rgh                — dynamic pressure (p minus the hydrostatic head ρgh) [Pa]
                        GeN-Foam uses p_rgh internally for numerical stability in
                        buoyancy-driven flows; p is kept for post-processing.
-powerDensityStructure — nuclear power deposited in the solid structures [W/m³]
+cellPowerDensityStructure — nuclear power deposited in the solid structures [W/m³]
                        (zero in this stand-alone TH case; updated by neutronics
                        in the coupled case)
 rhok                 — normalised buoyancy density field (dimensionless) used

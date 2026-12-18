@@ -11,8 +11,8 @@ dr_f = (r_fo - r_fi)/(Nf - 1) and dr_c = (r_co - r_ci)/(Nc - 1)) is advanced
 by one implicit-Euler step of the radial heat equation in finite volumes:
 node i holds the ring between the midpoints to its neighbours (a half ring
 at a surface), of area A_i, with heat capacity (rho c_p)_i A_i and, in the
-fuel, the power q''' A_i per unit length (q''' the powerDensity, per unit
-volume of fuel); faces between nodes carry 2 pi k (r + dr/2)/dr (T_i -
+fuel, the power q''' A_i per unit length (q''' per unit volume of fuel:
+the input cellPowerDensity over alpha (r_fo^2 - r_fi^2)/r_co^2); faces between nodes carry 2 pi k (r + dr/2)/dr (T_i -
 T_i+1), the gap 2 pi r_fo h_gap (T_fo - T_ci), the outer surface
 2 pi r_co H (T_co - T*), with T* the fluid temperature. The fluid enthalpy is
 held at the value of T_f = 500 K by the fvOptions constraint, so that
@@ -114,9 +114,16 @@ def inputs(case):
     htc = block(block(phase, 'heatTransferModels'), 'heater')
     assert re.search(r'type\s+constant\s*;', htc)
     p = {k: entry(power, k) for k in
-         ('powerDensity', 'fuelInnerRadius', 'fuelOuterRadius',
+         ('cellPowerDensity', 'fuelInnerRadius', 'fuelOuterRadius',
           'cladInnerRadius', 'cladOuterRadius', 'fuelMeshSize',
           'cladMeshSize', 'fuelK', 'cladK', 'gapH', 'fuelT', 'cladT')}
+    # Power density in the fuel: the power per unit cell volume over the fuel
+    # fraction of the pins, alpha (r_fo^2 - r_fi^2)/r_co^2
+    alpha = entry(block(block(phase, 'structureProperties'), 'heater'),
+                  'volumeFraction')
+    p['powerDensity'] = p['cellPowerDensity']/(
+        alpha*(p['fuelOuterRadius']**2 - p['fuelInnerRadius']**2)
+        / p['cladOuterRadius']**2)
     p['rhoCpf'] = entry(power, 'fuelRho')*entry(power, 'fuelCp')
     p['rhoCpc'] = entry(power, 'cladRho')*entry(power, 'cladCp')
     p['H'] = entry(htc, 'value')

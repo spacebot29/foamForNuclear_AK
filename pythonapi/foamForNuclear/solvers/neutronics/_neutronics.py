@@ -372,6 +372,7 @@ class NeutronicsSolver(Solver):
         """
         common = [
             "powerDensity", "secondaryPowerDensity",
+            "cellPowerDensity", "secondaryCellPowerDensity",
             "TFuel", "TClad", "TCool", "TStruct", "TStructMech"
         ]
         solverSpecific = []

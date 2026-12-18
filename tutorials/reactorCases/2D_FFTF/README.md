@@ -50,7 +50,7 @@ The simulation consists of:
 1. **Steady‑state**: 900 s model time  
 2. **Transient**: governed by the `pointKinetics` model  
 
-Steady‑state power is set via `powerDensityStructure` in `0/fluidRegion`.  
+Steady‑state power is set via `cellPowerDensityStructure` in `0/fluidRegion`.  
 Alternatively, `Allrun_powerFromDiffusion` performs an initial diffusion solve and uses its power distribution.
 
 ### Performance

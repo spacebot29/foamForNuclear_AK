@@ -82,7 +82,7 @@ regionSolvers
 	// T.cladAvForNeutronics --> TClad
 
 // neutro--> fluid 
-	// powerDensity --> powerDensityStructure
+	// cellPowerDensity --> cellPowerDensityStructure
 
 // fluid --> channel
 	// T --> T

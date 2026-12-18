@@ -207,10 +207,15 @@ protected:
 
     // Mapped fields
 
-        //- Mapped power density from neutronics
+        //- Power per unit cell volume given to the structure
+        //  "cellPowerDensityStructure" [W/m3], mapped from the neutronics
+        //  (cellPowerDensity) or read
         volScalarField powerDensityNeutronics_;
 
-        //- Mapped power density to liquid from neutronics
+        //- Power per unit cell volume given to the liquid
+        //  "cellPowerDensityLiquid" [W/m3], mapped from the neutronics
+        //  (secondaryCellPowerDensity with solid fuel, cellPowerDensity with
+        //  liquid fuel) or read
         volScalarField powerDensityNeutronicsToLiquid_;
 
 public:

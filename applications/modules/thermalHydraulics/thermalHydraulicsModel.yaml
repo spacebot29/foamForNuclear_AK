@@ -16,9 +16,12 @@ description: |-
     required. ``constant/<region>/hRef`` (reference height, m) is optional,
     default 0. The hydrostatic term is :math:`gh = \mathbf{g} \cdot
     \mathbf{x} + |\mathbf{g}| h_\mathrm{ref}`.
-  * ``powerDensityStructure`` and ``powerDensityLiquid`` (W/m\ :sup:`3`) are
-    read from the start time if present, else zero (see
-    :ref:`userguide_thermalhydraulics_initialAndBC`).
+  * ``cellPowerDensityStructure`` and ``cellPowerDensityLiquid``
+    (W/m\ :sup:`3`), the power per unit cell volume given to the structure
+    and to the liquid, are read from the start time if present, else zero
+    (see :ref:`userguide_thermalhydraulics_initialAndBC`); a start time with
+    ``powerDensityStructure`` or ``powerDensityLiquid`` of earlier versions
+    stops the run.
   * ``regimeMapModels`` in *constant/<region>/phaseProperties* is optional
     (see :ref:`modules_thermalHydraulics_porousMedium_regimeMapModels`).
   * ``removeBaffles { <region> true; }`` in *system/controlDict* asks the

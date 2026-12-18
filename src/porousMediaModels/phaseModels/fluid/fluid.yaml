@@ -9,18 +9,20 @@ description: |-
   ``fluidProperties``; in twoPhase from the dictionary of each fluid. The
   energy variable is ``h`` or ``e``; a thermophysical model whose name
   contains ``Boussinesq`` is detected as Boussinesq. In onePhase the fluid
-  fraction is 1 - ``alpha.structure`` and only ``initialPowerDensity``
+  fraction is 1 - ``alpha.structure`` and only ``initialCellPowerDensity``
   below has an effect.
 
 options:
-  - key: initialPowerDensity
+  - key: initialCellPowerDensity
     type: dictionary
     required: false
     default:
     description: |-
-      Power density deposited in the fluid [W/m\ :sup:`3`] by cell zone,
-      as ``<zone> <value>;`` entries, used when ``powerDensityLiquid`` is not
-      in the start time.
+      Power per unit cell volume deposited in the fluid [W/m\ :sup:`3`] by
+      cell zone, as ``<zone> <value>;`` entries, used when
+      ``cellPowerDensityLiquid`` is not in the start time.
+      ``initialPowerDensity`` of earlier versions (per unit volume of fluid)
+      stops the run.
   - key: stateOfMatter
     type: word
     required: false
@@ -80,12 +82,12 @@ options:
 usage:
   - comment: |-
       onePhase: power deposited in the fluid of the zone ``core`` when no
-      ``powerDensityLiquid`` field is in the start time
+      ``cellPowerDensityLiquid`` field is in the start time
       (*constant/<region>/phaseProperties*):
     snippet: |-
       fluidProperties
       {
-          initialPowerDensity
+          initialCellPowerDensity
           {
               core    1e8;
           }

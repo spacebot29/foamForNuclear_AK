@@ -10,6 +10,13 @@ description: |-
   Note that only T[idx] are state variables while Tmax and Tsurface can
   be found after matrix solution.
   Note also that one needs n+1 conductances when solving for n nodes
+
+  The nodes receive ``cellPowerDensityStructure`` (or ``cellPowerDensity``,
+  its initial value), a power per unit cell volume, times
+  ``fractionOfPowerFromNeutronics`` over the structure fraction, split by
+  ``powerFractions``. ``powerDensity`` of earlier versions (per unit volume
+  of the structure) stops the run. The log gives the power of the model
+  (``Total power in lumpedNuclearStructure``).
   The equation in the class can be obtained starting from a simple
   energy balance for the ith node:
 
@@ -96,7 +103,7 @@ usage:
       {
           type                lumpedNuclearStructure;
           volumetricArea      40;
-          powerDensity        5e6; 
+          cellPowerDensity    4e6; 
           nodesNumber         1; 
           nodeFuel            0; 
           nodeClad            0; 
@@ -114,7 +121,7 @@ usage:
       {
           type                lumpedNuclearStructure;
           volumetricArea      40;
-          powerDensity        5e6;
+          cellPowerDensity    4e6;
           nodesNumber         3;
           nodeFuel            0;
           nodeClad            1;

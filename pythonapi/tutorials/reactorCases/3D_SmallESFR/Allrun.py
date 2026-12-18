@@ -786,8 +786,8 @@ for solver in solvers:
 
 coupling = ffn.coupling.Coupling(solvers=solvers)
 
-coupling.add_field_transfer(neutronicsSolver, thSolver, "powerDensity", "powerDensityStructure")
-coupling.add_field_transfer(neutronicsSolver, thSolver, "secondaryPowerDensity", "powerDensityLiquid")
+coupling.add_field_transfer(neutronicsSolver, thSolver, "cellPowerDensity", "cellPowerDensityStructure")
+coupling.add_field_transfer(neutronicsSolver, thSolver, "secondaryCellPowerDensity", "cellPowerDensityLiquid")
 
 coupling.add_field_transfer(thSolver, neutronicsSolver, "T", "TCool")
 coupling.add_field_transfer(thSolver, neutronicsSolver, "thermo:rho", "rhoCool")

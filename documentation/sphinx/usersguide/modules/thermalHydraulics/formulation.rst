@@ -159,9 +159,9 @@ Notation
      - K
      - ``T.activeStructure``, ``T.passiveStructure``, ``T.HX``
    * - :math:`q'''_\ell`
-     - power density deposited in the fluid
+     - power per unit cell volume deposited in the fluid
      - W/m\ :sup:`3`
-     - ``powerDensityLiquid``
+     - ``cellPowerDensityLiquid``
    * - :math:`\dot{m}_\mathrm{err}`
      - continuity error
      - kg/(m\ :sup:`3` s)
@@ -336,7 +336,7 @@ variable (``energy`` in *thermophysicalProperties*), is (``EEqn_1p.H``)
      \nabla h \right)
    + W_p + W_K
    = \alpha \rho\, \mathbf{U} \cdot \mathbf{g} + Q_s
-   + \alpha\, q'''_\ell + S_h
+   + q'''_\ell + S_h
 
 with :math:`h` replaced by :math:`e` for the internal energy. The diffusion
 coefficient is the product of the face values of :math:`\alpha` and of
@@ -371,8 +371,9 @@ explicit, with the scheme ``div(alphaRhoPhi,K)``. The gravity work
 as in buoyantPimpleFoam.
 
 **Power deposited in the fluid.** :math:`q'''_\ell` is the field
-``powerDensityLiquid``, a power per unit volume of fluid (liquid fuel),
-mapped from the neutronics or read from the start time.
+``cellPowerDensityLiquid``, a power per unit cell volume (liquid fuel, or the
+secondary power of a solid-fuel reactor), mapped from the neutronics or read
+from the start time.
 
 **Heat exchanged with the structure** (``structure::linearizedSemiImplicitHeatSource``).
 The heat received by the fluid per unit cell volume is
@@ -420,7 +421,10 @@ temperature :math:`T^*` from before the energy solve of the iteration
 * **Active structure.** The power model of the zone (``powerModel``)
   computes the temperature distribution of the structure (for instance
   the radial conduction in a fuel pin, ``nuclearFuelPin``), with its power
-  density (``powerDensityStructure`` or its own input), and returns the
+  (``cellPowerDensityStructure``, a power per unit cell volume, or its own
+  input; ``nuclearFuelPin`` divides it by the fuel fraction of its pins,
+  :math:`\alpha (r_{fo}^2 - r_{fi}^2)/r_{co}^2`, ``lumpedNuclearStructure`` by
+  :math:`\alpha`), and returns the
   surface temperature :math:`T_\mathrm{act}` (field ``T.activeStructure``)
   and the heated area per unit volume :math:`a_\mathrm{act}`. With
   ``implicitWallHeatFlux`` (``fixedPower``), the model also receives the
@@ -519,7 +523,7 @@ Units of the main fields
    * - ``heatFlux.structure``
      - W/m\ :sup:`2`
      - yes
-   * - ``powerDensityStructure``, ``powerDensityLiquid``
+   * - ``cellPowerDensityStructure``, ``cellPowerDensityLiquid``
      - W/m\ :sup:`3`
      - yes
    * - ``kappaEff``

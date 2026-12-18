@@ -73,6 +73,12 @@ SourceFiles
 
 namespace Foam
 {
+// FMU control of a standalone OFFBEAT run (FMU4FOAM, built with --fmi)
+class fmuControl;
+}
+
+namespace Foam
+{
 namespace solvers
 {
 
@@ -195,21 +201,19 @@ public:
     // Member Functions
 
         //- Run extendedThermoMechanics
-        #ifdef isCommDataLayerIncluded
-        virtual void correctPhysics(fmuControl* fmu);
-        #else
         virtual void correctPhysics();
-        #endif
+
+        //- As correctPhysics, exchanging with the FMU of a standalone OFFBEAT
+        //  run when solveFMI is true in controlDict (the FMU is not used in a
+        //  build without FMU4FOAM)
+        void correctPhysics(fmuControl* fmu);
 
         //- Physics without the mechanics solve
         virtual void correctTightlyCoupledPhysics();
 
-        //- Shared implementation of the two entry points above
-        #ifdef isCommDataLayerIncluded
+        //- Shared implementation of the entry points above; fmu is nullptr
+        //  except in a standalone run
         void correctPhysicsImpl(const bool includeMechanics, fmuControl* fmu);
-        #else
-        void correctPhysicsImpl(const bool includeMechanics);
-        #endif
 
         //- Return next deltaT according to adjustable time class
         virtual scalar maxDeltaT();

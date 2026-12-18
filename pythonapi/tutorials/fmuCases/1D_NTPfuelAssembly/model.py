@@ -474,7 +474,7 @@ fuelElementProperty = ffn.porous_medium.Structure(
 )
 fuelElementProperty.powerModel = ffn.porous_medium.power_models.LumpedNuclearStructure(
     volumetricArea=477.305494,
-    powerDensity=0,
+    cellPowerDensity=0,
     nodeFuel=0,
     nodeClad=0,
     nodeMatrix=0,
@@ -548,8 +548,8 @@ solvers = ffn.solvers.Solvers([neutronicsSolver, thSolver])
 
 coupling = ffn.coupling.Coupling(solvers)
 
-coupling.add_field_transfer(neutronicsSolver, thSolver, "powerDensity", "powerDensityStructure")
-coupling.add_field_transfer(neutronicsSolver, thSolver, "secondaryPowerDensity", "powerDensityLiquid")
+coupling.add_field_transfer(neutronicsSolver, thSolver, "cellPowerDensity", "cellPowerDensityStructure")
+coupling.add_field_transfer(neutronicsSolver, thSolver, "secondaryCellPowerDensity", "cellPowerDensityLiquid")
 
 coupling.add_field_transfer(thSolver, neutronicsSolver, "T", "TCool")
 coupling.add_field_transfer(thSolver, neutronicsSolver, "thermo:rho", "rhoCool")

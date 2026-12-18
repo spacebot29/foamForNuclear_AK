@@ -234,7 +234,7 @@ Foam::solvers::thermalHydraulicsModel::thermalHydraulicsModel
     (
         IOobject
         (
-            "powerDensityStructure",
+            "cellPowerDensityStructure",
             mesh_.time().timeName(),
             mesh_,
             IOobject::READ_IF_PRESENT,
@@ -248,7 +248,7 @@ Foam::solvers::thermalHydraulicsModel::thermalHydraulicsModel
     (
         IOobject
         (
-            "powerDensityLiquid",
+            "cellPowerDensityLiquid",
             mesh_.time().timeName(),
             mesh_,
             IOobject::READ_IF_PRESENT,
@@ -259,6 +259,27 @@ Foam::solvers::thermalHydraulicsModel::thermalHydraulicsModel
         zeroGradientFvPatchScalarField::typeName
     )
 {
+    // The power fields of earlier versions were per unit volume of the
+    // structure or of the fluid; they are now per unit cell volume, under
+    // other names, so that an old field is not read with the new meaning
+    for (const word oldName : {"powerDensityStructure", "powerDensityLiquid"})
+    {
+        IOobject header(oldName, mesh_.time().timeName(), mesh_);
+        if (header.typeHeaderOk<volScalarField>(false))
+        {
+            FatalErrorInFunction
+                << "Field " << oldName << " found in the start time "
+                << mesh_.time().timeName() << " of region " << mesh_.name()
+                << ". The power given to the structure and to the liquid is "
+                << "now per unit cell volume, in the fields "
+                << "cellPowerDensityStructure and cellPowerDensityLiquid "
+                << "(the neutronics maps cellPowerDensity and "
+                << "secondaryCellPowerDensity). Convert the field (times the "
+                << "volume fraction to which it refers) and rename it."
+                << exit(FatalError);
+        }
+    }
+
     setRefCell
     (
         p_,

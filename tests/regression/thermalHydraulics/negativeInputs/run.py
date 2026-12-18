@@ -123,6 +123,15 @@ entries = [
      lambda c: edit(os.path.join(c, 'system/regionsDict'), lambda t: re.sub(
          r'(fluidRegion\s+)onePhase;', r'\1onePhaseLegacy;', t, count=1)),
      'Solver onePhaseLegacy does not exist'),
+    ('powerDensityStructure of earlier versions', 'hx',
+     lambda c: shutil.copy(os.path.join(c, '0/fluidRegion/T'),
+                           os.path.join(c, '0/fluidRegion/'
+                                        'powerDensityStructure')),
+     'Field powerDensityStructure found in the start time'),
+    ('initialPowerDensity of earlier versions', 'hx',
+     phase(lambda t: t + '\ninitialPowerDensity\n{\n}\n'),
+     'initialPowerDensity (power per unit volume of fluid) is replaced by '
+     'initialCellPowerDensity'),
     ('FSILoop with onePhase as the fluid solver', 'fsi',
      lambda c: edit(os.path.join(c, 'system/regionsDict'), lambda t: re.sub(
          r'(fluid\s+)rhoPimpleFoam;', r'\1onePhase;', t, count=1)),

@@ -114,7 +114,7 @@ To plot the results:
 ```shell
 python3 AllplotAxialDistribution.py steadyState/postProcessing/sampleNeutroDict/neutroRegion/20/NeutroAxial_TCool_TFuel_flux0_flux1_oneGroupFlux_powerDensity_rhoCool.xy
 
-python3 AllplotAxialDistribution.py steadyState/postProcessing/sampleFluidDict/neutroRegion/20/FluidAxial_T_Tmatrix.lumpedNuclearStructure_Tmax.lumpedNuclearStructure_Tsurface.lumpedNuclearStructure_magU_p_powerDensityNeutronics.xy
+python3 AllplotAxialDistribution.py steadyState/postProcessing/sampleFluidDict/fluidRegion/20/FluidAxial_T_Tmatrix.lumpedNuclearStructure_Tmax.lumpedNuclearStructure_Tsurface.lumpedNuclearStructure_cellPowerDensityStructure_magU_p.xy
 ```
 
 To print the main parameters of the system:
@@ -133,14 +133,14 @@ This table has been generated using the [`analysis.py`](./analysis.py) script. T
 |                             | Unit | Ref.  | GeN-Foam | Error [%] |
 |:----------------------------|:----:|:-----:|:--------:|:---------:|
 | Core power                  | MW   |   937 |      937 |      0.00 |
-| Core inlet mass flowrate    | kg/s |    31 |     30.6 |      1.14 |
-| Core plenum  inlet pressure | MPa  | 3.861 |    3.877 |      0.42 |
+| Core inlet mass flowrate    | kg/s |    31 |     31.0 |      0.14 |
+| Core plenum  inlet pressure | MPa  | 3.861 |    3.927 |      1.71 |
 | Core plenum outlet pressure | MPa  | 3.427 |    3.427 |      0.00 |
 | Core plenum  inlet temperat | K    |  83.3 |     83.3 |      0.00 |
-| Core plenum outlet temperat | K    |  1972 |   1925.0 |      2.38 |
-| Exhaust velocity            | m/s  |  7549 |     7458 |      1.20 |
-| Thrust                      | kN   | 234.0 |    228.6 |      2.32 |
-| Isp  (outlet plenum)        | s    |   770 |    761.0 |      1.16 |
+| Core plenum outlet temperat | K    |  1972 |   1852.3 |      6.07 |
+| Exhaust velocity            | m/s  |  7549 |     7316 |      3.08 |
+| Thrust                      | kN   | 234.0 |    227.1 |      2.94 |
+| Isp  (outlet plenum)        | s    |   770 |    746.6 |      3.05 |
 
 
 ### Axial distributions in steady-state
@@ -155,7 +155,7 @@ The following graphs have been generated using the [`AllplotAxialDistribution.py
 
 <img src="images/3D_NTPfuelAssembly_axialPowerDistribution.png" alt="powerDistribution" width="450"/>
 
-*Fig 5: Axial distribution of the power density in a KIWI-B-4E fuel element.*
+*Fig 5: Axial distribution of the power density in a KIWI-B-4E fuel element, per unit volume of fuel in the neutronics (NeutroAxial) and per unit cell volume in the thermal-hydraulics (FluidAxial); their ratio is the fuel fraction, 0.672.*
 
 
 <img src="images/3D_NTPfuelAssembly_axialFluxDistribution.png" alt="powerDistribution" width="450"/>
@@ -186,6 +186,7 @@ The following graphs have been generated using the [`AllplotAxialDistribution.py
 ### Observations
 
 - The model is sensitive to the equation of state, the friction and the heat transfer models
+- The outlet temperature is 1852 K, 6 % below the measured 1972 K. Earlier versions gave 1930 K. Two changes lowered it: the drag of the fuel elements is now directional, which raises the mass flow from 30.5 to 31.2 kg/s and lowers the outlet temperature to 1900 K; and the heat source of the hydrogen is now the power per unit cell volume, while earlier versions multiplied the neutronic power density by a ratio of two fuel fractions and deposited 3.7 % more heat than the core power
 - The Isp and the thrust are in the range of standard NTP performances of the NERVA program (~ 800 s, ~230 kN ([Finseth, 1991](#3-j-l-finseth-overview-of-rover-engine-tests-final-report-national-aeronautics-and-space-administration-nasa-cr-184270-february-1991)))
 - The core power density peaks below the core mid-plane, close to the upper core inlet plenum
 - When increasing the Courant number above 1, the outlet mass flowrate is significantly different from the outlet

@@ -197,7 +197,8 @@ Foam::powerModels::nuclearFuelPin::nuclearFuelPin
     gapHPowerDensityTable_(0),
     useGapHPowerDensityTable_(0)
 {
-    structure_.setRegionField(*this, structureRef.powerDensityNeutronics(), "powerDensity");
+    checkCellPowerDensityKeyword();
+    structure_.setRegionField(*this, structureRef.powerDensityNeutronics(), "cellPowerDensity");
 
     bool foundBoundaryTemperatures
     (
@@ -470,11 +471,10 @@ Foam::powerModels::nuclearFuelPin::nuclearFuelPin
                 scalar rfo(rfo_[regioni]);
                 scalar rci(rci_[regioni]);
                 scalar rco(rco_[regioni]);
-                scalar fractionOfPowerFromNeutronics(fractionOfPowerFromNeutronics_[regioni]);
                 bool hollowFuel(hollowFuel_[regioni]);
 
                 Trad_.set(celli, new Field<scalar>(meshSize_[regioni], 0));
-                scalar q = structure_.powerDensityNeutronics()[celli] * fractionOfPowerFromNeutronics;
+                scalar q = fuelPowerDensity(celli);
                 scalar tfi = Tfi_[celli];
                 scalar tfo = Tfo_[celli];
                 scalar tci = Tci_[celli];
@@ -705,13 +705,11 @@ Foam::powerModels::nuclearFuelPin::updateLocalTemperatureProfile
     const scalar& kc(kc_[regioni]);
     const scalar& rfo(rfo_[regioni]);
     const scalar& rci(rci_[regioni]);
-    const scalar& fractionOfPowerFromNeutronics(fractionOfPowerFromNeutronics_[regioni]);
 
     const scalarField& TOld = Trad_.oldTime()[celli];
 
     // Update power density
-    const scalar& qRef(structure_.powerDensityNeutronics()[celli]);
-    scalar q = qRef * fractionOfPowerFromNeutronics;
+    scalar q = fuelPowerDensity(celli);
 
     scalar gapH
     (
@@ -887,6 +885,20 @@ Foam::powerModels::nuclearFuelPin::updateLocalTemperatureProfile
 }
 
 
+Foam::scalar Foam::powerModels::nuclearFuelPin::fuelPowerDensity
+(
+    const label celli
+) const
+{
+    const label regioni(cellToRegion_[celli]);
+
+    return
+        structure_.powerDensityNeutronics()[celli]
+       *fractionOfPowerFromNeutronics_[regioni]
+       /max(alpha_[celli]*fuelFraction_[regioni], SMALL);
+}
+
+
 void Foam::powerModels::nuclearFuelPin::correct
 (
     const volScalarField& HTSum,  // == SUM_j [htc_j*T_j*frac_j]
@@ -937,7 +949,9 @@ void Foam::powerModels::nuclearFuelPin::correct
         totV += dV;
         Tfavav += Tfav_[celli]*dV;
         Tcavav += Tcav_[celli]*dV;
-        totalPower += structure_.powerDensityNeutronics()[celli] * alpha_[celli] * V[celli]*fuelFraction_[regioni];
+        totalPower +=
+            structure_.powerDensityNeutronics()[celli]
+           *fractionOfPowerFromNeutronics_[regioni]*V[celli];
     }
     reduce(totV, sumOp<scalar>());
     reduce(Tfavav, sumOp<scalar>());

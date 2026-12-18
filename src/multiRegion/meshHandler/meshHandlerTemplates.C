@@ -72,8 +72,10 @@ void Foam::meshHandler::map
         )
         {
             FatalErrorInFunction
-            << "Types of mapping fields " << srcFieldName <<
-            " and " << tgtFieldName << " do not match" <<endl;
+                << "Field " << srcFieldName << " of the type of the target "
+                << "field " << tgtFieldName << " not found in the source "
+                << "region of the mapping"
+                << exit(FatalError);
         }
 
         const VolFieldType& srcField

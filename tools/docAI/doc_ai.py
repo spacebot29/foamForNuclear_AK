@@ -631,15 +631,21 @@ def generate_index_intro(
 _tutorial_files_cache: list | None = None
 
 def _get_tutorial_files(repo_root: Path) -> list:
-    """Return sorted list of tutorial files, cached after the first call."""
+    """Return sorted list of tutorial files, cached after the first call.
+
+    tutorials/unmaintainedCases is left out: its cases do not run with the
+    current version, so they are not quoted as usage examples.
+    """
     global _tutorial_files_cache
     if _tutorial_files_cache is None:
         tutorials_dir = repo_root / "tutorials"
         if not tutorials_dir.exists():
             _tutorial_files_cache = []
         else:
+            skip = tutorials_dir / "unmaintainedCases"
             _tutorial_files_cache = sorted(
-                f for f in tutorials_dir.rglob("*") if f.is_file()
+                f for f in tutorials_dir.rglob("*")
+                if f.is_file() and skip not in f.parents
             )
     return _tutorial_files_cache
 

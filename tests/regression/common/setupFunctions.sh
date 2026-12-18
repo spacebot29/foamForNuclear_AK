@@ -806,8 +806,19 @@ patch_pkPowerFields ()
 { 
     for f in dictionaries/transient/nuclearData_noBoron dictionaries/transient/nuclearData_withBoron;
     do
-        printf '\nupdatePowerFields\n{\n    fluidRegion     powerDensityStructure;\n}\n' >> $f;
-    done
+        printf '\nupdatePowerFields\n{\n    fluidRegion     cellPowerDensityStructure;\n}\n' >> $f;
+    done;
+    # A field of updatePowerFields must not also be mapped: the transients
+    # rescale the fluid power read from the steady state instead of mapping
+    # it from the neutronics
+    python3 -I - dictionaries/transient/regionsDict <<'PYEOF'
+import re, sys
+p = sys.argv[1]
+s = open(p).read()
+s, n = re.subn(r'\n    fluidRegion\n    \{\n        neutroRegion\n        \{[^}]*\}\n    \}', '\n    fluidRegion\n    {\n    }', s)
+print('' if n == 1 else 'pkPowerFields: regionsDict not patched')
+open(p, 'w').write(s)
+PYEOF
 }
 
 patch_pkPowerFieldsList () 
@@ -826,23 +837,23 @@ c=listStage
 rm -rf $c; mkdir -p $c
 cp -r $s/constant $s/system $s/100 $c/
 sed -i -E 's/^(endTime\s+).*;/\1100.003;/; s/^(deltaT\s+).*;/\10.001;/; s/^(writeInterval\s+).*;/\11;/; s/^(adjustTimeStep\s+).*;/\1false;/; s/^(writeControl\s+).*;/\1timeStep;/' $c/system/controlDict
-python3 -I - $c '(powerDensityStructure powerDensityLiquid)' <<'PYEOF'
+python3 -I - $c '(cellPowerDensityStructure cellPowerDensityLiquid)' <<'PYEOF'
 import re, sys
 d, entry = sys.argv[1], sys.argv[2]
 p = d + '/system/regionsDict'
 s = open(p).read()
 s, n = re.subn(r'\n    fluidRegion\n    \{\n        neutroRegion\n        \{[^}]*\}\n    \}', '\n    fluidRegion\n    {\n    }', s)
-assert n == 1, 'mapping'
+assert n <= 1, 'mapping'  # 0: already removed by patch_pkPowerFields
 open(p, 'w').write(s)
 p = d + '/constant/neutroRegion/nuclearData'
 s = open(p).read()
 s, n = re.subn(r'\nupdatePowerFields\n\{[^}]*\}\n', '\nupdatePowerFields\n{\n    fluidRegion     %s;\n}\n' % entry, s)
 assert n == 1, 'updatePowerFields'
 open(p, 'w').write(s)
-q = d + '/100/fluidRegion/powerDensityLiquid'
+q = d + '/100/fluidRegion/cellPowerDensityLiquid'
 t = open(q).read()
 t, n = re.subn(r'internalField\s+[^;]*;', 'internalField   uniform 1e5;', t, count=1)
-assert n == 1, 'powerDensityLiquid'
+assert n == 1, 'cellPowerDensityLiquid'
 open(q, 'w').write(t)
 s = open(p).read()
 s, n = re.subn(r'(externalReactivityTimeProfile\s*\{.*?table\s*\()(.*?)(\)\s*;)', r'\1 (0 0.0001) \3', s, flags=re.S)

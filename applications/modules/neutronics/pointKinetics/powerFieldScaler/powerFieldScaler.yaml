@@ -2,7 +2,8 @@ description: |-
   Fields that the ``pointKinetics`` solver rescales with the computed
   powers. Point kinetics computes powers, not their spatial distribution,
   so it rescales the group fluxes ``flux<g>`` and ``oneGroupFlux``, the
-  power densities ``powerDensity`` and ``secondaryPowerDensity``, with
+  power densities ``powerDensity``, ``secondaryPowerDensity``,
+  ``cellPowerDensity`` and ``secondaryCellPowerDensity``, with
   solid fuel the precursor fields ``prec<k>`` read at the start, and the
   power fields of other regions listed in the ``updatePowerFields``
   dictionary of ``nuclearData`` (one entry per region,

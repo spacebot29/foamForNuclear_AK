@@ -382,6 +382,9 @@ for section in sorted(os.listdir(tutorials_dir)):
     section_path = os.path.join(tutorials_dir, section)
     if not os.path.isdir(section_path):
         continue
+    # Tutorials that do not run with the current version: not in the guide
+    if section == "unmaintainedCases":
+        continue
 
     docs_section_path = os.path.join(docs_tutorials_dir, section)
     os.makedirs(docs_section_path, exist_ok=True)

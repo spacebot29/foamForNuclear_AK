@@ -105,7 +105,7 @@ core.add_power_model(
         gapH     = 3000,             # fuel-clad gap conductance [W/m²/K]
         fuelT    = INLET_TEMPERATURE,
         cladT    = INLET_TEMPERATURE,
-        powerDensity = 410031689.2970038 
+        cellPowerDensity = 212812676.8  # power per unit cell volume: 410031689.297 W/m3 of fuel x 0.718520968 x (4.715^2 - 1.2^2)/5.365^2
     )
 )
 core.add_passive_structure(volumetricArea=5, rhoCp=4.8e6, T=INLET_TEMPERATURE)

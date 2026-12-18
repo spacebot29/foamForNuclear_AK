@@ -312,7 +312,7 @@ corePowerModel.powerModel = ffn.NuclearFuelPin(
     fuelT=T.internalField,
     cladT=T.internalField,
     gapH=3000,
-    powerDensity=100e6
+    cellPowerDensity=4.00838e+07  # 100e6 W/m3 of fuel x pin fraction of the square lattice 0.52840 x (9.18/10.54)^2
 )
 
 corePowerModel.add_passive_structure(
@@ -432,7 +432,7 @@ fuelFraction = np.pi*corePowerModel.powerModel.fuelOuterRadius**2 / (corePowerMo
 
 totalPower = ffn.VolFieldValue(
     name="totalPower",
-    fields=["powerDensityStructure"],
+    fields=["cellPowerDensityStructure"],
     operation="volIntegrate",
     region=thSolver.region,
     regionType="all",
@@ -514,7 +514,7 @@ dataPower = totalPower.read_from_case(startTime=0)
 
 minT, maxT = list(dataTInlet["TBulk"])[-1], list(dataTOutlet["TBulk"])[-1]
 
-print(f"Total power = {dataPower['volIntegrate(powerDensityStructure)'][0]/1e9:.2f} GW")
+print(f"Total power = {dataPower['volIntegrate(cellPowerDensityStructure)'][0]/1e9:.2f} GW")
 
 fig, ax = plt.subplots(figsize=(5, 4), dpi=200)
 ax.plot(dataMassFlowInlet["Time"], dataMassFlowInlet["MassFlow"], label="Inlet")

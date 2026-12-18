@@ -30,8 +30,8 @@ mappings
     {
         fluidRegion
         {
-            targetFields    ( powerDensity secondaryPowerDensity );
-            sourceFields    ( powerDensityStructure powerDensityLiquid );
+            targetFields    ( cellPowerDensity secondaryCellPowerDensity );
+            sourceFields    ( cellPowerDensityStructure cellPowerDensityLiquid );
         }
     }
 

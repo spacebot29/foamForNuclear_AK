@@ -49,6 +49,8 @@ Foam::neutronicsModels::powerFieldScaler::powerFieldScaler
     volScalarField& oneGroupFlux,
     volScalarField& powerDensity,
     volScalarField& secondaryPowerDensity,
+    volScalarField& cellPowerDensity,
+    volScalarField& secondaryCellPowerDensity,
     PtrList<volScalarField>& prec,
     const dictionary& nuclearData
 )
@@ -57,6 +59,8 @@ Foam::neutronicsModels::powerFieldScaler::powerFieldScaler
     oneGroupFlux_(oneGroupFlux),
     powerDensity_(powerDensity),
     secondaryPowerDensity_(secondaryPowerDensity),
+    cellPowerDensity_(cellPowerDensity),
+    secondaryCellPowerDensity_(secondaryCellPowerDensity),
     prec_(prec),
     fluxFactor_(1),
     precFactors_(),
@@ -97,6 +101,122 @@ Foam::neutronicsModels::powerFieldScaler::powerFieldScaler
             }
         }
     }
+
+    checkMappings();
+}
+
+
+// * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * * //
+
+void Foam::neutronicsModels::powerFieldScaler::checkMappings() const
+{
+    const fvMesh& mesh(powerDensity_.mesh());
+    const Time& runTime(mesh.time());
+    const IOdictionary regionsDict
+    (
+        IOobject
+        (
+            "regionsDict",
+            runTime.system(),
+            runTime,
+            IOobject::READ_IF_PRESENT,
+            IOobject::NO_WRITE,
+            IOobject::NO_REGISTER
+        )
+    );
+    if (!regionsDict.found("mappings"))
+    {
+        return;
+    }
+    const dictionary& mappings(regionsDict.subDict("mappings"));
+
+    // Fields of the target region that some mapping writes
+    auto mappedInto = [&](const word& region, const word& field)
+    {
+        if (!mappings.isDict(region))
+        {
+            return false;
+        }
+        for (const entry& e : mappings.subDict(region))
+        {
+            if
+            (
+                e.isDict()
+             && e.dict().getOrDefault<wordList>("targetFields", wordList())
+                    .found(field)
+            )
+            {
+                return true;
+            }
+        }
+        return false;
+    };
+
+    // A field of updatePowerFields that a mapping also writes would be set
+    // by the mapping and multiplied here: one or the other
+    for (const Pair<word>& regionField : otherRegionFields_)
+    {
+        if (mappedInto(regionField.first(), regionField.second()))
+        {
+            FatalErrorInFunction
+                << "Field " << regionField.second() << " of region "
+                << regionField.first() << " is both in updatePowerFields of "
+                << "nuclearData and a target of the mappings of regionsDict. "
+                << "Keep one of the two."
+                << exit(FatalError);
+        }
+    }
+
+    // A power per unit cell volume that a mapping takes from this region
+    // must be in the start time (written by the spatial solver of this
+    // version) or mapped into it: point kinetics only rescales it
+    for
+    (
+        const volScalarField* fPtr
+      : {&cellPowerDensity_, &secondaryCellPowerDensity_}
+    )
+    {
+        bool mappedFrom(false);
+        for (const entry& target : mappings)
+        {
+            if
+            (
+                target.isDict()
+             && target.dict().isDict(mesh.name())
+             && target.dict().subDict(mesh.name())
+                    .getOrDefault<wordList>("sourceFields", wordList())
+                    .found(fPtr->name())
+            )
+            {
+                mappedFrom = true;
+            }
+        }
+
+        IOobject header
+        (
+            fPtr->name(),
+            runTime.timeName(),
+            mesh,
+            IOobject::NO_READ
+        );
+        if
+        (
+            mappedFrom
+         && !header.typeHeaderOk<volScalarField>(true)
+         && !mappedInto(mesh.name(), fPtr->name())
+        )
+        {
+            FatalErrorInFunction
+                << fPtr->name() << " is mapped from region " << mesh.name()
+                << " but is not in its start time " << runTime.timeName()
+                << ", so that the power would be zero. Start from the "
+                << "results of a spatial solver, which write it, or give it "
+                << "(powerDensity times fuelFraction for cellPowerDensity, "
+                << "secondaryPowerDensity times secondaryPowerVolumeFraction "
+                << "for secondaryCellPowerDensity)."
+                << exit(FatalError);
+        }
+    }
 }
 
 
@@ -116,6 +236,10 @@ void Foam::neutronicsModels::powerFieldScaler::scale
     powerDensity_.correctBoundaryConditions();
     secondaryPowerDensity_ *= powerFactor;
     secondaryPowerDensity_.correctBoundaryConditions();
+    cellPowerDensity_ *= powerFactor;
+    cellPowerDensity_.correctBoundaryConditions();
+    secondaryCellPowerDensity_ *= powerFactor;
+    secondaryCellPowerDensity_.correctBoundaryConditions();
 }
 
 

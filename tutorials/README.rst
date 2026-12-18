@@ -15,21 +15,22 @@ on the functionalities of FFN. In each tutorial:
 Cases
 =====
 
-The Tutorials folder is divided in five types of tutorials:
+The Tutorials folder is divided into the following groups:
 
 - `guidedCases <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/guidedCases?ref_type=heads>`_: simple cases to teach the user how to use FFN
 - `reactorCases <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/reactorCases?ref_type=heads>`_: complex cases representing partial or complete nuclear reactors
 - `featureCases <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/featureCases?ref_type=heads>`_: tests and validation cases for specific features
 - `fmuCases <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/fmuCases?ref_type=heads>`_: examples of use of the FMI standard
 - `offbeat/Verification <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/offbeat/Verification?ref_type=heads>`_: verification cases for the OFFBEAT fuel-performance solver, each checking a computed result against an analytical/reference solution and against a snapshot of the last known-good result. Currently missing the ``corrosion`` and ``hydrogenTransport`` groups, pending separate fixes to those cases before they can be registered here.
+- `unmaintainedCases <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/develop/tutorials/unmaintainedCases?ref_type=heads>`_: tutorials that do not run with the current version, kept until they are restored; their ``README.md`` says what fails. ``Alltest`` does not run them
 
 
 Regression test suite
 =====================
 
 The `Alltest <https://gitlab.com/foamForNuclear/foamForNuclear/-/blob/master/tutorials/Alltest?ref_type=heads>`_ script can be used when developing to make sure that
-FFN behaves as expected. This script runs all the tutorials contained in this
-folder, including the GeN-Foam tutorials above and the OFFBEAT verification
+FFN behaves as expected. This script runs the tutorials contained in this
+folder, except those in ``unmaintainedCases``, including the GeN-Foam tutorials above and the OFFBEAT verification
 cases under ``offbeat/Verification``. It is an extensive process that might
 require a day of calculation depending on the hardware.
 

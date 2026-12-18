@@ -345,9 +345,13 @@ therefore :math:`P = \int_V (\varepsilon_f\,\mathtt{powerDensity} +
 \varepsilon_2\,\mathtt{secondaryPowerDensity})\,dV`, which is
 :math:`\int_V \varepsilon_f\,\mathtt{powerDensity}\,dV` for :math:`f_2 = 0`,
 and the volume integral of ``powerDensity`` alone is larger than :math:`P`
-wherever :math:`\varepsilon_f < 1 - f_2`. The thermal-hydraulics and
-thermo-mechanics power models multiply ``powerDensity`` by their own fuel
-fraction, which must therefore describe the same geometry.
+wherever :math:`\varepsilon_f < 1 - f_2`. The solvers also write the two
+parts per unit cell volume, :math:`\mathtt{cellPowerDensity} = (1 - f_2)\,q`
+and :math:`\mathtt{secondaryCellPowerDensity} = f_2\,q`, whose volume
+integral is :math:`P`: these go to the porous-medium regions
+(thermal-hydraulics), which divide them by the volume fractions of their own
+geometry, while ``powerDensity`` and ``secondaryPowerDensity`` go to the
+regions that resolve the fuel or the structure (thermo-mechanics, OFFBEAT).
 
 -------------------------------------------------------------------------------
 

@@ -30,8 +30,8 @@ mappings
 	{
 		neutroRegion
 		{
-			targetFields (powerDensityStructure);
-			sourceFields (powerDensity);
+			targetFields (cellPowerDensityStructure);
+			sourceFields (cellPowerDensity);
 		};
 	};
 	fuelBehaviourRegion

@@ -26,7 +26,7 @@ functions
     {
         type            volFieldValue;
         libs            (fieldFunctionObjects);
-        fields          (powerDensityStructure);
+        fields          (cellPowerDensityStructure);
         operation       volIntegrate;
         region          fluidRegion;
         regionType      all;
@@ -34,13 +34,13 @@ functions
         writeFields     true;
         writeControl    adjustableRunTime;
         writeInterval   $writeInterval;
-        scaleFactor     0.58;
+        scaleFactor     1; // power per unit cell volume
     }
     totalPowerThermo
     {
         type            volFieldValue;
         libs            (fieldFunctionObjects);
-        fields          (powerDensityStructure);
+        fields          (cellPowerDensityStructure);
         operation       volIntegrate;
         region          thermoMechanicalRegion;
         regionType      all;
@@ -54,7 +54,7 @@ functions
     {
         type            volFieldValue;
         libs            (fieldFunctionObjects);
-        fields          (powerDensityStructure);
+        fields          (cellPowerDensityStructure);
         operation       volIntegrate;
         region          fluidRegion;
         regionType      cellSet;
@@ -63,13 +63,13 @@ functions
         writeFields     true;
         writeControl    adjustableRunTime;
         writeInterval   $writeInterval;
-        scaleFactor     ${{0.58*2}}; // 0.58 is fuel structure packing fraction. 2 is bc half assemlby
+        scaleFactor     2; // power per unit cell volume; 2 is bc half assembly
     }
     totalPower16
     {
         type            volFieldValue;
         libs            (fieldFunctionObjects);
-        fields          (powerDensityStructure);
+        fields          (cellPowerDensityStructure);
         operation       volIntegrate;
         region          fluidRegion;
         regionType      cellSet;
@@ -78,13 +78,13 @@ functions
         writeFields     false;
         writeControl    adjustableRunTime;
         writeInterval   $writeInterval;
-        scaleFactor     ${{0.58*2}}; // 0.58 is fuel structure packing fraction. 2 is bc half assemlby
+        scaleFactor     2; // power per unit cell volume; 2 is bc half assembly
     }
     totalPower17
     {
         type            volFieldValue;
         libs            (fieldFunctionObjects);
-        fields          (powerDensityStructure);
+        fields          (cellPowerDensityStructure);
         operation       volIntegrate;
         region          fluidRegion;
         regionType      cellSet;
@@ -93,13 +93,13 @@ functions
         writeFields     false;
         writeControl    adjustableRunTime;
         writeInterval   $writeInterval;
-        scaleFactor     ${{0.58*2}}; // 0.58 is fuel structure packing fraction. 2 is bc half assemlby
+        scaleFactor     2; // power per unit cell volume; 2 is bc half assembly
     }
     totalPower18 // 18 is the 1/12 assembly
     {
         type            volFieldValue;
         libs            (fieldFunctionObjects);
-        fields          (powerDensityStructure);
+        fields          (cellPowerDensityStructure);
         operation       volIntegrate;
         region          fluidRegion;
         regionType      cellSet;
@@ -108,13 +108,13 @@ functions
         writeFields     false;
         writeControl    adjustableRunTime;
         writeInterval   $writeInterval;
-        scaleFactor     ${{0.58*12}}; // 0.58 is fuel structure packing fraction. 12 is bc 1/12 assemlby
+        scaleFactor     12; // power per unit cell volume; 12 is bc 1/12 assembly
     }
     totalPower22 // 22 is the only full cylinder
     {
         type            volFieldValue;
         libs            (fieldFunctionObjects);
-        fields          (powerDensityStructure);
+        fields          (cellPowerDensityStructure);
         operation       volIntegrate;
         region          fluidRegion;
         regionType      cellSet;
@@ -123,13 +123,13 @@ functions
         writeFields     false;
         writeControl    adjustableRunTime;
         writeInterval   $writeInterval;
-        scaleFactor     0.58;
+        scaleFactor     1; // power per unit cell volume
     }
     totalPower23
     {
         type            volFieldValue;
         libs            (fieldFunctionObjects);
-        fields          (powerDensityStructure);
+        fields          (cellPowerDensityStructure);
         operation       volIntegrate;
         region          fluidRegion;
         regionType      cellSet;
@@ -138,7 +138,7 @@ functions
         writeFields     false;
         writeControl    adjustableRunTime;
         writeInterval   $writeInterval;
-        scaleFactor     ${{0.58*2}}; // 0.58 is fuel structure packing fraction. 2 is bc half assemlby
+        scaleFactor     2; // power per unit cell volume; 2 is bc half assembly
     }
     // --- Mass flow
     // assembly 15

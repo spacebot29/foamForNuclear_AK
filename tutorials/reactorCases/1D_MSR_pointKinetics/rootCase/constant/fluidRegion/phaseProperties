@@ -21,7 +21,7 @@ FoamFile
 
 fluidProperties
 {
-    initialPowerDensity
+    initialCellPowerDensity // power per unit cell volume
     {
         "core"              33e+07;
     }
