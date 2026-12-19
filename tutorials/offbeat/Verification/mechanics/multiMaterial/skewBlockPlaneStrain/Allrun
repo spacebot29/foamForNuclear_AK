@@ -1,0 +1,13 @@
+#!/bin/bash
+cd ${0%/*} || exit 1    # Run from this directory
+set -o pipefail
+
+# Source tutorial run functions
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"
+
+rm -f results
+runApplication -o blockMesh
+runApplication -o offbeat
+runApplication -o postProcess -func writeCellCentres -latestTime
+
+python3 test.py | tee results

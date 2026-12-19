@@ -9,7 +9,7 @@ or well-established reference.
 | `beamBending` | Euler–Bernoulli beam deflection |
 | `thickCylinderExpansion` | Lamé thick-cylinder pressure expansion |
 | `plateHole` | Kirsch stress concentration around a circular hole |
-| `multiMaterial` | Multi-material interface stress transfer |
+| `multiMaterial` | Multi-material interface stress transfer; non-orthogonal correction under `modifiedPlaneStrain` (`skewBlockPlaneStrain`, uniform stress, exact) |
 | `contact/hertzContact` | Hertz contact pressure distribution |
 | `contact/forceConservation` | Contact force conservation |
 | `flangeTorsion` | Pipe held by a flange under torsion and thermal expansion (exact) |
