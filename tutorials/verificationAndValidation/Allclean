@@ -1,8 +1,11 @@
-#!/bin/sh
+#!/bin/bash
+# Cleans every verification and validation case: the Allclean of each case,
+# run from the case's own folder, and the log of the runner
 cd "${0%/*}" || exit 1
-for script in $(find verification validation -mindepth 2 -name Allclean -not -path '*/run/*' 2>/dev/null)
+for script in $(find verification validation -mindepth 2 -name Allclean -type f -not -path '*/run/*' 2>/dev/null)
 do
-    $script
-    rm -f ${script%/Allclean}/log.Allrun
+    case=${script%/Allclean}
+    (cd "$case" && ./Allclean)
+    rm -f "$case/log.Allrun"
 done
 rm -f summary.txt

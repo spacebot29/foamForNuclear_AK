@@ -1,14 +1,20 @@
 #!/bin/bash
 #------------------------------------------------------------------------------
-# Runs every verification and validation case: each folder under
-# verification/ and validation/ that holds an Allrun. A case passes when its
-# Allrun exits with 0. Output of each case in <case>/log.Allrun, summary in
-# summary.txt; the whole suite (no argument) also writes verificationResults.md,
-# to be committed. Exit status: the number of failed cases.
+# Runs the verification and validation cases: each folder under verification/
+# and validation/ that holds an Allrun (not below another case, nor in the
+# run/ folder of a case). Each case runs from its own folder and passes when
+# its Allrun exits with 0. Output of each case in <case>/log.Allrun, summary
+# in summary.txt. A whole set (verification, validation, or no argument for
+# both) also writes verificationResults.md or validationResults.md, to be
+# committed; validationResults.md also holds the table of computed and
+# measured values of each case. Exit status: the number of failed cases.
 #
 # Usage: ./Allrun [folder ...]   (default: verification validation; a folder
 #                                 such as verification/neutronics runs only
 #                                 the cases under it, a case folder that case)
+#
+# ./Alltest --merge runs verification only; ./Alltest --release also runs
+# validation, whose cases take hours.
 #------------------------------------------------------------------------------
 callerDir=$PWD
 cd "${0%/*}" || exit 1
@@ -18,11 +24,35 @@ resolve()
 {
     if [ -e "$1" ]
     then
-        echo "$1"
+        echo "${1%/}"
     elif [ -e "$callerDir/$1" ]
     then
         realpath --relative-to=. "$callerDir/$1"
     fi
+}
+
+# The cases under a folder: the folders that hold an executable Allrun,
+# without those below another case or in a run/ folder
+casesUnder()
+{
+    local all c p nested
+    all=$(find "$1" -mindepth 2 -name Allrun -type f -executable \
+        -not -path '*/run/*' -printf '%h\n' | sort)
+    for c in $all
+    do
+        nested=
+        p=$(dirname "$c")
+        while [ "$p" != "$1" ] && [ "$p" != . ] && [ "$p" != / ]
+        do
+            if printf '%s\n' $all | grep -qxF "$p"
+            then
+                nested=yes
+                break
+            fi
+            p=$(dirname "$p")
+        done
+        [ -z "$nested" ] && echo "$c"
+    done
 }
 
 folders="${*:-verification validation}"
@@ -31,35 +61,32 @@ summary=summary.txt
 
 failed=0
 # A folder that holds an Allrun is a case; otherwise its cases are searched
-# (the copies of tutorials in the run folders of the cases are not cases; a
-# folder given as argument must hold cases; validation/ may not exist yet)
-scripts=$(for f in $folders
+# (a folder given as argument must hold cases; validation/ may not exist)
+cases=$(for f in $folders
 do
     r=$(resolve "$f")
     if [ -n "$r" ] && [ -x "$r/Allrun" ]
     then
-        echo "$r/Allrun"
-    elif [ -n "$r" ] && [ -d "$r" ] \
-      && [ -n "$(find "$r" -mindepth 2 -name Allrun -not -path '*/run/*')" ]
+        echo "$r"
+    elif [ -n "$r" ] && [ -d "$r" ] && [ -n "$(casesUnder "$r")" ]
     then
-        find "$r" -mindepth 2 -name Allrun -not -path '*/run/*'
+        casesUnder "$r"
     elif [ $# -gt 0 ] || [ "$f" = verification ]
     then
         echo "MISSING:$f"
     fi
 done | sort)
 
-for script in $scripts
+for case in $cases
 do
-    if [ "${script#MISSING:}" != "$script" ]
+    if [ "${case#MISSING:}" != "$case" ]
     then
-        echo "FAILED  ${script#MISSING:} (no such case or folder)" | tee -a $summary
+        echo "FAILED  ${case#MISSING:} (no such case or folder)" | tee -a $summary
         failed=$((failed + 1))
         continue
     fi
-    case=${script%/Allrun}
     start=$(date +%s)
-    if $script > $case/log.Allrun 2>&1
+    if (cd "$case" && ./Allrun) > "$case/log.Allrun" 2>&1
     then
         result=passed
     else
@@ -71,12 +98,36 @@ done
 
 echo "$failed failed" | tee -a $summary
 
-# The whole suite writes verificationResults.md, to be committed
-if [ $# -eq 0 ]
-then
-    ../../tests/regression/common/writeResults $summary verificationResults.md \
-        "Verification results" "tutorials/verificationAndValidation/Allrun"
-fi
+# A whole set writes its results file, to be committed
+for set in verification validation
+do
+    if [ $# -eq 0 ] || [ "$*" = "$set" ] || [ "$*" = "$set/" ]
+    then
+        [ -d "$set" ] || continue
+        part=$set.summary.txt
+        grep -E "^(passed|FAILED)  $set/" $summary > $part
+        echo "$(grep -c '^FAILED' $part) failed" >> $part
+        title="$(tr '[:lower:]' '[:upper:]' <<< "${set:0:1}")${set:1} results"
+        ../../tests/regression/common/writeResults $part ${set}Results.md \
+            "$title" "tutorials/verificationAndValidation/Allrun $set"
+        if [ $set = validation ]
+        then
+            # The computed and measured values of each case: the tables
+            # printed by the check scripts (common/verification.py)
+            for case in $(grep -oE "  $set/[^ ]+" $part)
+            do
+                echo
+                echo "## $case"
+                echo
+                echo '```'
+                sed -n '/^check  *value  *reference/,/ passed, [0-9]* failed$/p' \
+                    "$case/log.Allrun"
+                echo '```'
+            done >> ${set}Results.md
+        fi
+        rm -f $part
+    fi
+done
 exit $(( failed > 255 ? 255 : failed ))
 
 #------------------------------------------------------------------------------
