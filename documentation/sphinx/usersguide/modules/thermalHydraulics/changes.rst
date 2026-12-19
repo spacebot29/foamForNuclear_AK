@@ -411,7 +411,9 @@ Corrections that move results
   decomposition. The old-time temperatures are now created at the
   construction of the model. The same holds for ``heatedPin``
   (:ref:`heatedPin <heatedPin>`), 0.11 %. The dictionary entry ``Tcavav``
-  set at construction started from 1e69 instead of 0.
+  set at construction started from 1e69 instead of 0. Without ``gapH`` and
+  ``gapHPowerDensity`` the gap conductance was 0 without a message, so that
+  the gap conducted no heat; the run now stops with a message.
 
 * ``lumpedNuclearStructure`` (:ref:`lumpedNuclearStructure
   <lumpedNuclearStructure>`). The sizes of ``heatConductances`` (nodesNumber

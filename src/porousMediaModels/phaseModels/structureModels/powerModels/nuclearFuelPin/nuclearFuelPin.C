@@ -449,6 +449,16 @@ Foam::powerModels::nuclearFuelPin::nuclearFuelPin
                 << "but not both!"
                 << exit(FatalError);
         }
+        if (!foundTable && !foundValue)
+        {
+            // Without them the gap conducts no heat, and the fuel heats up
+            // with no limit
+            FatalErrorInFunction
+                << "nuclearFuelPin region: " << region << " -> "
+                << "provide the gap conductance, as a gapH value or a "
+                << "gapHPowerDensity table"
+                << exit(FatalError);
+        }
     }
 
     // If Trad not found, init it from either the boundary temperatures

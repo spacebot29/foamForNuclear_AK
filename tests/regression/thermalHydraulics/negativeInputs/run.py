@@ -158,7 +158,7 @@ def fixed_temperature(table):
         count=1))
 
 
-def pin(cladMeshSize=4, fuelMeshSize=16):
+def pin(cladMeshSize=4, fuelMeshSize=16, gap='gapH 5000;'):
     """The fixedPower structure of 1D_HX replaced by a nuclearFuelPin (the
     pin of the verification case fuelPin)."""
     block = ('powerModel\n        {\n'
@@ -171,7 +171,7 @@ def pin(cladMeshSize=4, fuelMeshSize=16):
              f'            fuelMeshSize    {fuelMeshSize};\n'
              f'            cladMeshSize    {cladMeshSize};\n'
              '            fuelRho 10500; fuelCp 440; cladRho 7800; cladCp 565;\n'
-             '            fuelK 2; cladK 20.2; gapH 5000;\n'
+             f'            fuelK 2; cladK 20.2; {gap}\n'
              '            fuelT 653.15; cladT 653.15;\n'
              '        }')
     return phase(lambda t: re.sub(
@@ -268,6 +268,8 @@ entries = [
      'nodeFuel of region heater is 2: give a node from 0 to 1'),
     ('nuclearFuelPin: fuelMeshSize 1', 'hx', pin(fuelMeshSize=1),
      'fuelMeshSize and cladMeshSize of region heater are 1 and 4'),
+    ('nuclearFuelPin: no gapH or gapHPowerDensity', 'hx', pin(gap=''),
+     'provide the gap conductance, as a gapH value or a gapHPowerDensity'),
     ('non-integral pRefValue 101325.5 runs', 'hx',
      lambda c: edit(os.path.join(c, FV), lambda t: re.sub(
          r'(\n\s*pRefValue\s+)[^;]*;', r'\g<1>101325.5;', t, count=1)), None),

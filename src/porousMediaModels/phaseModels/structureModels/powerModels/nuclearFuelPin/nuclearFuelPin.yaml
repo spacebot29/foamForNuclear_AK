@@ -109,7 +109,8 @@ options:
     type: scalar
     required: true
     default:
-    description: Gap gas heat transfer coefficient
+    description: Gap gas heat transfer coefficient (W/m2/K). This entry or ``gapHPowerDensity``
+      is required; the run stops if neither is given
   - key: gapHPowerDensity
     type: table
     required: false
