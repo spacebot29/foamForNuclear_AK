@@ -16,9 +16,10 @@ description: |-
   ``maxPhi2``.
 
   Reference: H.M. Kottowski, C. Savatteri, Fundamentals of liquid metal
-  boiling thermohydraulics, Nucl. Eng. Des. 82 (1984) 281-304. The constants
-  of the code are those of the class header; they were not checked against
-  the paper.
+  boiling thermohydraulics, Nucl. Eng. Des. 82 (1984) 281-304, eq. (20) for
+  :math:`X` and eq. (22) for :math:`\phi`, with the range of :math:`X`
+  (p. 297). The paper fits measurements in a simple geometry (tube and
+  annulus) and notes that this restricts its use.
 
 options: []
 

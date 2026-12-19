@@ -16,8 +16,11 @@ description: |-
 
   Reference: A. Kaiser, W. Peppler, L. Vöröss, Type of flow, pressure drop,
   and critical heat flux of a two-phase sodium flow, Nucl. Eng. Des. 30
-  (1974) 305-315. The constants of the code are those of the class header;
-  they were not checked against the paper.
+  (1974) 305-315. The form and constants are those quoted by A. Chenu, Single- and two-phase flow modeling for coupled
+  neutronics/thermal-hydraulics transient analysis of advanced sodium-cooled
+  fast reactors, EPFL thesis 5172 (2011),
+  eq. 3.61 (:math:`\phi_l = 8.2\, X^{-0.55}`); the original paper was not
+  read.
 
 options: []
 

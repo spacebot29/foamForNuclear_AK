@@ -258,8 +258,10 @@ Models:
   sub-models keeps the wall mass transfer of the last sub-model evaluated,
   not the regime-weighted one.
 * ``Shah`` takes the wall superheat from the fluid temperature, so that it
-  boils below saturation; its critical pressure (35 MPa) differs from the
-  measured one of sodium (25.64 MPa); the interpolation of its constants
+  boils below saturation; its critical pressure of sodium (35 MPa, the
+  estimate of 350 :math:`\pm` 70 bar in Kottowski and Savatteri, 1984,
+  Table 1) differs from the measured one (25.64 MPa); which value Shah used
+  to fit his constants has not been checked; the interpolation of its constants
   adds up to 6 % to :math:`C p_r^m` between reduced pressures
   5\ :math:`\times`\ 10\ :sup:`-4` and 1.5\ :math:`\times`\ 10\ :sup:`-3`,
   that is up to 20 % to the coefficient in the default wall-temperature

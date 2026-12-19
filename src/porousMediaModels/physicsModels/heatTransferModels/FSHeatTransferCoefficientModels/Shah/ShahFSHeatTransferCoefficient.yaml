@@ -26,7 +26,8 @@ description: |-
   boiling coefficient wherever the wall is hotter than the liquid, also
   below saturation: there is no onset criterion. The critical pressure of
   sodium measured by Bhise and Bonilla and recommended by Fink and Leibowitz
-  is 25.64 MPa; 35 MPa is close to an older estimate. Whether Shah fitted
+  is 25.64 MPa; 35 MPa is the estimate of 350 :math:`\pm` 70 bar in
+  Kottowski and Savatteri, Nucl. Eng. Des. 82 (1984), Table 1. Whether Shah fitted
   :math:`C` and :math:`m` with 35 MPa was not checked.
 
   Reference: M.M. Shah, A survey of experimental heat transfer data for

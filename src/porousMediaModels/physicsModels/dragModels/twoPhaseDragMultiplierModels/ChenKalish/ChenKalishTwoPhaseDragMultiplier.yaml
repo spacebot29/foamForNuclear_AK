@@ -17,8 +17,10 @@ description: |-
 
   Reference: J.C. Chen, S. Kalish, An experimental investigation of
   two-phase pressure drop for potassium with and without net vaporization,
-  4th Int. Heat Transfer Conf., Vol. 6 (1970). The constants of the code are
-  those of the class header; they were not checked against the paper.
+  4th Int. Heat Transfer Conf., Vol. 6 (1970). The form and constants are
+  those quoted by A. Chenu, Single- and two-phase flow modeling for coupled
+  neutronics/thermal-hydraulics transient analysis of advanced sodium-cooled
+  fast reactors, EPFL thesis 5172 (2011), eq. 3.62; the original paper was not read.
 
 options: []
 
