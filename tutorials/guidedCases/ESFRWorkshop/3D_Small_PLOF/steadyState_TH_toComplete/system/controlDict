@@ -49,7 +49,7 @@ adjustTimeStep  false;
 
 maxDeltaT       1;
 
-maxCo           10;
+maxCo           40;
 
 maxPowerVariation 0.025;
 

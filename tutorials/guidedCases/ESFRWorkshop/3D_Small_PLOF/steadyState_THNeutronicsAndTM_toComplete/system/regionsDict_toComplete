@@ -83,8 +83,8 @@ mappings
     {
         fluidRegion
         {
-            sourceFields     ( T thermo:rho T.fuelAvForNeutronics T.cladAvForNeutronics );
-            targetFields     ( TCool rhoCool TFuel TClad);
+            sourceFields     ( T thermo:rho T.fuelAvForNeutronics T.cladAvForNeutronics T.passiveStructure );
+            targetFields     ( TCool rhoCool TFuel TClad TStructMech );
         }
         thermoMechanicalRegion
         {

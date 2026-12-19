@@ -48,7 +48,7 @@ structureProperties
     "diagrid:axialReflector:radialReflector:follower:controlRod"
     {
         volumeFraction      0.718520968;
-        Dh                  0.00365;; //hydraulic diameter
+        Dh                  0.00365; //hydraulic diameter
 
         passiveProperties // properties of the passive (non-power-producing)
               // structure. In this case, the metallic wrapper.
@@ -114,7 +114,7 @@ structureProperties
     "outerCore"
     {
         volumeFraction      0.718520968;
-        Dh                  0.00365;; //hydraulic diameter
+        Dh                  0.00365; //hydraulic diameter
 
         powerModel // power production model for the sub-scale structure
         {

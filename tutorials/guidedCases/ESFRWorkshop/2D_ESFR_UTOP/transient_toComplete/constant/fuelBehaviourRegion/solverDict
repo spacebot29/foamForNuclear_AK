@@ -102,7 +102,7 @@ gapGasOptions
 
 heatSourceOptions
 {
-    lhgr        27609.12;
+    lhgr        27782.22;
     externalPowerUpdate yes;
     //timeInterpolationMethod linear;
 
