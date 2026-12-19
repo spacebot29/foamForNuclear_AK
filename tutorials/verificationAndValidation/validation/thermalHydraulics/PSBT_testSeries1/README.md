@@ -43,7 +43,5 @@ standard deviation 0.062, largest error -0.149 (run 1.2423). Run time
 
 ## References
 
-- NEA/NSC/R(2015)4, PSBT benchmark, Volume III (Phase I results):
-  conditions, Table 3.2.1-1; measured void fractions, Table AI-1.
-- NEA/NSC/DOC(2012)1, PSBT benchmark, Volume I (specifications): position
-  of the CT scanner and its uncertainty.
+- OECD/NEA, *International Benchmark on Pressurised Water Reactor Sub-channel and Bundle Tests, Volume II: Benchmark Results of Phase I: Void Distribution*, NEA/NSC/R(2015)4 (2016): conditions, Table 3.2.1-1; measured void fractions, Table AI-1.
+- OECD/NEA, *OECD/NRC Benchmark Based on NUPEC PWR Sub-channel and Bundle Test (PSBT), Volume I: Experimental Database and Final Problem Specifications*, NEA/NSC/DOC(2012)1 (2012): position of the CT scanner and its uncertainty.

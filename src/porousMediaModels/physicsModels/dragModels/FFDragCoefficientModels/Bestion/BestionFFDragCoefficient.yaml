@@ -47,7 +47,10 @@ description: |-
   continuous, :math:`\rho_c (\rho_v/\rho_l) = \rho_v`.
 
   References: D. Bestion, The physical closure laws in the CATHARE code,
-  Nucl. Eng. Des. 124 (1990) 229-245; USNRC, TRACE V5.0 Theory Manual,
+  Nucl. Eng. Des. 124 (1990) 229-245; OECD/NEA, International Benchmark on
+  Pressurised Water Reactor Sub-channel and Bundle Tests, Volume II:
+  Benchmark Results of Phase I: Void Distribution, NEA/NSC/R(2015)4 (2016);
+  USNRC, TRACE V5.0 Theory Manual,
   Vol. 1 (ADAMS ML120060218), section 4.
 
 options:
