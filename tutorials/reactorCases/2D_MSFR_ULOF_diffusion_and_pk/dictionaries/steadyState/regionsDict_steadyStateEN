@@ -10,59 +10,40 @@ FoamFile
 {
     version     2.0;
     format      ascii;
+    arch        "LSB;label=32;scalar=64";
     class       dictionary;
-    object      decomposeParDict;
+    location    "constant";
+    object      regionsDict;
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-
-numberOfSubdomains  4;
-
-//- Keep owner and neighbour on same processor for faces in zones:
-// preserveFaceZones (heater solid1 solid3);
-
-method          scotch;
-// method          hierarchical;
-// method          simple;
-// method          manual;
-
-simpleCoeffs
+regionSolvers
 {
-    n           (1 1 4);
-    delta       0.001;
+    Level_0
+    {
+        fluidRegion onePhase;
+        neutroRegion diffusionNeutronics;
+    }
 }
 
-hierarchicalCoeffs
+mappings
 {
-    n           (2 2 1);
-    delta       0.001;
-    order       xyz;
+    fluidRegion
+    {
+        neutroRegion
+        {
+            sourceFields    ( secondaryCellPowerDensity cellPowerDensity );
+            targetFields    ( cellPowerDensityStructure cellPowerDensityLiquid );
+        }
+    }
+    neutroRegion
+    {
+        fluidRegion
+        {
+            sourceFields    ( T thermo:rho T T.cladAvForNeutronics T.passiveStructure U mu alpha nut );
+            targetFields    ( TCool rhoCool TFuel TClad TStructMech U mu alpha nut );
+        }
+    }
 }
 
-scotchCoeffs
-{
-    //processorWeights
-    //(
-    //    1
-    //    1
-    //    1
-    //    1
-    //);
-    //writeGraph  true;
-    //strategy "b";
-}
-
-manualCoeffs
-{
-    dataFile    "decompositionData";
-}
-
-//// Is the case distributed
-//distributed     yes;
-//// Per slave (so nProcs-1 entries) the directory above the case.
-//roots
-//(
-//    "/tmp"
-//    "/tmp"
-//);
 
 // ************************************************************************* //

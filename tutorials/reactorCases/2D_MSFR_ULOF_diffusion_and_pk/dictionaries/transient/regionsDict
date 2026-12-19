@@ -10,21 +10,51 @@ FoamFile
 {
     version     2.0;
     format      ascii;
+    arch        "LSB;label=32;scalar=64";
     class       dictionary;
-    object      nuclearData;
+    location    "constant";
+    object      regionsDict;
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-model 		linearElasticThermoMechanics;
-// constants needed to calculate deformation of fuel, control rods AND structure (1D expansion for fuel and CR, displacement-based solver for structures)
+regionSolvers
+{
+    Level_0
+    {
+        Level_1 picardLoop;
+    }
+    Level_1
+    {
+        subSolvers
+        {
+            fluidRegion     onePhase;
+            neutroRegion    diffusionNeutronics;
+        }
+        maxResidual     0.00005;
+        maxIterations   3;
+    }
+}
 
-planeStress     no;
-linkedFuel      false; // true if there is contact between fuel and cladding (expansion driven by cladding)
-fuelOrientation   (0 0 1); 
-TStructRef		900; //ref temperature for structures
 
-zones
-(
-);
+mappings
+{
+    fluidRegion
+    {
+        neutroRegion
+        {
+            sourceFields    ( secondaryCellPowerDensity cellPowerDensity );
+            targetFields    ( cellPowerDensityStructure cellPowerDensityLiquid );
+        }
+    }
+    neutroRegion
+    {
+        fluidRegion
+        {
+            sourceFields    ( T thermo:rho T T.cladAvForNeutronics T.passiveStructure U mu alpha nut );
+            targetFields    ( TCool rhoCool TFuel TClad TStructMech U mu alpha nut );
+        }
+    }
+}
+
 
 // ************************************************************************* //

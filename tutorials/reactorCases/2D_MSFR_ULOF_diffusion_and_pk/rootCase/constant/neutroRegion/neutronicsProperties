@@ -17,9 +17,9 @@ FoamFile
 
 eigenvalueNeutronics    true;
 
-fastNeutrons            true; // read only by point kinetics: Doppler law of feedbackCoeffDoppler
+liquidFuel              true;
 
-initPrecursorsLiquidFuel true;
+fastNeutrons            true; // read only by point kinetics: Doppler law of feedbackCoeffDoppler
 
 adjustDiscFactors       false;
 
@@ -28,6 +28,8 @@ adjustDiscFactors       false;
 useGivenDiscFactors     false;
 
 // doNotParametrize        ();
+
+// ScNo 1; This can be used to set the Schmidt number for diffusion of precursors
 
 
 // ************************************************************************* //

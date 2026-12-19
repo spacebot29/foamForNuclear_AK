@@ -1,0 +1,111 @@
+#!/bin/bash
+#----------------------------------------------------------------------------#
+#       ______          _   __           ______                              #
+#      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___    #
+#     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \   #
+#    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /   #
+#    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/    #
+#    Copyright (C) 2015 - 2022 EPFL                                          #
+#----------------------------------------------------------------------------#
+
+cd ${0%/*} || exit 1    # Run from this directory
+
+#==============================================================================*
+
+# --- Initialize the output file
+resFile=test.out
+rm -rf $resFile
+touch $resFile
+
+# --- Run the simulation
+echo -e "Run tutorial 2D_MSFR_ULOF_diffusion_and_pk ...\n" | tee -a $resFile
+./Allrun >> log.simulation
+echo -e "Done running tutorial 2D_MSFR_ULOF_diffusion_and_pk ...\n" | tee -a $resFile
+
+# --- Check that each stage ran to its end time
+isConverge()
+{
+    folder=$1
+    name=$2
+    string=$(tail -3 ./$folder/log.GeN-Foam | grep End)
+    if [ "$string" = "End" ]; then
+        echo -e "$name has run to the end \n" | tee -a $resFile
+    else
+        echo -e "$name has NOT run to the end \n" | tee -a $resFile
+        exit 1
+    fi
+}
+
+isConverge steadyStateTH      "Thermal-hydraulic steady state"
+isConverge steadyStateEN      "Energy and neutronics steady state"
+isConverge steadyStateCoupled "Coupled steady state"
+isConverge transient_diff     "ULOF transient, diffusion"
+isConverge transient_PK       "ULOF transient, point kinetics"
+
+# --- Recover the results
+lastNumber()
+{
+    # Last number on the last line of $1 that matches $2
+    grep -a -E "$2" "$1" | tail -1 |
+        grep -o -E "[-+]?[0-9]*\.?[0-9]+([eE][-+]?[0-9]+)?" | tail -1
+}
+
+keff=$(foamDictionary ./steadyStateCoupled/200/uniform/reactorState -entry keff -value)
+powerDiff=$(lastNumber transient_diff/log.GeN-Foam "^power: ")
+powerPK=$(lastNumber transient_PK/log.GeN-Foam "^ *totalPower = ")
+
+# Values computed with this version (Dec 2026). The tutorial was rebuilt on the
+# inputs of 2D_MSFR; earlier versions of it did not run.
+expectedKeff=0.96142731
+expectedPowerDiff=19105597
+expectedPowerPK=18834413
+
+# --- Check results are correct
+isInRange()
+{
+    ref=$1
+    value=$2
+    error=$3
+    valueMin=$(bc -l <<<"$value*(1-$error)")
+    valueMax=$(bc -l <<<"$value*(1+$error)")
+    if (( $(echo "$valueMin <= $ref && $ref <= $valueMax" | bc -l) )); then
+        echo 0
+    elif (( $(echo "$valueMax <= $ref && $ref <= $valueMin" | bc -l) )); then
+        echo 0
+    else
+        echo 1
+    fi
+}
+
+# keff of the steady state is reproduced to all its digits; the powers of the
+# transients to the printed digits on one machine
+errorKeff=0.00001
+error=0.001
+echo "Test keff ($errorKeff) and the power at 240 s ($error relative error)  " | tee -a $resFile
+ratio=$(bc -l <<<"$powerPK/$powerDiff")
+table()
+{
+    echo "|                         | Simulated | Expected |" | tee -a $resFile
+    echo "|:------------------------|:---------:|:--------:|" | tee -a $resFile
+    echo "| keff (200 s)            | $keff | $expectedKeff |" | tee -a $resFile
+    echo "| Power, diffusion (240 s) | $powerDiff | $expectedPowerDiff |" | tee -a $resFile
+    echo "| Power, PK (240 s)       | $powerPK | $expectedPowerPK |" | tee -a $resFile
+    echo "" | tee -a $resFile
+    printf "Power at 240 s, point kinetics over diffusion: %.4f\n" $ratio | tee -a $resFile
+}
+if  [ $(isInRange $expectedKeff      $keff      $errorKeff) -eq 0 ] &&
+    [ $(isInRange $expectedPowerDiff $powerDiff $error) -eq 0 ] &&
+    [ $(isInRange $expectedPowerPK   $powerPK   $error) -eq 0 ]
+then
+    echo "Perfect match:" | tee -a $resFile
+    table
+else
+    echo "Divergent results:" | tee -a $resFile
+    table
+    exit 1
+fi
+
+# --- Exit successfully
+exit 0
+
+#==============================================================================*

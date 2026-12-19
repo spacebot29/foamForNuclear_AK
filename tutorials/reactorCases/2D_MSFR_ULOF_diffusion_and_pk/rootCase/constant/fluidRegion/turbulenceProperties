@@ -24,6 +24,9 @@ RAS
     turbulence      true;
 
     printCoeffs     true;
+
+    //- Turbulent Prandtl number (defaults to 1)
+    //  Prt          1;
 }
 
 porousKEpsilonProperties

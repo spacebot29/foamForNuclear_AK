@@ -10,51 +10,51 @@ FoamFile
 {
     version     2.0;
     format      ascii;
-    class       polyBoundaryMesh;
-    object      boundary;
+    arch        "LSB;label=32;scalar=64";
+    class       dictionary;
+    location    "constant";
+    object      regionsDict;
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-6
-(
-    front
+regionSolvers
+{
+    Level_0
     {
-        type            wedge;
-        inGroups        1(wedge);
-        nFaces          8595;
-        startFace       16957;
+        Level_1 picardLoop;
     }
-    back
+    Level_1
     {
-        type            wedge;
-        inGroups        1(wedge);
-        nFaces          8595;
-        startFace       25552;
+        subSolvers
+        {
+            fluidRegion     onePhase;
+            neutroRegion    pointKinetics;
+        }
+        maxResidual     0.00005;
+        maxIterations   3;
     }
-    bottomwall
+}
+
+
+mappings
+{
+    fluidRegion
     {
-        type            patch;
-        nFaces          30;
-        startFace       34147;
+        neutroRegion
+        {
+            sourceFields    ( secondaryCellPowerDensity cellPowerDensity );
+            targetFields    ( cellPowerDensityStructure cellPowerDensityLiquid );
+        }
     }
-    topwall
+    neutroRegion
     {
-        type            patch;
-        nFaces          30;
-        startFace       34177;
+        fluidRegion
+        {
+            sourceFields    ( T thermo:rho T T.cladAvForNeutronics T.passiveStructure U mu alpha nut );
+            targetFields    ( TCool rhoCool TFuel TClad TStructMech U mu alpha nut );
+        }
     }
-    reflector
-    {
-        type            patch;
-        nFaces          95;
-        startFace       34207;
-    }
-    hx
-    {
-        type            patch;
-        nFaces          276;
-        startFace       34302;
-    }
-)
+}
+
 
 // ************************************************************************* //

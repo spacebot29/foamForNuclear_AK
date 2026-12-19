@@ -60,10 +60,17 @@ solvers
 
 PIMPLE
 {
-    nCorrectors      6;
-    nNonOrthogonalCorrectors 1;
+    solveEnergy                 true;
+    solveFluidMechanics         true;
+    nCorrectors                 6;
+    nOuterCorrectors            5;
+    nNonOrthogonalCorrectors    0;
+    correctUntilConvergence     true;
     partialEliminationMode      implicit;
     momentumMode                cellCentered;
+    pMin                    10000;
+    pRefCell                0;
+    pRefValue               100000;
 }
 
 relaxationFactors

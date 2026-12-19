@@ -1,14 +1,48 @@
 #!/bin/sh
-# Tutorial prepared based on the PhD work of Peter German (Texas A&M, peter.german@tamu.edu)
+#----------------------------------------------------------------------------#
+#       ______          _   __           ______                              #
+#      / ____/  ___    / | / /          / ____/  ____   ____ _   ____ ___    #
+#     / / __   / _ \  /  |/ /  ______  / /_     / __ \ / __ `/  / __ `__ \   #
+#    / /_/ /  /  __/ / /|  /  /_____/ / __/    / /_/ // /_/ /  / / / / / /   #
+#    \____/   \___/ /_/ |_/          /_/       \____/ \__,_/  /_/ /_/ /_/    #
+#    Copyright (C) 2015 - 2022 EPFL                                          #
+#----------------------------------------------------------------------------#
 
 cd ${0%/*} || exit 1    # Run from this directory
+
+#==============================================================================*
 
 # Source tutorial run functions
 . $WM_PROJECT_DIR/bin/tools/RunFunctions
 
-exe="GeN-Foam"
+#==============================================================================*
 
-cases="steadyStateTH steadyStateEN steadyStateFluid_Dynamics transient_diff transient_PK"
+endTimeTH=15
+endTimeEN=165
+endTimeCoupled=200
+endTimeTransient=240
+
+all_cases="steadyStateTH steadyStateEN steadyStateCoupled transient_diff transient_PK"
+
+if [ $# -eq 0 ]; then
+    cases="$all_cases"
+else
+    cases=""
+    for c in $all_cases; do
+        for arg in "$@"; do
+            if [ "$c" = "$arg" ]; then
+                cases="$cases $c"
+            fi
+        done
+    done
+    for arg in "$@"; do
+        echo "$all_cases" | grep -qw "$arg" || {
+            echo "Error: invalid case '$arg'"
+            echo "Valid cases are: $all_cases"
+            exit 1
+        }
+    done
+fi
 
 runCloneCase()
 {
@@ -17,159 +51,136 @@ runCloneCase()
     printf "$2 cloned!\n"
 }
 
+# Steady state of the fluid alone (as 2D_MSFR)
 setSteadyStateTH()
 {
     runCloneCase $1 $2
     printf "Setting steady state case...\n"
-    foamDictionary steadyStateTH/constant/neutroRegion/neutronicsProperties -entry eigenvalueNeutronics -set true
-    foamDictionary steadyStateTH/system/fvSolution -entry tightlyCoupled -set false
-    foamDictionary steadyStateTH/system/controlDict -entry startFrom -set startTime
-    foamDictionary steadyStateTH/system/controlDict -entry startTime -set 0
-    foamDictionary steadyStateTH/system/controlDict -entry endTime -set 15
-    foamDictionary steadyStateTH/system/controlDict -entry deltaT -set 0.001
-    foamDictionary steadyStateTH/system/controlDict -entry adjustTimeStep -set true
-    foamDictionary steadyStateTH/system/controlDict -entry writeControl -set adjustableRunTime
-    foamDictionary steadyStateTH/system/controlDict -entry writeInterval -set 1
-    foamDictionary steadyStateTH/system/controlDict -entry solveFluidMechanics -set true
-    foamDictionary steadyStateTH/system/controlDict -entry solveEnergy -set false
-    foamDictionary steadyStateTH/system/controlDict -entry solveNeutronics -set false
-    foamDictionary steadyStateTH/system/controlDict -entry solveThermalMechanics -set false
+    rm -r $1/0/neutroRegion $1/constant/neutroRegion $1/system/neutroRegion
+    rm -r $1/0/uniform
+    foamDictionary $1/system/controlDict -entry endTime -set $endTimeTH
+    foamDictionary $1/system/controlDict -entry deltaT -set 1e-03
+    foamDictionary $1/system/controlDict -entry adjustTimeStep -set true
+    foamDictionary $1/system/controlDict -entry writeInterval -set 1
+    foamDictionary $1/system/controlDict -entry removeBaffles/fluidRegion -set false
+    cp dictionaries/steadyState/regionsDict_steadyStateTH $1/system/regionsDict
     printf "Case set!\n\n"
 }
 
+# Steady state of energy and neutronics with the flow frozen (as 2D_MSFR)
 setSteadyStateEN()
 {
     runCloneCase $1 $2
-    printf "Setting steady state  case...\n"
-    foamDictionary steadyStateEN/constant/neutroRegion/neutronicsProperties -entry eigenvalueNeutronics -set true
-    foamDictionary steadyStateEN/system/fvSolution -entry tightlyCoupled -set false
-    foamDictionary steadyStateEN/system/controlDict -entry startFrom -set startTime
-    foamDictionary steadyStateEN/system/controlDict -entry startTime -set 15
-    foamDictionary steadyStateEN/system/controlDict -entry endTime -set 165
-    foamDictionary steadyStateEN/system/controlDict -entry deltaT -set 0.001
-    foamDictionary steadyStateEN/system/controlDict -entry adjustTimeStep -set true
-    foamDictionary steadyStateEN/system/controlDict -entry writeControl -set adjustableRunTime
-    foamDictionary steadyStateEN/system/controlDict -entry writeInterval -set 150
-    foamDictionary steadyStateEN/system/controlDict -entry solveFluidMechanics -set false
-    foamDictionary steadyStateEN/system/controlDict -entry solveEnergy -set true
-    foamDictionary steadyStateEN/system/controlDict -entry solveNeutronics -set true
-    foamDictionary steadyStateEN/system/controlDict -entry solveThermalMechanics -set false
-    foamDictionary steadyStateEN/system/controlDict -entry maxCo  -set 1
+    printf "Setting steady state case...\n"
+    cp -r $3/$endTimeTH $1/$endTimeTH
+    cp -r $1/0/neutroRegion $1/$endTimeTH/
+    cp -r $1/0/uniform $1/$endTimeTH/
+    foamDictionary $1/system/controlDict -entry startTime -set $endTimeTH
+    foamDictionary $1/system/controlDict -entry endTime -set $endTimeEN
+    foamDictionary $1/system/controlDict -entry deltaT -set 0.25
+    foamDictionary $1/system/controlDict -entry adjustTimeStep -set false
+    foamDictionary $1/system/controlDict -entry writeInterval -set 50
+    foamDictionary $1/system/controlDict -entry removeBaffles/fluidRegion -set false
+    foamDictionary $1/system/controlDict -entry removeBaffles/neutroRegion -set false
+    foamDictionary $1/system/fluidRegion/fvSolution -entry PIMPLE/solveFluidMechanics -set false
+    foamDictionary $1/system/fluidRegion/fvSolution -entry PIMPLE/solveEnergy -set true
+    cp dictionaries/steadyState/regionsDict_steadyStateEN $1/system/regionsDict
     printf "Case set!\n\n"
 }
 
+# The change of the fluxes and precursors in a time step of a few ms is
+# below the absolute tolerance of their solvers in 2D_MSFR (1e-6): the
+# solvers would not iterate, the power of the diffusion transient would
+# change by steps, and the coupled steady state would start it 0.3 % out of
+# equilibrium
+setNeutronicsTolerances()
+{
+    foamDictionary $1/system/neutroRegion/fvSolution \
+        -entry 'solvers/"flux.*|adjointFlux.*"/tolerance' -set 1e-10
+    foamDictionary $1/system/neutroRegion/fvSolution \
+        -entry 'solvers/"prec.*|precStar.*|adjointPrec.*"/tolerance' \
+        -set 1e-10
+}
 
-setSteadyStateFluid_Dynamics()
+# Steady state of flow, energy and neutronics together, so that the velocity
+# follows the temperature (buoyancy) before the transients
+setSteadyStateCoupled()
 {
     runCloneCase $1 $2
-    printf "Setting steady state  case...\n"
-    foamDictionary steadyStateFluid_Dynamics/constant/neutroRegion/neutronicsProperties -entry eigenvalueNeutronics -set true
-    foamDictionary steadyStateFluid_Dynamics/system/fvSolution -entry tightlyCoupled -set true
-    foamDictionary steadyStateFluid_Dynamics/system/controlDict -entry startFrom -set startTime
-    foamDictionary steadyStateFluid_Dynamics/system/controlDict -entry startTime -set 165
-    foamDictionary steadyStateFluid_Dynamics/system/controlDict -entry endTime -set 200
-    foamDictionary steadyStateFluid_Dynamics/system/controlDict -entry deltaT -set 0.001
-    foamDictionary steadyStateFluid_Dynamics/system/controlDict -entry adjustTimeStep -set true
-    foamDictionary steadyStateFluid_Dynamics/system/controlDict -entry writeControl -set adjustableRunTime
-    foamDictionary steadyStateFluid_Dynamics/system/controlDict -entry writeInterval -set 35
-    foamDictionary steadyStateFluid_Dynamics/system/controlDict -entry solveFluidMechanics -set true
-    foamDictionary steadyStateFluid_Dynamics/system/controlDict -entry solveEnergy -set true
-    foamDictionary steadyStateFluid_Dynamics/system/controlDict -entry solveNeutronics -set true
-    foamDictionary steadyStateFluid_Dynamics/system/controlDict -entry solveThermalMechanics -set false
-    foamDictionary steadyStateFluid_Dynamics/system/controlDict -entry maxCo  -set 1
+    printf "Setting coupled steady state case...\n"
+    cp -r $3/$endTimeEN $1/$endTimeEN
+    foamDictionary $1/system/controlDict -entry startTime -set $endTimeEN
+    foamDictionary $1/system/controlDict -entry endTime -set $endTimeCoupled
+    foamDictionary $1/system/controlDict -entry deltaT -set 1e-03
+    foamDictionary $1/system/controlDict -entry adjustTimeStep -set true
+    foamDictionary $1/system/controlDict -entry maxCo -set 1
+    foamDictionary $1/system/controlDict -entry writeInterval -set 35
+    foamDictionary $1/system/controlDict -entry removeBaffles/fluidRegion -set false
+    foamDictionary $1/system/controlDict -entry removeBaffles/neutroRegion -set false
+    foamDictionary $1/system/fluidRegion/fvSolution -entry PIMPLE/solveFluidMechanics -set true
+    foamDictionary $1/system/fluidRegion/fvSolution -entry PIMPLE/solveEnergy -set true
+    cp dictionaries/steadyState/regionsDict_steadyStateEN $1/system/regionsDict
+    setNeutronicsTolerances $1
     printf "Case set!\n\n"
 }
 
-
-settransient_diff()
+# Loss-of-flow transient from the coupled steady state: the pump source
+# falls from 200 s (momentumSourceTimeProfile in phaseProperties); neutronics
+# with diffusion ($4 = diffusion) or point kinetics ($4 = PK)
+setTransient()
 {
     runCloneCase $1 $2
-    printf "Setting transient case...\n"
-    foamDictionary transient_diff/constant/neutroRegion/neutronicsProperties -entry eigenvalueNeutronics -set false
-    foamDictionary transient_diff/system/neutroRegion/fvSolution -entry integralPredictor  -set  true
-    foamDictionary transient_diff/system/fvSolution -entry tightlyCoupled -set true
-    foamDictionary transient_diff/system/controlDict -entry deltaT -set 0.001
-    foamDictionary transient_diff/system/controlDict -entry startFrom -set startTime
-    foamDictionary transient_diff/system/controlDict -entry startTime -set 200
-    foamDictionary transient_diff/system/controlDict -entry endTime -set 240
-    foamDictionary transient_diff/system/controlDict -entry adjustTimeStep -set true
-    foamDictionary transient_diff/system/controlDict -entry writeControl -set adjustableRunTime
-    foamDictionary transient_diff/system/controlDict -entry writeInterval -set 0.5
-    foamDictionary transient_diff/system/controlDict -entry solveFluidMechanics -set true
-    foamDictionary transient_diff/system/controlDict -entry solveEnergy -set true
-    foamDictionary transient_diff/system/controlDict -entry solveNeutronics -set true
-    foamDictionary transient_diff/system/controlDict -entry solveThermalMechanics -set false
-    foamDictionary transient_diff/system/controlDict -entry maxCo  -set 1
+    printf "Setting $1 case...\n"
+    cp -r $3/$endTimeCoupled $1/$endTimeCoupled
+    foamDictionary $1/constant/neutroRegion/neutronicsProperties -entry eigenvalueNeutronics -set false
+    foamDictionary $1/system/controlDict -entry startTime -set $endTimeCoupled
+    foamDictionary $1/system/controlDict -entry endTime -set $endTimeTransient
+    foamDictionary $1/system/controlDict -entry deltaT -set 1e-03
+    foamDictionary $1/system/controlDict -entry adjustTimeStep -set true
+    foamDictionary $1/system/controlDict -entry maxCo -set 1
+    foamDictionary $1/system/controlDict -entry writeInterval -set 5
+    foamDictionary $1/system/controlDict -entry removeBaffles/fluidRegion -set false
+    foamDictionary $1/system/controlDict -entry removeBaffles/neutroRegion -set false
+    foamDictionary $1/system/fluidRegion/fvSolution -entry PIMPLE/solveFluidMechanics -set true
+    foamDictionary $1/system/fluidRegion/fvSolution -entry PIMPLE/solveEnergy -set true
+    if [ "$4" = "PK" ]
+    then
+        cp dictionaries/transient/regionsDict_PK $1/system/regionsDict
+        # Liquid fuel: equilibrium precursors with the circulating fuel at the
+        # first time step
+        echo 'initPrecursorsLiquidFuel true;' \
+            >> $1/constant/neutroRegion/neutronicsProperties
+    else
+        cp dictionaries/transient/regionsDict $1/system/regionsDict
+    fi
+    setNeutronicsTolerances $1
     printf "Case set!\n\n"
 }
-
-settransient_PK()
-{
-    runCloneCase $1 $2
-    printf "Setting transient case...\n"
-    foamDictionary transient_PK/constant/neutroRegion/neutronicsProperties -entry model -set pointKinetics
-    foamDictionary transient_PK/constant/neutroRegion/neutronicsProperties -entry eigenvalueNeutronics -set false
-    foamDictionary transient_PK/system/fvSolution -entry tightlyCoupled -set false
-    foamDictionary transient_PK/system/controlDict -entry startFrom -set startTime
-    foamDictionary transient_PK/system/controlDict -entry deltaT -set 0.001
-    foamDictionary transient_PK/system/controlDict -entry startTime -set 200
-    foamDictionary transient_PK/system/controlDict -entry endTime -set 240
-    foamDictionary transient_PK/system/controlDict -entry adjustTimeStep -set true
-    foamDictionary transient_PK/system/controlDict -entry writeControl -set adjustableRunTime
-    foamDictionary transient_PK/system/controlDict -entry writeInterval -set 0.5
-    foamDictionary transient_PK/system/controlDict -entry solveFluidMechanics -set true
-    foamDictionary transient_PK/system/controlDict -entry solveEnergy -set true
-    foamDictionary transient_PK/system/controlDict -entry solveNeutronics -set true
-    foamDictionary transient_PK/system/controlDict -entry solveThermalMechanics -set false
-    foamDictionary transient_PK/system/controlDict -entry maxCo  -set 1
-    printf "Case set!\n\n"
-}
-
 
 for caseName in $cases
 do
     printf "Preparing to run case $caseName...\n"
 
     case "$caseName" in
-    "steadyStateTH")
-        setSteadyStateTH $caseName rootCase
-        printf "Steady state th case is prepared!\n"
-        ;;
-    "steadyStateEN")
-        setSteadyStateEN $caseName steadyStateTH
-        printf "Steady state NE case is prepared!\n"
-        ;;
-    "steadyStateFluid_Dynamics")
-        setSteadyStateFluid_Dynamics $caseName steadyStateEN
-        printf "Steady state Fluid_Dynamics case is prepared!\n"
-        ;;
-    "transient_diff")
-        printf "Transient case entered...\n"
-        settransient_diff $caseName steadyStateFluid_Dynamics
-        ;;
-    "transient_PK")
-        printf "Transient case entered...\n"
-        settransient_PK $caseName steadyStateFluid_Dynamics
-	;;
+        "steadyStateTH")
+            setSteadyStateTH $caseName rootCase
+            ;;
+        "steadyStateEN")
+            setSteadyStateEN $caseName rootCase steadyStateTH
+            ;;
+        "steadyStateCoupled")
+            setSteadyStateCoupled $caseName rootCase steadyStateEN
+            ;;
+        "transient_diff")
+            setTransient $caseName rootCase steadyStateCoupled diffusion
+            ;;
+        "transient_PK")
+            setTransient $caseName rootCase steadyStateCoupled PK
+            ;;
     esac
 
-    # Start gnuplot if it exist
-    if command -v gnuplot > /dev/null 2>&1
-    then
-        gnuplot -e "log='$caseName/log.$exe'" residuals - > /dev/null 2>&1 &
-        gnuplotPid=$!
-    else
-        echo "gnuplot could not be found"
-    fi
-
-    #( cd $caseName && runApplication `getApplication` )
-    printf "Running $exe on $caseName\n"
-    $exe -case $caseName 2>&1 | tee "$caseName/log.$exe"
-
-    # Kill gnuplot if it was started
-    [ -z "$gnuplotPid" ] || kill "$gnuplotPid" > /dev/null 2>&1
-    gnuplotPid=
-    
+    printf "Running GeN-Foam on $caseName\n"
+    GeN-Foam -case $caseName > "$caseName/log.GeN-Foam" 2>&1
 done
 
-#------------------------------------------------------------------------------
+#==============================================================================*

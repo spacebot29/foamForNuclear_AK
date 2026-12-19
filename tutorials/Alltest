@@ -161,6 +161,7 @@ tutorials=(
     "reactorCases/1D_thermalMSR_pointKinetics                       0.2"
     "reactorCases/2D_FFTF                                           1.2"
     "reactorCases/2D_MSFR                                           0.3"
+    "reactorCases/2D_MSFR_ULOF_diffusion_and_pk                     0.3"
     "reactorCases/3D_genericParticleBedNTP                          1.5"
     "reactorCases/3D_gFHR                                           1.5"
     "reactorCases/3D_HTR-10                                         1.5"
@@ -303,6 +304,7 @@ slowTutorials=(
     "featureCases/1D_PSBT_SC/PhaseII_Ex2_04_6770"    # 4.0 h
     "featureCases/2D_KNS37-L22"                       # > 8.5 h (stopped)
     "reactorCases/2D_FFTF"                            # > 8.5 h (stopped, transient ~19 h more)
+    "reactorCases/2D_MSFR_ULOF_diffusion_and_pk"      # 5.3 h (serial, Dec 2026)
     "reactorCases/3D_genericParticleBedNTP"           # 7.2 h
     "reactorCases/3D_HTR-10"                          # 5.0 h
     "reactorCases/3D_KIWI-B-4E"                       # 8.1 h

@@ -8,28 +8,26 @@
 \*---------------------------------------------------------------------------*/
 FoamFile
 {
-    version     2.0;
-    format      ascii;
-    class       dictionary;
-    object      controlDict;
+    version         2;
+    format          ascii;
+    class           dictionary;
+    object          controlDict;
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
-// General
-
 application     GeN-Foam;
 
-startFrom       startTime;//latestTime;//
+startFrom       startTime;
 
-startTime      	0;
+startTime       0;
 
-stopAt       	endTime;//writeNow;//  
+stopAt          endTime;
 
-endTime        	5;
+endTime         5;
 
-deltaT          1e-2; // time step (if non adjusted)
+deltaT          0.01;
 
-writeControl   	adjustableRunTime;//timeStep;//
+writeControl    adjustableRunTime;
 
 writeInterval   5;
 
@@ -37,7 +35,10 @@ purgeWrite      0;
 
 writeFormat     ascii;
 
-writePrecision  6;
+// 8 digits: the transient reads keff from uniform/reactorState; with 6
+// digits its rounding (up to 5e-7) changed the power of the null transient
+// by 0.1 % in 10 s
+writePrecision  8;
 
 writeCompression off;
 
@@ -47,35 +48,17 @@ timePrecision   8;
 
 runTimeModifiable yes;
 
-// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+removeBaffles
+{
+}
 
-// Physics to solve
+adjustTimeStep  true;
 
-solveFluidMechanics     true;
+maxDeltaT       1;
 
-solveEnergy             true;
+maxCo           5;
 
-solveNeutronics         true;
+maxPowerVariation 0.025;
 
-solveThermalMechanics   false;
-
-// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
-
-// Global simulation options
-// This is the crucial flag for MSR simulations. Thanks to this: the power 
-// calculated by the neutronics will be released directly in the coolant; the 
-// delayed neutron precursors will be moved according to the collant velocity;
-// the fuel temperature will be set equal to the coolant temperature.
-
-// Time step control
-
-adjustTimeStep 		true;
-
-maxDeltaT           1;
-
-maxCo               5;
-
-maxPowerVariation   0.025;
 
 // ************************************************************************* //
-
