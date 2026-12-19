@@ -6,7 +6,8 @@ cases="biMaterialBlock1
        biMaterialCylinder1
        biMaterialCylinder2
        biMaterialSkewBlock1
-       biMaterialSkewBlock2"
+       biMaterialSkewBlock2
+       skewBlockPlaneStrain"
 
 for case in $cases
 do

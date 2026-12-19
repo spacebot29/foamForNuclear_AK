@@ -92,7 +92,7 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
             "nuclearFuelFMU",
             mesh_.time().timeName(),
             "uniform/fmiState",
-            mesh_.time(),
+            mesh_,
             IOobject::READ_IF_PRESENT,
             IOobject::AUTO_WRITE
         )
@@ -167,6 +167,11 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
     oldTstruct_(0),
     oldProfilePowerDensity_(0),
     oldHtc_(0),
+    currentTfluid_(0),
+    currentTstruct_(0),
+    currentProfilePowerDensity_(0),
+    currentHtc_(0),
+    relaxTimeIndex_(0),
     xPos_(0),
     yPos_(0),
     axialLoc_(0),
@@ -190,9 +195,65 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
     krigingC0clad_(0),
     krigingWeightClad_(0),
     regionIndexToRegionName_(0),
-    cellToRegion_(mesh_.cells().size(), 0)
+    cellToRegion_(mesh_.cells().size(), -1),
+    sampleCell_(this->toc().size()),
+    sampleProc_(this->toc().size()),
+    sampleCellsFound_(this->toc().size(), false)
 {
-    structure_.setRegionField(*this, structureRef.powerDensityNeutronics(), "initPowerDensity");
+    // The state of the exchanges with the FMUs is kept under
+    // <time>/<region>/uniform/fmiState, which decomposePar and reconstructPar
+    // carry; earlier versions wrote it under <time>/uniform/fmiState, which is
+    // read when the new one is absent
+    const bool fmiStateRead(fmiState_.headerOk());
+    bool fmiStateFound(fmiStateRead);
+    if (!fmiStateRead)
+    {
+        IOobject oldStateIO
+        (
+            "nuclearFuelFMU",
+            mesh_.time().timeName(),
+            "uniform/fmiState",
+            mesh_.time(),
+            IOobject::MUST_READ,
+            IOobject::NO_WRITE,
+            IOobject::NO_REGISTER
+        );
+        if (oldStateIO.typeHeaderOk<IOdictionary>(true))
+        {
+            fmiState_.merge(IOdictionary(oldStateIO));
+            fmiStateFound = true;
+        }
+    }
+
+    checkCellPowerDensityKeyword();
+    forAll(this->toc(), regioni)
+    {
+        const dictionary& dict(this->subDict(this->toc()[regioni]));
+        if (dict.found("initPowerDensity"))
+        {
+            FatalIOErrorInFunction(dict)
+                << "initPowerDensity of earlier versions (power per unit "
+                << "volume of fuel) is replaced by cellPowerDensity, a power "
+                << "per unit cell volume: multiply the value by fuelFraction "
+                << "and rename it."
+                << exit(FatalIOError);
+        }
+    }
+    structure_.setRegionField(*this, structureRef.powerDensityNeutronics(), "cellPowerDensity");
+
+    // Temperatures read from the start time are kept (restart); the others
+    // are set to initTstruct below
+    const bool TfavRead(Tfav_.headerOk());
+    const bool TcavRead(Tcav_.headerOk());
+    const bool TsurfaceRead(Tsurface_.headerOk());
+    if (TsurfaceRead && !fmiStateFound)
+    {
+        WarningInFunction
+            << "Restart without uniform/fmiState at time "
+            << mesh_.time().timeName() << ": the relaxation of the values sent "
+            << "starts from the initial values, and the values received from "
+            << "the FMUs from initHeatFlux and initRhoCpdTdt" << endl;
+    }
 
     this->setInterfacialArea();
 
@@ -231,9 +292,27 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
         (
             dict.getOrDefault<scalar>("fuelFraction", 1.0)
         );
+        if (!dict.found("fuelFraction"))
+        {
+            WarningInFunction
+                << "fuelFraction of region " << region << " is not given: "
+                << "1 is used, so that the power density sent to the FMUs is "
+                << "the power per unit cell volume, not per unit volume of "
+                << "fuel" << endl;
+        }
         scalarList xPos(0);
         scalarList yPos(0);
         const scalarField axialLoc(dict.get<scalarField>("axialLocations"));
+        // The axial profile is integrated along the line (an interpolation
+        // table needs two points)
+        if (axialLoc.size() < 2)
+        {
+            FatalIOErrorInFunction(dict)
+                << "axialLocations of region " << this->toc()[regioni]
+                << " has " << axialLoc.size() << " value(s): give at least "
+                << "two heights along each sampling line"
+                << exit(FatalIOError);
+        }
         const scalar fuelLength(dict.getOrDefault<scalar>
         (
             "fuelLength", axialLoc[axialLoc.size()-1] - axialLoc[0]
@@ -268,6 +347,43 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
                     << ". It is mandatory to add XY-locations samples."
                     << exit(FatalError);
             }
+            if (xPos.size() != yPos.size())
+            {
+                FatalErrorInFunction
+                    << "xPos and yPos lengths are different in region " << region
+                    << exit(FatalError);
+            }
+            // Two lines at one position give identical samples, and a
+            // singular interpolation matrix with every method
+            for (label i = 0; i < xPos.size(); ++i)
+            {
+                for (label j = i + 1; j < xPos.size(); ++j)
+                {
+                    if
+                    (
+                        mag(xPos[i] - xPos[j]) <= SMALL
+                     && mag(yPos[i] - yPos[j]) <= SMALL
+                    )
+                    {
+                        FatalIOErrorInFunction(dict)
+                            << "The sampling lines " << i << " and " << j
+                            << " of region " << region << " have the same "
+                            << "position (" << xPos[i] << " " << yPos[i]
+                            << ")" << exit(FatalIOError);
+                    }
+                }
+            }
+        }
+        if
+        (
+            !dict.found("heatFluxNameFromFMU")
+         && !dict.found("rhoCpdTdtNameFromFMU")
+        )
+        {
+            FatalIOErrorInFunction(dict)
+                << "Region " << region << " gives neither heatFluxNameFromFMU "
+                << "nor rhoCpdTdtNameFromFMU: give at least one"
+                << exit(FatalIOError);
         }
 
         // Fill in lists for this region
@@ -290,10 +406,77 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
         ]));
         radialBasisFunctionMethod_.append(radialBasisFunctionMethod);
 
+        // Method parameters, appended for every region (indexed by region),
+        // used only by the regions of their method
+        epsilon_.append
+        (
+            radialBasisFunctionMethod == "gaussian"
+          ? dict.get<scalarList>("epsilon")
+          : scalarList(0)
+        );
+        krigingType_.append(radialBasisFunctionInterpolation::spherical);
+        krigingA_.append(0);
+        krigingC_.append(0);
+        krigingC0_.append(0);
+        krigingTypeFuel_.append(radialBasisFunctionInterpolation::spherical);
+        krigingAfuel_.append(0);
+        krigingCfuel_.append(0);
+        krigingC0fuel_.append(0);
+        krigingTypeClad_.append(radialBasisFunctionInterpolation::spherical);
+        krigingAclad_.append(0);
+        krigingCclad_.append(0);
+        krigingC0clad_.append(0);
+
         // Compute recommanded RBF epsilon factors for Gaussian method
         if (radialBasisFunctionMethod == "gaussian")
         {
-            epsilon_.append(dict.get<scalarList>("epsilon"));
+            // Two lines that the shape parameters do not separate give
+            // identical rows of the interpolation matrix (it is singular)
+            const scalarList& eps(epsilon_[regioni]);
+            if (eps.size() != 3)
+            {
+                FatalIOErrorInFunction(dict)
+                    << "epsilon of region " << region << " has " << eps.size()
+                    << " values: give three, for x, y and z"
+                    << exit(FatalIOError);
+            }
+            if (min(eps) < 0)
+            {
+                FatalIOErrorInFunction(dict)
+                    << "epsilon of region " << region << " is " << eps
+                    << ": the values must not be negative"
+                    << exit(FatalIOError);
+            }
+            // The axial locations of one line differ only in z
+            if (axialLoc.size() > 1 && eps[2] <= 0)
+            {
+                FatalIOErrorInFunction(dict)
+                    << "epsilon of region " << region << " is " << eps
+                    << ": with 0 for z the axial locations of a line give "
+                    << "identical samples (the interpolation matrix is "
+                    << "singular): give a positive value for z"
+                    << exit(FatalIOError);
+            }
+            for (label i = 0; i < xPos.size(); ++i)
+            {
+                for (label j = i + 1; j < xPos.size(); ++j)
+                {
+                    if
+                    (
+                        eps[0]*sqr(xPos[i] - xPos[j])
+                      + eps[1]*sqr(yPos[i] - yPos[j]) <= 0
+                    )
+                    {
+                        FatalIOErrorInFunction(dict)
+                            << "With epsilon " << eps << " the sampling lines "
+                            << i << " and " << j << " of region " << region
+                            << " give identical samples (the interpolation "
+                            << "matrix is singular): give a non-zero epsilon "
+                            << "in the direction in which they differ"
+                            << exit(FatalIOError);
+                    }
+                }
+            }
 
             const scalar epsilonX(computeEspilonForRBF(xPos));
             const scalar epsilonY(computeEspilonForRBF(yPos));
@@ -304,55 +487,91 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
                 << "   Epsilon Y = " << epsilonY << nl
                 << "   Epsilon Z = " << epsilonZ
                 << endl;
+            // The Gaussian interpolation does not reproduce a constant; its
+            // error between the sampling points grows quickly above the
+            // recommended values
+            const scalarList recommended({epsilonX, epsilonY, epsilonZ});
+            forAll(recommended, k)
+            {
+                if (recommended[k] > 0 && eps[k] > 10*recommended[k])
+                {
+                    WarningInFunction
+                        << "epsilon of region " << region << " is " << eps
+                        << ", more than 10 times the recommended value "
+                        << recommended[k] << " in direction " << k << ": the "
+                        << "heat flux between the sampling points can then "
+                        << "be far from the values received" << endl;
+                }
+            }
+        }
+        else if (radialBasisFunctionMethod == "polyharmonicSpline")
+        {
+            // The spline adds the terms 1, x, y and z, so that its matrix is
+            // singular when the sampling points lie in one plane: pins on
+            // one line in x-y (or a single pin)
+            vector mean(Zero);
+            label nPoints(0);
+            forAll(xPos, i)
+            {
+                forAll(axialLoc, k)
+                {
+                    mean += vector(xPos[i], yPos[i], axialLoc[k]);
+                    ++nPoints;
+                }
+            }
+            mean /= max(nPoints, 1);
+            symmTensor S(Zero);
+            forAll(xPos, i)
+            {
+                forAll(axialLoc, k)
+                {
+                    S += sqr(vector(xPos[i], yPos[i], axialLoc[k]) - mean);
+                }
+            }
+            const scalar scale(tr(S)/3);
+            if (nPoints < 4 || scale <= 0 || det(S) <= 1e-10*pow3(scale))
+            {
+                FatalIOErrorInFunction(dict)
+                    << "The sampling points of region " << region << " lie "
+                    << "in one plane (pins on one line in x-y, or a single "
+                    << "pin): the polyharmonic spline "
+                    << "adds the terms 1, x, y and z and its matrix is "
+                    << "singular. Use the Gaussian interpolation or kriging"
+                    << exit(FatalIOError);
+            }
         }
         else if (radialBasisFunctionMethod == "kriging")
         {
-            const dictionary& krigingOptions(dict.subDict("krigingOptions"));
-
-            const word krigingType(krigingOptions.get<word>("type"));
-            if (krigingType == "spherical") {
-                krigingType_.append(Foam::radialBasisFunctionInterpolation::spherical);
-            } else if (krigingType == "gaussian") {
-                krigingType_.append(Foam::radialBasisFunctionInterpolation::gaussian);
-            } else if (krigingType == "exponential") {
-                krigingType_.append(Foam::radialBasisFunctionInterpolation::exponential);
-            }
-            krigingA_.append(krigingOptions.get<scalar>("a"));
-            krigingC_.append(krigingOptions.get<scalar>("c"));
-            krigingC0_.append(krigingOptions.get<scalar>("c0"));
+            readKrigingOptions
+            (
+                dict.subDict("krigingOptions"),
+                krigingType_[regioni],
+                krigingA_[regioni],
+                krigingC_[regioni],
+                krigingC0_[regioni]
+            );
 
             if (isFuelTemperatureFieldFromFMU)
             {
-                const dictionary& krigingOptionsFuel(dict.subDict("krigingOptionsFuel"));
-
-                const word krigingTypeFuel(krigingOptionsFuel.get<word>("type"));
-                if (krigingTypeFuel == "spherical") {
-                    krigingTypeFuel_.append(Foam::radialBasisFunctionInterpolation::spherical);
-                } else if (krigingTypeFuel == "gaussian") {
-                    krigingTypeFuel_.append(Foam::radialBasisFunctionInterpolation::gaussian);
-                } else if (krigingTypeFuel == "exponential") {
-                    krigingTypeFuel_.append(Foam::radialBasisFunctionInterpolation::exponential);
-                }
-                krigingAfuel_.append(krigingOptionsFuel.get<scalar>("a"));
-                krigingCfuel_.append(krigingOptionsFuel.get<scalar>("c"));
-                krigingC0fuel_.append(krigingOptionsFuel.get<scalar>("c0"));
+                readKrigingOptions
+                (
+                    dict.subDict("krigingOptionsFuel"),
+                    krigingTypeFuel_[regioni],
+                    krigingAfuel_[regioni],
+                    krigingCfuel_[regioni],
+                    krigingC0fuel_[regioni]
+                );
             }
-
             if (isCladTemperatureFieldFromFMU)
             {
-                const dictionary& krigingOptionsClad(dict.subDict("krigingOptionsClad"));
-
-                const word krigingTypeClad(krigingOptionsClad.get<word>("type"));
-                if (krigingTypeClad == "spherical") {
-                    krigingTypeClad_.append(Foam::radialBasisFunctionInterpolation::spherical);
-                } else if (krigingTypeClad == "gaussian") {
-                    krigingTypeClad_.append(Foam::radialBasisFunctionInterpolation::gaussian);
-                } else if (krigingTypeClad == "exponential") {
-                    krigingTypeClad_.append(Foam::radialBasisFunctionInterpolation::exponential);
-                }
-                krigingAclad_.append(krigingOptionsClad.get<scalar>("a"));
-                krigingCclad_.append(krigingOptionsClad.get<scalar>("c"));
-                krigingC0clad_.append(krigingOptionsClad.get<scalar>("c0"));
+                readKrigingOptions
+                (
+                    dict.subDict("krigingOptionsClad"),
+                    krigingTypeClad_[regioni],
+                    krigingAclad_[regioni],
+                    krigingCclad_[regioni],
+                    krigingC0clad_[regioni]
+                );
             }
         }
 
@@ -381,7 +600,13 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
         wordList heatFluxNameFromFMU(0);
         wordList rhoCpdTdtNameFromFMU(0);
 
-        const scalar initPowerDensityFromDict(dict.get<scalar>("initPowerDensity"));
+        // Power density sent to the FMU: the power of the pins per unit
+        // volume of fuel
+        const scalar initPowerDensityFromDict
+        (
+            dict.get<scalar>("cellPowerDensity")*fractionOfPowerFromNeutronics
+           /max(fuelFraction, SMALL)
+        );
         const scalar initTemperatureFromDict(dict.get<scalar>("initTstruct"));
         relaxationFactorTfluid_.append(dict.getOrDefault<scalar>("relaxationFactorTfluid", 1.0));
         relaxationFactorTstruct_.append(dict.getOrDefault<scalar>("relaxationFactorTstruct", 1.0));
@@ -393,17 +618,49 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
         List<List<scalar>> oldTstructTemp_(0);
         List<List<scalar>> oldProfilePowerDensityTemp_(0);
         List<List<scalar>> oldHtcTemp_(0);
+        // The values last sent are read from uniform/fmiState at a restart,
+        // so that the relaxation continues from them
+        const scalar samplingLength(axialLoc.last() - axialLoc.first());
+        const scalarList initT(axialLoc.size(), initTemperatureFromDict);
+        const scalarList initProfile
+        (
+            axialLoc.size(), samplingLength > 0 ? 1/samplingLength : 1.0
+        );
+        const scalarList initHtc(axialLoc.size(), 0.0);
         forAll(avgPowerDensityNameToFMU, nameI)
         {
-            oldTfluidTemp_.append(scalarList(axialLoc.size(), initTemperatureFromDict));
-            oldTstructTemp_.append(scalarList(axialLoc.size(), initTemperatureFromDict));
-            oldProfilePowerDensityTemp_.append(scalarList(axialLoc.size(), 1.0));
-            oldHtcTemp_.append(scalarList(axialLoc.size(), 0.0));
+            oldTfluidTemp_.append
+            (
+                TfluidNameToFMU.empty() ? initT
+              : fmiState_.getOrDefault<scalarList>(TfluidNameToFMU[nameI], initT)
+            );
+            oldTstructTemp_.append
+            (
+                TstructNameToFMU.empty() ? initT
+              : fmiState_.getOrDefault<scalarList>(TstructNameToFMU[nameI], initT)
+            );
+            oldProfilePowerDensityTemp_.append
+            (
+                fmiState_.getOrDefault<scalarList>
+                (
+                    axialProfilePowerDensityNameToFMU[nameI], initProfile
+                )
+            );
+            oldHtcTemp_.append
+            (
+                htcNameToFMU.empty() ? initHtc
+              : fmiState_.getOrDefault<scalarList>(htcNameToFMU[nameI], initHtc)
+            );
         }
         oldTfluid_.append(oldTfluidTemp_);
         oldTstruct_.append(oldTstructTemp_);
         oldProfilePowerDensity_.append(oldProfilePowerDensityTemp_);
         oldHtc_.append(oldHtcTemp_);
+        currentTfluid_.append(oldTfluidTemp_);
+        currentTstruct_.append(oldTstructTemp_);
+        currentProfilePowerDensity_.append(oldProfilePowerDensityTemp_);
+        currentHtc_.append(oldHtcTemp_);
+        relaxTimeIndex_.append(runTime.timeIndex());
 
         scalar initHeatFluxFromDict(0);
         scalar initRhoCpdTdtFromDict(0);
@@ -419,25 +676,28 @@ Foam::powerModels::nuclearFuelFMU::nuclearFuelFMU
             initRhoCpdTdtFromDict = dict.get<scalar>("initRhoCpdTdt");
         }
 
-        // Initialize structure temperature
+        // Initialize structure temperatures not read from the start time
         forAll(regionCells, i)
         {
             const label celli(regionCells[i]);
-            Tfav_[celli] = initTemperatureFromDict;
-            Tcav_[celli] = initTemperatureFromDict;
-            Tsurface_[celli] = initTemperatureFromDict;
+            if (!TfavRead)
+            {
+                Tfav_[celli] = initTemperatureFromDict;
+            }
+            if (!TcavRead)
+            {
+                Tcav_[celli] = initTemperatureFromDict;
+            }
+            if (!TsurfaceRead)
+            {
+                Tsurface_[celli] = initTemperatureFromDict;
+            }
         }
 
         // Check lengths of FMI port lists
         {
             const label nx(xPos.size());
 
-            if (nx != yPos.size())
-            {
-                FatalErrorInFunction
-                    << "xPos and yPos lengths are different in region " << region
-                    << exit(FatalError);
-            }
             if (nx != avgPowerDensityNameToFMU.size())
             {
                 FatalErrorInFunction
@@ -732,6 +992,27 @@ void Foam::powerModels::nuclearFuelFMU::correct
     const volScalarField& HSum    // == SUM_j [htc_j*frac_j]
 )
 {
+    //  Power off: the power density of the neutronics is zeroed, as in the
+    //  other power models; the FMUs then receive a zero power density
+    forAll(this->toc(), regioni)
+    {
+        if
+        (
+            powerOffCriterionModelPtr_.set(regioni)
+         && powerOffCriterionModelPtr_[regioni].powerOffCriterion()
+        )
+        {
+            const labelList& regionCells
+            (
+                structure_.cellLists()[this->toc()[regioni]]
+            );
+            forAll(regionCells, j)
+            {
+                structure_.powerDensityNeutronics()[regionCells[j]] = 0.0;
+            }
+        }
+    }
+
     forAll(this->toc(), regioni)
     {
         // Update surface temperature from FMU using heat flux from FMUs
@@ -915,75 +1196,74 @@ void Foam::powerModels::nuclearFuelFMU::correctHeatFluxInputsFromFMUs
             }
         }
 
-        // Fill heat flux (or enthalpy) list
-        if (heatFluxFieldFromFMUListTemp.size() == 1)
+        // Fill the lists: one value (uniform along the line) or one per
+        // axial location, for each input given
+        auto fillList = [&]
+        (
+            const scalarList& received,
+            scalarList& samples,
+            const word& portName
+        )
         {
-            if (isHeatFluxInput)
+            if (received.size() == 1)
             {
                 forAll(axialLoc, locI)
                 {
-                    heatFluxFieldFromFMUList[nAxialLoc * nameI + locI] = heatFluxFieldFromFMUListTemp[0];
+                    samples[nAxialLoc*nameI + locI] = received[0];
                 }
             }
-            if (isRhoCpdTdtInput)
+            else if (received.size() == nAxialLoc)
             {
                 forAll(axialLoc, locI)
                 {
-                    rhoCpdTdtFieldFromFMUList[nAxialLoc * nameI + locI] = rhoCpdTdtFieldFromFMUListTemp[0];
+                    samples[nAxialLoc*nameI + locI] = received[locI];
                 }
             }
-            if (isFuelTemperatureFieldFromFMU)
+            else
             {
-                forAll(axialLoc, locI)
-                {
-                    TFuelFieldFromFMUList[nAxialLoc * nameI + locI] = TFuelFieldFromFMUListTemp[0];
-                }
+                FatalErrorInFunction
+                    << "FMI port " << portName << " of region " << region
+                    << " gives " << received.size() << " values: give 1 or "
+                    << "one per axial location (" << nAxialLoc << ")"
+                    << exit(FatalError);
             }
-            if (isCladTemperatureFieldFromFMU)
-            {
-                forAll(axialLoc, locI)
-                {
-                    TCladFieldFromFMUList[nAxialLoc * nameI + locI] = TCladFieldFromFMUListTemp[0];
-                }
-            }
+        };
+
+        if (isHeatFluxInput)
+        {
+            fillList
+            (
+                heatFluxFieldFromFMUListTemp,
+                heatFluxFieldFromFMUList,
+                heatFluxFieldNameFromFMU[nameI]
+            );
         }
-        else if (heatFluxFieldFromFMUListTemp.size() == axialLoc.size())
+        if (isRhoCpdTdtInput)
         {
-            if (isHeatFluxInput)
-            {
-                forAll(axialLoc, locI)
-                {
-                    heatFluxFieldFromFMUList[nAxialLoc * nameI + locI] = heatFluxFieldFromFMUListTemp[locI];
-                }
-            }
-            if (isRhoCpdTdtInput)
-            {
-                forAll(axialLoc, locI)
-                {
-                    rhoCpdTdtFieldFromFMUList[nAxialLoc * nameI + locI] = rhoCpdTdtFieldFromFMUListTemp[locI];
-                }
-            }
-            if (isFuelTemperatureFieldFromFMU)
-            {
-                forAll(axialLoc, locI)
-                {
-                    TFuelFieldFromFMUList[nAxialLoc * nameI + locI] = TFuelFieldFromFMUListTemp[locI];
-                }
-            }
-            if (isCladTemperatureFieldFromFMU)
-            {
-                forAll(axialLoc, locI)
-                {
-                    TCladFieldFromFMUList[nAxialLoc * nameI + locI] = TCladFieldFromFMUListTemp[locI];
-                }
-            }
+            fillList
+            (
+                rhoCpdTdtFieldFromFMUListTemp,
+                rhoCpdTdtFieldFromFMUList,
+                rhoCpdTdtFieldNameFromFMU[nameI]
+            );
         }
-        else
+        if (isFuelTemperatureFieldFromFMU)
         {
-            FatalErrorInFunction
-                << "No heat flux list provided in region " << region
-                << " for FMI port " << heatFluxFieldNameFromFMU[nameI]
-                << exit(FatalError);
+            fillList
+            (
+                TFuelFieldFromFMUListTemp,
+                TFuelFieldFromFMUList,
+                TFuelFieldNameFromFMU[nameI]
+            );
+        }
+        if (isCladTemperatureFieldFromFMU)
+        {
+            fillList
+            (
+                TCladFieldFromFMUListTemp,
+                TCladFieldFromFMUList,
+                TCladFieldNameFromFMU[nameI]
+            );
         }
 
         if (mesh_.time().writeTime()) // This .write() is slowing down the code (x20)!
@@ -1031,17 +1311,20 @@ void Foam::powerModels::nuclearFuelFMU::correctHeatFluxInputsFromFMUs
     {
         const label celli(regionCells[i]);
 
+        // Power per unit cell volume (cellPowerDensity)
         const scalar powerDensity
         (
             fractionOfPowerFromNeutronics_[regioni]
-                * fuelFraction_[regioni]
-                * structure_.powerDensityNeutronics()[celli]
+          * structure_.powerDensityNeutronics()[celli]
         );
 
         totalPowerNeutronics += powerDensity * V[celli];
 
         Vtot += V[celli];
     }
+
+    reduce(totalPowerNeutronics, sumOp<scalar>());
+    reduce(Vtot, sumOp<scalar>());
 
     Info<< "Computed totalPowerNeutronics " << totalPowerNeutronics << " W" << endl;
 
@@ -1150,7 +1433,12 @@ void Foam::powerModels::nuclearFuelFMU::correctHeatFluxInputsFromFMUs
     }
     else if (radialBasisFunctionMethod == "kriging")
     {
-        // Compute Kriging weights once for each cell of interest
+        // Compute Kriging weights once for each cell of interest, and again
+        // when the mesh changes (they depend on the cell centres)
+        if (mesh_.changing())
+        {
+            krigingWeight_[regioni].clear();
+        }
         if (krigingWeight_[regioni].size() == 0)
         {
             krigingWeight_[regioni].resize(regionCells.size());
@@ -1217,6 +1505,9 @@ void Foam::powerModels::nuclearFuelFMU::correctHeatFluxInputsFromFMUs
     }
 
     scalar totalPowerFromHeatFlux(0), totalPowerEnthalpy(0);
+    // Cells where the surface temperature is limited, and the extremes
+    label nTsurfaceLow(0), nTsurfaceHigh(0);
+    scalar TsurfaceMin(GREAT), TsurfaceMax(-GREAT);
 
     // Update all Tsurface cells in the region using heat flux interpolated
     forAll(regionCells, i)
@@ -1323,7 +1614,7 @@ void Foam::powerModels::nuclearFuelFMU::correctHeatFluxInputsFromFMUs
                     epsilon_[regioni]
                 );
             }
-            else if (isRhoCpdTdtInput)
+            if (isRhoCpdTdtInput)
             {
                 interpolatedValueRhoCpdTdt = Foam::radialBasisFunctionInterpolation::gaussianRadialBasisFunction
                 (
@@ -1361,7 +1652,7 @@ void Foam::powerModels::nuclearFuelFMU::correctHeatFluxInputsFromFMUs
                     krigingWeight_[regioni][i], heatFluxFieldFromFMUList
                 );
             }
-            else if (isRhoCpdTdtInput)
+            if (isRhoCpdTdtInput)
             {
                 interpolatedValueRhoCpdTdt = Foam::radialBasisFunctionInterpolation::kriging
                 (
@@ -1390,20 +1681,29 @@ void Foam::powerModels::nuclearFuelFMU::correctHeatFluxInputsFromFMUs
         //         * structure_.powerDensityNeutronics()[celli]
         //         * alpha_[celli] / iA_[celli];
         // }
-        if (mag(interpolatedValueHeatFlux) > 1e20)
+        // A singular interpolation matrix gives huge or undefined values
+        if
+        (
+            !std::isfinite(interpolatedValueHeatFlux)
+         || !std::isfinite(interpolatedValueRhoCpdTdt)
+         || mag(interpolatedValueHeatFlux) > 1e20
+         || mag(interpolatedValueRhoCpdTdt) > 1e20
+        )
         {
-            interpolatedValueHeatFlux = 0.0;
-        }
-        if (mag(interpolatedValueRhoCpdTdt) > 1e20)
-        {
-            interpolatedValueRhoCpdTdt = 0.0;
+            FatalErrorInFunction
+                << "Interpolated heat flux " << interpolatedValueHeatFlux
+                << " W/m2 and stored power " << interpolatedValueRhoCpdTdt
+                << " W/m3 in cell " << celli << " of region " << region
+                << ": the interpolation matrix is singular or ill-conditioned"
+                << " (check the sampling positions and the method parameters)"
+                << exit(FatalError);
         }
 
+        // Power per unit cell volume (cellPowerDensity)
         const scalar powerDensity
         (
             fractionOfPowerFromNeutronics_[regioni]
-                * fuelFraction_[regioni]
-                * structure_.powerDensityNeutronics()[celli]
+          * structure_.powerDensityNeutronics()[celli]
         );
 
         if (isHeatFluxInput && !isRhoCpdTdtInput)
@@ -1429,35 +1729,27 @@ void Foam::powerModels::nuclearFuelFMU::correctHeatFluxInputsFromFMUs
             interpolatedValueRhoCpdTdt *= correctionFactor;
         }
 
-        // Update Tsurface
+        // Update Tsurface, limited to 10 to 10000 K (one warning per zone
+        // below)
         scalar TsurfaceTemp(Tcool + interpolatedValueHeatFlux / HSumi);
-        if (0.0 < TsurfaceTemp || TsurfaceTemp < 10000.0)
+        if (0.0 < TsurfaceTemp && TsurfaceTemp < 10000.0)
         {
             Tsurface_[celli] = TsurfaceTemp;
         }
-        else if (TsurfaceTemp <= 0.0)
-        {
-            Tsurface_[celli] = 10.0;
-
-            WarningIn("Foam::nuclearFuelFMU::correctHeatFluxInputsFromFMUs()")
-                << nl
-                << "    Set Tsurface[" << celli << "] to 10.0 K. "
-                << "Tcool = " << Tcool << " K, heatFlux = " << interpolatedValueHeatFlux
-                << " W/m2, HSumi = " << HSumi
-                << nl
-                << endl;
-        }
         else
         {
-            Tsurface_[celli] = 10000.0;
-
-            WarningIn("Foam::nuclearFuelFMU::correctHeatFluxInputsFromFMUs()")
-                << nl
-                << "    Set Tsurface[" << celli << "] to 10000.0 K. "
-                << "Tcool = " << Tcool << " K, heatFlux = " << interpolatedValueHeatFlux
-                << " W/m2, HSumi = " << HSumi
-                << nl
-                << endl;
+            TsurfaceMin = min(TsurfaceMin, TsurfaceTemp);
+            TsurfaceMax = max(TsurfaceMax, TsurfaceTemp);
+            if (TsurfaceTemp <= 0.0)
+            {
+                Tsurface_[celli] = 10.0;
+                ++nTsurfaceLow;
+            }
+            else
+            {
+                Tsurface_[celli] = 10000.0;
+                ++nTsurfaceHigh;
+            }
         }
 
         // Update TClad and TFuel
@@ -1477,18 +1769,49 @@ void Foam::powerModels::nuclearFuelFMU::correctHeatFluxInputsFromFMUs
         }
     }
 
+    reduce(totalPowerFromHeatFlux, sumOp<scalar>());
+    reduce(totalPowerEnthalpy, sumOp<scalar>());
+
+    reduce(nTsurfaceLow, sumOp<label>());
+    reduce(nTsurfaceHigh, sumOp<label>());
+    reduce(TsurfaceMin, minOp<scalar>());
+    reduce(TsurfaceMax, maxOp<scalar>());
+    if (nTsurfaceLow + nTsurfaceHigh > 0)
+    {
+        WarningInFunction
+            << "Surface temperature T + q''/H outside 0 to 10000 K in cellZone "
+            << region << ": set to 10 K in " << nTsurfaceLow << " cells and "
+            << "to 10000 K in " << nTsurfaceHigh << " cells (values from "
+            << TsurfaceMin << " to " << TsurfaceMax << " K)" << endl;
+    }
+
     if (Vtot > 0)
     {
+        scalar TfuelV(0), TcladV(0);
+        forAll(regionCells, i)
+        {
+            const label celli(regionCells[i]);
+            TfuelV += Tfav_[celli]*V[celli];
+            TcladV += Tcav_[celli]*V[celli];
+        }
+        reduce(TfuelV, sumOp<scalar>());
+        reduce(TcladV, sumOp<scalar>());
+
         Info<< "Average temperature in cellZone " << region << ":" << nl
-            << "    Tfuel avg = " << fvc::domainIntegrate(Tfav_).value() / Vtot << " K" << nl
-            << "    Tclad avg = " << fvc::domainIntegrate(Tcav_).value() / Vtot << " K" << nl
+            << "    Tfuel avg = " << TfuelV/Vtot << " K" << nl
+            << "    Tclad avg = " << TcladV/Vtot << " K" << nl
             << endl;
     }
 
-    const scalar oldCorrectionFactor
+    // The factor is uniform in the zone; processors without cells of the
+    // zone take it from the others
+    scalar oldCorrectionFactor
     (
-        interpolationCorrectFactor_.oldTime().internalField()[regionCells[0]]
+        regionCells.size()
+      ? interpolationCorrectFactor_.oldTime().internalField()[regionCells[0]]
+      : -GREAT
     );
+    reduce(oldCorrectionFactor, maxOp<scalar>());
     Info<< "Applied correction factor in cellZone " << region << ":"
         << oldCorrectionFactor << endl;
     Info<< "Integrated power in cellZone " << region << ":" << nl
@@ -1566,11 +1889,56 @@ void Foam::powerModels::nuclearFuelFMU::correctInputsForFMUs
     // Read region values
     // const scalar& fractionOfPowerFromNeutronics(fractionOfPowerFromNeutronics_[regioni]);
 
+    // The relaxation starts from the values sent at the last exchange with
+    // the FMUs (once per time step, at its end): at the first call of a time
+    // step, the values computed in the previous one become the old values
+    if (runTime.timeIndex() != relaxTimeIndex_[regioni])
+    {
+        relaxTimeIndex_[regioni] = runTime.timeIndex();
+        oldTstruct_[regioni] = currentTstruct_[regioni];
+        oldTfluid_[regioni] = currentTfluid_[regioni];
+        oldHtc_[regioni] = currentHtc_[regioni];
+        oldProfilePowerDensity_[regioni] = currentProfilePowerDensity_[regioni];
+    }
+
+    // Values at the sampling points of all the lines (index
+    // nameI*nAxialLocations + locI), each taken once, on the processor that
+    // holds its cell: the structure and fluid temperatures, H, and the power
+    // density of the pins per unit volume of fuel
+    // (fractionOfPowerFromNeutronics x cellPowerDensity/fuelFraction)
+    if (!sampleCellsFound_[regioni] || mesh_.changing())
+    {
+        findSamplingCells(regioni);
+        sampleCellsFound_[regioni] = true;
+    }
+    const labelList& sampleCell(sampleCell_[regioni]);
+    const labelList& sampleProc(sampleProc_[regioni]);
+    scalarField TstructAll(sampleCell.size(), 0);
+    scalarField TfluidAll(sampleCell.size(), 0);
+    scalarField htcAll(sampleCell.size(), 0);
+    scalarField profileAll(sampleCell.size(), 0);
+    forAll(sampleCell, k)
+    {
+        if (sampleProc[k] == Pstream::myProcNo())
+        {
+            const label celli(sampleCell[k]);
+            TstructAll[k] = Tsurface_[celli];
+            TfluidAll[k] = HTSum[celli]/max(HSum[celli], SMALL);
+            htcAll[k] = HSum[celli];
+            profileAll[k] =
+                fractionOfPowerFromNeutronics_[regioni]
+               *structure_.powerDensityNeutronics()[celli]
+               /max(fuelFraction_[regioni], SMALL);
+        }
+    }
+    Pstream::listCombineReduce(TstructAll, plusEqOp<scalar>());
+    Pstream::listCombineReduce(TfluidAll, plusEqOp<scalar>());
+    Pstream::listCombineReduce(htcAll, plusEqOp<scalar>());
+    Pstream::listCombineReduce(profileAll, plusEqOp<scalar>());
+
     // Loop over the fuel models
     forAll(avgPowerDensityNameToFMU, nameI)
     {
-        const scalar& xPos(xPos_[regioni][nameI]);
-        const scalar& yPos(yPos_[regioni][nameI]);
 
         // Create strings for list stringification
         scalarList TstructToFMUtemp(oldTstruct_[regioni][nameI]);
@@ -1578,31 +1946,24 @@ void Foam::powerModels::nuclearFuelFMU::correctInputsForFMUs
         scalarList htcToFMUtemp(oldHtc_[regioni][nameI]);
         scalarList axialProfilePowerDensityToFMUtemp(oldProfilePowerDensity_[regioni][nameI]);
 
-        // Loop over the list of axial locations to extract data
-        // Is it necessary to findCell all the time ? Mesh deformation ?
-        // Maybe create a labelListListList to store cellNumber for each locations
-        scalarField profileData(0);
+        // Values at the sampling points of this line
+        const label first(nameI*axialLoc.size());
+        scalarField TstructSample(SubField<scalar>(TstructAll, axialLoc.size(), first));
+        scalarField TfluidSample(SubField<scalar>(TfluidAll, axialLoc.size(), first));
+        scalarField htcSample(SubField<scalar>(htcAll, axialLoc.size(), first));
+        scalarField profileData(SubField<scalar>(profileAll, axialLoc.size(), first));
+
         forAll(axialLoc, locI)
         {
-            const label cellNumber
-            (
-                mesh_.findCell(point(xPos, yPos, axialLoc[locI]))
-            );
-
-            // Accumulate surface temperature values
             TstructToFMUtemp[locI] =
-                alphaTstruct * Tsurface_[cellNumber]
-                + (1.0 - alphaTstruct) * TstructToFMUtemp[locI];
+                alphaTstruct*TstructSample[locI]
+              + (1.0 - alphaTstruct)*TstructToFMUtemp[locI];
             TfluidToFMUtemp[locI] =
-                alphaTfluid * HTSum[cellNumber] / max(HSum[cellNumber], SMALL)
-                + (1.0 - alphaTfluid) * TfluidToFMUtemp[locI];
+                alphaTfluid*TfluidSample[locI]
+              + (1.0 - alphaTfluid)*TfluidToFMUtemp[locI];
             htcToFMUtemp[locI] =
-                alphaHtc * HSum[cellNumber]
-                + (1.0 - alphaHtc) * htcToFMUtemp[locI];
-
-            // Accumulate power values
-            const scalar& qRef(structure_.powerDensityNeutronics()[cellNumber]);
-            profileData.append(qRef);
+                alphaHtc*htcSample[locI]
+              + (1.0 - alphaHtc)*htcToFMUtemp[locI];
         }
 
         // Rescale data
@@ -1622,15 +1983,22 @@ void Foam::powerModels::nuclearFuelFMU::correctInputsForFMUs
         }
         else
         {
+            // No power (for instance after power off): a uniform profile of
+            // unit integral along the line
+            const scalar L(axialLoc.last() - axialLoc.first());
             forAll(profileData, sampleI)
             {
-                axialProfilePowerDensityToFMUtemp[sampleI] = 1.0;
+                axialProfilePowerDensityToFMUtemp[sampleI] =
+                    L > 0 ? 1/L : 1.0;
             }
-            WarningIn("Foam::nuclearFuelFMU::correct()") << nl
-                << "    Set normalized power density axial profile to 1.0 in "
-                << avgPowerDensityNameToFMU[nameI] << "." << nl
-                << "    The integral of the power density is 0.0." << nl
-                << endl;
+            if (zeroPowerWarned_.insert(avgPowerDensityNameToFMU[nameI]))
+            {
+                WarningInFunction << nl
+                    << "    The power density along "
+                    << avgPowerDensityNameToFMU[nameI] << " is 0: a uniform "
+                    << "normalised profile is sent (warned once)" << nl
+                    << endl;
+            }
         }
 
 
@@ -1694,11 +2062,11 @@ void Foam::powerModels::nuclearFuelFMU::correctInputsForFMUs
             axialProfilePowerDensityToFMUtemp
         );
 
-        // Update old values to the new one
-        oldTstruct_[regioni][nameI] = TstructToFMUtemp;
-        oldTfluid_[regioni][nameI] = TfluidToFMUtemp;
-        oldHtc_[regioni][nameI] = htcToFMUtemp;
-        oldProfilePowerDensity_[regioni][nameI] = axialProfilePowerDensityToFMUtemp;
+        // Values of this time step, sent at its end
+        currentTstruct_[regioni][nameI] = TstructToFMUtemp;
+        currentTfluid_[regioni][nameI] = TfluidToFMUtemp;
+        currentHtc_[regioni][nameI] = htcToFMUtemp;
+        currentProfilePowerDensity_[regioni][nameI] = axialProfilePowerDensityToFMUtemp;
 
         //  Write FMI state
         if (mesh_.time().writeTime())
@@ -1744,7 +2112,6 @@ void Foam::powerModels::nuclearFuelFMU::correctInputsForFMUs
 
 void Foam::powerModels::nuclearFuelFMU::correctT(volScalarField& T) const
 {
-    Info<< "Correct T nuclearFuelFMU" << endl;
     //  Set T to surface temperature
     forAll(cellList_, i)
     {
@@ -1761,28 +2128,154 @@ Foam::scalar Foam::powerModels::nuclearFuelFMU::computeEspilonForRBF
     const scalarList list
 ) const
 {
+    // From the distances of the positions to their nearest distinct
+    // neighbour; 0 when all positions are equal (a single pin or a single
+    // plane), where the epsilon of that direction is not used
     scalar average(0);
+    label nDistinct(0);
     forAll(list, listI)
     {
-        scalar dist(1e13);
-        bool isUpdated(false);
+        scalar dist(GREAT);
         forAll(list, listJ)
         {
-            const scalar value(max(list[listI] - list[listJ], list[listJ] - list[listI]));
+            const scalar value(mag(list[listI] - list[listJ]));
             if (value > 0)
             {
                 dist = min(value, dist);
-                isUpdated = true;
             }
         }
-        if (isUpdated)
+        if (dist < GREAT)
         {
             average += dist;
+            ++nDistinct;
         }
     }
-    return(4.0 * log(1/0.97) / sqr(average / (list.size()-1)));
+
+    if (nDistinct == 0)
+    {
+        return 0;
+    }
+
+    return(4.0*log(1/0.97)/sqr(average/(list.size() - 1)));
 }
 
+
+void Foam::powerModels::nuclearFuelFMU::findSamplingCells
+(
+    const label regioni
+)
+{
+    // A sampling point on a face, an edge or a vertex lies in several cells.
+    // The cell taken is the one that holds the point moved by 1e-9 of the
+    // size of the mesh towards (+x, +y, +z), or, when that cell is not in the
+    // zone, towards the first of the other diagonal directions (in a fixed
+    // order) that gives a cell of the zone. The moved point lies inside one
+    // cell, so that the choice does not depend on round-off or on the
+    // decomposition, and each point is taken on one processor.
+    const word region(this->toc()[regioni]);
+    const scalarField& axialLoc(axialLoc_[regioni]);
+    const scalarList& xPos(xPos_[regioni]);
+    const scalarList& yPos(yPos_[regioni]);
+    const label nAxial(axialLoc.size());
+    const scalar shift(1e-9*mesh_.bounds().mag());
+
+    labelList cell(xPos.size()*nAxial, -1);
+    labelList direction(cell.size(), 8);
+    forAll(xPos, nameI)
+    {
+        forAll(axialLoc, locI)
+        {
+            const label k(nameI*nAxial + locI);
+            const point p(xPos[nameI], yPos[nameI], axialLoc[locI]);
+            for (label dir = 0; dir < 8; ++dir)
+            {
+                const vector s
+                (
+                    (dir & 1) ? -shift : shift,
+                    (dir & 2) ? -shift : shift,
+                    (dir & 4) ? -shift : shift
+                );
+                const label celli(mesh_.findCell(p + s));
+                if (celli != -1 && cellToRegion_[celli] == regioni)
+                {
+                    cell[k] = celli;
+                    direction[k] = dir;
+                    break;
+                }
+            }
+        }
+    }
+
+    // The first direction over the processors; the moved point lies in one
+    // cell, so that one processor has it
+    labelList firstDirection(direction);
+    Pstream::listCombineReduce(firstDirection, minEqOp<label>());
+    labelList proc(cell.size(), Pstream::nProcs());
+    forAll(cell, k)
+    {
+        if (firstDirection[k] < 8 && direction[k] == firstDirection[k])
+        {
+            proc[k] = Pstream::myProcNo();
+        }
+    }
+    Pstream::listCombineReduce(proc, minEqOp<label>());
+
+    forAll(proc, k)
+    {
+        if (proc[k] == Pstream::nProcs())
+        {
+            const label nameI(k/nAxial);
+            FatalErrorInFunction
+                << "Sampling point "
+                << point(xPos[nameI], yPos[nameI], axialLoc[k % nAxial])
+                << " of region " << region << " (line " << nameI
+                << ") is in no cell of the zone"
+                << exit(FatalError);
+        }
+        if (proc[k] != Pstream::myProcNo())
+        {
+            cell[k] = -1;
+        }
+    }
+
+    sampleCell_[regioni] = cell;
+    sampleProc_[regioni] = proc;
+}
+
+
+void Foam::powerModels::nuclearFuelFMU::readKrigingOptions
+(
+    const dictionary& dict,
+    radialBasisFunctionInterpolation::variogramType& type,
+    scalar& a,
+    scalar& c,
+    scalar& c0
+) const
+{
+    const word typeName(dict.get<word>("type"));
+    if (typeName == "spherical")
+    {
+        type = radialBasisFunctionInterpolation::spherical;
+    }
+    else if (typeName == "gaussian")
+    {
+        type = radialBasisFunctionInterpolation::gaussian;
+    }
+    else if (typeName == "exponential")
+    {
+        type = radialBasisFunctionInterpolation::exponential;
+    }
+    else
+    {
+        FatalIOErrorInFunction(dict)
+            << "Unknown kriging type " << typeName
+            << ": give spherical, gaussian or exponential"
+            << exit(FatalIOError);
+    }
+    a = dict.get<scalar>("a");
+    c = dict.get<scalar>("c");
+    c0 = dict.get<scalar>("c0");
+}
 
 #endif
 

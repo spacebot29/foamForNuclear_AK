@@ -1181,6 +1181,25 @@ checks against values computed in Python.
 
 -------------------------------------------------------------------------------
 
+Test case of nuclearFuelFMU
+---------------------------
+
+``tutorials/fmuCases/nuclearFuelFMU``, in the ``--fmi`` list of
+``tutorials/Alltest`` (it needs the build with the FMI coupling), tests
+``nuclearFuelFMU`` with a Python fuel model in place of an FMU, on the
+channel of ``heatedChannelEnergyBalance``: the power density and profile
+sent, the energy balance of the liquid, :math:`T_s = T + q''/H` in every
+heated cell and in the values sent, both inputs and the correction factor,
+kriging and the polyharmonic spline, several zones, the fuel and cladding
+temperatures received, a mesh with several cells in x-y, lattice positions,
+one value per line, the power-off
+criterion, the relaxation, restarts (also on another number of processors),
+sampling points on cell faces, bad inputs, and parallel runs against serial
+ones, in 36 runs and 307 checks (see its README). It is not a verification
+case: it runs only with the FMI build.
+
+-------------------------------------------------------------------------------
+
 Not covered by a test
 ---------------------
 

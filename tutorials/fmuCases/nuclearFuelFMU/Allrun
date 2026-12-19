@@ -1,0 +1,100 @@
+#!/bin/bash
+cd "${0%/*}" || exit 1    # Run from this directory
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+# Variants of the heated channel (see test.py): one run each in run/<variant>
+run_one()    # variant, number of processors
+{
+    mkdir -p run/$1
+    cp -r case/0.orig case/constant case/system case/fuelModel.py run/$1/
+    python3 test.py setup $1 run/$1 || exit 1
+    (
+        set -e
+        cd run/$1
+        restore0Dir
+        runApplication blockMesh -region fluidRegion
+        if [ $2 -gt 1 ] && [ $1 != restartProcs ]
+        then
+            runApplication decomposePar -region fluidRegion
+        fi
+        case $1 in
+        restartProcs)
+            # Stopped at 1e5 s in serial, then restarted on $2 processors
+            foamDictionary system/controlDict -entry endTime -set 1e5
+            run_solver 1
+            python3 ../../test.py restartInputs .
+            foamDictionary system/controlDict -entry endTime -set 4e5
+            foamDictionary system/controlDict -entry startFrom -set latestTime
+            runApplication decomposePar -region fluidRegion -latestTime
+            run_solver $2 -o
+            ;;
+        restart|parallelRestart)
+            # Stopped at 1e5 s, then restarted with initial values that the
+            # restart must not use
+            foamDictionary system/controlDict -entry endTime -set 1e5
+            run_solver $2
+            python3 ../../test.py restartInputs .
+            foamDictionary system/controlDict -entry endTime -set 4e5
+            foamDictionary system/controlDict -entry startFrom -set latestTime
+            run_solver $2 -o
+            ;;
+        *)
+            run_solver $2
+            ;;
+        esac
+        if [ $2 -gt 1 ]
+        then
+            runApplication reconstructPar -region fluidRegion -latestTime
+        fi
+    ) > run/$1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "run/$1: failed, see its log files"; exit 1
+    fi
+}
+
+run_solver()    # number of processors, option of runApplication
+{
+    if [ $1 -gt 1 ]
+    then
+        runParallel $2 GeN-Foam
+    else
+        runApplication $2 GeN-Foam
+    fi
+}
+
+rm -rf run
+for v in heatFlux rhoCpdTdt both twoZones ramp powerOff relax restart \
+         fraction krigingBoth factor fine faces tfuel fuelLength xy xyFace \
+         lattice uniformValue rhoCpdTdtShare
+do
+    run_one $v 1
+done
+for v in parallel parallelRestart factorParallel facesParallel xyParallelXY
+do
+    run_one $v 4
+done
+for v in restartProcs xyParallelX xyFaceParallel
+do
+    run_one $v 2
+done
+
+# Inputs that must stop the construction (test.py checks the message)
+for v in badEpsilon badKriging badPolyRow badEpsilonZ badNoInput \
+         badDuplicate badEpsilonNeg badSingleAxial
+do
+    mkdir -p run/$v
+    cp -r case/0.orig case/constant case/system case/fuelModel.py run/$v/
+    python3 test.py setup $v run/$v || exit 1
+    (
+        cd run/$v
+        restore0Dir
+        runApplication blockMesh -region fluidRegion
+        runApplication GeN-Foam && { echo "run/$v: did not stop"; exit 1; }
+        exit 0
+    ) > run/$v/log.Allrun 2>&1 || { echo "run/$v: see its log files"; exit 1; }
+done
+
+python3 test.py check | tee results
+exit ${PIPESTATUS[0]}

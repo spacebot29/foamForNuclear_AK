@@ -1451,9 +1451,21 @@ Foam::mechanicsSubSolver::multiMaterialSigmaExpFlux
       + (1 - wGrad)*lin.interpolate(sigmaExpGrad)
     );
 
+    // Weight of the non-orthogonal k-term: wGrad here, (1 - wGrad) in the
+    // scalar fvmLaplacianD. The tensor fvmLaplacianD (modifiedPlaneStrain)
+    // has none, so the full term is here, zero on faces normal to z as in
+    // the implicit part (n & P & n)
+    surfaceScalarField wK("wK", wGrad);
+
+    if (rheo_.modifiedPlaneStrain())
+    {
+        const tensor P(1, 0, 0, 0, 1, 0, 0, 0, 0);
+        wK = (nf & (P & nf));
+    }
+
     return
         (mesh().Sf() & sigma_f)
-      + wGrad*twoMuLambda_f*mesh().magSf()*(k & gradDf);
+      + wK*twoMuLambda_f*mesh().magSf()*(k & gradDf);
 }
 
 
@@ -1464,6 +1476,13 @@ Foam::mechanicsSubSolver::multiMaterialLaplacianFlux
     const volVectorField& D
 ) const
 {
+    if (rheo_.modifiedPlaneStrain())
+    {
+        FatalErrorInFunction
+            << "The stored face force is not available with "
+            << "modifiedPlaneStrain" << abort(FatalError);
+    }
+
     // Same face terms as fvmLaplacianD (uncorrected snGrad plus the
     // non-orthogonal correction where weightsGrad < 1)
     const surfaceScalarField& w = materialInterface_->weightsGrad();
@@ -1540,7 +1559,8 @@ Foam::mechanicsSubSolver::fvmLaplacianD
 {
     // In case of multi-material, impose uncorrected Gauss laplacian scheme.
     // Note that the surface-interpolation scheme is not used as twoMuLambda
-    // is already provided as a surfaceScalarField.
+    // is already provided as a surfaceScalarField. The non-orthogonal
+    // correction is all in multiMaterialSigmaExpFlux.
     if (multiMaterialCorrection_)
     {
         tmp<surfaceInterpolationScheme<tensor>> 

@@ -60,6 +60,7 @@ tutorials="
     fmuCases/2D_PKCoupleFMI/comparisonFMU
     fmuCases/2D_PKCoupleFMI/PIDcontrol
     fmuCases/powerTemperatureMomentumControl
+    fmuCases/nuclearFuelFMU
     unmaintainedCases/2D_LFRpowerPlant/GeN-FoamAndModelica
     unmaintainedCases/2D_LFRpowerPlant/GeN-FoamAs2FMU
     unmaintainedCases/2D_LFRpowerPlant/GeN-FoamAs3FMU
@@ -73,6 +74,7 @@ tutorials="
     offbeat/Verification/mechanics/multiMaterial/biMaterialCylinder2          
     offbeat/Verification/mechanics/multiMaterial/biMaterialSkewBlock1         
     offbeat/Verification/mechanics/multiMaterial/biMaterialSkewBlock2         
+    offbeat/Verification/mechanics/multiMaterial/skewBlockPlaneStrain         
     offbeat/Verification/mechanics/plateHole                                  
     offbeat/Verification/burnupFBR                                            
     offbeat/Verification/laserHeating                                         

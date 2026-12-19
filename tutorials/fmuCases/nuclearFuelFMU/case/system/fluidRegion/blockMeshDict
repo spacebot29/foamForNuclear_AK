@@ -1,0 +1,61 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Channel of 1 m along x with a cross section of 0.1 m x 0.1 m, 20 cells of
+// 0.05 m in three cell zones: entry (0 to 0.25 m), heater (0.25 to 0.75 m)
+// and exit (0.75 to 1 m); empty sides (one-dimensional).
+
+vertices
+(
+    (0 0 0)    (0.1 0 0)    (0.1 0.1 0)    (0 0.1 0)
+    (0 0 0.25) (0.1 0 0.25) (0.1 0.1 0.25) (0 0.1 0.25)
+    (0 0 0.5)  (0.1 0 0.5)  (0.1 0.1 0.5)  (0 0.1 0.5)
+    (0 0 0.75) (0.1 0 0.75) (0.1 0.1 0.75) (0 0.1 0.75)
+    (0 0 1)    (0.1 0 1)    (0.1 0.1 1)    (0 0.1 1)
+);
+
+// Channel along z (the axial direction of nuclearFuelFMU), heated over
+// 0.25 < z < 0.75 in two zones of 5 cells (heaterA, heaterB); test.py
+// renames both heater for the cases with one zone
+blocks
+(
+    hex ( 0  1  2  3  4  5  6  7) entry   (1 1 5) simpleGrading (1 1 1)
+    hex ( 4  5  6  7  8  9 10 11) heaterA (1 1 5) simpleGrading (1 1 1)
+    hex ( 8  9 10 11 12 13 14 15) heaterB (1 1 5) simpleGrading (1 1 1)
+    hex (12 13 14 15 16 17 18 19) exit    (1 1 5) simpleGrading (1 1 1)
+);
+
+boundary
+(
+    left
+    {
+        type patch;
+        faces ((0 3 2 1));
+    }
+    right
+    {
+        type patch;
+        faces ((16 17 18 19));
+    }
+    sides
+    {
+        type empty;
+        faces
+        (
+            (0 1 5 4)     (4 5 9 8)     (8 9 13 12)     (12 13 17 16)
+            (1 2 6 5)     (5 6 10 9)    (9 10 14 13)    (13 14 18 17)
+            (2 3 7 6)     (6 7 11 10)   (10 11 15 14)   (14 15 19 18)
+            (3 0 4 7)     (7 4 8 11)    (11 8 12 15)    (15 12 16 19)
+        );
+    }
+);
+
+// ************************************************************************* //

@@ -180,6 +180,7 @@ tutorials=(
     "offbeat/Verification/mechanics/multiMaterial/biMaterialCylinder2                    0.2"
     "offbeat/Verification/mechanics/multiMaterial/biMaterialSkewBlock1                   0.2"
     "offbeat/Verification/mechanics/multiMaterial/biMaterialSkewBlock2                   0.2"
+    "offbeat/Verification/mechanics/multiMaterial/skewBlockPlaneStrain                   0.2"
     "offbeat/Verification/mechanics/plateHole                                            0.2"
     "offbeat/Verification/burnupFBR                                                      0.2"
     # Excluded until fixed: the whole 0/ folder (I, T, D, ...) was never committed
@@ -248,6 +249,7 @@ then
         "fmuCases/powerTemperatureMomentumControl                   0.5"
         "fmuCases/2D_PKCoupleFMI/comparisonFMU                      0.3"
         "fmuCases/2D_PKCoupleFMI/PIDcontrol                         0.3"
+        "fmuCases/nuclearFuelFMU                                    0.3"
         # 2D_LFRpowerPlant does not run: see unmaintainedCases/README.md
     )
 fi

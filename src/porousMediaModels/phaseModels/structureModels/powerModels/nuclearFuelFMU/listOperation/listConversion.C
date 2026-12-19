@@ -39,6 +39,8 @@ License
 
 // #include "listConversion.H"
 #include "fvCFD.H"
+#include <limits>
+#include <sstream>
 
 namespace Foam
 {
@@ -50,11 +52,16 @@ namespace listConversion
 template<class Type>
 word stringify(const List<Type>& list)
 {
-    word wordTemp;
+    // Full precision: std::to_string writes 6 decimals in fixed notation,
+    // so that values below 1e-6 were sent as 0
+    std::ostringstream os;
+    os.precision(std::numeric_limits<double>::max_digits10);
     forAll(list, i)
     {
-        wordTemp += std::to_string(list[i]) + " ";
+        os << list[i] << ' ';
     }
+    word wordTemp;
+    wordTemp += os.str();
     return(wordTemp);
 }
 
