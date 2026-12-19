@@ -137,6 +137,7 @@ tutorials=(
     "../tests                                                       0.2"
     "guidedCases/1_reactorSlab_1D_1Gr_neutronicDiffusion            0.2"
     "guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion   0.2"
+    "guidedCases/ESFRWorkshop                                       1.0"
     "featureCases/1D_boiling                                        0.2"
     "featureCases/1D_CHF/imposedPower                               0.2"
     "featureCases/1D_CHF/imposedTemperature                         0.2"
