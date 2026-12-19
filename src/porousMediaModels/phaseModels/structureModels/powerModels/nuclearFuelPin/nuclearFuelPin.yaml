@@ -44,12 +44,12 @@ options:
     type: int
     required: true
     default:
-    description: Number of cells for the fuel sub-mesh.
+    description: Number of radial nodes in the fuel, at least 2 (the run stops otherwise). At a restart the radial temperatures read must have fuelMeshSize + cladMeshSize values.
   - key: cladMeshSize
     type: int
     required: true
     default:
-    description: Number of cells for the cladding sub-mesh.
+    description: Number of radial nodes in the cladding, at least 2 (the run stops otherwise).
   - key: fuelCp
     type: scalar
     required: true
