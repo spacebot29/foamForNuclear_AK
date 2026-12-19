@@ -412,10 +412,15 @@ Corrections that move results
   ``nodeClad 1`` with one node, so that the cladding temperature given to the
   neutronics was read past the end of the list; they now give ``nodeClad 0``.
   In ``3D_KIWI-B-4E`` the cladding temperature enters a point-kinetics
-  feedback term, so that its results change (in ``3D_NTPfuelAssembly`` it is
+  feedback term: keff moves from 1.0963331 to 1.0963328 and the outlet
+  temperature from 1716.332 to 1716.321 K (in ``3D_NTPfuelAssembly`` it is
   mapped but not used). At a fresh start the surface temperature of the
   structure was 0 K for the first solve of the fluid; it is now the
-  temperature of the last node.
+  temperature of the last node. In ``3D_gFHR``, whose stage
+  ``steadyStateLPS`` starts from initial values, the first solve cooled the
+  gas to 761 K, below the inlet temperature of 823 K, and now starts it at
+  833 K; at 50 s, where that stage is not yet steady, the fluid temperature
+  differs by 0.03 % on average and 0.2 % at the maximum.
 
 * ``nuclearSteadyStatePebble`` (:ref:`nuclearSteadyStatePebble
   <nuclearSteadyStatePebble>`) at a restart. The constructor replaced the
