@@ -212,7 +212,7 @@ tutorials).
   expansion.
 * ``featureCases/2D_onePhaseAndSubcriticalPointKineticsCoupling``:
   point kinetics of a subcritical system with external source.
-* ``reactorCases/2D_FFTF``: point-kinetics transients of the FFTF with gas
+* ``verificationAndValidation/validation/thermalHydraulics/2D_FFTF``: point-kinetics transients of the FFTF with gas
   expansion modules, compared with measurements
   (:ref:`Radman et al., 2022 <RADMAN2022108891>`).
 * ``reactorCases/1D_MSR_pointKinetics`` and

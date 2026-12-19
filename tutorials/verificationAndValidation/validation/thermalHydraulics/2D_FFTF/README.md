@@ -61,7 +61,8 @@ Approximate runtimes on 5 cores (Intel i5‑8600K @ 3.60 GHz):
 - ~3700 s transient  
 
 Transient begins at **t = 910 s** and ends at **t = 1200 s**.  
-You may extend this by editing `endTimeT` in `Allrun`.
+You may extend this by editing `endTimeT` in `Allrun_parallel` (or
+`Allrun_serial`).
 
 ---
 
@@ -184,9 +185,38 @@ http://www.osti.gov/servlets/purl/6032523/
 
 ---
 
+## Comparison with measurements
+
+`Allrun` runs `Allrun_parallel` (5 processors) and then `check.py`, which
+compares the computed total power (the 2-degree wedge times 180), net
+reactivity and primary mass flow with the measured series `expPow`,
+`expReactivity` and `expFlow`, at times after the start of the test (910 s
+in the simulation). The case passes when every check is within its band,
+about 1.5 times the largest difference of the first run.
+
+| Time after the start [s] | Power, computed / measured [MW] | Net reactivity, computed / measured [$] | Primary flow, computed / measured [kg/s] |
+|---:|---:|---:|---:|
+| 10 | 85.7 / 82.8 | -0.674 / -0.63 | 916 / 885 |
+| 30 | 38.5 / 42.5 | -0.843 / -0.70 | 350 / 337 |
+| 60 | 21.9 / 24.8 | -0.859 / -0.73 | 143 / 143 |
+| 90 | 13.9 / 15.5 | -0.877 / -0.77 | 78.9 / 71.7 |
+| 120 | 10.1 / 10.8 | -0.801 / -0.75 | 69.7 / 54.4 (not checked) |
+| 180 | 7.00 / 7.24 | -0.548 / -0.55 | 57.2 / 55.9 |
+| 240 | 5.78 / 5.71 | -0.344 / -0.44 | 54.5 / 51.4 |
+| 280 | 5.27 / 5.08 | -0.252 / -0.37 | 53.0 / 50.8 |
+| Band | 20 % | 0.25 $ | 15 % |
+
+At 120 s the measured flow passes its minimum at the end of the pump
+coast-down; the model gives 28 % more and this point is printed, not
+checked. The outlet temperature of PIOTA2 (`expPIOTA2`) is not compared,
+for the reason given in *Notes on the plots*. Run time: about 1 h 50 min on
+5 processors of a loaded workstation.
+
 ## How to Run
 
 ```bash
-./Allrun
+./Allrun            # run and comparison with the measurements
 # or
-./Allrun_parallel
+./Allrun_parallel   # run only, 5 processors
+# or
+./Allrun_serial     # run only, 1 processor

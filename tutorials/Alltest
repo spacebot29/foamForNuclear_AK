@@ -166,7 +166,6 @@ tutorials=(
     "featureCases/3D_heatedTubeCoupledWater                         0.3"
     "reactorCases/1D_MSR_pointKinetics                              0.2"
     "reactorCases/1D_thermalMSR_pointKinetics                       0.2"
-    "reactorCases/2D_FFTF                                           1.2"
     "reactorCases/2D_MSFR                                           0.3"
     "reactorCases/3D_genericParticleBedNTP                          1.5"
     "reactorCases/3D_gFHR                                           1.5"
@@ -310,7 +309,6 @@ fi
 # --quick runs everything else.
 slowTutorials=(
     "featureCases/1D_PSBT_SC/PhaseII_Ex2_04_6770"    # 22 min (2026-12-19)
-    "reactorCases/2D_FFTF"                            # > 8.5 h (stopped, transient ~19 h more)
     "reactorCases/3D_genericParticleBedNTP"           # 7.2 h
     "reactorCases/3D_HTR-10"                          # 5.0 h
     "reactorCases/3D_KIWI-B-4E"                       # 8.1 h

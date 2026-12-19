@@ -255,11 +255,6 @@ results do not change unnoticed; they are not independent references.
      - liquid-fuel point kinetics
      - total power at the end of the transient
      - values in the script
-   * - ``reactorCases/2D_FFTF``
-     - point kinetics with feedback, driveline and GEM
-     - reactivity of the Doppler, cladding, coolant density, structure,
-       driveline and GEM terms, and total power, at the end of the transient
-     - values in the script
    * - ``reactorCases/2D_MSFR``
      - liquid-fuel diffusion, eigenvalue, then transient
      - :math:`k_\mathrm{eff}` and total power of the eigenvalue stage
@@ -295,7 +290,7 @@ results do not change unnoticed; they are not independent references.
      - values in the script
 
 The two FMU cases run only when GeN-Foam is built with FMU4FOAM and
-``Alltest`` is called with its FMU option. ``2D_FFTF``, ``3D_KIWI-B-4E``,
+``Alltest`` is called with its FMU option. ``3D_KIWI-B-4E``,
 ``3D_NTPfuelAssembly`` and ``Godiva_SN`` take several hours each and are left
 out by ``Alltest --quick``.
 
@@ -304,11 +299,15 @@ out by ``Alltest --quick``.
 Comparisons with measurements
 -----------------------------
 
-* ``reactorCases/2D_FFTF``: the LOFWOS-13 test of the FFTF with the gas
-  expansion modules; the evolution of power, mass flows, bulk temperatures
-  and reactivity contributions, plotted in the tutorial page with the
-  measured values where they exist
-  (:ref:`Radman et al., 2022 <RADMAN2022108891>`).
+* ``verificationAndValidation/validation/thermalHydraulics/2D_FFTF``: the
+  LOFWOS-13 test of the FFTF with the gas expansion modules
+  (:ref:`Radman et al., 2022 <RADMAN2022108891>`), a validation case run by
+  ``./Alltest --release``: the total power, the net reactivity and the
+  primary mass flow are compared with the measurements at eight times in
+  the first 280 s of the test, with bands of 20 %, 0.25 $ and 15 % (see
+  :ref:`userguide_thermalhydraulics_verification`). The point-kinetics
+  transient of the case is also checked against stored values by the long
+  regression cases ``fftfBlock``, ``fftfGEM`` and ``fftfGEMRestart``.
 * ``reactorCases/3D_KIWI-B-4E``: axial distributions of temperature,
   velocity, pressure, power density and hydrogen density, and the fuel
   temperature field, compared in the tutorial page with the experimental

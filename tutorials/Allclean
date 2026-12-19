@@ -42,7 +42,6 @@ tutorials="
 
     reactorCases/1D_MSR_pointKinetics
     reactorCases/1D_thermalMSR_pointKinetics
-    reactorCases/2D_FFTF
     reactorCases/2D_MSFR
     reactorCases/2D_MSFR_ULOF_diffusion_and_pk
     reactorCases/3D_genericParticleBedNTP

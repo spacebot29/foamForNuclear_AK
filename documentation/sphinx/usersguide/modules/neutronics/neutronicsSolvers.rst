@@ -146,7 +146,7 @@ rescales the power density computed before by a spatial solver. See
   ``neutronTransport`` in *fvSolution* and the scheme ``div(phi_,precStar_)``.
 * Tutorials: ``featureCases/2D_onePhaseAndPointKineticsCoupling``,
   ``featureCases/2D_onePhaseAndSubcriticalPointKineticsCoupling``,
-  ``reactorCases/2D_FFTF``, ``reactorCases/3D_KIWI-B-4E`` (transient after
+  ``verificationAndValidation/validation/thermalHydraulics/2D_FFTF``, ``reactorCases/3D_KIWI-B-4E`` (transient after
   an SP3 steady state), ``reactorCases/1D_MSR_pointKinetics``,
   ``reactorCases/1D_thermalMSR_pointKinetics``, ``fmuCases/2D_PKCoupleFMI``.
 

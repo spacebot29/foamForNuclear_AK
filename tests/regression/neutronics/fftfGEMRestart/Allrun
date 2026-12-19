@@ -1,8 +1,8 @@
 #!/bin/bash
 # Purpose: fftfGEM with the transient restarted from a written time: the GEM
 # reference flow read back.
-# Regression case fftfGEMRestart: tutorial reactorCases/2D_FFTF, edited by setup, run with "./Allrun_harness";
+# Regression case fftfGEMRestart: validation case verificationAndValidation/validation/thermalHydraulics/2D_FFTF, edited by setup, run with "./Allrun_harness";
 # quantities of the logs compared with reference (../../common/runCase)
-tutorial=reactorCases/2D_FFTF
+tutorial=verificationAndValidation/validation/thermalHydraulics/2D_FFTF
 command="./Allrun_harness"
 . "${0%/*}/../../common/runCase"

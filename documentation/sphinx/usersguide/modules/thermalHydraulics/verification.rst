@@ -1574,6 +1574,16 @@ alone:
   (6.11 s against 6.26 s) and the first inlet flow reversal within 0.5 s
   (9.37 s against 9.49 s); 8 min.
 
+* ``2D_FFTF`` (:doc:`page
+  </usersguide/tutorials/verificationAndValidation/validation/thermalHydraulics/2D_FFTF>`):
+  the LOFWOS-13 loss-of-flow test without scram of the FFTF, with point
+  kinetics and the gas expansion modules. Bands: the total power within
+  20 % (largest present difference -11.8 %), the net reactivity within
+  0.25 $ (-0.14 $) and the primary mass flow within 15 % (+10 %) at eight
+  times in the first 280 s of the test; the flow at 120 s, near its
+  measured minimum, is printed and not checked (+28 %); about 2 h on 5
+  processors.
+
 The computed values of ``2D_KNS37-L22`` are also stored in the long
 regression set (``tests/regression/thermalHydraulics/kns37``), which detects
 any change of its results. The four ``1D_PSBT_SC`` tutorials stay among the
