@@ -1,0 +1,59 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Linear solvers to round-off and time steps of 1e4 s, so that the run ends
+// at the steady state of the discrete equations (60 outer iterations; the
+// structure temperature, updated after each energy solve from the fluid
+// temperature before it, converges by a factor of about 0.06 per iteration);
+// momentumMode set by Allrun.
+
+solvers
+{
+    "p_rgh.*"
+    {
+        solver          PCG;
+        preconditioner  DIC;
+        tolerance       1e-30;
+        relTol          0;
+        maxIter         50;
+    }
+    "(U|h).*"
+    {
+        solver          PBiCGStab;
+        preconditioner  DILU;
+        tolerance       1e-30;
+        relTol          0;
+        maxIter         50;
+    }
+}
+
+PIMPLE
+{
+    solveFluidMechanics true;
+    solveEnergy         true;
+    nOuterCorrectors    3;
+    nCorrectors         2;
+    nNonOrthogonalCorrectors 0;
+    momentumMode        faceCentered;
+    pMin                1e4;
+    pRefCell            0;
+    pRefValue           100000;
+}
+
+relaxationFactors
+{
+    equations
+    {
+        ".*"            1;
+    }
+}
+
+// ************************************************************************* //

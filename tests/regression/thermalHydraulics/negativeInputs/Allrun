@@ -9,9 +9,11 @@
 # nor localX/localY/localZ, overlapping regimes of a oneParameter regime map
 # (in order, and out of order with reversed bounds),
 # FSILoop with onePhase as the fluid solver, the removed solver
-# onePhaseLegacy; and entries that must run: the base case (1D_HX), the
-# non-integral pRefValue 101325.5 (read as a scalar), a regime map with a gap
-# between its regimes.
+# onePhaseLegacy, the radial nodes of nuclearFuelPin, the list sizes and node
+# indices of lumpedNuclearStructure, nTRISO of nuclearSteadyStatePebble; and
+# entries that must run: the base case (1D_HX), the three power models in
+# place of its heater, the non-integral pRefValue 101325.5 (read as a
+# scalar), a regime map with a gap between its regimes.
 # Exit status: the number of failed entries.
 #------------------------------------------------------------------------------
 cd "${0%/*}" || exit 1

@@ -380,6 +380,13 @@ Foam::powerModels::heatedPin::heatedPin
 
     // Finally, set up interfacial area
     this->setInterfacialArea();
+
+    // Old-time radial temperatures created here, at the time index of the
+    // start: created in the first time step (by the first cell), they would
+    // be stored once more at the call for the second cell, after the first
+    // cell was updated, so that the first cell of each processor was
+    // integrated twice in the first time step
+    Trad_.oldTime();
 }
 
 

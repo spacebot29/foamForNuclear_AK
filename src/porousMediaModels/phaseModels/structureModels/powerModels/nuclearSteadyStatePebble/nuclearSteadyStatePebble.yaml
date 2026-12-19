@@ -5,6 +5,11 @@ description: |-
   initial value), a power per unit cell volume, times
   ``fractionOfPowerFromNeutronics``.
 
+  At a restart the pebble temperatures, the effective conductivity, the
+  densities and the heat flux read from the start time are kept; at a fresh
+  start they are computed from ``pebbleSurfaceTemperatureGuess``. ``nTRISO`` below 1, and a cell of the zone without heat
+  transfer to the fluid (no heat-transfer model on the zone), stop the run.
+
 
 options:
   - key: coolantDensityCoeffs
@@ -21,7 +26,7 @@ options:
     type: int
     required: true
     default:
-    description: |
+    description: Number of TRISO particles per pebble (at least 1).
   - key: pebbleCoreRadius
     type: scalar
     required: true
@@ -51,7 +56,7 @@ options:
     type: scalar
     required: false
     default: '900'
-    description: |
+    description: Pebble surface temperature in K used at a fresh start, before the first solve (at a restart the temperature read is used).
   - key: trisoBufferDensityCoeffs
     type: Polynomial<8>
     required: true

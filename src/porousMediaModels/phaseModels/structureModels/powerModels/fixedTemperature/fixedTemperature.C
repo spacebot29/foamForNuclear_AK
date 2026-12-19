@@ -86,10 +86,16 @@ Foam::powerModels::fixedTemperature::fixedTemperature
         zeroGradientFvPatchScalarField::typeName
     ),
     timeProfile_(this->toc().size()),
-    timeDependent_(this->toc().size())
+    timeDependent_(this->toc().size()),
+    constructionTimeIndex_(mesh_.time().timeIndex())
 {
     this->setInterfacialArea();
     structure_.setRegionField(*this, T_, "T");
+
+    // Old-time field created here, at the time index of the start: created
+    // later, in the first time step, it would be stored once more at the
+    // second call of that step, after the update
+    T_.oldTime();
 
     forAll(this->toc(), regioni)
     {
@@ -136,7 +142,15 @@ void Foam::powerModels::fixedTemperature::temperatureUpdate() const
             structure_.cellLists()[region]
         );
 
-        if (timeDependent_[regioni] && timeProfile_[regioni].valid())
+        // At construction the temperature is the one of the start time (read
+        // or given): scaling it there by the ratio of the profile at t and
+        // t - dt would apply that ratio twice at a restart during a ramp
+        if
+        (
+            timeDependent_[regioni]
+         && timeProfile_[regioni].valid()
+         && mesh_.time().timeIndex() != constructionTimeIndex_
+        )
         {
             scalar t(mesh_.time().timeOutputValue());
             scalar timeDependentTemperature(timeProfile_[regioni].value(t));
@@ -162,6 +176,30 @@ void Foam::powerModels::fixedTemperature::temperatureUpdate() const
                 mesh_.time().timeOutputValue() - mesh_.time().deltaT().value()
             );
             scalar timeDependentTemperatureOld(timeProfile_[regioni].value(tOld));
+
+            // The ratio needs a profile above 0 at t - dt, and the
+            // temperature cannot be scaled back from 0 once the profile is 0
+            // at t (the times are not exact: t - dt can differ from a time of
+            // the table by round-off)
+            const scalar profileScale
+            (
+                max(mag(timeDependentTemperature), mag(timeDependentTemperatureOld))
+            );
+            if
+            (
+                timeDependentTemperature <= 1e-9*profileScale
+             || timeDependentTemperatureOld <= 1e-9*profileScale
+            )
+            {
+                FatalErrorInFunction
+                    << "The temperatureTimeProfile of region " << region
+                    << " is " << timeDependentTemperatureOld << " at t = "
+                    << tOld << " and " << timeDependentTemperature << " at t = "
+                    << mesh_.time().timeOutputValue() << ". The temperature is"
+                    << " scaled by the ratio of the profile at t and t - dt,"
+                    << " so the profile must stay above 0"
+                    << exit(FatalError);
+            }
 
             forAll(regionCells, i)
             {

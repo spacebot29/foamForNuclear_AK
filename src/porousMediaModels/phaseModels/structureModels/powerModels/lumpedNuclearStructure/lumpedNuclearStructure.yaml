@@ -36,6 +36,19 @@ description: |-
   Zero-gradient BCs are used at the inner boundary and convective
   BCs are used at the external boundary (in contact with the coolant).
 
+  Inputs: ``heatConductances`` has nodesNumber + 1 values, ``rhoCp``,
+  ``volumeFractions`` and ``powerFractions`` nodesNumber values each, and
+  the node indices ``nodeFuel``, ``nodeClad`` and (when ``kappaMatrix`` is
+  not 0) ``nodeMatrix`` are from 0 to nodesNumber - 1; the structure volume
+  fraction must not be 0 in a cell of the zone. Otherwise the run stops with
+  a message. At a fresh start, and at a restart that reads a surface
+  temperature of 0 K or below, the surface temperature of the structure is
+  that of the last node until the first solve; at a restart the node
+  temperatures read must have nodesNumber values. With ``kappaMatrix`` the
+  diffusion of the matrix temperature treats the cells outside the zone as
+  0 K: put baffles around the zone (as ``3D_KIWI-B-4E`` does) or expect a
+  heat loss at its edges.
+
 options:
   - key: T0
     type: scalar
@@ -48,10 +61,10 @@ options:
     default: '1.0'
     description: Fraction of power from neutronics that goes to this powerModel.  This takes into account for instance cases where some of the heating goes to the moderator
   - key: heatConductances
-    type: scalar
+    type: scalarList
     required: true
     default:
-    description: Heat conductances from average to max, and average to surface. Note that heat conductances (W/K) must be divided by the volume of the entire structure. There must be one more conductance than the number of nodes
+    description: Heat conductances from average to max, and average to surface. Note that heat conductances (W/K) must be divided by the volume of the entire structure. There must be one more conductance than the number of nodes (nodesNumber + 1 values)
   - key: kappaMatrix
     type: scalar
     required: false
@@ -71,27 +84,27 @@ options:
     type: int
     required: false
     default: '0'
-    description: Thermal conductivity in the matrix to compute the thermal diffusion.
+    description: Node whose temperature diffuses through the matrix with ``kappaMatrix`` (0 to nodesNumber - 1; read only when ``kappaMatrix`` is not 0).
   - key: nodesNumber
     type: int
     required: true
     default:
     description: Number of nodes
   - key: powerFractions
-    type: scalar
+    type: scalarList
     required: true
     default:
-    description: Fraction of total power in the strucure that goes to each node
+    description: Fraction of the power of the structure that goes to each node (nodesNumber values)
   - key: rhoCp
-    type: scalar
+    type: scalarList
     required: true
     default:
-    description: rho*Cp for each node
+    description: rho*Cp of each node (nodesNumber values)
   - key: volumeFractions
-    type: scalar
+    type: scalarList
     required: true
     default:
-    description: Fraction of the volume of the structure occupied by each node
+    description: Fraction of the volume of the structure occupied by each node (nodesNumber values)
 
 usage:
   - comment: |-
