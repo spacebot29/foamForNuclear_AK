@@ -16,7 +16,7 @@ Moreover, the PK solution is used to update the LHR in the fuel pin, so that bot
 
 # Tasks
 
-1. **Complete regionsDict.** In constant/regionsDict:
+1. **Complete regionsDict.** In system/regionsDict_toComplete, then save it as system/regionsDict:
     - Complete "regionSolvers/Level_0" to correctly set up the physics that need to be solved
     - Complete "regionSolvers/Level_1" to create a CHTLoop
     - Complete "mappings" to couple the physics together

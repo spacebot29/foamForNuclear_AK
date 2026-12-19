@@ -1,7 +1,7 @@
 /*--------------------------------*- C++ -*----------------------------------*\
 | =========                 |                                                 |
 | \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
-|  \\    /   O peration     | Version:  2412                                  |
+|  \\    /   O peration     | Version:  2606                                  |
 |   \\  /    A nd           | Website:  www.openfoam.com                      |
 |    \\/     M anipulation  |                                                 |
 \*---------------------------------------------------------------------------*/
@@ -10,8 +10,8 @@ FoamFile
     version     2.0;
     format      ascii;
     arch        "LSB;label=32;scalar=64";
-    class       FRAPCON;
-    location    "51801860.86068268/fuelBehaviourRegion/uniform";
+    class       Frapcon;
+    location    "0/fuelBehaviourRegion/uniform";
     object      gapGas;
 }
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
@@ -19,19 +19,19 @@ FoamFile
 massFractions   
 {
     Ar              0;
-    He              0.0381343;
-    Kr              0.0700837;
+    He              1;
+    Kr              0;
     Ne              0;
     Rn              0;
-    Xe              0.891782;
+    Xe              0;
 }
 ;
 
 gasPressureType fromModel;
 
-gapVolume (in the OFFBEAT model) 3.32829e-09;
-gapVolume (in the corresponding 360 degree rod) 1.19819e-06;
-gapTemperature  833.638;
+gapVolume (in the OFFBEAT model) 4.58744896486e-09;
+gapVolume (in the corresponding 360 degree rod) 1.65148162776e-06;
+gapTemperature  813.150981558;
 
 reserveVolume (in the OFFBEAT model) 0;
 reserveVolume (in the corresponding 360 degree rod) 0;
@@ -41,24 +41,24 @@ dishVolume (in the OFFBEAT model) 0;
 dishVolume (in the corresponding 360 degree rod) 0;
 dishTemperature 0;
 
-holeVolume (in the OFFBEAT model) 1.66122e-08;
-holeVolume (in the corresponding 360 degree rod) 5.98039e-06;
-holeTemperature 1917.26;
+holeVolume (in the OFFBEAT model) 1.65594529491e-08;
+holeVolume (in the corresponding 360 degree rod) 5.96140306317e-06;
+holeTemperature 1910.35531954;
 
-topPlenumVolume (in the OFFBEAT model) 7.50866e-09;
-topPlenumVolume (in the corresponding 360 degree rod) 2.70312e-06;
-topPlenumTemperature 862.146;
+topPlenumVolume (in the OFFBEAT model) 8.34494157294e-09;
+topPlenumVolume (in the corresponding 360 degree rod) 3.00417896701e-06;
+topPlenumTemperature 863.329347052;
 
-bottomPlenumVolume (in the OFFBEAT model) 1.88669e-07;
-bottomPlenumVolume (in the corresponding 360 degree rod) 6.7921e-05;
-bottomPlenumTemperature 669.975;
+bottomPlenumVolume (in the OFFBEAT model) 1.88623541198e-07;
+bottomPlenumVolume (in the corresponding 360 degree rod) 6.79044748484e-05;
+bottomPlenumTemperature 668.615771048;
 
-crackGasVolume (in the OFFBEAT model) 2.62466e-09;
-crackGasVolume (in the corresponding 360 degree rod) 9.44878e-07;
-crackGasTemperature 1376.68;
+crackGasVolume (in the OFFBEAT model) 2.3478525964e-09;
+crackGasVolume (in the corresponding 360 degree rod) 8.45226934915e-07;
+crackGasTemperature 1304.29266141;
 
-gasPressure     449309;
-gasMass         9.61339e-07;
+gasPressure     246857.512614;
+gasMass         3.666e-08;
 
 
 // ************************************************************************* //

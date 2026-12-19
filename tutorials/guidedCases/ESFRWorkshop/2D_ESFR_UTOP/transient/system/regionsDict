@@ -30,14 +30,14 @@ regionSolvers
 			fuelBehaviourRegion fuelBehaviour;
 			channelRegion onePhase;
 		}
-		minResidual 1e-5;
+		maxResidual 1e-5;
 		maxIterations 1;
 		CHTLoopCoeffs
 		{
 			fluidRegionName channelRegion;
 			solidRegionName fuelBehaviourRegion;
-			fluidSidePatchName wall2;
-			solidSidePatchName cladOuter;
+			fluidPatches (wall2);
+			solidPatches (cladOuter);
 			useHTC yes;
 
 			oneWayCoupling true;

@@ -29,7 +29,7 @@ heatSource              timeDependentLhgr;
 burnup                  fromPower;
 fastFlux                timeDependentAxialProfile;
 corrosion               fromLatestTime;
-gapGas                  FRAPCON;
+gapGas                  Frapcon;
 fgr                     SCIANTIX;
 sliceMapper             byMaterial;
 
@@ -44,7 +44,6 @@ elementTransportOptions
         boundedAdvectionTerm true;
     }
 }
-
 
 globalOptions
 {
@@ -123,7 +122,6 @@ heatSourceOptions
     materials ( fissile fertile );
 }
 
-
 fastFluxOptions
 {
     timePoints  (  0.0 7199.9712 25927199.971199997  51847199.971200004  77767199.9712 );
@@ -141,7 +139,6 @@ fastFluxOptions
     materials ( fissile fertile cladding );
 }
 
-
 materials
 {
     writeMaterialProperties true;
@@ -150,9 +147,9 @@ materials
         material                    UPuO2;
         Tref                        Tref [ 0 0 0 1 0 ] 293;
 
-        densificationModel          UO2FRAPCON;
-        swellingModel               UO2FRAPCON;
-        relocationModel             UO2FRAPCON;
+        densificationModel          UO2Frapcon;
+        swellingModel               UO2Frapcon;
+        relocationModel             UO2Frapcon;
         conductivityModel           UPuO2Philipponeau;
 
         enrichment                  0.00257;
@@ -175,35 +172,16 @@ materials
         
         poreVelocityModel MOXLackey;
         
-        ratioUMetal         0.8196;
-        ratioPuMetal        0.1790;
-        ratioAmMetal        0.0014;
+        isotopes
+        {
+            U  { ratioOverMetal 0.8196; massNumbers (234 235 236 238); weightFractions (0 0.00253 0 0.99747); }
+            Pu { ratioOverMetal 0.1790; massNumbers (238 239 240 241 242); weightFractions (0.03625 0.47904 0.29859 0.08252 0.1036); }
+            Am { ratioOverMetal 0.0014; massNumbers (241 243); weightFractions (1 0); }
+        }
         oxygenMetalRatio    1.970;
         
         nSlices 15;
-        
-        isotopesU
-        (
-            0.000e-2 // U234
-            0.253e-2 // U235
-            0.000e-2 // U236
-           99.747e-2 // U238
-        );
-        
-        isotopesPu
-        (
-             3.625e-2 // Pu238 
-            47.904e-2 // Pu239
-            29.859e-2 // Pu240
-             8.252e-2 // Pu241
-            10.360e-2 // Pu242
-        );
-        
-        isotopesAm
-        (
-            1.0
-            0.0
-        );
+
     }
         
     fertile
@@ -211,9 +189,9 @@ materials
         material                    UO2;
         Tref                        Tref [ 0 0 0 1 0 ] 293;
 
-        densificationModel          UO2FRAPCON;
-        swellingModel               UO2FRAPCON;
-        relocationModel             UO2FRAPCON;
+        densificationModel          UO2Frapcon;
+        swellingModel               UO2Frapcon;
+        relocationModel             UO2Frapcon;
 
         enrichment                  0.00257;
         rGrain                      6.0e-06;
@@ -240,10 +218,10 @@ materials
 
     cladding
     {
-        material                steel1515Ti;
+        material                Steel1515Ti;
         Tref                    Tref [ 0 0 0 1 0 ] 293;
 
-        PoissonRatioModel "1515TiTobbe";
+        PoissonRatioModel "Steel1515TiTobbe";
 
         rheologyModel   misesPlasticCreep;
         rheologyModelOptions
@@ -253,7 +231,7 @@ materials
                 (0    250e6)
             );
 
-            creepModel TobbeAIM1CreepModel;
+            creepModel Steel1515TiAim1Tobbe;
             relax 0.7;
         }
 

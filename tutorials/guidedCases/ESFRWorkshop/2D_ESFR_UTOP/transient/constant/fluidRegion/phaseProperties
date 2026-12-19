@@ -190,7 +190,10 @@ structureProperties
     	volumeFraction   0.55;
     	Dh		 1;
     	
-        momentumSource      (0 0 -460000);
+        pump
+        {
+            momentumSource      (0 0 -460000);
+        }
        
     } 	
     "pumpGuide"
@@ -308,8 +311,5 @@ physicsModels
     }
 }
 
-pMin                    10000;
-pRefCell                0;
-pRefValue               100000;
 
 // ************************************************************************* //

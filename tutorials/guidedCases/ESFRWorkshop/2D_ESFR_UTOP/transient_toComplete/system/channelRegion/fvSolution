@@ -63,6 +63,10 @@ solvers
 
 PIMPLE
 {
+    pMin                    10000;  // Pa
+    pRefCell                0;
+    pRefValue               100000; // Pa
+
     solveEnergy false;
     solveFluidMechanics false;
     nCorrectors                         1;
