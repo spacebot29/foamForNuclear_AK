@@ -95,7 +95,14 @@ Inputs that stop the run or are read differently
     fraction and :math:`(r_{fo}^2 - r_{fi}^2)/r_{co}^2`, for the lumped model
     times the structure fraction, for the pebble model the same value;
   * ``initialPowerDensity`` of the fluid: give ``initialCellPowerDensity``,
-    the old values times the fluid fraction of each zone.
+    the old values times the fluid fraction of each zone;
+  * ``initPowerDensity`` of ``nuclearFuelFMU`` (:ref:`nuclearFuelFMU
+    <nuclearFuelFMU>`, built with ``--fmi``), per unit volume of fuel: give
+    ``cellPowerDensity``, the old value times ``fuelFraction``. The model
+    heats the structure with the power per unit cell volume (times
+    ``fractionOfPowerFromNeutronics``), as before with ``fuelFraction``
+    times the old power density, and sends to the FMUs the power density of
+    the pins per unit volume of fuel, that heat divided by ``fuelFraction``.
 
   With point kinetics, the per-cell fields must be in the start time (a
   transient that starts from the results of a spatial solver has them), and
@@ -395,6 +402,81 @@ Corrections that move results
   junction patches, ``libs (Patches FvPatchFields);`` in *controlDict*, as
   the tutorial now has; without them they read the junction patches as
   generic patches and stop for a missing ``value``.
+
+* ``nuclearFuelFMU`` (:ref:`nuclearFuelFMU <nuclearFuelFMU>`, built with
+  ``--fmi``). Corrections:
+
+  * a single sampling line, or sampling lines with equal x or y positions,
+    stopped the construction with a floating point exception (division by
+    zero in the recommended epsilon of the Gaussian interpolation);
+  * with ``rhoCpdTdtNameFromFMU`` and without ``heatFluxNameFromFMU`` the
+    run went to an error branch chosen from the empty heat-flux list, whose
+    message indexed the empty list of its names;
+  * in parallel, the sampling points were looked up on every processor and
+    the cell index -1 of the processors without the point was used, and the
+    power totals and the correction factor were sums over each processor.
+    The totals are now summed over the processors, and each sampling point
+    is taken once, from a cell of the zone that holds it (on a face, an edge
+    or a vertex between cells, the cell that holds the point moved by 1e-9
+    of the size of the mesh towards +x, +y and +z), so that serial and
+    parallel runs send the same values; a point in no cell of the zone stops
+    the run (a point outside the zone sent 0 K and a zero heat-transfer
+    coefficient). The cells are found once, and again when the mesh
+    changes, instead of at every call; the kriging weights of the cells,
+    computed once, are also computed again when the mesh changes; The average temperatures printed for a zone
+    divided an integral over the whole mesh by the zone volume on one
+    processor; they are now averages over the zone;
+  * zones with different interpolation methods in one model read past the
+    end of the parameter lists of the Gaussian and kriging interpolation,
+    which held the zones of each method only; an unknown kriging ``type``
+    now stops the run, and so does a Gaussian ``epsilon`` that is negative,
+    that is 0 for z with more than one axial location, or that does not
+    separate two sampling lines (singular matrices);
+  * the polyharmonic spline with sampling points in one plane (a single pin,
+    or pins on one line in x-y) solved a singular system without a message:
+    in the test case, three pins in a row gave -51 kW from the heat flux
+    for a zone of 150 kW. It now stops the run;
+  * with the Gaussian and kriging interpolation and both inputs, the stored
+    power was not interpolated (it was taken as zero);
+  * the surface temperature was never limited to the range 0 to 10000 K
+    (the test was always true);
+  * at a restart, the temperature fields read from the start time were
+    overwritten with ``initTstruct``, and the relaxation of the values sent
+    started from ``initTstruct`` instead of the values in
+    ``uniform/fmiState``;
+  * the relaxation factors were applied at every outer iteration, so that
+    with three outer iterations a factor of 0.5 moved the values sent 0.875
+    of the way to the new ones at each exchange with the FMUs; they now act
+    once per exchange;
+  * the state of the exchanges (``uniform/fmiState``) was written under
+    ``<time>/uniform``, which ``decomposePar -region`` does not carry, so that
+    a restart on another number of processors started the relaxation and
+    the values received again from their initial values, without a message.
+    It is now written under ``<time>/fluidRegion/uniform``; the old location
+    is read when the new one is absent, and a restart without either prints
+    a warning;
+  * a model with neither ``heatFluxNameFromFMU`` nor ``rhoCpdTdtNameFromFMU``
+    ran with no heat to the fluid; a single axial location aborted at the
+    end of the first time step with a message of the interpolation table;
+    two sampling lines at one position gave a singular matrix with every
+    method (with kriging the heat flux was then set to 0 by a limit on the
+    interpolated values, with the polyharmonic spline the run stopped with
+    a floating point exception). The three now stop the run at
+    construction, and an interpolated value that is not finite or above
+    1e20, which was set to 0, stops it;
+  * the lists sent to the FMUs had 6 decimals in fixed notation, so that
+    values below 1e-6 were sent as 0; they have 17 significant digits;
+  * the ``powerOffCriterionModel`` of a zone was ignored; the power of the
+    zone is now set to zero when it is met, and the profile sent is then
+    uniform;
+  * the power density sent to the FMUs did not include
+    ``fractionOfPowerFromNeutronics``, which the heat of the model includes.
+
+  The surface temperature limited to 10 or 10000 K is reported by one
+  warning per zone instead of one per cell, and a missing ``fuelFraction``
+  by a warning. The case ``fmuCases/nuclearFuelFMU`` checks all of these
+  corrections except the limits of the surface temperature, the averages
+  printed and, other than through the profiles sent, the 17 digits.
 
 -------------------------------------------------------------------------------
 

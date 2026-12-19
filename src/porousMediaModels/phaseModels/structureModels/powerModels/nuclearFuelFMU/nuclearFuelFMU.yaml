@@ -1,196 +1,257 @@
 description: |-
-  Model for representing a nuclear fuel from an external FMU. The current
-  model relies on the exchange of three axially sampled information:
+  Fuel pins computed by external models (FMUs), with the fluid side computed
+  by foamForNuclear. Built only with the FMI coupling (``Allwmake --fmi``).
 
-  - Surface temperature of the cladding (GeN-Foam FMI output)
-  - Power density in the fuel (GeN-Foam FMI output)
-  - Heat flux between the structure and the fluid (GeN-Foam FMI input)
+  Along sampling lines (one per pin, at the positions ``xPos``, ``yPos`` or
+  of the lattice ``xyPosLattice``, at the heights ``axialLocations``),
+  foamForNuclear sends to the FMUs:
 
-  The axial sampling can be shared with the FMUs.
+  - the power density per unit volume of fuel, its average over the line
+    (``avgPowerDensityNameToFMU``) and its axial profile normalised to a unit
+    integral over the line (``axialProfilePowerDensityNameToFMU``);
+  - optionally the surface temperature of the structure, the fluid
+    temperature and the heat-transfer coefficient (``TstructNameToFMU``,
+    ``TfluidNameToFMU``, ``htcNameToFMU``);
 
-  It is possible to sample between 1 and N points along a lines by
-  providing x, y, and z coordinates. These samples are extracted in
-  the mesh via the Tsurface.nuclearFuelFMU and powerDensityNeutronics fields.
+  and receives at the same points the heat flux to the fluid
+  (``heatFluxNameFromFMU``), or the power stored in the pins
+  (``rhoCpdTdtNameFromFMU``), or both, and optionally the fuel and cladding
+  temperatures (``TFuelNameFromFMU``, ``TCladNameFromFMU``) used for the
+  neutronics feedback. Lists are exchanged as strings of numbers separated
+  by spaces, with 17 significant digits.
 
-  foamForNuclear receives from the FMU the surface power uniformly sampled at the
-  boundary between the structure (e.g cladding) and the fluid. Then it is
-  possible to reconstruct the Tsurface.nuclearFuelFMU field by interpolating
-  these samples. The interpolation between the heat flux samples is
-  performed using the Radial Basis Function interpolation algorithm
-  (https://en.wikipedia.org/wiki/Radial_basis_function_interpolation). In case
-  the model contains a single pin, it is possible to set a uniform XY heat
-  flux distribution by setting the epsilon parameter to `(0 0 nz)`.
+  The values received are interpolated to the cells of the zone with radial
+  basis functions (``radialBasisFunctionMethod``: ``polyharmonicSpline``,
+  ``gaussian`` or ``kriging``). The surface temperature of the structure in
+  each cell is T_s = T_c + q''/H, with T_c the fluid temperature and H the
+  heat-transfer coefficient of the cell (the sums over the fluids of the
+  heat-transfer models), and the structure temperature is set to it.
 
-  An interesting property of this powerModel is that the external fuel models
-  can be in 1 or N FMUs, and coupled to 1 or M powerModels.
+  Power. The power is ``cellPowerDensityStructure``, a power per unit cell
+  volume, times ``fractionOfPowerFromNeutronics``: per unit cell volume,
+  q = a q'' + rho c_p dT/dt, with a the ``volumetricArea``. With only the
+  heat flux given, the stored power is q - a q''; with only the stored power,
+  q'' = (q - rho c_p dT/dt)/a. With both, a factor uniform in each zone
+  rescales them so that their integral over the zone equals the power of the
+  neutronics; it is computed at each call, applied from the next time step,
+  written as ``interpolationCorrectFactor.nuclearFuelFMU``, and reset to 1
+  when it falls outside 1/1.5 to 1.5. The power density sent to the FMUs is
+  the power of the pins per unit volume of fuel,
+  ``fractionOfPowerFromNeutronics`` x ``cellPowerDensityStructure``/
+  ``fuelFraction``; its profile is normalised to a unit integral along the
+  line, and is uniform when the power is zero.
 
+  The average sent is the integral of the power density along the line
+  divided by ``fuelLength`` (by default the sampling length), and the profile
+  is normalised over the sampling points, so that an FMU rebuilds the power
+  density as average x ``fuelLength`` x profile(z). Each line sends the power
+  of the cells it crosses, not that of the zone.
+
+  With one input, the power of the other is the difference, so that the
+  interpolation error of the input goes into it, and so does the difference
+  between the power of a line and that of the cells around it. The Gaussian
+  interpolation does not reproduce a constant: with cells between the
+  sampling points, the power given to the fluid then differs from that of the
+  pins at the steady state, and the stored power is not zero. The difference
+  grows with epsilon above the recommended value printed in the log (a
+  warning is printed above 10 times it): 0.02 % with one pin and the
+  recommended epsilon in the test case ``fmuCases/nuclearFuelFMU``; with
+  three pins, +6 %, +20 % and -52 % at 0.7, 7 and 22 times the recommended
+  value. Kriging and the polyharmonic spline reproduce a constant. With the
+  recommended epsilon and many sampling points the Gaussian matrix is
+  ill-conditioned (condition number 1.9e9 for 4 lines of 10 points), so that
+  the values at the sampling points are reproduced to about 1e-7.
+
+  Sampling points: each must lie in a cell of the zone. A point on a face, an
+  edge or a vertex between cells takes the cell that holds the point moved by
+  1e-9 of the size of the mesh towards +x, +y and +z (or, when that cell is
+  not in the zone, towards the first of the other diagonal directions that
+  gives a cell of the zone), so that serial and parallel runs send the same
+  values. The cells are found at the first call, and again when the mesh
+  changes, as are the kriging weights of the cells. Relaxation: the value sent at the end of a time step is f times
+  the new value plus 1 - f times the value sent at the end of the previous
+  one; with the function object of the FMUs executed every time step (its
+  default), that is once per exchange.
+
+  With ``axialPowerInterpolationMethod step`` the integral along the line,
+  and so the average sent, takes each sample over the interval that follows
+  it and drops the last one (5.6 % below the trapezoidal average for a
+  linear profile over 10 points); the profile is normalised with the same
+  rule.
+
+  Parallel runs: the totals of each zone are summed over the processors.
+  Restart: the temperature fields
+  (``Tsurface.nuclearFuelFMU``, ``Tfav.nuclearFuelFMU``,
+  ``Tcav.nuclearFuelFMU``) are read from the start time if present, and the
+  last values exchanged are read from ``<time>/fluidRegion/uniform/fmiState``
+  (which decomposePar and reconstructPar carry, so that the number of
+  processors can change at a restart; ``<time>/uniform/fmiState`` of earlier
+  versions is read when it is absent), so that the relaxation of the values
+  sent continues from them. A restart without it prints a warning. The
+  values received that are stored there are those of the exchange before the
+  written time (the exchange at the written time follows the write), so
+  that the first time step after a restart uses the values received one
+  exchange earlier than the continuous run; an FMU also restarts from its
+  own state. When the
+  ``powerOffCriterionModel`` of a zone is met, the power of the zone is set to
+  zero and the FMUs receive a zero power density.
 
 options:
-  - key: TCladNameFromFMU
-    type: word
-    required: true
-    default:
-    description: |
-  - key: TFuelNameFromFMU
-    type: word
-    required: true
-    default:
-    description: |
-  - key: TfluidNameToFMU
-    type: word
-    required: true
-    default:
-    description: |
-  - key: TstructNameToFMU
-    type: word
-    required: true
-    default:
-    description: |
-  - key: a
-    type: scalar
-    required: true
-    default:
-    description: |
-  - key: avgPowerDensityNameToFMU
-    type: word
-    required: true
-    default:
-    description: |
-  - key: axialLocations
-    type: scalar
-    required: true
-    default:
-    description: |
-  - key: axialLocationsNameToFMU
-    type: word
-    required: true
-    default:
-    description: |
-  - key: axialPowerInterpolationMethod
-    type: word
-    required: false
-    default: '"linear"'
-    description: |
-  - key: axialProfilePowerDensityNameToFMU
-    type: word
-    required: true
-    default:
-    description: |
-  - key: c
-    type: scalar
-    required: true
-    default:
-    description: |
-  - key: c0
-    type: scalar
-    required: true
-    default:
-    description: |
-  - key: epsilon
-    type: scalar
-    required: true
-    default:
-    description: |
-  - key: fractionOfPowerFromNeutronics
-    type: scalar
-    required: false
-    default: '1.0'
-    description: |
-  - key: fuelFraction
-    type: scalar
-    required: false
-    default: '1.0'
-    description: |
-  - key: fuelLength
-    type: scalar
-    required: true
-    default:
-    description: |
-  - key: heatFluxNameFromFMU
-    type: word
-    required: true
-    default:
-    description: |
-  - key: htcNameToFMU
-    type: word
-    required: true
-    default:
-    description: |
-  - key: initHeatFlux
-    type: scalar
-    required: true
-    default:
-    description: |
-  - key: initPowerDensity
-    type: scalar
-    required: true
-    default:
-    description: |
-  - key: initRhoCpdTdt
-    type: scalar
-    required: true
-    default:
-    description: |
-  - key: initTstruct
-    type: scalar
-    required: true
-    default:
-    description: |
-  - key: radialBasisFunctionMethod
-    type: word
-    required: true
-    default:
-    description: |
-  - key: relaxationFactorHtc
-    type: scalar
-    required: false
-    default: '1.0'
-    description: |
-  - key: relaxationFactorPowerDensity
-    type: scalar
-    required: false
-    default: '1.0'
-    description: |
-  - key: relaxationFactorTfluid
-    type: scalar
-    required: false
-    default: '1.0'
-    description: |
-  - key: relaxationFactorTstruct
-    type: scalar
-    required: false
-    default: '1.0'
-    description: |
-  - key: rhoCpdTdtNameFromFMU
-    type: word
-    required: true
-    default:
-    description: |
   - key: type
     type: word
     required: true
     default:
-    description: |
-  - key: volumeFraction
-    type: scalar
-    required: true
-    default:
-    description: |
+    description: nuclearFuelFMU
   - key: volumetricArea
     type: scalar
     required: true
     default:
-    description: |
+    description: Heat-transfer area between the pins and the fluid per unit cell volume, in m2/m3 (for pins, 2 alpha/r_co).
+  - key: cellPowerDensity
+    type: scalar
+    required: true
+    default:
+    description: Initial power per unit cell volume in W/m3 applied to the ``cellPowerDensityStructure`` field (replaced by the neutronics when it is mapped). ``initPowerDensity`` (per unit volume of fuel) and ``powerDensity`` of earlier versions stop the run.
+  - key: fuelFraction
+    type: scalar
+    required: false
+    default: '1.0'
+    description: Volume of fuel per unit cell volume (for pins, alpha (r_fo^2 - r_fi^2)/r_co^2). Only converts the power per unit cell volume into the power density per unit volume of fuel sent to the FMUs; a warning is printed when it is not given.
+  - key: fractionOfPowerFromNeutronics
+    type: scalar
+    required: false
+    default: '1.0'
+    description: Fraction of ``cellPowerDensityStructure`` deposited in the pins; it also scales the power density sent to the FMUs.
+  - key: initTstruct
+    type: scalar
+    required: true
+    default:
+    description: Initial structure, fuel and cladding temperature in K, for the fields not read from the start time, and initial temperatures sent to the FMUs.
   - key: xPos
-    type: scalar
-    required: true
+    type: list[scalar]
+    required: false
     default:
-    description: |
+    description: x positions of the sampling lines (one per pin), in m; with ``yPos``. Required unless ``xyPosLattice`` is given.
   - key: yPos
-    type: scalar
+    type: list[scalar]
+    required: false
+    default:
+    description: y positions of the sampling lines, in m, as ``xPos``.
+  - key: xyPosLattice
+    type: dict
+    required: false
+    default:
+    description: Sampling lines on a square or hexagonal lattice (``origin``, ``type``, ``nElements``, ``pitch``, ``rotationAngle`` in radians, ``lattice`` of F for a pin and e for none, read row by row along x), instead of ``xPos`` and ``yPos``.
+  - key: axialLocations
+    type: list[scalar]
     required: true
     default:
-    description: |
+    description: Heights (z) of the samples along each line, in m, at least two. Each sampling point must lie in a cell of the zone (the run stops otherwise).
+  - key: axialLocationsNameToFMU
+    type: word
+    required: true
+    default:
+    description: FMI port of the axial locations sent to the FMUs.
+  - key: fuelLength
+    type: scalar
+    required: false
+    default: last minus first axial location
+    description: Length over which the average power density sent to the FMUs is computed, in m.
+  - key: axialPowerInterpolationMethod
+    type: word
+    required: false
+    default: '"linear"'
+    description: Interpolation between the samples of the power density for its integral along the line.
+  - key: radialBasisFunctionMethod
+    type: word
+    required: true
+    default:
+    description: polyharmonicSpline, gaussian or kriging. The polyharmonic spline adds the terms 1, x, y and z, so that it needs sampling points that are not all in one plane (not a single pin, not pins on one line in x-y); the run stops otherwise.
+  - key: epsilon
+    type: list[scalar]
+    required: false
+    default:
+    description: Shape parameters (x y z) of the Gaussian basis functions, in 1/m2; required with gaussian. The log prints recommended values. 0 in x and y makes the interpolation uniform in the cross-section, for one sampling line (``(0 0 eps_z)``); with several lines the parameters must separate them. The run stops when a value is negative, when the value for z is 0 with more than one axial location, or when two lines differ only in a direction with 0 (singular matrices).
+  - key: krigingOptions
+    type: dict
+    required: false
+    default:
+    description: Variogram of the kriging interpolation (``type`` spherical, gaussian or exponential, ``a``, ``c``, ``c0``); required with kriging. ``krigingOptionsFuel`` and ``krigingOptionsClad`` give those of the fuel and cladding temperatures when they are received. The gaussian variogram gives an ill-conditioned matrix (with four lines of ten points it reproduced the sampling values only to 3e-4, and serial and parallel runs differed by 1.7e-3); the spherical and exponential variograms reproduce them.
+  - key: avgPowerDensityNameToFMU
+    type: list[word]
+    required: true
+    default:
+    description: FMI ports of the average power density per unit volume of fuel, one per sampling line.
+  - key: axialProfilePowerDensityNameToFMU
+    type: list[word]
+    required: true
+    default:
+    description: FMI ports of the normalised axial profile of the power density, one per sampling line.
+  - key: TstructNameToFMU
+    type: list[word]
+    required: false
+    default:
+    description: FMI ports of the structure surface temperature along each line.
+  - key: TfluidNameToFMU
+    type: list[word]
+    required: false
+    default:
+    description: FMI ports of the fluid temperature along each line.
+  - key: htcNameToFMU
+    type: list[word]
+    required: false
+    default:
+    description: FMI ports of the heat-transfer coefficient along each line.
+  - key: heatFluxNameFromFMU
+    type: list[word]
+    required: false
+    default:
+    description: FMI ports of the heat flux from the pins to the fluid, in W/m2, one value or one per axial location. At least one of ``heatFluxNameFromFMU`` and ``rhoCpdTdtNameFromFMU`` is required (the run stops otherwise).
+  - key: rhoCpdTdtNameFromFMU
+    type: list[word]
+    required: false
+    default:
+    description: FMI ports of the power stored in the pins per unit cell volume, in W/m3, one value or one per axial location.
+  - key: TFuelNameFromFMU
+    type: list[word]
+    required: false
+    default:
+    description: FMI ports of the average fuel temperature, interpolated to ``Tfav.nuclearFuelFMU`` and used as the fuel temperature for the neutronics.
+  - key: TCladNameFromFMU
+    type: list[word]
+    required: false
+    default:
+    description: FMI ports of the average cladding temperature, interpolated to ``Tcav.nuclearFuelFMU`` and used as the cladding temperature for the neutronics.
+  - key: initHeatFlux
+    type: scalar
+    required: false
+    default:
+    description: Heat flux in W/m2 before the first exchange; required with ``heatFluxNameFromFMU``.
+  - key: initRhoCpdTdt
+    type: scalar
+    required: false
+    default:
+    description: Stored power in W/m3 before the first exchange; required with ``rhoCpdTdtNameFromFMU``.
+  - key: relaxationFactorTstruct
+    type: scalar
+    required: false
+    default: '1.0'
+    description: Relaxation of the structure temperature sent to the FMUs, applied once per exchange (see above).
+  - key: relaxationFactorTfluid
+    type: scalar
+    required: false
+    default: '1.0'
+    description: Relaxation of the fluid temperature sent to the FMUs, applied once per exchange.
+  - key: relaxationFactorHtc
+    type: scalar
+    required: false
+    default: '1.0'
+    description: Relaxation of the heat-transfer coefficient sent to the FMUs, applied once per exchange.
+  - key: relaxationFactorPowerDensity
+    type: scalar
+    required: false
+    default: '1.0'
+    description: Relaxation of the axial profile of the power density sent to the FMUs, applied once per exchange.
 
 usage:
   - comment: |-
@@ -212,7 +273,7 @@ usage:
           );
 
           // Radial Basis Function interpolation for heat flux reconstruction
-          radialBasisFunctionMethod   gaussian; // gaussian or polyharmonicSpline or kriging
+          radialBasisFunctionMethod   gaussian; // or kriging (pins on one line: not polyharmonicSpline)
           epsilon                     (10 0 100); // Used only for Gaussian Radial Basis Functions interpolation
 
           // FMI ports
@@ -232,7 +293,8 @@ usage:
           (
               gfSurfacePower0 gfSurfacePower1 gfSurfacePower2
           );
-          initPowerDensity    100e6;
+          cellPowerDensity    50e6;  // per unit cell volume
+          fuelFraction        0.5;   // 100e6 W/m3 of fuel sent
           initTstruct         600;
           initHeatFlux        1e5;
       }
@@ -306,7 +368,8 @@ usage:
               gfTCladding0 gfTCladding1 gfTCladding2 gfTCladding3
               gfTCladding4 gfTCladding5 gfTCladding6
           );
-          initPowerDensity    100e6;
+          cellPowerDensity    50e6;  // per unit cell volume
+          fuelFraction        0.5;   // 100e6 W/m3 of fuel sent
           initTstruct         600;
           initHeatFlux        1e5;
       }

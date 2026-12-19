@@ -1,0 +1,24 @@
+#!/bin/bash
+cd "${0%/*}" || exit 1    # Run from this directory
+
+resFile=test.out
+rm -f $resFile
+caseName=$(basename $(pwd))
+
+echo -e "Run case $caseName ...\n" | tee -a $resFile
+./Allrun > log.Allrun 2>&1
+status=$?
+
+echo '```' >> $resFile
+[ -f results ] && cat results >> $resFile
+echo '```' >> $resFile
+
+if [ $status -eq 0 ]
+then
+    echo -e "$caseName PASSED\n" | tee -a $resFile
+    exit 0
+else
+    tail -5 log.Allrun >> $resFile
+    echo -e "$caseName FAILED\n" | tee -a $resFile
+    exit 1
+fi
