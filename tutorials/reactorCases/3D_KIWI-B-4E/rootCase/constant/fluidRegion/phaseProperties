@@ -34,7 +34,7 @@ structureProperties
             cellPowerDensity        0; // Will be computed by the neutronic solver
             nodesNumber         1;
             nodeFuel            0;
-            nodeClad            1;
+            nodeClad            0;  // the only node (1 read past the end of the node list)
             nodeMatrix          0;
             kappaMatrix         50; // 1000; // W/m/K
             heatConductances    (2.451162e+07 1.149520e+07); // W/m3/K

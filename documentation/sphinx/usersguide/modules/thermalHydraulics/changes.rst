@@ -478,6 +478,93 @@ Corrections that move results
   corrections except the limits of the surface temperature, the averages
   printed and, other than through the profiles sent, the 17 digits.
 
+* ``nuclearFuelPin`` (:ref:`nuclearFuelPin <nuclearFuelPin>`).
+  ``fuelMeshSize`` and ``cladMeshSize`` are numbers of radial nodes; below 2
+  earlier versions divided by zero (1 node) or used wrong indices, and they
+  now stop the run with a message, as do radial temperatures read at a
+  restart with another number of nodes (which ran on uninitialized values or
+  stopped with a floating-point exception). In the first time step of a
+  fresh start the first cell of each processor was integrated twice: the
+  old-time temperatures were created at the call for the first cell and
+  stored again at the call for the second, after the first had been
+  updated. With 6 outer iterations the first node of that cell was 0.12 %
+  hotter than in the others (regression case
+  ``thermalHydraulics/powerModelChecks``), and the result depended on the
+  decomposition. The old-time temperatures are now created at the
+  construction of the model. The same holds for ``heatedPin``
+  (:ref:`heatedPin <heatedPin>`), 0.11 %. The dictionary entry ``Tcavav``
+  set at construction started from 1e69 instead of 0. Without ``gapH`` and
+  ``gapHPowerDensity`` the gap conductance was 0 without a message, so that
+  the gap conducted no heat; the run now stops with a message.
+
+* ``lumpedNuclearStructure`` (:ref:`lumpedNuclearStructure
+  <lumpedNuclearStructure>`). The sizes of ``heatConductances`` (nodesNumber
+  + 1 values), ``rhoCp``, ``volumeFractions`` and ``powerFractions``
+  (nodesNumber values) and the node indices ``nodeFuel``, ``nodeClad`` and,
+  when ``kappaMatrix`` is not 0, ``nodeMatrix`` (below nodesNumber) were not
+  checked, so that a wrong input read past the end of the lists without a
+  message; a structure volume fraction of 0 in a cell of the zone divided by
+  zero; node temperatures read at a restart with another number of nodes
+  ran on uninitialized values. All now stop the run with a message; lists
+  with more values than needed, which earlier versions ignored, stop it
+  too. ``3D_KIWI-B-4E`` and ``3D_NTPfuelAssembly`` gave
+  ``nodeClad 1`` with one node, so that the cladding temperature given to the
+  neutronics was read past the end of the list; they now give ``nodeClad 0``.
+  In both the cladding temperature is not used (``3D_KIWI-B-4E``: its
+  feedback coefficient is 0; ``3D_NTPfuelAssembly``: it is mapped but not
+  used), so that their results do not depend on it. At a fresh start the surface temperature of the
+  structure was 0 K for the first solve of the fluid; it is now the
+  temperature of the last node, also when a value of 0 K or below is read
+  at a restart (written by earlier versions in a stage without the energy
+  equation, as the first stage of ``3D_KIWI-B-4E``: the wall temperature of
+  the first fluid solve is taken from it). In the first time step of a fresh
+  start the
+  first cell of each processor was integrated twice, as in
+  ``nuclearFuelPin`` (above): with 6 outer iterations its first node was
+  1.8 K (0.27 %) hotter than in the other cells. In ``3D_gFHR``, whose stage
+  ``steadyStateLPS`` starts from initial values, the first solve cooled the
+  gas to 761 K, below the inlet temperature of 823 K, and now starts it at
+  833 K; at 50 s, where that stage is not yet steady, the fluid temperature
+  differs by 0.03 % on average and 0.2 % at the maximum. In
+  ``3D_KIWI-B-4E``, whose first stage runs without the energy equation and
+  wrote the surface temperature as 0 K for the second, the surface
+  temperature at the start and the correction of the first time step move
+  keff from 1.0963331 to 1.096333 and the outlet temperature from 1716.332
+  to 1716.259 K.
+
+* ``nuclearSteadyStatePebble`` (:ref:`nuclearSteadyStatePebble
+  <nuclearSteadyStatePebble>`) at a restart. The constructor replaced the
+  pebble surface temperature read from the start time with
+  ``pebbleSurfaceTemperatureGuess``, so that the pebble temperatures given to
+  the neutronics at the first time step after a restart were computed from
+  the guess; the temperature read is now kept. The dictionary entries
+  ``Tfmaxmax`` and ``Tfmaxmin`` held the extremes of the average fuel
+  temperature instead of those of the maximum fuel temperature (the values
+  printed in the log were right). ``nTRISO`` below 1, and a cell of the zone
+  without heat transfer to the fluid, which divided by zero, now stop the run
+  with a message. The model also copied 14 of its fields into its dictionary
+  at every time step without using them; the copies are removed. The pebble
+  stage of ``3D_gFHR`` gives the same fields as before. At a restart the
+  other pebble temperatures, the effective conductivity, the densities and
+  the heat flux read from the start time are kept as well; earlier versions
+  recomputed them from ``pebbleSurfaceTemperatureGuess``, which with
+  temperature-dependent conductivities moved the average fuel temperature
+  of the first step after a restart (6 K with one outer iteration in
+  ``thermalHydraulics/powerModelChecks``).
+
+* ``fixedTemperature`` with ``temperatureTimeProfile`` (:ref:`fixedTemperature
+  <fixedTemperature>`). The model scales the surface temperature at each
+  time step by the ratio of the profile at t and t - dt; earlier versions
+  applied this ratio once more at the construction of the model: to the
+  temperature read at a restart (a restart at 5 s of a ramp from 600 to
+  700 K in 10 s, with steps of 1 s, ended at 710.94 K instead of 700 K), and
+  at a fresh start when the profile has a value before the start time (with
+  500 K at -1 s, 732 K at 1 s instead of 610 K). A profile that reaches 0
+  (or below) now stops the run with a message; the temperature would
+  otherwise stay at 0 K. Checked by the verification case
+  ``thermalHydraulics/fixedTemperatureRestart`` and, for the stop, by the
+  regression case ``thermalHydraulics/negativeInputs``.
+
 -------------------------------------------------------------------------------
 
 Other changes

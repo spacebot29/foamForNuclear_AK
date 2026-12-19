@@ -8,6 +8,12 @@ description: |-
   T(r, t+dt) = T(r, t) \times \frac{P(t+dt)}{P(t)}
   $$
 
+  The ratio is applied at each time step, not at the construction of the
+  model, so that the temperature follows the profile also after a restart
+  and when the profile has values before the start time. A profile that
+  reaches 0 or below stops the run (the temperature cannot be scaled from
+  0).
+
 admonitions:
   - kind: warning
     body: |-

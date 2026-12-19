@@ -148,7 +148,8 @@ class NuclearFuelPin(PowerModel):
     cladT : float
         Cladding initial temperature.
     gapH : float
-        Gap gas constant heat transfer coefficient.
+        Gap gas constant heat transfer coefficient. This or
+        `gapHPowerDensity` is required: the solver stops if neither is given.
     gapHPowerDensity : Table
         Gap gas power-dependent heat transfer coefficient. Can be used in
         replacement of `gapH`.
