@@ -409,7 +409,9 @@ Corrections that move results
   hotter than in the others (regression case
   ``thermalHydraulics/powerModelChecks``), and the result depended on the
   decomposition. The old-time temperatures are now created at the
-  construction of the model.
+  construction of the model. The same holds for ``heatedPin``
+  (:ref:`heatedPin <heatedPin>`), 0.11 %. The dictionary entry ``Tcavav``
+  set at construction started from 1e69 instead of 0.
 
 * ``lumpedNuclearStructure`` (:ref:`lumpedNuclearStructure
   <lumpedNuclearStructure>`). The sizes of ``heatConductances`` (nodesNumber
@@ -429,7 +431,11 @@ Corrections that move results
   temperature from 1716.332 to 1716.321 K (in ``3D_NTPfuelAssembly`` it is
   mapped but not used). At a fresh start the surface temperature of the
   structure was 0 K for the first solve of the fluid; it is now the
-  temperature of the last node. In the first time step of a fresh start the
+  temperature of the last node, also when a value of 0 K or below is read
+  at a restart (written by earlier versions in a stage without the energy
+  equation, as the first stage of ``3D_KIWI-B-4E``: the wall temperature of
+  the first fluid solve is taken from it). In the first time step of a fresh
+  start the
   first cell of each processor was integrated twice, as in
   ``nuclearFuelPin`` (above): with 6 outer iterations its first node was
   1.8 K (0.27 %) hotter than in the other cells. In ``3D_gFHR``, whose stage
@@ -450,7 +456,13 @@ Corrections that move results
   without heat transfer to the fluid, which divided by zero, now stop the run
   with a message. The model also copied 14 of its fields into its dictionary
   at every time step without using them; the copies are removed. The pebble
-  stage of ``3D_gFHR`` gives the same fields as before.
+  stage of ``3D_gFHR`` gives the same fields as before. At a restart the
+  other pebble temperatures, the effective conductivity, the densities and
+  the heat flux read from the start time are kept as well; earlier versions
+  recomputed them from ``pebbleSurfaceTemperatureGuess``, which with
+  temperature-dependent conductivities moved the average fuel temperature
+  of the first step after a restart (6 K with one outer iteration in
+  ``thermalHydraulics/powerModelChecks``).
 
 * ``fixedTemperature`` with ``temperatureTimeProfile`` (:ref:`fixedTemperature
   <fixedTemperature>`). The model scales the surface temperature at each
@@ -459,9 +471,11 @@ Corrections that move results
   temperature read at a restart (a restart at 5 s of a ramp from 600 to
   700 K in 10 s, with steps of 1 s, ended at 710.94 K instead of 700 K), and
   at a fresh start when the profile has a value before the start time (with
-  500 K at -1 s, 732 K at 1 s instead of 610 K). A profile value of 0 at
-  t - dt now stops the run with a message, as in ``fixedPower``. Checked by
-  the verification case ``thermalHydraulics/fixedTemperatureRestart``.
+  500 K at -1 s, 732 K at 1 s instead of 610 K). A profile that reaches 0
+  (or below) now stops the run with a message; the temperature would
+  otherwise stay at 0 K. Checked by the verification case
+  ``thermalHydraulics/fixedTemperatureRestart`` and, for the stop, by the
+  regression case ``thermalHydraulics/negativeInputs``.
 
 -------------------------------------------------------------------------------
 

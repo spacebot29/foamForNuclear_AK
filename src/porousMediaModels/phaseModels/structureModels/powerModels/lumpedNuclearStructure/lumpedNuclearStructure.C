@@ -340,8 +340,11 @@ Foam::powerModels::lumpedNuclearStructure::lumpedNuclearStructure
         this->structureRef().TCladAv()[celli] = T[nodeClad_[regioni]];
 
         // Surface temperature before the first solve: that of the last node
-        // (it was 0 K for the first fluid solve of a fresh start)
-        if (!TsurfaceRead)
+        // (it was 0 K for the first fluid solve of a fresh start). A value
+        // read at 0 K or below (written by earlier versions in a stage
+        // without the energy equation, for instance) is replaced as well:
+        // the wall temperature of the first fluid solve is taken from it
+        if (!TsurfaceRead || Tsurface_[celli] <= 0)
         {
             Tsurface_[celli] = T[nodesNumber_[regioni] - 1];
         }

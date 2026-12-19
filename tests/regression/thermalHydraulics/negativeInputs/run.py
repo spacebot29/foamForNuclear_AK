@@ -100,7 +100,7 @@ def regime_map(bounds):
 
 def lumped(H='(1e7 1e7 1e7)', nodeClad=1, nodes=2, rhoCp='(3e6 3e6)',
            vf='(0.5 0.5)', qf='(1 0)', nodeMatrix=None, kappa=None,
-           alpha=None):
+           alpha=None, nodeFuel=0):
     """The fixedPower structure of 1D_HX replaced by a lumpedNuclearStructure
     of two nodes with the same power per unit cell volume."""
     block = ('powerModel\n        {\n'
@@ -108,7 +108,7 @@ def lumped(H='(1e7 1e7 1e7)', nodeClad=1, nodes=2, rhoCp='(3e6 3e6)',
              '            volumetricArea  300;\n'
              '            cellPowerDensity 5.5e8;\n'
              f'            nodesNumber     {nodes};\n'
-             '            nodeFuel        0;\n'
+             f'            nodeFuel        {nodeFuel};\n'
              f'            nodeClad        {nodeClad};\n'
              + (f'            nodeMatrix      {nodeMatrix};\n'
                 if nodeMatrix is not None else '')
@@ -258,7 +258,16 @@ entries = [
      'has 2 nodes in cell'),
     ('fixedTemperature: profile 0 at t - dt', 'hx',
      fixed_temperature('(0 0) (10 700)'),
-     'temperatureTimeProfile of region heater is 0 at t = 0'),
+     'so the profile must stay above 0'),
+    ('fixedTemperature: profile reaching 0 during the run', 'hx',
+     fixed_temperature('(0 653.15) (0.005 0) (1 0)'),
+     'so the profile must stay above 0'),
+    ('lumped: volumeFractions with 3 values', 'hx', lumped(vf='(0.4 0.3 0.3)'),
+     'volumeFractions of region heater has 3 values: give 2'),
+    ('lumped: nodeFuel beyond the last node', 'hx', lumped(nodeFuel=2),
+     'nodeFuel of region heater is 2: give a node from 0 to 1'),
+    ('nuclearFuelPin: fuelMeshSize 1', 'hx', pin(fuelMeshSize=1),
+     'fuelMeshSize and cladMeshSize of region heater are 1 and 4'),
     ('non-integral pRefValue 101325.5 runs', 'hx',
      lambda c: edit(os.path.join(c, FV), lambda t: re.sub(
          r'(\n\s*pRefValue\s+)[^;]*;', r'\g<1>101325.5;', t, count=1)), None),

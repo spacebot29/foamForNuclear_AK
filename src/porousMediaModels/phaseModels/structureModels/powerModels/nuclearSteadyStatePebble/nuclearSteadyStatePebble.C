@@ -386,12 +386,18 @@ Foam::powerModels::nuclearSteadyStatePebble::nuclearSteadyStatePebble
         rhocoolantCoeffs_.append(rhocoolantCoeffs);
     }
 
-    // The pebble surface temperature read from the start time is kept (a
-    // restart); otherwise it starts from pebbleSurfaceTemperatureGuess
+    // At a restart (the pebble surface temperature read from the start
+    // time) the temperatures, the effective conductivity, the densities and
+    // the heat flux written with it are kept; at a fresh start they are
+    // computed from pebbleSurfaceTemperatureGuess
     const bool TpSRead(TpS_.headerOk());
 
     forAll(this->cellList_, i)
     {
+        if (TpSRead)
+        {
+            break;
+        }
         label celli(this->cellList_[i]);
 
         label regioni(cellToRegion_[celli]);
@@ -446,10 +452,7 @@ Foam::powerModels::nuclearSteadyStatePebble::nuclearSteadyStatePebble
         scalar keffmatrix = kgraphite*((1+2*beta_coef*PF)/(1-beta_coef*PF));
 
         // Calculation of average matrix and fuel temperatures directly
-        if (!TpSRead)
-        {
-            TpS_[celli] = TpS_guess;
-        }
+        TpS_[celli] = TpS_guess;
         Tmout_[celli] = TpS_[celli] + (Q_pebble_tot/(4*pi_*kgraphite))*(1/rmatrix-1/rshell);
         Tmav_[celli]  = Tmout_[celli]+(q_matrix/(6*keffmatrix))*(pow(rmatrix,2)-3*(pow(rmatrix,5)-pow(rcore,5))/(5*(pow(rmatrix,3)-pow(rcore,3))))+(pow(rcore,3)*q_matrix)/(3*keffmatrix)*(1/rmatrix-3*(pow(rmatrix,2)-pow(rcore,2))/(2*(pow(rmatrix,3)-pow(rcore,3))));
         TfS_[celli]   = Tmav_[celli] + Q_triso/(4*pi_) * (1/kbuffer*(1/rfuel-1/rbuffer) +  1/kPyC*(1/rbuffer-1/rPyCin) + 1/kSiC*(1/rPyCin-1/rSiC) + 1/kPyC*(1/rSiC-1/rPyCout));

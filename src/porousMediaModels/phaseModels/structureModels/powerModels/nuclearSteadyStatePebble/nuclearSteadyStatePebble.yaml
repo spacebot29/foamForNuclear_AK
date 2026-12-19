@@ -5,9 +5,9 @@ description: |-
   initial value), a power per unit cell volume, times
   ``fractionOfPowerFromNeutronics``.
 
-  At a restart the pebble surface temperature read from the start time is
-  kept; the other temperatures and the densities are computed from it at
-  construction. ``nTRISO`` below 1, and a cell of the zone without heat
+  At a restart the pebble temperatures, the effective conductivity, the
+  densities and the heat flux read from the start time are kept; at a fresh
+  start they are computed from ``pebbleSurfaceTemperatureGuess``. ``nTRISO`` below 1, and a cell of the zone without heat
   transfer to the fluid (no heat-transfer model on the zone), stop the run.
 
 

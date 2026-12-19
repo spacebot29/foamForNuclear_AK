@@ -41,9 +41,13 @@ description: |-
   the node indices ``nodeFuel``, ``nodeClad`` and (when ``kappaMatrix`` is
   not 0) ``nodeMatrix`` are from 0 to nodesNumber - 1; the structure volume
   fraction must not be 0 in a cell of the zone. Otherwise the run stops with
-  a message. At a fresh start the surface temperature of the structure is
+  a message. At a fresh start, and at a restart that reads a surface
+  temperature of 0 K or below, the surface temperature of the structure is
   that of the last node until the first solve; at a restart the node
-  temperatures read must have nodesNumber values.
+  temperatures read must have nodesNumber values. With ``kappaMatrix`` the
+  diffusion of the matrix temperature treats the cells outside the zone as
+  0 K: put baffles around the zone (as ``3D_KIWI-B-4E`` does) or expect a
+  heat loss at its edges.
 
 options:
   - key: T0

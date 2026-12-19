@@ -1196,11 +1196,12 @@ Not covered by a test
   input checks of ``lumpedNuclearStructure``, ``nuclearSteadyStatePebble``,
   ``nuclearFuelPin`` and ``fixedTemperature`` are tested by the regression
   case ``thermalHydraulics/negativeInputs``; the first time step of
-  ``lumpedNuclearStructure`` and ``nuclearFuelPin``, the surface
-  temperature of ``lumpedNuclearStructure`` at a fresh start and a restart
-  of ``nuclearSteadyStatePebble`` by ``thermalHydraulics/powerModelChecks``
-  (against the conditions stated there, not against an independent
-  solution).
+  ``lumpedNuclearStructure``, ``nuclearFuelPin`` and ``heatedPin`` (also on
+  2 processors), the surface temperature of ``lumpedNuclearStructure`` at a
+  fresh start and at a restart from 0 K, and a restart of
+  ``nuclearSteadyStatePebble`` with temperature-dependent conductivities by
+  ``thermalHydraulics/powerModelChecks`` (against the conditions stated
+  there, not against an independent solution).
 * The closed-volume correction with the Boussinesq equation of state.
 * The drag models ``constant`` and ``byRegime``, the heat-transfer models
   ``byRegime`` and ``NusseltWallAndHfromFMU``, and the two-phase

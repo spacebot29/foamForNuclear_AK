@@ -177,14 +177,27 @@ void Foam::powerModels::fixedTemperature::temperatureUpdate() const
             );
             scalar timeDependentTemperatureOld(timeProfile_[regioni].value(tOld));
 
-            if (mag(timeDependentTemperatureOld) < VSMALL)
+            // The ratio needs a profile above 0 at t - dt, and the
+            // temperature cannot be scaled back from 0 once the profile is 0
+            // at t (the times are not exact: t - dt can differ from a time of
+            // the table by round-off)
+            const scalar profileScale
+            (
+                max(mag(timeDependentTemperature), mag(timeDependentTemperatureOld))
+            );
+            if
+            (
+                timeDependentTemperature <= 1e-9*profileScale
+             || timeDependentTemperatureOld <= 1e-9*profileScale
+            )
             {
                 FatalErrorInFunction
                     << "The temperatureTimeProfile of region " << region
-                    << " is 0 at t = " << tOld << ". The temperature is"
+                    << " is " << timeDependentTemperatureOld << " at t = "
+                    << tOld << " and " << timeDependentTemperature << " at t = "
+                    << mesh_.time().timeOutputValue() << ". The temperature is"
                     << " scaled by the ratio of the profile at t and t - dt,"
-                    << " so it cannot be scaled from 0: give a profile that"
-                    << " is not 0"
+                    << " so the profile must stay above 0"
                     << exit(FatalError);
             }
 
