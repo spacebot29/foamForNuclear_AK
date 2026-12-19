@@ -86,9 +86,33 @@ Known defects of the single-phase solvers
 * twoPhase gives the liquid power (``cellPowerDensityLiquid``) only to the
   liquid phases, each with the share of its phase fraction in the fluid: the
   share of a gas phase is not given to any fluid.
-* ``nuclearFuelFMU`` (built with ``--fmi``) was not updated: it multiplies the
-  power by its own ``fuelFraction``, so that with the power per unit cell
-  volume it gives that fraction of the power.
+* ``nuclearFuelFMU`` (built with ``--fmi``): the class ``NuclearFuelFMU`` of
+  the Python API is commented out, and the Python tutorial
+  ``fmuCases/3D_CoreNuclearFuel`` that uses it gives ``initPowerDensity``,
+  which now stops the run; ``latticeMap`` reads the rows of ``lattice`` along
+  x; the factor that rescales the two inputs to the power of the neutronics
+  is reset to 1, not limited, when it falls outside 1/1.5 to 1.5. With one
+  input (heat flux or stored power), the interpolation error of the input
+  goes into the other: with the Gaussian interpolation and cells between the
+  sampling points, the power given to the fluid differs from that of the
+  pins at the steady state (0.02 % in the test case with the recommended
+  epsilon); kriging and the polyharmonic spline reproduce a constant. The difference grows with epsilon above the recommended value
+  (with three pins, +20 % at 7 times and -52 % at 22 times it), and a
+  warning is printed above 10 times it. Each sampling line sends the power
+  of the cells it crosses, not that of the zone, so that with one input and
+  a power that varies in x-y the difference also goes into the stored
+  power. Kriging with the gaussian variogram reproduces the sampling values
+  only to about 3e-4 and depends on the decomposition. A surface temperature
+  outside 0 to 10000 K is set to 10 or 10000 K with a warning; the run does
+  not stop. At a restart, the values received used in the first time step
+  are those of the exchange before the written time (one exchange earlier
+  than in the continuous run), and an FMU restarts from its own state. The
+  relaxation is applied once per time step, which is once per exchange only
+  when the function object of the FMUs is executed every time step. With
+  ``axialPowerInterpolationMethod step`` the average sent drops the last
+  sample (5.6 % below the trapezoidal average for a linear profile over 10
+  points). A pin on a face between cells takes the cell on its +x, +y, +z
+  side, not an average of the cells around it.
 * Pipe junctions are handled by onePhase only: the two-phase solver, which
   does not give the two sides of a ``discontinuousCyclicAMI`` junction the
   same flux (see :ref:`Junction patches

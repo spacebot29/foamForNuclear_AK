@@ -249,6 +249,7 @@ then
         "fmuCases/powerTemperatureMomentumControl                   0.5"
         "fmuCases/2D_PKCoupleFMI/comparisonFMU                      0.3"
         "fmuCases/2D_PKCoupleFMI/PIDcontrol                         0.3"
+        "fmuCases/nuclearFuelFMU                                    0.3"
         # 2D_LFRpowerPlant does not run: see unmaintainedCases/README.md
     )
 fi

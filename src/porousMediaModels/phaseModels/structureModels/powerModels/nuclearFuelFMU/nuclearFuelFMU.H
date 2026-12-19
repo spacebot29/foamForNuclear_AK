@@ -48,7 +48,7 @@ Description
 
     The axial sampling can be shared with the FMUs.
 
-    It is possible to sample between 1 and N points along a lines by
+    It is possible to sample between 2 and N points along a line by
     providing x, y, and z coordinates. These samples are extracted in
     the mesh via the Tsurface.nuclearFuelFMU and powerDensityNeutronics fields.
 
@@ -59,7 +59,10 @@ Description
     performed using the Radial Basis Function interpolation algorithm
     (https://en.wikipedia.org/wiki/Radial_basis_function_interpolation). In case
     the model contains a single pin, it is possible to set a uniform XY heat
-    flux distribution by setting the epsilon parameter to `(0 0 nz)`.
+    flux distribution by setting the epsilon parameter to `(0 0 nz)`. The
+    polyharmonic spline needs sampling points that are not all in one plane
+    (not a single pin, not pins on one line in x-y). Each sampling point must
+    lie in a cell of the zone.
 
     An interesting property of this powerModel is that the external fuel models
     can be in 1 or N FMUs, and coupled to 1 or M powerModels.
@@ -84,7 +87,7 @@ Usage
             );
 
             // Radial Basis Function interpolation for heat flux reconstruction
-            radialBasisFunctionMethod   gaussian; // gaussian or polyharmonicSpline or kriging
+            radialBasisFunctionMethod   gaussian; // or kriging (pins on one line: not polyharmonicSpline)
             epsilon                     (10 0 100); // Used only for Gaussian Radial Basis Functions interpolation
 
             // FMI ports
@@ -104,7 +107,8 @@ Usage
             (
                 gfSurfacePower0 gfSurfacePower1 gfSurfacePower2
             );
-            initPowerDensity    100e6;
+            cellPowerDensity    50e6;   // per unit cell volume
+            fuelFraction        0.5;    // 100e6 W/m3 of fuel sent
             initTstruct         600;
             initHeatFlux        1e5;
         }
@@ -181,7 +185,8 @@ Usage
                 gfTCladding0 gfTCladding1 gfTCladding2 gfTCladding3
                 gfTCladding4 gfTCladding5 gfTCladding6
             );
-            initPowerDensity    100e6;
+            cellPowerDensity    50e6;   // per unit cell volume
+            fuelFraction        0.5;    // 100e6 W/m3 of fuel sent
             initTstruct         600;
             initHeatFlux        1e5;
         }
@@ -199,20 +204,33 @@ Usage
     xyPosLattice    | XY lattice map dictionnary | dict | conditional | -
     axialPowerInterpolationMethod | Interpolation method for LHGR | word | no | linear
     axialLocationsNameToFMU | FMI port name of axial location list | word | yes | -
-    axialLocations  | Axial position list | scalarList | yes | -
+    axialLocations  | Axial position list (at least 2) | scalarList | yes | -
+    fuelLength      | Length that the line integral of the power density is divided by, for the average sent | scalar | no | last - first axial location
     radialBasisFunctionMethod | Radial Basis Function method name (gaussian, polyharmonicSpline, kriging) | word | yes | -
     epsilon         | Epsilon shaping factor for the Gaussian RBF | scalarList | conditional | -
+    krigingOptions  | Variogram of the kriging (type, a, c, c0) | dict | conditional | -
+    krigingOptionsFuel | Variogram for the fuel temperature | dict | conditional | -
+    krigingOptionsClad | Variogram for the cladding temperature | dict | conditional | -
     avgPowerDensityNameToFMU | List of FMI port names for LHGR output | wordList | yes | -
     axialProfilePowerDensityNameToFMU | List of FMI port names for power density normalized distribution output | wordList | yes | -
-    TstructNameToFMU | List of FMI port names for Tstructure output | wordList | yes | -
+    TstructNameToFMU | List of FMI port names for Tstructure output | wordList | no | -
+    TfluidNameToFMU | List of FMI port names for the fluid temperature output | wordList | no | -
+    htcNameToFMU    | List of FMI port names for the heat-transfer coefficient output | wordList | no | -
     heatFluxNameFromFMU | List of FMI port names for heat flux input | wordList | conditional | -
     rhoCpdTdtNameFromFMU | List of FMI port names for rhoCpdTdt input | wordList | conditional | -
     TFuelNameFromFMU | List of FMI port names for fuel temperature input | wordList | no | -
     TCladNameFromFMU | List of FMI port names for cladding temperature input | wordList | no | -
-    initPowerDensity | Initial power density | scalar | yes | -
+    cellPowerDensity | Initial power per unit cell volume | scalar | yes | -
+    fuelFraction    | Fuel volume per unit cell volume | scalar | no | 1
+    fractionOfPowerFromNeutronics | Fraction of the power deposited in the pins | scalar | no | 1
     initTstruct     | Initial structure temperature | scalar | yes | -
     initHeatFlux    | Initial heat flux | scalar | conditional | -
     initRhoCpdTdt   | Initial rho*Cp*dT/dt | scalar | conditional | -
+    relaxationFactorTstruct | Relaxation of the structure temperature sent | scalar | no | 1
+    relaxationFactorTfluid | Relaxation of the fluid temperature sent | scalar | no | 1
+    relaxationFactorHtc | Relaxation of the heat-transfer coefficient sent | scalar | no | 1
+    relaxationFactorPowerDensity | Relaxation of the profile sent | scalar | no | 1
+    powerOffCriterionModel | Power-off criterion of the zone | dict | no | -
 
     \endvartable
 
@@ -297,7 +315,8 @@ protected:
     //-
     scalarList relaxationFactorHtc_;
 
-    //- RegionI -> nameI -> locI
+    //- Values sent to the FMUs at the last exchange (end of the previous
+    //  time step), from which the relaxation starts: regionI -> nameI -> locI
     List<List<List<scalar>>> oldTfluid_;
 
     //-
@@ -308,6 +327,22 @@ protected:
 
     //-
     List<List<List<scalar>>> oldHtc_;
+
+    //- Values computed in the current time step (sent at its end)
+    List<List<List<scalar>>> currentTfluid_;
+
+    //-
+    List<List<List<scalar>>> currentTstruct_;
+
+    //-
+    List<List<List<scalar>>> currentProfilePowerDensity_;
+
+    //-
+    List<List<List<scalar>>> currentHtc_;
+
+    //- Time index of the last call, per region (the old values move to the
+    //  current ones at the first call of a time step)
+    labelList relaxTimeIndex_;
 
 
     //- X-position of sampling lines
@@ -325,7 +360,8 @@ protected:
     //- Axial location interpolation method
     List<InterpolateTableBaseGF::interpolationMethod> zMethod_;
 
-    //- Radial basis function method name (polyharmonicSpline, gaussian)
+    //- Radial basis function method name (polyharmonicSpline, gaussian,
+    //  kriging)
     List<word> radialBasisFunctionMethod_;
 
     //- Shape parameter for the radial basis function. List of 3 values, one per
@@ -383,8 +419,23 @@ protected:
     //- List that maps the region index to the region name
     wordList regionIndexToRegionName_;
 
-    //- List that maps from cell index to region index
+    //- List that maps from cell index to region index (-1 outside the
+    //  zones of the model)
     labelList cellToRegion_;
+
+    //- Ports for which a zero power density has been warned about
+    mutable wordHashSet zeroPowerWarned_;
+
+    //- Cell of each sampling point (index nameI*nAxialLocations + locI) and
+    //  the processor that takes it, per region; found at the first call and
+    //  again when the mesh changes
+    List<labelList> sampleCell_;
+
+    //-
+    List<labelList> sampleProc_;
+
+    //-
+    boolList sampleCellsFound_;
 
     //- Inverse matrix of the Radial Basis Function operator for each cellZone
     List<SquareMatrix<scalar>> invRBFmatrix_;
@@ -457,6 +508,20 @@ private:
         //- Compute a recommended RBF epsilon parameter to avoid peaks in the
         //  RBF interpolation
         scalar computeEspilonForRBF(const scalarList list) const;
+
+        //- Find the cell and the processor of each sampling point of a
+        //  region (see sampleCell_)
+        void findSamplingCells(const label regioni);
+
+        //- Read the variogram type and parameters of a kriging dictionary
+        void readKrigingOptions
+        (
+            const dictionary& dict,
+            radialBasisFunctionInterpolation::variogramType& type,
+            scalar& a,
+            scalar& c,
+            scalar& c0
+        ) const;
 };
 
 
