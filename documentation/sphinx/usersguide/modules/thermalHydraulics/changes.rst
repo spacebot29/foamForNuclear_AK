@@ -396,6 +396,15 @@ Corrections that move results
   the tutorial now has; without them they read the junction patches as
   generic patches and stop for a missing ``value``.
 
+* ``fixedTemperature`` with ``temperatureTimeProfile`` (:ref:`fixedTemperature
+  <fixedTemperature>`) at a restart during a ramp. The model scales the
+  surface temperature at each time step by the ratio of the profile at t and
+  t - dt; earlier versions applied this ratio once more to the temperature
+  read at the restart (a restart at 5 s of a ramp from 600 to 700 K in 10 s,
+  with steps of 1 s, ended at 710.94 K instead of 700 K). A profile value of 0
+  at t - dt now stops the run with a message, as in ``fixedPower``. Checked
+  by the verification case ``thermalHydraulics/fixedTemperatureRestart``.
+
 -------------------------------------------------------------------------------
 
 Other changes

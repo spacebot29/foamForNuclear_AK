@@ -1,0 +1,80 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      phaseProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// The channel of heatedChannelEnergyBalance: three zones; the heater has a
+// fixedTemperature structure whose surface temperature follows a table from
+// 600 K at 0 s to 700 K at 10 s.
+
+structureProperties
+{
+    "entry:exit"
+    {
+        Dh              0.005;
+        volumeFraction  0.6;
+    }
+
+    heater
+    {
+        Dh              0.005;
+        volumeFraction  0.6;
+
+        // Surface temperature 600 K, raised linearly to 700 K over 10 s
+        powerModel
+        {
+            type            fixedTemperature;
+            volumetricArea  400;
+            T               600;
+            temperatureTimeProfile
+            {
+                type        table;
+                startTime   0;
+                table       table
+                (
+                    (  0   600 )
+                    ( 10   700 )
+                );
+            }
+        }
+    }
+}
+
+regimeMapModels
+{
+}
+
+physicsModels
+{
+    dragModels
+    {
+        "entry:heater:exit"
+        {
+            type    ReynoldsPower;
+            coeff   0.316;
+            exp     -0.25;
+        }
+    }
+
+    // Dittus-Boelter, Nu = 0.023 Re^0.8 Pr^0.4 (in the heater only: the
+    // entry and exit have no structure to exchange heat with)
+    heatTransferModels
+    {
+        heater
+        {
+            type    NusseltReynoldsPrandtlPower;
+            const   0;
+            coeff   0.023;
+            expRe   0.8;
+            expPr   0.4;
+        }
+    }
+}
+
+// ************************************************************************* //

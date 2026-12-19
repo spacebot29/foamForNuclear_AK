@@ -84,6 +84,10 @@ protected :
     //- True if a timeProfilePtr_ exists
     List<bool> timeDependent_;
 
+    //- Time index at construction: the structure calls correctT there, and
+    //  the temperature read from the start time must not be scaled then
+    const label constructionTimeIndex_;
+
 public:
 
     //- Runtime type information

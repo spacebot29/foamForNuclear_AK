@@ -86,10 +86,16 @@ Foam::powerModels::fixedTemperature::fixedTemperature
         zeroGradientFvPatchScalarField::typeName
     ),
     timeProfile_(this->toc().size()),
-    timeDependent_(this->toc().size())
+    timeDependent_(this->toc().size()),
+    constructionTimeIndex_(mesh_.time().timeIndex())
 {
     this->setInterfacialArea();
     structure_.setRegionField(*this, T_, "T");
+
+    // Old-time field created here, at the time index of the start: created
+    // later, in the first time step, it would be stored once more at the
+    // second call of that step, after the update
+    T_.oldTime();
 
     forAll(this->toc(), regioni)
     {
@@ -136,7 +142,15 @@ void Foam::powerModels::fixedTemperature::temperatureUpdate() const
             structure_.cellLists()[region]
         );
 
-        if (timeDependent_[regioni] && timeProfile_[regioni].valid())
+        // At construction the temperature is the one of the start time (read
+        // or given): scaling it there by the ratio of the profile at t and
+        // t - dt would apply that ratio twice at a restart during a ramp
+        if
+        (
+            timeDependent_[regioni]
+         && timeProfile_[regioni].valid()
+         && mesh_.time().timeIndex() != constructionTimeIndex_
+        )
         {
             scalar t(mesh_.time().timeOutputValue());
             scalar timeDependentTemperature(timeProfile_[regioni].value(t));
@@ -162,6 +176,17 @@ void Foam::powerModels::fixedTemperature::temperatureUpdate() const
                 mesh_.time().timeOutputValue() - mesh_.time().deltaT().value()
             );
             scalar timeDependentTemperatureOld(timeProfile_[regioni].value(tOld));
+
+            if (mag(timeDependentTemperatureOld) < VSMALL)
+            {
+                FatalErrorInFunction
+                    << "The temperatureTimeProfile of region " << region
+                    << " is 0 at t = " << tOld << ". The temperature is"
+                    << " scaled by the ratio of the profile at t and t - dt,"
+                    << " so it cannot be scaled from 0: give a profile that"
+                    << " is not 0"
+                    << exit(FatalError);
+            }
 
             forAll(regionCells, i)
             {

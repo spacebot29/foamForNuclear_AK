@@ -1,0 +1,35 @@
+#!/bin/bash
+cd "${0%/*}" || exit 1
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+# The same 10 s run straight through (run/continuous) and stopped at 5 s and
+# restarted from its written time (run/restart); check.py compares both with
+# the profile
+run_part()    # folder, end time, start from
+{
+    (
+        set -e
+        cd $1
+        foamDictionary system/controlDict -entry endTime -set $2
+        foamDictionary system/controlDict -entry startFrom -set $3
+        GeN-Foam > log.GeN-Foam.$2 2>&1
+    ) > /dev/null
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed at end time $2, see its log files"; exit 1
+    fi
+}
+
+rm -rf run
+for c in continuous restart
+do
+    mkdir -p run/$c
+    cp -r case/0.orig case/constant case/system run/$c/
+    (cd run/$c && restore0Dir && runApplication blockMesh -region fluidRegion) \
+        > /dev/null 2>&1 || { echo "run/$c: blockMesh failed"; exit 1; }
+done
+run_part run/continuous 10 startTime
+run_part run/restart 5 startTime
+run_part run/restart 10 latestTime
+
+python3 check.py
