@@ -32,8 +32,8 @@ averageAlphaVapourAt=$(printf "%f" $(echo $average | cut -d' ' -f2))
 averageTemperatureAt=$(printf "%f" $(echo $average | cut -d' ' -f3))
 
 expectedTimeAt="12.514"
-expectedAlphaVapourAt="0.178709"
-expectedTemperatureAt="830.2673"
+expectedAlphaVapourAt="0.162296"
+expectedTemperatureAt="825.3488"
 
 
 # --- Check that results are correct

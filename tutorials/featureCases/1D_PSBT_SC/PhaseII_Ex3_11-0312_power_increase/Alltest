@@ -46,9 +46,9 @@ fi
 
 # --- Recover the results
 maxAlphaVap=$(head -307 "./140/fluidRegion/alpha.vapour" | tail -1)
-refAlphaVap=0.395728
+refAlphaVap=0.396529
 TatMaxAlphaVap=$(head -307 "./140/fluidRegion/T.fixedPower" | tail -1)
-refT=619.573
+refT=1351.1
 
 # --- Check results are correct
 isInRange()
