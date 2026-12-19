@@ -1,32 +1,33 @@
 description: |-
-  Interfacial heat-transfer coefficient of one side of the interface after
-  No and Kazimi, as coded:
+  Interfacial heat-transfer coefficient of the liquid side of the interface
+  after No and Kazimi, in the form of the sodium extension of TRACE (Chenu,
+  eq. 3.22):
 
   .. math::
 
-     H_k = \min\left( \frac{a_i \kappa_k}{a_k (1-a_k)}
-     + 27.73\, \alpha_k \rho_k |\mathbf{U}_k|\, c_{p,k}\, c_{p,k},\
-     \sqrt{\frac{M_k}{2 \pi R}}\, \frac{(\rho_k L)^2}{p \sqrt{T_i}} \right)
+     H_k = \min\left( \frac{a_i \kappa_k}{\max(a_k (1-a_k), 10^{-2})}
+     + 27.73\, \alpha_k \rho_k |\mathbf{U}_k|\, c_{p,k}\, Pr_k,\
+     \sqrt{\frac{R}{2 \pi M_k}}\, \frac{(\rho_o L)^2}{p \sqrt{T_i}} \right)
 
   with :math:`a_k = \max(\tilde{\alpha}_k, 10^{-9})` the normalised
-  fraction and :math:`\alpha_k` the phase fraction of the fluid of this side,
+  fraction and :math:`\alpha_k` the phase fraction of the fluid of this side
+  (the liquid), :math:`\rho_o` the density of the other fluid (the vapour),
   :math:`a_i` the interfacial area density, :math:`M_k` the molar mass
   [kg/mol], :math:`R` the gas constant, :math:`L` the latent heat and
-  :math:`T_i` the interfacial temperature. The second term uses
-  :math:`c_p` where the source has the Prandtl number (the member that
-  should hold :math:`Pr` is initialised with :math:`c_p`), and the mass flux
-  :math:`\alpha \rho |\mathbf{U}|` where the source has
-  :math:`\sqrt{\rho_l \tau_i}`; the kinetic limit uses the density of the
-  fluid of this side where the source has the vapour density. The first
-  term divides by :math:`\tilde{\alpha}(1-\tilde{\alpha})` with
-  :math:`\tilde{\alpha}` limited only from below (10\ :sup:`-9`), so that the
-  run stops with a floating point exception in any cell where the fluid of
-  this side fills the free volume, which includes the single-phase cells of
-  every case at the start. No tutorial uses the model and it is not tested;
-  check it against the source before use.
+  :math:`T_i` the interfacial temperature. The limit 10\ :sup:`-2` on
+  :math:`a_k (1-a_k)` keeps the first term finite where one fluid fills the
+  free volume; it is not in the source. The second argument of the minimum
+  is the kinetic limit of Hertz and Knudsen, with the Clausius-Clapeyron
+  relation and the ideal-gas vapour; No and Kazimi and Chenu print
+  :math:`\sqrt{M/(2 \pi R)}` in its place, which gives the units of a mass
+  flux and a value :math:`R/M` times smaller (362 for sodium). The mass flux is
+  :math:`\alpha \rho |\mathbf{U}|`, the :math:`G_l` of Chenu; the original
+  (No and Kazimi, Table 5.4) has :math:`\sqrt{\rho_l \tau_i}`. No tutorial
+  uses the model.
 
-  Reference: H.C. No, M.S. Kazimi, MIT-EL 83-003, Massachusetts Institute of
-  Technology (1983), Table 5.4.
+  References: A. Chenu, EPFL thesis 5172 (2011), eq. 3.22; H.C. No, M.S.
+  Kazimi, MIT-EL 83-003, Massachusetts Institute of Technology (1983),
+  Table 5.4.
 
 options: []
 

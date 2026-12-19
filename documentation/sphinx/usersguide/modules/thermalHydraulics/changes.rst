@@ -839,3 +839,14 @@ measured yet.
   of the continuous fluid where the source has the vapour density, so that
   with the liquid continuous the drag was :math:`\rho_l/\rho_v` times too
   large. No tutorial uses it.
+
+* Interfacial heat transfer ``NoKazimi``. Earlier versions used
+  :math:`c_p` in place of the Prandtl number, the density of the fluid of
+  its side (the liquid) in place of the vapour density in the kinetic
+  limit, and divided by :math:`\tilde{\alpha}(1-\tilde{\alpha})` with no
+  lower limit, so that the run stopped with a floating point exception in
+  single-phase cells; :math:`\tilde{\alpha}(1-\tilde{\alpha})` is now
+  limited to 10\ :sup:`-2`. The kinetic limit now has the coefficient of
+  Hertz and Knudsen, :math:`\sqrt{R/(2 \pi M)}`; the form printed in the
+  sources, :math:`\sqrt{M/(2 \pi R)}`, has the units of a mass flux and is
+  :math:`R/M` times smaller (362 for sodium). No tutorial uses it.

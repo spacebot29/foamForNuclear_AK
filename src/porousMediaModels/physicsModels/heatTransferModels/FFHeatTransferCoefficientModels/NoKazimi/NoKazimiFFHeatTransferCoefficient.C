@@ -77,22 +77,26 @@ Foam::FFHeatTransferCoefficientModels::NoKazimi::NoKazimi
     ),
     alpha_(bulkFluid_.normalized()),
     rho_(bulkFluid_.rho()),
+    rhoOther_(otherFluid_.rho()),
     kappa_(bulkFluid_.kappa()),
     Cp_(bulkFluid_.Cp()),
-    Pr_(bulkFluid_.Cp()),
+    Pr_(bulkFluid_.Pr()),
     magU_(bulkFluid_.magU()),
     p_(pair.mesh().lookupObject<volScalarField>("p")),
     iA_(pair.iA()),
     iT_(pair.iT()),
+    //- Kinetic (Hertz-Knudsen) limit sqrt(R/(2 pi M)) (rho_v L)^2/(p sqrt(T)),
+    //  in W/(m2 K); the form printed by No and Kazimi and by Chenu,
+    //  sqrt(M/(2 pi R)), has the units of a mass flux and is R/M times smaller
     coeff_
     (
         sqrt
         (
-            // W/1000 g/mol->kg/mol
-            bulkFluid_.thermo().W()().average().value()/1000.0/
+            constant::physicoChemical::R.value()/
             (
                 2.0*constant::mathematical::pi*
-                constant::physicoChemical::R.value()
+                // W/1000 g/mol->kg/mol
+                bulkFluid_.thermo().W()().average().value()/1000.0
             )
         )
     )
@@ -108,12 +112,15 @@ Foam::scalar Foam::FFHeatTransferCoefficientModels::NoKazimi::value
     scalar alpha(max(alpha_[celli], 1e-9));
     const scalar& rho(rho_[celli]);
     const scalar& L(pair_.L()[celli]);
+    //- Conduction term with alpha (1 - alpha) limited from below, so that it
+    //  stays finite where one fluid fills the free volume; kinetic limit with
+    //  the density of the vapour (the other fluid; Chenu 2011, eq. 3.22)
     return
         min
         (
-            iA_[celli]*kappa_[celli]/(alpha*(1.0-alpha))
+            iA_[celli]*kappa_[celli]/max(alpha*(1.0-alpha), 1e-2)
         +   27.73*bulkFluid_[celli]*rho*magU_[celli]*Cp_[celli]*Pr_[celli],
-            coeff_*sqr(rho*L)/(p_[celli]*sqrt(iT_[celli]))
+            coeff_*sqr(rhoOther_[celli]*L)/(p_[celli]*sqrt(iT_[celli]))
         );
 }
 

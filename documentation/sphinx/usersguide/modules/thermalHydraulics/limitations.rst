@@ -284,8 +284,3 @@ Models:
   each fluid and become unbounded where it is zero (sensible enthalpy at
   the reference temperature); the mass removed by
   ``massTransferSafetyFactor`` is not reported.
-* ``NoKazimi`` interfacial heat transfer divides by
-  :math:`\tilde{\alpha}(1-\tilde{\alpha})` of the fluid of its side, so that
-  the run stops with a floating point exception in any cell where that
-  fluid fills the free volume (single-phase cells, which every case has at
-  the start); it also uses :math:`c_p` in place of the Prandtl number.
