@@ -334,6 +334,14 @@ Foam::powerModels::nuclearSteadyStatePebble::nuclearSteadyStatePebble
         scalar rPyCout(dict.get<scalar>("trisoOuterPyCRadius"));
 
         label  Ntriso(dict.get<label>("nTRISO"));
+        if (Ntriso < 1)
+        {
+            FatalIOErrorInFunction(dict)
+                << "nTRISO of region " << region << " is " << Ntriso
+                << ": give the number of TRISO particles per pebble (at "
+                << "least 1)"
+                << exit(FatalIOError);
+        }
 
         Polynomial<8> kfuelCoeffs(dict.get<Polynomial<8>>("trisoFuelKCoeffs"));
         Polynomial<8> kbufferCoeffs(dict.get<Polynomial<8>>("trisoBufferKCoeffs"));
@@ -377,6 +385,10 @@ Foam::powerModels::nuclearSteadyStatePebble::nuclearSteadyStatePebble
         rhographiteCoeffs_.append(rhographiteCoeffs);
         rhocoolantCoeffs_.append(rhocoolantCoeffs);
     }
+
+    // The pebble surface temperature read from the start time is kept (a
+    // restart); otherwise it starts from pebbleSurfaceTemperatureGuess
+    const bool TpSRead(TpS_.headerOk());
 
     forAll(this->cellList_, i)
     {
@@ -434,7 +446,10 @@ Foam::powerModels::nuclearSteadyStatePebble::nuclearSteadyStatePebble
         scalar keffmatrix = kgraphite*((1+2*beta_coef*PF)/(1-beta_coef*PF));
 
         // Calculation of average matrix and fuel temperatures directly
-        TpS_[celli]   = TpS_guess;
+        if (!TpSRead)
+        {
+            TpS_[celli] = TpS_guess;
+        }
         Tmout_[celli] = TpS_[celli] + (Q_pebble_tot/(4*pi_*kgraphite))*(1/rmatrix-1/rshell);
         Tmav_[celli]  = Tmout_[celli]+(q_matrix/(6*keffmatrix))*(pow(rmatrix,2)-3*(pow(rmatrix,5)-pow(rcore,5))/(5*(pow(rmatrix,3)-pow(rcore,3))))+(pow(rcore,3)*q_matrix)/(3*keffmatrix)*(1/rmatrix-3*(pow(rmatrix,2)-pow(rcore,2))/(2*(pow(rmatrix,3)-pow(rcore,3))));
         TfS_[celli]   = Tmav_[celli] + Q_triso/(4*pi_) * (1/kbuffer*(1/rfuel-1/rbuffer) +  1/kPyC*(1/rbuffer-1/rPyCin) + 1/kSiC*(1/rPyCin-1/rSiC) + 1/kPyC*(1/rSiC-1/rPyCout));
@@ -448,22 +463,6 @@ Foam::powerModels::nuclearSteadyStatePebble::nuclearSteadyStatePebble
         rhographite_[celli] = rhographite;
         rhocoolant_[celli] = rhocoolant;
     }
-
-    // Initialize in dict
-    this->IOdictionary::set("Tfav", Tfav_);
-    this->IOdictionary::set("Tfmax", Tfmax_);
-    this->IOdictionary::set("Tmav", Tmav_);
-    this->IOdictionary::set("TpS", TpS_);
-    this->IOdictionary::set("Tmout", Tmout_);
-    this->IOdictionary::set("TfS", TfS_);
-    this->IOdictionary::set("keffmatrix", keffMatrix_);
-    this->IOdictionary::set("surfaceHeatFlux", surfaceHeatFlux_);
-    this->IOdictionary::set("rhofuel", rhofuel_);
-    this->IOdictionary::set("rhobuffer", rhobuffer_);
-    this->IOdictionary::set("rhoSiC", rhoSiC_);
-    this->IOdictionary::set("rhoPyC", rhoPyC_);
-    this->IOdictionary::set("rhographite", rhographite_);
-    this->IOdictionary::set("rhocoolant", rhocoolant_);
 
     Tfav_.correctBoundaryConditions();
     Tfmax_.correctBoundaryConditions();
@@ -599,6 +598,14 @@ void Foam::powerModels::nuclearSteadyStatePebble::correct
         scalar keffmatrix = kgraphite*((1+2*beta_coef*PF)/(1-beta_coef*PF));
 
         // Calculation of average matrix and fuel temperatures directly
+        if (HSum[celli] <= 0)
+        {
+            FatalErrorInFunction
+                << "No heat transfer between the pebbles and the fluid in "
+                << "cell " << celli << " of the model (see "
+                << "phaseProperties.physicsModels.heatTransferModels)"
+                << exit(FatalError);
+        }
         TpS_[celli]   = (surfaceHeatFlux_[celli] + HTSum[celli]) / HSum[celli];
         Tmout_[celli] = TpS_[celli]   + (Q_pebble_tot/(4*pi_*kgraphite))*(1/rmatrix-1/rshell);
         Tmav_[celli]  = Tmout_[celli] + (q_matrix/(6*keffmatrix))*(pow(rmatrix,2)-3*(pow(rmatrix,5)-pow(rcore,5))/(5*(pow(rmatrix,3)-pow(rcore,3))))+(pow(rcore,3)*q_matrix)/(3*keffmatrix)*(1/rmatrix-3*(pow(rmatrix,2)-pow(rcore,2))/(2*(pow(rmatrix,3)-pow(rcore,3))));
@@ -630,22 +637,6 @@ void Foam::powerModels::nuclearSteadyStatePebble::correct
         updateLocalAvgGlobalMinMaxT(TpS_[celli], TpSmin_, TpSmax_);
         updateLocalAvgGlobalMinMaxT(TfS_[celli], TfSmin_, TfSmax_);
     }
-
-    // Save these to the dictionary
-    this->IOdictionary::set("Tfav", Tfav_);
-    this->IOdictionary::set("Tfmax", Tfmax_);
-    this->IOdictionary::set("Tmav", Tmav_);
-    this->IOdictionary::set("TpS", TpS_);
-    this->IOdictionary::set("Tmout", Tmout_);
-    this->IOdictionary::set("TfS", TfS_);
-    this->IOdictionary::set("keffmatrix", keffMatrix_);
-    this->IOdictionary::set("surfaceHeatFlux", surfaceHeatFlux_);
-    this->IOdictionary::set("rhofuel", rhofuel_);
-    this->IOdictionary::set("rhobuffer", rhobuffer_);
-    this->IOdictionary::set("rhoSiC", rhoSiC_);
-    this->IOdictionary::set("rhoPyC", rhoPyC_);
-    this->IOdictionary::set("rhographite", rhographite_);
-    this->IOdictionary::set("rhocoolant", rhocoolant_);
 
     reduce(totV, sumOp<scalar>());
     reduce(Tfavav, sumOp<scalar>());
@@ -690,8 +681,8 @@ void Foam::powerModels::nuclearSteadyStatePebble::correct
     this->IOdictionary::set("TfSav",    TfSav);
     this->IOdictionary::set("Tfavmax",  Tfavmax_);
     this->IOdictionary::set("Tfavmin",  Tfavmin_);
-    this->IOdictionary::set("Tfmaxmax", Tfavmax_);
-    this->IOdictionary::set("Tfmaxmin", Tfavmin_);
+    this->IOdictionary::set("Tfmaxmax", Tfmaxmax_);
+    this->IOdictionary::set("Tfmaxmin", Tfmaxmin_);
     this->IOdictionary::set("Tmoutmax", Tmoutmax_);
     this->IOdictionary::set("Tmoutmin", Tmoutmin_);
     this->IOdictionary::set("Tmavmax",  Tmavmax_);

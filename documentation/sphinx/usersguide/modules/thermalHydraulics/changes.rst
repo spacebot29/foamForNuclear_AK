@@ -417,6 +417,20 @@ Corrections that move results
   structure was 0 K for the first solve of the fluid; it is now the
   temperature of the last node.
 
+* ``nuclearSteadyStatePebble`` (:ref:`nuclearSteadyStatePebble
+  <nuclearSteadyStatePebble>`) at a restart. The constructor replaced the
+  pebble surface temperature read from the start time with
+  ``pebbleSurfaceTemperatureGuess``, so that the pebble temperatures given to
+  the neutronics at the first time step after a restart were computed from
+  the guess; the temperature read is now kept. The dictionary entries
+  ``Tfmaxmax`` and ``Tfmaxmin`` held the extremes of the average fuel
+  temperature instead of those of the maximum fuel temperature (the values
+  printed in the log were right). ``nTRISO`` below 1, and a cell of the zone
+  without heat transfer to the fluid, which divided by zero, now stop the run
+  with a message. The model also copied 14 of its fields into its dictionary
+  at every time step without using them; the copies are removed. The pebble
+  stage of ``3D_gFHR`` gives the same fields as before.
+
 * ``fixedTemperature`` with ``temperatureTimeProfile`` (:ref:`fixedTemperature
   <fixedTemperature>`) at a restart during a ramp. The model scales the
   surface temperature at each time step by the ratio of the profile at t and

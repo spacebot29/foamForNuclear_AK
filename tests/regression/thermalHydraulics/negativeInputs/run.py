@@ -140,12 +140,48 @@ def pin(cladMeshSize=4):
         count=1))
 
 
+def pebble(nTRISO=9022):
+    """The fixedPower structure of 1D_HX replaced by a
+    nuclearSteadyStatePebble (the pebbles of the tutorial 3D_gFHR)."""
+    block = ('powerModel\n        {\n'
+             '            type            nuclearSteadyStatePebble;\n'
+             '            cellPowerDensity 2e7;\n'
+             '            pebbleSurfaceTemperatureGuess 900;\n'
+             '            pebbleCoreRadius 1.38e-2;\n'
+             '            pebbleMatrixRadius 1.8e-2;\n'
+             '            pebbleShellRadius 2e-2;\n'
+             '            trisoFuelRadius 212.5e-6;\n'
+             '            trisoBufferRadius 312.5e-6;\n'
+             '            trisoInnerPyCRadius 352.5e-6;\n'
+             '            trisoSiCRadius 387.5e-6;\n'
+             '            trisoOuterPyCRadius 427.5e-6;\n'
+             f'            nTRISO          {nTRISO};\n'
+             '            trisoFuelKCoeffs (3.3073 0 0 0 0 0 0 0);\n'
+             '            trisoBufferKCoeffs (0.5 0 0 0 0 0 0 0);\n'
+             '            trisoPyCKCoeffs (4 0 0 0 0 0 0 0);\n'
+             '            trisoSiCKCoeffs (90.3 0 0 0 0 0 0 0);\n'
+             '            pebbleGraphiteKCoeffs (41.68 0 0 0 0 0 0 0);\n'
+             '            trisoFuelDensityCoeffs (11000 0 0 0 0 0 0 0);\n'
+             '            trisoBufferDensityCoeffs (1000 0 0 0 0 0 0 0);\n'
+             '            trisoPyCDensityCoeffs (1900 0 0 0 0 0 0 0);\n'
+             '            trisoSiCDensityCoeffs (3200 0 0 0 0 0 0 0);\n'
+             '            pebbleGraphiteDensityCoeffs (1700 0 0 0 0 0 0 0);\n'
+             '            coolantDensityCoeffs (2413.03 -0.4884 0 0 0 0 0 0);\n'
+             '        }')
+    return phase(lambda t: re.sub(
+        r'powerModel\s*\{\s*type\s+fixedPower;[^}]*\}', block, t,
+        count=1))
+
+
 entries = [
     # name, base, edit, expected message (None: the run must end normally)
     ('base 1D_HX runs', 'hx', None, None),
     ('nuclearFuelPin runs', 'hx', pin(), None),
     ('nuclearFuelPin: cladMeshSize 1', 'hx', pin(cladMeshSize=1),
      'fuelMeshSize and cladMeshSize of region heater are 16 and 1'),
+    ('nuclearSteadyStatePebble runs', 'hx', pebble(), None),
+    ('nuclearSteadyStatePebble: nTRISO 0', 'hx', pebble(nTRISO=0),
+     'nTRISO of region heater is 0'),
     ('lumpedNuclearStructure of two nodes runs', 'hx', lumped(), None),
     ('lumped: heatConductances with 2 values', 'hx',
      lumped(H='(1e7 1e7)'),
