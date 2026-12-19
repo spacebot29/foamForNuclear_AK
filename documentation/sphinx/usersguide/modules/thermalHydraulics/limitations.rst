@@ -242,10 +242,8 @@ Models:
   90 s, cells with subcooled liquid and no vapour have a wall at 2670 K and
   a coefficient of about 1130 W/(m\ :sup:`2` K), while TRACE's coefficient
   grows without bound as the film vanishes.
-* ``lookUpTableCHF``: the bundle factor uses :math:`\exp(-|x_e|^3/2)` and
-  no upper limit instead of :math:`\min(1, \ldots\exp(-x_e^{1/3}/2))`, so
-  that the critical heat flux is 15 to 38 % high for :math:`P/D` = 1.33;
-  the cost grows with the square of the number of cells.
+* ``lookUpTableCHF`` computes a field over the whole mesh for each cell
+  evaluated, so that its cost grows with the square of the number of cells.
 * Multi-regime boiling: above the onset of boiling,
   ``multiRegimeBoilingTRACE`` and ``multiRegimeBoiling`` set any negative
   wall-to-liquid temperature difference to -10\ :sup:`-3` K; the

@@ -167,12 +167,21 @@ Foam::scalar Foam::criticalHeatFluxModels::lookUpTableCHF::value
     // Then convert kW/m2 ----> W/m2
     scalar QCHF(xeTable(EquilibriumQualityi)*1e3);
 
-    // Implement the correction
+    // Implement the correction (TRACE V5.0 theory manual, eq. 6-109, 6-110)
     // K1 for large diameter
-    // K2 for rod bundle geometries
+    // K2 for rod bundle geometries: below 1, with the quality limited to
+    // positive values; K1 set to 1
     if (PitchToDiameter_ != 1.0)
     {
-      scalar K2((2.0*PitchToDiameter_ - 1.5)*exp(-pow(abs(EquilibriumQualityi),3.0)/2.0));
+      scalar K2
+      (
+          min
+          (
+              1.0,
+              (2.0*PitchToDiameter_ - 1.5)
+             *exp(-0.5*cbrt(max(EquilibriumQualityi, 0.0)))
+          )
+      );
       QCHF = QCHF * K2;
     }
     else

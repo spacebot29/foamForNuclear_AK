@@ -13,17 +13,15 @@ description: |-
   * :math:`q_0` interpolated in ``data`` at :math:`p` (in kPa), :math:`G`
     and :math:`x_e`, in kW/m\ :sup:`2`, converted to W/m\ :sup:`2`;
   * with ``PitchToDiameter`` :math:`P/D \ne 1` (rod bundle):
-    :math:`q_{CHF} = q_0\,(2 P/D - 1.5)\exp(-|x_e|^3/2)`; with
+    :math:`q_{CHF} = q_0 \min\left(1, (2 P/D - 1.5)\exp(-\max(x_e, 0)^{1/3}/2)\right)`; with
     :math:`P/D = 1` (tube):
     :math:`q_{CHF} = q_0 \max(0.6, \sqrt{0.008/D_h})`, :math:`D_h` the
     hydraulic diameter of the structure [m].
 
-  The bundle factor of TRACE (eq. 6-110) and of the 2006 table is
-  :math:`K_2 = \min(1, (2P/D - 1.5)\exp(-x_e^{1/3}/2))` with
-  :math:`x_e \ge 0`: the code uses :math:`|x_e|^3` and no upper limit, which
-  gives a critical heat flux higher by 15 to 38 % for :math:`P/D` = 1.33
-  between :math:`x_e` = 0 and 0.8. The tube factor :math:`K_1` is that of
-  TRACE (eq. 6-109). The low-flow factor and the limit of :math:`G` of TRACE
+  The bundle factor :math:`K_2` is that of TRACE (eq. 6-110, limited to 1
+  and to positive qualities as the text there states) and of the 2006
+  table; the tube factor :math:`K_1` is that of TRACE (eq. 6-109). The
+  low-flow factor and the limit of :math:`G` of TRACE
   are not applied. The field names ``thermo:rho.liquid``,
   ``thermo:rho.vapour`` and ``magU.vapour`` are fixed in the code: the
   fluids must be named ``liquid`` and ``vapour``, with the liquid as fluid 1.
@@ -31,7 +29,9 @@ description: |-
   that its cost grows with the square of the number of cells.
 
   References: D.C. Groeneveld et al., The 1995 look-up table for critical
-  heat flux in tubes, Nucl. Eng. Des. 163 (1996) 1-23; USNRC, TRACE V5.0
+  heat flux in tubes, Nucl. Eng. Des. 163 (1996) 1-23; D.C. Groeneveld et
+  al., The 2006 CHF look-up table, Nucl. Eng. Des. 237 (2007) 1909-1922;
+  USNRC, TRACE V5.0
   Theory Manual, Vol. 1 (ADAMS ML120060218), eq. 6-95 to 6-110.
 
 options:

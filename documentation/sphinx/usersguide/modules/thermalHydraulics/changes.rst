@@ -814,3 +814,14 @@ measured yet.
   earlier behaviour. Tutorials: the four ``1D_PSBT_SC`` cases, ``1D_CHF``
   (both cases), ``3D_heatedTubeCoupledWater`` and ``2D_KNS37-L22``
   (``1D_boiling`` and ``1D_HX/twoPhase`` already set ``adjust true``).
+
+* Bundle factor of the critical heat flux table (:ref:`lookUpTableCHF
+  <lookUpTableCHF>`). Earlier versions used :math:`K_2 = (2P/D - 1.5)
+  \exp(-|x_e|^3/2)` with no upper limit; it is now :math:`\min(1, (2P/D -
+  1.5) \exp(-\max(x_e, 0)^{1/3}/2))`, as in the TRACE theory manual (eq.
+  6-110 and the text below it) and the 2006 look-up table. For
+  :math:`P/D` = 1.3263 the critical heat flux is lower by 8 to 13 % for
+  :math:`-0.5 \le x_e \le 0`, 21 % at :math:`x_e` = 0.1, 27 to 29 % at 0.3
+  to 0.5 and 19 % at 0.8 (below :math:`x_e = -0.66` the earlier factor was
+  below 1, so that there the critical heat flux is now higher). Tutorials: ``1D_PSBT_SC/PhaseII_Ex2_04_6770`` and
+  ``PhaseII_Ex3_11-0312_power_increase``.
