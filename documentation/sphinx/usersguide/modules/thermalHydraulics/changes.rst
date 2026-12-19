@@ -834,3 +834,8 @@ measured yet.
   16.6 MPa. It acts only after the critical heat flux. Tutorials:
   ``1D_CHF`` (both cases), ``1D_PSBT_SC/PhaseII_Ex2_04_6770``,
   ``PhaseII_Ex3_11-0312_power_increase``, ``3D_heatedTubeCoupledWater``.
+
+* Interfacial drag ``NoKazimi``. Earlier versions multiplied by the density
+  of the continuous fluid where the source has the vapour density, so that
+  with the liquid continuous the drag was :math:`\rho_l/\rho_v` times too
+  large. No tutorial uses it.
