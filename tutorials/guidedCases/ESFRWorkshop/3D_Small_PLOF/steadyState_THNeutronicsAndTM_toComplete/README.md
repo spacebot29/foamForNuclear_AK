@@ -28,7 +28,7 @@ regionSolvers
          thermoMechanicalRegion  legacyThermoMechanics;
       }
 
-      minResidual    1e-5;
+      maxResidual    1e-5;
       maxIterations  20;
    }
 }
