@@ -180,6 +180,7 @@ tutorials=(
     "offbeat/Verification/mechanics/multiMaterial/biMaterialCylinder2                    0.2"
     "offbeat/Verification/mechanics/multiMaterial/biMaterialSkewBlock1                   0.2"
     "offbeat/Verification/mechanics/multiMaterial/biMaterialSkewBlock2                   0.2"
+    "offbeat/Verification/mechanics/multiMaterial/skewBlockPlaneStrain                   0.2"
     "offbeat/Verification/mechanics/plateHole                                            0.2"
     "offbeat/Verification/burnupFBR                                                      0.2"
     # Excluded until fixed: the whole 0/ folder (I, T, D, ...) was never committed
