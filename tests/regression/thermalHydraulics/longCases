@@ -1,0 +1,3 @@
+# Long regression set of the thermal-hydraulics, run before a release:
+# ./Allrun --list thermalHydraulics/longCases (about 8 min)
+thermalHydraulics/kns37

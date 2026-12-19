@@ -1,6 +1,0 @@
-#!/bin/bash
-cd "${0%/*}" || exit 1
-
-shopt -s extglob
-rm -rf -- !(-2|constant|system|Allrun|Allclean|Alltest|README.md|residuals|plot.py|experimentalResults)
-rm -fr constant/fluidRegion/polyMesh

@@ -152,7 +152,6 @@ tutorials=(
     "featureCases/2D_HuntFlow                                       0.3"
     "featureCases/2D_HuntFlowExplicitWalls                          0.3"
     "featureCases/2D_HuntFlowHeatedWalls                            0.3"
-    "featureCases/2D_KNS37-L22                                      0.3"
     "featureCases/2D_onePhaseAndPointKineticsCoupling               0.2"
     "featureCases/2D_onePhaseAndSubcriticalPointKineticsCoupling    0.2"
     "featureCases/2D_voidMotionNoPhaseChange                        0.2"
@@ -302,8 +301,7 @@ fi
 # Cases that take hours (wall time measured on lclrs83, 10 jobs, Nov 2026).
 # --quick runs everything else.
 slowTutorials=(
-    "featureCases/1D_PSBT_SC/PhaseII_Ex2_04_6770"    # 4.0 h
-    "featureCases/2D_KNS37-L22"                       # > 8.5 h (stopped)
+    "featureCases/1D_PSBT_SC/PhaseII_Ex2_04_6770"    # 22 min (2026-12-19)
     "reactorCases/2D_FFTF"                            # > 8.5 h (stopped, transient ~19 h more)
     "reactorCases/3D_genericParticleBedNTP"           # 7.2 h
     "reactorCases/3D_HTR-10"                          # 5.0 h

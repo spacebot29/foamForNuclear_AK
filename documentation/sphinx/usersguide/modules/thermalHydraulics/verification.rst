@@ -5,8 +5,9 @@ Verification
 
 This page lists the tests of the thermal-hydraulics (onePhase,
 rhoPimpleFoam and twoPhase) that come with the code: the verification cases, which compare the solver with
-references computed from the inputs of the runs, and the unit tests. What
-has no test is listed at the end.
+references computed from the inputs of the runs, the validation cases, which
+compare it with measurements, and the unit tests. What has no test is listed
+at the end.
 
 -------------------------------------------------------------------------------
 
@@ -1154,6 +1155,48 @@ so that the vapour rises slowly; 200 time steps of 0.01 s. Two runs:
   pressure to 4.1e7 Pa within 0.5 s and moved the vapour down: it was
   removed (:ref:`userguide_thermalhydraulics_changes`). The checks of the
   pressure and of the vapour rise fail with it.
+
+-------------------------------------------------------------------------------
+
+Validation cases
+----------------
+
+The cases are in
+``tutorials/verificationAndValidation/validation/thermalHydraulics``. Each
+case runs the solver and compares chosen quantities with measurements, with a
+band for each quantity; it fails outside the band. The bands are wider than
+the present differences, so that a change that degrades the agreement fails
+the case. ``./Alltest --release`` runs them (they take minutes to hours) and
+writes ``validationResults.md`` with the computed and measured values;
+alone:
+
+.. code-block:: bash
+
+   cd tutorials/verificationAndValidation
+   ./Allrun validation                                          # every case
+   ./Allrun validation/thermalHydraulics/PSBT_testSeries1       # one case
+
+* ``PSBT_testSeries1`` (:doc:`page
+  </usersguide/tutorials/verificationAndValidation/validation/thermalHydraulics/PSBT_testSeries1>`):
+  the void fraction of the twelve steady runs of test series 1 of the PSBT
+  benchmark (PWR subchannel, 9.8 to 16.6 MPa) at the height of the
+  measurement, as copies of the tutorial ``1D_PSBT_SC/Phase_Ex1_12223``.
+  Bands: each error 0.20, mean error 0.05, sample standard deviation 0.08
+  (measurement uncertainty 0.03). Present result: mean error -0.039,
+  standard deviation 0.062; 40 s with 12 runs at a time.
+* ``2D_KNS37-L22`` (:doc:`page
+  </usersguide/tutorials/verificationAndValidation/validation/thermalHydraulics/2D_KNS37-L22>`):
+  sodium boiling with flow excursion in the 37-pin bundle of KNS-37. Bands:
+  the normalised inlet flow 2, 4 and 6 s after the pump trip within 0.03
+  (present differences below 0.006), the start of boiling within 0.5 s
+  (6.11 s against 6.26 s) and the first inlet flow reversal within 0.5 s
+  (9.37 s against 9.49 s); 8 min.
+
+The computed values of ``2D_KNS37-L22`` are also stored in the long
+regression set (``tests/regression/thermalHydraulics/kns37``), which detects
+any change of its results. The four ``1D_PSBT_SC`` tutorials stay among the
+tutorials: the measured values of PSBT Phase II (DNB power, position and
+time) are not in the specifications distributed with the benchmark.
 
 -------------------------------------------------------------------------------
 

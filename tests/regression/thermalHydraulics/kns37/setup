@@ -1,0 +1,8 @@
+#!/bin/bash
+# Edits of the regression case kns37, run in the copy of the case by
+# ../../common/runCase; a line "not patched" marks an edit that found
+# nothing to change
+
+. "$(dirname "$0")/../../common/setupFunctions.sh"
+
+_thAllrun

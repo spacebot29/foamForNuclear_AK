@@ -9,3 +9,5 @@ validation/*/*/run/
 validation/*/*/*/run/
 validation/*/*/log.Allrun
 validation/*/*/*/log.Allrun
+validation/thermalHydraulics/2D_KNS37-L22/*[123456789]*
+!validation/thermalHydraulics/2D_KNS37-L22/-2

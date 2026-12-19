@@ -36,7 +36,6 @@ tutorials="
     featureCases/2D_externalSourceDiffusion
     featureCases/2D_flowOverHeatedPlate
     featureCases/2D_fullCoupling
-    featureCases/2D_KNS37-L22
     featureCases/2D_onePhaseAndPointKineticsCoupling
     featureCases/2D_onePhaseAndSubcriticalPointKineticsCoupling
     featureCases/2D_voidMotionNoPhaseChange

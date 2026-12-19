@@ -1,0 +1,12 @@
+#!/bin/sh
+#------------------------------------------------------------------------------
+# KNS-37 test L22 (validation): mesh, run from -2 to 18 s, then check.py
+# compares the inlet flow, the start of boiling and the first inlet flow
+# reversal with the measurements in experimentalResults/. Exit status: the
+# number of failed checks (a run that does not end normally is one).
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+blockMesh -region fluidRegion > log.blockMesh 2>&1 || exit 1
+GeN-Foam > log.GeN-Foam 2>&1
+echo $? > log.exitGeN-Foam
+python3 check.py

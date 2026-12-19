@@ -1,0 +1,11 @@
+#!/bin/bash
+# Purpose: the validation case 2D_KNS37-L22 (sodium boiling with flow
+# excursion, heater trip and condensation, -2 to 18 s) against its stored
+# computed values; the comparison with the measurements is in the case.
+# Regression case kns37: validation case
+# verificationAndValidation/validation/thermalHydraulics/2D_KNS37-L22, run with
+# "./Allrun_th"; quantities of the logs and fields (quantities) compared with
+# reference (../../common/runCase)
+tutorial=verificationAndValidation/validation/thermalHydraulics/2D_KNS37-L22
+command="./Allrun_th"
+. "${0%/*}/../../common/runCase"
