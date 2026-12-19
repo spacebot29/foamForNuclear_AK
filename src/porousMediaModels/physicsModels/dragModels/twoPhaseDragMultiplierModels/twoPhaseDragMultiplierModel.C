@@ -38,6 +38,7 @@ License
 \*---------------------------------------------------------------------------*/
 
 #include "twoPhaseDragMultiplierModel.H"
+#include "dryoutWallFriction.H"
 
 // * * * * * * * * * * * * * * Static Data Members * * * * * * * * * * * * * //
 
@@ -210,11 +211,11 @@ Foam::scalar Foam::twoPhaseDragMultiplierModel::wettedFraction
     //  manual, eq. 4-181): fraction of the wall covered by the multiplier
     //  fluid, with the thin-film approximation
     return
-        min
+        dryoutWallFriction::wettedFraction
         (
-            mFluidPtr_->normalized()[celli]*(*DhPtr_)[celli]
-           /(4.0*criticalFilmThickness_),
-            1.0
+            mFluidPtr_->normalized()[celli],
+            (*DhPtr_)[celli],
+            criticalFilmThickness_
         );
 }
 
@@ -242,9 +243,11 @@ void Foam::twoPhaseDragMultiplierModel::correctField
             //- Wetted part of the wall: two-phase friction; dry part: the
             //  other fluid with its own friction factor and velocity (TRACE
             //  theory manual, eq. 4-182, 4-183)
-            const scalar w(wettedFraction(i));
-            KdTotU[i] = w*twoPhase;
-            KdOtherU[i] = (1.0 - w)*oKdWall*oMagU[i];
+            dryoutWallFriction::filmBreakdown
+            (
+                wettedFraction(i), twoPhase, oKdWall, oMagU[i],
+                KdTotU[i], KdOtherU[i]
+            );
         }
         else
         {
@@ -252,14 +255,11 @@ void Foam::twoPhaseDragMultiplierModel::correctField
             //  own mass flux (the limit of the Lockhart-Martinelli form as
             //  the multiplier fluid vanishes); the part above the two-phase
             //  friction goes to the other fluid
-            const tensor alone(oKdWall*sqr(oAlpha[i])*oMagU[i]);
-            const scalar magTwoPhase(mag(twoPhase));
-            const scalar magAlone(mag(alone));
-            KdTotU[i] = twoPhase;
-            KdOtherU[i] =
-                (magAlone > magTwoPhase)
-              ? (1.0 - magTwoPhase/magAlone)*alone
-              : tensor::zero;
+            dryoutWallFriction::vapourFloor
+            (
+                twoPhase, oKdWall, oAlpha[i], oMagU[i],
+                KdTotU[i], KdOtherU[i]
+            );
         }
     }
     KdTotU.correctBoundaryConditions();

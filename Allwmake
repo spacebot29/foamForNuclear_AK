@@ -316,6 +316,7 @@ makeDir ./tests/unit/fvPatchFields/albedoSP3FvPatchField
 makeDir ./tests/unit/neutronicsSolvers/SNQuadrature
 makeDir ./tests/unit/porousMediaModels/correlationHelpers
 makeDir ./tests/unit/porousMediaModels/CachardFilm
+makeDir ./tests/unit/porousMediaModels/dryoutWallFriction
 
 echo -e "\nMake tests completed\n"
 

@@ -1179,6 +1179,18 @@ eq. 6-155 as printed in TRACE, with the square-lattice term
 with its errors (unknown geometry, missing or zero ``pinDiameter``); 16
 checks against values computed in Python.
 
+``tests/unit/porousMediaModels/dryoutWallFriction`` tests the wall friction
+of the two-phase friction multipliers at dryout (``dryoutWallFriction.H``,
+``dryoutModel`` of :ref:`twoPhaseDragMultiplierModel
+<twoPhaseDragMultiplierModel>`): the wetted fraction of ``filmBreakdown``,
+:math:`\min(\tilde{\alpha}_m D_h/(4\delta_c), 1)`, including the
+threshold of 0.98 void fraction for 25 micron and :math:`D_h` = 5 mm; the
+split of ``filmBreakdown`` between the two-phase friction on the wetted
+wall and the friction of the other fluid on the dry wall; the floor of
+``vapourFloor`` at the friction of the other fluid alone, its switch-off
+and, with a directional drag, its use of the norms of the tensors; 44
+checks against values computed in Python.
+
 -------------------------------------------------------------------------------
 
 Test case of nuclearFuelFMU
@@ -1226,9 +1238,9 @@ Not covered by a test
   ``byRegime`` and ``NusseltWallAndHfromFMU``, and the two-phase
   correlations except the film thickness of the Cachard models.
 * twoPhase: the phase change, the energy balance and the interfacial heat
-  transfer, the drag between the fluids and the friction multipliers. The
-  regression cases ``tp*`` run the two-phase options against stored values
-  only.
+  transfer, the drag between the fluids and the friction multipliers
+  (except their wall friction at dryout, above). The regression cases
+  ``tp*`` run the two-phase options against stored values only.
 * ``minKdFS`` and ``minMagU`` of ``PIMPLE``, ``localX`` and ``localZ``
   given not orthogonal, and the derivative of :math:`H` with respect to the
   wall temperature (power models with an implicit wall heat flux).
