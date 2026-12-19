@@ -1,0 +1,57 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+| =========                 |                                                 |
+| \\      /  F ield         | OpenFOAM: The Open Source CFD Toolbox           |
+|  \\    /   O peration     | Version:  2.3.0                                 |
+|   \\  /    A nd           | Web:      www.OpenFOAM.org                      |
+|    \\/     M anipulation  |                                                 |
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volVectorField;
+    object      D;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+dimensions      [0 1 0 0 0 0 0];
+
+internalField   uniform (0 0 0);
+
+boundaryField
+{
+    left
+    {
+        type            tractionDisplacement;
+        pressure        uniform 1e6;
+        traction        uniform (0 0 0);
+        value           uniform (0 0 0);
+    }
+    right
+    {
+        type            fixedValue;
+        value           uniform (0 0 0);
+    }
+    // Traction of the exact solution, sigma & n (sigma_xx = -p,
+    // sigma_yy = -0.3 p, n = (-sin 30, cos 30) on top)
+    top
+    {
+        type            tractionDisplacement;
+        pressure        uniform 0;
+        traction        uniform (5e5 -259807.6211353316 0);
+        value           uniform (0 0 0);
+    }
+    bottom
+    {
+        type            tractionDisplacement;
+        pressure        uniform 0;
+        traction        uniform (-5e5 259807.6211353316 0);
+        value           uniform (0 0 0);
+    }
+    frontAndBack
+    {
+        type            empty;
+    }
+}
+
+// ************************************************************************* //
