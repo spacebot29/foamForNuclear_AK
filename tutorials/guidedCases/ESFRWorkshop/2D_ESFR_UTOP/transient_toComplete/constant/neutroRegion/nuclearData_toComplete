@@ -52,9 +52,6 @@ lambda
 //-------REACTIVITY COEFFICIENTS-------//
 //-------------------------------------//
 
-//- If fastNeutrons on feedbackCoeffDoppler represents the Doppler Constant,
-// otherwise the Doppler coefficient
-fastNeutrons    ;
 
 
 

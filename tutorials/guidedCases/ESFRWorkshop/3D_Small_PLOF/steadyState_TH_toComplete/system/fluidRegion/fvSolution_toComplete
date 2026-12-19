@@ -133,6 +133,9 @@ PIMPLE
 
     // Do not change
     momentumMode    faceCentered;
+    pMin            10000;
+    pRefCell        0;
+    pRefValue       100000;
 }
 
 
@@ -142,6 +145,7 @@ PIMPLE
 
 //Here the user can specify relaxation factors for the equations
 // In this exercise no relaxation will be used
+relaxationFactors
 {
     equations
     {

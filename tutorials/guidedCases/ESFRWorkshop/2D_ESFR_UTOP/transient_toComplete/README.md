@@ -20,8 +20,9 @@ Moreover, the PK solution is used to update the LHR in the fuel pin, so that bot
     - Complete "regionSolvers/Level_0" to correctly set up the physics that need to be solved
     - Complete "regionSolvers/Level_1" to create a CHTLoop
     - Complete "mappings" to couple the physics together
-2. **Complete nuclearData.** In constant/neutroRegion/nuclearData:
+2. **Complete nuclearData.** In constant/neutroRegion/nuclearData_toComplete, then save it as constant/neutroRegion/nuclearData:
     - Define the different reactivity coefficients for fuel/cladding temperature and coolant density
+    - In constant/neutroRegion/neutronicsProperties, set `fastNeutrons` (true if feedbackCoeffDoppler is the Doppler constant)
     - Create the reactity map to simulate a 400 pcm insertion in 10 seconds, starting from 5 s.
     - (Optional) Add the CR reactivity map to simulate CR driveline expansion
 3. **Run case.** Run the simulation with `GeN-Foam | tee log.GeN-Foam` (20 minutes)
