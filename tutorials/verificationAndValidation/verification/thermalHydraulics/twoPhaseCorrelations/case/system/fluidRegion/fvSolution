@@ -23,5 +23,8 @@ PIMPLE
     pMin                100;
     pRefCell            0;
     pRefValue           1e5;
+    // No limit of the phase change by the mass of the fluid that loses it
+    // (default 1): the case checks the correlations on prescribed fields
+    massTransferSafetyFactor 1e30;
 }
 relaxationFactors { equations { ".*" 1; } fields { } }

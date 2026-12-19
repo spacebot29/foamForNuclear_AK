@@ -857,6 +857,25 @@ measured yet.
   sources, :math:`\sqrt{M/(2 \pi R)}`, has the units of a mass flux and is
   :math:`R/M` times smaller (362 for sodium). No tutorial uses it.
 
+* Interfacial heat where the phase change is blocked or limited
+  (:ref:`phaseChangeModel <phaseChangeModel>`). In cells with
+  :math:`|\dot{m}| \le 10^{-2}` kg/(m\ :sup:`3` s) earlier versions applied
+  the interfacial heat flows :math:`a_i H_k (T_i - T_k)` in full whatever the
+  mass transfer was. Where the fluid that would lose mass is absent the mass
+  transfer is zero, so that, for instance, a subcooled liquid where there is
+  no vapour to condense was heated by the interface and energy was created
+  (34 % of the heater power in the verification case
+  ``boilingChannelEnergyBalance`` with liquid alone at the inlet). Where the
+  interfacial mass transfer is below :math:`(q_1 + q_2)/L` the coefficient of
+  the larger heat flow is now reduced so that :math:`q_1 + q_2 = \dot{m}_I L`;
+  an absent fluid keeps its coefficient. ``massTransferSafetyFactor`` now
+  defaults to 1 (no limit before), so that the mass transfer, and with it
+  this heat, goes to zero continuously as a fluid vanishes; with the earlier
+  rule changed alone, the onset of boiling in that case oscillated without
+  end. The water tutorials give their stored values to the printed digits;
+  in ``2D_KNS37-L22`` (sodium) the first inlet flow reversal comes at
+  9.35 s after the pump trip instead of 9.37 s (measured 9.49 s).
+
 * Two-phase friction multipliers (:ref:`twoPhaseDragMultiplierModel
   <twoPhaseDragMultiplierModel>`) with the multiplier fluid dispersed.
   Earlier versions took its single-phase friction from its drag model with

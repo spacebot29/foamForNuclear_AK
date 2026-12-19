@@ -290,9 +290,15 @@ void Foam::phaseChangeModel::limitMassTransfer()
     continuity equation of phase 1 while a minimum is derived from that of
     phase 2. Continuity errors are (for now) not considered.
     */
-    if (pimple_.dict().found("massTransferSafetyFactor"))
+    //  The mass a fluid loses in a time step cannot exceed the mass it has
+    //  (massTransferSafetyFactor, default 1), so that the mass transfer, and
+    //  the interfacial heat consistent with it (see correct()), go to zero
+    //  continuously as a fluid vanishes
     {
-        scalar SF(pimple_.dict().get<scalar>("massTransferSafetyFactor"));
+        scalar SF
+        (
+            pimple_.dict().getOrDefault<scalar>("massTransferSafetyFactor", 1)
+        );
 
         scalar dt(mesh_.time().deltaT().value());
         const scalarField& V(mesh_.V());
@@ -524,7 +530,54 @@ void Foam::phaseChangeModel::correct()
     forAll(mesh_.cells(), i)
     {
         const scalar& dmdti(dmdt_[i]);
-        if (mag(dmdti) > dmdtMin)
+        if (mag(dmdti) <= dmdtMin)
+        {
+            //  Interfacial heat consistent with the mass transfer: where the
+            //  mass transfer is below the one the interfacial heat fluxes
+            //  would give, (q1 + q2)/L (limited by the mass of the fluid that
+            //  loses it, or relaxed), the larger flux, which drives the
+            //  transfer, is reduced so that q1 + q2 = mI L; the other fluid,
+            //  which may be vanishing, keeps its coefficient. A fluid that is
+            //  absent is never reduced (its coefficient is the only term that
+            //  holds its temperature, and it carries no energy). Without this, a
+            //  subcooled liquid where there is no vapour to condense would be
+            //  heated by the interface, and energy created
+            const scalar& Li(L_[i]);
+            const scalar q1i(iA_[i]*htc1[i]*(T1[i]-iT_[i]));
+            const scalar q2i(iA_[i]*htc2[i]*(T2[i]-iT_[i]));
+            const scalar mIi(dmdti - dmdtW_[i]);
+            const scalar mI0i((q1i + q2i)/Li);
+            if (mag(mIi) < (1 - 1e-12)*mag(mI0i))
+            {
+                const bool absent1(fluid1_[i] <= 0);
+                const bool absent2(fluid2_[i] <= 0);
+                const bool firstDrives
+                (
+                    (absent1 != absent2) ? absent2 : (mag(q1i) >= mag(q2i))
+                );
+                const bool otherAbsent(firstDrives ? absent2 : absent1);
+                scalar& htcD(firstDrives ? htc1[i] : htc2[i]);
+                scalar& htcO(firstDrives ? htc2[i] : htc1[i]);
+                const scalar qD(firstDrives ? q1i : q2i);
+                const scalar qO(firstDrives ? q2i : q1i);
+                const scalar sD((mIi*Li - qO)/qD);
+                if (sD >= 0)
+                {
+                    htcD *= min(sD, 1.0);
+                }
+                else
+                {
+                    //  Both fluxes drive the transfer and the limited mass
+                    //  transfer needs less than the smaller one
+                    htcD = 0;
+                    if (qO != 0 && !otherAbsent)
+                    {
+                        htcO *= min(max(mIi*Li/qO, 0.0), 1.0);
+                    }
+                }
+            }
+        }
+        else
         {
             const scalar& he1i(he1[i]);
             const scalar& he2i(he2[i]);

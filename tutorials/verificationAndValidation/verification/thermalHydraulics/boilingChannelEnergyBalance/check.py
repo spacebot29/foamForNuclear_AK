@@ -21,7 +21,7 @@ coefficients, T_i the saturation temperature, L_0 the latent heat:
               no kinetic energy; at the steady state, summed over the cells
               and the two fluids, the convective flows through the inlet and
               the outlet balance the sources:
-                  E_out - E_in = P + Q_cond + Q_adj + Q_b,
+                  E_out - E_in = P + Q_cond + Q_adj,
               with E the sum over the fluids of the face values of
               alphaRhoPhi times H_k(T_k) (fixed T at the inlet, the last
               cell at the outlet, zeroGradient), P = sum over the heater of
@@ -37,20 +37,18 @@ coefficients, T_i the saturation temperature, L_0 the latent heat:
                       adjust true; with adjust false, the sum over the cells
                       of |m| [h_d(T_i) - h_d] V, d the fluid that loses mass
                       (latentHeatModel);
-              Q_b     the interfacial heat not matched by the phase change:
-                      in the cells with |m| > 1e-2 kg/(m3 s) each fluid gives
-                      q_k m L/(q_l + q_v) to the interface, so that this is
-                      zero there; in the other cells the
-                      interfacial heat flows -q_k = a_i H_k (T_i - T_k) are
-                      applied in full whatever m is, so that
-                      Q_b = sum over those cells of [m L - (q_l + q_v)] V,
-                      with L the adjusted latent heat. It is zero where m
-                      follows the heatDriven formula below, and equal to
-                      -(q_l + q_v) V where m is set to 0 because the fluid
-                      that would lose mass is absent (phaseChangeModel::
-                      limitMassTransfer): condensation is blocked where
-                      alpha_v = 0, while the subcooled liquid still gains
-                      a_i H_l (T_i - T_l);
+              the interfacial heat is matched by the phase change in every
+              cell: where |m| > 1e-2 kg/(m3 s) each fluid gives
+              q_k m L/(q_l + q_v) to the interface; in the other cells, where
+              m is below (q_l + q_v)/L (m set to 0 because the fluid that
+              would lose mass is absent, or limited, or relaxed), the larger
+              flux is reduced so that q_l + q_v = m L (phaseChangeModel). Q_b,
+              the sum over those cells of [(q_l + q_v) - m L] V with the full
+              coefficients, is the energy that earlier versions created
+              there (condensation blocked where alpha_v = 0 while the
+              subcooled liquid still gained a_i H_l (T_i - T_l)); it is
+              printed and checked to be large, so that the case exercises
+              these cells;
   vapour      the vapour fraction equation at the steady state: the vapour
               outflow minus the inflow equals the sum of m V (constant
               densities); the total mass flows in and out are equal;
@@ -90,16 +88,15 @@ With the relaxation and the limiter, f = 1 (source, 1e-2) still stops at
 cutoff (run/cutoff) reach the steady state after about 8 s, where neither
 acts (m equals the formula to 2.6e-13).
 
-In run/liquidInlet the subcooled liquid of the six cells without vapour (the
-entry and the first heater cell) gains a_i H_l (T_i - T_l) at the interface
-while condensation is blocked: Q_b = 0.343 P, the whole imbalance to
-round-off; checked as a minimum of 0.1 P, so that the check fails if the
-code changes. In run/cutoff the vapour enthalpy is reset to h_v(T_i) after
-the solution where the normalised vapour fraction is not above 1e-2 (cells
-5 to 7); the heat the structure gives to the vapour there, a_w (1 - f) H_w
+In run/liquidInlet the cells without vapour (the entry and the first heater
+cell) would give the subcooled liquid a_i H_l (T_i - T_l) from the
+interface while condensation is blocked; with the reduced flux the balance
+closes without it (Q_b = 0.85 P with the full coefficients, checked as a
+minimum of 0.1 P). In run/cutoff the vapour enthalpy is reset to h_v(T_i)
+after the solution where the normalised vapour fraction is not above 1e-2;
+the heat the structure gives to the vapour there, a_w (1 - f) H_w
 (T_s - T_i) V, is lost but for the part the vapour carries into the next
-cell within the solution: -6.03e-2 P beyond Q_b, estimate -6.06e-2 P;
-printed, no tolerance.
+cell within the solution; printed with an estimate, no tolerance.
 
 Tolerances (relative to P for the energy, to the inlet mass flow for the
 mass, to the vapour generation for the vapour, to the largest |m| for m):
@@ -372,17 +369,18 @@ for name in ('twoPhaseInlet', 'adjustFalse', 'liquidInlet', 'cutoff'):
         print(f'{i:>4} {run.alpha["vapour"][i]:>10.3e} '
               f'{run.T["liquid"][i]:>12.6f} {run.T["vapour"][i]:>12.6f} '
               f'{run.m[i]:>14.6e} {abs(run.m[i] - mRef)/mMax:>10.1e} {ts}')
-    rest = (E - P - Qcond - Qadj - Qb)/P
+    rest = (E - P - Qcond - Qadj)/P
     print(f'\nE_out - E_in = {E:.12g} W; P = {P:.12g} W; Q_cond = '
           f'{Qcond:.6e} W ({Qcond/P:.3e} P); Q_adj = {Qadj:.6e} W '
-          f'({Qadj/P:.3e} P); Q_b = {Qb:.6e} W ({Qb/P:.3e} P, {nb} cells '
-          f'with |m| <= {DMDT_MIN}); remainder {rest:.3e} P')
+          f'({Qadj/P:.3e} P); remainder {rest:.3e} P; Q_b with the full '
+          f'coefficients {Qb:.6e} W ({Qb/P:.3e} P, {nb} cells with '
+          f'|m| <= {DMDT_MIN})')
     print(f'largest change over the last {float(run.t) - float(run.tPrev):g}'
           f' s: {run.change:.3e}')
 
     if name == 'cutoff':
         est = run.cutoffLoss()
-        print(f'cutoff: E_out - E_in - P - Q_cond - Q_b = {rest*P:.6e} W '
+        print(f'cutoff: E_out - E_in - P - Q_cond = {rest*P:.6e} W '
               f'({rest:.4e} P); estimate {est:.6e} W ({est/P:.4e} P), '
               'no tolerance')
         checks.add(f'{name}: mass out - in, rel. to the inflow',
@@ -397,10 +395,10 @@ for name in ('twoPhaseInlet', 'adjustFalse', 'liquidInlet', 'cutoff'):
         checks.add_minimum(f'{name}: -Q_adj / P (adjust false)', -Qadj/P,
                            1e-3)
     elif name == 'liquidInlet':
-        # Known source: the subcooled liquid of the cells without vapour
-        # gains a_i H_l (T_i - T_l) with no phase change
-        checks.add_minimum(f'{name}: Q_b / P (cells without vapour)', Qb/P,
-                           0.1)
+        # The cells without vapour, where the interfacial heat with the full
+        # coefficients would not be matched by the phase change, are there
+        checks.add_minimum(f'{name}: Q_b / P with the full coefficients',
+                           Qb/P, 0.1)
     else:
         checks.add(f'{name}: cells with |m| <= 1e-2', nb, 0, 0)
     checks.add(f'{name}: conduction through the inlet / P', abs(Qcond)/P,

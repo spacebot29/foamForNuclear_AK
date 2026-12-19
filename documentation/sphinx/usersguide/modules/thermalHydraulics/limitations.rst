@@ -286,3 +286,18 @@ Models:
   each fluid and become unbounded where it is zero (sensible enthalpy at
   the reference temperature); the mass removed by
   ``massTransferSafetyFactor`` is not reported.
+* Onset of boiling: in the first boiling cell the vapour fraction comes from
+  the mass transfer of the previous pressure solution, while the energy
+  equation adds :math:`\dot{m} h_v(T_i)` with the current one. Where
+  :math:`|\dot{m}| > 10^{-2}` kg/(m\ :sup:`3` s) the interfacial
+  coefficients are set to zero, so that with no vapour and no structure heat
+  to the vapour the vapour energy equation has no diagonal; in the
+  verification channel without relaxation the run stops with a floating
+  point exception in the solution of ``h.vapour`` or with a negative vapour
+  temperature within 0.33 s. A relaxation factor of ``dmdt`` (0.01 there)
+  and ``massTransferSafetyFactor`` get past it.
+* ``enthalpyStabilizationMode cutoff``: the energy of a vanishing fluid is
+  reset to its value at :math:`T_i` after the solution, and the structure
+  then exchanges heat with the reset temperature, so that the heat given by
+  the structure to that fluid is lost (10.5 % of the power in the
+  verification channel with a vapour threshold of :math:`10^{-2}`).

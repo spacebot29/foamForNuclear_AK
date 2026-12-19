@@ -52,8 +52,14 @@ description: |-
   :math:`\dot{m}_I/((q_1+q_2)/L)` when :math:`\dot{m}_I` does not come from
   the heat flows), and :math:`\dot{m}_W L` is taken from the liquid (wall
   boiling) or from the vapour (wall condensation). In cells with a smaller
-  :math:`|\dot{m}|` these terms are not applied, so that the latent heat of
-  the wall part is not removed there. The energy of the two fluids is
+  :math:`|\dot{m}|` the interfacial heat-transfer terms are applied, and
+  the latent heat of the wall part is not removed. Where there
+  :math:`\dot{m}_I` is smaller than :math:`(q_1 + q_2)/L` (it is zero where
+  the fluid that would lose mass is absent, or it is limited or relaxed),
+  the coefficient of the larger of the two heat flows is reduced so that
+  :math:`q_1 + q_2 = \dot{m}_I L`, and the other fluid keeps its own; at
+  most both are set to zero. Otherwise a subcooled liquid where there is no
+  vapour to condense would be heated by the interface. The energy of the two fluids is
   conserved only if the fluid that loses mass is at saturation, or with
   ``adjust true`` in ``latentHeatModel`` (the default), which adds to :math:`L` the
   difference between the enthalpy of that fluid at :math:`T_i` and its
@@ -64,7 +70,8 @@ description: |-
   enthalpies ``Hf``, differ by :math:`L`, which the code checks once at
   start-up (warning above 2 %).
 
-  **Limiter.** With ``massTransferSafetyFactor`` :math:`S` in ``PIMPLE``,
+  **Limiter.** With ``massTransferSafetyFactor`` :math:`S` in ``PIMPLE``
+  (default 1),
 
   .. math::
 
@@ -76,8 +83,9 @@ description: |-
      \ \text{for}\ \dot{m} < 0
 
   so that the fluid that loses mass loses at most the fraction :math:`S` of
-  its mass in a time step. Without the entry there is no limit. The mass
-  removed by the limiter is not reported.
+  its mass in a time step, and the mass transfer, with the interfacial heat
+  consistent with it, goes to zero continuously as that fluid vanishes. The
+  mass removed by the limiter is not reported.
 
   Available models:
 
@@ -119,7 +127,7 @@ options:
     location: PIMPLE
     type: scalar
     required: false
-    default: no limit
+    default: "1"
     description: Largest fraction :math:`S` of the mass of a fluid that phase change can remove in one time step.
   - key: maxTInterfaceDdt
     dictionary: fvSolution

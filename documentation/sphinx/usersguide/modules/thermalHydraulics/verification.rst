@@ -245,9 +245,9 @@ and not checked (see :ref:`userguide_thermalhydraulics_limitations`).
        :math:`\dot{m}` and structure within :math:`2.6 \times 10^{-13}`
        (tolerance :math:`10^{-10}`); ``adjust false``:
        :math:`-8.5 \times 10^{-3}\,P`, as the formula gives; liquid alone at
-       the inlet: :math:`0.343\,P` created in the cells without vapour;
-       cutoff: :math:`6.0 \times 10^{-2}\,P` lost (see the section); 35
-       checks, 24 s
+       the inlet: energy within :math:`4.7 \times 10^{-13}\,P` with
+       condensation blocked in the cells without vapour; cutoff:
+       :math:`0.105\,P` lost (see the section); 35 checks, 24 s
    * - ``twoPhaseCorrelations`` (twoPhase)
      - the interfacial drag, area and heat-transfer models, the phase
        change with the TRACE, Browning-Potter and Fink-Leibowitz
@@ -1402,17 +1402,19 @@ and ``massTransferSafetyFactor`` 0.4, which no longer act at the steady
 state. Without them the run stops between 0.19 and 0.33 s: by a floating
 point exception in the solution of ``h.vapour`` when no structure heat
 reaches the vapour, by a negative vapour temperature otherwise (see
-:ref:`userguide_thermalhydraulics_limitations`). In the six cells without
-vapour (the entry and the first heater cell) condensation is blocked, since
-there is no vapour to condense, but the subcooled liquid still receives
-:math:`a_i H^i_l (T_i - T_l)` from the interface. The fluids therefore leave
-with :math:`0.343\,P` more energy than they receive, equal to this heat
-within :math:`6.8 \times 10^{-14}\,P`. With ``enthalpyStabilizationMode
-cutoff`` and ``thermoResidualAlpha`` :math:`10^{-2}` for the vapour, the heat
-the structure gives to the vapour is lost where the normalised vapour
-fraction is not above :math:`10^{-2}` (three heater cells, 20 % of the heated
-surface): :math:`6.0 \times 10^{-2}\,P` beyond the heat of the cells without
-vapour. This value is printed, with no tolerance.
+:ref:`userguide_thermalhydraulics_limitations`). In the nine cells without
+vapour condensation is blocked, since there is no vapour to condense, and
+the subcooled liquid receives no interfacial heat there (the interfacial
+heat is reduced to what the phase change releases, see
+:ref:`phaseChangeModel <phaseChangeModel>`): the balance closes within
+:math:`4.7 \times 10^{-13}\,P`. With the full interfacial coefficients,
+as in earlier versions, the liquid would have received :math:`0.85\,P`
+there. With ``enthalpyStabilizationMode cutoff`` and
+``thermoResidualAlpha`` :math:`10^{-2}` for the vapour, the heat the
+structure gives to the vapour is lost where the normalised vapour fraction
+is not above :math:`10^{-2}`: :math:`0.105\,P`, against :math:`0.106\,P`
+estimated from the structure heat to the vapour in those cells. This value
+is printed, with no tolerance.
 
 -------------------------------------------------------------------------------
 
@@ -1572,7 +1574,7 @@ alone:
   the normalised inlet flow 2, 4 and 6 s after the pump trip within 0.03
   (present differences below 0.006), the start of boiling within 0.5 s
   (6.11 s against 6.26 s) and the first inlet flow reversal within 0.5 s
-  (9.37 s against 9.49 s); 8 min.
+  (9.35 s against 9.49 s); 8 min.
 
 * ``2D_FFTF`` (:doc:`page
   </usersguide/tutorials/verificationAndValidation/validation/thermalHydraulics/2D_FFTF>`):

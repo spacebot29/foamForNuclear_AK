@@ -429,7 +429,9 @@ def nusselt_htc(r, side, text):
 def phase_change_dmdt(r, hl, hv, iA, Ti, L):
     """heatDriven, conductionLimited, then the limiter that keeps an absent
     fluid from losing mass (it does not act here: the interfacial areas of
-    the runs vanish with either fluid)."""
+    the runs vanish with either fluid); the limit by the mass of the fluid
+    that loses it is switched off in fvSolution (massTransferSafetyFactor
+    1e30)."""
     out = []
     for i in range(N):
         m = iA[i]*(hl[i]*(r.Tl[i] - Ti[i]) + hv[i]*(r.Tv[i] - Ti[i]))/L[i]
