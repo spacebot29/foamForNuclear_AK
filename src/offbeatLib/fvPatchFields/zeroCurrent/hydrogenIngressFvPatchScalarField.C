@@ -95,10 +95,10 @@ hydrogenIngressFvPatchScalarField
 )
 :
     fvPatchScalarField(tdpvf, p, iF, mapper),
-    ingressRate_(tdpvf.ingressRate_),
-    phi_(tdpvf.phi_),
-    deltaCoeffsD_(tdpvf.deltaCoeffsD_)
-{}    
+    ingressRate_(tdpvf.ingressRate_, mapper),
+    phi_(tdpvf.phi_, mapper),
+    deltaCoeffsD_(tdpvf.deltaCoeffsD_, mapper)
+{}
 
 
 hydrogenIngressFvPatchScalarField::

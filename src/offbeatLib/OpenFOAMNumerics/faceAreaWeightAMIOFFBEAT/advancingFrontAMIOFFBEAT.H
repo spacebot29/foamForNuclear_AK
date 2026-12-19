@@ -33,6 +33,9 @@ Description
     OFFBEAT copy of OpenFOAM-v2606 advancingFrontAMI. calcProcMap grows the
     per-processor source bounding boxes by 1% of the whole source patch
     size before selecting the target faces to distribute.
+    nonConformalCorrection gives the target faces sent to no processor their
+    own area whenever the AMI is distributed; ESI does it only when no match
+    is required.
 
 SourceFiles
     advancingFrontAMIOFFBEAT.C

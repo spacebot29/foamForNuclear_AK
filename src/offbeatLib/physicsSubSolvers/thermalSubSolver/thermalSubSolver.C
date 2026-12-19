@@ -110,9 +110,15 @@ void Foam::thermalSubSolver::calcHeatFlux
         {
             const scalarField& phip = phi.boundaryField()[patchI];
             const fvPatch& patch = mesh_.boundary()[patchI];
-        
-            Info << tab << patch.name() << ": " << gSum(phip) << endl;
-        
+
+            // The summary not on the processor patches, cyclic ones included
+            // (isA): their number differs between ranks, and gSum must be
+            // called the same number of times on all of them
+            if (!isA<processorPolyPatch>(mesh_.boundaryMesh()[patchI]))
+            {
+                Info << tab << patch.name() << ": " << gSum(phip) << endl;
+            }
+
             heatFlux_->boundaryFieldRef()[patchI] = phip / patch.magSf();
         }
     }

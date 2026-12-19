@@ -83,10 +83,10 @@ convectiveHTCFvPatchScalarField::convectiveHTCFvPatchScalarField
 )
 :
     fvPatchField<scalar>(ptf, p, iF, mapper),
-    h_(ptf.h_),
-    T0_(ptf.T0_),
+    h_(ptf.h_, mapper),
+    T0_(ptf.T0_, mapper),
     kappaName_(ptf.kappaName_),
-    alpha_(ptf.alpha_)
+    alpha_(ptf.alpha_, mapper)
 {}
 
 

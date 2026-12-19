@@ -1,0 +1,111 @@
+#!/bin/bash
+cd ${0%/*} || exit 1    # run from this directory
+
+# Source tutorial run functions
+. "$WM_PROJECT_DIR/bin/tools/RunFunctions"
+
+# The fuel rod of gapVolumeHeatedFuel (fuel heated from 293 to 500 K in 1 s),
+# with the bottom ends of the fuel and of the cladding fixed axially: with
+# every boundary free of traction the axial position of the fuel column is
+# not determined, and serial and parallel runs settle on different positions
+# (the two plena then differ by 1e-2 with the same total).
+#
+# base/      the inputs, time steps of 0.5 s, AMI of the gap updated with the
+#            displacement (updateAMI true, as in gapVolumeHeatedFuel)
+# mapping/   gapContact lists on the gap patches of D, a hydrogenIngress list
+#            on the cladding surface of a field Css and convectiveHTC lists on
+#            the cladding surface of T, decomposed and reconstructed with
+#            OFFBEAT loaded (not run)
+# step1/     serial run to 0.5 s; its time 0.5 is the start of
+# serial/    and parallel/ (4 processors, four slabs along the pin axis),
+#            both run to 1 s. The
+#            parallel run starts from a written time, which carries
+#            uniform/gapGas: the processor directories of the initial time
+#            have no gap gas file.
+# baseNoUpdate/, step1NoUpdate/, serialNoUpdate/, parallelNoUpdate/: the same
+#            with the AMI built once on the mesh (updateAMI false)
+src=../gapVolumeHeatedFuel
+
+rm -rf base* mapping step1* serial* parallel* results
+
+# $1: case, $2: updateAMI
+setBase()
+{
+    # Only the input files: the suite may run gapVolumeHeatedFuel at the
+    # same time
+    mkdir -p $1/0 $1/constant $1/system
+    for f in 0/D 0/T 0/cellToRegion 0/gapGas constant/solverDict \
+        system/blockMeshDict system/changeDictionaryDict system/controlDict \
+        system/fvSchemes system/fvSolution
+    do
+        cp $src/$f $1/$f || exit 1
+    done
+    cp system/decomposeParDict $1/system/ || exit 1
+    for patch in bottom fuelBottom
+    do
+        foamDictionary $1/0/D -entry boundaryField/$patch -set \
+            "{ type fixedDisplacementZeroShear; value uniform (0 0 0); }" \
+            > /dev/null
+    done
+    for patch in fuelOuter cladInner
+    do
+        foamDictionary $1/system/changeDictionaryDict \
+            -entry boundary/$patch/updateAMI -set $2 > /dev/null
+    done
+    foamDictionary $1/system/controlDict -entry deltaT -set 0.5 > /dev/null
+    foamDictionary $1/system/controlDict -entry writeInterval -set 0.5 \
+        > /dev/null
+    (cd $1 && runApplication blockMesh && runApplication changeDictionary) \
+        || exit 1
+}
+
+# $1: base case, $2: suffix of the run directories
+runSerialAndParallel()
+{
+    cp -r $1 step1$2
+    foamDictionary step1$2/system/controlDict -entry endTime -set 0.5 \
+        > /dev/null
+    (cd step1$2 && offbeat > log.offbeat 2>&1) || exit 1
+
+    for case in serial$2 parallel$2
+    do
+        mkdir $case
+        cp -r $1/constant $1/system step1$2/0.5 $case/
+    done
+    (cd serial$2 && offbeat > log.offbeat 2>&1) || exit 1
+
+    (cd parallel$2 && decomposePar -latestTime > log.decomposePar 2>&1) \
+        || exit 1
+    # Mismatched collective calls end in a hang rather than an error
+    (cd parallel$2 && timeout 600 mpirun -np 4 offbeat -parallel \
+        > log.offbeat 2>&1)
+    local status=$?
+    echo "Parallel run parallel$2: exit status $status" | tee -a results
+    return $status
+}
+
+setBase base true
+setBase baseNoUpdate false
+
+# Lists of the boundary conditions through decomposePar and reconstructPar.
+# OFFBEAT is loaded, so that the conditions themselves map the fields
+# (without the library the tools fall back to a generic condition). The
+# original fields are moved to 0.orig, so that 0 holds only what
+# reconstructPar writes.
+cp -r base mapping
+python3 test.py lists mapping || exit 1
+foamDictionary mapping/system/controlDict -entry libs -set '("liboffbeat.so")' \
+    > /dev/null
+decomposePar -case mapping > log.decomposePar.mapping 2>&1 \
+    || echo "decomposePar of mapping/ failed" | tee -a results
+mv mapping/0 mapping/0.orig
+reconstructPar -withZero -case mapping > log.reconstructPar.mapping 2>&1 \
+    || echo "reconstructPar of mapping/ failed" | tee -a results
+
+runSerialAndParallel base ""
+status=$?
+runSerialAndParallel baseNoUpdate NoUpdate
+status=$(( status | $? ))
+
+python3 test.py check | tee -a results
+exit $(( ${PIPESTATUS[0]} | status ))

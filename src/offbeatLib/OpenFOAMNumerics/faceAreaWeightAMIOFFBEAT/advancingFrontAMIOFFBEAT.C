@@ -465,7 +465,13 @@ void Foam::advancingFrontAMIOFFBEAT::triangulatePatch
 
 void Foam::advancingFrontAMIOFFBEAT::nonConformalCorrection()
 {
-    if (!requireMatch_ && distributed() && comm() != -1)
+    // Also when a match is required (requireMatch_, as regionCoupledOFFBEAT
+    // builds its AMI): in parallel, the target faces outside the grown
+    // bounding boxes of the source faces of every processor (in a fuel rod,
+    // the cladding faces of the plena away from the fuel) are sent to no
+    // processor, and their areas would keep the unassigned values left by
+    // the reverse distribution
+    if (distributed() && comm() != -1)
     {
         scalarList newTgtMagSf(std::move(tgtMagSf_));
 

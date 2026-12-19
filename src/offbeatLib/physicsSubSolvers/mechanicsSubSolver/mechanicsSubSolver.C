@@ -671,7 +671,10 @@ void Foam::mechanicsSubSolver::forceSummary()
 
         forAll(mesh_.boundaryMesh(), patchID)
         {
-            if(!isType<processorPolyPatch>(mesh_.boundaryMesh()[patchID]))
+            // Not the processor patches, cyclic ones included (isA): their
+            // number differs between ranks, and gSum must be called the same
+            // number of times on all of them
+            if(!isA<processorPolyPatch>(mesh_.boundaryMesh()[patchID]))
             {
                 vector force;
                 

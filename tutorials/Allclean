@@ -81,6 +81,7 @@ tutorials="
     offbeat/Verification/gapVolume                                            
     offbeat/Verification/gapVolume1D                                          
     offbeat/Verification/gapVolumeHeatedFuel                                  
+    offbeat/Verification/gapVolumeParallel                                    
     offbeat/Verification/gapVolumeHeatedFuel1D                                
     offbeat/Verification/heatConservation                                     
     offbeat/Verification/trisoModulesTest/gapVolume1Dsphere                   
