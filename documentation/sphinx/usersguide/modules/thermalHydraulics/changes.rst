@@ -825,3 +825,12 @@ measured yet.
   to 0.5 and 19 % at 0.8 (below :math:`x_e = -0.66` the earlier factor was
   below 1, so that there the critical heat flux is now higher). Tutorials: ``1D_PSBT_SC/PhaseII_Ex2_04_6770`` and
   ``PhaseII_Ex3_11-0312_power_increase``.
+
+* Minimum film-boiling temperature ``GroeneveldStewart`` above 9 MPa.
+  Earlier versions took the wall superheat at 9 MPa from the local
+  saturation temperature; it is now :math:`T_{LF}(9\ \mathrm{MPa}) -
+  T_\mathrm{sat}(9\ \mathrm{MPa})` = 76.9 K, as in the TRACE theory manual
+  (eq. 6-131), so that :math:`T_{LF}` is about 20 K higher between 14.7 and
+  16.6 MPa. It acts only after the critical heat flux. Tutorials:
+  ``1D_CHF`` (both cases), ``1D_PSBT_SC/PhaseII_Ex2_04_6770``,
+  ``PhaseII_Ex3_11-0312_power_increase``, ``3D_heatedTubeCoupledWater``.

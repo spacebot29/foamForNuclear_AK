@@ -6,21 +6,20 @@ description: |-
      T_{LF} = 557.85 + 44.1\, P - 3.72\, P^2 \quad [\mathrm{K}],
      \qquad P = p/10^6 < 9
 
-  and, above 9 MPa, a linear decrease to :math:`T_\mathrm{sat}` at
-  ``criticalPressure``:
+  and, above 9 MPa, a linear decrease of the wall superheat at 9 MPa to
+  zero at ``criticalPressure`` (TRACE, eq. 6-131):
 
   .. math::
 
      T_{LF} = T_\mathrm{sat} + \frac{p_c - p}{p_c - 9\ \mathrm{MPa}}
-     \left( T_{LF}(9\ \mathrm{MPa}) - T_\mathrm{sat} \right)
+     \left( T_{LF}(9\ \mathrm{MPa}) - T_\mathrm{sat}(9\ \mathrm{MPa}) \right)
 
-  with :math:`T_\mathrm{sat}` = ``T.interface``. TRACE (eq. 6-128 to 6-131)
-  uses in the second form the wall superheat at 9 MPa,
-  :math:`T_{LF}(9\ \mathrm{MPa}) - T_\mathrm{sat}(9\ \mathrm{MPa})`; the code
-  uses the local :math:`T_\mathrm{sat}`, which gives a :math:`T_{LF}` lower
-  by 16-21 K between 12 and 18 MPa. The subcooling term of TRACE (eq. 6-129)
-  is not included, so that :math:`T_{LF}` does not rise with the liquid
-  subcooling.
+  with :math:`T_\mathrm{sat}` = ``T.interface``,
+  :math:`T_{LF}(9\ \mathrm{MPa})` = 653.43 K and
+  :math:`T_\mathrm{sat}(9\ \mathrm{MPa})` = 576.497 K (IAPWS-IF97), so that
+  the superheat at 9 MPa is 76.9 K. The subcooling term of TRACE (eq. 6-129,
+  6-130) is not included, so that :math:`T_{LF}` does not rise with the
+  liquid subcooling.
 
   References: C.E. Stewart, D.C. Groeneveld, Low-quality and subcooled film
   boiling of water at elevated pressures, Nucl. Eng. Des. 67 (1981);

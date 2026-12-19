@@ -40,9 +40,10 @@ Class
 
 Description
     Calculate the Leidenfrost Temperature at which the heat flux is minimal in the
-    hysteresis after the CHF. The formula used is the same as TRACE with the correlation
-    of GroeneveldStewart. WARNING, it is not complete yet, it lack the term due to
-    quality.
+    hysteresis after the CHF, for water, as in the TRACE V5.0 theory manual
+    (eq. 6-128 and 6-131): the Groeneveld-Stewart correlation below 9 MPa, and
+    above it a linear ramp of the wall superheat at 9 MPa (76.9 K) to zero at the
+    critical pressure. The subcooling term (eq. 6-129, 6-130) is not included.
 
 \mainauthor
     Gauthier Lazare (gauthier.lazare@gmail.com)

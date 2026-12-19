@@ -267,8 +267,9 @@ Models:
 * ``Bestion`` limits the profile-slip factor from above by
   ``maxProfileSlip`` (default 20), which TRACE does not limit (it grows
   without bound as the relative velocity vanishes).
-* ``GroeneveldStewart`` uses the local saturation temperature above 9 MPa
-  (16-21 K low between 12 and 18 MPa) and has no subcooling term.
+* ``GroeneveldStewart`` has no subcooling term (TRACE eq. 6-129, 6-130), so
+  that the minimum film-boiling temperature does not rise with the liquid
+  subcooling.
 * ``Chen`` (suppression factor) uses a mixture Reynolds number instead of
   :math:`Re_l F^{1.25}`; ``annular`` interfacial area drops by half at
   ``cutoffAlpha``; ``LaheyKEpsilon`` and ``mixtureKEpsilon`` recover the drag

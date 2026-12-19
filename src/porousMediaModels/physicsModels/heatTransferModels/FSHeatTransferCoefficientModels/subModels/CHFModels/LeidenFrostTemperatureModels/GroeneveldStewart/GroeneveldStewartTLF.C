@@ -90,10 +90,14 @@ Foam::scalar Foam::LeidenFrostTemperatureModels::GroeneveldStewart::value
     {
         Tmin = 557.85+44.1*pli*(1e-6)-3.72*pow(pli*1e-6,2);
     }
-    else // Ramp up to critical pressure
+    else // Ramp up to critical pressure (TRACE V5.0 theory manual, eq. 6-131)
     {
-        scalar DeltaTmin(557.85+44.1*9-3.72*pow(9.0,2)-Tsati);
-        Tmin = Tsati+(criticalPressure_-pli)/(criticalPressure_-9*1e6)*DeltaTmin;
+        //- Wall superheat at T_min at 9 MPa: T_min at 9 MPa minus the
+        //  saturation temperature of water at 9 MPa (576.497 K, IAPWS-IF97)
+        const scalar DeltaTmin9(557.85 + 44.1*9 - 3.72*sqr(9.0) - 576.497);
+        Tmin =
+            Tsati
+          + (criticalPressure_ - pli)/(criticalPressure_ - 9e6)*DeltaTmin9;
     }
 
     return Tmin;
