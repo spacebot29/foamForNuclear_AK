@@ -33,13 +33,15 @@ Description
     Searching is performed using an advancing front.
 
     OFFBEAT copy of OpenFOAM-v2606 faceAreaWeightAMI, built on
-    advancingFrontAMIOFFBEAT. The only functional difference is in the
-    parallel distribution of the target patch (see
-    advancingFrontAMIOFFBEAT::calcProcMap): the processor bounding boxes of
-    the source patch are grown, so that target faces separated from the
-    source by a small gap are not lost in parallel runs. Selected with
-    AMIMethod faceAreaWeightAMIOFFBEAT (default for regionCoupledOFFBEAT
-    patches in ESI builds).
+    advancingFrontAMIOFFBEAT. The functional differences are in parallel
+    runs, in advancingFrontAMIOFFBEAT: the processor bounding boxes of the
+    source patch are grown, so that target faces separated from the source
+    by a small gap are not lost (calcProcMap), and target faces sent to no
+    processor get their own area also when a match is required
+    (nonConformalCorrection). Selected with AMIMethod
+    faceAreaWeightAMIOFFBEAT (default for regionCoupledOFFBEAT patches in ESI
+    builds); with the ESI method faceAreaWeightAMI, the target faces sent to
+    no processor keep unassigned areas in parallel runs.
 
 SourceFiles
     faceAreaWeightAMIOFFBEAT.C
