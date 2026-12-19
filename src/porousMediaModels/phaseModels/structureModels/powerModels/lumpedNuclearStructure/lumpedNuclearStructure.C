@@ -173,6 +173,9 @@ Foam::powerModels::lumpedNuclearStructure::lumpedNuclearStructure
     structure_.setRegionField(*this, structureRef.powerDensityNeutronics(), "cellPowerDensity");
 
     typedef IOFieldField<Field, scalar> scalarFieldField;
+
+    // Surface temperature read from the start time, or set below
+    const bool TsurfaceRead(Tsurface_.headerOk());
     bool foundT
     (
         T_.typeHeaderOk<scalarFieldField>(true)
@@ -197,9 +200,6 @@ Foam::powerModels::lumpedNuclearStructure::lumpedNuclearStructure
         // Add to regionIndexToRegionName_ mapping
         regionIndexToRegionName_.append(region);
 
-        // Add to regionIndexToRegionName_ mapping
-        regionIndexToRegionName_.append(region);
-
         // Read region dict entries
         scalar fractionOfPowerFromNeutronics(dict.getOrDefault<scalar>("fractionOfPowerFromNeutronics",1.0));
         label nodesNumber(dict.get<label>("nodesNumber"));
@@ -211,6 +211,61 @@ Foam::powerModels::lumpedNuclearStructure::lumpedNuclearStructure
         scalarList rhoCp(dict.get<scalarList>("rhoCp"));
         scalarList volFraction(dict.get<scalarList>("volumeFractions"));
         scalarList qFraction(dict.get<scalarList>("powerFractions"));
+
+        // Sizes read by the node equations: one conductance more than the
+        // nodes (the first gives the maximum temperature), one heat
+        // capacity, volume and power fraction per node, node indices below
+        // the number of nodes
+        if (nodesNumber < 1)
+        {
+            FatalIOErrorInFunction(dict)
+                << "nodesNumber of region " << region << " is "
+                << nodesNumber << ": give at least 1"
+                << exit(FatalIOError);
+        }
+        const auto checkSize = [&](const scalarList& l, const word& key,
+                                   const label n)
+        {
+            if (l.size() != n)
+            {
+                FatalIOErrorInFunction(dict)
+                    << key << " of region " << region << " has " << l.size()
+                    << " values: give " << n << " (nodesNumber = "
+                    << nodesNumber << ")"
+                    << exit(FatalIOError);
+            }
+        };
+        checkSize(Hs, "heatConductances", nodesNumber + 1);
+        checkSize(rhoCp, "rhoCp", nodesNumber);
+        checkSize(volFraction, "volumeFractions", nodesNumber);
+        checkSize(qFraction, "powerFractions", nodesNumber);
+        const auto checkNode = [&](const label node, const word& key)
+        {
+            if (node < 0 || node >= nodesNumber)
+            {
+                FatalIOErrorInFunction(dict)
+                    << key << " of region " << region << " is " << node
+                    << ": give a node from 0 to " << nodesNumber - 1
+                    << exit(FatalIOError);
+            }
+        };
+        checkNode(nodeFuel, "nodeFuel");
+        checkNode(nodeClad, "nodeClad");
+        checkNode(nodeMatrix, "nodeMatrix");
+
+        // The coolant conductance is divided by the structure fraction
+        forAll(regionCells, i)
+        {
+            if (this->alpha_[regionCells[i]] <= 0)
+            {
+                FatalIOErrorInFunction(dict)
+                    << "Region " << region << " has a structure volume "
+                    << "fraction of " << this->alpha_[regionCells[i]]
+                    << " in cell " << regionCells[i] << ": the model needs a "
+                    << "structure in every cell of its zone"
+                    << exit(FatalIOError);
+            }
+        }
 
         if (!foundT)
         {
@@ -268,6 +323,13 @@ Foam::powerModels::lumpedNuclearStructure::lumpedNuclearStructure
         // Update average fuel and clad temp used for coupling
         this->structureRef().TFuelAv()[celli] = T[nodeFuel_[regioni]];
         this->structureRef().TCladAv()[celli] = T[nodeClad_[regioni]];
+
+        // Surface temperature before the first solve: that of the last node
+        // (it was 0 K for the first fluid solve of a fresh start)
+        if (!TsurfaceRead)
+        {
+            Tsurface_[celli] = T[nodesNumber_[regioni] - 1];
+        }
 
         // Update matrix temperature
         if (kappaMatrix_[regioni] != 0)

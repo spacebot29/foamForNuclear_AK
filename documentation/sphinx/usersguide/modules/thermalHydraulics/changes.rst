@@ -396,6 +396,22 @@ Corrections that move results
   the tutorial now has; without them they read the junction patches as
   generic patches and stop for a missing ``value``.
 
+* ``lumpedNuclearStructure`` (:ref:`lumpedNuclearStructure
+  <lumpedNuclearStructure>`). The sizes of ``heatConductances`` (nodesNumber
+  + 1 values), ``rhoCp``, ``volumeFractions`` and ``powerFractions``
+  (nodesNumber values) and the node indices ``nodeFuel``, ``nodeClad`` and
+  ``nodeMatrix`` (below nodesNumber) were not checked, so that a wrong input
+  read past the end of the lists without a message; a structure volume
+  fraction of 0 in a cell of the zone divided by zero. Both now stop the run
+  with a message. ``3D_KIWI-B-4E`` and ``3D_NTPfuelAssembly`` gave
+  ``nodeClad 1`` with one node, so that the cladding temperature given to the
+  neutronics was read past the end of the list; they now give ``nodeClad 0``.
+  In ``3D_KIWI-B-4E`` the cladding temperature enters a point-kinetics
+  feedback term, so that its results change (in ``3D_NTPfuelAssembly`` it is
+  mapped but not used). At a fresh start the surface temperature of the
+  structure was 0 K for the first solve of the fluid; it is now the
+  temperature of the last node.
+
 * ``fixedTemperature`` with ``temperatureTimeProfile`` (:ref:`fixedTemperature
   <fixedTemperature>`) at a restart during a ramp. The model scales the
   surface temperature at each time step by the ratio of the profile at t and

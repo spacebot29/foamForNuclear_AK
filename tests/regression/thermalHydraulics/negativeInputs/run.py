@@ -98,9 +98,36 @@ def regime_map(bounds):
         + '        }\n    }\n}', t, count=1))
 
 
+def lumped(H='(1e7 1e7 1e7)', nodeClad=1):
+    """The fixedPower structure of 1D_HX replaced by a lumpedNuclearStructure
+    of two nodes with the same power per unit cell volume."""
+    block = ('powerModel\n        {\n'
+             '            type            lumpedNuclearStructure;\n'
+             '            volumetricArea  300;\n'
+             '            cellPowerDensity 5.5e8;\n'
+             '            nodesNumber     2;\n'
+             '            nodeFuel        0;\n'
+             f'            nodeClad        {nodeClad};\n'
+             f'            heatConductances {H};\n'
+             '            rhoCp           (3e6 3e6);\n'
+             '            volumeFractions (0.5 0.5);\n'
+             '            powerFractions  (1 0);\n'
+             '            T0              653.15;\n'
+             '        }')
+    return phase(lambda t: re.sub(
+        r'powerModel\s*\{\s*type\s+fixedPower;[^}]*\}', block, t,
+        count=1))
+
+
 entries = [
     # name, base, edit, expected message (None: the run must end normally)
     ('base 1D_HX runs', 'hx', None, None),
+    ('lumpedNuclearStructure of two nodes runs', 'hx', lumped(), None),
+    ('lumped: heatConductances with 2 values', 'hx',
+     lumped(H='(1e7 1e7)'),
+     'heatConductances of region heater has 2 values: give 3'),
+    ('lumped: nodeClad beyond the last node', 'hx', lumped(nodeClad=2),
+     'nodeClad of region heater is 2: give a node from 0 to 1'),
     ('non-integral pRefValue 101325.5 runs', 'hx',
      lambda c: edit(os.path.join(c, FV), lambda t: re.sub(
          r'(\n\s*pRefValue\s+)[^;]*;', r'\g<1>101325.5;', t, count=1)), None),
