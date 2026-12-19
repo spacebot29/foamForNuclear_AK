@@ -41,7 +41,9 @@ description: |-
   between the two nearest cell centres) has a mean error of -0.031 (sample
   standard deviation 0.059) with ``maxProfileSlip`` 20 and -0.028 (0.062)
   with 100; earlier versions, which limited :math:`P_s` from above at 0.05,
-  give -0.085 (0.067). With the liquid
+  give -0.085 (0.067). These values are with ``adjust false`` in the
+  latent-heat model; with ``adjust true`` (the default from this version)
+  the mean error is -0.039 (0.061) with ``maxProfileSlip`` 20. With the liquid
   continuous, :math:`\rho_c (\rho_v/\rho_l) = \rho_v`.
 
   References: D. Bestion, The physical closure laws in the CATHARE code,

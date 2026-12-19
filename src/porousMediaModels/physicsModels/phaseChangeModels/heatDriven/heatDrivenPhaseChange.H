@@ -74,12 +74,12 @@ Description
     The latent heat is computed by the model selected in the latentHeatModel
     sub-dictionary (FinkLeibowitz, water, or fromThermophysicalProperties,
     i.e. the difference of the enthalpies of formation Hf given in the
-    thermophysicalProperties of each phase). The latent heat can be adjusted
-    as described in the TRACE theory manual to avoid thermal run-aways in
-    particular scenarios. This feature is enabled by the adjust flag of the
-    latentHeatModel sub-dictionary, but it is not recommended if dealing with
-    phases with a low volumetric heat capacity, as described before (e.g.
-    sodium).
+    thermophysicalProperties of each phase). The latent heat is adjusted
+    as described in the TRACE theory manual, so that the phase change
+    conserves the energy of the two fluids where the fluid that loses mass is
+    not at saturation; adjust false in the latentHeatModel sub-dictionary
+    switches this off (the default before this version). The sodium
+    tutorials (conductionLimited) run with the adjustment.
 
     Dict example
     \verbatim
@@ -93,7 +93,7 @@ Description
         latentHeatModel
         {
             type        FinkLeibowitz;
-            adjust      false;          //- defaults to false
+            adjust      true;           //- defaults to true
         }
 
         saturationModel                 //- Unrelated to the heatDriven model

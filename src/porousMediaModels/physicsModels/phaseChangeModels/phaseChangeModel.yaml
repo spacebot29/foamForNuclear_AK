@@ -31,8 +31,8 @@ description: |-
      ``maxTInterfaceDdt`` its change from the previous time step is limited
      to that rate; it is relaxed with the field relaxation factor of
      ``T.interface``;
-  #. :math:`L` from the latent-heat model (with its adjustment, if
-     selected), relaxed with the factor of ``L.<fluid1>.<fluid2>``;
+  #. :math:`L` from the latent-heat model (with its adjustment, unless
+     ``adjust false``), relaxed with the factor of ``L.<fluid1>.<fluid2>``;
   #. the interfacial mass transfer :math:`\dot{m}_I` from the model (for
      ``heatDriven``, :math:`(q_1 + q_2)/L` in the default mode);
   #. :math:`\dot{m} = \dot{m}_I + \dot{m}_W`, with :math:`\dot{m}_W` the
@@ -54,8 +54,8 @@ description: |-
   boiling) or from the vapour (wall condensation). In cells with a smaller
   :math:`|\dot{m}|` these terms are not applied, so that the latent heat of
   the wall part is not removed there. The energy of the two fluids is
-  conserved only if the fluid that loses mass is at saturation, or if
-  ``adjust true`` is set in ``latentHeatModel``, which adds to :math:`L` the
+  conserved only if the fluid that loses mass is at saturation, or with
+  ``adjust true`` in ``latentHeatModel`` (the default), which adds to :math:`L` the
   difference between the enthalpy of that fluid at :math:`T_i` and its
   enthalpy; otherwise the balance misses :math:`\dot{m}` times that
   difference. The solution does not depend on the reference of the

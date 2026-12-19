@@ -154,9 +154,9 @@ for either order of the fluids. :math:`T_i` is the saturation temperature
 of the ``saturationModel`` at the cell pressure. The fluid that loses mass
 loses it at its own energy and the other gains it at its energy at
 :math:`T_i`. The energy of the two fluids is conserved only if the fluid
-that loses mass is at saturation or ``adjust true`` is set in
-``latentHeatModel`` (see :ref:`phaseChangeModel <phaseChangeModel>`); the
-tutorials with sodium set ``adjust true``, those with water do not. Energy
+that loses mass is at saturation or with ``adjust true`` in
+``latentHeatModel``, the default (see :ref:`phaseChangeModel
+<phaseChangeModel>`). Energy
 balances computed from the enthalpies close only if the enthalpies of the
 two fluids at :math:`T_i`, including the formation enthalpies ``Hf`` of the
 thermophysical models, differ by :math:`L`; the code checks this once and

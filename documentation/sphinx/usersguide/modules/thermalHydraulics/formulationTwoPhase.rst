@@ -580,9 +580,9 @@ With enthalpies referred consistently (the energies of the two fluids at
 :math:`T_i`, with their formation enthalpies, differ by :math:`L`; checked
 once at start-up, warning above 2 %; the solution does not depend on the
 references), this is :math:`\dot{m}\,[h_1(p, T_i) - h_1]`: zero when the
-fluid that loses mass is at saturation, or when ``adjust true`` in
-``latentHeatModel`` adds :math:`h_1(p, T_i) - h_1` to :math:`L` (the same
-for :math:`\dot{m} < 0` with the indices swapped).
+fluid that loses mass is at saturation, or with ``adjust true`` in
+``latentHeatModel`` (the default), which adds :math:`h_1(p, T_i) - h_1` to
+:math:`L` (the same for :math:`\dot{m} < 0` with the indices swapped).
 
 **Vanishing fluid.** With ``thermoResidualAlpha`` :math:`t_k > 0` in the
 dictionary of fluid :math:`k`, where :math:`\tilde{\alpha}_k < t_k`

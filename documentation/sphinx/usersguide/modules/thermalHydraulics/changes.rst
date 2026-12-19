@@ -795,6 +795,22 @@ measured yet.
   above by the new entry ``maxProfileSlip`` (default 20). On test series 1 of
   the PSBT benchmark the mean error of the void fraction at 1.4 m of the
   heated length, where it is measured, goes from -0.085 (sample standard
-  deviation 0.067) to -0.031 (0.059), with the saturated-steam density. Tutorials: ``1D_CHF`` (both cases), ``1D_PSBT_SC/Phase_Ex1_12223``,
+  deviation 0.067) to -0.031 (0.059), with the saturated-steam density and
+  ``adjust false`` (see the entry on ``adjust`` below).
+  Tutorials: ``1D_CHF`` (both cases), ``1D_PSBT_SC/Phase_Ex1_12223``,
   ``PhaseII_Ex2_04_6770``, ``PhaseII_Ex3_11-0312_power_increase``,
   ``3D_heatedTubeCoupledWater``.
+
+* ``adjust`` of the latent-heat model (:ref:`latentHeatModel
+  <latentHeatModel>`) is now ``true`` by default, for every fluid. With the
+  earlier default ``false`` the phase change did not conserve the energy of
+  the two fluids where the fluid that loses mass is not at saturation: the
+  balance missed :math:`\dot{m}\,[h_d(p, T_i) - h_d]` per unit volume, which
+  in subcooled boiling adds energy equal to the vapour generation times the
+  subcooling enthalpy of the liquid. On test series 1 of the PSBT benchmark
+  the void fraction at 1.4 m decreases by 0.009 on average (by 0.039 in the
+  run with the largest change) and the mean error goes from -0.031 (sample
+  standard deviation 0.059) to -0.039 (0.061). ``adjust false`` gives the
+  earlier behaviour. Tutorials: the four ``1D_PSBT_SC`` cases, ``1D_CHF``
+  (both cases), ``3D_heatedTubeCoupledWater`` and ``2D_KNS37-L22``
+  (``1D_boiling`` and ``1D_HX/twoPhase`` already set ``adjust true``).
