@@ -1,0 +1,66 @@
+// Models of the run Gorenflo (water; included in physicsModels).
+// Vapour bubbles of 1 mm with the spherical interfacial area, Nu = 10 on
+// the liquid side and Nu = 2 on the vapour side. Phase change driven by the
+// two heat fluxes to the interface (conductionLimited), constant latent
+// heat 1.5e6 J/kg (adjust false), saturation temperature of TRACE,
+// residualInterfacialArea 0. Wall: Gorenflo pool boiling on the liquid
+// side with a surface roughness of 1 micron, in every zone except z27 and
+// z28, where p is above the critical pressure of the correlation.
+dragModels
+{
+}
+heatTransferModels
+{
+    "liquid.vapour"
+    {
+        "liquid"
+        {
+            type    NusseltReynoldsPrandtlPower;
+            const   10;
+            coeff   0;
+            expRe   0;
+            expPr   0;
+        }
+        "vapour"
+        {
+            type    NusseltReynoldsPrandtlPower;
+            const   2;
+            coeff   0;
+            expRe   0;
+            expPr   0;
+        }
+    }
+    "liquid.structure"
+    {
+        "z00:z01:z02:z03:z04:z05:z06:z07:z08:z09:z10:z11:z12:z13:z14:z15:z16:z17:z18:z19:z20:z21:z22:z23:z24:z25:z26:z29"
+        {
+            type                        Gorenflo;
+            absoluteSurfaceRoughness    1e-6;
+        }
+    }
+}
+pairGeometryModels
+{
+    "liquid.vapour"
+    {
+        dispersionModel { type constant; dispersedPhase "vapour"; }
+        interfacialAreaDensityModel { type spherical; cutoffAlpha 0.9; }
+    }
+    "liquid.structure" { contactPartitionModel { type constant; value 1; } }
+}
+phaseChangeModel
+{
+    type                    heatDriven;
+    mode                    conductionLimited;
+    residualInterfacialArea 0;
+    latentHeatModel
+    {
+        type        constant;
+        value       1.5e6;
+        adjust      false;
+    }
+    saturationModel
+    {
+        type        waterTRACE;
+    }
+}

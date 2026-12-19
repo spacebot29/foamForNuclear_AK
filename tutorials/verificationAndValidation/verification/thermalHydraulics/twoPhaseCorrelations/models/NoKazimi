@@ -1,0 +1,75 @@
+// Models of the run NoKazimi (sodium; included in physicsModels).
+// Triangular pin lattice, pin diameter 7.6 mm, pitch 9.5 mm (P/D = 1.25).
+// Vapour dispersed (rho_c = rho_l, distinct from the vapour density of the
+// formulas). No-Kazimi interfacial drag and area; on the liquid side the
+// No-Kazimi interfacial heat-transfer coefficient, on the vapour side
+// Nu = 10. Phase change driven by the two heat fluxes to the interface
+// (conductionLimited), with the Fink-Leibowitz latent heat and the
+// Browning-Potter saturation temperature; adjust false keeps the latent
+// heat of the correlation (with adjust true it depends on the sign of the
+// mass transfer of the previous iteration), residualInterfacialArea 0
+// keeps the area of the model. Wall: Shah pool boiling on the liquid side.
+dragModels
+{
+    "liquid.vapour"
+    {
+        type            NoKazimi;
+        pinDiameter     0.0076;
+        pinPitch        0.0095;
+    }
+}
+heatTransferModels
+{
+    "liquid.vapour"
+    {
+        "liquid"
+        {
+            type    NoKazimi;
+        }
+        "vapour"
+        {
+            type    NusseltReynoldsPrandtlPower;
+            const   10;
+            coeff   0;
+            expRe   0;
+            expPr   0;
+        }
+    }
+    "liquid.structure"
+    {
+        "z00:z01:z02:z03:z04:z05:z06:z07:z08:z09:z10:z11:z12:z13:z14:z15:z16:z17:z18:z19:z20:z21:z22:z23:z24:z25:z26:z27:z28:z29"
+        {
+            type                Shah;
+            useExplicitHeatFlux false;
+        }
+    }
+}
+pairGeometryModels
+{
+    "liquid.vapour"
+    {
+        dispersionModel { type constant; dispersedPhase "vapour"; }
+        interfacialAreaDensityModel
+        {
+            type            NoKazimi;
+            pinDiameter     0.0076;
+            pinPitch        0.0095;
+        }
+    }
+    "liquid.structure" { contactPartitionModel { type constant; value 1; } }
+}
+phaseChangeModel
+{
+    type                    heatDriven;
+    mode                    conductionLimited;
+    residualInterfacialArea 0;
+    latentHeatModel
+    {
+        type        FinkLeibowitz;
+        adjust      false;
+    }
+    saturationModel
+    {
+        type        BrowningPotter;
+    }
+}

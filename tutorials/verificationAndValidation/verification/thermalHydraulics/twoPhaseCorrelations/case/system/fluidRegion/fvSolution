@@ -1,0 +1,27 @@
+FoamFile { version 2.0; format ascii; class dictionary; object fvSolution; }
+// Fluid mechanics and energy off: in each outer iteration twoPhase still
+// corrects every model (FFPair, the two FSPairs and the two-phase friction)
+// on the prescribed fields. minKdFF 0 removes the lower limit of the
+// interfacial drag coefficient, so that the written Kd is that of the model;
+// no relaxation factors.
+solvers
+{
+    "p_rgh.*" { solver PCG; preconditioner DIC; tolerance 1e-10; relTol 0; }
+    "(h|e).*" { solver smoothSolver; smoother symGaussSeidel; tolerance 1e-8; relTol 0; }
+    ".*"      { solver PBiCGStab; preconditioner diagonal; tolerance 1e-10; relTol 0; }
+    alpha     { solver MULES; solvePhase both; }
+}
+PIMPLE
+{
+    solveEnergy         false;
+    solveFluidMechanics false;
+    nCorrectors         1;
+    nOuterCorrectors    1;
+    nNonOrthogonalCorrectors 0;
+    momentumMode        faceCentered;
+    minKdFF             0;
+    pMin                100;
+    pRefCell            0;
+    pRefValue           1e5;
+}
+relaxationFactors { equations { ".*" 1; } fields { } }

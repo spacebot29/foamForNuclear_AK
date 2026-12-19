@@ -1,0 +1,5 @@
+FoamFile { version 2.0; format ascii; class uniformDimensionedVectorField; object g; }
+// No gravity: p = p_rgh, so that the prescribed pressure is that of the
+// models
+dimensions      [0 1 -2 0 0 0 0];
+value           (0 0 0);

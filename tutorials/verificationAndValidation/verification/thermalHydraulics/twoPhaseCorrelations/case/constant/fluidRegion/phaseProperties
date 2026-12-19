@@ -1,0 +1,38 @@
+FoamFile { version 2.0; format ascii; class dictionary; object phaseProperties; }
+// Liquid and vapour of the run (thermophysicalProperties.* copied by Allrun
+// from ../../thermo/water or ../../thermo/sodium). Dispersed diameters
+// (used where the fluid is the dispersed one): liquid 10 mm, the Dh of half
+// of the zones, vapour 1 mm. residualAlpha: the dispersed fraction of
+// SchillerNaumann is not less than the larger of the two, 1e-3. The
+// Martinelli parameter of the liquid is limited to [1e-3, 300] and that of
+// the vapour to the defaults [1e-4, 1e4], so that the rescaling to
+// X_l X_v = 1 acts where only one of them is clipped.
+fluid1 "liquid";
+fluid2 "vapour";
+liquidProperties
+{
+    stateOfMatter   liquid;
+    residualAlpha   1e-3;
+    minXLM          1e-3;
+    maxXLM          300;
+    dispersedDiameterModel { type constant; value 0.01; }
+}
+vapourProperties
+{
+    stateOfMatter   gas;
+    residualAlpha   1e-4;
+    dispersedDiameterModel { type constant; value 0.001; }
+}
+// Zones z00 ... z29, one cell each (written by inputs.py)
+structureProperties
+{
+    #include "structure"
+}
+regimeMapModels
+{
+}
+// The models of each run (copied by Allrun from ../../models/<run>)
+physicsModels
+{
+    #include "models"
+}

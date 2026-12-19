@@ -1,0 +1,44 @@
+// Models of the run SchillerNaumann (water; included in physicsModels).
+// Vapour bubbles of 1 mm dispersed in the liquid: Schiller-Naumann drag,
+// spherical interfacial area (cutoffAlpha 0.9), Ranz-Marshall Nusselt number
+// on the liquid side, Nu = 2 + 0.6 Re^(1/2) Pr^(1/3), and Nu = 10 on the
+// vapour side; no phase change, so that T.interface is the mean of the two
+// temperatures weighted by the coefficients.
+dragModels
+{
+    "liquid.vapour"
+    {
+        type    SchillerNaumann;
+    }
+}
+heatTransferModels
+{
+    "liquid.vapour"
+    {
+        "liquid"
+        {
+            type    NusseltReynoldsPrandtlPower;
+            const   2;
+            coeff   0.6;
+            expRe   0.5;
+            expPr   0.3333333333333333;
+        }
+        "vapour"
+        {
+            type    NusseltReynoldsPrandtlPower;
+            const   10;
+            coeff   0;
+            expRe   0;
+            expPr   0;
+        }
+    }
+}
+pairGeometryModels
+{
+    "liquid.vapour"
+    {
+        dispersionModel { type constant; dispersedPhase "vapour"; }
+        interfacialAreaDensityModel { type spherical; cutoffAlpha 0.9; }
+    }
+    "liquid.structure" { contactPartitionModel { type constant; value 1; } }
+}

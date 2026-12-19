@@ -1,0 +1,61 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: heat transfer between the two fluids without phase change
+# (twoPhase)
+#
+# A closed column of 1 m along x (case/), 4 cells, walls at both ends, empty
+# sides, no structure, no gravity. Two fluids at rest with uniform fields:
+# liquid fraction 0.6, density 1000 kg/m3, c_p 4000 J/(kg K), 600 K; vapour
+# fraction 0.4, density 500 kg/m3, c_p 2000 J/(kg K), 400 K; both of
+# constant density and c_p (rhoConst, hConst), no pressure work. Constant
+# interfacial area density a_i = 100 m2/m3 and heat-transfer coefficients
+# H_l = 1e4 and H_v = 2e3 W/(m2 K) from each fluid to the interface, no
+# phase change. Energy equations only (solveFluidMechanics false), no
+# continuity-error term, source stabilisation with the thresholds 0. Each
+# cell is then the 0-D model
+#     C_k dT_k/dt = a_i H_k (T_i - T_k),  T_i = (H_l T_l + H_v T_v)/(H_l + H_v),
+# with C_k = alpha_k rho_k c_p,k. Runs, to 2 s, every time step written:
+# - run/oneIteration: time step 0.1 s, one outer iteration;
+# - run/dt0.1, run/dt0.05, run/dt0.025: time steps of 0.1, 0.05 and 0.025 s,
+#   20 outer iterations.
+# check.py compares the temperatures with the discrete map of one outer
+# iteration (to round-off), the converged runs with the conservation of
+# C_l T_l + C_v T_v and with implicit Euler for T_v - T_l, and the order of
+# convergence with the exact solution (see its header).
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+run_one()    # folder, time step, outer iterations
+{
+    mkdir -p $1
+    cp -r case/0.orig case/constant case/system $1/
+    (
+        set -e
+        cd $1
+        foamDictionary system/controlDict -entry deltaT -set $2
+        foamDictionary system/fluidRegion/fvSolution \
+            -entry PIMPLE/nOuterCorrectors -set $3
+        restore0Dir
+        runApplication blockMesh -region fluidRegion
+        { GeN-Foam > log.GeN-Foam 2>&1; echo $? > log.exitGeN-Foam; }
+        [ "$(cat log.exitGeN-Foam)" = 0 ]
+    ) > $1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+run_one run/oneIteration 0.1 1
+run_one run/dt0.1 0.1 20
+run_one run/dt0.05 0.05 20
+run_one run/dt0.025 0.025 20
+
+python3 check.py
+
+#------------------------------------------------------------------------------

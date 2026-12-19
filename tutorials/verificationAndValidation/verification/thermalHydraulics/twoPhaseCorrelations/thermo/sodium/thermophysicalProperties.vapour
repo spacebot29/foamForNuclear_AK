@@ -1,0 +1,40 @@
+FoamFile { version 2.0; format ascii; class dictionary; object thermophysicalProperties.vapour; }
+// Sodium vapour (density ratio 1520). Href: about the latent heat near
+// 1150 K. The latent heat of the correlation goes from 1.0e6 to 4.2e6 J/kg
+// over the saturation temperatures of the cells, so that the phase-change
+// model warns at start-up that the enthalpies do not match it; no energy
+// equation is solved.
+// Constant properties (polynomials of degree 0)
+thermoType
+{
+    type            heRhoThermo;
+    mixture         pureMixture;
+    transport       polynomial;
+    thermo          hPolynomial;
+    equationOfState icoPolynomial;
+    specie          specie;
+    energy          sensibleEnthalpy;
+}
+mixture
+{
+    specie
+    {
+        molWeight           22.989769;
+    }
+    equationOfState
+    {
+        rhoCoeffs<8>        (0.5 0 0 0 0 0 0 0);
+    }
+    thermodynamics
+    {
+        CpCoeffs<8>         (2500 0 0 0 0 0 0 0);
+        Hf                  0;
+        Href                3.9e6;
+        Sf                  0;
+    }
+    transport
+    {
+        muCoeffs<8>         (2e-5 0 0 0 0 0 0 0);
+        kappaCoeffs<8>      (0.05 0 0 0 0 0 0 0);
+    }
+}

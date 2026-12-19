@@ -1,0 +1,35 @@
+FoamFile { version 2.0; format ascii; class dictionary; object thermophysicalProperties.liquid; }
+// Liquid of the water runs: density of water at 7 MPa, viscosity raised so that nu = 1e-6 m2/s
+// Constant properties (polynomials of degree 0)
+thermoType
+{
+    type            heRhoThermo;
+    mixture         pureMixture;
+    transport       polynomial;
+    thermo          hPolynomial;
+    equationOfState icoPolynomial;
+    specie          specie;
+    energy          sensibleEnthalpy;
+}
+mixture
+{
+    specie
+    {
+        molWeight           18.015;
+    }
+    equationOfState
+    {
+        rhoCoeffs<8>        (740 0 0 0 0 0 0 0);
+    }
+    thermodynamics
+    {
+        CpCoeffs<8>         (5400 0 0 0 0 0 0 0);
+        Hf                  0;
+        Sf                  0;
+    }
+    transport
+    {
+        muCoeffs<8>         (7.4e-4 0 0 0 0 0 0 0);
+        kappaCoeffs<8>      (0.57 0 0 0 0 0 0 0);
+    }
+}

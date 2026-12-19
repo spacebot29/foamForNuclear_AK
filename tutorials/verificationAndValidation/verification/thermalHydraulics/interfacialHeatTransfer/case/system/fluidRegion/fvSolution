@@ -1,0 +1,66 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Energy only: the fluids are at rest and their phase fractions do not
+// change (solveFluidMechanics false; with the flow solved, the round-off of
+// the pressure solution moves the phase fractions by about 3e-15 per time
+// step, which the time derivative of alpha rho h, with h of 1e6 to 3e6 J/kg,
+// turns into temperature differences of 1e-11 K between the cells).
+// Linear solvers to round-off; nOuterCorrectors set by Allrun (1, or 20 so
+// that the interfacial temperature, computed at the start of each outer
+// iteration from the temperatures of the previous one, converges: its error
+// falls by a factor of about 0.04 per iteration with a time step of 0.1 s).
+// Energy without the continuity-error term and with the source
+// stabilisation of a vanishing fluid (inactive with the thresholds 0).
+
+solvers
+{
+    "h.*"
+    {
+        solver          PBiCGStab;
+        preconditioner  DILU;
+        tolerance       1e-30;
+        relTol          0;
+        maxIter         50;
+    }
+    // Read at start-up, not used (phase fractions not solved)
+    alpha
+    {
+        solver          MULES;
+        solvePhase      both;
+    }
+}
+
+PIMPLE
+{
+    solveFluidMechanics false;
+    solveEnergy         true;
+    nOuterCorrectors    1;
+    nCorrectors         1;
+    nNonOrthogonalCorrectors 0;
+    momentumMode        faceCentered;
+    partialEliminationMode implicit;
+    enthalpyStabilizationMode source;
+    heContinuityErrorCompensationMode none;
+    pMin                1e4;
+    pRefCell            0;
+    pRefValue           100000;
+}
+
+relaxationFactors
+{
+    equations
+    {
+        ".*"            1;
+    }
+}
+
+// ************************************************************************* //

@@ -1,0 +1,39 @@
+FoamFile { version 2.0; format ascii; class dictionary; object thermophysicalProperties.vapour; }
+// Vapour of the water runs (density ratio 20). Same c_p as the liquid and
+// Href equal to the latent heat 1.5e6 J/kg of the Gorenflo run, so that
+// the enthalpies of the two fluids at the interface differ by it
+// (hPolynomial anchors the enthalpy at Href; Hf does not change it)
+// Constant properties (polynomials of degree 0)
+thermoType
+{
+    type            heRhoThermo;
+    mixture         pureMixture;
+    transport       polynomial;
+    thermo          hPolynomial;
+    equationOfState icoPolynomial;
+    specie          specie;
+    energy          sensibleEnthalpy;
+}
+mixture
+{
+    specie
+    {
+        molWeight           18.015;
+    }
+    equationOfState
+    {
+        rhoCoeffs<8>        (37 0 0 0 0 0 0 0);
+    }
+    thermodynamics
+    {
+        CpCoeffs<8>         (5400 0 0 0 0 0 0 0);
+        Hf                  0;
+        Href                1.5e6;
+        Sf                  0;
+    }
+    transport
+    {
+        muCoeffs<8>         (2.3e-5 0 0 0 0 0 0 0);
+        kappaCoeffs<8>      (0.065 0 0 0 0 0 0 0);
+    }
+}

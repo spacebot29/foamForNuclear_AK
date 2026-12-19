@@ -1,0 +1,127 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      phaseProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Two fluids at rest in a closed column without structure (volume fraction
+// 0); between the fluids a constant interfacial area density a_i and
+// constant heat-transfer coefficients H_k from each fluid to the interface,
+// no phase change. Thresholds thermoResidualAlpha 0 (default), so that the
+// stabilisation of a vanishing fluid does not act. The drag coefficients
+// play no role (fluids at rest, no gravity).
+
+fluid1 "liquid";
+fluid2 "vapour";
+
+liquidProperties
+{
+    stateOfMatter   liquid;
+    dispersedDiameterModel
+    {
+        type    constant;
+        value   0.01;
+    }
+}
+
+vapourProperties
+{
+    stateOfMatter   gas;
+    dispersedDiameterModel
+    {
+        type    constant;
+        value   0.01;
+    }
+}
+
+structureProperties
+{
+    column
+    {
+        volumeFraction  0;
+        Dh              0.01;
+    }
+}
+
+regimeMapModels
+{
+}
+
+physicsModels
+{
+    dragModels
+    {
+        "liquid.vapour"
+        {
+            type    constant;
+            value   1e4;
+        }
+        "liquid.structure"
+        {
+            column
+            {
+                type    constant;
+                value   0;
+            }
+        }
+        "vapour.structure"
+        {
+            column
+            {
+                type    constant;
+                value   0;
+            }
+        }
+    }
+
+    // H_liquid = 1e4 and H_vapour = 2e3 W/(m2 K)
+    heatTransferModels
+    {
+        "liquid.vapour"
+        {
+            liquid
+            {
+                type    constant;
+                value   1e4;
+            }
+            vapour
+            {
+                type    constant;
+                value   2e3;
+            }
+        }
+    }
+
+    // a_i = 100 m2/m3
+    pairGeometryModels
+    {
+        "liquid.vapour"
+        {
+            dispersionModel
+            {
+                type            constant;
+                dispersedPhase  "vapour";
+            }
+            interfacialAreaDensityModel
+            {
+                type    constant;
+                value   100;
+            }
+        }
+        "liquid.structure"
+        {
+            contactPartitionModel
+            {
+                type    constant;
+                value   1;
+            }
+        }
+    }
+}
+
+// ************************************************************************* //

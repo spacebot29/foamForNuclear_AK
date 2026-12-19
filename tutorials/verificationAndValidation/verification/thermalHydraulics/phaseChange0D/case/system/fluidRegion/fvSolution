@@ -1,0 +1,75 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Phase fractions, flow (at rest) and energy solved; linear solvers to
+// round-off, 30 outer iterations per time step, so that the lagged terms
+// (the interfacial temperature and the latent heat, the coefficient c/h of
+// the SuSp terms of the phase change, and the phase change in the phase
+// fractions, which comes from the pressure solution of the previous outer
+// iteration) converge. Energy without the continuity-error term and with
+// the source stabilisation of a vanishing fluid (inactive with the
+// thresholds 0). Fluid-structure drag coefficient at least 1e8 kg/(m3 s)
+// (minKdFS), so that the round-off of the pressure solution does not move
+// the fluids: without it, velocities of 1e-11 m/s with the time steps of
+// 200 s of run/smallArea made the phase fractions of the cells differ by
+// 6e-8 and their temperatures by 1e-4 K.
+
+solvers
+{
+    "p_rgh.*"
+    {
+        solver          PCG;
+        preconditioner  DIC;
+        tolerance       1e-30;
+        relTol          0;
+        maxIter         50;
+    }
+    "(U|h).*"
+    {
+        solver          PBiCGStab;
+        preconditioner  DILU;
+        tolerance       1e-30;
+        relTol          0;
+        maxIter         50;
+    }
+    alpha
+    {
+        solver          MULES;
+        solvePhase      both;
+    }
+}
+
+PIMPLE
+{
+    solveFluidMechanics true;
+    solveEnergy         true;
+    nOuterCorrectors    30;
+    nCorrectors         1;
+    nNonOrthogonalCorrectors 0;
+    momentumMode        faceCentered;
+    partialEliminationMode implicit;
+    enthalpyStabilizationMode source;
+    heContinuityErrorCompensationMode none;
+    minKdFS             1e8;
+    pMin                1e4;
+    pRefCell            0;
+    pRefValue           100000;
+}
+
+relaxationFactors
+{
+    equations
+    {
+        ".*"            1;
+    }
+}
+
+// ************************************************************************* //

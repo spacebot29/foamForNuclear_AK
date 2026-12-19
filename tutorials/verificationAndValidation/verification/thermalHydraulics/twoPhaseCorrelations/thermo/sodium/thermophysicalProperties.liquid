@@ -1,0 +1,35 @@
+FoamFile { version 2.0; format ascii; class dictionary; object thermophysicalProperties.liquid; }
+// Liquid sodium near 1150 K
+// Constant properties (polynomials of degree 0)
+thermoType
+{
+    type            heRhoThermo;
+    mixture         pureMixture;
+    transport       polynomial;
+    thermo          hPolynomial;
+    equationOfState icoPolynomial;
+    specie          specie;
+    energy          sensibleEnthalpy;
+}
+mixture
+{
+    specie
+    {
+        molWeight           22.989769;
+    }
+    equationOfState
+    {
+        rhoCoeffs<8>        (760 0 0 0 0 0 0 0);
+    }
+    thermodynamics
+    {
+        CpCoeffs<8>         (1270 0 0 0 0 0 0 0);
+        Hf                  0;
+        Sf                  0;
+    }
+    transport
+    {
+        muCoeffs<8>         (1.8e-4 0 0 0 0 0 0 0);
+        kappaCoeffs<8>      (60 0 0 0 0 0 0 0);
+    }
+}

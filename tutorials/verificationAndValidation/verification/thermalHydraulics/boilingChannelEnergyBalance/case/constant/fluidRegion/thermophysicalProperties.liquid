@@ -1,0 +1,53 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      thermophysicalProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Constant properties, incompressible. Sensible enthalpy
+// h = Cp (T - Tref) + Href = 1e6 J/kg at the saturation temperature (500 K)
+// of the phase change, so that the enthalpies stay near 1e6 J/kg (the
+// phase-change coefficients are divided by them). No dp/dt term.
+thermoType
+{
+    type            heRhoThermo;
+    mixture         pureMixture;
+    transport       const;
+    thermo          hConst;
+    equationOfState rhoConst;
+    specie          specie;
+    energy          sensibleEnthalpy;
+}
+
+dpdt            no;
+
+mixture
+{
+    specie
+    {
+        molWeight       18;
+    }
+    equationOfState
+    {
+        rho             1000;
+    }
+    thermodynamics
+    {
+        Cp              4000;
+        Hf              0;
+        Tref            500;
+        Href            1e6;
+    }
+    transport
+    {
+        mu              1e-3;
+        Pr              7;
+    }
+}
+
+// ************************************************************************* //
