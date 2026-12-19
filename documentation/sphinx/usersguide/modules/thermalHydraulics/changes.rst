@@ -52,6 +52,12 @@ Inputs that stop the run or are read differently
   the owner patch; ``1D_pipingNetwork`` now gives its loss coefficient of
   0.9 to the outlet patches only, which are the owners (same results).
 
+* No ``contactPartitionModel`` for either fluid-structure pair, twoPhase.
+  Both pairs then took ``complementary``, each 1 minus the other, and the
+  run ended with a segmentation fault at the first outer iteration. It now
+  stops with a message asking for a ``contactPartitionModel`` for at least
+  one of the pairs.
+
 * Pipe junctions (``discontinuousCyclicAMI``) in twoPhase. Earlier versions
   ran them with a flux through the junction that differed between its two
   sides and without the flux factor of ``conditionalCyclicAMI``; no tutorial

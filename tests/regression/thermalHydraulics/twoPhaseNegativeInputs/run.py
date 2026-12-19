@@ -109,6 +109,11 @@ entries = [
     ('dryoutModel vapourFloor runs',
      phase(lambda t: re.sub(r'dryoutModel\s+filmBreakdown;',
                             'dryoutModel vapourFloor;', t, count=1)), None),
+    ('no contactPartitionModel for either structure pair',
+     phase(lambda t: re.sub(r'"liquid\.structure"\s*\{\s*'
+                            r'contactPartitionModel\s*\{[^}]*\}\s*\}', '',
+                            t, count=1)),
+     'the contact partitions of both structure pairs are complementary'),
 ]
 
 

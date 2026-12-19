@@ -109,10 +109,8 @@ description: |-
   **Limits.** Where :math:`\tilde{\alpha}_m` exceeds 0.9999 (0.999 for
   ``LottesFlinnNguyen``) every model returns :math:`\phi^2 = 1`. Where the
   multiplier fluid vanishes, :math:`K_{tot}U` goes to zero as
-  :math:`\tilde{\alpha}_m^2` and so does the wall friction of both fluids:
-  the code has no switch to the friction of the other fluid alone, so that
-  near dryout and in cells filled with vapour the wall friction is much
-  lower than that of the vapour alone.
+  :math:`\tilde{\alpha}_m^2`; the friction of the other fluid alone is
+  then given by ``dryoutModel`` (see **Dryout** above).
 
   Available runtime selectable models include:
 

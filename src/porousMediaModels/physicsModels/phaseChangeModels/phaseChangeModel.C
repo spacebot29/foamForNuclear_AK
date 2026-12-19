@@ -418,10 +418,11 @@ void Foam::phaseChangeModel::checkEnergy
             << 100*maxError << " % from the latent heat. This does not "
             << "change the solution, but energy balances computed from the "
             << "enthalpies miss the net mass transfer times this difference. "
-            << "Set the enthalpy of the vapour (Tref and Href, or Hf, in "
-            << "its thermodynamics) so that he(vapour) - he(liquid) "
-            << "+ Hf(vapour) - Hf(liquid) equals the latent heat at "
-            << "saturation." << endl;
+            << "Set the enthalpy of the vapour in its thermodynamics so "
+            << "that he(vapour) - he(liquid) + Hf(vapour) - Hf(liquid) "
+            << "equals the latent heat at saturation: Tref and Href with "
+            << "hPolynomial (Hf does not change this sum there), Tref and "
+            << "Href or Hf with hConst." << endl;
     }
 }
 
