@@ -1,0 +1,10 @@
+#!/bin/bash
+# Purpose: checks of the power models of the structure that move results
+# (run.py): the first time step of lumpedNuclearStructure and nuclearFuelPin,
+# the surface temperature of lumpedNuclearStructure at a fresh start, a
+# restart of nuclearSteadyStatePebble.
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+python3 run.py

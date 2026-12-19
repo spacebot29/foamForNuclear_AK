@@ -251,7 +251,10 @@ Foam::powerModels::lumpedNuclearStructure::lumpedNuclearStructure
         };
         checkNode(nodeFuel, "nodeFuel");
         checkNode(nodeClad, "nodeClad");
-        checkNode(nodeMatrix, "nodeMatrix");
+        if (kappaMatrix != 0)
+        {
+            checkNode(nodeMatrix, "nodeMatrix");
+        }
 
         // The coolant conductance is divided by the structure fraction
         forAll(regionCells, i)
@@ -320,6 +323,18 @@ Foam::powerModels::lumpedNuclearStructure::lumpedNuclearStructure
         label regioni(cellToRegion_[celli]);
         const scalarField& T(T_[celli]);
 
+        // Node temperatures read from the start time (a restart): one per
+        // node of the dictionary
+        if (T.size() != nodesNumber_[regioni])
+        {
+            FatalErrorInFunction
+                << T_.name() << " read from time " << mesh_.time().timeName()
+                << " has " << T.size() << " nodes in cell " << celli
+                << " of region " << this->toc()[regioni] << ": nodesNumber is "
+                << nodesNumber_[regioni]
+                << exit(FatalError);
+        }
+
         // Update average fuel and clad temp used for coupling
         this->structureRef().TFuelAv()[celli] = T[nodeFuel_[regioni]];
         this->structureRef().TCladAv()[celli] = T[nodeClad_[regioni]];
@@ -338,6 +353,13 @@ Foam::powerModels::lumpedNuclearStructure::lumpedNuclearStructure
             kappaMatrixField_[celli] = kappaMatrix_[regioni];
         }
     }
+
+    // Old-time node temperatures created here, at the time index of the
+    // start: created in the first time step (by the first cell), they would
+    // be stored once more at the call for the second cell, after the first
+    // cell was updated, so that the first cell of each processor was
+    // integrated twice in the first time step
+    T_.oldTime();
 }
 
 

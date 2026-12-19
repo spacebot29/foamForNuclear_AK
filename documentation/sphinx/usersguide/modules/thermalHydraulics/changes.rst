@@ -396,19 +396,32 @@ Corrections that move results
   the tutorial now has; without them they read the junction patches as
   generic patches and stop for a missing ``value``.
 
-* ``fuelMeshSize`` or ``cladMeshSize`` below 2 in ``nuclearFuelPin``
-  (:ref:`nuclearFuelPin <nuclearFuelPin>`). They are numbers of radial nodes;
-  earlier versions divided by zero (1 node) or used wrong indices. They now
-  stop the run with a message.
+* ``nuclearFuelPin`` (:ref:`nuclearFuelPin <nuclearFuelPin>`).
+  ``fuelMeshSize`` and ``cladMeshSize`` are numbers of radial nodes; below 2
+  earlier versions divided by zero (1 node) or used wrong indices, and they
+  now stop the run with a message, as do radial temperatures read at a
+  restart with another number of nodes (which ran on uninitialized values or
+  stopped with a floating-point exception). In the first time step of a
+  fresh start the first cell of each processor was integrated twice: the
+  old-time temperatures were created at the call for the first cell and
+  stored again at the call for the second, after the first had been
+  updated. With 6 outer iterations the first node of that cell was 0.12 %
+  hotter than in the others (regression case
+  ``thermalHydraulics/powerModelChecks``), and the result depended on the
+  decomposition. The old-time temperatures are now created at the
+  construction of the model.
 
 * ``lumpedNuclearStructure`` (:ref:`lumpedNuclearStructure
   <lumpedNuclearStructure>`). The sizes of ``heatConductances`` (nodesNumber
   + 1 values), ``rhoCp``, ``volumeFractions`` and ``powerFractions``
-  (nodesNumber values) and the node indices ``nodeFuel``, ``nodeClad`` and
-  ``nodeMatrix`` (below nodesNumber) were not checked, so that a wrong input
-  read past the end of the lists without a message; a structure volume
-  fraction of 0 in a cell of the zone divided by zero. Both now stop the run
-  with a message. ``3D_KIWI-B-4E`` and ``3D_NTPfuelAssembly`` gave
+  (nodesNumber values) and the node indices ``nodeFuel``, ``nodeClad`` and,
+  when ``kappaMatrix`` is not 0, ``nodeMatrix`` (below nodesNumber) were not
+  checked, so that a wrong input read past the end of the lists without a
+  message; a structure volume fraction of 0 in a cell of the zone divided by
+  zero; node temperatures read at a restart with another number of nodes
+  ran on uninitialized values. All now stop the run with a message; lists
+  with more values than needed, which earlier versions ignored, stop it
+  too. ``3D_KIWI-B-4E`` and ``3D_NTPfuelAssembly`` gave
   ``nodeClad 1`` with one node, so that the cladding temperature given to the
   neutronics was read past the end of the list; they now give ``nodeClad 0``.
   In ``3D_KIWI-B-4E`` the cladding temperature enters a point-kinetics
@@ -416,7 +429,10 @@ Corrections that move results
   temperature from 1716.332 to 1716.321 K (in ``3D_NTPfuelAssembly`` it is
   mapped but not used). At a fresh start the surface temperature of the
   structure was 0 K for the first solve of the fluid; it is now the
-  temperature of the last node. In ``3D_gFHR``, whose stage
+  temperature of the last node. In the first time step of a fresh start the
+  first cell of each processor was integrated twice, as in
+  ``nuclearFuelPin`` (above): with 6 outer iterations its first node was
+  1.8 K (0.27 %) hotter than in the other cells. In ``3D_gFHR``, whose stage
   ``steadyStateLPS`` starts from initial values, the first solve cooled the
   gas to 761 K, below the inlet temperature of 823 K, and now starts it at
   833 K; at 50 s, where that stage is not yet steady, the fluid temperature
@@ -437,13 +453,15 @@ Corrections that move results
   stage of ``3D_gFHR`` gives the same fields as before.
 
 * ``fixedTemperature`` with ``temperatureTimeProfile`` (:ref:`fixedTemperature
-  <fixedTemperature>`) at a restart during a ramp. The model scales the
-  surface temperature at each time step by the ratio of the profile at t and
-  t - dt; earlier versions applied this ratio once more to the temperature
-  read at the restart (a restart at 5 s of a ramp from 600 to 700 K in 10 s,
-  with steps of 1 s, ended at 710.94 K instead of 700 K). A profile value of 0
-  at t - dt now stops the run with a message, as in ``fixedPower``. Checked
-  by the verification case ``thermalHydraulics/fixedTemperatureRestart``.
+  <fixedTemperature>`). The model scales the surface temperature at each
+  time step by the ratio of the profile at t and t - dt; earlier versions
+  applied this ratio once more at the construction of the model: to the
+  temperature read at a restart (a restart at 5 s of a ramp from 600 to
+  700 K in 10 s, with steps of 1 s, ended at 710.94 K instead of 700 K), and
+  at a fresh start when the profile has a value before the start time (with
+  500 K at -1 s, 732 K at 1 s instead of 610 K). A profile value of 0 at
+  t - dt now stops the run with a message, as in ``fixedPower``. Checked by
+  the verification case ``thermalHydraulics/fixedTemperatureRestart``.
 
 -------------------------------------------------------------------------------
 

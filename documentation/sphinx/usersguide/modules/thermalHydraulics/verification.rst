@@ -93,10 +93,11 @@ and not checked (see :ref:`userguide_thermalhydraulics_limitations`).
        0.971 and 0.985 against the exact solution; 28 checks, 4 s
    * - ``fixedTemperatureRestart``
      - surface temperature of a ``fixedTemperature`` structure that follows
-       a ``temperatureTimeProfile`` ramp, in a run straight through and in
-       a run restarted during the ramp
-     - equal to the profile at every written time in both runs (difference
-       0, tolerance :math:`10^{-12}` relative); 4 checks, 3 s
+       a ``temperatureTimeProfile`` ramp, in a run straight through, in a
+       run restarted during the ramp, and with a profile value before the
+       start time
+     - equal to the profile at every written time in the three runs
+       (difference 0, tolerance :math:`10^{-12}` relative); 6 checks, 5 s
    * - ``fuelPin``
      - ``nuclearFuelPin`` heated with a fluid at a fixed temperature: the
        energy balance of each time step with the stored energy computed
@@ -574,12 +575,15 @@ temperature at each time step by
    T(t) = T(t - \Delta t)\,\frac{P(t)}{P(t - \Delta t)}
 
 with :math:`P` the profile, so that :math:`T(t) = P(t)` when :math:`T(0) =
-P(0)`. One run goes straight to 10 s; the other stops at 5 s and restarts
-from its written time. In both, ``T.fixedTemperature`` in the cells of
-the zone equals :math:`P(t)` at every written time from 1 to 10 s
-(difference 0, tolerance :math:`10^{-12}` relative). Earlier versions
-applied the ratio once more to the temperature read at the restart, and
-the restarted run ended at 710.94 K.
+P(0)`. One run goes straight to 10 s; the second stops at 5 s and
+restarts from its written time; the third goes straight to 10 s with a
+profile that also has 500 K at -1 s. In the three, ``T.fixedTemperature``
+in the cells of the zone equals :math:`P(t)` at every written time from 1
+to 10 s (difference 0, tolerance :math:`10^{-12}` relative). Earlier
+versions applied the ratio once more at the construction of the model: to
+the temperature read at the restart, so that the restarted run ended at
+710.94 K, and, in the third run, by :math:`P(0)/P(-1\,\mathrm{s})` = 1.2,
+so that the temperature was 732 K at 1 s instead of 610 K.
 
 -------------------------------------------------------------------------------
 
@@ -1187,11 +1191,16 @@ Not covered by a test
 * The power models other than ``fixedPower``, ``nuclearFuelPin`` (above)
   and the power-off of ``heatedPin``: ``lumpedNuclearStructure``,
   ``nuclearSteadyStatePebble``, ``fixedTemperature`` (except its time
-  profile across a restart), the FMU models; for ``nuclearFuelPin``, hollow
-  fuel, the gap-conductance table, the coupling to the neutronics and
-  restarts. The input checks of ``lumpedNuclearStructure``,
-  ``nuclearSteadyStatePebble`` and ``nuclearFuelPin`` are tested by the
-  regression case ``thermalHydraulics/negativeInputs``.
+  profile), the FMU models; for ``nuclearFuelPin``, hollow fuel, the
+  gap-conductance table, the coupling to the neutronics and restarts. The
+  input checks of ``lumpedNuclearStructure``, ``nuclearSteadyStatePebble``,
+  ``nuclearFuelPin`` and ``fixedTemperature`` are tested by the regression
+  case ``thermalHydraulics/negativeInputs``; the first time step of
+  ``lumpedNuclearStructure`` and ``nuclearFuelPin``, the surface
+  temperature of ``lumpedNuclearStructure`` at a fresh start and a restart
+  of ``nuclearSteadyStatePebble`` by ``thermalHydraulics/powerModelChecks``
+  (against the conditions stated there, not against an independent
+  solution).
 * The closed-volume correction with the Boussinesq equation of state.
 * The drag models ``constant`` and ``byRegime``, the heat-transfer models
   ``byRegime`` and ``NusseltWallAndHfromFMU``, and the two-phase

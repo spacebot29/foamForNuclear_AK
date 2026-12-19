@@ -98,28 +98,67 @@ def regime_map(bounds):
         + '        }\n    }\n}', t, count=1))
 
 
-def lumped(H='(1e7 1e7 1e7)', nodeClad=1):
+def lumped(H='(1e7 1e7 1e7)', nodeClad=1, nodes=2, rhoCp='(3e6 3e6)',
+           vf='(0.5 0.5)', qf='(1 0)', nodeMatrix=None, kappa=None,
+           alpha=None):
     """The fixedPower structure of 1D_HX replaced by a lumpedNuclearStructure
     of two nodes with the same power per unit cell volume."""
     block = ('powerModel\n        {\n'
              '            type            lumpedNuclearStructure;\n'
              '            volumetricArea  300;\n'
              '            cellPowerDensity 5.5e8;\n'
-             '            nodesNumber     2;\n'
+             f'            nodesNumber     {nodes};\n'
              '            nodeFuel        0;\n'
              f'            nodeClad        {nodeClad};\n'
-             f'            heatConductances {H};\n'
-             '            rhoCp           (3e6 3e6);\n'
-             '            volumeFractions (0.5 0.5);\n'
-             '            powerFractions  (1 0);\n'
+             + (f'            nodeMatrix      {nodeMatrix};\n'
+                if nodeMatrix is not None else '')
+             + (f'            kappaMatrix     {kappa};\n'
+                if kappa is not None else '')
+             + f'            heatConductances {H};\n'
+             f'            rhoCp           {rhoCp};\n'
+             f'            volumeFractions {vf};\n'
+             f'            powerFractions  {qf};\n'
              '            T0              653.15;\n'
+             + (f'            volumeFraction  {alpha};\n'
+                if alpha is not None else '')
+             + '        }')
+    return phase(lambda t: re.sub(
+        r'powerModel\s*\{\s*type\s+fixedPower;[^}]*\}', block, t,
+        count=1))
+
+
+def restarted(first, second):
+    """Run first to 0.01 s, then apply second and restart to 0.02 s from the
+    written time (a restart with other inputs)."""
+    def change(case):
+        first(case)
+        dictionary(case, [('system/controlDict', 'endTime', '0.01'),
+                          ('system/controlDict', 'writeInterval', '0.01')])
+        sh('GeN-Foam', case, os.path.join(case, 'log.GeN-Foam.first'))
+        second(case)
+        dictionary(case, [('system/controlDict', 'endTime', '0.02'),
+                          ('system/controlDict', 'startFrom', 'latestTime')])
+    return change
+
+
+def fixed_temperature(table):
+    """The fixedPower structure of 1D_HX replaced by a fixedTemperature with
+    this temperatureTimeProfile table."""
+    block = ('powerModel\n        {\n'
+             '            type            fixedTemperature;\n'
+             '            volumetricArea  300;\n'
+             '            T               653.15;\n'
+             '            temperatureTimeProfile\n            {\n'
+             '                type table; startTime 0;\n'
+             f'                table table ({table});\n'
+             '            }\n'
              '        }')
     return phase(lambda t: re.sub(
         r'powerModel\s*\{\s*type\s+fixedPower;[^}]*\}', block, t,
         count=1))
 
 
-def pin(cladMeshSize=4):
+def pin(cladMeshSize=4, fuelMeshSize=16):
     """The fixedPower structure of 1D_HX replaced by a nuclearFuelPin (the
     pin of the verification case fuelPin)."""
     block = ('powerModel\n        {\n'
@@ -129,7 +168,7 @@ def pin(cladMeshSize=4):
              '            fuelOuterRadius 0.0045;\n'
              '            cladInnerRadius 0.00465;\n'
              '            cladOuterRadius 0.00525;\n'
-             '            fuelMeshSize    16;\n'
+             f'            fuelMeshSize    {fuelMeshSize};\n'
              f'            cladMeshSize    {cladMeshSize};\n'
              '            fuelRho 10500; fuelCp 440; cladRho 7800; cladCp 565;\n'
              '            fuelK 2; cladK 20.2; gapH 5000;\n'
@@ -182,12 +221,44 @@ entries = [
     ('nuclearSteadyStatePebble runs', 'hx', pebble(), None),
     ('nuclearSteadyStatePebble: nTRISO 0', 'hx', pebble(nTRISO=0),
      'nTRISO of region heater is 0'),
+    ('nuclearFuelPin: restart with other mesh sizes', 'hx',
+     restarted(pin(), phase(lambda t: re.sub(r'fuelMeshSize\s+16;',
+                                             'fuelMeshSize 20;', t))),
+     'has 20 nodes in cell'),
+    ('nuclearSteadyStatePebble: zone without heat transfer', 'hx',
+     lambda c: (pebble()(c), phase(lambda t: t.replace(
+         '"heater:pHX:sHX"', '"pHX:sHX"'))(c)),
+     'No heat transfer between the pebbles and the fluid'),
     ('lumpedNuclearStructure of two nodes runs', 'hx', lumped(), None),
+    ('lumped: unused nodeMatrix (kappaMatrix 0) runs', 'hx',
+     lumped(nodeMatrix=-1, kappa=0), None),
     ('lumped: heatConductances with 2 values', 'hx',
      lumped(H='(1e7 1e7)'),
      'heatConductances of region heater has 2 values: give 3'),
+    ('lumped: rhoCp with 1 value', 'hx', lumped(rhoCp='(3e6)'),
+     'rhoCp of region heater has 1 values: give 2'),
+    ('lumped: powerFractions with 3 values', 'hx', lumped(qf='(1 0 0)'),
+     'powerFractions of region heater has 3 values: give 2'),
+    ('lumped: nodesNumber 0', 'hx', lumped(nodes=0),
+     'nodesNumber of region heater is 0: give at least 1'),
     ('lumped: nodeClad beyond the last node', 'hx', lumped(nodeClad=2),
      'nodeClad of region heater is 2: give a node from 0 to 1'),
+    ('lumped: nodeMatrix beyond the last node', 'hx',
+     lumped(nodeMatrix=2, kappa=50),
+     'nodeMatrix of region heater is 2: give a node from 0 to 1'),
+    ('lumped: structure volume fraction 0', 'hx', lumped(alpha=0),
+     'has a structure volume fraction of 0 in cell'),
+    ('lumped: restart with another number of nodes', 'hx',
+     restarted(lumped(), phase(lambda t: t
+                               .replace('nodesNumber     2;', 'nodesNumber 3;')
+                               .replace('(1e7 1e7 1e7)', '(1e7 1e7 1e7 1e7)')
+                               .replace('(3e6 3e6)', '(3e6 3e6 3e6)')
+                               .replace('(0.5 0.5)', '(0.4 0.3 0.3)')
+                               .replace('(1 0)', '(1 0 0)'))),
+     'has 2 nodes in cell'),
+    ('fixedTemperature: profile 0 at t - dt', 'hx',
+     fixed_temperature('(0 0) (10 700)'),
+     'temperatureTimeProfile of region heater is 0 at t = 0'),
     ('non-integral pRefValue 101325.5 runs', 'hx',
      lambda c: edit(os.path.join(c, FV), lambda t: re.sub(
          r'(\n\s*pRefValue\s+)[^;]*;', r'\g<1>101325.5;', t, count=1)), None),

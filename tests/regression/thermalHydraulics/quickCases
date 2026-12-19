@@ -1,8 +1,9 @@
 # Quick regression set of the thermal-hydraulics, run before every merge:
 # ./Allrun --list thermalHydraulics/quickCases (about 4 min; negative
-# inputs, 1D_HX variants, the channel of the verification case correlations,
+# inputs, checks of the power models, 1D_HX variants, the channel of the verification case correlations,
 # pipe junctions, the thermal baffle; twoPhase: PSBT variants, void motion)
 thermalHydraulics/negativeInputs
+thermalHydraulics/powerModelChecks
 thermalHydraulics/hxBase
 thermalHydraulics/channelFaceCentered
 thermalHydraulics/channelCellCenteredFR

@@ -563,6 +563,19 @@ Foam::powerModels::nuclearFuelPin::nuclearFuelPin
         label regioni(cellToRegion_[celli]);
         const label& nf(fuelMeshSize_[regioni]);
         const label& n(meshSize_[regioni]);
+
+        // Radial temperatures read from the start time (a restart): one per
+        // node of the dictionary
+        if (Trad_[celli].size() != n)
+        {
+            FatalErrorInFunction
+                << Trad_.name() << " read from time "
+                << mesh_.time().timeName() << " has " << Trad_[celli].size()
+                << " nodes in cell " << celli << " of region "
+                << this->toc()[regioni] << ": fuelMeshSize + cladMeshSize is "
+                << n
+                << exit(FatalError);
+        }
         const scalarField& Trad(Trad_[celli]);
         Tfi_[celli] = Trad[0];
         Tfo_[celli] = Trad[nf-1];
@@ -634,6 +647,13 @@ Foam::powerModels::nuclearFuelPin::nuclearFuelPin
 
     // Finally, set up interfacial area
     this->setInterfacialArea();
+
+    // Old-time radial temperatures created here, at the time index of the
+    // start: created in the first time step (by the first cell), they would
+    // be stored once more at the call for the second cell, after the first
+    // cell was updated, so that the first cell of each processor was
+    // integrated twice in the first time step
+    Trad_.oldTime();
 }
 
 
