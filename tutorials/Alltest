@@ -190,6 +190,7 @@ tutorials=(
     "offbeat/Verification/gapVolume                                                      0.2"
     "offbeat/Verification/gapVolume1D                                                    0.2"
     "offbeat/Verification/gapVolumeHeatedFuel                                            0.2"
+    "offbeat/Verification/gapVolumeParallel                                              0.2"
     "offbeat/Verification/gapVolumeHeatedFuel1D                                          0.2"
     "offbeat/Verification/heatConservation                                               0.2"
     "offbeat/Verification/trisoModulesTest/gapVolume1Dsphere                             0.2"
