@@ -856,3 +856,11 @@ measured yet.
   Hertz and Knudsen, :math:`\sqrt{R/(2 \pi M)}`; the form printed in the
   sources, :math:`\sqrt{M/(2 \pi R)}`, has the units of a mass flux and is
   :math:`R/M` times smaller (362 for sodium). No tutorial uses it.
+
+* Two-phase friction multipliers (:ref:`twoPhaseDragMultiplierModel
+  <twoPhaseDragMultiplierModel>`) with the multiplier fluid dispersed.
+  Earlier versions took its single-phase friction from its drag model with
+  the diameter of the fluid, that of the drops or bubbles, while the friction
+  of the other fluid was rescaled to the hydraulic diameter of the structure.
+  Both are now rescaled. Where the multiplier fluid is continuous the result
+  is unchanged.
