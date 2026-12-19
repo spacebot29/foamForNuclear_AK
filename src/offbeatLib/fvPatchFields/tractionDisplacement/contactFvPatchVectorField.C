@@ -177,11 +177,11 @@ contactFvPatchVectorField::contactFvPatchVectorField
     relPenetrationTolerance_(ptf.relPenetrationTolerance_),
     absPenetrationTolerance_(ptf.absPenetrationTolerance_),
     frictionCoeff_(ptf.frictionCoeff_),
-    gapWidth_(ptf.gapWidth_),
-    interfaceP_(ptf.interfaceP_),
-    slip_(ptf.slip_),
-    slip0_(ptf.slip0_),
-    frictionTraction_(ptf.frictionTraction_),
+    gapWidth_(ptf.gapWidth_, mapper),
+    interfaceP_(ptf.interfaceP_, mapper),
+    slip_(ptf.slip_, mapper),
+    slip0_(ptf.slip0_, mapper),
+    frictionTraction_(ptf.frictionTraction_, mapper),
     relaxInterP_(ptf.relaxInterP_),
     relaxFriction_(ptf.relaxFriction_),
     currentTime_(ptf.currentTime_),
@@ -279,9 +279,15 @@ void contactFvPatchVectorField::autoMap
 #ifdef OPENFOAMFOUNDATION    
     m(gapWidth_, gapWidth_);
     m(interfaceP_, interfaceP_);
+    m(slip_, slip_);
+    m(slip0_, slip0_);
+    m(frictionTraction_, frictionTraction_);
 #elif OPENFOAMESI
     gapWidth_.autoMap(m);
     interfaceP_.autoMap(m);
+    slip_.autoMap(m);
+    slip0_.autoMap(m);
+    frictionTraction_.autoMap(m);
 #endif    
 }
 
@@ -299,6 +305,9 @@ void contactFvPatchVectorField::rmap
 
     gapWidth_.rmap(dmptf.gapWidth_, addr);
     interfaceP_.rmap(dmptf.interfaceP_, addr);
+    slip_.rmap(dmptf.slip_, addr);
+    slip0_.rmap(dmptf.slip0_, addr);
+    frictionTraction_.rmap(dmptf.frictionTraction_, addr);
 }
 
 void contactFvPatchVectorField::updateTraction()
