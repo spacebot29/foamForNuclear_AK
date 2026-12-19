@@ -14,7 +14,10 @@ written time from 1 to 10 s, in the run straight through and in the run
 restarted from its time 5 s. Tolerance 1e-12 relative (products of ratios
 of the table values; the restart reads the temperature written with 17
 digits). Earlier versions scaled the temperature read at the restart by
-P(5)/P(4) once more, so that the restarted run ended 10.9 K higher.
+P(5)/P(4) once more, so that the restarted run ended 10.9 K higher. The
+third run (run/preStart) has the profile value 500 K at -1 s: earlier
+versions scaled the temperature at construction by P(0)/P(-1 s) = 600/500,
+also at a fresh start, so that T at 1 s was 732 K instead of 610 K.
 """
 
 import os
@@ -41,7 +44,7 @@ def zone_cells(case, zone):
 
 
 checks = v.Checks('fixedTemperature: time profile across a restart')
-for case in ('run/continuous', 'run/restart'):
+for case in ('run/continuous', 'run/restart', 'run/preStart'):
     cells = zone_cells(case, 'heater')
     worst = 0.0
     for t in range(1, 11):
