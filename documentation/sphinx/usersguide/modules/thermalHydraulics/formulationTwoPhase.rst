@@ -568,7 +568,18 @@ T_i)` the heat flow from fluid :math:`k` to the interface,
 The fluid that loses mass loses it at its own energy (implicit), the fluid
 that gains mass gains it at its energy at :math:`T_i` (explicit). The terms
 :math:`c_k` are applied, and :math:`Q_{i,k}` is removed, only in the cells
-with :math:`|\dot{m}| > 10^{-2}` kg/(m\ :sup:`3` s). With :math:`f = 1`
+with :math:`|\dot{m}| > 10^{-2}` kg/(m\ :sup:`3` s). In the other cells
+:math:`Q_{i,k}` is applied; where there :math:`\dot{m}` is smaller than
+:math:`(q_1 + q_2)/L` (the fluid that would lose mass absent, the mass
+transfer limited or relaxed, or a model that does not follow the heat
+balance), the coefficient :math:`H_k` of the larger of the two heat flows is
+reduced so that :math:`q_1 + q_2 = \dot{m} L` (where the limited transfer
+needs less than the smaller flow, the larger coefficient is set to zero and
+the other reduced), and the coefficient of an absent fluid is never reduced.
+The mass transfer is limited, before its relaxation, to
+:math:`S \alpha_k \rho_k/\Delta t` minus the outflow of the fluid
+:math:`k` that loses mass, with :math:`S` = ``massTransferSafetyFactor``
+(default 1). With :math:`f = 1`
 (``heatDriven``, ``conductionLimited``) each fluid gives :math:`q_k` to the
 interface. Summed over the two fluids, for :math:`\dot{m} > 0`,
 

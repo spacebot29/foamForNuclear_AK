@@ -866,15 +866,19 @@ measured yet.
   no vapour to condense was heated by the interface and energy was created
   (34 % of the heater power in the verification case
   ``boilingChannelEnergyBalance`` with liquid alone at the inlet). Where the
-  interfacial mass transfer is below :math:`(q_1 + q_2)/L` the coefficient of
-  the larger heat flow is now reduced so that :math:`q_1 + q_2 = \dot{m}_I L`;
-  an absent fluid keeps its coefficient. ``massTransferSafetyFactor`` now
-  defaults to 1 (no limit before), so that the mass transfer, and with it
-  this heat, goes to zero continuously as a fluid vanishes; with the earlier
-  rule changed alone, the onset of boiling in that case oscillated without
-  end. The water tutorials give their stored values to the printed digits;
-  in ``2D_KNS37-L22`` (sodium) the first inlet flow reversal comes at
-  9.35 s after the pump trip instead of 9.37 s (measured 9.49 s).
+  mass transfer is below :math:`(q_1 + q_2)/L` the coefficient of the larger
+  heat flow is now reduced so that :math:`q_1 + q_2 = \dot{m} L`; an absent
+  fluid keeps its coefficient. ``massTransferSafetyFactor`` now defaults to
+  1 (no limit before), so that the mass transfer, and with it this heat, goes
+  to zero continuously as a fluid vanishes; with the earlier rule changed
+  alone, the onset of boiling in that case oscillated without end. With the
+  ``heatDriven`` modes other than ``conductionLimited``, whose mass transfer
+  does not follow the heat balance, the rule acts in every cell with
+  :math:`|\dot{m}| \le 10^{-2}` kg/(m\ :sup:`3` s), so that their results
+  change; no tutorial uses them. The tutorials give their stored values to
+  the printed digits; in ``2D_KNS37-L22`` the first inlet flow reversal
+  stays within the spread of runs of the same code (9.35 to 9.39 s after
+  the pump trip, measured 9.49 s).
 
 * Two-phase friction multipliers (:ref:`twoPhaseDragMultiplierModel
   <twoPhaseDragMultiplierModel>`) with the multiplier fluid dispersed.

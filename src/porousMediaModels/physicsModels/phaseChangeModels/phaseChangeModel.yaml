@@ -54,12 +54,17 @@ description: |-
   boiling) or from the vapour (wall condensation). In cells with a smaller
   :math:`|\dot{m}|` the interfacial heat-transfer terms are applied, and
   the latent heat of the wall part is not removed. Where there
-  :math:`\dot{m}_I` is smaller than :math:`(q_1 + q_2)/L` (it is zero where
-  the fluid that would lose mass is absent, or it is limited or relaxed),
-  the coefficient of the larger of the two heat flows is reduced so that
-  :math:`q_1 + q_2 = \dot{m}_I L`, and the other fluid keeps its own; at
-  most both are set to zero. Otherwise a subcooled liquid where there is no
-  vapour to condense would be heated by the interface. The energy of the two fluids is
+  :math:`\dot{m}` is smaller than :math:`(q_1 + q_2)/L` (it is zero where
+  the fluid that would lose mass is absent, or it is limited or relaxed, or
+  it comes from a model that does not follow the heat balance, such as the
+  ``heatDriven`` modes other than ``conductionLimited``), the coefficient of
+  the larger of the two heat flows is reduced so that
+  :math:`q_1 + q_2 = \dot{m} L`, and the other fluid keeps its own; where
+  the limited transfer needs less than the smaller flow, the larger
+  coefficient is set to zero and the other reduced, possibly to zero. The
+  coefficient of an absent fluid is never reduced. Otherwise a subcooled
+  liquid where there is no vapour to condense would be heated by the
+  interface. The energy of the two fluids is
   conserved only if the fluid that loses mass is at saturation, or with
   ``adjust true`` in ``latentHeatModel`` (the default), which adds to :math:`L` the
   difference between the enthalpy of that fluid at :math:`T_i` and its
@@ -82,10 +87,12 @@ description: |-
      + \nabla \cdot (\alpha_2 \rho_2 \mathbf{U}_2),\ 0 \right)
      \ \text{for}\ \dot{m} < 0
 
-  so that the fluid that loses mass loses at most the fraction :math:`S` of
-  its mass in a time step, and the mass transfer, with the interfacial heat
-  consistent with it, goes to zero continuously as that fluid vanishes. The
-  mass removed by the limiter is not reported.
+  with the phase fraction of the present iteration, so that the mass
+  transfer, with the interfacial heat consistent with it, goes to zero
+  continuously as the fluid that loses mass vanishes. The limit acts before
+  the relaxation of ``dmdt.<fluid1>.<fluid2>``, so that with a relaxation
+  factor the relaxed value can exceed it. The mass removed by the limiter
+  is not reported.
 
   Available models:
 

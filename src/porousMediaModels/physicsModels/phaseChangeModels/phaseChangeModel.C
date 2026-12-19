@@ -533,19 +533,23 @@ void Foam::phaseChangeModel::correct()
         if (mag(dmdti) <= dmdtMin)
         {
             //  Interfacial heat consistent with the mass transfer: where the
-            //  mass transfer is below the one the interfacial heat fluxes
-            //  would give, (q1 + q2)/L (limited by the mass of the fluid that
-            //  loses it, or relaxed), the larger flux, which drives the
-            //  transfer, is reduced so that q1 + q2 = mI L; the other fluid,
-            //  which may be vanishing, keeps its coefficient. A fluid that is
-            //  absent is never reduced (its coefficient is the only term that
-            //  holds its temperature, and it carries no energy). Without this, a
-            //  subcooled liquid where there is no vapour to condense would be
-            //  heated by the interface, and energy created
+            //  mass transfer m (interfacial and wall) is below the one the
+            //  interfacial heat fluxes would give, (q1 + q2)/L (limited by the
+            //  mass of the fluid that loses it, relaxed, or given by a model
+            //  that does not follow the heat balance), the larger flux, which
+            //  drives the transfer, is reduced so that q1 + q2 = m L, and the
+            //  other fluid keeps its coefficient. Where the limited transfer
+            //  needs less than the smaller flux, the driving coefficient is
+            //  set to zero and the other one reduced, possibly to zero. A
+            //  fluid that is absent is never reduced (its coefficient is the
+            //  only term that holds its temperature, and it carries no
+            //  energy). Without this, a subcooled liquid where there is no
+            //  vapour to condense would be heated by the interface, and
+            //  energy created
             const scalar& Li(L_[i]);
             const scalar q1i(iA_[i]*htc1[i]*(T1[i]-iT_[i]));
             const scalar q2i(iA_[i]*htc2[i]*(T2[i]-iT_[i]));
-            const scalar mIi(dmdti - dmdtW_[i]);
+            const scalar mIi(dmdti);
             const scalar mI0i((q1i + q2i)/Li);
             if (mag(mIi) < (1 - 1e-12)*mag(mI0i))
             {
@@ -567,8 +571,8 @@ void Foam::phaseChangeModel::correct()
                 }
                 else
                 {
-                    //  Both fluxes drive the transfer and the limited mass
-                    //  transfer needs less than the smaller one
+                    //  The limited mass transfer needs less than the smaller
+                    //  flux (or has the opposite sign)
                     htcD = 0;
                     if (qO != 0 && !otherAbsent)
                     {
