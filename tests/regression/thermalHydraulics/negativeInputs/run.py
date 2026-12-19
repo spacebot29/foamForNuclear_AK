@@ -119,9 +119,33 @@ def lumped(H='(1e7 1e7 1e7)', nodeClad=1):
         count=1))
 
 
+def pin(cladMeshSize=4):
+    """The fixedPower structure of 1D_HX replaced by a nuclearFuelPin (the
+    pin of the verification case fuelPin)."""
+    block = ('powerModel\n        {\n'
+             '            type            nuclearFuelPin;\n'
+             '            cellPowerDensity 5.5e8;\n'
+             '            fuelInnerRadius 0;\n'
+             '            fuelOuterRadius 0.0045;\n'
+             '            cladInnerRadius 0.00465;\n'
+             '            cladOuterRadius 0.00525;\n'
+             '            fuelMeshSize    16;\n'
+             f'            cladMeshSize    {cladMeshSize};\n'
+             '            fuelRho 10500; fuelCp 440; cladRho 7800; cladCp 565;\n'
+             '            fuelK 2; cladK 20.2; gapH 5000;\n'
+             '            fuelT 653.15; cladT 653.15;\n'
+             '        }')
+    return phase(lambda t: re.sub(
+        r'powerModel\s*\{\s*type\s+fixedPower;[^}]*\}', block, t,
+        count=1))
+
+
 entries = [
     # name, base, edit, expected message (None: the run must end normally)
     ('base 1D_HX runs', 'hx', None, None),
+    ('nuclearFuelPin runs', 'hx', pin(), None),
+    ('nuclearFuelPin: cladMeshSize 1', 'hx', pin(cladMeshSize=1),
+     'fuelMeshSize and cladMeshSize of region heater are 16 and 1'),
     ('lumpedNuclearStructure of two nodes runs', 'hx', lumped(), None),
     ('lumped: heatConductances with 2 values', 'hx',
      lumped(H='(1e7 1e7)'),

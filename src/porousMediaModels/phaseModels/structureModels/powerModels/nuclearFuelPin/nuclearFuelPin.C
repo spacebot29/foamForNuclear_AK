@@ -242,6 +242,17 @@ Foam::powerModels::nuclearFuelPin::nuclearFuelPin
         scalar fuelFraction((pow(rfo,2)-pow(rfi,2)) / (pow(rco,2)));
         label fuelMeshSize(dict.get<label>("fuelMeshSize"));
         label cladMeshSize(dict.get<label>("cladMeshSize"));
+
+        // Numbers of nodes: the spacings divide by them minus 1, and the
+        // surface nodes of the fuel and of the cladding are distinct
+        if (fuelMeshSize < 2 || cladMeshSize < 2)
+        {
+            FatalIOErrorInFunction(dict)
+                << "fuelMeshSize and cladMeshSize of region " << region
+                << " are " << fuelMeshSize << " and " << cladMeshSize
+                << ": they are numbers of radial nodes, give at least 2 each"
+                << exit(FatalIOError);
+        }
         label meshSize(fuelMeshSize + cladMeshSize);
         scalar drf((rfo-rfi) / (fuelMeshSize-1));
         scalar drc((rco-rci) / (cladMeshSize-1));
@@ -543,7 +554,7 @@ Foam::powerModels::nuclearFuelPin::nuclearFuelPin
 
     // Set I/O fields and compute initial scalar max, min
     scalar Tfavav(0);
-    scalar Tcavav(1e69);
+    scalar Tcavav(0);
     scalar totV(0.0);
     const scalarList& V(mesh_.V());
     forAll(this->cellList_, i)

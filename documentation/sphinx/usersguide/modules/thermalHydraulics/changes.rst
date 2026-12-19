@@ -396,6 +396,11 @@ Corrections that move results
   the tutorial now has; without them they read the junction patches as
   generic patches and stop for a missing ``value``.
 
+* ``fuelMeshSize`` or ``cladMeshSize`` below 2 in ``nuclearFuelPin``
+  (:ref:`nuclearFuelPin <nuclearFuelPin>`). They are numbers of radial nodes;
+  earlier versions divided by zero (1 node) or used wrong indices. They now
+  stop the run with a message.
+
 * ``lumpedNuclearStructure`` (:ref:`lumpedNuclearStructure
   <lumpedNuclearStructure>`). The sizes of ``heatConductances`` (nodesNumber
   + 1 values), ``rhoCp``, ``volumeFractions`` and ``powerFractions``
