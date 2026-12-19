@@ -142,7 +142,7 @@ drivelineFeedbackZones
 //---------EXTERNAL REACTIVITY---------//
 //-------------------------------------//
 
-// Simulate a 400 pcm linear insertion in 10 seconds, starting from 5 to 15
+// Simulate a linear insertion of 0.2 $ (72.4 pcm with the Beta above) in 10 seconds, from 5 to 15 s
 
 
 externalReactivityTimeProfile
