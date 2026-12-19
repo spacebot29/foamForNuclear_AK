@@ -442,6 +442,14 @@ void HNGD::correct()
 
             forAll(flux.boundaryField(), patchI)
             {
+                // Not the processor patches: their number differs between
+                // ranks, and gSum must be called the same number of times
+                // on all of them
+                if (isA<processorPolyPatch>(mesh_.boundaryMesh()[patchI]))
+                {
+                    continue;
+                }
+
                 const scalarField& pf = flux.boundaryField()[patchI];
 
                 Info<< tab << mesh_.boundaryMesh()[patchI].name() << ": " << gSum(pf) << nl;

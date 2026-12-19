@@ -25,6 +25,7 @@ License
 
 #include "globalOptions.H"
 #include "wedgePolyPatch.H"
+#include "processorPolyPatch.H"
 #include "unitConversion.H"
 #include "mathematicalConstants.H"
 
@@ -67,6 +68,14 @@ void Foam::globalOptions::calcAngularFraction
 
         forAll(patches, i)
         {
+            // Not the processor patches: their number differs between
+            // ranks, and the reduction below must be called the same number
+            // of times on all of them
+            if (isA<processorPolyPatch>(patches[i]))
+            {
+                continue;
+            }
+
             if
             (
                 returnReduce(patches[i].size(), sumOp<label>())
