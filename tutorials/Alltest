@@ -305,7 +305,8 @@ fi
 # time only. They are to be replaced by a proper split of the tutorials into
 # verification and validation cases; remove both once that split exists.
 #
-# Cases that take hours (wall time measured on lclrs83, 10 jobs, Nov 2026).
+# Cases that take more than about 20 min (wall time measured on lclrs83, 10
+# jobs, Nov 2026; PhaseII_Ex2_04_6770 on a 24-core workstation, Dec 2026).
 # --quick runs everything else.
 slowTutorials=(
     "featureCases/1D_PSBT_SC/PhaseII_Ex2_04_6770"    # 22 min (2026-12-19)

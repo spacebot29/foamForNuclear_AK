@@ -6,6 +6,11 @@
 # number of failed checks (a run that does not end normally is one).
 #------------------------------------------------------------------------------
 cd "${0%/*}" || exit 1
+# The results of an earlier run, but the initial time -2 (log.Allrun is the
+# log the runner is writing)
+find . -maxdepth 1 -type d -regex '\./[-+]?[0-9.e+-]+' ! -name -2 -exec rm -rf {} +
+rm -rf postProcessing constant/fluidRegion/polyMesh log.GeN-Foam log.blockMesh \
+    log.exitGeN-Foam
 blockMesh -region fluidRegion > log.blockMesh 2>&1 || exit 1
 GeN-Foam > log.GeN-Foam 2>&1
 echo $? > log.exitGeN-Foam

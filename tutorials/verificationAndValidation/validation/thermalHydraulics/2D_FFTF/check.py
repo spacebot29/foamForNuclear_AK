@@ -7,13 +7,15 @@ transient; the model covers the first 290 s of the test. Checks:
 - both stages (steady state, transient) ended normally (End in their log);
 - the total power at TIMES after the start, relative to the measured
   power, within POWER_BAND;
-- the net reactivity [$] at TIMES within REACTIVITY_BAND;
+- the net reactivity [$] at TIMES within REACTIVITY_BAND, the computed one
+  divided by the delayed-neutron fraction of the model (320.85 pcm; plot.py
+  uses 313.126 pcm);
 - the primary mass flow at FLOW_TIMES, relative to the measured flow,
   within FLOW_BAND; at 120 s, near the minimum of the measured flow (the
   end of the pump coast-down), the model gives 28 % more and the value is
   printed, not checked.
-The bands are about 1.5 times the largest differences of the first run
-(power -11.8 %, reactivity -0.14 $, flow +10 %; see the README), so that a
+The bands are 1.5 to 2 times the largest differences of the first run
+(power -11.8 %, reactivity 0.12 $, flow +10 %; see the README), so that a
 change that degrades the agreement fails the case."""
 import os
 import re
@@ -25,7 +27,18 @@ from verification import Checks  # noqa: E402
 
 OFFSET = 910.0
 WEDGE = 180.0
-BETA = 0.00313126*1e5  # pcm, as in plot.py
+
+
+def model_beta():
+    """Delayed-neutron fraction of the point kinetics of the model [pcm]: the
+    sum of the list Beta of rootCase/constant/neutroRegion/nuclearData."""
+    with open(os.path.join('rootCase', 'constant', 'neutroRegion',
+                           'nuclearData')) as f:
+        m = re.search(r'\nBeta\s*\(([^)]*)\)', f.read())
+    return 1e5*sum(float(x) for x in m.group(1).split())
+
+
+BETA = model_beta()
 TIMES = (10.0, 30.0, 60.0, 90.0, 120.0, 180.0, 240.0, 280.0)
 FLOW_TIMES = (10.0, 30.0, 60.0, 90.0, 180.0, 240.0, 280.0)
 POWER_BAND = 0.20

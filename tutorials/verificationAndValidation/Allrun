@@ -19,24 +19,28 @@
 callerDir=$PWD
 cd "${0%/*}" || exit 1
 
-# A folder given relative to this directory or to the caller's
+# A folder given relative to the caller's directory or to this one, as a
+# path relative to this directory; never this directory itself (the runner)
 resolve()
 {
-    if [ -e "$1" ]
+    local r=
+    if [ -e "$callerDir/$1" ]
     then
-        echo "${1%/}"
-    elif [ -e "$callerDir/$1" ]
+        r=$(realpath --relative-to=. "$callerDir/$1")
+    elif [ -e "$1" ]
     then
-        realpath --relative-to=. "$callerDir/$1"
+        r=$(realpath --relative-to=. "$1")
     fi
+    [ "$r" = . ] || echo "$r"
 }
 
-# The cases under a folder: the folders that hold an executable Allrun,
-# without those below another case or in a run/ folder
+# The cases under a folder: the folders that hold an Allrun, without those
+# below another case or in a run/ folder (an Allrun that is not executable
+# makes the case fail)
 casesUnder()
 {
     local all c p nested
-    all=$(find "$1" -mindepth 2 -name Allrun -type f -executable \
+    all=$(find "$1" -mindepth 2 -name Allrun -type f \
         -not -path '*/run/*' -printf '%h\n' | sort)
     for c in $all
     do
@@ -65,7 +69,7 @@ failed=0
 cases=$(for f in $folders
 do
     r=$(resolve "$f")
-    if [ -n "$r" ] && [ -x "$r/Allrun" ]
+    if [ -n "$r" ] && [ -f "$r/Allrun" ]
     then
         echo "$r"
     elif [ -n "$r" ] && [ -d "$r" ] && [ -n "$(casesUnder "$r")" ]
@@ -86,6 +90,12 @@ do
         continue
     fi
     start=$(date +%s)
+    if [ ! -x "$case/Allrun" ]
+    then
+        echo "FAILED  $case (Allrun is not executable)" | tee -a $summary
+        failed=$((failed + 1))
+        continue
+    fi
     if (cd "$case" && ./Allrun) > "$case/log.Allrun" 2>&1
     then
         result=passed

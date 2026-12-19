@@ -8,5 +8,8 @@
 # stages on one processor.
 #------------------------------------------------------------------------------
 cd "${0%/*}" || exit 1
+# The results of an earlier run (Allrun_parallel skips the stages that exist;
+# log.Allrun is the log the runner is writing)
+rm -rf steadyState* transient log.Allrun_parallel
 ./Allrun_parallel > log.Allrun_parallel 2>&1
 python3 check.py
