@@ -114,6 +114,14 @@ done
 echo "FMI flag: $fmi_flag"
 
 echo -e "Run tutorials using $num_jobs threads"
+# Tutorials run side by side: without this, every mpirun binds its ranks to
+# the first cores of the machine, so that parallel tutorials share them
+# (variables of Open MPI 5 and 4; a value set by the user is kept)
+if [ $num_jobs -gt 1 ]
+then
+    export PRTE_MCA_hwloc_default_binding_policy=${PRTE_MCA_hwloc_default_binding_policy:-none}
+    export OMPI_MCA_hwloc_base_binding_policy=${OMPI_MCA_hwloc_base_binding_policy:-none}
+fi
 if [ $num_jobs -gt 1 ]
 then
     quiet_flag="false"
