@@ -53,12 +53,15 @@ within its band.
 | Inlet flow 4 s after the trip | 0.359 | 0.365 | 0.03 |
 | Inlet flow 6 s after the trip | 0.263 | 0.263 | 0.03 |
 | Start of boiling after the trip [s] | 6.11 | 6.26 (6.11 to 6.41) | 0.5 |
-| First inlet flow reversal after the trip [s] | 9.35 | 9.49 | 0.5 |
+| First inlet flow reversal after the trip [s] | 9.35 to 9.39 | 9.49 | 0.5 |
 
 The start of boiling is the first time with vapour in the bundle; the
 measured value is the middle of the interval between the last zero and the
 first non-zero measured vapour volume. The vapour volume and the axial
 extent of the vapour (`totalVapourVolume.txt`, `centerlineVapourExtent.txt`,
 `edgeVapourExtent.txt`) and the pressure (`p.txt`) are not compared: their
-units and reference positions need the original paper. Run time: about
-8 min on one core.
+units and reference positions need the original paper. The flow reversal
+moves between 9.35 and 9.39 s between runs of the same code written with 6
+or 17 digits (the mesh and the fields read back differ in the last digits),
+so that its band is much wider than this spread. Run time: about 8 min on
+one core.

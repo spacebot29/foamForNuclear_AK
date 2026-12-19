@@ -251,8 +251,9 @@ and not checked (see :ref:`userguide_thermalhydraulics_limitations`).
    * - ``twoPhaseCorrelations`` (twoPhase)
      - the interfacial drag, area and heat-transfer models, the phase
        change with the TRACE, Browning-Potter and Fink-Leibowitz
-       properties, the Gorenflo and Shah wall coefficients and the nine
-       friction multipliers with both dryout models, evaluated on
+       properties, the Gorenflo and Shah wall coefficients and the seven
+       friction multipliers (nine runs: LockhartMartinelli and LottesFlinn
+       with both dryout models), evaluated on
        prescribed fields from their published forms, or from the forms of
        the class descriptors where the code departs from them on purpose
      - every written coefficient equal to its reference in every cell
@@ -1407,9 +1408,10 @@ vapour condensation is blocked, since there is no vapour to condense, and
 the subcooled liquid receives no interfacial heat there (the interfacial
 heat is reduced to what the phase change releases, see
 :ref:`phaseChangeModel <phaseChangeModel>`): the balance closes within
-:math:`4.7 \times 10^{-13}\,P`. With the full interfacial coefficients,
-as in earlier versions, the liquid would have received :math:`0.85\,P`
-there. With ``enthalpyStabilizationMode cutoff`` and
+:math:`4.7 \times 10^{-13}\,P`. Earlier versions, which applied the full
+interfacial coefficients there, created :math:`0.34\,P` at their own
+solution; with the full coefficients on the present fields the liquid
+would receive :math:`0.85\,P`. With ``enthalpyStabilizationMode cutoff`` and
 ``thermoResidualAlpha`` :math:`10^{-2}` for the vapour, the heat the
 structure gives to the vapour is lost where the normalised vapour fraction
 is not above :math:`10^{-2}`: :math:`0.105\,P`, against :math:`0.106\,P`
@@ -1536,9 +1538,9 @@ that of the single-phase case and was fixed before the run. The first run
 gave at most :math:`1.6 \times 10^{-15}`, and 0 in 71 of the 118
 comparisons. The phase-change runs use ``adjust false``, so that the
 latent heat is that of the correlation. The friction multipliers are
-checked with the liquid continuous: where the multiplier fluid is the
-dispersed one, the code takes its single-phase drag with the dispersed
-diameter, and rescales only the drag of the other fluid to ``Dh``.
+checked with the liquid continuous; with the multiplier fluid dispersed the
+code rescales its single-phase drag to ``Dh`` as it does for the other
+fluid, which no run checks (see *Not covered by a test*).
 
 -------------------------------------------------------------------------------
 
@@ -1562,8 +1564,9 @@ alone:
 
 * ``PSBT_testSeries1`` (:doc:`page
   </usersguide/tutorials/verificationAndValidation/validation/thermalHydraulics/PSBT_testSeries1>`):
-  the void fraction of the twelve steady runs of test series 1 of the PSBT
-  benchmark (PWR subchannel, 9.8 to 16.6 MPa) at the height of the
+  the void fraction of 12 of the 16 steady runs of test series 1 of the PSBT
+  benchmark (PWR subchannel, 9.8 to 16.6 MPa; the four at 5.0 and 7.4 MPa
+  are outside the liquid density fit of the tutorial) at the height of the
   measurement, as copies of the tutorial ``1D_PSBT_SC/Phase_Ex1_12223``.
   Bands: each error 0.20, mean error 0.05, sample standard deviation 0.08
   (measurement uncertainty 0.03). Present result: mean error -0.039,
@@ -1574,23 +1577,27 @@ alone:
   the normalised inlet flow 2, 4 and 6 s after the pump trip within 0.03
   (present differences below 0.006), the start of boiling within 0.5 s
   (6.11 s against 6.26 s) and the first inlet flow reversal within 0.5 s
-  (9.35 s against 9.49 s); 8 min.
+  (9.35 to 9.39 s, between runs written with 6 and 17 digits, against
+  9.49 s); 8 min.
 
 * ``2D_FFTF`` (:doc:`page
   </usersguide/tutorials/verificationAndValidation/validation/thermalHydraulics/2D_FFTF>`):
   the LOFWOS-13 loss-of-flow test without scram of the FFTF, with point
   kinetics and the gas expansion modules. Bands: the total power within
   20 % (largest present difference -11.8 %), the net reactivity within
-  0.25 $ (-0.14 $) and the primary mass flow within 15 % (+10 %) at eight
+  0.25 $ (0.12 $, with the delayed-neutron fraction of the model) and the
+  primary mass flow within 15 % (+10 %) at eight
   times in the first 280 s of the test; the flow at 120 s, near its
   measured minimum, is printed and not checked (+28 %); about 2 h on 5
   processors.
 
 The computed values of ``2D_KNS37-L22`` are also stored in the long
 regression set (``tests/regression/thermalHydraulics/kns37``), which detects
-any change of its results. The four ``1D_PSBT_SC`` tutorials stay among the
-tutorials: the measured values of PSBT Phase II (DNB power, position and
-time) are not in the specifications distributed with the benchmark.
+any change of its results. ``1D_PSBT_SC/Phase_Ex1_12223`` is run 1.2223 of
+``PSBT_testSeries1``; the three Phase II tutorials of ``1D_PSBT_SC`` stay
+among the tutorials, since the measured values of Phase II (DNB power,
+position and time) are given only in figures of NEA/NSC/R(2015)7 (the
+README of ``1D_PSBT_SC`` compares the DNB time of Exercise 3 with one).
 
 -------------------------------------------------------------------------------
 
@@ -1683,7 +1690,8 @@ Not covered by a test
   contact partition ``linear``; the virtual mass; ``forcedConstant`` and the ``heatDriven`` modes other than
   ``conductionLimited``.
 * twoPhase: the phase change with wall boiling between fluids of
-  different densities in a transient, and the effect of the interfacial drag and of the
+  different densities in a transient, the friction multipliers with the
+  multiplier fluid dispersed, and the effect of the interfacial drag and of the
   friction multipliers on the solution (``twoPhaseCorrelations`` checks
   their coefficients on prescribed fields). The regression cases ``tp*``
   run the two-phase options against stored values only.

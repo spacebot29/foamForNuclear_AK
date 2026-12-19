@@ -60,7 +60,7 @@ twoPhaseNegativeInputs runs its own table on the PSBT case.
 | tpPsbtSolveLiquid | tpPsbtBase with the implicit-upwind transport solved for the liquid, the first fluid (solvePhase liquid, alpha.liquid written with the fluid fraction 0.4345, since the phase fractions include the structure). |
 | tpVoidMotionSharpness | 2D_voidMotionNoPhaseChange to 0.3 s with porousInterfaceSharpness 0.5 (the blend of the velocity reconstruction at porous-zone interfaces; the vapour fraction differs by up to 0.17 from the run with 0). |
 | kns37 | The validation case 2D_KNS37-L22 (sodium boiling with flow excursion, heater trip and condensation, -2 to 18 s, about 8 min), as it is: the fields at 18 s and the volume averages of the vapour fraction and of the heater temperature at every time step (long set). |
-| twoPhaseNegativeInputs | Negative tests of twoPhase (table in run.py, PSBT case to 0.02 s): partialEliminationMode implicitWithDmdt (removed), a discontinuousCyclicAMI pipe junction (handled by onePhase only), an unknown dryoutModel, criticalFilmThickness 0; the base case and dryoutModel vapourFloor must run. |
+| twoPhaseNegativeInputs | Negative tests of twoPhase (table in run.py, PSBT case to 0.02 s): partialEliminationMode implicitWithDmdt (removed), a discontinuousCyclicAMI pipe junction (handled by onePhase only), an unknown dryoutModel, criticalFilmThickness 0, no contactPartitionModel for either structure pair; the base case and dryoutModel vapourFloor must run. |
 
 The references of hxPowerOffRestart and hxMappedParabolic are those of the
 corrected code (power-off criteria that switch off fixedPower,

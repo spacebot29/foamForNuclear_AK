@@ -91,8 +91,9 @@ acts (m equals the formula to 2.6e-13).
 In run/liquidInlet the cells without vapour (the entry and the first heater
 cell) would give the subcooled liquid a_i H_l (T_i - T_l) from the
 interface while condensation is blocked; with the reduced flux the balance
-closes without it (Q_b = 0.85 P with the full coefficients, checked as a
-minimum of 0.1 P). In run/cutoff the vapour enthalpy is reset to h_v(T_i)
+closes without it (Q_b = 0.85 P with the full coefficients on the present
+fields, checked as a minimum of 0.1 P; earlier versions, which applied
+them, created 0.34 P at their own solution). In run/cutoff the vapour enthalpy is reset to h_v(T_i)
 after the solution where the normalised vapour fraction is not above 1e-2;
 the heat the structure gives to the vapour there, a_w (1 - f) H_w
 (T_s - T_i) V, is lost but for the part the vapour carries into the next

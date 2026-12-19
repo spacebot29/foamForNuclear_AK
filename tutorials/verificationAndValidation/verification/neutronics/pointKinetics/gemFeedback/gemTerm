@@ -1,4 +1,4 @@
-    // GEM term of reactorCases/2D_FFTF (map of reactivity against sodium level)
+    // GEM term of verificationAndValidation/validation/thermalHydraulics/2D_FFTF (map of reactivity against sodium level)
     // on the face zone coreCut of the fluid region (topoSetDict)
     GEM
     {

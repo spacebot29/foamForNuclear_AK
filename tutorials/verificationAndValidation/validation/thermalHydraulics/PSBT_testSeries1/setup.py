@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Makes the twelve runs of PSBT test series 1 in <run folder>/<run>, each a
+"""Makes the twelve runs of PSBT test series 1 of series1.dat (12 of the 16;
+see the README) in <run folder>/<run>, each a
 copy of the tutorial 1D_PSBT_SC/Phase_Ex1_12223 (run 1.2223 of the series)
 with the conditions of series1.dat: outlet pressure, inlet temperature,
 inlet velocity G/rho_l(T_in) with the liquid density of the tutorial, power

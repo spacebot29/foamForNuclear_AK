@@ -24,7 +24,7 @@ Python standard library only. Run them with
 .. code-block:: bash
 
    cd tutorials/verificationAndValidation
-   ./Allrun                                  # every case
+   ./Allrun verification/neutronics          # every neutronics case
    ./Allrun verification/neutronics/SN       # the cases of one folder
    ./Allrun verification/neutronics/SN/soodSlab   # one case
    ./Allclean
@@ -32,7 +32,8 @@ Python standard library only. Run them with
 Each case writes ``log.Allrun`` with its table of checks; ``summary.txt`` lists
 the cases, and the exit status of ``Allrun`` is the number of failed cases.
 ``tutorials/Alltest`` does not run them. The 22 cases take about 6 minutes
-on one core.
+on one core. ``./Allrun`` without argument also runs the validation cases,
+which take hours.
 
 The tolerances were set before the runs, from a model of the discrete
 equations (the discrete eigenvalue of the finite-volume scheme, implicit Euler

@@ -2,8 +2,10 @@
 
 Validation of the two-phase solver (`twoPhase`) against the steady void
 fractions of test series 1 of the OECD/NRC PSBT benchmark (NUPEC PWR
-subchannel tests, Phase I Exercise 1: central subchannel S1, 12 runs at
-9.8 to 16.6 MPa).
+subchannel tests, Phase I Exercise 1: central subchannel S1), 12 of its 16
+runs, at 9.8 to 16.6 MPa. The four runs at 5.0 and 7.4 MPa (1.5221,
+1.5222, 1.6221, 1.6222, inlet at 189 to 244 C) are left out: there the
+liquid density of the tutorial, a fit for 280 to 340 C, is 13 to 24 % low.
 
 ## Case
 

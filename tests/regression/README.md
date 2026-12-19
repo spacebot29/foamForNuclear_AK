@@ -17,6 +17,7 @@ cd tests/regression
 ./Allrun --list neutronics/quickCases    # before every merge (about 25 min)
 ./Allrun --list neutronics/longCases     # before a release (about 40 min)
 ./Allrun --list thermalHydraulics/quickCases   # before every merge (about 4 min)
+./Allrun --list thermalHydraulics/longCases    # before a release (about 10 min)
 ./Allrun neutronics/slabSP3df            # one case
 ./Allclean
 ```

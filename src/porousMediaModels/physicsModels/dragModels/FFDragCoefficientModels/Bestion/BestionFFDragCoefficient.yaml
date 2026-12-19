@@ -34,9 +34,9 @@ description: |-
   same model with :math:`P_s = 1`. :math:`P_s` uses the magnitudes of the
   velocities, so that it does not distinguish counter-current flow.
 
-  On the twelve steady-state cases of test series 1 of the PSBT benchmark
-  (central subchannel, void measured at 1.4 m of the heated length to 0.03,
-  NEA/NSC/R(2015)4), computed with the tutorial ``1D_PSBT_SC/Phase_Ex1_12223``
+  On twelve of the sixteen steady-state cases of test series 1 of the PSBT
+  benchmark (central subchannel, 9.8 to 16.6 MPa, void measured at 1.4 m of
+  the heated length to 0.03, NEA/NSC/R(2015)4), computed with the tutorial ``1D_PSBT_SC/Phase_Ex1_12223``
   with the saturated-steam density, the void fraction at 1.4 m (interpolated
   between the two nearest cell centres) has a mean error of -0.031 (sample
   standard deviation 0.059) with ``maxProfileSlip`` 20 and -0.028 (0.062)
