@@ -328,6 +328,28 @@ Foam::structure::structure
                 zoneAlphaField
             );
 
+            // Earlier versions read the momentum source of a pump from the
+            // zone dictionary; it is now an entry of the pump sub-dictionary,
+            // and the zone entry would be ignored without a message
+            if
+            (
+                zoneDict.found("momentumSource")
+             || zoneDict.found("momentumSourceTimeProfile")
+            )
+            {
+                FatalIOErrorInFunction(zoneDict)
+                    << "momentumSource and momentumSourceTimeProfile in the"
+                    << " dictionary of zone " << zone
+                    << " are not read: since December 2025 the momentum source"
+                    << " of a pump is given in a sub-dictionary," << nl
+                    << "    pump" << nl
+                    << "    {" << nl
+                    << "        momentumSource      (0 0 <value>);" << nl
+                    << "        momentumSourceTimeProfile {...}; // optional"
+                    << nl << "    }" << nl
+                    << exit(FatalIOError);
+            }
+
             // Read momentum source
             if (zoneDict.found("pump"))
             {

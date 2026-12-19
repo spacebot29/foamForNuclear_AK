@@ -22,6 +22,13 @@ Inputs that stop the run or are read differently
   that a non-integral value such as ``1e5`` or ``101325.0`` stopped the run
   with a read error. It is now read as a scalar, and ``pRefCell`` as a label.
 
+* ``momentumSource`` or ``momentumSourceTimeProfile`` in the dictionary of a
+  zone of ``structureProperties``. Since December 2025 the momentum source of
+  a pump is given in a ``pump`` sub-dictionary of the zone (:ref:`pump
+  <pump>`), and an entry in the zone itself was ignored without a message, so
+  that the case ran with no pump. It now stops the run with an error that
+  names the zone. Move both entries into ``pump { ... }``.
+
 * A drag dictionary without ``type`` and without any of ``localX``,
   ``localY``, ``localZ`` in ``dragModels`` (:ref:`FSDragFactor
   <FSDragFactor>`), for instance with a misspelt ``localz``. Earlier versions

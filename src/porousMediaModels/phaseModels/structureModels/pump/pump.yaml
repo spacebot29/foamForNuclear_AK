@@ -1,7 +1,9 @@
 description: |-
   Momentum source in a cell zone, for instance a pump in a loop. It is
   created by a ``pump`` sub-dictionary in the zone dictionary of
-  ``structureProperties`` (*phaseProperties*). The source
+  ``structureProperties`` (*phaseProperties*); ``momentumSource`` or
+  ``momentumSourceTimeProfile`` given in the zone dictionary itself, as
+  before December 2025, stop the run. The source
   :math:`\mathbf{S}` [N/m\ :sup:`3`] is uniform in the cells of the zone and
   enters the momentum equation and the face fluxes of the pressure equation
   as an explicit force per unit volume. With ``momentumSourceTimeProfile``
