@@ -179,6 +179,23 @@ def pin(cladMeshSize=4, fuelMeshSize=16, gap='gapH 5000;'):
         count=1))
 
 
+def heated(meshSize=6):
+    """The fixedPower structure of 1D_HX replaced by a heatedPin (solid pin
+    of radius 3 mm, power density per unit volume of the pin)."""
+    block = ('powerModel\n        {\n'
+             '            type            heatedPin;\n'
+             '            innerRadius     0;\n'
+             '            outerRadius     0.003;\n'
+             f'            meshSize        {meshSize};\n'
+             '            k 20; rho 7700; Cp 500;\n'
+             '            powerDensity    7.5e8;\n'
+             '            T               653.15;\n'
+             '        }')
+    return phase(lambda t: re.sub(
+        r'powerModel\s*\{\s*type\s+fixedPower;[^}]*\}', block, t,
+        count=1))
+
+
 def pebble(nTRISO=9022):
     """The fixedPower structure of 1D_HX replaced by a
     nuclearSteadyStatePebble (the pebbles of the tutorial 3D_gFHR)."""
@@ -225,6 +242,13 @@ entries = [
      restarted(pin(), phase(lambda t: re.sub(r'fuelMeshSize\s+16;',
                                              'fuelMeshSize 20;', t))),
      'has 20 nodes in cell'),
+    ('heatedPin runs', 'hx', heated(), None),
+    ('heatedPin: meshSize 1', 'hx', heated(meshSize=1),
+     'meshSize of region heater is 1'),
+    ('heatedPin: restart with another meshSize', 'hx',
+     restarted(heated(), phase(lambda t: re.sub(r'meshSize\s+6;',
+                                                'meshSize 8;', t))),
+     'has 6 nodes in cell'),
     ('nuclearSteadyStatePebble: zone without heat transfer', 'hx',
      lambda c: (pebble()(c), phase(lambda t: t.replace(
          '"heater:pHX:sHX"', '"pHX:sHX"'))(c)),

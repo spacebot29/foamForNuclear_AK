@@ -190,6 +190,15 @@ Foam::powerModels::heatedPin::heatedPin
         scalar ri(dict.get<scalar>("innerRadius"));
         scalar ro(dict.get<scalar>("outerRadius"));
         label meshSize(dict.get<label>("meshSize"));
+
+        // Number of radial nodes: the spacing divides by it minus 1
+        if (meshSize < 2)
+        {
+            FatalIOErrorInFunction(dict)
+                << "meshSize of region " << region << " is " << meshSize
+                << ": it is the number of radial nodes, give at least 2"
+                << exit(FatalIOError);
+        }
         scalar dr((ro-ri)/(meshSize-1));
         scalar rhoCp(0);
         if (dict.found("rho") and dict.found("Cp"))
@@ -206,7 +215,7 @@ Foam::powerModels::heatedPin::heatedPin
         {
             FatalErrorInFunction
                 << "heatedPin region: " << region << " -> "
-                << "specify either fuelRhoCp or both fuelRho and fuelCp"
+                << "specify either rhoCp or both rho and Cp"
                 << exit(FatalError);
         }
 
@@ -337,6 +346,18 @@ Foam::powerModels::heatedPin::heatedPin
         label celli(this->cellList_[i]);
         label regioni(cellToRegion_[celli]);
         const label& n(meshSize_[regioni]);
+
+        // Radial temperatures read from the start time (a restart): one per
+        // node of the dictionary
+        if (Trad_[celli].size() != n)
+        {
+            FatalErrorInFunction
+                << Trad_.name() << " read from time "
+                << mesh_.time().timeName() << " has " << Trad_[celli].size()
+                << " nodes in cell " << celli << " of region "
+                << this->toc()[regioni] << ": meshSize is " << n
+                << exit(FatalError);
+        }
         const scalarField& Trad(Trad_[celli]);
         Ti_[celli] = Trad[0];
         To_[celli] = Trad[n-1];

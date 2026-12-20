@@ -57,7 +57,7 @@ options:
     type: int
     required: true
     default:
-    description: Number of radial nodes, the first on the inner and the last on the outer surface. Give at least 2 (not checked; 1 divides by zero).
+    description: Number of radial nodes, the first on the inner and the last on the outer surface. At least 2; a restart from radial temperatures with another number of nodes stops the run.
   - key: k
     type: scalar
     required: true

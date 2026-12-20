@@ -116,6 +116,15 @@ Inputs that stop the run or are read differently
   target of the mappings stops the run. The tutorials are converted so that
   their inputs give the same heat as before.
 
+* ``heatedPin`` (:ref:`heatedPin <heatedPin>`): ``meshSize`` below 2, with
+  which earlier versions divided by zero, and radial temperatures
+  ``Trad.heatedPin`` read at a restart with another number of nodes than
+  ``meshSize``, which earlier versions read past the end of the node list,
+  now stop the run with a message. Give at least 2 nodes, and restart with
+  the number of nodes of the run that wrote the field. The message without
+  ``rhoCp``, ``rho`` and ``Cp`` now names these keys (it named
+  ``fuelRhoCp``, ``fuelRho`` and ``fuelCp``, which the model does not read).
+
 * The power model ``nuclearFuelPinTest``. It was a copy of
   ``nuclearFuelPin`` (:ref:`nuclearFuelPin <nuclearFuelPin>`), kept so that
   the tutorial ``3D_SmallESFR`` had two nuclear power models in one structure.

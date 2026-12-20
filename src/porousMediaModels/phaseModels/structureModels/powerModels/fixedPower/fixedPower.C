@@ -299,14 +299,13 @@ void Foam::powerModels::fixedPower::powerUpdate()
             }
         }
 
-        // After updating the power density, print the total power so that
-        // users can debug easier
+        // After updating the power density, print the power of the region
 
         scalar totalPower(0.0);
 
-        forAll(cellList_, i)
+        forAll(regionCells, i)
         {
-            label celli(cellList_[i]);
+            label celli(regionCells[i]);
             totalPower +=
                 powerDensity_[celli] * alpha_[celli] * mesh_.V()[celli];
         }
@@ -420,7 +419,7 @@ void Foam::powerModels::fixedPower::update
     What I did above is equivalent to doing this, but possibly faster, given
     that I might not have to solve the equation for the entire mesh, but only
     over the cells over which the fixedPower models exists. The time
-    derivative was hardcoded to be forward Euler
+    derivative is implicit Euler whatever ddtSchemes says
 
     fvScalarMatrix EEqn
     (

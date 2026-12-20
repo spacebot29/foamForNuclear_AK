@@ -639,10 +639,9 @@ with ``meshSize`` nodes, conductivity ``k``, heat capacity ``rho`` times
 (``powerDensity.heatedPin``, per unit volume of the annulus from :math:`r_i`
 to :math:`r_o`) in every node. The heated area is :math:`2\alpha/r_o`. The
 model writes ``Trad``, ``Ti``, ``To`` and ``Tav`` (``.heatedPin``) and the
-power density, and gives no field to the neutronics. ``meshSize`` below 2 is
-not checked (1 divides by zero), and neither is a ``Trad.heatedPin`` read at
-a restart with another number of nodes than ``meshSize`` (the model then
-reads past the end of the node list).
+power density, and gives no field to the neutronics. ``meshSize`` below 2,
+and a ``Trad.heatedPin`` read at a restart with another number of nodes than
+``meshSize``, stop the run with a message.
 
 nuclearFuelPin
 ~~~~~~~~~~~~~~
@@ -1067,11 +1066,9 @@ Limitations
   two types in one mesh the file holds the values of one of them.
 * The boundary values of ``T.fuelAvForNeutronics`` and
   ``T.cladAvForNeutronics`` are not updated after construction.
-* ``fixedPower`` prints, for each zone, the power of all its zones;
-  ``fixedPower`` and ``fixedTemperature`` compute :math:`t - \Delta t` of
+* ``fixedPower`` and ``fixedTemperature`` compute :math:`t - \Delta t` of
   their profiles as the output time minus the time step in seconds (the two differ when *controlDict* sets a user time
   unit).
-* ``heatedPin`` does not check that ``meshSize`` is at least 2.
 * ``lumpedNuclearStructure``: the matrix diffusion is computed over the
   whole mesh, with the values that :math:`T_\mathrm{matrix}` holds outside
   the zones and boundary values one update older than the cell values (see
