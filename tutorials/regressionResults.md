@@ -1,112 +1,110 @@
 # GeN-Foam regression test suite
 
-Regression test of 19-Dec-2026 - 12:40:03  
+Regression test of 19-Dec-2026 - 21:04:51  
 OpenFOAM Version: v2606  
-Commit: 71f39e991  
+Commit: b44cc3155  
 Tutorials successfully completed: 89/89 re-run  [![regressionTest](https://img.shields.io/badge/Alltest-passed%20(partial)-yellow.svg?style=flat-square)]()  
-Partial run (--quick): 8 slow cases were not re-run; they show their last result, marked *not re-run*, with the date and commit of that run.  
+Partial run (--quick): 6 slow cases were not re-run; they show their last result, marked *not re-run*, with the date and commit of that run.  
 
 ## Summary
 
 | Tutorial | Status | Time | GeN-Foam memory usage [Gb] |
 |:---------|:------:|:-:|:-:|
 | ../tests | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:11 | 0 < 0.2 |
-| guidedCases/1_reactorSlab_1D_1Gr_neutronicDiffusion | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:01 | 0 < 0.2 |
-| guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:01 | 0 < 0.2 |
-| featureCases/1D_boiling | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:54 | .160 < 0.2 |
-| featureCases/1D_CHF/imposedPower | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:05:47 | .161 < 0.2 |
-| featureCases/1D_CHF/imposedTemperature | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:05 | .161 < 0.2 |
+| guidedCases/1_reactorSlab_1D_1Gr_neutronicDiffusion | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:02 | 0 < 0.2 |
+| guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:02 | 0 < 0.2 |
+| featureCases/1D_boiling | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:58 | .161 < 0.2 |
+| featureCases/1D_CHF/imposedPower | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:06:58 | .161 < 0.2 |
+| featureCases/1D_CHF/imposedTemperature | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:25 | .161 < 0.2 |
 | featureCases/1D_HX/onePhase | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:05 | .176 < 0.2 |
-| featureCases/1D_HX/twoPhase | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:49 | .178 < 0.2 |
-| featureCases/1D_PSBT_SC/Phase_Ex1_12223 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:06 | .161 < 0.2 |
-| featureCases/1D_PSBT_SC/PhaseII_Ex1_01_5215 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:01 | .171 < 0.2 |
+| featureCases/1D_HX/twoPhase | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:56 | .178 < 0.2 |
+| featureCases/1D_PSBT_SC/Phase_Ex1_12223 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:06 | .162 < 0.2 |
+| featureCases/1D_PSBT_SC/PhaseII_Ex1_01_5215 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:06 | .171 < 0.2 |
 | featureCases/1D_PSBT_SC/PhaseII_Ex2_04_6770 | [![not re-run](https://img.shields.io/badge/passed-not%20re--run-yellow.svg?style=flat-square)]() 10-Nov-2026, commit 6430941ce | 03:59:55 | .160 < 0.2 |
-| featureCases/2D_cavityBoussinesq | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:29 | .163 < 0.2 |
-| featureCases/2D_externalSourceDiffusion | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:05 | .173 < 0.2 |
-| featureCases/2D_flowOverHeatedPlate | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:04:26 | .208 < 0.3 |
+| featureCases/2D_cavityBoussinesq | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:28 | .163 < 0.2 |
+| featureCases/2D_externalSourceDiffusion | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:03 | .173 < 0.2 |
+| featureCases/2D_flowOverHeatedPlate | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:05:04 | .209 < 0.3 |
 | featureCases/2D_fullCoupling | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:13 | .166 < 0.2 |
-| featureCases/2D_HuntFlow | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:02:32 | .185 < 0.3 |
-| featureCases/2D_HuntFlowExplicitWalls | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:24 | .186 < 0.3 |
-| featureCases/2D_HuntFlowHeatedWalls | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:02:12 | .208 < 0.3 |
-| featureCases/2D_KNS37-L22 | [![not re-run](https://img.shields.io/badge/passed-not%20re--run-yellow.svg?style=flat-square)]() 09-Nov-2026, commit 07e8a0108 | 05:09:46 | .179 < 0.3 |
-| featureCases/2D_onePhaseAndPointKineticsCoupling | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:43 | .165 < 0.2 |
-| featureCases/2D_onePhaseAndSubcriticalPointKineticsCoupling | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:58 | .165 < 0.2 |
-| featureCases/2D_voidMotionNoPhaseChange | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:42 | .166 < 0.2 |
-| featureCases/3D_heatedTubeCoupledWater | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:47 | .183 < 0.3 |
-| reactorCases/1D_MSR_pointKinetics | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:25 | .167 < 0.2 |
-| reactorCases/1D_thermalMSR_pointKinetics | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:39 | .167 < 0.2 |
-| reactorCases/2D_FFTF | [![not re-run](https://img.shields.io/badge/MemoryOverflow-not%20re--run-orange.svg?style=flat-square)]() 09-Nov-2026, commit 07e8a0108 | 04:56:59 | .769 > 0.3 |
-| reactorCases/2D_MSFR | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:09:01 | .262 < 0.3 |
+| featureCases/2D_HuntFlow | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:03:09 | .186 < 0.3 |
+| featureCases/2D_HuntFlowExplicitWalls | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:42 | .186 < 0.3 |
+| featureCases/2D_HuntFlowHeatedWalls | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:02:32 | .207 < 0.3 |
+| featureCases/2D_onePhaseAndPointKineticsCoupling | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:46 | .165 < 0.2 |
+| featureCases/2D_onePhaseAndSubcriticalPointKineticsCoupling | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:08 | .165 < 0.2 |
+| featureCases/2D_voidMotionNoPhaseChange | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:46 | .166 < 0.2 |
+| featureCases/3D_heatedTubeCoupledWater | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:58 | .182 < 0.3 |
+| reactorCases/1D_MSR_pointKinetics | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:43 | .167 < 0.2 |
+| reactorCases/1D_thermalMSR_pointKinetics | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:45 | .167 < 0.2 |
+| reactorCases/2D_MSFR | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:10:48 | .263 < 0.3 |
 | reactorCases/3D_genericParticleBedNTP | [![not re-run](https://img.shields.io/badge/passed-not%20re--run-yellow.svg?style=flat-square)]() 10-Nov-2026, commit 6430941ce | 07:13:20 | .471 < 1.5 |
-| reactorCases/3D_gFHR | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:07:59 | 1.029 < 1.5 |
+| reactorCases/3D_gFHR | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:09:42 | 1.015 < 1.5 |
 | reactorCases/3D_HTR-10 | [![not re-run](https://img.shields.io/badge/passed-not%20re--run-yellow.svg?style=flat-square)]() 10-Nov-2026, commit 6430941ce | 04:57:05 | 1.077 < 1.5 |
 | reactorCases/3D_KIWI-B-4E | [![not re-run](https://img.shields.io/badge/passed-not%20re--run-yellow.svg?style=flat-square)]() 10-Nov-2026, commit 6430941ce | 08:04:43 | .645 < 1.5 |
 | reactorCases/3D_NTPfuelAssembly | [![not re-run](https://img.shields.io/badge/MemoryOverflow-not%20re--run-orange.svg?style=flat-square)]() 10-Nov-2026, commit 6430941ce | 07:40:18 | .764 > 0.2 |
-| reactorCases/3D_SmallESFR | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:52 | .286 < 1.0 |
+| reactorCases/3D_SmallESFR | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:02:19 | .265 < 1.0 |
 | reactorCases/Godiva_SN | [![not re-run](https://img.shields.io/badge/MemoryOverflow-not%20re--run-orange.svg?style=flat-square)]() 10-Nov-2026, commit 6430941ce | 04:29:52 | 1.527 > 1.5 |
-| offbeat/Verification/mechanics/beamBending | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:16 | 0 < 0.2 |
-| offbeat/Verification/mechanics/contact/forceConservation | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:04 | 0 < 0.2 |
+| offbeat/Verification/mechanics/beamBending | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:18 | 0 < 0.2 |
+| offbeat/Verification/mechanics/contact/forceConservation | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:02 | 0 < 0.2 |
 | offbeat/Verification/mechanics/contact/hertzContact | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:05 | 0 < 0.2 |
-| offbeat/Verification/mechanics/flangeTorsion | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:11 | 0 < 0.2 |
-| offbeat/Verification/mechanics/multiMaterial/biMaterialBlock1 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:03 | 0 < 0.2 |
+| offbeat/Verification/mechanics/flangeTorsion | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:12 | 0 < 0.2 |
+| offbeat/Verification/mechanics/multiMaterial/biMaterialBlock1 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:02 | 0 < 0.2 |
 | offbeat/Verification/mechanics/multiMaterial/biMaterialBlock2 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:03 | 0 < 0.2 |
-| offbeat/Verification/mechanics/multiMaterial/biMaterialCylinder1 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:12 | 0 < 0.2 |
-| offbeat/Verification/mechanics/multiMaterial/biMaterialCylinder2 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:06 | 0 < 0.2 |
+| offbeat/Verification/mechanics/multiMaterial/biMaterialCylinder1 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:14 | 0 < 0.2 |
+| offbeat/Verification/mechanics/multiMaterial/biMaterialCylinder2 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:07 | 0 < 0.2 |
 | offbeat/Verification/mechanics/multiMaterial/biMaterialSkewBlock1 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:03 | 0 < 0.2 |
 | offbeat/Verification/mechanics/multiMaterial/biMaterialSkewBlock2 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:02 | 0 < 0.2 |
-| offbeat/Verification/mechanics/multiMaterial/skewBlockPlaneStrain | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:05 | 0 < 0.2 |
+| offbeat/Verification/mechanics/multiMaterial/skewBlockPlaneStrain | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:06 | 0 < 0.2 |
 | offbeat/Verification/mechanics/plateHole | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:07 | 0 < 0.2 |
-| offbeat/Verification/burnupFBR | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:04 | 0 < 0.2 |
+| offbeat/Verification/burnupFBR | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:05 | 0 < 0.2 |
 | offbeat/Verification/testBetaFraction | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:07 | 0 < 0.2 |
-| offbeat/Verification/gapVolume | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:01 | 0 < 0.2 |
-| offbeat/Verification/gapVolume1D | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:01 | 0 < 0.2 |
-| offbeat/Verification/gapVolumeHeatedFuel | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:05 | 0 < 0.2 |
+| offbeat/Verification/gapVolume | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:02 | 0 < 0.2 |
+| offbeat/Verification/gapVolume1D | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:02 | 0 < 0.2 |
+| offbeat/Verification/gapVolumeHeatedFuel | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:06 | 0 < 0.2 |
 | offbeat/Verification/gapVolumeHeatedFuel1D | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:01 | 0 < 0.2 |
-| offbeat/Verification/heatConservation | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:07 | 0 < 0.2 |
-| offbeat/Verification/trisoModulesTest/gapVolume1Dsphere | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:01 | 0 < 0.2 |
-| offbeat/Verification/trisoModulesTest/hollowsphere_1D | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:01 | 0 < 0.2 |
-| offbeat/Verification/trisoModulesTest/sphere_1D | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:03 | 0 < 0.2 |
-| offbeat/Verification/trisoModulesTest/sphere_vhgr | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:02 | 0 < 0.2 |
-| offbeat/Verification/trisoModulesTest/testBuffer_E_nu | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:03 | 0 < 0.2 |
+| offbeat/Verification/heatConservation | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:08 | 0 < 0.2 |
+| offbeat/Verification/trisoModulesTest/gapVolume1Dsphere | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:02 | 0 < 0.2 |
+| offbeat/Verification/trisoModulesTest/hollowsphere_1D | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:03 | 0 < 0.2 |
+| offbeat/Verification/trisoModulesTest/sphere_1D | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:01 | 0 < 0.2 |
+| offbeat/Verification/trisoModulesTest/sphere_vhgr | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:01 | 0 < 0.2 |
+| offbeat/Verification/trisoModulesTest/testBuffer_E_nu | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:01 | 0 < 0.2 |
 | offbeat/Verification/trisoModulesTest/testBuffer_alpha | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:11 | 0 < 0.2 |
-| offbeat/Verification/trisoModulesTest/testBuffer_creep | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:12 | 0 < 0.2 |
-| offbeat/Verification/trisoModulesTest/testBuffer_k | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:02 | 0 < 0.2 |
+| offbeat/Verification/trisoModulesTest/testBuffer_creep | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:34 | 0 < 0.2 |
+| offbeat/Verification/trisoModulesTest/testBuffer_k | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:01 | 0 < 0.2 |
 | offbeat/Verification/trisoModulesTest/testBuffer_swelling | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:03 | 0 < 0.2 |
 | offbeat/Verification/trisoModulesTest/testPyC_E_nu | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:01 | 0 < 0.2 |
-| offbeat/Verification/trisoModulesTest/testPyC_alpha | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:03 | 0 < 0.2 |
-| offbeat/Verification/trisoModulesTest/testPyC_alpha_spherical | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:02 | 0 < 0.2 |
-| offbeat/Verification/trisoModulesTest/testPyC_creep | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:04 | 0 < 0.2 |
-| offbeat/Verification/trisoModulesTest/testPyC_swelling | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:09 | 0 < 0.2 |
-| offbeat/Verification/trisoModulesTest/testSiC_creep | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:02 | 0 < 0.2 |
-| offbeat/Verification/trisoModulesTest/testSiC_k_Cp_E_alpha | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:03 | 0 < 0.2 |
+| offbeat/Verification/trisoModulesTest/testPyC_alpha | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:04 | 0 < 0.2 |
+| offbeat/Verification/trisoModulesTest/testPyC_alpha_spherical | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:01 | 0 < 0.2 |
+| offbeat/Verification/trisoModulesTest/testPyC_creep | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:03 | 0 < 0.2 |
+| offbeat/Verification/trisoModulesTest/testPyC_swelling | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:08 | 0 < 0.2 |
+| offbeat/Verification/trisoModulesTest/testSiC_creep | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:04 | 0 < 0.2 |
+| offbeat/Verification/trisoModulesTest/testSiC_k_Cp_E_alpha | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:01 | 0 < 0.2 |
 | offbeat/Verification/trisoModulesTest/testSwellingMatpro | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:02 | 0 < 0.2 |
-| offbeat/Verification/NaCoolantChannelModel/vsAnalytical | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:08 | 0 < 0.2 |
-| offbeat/Verification/NaCoolantChannelModel/vsTRACE | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:03 | 0 < 0.2 |
+| offbeat/Verification/NaCoolantChannelModel/vsAnalytical | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:09 | 0 < 0.2 |
+| offbeat/Verification/NaCoolantChannelModel/vsTRACE | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:04 | 0 < 0.2 |
 | offbeat/Verification/actinidesRedistribution | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:08 | 0 < 0.2 |
-| offbeat/Verification/waterCoolantChannel/Case_ABWR | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:27 | 0 < 0.2 |
+| offbeat/Verification/waterCoolantChannel/Case_ABWR | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:31 | 0 < 0.2 |
 | offbeat/Verification/waterCoolantChannel/Case_AP1000 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:17 | 0 < 0.2 |
-| offbeat/Verification/waterCoolantChannel/Case_BWR4 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:57 | 0 < 0.2 |
-| offbeat/Verification/waterCoolantChannel/Case_VVER440 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:14 | 0 < 0.2 |
-| offbeat/Verification/mechanics/thickCylinderExpansion | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:04 | 0 < 0.2 |
-| offbeat/Verification/mechanics/volumeConservationLargeStrain | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:09 | 0 < 0.2 |
-| offbeat/Verification/neutronics/cylindricalPellet/testDifferentEnrichments | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:11 | 0 < 0.2 |
-| offbeat/Verification/neutronics/cylindricalPellet/testDifferentRadii | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:31 | 0 < 0.2 |
-| offbeat/Verification/neutronics/hollowPellet/testDifferentEnrichments | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:13 | 0 < 0.2 |
-| offbeat/Verification/neutronics/hollowPellet/testDifferentRadii | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:21 | 0 < 0.2 |
-| offbeat/Verification/porosity | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:23 | 0 < 0.2 |
+| offbeat/Verification/waterCoolantChannel/Case_BWR4 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:17 | 0 < 0.2 |
+| offbeat/Verification/waterCoolantChannel/Case_VVER440 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:34 | 0 < 0.2 |
+| offbeat/Verification/mechanics/thickCylinderExpansion | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:01:20 | 0 < 0.2 |
+| offbeat/Verification/mechanics/volumeConservationLargeStrain | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:57 | 0 < 0.2 |
+| offbeat/Verification/neutronics/cylindricalPellet/testDifferentEnrichments | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:08 | 0 < 0.2 |
+| offbeat/Verification/neutronics/cylindricalPellet/testDifferentRadii | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:21 | 0 < 0.2 |
+| offbeat/Verification/neutronics/hollowPellet/testDifferentEnrichments | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:08 | 0 < 0.2 |
+| offbeat/Verification/neutronics/hollowPellet/testDifferentRadii | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:15 | 0 < 0.2 |
+| offbeat/Verification/porosity | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:29 | 0 < 0.2 |
 | offbeat/Verification/porosityDynamicMesh | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:01 | 0 < 0.2 |
 | offbeat/Verification/corrosion/fixedInnerHeatFlux | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:06 | 0 < 0.2 |
 | offbeat/Verification/corrosion/fixedInterfaceTemperature | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:03 | 0 < 0.2 |
-| offbeat/Verification/corrosion/kineticsModels_lowT_01 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:28 | 0 < 0.2 |
+| offbeat/Verification/corrosion/kineticsModels_lowT_01 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:29 | 0 < 0.2 |
 | offbeat/Verification/corrosion/kineticsModels_highT_01 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:04 | 0 < 0.2 |
-| offbeat/Verification/corrosion/kineticsModels_highT_02 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:03 | 0 < 0.2 |
-| offbeat/Verification/hydrogenTransport/heatingCooling | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:20 | 0 < 0.2 |
-| offbeat/Verification/hydrogenTransport/hydrideOvershoot | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:07 | 0 < 0.2 |
-| offbeat/Verification/hydrogenTransport/hydrideReorientation | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:12 | 0 < 0.2 |
-| offbeat/Verification/hydrogenTransport/hydrogenIngress | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:07 | 0 < 0.2 |
-| offbeat/Verification/hydrogenTransport/hydrogenUptake | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:07 | 0 < 0.2 |
-| offbeat/Verification/hydrogenTransport/laCroixBenchmark | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:09 | 0 < 0.2 |
-| offbeat/Verification/hydrogenTransport/sawatzky | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:23 | 0 < 0.2 |
+| offbeat/Verification/corrosion/kineticsModels_highT_02 | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:04 | 0 < 0.2 |
+| offbeat/Verification/hydrogenTransport/heatingCooling | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:27 | 0 < 0.2 |
+| offbeat/Verification/hydrogenTransport/hydrideOvershoot | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:10 | 0 < 0.2 |
+| offbeat/Verification/hydrogenTransport/hydrideReorientation | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:15 | 0 < 0.2 |
+| offbeat/Verification/hydrogenTransport/hydrogenIngress | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:09 | 0 < 0.2 |
+| offbeat/Verification/hydrogenTransport/hydrogenUptake | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:09 | 0 < 0.2 |
+| offbeat/Verification/hydrogenTransport/laCroixBenchmark | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:11 | 0 < 0.2 |
+| offbeat/Verification/hydrogenTransport/sawatzky | [![Alltest](https://img.shields.io/badge/Alltest-passed-color.svg?style=flat-square)]() | 00:00:27 | 0 < 0.2 |
 
 --------------------------------------------------------------------------------
 
@@ -179,6 +177,56 @@ Unit test: correlationHelpers
   correlationHelpers: 16 passed, 0 failed
 
     passed
+Test dryoutWallFriction (unit/porousMediaModels/dryoutWallFriction)
+
+Unit test: dryoutWallFriction
+    passed "wettedFraction, alpha_m 0"  (value 0, reference 0, tolerance 1e-20)
+    passed "wettedFraction, alpha_m 0.005, Dh 11.8 mm"  (value 0.59, reference 0.59, tolerance 1e-14)
+    passed "wettedFraction, alpha_m 0.008, Dh 11.8 mm"  (value 0.944, reference 0.944, tolerance 1e-14)
+    passed "wettedFraction, alpha_m 0.3, Dh 11.8 mm (limit 1)"  (value 1, reference 1, tolerance 1e-14)
+    passed "wettedFraction, alpha_m 1 (limit 1)"  (value 1, reference 1, tolerance 1e-14)
+    passed "wettedFraction, alpha_m 0.019, Dh 5 mm"  (value 0.95, reference 0.95, tolerance 1e-14)
+    passed "wettedFraction, Dh 5 mm: below 1 at void 0.981, 1 at void 0.979"
+    passed "filmBreakdown w 0.3, KdTotU xx"  (value 0.45, reference 0.45, tolerance 1e-14)
+    passed "filmBreakdown w 0.3, KdTotU xy"  (value 0.06, reference 0.06, tolerance 1e-14)
+    passed "filmBreakdown w 0.3, KdTotU xz"  (value -0.03, reference -0.03, tolerance 1e-14)
+    passed "filmBreakdown w 0.3, KdTotU yx"  (value 0.06, reference 0.06, tolerance 1e-14)
+    passed "filmBreakdown w 0.3, KdTotU yy"  (value 0.75, reference 0.75, tolerance 1e-14)
+    passed "filmBreakdown w 0.3, KdTotU yz"  (value 0.09, reference 0.09, tolerance 1e-14)
+    passed "filmBreakdown w 0.3, KdTotU zx"  (value -0.03, reference -0.03, tolerance 1e-14)
+    passed "filmBreakdown w 0.3, KdTotU zy"  (value 0.09, reference 0.09, tolerance 1e-14)
+    passed "filmBreakdown w 0.3, KdTotU zz"  (value 1.2, reference 1.2, tolerance 1e-14)
+    passed "filmBreakdown w 0.3, KdOtherU xx"  (value 17.5, reference 17.5, tolerance 1e-14)
+    passed "filmBreakdown w 0.3, KdOtherU xy"  (value 1.75, reference 1.75, tolerance 1e-14)
+    passed "filmBreakdown w 0.3, KdOtherU xz"  (value 0, reference 0, tolerance 1e-14)
+    passed "filmBreakdown w 0.3, KdOtherU yx"  (value 1.75, reference 1.75, tolerance 1e-14)
+    passed "filmBreakdown w 0.3, KdOtherU yy"  (value 35, reference 35, tolerance 1e-14)
+    passed "filmBreakdown w 0.3, KdOtherU yz"  (value -3.5, reference -3.5, tolerance 1e-14)
+    passed "filmBreakdown w 0.3, KdOtherU zx"  (value 0, reference 0, tolerance 1e-14)
+    passed "filmBreakdown w 0.3, KdOtherU zy"  (value -3.5, reference -3.5, tolerance 1e-14)
+    passed "filmBreakdown w 0.3, KdOtherU zz"  (value 52.5, reference 52.5, tolerance 1e-14)
+    passed "filmBreakdown w 1: KdTotU = two-phase, KdOtherU = 0"
+    passed "filmBreakdown w 0: KdTotU = 0, KdOtherU = other fluid"
+    passed "vapourFloor: KdTotU = two-phase"
+    passed "vapourFloor, alone above two-phase: KdOtherU xx"  (value 13.2, reference 13.2, tolerance 1e-14)
+    passed "vapourFloor, alone above two-phase: total = alone"  (value 16.2, reference 16.2, tolerance 1e-14)
+    passed "vapourFloor, isotropic: KdOtherU xy"  (value 0, reference 0, tolerance 1e-20)
+    passed "vapourFloor, two-phase above alone: KdOtherU = 0"
+    passed "vapourFloor, no multiplier fluid: KdOtherU = 10 x 2"  (value 20, reference 20, tolerance 1e-14)
+    passed "vapourFloor, equal norms: KdOtherU = 0"
+    passed "vapourFloor directional, KdOtherU xx"  (value 17.8883780147518, reference 17.8883780147518, tolerance 1e-14)
+    passed "vapourFloor directional, KdOtherU xy"  (value 0, reference 0, tolerance 1e-14)
+    passed "vapourFloor directional, KdOtherU xz"  (value 0, reference 0, tolerance 1e-14)
+    passed "vapourFloor directional, KdOtherU yx"  (value 0, reference 0, tolerance 1e-14)
+    passed "vapourFloor directional, KdOtherU yy"  (value 2.23604725184398, reference 2.23604725184398, tolerance 1e-14)
+    passed "vapourFloor directional, KdOtherU yz"  (value 0, reference 0, tolerance 1e-14)
+    passed "vapourFloor directional, KdOtherU zx"  (value 0, reference 0, tolerance 1e-14)
+    passed "vapourFloor directional, KdOtherU zy"  (value 0, reference 0, tolerance 1e-14)
+    passed "vapourFloor directional, KdOtherU zz"  (value 0.447209450368796, reference 0.447209450368796, tolerance 1e-14)
+    passed "vapourFloor directional: norms, not direction by direction"
+  dryoutWallFriction: 44 passed, 0 failed
+
+    passed
 Test hydrogenThermophysicalProperties (unit/thermophysicalProperties/hydrogenThermophysicalProperties)
 Test mole fraction x_H with 5% threshold ... passed with 5 points
 
@@ -223,7 +271,7 @@ keff with 1e-05 relative error
 
 All tests passed
 
-Time = 00:00:01
+Time = 00:00:02
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -244,7 +292,7 @@ keff with 1e-05 relative error
 
 All tests passed
 
-Time = 00:00:01
+Time = 00:00:02
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -259,9 +307,9 @@ Done running tutorial 1D_boiling ...
 1D_boiling has converged 
 
 
-Time = 00:00:54
+Time = 00:00:58
 
-Memory = .160 Gb (Passed, expected: 0.2 Gb)
+Memory = .161 Gb (Passed, expected: 0.2 Gb)
 
 --------------------------------------------------------------------------------
 
@@ -277,9 +325,9 @@ Structure temperature at the top of the channel at 90 seconds with 0.01 relative
 Perfect match:
 |          | Simulated | Expected |
 |:---------|:---------:|:--------:|
-| TwallTop | 2017.99 | 2017.99 |
+| TwallTop | 2022.19 | 2022.19 |
 
-Time = 00:05:47
+Time = 00:06:58
 
 Memory = .161 Gb (Passed, expected: 0.2 Gb)
 
@@ -299,7 +347,7 @@ Perfect match:
 |:----------|:---------:|:--------:|
 | Qwall Top | 2699.73 | 2699.73 |
 
-Time = 00:01:05
+Time = 00:01:25
 
 Memory = .161 Gb (Passed, expected: 0.2 Gb)
 
@@ -329,7 +377,7 @@ Done running tutorial 1D_HX twoPhase ...
 1D_HX twoPhase has converged 
 
 
-Time = 00:01:49
+Time = 00:01:56
 
 Memory = .178 Gb (Passed, expected: 0.2 Gb)
 
@@ -347,11 +395,11 @@ alpha.vapour at the end of the channel with 0.05 relative error
 Perfect match:
 |              | Simulated | Expected |
 |:-------------|:---------:|:--------:|
-| alpha vapour | 0.137839 | 0.137245 |
+| alpha vapour | 0.136 | 0.136 |
 
 Time = 00:00:06
 
-Memory = .161 Gb (Passed, expected: 0.2 Gb)
+Memory = .162 Gb (Passed, expected: 0.2 Gb)
 
 --------------------------------------------------------------------------------
 
@@ -367,10 +415,10 @@ alpha.vapour at the end of the channel with 0.01 relative error
 Perfect match:
 |                       | Simulated | Expected |
 |:----------------------|:---------:|:--------:|
-| Max alpha vapour      | 0.0931479 | 0.0931479 |
-| T at max alpha vapour | 620.484 | 620.484 |
+| Max alpha vapour      | 0.0918431 | 0.0918433 |
+| T at max alpha vapour | 620.499 | 620.499 |
 
-Time = 00:01:01
+Time = 00:01:06
 
 Memory = .171 Gb (Passed, expected: 0.2 Gb)
 
@@ -402,6 +450,8 @@ Memory = .160 Gb (Passed, expected: 0.2 Gb)
 
 
 
+
+
 --------------------------------------------------------------------------------
 
 ## featureCases/2D_cavityBoussinesq
@@ -413,7 +463,7 @@ Done running tutorial 2D_cavityBoussinesq ...
 2D_cavityBoussinesq has converged 
 
 
-Time = 00:00:29
+Time = 00:00:28
 
 Memory = .163 Gb (Passed, expected: 0.2 Gb)
 
@@ -439,7 +489,7 @@ Perfect match:
 | Source 0    | 3346.28 | 3346.28 |
 | Source 1    | 3346.28 | 3346.28 |
 
-Time = 00:00:05
+Time = 00:00:03
 
 Memory = .173 Gb (Passed, expected: 0.2 Gb)
 
@@ -456,9 +506,9 @@ Results comparison:
 | CHTLoop           | 309.278000 | 309.287000 |       YES |     OK |
 | boundaryCoupling  | 309.278000 | 309.287000 |       YES |     OK |
 
-Time = 00:04:26
+Time = 00:05:04
 
-Memory = .208 Gb (Passed, expected: 0.3 Gb)
+Memory = .209 Gb (Passed, expected: 0.3 Gb)
 
 --------------------------------------------------------------------------------
 
@@ -494,9 +544,9 @@ Within tolerance:
 | Pressure gradient [Pa/m] | 11149 | | |
 | K                       | 96779.5 | 95860 | +0.96 % |
 
-Time = 00:02:32
+Time = 00:03:09
 
-Memory = .185 Gb (Passed, expected: 0.3 Gb)
+Memory = .186 Gb (Passed, expected: 0.3 Gb)
 
 --------------------------------------------------------------------------------
 
@@ -515,7 +565,7 @@ Within tolerance:
 | Pressure gradient [Pa/m] | 231.646 | | |
 | K                       | 2010.8 | 2021 | -0.50 % |
 
-Time = 00:01:24
+Time = 00:01:42
 
 Memory = .186 Gb (Passed, expected: 0.3 Gb)
 
@@ -542,42 +592,9 @@ Tests (tolerances in README.md):
 
 All results within tolerance
 
-Time = 00:02:12
+Time = 00:02:32
 
-Memory = .208 Gb (Passed, expected: 0.3 Gb)
-
---------------------------------------------------------------------------------
-
-## featureCases/2D_KNS37-L22
-
-> Not re-run to completion in this run (stopped after 8.5 h): result of the run of 09-Nov-2026, commit 07e8a0108.
-
-> Note: 2D_KNS37-L22 was stopped in this run after 5 h, because the shared machine was overloaded and it still needed about 3.5 h. The result shown is from a complete run of the same commit (07e8a0108) on the same machine earlier the same day (09-Nov-2026, finished 16:41).
-
-
-Run tutorial 2D_KNS37-L22 ...
-
-Done running tutorial 2D_KNS37-L22 ...
-
-2D_KNS37-L22 has converged 
-
-Test with 0.2 relative error
-Perfect match:
-|                   | Simulated | Expected |
-|:------------------|:---------:|:--------:|
-| Time              | 12.435641614549972 | 12.514 |
-| alpha.vapour      | 0.163270 | 0.178709 |
-| T.activeStructure | 826.260700 | 830.2673 |
-
-Time = 05:09:46
-
-Memory = .179 Gb (Passed, expected: 0.3 Gb)
-
-
-
-
-
-
+Memory = .207 Gb (Passed, expected: 0.3 Gb)
 
 --------------------------------------------------------------------------------
 
@@ -596,7 +613,7 @@ Transient (with driveline) has converged
 Transient (with boron) has converged 
 
 
-Time = 00:00:43
+Time = 00:00:46
 
 Memory = .165 Gb (Passed, expected: 0.2 Gb)
 
@@ -624,7 +641,7 @@ Perfect match:
 | Total power ramp Source     | 19963400.000000 | 19963400 | 20000000 |
 | Total power ramp Reactivity | 19927100.000000 | 19927100 | 20000000 |
 
-Time = 00:00:58
+Time = 00:01:08
 
 Memory = .165 Gb (Passed, expected: 0.2 Gb)
 
@@ -639,7 +656,7 @@ Done running tutorial 2D_voidMotionNoPhaseChange ...
 2D_voidMotionNoPhaseChange has converged 
 
 
-Time = 00:01:42
+Time = 00:01:46
 
 Memory = .166 Gb (Passed, expected: 0.2 Gb)
 
@@ -648,13 +665,13 @@ Memory = .166 Gb (Passed, expected: 0.2 Gb)
 ## featureCases/3D_heatedTubeCoupledWater
 
 time 12: Qgen 3753.54 W, Qwater 3753.54 W
-energy balance |Qwater/Qgen - 1|: 3.412e-07 (tolerance 0.001) PASS
-wall temperature |Tface - Ts| [K]: 1.680e-05 (tolerance 0.001) PASS
-Dittus-Boelter |htc/hDB - 1|: 1.413e-08 (tolerance 1e-06) PASS
+energy balance |Qwater/Qgen - 1|: 3.720e-07 (tolerance 0.001) PASS
+wall temperature |Tface - Ts| [K]: 1.670e-05 (tolerance 0.001) PASS
+Dittus-Boelter |htc/hDB - 1|: 1.378e-08 (tolerance 1e-06) PASS
 
-Time = 00:00:47
+Time = 00:00:58
 
-Memory = .183 Gb (Passed, expected: 0.3 Gb)
+Memory = .182 Gb (Passed, expected: 0.3 Gb)
 
 --------------------------------------------------------------------------------
 
@@ -676,7 +693,7 @@ Perfect match:
 |:------|:---------:|:--------:|
 | Power | 613783000 | 613794000 |
 
-Time = 00:01:25
+Time = 00:01:43
 
 Memory = .167 Gb (Passed, expected: 0.2 Gb)
 
@@ -709,45 +726,9 @@ Perfect match:
 |:------|:---------:|:--------:|
 | Power | 415034000 | 415258000 |
 
-Time = 00:01:39
+Time = 00:01:45
 
 Memory = .167 Gb (Passed, expected: 0.2 Gb)
-
---------------------------------------------------------------------------------
-
-## reactorCases/2D_FFTF
-
-> Not re-run to completion in this run (stopped after 8.5 h): result of the run of 09-Nov-2026, commit 07e8a0108.
-
-Run tutorial 2D_FFTF ...
-
-Done running tutorial 2D_FFTF ...
-
-Energy steady state has converged 
-
-Transient has converged 
-
-Reactivity contributions with 0.01 relative error
-Perfect match:
-|             | Simulated | Expected |
-|:------------|:---------:|:--------:|
-| Doppler     | 238.44 | 238.4388 |
-| Cladding    | 0.9128149 | 0.912395 |
-| Density     | -2.370684 | -2.372096 |
-| Structures  | -5.526686 | -5.52882 |
-| Driveline   | -7.458753 | -7.459141 |
-| GEM         | -464.8499 | -464.8499 |
-| Total power | 28794.31 | 28793.78 |
-
-Time = 04:56:59
-
-Memory = .769 Gb (**Failed**, expected: 0.3 Gb)
-
-
-
-
-
-
 
 --------------------------------------------------------------------------------
 
@@ -770,9 +751,9 @@ Perfect match:
 | keff        | 0.961276 | 0.9612647 |
 | Total power | 19999975.000000 | 20000000 |
 
-Time = 00:09:01
+Time = 00:10:48
 
-Memory = .262 Gb (Passed, expected: 0.3 Gb)
+Memory = .263 Gb (Passed, expected: 0.3 Gb)
 
 --------------------------------------------------------------------------------
 
@@ -806,6 +787,8 @@ Memory = .471 Gb (Passed, expected: 1.5 Gb)
 
 
 
+
+
 --------------------------------------------------------------------------------
 
 ## reactorCases/3D_gFHR
@@ -826,9 +809,9 @@ Perfect match:
 | Tfmax min | 900.664 | 900.664 |
 | Tfmax max | 1062.96 | 1062.87 |
 
-Time = 00:07:59
+Time = 00:09:42
 
-Memory = 1.029 Gb (Passed, expected: 1.5 Gb)
+Memory = 1.015 Gb (Passed, expected: 1.5 Gb)
 
 --------------------------------------------------------------------------------
 
@@ -853,6 +836,8 @@ Perfect match:
 Time = 04:57:05
 
 Memory = 1.077 Gb (Passed, expected: 1.5 Gb)
+
+
 
 
 
@@ -899,6 +884,8 @@ Memory = .645 Gb (Passed, expected: 1.5 Gb)
 
 
 
+
+
 --------------------------------------------------------------------------------
 
 ## reactorCases/3D_NTPfuelAssembly
@@ -935,6 +922,8 @@ Memory = .764 Gb (**Failed**, expected: 0.2 Gb)
 
 
 
+
+
 --------------------------------------------------------------------------------
 
 ## reactorCases/3D_SmallESFR
@@ -951,9 +940,9 @@ Perfect match:
 |:------|:---------:|:--------:|
 | keff  | 0.942645  | 0.942645 |
 
-Time = 00:01:52
+Time = 00:02:19
 
-Memory = .286 Gb (Passed, expected: 1.0 Gb)
+Memory = .265 Gb (Passed, expected: 1.0 Gb)
 
 --------------------------------------------------------------------------------
 
@@ -982,6 +971,8 @@ Memory = 1.527 Gb (**Failed**, expected: 1.5 Gb)
 
 
 
+
+
 --------------------------------------------------------------------------------
 
 ## offbeat/Verification/mechanics/beamBending
@@ -1000,7 +991,7 @@ beamBending solver run completed
 beamBending PASSED
 
 
-Time = 00:00:16
+Time = 00:00:18
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1023,7 +1014,7 @@ forceConservation solver run completed
 forceConservation PASSED
 
 
-Time = 00:00:04
+Time = 00:00:02
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1085,7 +1076,7 @@ flangeTorsion solver run completed
 flangeTorsion PASSED
 
 
-Time = 00:00:11
+Time = 00:00:12
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1106,7 +1097,7 @@ biMaterialBlock1 solver run completed
 biMaterialBlock1 PASSED
 
 
-Time = 00:00:03
+Time = 00:00:02
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1149,7 +1140,7 @@ biMaterialCylinder1 solver run completed
 biMaterialCylinder1 PASSED
 
 
-Time = 00:00:12
+Time = 00:00:14
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1170,7 +1161,7 @@ biMaterialCylinder2 solver run completed
 biMaterialCylinder2 PASSED
 
 
-Time = 00:00:06
+Time = 00:00:07
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1236,7 +1227,7 @@ skewBlockPlaneStrain solver run completed
 skewBlockPlaneStrain PASSED
 
 
-Time = 00:00:05
+Time = 00:00:06
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1296,7 +1287,7 @@ burnupFBR solver run completed
 burnupFBR PASSED
 
 
-Time = 00:00:04
+Time = 00:00:05
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1342,7 +1333,7 @@ gapVolume solver run completed
 gapVolume PASSED
 
 
-Time = 00:00:01
+Time = 00:00:02
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1367,7 +1358,7 @@ gapVolume1D solver run completed
 gapVolume1D PASSED
 
 
-Time = 00:00:01
+Time = 00:00:02
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1392,7 +1383,7 @@ gapVolumeHeatedFuel solver run completed
 gapVolumeHeatedFuel PASSED
 
 
-Time = 00:00:05
+Time = 00:00:06
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1443,7 +1434,7 @@ heatConservation solver run completed
 heatConservation PASSED
 
 
-Time = 00:00:07
+Time = 00:00:08
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1480,7 +1471,7 @@ gapVolume1Dsphere solver run completed
 gapVolume1Dsphere PASSED
 
 
-Time = 00:00:01
+Time = 00:00:02
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1547,7 +1538,7 @@ hollowsphere_1D solver run completed
 hollowsphere_1D PASSED
 
 
-Time = 00:00:01
+Time = 00:00:03
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1579,7 +1570,7 @@ sphere_1D solver run completed
 sphere_1D PASSED
 
 
-Time = 00:00:03
+Time = 00:00:01
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1601,7 +1592,7 @@ sphere_vhgr solver run completed
 sphere_vhgr PASSED
 
 
-Time = 00:00:02
+Time = 00:00:01
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1628,7 +1619,7 @@ testBuffer_E_nu solver run completed
 testBuffer_E_nu PASSED
 
 
-Time = 00:00:03
+Time = 00:00:01
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1672,7 +1663,7 @@ testBuffer_creep solver run completed
 testBuffer_creep PASSED
 
 
-Time = 00:01:12
+Time = 00:01:34
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1694,7 +1685,7 @@ testBuffer_k solver run completed
 testBuffer_k PASSED
 
 
-Time = 00:00:02
+Time = 00:00:01
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1775,7 +1766,7 @@ testPyC_alpha solver run completed
 testPyC_alpha PASSED
 
 
-Time = 00:00:03
+Time = 00:00:04
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1797,7 +1788,7 @@ testPyC_alpha_spherical solver run completed
 testPyC_alpha_spherical PASSED
 
 
-Time = 00:00:02
+Time = 00:00:01
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1819,7 +1810,7 @@ testPyC_creep solver run completed
 testPyC_creep PASSED
 
 
-Time = 00:00:04
+Time = 00:00:03
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1856,7 +1847,7 @@ testPyC_swelling solver run completed
 testPyC_swelling PASSED
 
 
-Time = 00:00:09
+Time = 00:00:08
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1878,7 +1869,7 @@ testSiC_creep solver run completed
 testSiC_creep PASSED
 
 
-Time = 00:00:02
+Time = 00:00:04
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1935,7 +1926,7 @@ testSiC_k_Cp_E_alpha solver run completed
 testSiC_k_Cp_E_alpha PASSED
 
 
-Time = 00:00:03
+Time = 00:00:01
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1976,7 +1967,7 @@ vsAnalytical solver run completed
 vsAnalytical PASSED
 
 
-Time = 00:00:08
+Time = 00:00:09
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -1995,7 +1986,7 @@ vsTRACE solver run completed
 vsTRACE PASSED
 
 
-Time = 00:00:03
+Time = 00:00:04
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -2034,7 +2025,7 @@ Case_ABWR solver run completed
 Case_ABWR PASSED
 
 
-Time = 00:00:27
+Time = 00:00:31
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -2072,7 +2063,7 @@ Case_BWR4 solver run completed
 Case_BWR4 PASSED
 
 
-Time = 00:00:57
+Time = 00:01:17
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -2091,7 +2082,7 @@ Case_VVER440 solver run completed
 Case_VVER440 PASSED
 
 
-Time = 00:01:14
+Time = 00:01:34
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -2121,7 +2112,7 @@ thickCylinderExpansion solver run completed
 thickCylinderExpansion PASSED
 
 
-Time = 00:01:04
+Time = 00:01:20
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -2145,7 +2136,7 @@ volumeConservationLargeStrain solver run completed
 volumeConservationLargeStrain PASSED
 
 
-Time = 00:01:09
+Time = 00:00:57
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -2165,7 +2156,7 @@ testDifferentEnrichments solver run completed
 testDifferentEnrichments PASSED
 
 
-Time = 00:00:11
+Time = 00:00:08
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -2185,7 +2176,7 @@ testDifferentRadii solver run completed
 testDifferentRadii PASSED
 
 
-Time = 00:00:31
+Time = 00:00:21
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -2205,7 +2196,7 @@ testDifferentEnrichments solver run completed
 testDifferentEnrichments PASSED
 
 
-Time = 00:00:13
+Time = 00:00:08
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -2225,7 +2216,7 @@ testDifferentRadii solver run completed
 testDifferentRadii PASSED
 
 
-Time = 00:00:21
+Time = 00:00:15
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -2255,7 +2246,7 @@ porosity solver run completed
 porosity PASSED
 
 
-Time = 00:00:23
+Time = 00:00:29
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -2327,7 +2318,7 @@ kineticsModels_lowT_01 solver run completed
 kineticsModels_lowT_01 PASSED
 
 
-Time = 00:00:28
+Time = 00:00:29
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -2363,7 +2354,7 @@ kineticsModels_highT_02 solver run completed
 kineticsModels_highT_02 PASSED
 
 
-Time = 00:00:03
+Time = 00:00:04
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -2391,7 +2382,7 @@ heatingCooling solver run completed
 heatingCooling PASSED
 
 
-Time = 00:00:20
+Time = 00:00:27
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -2414,7 +2405,7 @@ hydrideOvershoot solver run completed
 hydrideOvershoot PASSED
 
 
-Time = 00:00:07
+Time = 00:00:10
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -2439,7 +2430,7 @@ hydrideReorientation solver run completed
 hydrideReorientation PASSED
 
 
-Time = 00:00:12
+Time = 00:00:15
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -2462,7 +2453,7 @@ hydrogenIngress solver run completed
 hydrogenIngress PASSED
 
 
-Time = 00:00:07
+Time = 00:00:09
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -2485,7 +2476,7 @@ hydrogenUptake solver run completed
 hydrogenUptake PASSED
 
 
-Time = 00:00:07
+Time = 00:00:09
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -2511,7 +2502,7 @@ laCroixBenchmark solver run completed
 laCroixBenchmark PASSED
 
 
-Time = 00:00:09
+Time = 00:00:11
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
 
@@ -2532,6 +2523,6 @@ sawatzky solver run completed
 sawatzky PASSED
 
 
-Time = 00:00:23
+Time = 00:00:27
 
 Memory = 0 Gb (Passed, expected: 0.2 Gb)
