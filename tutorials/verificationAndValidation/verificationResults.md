@@ -1,15 +1,15 @@
 # Verification results
 
-- Date: 2026-12-20 07:02
-- Commit: d4b4ca466
+- Date: 2026-12-20 10:17
+- Commit: bf035dd48
 - OpenFOAM: v2606, linux64GccDPInt32Opt
 - Run: tutorials/verificationAndValidation/Allrun verification
 - Result: 0 failed
 
 | case | result | time (s) |
 |:-----|:-------|---------:|
-| verification/neutronics/adjoint/adjointDiffusion | passed | 14 |
-| verification/neutronics/diffusion/albedoSlab | passed | 9 |
+| verification/neutronics/adjoint/adjointDiffusion | passed | 13 |
+| verification/neutronics/diffusion/albedoSlab | passed | 10 |
 | verification/neutronics/diffusion/bareCylinder | passed | 8 |
 | verification/neutronics/diffusion/bareSlab | passed | 9 |
 | verification/neutronics/diffusion/bareSphere | passed | 8 |
@@ -33,19 +33,22 @@
 | verification/thermalHydraulics/boilingChannelEnergyBalance | passed | 20 |
 | verification/thermalHydraulics/channelStartUp | passed | 26 |
 | verification/thermalHydraulics/closedBox | passed | 3 |
-| verification/thermalHydraulics/closedColumnTwoPhase | passed | 2 |
-| verification/thermalHydraulics/correlations | passed | 6 |
+| verification/thermalHydraulics/closedColumnTwoPhase | passed | 3 |
+| verification/thermalHydraulics/correlations | passed | 5 |
 | verification/thermalHydraulics/fixedTemperatureRestart | passed | 3 |
-| verification/thermalHydraulics/fuelPin | passed | 4 |
-| verification/thermalHydraulics/heatedChannelEnergyBalance | passed | 1 |
-| verification/thermalHydraulics/interfacialHeatTransfer | passed | 4 |
+| verification/thermalHydraulics/fuelPin | passed | 8 |
+| verification/thermalHydraulics/heatedChannelEnergyBalance | passed | 2 |
+| verification/thermalHydraulics/heatedPinSteady | passed | 2 |
+| verification/thermalHydraulics/interfacialHeatTransfer | passed | 3 |
+| verification/thermalHydraulics/lumpedStructure | passed | 10 |
+| verification/thermalHydraulics/pebbleSteady | passed | 5 |
 | verification/thermalHydraulics/phaseChange0D | passed | 11 |
 | verification/thermalHydraulics/pipeJunction | passed | 3 |
 | verification/thermalHydraulics/porousChannelPressureDrop | passed | 22 |
 | verification/thermalHydraulics/powerOffCriterion | passed | 3 |
 | verification/thermalHydraulics/pumpAndHeatExchanger | passed | 2 |
 | verification/thermalHydraulics/rhoPimpleChannel | passed | 1 |
-| verification/thermalHydraulics/structureHeatUp | passed | 3 |
+| verification/thermalHydraulics/structureHeatUp | passed | 7 |
 | verification/thermalHydraulics/twoPhaseCorrelations | passed | 8 |
 | verification/thermalHydraulics/twoTankOscillation | passed | 3 |
-| verification/thermalHydraulics/voidFrontAdvection | passed | 6 |
+| verification/thermalHydraulics/voidFrontAdvection | passed | 7 |
