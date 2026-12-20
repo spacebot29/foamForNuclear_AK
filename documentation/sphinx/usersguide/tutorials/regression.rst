@@ -17,8 +17,11 @@ numpy, matplotlib, pandas, scipy and openpyxl (the tests of the tutorials import
     ./Alltest --merge   [-j <jobs>]   # before every merge
     ./Alltest --release [-j <jobs>]   # before a release
 
-``--merge`` runs the unit tests, the verification cases, the quick regression
-sets and the tutorials' ``Alltest --quick``; ``--release`` adds the validation
+``--merge`` runs the unit tests, the verification cases, the tests of the
+Python API that run no simulation (``pytest -m "not slow"`` in
+``pythonapi/tutorials/featureCases``, about 30 s; skipped, not failed, when the
+API or pytest does not import), the quick regression sets and the tutorials'
+``Alltest --quick``; ``--release`` adds the validation
 cases (comparisons with measurements), the long regression sets and the
 complete tutorials' ``Alltest``. ``-j`` is the
 number of tutorials that the tutorials' ``Alltest`` runs at the same time, each
