@@ -125,6 +125,13 @@ Foam::powerModels::fixedPower::fixedPower
     structure_.setRegionField(*this, powerDensity_, "powerDensity");
     structure_.setRegionField(*this, T_, "T");
 
+    // Old-time temperature created here, at the time index of the start:
+    // created in the first time step, at the first update, it was stored
+    // again by the correctBoundaryConditions of that update, so that the
+    // later outer iterations of the step integrated from the updated
+    // temperature and the first step was applied twice
+    T_.oldTime();
+
     forAll(this->toc(), regioni)
     {
         word region(this->toc()[regioni]);

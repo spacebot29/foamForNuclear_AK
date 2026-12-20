@@ -1,8 +1,8 @@
 """
 Checks of the structureHeatUp case (run by Allrun).
 
-Usage: python3 check.py (the runs run/dt0.1, run/dt0.05, run/dt0.025 and
-run/noTransfer)
+Usage: python3 check.py (the runs run/dt0.1, run/dt0.05, run/dt0.025,
+run/noTransfer and run/noTransferOuter3)
 
 Model, from powerModels/fixedPower as coded (guide,
 thermalHydraulics/formulation.rst): in each cell of its zone, fixedPower
@@ -33,7 +33,9 @@ References, fixed before the runs:
 - without heat transfer (H = 0, fluid not constrained, at rest between
   adiabatic walls): T_s = T_s^0 + q''' t/(rho c_p), 100 K/s, exact for
   implicit Euler (tolerance 1e-12 of the rise), and the fluid keeps its
-  initial temperature (tolerance 1e-10 K).
+  initial temperature (tolerance 1e-10 K); the same with three outer
+  iterations per time step (the structure is updated from the temperature
+  of the start of the step in every outer iteration).
 """
 
 import math
@@ -170,19 +172,26 @@ for coarse, fine in zip(dts, dts[1:]):
 
 # * * * * * * * * * * * * * * No heat transfer  * * * * * * * * * * * * * * * #
 
-case = 'run/noTransfer'
-p = inputs(case)
-assert p['H'] == 0 and not os.path.exists(f'{case}/system/fluidRegion/fvOptions')
-Tf0 = v.read_field(f'{case}/0/fluidRegion/T')
-errTf = 0.0
-for t in times(case):
-    region = f'{case}/{t}/fluidRegion'
-    Ts = cells(v.read_field(f'{region}/T.fixedPower'), 4)
-    T = cells(v.read_field(f'{region}/T'), 4)
-    rise = p['q']*float(t)/p['rhoCp']
-    checks.add(f'noTransfer: T_s at {t} s, max over cells', max(
-        abs(x - p['T0'] - rise) for x in Ts)/rise, 0, 1e-12)
-    errTf = max(errTf, max(abs(x - Tf0) for x in T))
-checks.add('noTransfer: fluid temperature change [K], max', errTf, 0, 1e-10)
+# run/noTransfer with one outer iteration, run/noTransferOuter3 with three:
+# the structure is updated after each energy solve, from the temperature of
+# the start of the time step, so that the outer iterations give the same rise
+for name in ('noTransfer', 'noTransferOuter3'):
+    case = f'run/{name}'
+    p = inputs(case)
+    assert p['H'] == 0 and not os.path.exists(f'{case}/system/fluidRegion/fvOptions')
+    outer = entry(block(uncommented(f'{case}/system/fluidRegion/fvSolution'),
+                        'PIMPLE'), 'nOuterCorrectors')
+    assert outer == (3 if name.endswith('3') else 1), (case, outer)
+    Tf0 = v.read_field(f'{case}/0/fluidRegion/T')
+    errTf = 0.0
+    for t in times(case):
+        region = f'{case}/{t}/fluidRegion'
+        Ts = cells(v.read_field(f'{region}/T.fixedPower'), 4)
+        T = cells(v.read_field(f'{region}/T'), 4)
+        rise = p['q']*float(t)/p['rhoCp']
+        checks.add(f'{name}: T_s at {t} s, max over cells', max(
+            abs(x - p['T0'] - rise) for x in Ts)/rise, 0, 1e-12)
+        errTf = max(errTf, max(abs(x - Tf0) for x in T))
+    checks.add(f'{name}: fluid temperature change [K], max', errTf, 0, 1e-10)
 
 sys.exit(checks.report())
