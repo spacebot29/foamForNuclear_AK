@@ -1987,8 +1987,10 @@ alone:
   are outside the liquid density fit of the tutorial) at the height of the
   measurement, as copies of the tutorial ``1D_PSBT_SC/Phase_Ex1_12223``.
   Bands: each error 0.20, mean error 0.05, sample standard deviation 0.08
-  (measurement uncertainty 0.03). Present result: mean error -0.039,
-  standard deviation 0.062; 40 s with 12 runs at a time.
+  (measurement uncertainty 0.03). Present result: mean error -0.040,
+  standard deviation 0.060 (run 1.2422 ends with the outlet cell in the
+  state described in :ref:`userguide_thermalhydraulics_changes`, first time
+  step of ``fixedPower``); 30 s with 12 runs at a time.
 * ``2D_KNS37-L22`` (:doc:`page
   </usersguide/tutorials/verificationAndValidation/validation/thermalHydraulics/2D_KNS37-L22>`):
   sodium boiling with flow excursion in the 37-pin bundle of KNS-37. Bands:

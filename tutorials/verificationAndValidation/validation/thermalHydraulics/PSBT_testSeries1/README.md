@@ -39,9 +39,18 @@ two-phase models that degrades the agreement fails the case.
 ## Result
 
 With `adjust true` in the latent-heat model (the default) and `Bestion`
-interfacial drag with `maxProfileSlip` 20: mean error -0.039, sample
-standard deviation 0.062, largest error -0.149 (run 1.2423). Run time
-40 s with 12 runs at a time.
+interfacial drag with `maxProfileSlip` 20: mean error -0.040, sample
+standard deviation 0.060, largest error -0.150 (run 1.2423). Run time
+30 s with 12 runs at a time.
+
+In run 1.2422 the outlet cell is the first to boil, and it keeps an
+evaporation rate of about 4100 kg/(m3 s), 36 times that of the cell
+upstream, with subcooled liquid (585.7 K against 611 K upstream); the void
+fraction at 1.4 m is 0.215. Runs of the same inputs that start boiling
+differently end without this state (0.228 at 1.4 m, mean error of the series
+-0.039, deviation 0.062): the onset of boiling in the first boiling cell is a
+limitation of the solver (see the limitations page of the thermal-hydraulics
+guide).
 
 ## References
 

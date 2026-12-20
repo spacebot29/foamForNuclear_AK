@@ -596,7 +596,16 @@ Corrections that move results
   at the top at 90 s is 1978.77 K instead of 2022.19 K, and 870.18 K
   instead of 867.79 K at 180 s. ``1D_PSBT_SC/PhaseII_Ex2_04_6770`` gives a
   vapour fraction of 0.309678 at the end of the channel again (0.309679
-  with the interfacial-heat rule below alone).
+  with the interfacial-heat rule below alone). In the validation case
+  ``PSBT_testSeries1`` the other runs change by less than
+  :math:`2 \times 10^{-4}`, and run 1.2422 ends in another steady state: its
+  outlet cell, the first to boil, keeps an evaporation rate of about
+  4100 kg/(m\ :sup:`3` s), 36 times that of the cell upstream, with
+  subcooled liquid (585.7 K against 611 K upstream), and its void fraction at
+  1.4 m is 0.215 instead of 0.228. This is the onset of boiling in the first
+  boiling cell listed in :ref:`userguide_thermalhydraulics_limitations`;
+  the mean error of the series is -0.040 (standard deviation 0.060) instead
+  of -0.039 (0.062).
 
 -------------------------------------------------------------------------------
 

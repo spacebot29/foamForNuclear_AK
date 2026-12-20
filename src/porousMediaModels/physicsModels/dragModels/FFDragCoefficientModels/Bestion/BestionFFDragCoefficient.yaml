@@ -43,7 +43,7 @@ description: |-
   with 100; earlier versions, which limited :math:`P_s` from above at 0.05,
   give -0.085 (0.067). These values are with ``adjust false`` in the
   latent-heat model; with ``adjust true`` (the default from this version)
-  the mean error is -0.039 (0.062) with ``maxProfileSlip`` 20. With the liquid
+  the mean error is -0.040 (0.060) with ``maxProfileSlip`` 20. With the liquid
   continuous, :math:`\rho_c (\rho_v/\rho_l) = \rho_v`.
 
   References: D. Bestion, The physical closure laws in the CATHARE code,

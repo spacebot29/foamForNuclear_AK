@@ -297,7 +297,14 @@ Models:
   verification channel without relaxation the run stops with a floating
   point exception in the solution of ``h.vapour`` or with a negative vapour
   temperature within 0.33 s. A relaxation factor of ``dmdt`` (0.01 there)
-  and ``massTransferSafetyFactor`` get past it.
+  and ``massTransferSafetyFactor`` get past it. With the inputs of the PSBT
+  tutorials a cell can also stay in a second state after its onset: in run
+  1.2422 of the validation case ``PSBT_testSeries1`` the outlet cell, the
+  first to boil, keeps an evaporation rate of about 4100 kg/(m\ :sup:`3` s),
+  36 times that of the cell upstream, with subcooled liquid, to the end of
+  the run; whether it does depends on the start of the run (it does with
+  this version, and did not before the correction of the first time step
+  of ``fixedPower``).
 * ``enthalpyStabilizationMode cutoff``: the energy of a vanishing fluid is
   reset to its value at :math:`T_i` after the solution, and the structure
   then exchanges heat with the reset temperature, so that the heat given by
