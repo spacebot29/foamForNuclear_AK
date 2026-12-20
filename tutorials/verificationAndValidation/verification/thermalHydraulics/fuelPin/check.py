@@ -1,8 +1,8 @@
 """
 Checks of the fuelPin case (run by Allrun).
 
-Usage: python3 check.py (the runs run/transient, run/steady and
-run/steadyFine)
+Usage: python3 check.py (the runs run/transient, run/steady,
+run/steadyFine, run/hollow, run/hollowFine and run/gapTable)
 
 Model, from powerModels/nuclearFuelPin as coded: in each cell, after each
 energy solve, the pin temperature at Nf fuel and Nc cladding nodes (nodes on
@@ -35,7 +35,38 @@ References, fixed before the runs:
   drop q' ln(r_co/r_ci)/(2 pi k_c), which they approximate to second order:
   the discrete drop q' sum_j dr_c/(2 pi k_c (r_j + dr_c/2)) to 1e-10
   relative, and the observed order from run/steady and run/steadyFine
-  (half the spacings) 2, tolerance 0.05.
+  (half the spacings) 2, tolerance 0.05;
+- hollow fuel (run/hollow, 16 and 4 nodes, and run/hollowFine, 31 and 7:
+  inner radius r_fi = 1.5 mm, no heat through the inner surface, the
+  innermost node holding the half ring from r_fi; q''' = 3e8 W/m3 of
+  fuel, 2.9999995e8 after foamDictionary has written cellPowerDensity with
+  6 digits: the checks use the inputs of each run). Steady state as in
+  run/steady (the hollow fuel has the shorter time constants): largest
+  change of a node between 450 and 600 s, tolerance 1e-10 K. At the steady
+  state the heat through the face at
+  r_i+1/2 = r_fi + (i + 1/2) dr_f is the power of the rings inside it,
+  q''' pi (r_i+1/2^2 - r_fi^2), so that the discrete equations give in
+  closed form
+      T_i - T_i+1 = q''' (r_i+1/2^2 - r_fi^2) dr_f/(2 k_f r_i+1/2)
+  in the fuel, the gap and cladding drops above and T_co above. Every node
+  equals this closed form to 1e-10 of the drop T_fi - T_f (about 710 K;
+  the round-off of the 20 by 20 solve is about 1e-13 of it). The analytic
+  solution of the adiabatic hollow fuel is
+      T(r) = T_fo + q''' (r_fo^2 - r^2 - 2 r_fi^2 ln(r_fo/r))/(4 k_f);
+  the sum of the closed form approximates the integral of r_fi^2/r by the
+  midpoint rule, an error of second order: the closed form gives a largest
+  nodal error (at the inner fuel node) of 0.10851 K and 0.02720 K, observed
+  order 1.9962, so that the order measured from the two runs is checked
+  against 2 with tolerance 0.05 (the same as for the cladding drop);
+- gap conductance as a table (run/gapTable, run/steady with
+  gapHPowerDensity ((0 1000) (2e8 3000) (4e8 8000)) instead of gapH): the
+  code evaluates the table at the fuel power density q''' (W/m3 of fuel,
+  cellPowerDensity over alpha (r_fo^2 - r_fi^2)/r_co^2), by linear
+  interpolation: 5500 W/(m2 K) at 3e8 W/m3, against 2322 W/(m2 K) at the
+  power per unit cell volume 1.32e8 W/m3. Gap drop q'/(2 pi r_fo h_gap)
+  with the value of the table, relative tolerance 1e-10 (as with gapH), and
+  every node equal to the closed form above with that value (1e-10 of the
+  drop); steady state as above.
 """
 
 import math
@@ -107,6 +138,25 @@ def cells(value, n):
     return [value]*n if isinstance(value, float) else list(value)
 
 
+def gap_table(power):
+    """Points (x, y) of the entry 'gapHPowerDensity table (...);' of the
+    powerModel dictionary, or None."""
+    m = re.search(r'(?:^|[\s;}])gapHPowerDensity\s+table\s*\(', power)
+    if not m:
+        return None
+    body = power[m.end():power.index(';', m.end())]
+    return [(float(x), float(y)) for x, y in
+            re.findall(r'\(\s*([^()\s]+)\s+([^()\s]+)\s*\)', body)]
+
+
+def interpolate(table, x):
+    """Linear interpolation in a table, x within its range."""
+    assert table[0][0] <= x <= table[-1][0], (x, table)
+    for (x0, y0), (x1, y1) in zip(table, table[1:]):
+        if x <= x1:
+            return y0 + (y1 - y0)*(x - x0)/(x1 - x0)
+
+
 def inputs(case):
     phase = uncommented(f'{case}/constant/fluidRegion/phaseProperties')
     power = block(block(block(phase, 'structureProperties'), 'heater'),
@@ -116,14 +166,25 @@ def inputs(case):
     p = {k: entry(power, k) for k in
          ('cellPowerDensity', 'fuelInnerRadius', 'fuelOuterRadius',
           'cladInnerRadius', 'cladOuterRadius', 'fuelMeshSize',
-          'cladMeshSize', 'fuelK', 'cladK', 'gapH', 'fuelT', 'cladT')}
+          'cladMeshSize', 'fuelK', 'cladK', 'fuelT', 'cladT')}
     # Power density in the fuel: the power per unit cell volume over the fuel
     # fraction of the pins, alpha (r_fo^2 - r_fi^2)/r_co^2
     alpha = entry(block(block(phase, 'structureProperties'), 'heater'),
                   'volumeFraction')
-    p['powerDensity'] = p['cellPowerDensity']/(
+    # fractionOfPowerFromNeutronics: absent here (1), read in case it is set
+    m = re.search(r'(?:^|[\s;])fractionOfPowerFromNeutronics\s+([^\s;]+)\s*;', power)
+    p['fraction'] = float(m.group(1)) if m else 1.0
+    p['powerDensity'] = p['fraction']*p['cellPowerDensity']/(
         alpha*(p['fuelOuterRadius']**2 - p['fuelInnerRadius']**2)
         / p['cladOuterRadius']**2)
+    # Gap conductance: gapH, or the table gapHPowerDensity evaluated at the
+    # fuel power density (linear interpolation)
+    table = gap_table(power)
+    if table is None:
+        p['gapH'] = entry(power, 'gapH')
+    else:
+        p['gapTable'] = table
+        p['gapH'] = interpolate(table, p['powerDensity'])
     p['rhoCpf'] = entry(power, 'fuelRho')*entry(power, 'fuelCp')
     p['rhoCpc'] = entry(power, 'cladRho')*entry(power, 'cladCp')
     p['H'] = entry(htc, 'value')
@@ -237,5 +298,91 @@ print(f'cladding drop error against the analytic drop: {e1/cladRef:.3e} '
       f'(16/4 nodes), {e2/cladRef:.3e} (31/7 nodes)')
 checks.add('steady: observed order of the cladding drop', v.observed_order(
     abs(e1), abs(e2)), 2, 0.05)
+
+# * * * * * * * * * * * * Hollow fuel, gap-conductance table  * * * * * * * * #
+
+
+def discrete_steady(p):
+    """Node temperatures of the steady discrete equations, in closed form
+    from the fluid inwards: outer surface, cladding faces, gap, fuel faces
+    (each fuel face carries the power of the rings inside it)."""
+    nf, nc = p['nf'], p['nc']
+    rfi, rfo = p['fuelInnerRadius'], p['fuelOuterRadius']
+    rci, rco = p['cladInnerRadius'], p['cladOuterRadius']
+    qLin = p['qLin']
+    T = [0.0]*(nf + nc)
+    T[-1] = p['Tf'] + qLin/(2*math.pi*rco*p['H'])
+    for j in range(nc - 2, -1, -1):
+        rm = rci + (j + 0.5)*p['drc']
+        T[nf + j] = T[nf + j + 1] + qLin*p['drc']/(2*math.pi*p['cladK']*rm)
+    T[nf - 1] = T[nf] + qLin/(2*math.pi*rfo*p['gapH'])
+    for i in range(nf - 2, -1, -1):
+        rm = rfi + (i + 0.5)*p['drf']
+        T[i] = T[i + 1] + p['powerDensity']*(rm**2 - rfi**2)*p['drf'] \
+            / (2*p['fuelK']*rm)
+    return T
+
+
+def analytic_steady(p, r):
+    """Analytic steady temperature at radius r (fuel with an adiabatic
+    inner surface, gap, cladding)."""
+    rfi, rfo = p['fuelInnerRadius'], p['fuelOuterRadius']
+    rci, rco = p['cladInnerRadius'], p['cladOuterRadius']
+    qLin = p['qLin']
+    Tco = p['Tf'] + qLin/(2*math.pi*rco*p['H'])
+    if r >= rci:
+        return Tco + qLin*math.log(rco/r)/(2*math.pi*p['cladK'])
+    Tfo = Tco + qLin*math.log(rco/rci)/(2*math.pi*p['cladK']) \
+        + qLin/(2*math.pi*rfo*p['gapH'])
+    log = 2*rfi**2*math.log(rfo/r) if rfi > 0 else 0.0
+    return Tfo + p['powerDensity']*(rfo**2 - r**2 - log)/(4*p['fuelK'])
+
+
+def last_trad(case):
+    """Node temperatures of every cell at the last written time, and the
+    largest change of a node since the time written before."""
+    t = times(case)
+    last, before = (trad(f'{case}/{x}/fluidRegion/Trad.nuclearFuelPin')
+                    for x in t[-2:][::-1])
+    return last, max(abs(a - b) for c, d in zip(last, before)
+                     for a, b in zip(c, d))
+
+
+errors = {}
+for name in ('hollow', 'hollowFine', 'gapTable'):
+    case = f'run/{name}'
+    p = inputs(case)
+    Tcells, change = last_trad(case)
+    if name.startswith('hollow'):
+        assert p['fuelInnerRadius'] > 0 and 'gapTable' not in p
+    else:
+        assert p['fuelInnerRadius'] == 0 and 'gapTable' in p
+    Td = discrete_steady(p)
+    Ta = [analytic_steady(p, r) for r in p['r']]
+    drop = Td[0] - p['Tf']
+    T = Tcells[0]
+    err = [a - b for a, b in zip(T, Ta)]
+    worst = max(range(len(err)), key=lambda i: abs(err[i]))
+    print(f'\n{name}, {p["nf"]}/{p["nc"]} nodes: fuel power density '
+          f'{p["powerDensity"]:.10g} W/m3, h_gap {p["gapH"]:.10g} W/(m2 K), '
+          f'Tfi {T[0]:.10f} K (closed form {Td[0]:.10f}, analytic '
+          f'{Ta[0]:.10f}), largest error against the analytic profile '
+          f'{err[worst]:.6e} K at node {worst}, fuel drop '
+          f'{T[0] - T[p["nf"] - 1]:.10f} K (analytic '
+          f'{Ta[0] - Ta[p["nf"] - 1]:.10f})')
+    checks.add(f'{name}: largest change of a node, 450 to 600 s [K]', change,
+               0, 1e-10)
+    checks.add(f'{name}: nodes - closed form of the discrete equations, max '
+               f'/ (Tfi - Tf)', max(abs(a - b) for c in Tcells
+                                    for a, b in zip(c, Td))/drop, 0, 1e-10)
+    if name == 'gapTable':
+        checks.add('gapTable: gap drop Tfo - Tci with the table value [K]',
+                   T[p['nf'] - 1] - T[p['nf']],
+                   p['qLin']/(2*math.pi*p['fuelOuterRadius']*p['gapH']),
+                   1e-10, relative=True)
+    else:
+        errors[name] = err[worst]
+checks.add('hollow: observed order of the largest nodal error',
+           v.observed_order(errors['hollow'], errors['hollowFine']), 2, 0.05)
 
 sys.exit(checks.report())

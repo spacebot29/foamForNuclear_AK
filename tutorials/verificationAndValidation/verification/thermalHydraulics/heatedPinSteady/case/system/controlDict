@@ -1,0 +1,48 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+application     GeN-Foam;
+startFrom       startTime;
+startTime       0;
+stopAt          endTime;
+endTime         200;
+deltaT          2;
+adjustTimeStep  false;
+writeControl    timeStep;
+writeInterval   25;             // every 50 s
+purgeWrite      0;
+writeFormat     ascii;
+writePrecision  17;
+writeCompression off;
+timeFormat      general;
+timePrecision   8;
+runTimeModifiable false;
+
+removeBaffles
+{
+    fluidRegion     false;
+}
+
+// The surface temperature and the heated area per unit volume that the
+// fluid receives from the power model, written for check.py
+functions
+{
+    activeStructure
+    {
+        type            writeObjects;
+        libs            (utilityFunctionObjects);
+        region          fluidRegion;
+        objects         (T.activeStructure volumetricArea.activeStructure);
+        writeControl    writeTime;
+    }
+}
+
+// ************************************************************************* //

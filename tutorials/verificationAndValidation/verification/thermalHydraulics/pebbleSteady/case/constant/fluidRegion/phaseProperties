@@ -1,0 +1,138 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      phaseProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Two zones of two cells with a nuclearSteadyStatePebble structure each; the
+// structure volume fraction of each cell is in 0/fluidRegion/alpha.structure
+// (0.60, 0.56, 0.61, 0.57), so that the four cells have four pebble powers.
+// - pebbleA: geometry of 3D_gFHR (graphite core of 13.8 mm, fuelled zone to
+//   18 mm, graphite shell to 20 mm, 9022 TRISO particles), 2e7 W/m3 of cell;
+// - pebbleB: geometry of 3D_HTR-10 (no core, fuelled zone to 25 mm, shell to
+//   30 mm, 8335 particles), 4e6 W/m3 of cell, fractionOfPowerFromNeutronics
+//   0.9.
+// Constant conductivities, densities linear in the temperature (each density
+// is evaluated at its own temperature), constant heat-transfer coefficients
+// of 4000 and 2500 W/(m2 K) to a fluid held at 900 K. Allrun changes nTRISO,
+// the power and the coating conductivities in some runs.
+
+structureProperties
+{
+    pebbleA
+    {
+        Dh                  0.0256;
+
+        powerModel
+        {
+            type                nuclearSteadyStatePebble;
+            cellPowerDensity    2e7;
+            pebbleSurfaceTemperatureGuess 950;
+
+            pebbleCoreRadius    1.38e-2;
+            pebbleMatrixRadius  1.8e-2;
+            pebbleShellRadius   2e-2;
+            trisoFuelRadius     212.5e-6;
+            trisoBufferRadius   312.5e-6;
+            trisoInnerPyCRadius 352.5e-6;
+            trisoSiCRadius      387.5e-6;
+            trisoOuterPyCRadius 427.5e-6;
+
+            nTRISO              9022;
+
+            trisoFuelKCoeffs        (3.3073 0 0 0 0 0 0 0);
+            trisoBufferKCoeffs      (0.5 0 0 0 0 0 0 0);
+            trisoPyCKCoeffs         (4.0 0 0 0 0 0 0 0);
+            trisoSiCKCoeffs         (90.3 0 0 0 0 0 0 0);
+            pebbleGraphiteKCoeffs   (41.68 0 0 0 0 0 0 0);
+
+            trisoFuelDensityCoeffs      (11000 -0.5 0 0 0 0 0 0);
+            trisoBufferDensityCoeffs    (1000 -0.1 0 0 0 0 0 0);
+            trisoPyCDensityCoeffs       (1900 -0.02 0 0 0 0 0 0);
+            trisoSiCDensityCoeffs       (3216 -0.03 0 0 0 0 0 0);
+            pebbleGraphiteDensityCoeffs (1750 -0.04 0 0 0 0 0 0);
+            coolantDensityCoeffs        (2413.03 -0.4884 0 0 0 0 0 0);
+        }
+    }
+
+    pebbleB
+    {
+        Dh                  0.0384;
+
+        powerModel
+        {
+            type                nuclearSteadyStatePebble;
+            cellPowerDensity    4e6;
+            fractionOfPowerFromNeutronics 0.9;
+            pebbleSurfaceTemperatureGuess 920;
+
+            pebbleCoreRadius    0;
+            pebbleMatrixRadius  2.5e-2;
+            pebbleShellRadius   3e-2;
+            trisoFuelRadius     2.5e-4;
+            trisoBufferRadius   3.4e-4;
+            trisoInnerPyCRadius 3.8e-4;
+            trisoSiCRadius      4.15e-4;
+            trisoOuterPyCRadius 4.55e-4;
+
+            nTRISO              8335;
+
+            trisoFuelKCoeffs        (3.0 0 0 0 0 0 0 0);
+            trisoBufferKCoeffs      (0.6 0 0 0 0 0 0 0);
+            trisoPyCKCoeffs         (4.5 0 0 0 0 0 0 0);
+            trisoSiCKCoeffs         (98 0 0 0 0 0 0 0);
+            pebbleGraphiteKCoeffs   (30 0 0 0 0 0 0 0);
+
+            trisoFuelDensityCoeffs      (10900 -0.4 0 0 0 0 0 0);
+            trisoBufferDensityCoeffs    (1050 -0.05 0 0 0 0 0 0);
+            trisoPyCDensityCoeffs       (1850 -0.015 0 0 0 0 0 0);
+            trisoSiCDensityCoeffs       (3200 -0.025 0 0 0 0 0 0);
+            pebbleGraphiteDensityCoeffs (1700 -0.035 0 0 0 0 0 0);
+            coolantDensityCoeffs        (2400 -0.45 0 0 0 0 0 0);
+        }
+    }
+}
+
+regimeMapModels
+{
+}
+
+physicsModels
+{
+    dragModels
+    {
+        pebbleA
+        {
+            type    ReynoldsPower;
+            coeff   0.316;
+            exp     -0.25;
+        }
+        pebbleB
+        {
+            type    ReynoldsPower;
+            coeff   0.316;
+            exp     -0.25;
+        }
+    }
+
+    heatTransferModels
+    {
+        pebbleA
+        {
+            type    constant;
+            value   4000;
+        }
+        pebbleB
+        {
+            type    constant;
+            value   2500;
+        }
+    }
+}
+
+// ************************************************************************* //

@@ -15,10 +15,17 @@
 # - run/noTransfer: heat-transfer coefficient 0, no constraint on the fluid,
 #   time step 0.1 s: T_s rises by 100 K/s and the fluid keeps its 500 K;
 # - run/noTransferOuter3: the same with three outer iterations per time
-#   step, which must give the same rise.
+#   step, which must give the same rise;
+# - run/profile: powerTimeProfile, a table of factors on the power density
+#   ((0 2) (0.5 2) (1 4) (1.25 3) (2 1)), so that the power density is
+#   4e8 W/m3 x P(t)/P(0): constant to 0.5 s, doubled at 1 s, then down to
+#   half; time step 0.1 s, to 2 s, written at every step;
+# - run/profileRestart: the same, stopped at 0.7 s (during the rise of the
+#   profile) and restarted from its written time to 2 s.
 # check.py compares the structure temperature with the implicit-Euler
 # solution of the lumped model (to round-off) and with the exact solution
-# (first order in the time step), see its header.
+# (first order in the time step), and the restarted run with the run
+# straight through, see its header.
 # Exit status: the number of failed checks.
 #------------------------------------------------------------------------------
 cd "${0%/*}" || exit 1
@@ -62,6 +69,48 @@ run_one run/dt0.05 0.05 10
 run_one run/dt0.025 0.025 20
 run_one run/noTransfer 0.1 5 noTransfer
 run_one run/noTransferOuter3 0.1 5 noTransfer 3
+
+# The runs with the power time profile: straight to 2 s (run/profile), and
+# stopped at 0.7 s and restarted from its written time (run/profileRestart)
+run_part()    # folder, end time, start from
+{
+    (
+        set -e
+        cd $1
+        foamDictionary system/controlDict -entry endTime -set $2
+        foamDictionary system/controlDict -entry startFrom -set $3
+        GeN-Foam > log.GeN-Foam.$2 2>&1
+    ) > /dev/null
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed at end time $2, see its log files"; exit 1
+    fi
+}
+
+for c in profile profileRestart
+do
+    mkdir -p run/$c
+    cp -r case/0.orig case/constant case/system run/$c/
+    (
+        set -e
+        cd run/$c
+        foamDictionary system/controlDict -entry writeInterval -set 1
+        foamDictionary constant/fluidRegion/phaseProperties \
+            -entry structureProperties/heater/powerModel/powerTimeProfile \
+            -set "{ type table;
+                    table table ((0 2) (0.5 2) (1 4) (1.25 3) (2 1)); }"
+        restore0Dir
+        runApplication blockMesh -region fluidRegion
+    ) > run/$c/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "run/$c: set-up failed, see its log files"; exit 1
+    fi
+done
+run_part run/profile 2 startTime
+run_part run/profileRestart 0.7 startTime
+run_part run/profileRestart 2 latestTime
 
 python3 check.py
 

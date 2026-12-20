@@ -1,0 +1,92 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: node temperatures of a lumpedNuclearStructure (onePhase)
+#
+# The channel of structureHeatUp (1 m along x, 4 cells, walls at both ends,
+# empty sides, fluid at rest, its enthalpy held at the value of 500 K by an
+# fvOptions constraint, structure volume fraction 0.6, 400 m2/m3, constant
+# heat-transfer coefficient 6000 W/(m2 K)) with a lumpedNuclearStructure
+# structure, kappaMatrix 0 (no diffusion between cells). Every cell is then
+# the same lumped model. case/ has one node: 2.4e8 W/m3 of cell,
+# rho c_p = 2e6 J/(m3 K), conductances (8e6 4e6) W/(m3 K) per m3 of
+# structure, initial temperature 500 K: time constant 1 s, steady node
+# temperature 700 K. The three-node structure (three_nodes below) has
+# conductances (5e6 3e6 6e6 1.2e7), rho c_p (3e6 2.5e6 4e6), volume
+# fractions (0.6 0.25 0.15), power fractions (0.7 0.2 0.1),
+# fractionOfPowerFromNeutronics 0.75, nodeFuel 0, nodeClad 1. Runs:
+# - run/oneNode_dt0.1, run/oneNode_dt0.05, run/oneNode_dt0.025: one node,
+#   time steps of 0.1, 0.05 and 0.025 s, to 2 s, written every 0.5 s;
+# - run/oneNodeSteady: one node, time step 5 s, to 200 s (steady state);
+# - run/threeNodesSteady: three nodes, time step 5 s, to 200 s;
+# - run/threeNodes: three nodes, time step 0.1 s, to 2 s, written at every
+#   step;
+# - run/threeNodesOuter3: the same with three outer iterations per time
+#   step, which must give the same temperatures.
+# check.py compares the node temperatures with the implicit-Euler solution
+# of the lumped model (to round-off) and with the exact solution (first
+# order in the time step), the steady temperatures with the closed form of
+# the conductance network, the energy stored in the nodes at each time step
+# with the power produced minus the heat given to the fluid, and the power
+# printed by the model with the input, see its header.
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+three_nodes()    # the three-node structure, in the current folder
+{
+    local f=constant/fluidRegion/phaseProperties
+    local e=structureProperties/heater/powerModel
+    foamDictionary $f -entry $e/nodesNumber -set 3
+    foamDictionary $f -entry $e/nodeFuel -set 0
+    foamDictionary $f -entry $e/nodeClad -set 1
+    foamDictionary $f -entry $e/heatConductances -set "(5e6 3e6 6e6 1.2e7)"
+    foamDictionary $f -entry $e/rhoCp -set "(3e6 2.5e6 4e6)"
+    foamDictionary $f -entry $e/volumeFractions -set "(0.6 0.25 0.15)"
+    foamDictionary $f -entry $e/powerFractions -set "(0.7 0.2 0.1)"
+    foamDictionary $f -entry $e/fractionOfPowerFromNeutronics -add 0.75
+}
+
+run_one()    # folder, time step, end time, writeInterval (steps), nodes,
+{            # [outer iterations]
+    mkdir -p $1
+    cp -r case/0.orig case/constant case/system $1/
+    (
+        set -e
+        cd $1
+        foamDictionary system/controlDict -entry deltaT -set $2
+        foamDictionary system/controlDict -entry endTime -set $3
+        foamDictionary system/controlDict -entry writeInterval -set $4
+        if [ "$5" = 3 ]
+        then
+            three_nodes
+        fi
+        if [ -n "$6" ]
+        then
+            foamDictionary system/fluidRegion/fvSolution \
+                -entry PIMPLE/nOuterCorrectors -set $6
+        fi
+        restore0Dir
+        runApplication blockMesh -region fluidRegion
+        runApplication GeN-Foam
+    ) > $1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+run_one run/oneNode_dt0.1 0.1 2 5 1
+run_one run/oneNode_dt0.05 0.05 2 10 1
+run_one run/oneNode_dt0.025 0.025 2 20 1
+run_one run/oneNodeSteady 5 200 10 1
+run_one run/threeNodesSteady 5 200 10 3
+run_one run/threeNodes 0.1 2 1 3
+run_one run/threeNodesOuter3 0.1 2 1 3 3
+
+python3 check.py
+
+#------------------------------------------------------------------------------

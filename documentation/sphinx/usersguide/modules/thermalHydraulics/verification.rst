@@ -90,10 +90,17 @@ and not checked (see :ref:`userguide_thermalhydraulics_limitations`).
      - temperature of a ``fixedPower`` structure heated with a fluid at a
        fixed temperature: the implicit-Euler solution of the lumped
        model, :math:`T_s^n = T_{ss} + (T_s^0 - T_{ss})(1 + \Delta t/\tau)^{-n}`,
-       and the exact solution; heat-up without heat transfer
+       and the exact solution; heat-up without heat transfer, with one and
+       three outer iterations; a power density that follows a
+       ``powerTimeProfile`` table, in a run straight through and in a run
+       restarted during the profile: the implicit-Euler recursion with
+       :math:`q'''_n = q'''_0 P(t_n)/P(0)`
      - within :math:`2.3 \times 10^{-15}` of the implicit-Euler solution
        (relative to the rise, tolerance :math:`10^{-12}`); observed order
-       0.971 and 0.985 against the exact solution; 28 checks, 4 s
+       0.971 and 0.985 against the exact solution; with the profile, equal
+       to the recursion (difference 0) with the power density within
+       :math:`7.1 \times 10^{-16}` of :math:`q'''_0 P(t)/P(0)`, and the
+       restarted run identical to the run straight through; 42 checks, 7 s
    * - ``fixedTemperatureRestart``
      - surface temperature of a ``fixedTemperature`` structure that follows
        a ``temperatureTimeProfile`` ramp, in a run straight through, in a
@@ -105,12 +112,65 @@ and not checked (see :ref:`userguide_thermalhydraulics_limitations`).
      - ``nuclearFuelPin`` heated with a fluid at a fixed temperature: the
        energy balance of each time step with the stored energy computed
        from the exact ring areas of the radial nodes; the steady
-       temperatures against the analytic solution, on two radial meshes
-     - balance within :math:`2.7 \times 10^{-14}` of the energy produced
+       temperatures against the analytic solution, on two radial meshes,
+       for solid and hollow fuel, and against the closed-form solution of
+       the discrete equations; the gap conductance given as a table of the
+       fuel power density
+     - balance within :math:`3.2 \times 10^{-14}` of the energy produced
        in a step (tolerance :math:`10^{-10}`); outer cladding temperature,
-       gap and fuel drops exact to round-off; cladding drop within
-       :math:`1.4 \times 10^{-4}` of the analytic drop, observed order
-       2.00; 9 checks, 5 s
+       gap and fuel drops of the solid fuel exact to round-off; cladding
+       drop within :math:`1.4 \times 10^{-4}` of the analytic drop,
+       observed order 2.00; hollow fuel: nodes within
+       :math:`1.0 \times 10^{-14}` of the discrete solution, largest error
+       against the analytic profile 0.109 and 0.0272 K, observed order
+       1.996; gap drop with the conductance of the table within
+       :math:`2.4 \times 10^{-16}`; 17 checks, 8 s
+   * - ``heatedPinSteady``
+     - steady state of a ``heatedPin`` (solid pin, uniform power density)
+       heated with a fluid at a fixed temperature: the analytic profile
+       :math:`T(r) = T_f + q''' R/(2H) + q'''(R^2 - r^2)/(4k)` on 6 and 11
+       radial nodes, the written average temperature against its closed
+       form and against the area average of the analytic profile, the heat
+       given to the fluid against the power of the pins
+     - nodes within :math:`1.4 \times 10^{-14}` of the analytic profile
+       (relative to :math:`T(0) - T_f`, tolerance :math:`10^{-10}`; the
+       finite volumes are exact at the nodes in this case), surface
+       temperature within :math:`1.1 \times 10^{-12}` K; ``Tav.heatedPin``
+       within :math:`1.7 \times 10^{-14}` of its closed form, 1.6 and 0.4 K
+       below the area average, observed order 2.000; heat to the fluid
+       within :math:`1.6 \times 10^{-14}` of the power; 15 checks, 2 s
+   * - ``lumpedStructure``
+     - ``lumpedNuclearStructure`` (``kappaMatrix`` 0) heated with a fluid at
+       a fixed temperature: one node against the implicit-Euler solution of
+       the lumped model and the exact solution; steady temperatures of one
+       and three nodes against the closed form of the conductances in
+       series; energy balance of each time step with three nodes; the power
+       printed by the model
+     - within :math:`4.0 \times 10^{-15}` of the implicit-Euler solution
+       (relative to the rise, tolerance :math:`10^{-12}`); observed order
+       0.971 and 0.985 against the exact solution; steady temperatures
+       within :math:`1.2 \times 10^{-13}` K of the closed form (tolerance
+       :math:`10^{-10}` K); balance within :math:`1.6 \times 10^{-14}` of
+       the energy produced in a step (tolerance :math:`10^{-10}`); printed
+       power within :math:`2.6 \times 10^{-16}`; 44 checks, 11 s
+   * - ``pebbleSteady``
+     - ``nuclearSteadyStatePebble`` heated with a fluid at a fixed
+       temperature, two zones (pebble and particle geometries of
+       ``3D_gFHR`` and ``3D_HTR-10``) and four volume fractions: the
+       written pebble and particle temperatures, effective conductivity,
+       densities and heat flux against the closed forms of steady
+       spherical conduction computed from the inputs; the Maxwell-Eucken
+       conductivity with one particle per pebble and with
+       :math:`k_p = k_g`; the volumetric area seen by a fluid that heats up
+     - temperatures within :math:`3.5 \times 10^{-13}` K in every cell
+       (tolerance :math:`10^{-9}` K); :math:`k_{eff}`, heat flux,
+       :math:`a\,q'' = f q` and densities within
+       :math:`1.5 \times 10^{-15}` (tolerance :math:`10^{-12}`);
+       :math:`k_{eff}/k_g - 1` equal to :math:`3\beta\phi` within
+       :math:`1.2 \times 10^{-5}` of it at
+       :math:`\phi = 2.4 \times 10^{-5}`, and 0 at :math:`k_p = k_g`;
+       :math:`a = 3\alpha/r_s` from the fluid energy within
+       :math:`6.5 \times 10^{-13}`; 31 checks, 5 s
    * - ``channelStartUp``
      - start-up of a clear-fluid channel: the steady state must not depend
        on the time step (runs with 0.1 and 1 s), and the transient
@@ -607,12 +667,55 @@ Three runs to 2 s with :math:`\Delta t` = 0.1, 0.05 and 0.025 s give
 is :math:`-1.766`, :math:`-0.901` and :math:`-0.455` K, observed orders
 0.971 and 0.985 (tolerance 0.05 on the order 1). ``check.py`` also compares
 the written heat flux ``heatFlux.structure`` with :math:`H (T_s - T_f)`
-(within :math:`2.5 \times 10^{-15}`), the fluid temperature with
+(within :math:`2.6 \times 10^{-15}`), the fluid temperature with
 :math:`T_f` and the power printed by ``fixedPower`` with
 :math:`\alpha_s q''' V`. A fourth run without heat transfer
 (:math:`H` = 0, fluid not constrained) gives
 :math:`T_s = T_s^0 + q''' t/(\rho c_p)`, 100 K/s, exactly, while the
-fluid temperature changes by less than :math:`10^{-12}` K.
+fluid temperature changes by less than :math:`10^{-12}` K. A fifth run, the
+same with three outer iterations per time step, gives the same rise, since
+the structure is updated from the temperature of the start of the step in
+every outer iteration.
+
+Two more runs test the time profile of the power density: a
+``powerTimeProfile`` of type ``table``, interpolated linearly, with the
+factors :math:`P` = 2 at 0 and 0.5 s, 4 at 1 s, 3 at 1.25 s and 1 at 2 s;
+:math:`\Delta t` = 0.1 s, to 2 s, written at every step. At each time step
+``fixedPower`` sets
+
+.. math::
+
+   q'''(t) = q'''(t - \Delta t)\,\frac{P(t)}{P(t - \Delta t)}
+
+from the power density of the start of the step, so that
+:math:`q'''_n = q'''_0 P(t_n)/P(0)`, with :math:`q'''_0` the input
+``powerDensity``: :math:`4 \times 10^8` W/m\ :sup:`3` to 0.5 s,
+:math:`8 \times 10^8` W/m\ :sup:`3` at 1 s and :math:`2 \times 10^8`
+W/m\ :sup:`3` at 2 s. :math:`P(0)` is 2, so that the check tells this
+scaling from :math:`q''' = q'''_0 P(t)`, which gives twice the power.
+``check.py`` computes the implicit-Euler recursion
+
+.. math::
+
+   T_s^n = \frac{a H T_f + \alpha_s q'''_n + (C/\Delta t)\,T_s^{n-1}}
+   {C/\Delta t + a H}, \qquad C = \alpha_s \rho c_p
+
+(553.97 K at 0.7 s, 594.79 K at 2 s). The run straight through
+(``run/profile``) gives :math:`T_s` equal to it at the 20 written times
+(difference 0, tolerance :math:`10^{-12}` of :math:`T_{ss} - T_s^0`),
+``powerDensity.fixedPower`` within :math:`7.1 \times 10^{-16}` of
+:math:`q'''_n`, and the power printed at 2 s,
+:math:`\alpha_s q''' V = 1.2 \times 10^6` W, within
+:math:`1.9 \times 10^{-16}`. The second run (``run/profileRestart``) stops
+at 0.7 s, during the rise of the profile, and restarts from its written
+time: its first time step ends at 0.8 s, and :math:`T_s` and the power
+density at the 13 written times from 0.8 to 2 s are identical to those of
+the run straight through (tolerance :math:`10^{-12}` relative; the fields
+are written with 17 digits) and equal to the recursion. At the restart the
+model reads :math:`q'''` from ``powerDensity.fixedPower`` of the start
+time; restarted from a time folder without that field (tried once, not part
+of the case), it starts again from the input ``powerDensity`` and ends at
+572.17 K instead of 594.79 K. All 42 checks pass.
 
 -------------------------------------------------------------------------------
 
@@ -668,7 +771,7 @@ unit length. With 16 fuel and 4 cladding nodes the spacings are 0.3 and
   (T_i^n - T_i^{n-1})` with the node temperatures written in
   ``Trad.nuclearFuelPin`` and the ring areas :math:`A_i` computed by
   ``check.py`` from the radii, equals :math:`\Delta t\,(q''' \pi r_{fo}^2
-  - 2\pi r_{co} H (T_{co}^n - T_f))` within :math:`2.7 \times 10^{-14}` of
+  - 2\pi r_{co} H (T_{co}^n - T_f))` within :math:`3.2 \times 10^{-14}` of
   the energy produced in a step (tolerance :math:`10^{-10}`). The balance
   holds only if the code uses these areas.
 * ``run/steady`` (time step 2 s, to 600 s, about 55 time constants of the
@@ -683,11 +786,326 @@ unit length. With 16 fuel and 4 cladding nodes the spacings are 0.3 and
   2.00, and equal to the discrete drop
   :math:`q' \sum_j \Delta r_c/(2\pi k_c (r_j + \Delta r_c/2))` to
   round-off.
+* ``run/hollow`` (16 and 4 nodes, fuel spacing 0.2 mm) and
+  ``run/hollowFine`` (31 and 7 nodes): hollow fuel with inner radius
+  :math:`r_{fi}` = 1.5 mm and no heat through the inner surface, the
+  innermost node holding the half ring from :math:`r_{fi}`;
+  ``cellPowerDensity`` is lowered so that the fuel keeps
+  :math:`q''' = 3 \times 10^8` W/m\ :sup:`3` (:math:`2.9999995 \times 10^8`
+  after ``foamDictionary`` has written the value with 6 digits; ``check.py``
+  uses the inputs of each run); time step 2 s, to 600 s, largest change of
+  a node between 450 and 600 s :math:`2.3 \times 10^{-13}` K. At the
+  steady state the face at :math:`r_{i+1/2} = r_{fi} + (i + 1/2)\Delta r_f`
+  carries the power of the rings inside it, so that the discrete equations
+  give in closed form
 
-All 9 checks pass. Before the correction of the cladding ring areas listed
+  .. math::
+
+     T_i - T_{i+1} = \frac{q''' (r_{i+1/2}^2 - r_{fi}^2)\,\Delta r_f}
+     {2 k_f\, r_{i+1/2}}
+
+  in the fuel, with the gap and cladding drops and :math:`T_{co}` as
+  above. Every node equals this closed form within
+  :math:`1.0 \times 10^{-14}` of :math:`T_{fi} - T_f` (711.7 K; tolerance
+  :math:`10^{-10}`). The analytic solution
+
+  .. math::
+
+     T(r) = T_{fo} + \frac{q'''}{4 k_f}\left(r_{fo}^2 - r^2
+     - 2 r_{fi}^2 \ln\frac{r_{fo}}{r}\right)
+
+  differs from the closed form by the midpoint rule applied to the integral
+  of :math:`r_{fi}^2/r`, a second-order error: the largest nodal error, at
+  the inner fuel node, is 0.10851 K with 16 and 4 nodes and 0.02720 K with
+  31 and 7, observed order 1.9962, as the closed form gives (tolerance 0.05
+  on the order 2). The fuel drop is 489.720 K, against 489.609 K for the
+  analytic solution, with 16 nodes.
+* ``run/gapTable``: ``run/steady`` with the gap conductance given as the
+  table ``gapHPowerDensity table ((0 1000) (2e8 3000) (4e8 8000));``
+  instead of ``gapH``. The model evaluates the table by linear
+  interpolation at the fuel power density (W/m\ :sup:`3` of fuel: the
+  power per unit cell volume times ``fractionOfPowerFromNeutronics`` over
+  :math:`\alpha (r_{fo}^2 - r_{fi}^2)/r_{co}^2`), which gives 5500
+  W/(m\ :sup:`2` K) at :math:`3 \times 10^8` W/m\ :sup:`3`, against 2322
+  W/(m\ :sup:`2` K) at the power per unit cell volume. The gap drop equals
+  :math:`q'/(2\pi r_{fo} h_g)` with the value of the table, 122.727 K,
+  within :math:`2.4 \times 10^{-16}` (relative tolerance
+  :math:`10^{-10}`), and every node equals the closed form above within
+  :math:`6.1 \times 10^{-15}` of the drop.
+
+All 17 checks pass. Before the correction of the cladding ring areas listed
 in :ref:`userguide_thermalhydraulics_changes`, the energy balance of a step
 is off by 3.3 % of the energy produced in it; the steady temperatures do
 not change.
+
+-------------------------------------------------------------------------------
+
+Steady heated pin
+-----------------
+
+``verification/thermalHydraulics/heatedPinSteady`` runs the channel of
+``structureHeatUp`` (fluid at rest, held at :math:`T_f` = 500 K, :math:`H`
+= 6000 W/(m\ :sup:`2` K)) with a :ref:`heatedPin <heatedPin>` structure:
+solid pins of radius :math:`R` = 4 mm in a volume fraction
+:math:`\alpha` = 0.6, uniform power density :math:`q'''` =
+:math:`2 \times 10^8` W/m\ :sup:`3` of pin, constant conductivity
+:math:`k` = 10 W/(m K), :math:`\rho c_p` = :math:`4 \times 10^6`
+J/(m\ :sup:`3` K), initial temperature 500 K. ``heatedPin`` advances the
+temperature of :math:`N` radial nodes (on the axis, on the surface and
+equally spaced between them) by one implicit-Euler step of the radial heat
+equation in finite volumes after each energy solve, with the same rings as
+the fuel of ``nuclearFuelPin``, the heat :math:`2\pi R H (T_{N-1} - T^*)`
+per unit length through the surface, and the heated area
+:math:`a = 2\alpha/R` per unit cell volume. Two runs, with 6 nodes
+(spacing 0.8 mm) and 11 nodes (0.4 mm), time step 2 s, to 200 s; the
+largest change of a node between 150 and 200 s is
+:math:`1.2 \times 10^{-13}` K.
+
+At the steady state the face at :math:`r_{i+1/2}` carries
+:math:`q''' \pi r_{i+1/2}^2`, so that
+:math:`T_i - T_{i+1} = q''' r_{i+1/2} \Delta r/(2k)`, whose sum from node
+:math:`i` to the surface is :math:`q''' (R^2 - r_i^2)/(4k)`, and the
+surface node gives the power to the fluid. The finite volumes give the
+analytic profile
+
+.. math::
+
+   T(r) = T_f + \frac{q''' R}{2H} + \frac{q''' (R^2 - r^2)}{4k}
+
+exactly at the nodes, whatever their number: the nodes are within
+:math:`4.7 \times 10^{-15}` (6 nodes) and :math:`1.4 \times 10^{-14}`
+(11 nodes) of it, relative to :math:`T(0) - T_f` = 146.7 K (tolerance
+:math:`10^{-10}`). The surface temperature, written as ``To.heatedPin`` and
+passed to the fluid as ``T.activeStructure`` (written by a
+``writeObjects`` function object), is within :math:`1.1 \times 10^{-12}` K
+of 566.67 K. The heated area passed to the fluid,
+``volumetricArea.activeStructure``, is :math:`2\alpha/R` = 300
+m\ :sup:`2`/m\ :sup:`3`, and the heat given to the fluid, the sum over the
+cells of :math:`a` ``heatFlux.structure`` :math:`V`, equals the power of
+the pins :math:`\alpha q''' V = 1.2 \times 10^6` W within
+:math:`1.6 \times 10^{-14}` (tolerance :math:`10^{-10}`).
+
+The average temperature ``Tav.heatedPin`` is the trapezoidal rule in
+:math:`r` of :math:`\int T r\,dr / \int r\,dr` over the nodes (weights
+:math:`r_j \Delta r`, halved at the two ends), not the average over the
+ring areas of the finite volumes. With the nodes on the analytic profile it
+is
+
+.. math::
+
+   T_\mathrm{av} = T(R) + \frac{q''' R^2}{8k} - \frac{q''' \Delta r^2}{8k}
+
+which the runs give within :math:`1.7 \times 10^{-14}` (relative to
+:math:`T_\mathrm{av} - T_f`, tolerance :math:`10^{-10}`): 1.6 K and
+0.4 K below the area average of the analytic profile, 606.67 K, observed
+order 2.000 (tolerance 0.05). The average over the ring areas of the same
+nodes would be 0.8 and 0.2 K below it. All 15 checks pass.
+
+-------------------------------------------------------------------------------
+
+Lumped structure
+----------------
+
+``verification/thermalHydraulics/lumpedStructure`` runs the channel of
+``structureHeatUp`` (fluid at rest, held at :math:`T_f` = 500 K, structure
+volume fraction :math:`\alpha` = 0.6, :math:`a` = 400 m\ :sup:`2`/m\ :sup:`3`,
+:math:`H` = 6000 W/(m\ :sup:`2` K)) with a :ref:`lumpedNuclearStructure
+<lumpedNuclearStructure>` structure, ``kappaMatrix`` 0 (the diffusion of the
+matrix temperature between cells is not tested), initial temperature 500 K.
+After each energy solve the model advances the temperatures :math:`T_i` of
+its :math:`N` nodes by one implicit-Euler step of, per unit volume of
+structure,
+
+.. math::
+
+   C_i \frac{dT_i}{dt} = q f_i + H_i (T_{i-1} - T_i) - H_{i+1} (T_i - T_{i+1})
+
+with :math:`C_i` the ``volumeFractions`` times the ``rhoCp`` of the node,
+:math:`q = Q f_N/\alpha` (:math:`Q` the ``cellPowerDensity``, :math:`f_N`
+the ``fractionOfPowerFromNeutronics``), :math:`f_i` the ``powerFractions``
+and :math:`H_i` the ``heatConductances``. Node 0 has no :math:`H_0` term; the
+last node exchanges :math:`G\,(T_{N-1} - T^*)` with the fluid, with
+:math:`G = H_N H_c/(H_N + H_c)` and :math:`H_c = H a/\alpha`. The model then
+sets :math:`T_\mathrm{max} = T_0 + q f_0/H_0` and
+:math:`T_\mathrm{surface} = (H_N T_{N-1} + H_c T^*)/(H_N + H_c)`, the
+temperature given to the fluid.
+
+* One node: :math:`Q` = :math:`2.4 \times 10^8` W/m\ :sup:`3` of cell,
+  :math:`C` = :math:`2 \times 10^6` J/(m\ :sup:`3` K), :math:`H_0` =
+  :math:`8 \times 10^6` and :math:`H_1` = :math:`4 \times 10^6`
+  W/(m\ :sup:`3` K) per m\ :sup:`3` of structure, so that :math:`G` =
+  :math:`2 \times 10^6` W/(m\ :sup:`3` K), :math:`\tau = C/G` = 1 s and
+  :math:`T_{ss} = T_f + q/G` = 700 K. Three runs to 2 s with
+  :math:`\Delta t` = 0.1, 0.05 and 0.025 s give the node temperature within
+  :math:`4.0 \times 10^{-15}` of
+  :math:`T^n = T_{ss} + (T^0 - T_{ss})(1 + \Delta t/\tau)^{-n}` (relative to
+  :math:`T_{ss} - T^0`, tolerance :math:`10^{-12}`), and
+  :math:`T_\mathrm{surface}` and :math:`T_\mathrm{max}` computed from it to
+  the same tolerance. Against the exact solution the error at
+  :math:`t = \tau` is :math:`-3.533`, :math:`-1.802` and :math:`-0.910` K,
+  observed orders 0.971 and 0.985 (tolerance 0.05 on the order 1). A run
+  with :math:`\Delta t` = 5 s to 200 s gives the steady 700 K (node), 600 K
+  (surface) and 750 K (maximum) to round-off (tolerance :math:`10^{-10}` K).
+* Three nodes: :math:`H_i` = (5, 3, 6, 12) :math:`\times 10^6`
+  W/(m\ :sup:`3` K), ``rhoCp`` (3, 2.5, 4) :math:`\times 10^6`
+  J/(m\ :sup:`3` K), ``volumeFractions`` (0.6, 0.25, 0.15),
+  ``powerFractions`` (0.7, 0.2, 0.1), :math:`f_N` = 0.75, ``nodeFuel`` 0,
+  ``nodeClad`` 1, so that :math:`q` = :math:`3 \times 10^8` W/m\ :sup:`3` of
+  structure and the slowest time constant is 1.80 s. At steady state
+  (:math:`\Delta t` = 5 s, to 200 s) the node temperatures equal the closed
+  form of the conductances in series,
+  :math:`T_{N-1} = T_f + q \sum_j f_j/G` and
+  :math:`T_{i-1} = T_i + q \sum_{j<i} f_j/H_i`, that is 715, 645 and 600 K,
+  with :math:`T_\mathrm{max}` = 757 K and :math:`T_\mathrm{surface}` = 575 K,
+  within :math:`1.2 \times 10^{-13}` K (tolerance :math:`10^{-10}` K); the
+  heat flux ``heatFlux.structure`` equals :math:`Q f_N \sum_j f_j/a` =
+  :math:`4.5 \times 10^5` W/m\ :sup:`2` within :math:`1.1 \times 10^{-15}`,
+  and ``T.fuelAvForNeutronics`` and ``T.cladAvForNeutronics`` equal nodes 0
+  and 1. In a transient run (:math:`\Delta t` = 0.1 s, to 2 s, written at
+  every step) the energy stored at each step,
+  :math:`\alpha \sum_i C_i (T_i^n - T_i^{n-1})` with the written node
+  temperatures (``T.lumpedNuclearStructure``), equals
+  :math:`\Delta t\,(Q f_N \sum_i f_i - a q_w^n)`, with :math:`q_w` the
+  written ``heatFlux.structure``, within :math:`1.6 \times 10^{-14}` of the
+  energy produced in a step (tolerance :math:`10^{-10}`). The balance holds
+  only if the node equations, the surface temperature and the heat flux
+  given to the fluid use the same conductances, heat capacities and power.
+  The node temperatures are within :math:`2.2 \times 10^{-15}` (relative to
+  the steady rise of node 0) of the implicit-Euler solution of the
+  three-node system computed by ``check.py``, and the same run with three
+  outer iterations per time step gives the same temperatures (difference
+  0).
+
+The power printed by the model (``Total power in lumpedNuclearStructure``)
+equals :math:`Q f_N \sum_i f_i V`, :math:`2.4 \times 10^6` W with one node
+and :math:`1.8 \times 10^6` W with three, within
+:math:`2.6 \times 10^{-16}` at every call, and the fluid temperature stays
+within :math:`5.7 \times 10^{-14}` K of :math:`T_f`. All 44 checks pass.
+Not tested: ``kappaMatrix`` with ``nodeMatrix``, the power-off criterion and
+restarts.
+
+-------------------------------------------------------------------------------
+
+Pebble bed
+----------
+
+``verification/thermalHydraulics/pebbleSteady`` runs the channel of
+``structureHeatUp`` (fluid at rest, held at :math:`T_f` = 900 K by the
+fvOptions constraint) with two zones of two cells and a
+:ref:`nuclearSteadyStatePebble <nuclearSteadyStatePebble>` structure in
+each. ``pebbleA`` has the pebble and particle geometry of ``3D_gFHR``
+(graphite core to :math:`r_c` = 13.8 mm, fuelled zone to :math:`r_m` =
+18 mm, graphite shell to :math:`r_s` = 20 mm, :math:`N` = 9022 TRISO
+particles of outer radius 427.5 µm), :math:`q = 2 \times 10^7`
+W/m\ :sup:`3` of cell and :math:`H` = 4000 W/(m\ :sup:`2` K).
+``pebbleB`` has that of ``3D_HTR-10`` (no core, :math:`r_m` = 25 mm,
+:math:`r_s` = 30 mm, 8335 particles of 455 µm), :math:`q = 4 \times 10^6`
+W/m\ :sup:`3` times ``fractionOfPowerFromNeutronics`` :math:`f` = 0.9 and
+:math:`H` = 2500 W/(m\ :sup:`2` K). The structure volume fractions
+:math:`\alpha` of the four cells are 0.60, 0.56, 0.61 and 0.57
+(``alpha.structure`` read from the start time), so that the four pebbles
+produce four different powers. The conductivities are constant and the
+densities linear in the temperature.
+
+The model has no heat capacity. After each energy solve it computes in
+each cell, from the fluid temperature :math:`T^*` before the solve,
+
+.. math::
+
+   Q = \frac{f q}{\alpha}\,\frac{4}{3}\pi r_s^3, \qquad
+   q'' = \frac{Q}{4\pi r_s^2}, \qquad
+   T_{pS} = T^* + \frac{q''}{H}
+
+with the volumetric area :math:`a = 3\alpha/r_s`, so that
+:math:`a\,q'' = f q`. The graphite shell, without source, gives
+:math:`T_{mout} = T_{pS} + Q/(4\pi k_g)\,(1/r_m - 1/r_s)`. The fuelled
+zone, with the uniform source :math:`q_m = Q/(\frac{4}{3}\pi(r_m^3 -
+r_c^3))`, no heat flux at :math:`r_c` and the conductivity
+:math:`k_{eff}`, has
+
+.. math::
+
+   T_m(r) = T_{mout} + \frac{q_m}{6 k_{eff}}\,(r_m^2 - r^2)
+          - \frac{q_m r_c^3}{3 k_{eff}}\left(\frac{1}{r} - \frac{1}{r_m}\right)
+
+whose volume average is :math:`T_{mav}`. Each particle produces
+:math:`Q/N`; its outer surface is at :math:`T_{mav}`, the four coatings in
+series give the kernel surface temperature :math:`T_{fS}`, and the kernel,
+with a uniform source :math:`q_f`, gives :math:`T_{fmax} = T_{fS} + q_f
+r_f^2/(6 k_f)` and :math:`T_{fav} = T_{fS} + q_f r_f^2/(15 k_f)`. The
+conductivity of the fuelled zone is the Maxwell-Eucken form
+
+.. math::
+
+   k_{eff} = k_g\,\frac{1 + 2\beta\phi}{1 - \beta\phi}, \qquad
+   \beta = \frac{k_p - k_g}{k_p + 2 k_g}, \qquad
+   \phi = \frac{N r_{PyCout}^3}{r_m^3 - r_c^3}
+
+with :math:`k_p` the conductivity of a uniform shell from :math:`r_f` to
+:math:`r_{PyCout}` that has the radial resistance of the four coatings,
+:math:`(1/r_f - 1/r_{PyCout})/\sum_i (1/r_{i,in} - 1/r_{i,out})/k_i`; the
+kernel does not enter :math:`k_p`. ``check.py`` computes these quantities
+from the inputs of each run, the volume averages by Gauss-Legendre
+quadrature of :math:`T(r)\,r^2` (exact for these integrands) instead of the
+closed forms of the code, and the Maxwell-Eucken form in its usual
+algebraic form.
+
+* ``run/steady`` (two time steps of 1 s): the six temperatures written
+  (``TpS``, ``Tmout``, ``Tmav``, ``TfS``, ``Tfav``, ``Tfmax``, from 923.6 to
+  1026.8 K) equal the references within :math:`1.2 \times 10^{-13}` K in
+  every cell (tolerance :math:`10^{-9}` K) and do not change between 1 and
+  2 s. ``keffmatrix`` (29.587 and 27.896 W/(m K) at :math:`\phi` = 0.220
+  and 0.050) is within :math:`1.3 \times 10^{-16}`, ``surfaceHeatFlux``
+  within :math:`1.4 \times 10^{-16}`, and ``surfaceHeatFlux`` times
+  :math:`3\alpha/r_s` equals :math:`f q` within
+  :math:`2.6 \times 10^{-16}` (tolerance :math:`10^{-12}`).
+  ``heatFlux.structure`` equals :math:`H (T_{pS} - T_f)` within
+  :math:`1.5 \times 10^{-15}` (tolerance :math:`10^{-10}`). The six
+  densities, each evaluated at its own temperature (fuel at
+  :math:`T_{fav}`, coatings at :math:`(T_{fS} + T_{mav})/2`, graphite at
+  :math:`T_{mav}`, coolant at :math:`T^*`), are within
+  :math:`1.8 \times 10^{-16}`.
+* ``run/guess`` (no energy solve): the fields of the constructor, computed
+  from :math:`T_{pS}` = ``pebbleSurfaceTemperatureGuess`` (950 and 920 K)
+  with every property at that temperature, are within
+  :math:`2.3 \times 10^{-13}` K.
+* ``run/dilute`` (one particle per pebble, the power divided by the
+  ``nTRISO`` of the base case so that the power per particle is unchanged
+  to 1.5e-6, since ``foamDictionary`` writes 6 digits,
+  :math:`\phi = 2.4 \times 10^{-5}` and :math:`6.0 \times 10^{-6}`):
+  :math:`k_{eff}/k_g - 1 = -3.56 \times 10^{-5}` and
+  :math:`-8.62 \times 10^{-6}`, equal to the first-order term
+  :math:`3\beta\phi` within :math:`1.2 \times 10^{-5}` and
+  :math:`2.9 \times 10^{-6}` of it, which is the next term
+  :math:`\beta\phi` (tolerance :math:`10^{-4}`).
+* ``run/kappaOne`` (coating conductivities equal to :math:`k_g`, so that
+  :math:`k_p = k_g`): :math:`k_{eff} = k_g` exactly at :math:`\phi` = 0.220
+  and 0.050.
+* ``run/heatUp`` (fluid not constrained, :math:`Pr = 10^{15}` so that the
+  conduction between the cells is negligible, time step 0.1 s, to 1 s):
+  the fluid receives :math:`a H (T_\mathrm{act} - T)`, with
+  :math:`T_\mathrm{act}` the surface temperature of the previous update
+  (the guess at the first step). The energy equation of each cell,
+  :math:`(1 - \alpha)\rho c_p (T^k - T^{k-1})/\Delta t = a H
+  (T_\mathrm{act}^k - T^k)`, gives :math:`a` equal to :math:`3\alpha/r_s`
+  within :math:`6.5 \times 10^{-13}` at every step (tolerance
+  :math:`10^{-10}`), and the ``TpS`` written at a step equals the fluid
+  temperature at the start of the step plus :math:`q''/H` within
+  :math:`1.5 \times 10^{-13}` K.
+
+All 31 checks pass, in 5 s for the five runs. ``check.py`` also prints
+three quantities that are not checked. Since :math:`T_{pS}` lags the fluid
+by two updates, the model gives the fluid :math:`f q - a H (T^k -
+T^{k-2})` during the heat-up with one outer iteration: over the 1 s of
+``run/heatUp`` the fluid receives 94.9 % (``pebbleA``) and 96.4 to 96.7 %
+(``pebbleB``) of the heat produced, 97.4 % and 98.2 % with a time step of
+0.05 s, and, in runs outside the case, 99.93 % and 99.98 % with three
+outer iterations. The model does
+not set ``T.fuelAvForNeutronics``, which stays at 0 K while
+:math:`T_{fav}` is 964 to 1022 K. ``Tfmax`` is the kernel centre of a
+particle at :math:`T_{mav}`; the particle at the maximum of the matrix
+temperature (at :math:`r_c`, or at the centre without core) is 8.2 to
+8.8 K (``pebbleA``) and 22.8 to 24.5 K (``pebbleB``) hotter.
 
 -------------------------------------------------------------------------------
 
@@ -1663,12 +2081,15 @@ Not covered by a test
   the heat-up of a ``fixedPower`` structure: the time derivative of the
   fluid energy, the internal energy as energy variable, the pressure work,
   variable properties and the passive structure.
-* The power models other than ``fixedPower``, ``nuclearFuelPin`` (above)
-  and the power-off of ``heatedPin``: ``lumpedNuclearStructure``,
-  ``nuclearSteadyStatePebble``, ``fixedTemperature`` (except its time
-  profile), the FMU models; for ``nuclearFuelPin``, hollow fuel, the
-  gap-conductance table, the coupling to the neutronics and restarts. The
-  input checks of ``lumpedNuclearStructure``, ``nuclearSteadyStatePebble``,
+* Power models: ``lumpedNuclearStructure`` with matrix diffusion
+  (``kappaMatrix``, ``nodeMatrix``), its power-off and restarts;
+  ``nuclearSteadyStatePebble`` with temperature-dependent conductivities and
+  restarts (only by the regression case ``thermalHydraulics/powerModelChecks``,
+  against a continuous run); ``heatedPin`` in a transient other than its
+  power-off; ``fixedTemperature`` except its time profile; the coupling of
+  ``nuclearFuelPin`` to the neutronics and its restarts;
+  ``interpolatedNuclearFuelPin`` and the FMU models. The input checks of
+  ``lumpedNuclearStructure``, ``nuclearSteadyStatePebble``,
   ``nuclearFuelPin`` and ``fixedTemperature`` are tested by the regression
   case ``thermalHydraulics/negativeInputs``; the first time step of
   ``lumpedNuclearStructure``, ``nuclearFuelPin`` and ``heatedPin`` (also on

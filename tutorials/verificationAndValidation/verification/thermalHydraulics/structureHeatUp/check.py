@@ -2,7 +2,7 @@
 Checks of the structureHeatUp case (run by Allrun).
 
 Usage: python3 check.py (the runs run/dt0.1, run/dt0.05, run/dt0.025,
-run/noTransfer and run/noTransferOuter3)
+run/noTransfer, run/noTransferOuter3, run/profile and run/profileRestart)
 
 Model, from powerModels/fixedPower as coded (guide,
 thermalHydraulics/formulation.rst): in each cell of its zone, fixedPower
@@ -35,7 +35,28 @@ References, fixed before the runs:
   implicit Euler (tolerance 1e-12 of the rise), and the fluid keeps its
   initial temperature (tolerance 1e-10 K); the same with three outer
   iterations per time step (the structure is updated from the temperature
-  of the start of the step in every outer iteration).
+  of the start of the step in every outer iteration);
+- power time profile (run/profile, time step 0.1 s, to 2 s, written at
+  every step): with powerTimeProfile P, fixedPower sets at each time step
+  q'''(t) = q'''(t - dt) P(t)/P(t - dt), from the old-time power density,
+  so that q'''_n = q'''_0 P(t_n)/P(0), with q'''_0 the input powerDensity;
+  the table ((0 2) (0.5 2) (1 4) (1.25 3) (2 1)) is interpolated linearly,
+  so that q''' is 4e8 W/m3 to 0.5 s, 8e8 W/m3 at 1 s and 2e8 W/m3 at 2 s.
+  P(0) = 2 tells this scaling apart from q''' = q'''_0 P(t) (twice the
+  power). The structure temperature is then the implicit-Euler recursion
+      T_s^n = (a H T_f + alpha_s q'''_n + C/dt T_s^n-1)/(C/dt + a H),
+  C = alpha_s rho c_p, computed here (553.97 K at 0.7 s, 594.79 K at
+  2 s): tolerance 1e-12 of T_ss - T_s^0 = 100 K, as above; the written
+  powerDensity.fixedPower equals q'''_n (relative tolerance 1e-12) and the
+  power printed at 2 s alpha_s q'''(2 s) V (1e-12);
+- restart (run/profileRestart: the same run stopped at 0.7 s, during the
+  rise of the profile, and restarted from its written time): the first
+  time step after the restart ends at 0.8 s, and T_s and the power density
+  at each written time from 0.8 to 2 s equal those of run/profile (relative
+  tolerance 1e-12; the fields are written with 17 digits, so that the
+  restart reads them exactly) and the recursion above. A restart that
+  took the input powerDensity instead of the written one as q'''(0.7 s)
+  would end at 572.17 K.
 """
 
 import math
@@ -162,6 +183,9 @@ for name, dt in runs.items():
                last_power(f'{case}/log.GeN-Foam'),
                p['alphas']*p['q']*p['V'], 1e-12, relative=True)
 
+# Every run must have a written time at t = tau: an input that moves tau off
+# the written times would otherwise drop runs from the order checks
+assert len(errors) == len(runs), sorted(errors)
 dts = sorted(errors, reverse=True)
 print('\nError against the exact solution at t = tau: '
       + ', '.join(f'dt {dt}: {errors[dt]:.6g} K' for dt in dts))
@@ -193,5 +217,87 @@ for name in ('noTransfer', 'noTransferOuter3'):
             abs(x - p['T0'] - rise) for x in Ts)/rise, 0, 1e-12)
         errTf = max(errTf, max(abs(x - Tf0) for x in T))
     checks.add(f'{name}: fluid temperature change [K], max', errTf, 0, 1e-10)
+
+# * * * * * * * * * * * * * * Power time profile * * * * * * * * * * * * * * #
+
+
+def profile(case):
+    """Points (t, P) of the table of the powerTimeProfile."""
+    phase = uncommented(f'{case}/constant/fluidRegion/phaseProperties')
+    prof = block(block(block(block(phase, 'structureProperties'), 'heater'),
+                       'powerModel'), 'powerTimeProfile')
+    assert re.search(r'type\s+table\s*;', prof)
+    assert not re.search(r'startTime', prof)
+    body = prof[re.search(r'table\s+table\s*\(', prof).end():]
+    return [(float(x), float(y)) for x, y in
+            re.findall(r'\(\s*([^()\s]+)\s+([^()\s]+)\s*\)', body)]
+
+
+def interpolate(table, x):
+    """Linear interpolation in a table, x within its range."""
+    assert table[0][0] <= x <= table[-1][0] + 1e-12, (x, table)
+    for (x0, y0), (x1, y1) in zip(table, table[1:]):
+        if x <= x1 + 1e-12:
+            return y0 + (y1 - y0)*(x - x0)/(x1 - x0)
+
+
+def first_step(log):
+    with open(log) as f:
+        return float(re.search(r'^Time = (\S+)', f.read(), flags=re.M)
+                     .group(1))
+
+
+fields = {}
+for name in ('profile', 'profileRestart'):
+    case = f'run/{name}'
+    p = inputs(case)
+    P = profile(case)
+    dt = v.read_scalar(f'{case}/system/controlDict', 'deltaT')
+    Tf = T_STD + v.read_scalar(f'{case}/system/fluidRegion/fvOptions',
+                               'h')/p['cp']
+    C = p['alphas']*p['rhoCp']
+    dTss = p['alphas']*p['q']/(p['a']*p['H'])
+    # Implicit-Euler recursion with the power density of the profile
+    ref, Ts, q = {}, p['T0'], p['q']
+    for n in range(1, round(2/dt) + 1):
+        q = p['q']*interpolate(P, n*dt)/interpolate(P, 0)
+        aH = p['a']*p['H']
+        Ts = (aH*Tf + p['alphas']*q + C/dt*Ts)/(C/dt + aH)
+        ref[n] = (Ts, q)
+    errT = errQ = 0.0
+    fields[name] = {}
+    for t in times(case):
+        n = round(float(t)/dt)
+        region = f'{case}/{t}/fluidRegion'
+        T = cells(v.read_field(f'{region}/T.fixedPower'), 4)
+        Q = cells(v.read_field(f'{region}/powerDensity.fixedPower'), 4)
+        fields[name][n] = (T, Q)
+        errT = max(errT, max(abs(x - ref[n][0]) for x in T)/dTss)
+        errQ = max(errQ, max(abs(x - ref[n][1]) for x in Q)/ref[n][1])
+    print(f'\n{name}: {len(fields[name])} written times, T_s '
+          f'{fields[name][7][0][0]:.14f} K at 0.7 s (recursion '
+          f'{ref[7][0]:.14f}), {fields[name][20][0][0]:.14f} K at 2 s '
+          f'(recursion {ref[20][0]:.14f})')
+    assert len(fields[name]) == 20
+    checks.add(f'{name}: T_s - implicit Euler, max over times and cells '
+               f'/ (T_ss - T_s^0)', errT, 0, 1e-12)
+    checks.add(f'{name}: powerDensity.fixedPower - q0 P(t)/P(0), max rel.',
+               errQ, 0, 1e-12)
+    checks.add(f'{name}: power printed by fixedPower at 2 s',
+               last_power(f'{case}/log.GeN-Foam.2'),
+               p['alphas']*ref[20][1]*p['V'], 1e-12, relative=True)
+
+checks.add('profileRestart: end of the first time step after the restart '
+           '[s]', first_step('run/profileRestart/log.GeN-Foam.2'), 0.8,
+           1e-12)
+errT = errQ = 0.0
+for n in range(8, 21):
+    (T, Q), (Tr, Qr) = fields['profile'][n], fields['profileRestart'][n]
+    errT = max(errT, max(abs(a - b)/b for a, b in zip(Tr, T)))
+    errQ = max(errQ, max(abs(a - b)/b for a, b in zip(Qr, Q)))
+checks.add('profileRestart - profile: T_s from 0.8 to 2 s, max rel.', errT,
+           0, 1e-12)
+checks.add('profileRestart - profile: powerDensity.fixedPower, max rel.',
+           errQ, 0, 1e-12)
 
 sys.exit(checks.report())

@@ -1,0 +1,49 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      thermophysicalProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Constant properties, incompressible (psi = 0): nu = mu/rho = 1e-6 m2/s.
+// Allrun sets Pr to 1e15 in run/heatUp, so that the conduction between the
+// cells, which heat at different rates there, is negligible
+
+thermoType
+{
+    type            heRhoThermo;
+    mixture         pureMixture;
+    transport       const;
+    thermo          hConst;
+    equationOfState rhoConst;
+    specie          specie;
+    energy          sensibleEnthalpy;
+}
+
+mixture
+{
+    specie
+    {
+        molWeight       18;
+    }
+    equationOfState
+    {
+        rho             1000;
+    }
+    thermodynamics
+    {
+        Cp              4000;
+        Hf              0;
+    }
+    transport
+    {
+        mu              1e-3;
+        Pr              7;
+    }
+}
+
+// ************************************************************************* //

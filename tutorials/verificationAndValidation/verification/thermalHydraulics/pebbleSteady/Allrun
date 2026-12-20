@@ -1,0 +1,99 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: temperatures of a nuclearSteadyStatePebble structure
+# (onePhase)
+#
+# The channel of structureHeatUp (1 m along x, 4 cells, fluid at rest, its
+# enthalpy held at the value of 900 K by an fvOptions constraint) with two
+# zones of two cells and a nuclearSteadyStatePebble structure in each
+# (case/): pebbleA with the pebble and TRISO geometry of 3D_gFHR (graphite
+# core of 13.8 mm, fuelled zone to 18 mm, shell to 20 mm, 9022 particles),
+# 2e7 W/m3 of cell, H = 4000 W/(m2 K); pebbleB with that of 3D_HTR-10 (no
+# core, fuelled zone to 25 mm, shell to 30 mm, 8335 particles), 4e6 W/m3 of
+# cell times fractionOfPowerFromNeutronics 0.9, H = 2500 W/(m2 K). Structure
+# volume fractions 0.60, 0.56, 0.61 and 0.57 in the four cells, constant
+# conductivities, densities linear in the temperature. Runs:
+# - run/steady: time step 1 s, to 2 s;
+# - run/guess: the same without energy solve, to 1 s: the fields written are
+#   those of the constructor, computed from pebbleSurfaceTemperatureGuess;
+# - run/dilute: one TRISO particle per pebble and the power divided by
+#   nTRISO of case/ (same power per particle): particle volume fraction
+#   2.4e-5 (pebbleA) and 6.0e-6 (pebbleB);
+# - run/kappaOne: coating conductivities equal to the graphite conductivity
+#   (particle conductivity of the Maxwell-Eucken form equal to that of the
+#   matrix);
+# - run/heatUp: fluid not constrained, Pr = 1e15 (no conduction between the
+#   cells), time step 0.1 s, to 1 s, written at every step.
+# check.py compares every written pebble temperature, the effective
+# conductivity, the densities and the heat flux of each cell with the closed
+# forms of steady conduction in the pebble and the particle computed from the
+# inputs, the Maxwell-Eucken conductivity with its limits, and the fluid
+# heat-up with the heat given by the model, see its header.
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+e=structureProperties
+
+run_one()    # folder, variant
+{
+    mkdir -p $1
+    cp -r case/0.orig case/constant case/system $1/
+    (
+        set -e
+        cd $1
+        p=constant/fluidRegion/phaseProperties
+        case $2 in
+        guess)
+            foamDictionary system/fluidRegion/fvSolution \
+                -entry PIMPLE/solveEnergy -set false
+            foamDictionary system/controlDict -entry endTime -set 1
+            ;;
+        dilute)
+            foamDictionary $p -entry $e/pebbleA/powerModel/nTRISO -set 1
+            foamDictionary $p -entry $e/pebbleB/powerModel/nTRISO -set 1
+            foamDictionary $p -entry $e/pebbleA/powerModel/cellPowerDensity \
+                -set $(python3 -c 'print(repr(2e7/9022))')
+            foamDictionary $p -entry $e/pebbleB/powerModel/cellPowerDensity \
+                -set $(python3 -c 'print(repr(4e6/8335))')
+            ;;
+        kappaOne)
+            for k in trisoBufferKCoeffs trisoPyCKCoeffs trisoSiCKCoeffs
+            do
+                foamDictionary $p -entry $e/pebbleA/powerModel/$k \
+                    -set "(41.68 0 0 0 0 0 0 0)"
+                foamDictionary $p -entry $e/pebbleB/powerModel/$k \
+                    -set "(30 0 0 0 0 0 0 0)"
+            done
+            ;;
+        heatUp)
+            rm system/fluidRegion/fvOptions
+            foamDictionary constant/fluidRegion/thermophysicalProperties \
+                -entry mixture/transport/Pr -set 1e15
+            foamDictionary system/controlDict -entry deltaT -set 0.1
+            foamDictionary system/controlDict -entry endTime -set 1
+            ;;
+        esac
+        restore0Dir
+        runApplication blockMesh -region fluidRegion
+        runApplication GeN-Foam
+    ) > $1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+run_one run/steady
+run_one run/guess guess
+run_one run/dilute dilute
+run_one run/kappaOne kappaOne
+run_one run/heatUp heatUp
+
+python3 check.py
+
+#------------------------------------------------------------------------------

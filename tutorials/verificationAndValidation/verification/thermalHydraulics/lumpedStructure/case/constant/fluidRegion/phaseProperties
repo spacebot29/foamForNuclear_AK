@@ -1,0 +1,72 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      phaseProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// One zone, structure volume fraction 0.6, with a lumpedNuclearStructure of
+// one node: 2.4e8 W/m3 of cell (4e8 W/m3 of structure), 400 m2 of surface per
+// m3 of cell, rho c_p = 2e6 J/(m3 K), conductances 8e6 (node to maximum) and
+// 4e6 W/(m3 K) (node to surface) per m3 of structure, initial temperature
+// 500 K, and a constant heat-transfer coefficient of 6000 W/(m2 K), that is
+// 4e6 W/(m3 K) per m3 of structure (H a/alpha): conductance node-fluid 2e6
+// W/(m3 K), time constant 1 s, steady temperatures 700 K (node), 600 K
+// (surface) and 750 K (maximum) with the fluid at 500 K. Allrun changes the
+// time step of each run and gives the three-node structure.
+
+structureProperties
+{
+    heater
+    {
+        Dh              0.005;
+        volumeFraction  0.6;
+
+        powerModel
+        {
+            type                lumpedNuclearStructure;
+            volumetricArea      400;
+            cellPowerDensity    2.4e8;
+            nodesNumber         1;
+            nodeFuel            0;
+            nodeClad            0;
+            heatConductances    (8e6 4e6);
+            rhoCp               (2e6);
+            volumeFractions     (1);
+            powerFractions      (1);
+            T0                  500;
+        }
+    }
+}
+
+regimeMapModels
+{
+}
+
+physicsModels
+{
+    dragModels
+    {
+        heater
+        {
+            type    ReynoldsPower;
+            coeff   0.316;
+            exp     -0.25;
+        }
+    }
+
+    heatTransferModels
+    {
+        heater
+        {
+            type    constant;
+            value   6000;
+        }
+    }
+}
+
+// ************************************************************************* //

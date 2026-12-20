@@ -1,0 +1,50 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: steady radial conduction in a heatedPin structure (onePhase)
+#
+# The channel of structureHeatUp (1 m along x, 4 cells, fluid at rest, its
+# enthalpy held at the value of 500 K by an fvOptions constraint, constant
+# heat-transfer coefficient 6000 W/(m2 K)) with a heatedPin structure: solid
+# pins of radius 4 mm in a volume fraction 0.6, uniform power density
+# 2e8 W/m3 of pin, constant conductivity 10 W/(m K), rho c_p = 4e6
+# J/(m3 K), initial temperature 500 K (case/). Runs, time step 2 s, to
+# 200 s (steady state), written every 50 s:
+# - run/steady: 6 radial nodes (spacing 0.8 mm);
+# - run/steadyFine: 11 radial nodes (half the spacing).
+# check.py compares the node temperatures with the analytic profile, the
+# average temperature written by the model with its closed form and with
+# the analytic average (observed order), and the heat given to the fluid
+# with the power of the pins, see its header.
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+run_one()    # folder, radial nodes
+{
+    mkdir -p $1
+    cp -r case/0.orig case/constant case/system $1/
+    (
+        set -e
+        cd $1
+        foamDictionary constant/fluidRegion/phaseProperties \
+            -entry structureProperties/heater/powerModel/meshSize -set $2
+        restore0Dir
+        runApplication blockMesh -region fluidRegion
+        runApplication GeN-Foam
+    ) > $1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+run_one run/steady 6
+run_one run/steadyFine 11
+
+python3 check.py
+
+#------------------------------------------------------------------------------

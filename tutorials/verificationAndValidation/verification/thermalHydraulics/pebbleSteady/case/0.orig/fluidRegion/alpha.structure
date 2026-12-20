@@ -1,0 +1,31 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      alpha.structure;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Structure (pebble) volume fraction of each cell: read in place of the
+// volumeFraction of the zones, so that the cells of a zone differ
+
+dimensions      [0 0 0 0 0 0 0];
+
+internalField   nonuniform List<scalar> 4 (0.60 0.56 0.61 0.57);
+
+boundaryField
+{
+    ends
+    {
+        type            zeroGradient;
+    }
+    sides
+    {
+        type            empty;
+    }
+}
+
+// ************************************************************************* //

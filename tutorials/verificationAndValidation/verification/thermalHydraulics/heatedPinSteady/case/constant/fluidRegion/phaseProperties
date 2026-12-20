@@ -1,0 +1,68 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      phaseProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// One zone, structure volume fraction 0.6, with a heatedPin structure: solid
+// pins of radius 4 mm (2 alpha/R = 300 m2 of surface per m3 of cell),
+// 2e8 W/m3 of pin, conductivity 10 W/(m K), rho c_p = 4e6 J/(m3 K), initial
+// temperature 500 K, 6 radial nodes (spacing 0.8 mm), and a constant
+// heat-transfer coefficient of 6000 W/(m2 K) to a fluid held at 500 K:
+// steady surface temperature 500 + q R/(2 H) = 566.67 K, centre
+// q R^2/(4 k) = 80 K above it. Allrun changes the radial nodes of each run.
+
+structureProperties
+{
+    heater
+    {
+        Dh              0.005;
+        volumeFraction  0.6;
+
+        powerModel
+        {
+            type            heatedPin;
+            innerRadius     0;
+            outerRadius     0.004;
+            meshSize        6;
+            k               10;
+            powerDensity    2e8;
+            T               500;
+            rho             8000;
+            Cp              500;
+        }
+    }
+}
+
+regimeMapModels
+{
+}
+
+physicsModels
+{
+    dragModels
+    {
+        heater
+        {
+            type    ReynoldsPower;
+            coeff   0.316;
+            exp     -0.25;
+        }
+    }
+
+    heatTransferModels
+    {
+        heater
+        {
+            type    constant;
+            value   6000;
+        }
+    }
+}
+
+// ************************************************************************* //

@@ -1,0 +1,47 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      blockMeshDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Channel of 1 m along x with a cross section of 0.1 m x 0.1 m, 4 cells of
+// 0.25 m: cells 0 and 1 in the cell zone pebbleA, cells 2 and 3 in pebbleB;
+// walls at both ends, empty sides.
+
+vertices
+(
+    (0 0 0)   (0 0.1 0)   (0 0.1 0.1)   (0 0 0.1)
+    (0.5 0 0) (0.5 0.1 0) (0.5 0.1 0.1) (0.5 0 0.1)
+    (1 0 0)   (1 0.1 0)   (1 0.1 0.1)   (1 0 0.1)
+);
+
+blocks
+(
+    hex (0 4 5 1 3 7 6 2)  pebbleA (2 1 1) simpleGrading (1 1 1)
+    hex (4 8 9 5 7 11 10 6) pebbleB (2 1 1) simpleGrading (1 1 1)
+);
+
+boundary
+(
+    ends
+    {
+        type wall;
+        faces ((0 3 2 1) (8 9 10 11));
+    }
+    sides
+    {
+        type empty;
+        faces
+        (
+            (0 4 7 3) (1 2 6 5) (0 1 5 4) (3 7 6 2)
+            (4 8 11 7) (5 6 10 9) (4 5 9 8) (7 11 10 6)
+        );
+    }
+);
+
+// ************************************************************************* //

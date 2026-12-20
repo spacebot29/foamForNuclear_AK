@@ -13,12 +13,19 @@
 #   written at every step;
 # - run/steady: 16 and 4 nodes, time step 2 s, to 600 s (steady state),
 #   written every 150 s;
-# - run/steadyFine: 31 and 7 nodes (half the spacings), the same times.
+# - run/steadyFine: 31 and 7 nodes (half the spacings), the same times;
+# - run/hollow: hollow fuel, inner radius 1.5 mm (adiabatic inner surface),
+#   cellPowerDensity lowered so that the fuel still has 3e8 W/m3, 16 and 4
+#   nodes (fuel spacing 0.2 mm), time step 2 s, to 600 s;
+# - run/hollowFine: the same with 31 and 7 nodes (half the spacings);
+# - run/gapTable: run/steady with the gap conductance given as the table
+#   gapHPowerDensity ((0 1000) (2e8 3000) (4e8 8000)) of the fuel power
+#   density instead of gapH: 5500 W/(m2 K) at 3e8 W/m3.
 # check.py compares the energy stored in the pin at each step of the
 # transient with the heat produced minus the heat given to the fluid, the
 # stored energy computed with the exact areas of the rings of the radial
-# nodes, and the steady temperatures with the analytic solution, see its
-# header.
+# nodes, and the steady temperatures with the analytic solution and with
+# the closed-form solution of the discrete equations, see its header.
 # Exit status: the number of failed checks.
 #------------------------------------------------------------------------------
 cd "${0%/*}" || exit 1
@@ -26,7 +33,7 @@ cd "${0%/*}" || exit 1
 . $WM_PROJECT_DIR/bin/tools/RunFunctions
 
 run_one()    # folder, time step, end time, writeInterval (steps), fuel nodes,
-{            # cladding nodes
+{            # cladding nodes, [hollow | gapTable]
     mkdir -p $1
     cp -r case/0.orig case/constant case/system $1/
     (
@@ -40,6 +47,21 @@ run_one()    # folder, time step, end time, writeInterval (steps), fuel nodes,
             -entry $e/fuelMeshSize -set $5
         foamDictionary constant/fluidRegion/phaseProperties \
             -entry $e/cladMeshSize -set $6
+        if [ "$7" = hollow ]
+        then
+            # 3e8 W/m3 of fuel x 0.6 x (4.5^2 - 1.5^2)/5.25^2
+            foamDictionary constant/fluidRegion/phaseProperties \
+                -entry $e/fuelInnerRadius -set 0.0015
+            foamDictionary constant/fluidRegion/phaseProperties \
+                -entry $e/cellPowerDensity -set 1.1755102040816326e8
+        elif [ "$7" = gapTable ]
+        then
+            foamDictionary constant/fluidRegion/phaseProperties \
+                -entry $e/gapH -remove
+            foamDictionary constant/fluidRegion/phaseProperties \
+                -entry $e/gapHPowerDensity \
+                -add "table ((0 1000) (2e8 3000) (4e8 8000))"
+        fi
         restore0Dir
         runApplication blockMesh -region fluidRegion
         runApplication GeN-Foam
@@ -55,6 +77,9 @@ rm -rf run
 run_one run/transient 0.1 2 1 16 4
 run_one run/steady 2 600 75 16 4
 run_one run/steadyFine 2 600 75 31 7
+run_one run/hollow 2 600 75 16 4 hollow
+run_one run/hollowFine 2 600 75 31 7 hollow
+run_one run/gapTable 2 600 75 16 4 gapTable
 
 python3 check.py
 
