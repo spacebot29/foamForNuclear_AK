@@ -64,9 +64,10 @@ twoPhaseNegativeInputs runs its own table on the PSBT case.
 
 The references of hxPowerOffRestart and hxMappedParabolic are those of the
 corrected code (power-off criteria that switch off fixedPower,
-mappedDarcyVelocity divided by the porosity of its own side): in
-hxPowerOffRestart the heater power is 0 after the power-off at 0.329 s
-(maximum fluid temperature 703.3 K at 2 s, 673.7 K at 3 s); in
+mappedDarcyVelocity divided by the porosity of its own side, the first time
+step of fixedPower applied once): in
+hxPowerOffRestart the heater power is 0 after the power-off at 0.339 s
+(maximum fluid temperature 704.9 K at 2 s, 674.4 K at 3 s); in
 hxMappedParabolic the velocity of the secondary inlet (fluid fraction 0.5) is
 4.1271 m/s at 1 s, twice that of the last cell of the primary channel (2.0636
 m/s, fluid fraction 1), so that the Darcy flux is kept across the mapped

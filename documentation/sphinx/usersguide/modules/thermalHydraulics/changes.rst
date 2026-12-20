@@ -571,6 +571,33 @@ Corrections that move results
   ``thermalHydraulics/fixedTemperatureRestart`` and, for the stop, by the
   regression case ``thermalHydraulics/negativeInputs``.
 
+* First time step of ``fixedPower`` (:ref:`fixedPower <fixedPower>`). The
+  old-time temperature was created at the first update of the model, in the
+  first time step, and the ``correctBoundaryConditions`` of that update
+  stored the updated temperature as the old one. With more than one outer
+  iteration the later iterations of the step integrated from the updated
+  temperature, so that the first time step, of a fresh start or after a
+  restart, was applied twice. The old-time temperature is now created at
+  the construction of the model. In the verification case
+  ``thermalHydraulics/structureHeatUp`` (heat-up at 100 K/s without heat
+  transfer, three outer iterations) the structure was 10 K too hot from the
+  first step on. Results change in every case with ``fixedPower`` and
+  ``nOuterCorrectors`` above 1. In the regression cases on ``1D_HX`` the
+  maximum structure temperature at 1 s is 692.56 K instead of 692.78 K, and
+  the power-off of ``hxPowerOffRestart`` comes one time step later
+  (0.339 s instead of 0.329 s); in the PSBT cases the vapour fraction at
+  0.6 s changes by up to :math:`5 \times 10^{-5}` relative. In
+  ``1D_CHF/imposedPower`` the temperatures agree with those of earlier
+  versions to the six printed digits up to 30 s, and the critical heat flux
+  is then reached in the power step of :math:`2.0 \times 10^9`
+  W/m\ :sup:`3` (31 to 40 s) instead of :math:`2.2 \times 10^9`
+  W/m\ :sup:`3` (51 to 60 s): the onset of the critical heat flux in this
+  case depends on differences below that precision. Its wall temperature
+  at the top at 90 s is 1978.77 K instead of 2022.19 K, and 870.18 K
+  instead of 867.79 K at 180 s. ``1D_PSBT_SC/PhaseII_Ex2_04_6770`` gives a
+  vapour fraction of 0.309678 at the end of the channel again (0.309679
+  with the interfacial-heat rule below alone).
+
 -------------------------------------------------------------------------------
 
 Other changes
