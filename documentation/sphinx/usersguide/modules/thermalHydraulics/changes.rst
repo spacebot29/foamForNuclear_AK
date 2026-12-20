@@ -816,7 +816,7 @@ measured yet.
   subcooling enthalpy of the liquid. On test series 1 of the PSBT benchmark
   the void fraction at 1.4 m decreases by 0.009 on average (by 0.039 in the
   run with the largest change) and the mean error goes from -0.031 (sample
-  standard deviation 0.059) to -0.039 (0.061). ``adjust false`` gives the
+  standard deviation 0.059) to -0.039 (0.062). ``adjust false`` gives the
   earlier behaviour. Tutorials: the four ``1D_PSBT_SC`` cases, ``1D_CHF``
   (both cases), ``3D_heatedTubeCoupledWater`` and ``2D_KNS37-L22``
   (``1D_boiling`` and ``1D_HX/twoPhase`` already set ``adjust true``).
@@ -876,9 +876,10 @@ measured yet.
   does not follow the heat balance, the rule acts in every cell with
   :math:`|\dot{m}| \le 10^{-2}` kg/(m\ :sup:`3` s), so that their results
   change; no tutorial uses them. The tutorials give their stored values to
-  the printed digits; in ``2D_KNS37-L22`` the first inlet flow reversal
-  stays within the spread of runs of the same code (9.35 to 9.39 s after
-  the pump trip, measured 9.49 s).
+  the printed digits, but ``1D_PSBT_SC/PhaseII_Ex2_04_6770`` (void
+  fraction 0.309679 instead of 0.309678); in ``2D_KNS37-L22`` the first
+  inlet flow reversal stays within the spread of runs of the same code
+  (9.35 to 9.39 s after the pump trip, measured 9.49 s).
 
 * Two-phase friction multipliers (:ref:`twoPhaseDragMultiplierModel
   <twoPhaseDragMultiplierModel>`) with the multiplier fluid dispersed.

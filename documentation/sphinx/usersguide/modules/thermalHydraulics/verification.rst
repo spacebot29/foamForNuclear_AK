@@ -245,7 +245,7 @@ and not checked (see :ref:`userguide_thermalhydraulics_limitations`).
        :math:`\dot{m}` and structure within :math:`2.6 \times 10^{-13}`
        (tolerance :math:`10^{-10}`); ``adjust false``:
        :math:`-8.5 \times 10^{-3}\,P`, as the formula gives; liquid alone at
-       the inlet: energy within :math:`4.7 \times 10^{-13}\,P` with
+       the inlet: energy within :math:`3.6 \times 10^{-13}\,P` with
        condensation blocked in the cells without vapour; cutoff:
        :math:`0.105\,P` lost (see the section); 35 checks, 24 s
    * - ``twoPhaseCorrelations`` (twoPhase)
@@ -1408,7 +1408,7 @@ vapour condensation is blocked, since there is no vapour to condense, and
 the subcooled liquid receives no interfacial heat there (the interfacial
 heat is reduced to what the phase change releases, see
 :ref:`phaseChangeModel <phaseChangeModel>`): the balance closes within
-:math:`4.7 \times 10^{-13}\,P`. Earlier versions, which applied the full
+:math:`3.6 \times 10^{-13}\,P`. Earlier versions, which applied the full
 interfacial coefficients there, created :math:`0.34\,P` at their own
 solution; with the full coefficients on the present fields the liquid
 would receive :math:`0.85\,P`. With ``enthalpyStabilizationMode cutoff`` and
