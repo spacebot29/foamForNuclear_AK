@@ -40,22 +40,31 @@ Class
 
 Description
     Model for representing a heated pin with constant material properties that
-    is coupled to the fluid(s) via a convective boundary condition. The
-    equation is solved via the finite volume method.
+    is coupled to the fluid(s) via a convective boundary condition. The radial
+    heat equation of one pin per cell is solved in finite volumes (meshSize
+    nodes from innerRadius to outerRadius, half rings at the surfaces), one
+    implicit-Euler step per update. The power density is per unit volume of
+    the pin (of the annulus from innerRadius to outerRadius). The heated area
+    is 2*alpha/outerRadius. The model gives no field to the neutronics.
 
 
 \par Options
 
     Parameters in the powerModel subdictionary for `heatedPin`:
 
-    - <b>`innerRadius`</b> - Pin inner radius.
-    - <b>`outerRadius`</b> - Pin outer radius.
-    - <b>`meshSize`</b> - Pin radial mesh.
-    - <b>`rho`</b> - Pin density in kg/m3.
-    - <b>`Cp`</b> - Pin specific heat capacity in J/kg/K
-    - <b>`rhoCp`</b> - If `rho` and `Cp` are not provided `rhoCp` can be used.
-    - <b>`k`</b> - Pin thermal conductivity.
-    - <b>`T`</b> - Pin initial temperature.
+    - <b>`innerRadius`</b> - Pin inner radius in m (0 for a solid pin).
+    - <b>`outerRadius`</b> - Pin outer radius in m.
+    - <b>`meshSize`</b> - Number of radial nodes (at least 2).
+    - <b>`rho`</b> - Pin density in kg/m3 (with `Cp`, or give `rhoCp`).
+    - <b>`Cp`</b> - Pin specific heat capacity in J/kg/K (with `rho`).
+    - <b>`rhoCp`</b> - Pin volumetric heat capacity in J/m3/K, read when
+      `rho` and `Cp` are not both given.
+    - <b>`k`</b> - Pin thermal conductivity in W/m/K.
+    - <b>`powerDensity`</b> - Power density in W/m3 of pin; not read when
+      the field powerDensity.heatedPin is in the start time.
+    - <b>`T`</b> - Pin initial temperature in K; not read when
+      Trad.heatedPin, or both Ti.heatedPin and To.heatedPin, are in the
+      start time.
 
 
 SourceFiles
@@ -108,10 +117,10 @@ protected:
     //- Average temperature
     volScalarField Tav_;
 
-    //- Scalars that are input in the IOdictionary for passing min temperature
+    //- Scalars that are input in the IOdictionary for passing max temperature
     scalar Tmax_;
 
-    //- Scalars that are input in the IOdictionary for passing max temperature
+    //- Scalars that are input in the IOdictionary for passing min temperature
     scalar Tmin_;
 
     //- Number of cells in the 1-D radial mesh
@@ -204,7 +213,7 @@ public:
             const volScalarField& H
         );
 
-        //- Return surface temperature (i.e. outer cladding temperature)
+        //- Set the surface temperature (outer pin temperature To)
         virtual void correctT(volScalarField& T) const;
 };
 

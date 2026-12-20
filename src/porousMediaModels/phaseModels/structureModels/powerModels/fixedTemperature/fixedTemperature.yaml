@@ -10,9 +10,10 @@ description: |-
 
   The ratio is applied at each time step, not at the construction of the
   model, so that the temperature follows the profile also after a restart
-  and when the profile has values before the start time. A profile that
-  reaches 0 or below stops the run (the temperature cannot be scaled from
-  0).
+  and when the profile has values before the start time. A profile at t or
+  at t - dt at or below 1e-9 times the larger of the two stops the run (the
+  temperature cannot be scaled from 0). The equations are given in the
+  guide, :ref:`userguide_thermalhydraulics_powerModels`.
 
 admonitions:
   - kind: warning
@@ -39,12 +40,17 @@ options:
     type: scalar
     required: true
     default:
-    description: Initial temperature value in K applied to the ``T`` field
+    description: Surface temperature in K at the start of the run. Not read when the field ``T.fixedTemperature`` is in the start time (restart).
   - key: temperatureTimeProfile
     type: timeProfile
     required: false
     default:
-    description: Temperature time profile as a table or via FMI
+    description: Time profile, as a table or from an FMU; the temperature is multiplied at each time step by the ratio of the profile at t and t - dt.
+  - key: powerOffCriterionModel
+    type: powerOffCriterionModel
+    required: false
+    default:
+    description: When the criterion is met, the power density of the neutronics (``cellPowerDensityStructure``) is set to 0 in the zone; the temperature of the structure is not changed.
 
 usage:
   - comment: |-

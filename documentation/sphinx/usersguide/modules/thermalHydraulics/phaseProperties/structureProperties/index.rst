@@ -18,7 +18,10 @@ model is capable of getting the power density from neutronics, solving a 1-D
 model for heat transfer in the fuel, and giving back to the fluid the
 temperature at the surface of the cladding. The fluid will then be capable of
 calculating the heat transfer with the fuel based on the cladding surface
-temperature and the Nusselt number. 
+temperature and the Nusselt number. The equations of each power model as
+coded, the power it reads and per which volume, its coupling to the fluid
+and to the neutronics, and what it reads at a restart are on the page
+:ref:`userguide_thermalhydraulics_powerModels`.
 
 The *structureProperties* sub-dictionary consists of a series of
 sub-dictionaries whose entries are applied to the cell zones named by their
@@ -65,6 +68,8 @@ Possible keys include:
    * - ``powerModel``
      - N
      - See :doc:`../../../../../cppapi/generated/porousMediaModels/phaseModels/structureModels/powerModels/powerModel`
+       (entries) and :ref:`userguide_thermalhydraulics_powerModels`
+       (equations)
    * - ``passiveProperties``
      - N
      - Properties of the passive structure: ``volumetricArea`` [m\ :sup:`2`/m\ :sup:`3`], either ``rho`` [kg/m\ :sup:`3`] and ``Cp`` [J/(kg K)] or ``rhoCp`` [J/(m\ :sup:`3` K)], ``volumeFraction`` (if different from that of the zone), ``T`` (initial temperature [K], not read when ``T.passiveStructure`` is in the start time).
@@ -82,7 +87,7 @@ the zone dictionaries) defines heat exchangers between zones, see
 
    ../../../../../cppapi/generated/porousMediaModels/phaseModels/structureModels/powerModels/powerModel
 
-Three examples of *structureProperties* dictionaries are reported below. *diagrid*, *axialReflector*, etc. are name of cell zones. 
+Two examples of *structureProperties* dictionaries are reported below. *diagrid*, *axialReflector*, etc. are name of cell zones. 
 
 .. code :: cpp
 
@@ -164,6 +169,10 @@ Three examples of *structureProperties* dictionaries are reported below. *diagri
                 T               653.15;
                 Cp              500;
                 rho             7700;
+                powerDensity    7.5e8;  //- W/m3 of pin; not read when the
+                                        //  field powerDensity.heatedPin is in
+                                        //  the start time (2D_KNS37-L22 gives
+                                        //  its axial profile there)
 
                 powerOffCriterionModel
                 {

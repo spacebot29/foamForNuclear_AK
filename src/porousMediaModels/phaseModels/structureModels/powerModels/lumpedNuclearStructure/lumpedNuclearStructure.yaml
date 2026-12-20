@@ -1,150 +1,241 @@
 description: |-
-  Model for representing a lumped-parameter structure characterized
-  by a user selectable number of nodes (indicated below as T[idx]).
+  Lumped-parameter structure with ``nodesNumber`` $N$ nodes in each cell,
+  with temperatures $T_0, \dots, T_{N-1}$ (field ``T.lumpedNuclearStructure``)
+  joined in series by $N + 1$ conductances $H_0, \dots, H_N$
+  (``heatConductances``):
 
   \verbatim
-  Tmax            T[0]           T[1]          T[n-1]         Tsurface
-    | --- H[0] --- | --- H[1] --- | --- H[2] --- |  --- H[n] --- |
+  Tmax --H[0]-- T[0] --H[1]-- T[1] -- ... -- T[N-1] --H[N]-- Tsurface --(H a/alpha)-- fluid
   \endverbatim
 
-  Note that only T[idx] are state variables while Tmax and Tsurface can
-  be found after matrix solution.
-  Note also that one needs n+1 conductances when solving for n nodes
-
-  The nodes receive ``cellPowerDensityStructure`` (or ``cellPowerDensity``,
-  its initial value), a power per unit cell volume, times
-  ``fractionOfPowerFromNeutronics`` over the structure fraction, split by
-  ``powerFractions``. ``powerDensity`` of earlier versions (per unit volume
-  of the structure) stops the run. The log gives the power of the model
-  (``Total power in lumpedNuclearStructure``).
-  The equation in the class can be obtained starting from a simple
-  energy balance for the ith node:
+  All terms are per unit volume of structure: $H_i$ in W/(m3 K) is the heat
+  flow between two nodes per kelvin divided by the volume of the structure,
+  $C_i = v_i (\rho c_p)_i$ with $v_i$ the ``volumeFractions`` and
+  $(\rho c_p)_i$ the ``rhoCp`` of the nodes. The power density of the
+  structure is $q = f_N Q / \max(\alpha, 10^{-15})$, with $Q$ the field
+  ``cellPowerDensityStructure`` (a power per unit cell volume), $f_N$ the
+  ``fractionOfPowerFromNeutronics`` and $\alpha$ the structure fraction; node
+  $i$ receives the share $f_i$ (``powerFractions``). The fluid enters through
 
   $$
-      V_i \rho_i c_{p,i} \frac{dT}{dt} =
-      V Q q_f + H_i (T_{i-1} - T_i) - H_{i+1}(T_i - T_{i+1})
+  T_c = \frac{HT}{\max(H, 10^{-15})}, \qquad H_c = \frac{H a}{\alpha},
+  \qquad G = \frac{H_N H_c}{H_N + H_c}
   $$
 
-  and dividing all terms by the volume of the structure.
-  This means that the heat conductances should be calculated as
-  the power flowing between two nodes divided by the difference in
-  temperatures at steadystate, and divided by the volume of the
-  structure.
-  Note that Q is the power density from neutronics, which is
-  assumed to spread over all structure. The power fraction qf
-  can be used to concentrate this power over certain nodes.
-  Zero-gradient BCs are used at the inner boundary and convective
-  BCs are used at the external boundary (in contact with the coolant).
+  with $a$ the ``volumetricArea``, $H$ the sum of the heat-transfer
+  coefficients of the fluid-structure pairs and $HT = H T^*$ in onePhase,
+  $\sum_j H_j T_j$ in twoPhase. After each energy solve of the fluid the
+  model advances the nodes by one implicit-Euler step, whatever the ddt
+  scheme of *fvSchemes*:
 
-  Inputs: ``heatConductances`` has nodesNumber + 1 values, ``rhoCp``,
-  ``volumeFractions`` and ``powerFractions`` nodesNumber values each, and
-  the node indices ``nodeFuel``, ``nodeClad`` and (when ``kappaMatrix`` is
-  not 0) ``nodeMatrix`` are from 0 to nodesNumber - 1; the structure volume
-  fraction must not be 0 in a cell of the zone. Otherwise the run stops with
-  a message. At a fresh start, and at a restart that reads a surface
-  temperature of 0 K or below, the surface temperature of the structure is
-  that of the last node until the first solve; at a restart the node
-  temperatures read must have nodesNumber values. With ``kappaMatrix`` the
-  diffusion of the matrix temperature treats the cells outside the zone as
-  0 K: put baffles around the zone (as ``3D_KIWI-B-4E`` does) or expect a
-  heat loss at its edges.
+  $$
+  C_0 \frac{T_0 - T_0^n}{\Delta t} = q f_0 + D_0 - H_1 (T_0 - T_1)
+  $$
+
+  $$
+  C_i \frac{T_i - T_i^n}{\Delta t} = q f_i + D_i + H_i (T_{i-1} - T_i)
+  - H_{i+1} (T_i - T_{i+1}), \qquad 0 < i < N-1
+  $$
+
+  $$
+  C_{N-1} \frac{T_{N-1} - T_{N-1}^n}{\Delta t} = q f_{N-1} + D_{N-1}
+  + H_{N-1} (T_{N-2} - T_{N-1}) - G (T_{N-1} - T_c)
+  $$
+
+  Node 0 has no $H_0$ term (no flux at the inner boundary); with one node
+  $C_0 (T_0 - T_0^n)/\Delta t = q f_0 + D_0 - G (T_0 - T_c)$ with $G$ built on
+  $H_1$. $D_i$ is the matrix diffusion (below), 0 except at the node
+  ``nodeMatrix``. After the solve
+
+  $$
+  T_{max} = T_0 + \frac{q f_0}{H_0}, \qquad
+  T_{surface} = \frac{H_N T_{N-1} + H_c T_c}{H_N + H_c}
+  $$
+
+  (fields ``Tmax`` and ``Tsurface``). $T_{surface}$ is the surface
+  temperature given to the fluid, so that the heat flux to the fluid per unit
+  volume of structure, $(a/\alpha) H (T_{surface} - T_c)$, equals
+  $G (T_{N-1} - T_c)$. $H_0$ enters only $T_{max}$ and must be above 0 (not checked; 0 stops the
+  run with a floating-point exception). The heat given to the
+  fluid at steady state is $f_N Q \sum_i f_i$ per unit cell volume, which the
+  log prints as ``Total power in lumpedNuclearStructure`` (summed over the
+  cells). The temperatures of the nodes ``nodeFuel`` and ``nodeClad`` are
+  given to the neutronics as ``T.fuelAvForNeutronics`` and
+  ``T.cladAvForNeutronics``. With a ``powerOffCriterionModel``,
+  ``cellPowerDensityStructure`` is set to 0 in the zone while the criterion is
+  met.
+
+  Matrix diffusion: with ``kappaMatrix`` $\kappa_m$ not 0 in a zone, the
+  temperature of the node ``nodeMatrix`` is copied into the field
+  ``Tmatrix.lumpedNuclearStructure`` at construction and after each update,
+  and at the next update that node receives
+  $D = \kappa_m \nabla^2 T_{matrix}$ (W/m3, added to its equation per unit
+  volume of structure). The Laplacian is ``fvc::laplacian`` of the field
+  (scheme ``laplacian(Tmatrix.lumpedNuclearStructure)``), computed at the
+  start of each update over the whole mesh with the values of the previous
+  update. In the cells outside the zones with $\kappa_m$ not 0 the field
+  keeps the value it has: 0 K when it is not in the start time, the values
+  of the file otherwise. On the patches it has the boundary conditions of the
+  file (``zeroGradient`` when it is not read); its boundary values,
+  processor patches included, are updated after the Laplacian is computed,
+  so that the Laplacian uses on them the values of one update earlier (0 K
+  on processor patches at the first update of a fresh start). Heat that
+  flows from the edge cells of a zone to the cells outside it is given to no
+  node. The equations are given in the guide,
+  :ref:`userguide_thermalhydraulics_powerModels`.
+
+  Inputs are checked at start-up: ``heatConductances`` must have
+  ``nodesNumber`` + 1 values, ``rhoCp``, ``volumeFractions`` and
+  ``powerFractions`` ``nodesNumber`` values each, the node indices
+  ``nodeFuel``, ``nodeClad`` and (when ``kappaMatrix`` is not 0)
+  ``nodeMatrix`` must lie between 0 and ``nodesNumber`` - 1, and the
+  structure volume fraction must be above 0 in every cell of the zone.
+  Otherwise the run stops with a message.
+
+  Restart: the node temperatures ``T.lumpedNuclearStructure`` are read from
+  the start time when present (with ``nodesNumber`` values per cell, or the
+  run stops); otherwise every node starts at ``T0``. ``Tsurface``, ``Tmax``
+  and ``Tmatrix`` (``.lumpedNuclearStructure``) are read when present. Before
+  the first solve, where ``Tsurface`` is not read or is 0 K or below, it is
+  set to the temperature of the last node. ``T.lumpedNuclearStructure`` is
+  not carried by ``decomposePar`` and ``reconstructPar``: after either, the
+  nodes restart at ``T0``.
 
 options:
-  - key: T0
+  - key: volumetricArea
     type: scalar
     required: true
     default:
-    description: Initial temperature, if no found in the time folder
+    description: Heated area per unit cell volume, :math:`a`, in m2/m3.
+  - key: volumeFraction
+    type: scalar
+    required: false
+    default: volume fraction of the zone
+    description: Structure fraction :math:`\alpha`, above 0 in every cell; divides the power and the conductance to the fluid.
+  - key: cellPowerDensity
+    type: scalar
+    required: true
+    default:
+    description: Initial power per unit cell volume in W/m3 applied to the field ``cellPowerDensityStructure`` in the zone (0 if given by the neutronics). Not read when that field is in the start time. ``powerDensity`` of earlier versions (per unit volume of structure) stops the run.
   - key: fractionOfPowerFromNeutronics
     type: scalar
     required: false
     default: '1.0'
-    description: Fraction of power from neutronics that goes to this powerModel.  This takes into account for instance cases where some of the heating goes to the moderator
-  - key: heatConductances
-    type: scalarList
-    required: true
-    default:
-    description: Heat conductances from average to max, and average to surface. Note that heat conductances (W/K) must be divided by the volume of the entire structure. There must be one more conductance than the number of nodes (nodesNumber + 1 values)
-  - key: kappaMatrix
-    type: scalar
-    required: false
-    default: '0.0'
-    description: Thermal conductivity in the matrix to compute the thermal diffusion. 
-  - key: nodeClad
-    type: int
-    required: true
-    default:
-    description: Define which node temperature is used to parametrize XS according to nuclearDataCladExp. Of course, it does not have to represent a cladding. It could be used to parametrize over the graphite temperature in PBRs
-  - key: nodeFuel
-    type: int
-    required: true
-    default:
-    description: Define which node temperature is used to parametrize XS according to nuclearDataFuelTemp
-  - key: nodeMatrix
-    type: int
-    required: false
-    default: '0'
-    description: Node whose temperature diffuses through the matrix with ``kappaMatrix`` (0 to nodesNumber - 1; read only when ``kappaMatrix`` is not 0).
+    description: Share :math:`f_N` of ``cellPowerDensityStructure`` deposited in the structure of the zone (the rest, for instance the heating of a moderator, is not given to the fluid by this model).
   - key: nodesNumber
     type: int
     required: true
     default:
-    description: Number of nodes
-  - key: powerFractions
-    type: scalarList
+    description: Number of nodes :math:`N`, at least 1.
+  - key: heatConductances
+    type: list[scalar]
     required: true
     default:
-    description: Fraction of the power of the structure that goes to each node (nodesNumber values)
+    description: The :math:`N + 1` conductances :math:`H_0` (node 0 to the maximum temperature) to :math:`H_N` (last node to the surface), in W/(m3 K) per unit volume of structure.
   - key: rhoCp
-    type: scalarList
+    type: list[scalar]
     required: true
     default:
-    description: rho*Cp of each node (nodesNumber values)
+    description: Volumetric heat capacity of each node in J/(m3 K) (:math:`N` values).
   - key: volumeFractions
-    type: scalarList
+    type: list[scalar]
     required: true
     default:
-    description: Fraction of the volume of the structure occupied by each node (nodesNumber values)
+    description: Fraction of the volume of the structure occupied by each node (:math:`N` values); multiplies the heat capacity of the node.
+  - key: powerFractions
+    type: list[scalar]
+    required: true
+    default:
+    description: Share of the power of the structure given to each node (:math:`N` values); the power given to the fluid at steady state is :math:`f_N Q` times their sum.
+  - key: nodeFuel
+    type: int
+    required: true
+    default:
+    description: Node whose temperature is given to the neutronics as ``T.fuelAvForNeutronics`` (0 to :math:`N - 1`).
+  - key: nodeClad
+    type: int
+    required: true
+    default:
+    description: Node whose temperature is given to the neutronics as ``T.cladAvForNeutronics`` (0 to :math:`N - 1`); it can represent any second material, such as the graphite of a pebble-bed reactor.
+  - key: kappaMatrix
+    type: scalar
+    required: false
+    default: '0'
+    description: Conductivity :math:`\kappa_m` in W/(m K) of the diffusion of the matrix temperature between cells; 0 turns it off.
+  - key: nodeMatrix
+    type: int
+    required: false
+    default: '0'
+    description: Node whose temperature diffuses between cells with ``kappaMatrix`` (0 to :math:`N - 1`; checked only when ``kappaMatrix`` is not 0).
+  - key: T0
+    type: scalar
+    required: true
+    default:
+    description: Initial temperature of every node in K. Not read when ``T.lumpedNuclearStructure`` is in the start time.
+  - key: powerOffCriterionModel
+    type: dict
+    required: false
+    default:
+    description: Criterion that sets ``cellPowerDensityStructure`` of the zone to 0 (see :ref:`powerOffCriterionModel <powerOffCriterionModel>`).
 
 usage:
   - comment: |-
-      The following sub-dictionary should be included as a powerModel in phaseProperties.
+      One node (verification case ``thermalHydraulics/lumpedStructure``,
+      structure fraction 0.6): 4e8 W/m3 of structure, steady node temperature
+      200 K above the fluid:
     snippet: |-
-
-      // Example for one node:
       powerModel
       {
           type                lumpedNuclearStructure;
-          volumetricArea      40;
-          cellPowerDensity    4e6; 
-          nodesNumber         1; 
-          nodeFuel            0; 
-          nodeClad            0; 
-          nodeMatrix          0; 
-          kappaMatrix         10; 
-          heatConductances    (450000 225000); 
-          rhoCp               (53576.92); 
-          volumeFractions     (1); 
-          powerFractions      (1); 
-          T0                  900; 
+          volumetricArea      400;
+          cellPowerDensity    2.4e8;    // W/m3 of cell
+          nodesNumber         1;
+          nodeFuel            0;
+          nodeClad            0;
+          heatConductances    (8e6 4e6); // W/(m3 K) per m3 of structure
+          rhoCp               (2e6);
+          volumeFractions     (1);
+          powerFractions      (1);
+          T0                  500;
       }
-
-      // Example for 3 nodes:
+  - comment: |-
+      Three nodes, with 75 % of the power of the cell deposited in the
+      structure:
+    snippet: |-
       powerModel
       {
           type                lumpedNuclearStructure;
-          volumetricArea      40;
-          cellPowerDensity    4e6;
+          volumetricArea      400;
+          cellPowerDensity    2.4e8;
+          fractionOfPowerFromNeutronics 0.75;
           nodesNumber         3;
           nodeFuel            0;
           nodeClad            1;
-          nodeMatrix          2;
-          kappaMatrix         12;
-          heatConductances    (600000 240000 600000 1200000);
-          rhoCp               (53576.92 53576.92 53576.92);
-          volumeFractions     (0.75 0.125 0.125);
-          powerFractions      (1 0 0);
-          T0                  900;
+          heatConductances    (5e6 3e6 6e6 1.2e7);
+          rhoCp               (3e6 2.5e6 4e6);
+          volumeFractions     (0.6 0.25 0.15);
+          powerFractions      (0.7 0.2 0.1);
+          T0                  500;
+      }
+  - comment: |-
+      One node with diffusion of its temperature between cells (tutorial
+      ``reactorCases/3D_KIWI-B-4E``; the power comes from the neutronics):
+    snippet: |-
+      powerModel
+      {
+          type                lumpedNuclearStructure;
+          volumetricArea      477.305494;
+          cellPowerDensity    0;
+          nodesNumber         1;
+          nodeFuel            0;
+          nodeClad            0;
+          nodeMatrix          0;
+          kappaMatrix         50;         // W/(m K)
+          heatConductances    (2.451162e+07 1.149520e+07);
+          rhoCp               (3671370);
+          volumeFractions     (1);
+          powerFractions      (1);
+          T0                  93.3;
       }
   - comment: |-
       The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``). Here is a snippet enabling the model:

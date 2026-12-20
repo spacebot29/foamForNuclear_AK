@@ -39,20 +39,24 @@ Class
     Foam::powerModels::fixedTemperatureFMU
 
 Description
-    Describes a structure with a temperature taken from an FMU
+    Describes a structure with a temperature taken from an FMU: in each zone
+    the surface temperature is uniform and equal to the FMI input
+    temperatureNameFromFMU, read at each call of correctT (before the first
+    exchange, the average of T over the zone). Built only with the FMI
+    coupling.
 
     Authors:
     Carlo Fiorina (carlo.fiorina@epfl.ch / carlo.fiorina@outlook.com)
 
 Usage
     \verbatim
-        type            NusseltWallAndHfromFMU;
-        HNameFromFMU    HCoupled;
-        const   0.0;
-        coeff   0.023;
-        expRe   0.8;
-        expPr   0.4;
-        addH    30000;
+        powerModel
+        {
+            type                    fixedTemperatureFMU;
+            temperatureNameFromFMU  gfSteamGenTemperature1;
+            volumetricArea          56.69862;   // m2/m3
+            T                       631;        // K, initial value
+        }
     \endverbatim
 
 SourceFiles

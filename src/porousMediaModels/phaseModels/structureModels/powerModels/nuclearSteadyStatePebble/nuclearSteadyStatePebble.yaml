@@ -1,165 +1,255 @@
 description: |-
-  Describes triso and pebble of a pebble-bed reactor. Steady-state only.
+  Pebbles of a pebble-bed reactor with their TRISO particles, at steady
+  state (no heat capacity). Each cell holds pebbles of radius $r_s$
+  (``pebbleShellRadius``) made of a graphite core to $r_c$
+  (``pebbleCoreRadius``, 0 for none), a fuelled zone to $r_m$
+  (``pebbleMatrixRadius``) with $N$ (``nTRISO``) particles in a graphite
+  matrix, and a graphite shell. A particle has a kernel of radius $r_f$ and
+  four coatings: buffer to $r_b$, inner PyC to $r_{iP}$, SiC to $r_{SiC}$,
+  outer PyC to $r_{oP}$.
 
-  The power is ``cellPowerDensityStructure`` (or ``cellPowerDensity``, its
-  initial value), a power per unit cell volume, times
-  ``fractionOfPowerFromNeutronics``.
+  Power: the field ``cellPowerDensityStructure`` $Q$, a power per unit cell
+  volume, times ``fractionOfPowerFromNeutronics`` $f_N$. With $\alpha$ the
+  volume fraction of the pebbles, after each energy solve of the fluid the
+  model computes in closed form, per cell,
 
-  At a restart the pebble temperatures, the effective conductivity, the
-  densities and the heat flux read from the start time are kept; at a fresh
-  start they are computed from ``pebbleSurfaceTemperatureGuess``. ``nTRISO`` below 1, and a cell of the zone without heat
-  transfer to the fluid (no heat-transfer model on the zone), stop the run.
+  $$
+  Q_p = \frac{f_N Q}{\alpha} \frac{4}{3} \pi r_s^3, \quad
+  q'' = \frac{Q_p}{4 \pi r_s^2}, \quad
+  q_m = \frac{Q_p}{\frac{4}{3} \pi (r_m^3 - r_c^3)}, \quad
+  Q_t = \frac{Q_p}{N}, \quad
+  q_f = \frac{Q_t}{\frac{4}{3} \pi r_f^3}
+  $$
 
+  and the temperatures
+
+  - surface: $T_{pS} = (q'' + HT)/H$, with $HT = H T^*$ in onePhase and
+    $\sum_j H_j T_j$ in twoPhase, so that $T_{pS} = T^* + q''/H$;
+  - shell: $T_{mout} = T_{pS} + Q_p (1/r_m - 1/r_s)/(4 \pi k_g)$;
+  - fuelled zone (uniform source $q_m$, no flux at $r_c$, conductivity
+    $k_{eff}$): the volume average $T_{mav}$ of
+    $T(r) = T_{mout} + q_m (r_m^2 - r^2)/(6 k_{eff}) + q_m r_c^3 (1/r_m - 1/r)/(3 k_{eff})$;
+  - particle, with its outer surface at $T_{mav}$: the kernel surface
+    $T_{fS} = T_{mav} + Q_t/(4 \pi) \sum_\ell (1/r_{\ell,in} - 1/r_{\ell,out})/k_\ell$
+    over the four coatings, the kernel average
+    $T_{fav} = T_{fS} + q_f r_f^2/(15 k_f)$ and the kernel centre
+    $T_{fmax} = T_{fS} + q_f r_f^2/(6 k_f)$.
+
+  $T_{fmax}$ is the centre of a particle at the average matrix temperature;
+  the particles where the matrix is hottest (at $r_c$, or at the centre
+  without core) are hotter. The conductivity of the fuelled zone is the
+  Maxwell-Eucken form
+
+  $$
+  k_{eff} = k_g \frac{1 + 2 \beta \phi}{1 - \beta \phi}, \quad
+  \beta = \frac{k_p/k_g - 1}{k_p/k_g + 2}, \quad
+  \phi = \frac{N r_{oP}^3}{r_m^3 - r_c^3}, \quad
+  k_p = \frac{1/r_f - 1/r_{oP}}{\sum_\ell (1/r_{\ell,in} - 1/r_{\ell,out})/k_\ell}
+  $$
+
+  with $k_p$ the conductivity of a uniform shell from $r_f$ to $r_{oP}$ with
+  the radial resistance of the four coatings (the kernel does not enter it).
+
+  Each conductivity and density is a polynomial of degree 7 in the
+  temperature, $\sum_{i=0}^{7} c_i T^i$ (8 coefficients). The conductivities
+  of an update are evaluated at the temperatures of the previous update:
+  $k_f$ at $T_{fav}$, buffer, PyC and SiC at $(T_{fS} + T_{mav})/2$, $k_g$
+  (shell and matrix) at $T_{mav}$. The densities are evaluated at the same
+  temperatures after the update (coolant at $HT/H$), written, and used in no
+  equation.
+
+  The surface temperature $T_{pS}$ is given to the fluid with the heated area
+  $a = 3 \alpha / r_s$ per unit cell volume, so that $a q'' = f_N Q$. The
+  fluid energy solve that follows an update uses the $T_{pS}$ of that update,
+  computed from the fluid temperature passed to it, so that during a
+  transient with one outer iteration per time step the heat received by the
+  fluid lags the power produced (in onePhase by two energy solves). The model
+  gives no temperature to the neutronics (``T.fuelAvForNeutronics`` and
+  ``T.cladAvForNeutronics`` keep the values read from the start time, or
+  0 K). With a ``powerOffCriterionModel``, ``cellPowerDensityStructure`` is
+  set to 0 in the zone while the criterion is met.
+
+  Fields written (``.nuclearSteadyStatePebble``): ``TpS``, ``Tmout``,
+  ``Tmav``, ``TfS``, ``Tfav``, ``Tfmax`` (K), ``keffmatrix`` (W/(m K)),
+  ``rhofuel``, ``rhobuffer``, ``rhoPyC``, ``rhoSiC``, ``rhographite``,
+  ``rhocoolant`` (kg/m3) and ``surfaceHeatFlux`` (W/m2). The log prints the
+  average (weighted by the cell volumes), minimum and maximum of the six
+  temperatures.
+
+  Start: at a fresh start the constructor sets $T_{pS}$ to
+  ``pebbleSurfaceTemperatureGuess`` and computes the other fields from it,
+  with every property at that temperature; $T_{pS}$ is the surface
+  temperature of the first energy solve. At a restart that reads
+  ``TpS.nuclearSteadyStatePebble`` from the start time, the fields read are
+  kept until the first update (a field that is not present stays 0).
+  ``nTRISO`` below 1, and a cell of the zone without heat transfer to the
+  fluid ($H \le 0$), stop the run. The equations are given in the guide,
+  :ref:`userguide_thermalhydraulics_powerModels`.
 
 options:
-  - key: coolantDensityCoeffs
-    type: Polynomial<8>
+  - key: cellPowerDensity
+    type: scalar
     required: true
     default:
-    description: |
+    description: Initial power per unit cell volume in W/m3 applied to the field ``cellPowerDensityStructure`` in the zone (0 if given by the neutronics). Not read when that field is in the start time. ``powerDensity`` of earlier versions stops the run.
   - key: fractionOfPowerFromNeutronics
     type: scalar
     required: false
     default: '1.0'
-    description: |
-  - key: nTRISO
-    type: int
-    required: true
-    default:
-    description: Number of TRISO particles per pebble (at least 1).
-  - key: pebbleCoreRadius
+    description: Share :math:`f_N` of ``cellPowerDensityStructure`` deposited in the pebbles of the zone.
+  - key: volumeFraction
     type: scalar
-    required: true
-    default:
-    description: |
-  - key: pebbleGraphiteDensityCoeffs
-    type: Polynomial<8>
-    required: true
-    default:
-    description: |
-  - key: pebbleGraphiteKCoeffs
-    type: Polynomial<8>
-    required: true
-    default:
-    description: |
-  - key: pebbleMatrixRadius
-    type: scalar
-    required: true
-    default:
-    description: |
-  - key: pebbleShellRadius
-    type: scalar
-    required: true
-    default:
-    description: |
+    required: false
+    default: volume fraction of the zone
+    description: Volume fraction :math:`\alpha` of the pebbles; it enters the power of a pebble and the heated area :math:`3 \alpha / r_s`.
   - key: pebbleSurfaceTemperatureGuess
     type: scalar
     required: false
     default: '900'
-    description: Pebble surface temperature in K used at a fresh start, before the first solve (at a restart the temperature read is used).
-  - key: trisoBufferDensityCoeffs
-    type: Polynomial<8>
-    required: true
-    default:
-    description: |
-  - key: trisoBufferKCoeffs
-    type: Polynomial<8>
-    required: true
-    default:
-    description: |
-  - key: trisoBufferRadius
+    description: Pebble surface temperature in K at a fresh start, used for the fields of the constructor and for the first energy solve. Not used when ``TpS.nuclearSteadyStatePebble`` is in the start time.
+  - key: pebbleCoreRadius
     type: scalar
     required: true
     default:
-    description: |
-  - key: trisoFuelDensityCoeffs
-    type: Polynomial<8>
+    description: Outer radius :math:`r_c` of the graphite core in m (0 for no core).
+  - key: pebbleMatrixRadius
+    type: scalar
     required: true
     default:
-    description: |
-  - key: trisoFuelKCoeffs
-    type: Polynomial<8>
+    description: Outer radius :math:`r_m` of the fuelled zone in m.
+  - key: pebbleShellRadius
+    type: scalar
     required: true
     default:
-    description: |
+    description: Outer radius :math:`r_s` of the pebble in m.
   - key: trisoFuelRadius
     type: scalar
     required: true
     default:
-    description: |
+    description: Kernel radius :math:`r_f` in m.
+  - key: trisoBufferRadius
+    type: scalar
+    required: true
+    default:
+    description: Outer radius of the buffer layer in m.
   - key: trisoInnerPyCRadius
     type: scalar
     required: true
     default:
-    description: |
-  - key: trisoOuterPyCRadius
-    type: scalar
-    required: true
-    default:
-    description: |
-  - key: trisoPyCDensityCoeffs
-    type: Polynomial<8>
-    required: true
-    default:
-    description: |
-  - key: trisoPyCKCoeffs
-    type: Polynomial<8>
-    required: true
-    default:
-    description: |
-  - key: trisoSiCDensityCoeffs
-    type: Polynomial<8>
-    required: true
-    default:
-    description: |
-  - key: trisoSiCKCoeffs
-    type: Polynomial<8>
-    required: true
-    default:
-    description: |
+    description: Outer radius of the inner PyC layer in m.
   - key: trisoSiCRadius
     type: scalar
     required: true
     default:
-    description: |
+    description: Outer radius of the SiC layer in m.
+  - key: trisoOuterPyCRadius
+    type: scalar
+    required: true
+    default:
+    description: Outer radius :math:`r_{oP}` of the outer PyC layer, the particle radius, in m.
+  - key: nTRISO
+    type: int
+    required: true
+    default:
+    description: Number of TRISO particles per pebble, at least 1 (the run stops otherwise).
+  - key: trisoFuelKCoeffs
+    type: Polynomial<8>
+    required: true
+    default:
+    description: Coefficients :math:`c_0` to :math:`c_7` of the kernel conductivity in W/(m K), :math:`\sum c_i T^i` with :math:`T` in K, evaluated at :math:`T_{fav}`.
+  - key: trisoBufferKCoeffs
+    type: Polynomial<8>
+    required: true
+    default:
+    description: Coefficients of the buffer conductivity in W/(m K), evaluated at :math:`(T_{fS} + T_{mav})/2`.
+  - key: trisoPyCKCoeffs
+    type: Polynomial<8>
+    required: true
+    default:
+    description: Coefficients of the conductivity of both PyC layers in W/(m K), evaluated at :math:`(T_{fS} + T_{mav})/2`.
+  - key: trisoSiCKCoeffs
+    type: Polynomial<8>
+    required: true
+    default:
+    description: Coefficients of the SiC conductivity in W/(m K), evaluated at :math:`(T_{fS} + T_{mav})/2`.
+  - key: pebbleGraphiteKCoeffs
+    type: Polynomial<8>
+    required: true
+    default:
+    description: Coefficients of the graphite conductivity :math:`k_g` (shell and matrix) in W/(m K), evaluated at :math:`T_{mav}`.
+  - key: trisoFuelDensityCoeffs
+    type: Polynomial<8>
+    required: true
+    default:
+    description: Coefficients of the kernel density in kg/m3, evaluated at :math:`T_{fav}`; written as ``rhofuel``, used in no equation.
+  - key: trisoBufferDensityCoeffs
+    type: Polynomial<8>
+    required: true
+    default:
+    description: Coefficients of the buffer density in kg/m3, evaluated at :math:`(T_{fS} + T_{mav})/2`; written as ``rhobuffer``, used in no equation.
+  - key: trisoPyCDensityCoeffs
+    type: Polynomial<8>
+    required: true
+    default:
+    description: Coefficients of the PyC density in kg/m3, evaluated at :math:`(T_{fS} + T_{mav})/2`; written as ``rhoPyC``, used in no equation.
+  - key: trisoSiCDensityCoeffs
+    type: Polynomial<8>
+    required: true
+    default:
+    description: Coefficients of the SiC density in kg/m3, evaluated at :math:`(T_{fS} + T_{mav})/2`; written as ``rhoSiC``, used in no equation.
+  - key: pebbleGraphiteDensityCoeffs
+    type: Polynomial<8>
+    required: true
+    default:
+    description: Coefficients of the graphite density in kg/m3, evaluated at :math:`T_{mav}`; written as ``rhographite``, used in no equation.
+  - key: coolantDensityCoeffs
+    type: Polynomial<8>
+    required: true
+    default:
+    description: Coefficients of the coolant density in kg/m3, evaluated at :math:`HT/H`; written as ``rhocoolant``, used in no equation.
+  - key: powerOffCriterionModel
+    type: dict
+    required: false
+    default:
+    description: Criterion that sets ``cellPowerDensityStructure`` of the zone to 0 (see :ref:`powerOffCriterionModel <powerOffCriterionModel>`).
 
 usage:
   - comment: |-
-      Example of usage:
+      Pebble and particle geometry of ``3D_gFHR`` with constant conductivities
+      and linear densities (verification case
+      ``thermalHydraulics/pebbleSteady``). The heated area is
+      3 alpha/pebbleShellRadius; ``volumetricArea`` is not read.
     snippet: |-
       powerModel
       {
           type                nuclearSteadyStatePebble;
 
-          // It can be shown that by averaging a/multiple pebble(s) over
-          // a volume of any shape, the interfacialArea and volumeFraction
-          // of the resulting porous pebble structure are not independent, yet
-          // are tied by volumetricArea = 3*volumeFraction/outerPinRadius
-          cellPowerDensity        19.96567386e6;
-          pebbleSurfaceTemperatureGuess 939;
+          cellPowerDensity    2e7;    // W/m3 of cell
+          pebbleSurfaceTemperatureGuess 950;
 
-          pebbleCoreRadius        1.38e-2;
-          pebbleMatrixRadius      1.8e-2;
-          pebbleShellRadius       2e-2;
-          trisoFuelRadius         212.5e-6;
-          trisoBufferRadius       312.5e-6;
-          trisoInnerPyCRadius     352.5e-6;
-          trisoSiCRadius          387.5e-6;
-          trisoOuterPyCRadius     427.5e-6;
+          pebbleCoreRadius    1.38e-2;
+          pebbleMatrixRadius  1.8e-2;
+          pebbleShellRadius   2e-2;
+          trisoFuelRadius     212.5e-6;
+          trisoBufferRadius   312.5e-6;
+          trisoInnerPyCRadius 352.5e-6;
+          trisoSiCRadius      387.5e-6;
+          trisoOuterPyCRadius 427.5e-6;
 
-          nTRISO                  9022;
+          nTRISO              9022;
 
+          // c0 ... c7 of sum c_i T^i, T in K
           trisoFuelKCoeffs        (3.3073 0 0 0 0 0 0 0);
-          trisoBufferKCoeffs      (0.50 0 0 0 0 0 0 0);
-          trisoPyCKCoeffs         (4.00 0 0 0 0 0 0 0);
+          trisoBufferKCoeffs      (0.5 0 0 0 0 0 0 0);
+          trisoPyCKCoeffs         (4.0 0 0 0 0 0 0 0);
           trisoSiCKCoeffs         (90.3 0 0 0 0 0 0 0);
           pebbleGraphiteKCoeffs   (41.68 0 0 0 0 0 0 0);
 
-          trisoFuelDensityCoeffs      (11031.432 -0.17907428 -9.1359257e-05 2.2133072e-09 0 0 0 0); thesis
-          trisoBufferDensityCoeffs    (1000 0 0 0 0 0 0 0);
-          trisoPyCDensityCoeffs       (1900 0 0 0 0 0 0 0);
-          trisoSiCDensityCoeffs       (4.015E+02 -5.995E-01 3.898E-04 -9.380E-08 0 0 0 0);
-          pebbleGraphiteDensityCoeffs (8.12E+01 -6.14E-02 2.73E-05 -5.18E-09 0 0 0 0);
+          trisoFuelDensityCoeffs      (11000 -0.5 0 0 0 0 0 0);
+          trisoBufferDensityCoeffs    (1000 -0.1 0 0 0 0 0 0);
+          trisoPyCDensityCoeffs       (1900 -0.02 0 0 0 0 0 0);
+          trisoSiCDensityCoeffs       (3216 -0.03 0 0 0 0 0 0);
+          pebbleGraphiteDensityCoeffs (1750 -0.04 0 0 0 0 0 0);
           coolantDensityCoeffs        (2413.03 -0.4884 0 0 0 0 0 0);
       }
   - comment: |-

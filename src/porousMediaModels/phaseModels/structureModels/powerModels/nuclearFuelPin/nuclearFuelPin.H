@@ -40,9 +40,14 @@ Class
 
 Description
     Model for representing a nuclear fuel pin with constant material
-    properties. Models fuel, gap, cladding and solves for the heat equation
-    with a finite differences scheme. Only radial heat diffusion is considered.
-    Derivation of the equations is provided at the end of the present file.
+    properties. Models fuel, gap, cladding and solves the radial heat equation
+    in finite volumes (fuelMeshSize and cladMeshSize nodes, half rings at the
+    surfaces, a gap conductance without heat capacity between the outer fuel
+    node and the inner cladding node), one implicit-Euler step per update.
+    Only radial heat diffusion is considered. The fuel is heated with
+    fractionOfPowerFromNeutronics*cellPowerDensityStructure divided by the
+    fuel fraction of the pins in the cell, alpha*(rfo^2 - rfi^2)/rco^2. The
+    equations are given in the users guide (thermal-hydraulics, power models).
 
 SourceFiles
     nuclearFuelPin.C
@@ -229,7 +234,7 @@ public:
         //- Set interfacial area consistently with the pin geometry. In
         //  particular, if the overall total volume-fraction of the pins
         //  in a given mesh cell is alpha, it can be shown that the interfacial
-        //  area density iA of the pin surface is 2*alpha/outerRadius
+        //  area density iA of the pin surface is 2*alpha/cladOuterRadius
         virtual void setInterfacialArea();
 
         void updateLocalAvgGlobalMinMaxT

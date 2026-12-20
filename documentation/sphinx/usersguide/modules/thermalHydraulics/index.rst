@@ -16,7 +16,8 @@ as a region solver, for clear fluids coupled to solids (``CHTLoop``,
 
 The pages on the formulation, the solvers, the numerics and the verification
 cover the single-phase solvers onePhase and rhoPimpleFoam; the equations and
-the algorithm of twoPhase are on their own page. The limitations cover all
+the algorithm of twoPhase are on their own page, and so are the power models
+of the structure, which onePhase and twoPhase share. The limitations cover all
 three solvers.
 
 .. toctree::
@@ -25,6 +26,7 @@ three solvers.
 
    formulation
    formulationTwoPhase
+   formulationPowerModels
    thermalHydraulicsSolvers
    initialAndBC
    discretizationSolution

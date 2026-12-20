@@ -39,7 +39,19 @@ Class
     Foam::powerModels::nuclearSteadyStatePebble
 
 Description
-    Describes triso and pebble of a pebble-bed reactor. Only steady-state.
+    Pebbles and TRISO particles of a pebble-bed reactor, at steady state (no
+    heat capacity). After each energy solve of the fluid the model computes in
+    closed form, in each cell, the pebble surface temperature
+    TpS = (q'' + HT)/H, with q'' the surface heat flux of a pebble, then the
+    shell, the average matrix temperature of the fuelled zone (effective
+    conductivity of the Maxwell-Eucken form), and the kernel surface, average
+    and centre temperatures of a particle whose surface is at the average
+    matrix temperature. The power of a pebble is
+    fractionOfPowerFromNeutronics*Q*(4/3 pi rs^3)/alpha, with Q the field
+    cellPowerDensityStructure (power per unit cell volume), and the heated
+    area is 3 alpha/rs (rs = pebbleShellRadius), so that the heat given to the
+    fluid is fractionOfPowerFromNeutronics*Q per unit cell volume. The model
+    sets neither T.fuelAvForNeutronics nor T.cladAvForNeutronics.
 
 Usage
     \verbatim
@@ -47,11 +59,11 @@ Usage
         {
             type                nuclearSteadyStatePebble;
 
-            // It can be shown that by averaging a/multiple pebble(s) over
-            // a volume of any shape, the interfacialArea and volumeFraction
-            // of the resulting porous pebble structure are not independent, yet
-            // are tied by volumetricArea = 3*volumeFraction/outerPinRadius
-            powerDensityNeutronics        19.96567386e6;
+            // The heated area is computed as
+            // 3*volumeFraction/pebbleShellRadius (volumetricArea is not read)
+            cellPowerDensity        19.96567386e6; // W/m3 of cell, used when
+                                                   // cellPowerDensityStructure
+                                                   // is not in the start time
             pebbleSurfaceTemperatureGuess 939;
 
             pebbleCoreRadius        1.38e-2;
@@ -71,7 +83,7 @@ Usage
             trisoSiCKCoeffs         (90.3 0 0 0 0 0 0 0);
             pebbleGraphiteKCoeffs   (41.68 0 0 0 0 0 0 0);
 
-            trisoFuelDensityCoeffs      (11031.432 -0.17907428 -9.1359257e-05 2.2133072e-09 0 0 0 0); thesis
+            trisoFuelDensityCoeffs      (11031.432 -0.17907428 -9.1359257e-05 2.2133072e-09 0 0 0 0);
             trisoBufferDensityCoeffs    (1000 0 0 0 0 0 0 0);
             trisoPyCDensityCoeffs       (1900 0 0 0 0 0 0 0);
             trisoSiCDensityCoeffs       (4.015E+02 -5.995E-01 3.898E-04 -9.380E-08 0 0 0 0);
@@ -266,10 +278,9 @@ public:
 
     // Member Functions
 
-        //- Set interfacial area consistently with the pin geometry. In
-        //  particular, if the overall total volume-fraction of the pins
-        //  in a given mesh cell is alpha, it can be shown that the interfacial
-        //  area density iA of the pin surface is 2*alpha/outerRadius
+        //- Set interfacial area consistently with the pebble geometry: for
+        //  pebbles of radius rs (pebbleShellRadius) in the volume fraction
+        //  alpha of a cell, the area per unit cell volume is 3*alpha/rs
         virtual void setInterfacialArea();
 
         void updateLocalAvgGlobalMinMaxT
@@ -285,7 +296,7 @@ public:
             const volScalarField& H
         );
 
-        //- Return surface temperature (i.e. outer cladding temperature)
+        //- Set the surface temperature (pebble surface temperature TpS)
         virtual void correctT(volScalarField& T) const;
 };
 

@@ -1,169 +1,231 @@
 description: |-
-  Model for representing a nuclear fuel pin with constant material
-  properties. Models fuel, gap, cladding and solves for the heat equation. Only
-  radial heat diffusion is considered.
+  Nuclear fuel pins with constant properties: fuel, gap and cladding, heated
+  by the power of the neutronics. In each cell the model solves the radial
+  heat equation of one pin, per unit length, in finite volumes, with
+  ``fuelMeshSize`` nodes from ``fuelInnerRadius`` $r_{fi}$ to
+  ``fuelOuterRadius`` $r_{fo}$ and ``cladMeshSize`` nodes from
+  ``cladInnerRadius`` $r_{ci}$ to ``cladOuterRadius`` $r_{co}$ (equally
+  spaced, the first and last of each material on its surfaces; each node holds
+  the ring between the midpoints to its neighbours, half rings at the
+  surfaces). One implicit-Euler step per update, whatever the ddt scheme:
 
-  The model is affecting two fields that can be used for neutronics feedback:
+  $$
+  (\rho c_p) A_i \frac{T_i - T_i^n}{\Delta t} = q''' A_i
+  + G_{i-1/2} (T_{i-1} - T_i) - G_{i+1/2} (T_i - T_{i+1}),
+  \qquad G_{i+1/2} = \frac{2 \pi k (r_i + \Delta r/2)}{\Delta r}
+  $$
 
-  - The fuel average temperature ``T.fuelAvForNeutronics``
-  - The cladding average temperature ``T.cladAvForNeutronics``
+  with $A_i$ the ring areas, $q'''$ in the fuel nodes only, no flux through
+  the inner fuel surface, the gap conductance $2 \pi r_{fo} h_g$ per unit
+  length between the outer fuel node and the inner cladding node (no heat
+  capacity in the gap), and the exchange $-2 \pi r_{co} (H T_{co} - HT)$ with
+  the fluid at the outer cladding node ($HT = H T^*$ in onePhase,
+  $\sum_j H_j T_j$ in twoPhase). The outer cladding temperature
+  ``Tco.nuclearFuelPin`` is the surface temperature given to the fluid,
+  through the heated area $a = 2 \alpha / r_{co}$ per unit cell volume, with
+  $\alpha$ the volume fraction of the pins (counted with the cladding outer
+  radius).
 
-  The power is ``cellPowerDensityStructure``, a power per unit cell volume,
-  times ``fractionOfPowerFromNeutronics``; the fuel is heated with it over the
-  fuel fraction of the pins in the cell, alpha (rfo^2 - rfi^2)/rco^2. The log
-  gives the total power of the pins (``Total power in nuclearFuelPin``).
+  Power: the field ``cellPowerDensityStructure`` $Q$, a power per unit cell
+  volume, times ``fractionOfPowerFromNeutronics`` $f_N$, heats the fuel with
+  the power density
 
+  $$
+  q''' = \frac{f_N Q}{\max(\alpha (r_{fo}^2 - r_{fi}^2)/r_{co}^2, 10^{-15})}
+  $$
+
+  in W/m3 of fuel, so that the heat given to the fluid at steady state is
+  $f_N Q$ per unit cell volume. The gap conductance $h_g$ is ``gapH``, or the
+  table ``gapHPowerDensity`` evaluated at this $q'''$ at each update. The
+  log prints ``Total power in nuclearFuelPin``, the sum of $f_N Q V$, and the
+  average (weighted by the cell volumes), minimum and maximum fuel and
+  cladding temperatures. With a ``powerOffCriterionModel``,
+  ``cellPowerDensityStructure`` is set to 0 in the zone while the criterion
+  is met.
+
+  The model sets two fields for the neutronics feedback:
+
+  - the fuel average temperature ``T.fuelAvForNeutronics`` = ``Tfav.nuclearFuelPin``;
+  - the cladding average temperature ``T.cladAvForNeutronics`` = ``Tcav.nuclearFuelPin``.
+
+  The averages are the trapezoidal rule of $\int T r\,dr / \int r\,dr$ over
+  the nodes of each material (weights $r_i$, halved at the first and last
+  node). Fields written: ``Trad`` (node temperatures), ``Tfi``, ``Tfo``,
+  ``Tci``, ``Tco``, ``Tfav`` and ``Tcav`` (``.nuclearFuelPin``).
+
+  Restart: ``Trad.nuclearFuelPin`` is read from the start time when present
+  (with ``fuelMeshSize`` + ``cladMeshSize`` values per cell, or the run
+  stops); otherwise, when ``Tfi``, ``Tfo``, ``Tci`` and ``Tco`` are present,
+  the nodes are set to the analytic steady profiles between them with the
+  power density of the start time (a ``fuelInnerRadius`` from 1e-5 m on
+  counts as hollow there; for solid fuel ``Tfi`` is not used); otherwise the
+  nodes start at ``fuelT`` and ``cladT``. ``Trad.nuclearFuelPin`` is not
+  carried by ``decomposePar`` and ``reconstructPar``. The equations are given
+  in the guide, :ref:`userguide_thermalhydraulics_powerModels`.
 
 options:
   - key: cellPowerDensity
     type: scalar
     required: true
     default:
-    description: Initial power per unit cell volume in W/m3 applied to the ``cellPowerDensityStructure`` field (0 if given by the neutronics); the fuel is heated with it over the fuel fraction of the pins, alpha (rfo^2 - rfi^2)/rco^2. ``powerDensity`` of earlier versions (per unit volume of fuel) stops the run.
+    description: Initial power per unit cell volume in W/m3 applied to the field ``cellPowerDensityStructure`` in the zone (0 if given by the neutronics). Not read when that field is in the start time. ``powerDensity`` of earlier versions (per unit volume of fuel) stops the run.
+  - key: fractionOfPowerFromNeutronics
+    type: scalar
+    required: false
+    default: '1.0'
+    description: Share :math:`f_N` of ``cellPowerDensityStructure`` deposited in the pins of the zone (the rest, for instance the heating of a moderator, is not given to the fluid by this model).
   - key: fuelInnerRadius
     type: scalar
     required: true
     default:
-    description: Fuel inner radius in m
+    description: Fuel inner radius :math:`r_{fi}` in m (0 for solid fuel). The node mesh starts at this radius, with no heat flux through it.
   - key: fuelOuterRadius
     type: scalar
     required: true
     default:
-    description: Fuel outer radius in m
+    description: Fuel outer radius :math:`r_{fo}` in m.
   - key: cladInnerRadius
     type: scalar
     required: true
     default:
-    description: Cladding inner radius in m
+    description: Cladding inner radius :math:`r_{ci}` in m.
   - key: cladOuterRadius
     type: scalar
     required: true
     default:
-    description: Cladding outer radius in m
+    description: Cladding outer radius :math:`r_{co}` in m; the heated area is :math:`2 \alpha / r_{co}`.
   - key: fuelMeshSize
     type: int
     required: true
     default:
-    description: Number of radial nodes in the fuel, at least 2 (the run stops otherwise). At a restart the radial temperatures read must have fuelMeshSize + cladMeshSize values.
+    description: Number of radial nodes in the fuel, at least 2 (the run stops otherwise), the first on the inner and the last on the outer fuel surface.
   - key: cladMeshSize
     type: int
     required: true
     default:
     description: Number of radial nodes in the cladding, at least 2 (the run stops otherwise).
-  - key: fuelCp
-    type: scalar
-    required: true
-    default:
-    description: Specific heat capacity of the fuel in J/kg/K
-  - key: cladCp
-    type: scalar
-    required: true
-    default:
-    description: Specific heat capacity of the cladding in J/kg/K
   - key: fuelK
     type: scalar
     required: true
     default:
-    description: Thermal conductivity of the fuel in W/m/K
+    description: Thermal conductivity of the fuel in W/(m K).
   - key: cladK
     type: scalar
     required: true
     default:
-    description: Thermal conductivity of the cladding in W/m/K
+    description: Thermal conductivity of the cladding in W/(m K).
   - key: fuelRho
     type: scalar
-    required: true
+    required: false
     default:
-    description: Density of the fuel in kg/m3
-  - key: cladRho
+    description: Density of the fuel in kg/m3. With ``fuelCp``, required unless ``fuelRhoCp`` is given; used when both are given.
+  - key: fuelCp
     type: scalar
-    required: true
+    required: false
     default:
-    description: Density of the cladding in kg/m3
+    description: Specific heat capacity of the fuel in J/(kg K), with ``fuelRho``.
   - key: fuelRhoCp
     type: scalar
     required: false
     default:
-    description: Product of the density and specific heat capacity in J/m3/K of the fuel if ``fuelCp`` and ``fuelRho`` are not provided
+    description: Volumetric heat capacity of the fuel in J/(m3 K), read when ``fuelRho`` and ``fuelCp`` are not both given. Without either form the run stops.
+  - key: cladRho
+    type: scalar
+    required: false
+    default:
+    description: Density of the cladding in kg/m3. With ``cladCp``, required unless ``cladRhoCp`` is given; used when both are given.
+  - key: cladCp
+    type: scalar
+    required: false
+    default:
+    description: Specific heat capacity of the cladding in J/(kg K), with ``cladRho``.
   - key: cladRhoCp
     type: scalar
     required: false
     default:
-    description: Product of the density and specific heat capacity in J/m3/K of the cladding if ``cladCp`` and ``cladRho`` are not provided
-  - key: fuelT
-    type: scalar
-    required: true
-    default:
-    description: Initial fuel temperature in K
-  - key: cladT
-    type: scalar
-    required: true
-    default:
-    description: Initial cladding temperature in K
-  - key: fractionOfPowerFromNeutronics
-    type: scalar
-    required: false
-    default: '1.0'
-    description: Fraction of the power coming from neutronics
+    description: Volumetric heat capacity of the cladding in J/(m3 K), read when ``cladRho`` and ``cladCp`` are not both given. Without either form the run stops.
   - key: gapH
     type: scalar
-    required: true
+    required: false
     default:
-    description: Gap gas heat transfer coefficient (W/m2/K). This entry or ``gapHPowerDensity``
-      is required; the run stops if neither is given
+    description: Gap conductance :math:`h_g` in W/(m2 K), referred to the fuel outer surface. Exactly one of ``gapH`` and ``gapHPowerDensity`` must be given; the run stops with neither or both.
   - key: gapHPowerDensity
     type: table
     required: false
     default:
-    description: Power-dependent gap gas heat transfer coefficient. Replace ``gapH``
+    description: Gap conductance in W/(m2 K) as a table of the fuel power density :math:`q'''` in W/m3 of fuel (the power per unit cell volume times :math:`f_N`, over :math:`\alpha (r_{fo}^2 - r_{fi}^2)/r_{co}^2`), evaluated at each update; replaces ``gapH``. It is an OpenFOAM ``table`` Function1 built from the ``powerModel`` dictionary, so that by default it interpolates linearly and, outside the table, takes the value of the nearest end (``outOfBounds clamp``); the entries ``interpolationScheme`` and ``outOfBounds`` of the ``powerModel`` dictionary change them.
+  - key: fuelT
+    type: scalar
+    required: true
+    default:
+    description: Initial temperature of the fuel nodes in K. Not read when ``Trad.nuclearFuelPin``, or all of ``Tfi``, ``Tfo``, ``Tci`` and ``Tco`` (``.nuclearFuelPin``), are in the start time.
+  - key: cladT
+    type: scalar
+    required: true
+    default:
+    description: Initial temperature of the cladding nodes in K, read as ``fuelT``.
+  - key: volumeFraction
+    type: scalar
+    required: false
+    default: volume fraction of the zone
+    description: Volume fraction :math:`\alpha` of the pins, counted with the cladding outer radius; it enters the heated area and the fuel power density.
+  - key: powerOffCriterionModel
+    type: dict
+    required: false
+    default:
+    description: Criterion that sets ``cellPowerDensityStructure`` of the zone to 0 (see :ref:`powerOffCriterionModel <powerOffCriterionModel>`).
 
 usage:
   - comment: |-
-      Example of usage:
+      Solid fuel with a constant gap conductance (verification case
+      ``thermalHydraulics/fuelPin``, 3e8 W/m3 of fuel in a structure fraction
+      of 0.6):
     snippet: |-
       powerModel
       {
           type                nuclearFuelPin;
 
-          // Initial power density if not computed by the neutronics sub-solver
-          cellPowerDensity    0;
+          // Power per unit cell volume, used when cellPowerDensityStructure
+          // is not in the start time: 3e8 W/m3 of fuel x 0.6 x 4.5^2/5.25^2
+          cellPowerDensity    1.3224489795918367e8;
 
           // Fuel pin dimensions in m
-          fuelInnerRadius     0.0012;
-          fuelOuterRadius     0.004715;
-          cladInnerRadius     0.004865;
-          cladOuterRadius     0.005365;
+          fuelInnerRadius     0;
+          fuelOuterRadius     0.0045;
+          cladInnerRadius     0.00465;
+          cladOuterRadius     0.00525;
 
-          // Fuel pin radial mesh
+          // Radial nodes
           fuelMeshSize        16;
           cladMeshSize        4;
 
           // Fuel constant thermophysical properties
-          fuelRho             10480; // kg/m3
-          fuelCp              250; // J/kg/K
-          fuelK               3; // W/m/K
+          fuelRho             10500;  // kg/m3
+          fuelCp              440;    // J/kg/K
+          fuelK               2;      // W/m/K
 
           // Cladding constant thermophysical properties
-          cladRho             7500;
-          cladCp              500;
-          cladK               20;
+          cladRho             7800;
+          cladCp              565;
+          cladK               20.2;
 
-          // Gap gas heat transfer coefficient
-          gapH                3000;
+          // Gap conductance, W/m2/K
+          gapH                5000;
 
           // Initial fuel and cladding temperatures
-          fuelT               600;
-          cladT               600;
+          fuelT               500;
+          cladT               500;
       }
 
   - comment: |-
-      Usage from the FFTF tutorial:
+      Gap conductance as a function of the fuel power density (validation case
+      ``thermalHydraulics/2D_FFTF``, where ``cellPowerDensityStructure`` is in
+      the start time, so that ``cellPowerDensity`` is not needed):
     snippet: |-
       powerModel
       {
-          //- This volume fraction accounts for the pins only
           type                nuclearFuelPin;
-          volumeFraction      0.5539729557;
+          volumeFraction      0.5539729557;   // pins only
           fuelInnerRadius     0.0;
           fuelOuterRadius     0.002470;
           cladInnerRadius     0.002540;
@@ -179,7 +241,7 @@ usage:
           fuelT               574.56;
           cladT               574.56;
 
-          // Optional power-dependent heat transfer coefficient
+          // (W/m3 of fuel   W/m2/K)
           gapHPowerDensity    table
           (
               (   0               528.4782467867  )

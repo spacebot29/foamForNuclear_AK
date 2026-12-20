@@ -429,8 +429,11 @@ temperature :math:`T^*` from before the energy solve of the iteration
   and the heated area per unit volume :math:`a_\mathrm{act}`. With
   ``implicitWallHeatFlux`` (``fixedPower``), the model also receives the
   derivative of the wall heat flux with respect to the wall temperature,
-  :math:`H + (\partial H/\partial T_w)(T_w - T^*)`. See the pages of the
-  power models (:doc:`powerModel <../../../cppapi/generated/porousMediaModels/phaseModels/structureModels/powerModels/powerModel>`).
+  :math:`H + (\partial H/\partial T_w)(T_w - T^*)`. The equations of each
+  model, the power it reads and per which volume, the fields it gives to the
+  neutronics and what it reads at a restart are on the page
+  :ref:`userguide_thermalhydraulics_powerModels`; the entries are on the
+  pages of the models (:doc:`powerModel <../../../cppapi/generated/porousMediaModels/phaseModels/structureModels/powerModels/powerModel>`).
 * **Passive structure** (``passiveProperties``): a heat capacity per unit
   volume :math:`C = \alpha_\mathrm{pas}\,(\rho c_p)_\mathrm{pas}` (limited
   from below by :math:`10^{-69}` J/(m\ :sup:`3` K)) at uniform temperature,

@@ -39,33 +39,38 @@ Class
     Foam::powerModels::lumpedNuclearStructure
 
 Description
-    Model for representing a lumped-parameter structure characterized
-    by a user selectable number of nodes (indicated below as T[idx]).
+    Lumped-parameter structure with nodesNumber = N nodes per cell, with
+    temperatures T[0] ... T[N-1] joined in series by the N+1 conductances
+    H[0] ... H[N] (heatConductances):
     \verbatim
-    Tmax            T[0]           T[1]          T[n-1]         Tsurface
-      | --- H[0] --- | --- H[1] --- | --- H[2] --- |  --- H[n] --- |
+    Tmax --H[0]-- T[0] --H[1]-- T[1] -- ... -- T[N-1] --H[N]-- Tsurface --(H a/alpha)-- fluid
     \endverbatim
-    Note that only T[idx] are state variables while Tmax and Tsurface can
-    be found after matrix solution.
-    Note also that one needs n+1 conductances when solving for n nodes
-    The equation in the class can be obtained starting from a simple
-    energy balance for the ith node:
+    Only T[i] are state variables; Tmax and Tsurface are computed after the
+    solve. All terms are per unit volume of structure: H[i] [W/(m3 K)] is the
+    heat flow between two nodes per kelvin divided by the volume of the
+    structure, C[i] = volumeFractions[i]*rhoCp[i], and the power density of the
+    structure is q = fractionOfPowerFromNeutronics*Q/max(alpha, SMALL), with Q
+    the field cellPowerDensityStructure (power per unit cell volume) and alpha
+    the structure fraction; node i receives q*f[i] (powerFractions). With
+    Tc = HT/max(H, SMALL), Hc = H*a/alpha (a the volumetricArea) and
+    G = H[N]*Hc/(H[N] + Hc), each update solves one implicit-Euler step,
+    whatever the ddt scheme of fvSchemes:
 
-    $$
-        V_i \rho_i c_{p,i} \frac{dT}{dt} =
-        V Q q_f + H_i (T_{i-1} - T_i) - H_{i+1}(T_i - T_{i+1})
-    $$
+        C[0](T[0] - T0[0])/dt = q f[0] + D[0] - H[1](T[0] - T[1])
+        C[i](T[i] - T0[i])/dt = q f[i] + D[i] + H[i](T[i-1] - T[i])
+                              - H[i+1](T[i] - T[i+1]),        0 < i < N-1
+        C[N-1](T[N-1] - T0[N-1])/dt = q f[N-1] + D[N-1]
+                              + H[N-1](T[N-2] - T[N-1]) - G(T[N-1] - Tc)
 
-    and dividing all terms by the volume of the structure.
-    This means that the heat conductances should be calculated as
-    the power flowing between two nodes divided by the difference in
-    temperatures at steadystate, and divided by the volume of the
-    structure.
-    Note that Q is the power density from neutronics, which is
-    assumed to spread over all structure. The power fraction qf
-    can be used to concentrate this power over certain nodes.
-    Zero-gradient BCs are used at the inner boundary and convective
-    BCs are used at the external boundary (in contact with the coolant).
+    (T0: values at the start of the time step). Node 0 has no H[0] term (no
+    flux at the inner boundary); with one node the last equation alone holds,
+    without the H[N-1] term. D[i] = kappaMatrix*laplacian(Tmatrix) at the
+    node nodeMatrix when kappaMatrix is not 0, otherwise 0. After the solve
+        Tmax = T[0] + q f[0]/H[0],
+        Tsurface = (H[N] T[N-1] + Hc Tc)/(H[N] + Hc),
+    and Tsurface is the temperature given to the fluid. The temperatures of
+    the nodes nodeFuel and nodeClad are given to the neutronics as
+    T.fuelAvForNeutronics and T.cladAvForNeutronics.
 
 Usage
     The following sub-dictionary should be included as a powerModel
@@ -77,41 +82,35 @@ Usage
         {
             type                lumpedNuclearStructure;
             volumetricArea      40;
-            powerDensity        5e6; // Power density smeared over the entire
-                                    // structure
+            cellPowerDensity    5e6; // Power per unit cell volume, used when
+                                     // cellPowerDensityStructure is not in
+                                     // the start time
             nodesNumber         1; // Number of nodes
-            nodeFuel            0; // Define which node temperature is used
-                                // to parametrize XS according to
-                                // nuclearDataFuelTemp
-            nodeClad            0; // Define which node temperature is used
-                                // to parametrize XS according to
-                                // nuclearDataCladExp. Of course, it does
-                                // not have to represent a cladding. It
-                                // could be used to parametrize over the
-                                // graphite temperature in PBRs
-            nodeMatrix          0; // optional: Define which node temperature
-                                // is used to perform a thermal diffusion
-                                // in the matrix
-            kappaMatrix         10; // optional: Thermal conductivity in the
-                                    // matrix to compute the thermal diffusion.
-                                    // When set to 0, the thermal diffusion is
-                                    // not computed.
-            heatConductances    (450000 225000); // Heat conductances from
-                                                // average to max,
-                                                // and average to surface.
-                                                // Note that heat conductances (W/K)
-                                                // must be divided by the volume
-                                                // of the entire structure.
-                                                // There must be one more conductance
-                                                // than the number of nodes
-                                                // (see explanation in class)
+            nodeFuel            0; // Node whose temperature is given to the
+                                   // neutronics as T.fuelAvForNeutronics
+            nodeClad            0; // Node whose temperature is given to the
+                                   // neutronics as T.cladAvForNeutronics. It
+                                   // can represent another material, such as
+                                   // the graphite of a pebble-bed reactor
+            nodeMatrix          0; // optional: node whose temperature diffuses
+                                   // between cells with kappaMatrix
+            kappaMatrix         10; // optional: conductivity [W/(m K)] of the
+                                    // diffusion of the matrix temperature;
+                                    // 0 (default) turns it off
+            heatConductances    (450000 225000); // H[0] (node 0 to Tmax) to
+                                                // H[N] (last node to the
+                                                // surface), W/K divided by
+                                                // the volume of the
+                                                // structure: nodesNumber + 1
+                                                // values
             rhoCp               (53576.92); // for each node
             volumeFractions     (1); // Fraction of the volume of the structure
-                                    // occupied by each node
-            powerFractions      (1); // Fraction of total power in the strucure
-                                    // that goes to each node
-            T0                  900; // Initial temperature, if no found in
-                                    // the time folder
+                                     // occupied by each node
+            powerFractions      (1); // Fraction of the power of the structure
+                                     // given to each node
+            T0                  900; // Initial temperature of every node, not
+                                     // read when T.lumpedNuclearStructure is
+                                     // in the start time
         }
     \endverbatim
 
@@ -121,7 +120,7 @@ Usage
         {
             type                lumpedNuclearStructure;
             volumetricArea      40;
-            powerDensity        5e6;
+            cellPowerDensity    5e6;
             nodesNumber         3;
             nodeFuel            0;
             nodeClad            1;

@@ -55,7 +55,9 @@ Model limits of the single-phase solvers
 * The structure has a volume fraction and a hydraulic diameter constant in
   time; it exchanges heat only with the fluid of its cell (no conduction
   between cells); each zone has at most one power model and one passive
-  structure.
+  structure. The limits and defects of the power models, which onePhase and
+  twoPhase share, are listed on their page
+  (:ref:`userguide_thermalhydraulics_powerModels_limitations`).
 * The drag and heat-transfer correlations do not check their range of
   validity; the Reynolds number is only limited from below
   (``residualFluidStructureRe``). The directional drag uses the magnitude of

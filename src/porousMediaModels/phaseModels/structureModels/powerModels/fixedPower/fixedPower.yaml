@@ -1,39 +1,62 @@
 description: |-
-  Describes a generic structure with a constant or time dependent internal
-  power production.
-  Solves an energy equation for the structure, updating the average
-  structure temperature (assumed equal to the structure surface temperature
-  for fluid heat transfer purposes).
-
-  If the ``powerTimeProfile`` is provided, the new power density $q'''$ at
-  position $r$ and time $t+dt$ is computed as follow with the time profile $P$:
+  Structure with one temperature per cell, a heat capacity and a given power
+  density, constant or following a time profile. The temperature $T_s$
+  (field ``T.fixedPower``) is also the surface temperature given to the
+  fluid. It is updated after each energy solve of the fluid by one
+  implicit-Euler step, whatever the ddt scheme, per unit cell volume:
 
   $$
-  q'''(r, t+dt) = q'''(r, t) \times \frac{P(t+dt)}{P(t)}
+  C \frac{T_s - T_s^n}{\Delta t} = \alpha q''' - a (H T_s - HT),
+  \qquad
+  T_s = \frac{a HT + \alpha q''' + (C/\Delta t) T_s^n}{C/\Delta t + a H}
   $$
 
-  so that $q'''(r, t) = q'''(r, t_0) P(t)/P(t_0)$, with $q'''(r, t_0)$ the
-  ``powerDensity`` at the start time $t_0$. $P$ cannot be 0 at the start of
-  a time step: a ramp starts from a small value, with the ``powerDensity``
-  of that value.
+  with $C = \max(\alpha \rho c_p, 10^{-69})$, $\alpha$ the ``volumeFraction``,
+  $q'''$ the power density per unit volume of structure (field
+  ``powerDensity.fixedPower``), $a$ the ``volumetricArea``, $H$ the sum of the
+  heat-transfer coefficients of the fluid-structure pairs (with their contact
+  fractions) and $HT = H T^*$ in onePhase ($T^*$ the fluid temperature before
+  the energy solve), $\sum_j H_j T_j$ in twoPhase ($T_j$ after the solve). The
+  heat given to the fluid at steady state is $\alpha q'''$ per unit cell
+  volume. The model does not read ``cellPowerDensityStructure`` and gives no
+  field to the neutronics.
 
-  The temperature $T$ is updated once per iteration of the fluid, with the
-  heat transfer coefficients $H_j$ of the fluid-structure pairs (with their
-  contact fractions) at the temperature $T^*$ of the previous update:
+  With ``implicitWallHeatFlux``, the wall heat flux is linearised about the
+  temperature of the previous update $T_s^*$ with the slope
+  $S = \max(H + \sum_j \partial H_j/\partial T_w (T_s^* - T_j), H)$, from the
+  heat transfer models of the pairs (a Newton step):
 
   $$
-  T = \frac{a \sum_j H_j T_j + \alpha q''' + \frac{\alpha \rho c_p}{\Delta t} T^0
-      + a (S - H) T^*}{\frac{\alpha \rho c_p}{\Delta t} + a S},
-  \qquad H = \sum_j H_j
+  T_s = \frac{a HT + a (S - H) T_s^* + \alpha q''' + (C/\Delta t) T_s^n}
+  {C/\Delta t + a S}
   $$
 
-  with $a$ the ``volumetricArea``, $\alpha$ the ``volumeFraction``, $T_j$ the
-  temperatures of the fluids and $S = H$ by default. With
-  ``implicitWallHeatFlux``, $S$ is the derivative of the wall heat flux with
-  respect to the wall temperature,
-  $S = H + \sum_j \frac{\partial H_j}{\partial T_w} (T^* - T_j)$ (at least
-  $H$), from the heat transfer models of the pairs: a Newton step. Converged
-  solutions are the same.
+  Converged solutions are the same with and without it.
+
+  If the ``powerTimeProfile`` is provided, at each update the power density
+  is scaled from its value at the start of the time step $q'''^n$ by the
+  profile $P$:
+
+  $$
+  q'''(t) = q'''^n \frac{P(t)}{P(t - \Delta t)}
+  $$
+
+  so that $q'''(t) = q'''(t_0) P(t)/P(t_0)$, with $q'''(t_0)$ the power
+  density at the start time $t_0$ (``powerDensity``, or the field
+  ``powerDensity.fixedPower`` read at a restart). $P$ cannot be 0 at the
+  start of a time step (the run stops): a ramp starts from a small value,
+  with the ``powerDensity`` of that value. With ``type fmi``, $P(t)$ is the
+  value received from the FMU and $P(t - \Delta t)$ the value of the
+  previous time step; ``initialValue`` (default 0) must then not be 0.
+
+  At a restart ``T.fixedPower`` and ``powerDensity.fixedPower`` are read from
+  the start time, so that a profile continues from the power density
+  reached. With a ``powerOffCriterionModel``, the power density of the zone is
+  set to 0, after the profile, while the criterion is met. The log prints
+  ``Total power in fixedPower model for region <zone>``, the sum of
+  $\alpha q''' V$ over all the cells of the model (all its zones), once per
+  zone at each update. The equations are given in the guide,
+  :ref:`userguide_thermalhydraulics_powerModels`.
 
 admonitions:
   - kind: warning
@@ -51,49 +74,49 @@ admonitions:
       With ``implicitWallHeatFlux``, the heat transfer models of the pairs
       are evaluated twice per iteration: the derivative is a one-sided
       difference over 1e-3 K of the wall temperature. Supported by the
-      ``twoPhase`` and ``onePhase`` solvers.
+      ``twoPhase`` and ``onePhase`` solvers. No tutorial or test runs it.
 
 options:
   - key: volumetricArea
     type: scalar
     required: true
     default:
-    description: Volumetric area of structure in m2/m3
+    description: Heated area of the structure per unit cell volume, :math:`a`, in m2/m3.
   - key: volumeFraction
     type: scalar
     required: false
-    default:
-    description: Volume fraction of structure
-  - key: Cp
-    type: scalar
-    required: true
-    default:
-    description: Specific heat capacity in J/kg/K
+    default: volume fraction of the zone
+    description: Volume fraction of the structure, :math:`\alpha`; multiplies the heat capacity and the power density.
   - key: rho
     type: scalar
-    required: true
+    required: false
     default:
-    description: Density in kg/m3
+    description: Density in kg/m3. With ``Cp``, required unless ``rhoCp`` is given; used when both ``rho`` and ``Cp`` are given.
+  - key: Cp
+    type: scalar
+    required: false
+    default:
+    description: Specific heat capacity in J/(kg K), with ``rho``.
   - key: rhoCp
     type: scalar
     required: false
     default:
-    description: Product of the density and specific heat capacity in J/m3/K if Cp and rho are not provided
+    description: Volumetric heat capacity in J/(m3 K), read when ``rho`` and ``Cp`` are not both given. Without either form the run stops.
   - key: powerDensity
     type: scalar
     required: true
     default:
-    description: Initial power density value in W/m3 applied to the ``powerDensity`` field
+    description: Power density in W/m3 of structure, applied to the field ``powerDensity.fixedPower``; the power per unit cell volume is :math:`\alpha` times it. Not read when that field is in the start time (a restart continues from the field).
   - key: T
     type: scalar
     required: true
     default:
-    description: Initial temperature value in K applied to the ``T`` field
+    description: Initial temperature in K applied to the field ``T.fixedPower``. Not read when that field is in the start time.
   - key: powerTimeProfile
     type: timeProfile
     required: false
     default:
-    description: Power density time profile as a table or via FMI
+    description: Time profile :math:`P` that scales the power density by :math:`P(t)/P(t - \Delta t)` at each time step, as a table (evaluated at :math:`t` minus its ``startTime``) or via FMI (see :ref:`timeProfile <timeProfile>`). A value of 0 at the start of a time step stops the run.
   - key: implicitWallHeatFlux
     type: bool
     required: false
@@ -101,11 +124,17 @@ options:
     description: >-
       Update the temperature with the derivative of the wall heat flux with
       respect to the wall temperature (Newton step), for heat transfer that
-      depends strongly on the wall temperature (boiling)
+      depends strongly on the wall temperature (boiling). One value per zone.
+  - key: powerOffCriterionModel
+    type: dict
+    required: false
+    default:
+    description: Criterion that sets the power density of the zone to 0 (see :ref:`powerOffCriterionModel <powerOffCriterionModel>`).
 
 usage:
   - comment: |-
-      Usage using a time table:
+      Usage using a time table (the factors of the table are applied as ratios
+      to the power density of the start time):
     snippet: |-
       powerModel
       {
@@ -114,7 +143,7 @@ usage:
           T                   652.15;
           Cp                  500;
           rho                 7700;
-          powerDensity        4.5e8;
+          powerDensity        4.5e8;    // W/m3 of structure
           powerTimeProfile // Optional
           {
               type        table;
@@ -127,7 +156,7 @@ usage:
           }
       }
   - comment: |-
-      Usage using an FMI input:
+      Usage using an FMI input (FMI build):
     snippet: |-
       powerModel
       {

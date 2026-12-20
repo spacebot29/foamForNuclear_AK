@@ -1,18 +1,75 @@
-
 description: |-
-  Power model that interpolates heat flux and computes fuel-pin surface
-  temperature based on region-specific fuel outer radius and
-  interfacial-area density.  Provides region-wise mapping for fuel-pin substructures.
+  Pins whose surface temperature follows from a heat flux computed elsewhere.
+  At each update, in each cell of its zones, the model sets the surface
+  temperature given to the fluid (``T.interpolatedNuclearFuelPin``) to
 
+  $$
+  T_s = \frac{q'' + HT}{H}
+  $$
+
+  with $q''$ the field ``interpolatedHeatFlux`` [W/m2] of the region,
+  $H$ the sum of the heat-transfer coefficients of the fluid-structure pairs
+  and $HT = H T^*$ in onePhase, $\sum_j H_j T_j$ in twoPhase, so that the heat
+  given to the fluid is $a q''$ per unit cell volume, with the heated area
+  $a = 2 \alpha / r_{fo}$ ($r_{fo}$ the ``fuelOuterRadius``, $\alpha$ the
+  volume fraction). It also sets ``interpolatedPowerDensity`` to
+  $q'' a / \alpha$ over the whole mesh. There is no heat capacity and no
+  energy equation of the pin.
+
+  The model creates ``interpolatedHeatFlux`` at zero, does not read it from
+  the start time and does not compute it; no code of the repository writes
+  into it, so that it must be filled from outside the model during the run.
+  The model does not read ``cellPowerDensityStructure``, gives no field to the
+  neutronics and does not evaluate a ``powerOffCriterionModel``. Fields
+  written: ``T.interpolatedNuclearFuelPin``, ``interpolatedHeatFlux`` and
+  ``interpolatedPowerDensity``. The guide gives the context,
+  :ref:`userguide_thermalhydraulics_powerModels`.
+
+admonitions:
+  - kind: warning
+    body: |-
+      No tutorial or test uses this model. ``interpolatedPowerDensity`` is
+      computed over the whole mesh, including the cells outside the model,
+      where the heated area and the volume fraction are 0: with OpenFOAM's
+      default floating-point trapping (``trapFpe 1``) the 0/0 stops the run
+      at the first update unless every cell of the mesh belongs to the zones
+      of the model with a volume fraction above 0. A cell with :math:`H = 0`
+      stops it in the same way; the power-off criterion is ignored.
 
 options:
   - key: fuelOuterRadius
     type: scalar
     required: true
     default:
-    description: |
+    description: Radius :math:`r_{fo}` in m of the surface through which the heat flux is given; the heated area is :math:`2 \alpha / r_{fo}`.
+  - key: T
+    type: scalar
+    required: true
+    default:
+    description: Initial surface temperature in K, applied to ``T.interpolatedNuclearFuelPin`` and given to the fluid until the first update. Not read when that field is in the start time.
+  - key: powerDensity
+    type: scalar
+    required: true
+    default:
+    description: Initial value in W/m3 of the field ``interpolatedPowerDensity``, which the first update replaces with :math:`q'' a/\alpha`; it enters no equation. Read at every start (the field is not read from the start time).
+  - key: volumeFraction
+    type: scalar
+    required: false
+    default: volume fraction of the zone
+    description: Volume fraction :math:`\alpha` of the pins, for the heated area.
 
 usage:
+  - comment: |-
+      Pins of 4.7 mm radius; the heat flux must be supplied in the field
+      ``interpolatedHeatFlux``:
+    snippet: |-
+      powerModel
+      {
+          type                interpolatedNuclearFuelPin;
+          fuelOuterRadius     0.0047;
+          T                   600;
+          powerDensity        0;
+      }
   - comment: |-
       The model is specified via the ``type`` entry in the ``<dictName>/<subModel>/<zoneName>`` subdictionary of the ``phaseProperties`` file (located in ``constant/``, or ``constant/<regionName>`` for multi-region cases, e.g. ``constant/fluidRegion``). Here is a snippet enabling the model:
     snippet: |

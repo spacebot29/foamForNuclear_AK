@@ -1,7 +1,9 @@
 description: |-
-  Power models are used to simulate the behavior  of sub-scale structures that produce power. Main entries are repoted below.
-  In the code, this is a run-time selectable class to handle the thermal description (i.e. energy   source/sinks) of a structure.
-  It returns a heat source term to the main solver be used in the energy   equations.
+  Power models are used to simulate the behavior of sub-scale structures that produce power. Main entries are reported below.
+  In the code, this is a run-time selectable class to handle the thermal description (i.e. energy source/sinks) of a structure.
+  It returns the surface temperature of the structure to the main solver, which uses it in the heat source of the energy equations.
+  The equations of each model as coded, the power each reads and per which volume, the coupling to the fluid and to the
+  neutronics, and what a restart reads are given in the guide, :ref:`userguide_thermalhydraulics_powerModels`.
   Available power models include:
 
   .. toctree::
@@ -35,10 +37,14 @@ options:
     default:
     description: |-
       Heated area of the structure per unit cell volume [m\ :sup:`2`/m\ :sup:`3`].
-      Required by the models that read it (for instance ``fixedPower``,
-      ``fixedTemperature``, ``lumpedNuclearStructure``); the pin and pebble
-      models (``nuclearFuelPin``, ``heatedPin``, ``nuclearSteadyStatePebble``)
-      compute it from their geometry and the volume fraction.
+      Required by the models that read it (``fixedPower``,
+      ``fixedTemperature``, ``fixedTemperatureFMU``,
+      ``lumpedNuclearStructure``, ``nuclearFuelFMU``); the pin and pebble
+      models compute it from their geometry and the volume fraction
+      (``heatedPin`` and ``nuclearFuelPin`` 2 alpha over the outer radius,
+      ``interpolatedNuclearFuelPin`` 2 alpha over ``fuelOuterRadius``,
+      ``nuclearSteadyStatePebble`` 3 alpha over ``pebbleShellRadius``) and do
+      not read it.
   - key: volumeFraction
     location: structureProperties/<zones>/powerModel
     type: scalar
@@ -46,8 +52,12 @@ options:
     default: volumeFraction of the zone
     description: |-
       Volume fraction of the power-producing structure, used for its heat
-      capacity (and, in the pin and pebble models, for its heated area). By
-      default the volume fraction of the structure of the zone.
+      capacity, for the power density of the models that divide the power
+      per unit cell volume by it (``nuclearFuelPin``,
+      ``lumpedNuclearStructure``, ``nuclearSteadyStatePebble``) and, in the
+      pin and pebble models, for the heated area. By default the volume
+      fraction of the structure of the zone. Written as ``alpha.powerModel``
+      (one name for all the types).
   - key: powerOffCriterionModel
     location: structureProperties/<zones>/powerModel
     type: dictionary

@@ -38,6 +38,23 @@ License
 Class
     Foam::powerModels::interpolatedNuclearFuelPin
 
+Description
+    Pins whose surface temperature follows from a heat flux computed
+    elsewhere: in each cell Ts = (q'' + HT)/H, with q'' the field
+    interpolatedHeatFlux [W/m2], so that the heat given to the fluid is
+    iA*q'' with iA = 2*alpha/fuelOuterRadius. The model creates
+    interpolatedHeatFlux at zero and does not compute it. No heat capacity.
+
+Usage
+    \verbatim
+        powerModel
+        {
+            type                interpolatedNuclearFuelPin;
+            fuelOuterRadius     0.0047; // m, radius of the heated surface
+            T                   600;    // K, initial surface temperature
+            powerDensity        0;      // initial interpolatedPowerDensity
+        }
+    \endverbatim
 
 SourceFiles
     interpolatedNuclearFuelPin.C
@@ -112,7 +129,7 @@ public:
         //- Set interfacial area consistently with the pin geometry. In
         //  particular, if the overall total volume-fraction of the pins
         //  in a given mesh cell is alpha, it can be shown that the interfacial
-        //  area density iA of the pin surface is 2*alpha/outerRadius
+        //  area density iA of the pin surface is 2*alpha/fuelOuterRadius
         virtual void setInterfacialArea();
 
         //- In two-phase solvers :
@@ -127,7 +144,7 @@ public:
             const volScalarField& H
         );
 
-        //- Return surface temperature (i.e. outer cladding temperature)
+        //- Set the surface temperature T.interpolatedNuclearFuelPin
         virtual void correctT(volScalarField& T) const;
 };
 
