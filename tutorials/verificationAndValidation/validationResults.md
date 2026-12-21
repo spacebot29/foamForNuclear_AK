@@ -1,16 +1,16 @@
 # Validation results
 
-- Date: 2026-12-20 00:12
-- Commit: 2d13b3783
+- Date: 2026-12-20 13:10
+- Commit: 41f287232
 - OpenFOAM: v2606, linux64GccDPInt32Opt
 - Run: tutorials/verificationAndValidation/Allrun validation
 - Result: 0 failed
 
 | case | result | time (s) |
 |:-----|:-------|---------:|
-| validation/thermalHydraulics/2D_FFTF | passed | 4762 |
-| validation/thermalHydraulics/2D_KNS37-L22 | passed | 456 |
-| validation/thermalHydraulics/PSBT_testSeries1 | passed | 29 |
+| validation/thermalHydraulics/2D_FFTF | passed | 4731 |
+| validation/thermalHydraulics/2D_KNS37-L22 | passed | 454 |
+| validation/thermalHydraulics/PSBT_testSeries1 | passed | 30 |
 
 ## validation/thermalHydraulics/2D_FFTF
 
@@ -64,31 +64,31 @@ first inlet flow reversal after the trip [s]         9.36634260049     9.4869726
 ```
 check                                                        value         reference   tolerance  result
 run 1.1222: ended normally (exit status)                         0                 0     0.0e+00  passed
-run 1.1222: void fraction                           0.104280016068             0.142     2.0e-01  passed
+run 1.1222: void fraction                           0.104279779834             0.142     2.0e-01  passed
 run 1.1223: ended normally (exit status)                         0                 0     0.0e+00  passed
-run 1.1223: void fraction                           0.214528185017             0.332     2.0e-01  passed
+run 1.1223: void fraction                           0.214529582658             0.332     2.0e-01  passed
 run 1.2211: ended normally (exit status)                         0                 0     0.0e+00  passed
-run 1.2211: void fraction                          0.0756749851289             0.038     2.0e-01  passed
+run 1.2211: void fraction                          0.0756861867637             0.038     2.0e-01  passed
 run 1.2221: ended normally (exit status)                         0                 0     0.0e+00  passed
-run 1.2221: void fraction                         0.00326503240545             0.048     2.0e-01  passed
+run 1.2221: void fraction                         0.00326495160762             0.048     2.0e-01  passed
 run 1.2223: ended normally (exit status)                         0                 0     0.0e+00  passed
 run 1.2223: void fraction                           0.256467337559             0.311     2.0e-01  passed
 run 1.2237: ended normally (exit status)                         0                 0     0.0e+00  passed
 run 1.2237: void fraction                           0.350712161512              0.44     2.0e-01  passed
 run 1.2422: ended normally (exit status)                         0                 0     0.0e+00  passed
-run 1.2422: void fraction                           0.228356221828             0.182     2.0e-01  passed
+run 1.2422: void fraction                            0.21459141765             0.182     2.0e-01  passed
 run 1.2423: ended normally (exit status)                         0                 0     0.0e+00  passed
-run 1.2423: void fraction                           0.359366365898             0.508     2.0e-01  passed
+run 1.2423: void fraction                           0.357825748098             0.508     2.0e-01  passed
 run 1.4311: ended normally (exit status)                         0                 0     0.0e+00  passed
-run 1.4311: void fraction                           0.240953783582             0.215     2.0e-01  passed
+run 1.4311: void fraction                           0.240949265133             0.215     2.0e-01  passed
 run 1.4312: ended normally (exit status)                         0                 0     0.0e+00  passed
-run 1.4312: void fraction                           0.514305165412             0.566     2.0e-01  passed
+run 1.4312: void fraction                           0.514119508541             0.566     2.0e-01  passed
 run 1.4325: ended normally (exit status)                         0                 0     0.0e+00  passed
 run 1.4325: void fraction                           0.350395137872             0.335     2.0e-01  passed
 run 1.4326: ended normally (exit status)                         0                 0     0.0e+00  passed
-run 1.4326: void fraction                           0.479331120053             0.531     2.0e-01  passed
-mean error of the void fraction                   -0.0391970406386                 0     5.0e-02  passed
-sample standard deviation of the errors            0.0615303136593                 0     8.0e-02  passed
+run 1.4326: void fraction                           0.479357535911             0.531     2.0e-01  passed
+mean error of the void fraction                   -0.0404851155718                 0     5.0e-02  passed
+sample standard deviation of the errors            0.0601547943596                 0     8.0e-02  passed
 
 26 passed, 0 failed
 ```
