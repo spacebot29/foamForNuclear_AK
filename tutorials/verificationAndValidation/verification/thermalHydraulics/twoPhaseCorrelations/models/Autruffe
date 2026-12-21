@@ -1,0 +1,22 @@
+// Models of the run Autruffe (included in physicsModels).
+// Sodium. Vapour dispersed (rho_c = rho_l, so that the vapour density of the
+// formula is distinct from rho_c): Autruffe drag.
+dragModels
+{
+    "liquid.vapour"
+    {
+        type    Autruffe;
+    }
+}
+heatTransferModels
+{
+}
+pairGeometryModels
+{
+    "liquid.vapour"
+    {
+        dispersionModel { type constant; dispersedPhase "vapour"; }
+        interfacialAreaDensityModel { type constant; value 0; }
+    }
+    "liquid.structure" { contactPartitionModel { type constant; value 1; } }
+}

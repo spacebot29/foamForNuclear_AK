@@ -407,6 +407,31 @@ for section in sorted(os.listdir(tutorials_dir)):
         if section == "offbeat" and case_name in {"restart"}:
             continue
 
+        # ── verificationAndValidation: one page per validation case ──────────
+        # validation/<module>/<case>/README.md, listed in the section index;
+        # the verification cases are described in the verification pages of
+        # the modules, so verification/ and common/ get no page.
+        if section == "verificationAndValidation":
+            if case_name != "validation":
+                continue
+            for module in sorted(os.listdir(case_path)):
+                module_path = os.path.join(case_path, module)
+                if not os.path.isdir(module_path):
+                    continue
+                docs_module_path = os.path.join(
+                    docs_section_path, "validation", module)
+                os.makedirs(docs_module_path, exist_ok=True)
+                expected_sections.add(os.path.abspath(docs_module_path))
+                for sub_case in sorted(os.listdir(module_path)):
+                    sub_case_path = os.path.join(module_path, sub_case)
+                    if not os.path.isfile(
+                            os.path.join(sub_case_path, "README.md")):
+                        continue
+                    _process_case(sub_case, sub_case_path, docs_module_path,
+                                  section, sub_path=f"validation/{module}")
+                    section_text += f"    validation/{module}/{sub_case}\n"
+            continue
+
         # ── Special case: offbeat/testCases — group of sub-cases ─────────────
         # Each sub-directory (with a README.md) is listed individually in the
         # offbeat section index.  deprecated/ and exerciseOFFBEAT/ are excluded.

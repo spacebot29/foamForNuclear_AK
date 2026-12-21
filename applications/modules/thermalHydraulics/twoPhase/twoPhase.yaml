@@ -225,7 +225,7 @@ options:
     location: PIMPLE
     type: scalar
     required: false
-    default: no limit
+    default: "1"
     description: Limiter of the phase change (see :ref:`phaseChangeModel <phaseChangeModel>`).
   - key: maxTInterfaceDdt
     dictionary: fvSolution

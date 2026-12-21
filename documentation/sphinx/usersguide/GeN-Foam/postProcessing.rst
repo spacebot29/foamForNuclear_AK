@@ -79,7 +79,7 @@ applied to, for instance:
 
 
 Function objects can also be employed at run time via the *controlDict* (see for
-instance `2D_FFTF <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/reactorCases/2D_FFTF/rootCase/system/controlDict>`_).
+instance `2D_FFTF <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/verificationAndValidation/validation/thermalHydraulics/2D_FFTF/rootCase/system/controlDict>`_).
 
 foamForNuclear provides some additional function objects with respect to standard OpenFOAM that have been found
 to be particularly useful in the nuclear field:

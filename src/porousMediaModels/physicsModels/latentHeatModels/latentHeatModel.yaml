@@ -6,7 +6,7 @@ description: |-
   :math:`T_i`; the code stores :math:`L = L_0` when fluid 1 is the liquid and
   :math:`L = -L_0` otherwise (field ``L.<fluid1>.<fluid2>``).
 
-  With ``adjust true``, :math:`L` is corrected cell by cell so that the
+  With ``adjust true`` (the default), :math:`L` is corrected cell by cell so that the
   fluid that loses mass, which leaves at its own enthalpy, takes the latent
   heat from its present state:
 
@@ -42,8 +42,11 @@ options:
   - key: adjust
     type: bool
     required: false
-    default: "false"
-    description: Correct :math:`L` for a fluid that changes phase away from saturation.
+    default: "true"
+    description: |-
+      Correct :math:`L` for a fluid that changes phase away from saturation,
+      so that the phase change conserves the energy of the two fluids;
+      ``false`` gives the behaviour of earlier versions.
 
 usage:
   - comment: |-

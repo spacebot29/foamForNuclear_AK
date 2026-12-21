@@ -32,7 +32,7 @@ description: |-
   source in :ref:`Guilbaud et al., 2024 <GUILBAUD202310490>`; the user guide
   page is :ref:`userguide_neutronics_pointKinetics`. Tutorials:
   ``featureCases/2D_onePhaseAndPointKineticsCoupling``,
-  ``reactorCases/2D_FFTF`` (driveline and GEM terms),
+  ``verificationAndValidation/validation/thermalHydraulics/2D_FFTF`` (driveline and GEM terms),
   ``reactorCases/3D_KIWI-B-4E``,
   ``featureCases/2D_onePhaseAndSubcriticalPointKineticsCoupling`` (external
   source), ``reactorCases/1D_MSR_pointKinetics`` and

@@ -1,7 +1,13 @@
-# Runs of the verification cases and logs of the runner (Allclean removes them)
+# Runs of the verification and validation cases and logs of the runner (Allclean removes them)
 verification/*/*/run/
 verification/*/*/*/run/
 verification/*/*/log.Allrun
 verification/*/*/*/log.Allrun
 summary.txt
 __pycache__/
+validation/*/*/run/
+validation/*/*/*/run/
+validation/*/*/log.Allrun
+validation/*/*/*/log.Allrun
+validation/thermalHydraulics/2D_KNS37-L22/*[123456789]*
+!validation/thermalHydraulics/2D_KNS37-L22/-2

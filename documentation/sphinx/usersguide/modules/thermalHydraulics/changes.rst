@@ -52,6 +52,12 @@ Inputs that stop the run or are read differently
   the owner patch; ``1D_pipingNetwork`` now gives its loss coefficient of
   0.9 to the outlet patches only, which are the owners (same results).
 
+* No ``contactPartitionModel`` for either fluid-structure pair, twoPhase.
+  Both pairs then took ``complementary``, each 1 minus the other, and the
+  run ended with a segmentation fault at the first outer iteration. It now
+  stops with a message asking for a ``contactPartitionModel`` for at least
+  one of the pairs.
+
 * Pipe junctions (``discontinuousCyclicAMI``) in twoPhase. Earlier versions
   ran them with a flux through the junction that differed between its two
   sides and without the flux factor of ``conditionalCyclicAMI``; no tutorial
@@ -793,8 +799,92 @@ measured yet.
   times lower than that of ``BestionTRACE``; as in the TRACE theory manual
   (eq. 4-17) it is now limited from below, :math:`P_s \ge 0.05`, and from
   above by the new entry ``maxProfileSlip`` (default 20). On test series 1 of
-  the PSBT benchmark the mean error of the void fraction goes from -0.015
-  (standard deviation 0.127) to +0.023 (0.072), with the saturated-steam
-  density. Tutorials: ``1D_CHF`` (both cases), ``1D_PSBT_SC/Phase_Ex1_12223``,
+  the PSBT benchmark the mean error of the void fraction at 1.4 m of the
+  heated length, where it is measured, goes from -0.085 (sample standard
+  deviation 0.067) to -0.031 (0.059), with the saturated-steam density and
+  ``adjust false`` (see the entry on ``adjust`` below).
+  Tutorials: ``1D_CHF`` (both cases), ``1D_PSBT_SC/Phase_Ex1_12223``,
   ``PhaseII_Ex2_04_6770``, ``PhaseII_Ex3_11-0312_power_increase``,
   ``3D_heatedTubeCoupledWater``.
+
+* ``adjust`` of the latent-heat model (:ref:`latentHeatModel
+  <latentHeatModel>`) is now ``true`` by default, for every fluid. With the
+  earlier default ``false`` the phase change did not conserve the energy of
+  the two fluids where the fluid that loses mass is not at saturation: the
+  balance missed :math:`\dot{m}\,[h_d(p, T_i) - h_d]` per unit volume, which
+  in subcooled boiling adds energy equal to the vapour generation times the
+  subcooling enthalpy of the liquid. On test series 1 of the PSBT benchmark
+  the void fraction at 1.4 m decreases by 0.009 on average (by 0.039 in the
+  run with the largest change) and the mean error goes from -0.031 (sample
+  standard deviation 0.059) to -0.039 (0.062). ``adjust false`` gives the
+  earlier behaviour. Tutorials: the four ``1D_PSBT_SC`` cases, ``1D_CHF``
+  (both cases), ``3D_heatedTubeCoupledWater`` and ``2D_KNS37-L22``
+  (``1D_boiling`` and ``1D_HX/twoPhase`` already set ``adjust true``).
+
+* Bundle factor of the critical heat flux table (:ref:`lookUpTableCHF
+  <lookUpTableCHF>`). Earlier versions used :math:`K_2 = (2P/D - 1.5)
+  \exp(-|x_e|^3/2)` with no upper limit; it is now :math:`\min(1, (2P/D -
+  1.5) \exp(-\max(x_e, 0)^{1/3}/2))`, as in the TRACE theory manual (eq.
+  6-110 and the text below it) and the 2006 look-up table. For
+  :math:`P/D` = 1.3263 the critical heat flux is lower by 8 to 13 % for
+  :math:`-0.5 \le x_e \le 0`, 21 % at :math:`x_e` = 0.1, 27 to 29 % at 0.3
+  to 0.5 and 19 % at 0.8 (below :math:`x_e = -0.66` the earlier factor was
+  below 1, so that there the critical heat flux is now higher). Tutorials: ``1D_PSBT_SC/PhaseII_Ex2_04_6770`` and
+  ``PhaseII_Ex3_11-0312_power_increase``.
+
+* Minimum film-boiling temperature ``GroeneveldStewart`` above 9 MPa.
+  Earlier versions took the wall superheat at 9 MPa from the local
+  saturation temperature; it is now :math:`T_{LF}(9\ \mathrm{MPa}) -
+  T_\mathrm{sat}(9\ \mathrm{MPa})` = 76.9 K, as in the TRACE theory manual
+  (eq. 6-131), so that :math:`T_{LF}` is about 20 K higher between 14.7 and
+  16.6 MPa. It acts only after the critical heat flux. Tutorials:
+  ``1D_CHF`` (both cases), ``1D_PSBT_SC/PhaseII_Ex2_04_6770``,
+  ``PhaseII_Ex3_11-0312_power_increase``, ``3D_heatedTubeCoupledWater``.
+
+* Interfacial drag ``NoKazimi``. Earlier versions multiplied by the density
+  of the continuous fluid where the source has the vapour density, so that
+  with the liquid continuous the drag was :math:`\rho_l/\rho_v` times too
+  large. No tutorial uses it.
+
+* Interfacial heat transfer ``NoKazimi``. Earlier versions used
+  :math:`c_p` in place of the Prandtl number, the density of the fluid of
+  its side (the liquid) in place of the vapour density in the kinetic
+  limit, and divided by :math:`\tilde{\alpha}(1-\tilde{\alpha})` with no
+  lower limit, so that the run stopped with a floating point exception in
+  single-phase cells; :math:`\tilde{\alpha}(1-\tilde{\alpha})` is now
+  limited to 10\ :sup:`-2`. The kinetic limit now has the coefficient of
+  Hertz and Knudsen, :math:`\sqrt{R/(2 \pi M)}`; the form printed in the
+  sources, :math:`\sqrt{M/(2 \pi R)}`, has the units of a mass flux and is
+  :math:`R/M` times smaller (362 for sodium). No tutorial uses it.
+
+* Interfacial heat where the phase change is blocked or limited
+  (:ref:`phaseChangeModel <phaseChangeModel>`). In cells with
+  :math:`|\dot{m}| \le 10^{-2}` kg/(m\ :sup:`3` s) earlier versions applied
+  the interfacial heat flows :math:`a_i H_k (T_i - T_k)` in full whatever the
+  mass transfer was. Where the fluid that would lose mass is absent the mass
+  transfer is zero, so that, for instance, a subcooled liquid where there is
+  no vapour to condense was heated by the interface and energy was created
+  (34 % of the heater power in the verification case
+  ``boilingChannelEnergyBalance`` with liquid alone at the inlet). Where the
+  mass transfer is below :math:`(q_1 + q_2)/L` the coefficient of the larger
+  heat flow is now reduced so that :math:`q_1 + q_2 = \dot{m} L`; an absent
+  fluid keeps its coefficient. ``massTransferSafetyFactor`` now defaults to
+  1 (no limit before), so that the mass transfer, and with it this heat, goes
+  to zero continuously as a fluid vanishes; with the earlier rule changed
+  alone, the onset of boiling in that case oscillated without end. With the
+  ``heatDriven`` modes other than ``conductionLimited``, whose mass transfer
+  does not follow the heat balance, the rule acts in every cell with
+  :math:`|\dot{m}| \le 10^{-2}` kg/(m\ :sup:`3` s), so that their results
+  change; no tutorial uses them. The tutorials give their stored values to
+  the printed digits, but ``1D_PSBT_SC/PhaseII_Ex2_04_6770`` (void
+  fraction 0.309679 instead of 0.309678); in ``2D_KNS37-L22`` the first
+  inlet flow reversal stays within the spread of runs of the same code
+  (9.35 to 9.39 s after the pump trip, measured 9.49 s).
+
+* Two-phase friction multipliers (:ref:`twoPhaseDragMultiplierModel
+  <twoPhaseDragMultiplierModel>`) with the multiplier fluid dispersed.
+  Earlier versions took its single-phase friction from its drag model with
+  the diameter of the fluid, that of the drops or bubbles, while the friction
+  of the other fluid was rescaled to the hydraulic diameter of the structure.
+  Both are now rescaled. Where the multiplier fluid is continuous the result
+  is unchanged.

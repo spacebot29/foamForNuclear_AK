@@ -1,0 +1,17 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# PSBT test series 1 (validation): the twelve steady runs of series1.dat,
+# each a copy of the tutorial featureCases/1D_PSBT_SC/Phase_Ex1_12223 made by
+# setup.py in run/<run>, run to 3 s, up to 12 at a time (NJOBS); then
+# check.py compares the void fraction at the measurement height with the
+# measurements. Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+tutorial=../../../../featureCases/1D_PSBT_SC/Phase_Ex1_12223
+
+rm -rf run
+mkdir run
+python3 setup.py "$tutorial" run || exit 1
+ls -d run/1.* | xargs -P "${NJOBS:-12}" -I{} bash -c \
+    'cd {} && { GeN-Foam > log.GeN-Foam 2>&1; echo $? > log.exitGeN-Foam; }'
+python3 check.py

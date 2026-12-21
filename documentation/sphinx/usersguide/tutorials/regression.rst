@@ -17,9 +17,13 @@ numpy, matplotlib, pandas, scipy and openpyxl (the tests of the tutorials import
     ./Alltest --merge   [-j <jobs>]   # before every merge
     ./Alltest --release [-j <jobs>]   # before a release
 
-``--merge`` runs the unit tests, the verification cases, the quick regression
-sets and the tutorials' ``Alltest --quick``; ``--release`` adds the long
-regression sets and runs the complete tutorials' ``Alltest``. ``-j`` is the
+``--merge`` runs the unit tests, the verification cases, the tests of the
+Python API that run no simulation (``pytest -m "not slow"`` in
+``pythonapi/tutorials/featureCases``, about 30 s; skipped, not failed, when the
+API or pytest does not import), the quick regression sets and the tutorials'
+``Alltest --quick``; ``--release`` adds the validation
+cases (comparisons with measurements), the long regression sets and the
+complete tutorials' ``Alltest``. ``-j`` is the
 number of tutorials that the tutorials' ``Alltest`` runs at the same time, each
 as its own ``Allrun`` runs it (serially, or on the processors of its
 ``Allrun_parallel``, so that the processes add up); it decomposes no case, and
@@ -28,8 +32,8 @@ number of suites that failed. What it runs changes as the modules move.
 
 The tests are being moved out of the tutorials, one module at a time; the
 neutronics module is the first, the thermal-hydraulics (onePhase,
-rhoPimpleFoam and twoPhase) the second. A moved module has three suites, which can
-also be run alone:
+rhoPimpleFoam and twoPhase) the second. A moved module has up to four suites,
+which can also be run alone:
 
 .. code :: bash
 
@@ -41,17 +45,27 @@ also be run alone:
     ./Allrun --list neutronics/quickCases   # before every merge, about 25 min
     ./Allrun --list neutronics/longCases    # before a release, about 40 min
     ./Allrun --list thermalHydraulics/quickCases   # before every merge, about 4 min
+    ./Allrun --list thermalHydraulics/longCases    # before a release, about 10 min
     UPDATE=1 ./Allrun <case> ...            # rewrite the stored values of the
                                             # cases whose results move on purpose
 
     # Verification cases, comparison with analytical solutions and benchmarks
-    # (tutorials/verificationAndValidation), about 6 min
-    tutorials/verificationAndValidation/Allrun
+    # (tutorials/verificationAndValidation/verification), before every merge,
+    # about 8 min
+    tutorials/verificationAndValidation/Allrun verification
+
+    # Validation cases, comparison with measurements, with a band for each
+    # compared quantity (tutorials/verificationAndValidation/validation),
+    # before a release
+    tutorials/verificationAndValidation/Allrun validation
 
 Each runner exits with the number of failed tests and writes its results with
 the date and the commit (``tests/regression/regressionResults.md``,
 ``regressionResults-long.md``, ``regressionResults-thermalHydraulics.md``,
-``tutorials/verificationAndValidation/verificationResults.md``), committed
+``regressionResults-thermalHydraulics-long.md``,
+``tutorials/verificationAndValidation/verificationResults.md`` and
+``validationResults.md``, which also holds the computed and measured values
+of each validation case), committed
 with the change they were run on. ``tests/regression/README.md`` describes the
 regression cases; the verification cases of the neutronics module and their
 results are listed in :ref:`userguide_neutronics_verification`.

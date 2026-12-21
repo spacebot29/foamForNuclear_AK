@@ -1,4 +1,5 @@
 #!/bin/sh
+cd "${0%/*}" || exit 1
 rm -rf 0.* 1* 2* 3* 4* 5* 6* 7* 8* 9*
 rm -rf log.* *.dat *.out *.foam *.csv *.jpeg
-rm -rf constants/fluidRegion/polyMesh
+rm -rf constant/fluidRegion/polyMesh

@@ -14,7 +14,7 @@ description: |-
   ``reactorState`` (``GEMReferencePhi``) for restarts and must not be 0.
   The point-kinetics log block prints the reactivity of the term (``-> GEM            = ``)
   and the level (``GEMSodiumLevel = <h> m``). Example (values of the tutorial
-  ``reactorCases/2D_FFTF``, map shortened):
+  ``verificationAndValidation/validation/thermalHydraulics/2D_FFTF``, map shortened):
 
   .. code-block:: cpp
 

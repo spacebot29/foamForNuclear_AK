@@ -51,6 +51,8 @@ In this exercise, we also need to calculate the process of single-phase liquid t
 
 We can get the results of DNB power and the time of occurring DNB in each case and compare them with experimental values.
 
+The measured time of DNB is given only in a figure of the benchmark results (NEA/NSC/R(2015)7, Fig. AIII-1). For this power increase it is about 107 s (read from the figure to about 2 s; the boundary conditions of the specification end at 108 s, at 3.83 MW). The tutorial reaches DNB (wall temperature rising by more than 11 K, the criterion of the experiment) between 101 and 102 s, at 3.64 to 3.67 MW; the codes of the benchmark gave about 92 to 110 s.
+
 
 ## Run simulation
 
@@ -62,3 +64,9 @@ All cases are provided with the same running script. Simply execute the followin
 # or
 ./Alltest
 ```
+
+## References
+
+- OECD/NEA, *OECD/NRC Benchmark Based on NUPEC PWR Sub-channel and Bundle Test (PSBT), Volume I: Experimental Database and Final Problem Specifications*, NEA/NSC/DOC(2012)1 (2012): conditions of all the exercises.
+- OECD/NEA, *International Benchmark on Pressurised Water Reactor Sub-channel and Bundle Tests, Volume II: Benchmark Results of Phase I: Void Distribution*, NEA/NSC/R(2015)4 (2016): results of Phase I (void fraction).
+- OECD/NEA, *International Benchmark on Pressurised Water Reactor Sub-channel and Bundle Tests, Volume III: Departure from Nucleate Boiling*, NEA/NSC/R(2015)7 (2016): results of Phase II (DNB); the measured values are given in figures only.

@@ -1,0 +1,53 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      thermophysicalProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Constant properties, incompressible (a test device: the vapour density
+// enters only through the heat capacity alpha rho Cp of the fluid):
+// h = Cp (T - Tref) + Href, h(500 K) = 3e6 J/kg; no pressure work
+
+thermoType
+{
+    type            heRhoThermo;
+    mixture         pureMixture;
+    transport       const;
+    thermo          hConst;
+    equationOfState rhoConst;
+    specie          specie;
+    energy          sensibleEnthalpy;
+}
+
+dpdt            no;
+
+mixture
+{
+    specie
+    {
+        molWeight       18;
+    }
+    equationOfState
+    {
+        rho             500;
+    }
+    thermodynamics
+    {
+        Cp              2000;
+        Hf              0;
+        Tref            500;
+        Href            3e6;
+    }
+    transport
+    {
+        mu              1e-5;
+        Pr              1;
+    }
+}
+
+// ************************************************************************* //

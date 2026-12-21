@@ -977,7 +977,7 @@ openfoamHeader = r"""/*--------------------------------*- C++ -*----------------
 |   \\  /    A nd           | Website:  www.openfoam.com                      |
 |    \\/     M anipulation  |                                                 |
 \*---------------------------------------------------------------------------*/
-r"""
+"""
 
 
 def openfoamFileHeader(objectName: str, className: str="dictionary") -> str:

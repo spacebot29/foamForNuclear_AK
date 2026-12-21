@@ -1,0 +1,75 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      fvSolution;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Linear solvers to round-off, implicit upwind transport of the vapour
+// fraction, no relaxation, so that the run ends at the steady state of the
+// discrete equations. Energy stabilisation by source with
+// thermoResidualAlpha 0 (the default), so that it adds nothing; no
+// continuity-error term in the energy equations, so that they are in
+// conservative form. For the runs with liquid alone at the inlet, Allrun
+// adds a relaxation factor of 0.01 on dmdt and massTransferSafetyFactor
+// 0.4 (both inactive at the steady state), and for the run with the cutoff
+// sets enthalpyStabilizationMode.
+solvers
+{
+    "p_rgh.*"
+    {
+        solver          PCG;
+        preconditioner  DIC;
+        tolerance       1e-30;
+        relTol          0;
+        maxIter         50;
+    }
+    "(U|h|alpha).*"
+    {
+        solver          PBiCGStab;
+        preconditioner  DILU;
+        tolerance       1e-30;
+        relTol          0;
+        maxIter         50;
+    }
+    alpha
+    {
+        solver          implicitUpwind;
+        solvePhase      vapour;
+    }
+}
+
+PIMPLE
+{
+    solveFluidMechanics true;
+    solveEnergy         true;
+    nOuterCorrectors    3;
+    nCorrectors         3;
+    nNonOrthogonalCorrectors 0;
+    partialEliminationMode implicit;
+    momentumMode        faceCentered;
+    enthalpyStabilizationMode source;
+    heContinuityErrorCompensationMode none;
+    // Interfacial drag coefficient (kg/(m3 s)), the model gives 0
+    minKdFF             1e6;
+    pMin                1e4;
+    pRefCell            0;
+    pRefValue           100000;
+}
+
+relaxationFactors
+{
+    equations
+    {
+        ".*"            1;
+    }
+    fields
+    {
+    }
+}
+
+// ************************************************************************* //

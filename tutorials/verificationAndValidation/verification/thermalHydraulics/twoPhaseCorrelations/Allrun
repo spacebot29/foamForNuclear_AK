@@ -1,0 +1,71 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: two-phase correlations against their published forms
+# (twoPhase)
+#
+# A channel of 30 cells of 0.1 m along x, empty sides, each cell its own
+# cell zone with its own Dh (5, 10 or 20 mm), structure volume fraction
+# (0.1, 0.3 or 0.5) and wall temperature. inputs.py writes the mesh, the
+# zones and prescribed nonuniform fields: normalised vapour fraction from 0
+# to 1, velocities of the two fluids along x, temperatures and pressure (500
+# Pa to 25 MPa), with cells on both sides of every limit and switch of the
+# models. Constant fluid properties, water or sodium (thermo/). Fluid
+# mechanics and energy off: in the single outer iteration of the single
+# time step twoPhase evaluates every model on these fields and writes the
+# results (writeAllFields adds the flow qualities and Martinelli
+# parameters). One run per models file (run/<name>, models/<name>):
+# - interfacial drag: SchillerNaumann (with the spherical area, the
+#   Ranz-Marshall coefficient and T.interface without phase change),
+#   Bestion, BestionTRACE, Wallis, Autruffe;
+# - sodium closures of No and Kazimi: NoKazimi (drag, area, heat-transfer
+#   coefficient, with the Fink-Leibowitz latent heat, the Browning-Potter
+#   saturation temperature and the Shah wall coefficient);
+# - wall friction multipliers: LockhartMartinelli and LottesFlinn, each with
+#   the dryout models vapourFloor and filmBreakdown; KottowskiSavatteri,
+#   Kaiser74, Kaiser88, ChenKalish, LottesFlinnNguyen;
+# - Gorenflo wall coefficient, with the TRACE saturation temperature of
+#   water.
+# check.py evaluates the published or documented forms on the written
+# input fields and compares the written results with them cell by cell.
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+runs="SchillerNaumann:water Bestion:water BestionTRACE:water Wallis:water
+Autruffe:sodium NoKazimi:sodium LockhartMartinelli:water
+LockhartMartinelliFilm:water LottesFlinn:water LottesFlinnFilm:water
+KottowskiSavatteri:sodium Kaiser74:sodium Kaiser88:sodium ChenKalish:sodium
+LottesFlinnNguyen:sodium Gorenflo:water"
+
+run_one()    # run name, fluid set
+{
+    mkdir -p run/$1
+    cp -r case/constant case/system run/$1/
+    cp thermo/$2/* run/$1/constant/fluidRegion/
+    cp models/$1 run/$1/constant/fluidRegion/models
+    (
+        set -e
+        python3 inputs.py run/$1 $2
+        cd run/$1
+        runApplication blockMesh -region fluidRegion
+        { GeN-Foam > log.GeN-Foam 2>&1; echo $? > log.exitGeN-Foam; }
+        [ "$(cat log.exitGeN-Foam)" = 0 ]
+    ) > run/$1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "run/$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+for r in $runs
+do
+    run_one ${r%:*} ${r#*:}
+done
+
+python3 check.py
+
+#------------------------------------------------------------------------------

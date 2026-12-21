@@ -1,0 +1,21 @@
+// Models of the run BestionTRACE (included in physicsModels).
+// Water. Vapour dispersed: Bestion drag with C0 = 1 (profile slip 1).
+dragModels
+{
+    "liquid.vapour"
+    {
+        type    BestionTRACE;
+    }
+}
+heatTransferModels
+{
+}
+pairGeometryModels
+{
+    "liquid.vapour"
+    {
+        dispersionModel { type constant; dispersedPhase "vapour"; }
+        interfacialAreaDensityModel { type constant; value 0; }
+    }
+    "liquid.structure" { contactPartitionModel { type constant; value 1; } }
+}

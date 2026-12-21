@@ -115,7 +115,7 @@ the interrupted run instead (see `Restart`_).
    The implicit Euler step has no sub-stepping. When
    :math:`(\rho - \zeta - \beta)\,\Delta t/\Lambda` is above about 1 the
    step gives a negative power (example: with the 8-group ``Beta`` and
-   ``lambda`` of the tutorial ``reactorCases/2D_FFTF``, :math:`\beta = 321`
+   ``lambda`` of the tutorial ``verificationAndValidation/validation/thermalHydraulics/2D_FFTF``, :math:`\beta = 321`
    pcm, :math:`\Lambda = 10^{-6}` s, :math:`\rho = 1.1\beta` and
    :math:`\Delta t = 10^{-2}` s, one step from equilibrium gives
    :math:`P = -13.8 P_0`): the run then stops with an error that gives
@@ -991,7 +991,7 @@ Keyword found in some inputs that no code reads: ``externalReactivityNameFromFMU
 nameFromFMU <port>; }``; a warning at start-up names it).
 
 Example (sodium-cooled fast reactor, values of the tutorial
-``reactorCases/2D_FFTF`` without its GEM term; the zero coolant-temperature
+``verificationAndValidation/validation/thermalHydraulics/2D_FFTF`` without its GEM term; the zero coolant-temperature
 and ``TStructMech`` terms are left out):
 
 .. code-block:: cpp
@@ -1061,7 +1061,7 @@ and ``TStructMech`` terms are left out):
 
 Complete inputs: tutorials
 ``featureCases/2D_onePhaseAndPointKineticsCoupling``,
-``reactorCases/2D_FFTF`` and ``reactorCases/3D_KIWI-B-4E`` (solid fuel; KIWI
+``verificationAndValidation/validation/thermalHydraulics/2D_FFTF`` and ``reactorCases/3D_KIWI-B-4E`` (solid fuel; KIWI
 after an SP3 steady state),
 ``featureCases/2D_onePhaseAndSubcriticalPointKineticsCoupling`` (external
 source), ``reactorCases/1D_MSR_pointKinetics`` and

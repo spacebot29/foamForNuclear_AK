@@ -1,0 +1,52 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      controlDict;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// 2000 time steps of 0.01 s (20 s, about 20 transit times of the liquid) to
+// the steady state; written every 5 s, the last two written times give the
+// change over the last 500 steps.
+application     GeN-Foam;
+
+startFrom       startTime;
+
+startTime       0;
+
+stopAt          endTime;
+
+endTime         20;
+
+deltaT          0.01;
+
+adjustTimeStep  false;
+
+writeControl    timeStep;
+
+writeInterval   500;
+
+purgeWrite      0;
+
+writeFormat     ascii;
+
+writePrecision  17;
+
+writeCompression off;
+
+timeFormat      general;
+
+timePrecision   8;
+
+runTimeModifiable false;
+
+removeBaffles
+{
+    fluidRegion     false;
+}
+
+// ************************************************************************* //

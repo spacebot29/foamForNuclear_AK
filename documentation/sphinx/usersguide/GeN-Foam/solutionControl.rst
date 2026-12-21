@@ -121,7 +121,7 @@ Example controlDict
 ~~~~~~~~~~~~~~~~~~~
 
 Relatively complete examples of *controlDict* for single-phase flow can be found in
-`2D_FFTF <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/reactorCases/2D_FFTF/rootCase/system/controlDict>`_
+`2D_FFTF <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/verificationAndValidation/validation/thermalHydraulics/2D_FFTF/rootCase/system/controlDict>`_
 and
 `3D_SmallESFR <https://gitlab.com/foamForNuclear/foamForNuclear/-/tree/master/tutorials/reactorCases/3D_SmallESFR/system/controlDict>`_,
 while an explanation of the two-phase flow options can be found in

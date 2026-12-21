@@ -1,0 +1,22 @@
+// Models of the run Wallis (included in physicsModels).
+// Water. Liquid dispersed (vapour continuous, rho_c = rho_v), drops of
+// 10 mm, the Dh of half of the zones: Wallis annular-flow drag.
+dragModels
+{
+    "liquid.vapour"
+    {
+        type    Wallis;
+    }
+}
+heatTransferModels
+{
+}
+pairGeometryModels
+{
+    "liquid.vapour"
+    {
+        dispersionModel { type constant; dispersedPhase "liquid"; }
+        interfacialAreaDensityModel { type constant; value 0; }
+    }
+    "liquid.structure" { contactPartitionModel { type constant; value 1; } }
+}

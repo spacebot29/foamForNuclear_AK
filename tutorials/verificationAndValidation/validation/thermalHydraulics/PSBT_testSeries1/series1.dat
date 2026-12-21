@@ -1,0 +1,23 @@
+# PSBT benchmark, Phase I Exercise 1, test series 1 (central subchannel S1,
+# steady state), 12 of its 16 runs (the four at 5.0 and 7.4 MPa are left
+# out: the liquid density fit of the tutorial is for 280 to 340 C).
+# Conditions: NEA/NSC/R(2015)4, Table 3.2.1-1. Measured
+# subchannel-averaged void fraction (CT scanner, 1.4 m above the start of
+# the 1.555 m heated length, 1-sigma uncertainty 0.03): NEA/NSC/R(2015)4,
+# Table AI-1, column Measured; height: NEA/NSC/DOC(2012)1.
+# molWeight: vapour molar mass [kg/kmol] with which the ideal-gas vapour of
+# the tutorial has the IAPWS-IF97 density of saturated steam at the
+# saturation temperature of the run.
+# run     p[kg/cm2a]  G[1e6 kg/m2h]  power[kW]  Tin[C]  void   molWeight
+1.1222    169.1       10.98          50.0       334.7   0.142  35.756
+1.1223    169.1       11.00          49.9       339.7   0.332  35.756
+1.2211    150.1       10.91          90.0       295.4   0.038  32.592
+1.2221    150.1       10.88          69.8       299.4   0.048  32.592
+1.2223    150.1       10.91          69.8       319.6   0.311  32.593
+1.2237    150.3       10.93          60.0       329.6   0.440  32.620
+1.2422    150.1       5.00           60.0       284.1   0.182  32.592
+1.2423    150.3       4.93           59.9       299.3   0.508  32.620
+1.4311    100.4       5.01           79.9       214.2   0.215  26.805
+1.4312    100.2       5.03           79.8       248.9   0.566  26.787
+1.4325    100.3       5.03           59.8       253.8   0.335  26.796
+1.4326    100.1       5.02           60.1       268.8   0.531  26.779

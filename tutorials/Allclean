@@ -36,14 +36,12 @@ tutorials="
     featureCases/2D_externalSourceDiffusion
     featureCases/2D_flowOverHeatedPlate
     featureCases/2D_fullCoupling
-    featureCases/2D_KNS37-L22
     featureCases/2D_onePhaseAndPointKineticsCoupling
     featureCases/2D_onePhaseAndSubcriticalPointKineticsCoupling
     featureCases/2D_voidMotionNoPhaseChange
 
     reactorCases/1D_MSR_pointKinetics
     reactorCases/1D_thermalMSR_pointKinetics
-    reactorCases/2D_FFTF
     reactorCases/2D_MSFR
     reactorCases/2D_MSFR_ULOF_diffusion_and_pk
     reactorCases/3D_genericParticleBedNTP

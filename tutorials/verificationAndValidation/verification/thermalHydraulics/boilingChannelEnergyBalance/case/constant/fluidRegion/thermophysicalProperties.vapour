@@ -1,0 +1,54 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      thermophysicalProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Constant properties, incompressible, density 100 kg/m3. Sensible enthalpy
+// h = Cp (T - Tref) + Href = 1.5e6 J/kg at 500 K, formation enthalpy
+// Hf = 5e5 J/kg: at the saturation temperature h + Hf of the vapour exceeds
+// that of the liquid (1e6 J/kg) by the latent heat, 1e6 J/kg, so that the
+// references are consistent. No dp/dt term.
+thermoType
+{
+    type            heRhoThermo;
+    mixture         pureMixture;
+    transport       const;
+    thermo          hConst;
+    equationOfState rhoConst;
+    specie          specie;
+    energy          sensibleEnthalpy;
+}
+
+dpdt            no;
+
+mixture
+{
+    specie
+    {
+        molWeight       18;
+    }
+    equationOfState
+    {
+        rho             100;
+    }
+    thermodynamics
+    {
+        Cp              2000;
+        Hf              5e5;
+        Tref            500;
+        Href            1.5e6;
+    }
+    transport
+    {
+        mu              1e-5;
+        Pr              1;
+    }
+}
+
+// ************************************************************************* //

@@ -78,10 +78,8 @@ Foam::contactPartitionModels::complementary::complementary
 
 // * * * * * * * * * * * * * * * Member Functions  * * * * * * * * * * * * * //
 
-Foam::scalar Foam::contactPartitionModels::complementary::value
-(
-    const label& celli
-) const
+const Foam::contactPartitionModel&
+Foam::contactPartitionModels::complementary::other() const
 {
     if (complementaryModel_ == nullptr)
     {
@@ -89,14 +87,36 @@ Foam::scalar Foam::contactPartitionModels::complementary::value
         (
             mesh_.lookupClass<contactPartitionModel>()
         );
-        complementaryModel_ =
+        forAllConstIters(models, iter)
+        {
+            if (iter.val() != this)
+            {
+                complementaryModel_ = iter.val();
+            }
+        }
+        if
         (
-            (this->type() == models[models.toc()[0]]->type()) ?
-            models[models.toc()[1]] : models[models.toc()[0]]
-        );
+            complementaryModel_ == nullptr
+         || isA<complementary>(*complementaryModel_)
+        )
+        {
+            FatalErrorInFunction
+                << "the contact partitions of both structure pairs are "
+                << "complementary (the default where pairGeometryModels "
+                << "gives none): give a contactPartitionModel for at least "
+                << "one of the pairs <fluid>.structure"
+                << exit(FatalError);
+        }
     }
+    return *complementaryModel_;
+}
 
-    return 1.0 - complementaryModel_->value(celli);
+Foam::scalar Foam::contactPartitionModels::complementary::value
+(
+    const label& celli
+) const
+{
+    return 1.0 - other().value(celli);
 }
 
 void Foam::contactPartitionModels::complementary::correctField
@@ -104,22 +124,10 @@ void Foam::contactPartitionModels::complementary::correctField
     volScalarField& f
 )
 {
-    if (complementaryModel_ == nullptr)
-    {
-        HashTable<const contactPartitionModel*> models
-        (
-            mesh_.lookupClass<contactPartitionModel>()
-        );
-        complementaryModel_ =
-        (
-            (this->type() == models[models.toc()[0]]->type()) ?
-            models[models.toc()[1]] : models[models.toc()[0]]
-        );
-    }
-
+    const contactPartitionModel& o(other());
     forAll(mesh_.cells(), i)
     {
-        f[i] = 1.0 - complementaryModel_->value(i);
+        f[i] = 1.0 - o.value(i);
     }
     f.correctBoundaryConditions();
 }

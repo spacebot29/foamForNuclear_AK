@@ -74,6 +74,10 @@ protected:
 
     mutable const contactPartitionModel* complementaryModel_;
 
+    //- The contact partition of the other structure pair; stops the run if
+    //  it is also complementary (each would be 1 minus the other)
+    const contactPartitionModel& other() const;
+
 public:
 
     //- Runtime type information

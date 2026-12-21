@@ -242,10 +242,8 @@ Models:
   90 s, cells with subcooled liquid and no vapour have a wall at 2670 K and
   a coefficient of about 1130 W/(m\ :sup:`2` K), while TRACE's coefficient
   grows without bound as the film vanishes.
-* ``lookUpTableCHF``: the bundle factor uses :math:`\exp(-|x_e|^3/2)` and
-  no upper limit instead of :math:`\min(1, \ldots\exp(-x_e^{1/3}/2))`, so
-  that the critical heat flux is 15 to 38 % high for :math:`P/D` = 1.33;
-  the cost grows with the square of the number of cells.
+* ``lookUpTableCHF`` computes a field over the whole mesh for each cell
+  evaluated, so that its cost grows with the square of the number of cells.
 * Multi-regime boiling: above the onset of boiling,
   ``multiRegimeBoilingTRACE`` and ``multiRegimeBoiling`` set any negative
   wall-to-liquid temperature difference to -10\ :sup:`-3` K; the
@@ -260,8 +258,10 @@ Models:
   sub-models keeps the wall mass transfer of the last sub-model evaluated,
   not the regime-weighted one.
 * ``Shah`` takes the wall superheat from the fluid temperature, so that it
-  boils below saturation; its critical pressure (35 MPa) differs from the
-  measured one of sodium (25.64 MPa); the interpolation of its constants
+  boils below saturation; its critical pressure of sodium (35 MPa, the
+  estimate of 350 :math:`\pm` 70 bar in Kottowski and Savatteri, 1984,
+  Table 1) differs from the measured one (25.64 MPa); which value Shah used
+  to fit his constants has not been checked; the interpolation of its constants
   adds up to 6 % to :math:`C p_r^m` between reduced pressures
   5\ :math:`\times`\ 10\ :sup:`-4` and 1.5\ :math:`\times`\ 10\ :sup:`-3`,
   that is up to 20 % to the coefficient in the default wall-temperature
@@ -269,8 +269,9 @@ Models:
 * ``Bestion`` limits the profile-slip factor from above by
   ``maxProfileSlip`` (default 20), which TRACE does not limit (it grows
   without bound as the relative velocity vanishes).
-* ``GroeneveldStewart`` uses the local saturation temperature above 9 MPa
-  (16-21 K low between 12 and 18 MPa) and has no subcooling term.
+* ``GroeneveldStewart`` has no subcooling term (TRACE eq. 6-129, 6-130), so
+  that the minimum film-boiling temperature does not rise with the liquid
+  subcooling.
 * ``Chen`` (suppression factor) uses a mixture Reynolds number instead of
   :math:`Re_l F^{1.25}`; ``annular`` interfacial area drops by half at
   ``cutoffAlpha``; ``LaheyKEpsilon`` and ``mixtureKEpsilon`` recover the drag
@@ -285,8 +286,18 @@ Models:
   each fluid and become unbounded where it is zero (sensible enthalpy at
   the reference temperature); the mass removed by
   ``massTransferSafetyFactor`` is not reported.
-* ``NoKazimi`` interfacial heat transfer divides by
-  :math:`\tilde{\alpha}(1-\tilde{\alpha})` of the fluid of its side, so that
-  the run stops with a floating point exception in any cell where that
-  fluid fills the free volume (single-phase cells, which every case has at
-  the start); it also uses :math:`c_p` in place of the Prandtl number.
+* Onset of boiling: in the first boiling cell the vapour fraction comes from
+  the mass transfer of the previous pressure solution, while the energy
+  equation adds :math:`\dot{m} h_v(T_i)` with the current one. Where
+  :math:`|\dot{m}| > 10^{-2}` kg/(m\ :sup:`3` s) the interfacial
+  coefficients are set to zero, so that with no vapour and no structure heat
+  to the vapour the vapour energy equation has no diagonal; in the
+  verification channel without relaxation the run stops with a floating
+  point exception in the solution of ``h.vapour`` or with a negative vapour
+  temperature within 0.33 s. A relaxation factor of ``dmdt`` (0.01 there)
+  and ``massTransferSafetyFactor`` get past it.
+* ``enthalpyStabilizationMode cutoff``: the energy of a vanishing fluid is
+  reset to its value at :math:`T_i` after the solution, and the structure
+  then exchanges heat with the reset temperature, so that the heat given by
+  the structure to that fluid is lost (10.5 % of the power in the
+  verification channel with a vapour threshold of :math:`10^{-2}`).

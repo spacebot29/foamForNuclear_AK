@@ -81,6 +81,9 @@ private:
 
     const volScalarField& rho_;
 
+    //- Density of the other fluid (the vapour), for the kinetic limit
+    const volScalarField& rhoOther_;
+
     const volScalarField& kappa_;
 
     const volScalarField& Cp_;

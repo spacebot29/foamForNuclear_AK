@@ -116,10 +116,12 @@ Foam::scalar Foam::FFDragCoefficientModels::NoKazimi::value
     //  dispersed phase hydraulic diameter as char. dimension, rather, it
     //  uses its own char. dimension computed via the A_ thing. For this reason
     //  I need to multply the coeff here by the dispersed phase dimension, to
-    //  cancel it out
+    //  cancel it out. The drag uses the vapour density (Chenu 2011, eq. 3.16),
+    //  while FFDragFactor multiplies by the density of the continuous fluid
     return
         pair_.DhDispersed()[celli]*A_*min(a, 0.99)*min((1.0-a)/0.043, 1.0)*
-        0.005*(1.0 + 234.3*pow((1.0-sqrt(a)), 1.15));
+        0.005*(1.0 + 234.3*pow((1.0-sqrt(a)), 1.15))
+       *(vapour_.rho()[celli]/pair_.rhoContinuous()[celli]);
 }
 
 

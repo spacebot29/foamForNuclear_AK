@@ -5,8 +5,9 @@ Verification
 
 This page lists the tests of the thermal-hydraulics (onePhase,
 rhoPimpleFoam and twoPhase) that come with the code: the verification cases, which compare the solver with
-references computed from the inputs of the runs, and the unit tests. What
-has no test is listed at the end.
+references computed from the inputs of the runs, the validation cases, which
+compare it with measurements, and the unit tests. What has no test is listed
+at the end.
 
 -------------------------------------------------------------------------------
 
@@ -30,8 +31,10 @@ Each case writes ``log.Allrun`` with its table of checks; ``summary.txt``
 lists the cases, and the exit status of ``Allrun`` is the number of failed
 cases. ``tutorials/Alltest`` does not run them. The tolerances were set
 before the runs, except those of ``cellCentered`` in
-``porousChannelPressureDrop`` and those of the cell-centred modes in
-``channelStartUp`` (see their sections). In ``channelStartUp`` the values of
+``porousChannelPressureDrop``, those of the cell-centred modes in
+``channelStartUp``, and those of ``interfacialHeatTransfer``,
+``phaseChange0D`` and ``boilingChannelEnergyBalance``, fixed from a first
+measurement (see their sections). In ``channelStartUp`` the values of
 ``cellCentered``, whose steady state depends on the time step, are printed
 and not checked (see :ref:`userguide_thermalhydraulics_limitations`).
 
@@ -204,6 +207,59 @@ and not checked (see :ref:`userguide_thermalhydraulics_limitations`).
        run: mean :math:`p` within 2.8 % of its initial value, vapour
        centroid up by 2.8 cm, fluid mass 1.3e-3 lower after 2 s (a known
        loss, see the section); 17 checks, 3 s
+   * - ``interfacialHeatTransfer`` (twoPhase)
+     - two fluids at rest exchanging heat through constant :math:`a_i H_k`,
+       no phase change: the map of one outer iteration,
+       :math:`T_k^{n+1} = (C_k T_k^n/\Delta t + a_i H_k T_i^n)/(C_k/\Delta t + a_i H_k)`;
+       with converged outer iterations :math:`C_l T_l + C_v T_v` constant
+       and :math:`T_v - T_l` by implicit Euler; the exact solution
+     - within :math:`1.1 \times 10^{-14}` of the map (relative to
+       :math:`|T_{v,0} - T_{l,0}|`, tolerance :math:`10^{-12}`); energy kept
+       within :math:`1.0 \times 10^{-13}` of the energy exchanged to
+       equilibrium (tolerance :math:`10^{-10}`); observed orders 0.986 and
+       0.993; 13 checks, 5 s
+   * - ``phaseChange0D`` (twoPhase)
+     - evaporation of a superheated liquid in a closed volume,
+       ``heatDriven`` ``conductionLimited`` with constant :math:`T_s`,
+       :math:`L`, :math:`a_i` and :math:`H_k`: the map of a converged time
+       step, the conservation of energy with ``adjust true``, the energy lost
+       with ``adjust false``, the closed form; fluids swapped, enthalpy
+       reference shifted, mass transfer rate through
+       :math:`10^{-2}` kg/(m\ :sup:`3` s)
+     - :math:`T_l - T_s` and :math:`\alpha_l` within
+       :math:`2.3 \times 10^{-14}` of the map, energy within
+       :math:`3.2 \times 10^{-14}` of the initial superheat (tolerance
+       :math:`10^{-12}`); without the adjustment the energy falls by 4.65 %
+       of the superheat, equal to :math:`\sum \dot{m} c_l (T_l - T_s)\Delta t`
+       within :math:`1.3 \times 10^{-13}`; observed orders 0.995 and 0.997;
+       70 checks, 13 s
+   * - ``boilingChannelEnergyBalance`` (twoPhase)
+     - steady boiling channel with a ``fixedPower`` structure and constant
+       models: enthalpy carried out minus enthalpy brought in (sensible plus
+       formation) equal to the power, vapour outflow equal to the integral of
+       :math:`\dot{m}`, mass flows, :math:`\dot{m}` in each cell against
+       ``heatDriven`` ``conductionLimited`` with the adjusted latent heat,
+       structure balance; the energy error of ``adjust false``; liquid alone
+       at the inlet, and the settings of the PSBT tutorials
+     - energy within :math:`8.9 \times 10^{-13}\,P`, mass, vapour,
+       :math:`\dot{m}` and structure within :math:`2.6 \times 10^{-13}`
+       (tolerance :math:`10^{-10}`); ``adjust false``:
+       :math:`-8.5 \times 10^{-3}\,P`, as the formula gives; liquid alone at
+       the inlet: energy within :math:`3.6 \times 10^{-13}\,P` with
+       condensation blocked in the cells without vapour; cutoff:
+       :math:`0.105\,P` lost (see the section); 35 checks, 24 s
+   * - ``twoPhaseCorrelations`` (twoPhase)
+     - the interfacial drag, area and heat-transfer models, the phase
+       change with the TRACE, Browning-Potter and Fink-Leibowitz
+       properties, the Gorenflo and Shah wall coefficients and the seven
+       friction multipliers (nine runs: LockhartMartinelli and LottesFlinn
+       with both dryout models), evaluated on
+       prescribed fields from their published forms, or from the forms of
+       the class descriptors where the code departs from them on purpose
+     - every written coefficient equal to its reference in every cell
+       within :math:`1.6 \times 10^{-15}` (tolerance :math:`10^{-10}`);
+       Browning-Potter fit within 0.605 K of the Fink-Leibowitz vapour
+       pressure between 900 and 1400 K; 220 checks, 10 s
 
 -------------------------------------------------------------------------------
 
@@ -1157,6 +1213,394 @@ so that the vapour rises slowly; 200 time steps of 0.01 s. Two runs:
 
 -------------------------------------------------------------------------------
 
+Interfacial heat transfer (twoPhase)
+------------------------------------
+
+``verification/thermalHydraulics/interfacialHeatTransfer`` runs twoPhase on a
+closed column of 1 m, four cells, walls at both ends, without structure or
+gravity, and solves the energy equations only (``solveFluidMechanics
+false``). The fluids are at rest with uniform fields: liquid fraction 0.6,
+1000 kg/m\ :sup:`3`, :math:`c_p` = 4000 J/(kg K), 600 K; vapour fraction
+0.4, 500 kg/m\ :sup:`3`, 2000 J/(kg K), 400 K. Both have constant density
+and :math:`c_p`; there is no pressure work, no continuity-error term and no
+phase change. The models ``constant`` give :math:`a_i` = 100
+m\ :sup:`2`/m\ :sup:`3`, :math:`H_l = 10^4` and :math:`H_v` = 2000
+W/(m\ :sup:`2` K). At the start of each outer iteration FFPair computes
+
+.. math::
+
+   T_i = \frac{H_l T_l + H_v T_v}{H_l + H_v}
+
+from the temperatures of the previous iteration, and fluid :math:`k`
+receives :math:`a_i H_k (T_i - T_k)`, linearised in :math:`h_k`. With one
+outer iteration per time step each cell follows
+
+.. math::
+
+   T_k^{n+1} = \frac{C_k T_k^n/\Delta t + a_i H_k T_i^n}{C_k/\Delta t + a_i H_k},
+   \qquad C_k = \alpha_k \rho_k c_{p,k}
+
+A run with :math:`\Delta t` = 0.1 s reproduces this map within
+:math:`1.1 \times 10^{-14}` of :math:`|T_{v,0} - T_{l,0}|` = 200 K over 20
+steps (tolerance :math:`10^{-12}`), and ``T.interface`` equals the weighted
+mean of the temperatures of the previous step. This run does not conserve
+:math:`C_l T_l + C_v T_v`. Since :math:`T_i` lags by one step, the sum
+drifts by :math:`-4.9 \times 10^{-3}` of the energy exchanged to
+equilibrium in 2 s. With 20 outer iterations, the error of :math:`T_i`
+falls by a factor of 0.041 per iteration at 0.1 s, so that :math:`T_i`
+converges to round-off. :math:`C_l T_l + C_v T_v` then stays constant
+within :math:`1.0 \times 10^{-13}` of the energy exchanged to equilibrium,
+:math:`6.9 \times 10^7` J/m\ :sup:`3` (tolerance :math:`10^{-10}`), and
+:math:`T_v - T_l` follows implicit Euler with the rate
+
+.. math::
+
+   k = a_i \frac{H_l H_v}{H_l + H_v}\left(\frac{1}{C_l} + \frac{1}{C_v}\right)
+   = 0.486\ \mathrm{s}^{-1}
+
+within :math:`3.6 \times 10^{-14}` (tolerance :math:`10^{-12}`) for time
+steps of 0.1, 0.05 and 0.025 s. Against the exact solution
+:math:`(T_{v,0} - T_{l,0})\,e^{-kt}` the error at 2 s is :math:`-1.752`,
+:math:`-0.885` and :math:`-0.445` K, observed orders 0.986 and 0.993
+(tolerance 0.05 on the order 1). With the flow solved, the round-off of the
+pressure solution moves the phase fractions by about
+:math:`3 \times 10^{-15}` per step. The time derivative of
+:math:`\alpha \rho h`, with :math:`h` of 1 to 3 MJ/kg, turns this into
+temperature differences of :math:`10^{-11}` K between the cells, which is
+why the case solves the energy equations only.
+
+-------------------------------------------------------------------------------
+
+Phase change in a closed volume (twoPhase)
+------------------------------------------
+
+``verification/thermalHydraulics/phaseChange0D`` runs the same column with
+the flow solved, 30 outer iterations per time step and phase change
+``heatDriven``, ``conductionLimited``. The saturation temperature is
+:math:`T_s` = 500 K (``constantTemperature``), the latent heat :math:`L` = 2
+MJ/kg (``constant``) and :math:`a_i H_l = 3.6 \times 10^6` W/(m\ :sup:`3`
+K). Liquid and vapour have the same constant density, 1000
+kg/m\ :sup:`3`, a test device that keeps the volume of the closed column
+during the phase change; :math:`c_l` = 4000 and :math:`c_v` = 2000 J/(kg K).
+The enthalpy references give :math:`h_l(T_s)` = 1 MJ/kg and
+:math:`h_v(T_s) - h_l(T_s) = L`. At the start the liquid, fraction 0.9, is
+at 550 K and the vapour, fraction 0.1, at :math:`T_s`. The latent heat is
+adjusted (``adjust true``, the default) to
+:math:`L_\mathrm{eff} = L - c_l\theta`, with :math:`\theta = T_l - T_s`.
+With converged outer iterations each cell is then the model
+
+.. math::
+
+   \alpha_l \rho c_l \frac{d\theta}{dt} = -a_i H_l \theta, \qquad
+   \rho \frac{d\alpha_l}{dt} = -\dot{m} = -\frac{a_i H_l \theta}{L - c_l\theta},
+
+and the vapour stays at :math:`T_s`. For this case the conservation of
+energy reads :math:`\alpha_l (L - c_l\theta)` = constant, which gives the
+closed form: :math:`\ln[\theta/(L - c_l\theta)]/L` linear in :math:`t`.
+``check.py`` computes the map of a converged implicit-Euler step,
+:math:`\theta^{n+1} = \alpha_l^n \rho c_l \theta^n/(\alpha_l^n \rho c_l + \Delta t\, a_i H_l)`,
+then :math:`\alpha_l^{n+1}` from :math:`\dot{m}^{n+1}`, and checks in every
+run:
+
+* :math:`\theta` and :math:`\alpha_l` against the map, within
+  :math:`1.8 \times 10^{-14}` of :math:`\theta_0` = 50 K and
+  :math:`2.3 \times 10^{-14}` of the liquid fraction evaporated to
+  equilibrium, 0.09 (tolerance :math:`10^{-12}`);
+* the vapour temperature against :math:`T_s`, within
+  :math:`8 \times 10^{-12}` K;
+* :math:`\alpha_l + \alpha_v` against 1, within :math:`2.2 \times 10^{-16}`;
+* the change of :math:`\alpha_v` in each step against :math:`\Delta t`
+  times the written ``dgdt.vapour``;
+* the written ``dmdt`` against :math:`a_i H_l\theta/L_\mathrm{eff}`.
+
+With the adjustment the energy :math:`\sum \alpha_k \rho_k h_k` stays
+constant within :math:`3.2 \times 10^{-14}` of the initial superheat of the
+liquid, :math:`1.8 \times 10^8` J/m\ :sup:`3` (tolerance
+:math:`10^{-12}`). With ``adjust false`` the phase change loses
+:math:`\dot{m} c_l\theta` per unit volume
+(:ref:`userguide_thermalhydraulics_formulation_twoPhase`). The energy then
+falls by :math:`8.37 \times 10^6` J/m\ :sup:`3` in 2 s, 4.65 % of the
+superheat, and the fall equals the sum of :math:`\dot{m} c_l\theta\Delta t`
+over the steps within :math:`1.3 \times 10^{-13}` (tolerance
+:math:`10^{-11}`). Runs with :math:`\Delta t` = 0.05, 0.025 and 0.0125 s
+give errors of 0.360, 0.181 and 0.0906 K at 2 s against the closed form,
+observed orders 0.995 and 0.997. Three more runs reproduce the fields of
+the run with 0.05 s within :math:`1.4 \times 10^{-13}` (tolerance
+:math:`10^{-12}`):
+
+* the vapour as ``fluid1``, with a negative latent heat in the code;
+* the liquid enthalpy reference raised by :math:`10^5` J/kg, since the
+  solution does not depend on the references; the start-up check of the
+  references warns of the 5 % difference, in this run only;
+* :math:`a_i` divided by 4000 and the time multiplied by 4000. Here
+  :math:`\dot{m}` falls from 0.024 to 0.0029 kg/(m\ :sup:`3` s), through the
+  threshold of :math:`10^{-2}` kg/(m\ :sup:`3` s) below which the
+  interfacial heat transfer replaces the phase-change energy terms.
+
+The fluid-structure drag coefficient is held at :math:`10^8`
+kg/(m\ :sup:`3` s) or more (``minKdFS``). Without it, round-off velocities
+of :math:`10^{-11}` m/s during the 200 s time steps of the last run moved
+the phase fractions of the cells apart by :math:`6 \times 10^{-8}`. The
+tolerances were fixed from a first measurement. The outer iterations
+converge to round-off: in the first step, :math:`T_l` reaches its last
+digit after 14 iterations.
+
+-------------------------------------------------------------------------------
+
+Energy balance of a boiling channel (twoPhase)
+----------------------------------------------
+
+``verification/thermalHydraulics/boilingChannelEnergyBalance`` runs twoPhase on
+the channel of ``heatedChannelEnergyBalance`` (1 m, 20 cells, zones entry,
+heater and exit), with a structure volume fraction of 0.5 everywhere and a
+``fixedPower`` heater of :math:`8 \times 10^7` W/m\ :sup:`3` of structure and
+400 m\ :sup:`2`/m\ :sup:`3`, so that :math:`P = 2 \times 10^5` W. The liquid
+(1000 kg/m\ :sup:`3`, :math:`c_p` = 4000 J/(kg K)) and the vapour
+(100 kg/m\ :sup:`3`, 2000 J/(kg K)) have constant properties. Their references
+(``Tref``, ``Href``, ``Hf``) give enthalpies near :math:`10^6` J/kg and
+:math:`H_v(T_i) - H_l(T_i) = L`, with :math:`H = h + H_f`. All models are
+constant: :math:`H_w = 2 \times 10^4` W/(m\ :sup:`2` K) with 80 % of the
+heated surface in contact with the liquid, :math:`a_i` = 100
+m\ :sup:`2`/m\ :sup:`3`, :math:`H^i_l = 10^5` and :math:`H^i_v = 10^4`
+W/(m\ :sup:`2` K), and ``heatDriven`` ``conductionLimited`` at :math:`T_i` =
+500 K with :math:`L = 10^6` J/kg and ``adjust true``. ``thermoResidualAlpha``
+is 0 with the ``source`` mode. The energy equations have no continuity-error
+term (``heContinuityErrorCompensationMode none``) and no :math:`dp/dt`, and
+:math:`g` = 0. Both fluids enter at 1 m/s (interstitial): the liquid at
+495 K, 5 K below :math:`T_i`, with saturated vapour at a normalised fraction
+of 0.3. The vapour condenses in the entry and the liquid boils in the heater
+and the exit. 2000 time steps of 0.01 s reach the steady state after about
+8 s. Summed over the cells and the fluids, the energy equations give
+
+.. math::
+
+   E_\mathrm{out} - E_\mathrm{in} = P + Q_\mathrm{cond}
+
+with :math:`E` the face values of ``alphaRhoPhi`` times
+:math:`h_k(T_k) + H_{f,k}` at the inlet and the outlet. :math:`Q_\mathrm{cond}`
+is the conduction through the inlet face, :math:`-5.3 \times 10^{-7}\,P`,
+since condensation makes the first cell 1.3 K warmer than the inlet. The
+balance closes within :math:`7.8 \times 10^{-14}\,P`. ``check.py`` also
+compares:
+
+* the vapour outflow minus the inflow with :math:`\sum \dot{m} V`;
+* the mass flows in and out;
+* :math:`\dot{m}` in each cell with
+  :math:`a_i [H^i_l (T_l - T_i) + H^i_v (T_v - T_i)]/L`, with :math:`L`
+  adjusted for the fluid that loses mass;
+* the balance of the structure and :math:`T_i`.
+
+All agree within :math:`2.6 \times 10^{-13}`; the tolerance,
+:math:`10^{-10}`, is 100 times the largest deviation of the first runs. With
+``adjust false`` the balance misses
+:math:`\sum |\dot{m}|\,[h_d(T_i) - h_d]\,V = -8.5 \times 10^{-3}\,P`, with
+:math:`d` the fluid that loses mass, and closes within
+:math:`8.9 \times 10^{-13}\,P` when this term is added.
+
+Two more runs have liquid alone at the inlet, as in the PSBT tutorials. To
+pass the onset of boiling they need a relaxation factor of 0.01 on ``dmdt``
+and ``massTransferSafetyFactor`` 0.4, which no longer act at the steady
+state. Without them the run stops between 0.19 and 0.33 s: by a floating
+point exception in the solution of ``h.vapour`` when no structure heat
+reaches the vapour, by a negative vapour temperature otherwise (see
+:ref:`userguide_thermalhydraulics_limitations`). In the nine cells without
+vapour condensation is blocked, since there is no vapour to condense, and
+the subcooled liquid receives no interfacial heat there (the interfacial
+heat is reduced to what the phase change releases, see
+:ref:`phaseChangeModel <phaseChangeModel>`): the balance closes within
+:math:`3.6 \times 10^{-13}\,P`. Earlier versions, which applied the full
+interfacial coefficients there, created :math:`0.34\,P` at their own
+solution; with the full coefficients on the present fields the liquid
+would receive :math:`0.85\,P`. With ``enthalpyStabilizationMode cutoff`` and
+``thermoResidualAlpha`` :math:`10^{-2}` for the vapour, the heat the
+structure gives to the vapour is lost where the normalised vapour fraction
+is not above :math:`10^{-2}`: :math:`0.105\,P`, against :math:`0.106\,P`
+estimated from the structure heat to the vapour in those cells. This value
+is printed, with no tolerance.
+
+-------------------------------------------------------------------------------
+
+Two-phase correlations
+----------------------
+
+``verification/thermalHydraulics/twoPhaseCorrelations`` evaluates the
+closures of twoPhase on prescribed fields. The channel has 30 cells of
+0.1 m along :math:`x` with empty sides. Each cell is a cell zone with its
+own ``Dh`` (5, 10 or 20 mm), ``volumeFraction`` (0.1, 0.3 or 0.5) and
+``fixedTemperature`` wall. ``inputs.py`` writes the normalised vapour
+fraction (0 to 1), the velocities of the two fluids, the temperatures and
+the pressure (500 Pa to 25 MPa), so that every limit and switch of the
+models has cells on both sides. One cell has the liquid at rest, one the
+vapour at rest and one no slip. The fluids have constant properties,
+water-like (density ratio 20) or sodium-like (density ratio 1520). With
+``solveFluidMechanics`` and ``solveEnergy`` false, twoPhase still corrects
+all the models in each outer iteration, so that one time step with one
+outer iteration evaluates them once on the prescribed fields.
+``writeAllFields`` adds the flow qualities and the Martinelli parameters
+to the written fields. ``minKdFF`` is 0, so that the written interfacial
+drag is that of the model. Each of the 16 runs has its own models file.
+``check.py`` evaluates the published form of each correlation, written in
+the script from the sources below, or the form given in the class
+descriptor where the code departs from the source on purpose. It compares
+that form with the written field in every cell:
+
+.. list-table::
+   :widths: 26 48 26
+   :header-rows: 1
+
+   * - Run: models
+     - Reference
+     - Largest relative difference
+   * - ``SchillerNaumann``: drag, ``spherical`` area, Nusselt
+       coefficients, no phase change
+     - the form of OpenFOAM (``dragModel.C``, ``SchillerNaumann.C``) with
+       the dispersed fraction not below the larger ``residualAlpha``;
+       :math:`6 a_d/d` with ``cutoffAlpha``; Ranz-Marshall,
+       :math:`Nu = 2 + 0.6\,Re^{1/2} Pr^{1/3}`; ``T.interface`` where the
+       two interfacial heat fluxes cancel
+     - :math:`4.3 \times 10^{-16}`, :math:`4.0 \times 10^{-16}`, 0, 0
+   * - ``Bestion``, ``BestionTRACE``
+     - TRACE theory manual eq. 4-15, 4-17, 4-31, 4-32 with the liquid
+       continuous, :math:`P_s \ge 0.05`, upper limit ``maxProfileSlip``;
+       :math:`P_s = 1`
+     - :math:`4.6, 4.5 \times 10^{-16}`
+   * - ``Wallis``
+     - No and Kazimi (1983) eq. 5.2.5-16, 5.2.5-17 with the Wallis factor
+       and a uniform film, the vapour continuous, in the 14 zones where
+       ``Dh`` equals the drop diameter; the descriptor's form with the
+       drop diameter in the other 16
+     - :math:`4.0, 4.3 \times 10^{-16}`
+   * - ``Autruffe``
+     - Wilson and Kazimi (1980) eq. 5-33, lower limit 0.005
+     - :math:`4.9 \times 10^{-16}`
+   * - ``NoKazimi`` (sodium): drag, area, interfacial coefficient, phase
+       change, ``Shah`` wall coefficient
+     - drag: Chenu (2011) eq. 3.16 with the area of eq. 3.12; area: No and
+       Kazimi Table 5.4; coefficient: Chenu eq. 3.22 with the Hertz-Knudsen
+       coefficient of the descriptor; ``T.interface``: the descriptor's
+       Browning-Potter fit; ``dmdt`` from the interfacial heat balance with
+       the latent heat of Fink and Leibowitz (eq. 3); Shah: the
+       descriptor's form
+     - :math:`4.6 \times 10^{-16}`, 0, :math:`5.8 \times 10^{-16}`, 0,
+       :math:`8.7 \times 10^{-16}`, 0
+   * - ``LockhartMartinelli``, ``LottesFlinn``, each with ``vapourFloor``
+       and ``filmBreakdown``
+     - Chisholm's form with :math:`X_{tt}`, :math:`C` = 20;
+       :math:`(1-\alpha)^{-2}` (TRACE eq. 4-174); the two-phase friction,
+       the dryout friction and the drag of each fluid as in
+       :ref:`twoPhaseDragMultiplierModel <twoPhaseDragMultiplierModel>`
+     - :math:`Re`, qualities and :math:`X`: 0; ``KdTotU``, ``KdOtherU``
+       and ``Kd``: :math:`1.6 \times 10^{-15}`
+   * - ``KottowskiSavatteri``, ``Kaiser74``, ``Kaiser88``, ``ChenKalish``,
+       ``LottesFlinnNguyen`` (sodium)
+     - Kottowski and Savatteri (1984) eq. 20, 22; the forms quoted by
+       Chenu, eq. 3.61, 3.60, 3.62 and 3.57-3.58 (original papers not
+       read); :math:`X` held in [0.07, 30] by the code
+     - :math:`7.8 \times 10^{-16}`
+   * - ``Gorenflo``: wall coefficient, phase change with the TRACE
+       saturation temperature
+     - TRACE eq. 6-68, 6-69, 6-74 with a roughness of 1 µm; eq. 11-4 to
+       11-8, 11-11, 11-17, 11-21; ``dmdt`` from the interfacial heat
+       balance
+     - 0, 0, :math:`2.8 \times 10^{-16}`
+
+The checks also require cells on each side of every limit. The Bestion
+profile-slip factor is below 0.05 in 3 cells, between 0.05 and 20 in 15
+and above 20 in 10. The No-Kazimi coefficient is limited by its kinetic
+term in 15 cells and by its conduction term in 15. Autruffe is at its
+lower limit in 3 cells. The vapour floor of the multipliers acts in 8 to
+12 cells, and the film of ``filmBreakdown`` is broken in 9. For the sodium
+multipliers, :math:`X` is below 0.07 in 10 cells, between 0.07 and 30 in
+10 and above 30 in 8. The cells also cover the five pressure ranges of
+the TRACE saturation temperature and the three ranges of the Shah
+constants. Other conventions differ from the written values by more than
+:math:`10^{-3}`, so that the checks tell them apart:
+
+* the dispersed fraction left out of Schiller-Naumann (99.9 %);
+* the profile-slip factor limited from above at 0.05 (factor
+  :math:`2.5 \times 10^4`);
+* :math:`\rho_c` for :math:`\rho_v` (Bestion, Wallis, Autruffe,
+  No-Kazimi);
+* the No-Kazimi drag without the dryout factor (100 %);
+* the printed kinetic coefficient :math:`\sqrt{M/(2\pi R)}` (factor 362);
+* :math:`Pr = c_p` (99.99 %);
+* the Shah coefficient with :math:`T_w - T_\mathrm{sat}` (factor 31) and
+  with :math:`p_c` = 25.64 MPa (29 %);
+* the Gorenflo coefficient with :math:`T_w - T` (factor 5.4);
+* the Martinelli parameter without the rescaling to :math:`X_l X_v = 1`
+  (factor 5.8).
+
+The Browning-Potter fit differs from the vapour pressure of Fink and
+Leibowitz (eq. 1, solved by bisection) by at most 0.605 K in the 12 cells
+between 900 and 1400 K, as its descriptor states (bound 0.7 K). The inputs
+at time 1 equal those at time 0 exactly. The tolerance :math:`10^{-10}` is
+that of the single-phase case and was fixed before the run. The first run
+gave at most :math:`1.6 \times 10^{-15}`, and 0 in 71 of the 118
+comparisons. The phase-change runs use ``adjust false``, so that the
+latent heat is that of the correlation. The friction multipliers are
+checked with the liquid continuous; with the multiplier fluid dispersed the
+code rescales its single-phase drag to ``Dh`` as it does for the other
+fluid, which no run checks (see *Not covered by a test*).
+
+-------------------------------------------------------------------------------
+
+Validation cases
+----------------
+
+The cases are in
+``tutorials/verificationAndValidation/validation/thermalHydraulics``. Each
+case runs the solver and compares chosen quantities with measurements, with a
+band for each quantity; it fails outside the band. The bands are wider than
+the present differences, so that a change that degrades the agreement fails
+the case. ``./Alltest --release`` runs them (they take minutes to hours) and
+writes ``validationResults.md`` with the computed and measured values;
+alone:
+
+.. code-block:: bash
+
+   cd tutorials/verificationAndValidation
+   ./Allrun validation                                          # every case
+   ./Allrun validation/thermalHydraulics/PSBT_testSeries1       # one case
+
+* ``PSBT_testSeries1`` (:doc:`page
+  </usersguide/tutorials/verificationAndValidation/validation/thermalHydraulics/PSBT_testSeries1>`):
+  the void fraction of 12 of the 16 steady runs of test series 1 of the PSBT
+  benchmark (PWR subchannel, 9.8 to 16.6 MPa; the four at 5.0 and 7.4 MPa
+  are outside the liquid density fit of the tutorial) at the height of the
+  measurement, as copies of the tutorial ``1D_PSBT_SC/Phase_Ex1_12223``.
+  Bands: each error 0.20, mean error 0.05, sample standard deviation 0.08
+  (measurement uncertainty 0.03). Present result: mean error -0.039,
+  standard deviation 0.062; 40 s with 12 runs at a time.
+* ``2D_KNS37-L22`` (:doc:`page
+  </usersguide/tutorials/verificationAndValidation/validation/thermalHydraulics/2D_KNS37-L22>`):
+  sodium boiling with flow excursion in the 37-pin bundle of KNS-37. Bands:
+  the normalised inlet flow 2, 4 and 6 s after the pump trip within 0.03
+  (present differences below 0.006), the start of boiling within 0.5 s
+  (6.11 s against 6.26 s) and the first inlet flow reversal within 0.5 s
+  (9.35 to 9.39 s, between runs written with 6 and 17 digits, against
+  9.49 s); 8 min.
+
+* ``2D_FFTF`` (:doc:`page
+  </usersguide/tutorials/verificationAndValidation/validation/thermalHydraulics/2D_FFTF>`):
+  the LOFWOS-13 loss-of-flow test without scram of the FFTF, with point
+  kinetics and the gas expansion modules. Bands: the total power within
+  20 % (largest present difference -11.8 %), the net reactivity within
+  0.25 $ (0.12 $, with the delayed-neutron fraction of the model) and the
+  primary mass flow within 15 % (+10 %) at eight
+  times in the first 280 s of the test; the flow at 120 s, near its
+  measured minimum, is printed and not checked (+28 %); about 2 h on 5
+  processors.
+
+The computed values of ``2D_KNS37-L22`` are also stored in the long
+regression set (``tests/regression/thermalHydraulics/kns37``), which detects
+any change of its results. ``1D_PSBT_SC/Phase_Ex1_12223`` is run 1.2223 of
+``PSBT_testSeries1``; the three Phase II tutorials of ``1D_PSBT_SC`` stay
+among the tutorials, since the measured values of Phase II (DNB power,
+position and time) are given only in figures of NEA/NSC/R(2015)7 (the
+README of ``1D_PSBT_SC`` compares the DNB time of Exercise 3 with one).
+
+-------------------------------------------------------------------------------
+
 Unit tests
 ----------
 
@@ -1177,6 +1621,18 @@ eq. 6-155 as printed in TRACE, with the square-lattice term
 :math:`4/\pi\,(P/D)^2 - 1` of the PSBT lattice, which the code writes as
 :math:`D_h/D`; void fractions outside [0, 1]; and the ``geometry`` entry
 with its errors (unknown geometry, missing or zero ``pinDiameter``); 16
+checks against values computed in Python.
+
+``tests/unit/porousMediaModels/dryoutWallFriction`` tests the wall friction
+of the two-phase friction multipliers at dryout (``dryoutWallFriction.H``,
+``dryoutModel`` of :ref:`twoPhaseDragMultiplierModel
+<twoPhaseDragMultiplierModel>`): the wetted fraction of ``filmBreakdown``,
+:math:`\min(\tilde{\alpha}_m D_h/(4\delta_c), 1)`, including the
+threshold of 0.98 void fraction for 25 micron and :math:`D_h` = 5 mm; the
+split of ``filmBreakdown`` between the two-phase friction on the wetted
+wall and the friction of the other fluid on the dry wall; the floor of
+``vapourFloor`` at the friction of the other fluid alone, its switch-off
+and, with a directional drag, its use of the norms of the tensors; 44
 checks against values computed in Python.
 
 -------------------------------------------------------------------------------
@@ -1223,12 +1679,22 @@ Not covered by a test
   there, not against an independent solution).
 * The closed-volume correction with the Boussinesq equation of state.
 * The drag models ``constant`` and ``byRegime``, the heat-transfer models
-  ``byRegime`` and ``NusseltWallAndHfromFMU``, and the two-phase
-  correlations except the film thickness of the Cachard models.
-* twoPhase: the phase change, the energy balance and the interfacial heat
-  transfer, the drag between the fluids and the friction multipliers. The
-  regression cases ``tp*`` run the two-phase options against stored values
-  only.
+  ``byRegime`` and ``NusseltWallAndHfromFMU``, and these two-phase models:
+  the sub-models of the boiling models (``multiRegimeBoiling*``: the
+  Chen, COBRA-TF and Rezkallah-Sims factors, Basu, Saha-Zuber, the CHF
+  look-up table, Groeneveld-Stewart, the Cachard models except their film
+  thickness), which write no field of their own; the interfacial areas
+  ``annular`` and ``Schor``; the fluid diameter models other than
+  ``constant``; the latent-heat models ``water`` and
+  ``fromThermophysicalProperties``; the saturation model ``water``; the
+  contact partition ``linear``; the virtual mass; ``forcedConstant`` and the ``heatDriven`` modes other than
+  ``conductionLimited``.
+* twoPhase: the phase change with wall boiling between fluids of
+  different densities in a transient, the friction multipliers with the
+  multiplier fluid dispersed, and the effect of the interfacial drag and of the
+  friction multipliers on the solution (``twoPhaseCorrelations`` checks
+  their coefficients on prescribed fields). The regression cases ``tp*``
+  run the two-phase options against stored values only.
 * ``minKdFS`` and ``minMagU`` of ``PIMPLE``, ``localX`` and ``localZ``
   given not orthogonal, and the derivative of :math:`H` with respect to the
   wall temperature (power models with an implicit wall heat flux).

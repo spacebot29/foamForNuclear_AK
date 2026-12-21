@@ -19,8 +19,10 @@ description: |-
   Reference: A. Kaiser, F. Huber, M. Bottoni, B. Dorr, Contribution to
   sodium boiling heat transfer, pressure drop, and void distribution in
   multi-pin geometry, Proc. 13th Liquid Metal Boiling Working Group (1988)
-  71-98. The constants of the code are those of the class header; they were
-  not checked against the paper.
+  71-98. The form and constants are those quoted by A. Chenu, Single- and two-phase flow modeling for coupled
+  neutronics/thermal-hydraulics transient analysis of advanced sodium-cooled
+  fast reactors, EPFL thesis 5172 (2011), eq. 3.60, with
+  :math:`\ln \sqrt{X}`; the original paper was not read.
 
 options: []
 

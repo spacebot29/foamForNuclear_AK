@@ -114,6 +114,14 @@ done
 echo "FMI flag: $fmi_flag"
 
 echo -e "Run tutorials using $num_jobs threads"
+# Tutorials run side by side: without this, every mpirun binds its ranks to
+# the first cores of the machine, so that parallel tutorials share them
+# (variables of Open MPI 5 and 4; a value set by the user is kept)
+if [ $num_jobs -gt 1 ]
+then
+    export PRTE_MCA_hwloc_default_binding_policy=${PRTE_MCA_hwloc_default_binding_policy:-none}
+    export OMPI_MCA_hwloc_base_binding_policy=${OMPI_MCA_hwloc_base_binding_policy:-none}
+fi
 if [ $num_jobs -gt 1 ]
 then
     quiet_flag="false"
@@ -152,14 +160,12 @@ tutorials=(
     "featureCases/2D_HuntFlow                                       0.3"
     "featureCases/2D_HuntFlowExplicitWalls                          0.3"
     "featureCases/2D_HuntFlowHeatedWalls                            0.3"
-    "featureCases/2D_KNS37-L22                                      0.3"
     "featureCases/2D_onePhaseAndPointKineticsCoupling               0.2"
     "featureCases/2D_onePhaseAndSubcriticalPointKineticsCoupling    0.2"
     "featureCases/2D_voidMotionNoPhaseChange                        0.2"
     "featureCases/3D_heatedTubeCoupledWater                         0.3"
     "reactorCases/1D_MSR_pointKinetics                              0.2"
     "reactorCases/1D_thermalMSR_pointKinetics                       0.2"
-    "reactorCases/2D_FFTF                                           1.2"
     "reactorCases/2D_MSFR                                           0.3"
     "reactorCases/3D_genericParticleBedNTP                          1.5"
     "reactorCases/3D_gFHR                                           1.5"
@@ -299,12 +305,11 @@ fi
 # time only. They are to be replaced by a proper split of the tutorials into
 # verification and validation cases; remove both once that split exists.
 #
-# Cases that take hours (wall time measured on lclrs83, 10 jobs, Nov 2026).
+# Cases that take more than about 20 min (wall time measured on lclrs83, 10
+# jobs, Nov 2026; PhaseII_Ex2_04_6770 on a 24-core workstation, Dec 2026).
 # --quick runs everything else.
 slowTutorials=(
-    "featureCases/1D_PSBT_SC/PhaseII_Ex2_04_6770"    # 4.0 h
-    "featureCases/2D_KNS37-L22"                       # > 8.5 h (stopped)
-    "reactorCases/2D_FFTF"                            # > 8.5 h (stopped, transient ~19 h more)
+    "featureCases/1D_PSBT_SC/PhaseII_Ex2_04_6770"    # 22 min (2026-12-19)
     "reactorCases/3D_genericParticleBedNTP"           # 7.2 h
     "reactorCases/3D_HTR-10"                          # 5.0 h
     "reactorCases/3D_KIWI-B-4E"                       # 8.1 h

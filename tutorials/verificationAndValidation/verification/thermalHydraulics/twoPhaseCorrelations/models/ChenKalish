@@ -1,0 +1,44 @@
+// Models of the run ChenKalish (included in physicsModels).
+// Sodium. ChenKalish multiplier, dryout model vapourFloor.
+// Vapour dispersed (bubbles of 1 mm), so that the drag of the vapour alone
+// is rescaled from the bubble diameter to the Dh of the structure. Wall
+// drag of each fluid alone: Darcy friction factor of Blasius,
+// f = 0.316 Re^-0.25, with Re of the fluid and the structure.
+dragModels
+{
+    "liquid.structure"
+    {
+        "z00:z01:z02:z03:z04:z05:z06:z07:z08:z09:z10:z11:z12:z13:z14:z15:z16:z17:z18:z19:z20:z21:z22:z23:z24:z25:z26:z27:z28:z29"
+        {
+            type    ReynoldsPower;
+            coeff   0.316;
+            exp     -0.25;
+        }
+    }
+    "vapour.structure"
+    {
+        "z00:z01:z02:z03:z04:z05:z06:z07:z08:z09:z10:z11:z12:z13:z14:z15:z16:z17:z18:z19:z20:z21:z22:z23:z24:z25:z26:z27:z28:z29"
+        {
+            type    ReynoldsPower;
+            coeff   0.316;
+            exp     -0.25;
+        }
+    }
+}
+twoPhaseDragMultiplierModel
+{
+    type                ChenKalish;
+    multiplierFluid     liquid;
+}
+heatTransferModels
+{
+}
+pairGeometryModels
+{
+    "liquid.vapour"
+    {
+        dispersionModel { type constant; dispersedPhase "vapour"; }
+        interfacialAreaDensityModel { type constant; value 0; }
+    }
+    "liquid.structure" { contactPartitionModel { type constant; value 1; } }
+}

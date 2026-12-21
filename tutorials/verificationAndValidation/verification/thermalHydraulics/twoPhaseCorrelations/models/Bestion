@@ -1,0 +1,22 @@
+// Models of the run Bestion (included in physicsModels).
+// Water. Vapour dispersed (liquid continuous, rho_c = rho_l): Bestion drag
+// with the default upper limit 20 of the profile-slip factor.
+dragModels
+{
+    "liquid.vapour"
+    {
+        type    Bestion;
+    }
+}
+heatTransferModels
+{
+}
+pairGeometryModels
+{
+    "liquid.vapour"
+    {
+        dispersionModel { type constant; dispersedPhase "vapour"; }
+        interfacialAreaDensityModel { type constant; value 0; }
+    }
+    "liquid.structure" { contactPartitionModel { type constant; value 1; } }
+}

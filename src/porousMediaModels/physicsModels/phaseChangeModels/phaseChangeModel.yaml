@@ -31,8 +31,8 @@ description: |-
      ``maxTInterfaceDdt`` its change from the previous time step is limited
      to that rate; it is relaxed with the field relaxation factor of
      ``T.interface``;
-  #. :math:`L` from the latent-heat model (with its adjustment, if
-     selected), relaxed with the factor of ``L.<fluid1>.<fluid2>``;
+  #. :math:`L` from the latent-heat model (with its adjustment, unless
+     ``adjust false``), relaxed with the factor of ``L.<fluid1>.<fluid2>``;
   #. the interfacial mass transfer :math:`\dot{m}_I` from the model (for
      ``heatDriven``, :math:`(q_1 + q_2)/L` in the default mode);
   #. :math:`\dot{m} = \dot{m}_I + \dot{m}_W`, with :math:`\dot{m}_W` the
@@ -52,10 +52,21 @@ description: |-
   :math:`\dot{m}_I/((q_1+q_2)/L)` when :math:`\dot{m}_I` does not come from
   the heat flows), and :math:`\dot{m}_W L` is taken from the liquid (wall
   boiling) or from the vapour (wall condensation). In cells with a smaller
-  :math:`|\dot{m}|` these terms are not applied, so that the latent heat of
-  the wall part is not removed there. The energy of the two fluids is
-  conserved only if the fluid that loses mass is at saturation, or if
-  ``adjust true`` is set in ``latentHeatModel``, which adds to :math:`L` the
+  :math:`|\dot{m}|` the interfacial heat-transfer terms are applied, and
+  the latent heat of the wall part is not removed. Where there
+  :math:`\dot{m}` is smaller than :math:`(q_1 + q_2)/L` (it is zero where
+  the fluid that would lose mass is absent, or it is limited or relaxed, or
+  it comes from a model that does not follow the heat balance, such as the
+  ``heatDriven`` modes other than ``conductionLimited``), the coefficient of
+  the larger of the two heat flows is reduced so that
+  :math:`q_1 + q_2 = \dot{m} L`, and the other fluid keeps its own; where
+  the limited transfer needs less than the smaller flow, the larger
+  coefficient is set to zero and the other reduced, possibly to zero. The
+  coefficient of an absent fluid is never reduced. Otherwise a subcooled
+  liquid where there is no vapour to condense would be heated by the
+  interface. The energy of the two fluids is
+  conserved only if the fluid that loses mass is at saturation, or with
+  ``adjust true`` in ``latentHeatModel`` (the default), which adds to :math:`L` the
   difference between the enthalpy of that fluid at :math:`T_i` and its
   enthalpy; otherwise the balance misses :math:`\dot{m}` times that
   difference. The solution does not depend on the reference of the
@@ -64,7 +75,8 @@ description: |-
   enthalpies ``Hf``, differ by :math:`L`, which the code checks once at
   start-up (warning above 2 %).
 
-  **Limiter.** With ``massTransferSafetyFactor`` :math:`S` in ``PIMPLE``,
+  **Limiter.** With ``massTransferSafetyFactor`` :math:`S` in ``PIMPLE``
+  (default 1),
 
   .. math::
 
@@ -75,9 +87,12 @@ description: |-
      + \nabla \cdot (\alpha_2 \rho_2 \mathbf{U}_2),\ 0 \right)
      \ \text{for}\ \dot{m} < 0
 
-  so that the fluid that loses mass loses at most the fraction :math:`S` of
-  its mass in a time step. Without the entry there is no limit. The mass
-  removed by the limiter is not reported.
+  with the phase fraction of the present iteration, so that the mass
+  transfer, with the interfacial heat consistent with it, goes to zero
+  continuously as the fluid that loses mass vanishes. The limit acts before
+  the relaxation of ``dmdt.<fluid1>.<fluid2>``, so that with a relaxation
+  factor the relaxed value can exceed it. The mass removed by the limiter
+  is not reported.
 
   Available models:
 
@@ -119,7 +134,7 @@ options:
     location: PIMPLE
     type: scalar
     required: false
-    default: no limit
+    default: "1"
     description: Largest fraction :math:`S` of the mass of a fluid that phase change can remove in one time step.
   - key: maxTInterfaceDdt
     dictionary: fvSolution

@@ -72,8 +72,6 @@ tutorials/featureCases/1D_PSBT_SC/PhaseII_Ex2_04_6770/*[123456789]*
 tutorials/featureCases/1D_PSBT_SC/PhaseII_Ex3_11-0312_power_increase/*[123456789]*
 tutorials/featureCases/2D_cavityBoussinesq/*[123456789]*
 tutorials/featureCases/2D_flowOverHeatedPlate/*/*[123456789]*
-tutorials/featureCases/2D_KNS37-L22/*[123456789]*
-!tutorials/featureCases/2D_KNS37-L22/-2
 tutorials/featureCases/2D_voidMotionNoPhaseChange/*[123456789]*
 tutorials/guidedCases/1_reactorSlab_1D_1Gr_neutronicDiffusion/[01]
 tutorials/guidedCases/2_reactorSlabReflected_1D_1Gr_neutronicDiffusion/[01]

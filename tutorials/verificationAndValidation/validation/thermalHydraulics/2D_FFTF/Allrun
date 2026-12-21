@@ -1,0 +1,15 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# FFTF LOFWOS-13 (validation): Allrun_parallel (steady state to 900 s, then
+# the transient to 1200 s, on 5 processors), then check.py compares the
+# power, the primary flow and the net reactivity with the measurements
+# (expPow, expFlow, expReactivity). Exit status: the number of failed checks
+# (a stage that does not end normally is one). Allrun_serial runs the same
+# stages on one processor.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+# The results of an earlier run (Allrun_parallel skips the stages that exist;
+# log.Allrun is the log the runner is writing)
+rm -rf steadyState* transient log.Allrun_parallel
+./Allrun_parallel > log.Allrun_parallel 2>&1
+python3 check.py

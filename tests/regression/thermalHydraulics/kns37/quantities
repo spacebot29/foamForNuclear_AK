@@ -1,0 +1,6 @@
+# Fields at the end of the run (18 s, after the flow restoration), and the
+# volume averages of the vapour fraction and of the heater temperature at
+# every time step (last value, quarters and number of values)
+field . latest fluidRegion alpha.vapour T.liquid T.vapour U.liquid p_rgh Tav.heatedPin
+series alphaVapourAverage volAverage\(fluidRegion\) of alpha.vapour = (\S+)
+series TactiveStructureAverage volAverage\(fluidRegion\) of T.activeStructure = (\S+)

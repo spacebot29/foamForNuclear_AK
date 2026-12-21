@@ -27,7 +27,7 @@ neutronics region alone does not; copy the directory by hand, as the tutorial
 Without the file the spatial solvers run with ``keff`` 1 and ``power`` 1 W,
 without a message, and point kinetics stops because ``power`` is missing. A
 time written by a parallel run in which the neutronics was solved contains the
-file in each processor directory. The steady state of ``reactorCases/2D_FFTF``
+file in each processor directory. The steady state of ``verificationAndValidation/validation/thermalHydraulics/2D_FFTF``
 solves only the fluid region, so its ``Allrun_parallel`` copies
 *reactorState* from ``processor<N>/0/uniform`` into the restart time of each
 processor directory before the point-kinetics transient.
@@ -219,7 +219,7 @@ Examples. Spatial eigenvalue run:
    keff    1.0;
    power   3.0e9;      // W
 
-Point kinetics with decay power (from the tutorial ``reactorCases/2D_FFTF``,
+Point kinetics with decay power (from the tutorial ``verificationAndValidation/validation/thermalHydraulics/2D_FFTF``,
 shortened):
 
 .. code-block:: cpp

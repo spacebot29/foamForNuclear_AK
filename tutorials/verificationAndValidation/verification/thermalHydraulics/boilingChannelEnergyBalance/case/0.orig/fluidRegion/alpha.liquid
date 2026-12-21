@@ -1,0 +1,36 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       volScalarField;
+    object      alpha.liquid;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Fraction of the cell volume (structure fraction 0.5); Allrun sets 0.5 for
+// the runs with liquid alone at the inlet.
+
+dimensions      [0 0 0 0 0 0 0];
+
+internalField   uniform 0.35;
+
+boundaryField
+{
+    left
+    {
+        type            fixedValue;
+        value           uniform 0.35;
+    }
+    right
+    {
+        type            zeroGradient;
+    }
+    sides
+    {
+        type            empty;
+    }
+}
+
+// ************************************************************************* //

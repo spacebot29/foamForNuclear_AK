@@ -1,0 +1,55 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      thermophysicalProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Constant properties, incompressible, with the density of the liquid (a
+// test device, so that the phase change keeps the volume of the closed
+// column): h = Cp (T - Tref) + Href, h(500 K) = 3e6 J/kg, so that at the
+// saturation temperature, 500 K, h_vapour - h_liquid equals the latent heat,
+// 2e6 J/kg; no pressure work
+
+thermoType
+{
+    type            heRhoThermo;
+    mixture         pureMixture;
+    transport       const;
+    thermo          hConst;
+    equationOfState rhoConst;
+    specie          specie;
+    energy          sensibleEnthalpy;
+}
+
+dpdt            no;
+
+mixture
+{
+    specie
+    {
+        molWeight       18;
+    }
+    equationOfState
+    {
+        rho             1000;
+    }
+    thermodynamics
+    {
+        Cp              2000;
+        Hf              0;
+        Tref            500;
+        Href            3e6;
+    }
+    transport
+    {
+        mu              1e-5;
+        Pr              1;
+    }
+}
+
+// ************************************************************************* //

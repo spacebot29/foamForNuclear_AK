@@ -103,7 +103,7 @@ j4 is telling your compiler to use 4 cores. You can use as many as your system a
 
 For more information, please visit the [foamForNuclear documentation](https://foamfornuclear.gitlab.io/foamForNuclear/stable/standard/usersguide/installation.html)
 
-To run the tests, after `./Allwmake` and in the same environment, with `python3` providing numpy, matplotlib, pandas, scipy and openpyxl: `./Alltest --merge` before every merge (unit tests, verification cases, quick regression cases, tutorials) and `./Alltest --release` before a release. See [How to contribute](documentation/sphinx/howToContribute.rst).
+To run the tests, after `./Allwmake` and in the same environment, with `python3` providing numpy, matplotlib, pandas, scipy and openpyxl: `./Alltest --merge` before every merge (unit tests, verification cases, Python API tests, quick regression cases, tutorials) and `./Alltest --release` before a release. See [How to contribute](documentation/sphinx/howToContribute.rst).
 
 
 ## Suggested set-up

@@ -20,7 +20,11 @@ description: |-
   ``normalized.alpha.<m>``), :math:`\mathbf{U}_m` its interstitial velocity
   and :math:`K_{d,m}` the drag tensor (all components) of the pair
   ``<m>.structure`` computed by its own drag model (see
-  :ref:`FSDragCoefficientModel <FSDragCoefficientModel>`). Since that drag
+  :ref:`FSDragCoefficientModel <FSDragCoefficientModel>`), multiplied by
+  :math:`D_{h,m}/D_h` where the multiplier fluid is dispersed (the drag model
+  takes its prefactor from the diameter :math:`D_{h,m}` of the fluid, that of
+  the drops or bubbles, and :math:`D_h` is the hydraulic diameter of the
+  structure, the diameter of the fluid where it is continuous). Since that drag
   uses the Reynolds number :math:`\tilde{\alpha}_m |\mathbf{U}_m| D_h/\nu_m`,
 
   .. math::
@@ -109,10 +113,8 @@ description: |-
   **Limits.** Where :math:`\tilde{\alpha}_m` exceeds 0.9999 (0.999 for
   ``LottesFlinnNguyen``) every model returns :math:`\phi^2 = 1`. Where the
   multiplier fluid vanishes, :math:`K_{tot}U` goes to zero as
-  :math:`\tilde{\alpha}_m^2` and so does the wall friction of both fluids:
-  the code has no switch to the friction of the other fluid alone, so that
-  near dryout and in cells filled with vapour the wall friction is much
-  lower than that of the vapour alone.
+  :math:`\tilde{\alpha}_m^2`; the friction of the other fluid alone is
+  then given by ``dryoutModel`` (see **Dryout** above).
 
   Available runtime selectable models include:
 

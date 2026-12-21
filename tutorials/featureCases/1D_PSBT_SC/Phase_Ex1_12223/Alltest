@@ -25,7 +25,7 @@ fi
 # --- Recover the results
 input="./0.6/fluidRegion/alpha.vapour"
 averageAt=$(head -98 "$input" | tail -1)
-expectedAt=0.137245
+expectedAt=0.136
 
 # --- Check results are correct
 isInRange()

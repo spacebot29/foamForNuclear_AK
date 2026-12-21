@@ -1,0 +1,101 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: energy balance of a boiling channel (twoPhase)
+#
+# A channel of 1 m along x (case/), 20 cells, empty sides, structure volume
+# fraction 0.5 everywhere; zones entry (0 to 0.25 m), heater (0.25 to
+# 0.75 m, fixedPower structure, 8e7 W/m3 of structure, 400 m2/m3, P = 2e5 W)
+# and exit (0.75 to 1 m). Liquid and vapour of constant properties (1000 and
+# 100 kg/m3, hConst), interstitial inlet velocity 1 m/s, liquid at 495 K,
+# 5 K below the saturation temperature; constant models: fluid-structure
+# heat-transfer coefficient 2e4 W/(m2 K) with 80 % of the surface in contact
+# with the liquid, interfacial area 100 m2/m3, interfacial heat-transfer
+# coefficients 1e5 (liquid) and 1e4 W/(m2 K) (vapour), heatDriven
+# conductionLimited phase change at 500 K with a latent heat of 1e6 J/kg,
+# adjust true; g = 0; 2000 time steps of 0.01 s to the steady state.
+# Runs:
+# - run/twoPhaseInlet: saturated vapour enters with the liquid (normalised
+#   vapour fraction 0.3), so that the vapour condenses in the entry and the
+#   liquid boils in the heater; thermoResidualAlpha 0, no relaxation;
+# - run/adjustFalse: the same with adjust false;
+# - run/liquidInlet: liquid alone at the inlet, with a relaxation factor of
+#   0.01 on dmdt and massTransferSafetyFactor 0.4, which the onset of
+#   boiling needs (see check.py);
+# - run/cutoff: liquidInlet with enthalpyStabilizationMode cutoff and
+#   thermoResidualAlpha 1e-2 (vapour) and 1e-6 (liquid), the settings of the
+#   PSBT tutorials (diagnostic, no tolerance on the energy).
+# check.py compares the enthalpy carried out by the fluids minus that
+# brought in with the power of the structure, the vapour outflow with the
+# mass transfer, the mass flows, the mass transfer in each cell with the
+# heatDriven model and the structure balance (see its header).
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+set_entry()    # file, entry, value
+{
+    foamDictionary "$1" -entry "$2" -set "$3" > /dev/null \
+        || { echo "$1: $2 not set"; exit 1; }
+}
+
+liquid_inlet()
+{
+    for f in 0.orig/fluidRegion/alpha.vapour 0.orig/fluidRegion/alpha.liquid
+    do
+        case $f in *vapour) a=0 ;; *) a=0.5 ;; esac
+        set_entry $f internalField "uniform $a"
+        set_entry $f boundaryField/left/value "uniform $a"
+    done
+    set_entry 0.orig/fluidRegion/T.liquid internalField 'uniform 495'
+    set_entry system/fluidRegion/fvSolution relaxationFactors/fields \
+        '{ "dmdt.*" 0.01; }'
+    set_entry system/fluidRegion/fvSolution \
+        PIMPLE/massTransferSafetyFactor 0.4
+}
+
+run_one()    # folder, twoPhaseInlet|adjustFalse|liquidInlet|cutoff
+{
+    mkdir -p $1
+    cp -r case/0.orig case/constant case/system $1/
+    (
+        cd $1 || exit 1
+        case $2 in
+        adjustFalse)
+            set_entry constant/fluidRegion/phaseProperties \
+                physicsModels/phaseChangeModel/latentHeatModel/adjust false
+            ;;
+        liquidInlet)
+            liquid_inlet
+            ;;
+        cutoff)
+            liquid_inlet
+            set_entry system/fluidRegion/fvSolution \
+                PIMPLE/enthalpyStabilizationMode cutoff
+            set_entry constant/fluidRegion/phaseProperties \
+                vapourProperties/thermoResidualAlpha 1e-2
+            set_entry constant/fluidRegion/phaseProperties \
+                liquidProperties/thermoResidualAlpha 1e-6
+            ;;
+        esac
+        restore0Dir || exit 1
+        runApplication blockMesh -region fluidRegion || exit 1
+        { GeN-Foam > log.GeN-Foam 2>&1; echo $? > log.exitGeN-Foam; }
+        [ "$(cat log.exitGeN-Foam)" = 0 ]
+    ) > $1/log.Allrun 2>&1
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+for r in twoPhaseInlet adjustFalse liquidInlet cutoff
+do
+    run_one run/$r $r
+done
+
+python3 check.py
+
+#------------------------------------------------------------------------------

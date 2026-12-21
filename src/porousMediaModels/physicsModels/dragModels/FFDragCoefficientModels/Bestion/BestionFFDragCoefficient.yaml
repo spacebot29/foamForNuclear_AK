@@ -34,17 +34,23 @@ description: |-
   same model with :math:`P_s = 1`. :math:`P_s` uses the magnitudes of the
   velocities, so that it does not distinguish counter-current flow.
 
-  On the twelve steady-state cases of test series 1 of the PSBT benchmark
-  (central subchannel, void measured at 1.4 m of the heated length to 0.03,
-  NEA/NSC/R(2015)4), computed with the tutorial ``1D_PSBT_SC/Phase_Ex1_12223``
-  with the saturated-steam density, the void fraction has a mean error of
-  +0.023 (standard deviation 0.072) with ``maxProfileSlip`` 20 and +0.026
-  (0.074) with 100; earlier versions, which limited :math:`P_s` from above at
-  0.05, give -0.015 (0.127). With the liquid
+  On twelve of the sixteen steady-state cases of test series 1 of the PSBT
+  benchmark (central subchannel, 9.8 to 16.6 MPa, void measured at 1.4 m of
+  the heated length to 0.03, NEA/NSC/R(2015)4), computed with the tutorial ``1D_PSBT_SC/Phase_Ex1_12223``
+  with the saturated-steam density, the void fraction at 1.4 m (interpolated
+  between the two nearest cell centres) has a mean error of -0.031 (sample
+  standard deviation 0.059) with ``maxProfileSlip`` 20 and -0.028 (0.062)
+  with 100; earlier versions, which limited :math:`P_s` from above at 0.05,
+  give -0.085 (0.067). These values are with ``adjust false`` in the
+  latent-heat model; with ``adjust true`` (the default from this version)
+  the mean error is -0.039 (0.062) with ``maxProfileSlip`` 20. With the liquid
   continuous, :math:`\rho_c (\rho_v/\rho_l) = \rho_v`.
 
   References: D. Bestion, The physical closure laws in the CATHARE code,
-  Nucl. Eng. Des. 124 (1990) 229-245; USNRC, TRACE V5.0 Theory Manual,
+  Nucl. Eng. Des. 124 (1990) 229-245; OECD/NEA, International Benchmark on
+  Pressurised Water Reactor Sub-channel and Bundle Tests, Volume II:
+  Benchmark Results of Phase I: Void Distribution, NEA/NSC/R(2015)4 (2016);
+  USNRC, TRACE V5.0 Theory Manual,
   Vol. 1 (ADAMS ML120060218), section 4.
 
 options:

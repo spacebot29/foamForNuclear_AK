@@ -1,0 +1,54 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      thermophysicalProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Constant properties, incompressible: h = Cp (T - Tref) + Href, so that
+// h(500 K) = 1e6 J/kg at the saturation temperature (h of about 1e6 J/kg:
+// the phase-change terms are applied as SuSp(c/h, h)); no pressure work
+// (dpdt no)
+
+thermoType
+{
+    type            heRhoThermo;
+    mixture         pureMixture;
+    transport       const;
+    thermo          hConst;
+    equationOfState rhoConst;
+    specie          specie;
+    energy          sensibleEnthalpy;
+}
+
+dpdt            no;
+
+mixture
+{
+    specie
+    {
+        molWeight       18;
+    }
+    equationOfState
+    {
+        rho             1000;
+    }
+    thermodynamics
+    {
+        Cp              4000;
+        Hf              0;
+        Tref            500;
+        Href            1e6;
+    }
+    transport
+    {
+        mu              1e-3;
+        Pr              7;
+    }
+}
+
+// ************************************************************************* //

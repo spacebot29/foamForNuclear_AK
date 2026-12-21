@@ -1,0 +1,92 @@
+#!/bin/bash
+#------------------------------------------------------------------------------
+# Verification: phase change in a closed volume, 0-D (twoPhase)
+#
+# A closed column of 1 m along x (case/), 4 cells, walls at both ends, empty
+# sides, no structure, no gravity, fluids at rest with uniform fields.
+# Liquid and vapour of constant c_p (4000 and 2000 J/(kg K)) and of the same
+# constant density, 1000 kg/m3 (a test device, so that the phase change
+# keeps the volume of the closed column). Phase change heatDriven,
+# conductionLimited, saturation temperature T_s = 500 K (constantTemperature),
+# latent heat L = 2e6 J/kg (constant), constant interfacial area density and
+# heat-transfer coefficients, a_i H_l = 3.6e6 W/(m3 K). Enthalpy references
+# h_l(T_s) = 1e6 and h_v(T_s) = 3e6 J/kg, so that h_v(T_s) - h_l(T_s) = L.
+# At the start: liquid fraction 0.9 superheated to 550 K, vapour fraction
+# 0.1 at T_s. The liquid evaporates until it reaches T_s; with the latent
+# heat adjusted (adjust true, the default) the 0-D model is
+#     alpha_l rho c_l dT_l/dt = -a_i H_l (T_l - T_s),
+#     rho dalpha_l/dt = -m,  m = a_i H_l (T_l - T_s)/(L - c_l (T_l - T_s)),
+# and the vapour stays at T_s. 30 outer iterations per time step. Runs:
+# - run/dt0.05, run/dt0.025, run/dt0.0125: time steps of 0.05, 0.025 and
+#   0.0125 s, to 2 s;
+# - run/adjustFalse: latent heat not adjusted (adjust false), dt 0.05 s;
+# - run/swapped: vapour as fluid1 and liquid as fluid2, dt 0.05 s;
+# - run/shiftedReference: liquid enthalpy reference raised by 1e5 J/kg, dt
+#   0.05 s;
+# - run/smallArea: a_i divided by 4000, time step and end time multiplied by
+#   4000, so that the mass transfer rate falls from 0.0237 to 0.0029
+#   kg/(m3 s), through the threshold of 1e-2 kg/(m3 s) of the phase-change
+#   energy terms.
+# check.py compares the runs with the discrete map of the converged time
+# step, with the conservation of energy (adjust true) and with the energy
+# lost without the adjustment, with the closed form (order of convergence),
+# and the runs with one another (see its header).
+# Exit status: the number of failed checks.
+#------------------------------------------------------------------------------
+cd "${0%/*}" || exit 1
+
+. $WM_PROJECT_DIR/bin/tools/RunFunctions
+
+run_one()    # folder, time step, [adjustFalse|swapped|shiftedReference|smallArea]
+{
+    mkdir -p $1
+    cp -r case/0.orig case/constant case/system $1/
+    (
+        set -e
+        cd $1
+        phase=constant/fluidRegion/phaseProperties
+        foamDictionary system/controlDict -entry deltaT -set $2
+        case "$3" in
+        adjustFalse)
+            foamDictionary $phase \
+                -entry physicsModels/phaseChangeModel/latentHeatModel/adjust \
+                -add false
+            ;;
+        swapped)
+            sed -i 's/^fluid1 "liquid";/fluid1 "vapour";/;
+                    s/^fluid2 "vapour";/fluid2 "liquid";/' $phase
+            ;;
+        shiftedReference)
+            foamDictionary constant/fluidRegion/thermophysicalProperties.liquid \
+                -entry mixture/thermodynamics/Href -set 1.1e6
+            ;;
+        smallArea)
+            # a_i 100 -> 0.025 m2/m3 (the only entry 'value 100;')
+            sed -i 's/^\( *value  *\)100;/\10.025;/' $phase
+            foamDictionary system/controlDict -entry endTime -set 8000
+            ;;
+        esac
+        restore0Dir
+        runApplication blockMesh -region fluidRegion
+        { GeN-Foam > log.GeN-Foam 2>&1; echo $? > log.exitGeN-Foam; }
+        [ "$(cat log.exitGeN-Foam)" = 0 ]
+    ) > $1/log.Allrun 2>&1
+    # Status tested apart: set -e is ignored in a command of a || list
+    if [ $? -ne 0 ]
+    then
+        echo "$1: failed, see its log files"; exit 1;
+    fi
+}
+
+rm -rf run
+run_one run/dt0.05 0.05
+run_one run/dt0.025 0.025
+run_one run/dt0.0125 0.0125
+run_one run/adjustFalse 0.05 adjustFalse
+run_one run/swapped 0.05 swapped
+run_one run/shiftedReference 0.05 shiftedReference
+run_one run/smallArea 200 smallArea
+
+python3 check.py
+
+#------------------------------------------------------------------------------

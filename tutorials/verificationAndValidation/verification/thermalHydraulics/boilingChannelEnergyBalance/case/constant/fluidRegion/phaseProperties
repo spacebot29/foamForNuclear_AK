@@ -1,0 +1,171 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      phaseProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// Structure volume fraction 0.5 and Dh 10 mm in the three zones. The heater
+// has a fixedPower structure: 8e7 W/m3 of structure, 400 m2 of heated
+// surface per m3 of cell. Constant models everywhere: fluid-structure
+// heat-transfer coefficient 2e4 W/(m2 K), 80 % of the heated surface in
+// contact with the liquid (20 % with the vapour, complementary), interfacial
+// area 100 m2/m3, interfacial heat-transfer coefficients 1e5 W/(m2 K)
+// (liquid side) and 1e4 W/(m2 K) (vapour side), phase change driven by the
+// interfacial heat flows (heatDriven, conductionLimited) at a saturation
+// temperature of 500 K with a latent heat of 1e6 J/kg, adjusted for a fluid
+// that changes phase away from saturation (adjust true). Drag: Darcy
+// friction factor 0.04 between each fluid and the structure; between the
+// fluids, factor 0, so that the drag coefficient is the minKdFF of
+// fvSolution, 1e6 kg/(m3 s), and the slip stays below 1e-3 m/s.
+
+fluid1 "liquid";
+fluid2 "vapour";
+
+liquidProperties
+{
+    stateOfMatter   liquid;
+    dispersedDiameterModel { type constant; value 0.001; }
+}
+
+vapourProperties
+{
+    stateOfMatter   gas;
+    dispersedDiameterModel { type constant; value 0.001; }
+}
+
+structureProperties
+{
+    "entry:exit"
+    {
+        volumeFraction  0.5;
+        Dh              0.01;
+    }
+    heater
+    {
+        volumeFraction  0.5;
+        Dh              0.01;
+        powerModel
+        {
+            type            fixedPower;
+            volumetricArea  400;
+            powerDensity    8e7;
+            T               500;
+            rho             1000;
+            Cp              500;
+        }
+    }
+}
+
+regimeMapModels
+{
+}
+
+physicsModels
+{
+    dragModels
+    {
+        "liquid.vapour"
+        {
+            type    constant;
+            value   0;
+        }
+        "liquid.structure"
+        {
+            "entry:heater:exit"
+            {
+                type    constant;
+                value   0.04;
+            }
+        }
+        "vapour.structure"
+        {
+            "entry:heater:exit"
+            {
+                type    constant;
+                value   0.04;
+            }
+        }
+    }
+
+    heatTransferModels
+    {
+        "liquid.vapour"
+        {
+            liquid
+            {
+                type    constant;
+                value   1e5;
+            }
+            vapour
+            {
+                type    constant;
+                value   1e4;
+            }
+        }
+        "liquid.structure"
+        {
+            heater
+            {
+                type    constant;
+                value   2e4;
+            }
+        }
+        "vapour.structure"
+        {
+            heater
+            {
+                type    constant;
+                value   2e4;
+            }
+        }
+    }
+
+    pairGeometryModels
+    {
+        "liquid.vapour"
+        {
+            dispersionModel
+            {
+                type            constant;
+                dispersedPhase  vapour;
+            }
+            interfacialAreaDensityModel
+            {
+                type    constant;
+                value   100;
+            }
+        }
+        "liquid.structure"
+        {
+            contactPartitionModel
+            {
+                type    constant;
+                value   0.8;
+            }
+        }
+    }
+
+    phaseChangeModel
+    {
+        type    heatDriven;
+        mode    conductionLimited;
+        latentHeatModel
+        {
+            type    constant;
+            value   1e6;
+            adjust  true;
+        }
+        saturationModel
+        {
+            type    constantTemperature;
+            value   500;
+        }
+    }
+}
+
+// ************************************************************************* //

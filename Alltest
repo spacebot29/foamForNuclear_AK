@@ -10,18 +10,23 @@
 # the tests of the tutorials import them).
 #
 # --merge   unit tests (tests/Alltest), verification cases
-#           (tutorials/verificationAndValidation/Allrun), the quick regression
-#           sets (tests/regression, the lists in regressionQuick below) and the
+#           (tutorials/verificationAndValidation/Allrun), the tests of the
+#           Python API that run no simulation (pytest -m "not slow" in
+#           pythonapi/tutorials/featureCases; skipped, not failed, when the API
+#           or pytest does not import), the quick regression sets
+#           (tests/regression, the lists in regressionQuick below) and the
 #           tutorials' Alltest --quick (every tutorial but the multi-hour ones)
-# --release the same with the long regression sets (regressionLong) and the
-#           complete tutorials' Alltest
+# --release the same with the validation cases (comparisons with
+#           measurements, hours), the long regression sets (regressionLong)
+#           and the complete tutorials' Alltest
 # -j        number of tutorials that tutorials/Alltest runs at the same time,
 #           each as its own Allrun runs it (serially, or on the processors of
 #           its Allrun_parallel: the processes add up); the other suites run
 #           one case at a time
 #
 # Each suite writes its results file (tests/test.out,
-# tutorials/verificationAndValidation/verificationResults.md,
+# tutorials/verificationAndValidation/verificationResults.md and, with
+# --release, validationResults.md,
 # tests/regression/regressionResults*.md, tutorials/regressionResults*.md).
 # Exit status: the number of suites that failed.
 #
@@ -32,7 +37,7 @@
 cd "${0%/*}" || exit 1
 
 regressionQuick="neutronics/quickCases thermalHydraulics/quickCases"
-regressionLong="neutronics/longCases"
+regressionLong="neutronics/longCases thermalHydraulics/longCases"
 
 mode=
 jobs=1
@@ -52,7 +57,7 @@ then
 fi
 if [ -z "$mode" ]
 then
-    sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
+    sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'
     exit 1
 fi
 
@@ -88,13 +93,33 @@ run()   # name, folder, command ...
 }
 
 run "unit tests" tests ./Alltest
-run "verification cases" tutorials/verificationAndValidation ./Allrun
+run "verification cases" tutorials/verificationAndValidation ./Allrun verification
+
+# The Python API of this tree; its tests copy the tutorials to a temporary
+# folder and write nothing here
+api_env=(env PYTHONDONTWRITEBYTECODE=1
+         PYTHONPATH="$PWD/pythonapi${PYTHONPATH:+:$PYTHONPATH}")
+if api_error=$("${api_env[@]}" python3 -c 'import foamForNuclear, pytest' 2>&1)
+then
+    run "Python API tests" pythonapi/tutorials "${api_env[@]}" \
+        python3 -m pytest -p no:cacheprovider -q -m "not slow" featureCases
+else
+    echo "== Python API tests: skipped, the API or pytest does not import:"
+    echo "$api_error" | tail -1
+    results+=("skipped Python API tests (the API or pytest does not import)")
+fi
+
 for list in $regressionQuick
 do
     run "regression $list" tests/regression ./Allrun --list $list
 done
 if [ $mode = release ]
 then
+    if [ -d tutorials/verificationAndValidation/validation ]
+    then
+        run "validation cases" tutorials/verificationAndValidation \
+            ./Allrun validation
+    fi
     for list in $regressionLong
     do
         run "regression $list" tests/regression ./Allrun --list $list
