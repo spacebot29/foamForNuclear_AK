@@ -1,0 +1,98 @@
+/*--------------------------------*- C++ -*----------------------------------*\
+\*---------------------------------------------------------------------------*/
+FoamFile
+{
+    version     2.0;
+    format      ascii;
+    class       dictionary;
+    object      phaseProperties;
+}
+// * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
+
+// The channel of heatedChannelEnergyBalance turned along z: three zones; the
+// heater has a nuclearFuelFMU structure (fuel pins computed by the Python
+// model fuelModel.py) with 400 m2 of heated surface per m3 of cell. Entry and
+// exit have no power model.
+
+structureProperties
+{
+    "entry:exit"
+    {
+        Dh              0.005;
+        volumeFraction  0.6;
+    }
+
+    heater
+    {
+        Dh              0.005;
+        volumeFraction  0.6;
+
+        // The power per unit cell volume of heatedChannelEnergyBalance
+        // (volume fraction 0.6 times 1e8 W/m3 of structure); the Python
+        // model fuelModel.py returns the steady heat flux of the pins
+        powerModel
+        {
+            type                        nuclearFuelFMU;
+            volumetricArea              400;
+            cellPowerDensity            6e7;
+            fuelFraction                0.5;    // fuel volume per cell volume
+            initTstruct                 600;
+
+            // One sampling line (one pin) through the cell centres
+            xPos                        (0.05);
+            yPos                        (0.05);
+            axialLocations
+            (
+                0.275 0.325 0.375 0.425 0.475 0.525 0.575 0.625 0.675 0.725
+            );
+            axialLocationsNameToFMU     gfAxialLocationsA;
+
+            // One pin: the heat flux varies only along z; epsilon close to
+            // the value the model recommends in its log (39.5 for samples
+            // 0.05 m apart)
+            radialBasisFunctionMethod   gaussian;
+            epsilon                     (0 0 40);
+
+            avgPowerDensityNameToFMU            (gfAvgPowerDensityA0);
+            axialProfilePowerDensityNameToFMU   (gfAxialProfilePowerDensityA0);
+            TstructNameToFMU                    (gfTstructA0);
+            TfluidNameToFMU                     (gfTfluidA0);
+            htcNameToFMU                        (gfHtcA0);
+            heatFluxNameFromFMU                 (gfSurfacePowerA0);
+            initHeatFlux                        1.5e5;
+        }
+    }
+}
+
+regimeMapModels
+{
+}
+
+physicsModels
+{
+    dragModels
+    {
+        "entry:heater:exit"
+        {
+            type    ReynoldsPower;
+            coeff   0.316;
+            exp     -0.25;
+        }
+    }
+
+    // Dittus-Boelter, Nu = 0.023 Re^0.8 Pr^0.4 (in the heater only: the
+    // entry and exit have no structure to exchange heat with)
+    heatTransferModels
+    {
+        heater
+        {
+            type    NusseltReynoldsPrandtlPower;
+            const   0;
+            coeff   0.023;
+            expRe   0.8;
+            expPr   0.4;
+        }
+    }
+}
+
+// ************************************************************************* //
