@@ -42,7 +42,10 @@ What fails, as of December 2026:
   has no `pMin`, which the onePhase solver requires, and no pressure reference
   for the closed loop (`pRefCell`, `pRefValue`). In the two FMU reactors,
   `nuclearData` declares `precGroups 6` but gives one-group `Beta` and `lambda`
-  in all 12 zones (the six-group values are there, commented out).
+  in all 12 zones (the six-group values are there, commented out). The
+  primary pump gives `momentumSource` in its zone dictionary, which has been
+  ignored since December 2025 (the loop then had no pump) and now stops the
+  run: it belongs in a `pump { ... }` sub-dictionary of the zone.
 - **Steady state (`GeN-FoamAndModelica`).** With the input fixes above, the
   standalone steady state of `Allrun_GeN-FoamStandalone` diverges after 12 to
   19 s of simulated time with the adaptive time step (`maxCo` 5 or 2). With a

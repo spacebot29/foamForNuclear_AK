@@ -1,0 +1,19 @@
+#!/bin/bash
+cd "${0%/*}" || exit 1    # Run from this directory
+
+# Check of the exercises against their solved cases, and the first time steps
+# of both (checkExercises.py)
+resFile=test.out
+rm -f $resFile
+echo -e "Run case ESFRWorkshop ...\n" | tee -a $resFile
+python3 checkExercises.py > log.checkExercises 2>&1
+status=$?
+cat log.checkExercises >> $resFile
+if [ $status -eq 0 ]
+then
+    echo -e "ESFRWorkshop PASSED\n" | tee -a $resFile
+    exit 0
+else
+    echo -e "ESFRWorkshop FAILED\n" | tee -a $resFile
+    exit 1
+fi

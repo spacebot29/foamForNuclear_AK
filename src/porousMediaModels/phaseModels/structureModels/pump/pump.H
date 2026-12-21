@@ -47,31 +47,44 @@ Description
     Carlo Fiorina for the FMU part
 
 Usage
-    Example of mandatory dictionary entries:
+    Zone dictionary in structureProperties: the source and its scaling are
+    given in a pump sub-dictionary (a momentumSource or
+    momentumSourceTimeProfile in the zone dictionary itself, the input of
+    earlier versions, stops the run):
     \verbatim
-        volumeFraction      0.5;
-        Dh                  1;
-        momentumSource      (0 0 1000);
-    \endverbatim
-
-    Example of time dependant momentum source scaling entries:
-    \verbatim
-        momentumSourceTimeProfile
+        "pump"
         {
-            type        table;
-            startTime   100;
-            table       table
-            (
-                //- <Time>  <Momentum source scaling factor>
-                (   0       1   )
-                (   1       0.1 )
-            );
+            volumeFraction      0.5;
+            Dh                  1;
+
+            pump
+            {
+                momentumSource      (0 0 1000);
+
+                // Optional scaling of the source in time
+                momentumSourceTimeProfile
+                {
+                    type        table;
+                    startTime   100;
+                    table       table
+                    (
+                        //- <Time>  <Momentum source scaling factor>
+                        (   0       1   )
+                        (   1       0.1 )
+                    );
+                }
+            }
         }
     \endverbatim
 
-    Example of entries for scaling source coming from FMUs:
+    Scaling factor received from an FMU:
     \verbatim
-        pumpMultiplierNameFromFMU   momentumSourceCoupled;
+        momentumSourceTimeProfile
+        {
+            type            fmi;
+            nameFromFMU     momentumSourceCoupled;
+            initialValue    1.0;
+        }
     \endverbatim
 
 SourceFiles

@@ -17,7 +17,9 @@ FoamFile
 
 eigenvalueNeutronics    false;
 
-externalSourceMode      false;
+//- If true, feedbackCoeffDoppler of nuclearData is the Doppler constant,
+// otherwise the Doppler coefficient
+fastNeutrons    ...;
 
 
 // ************************************************************************* //

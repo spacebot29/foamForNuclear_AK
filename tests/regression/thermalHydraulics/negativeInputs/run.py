@@ -301,6 +301,12 @@ entries = [
      phase(lambda t: t + '\ninitialPowerDensity\n{\n}\n'),
      'initialPowerDensity (power per unit volume of fluid) is replaced by '
      'initialCellPowerDensity'),
+    ('pump momentumSource of earlier versions', 'hx',
+     phase(lambda t: re.sub(r'(\n(\s*)volumeFraction\s+[^;]*;)',
+                            r'\1\n\2momentumSource (0 0 1000);', t,
+                            count=1)),
+     'momentumSource and momentumSourceTimeProfile in the dictionary of '
+     'zone'),
     ('FSILoop with onePhase as the fluid solver', 'fsi',
      lambda c: edit(os.path.join(c, 'system/regionsDict'), lambda t: re.sub(
          r'(fluid\s+)rhoPimpleFoam;', r'\1onePhase;', t, count=1)),

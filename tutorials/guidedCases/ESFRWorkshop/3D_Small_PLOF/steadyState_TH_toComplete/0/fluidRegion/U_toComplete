@@ -35,7 +35,7 @@ dimensions      [0 1 -1 0 0 0 0];
 //where
 // phi_wall = valueFraction * refValue + (1-valueFraction)* (refGrad + cellValue)
 
-internalField   uniform (0 0 4.559114016);
+internalField   uniform ();
 
 boundaryField
 {

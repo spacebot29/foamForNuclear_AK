@@ -44,15 +44,15 @@ stopAt          endTime;
 
 endTime         ...;
 
-adaptiveTimeStep false;
+adjustTimeStep false;
 
 deltaT          ...;
 
-maxDeltaT       1; // Only useful if adaptiveTimeStep is true
+maxDeltaT       1; // Only useful if adjustTimeStep is true
 
-maxCo           40; // Sets max Co number if adaptiveTimeStep
+maxCo           40; // Sets max Co number if adjustTimeStep
 
-maxPowerVariation 0.025; // Sets max Power variation if adaptiveTimeStep
+maxPowerVariation 0.025; // Sets max Power variation if adjustTimeStep
 
 writeControl    runTime; // this specify that it will write every *writeInterval* seconds.
                          // Alternatively, one can select timeStep, which means that it will

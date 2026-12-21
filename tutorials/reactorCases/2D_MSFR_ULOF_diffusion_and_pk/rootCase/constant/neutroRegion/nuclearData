@@ -117,6 +117,12 @@ energyGroups    6;
 
 precGroups      8;
 
+xsVariables
+{
+    TFuel       log;
+    rhoCool     lin;
+}
+
 states
 (
     reference
@@ -415,5 +421,6 @@ states
         );
     }
 );
+
 
 // ************************************************************************* //
